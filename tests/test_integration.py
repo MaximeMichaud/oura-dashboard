@@ -342,6 +342,57 @@ class TestUpsertBatchRealDb:
         # Strictly newer than the pinned value -> ON CONFLICT really executed updated_at = now().
         assert rows[0].updated_at > pinned
 
+    def test_interrupted_sync_counts_committed_rows_in_status_and_history(
+        self, pg_engine, upsert_table, monkeypatch, tmp_path
+    ):
+        from unittest.mock import Mock
+
+        from oura_ingest import ingest
+        from oura_ingest.endpoint import simple_endpoint
+
+        endpoint = simple_endpoint(upsert_table, "day", lambda record: record)
+        monkeypatch.setattr(ingest, "ALL_ENDPOINTS", [endpoint])
+        monkeypatch.setattr(ingest, "BATCH_SIZE", 2)
+        monkeypatch.setattr(ingest, "_SENTINEL_PATH", tmp_path / "last-sync")
+        rows = [{"day": f"2025-01-0{day}", "score": 80} for day in (1, 2, 3)]
+
+        def interrupted(records):
+            yield from records
+            raise ConnectionError("next page unavailable")
+
+        client = Mock()
+        today = ingest.cfg.local_date()
+        monkeypatch.setattr(ingest.cfg, "local_date", lambda: today)
+        try:
+            # With a successful cursor the summary keeps that run's count.
+            # History always records the rows committed by each attempt.
+            attempts = [
+                (interrupted(rows[:2]), 2, 2, None, "error"),
+                (interrupted(rows), 3, 3, None, "error"),
+                (iter(rows), 3, 3, today, "success"),
+                (interrupted([]), 0, 3, today, "error"),
+            ]
+            for stream, committed, summary_count, cursor, result in attempts:
+                client.fetch_all.return_value = stream
+                ingest.sync_all(pg_engine, client)
+                with pg_engine.connect() as conn:
+                    status = conn.execute(
+                        text("SELECT record_count, last_sync_date FROM sync_log WHERE endpoint = :ep"),
+                        {"ep": endpoint.name},
+                    ).one()
+                    assert tuple(status) == (summary_count, cursor)
+                    history = conn.execute(
+                        text("SELECT record_count, status FROM sync_history WHERE endpoint = :ep ORDER BY id DESC"),
+                        {"ep": endpoint.name},
+                    ).first()
+                    assert tuple(history) == (committed, result)
+            with pg_engine.connect() as conn:
+                assert conn.scalar(text(f"SELECT count(*) FROM {upsert_table}")) == len(rows)
+        finally:
+            with pg_engine.begin() as conn:
+                conn.execute(text("DELETE FROM sync_history WHERE endpoint = :ep"), {"ep": endpoint.name})
+                conn.execute(text("DELETE FROM sync_log WHERE endpoint = :ep"), {"ep": endpoint.name})
+
     def test_multi_row_batch_normalises_missing_columns_to_null(self, pg_engine, upsert_table):
         from oura_ingest.ingest import _upsert_batch
 

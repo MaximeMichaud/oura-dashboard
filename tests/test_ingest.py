@@ -2,7 +2,7 @@
 
 import os
 from datetime import date, timedelta
-from unittest.mock import MagicMock, Mock, patch
+from unittest.mock import ANY, MagicMock, Mock, patch
 
 import pytest
 import requests
@@ -368,12 +368,13 @@ class TestRecordSyncFailure:
         engine.begin.return_value.__enter__ = Mock(return_value=conn)
         engine.begin.return_value.__exit__ = Mock(return_value=False)
 
-        _record_sync_failure(engine, "daily_sleep", "Connection refused")
+        _record_sync_failure(engine, "daily_sleep", "Connection refused", 3)
 
         conn.execute.assert_called_once()
         params = conn.execute.call_args[0][1]
         assert params["ep"] == "daily_sleep"
         assert params["err"] == "Connection refused"
+        assert params["cnt"] == 3
 
 
 class TestRecordSyncHistory:
@@ -597,9 +598,9 @@ class TestSyncAll:
             with pytest.raises(TokenExpiredError) as exc:
                 ingest.sync_all(engine, client)
 
-        sync.assert_called_once_with(engine, client, first)
-        record_failure.assert_called_once_with(engine, first.name, str(exc.value))
-        history.assert_called_once_with(engine, first.name, 0, 0, "error", str(exc.value))
+        sync.assert_called_once_with(engine, client, first, progress=ANY)
+        record_failure.assert_called_once_with(engine, first.name, str(exc.value), 0)
+        history.assert_called_once_with(engine, first.name, 0, ANY, "error", str(exc.value))
         sentinel.touch.assert_not_called()
         if isinstance(failure, OAuthError):
             assert "invalid_grant" in caplog.text
@@ -684,15 +685,15 @@ class TestSyncAll:
 
     def test_all_failed_endpoints_do_not_touch_sentinel(self):
         from oura_ingest import ingest
-        from oura_ingest.ingest import TransformError
+        from oura_ingest.endpoint import simple_endpoint
 
         engine, client = MagicMock(), MagicMock()
-        error = TransformError("ep_a", 1)
-        error.record_count = 2
-        error.duration = 1.5
+        ep = simple_endpoint("ep_a", "day", lambda row: {"day": row["day"]})
+        client.fetch_all.return_value = iter([{"day": "2025-01-01"}, {"day": "2025-01-02"}, {}])
         with (
-            patch.object(ingest, "ALL_ENDPOINTS", [self._endpoint("ep_a")]),
-            patch.object(ingest, "sync_endpoint", side_effect=error),
+            patch.object(ingest, "ALL_ENDPOINTS", [ep]),
+            patch.object(ingest, "_get_start_date", return_value="2025-01-01"),
+            patch.object(ingest, "_upsert_batch", return_value=2),
             patch.object(ingest, "_record_sync_failure") as mock_fail,
             patch.object(ingest, "_record_sync_history") as mock_history,
             patch.object(ingest, "_SENTINEL_PATH") as sentinel,
@@ -700,7 +701,7 @@ class TestSyncAll:
             ingest.sync_all(engine, client)
 
         mock_fail.assert_called_once()
-        assert mock_history.call_args.args[2:5] == (2, 1.5, "error")
+        assert mock_history.call_args.args[2:5] == (2, ANY, "error")
         sentinel.touch.assert_not_called()
 
     def test_view_refresh_failure_is_swallowed(self, caplog):

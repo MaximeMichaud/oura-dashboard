@@ -3,6 +3,7 @@ import logging
 import re
 import threading
 import time
+from dataclasses import dataclass, field
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -29,6 +30,15 @@ class TransformError(RuntimeError):
         self.record_count = 0
         self.duration = 0.0
         super().__init__(f"{failed_count} record(s) failed transformation for {endpoint_name}")
+
+
+@dataclass
+class _SyncProgress:
+    committed_rows: int = 0
+    started_at: float = field(default_factory=time.monotonic)
+
+    def elapsed(self) -> float:
+        return time.monotonic() - self.started_at
 
 
 log = logging.getLogger(__name__)
@@ -130,16 +140,17 @@ def _update_sync_log(engine: Engine, endpoint_name: str, count: int, sync_date: 
         conn.execute(text(sql), {"ep": endpoint_name, "d": cursor_date.isoformat(), "c": count})
 
 
-def _record_sync_failure(engine: Engine, endpoint_name: str, error_msg: str):
+def _record_sync_failure(engine: Engine, endpoint_name: str, error_msg: str, count: int):
     sql = (
-        "INSERT INTO sync_log (endpoint, updated_at, last_error, consecutive_failures) "
-        "VALUES (:ep, now(), :err, 1) "
+        "INSERT INTO sync_log (endpoint, updated_at, last_error, consecutive_failures, record_count) "
+        "VALUES (:ep, now(), :err, 1, :cnt) "
         "ON CONFLICT (endpoint) DO UPDATE SET "
         "last_error = :err, consecutive_failures = sync_log.consecutive_failures + 1, "
-        "updated_at = now()"
+        "record_count = CASE WHEN sync_log.last_sync_date IS NULL THEN EXCLUDED.record_count "
+        "ELSE sync_log.record_count END, updated_at = now()"
     )
     with engine.begin() as conn:
-        conn.execute(text(sql), {"ep": endpoint_name, "err": error_msg})
+        conn.execute(text(sql), {"ep": endpoint_name, "err": error_msg, "cnt": count})
 
 
 def _record_sync_history(
@@ -188,9 +199,10 @@ def _transform_stream(ep, records):
         raise TransformError(ep.name, failed_count)
 
 
-def sync_endpoint(engine: Engine, client: OuraClient, ep) -> int:
+def sync_endpoint(engine: Engine, client: OuraClient, ep, *, progress: _SyncProgress | None = None) -> int:
     """Sync a single endpoint: fetch from API, transform, upsert in chunks."""
-    t0 = time.monotonic()
+    if progress is None:
+        progress = _SyncProgress()
     today = cfg.local_date()
     initial_history_days = ep.initial_history_days
     if initial_history_days == -1:
@@ -205,7 +217,6 @@ def sync_endpoint(engine: Engine, client: OuraClient, ep) -> int:
         log.warning("[%s] Sync gap: %d days behind", ep.name, gap_days)
 
     # Stream and upsert in chunks instead of buffering all in RAM
-    count = 0
     stream = _transform_stream(
         ep,
         client.fetch_all(
@@ -218,13 +229,14 @@ def sync_endpoint(engine: Engine, client: OuraClient, ep) -> int:
     )
     try:
         for batch in _chunked(stream, BATCH_SIZE):
-            count += _upsert_batch(engine, ep.table, ep.pk, batch)
+            progress.committed_rows += _upsert_batch(engine, ep.table, ep.pk, batch)
     except TransformError as exc:
-        exc.record_count = count
-        exc.duration = time.monotonic() - t0
+        exc.record_count = progress.committed_rows
+        exc.duration = progress.elapsed()
         raise
 
-    duration = time.monotonic() - t0
+    count = progress.committed_rows
+    duration = progress.elapsed()
 
     _update_sync_log(engine, ep.name, count, today)
 
@@ -250,8 +262,9 @@ def sync_all(engine: Engine, client: OuraClient, only_endpoint: str | None = Non
         total = 0
         successful_endpoints = 0
         for ep in endpoints:
+            progress = _SyncProgress()
             try:
-                total += sync_endpoint(engine, client, ep)
+                total += sync_endpoint(engine, client, ep, progress=progress)
                 successful_endpoints += 1
             except Exception as e:
                 auth_error = None
@@ -263,16 +276,11 @@ def sync_all(engine: Engine, client: OuraClient, only_endpoint: str | None = Non
                     log.critical("%s. Stopping all syncs.", auth_error)
 
                 message = auth_error or str(e)
+                count = progress.committed_rows
+                duration = progress.elapsed()
                 try:
-                    _record_sync_failure(engine, ep.name, message)
-                    _record_sync_history(
-                        engine,
-                        ep.name,
-                        getattr(e, "record_count", 0),
-                        getattr(e, "duration", 0),
-                        "error",
-                        message,
-                    )
+                    _record_sync_failure(engine, ep.name, message, count)
+                    _record_sync_history(engine, ep.name, count, duration, "error", message)
                 except SQLAlchemyError:
                     if not auth_error:
                         raise
