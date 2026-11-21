@@ -388,6 +388,59 @@ def test_api_overview_skips_missing_spo2_and_stress_summaries():
     assert provider.stress_latest(date(2026, 7, 1))["day_summary"] is None
 
 
+@pytest.mark.parametrize(
+    "start",
+    [
+        pytest.param(date(2026, 10, 2), id="range-starts-on-first-readiness-day"),
+        pytest.param(date(2026, 10, 1), id="range-already-holds-previous-night"),
+    ],
+)
+def test_api_hrv_vs_readiness_reads_the_night_before_the_first_day(monkeypatch, start):
+    """Each readiness day pairs with the previous night, as in the Postgres join.
+
+    The Oura API only returns rows inside the requested dates, so the first day of
+    the range needs the sleep of the day before it.
+    """
+    payloads = {
+        "sleep": [
+            {"day": "2026-10-01", "type": "long_sleep", "total_sleep_duration": 28800, "average_hrv": 60},
+            {"day": "2026-10-02", "type": "long_sleep", "total_sleep_duration": 27000, "average_hrv": 70},
+            {"day": "2026-10-03", "type": "long_sleep", "total_sleep_duration": 27500, "average_hrv": 75},
+        ],
+        "daily_readiness": [
+            {"day": "2026-10-02", "score": 80},
+            {"day": "2026-10-03", "score": 90},
+            {"day": "2026-10-04", "score": 95},
+        ],
+    }
+    calls = []
+
+    def get(url, headers=None, params=None, timeout=None):
+        endpoint = url.rsplit("/", 1)[-1]
+        calls.append((endpoint, dict(params)))
+        rows = [row for row in payloads[endpoint] if params["start_date"] <= row["day"] <= params["end_date"]]
+        return _api_response(data=rows)
+
+    monkeypatch.setattr("data.api_provider.requests.get", get)
+    end = date(2026, 10, 3)
+
+    provider = ApiProvider("test-token")
+    provider.sleep_duration_breakdown(start, end)  # Overview has already loaded this range.
+    calls.clear()
+    frame = provider.hrv_vs_readiness(start, end)
+
+    assert [(row.day.date(), row.hrv, row.readiness) for row in frame.itertuples(index=False)] == [
+        (date(2026, 10, 2), 60, 80),
+        (date(2026, 10, 3), 70, 90),
+    ]
+    readiness_bounds = [params for endpoint, params in calls if endpoint == "daily_readiness"]
+    assert readiness_bounds == [{"start_date": start.isoformat(), "end_date": end.isoformat()}]
+    sleep_bounds = [params for endpoint, params in calls if endpoint == "sleep"]
+    assert sleep_bounds == (
+        [{"start_date": "2026-10-01", "end_date": "2026-10-02"}] if start == date(2026, 10, 2) else []
+    )
+
+
 def test_api_heart_rate_daily_uses_the_selected_timezone(monkeypatch):
     monkeypatch.setattr(providers.st, "session_state", {"user_timezone": "America/Toronto"})
     provider = ApiProvider("test-token")

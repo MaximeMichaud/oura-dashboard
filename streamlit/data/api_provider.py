@@ -350,6 +350,11 @@ class ApiProvider:
     def hrv_vs_readiness(self, start: date, end: date) -> pd.DataFrame:
         sleep = self._fetch_cached("sleep", start, end)
         readiness = self._fetch_cached("daily_readiness", start, end)
+        if any(row["day"] == start.isoformat() for row in readiness):
+            # Reuse Overview's cached range and fetch the preceding night separately.
+            previous_day = start - timedelta(days=1)
+            preceding = self._fetch_cached("sleep", previous_day, start)
+            sleep = sleep + [row for row in preceding if row["day"] == previous_day.isoformat()]
 
         # Build primary sleep per day
         hrv_by_day = {}
