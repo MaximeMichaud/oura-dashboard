@@ -6,6 +6,7 @@ from unittest.mock import MagicMock, Mock, patch
 
 import pytest
 import requests
+from oura_ingest.auth import OAuthError
 from oura_ingest.ingest import _validate_ident
 
 
@@ -575,34 +576,51 @@ class TestSyncAll:
         # The healthcheck sentinel is written.
         sentinel.touch.assert_called_once()
 
-    def test_token_expired_on_401_raises_token_expired_error(self):
+    @pytest.mark.parametrize(
+        "failure",
+        [requests.HTTPError(response=Mock(status_code=401)), OAuthError("invalid_grant")],
+        ids=["http-401", "oauth-refresh"],
+    )
+    def test_auth_failure_records_the_attempt_before_stopping_all_endpoints(self, failure, caplog):
         from oura_ingest import ingest
         from oura_ingest.ingest import TokenExpiredError
 
         engine, client = MagicMock(), MagicMock()
-        http_401 = requests.HTTPError(response=Mock(status_code=401))
+        first, second = self._endpoint("ep_a"), self._endpoint("ep_b")
         with (
-            patch.object(ingest, "ALL_ENDPOINTS", [self._endpoint("ep_a")]),
-            patch.object(ingest, "sync_endpoint", side_effect=http_401),
-            patch.object(ingest, "_SENTINEL_PATH"),
+            patch.object(ingest, "ALL_ENDPOINTS", [first, second]),
+            patch.object(ingest, "sync_endpoint", side_effect=failure) as sync,
+            patch.object(ingest, "_record_sync_failure") as record_failure,
+            patch.object(ingest, "_record_sync_history") as history,
+            patch.object(ingest, "_SENTINEL_PATH") as sentinel,
         ):
-            with pytest.raises(TokenExpiredError):
+            with pytest.raises(TokenExpiredError) as exc:
                 ingest.sync_all(engine, client)
 
-    def test_oauth_error_raises_token_expired_error(self):
-        """A failed OAuth refresh must stop syncing the same way an expired legacy token does."""
+        sync.assert_called_once_with(engine, client, first)
+        record_failure.assert_called_once_with(engine, first.name, str(exc.value))
+        history.assert_called_once_with(engine, first.name, 0, 0, "error", str(exc.value))
+        sentinel.touch.assert_not_called()
+        if isinstance(failure, OAuthError):
+            assert "invalid_grant" in caplog.text
+            assert "make oauth-setup" in caplog.text
+
+    @pytest.mark.parametrize("writer", ["_record_sync_failure", "_record_sync_history"])
+    def test_auth_failure_still_stops_sync_if_recording_fails(self, writer, caplog):
         from oura_ingest import ingest
-        from oura_ingest.auth import OAuthError
-        from oura_ingest.ingest import TokenExpiredError
+        from sqlalchemy.exc import OperationalError
 
-        engine, client = MagicMock(), MagicMock()
+        rejected = requests.HTTPError(response=Mock(status_code=401))
         with (
-            patch.object(ingest, "ALL_ENDPOINTS", [self._endpoint("ep_a")]),
-            patch.object(ingest, "sync_endpoint", side_effect=OAuthError("invalid_grant")),
-            patch.object(ingest, "_SENTINEL_PATH"),
+            patch.object(ingest, "ALL_ENDPOINTS", [self._endpoint("ep_a"), self._endpoint("ep_b")]),
+            patch.object(ingest, "sync_endpoint", side_effect=rejected) as sync,
+            patch.object(ingest, writer, side_effect=OperationalError(None, None, Exception("database unavailable"))),
+            pytest.raises(ingest.TokenExpiredError) as exc,
         ):
-            with pytest.raises(TokenExpiredError):
-                ingest.sync_all(engine, client)
+            ingest.sync_all(MagicMock(), MagicMock())
+        sync.assert_called_once()
+        assert exc.value.__cause__ is rejected
+        assert "database unavailable" in caplog.text
 
     def test_non_401_http_error_records_failure_then_continues_to_next_endpoint(self):
         from oura_ingest import ingest
@@ -619,9 +637,7 @@ class TestSyncAll:
         ):
             ingest.sync_all(engine, client)
 
-        # This guards the production `except requests.HTTPError` branch specifically (distinct
-        # from the generic `except Exception` branch): a non-401 API error on one endpoint, after
-        # retries are exhausted, must not short-circuit the remaining endpoints.
+        # Exhausting retries for one endpoint must not short-circuit the others.
         assert [c.args[2] for c in mock_sync.call_args_list] == [ep_a, ep_b]
         mock_fail.assert_called_once()
         assert mock_fail.call_args[0][1] == "ep_a"

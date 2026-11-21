@@ -9,6 +9,7 @@ from pathlib import Path
 import requests
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
+from sqlalchemy.exc import SQLAlchemyError
 
 from .api_client import OuraClient
 from .auth import OAuthError
@@ -252,29 +253,32 @@ def sync_all(engine: Engine, client: OuraClient, only_endpoint: str | None = Non
             try:
                 total += sync_endpoint(engine, client, ep)
                 successful_endpoints += 1
-            except requests.HTTPError as e:
-                if e.response is not None and e.response.status_code == 401:
-                    log.critical("Oura API token is invalid or expired (401). Stopping all syncs.")
-                    raise TokenExpiredError("Oura API token is invalid or expired") from e
-                _record_sync_failure(engine, ep.name, str(e))
-                _record_sync_history(engine, ep.name, 0, 0, "error", str(e))
-                log.error("[%s] Sync failed", ep.name, exc_info=True)
-            except OAuthError as e:
-                log.critical(
-                    "Oura OAuth token refresh failed (%s). Stopping all syncs; re-run 'make oauth-setup'.",
-                    e,
-                )
-                raise TokenExpiredError("Oura OAuth token refresh failed") from e
             except Exception as e:
-                _record_sync_failure(engine, ep.name, str(e))
-                _record_sync_history(
-                    engine,
-                    ep.name,
-                    getattr(e, "record_count", 0),
-                    getattr(e, "duration", 0),
-                    "error",
-                    str(e),
-                )
+                auth_error = None
+                if isinstance(e, OAuthError):
+                    auth_error = "Oura OAuth token refresh failed"
+                    log.critical("%s (%s). Stopping all syncs; re-run 'make oauth-setup'.", auth_error, e)
+                elif isinstance(e, requests.HTTPError) and e.response is not None and e.response.status_code == 401:
+                    auth_error = "Oura API token is invalid or expired (401)"
+                    log.critical("%s. Stopping all syncs.", auth_error)
+
+                message = auth_error or str(e)
+                try:
+                    _record_sync_failure(engine, ep.name, message)
+                    _record_sync_history(
+                        engine,
+                        ep.name,
+                        getattr(e, "record_count", 0),
+                        getattr(e, "duration", 0),
+                        "error",
+                        message,
+                    )
+                except SQLAlchemyError:
+                    if not auth_error:
+                        raise
+                    log.exception("[%s] Could not record the authentication failure", ep.name)
+                if auth_error:
+                    raise TokenExpiredError(auth_error) from e
                 log.error("[%s] Sync failed", ep.name, exc_info=True)
 
         # Refresh materialized view after sync (CONCURRENTLY cannot run inside a transaction)
