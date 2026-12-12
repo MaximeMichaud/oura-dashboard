@@ -10,7 +10,7 @@ const chrome = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || "/opt/google/chrome
 async function openDashboard(t, route) {
   const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
   t.after(() => browser.close());
-  const page = await browser.newPage();
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
   const picker = (name) => page.getByRole("combobox", { name, exact: true });
   const historyLength = () => page.evaluate(() => history.length);
 
@@ -21,17 +21,35 @@ async function openDashboard(t, route) {
   }
 
   async function choose(name, value) {
-    await picker(name).click();
-    await picker(name).fill(value);
+    const control = picker(name);
+    await control.scrollIntoViewIfNeeded();
+    await control.click();
+    await page.getByRole("listbox").waitFor();
+    // Only the timezone list needs filtering to mount the requested option.
+    if (name === "Timezone") await control.fill(value);
+    // The input updates before the rerun starts. Observe its completion even
+    // when a quick rerun finishes before the next Playwright poll.
+    const rerun = await page.getByTestId("stApp").evaluateHandle((app) => {
+      const state = { done: false };
+      const observer = new MutationObserver((changes) => {
+        if (changes.some((change) => change.oldValue === "running")) {
+          state.done = true;
+          observer.disconnect();
+        }
+      });
+      observer.observe(app, { attributeFilter: ["data-test-script-state"], attributeOldValue: true });
+      return state;
+    });
     await page.getByRole("option", { name: value, exact: true }).click();
-    await page.waitForFunction(
-      ([label, expected]) => document.querySelector(`input[aria-label="${label}"]`)?.value === expected,
-      [name, value],
-    );
+    await page.waitForFunction((state) => state.done, rerun);
+    await rerun.dispose();
+    assert.equal(await picker(name).inputValue(), value);
   }
 
   await page.goto(`${baseUrl}/${route}`);
   await ready(route);
+  await page.locator(".js-plotly-plot").first().waitFor();
+  await page.evaluate(() => document.fonts.ready);
   return { page, picker, historyLength, ready, choose };
 }
 
