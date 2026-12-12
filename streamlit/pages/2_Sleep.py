@@ -4,7 +4,7 @@ from datetime import date, timedelta
 
 from components.charts import bar_chart, line_chart, pie_chart, seven_day_trend, stacked_area
 from components.metrics import duration_in, stat_card
-from components.sleep import sleep_timeline
+from components.sleep import sleep_analysis_details, sleep_timeline
 from components.theme import BLUE, CYAN, EFFICIENCY_THRESHOLDS, GREEN, PINK, PURPLE, RED, SLEEP_PHASE_COLORS
 from data.providers import get_provider
 
@@ -81,6 +81,8 @@ with c2:
         st.plotly_chart(fig, width="stretch")
 
 # -- Rows 3 and 4: Sleep phases and intra-night HR/HRV --
+if details := sleep_analysis_details(session):
+    st.caption(details)
 timeline = sleep_timeline(session, st.session_state.get("user_timezone", "UTC"))
 if timeline is not None:
     st.plotly_chart(timeline.phase_chart(), width="stretch")

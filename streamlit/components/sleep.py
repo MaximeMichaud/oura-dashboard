@@ -15,6 +15,25 @@ from components.theme import SLEEP_PHASE_COLORS
 _PHASES = {"1": "Deep", "2": "Light", "3": "REM", "4": "Awake"}
 
 
+def sleep_analysis_details(session: dict) -> str:
+    """Explain how Oura last updated the selected night when that metadata exists."""
+    notes = []
+    version = session.get("sleep_algorithm_version")
+    if version in {"v1", "v2"}:
+        notes.append(f"Sleep algorithm {version}")
+    reason = {
+        "foreground_sleep_analysis": "In-app analysis",
+        "bedtime_edit": "Bedtime edited",
+        "background_sleep_analysis": "Background analysis",
+        "background_created_foreground_updated": "Background analysis updated in the app",
+    }.get(session.get("sleep_analysis_reason"))
+    if reason:
+        notes.append(reason)
+    if session.get("low_battery_alert") is True:
+        notes.append("Low battery alert")
+    return " · ".join(notes)
+
+
 def _timestamp(value, timezone) -> pd.Timestamp | None:
     if not isinstance(value, (str, datetime)):
         return None

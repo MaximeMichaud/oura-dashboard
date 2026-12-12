@@ -504,6 +504,7 @@ class ApiProvider:
             "sleep_phase_5_min": s.get("sleep_phase_5_min"),
             "sleep_algorithm_version": s.get("sleep_algorithm_version"),
             "sleep_analysis_reason": s.get("sleep_analysis_reason"),
+            "low_battery_alert": s.get("low_battery_alert"),
             "average_heart_rate": s.get("average_heart_rate"),
         }
 

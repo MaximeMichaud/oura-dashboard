@@ -5,7 +5,7 @@ from unittest.mock import Mock
 
 import pandas as pd
 import pytest
-from components.sleep import sleep_timeline
+from components.sleep import sleep_analysis_details, sleep_timeline
 from components.theme import RED
 from data import providers
 from data.api_provider import ApiProvider
@@ -20,6 +20,7 @@ def test_api_sleep_session_keeps_both_phase_resolutions_and_sample_metadata():
         "sleep_phase_5_min": "2",
         "sleep_algorithm_version": "v2",
         "sleep_analysis_reason": "bedtime_edit",
+        "low_battery_alert": True,
         "heart_rate": {"timestamp": "2026-07-08T01:00:00Z", "interval": 300, "items": [61]},
     }
     provider = ApiProvider("test-token")
@@ -37,6 +38,9 @@ def test_sleep_page_uses_30_second_phases_and_independent_sample_clocks(monkeypa
         "bedtime_end": "2026-07-08T04:11:15Z",
         "sleep_phase_30_sec": "4" + "1" * 10 + "44" + "2" * 10 + "333",
         "sleep_phase_5_min": "414",
+        "sleep_algorithm_version": "v2",
+        "sleep_analysis_reason": "bedtime_edit",
+        "low_battery_alert": True,
         "heart_rate": {"interval": 300, "items": [49, 51, 52, 53]},
         "hrv": {"timestamp": "2026-07-08T03:59:15Z", "interval": 180, "items": [34, 35, None, 37, 38]},
     }
@@ -48,6 +52,7 @@ def test_sleep_page_uses_30_second_phases_and_independent_sample_clocks(monkeypa
     page.run()
 
     assert not page.exception
+    assert "Sleep algorithm v2 · Bedtime edited · Low battery alert" in [caption.value for caption in page.caption]
     plots = [json.loads(chart.proto.spec) for chart in page.get("plotly_chart")]
     timeline = next(plot for plot in plots if plot["layout"]["title"]["text"] == "Sleep Phase Timeline (30 s)")
     assert timeline["layout"]["xaxis"]["range"] == ["2026-07-07T23:59:30", "2026-07-08T00:11:15"]
@@ -179,3 +184,11 @@ def test_sleep_samples_preserve_gaps_and_only_use_recorded_values_for_stats():
     assert trace.connectgaps is False
     assert "Min: 52  |  Mean: 58  |  Max: 64" in chart.layout.title.text
     assert timeline.sample_chart({"items": [None, None]}, RED, "HR", "bpm") is None
+
+
+def test_analysis_details_only_include_information_reported_by_oura():
+    assert not sleep_analysis_details({})
+    assert not sleep_analysis_details({"sleep_algorithm_version": None, "low_battery_alert": False})
+    assert not sleep_analysis_details({"sleep_analysis_reason": "unknown"})
+    assert sleep_analysis_details({"sleep_algorithm_version": "v1"}) == "Sleep algorithm v1"
+    assert sleep_analysis_details({"sleep_analysis_reason": "background_sleep_analysis"}) == "Background analysis"
