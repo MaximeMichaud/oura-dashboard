@@ -203,13 +203,14 @@ def test_primary_sleep_panels_ignore_missing_duration_when_measured(dashboard_co
             day date, type text, total_sleep int, efficiency int, average_hrv real, lowest_heart_rate int,
             latency int, average_breath real, deep_sleep int, light_sleep int, rem_sleep int, awake_time int,
             bedtime_start timestamptz, sleep_phase_5_min text, heart_rate jsonb, hrv jsonb,
-            sleep_phase_30_sec text, bedtime_end timestamptz
+            sleep_phase_30_sec text, bedtime_end timestamptz, id text DEFAULT 'b'
         ) ON COMMIT DROP;
         INSERT INTO sleep VALUES (
             '2026-10-01', 'long_sleep', 25000, 90, 72, 50, 600, 15, 7200, 14000, 3800, 900,
             '2026-09-30 23:00+00', '1', '{"items":[50]}', '{"items":[72]}'
         );
     """)
+    dashboard_connection.exec_driver_sql("UPDATE sleep SET id = 'a'")
     panels = {"oura-overview": {8}, "oura-sleep": {*range(1, 15), 16, 17}}
     queries = {}
     for dashboard in loaded_dashboards:
@@ -223,6 +224,11 @@ def test_primary_sleep_panels_ignore_missing_duration_when_measured(dashboard_co
     expected = {key: dashboard_connection.exec_driver_sql(sql).all() for key, sql in queries.items()}
     assert len(expected) == 20 and all(expected.values())
     dashboard_connection.exec_driver_sql("INSERT INTO sleep (day, type) VALUES ('2026-10-01', 'long_sleep')")
+    # Put an equally long session before the selected one in physical order.
+    dashboard_connection.exec_driver_sql("""
+        INSERT INTO sleep (day, type, total_sleep, average_hrv) VALUES ('2026-10-01', 'long_sleep', 25000, 44);
+        UPDATE sleep SET id = 'a' WHERE id = 'a';
+    """)
     for key, sql in queries.items():
         assert dashboard_connection.exec_driver_sql(sql).all() == expected[key], key
 
@@ -238,7 +244,9 @@ def test_primary_sleep_panels_ignore_missing_duration_when_measured(dashboard_co
 def test_seven_day_average_uses_calendar_days_and_preceding_history(
     dashboard_connection, loaded_dashboards, uid, panel_id, table, column, scale
 ):
-    extra_columns = ", type text DEFAULT 'long_sleep', total_sleep integer DEFAULT 28800" if table == "sleep" else ""
+    extra_columns = (
+        ", id text, type text DEFAULT 'long_sleep', total_sleep integer DEFAULT 28800" if table == "sleep" else ""
+    )
     dashboard_connection.exec_driver_sql(
         f"CREATE TEMP TABLE {table} (day date, {column} integer{extra_columns}) ON COMMIT DROP"
     )

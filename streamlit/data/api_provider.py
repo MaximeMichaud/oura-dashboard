@@ -51,6 +51,23 @@ def _latest_record(records, end: date, predicate=None) -> dict | None:
     return max(chosen, key=lambda row: row["day"])
 
 
+def _primary_sleep_by_day(records: list[dict]) -> dict[str, dict]:
+    """Match PostgreSQL's total_sleep DESC NULLS LAST, id ordering."""
+
+    def rank(row):
+        duration = row.get("total_sleep_duration")
+        return duration is None, -(duration or 0), row.get("id") or ""
+
+    primary = {}
+    for row in records:
+        if row.get("type") != "long_sleep":
+            continue
+        day = row["day"]
+        if day not in primary or rank(row) < rank(primary[day]):
+            primary[day] = row
+    return primary
+
+
 def _duration(seconds, unit_seconds: float) -> float | None:
     """Convert a duration without reading a missing value as zero."""
     return None if seconds is None else seconds / unit_seconds
@@ -328,17 +345,7 @@ class ApiProvider:
     def sleep_duration_breakdown(self, start: date, end: date) -> pd.DataFrame:
         data = self._fetch_cached("sleep", start, end)
         records = []
-        seen_days = set()
-        # Sort by total_sleep desc to keep primary sleep per day
-        sorted_data = sorted(
-            [d for d in data if d.get("type") == "long_sleep"],
-            key=lambda d: (d.get("day", ""), -(d.get("total_sleep_duration") or 0)),
-        )
-        for d in sorted_data:
-            day = d.get("day")
-            if day in seen_days:
-                continue
-            seen_days.add(day)
+        for day, d in _primary_sleep_by_day(data).items():
             records.append(
                 {
                     "day": day,
@@ -404,11 +411,7 @@ class ApiProvider:
             preceding = self._fetch_cached("sleep", previous_day, start)
             sleep = sleep + [row for row in preceding if row["day"] == previous_day.isoformat()]
 
-        # Build primary sleep per day
-        hrv_by_day = {}
-        for s in sorted(sleep, key=lambda x: -(x.get("total_sleep_duration") or 0)):
-            if s.get("type") == "long_sleep" and s.get("day") not in hrv_by_day:
-                hrv_by_day[s["day"]] = s.get("average_hrv")
+        hrv_by_day = {day: s.get("average_hrv") for day, s in _primary_sleep_by_day(sleep).items()}
 
         records = []
         for r in readiness:
@@ -442,10 +445,7 @@ class ApiProvider:
         # HRV from sleep
         sleep = self._fetch_cached("sleep", start, end)
         if sleep:
-            primary = {}
-            for s in sorted(sleep, key=lambda x: -(x.get("total_sleep_duration") or 0)):
-                if s.get("type") == "long_sleep" and s.get("day") not in primary:
-                    primary[s["day"]] = s.get("average_hrv")
+            primary = {day: s.get("average_hrv") for day, s in _primary_sleep_by_day(sleep).items()}
             hrv_df = pd.DataFrame(list(primary.items()), columns=["day", "average_hrv"])
             hrv_df["day"] = pd.to_datetime(hrv_df["day"])
             hrv_df["week"] = hrv_df["day"].dt.to_period("W").dt.start_time
@@ -468,10 +468,9 @@ class ApiProvider:
 
     def sleep_session(self, night: date) -> dict | None:
         data = self._fetch_cached("sleep", night - timedelta(days=1), night + timedelta(days=1))
-        sessions = [d for d in data if d.get("type") == "long_sleep" and d.get("day") == night.isoformat()]
-        if not sessions:
+        s = _primary_sleep_by_day(data).get(night.isoformat())
+        if s is None:
             return None
-        s = max(sessions, key=lambda x: x.get("total_sleep_duration") or 0)
         return {
             "total_sleep": s.get("total_sleep_duration"),
             "efficiency": s.get("efficiency"),
@@ -508,41 +507,21 @@ class ApiProvider:
     def sleep_phases_stacked(self, start: date, end: date) -> pd.DataFrame:
         return self.sleep_duration_breakdown(start, end)
 
+    def _sleep_trend(self, start: date, end: date, field: str, column: str) -> pd.DataFrame:
+        primary = _primary_sleep_by_day(self._fetch_cached("sleep", start, end))
+        rows = [(day, row.get(field)) for day, row in primary.items()]
+        df = pd.DataFrame(rows, columns=["day", column])
+        df["day"] = pd.to_datetime(df["day"])
+        return df.sort_values("day").reset_index(drop=True)
+
     def sleep_hrv_trend(self, start: date, end: date) -> pd.DataFrame:
-        data = self._fetch_cached("sleep", start, end)
-        primary = {}
-        for s in sorted(data, key=lambda x: -(x.get("total_sleep_duration") or 0)):
-            if s.get("type") == "long_sleep" and s.get("day") not in primary:
-                primary[s["day"]] = s.get("average_hrv")
-        df = pd.DataFrame(list(primary.items()), columns=["day", "hrv"])
-        if not df.empty:
-            df["day"] = pd.to_datetime(df["day"])
-            df = df.sort_values("day")
-        return df
+        return self._sleep_trend(start, end, "average_hrv", "hrv")
 
     def sleep_resting_hr_trend(self, start: date, end: date) -> pd.DataFrame:
-        data = self._fetch_cached("sleep", start, end)
-        primary = {}
-        for s in sorted(data, key=lambda x: -(x.get("total_sleep_duration") or 0)):
-            if s.get("type") == "long_sleep" and s.get("day") not in primary:
-                primary[s["day"]] = s.get("lowest_heart_rate")
-        df = pd.DataFrame(list(primary.items()), columns=["day", "hr"])
-        if not df.empty:
-            df["day"] = pd.to_datetime(df["day"])
-            df = df.sort_values("day")
-        return df
+        return self._sleep_trend(start, end, "lowest_heart_rate", "hr")
 
     def sleep_efficiency_trend(self, start: date, end: date) -> pd.DataFrame:
-        data = self._fetch_cached("sleep", start, end)
-        primary = {}
-        for s in sorted(data, key=lambda x: -(x.get("total_sleep_duration") or 0)):
-            if s.get("type") == "long_sleep" and s.get("day") not in primary:
-                primary[s["day"]] = s.get("efficiency")
-        df = pd.DataFrame(list(primary.items()), columns=["day", "efficiency"])
-        if not df.empty:
-            df["day"] = pd.to_datetime(df["day"])
-            df = df.sort_values("day")
-        return df
+        return self._sleep_trend(start, end, "efficiency", "efficiency")
 
     def sleep_contributors_table(self, start: date, end: date) -> pd.DataFrame:
         data = self._fetch_cached("daily_sleep", start, end)
@@ -564,28 +543,12 @@ class ApiProvider:
         return pd.DataFrame(records).sort_values("Date", ascending=False) if records else pd.DataFrame()
 
     def sleep_latency_trend(self, start: date, end: date) -> pd.DataFrame:
-        data = self._fetch_cached("sleep", start, end)
-        primary = {}
-        for s in sorted(data, key=lambda x: -(x.get("total_sleep_duration") or 0)):
-            if s.get("type") == "long_sleep" and s.get("day") not in primary:
-                primary[s["day"]] = _duration(s.get("latency"), 60.0)
-        df = pd.DataFrame(list(primary.items()), columns=["day", "latency_min"])
-        if not df.empty:
-            df["day"] = pd.to_datetime(df["day"])
-            df = df.sort_values("day")
+        df = self._sleep_trend(start, end, "latency", "latency_min")
+        df["latency_min"] = pd.to_numeric(df["latency_min"]) / 60
         return df
 
     def sleep_breathing_trend(self, start: date, end: date) -> pd.DataFrame:
-        data = self._fetch_cached("sleep", start, end)
-        primary = {}
-        for s in sorted(data, key=lambda x: -(x.get("total_sleep_duration") or 0)):
-            if s.get("type") == "long_sleep" and s.get("day") not in primary:
-                primary[s["day"]] = s.get("average_breath")
-        df = pd.DataFrame(list(primary.items()), columns=["day", "breath"])
-        if not df.empty:
-            df["day"] = pd.to_datetime(df["day"])
-            df = df.sort_values("day")
-        return df
+        return self._sleep_trend(start, end, "average_breath", "breath")
 
     def optimal_bedtime(self, end_date: date) -> dict:
         last = _latest_record(self._fetch_cached("sleep_time", _HISTORY_START, end_date), end_date)

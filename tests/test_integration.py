@@ -150,30 +150,35 @@ class TestGrafanaRoleIsolation:
 
 
 class TestSleepPrimaryView:
-    def test_upgrade_preserves_grafana_access_and_rebuilds_only_once(self, pg_engine):
+    @pytest.mark.parametrize("order", ["DESC", "DESC NULLS LAST"])
+    def test_upgrade_preserves_grafana_access_and_rebuilds_only_once(self, pg_engine, order):
         # Run the schema in our own transaction so the entire upgrade rolls back.
         schema = (Path(__file__).parents[1] / "postgres/init.sql").read_text()
         migration = text(schema.split("BEGIN;", 1)[1].rsplit("COMMIT;", 1)[0])
         with pg_engine.connect() as conn:
-            conn.exec_driver_sql("""
+            conn.exec_driver_sql(f"""
                 CREATE SCHEMA test_sleep_upgrade;
                 SET LOCAL search_path = test_sleep_upgrade;
                 CREATE TABLE sleep (LIKE public.sleep);
-                CREATE INDEX idx_sleep_type_day_total ON sleep(type, day, total_sleep DESC);
+                CREATE INDEX idx_sleep_type_day_total ON sleep(type, day, total_sleep {order});
                 INSERT INTO sleep (id, day, type, total_sleep) VALUES
                     ('missing', '2026-10-01', 'long_sleep', NULL),
                     ('short', '2026-10-01', 'long_sleep', 4000),
                     ('long', '2026-10-01', 'long_sleep', 25000);
                 CREATE MATERIALIZED VIEW sleep_primary AS
                     SELECT DISTINCT ON (day) * FROM sleep WHERE type = 'long_sleep'
-                    ORDER BY day, total_sleep DESC;
+                    ORDER BY day, total_sleep {order};
                 CREATE UNIQUE INDEX idx_sleep_primary_day ON sleep_primary(day);
                 GRANT SELECT ON sleep_primary TO oura_grafana;
             """)
-            assert conn.exec_driver_sql("SELECT id FROM sleep_primary").scalar_one() == "missing"
+            prior = "missing" if order == "DESC" else "long"
+            assert conn.exec_driver_sql("SELECT id FROM sleep_primary").scalar_one() == prior
+            conn.exec_driver_sql("""
+                INSERT INTO sleep (id, day, type, total_sleep) VALUES ('equal', '2026-10-01', 'long_sleep', 25000)
+            """)
 
             conn.execute(migration)
-            assert conn.exec_driver_sql("SELECT id FROM sleep_primary").scalar_one() == "long"
+            assert conn.exec_driver_sql("SELECT id FROM sleep_primary").scalar_one() == "equal"
             assert conn.exec_driver_sql(
                 "SELECT has_table_privilege('oura_grafana', 'sleep_primary', 'SELECT')"
             ).scalar()
@@ -188,7 +193,7 @@ class TestSleepPrimaryView:
             conn.execute(migration)
             assert conn.exec_driver_sql(objects).one() == upgraded
             conn.exec_driver_sql("REFRESH MATERIALIZED VIEW CONCURRENTLY sleep_primary")
-            assert conn.exec_driver_sql("SELECT id FROM sleep_primary").scalar_one() == "long"
+            assert conn.exec_driver_sql("SELECT id FROM sleep_primary").scalar_one() == "equal"
 
     def test_view_exists(self, pg_engine):
         """sleep_primary materialized view should exist."""

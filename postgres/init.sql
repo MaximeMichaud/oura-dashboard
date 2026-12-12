@@ -38,11 +38,11 @@ CREATE INDEX IF NOT EXISTS idx_sleep_day ON sleep(day);
 CREATE INDEX IF NOT EXISTS idx_sleep_day_type ON sleep(day, type);
 -- Replace the old DESC index once to match the primary session ordering.
 DO $$ BEGIN
-    IF pg_index_column_has_property(to_regclass('idx_sleep_type_day_total'), 3, 'nulls_first') THEN
+    IF (SELECT indnkeyatts < 4 FROM pg_index WHERE indexrelid = to_regclass('idx_sleep_type_day_total')) THEN
         DROP INDEX idx_sleep_type_day_total;
     END IF;
 END $$;
-CREATE INDEX IF NOT EXISTS idx_sleep_type_day_total ON sleep(type, day, total_sleep DESC NULLS LAST);
+CREATE INDEX IF NOT EXISTS idx_sleep_type_day_total ON sleep(type, day, total_sleep DESC NULLS LAST, id);
 
 ALTER TABLE sleep
     ADD COLUMN IF NOT EXISTS sleep_phase_30_sec TEXT,
@@ -358,7 +358,7 @@ DO $$
 DECLARE
     restore_grafana_select boolean;
 BEGIN
-    IF pg_get_viewdef(to_regclass('sleep_primary')) ~ 'total_sleep DESC;$' THEN
+    IF pg_get_viewdef(to_regclass('sleep_primary')) ~ 'total_sleep DESC( NULLS LAST)?;$' THEN
         restore_grafana_select := has_table_privilege(to_regrole('oura_grafana'), 'sleep_primary', 'SELECT');
         DROP MATERIALIZED VIEW sleep_primary;
     END IF;
@@ -367,7 +367,7 @@ BEGIN
     SELECT DISTINCT ON (day) *
     FROM sleep
     WHERE type = 'long_sleep'
-    ORDER BY day, total_sleep DESC NULLS LAST;
+    ORDER BY day, total_sleep DESC NULLS LAST, id;
 
     IF restore_grafana_select THEN
         GRANT SELECT ON sleep_primary TO oura_grafana;

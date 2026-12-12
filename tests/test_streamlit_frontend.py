@@ -431,16 +431,35 @@ def frontend_pg_connection(monkeypatch):
         engine.dispose()
 
 
+@pytest.mark.parametrize("first,second", [(25000, 25000), (None, 0)])
+def test_api_primary_sleep_is_independent_of_input_order(first, second):
+    night = date(2026, 10, 1)
+    provider = ApiProvider("test-token")
+    base = {"day": night.isoformat(), "type": "long_sleep"}
+    sessions = [
+        dict(base, id="b", total_sleep_duration=first, average_hrv=44, latency=1800, deep_sleep_duration=600),
+        dict(base, id="a", total_sleep_duration=second, average_hrv=55, latency=600, deep_sleep_duration=3600),
+        dict(base, id="0", type="late_nap", total_sleep_duration=27000, average_hrv=32),
+    ]
+    for records in (sessions, sessions[::-1]):
+        provider._fetch_cached = Mock(return_value=records)
+        assert provider.sleep_session(night)["average_hrv"] == 55
+        assert provider.sleep_hrv_trend(night, night)["hrv"].tolist() == [55]
+        assert provider.sleep_latency_trend(night, night)["latency_min"].tolist() == [10]
+        assert provider.sleep_duration_breakdown(night, night)["deep"].tolist() == [1]
+
+
 def test_postgres_sleep_details_prefer_longest_measured_session(frontend_pg_connection):
     frontend_pg_connection.exec_driver_sql("""
         CREATE TEMP TABLE sleep (
-            day date, type text, total_sleep int, average_hrv real,
+            id text, day date, type text, total_sleep int, average_hrv real,
             deep_sleep int, light_sleep int, rem_sleep int, awake_time int
         ) ON COMMIT DROP;
-        INSERT INTO sleep (day, type, total_sleep, average_hrv, deep_sleep) VALUES
-            ('2026-10-01', 'long_sleep', NULL, 41, 3600),
-            ('2026-10-01', 'long_sleep', 25000, 72, 7200),
-            ('2026-10-01', 'long_sleep', 4000, 50, 600);
+        INSERT INTO sleep (id, day, type, total_sleep, average_hrv, deep_sleep) VALUES
+            ('0', '2026-10-01', 'long_sleep', NULL, 41, 3600),
+            ('b', '2026-10-01', 'long_sleep', 25000, 44, 600),
+            ('a', '2026-10-01', 'long_sleep', 25000, 72, 7200),
+            ('c', '2026-10-01', 'long_sleep', 4000, 50, 600);
     """)
     provider = PostgresProvider()
     night = date(2026, 10, 1)
