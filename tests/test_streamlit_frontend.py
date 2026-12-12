@@ -1582,3 +1582,37 @@ def test_ring_page_uses_one_reading_for_state_level_and_local_time(monkeypatch, 
     assert _plot_values(_chart(app, "Battery Level")["data"][0]["y"]) == [0]
     calls = [call.args[0] for call in provider._fetch_cached.call_args_list]
     assert calls.count("ring_battery_level") == calls.count("ring_configuration") == 1
+
+
+@pytest.mark.parametrize(
+    ("page", "title"), [("8_Ring.py", "Battery Level"), ("6_Heart_Rate.py", "Heart Rate by Source")]
+)
+@pytest.mark.parametrize(
+    ("times", "expected"),
+    [
+        (["2026-07-02T02:30:00Z", "2026-07-02T03:30:00Z"], ["2026-07-01 22:30 EDT", "2026-07-01 23:30 EDT"]),
+        (["2026-11-01T05:30:00Z", "2026-11-01T06:30:00Z"], ["2026-11-01 01:30 EDT", "2026-11-01 01:30 EST"]),
+    ],
+)
+def test_sensor_charts_match_the_selected_clock_even_when_an_hour_repeats(monkeypatch, page, title, times, expected):
+    provider = ApiProvider("test-token")
+    samples = [{"timestamp": stamp, "level": 83, "bpm": 65, "source": "awake"} for stamp in times]
+    provider._fetch_cached = lambda endpoint, *args, **kwargs: (
+        samples if endpoint in ("heartrate", "ring_battery_level") else []
+    )
+    monkeypatch.setattr(providers, "get_provider", lambda: provider)
+    monkeypatch.setattr("components.sidebar.render_sidebar", lambda: None)
+    app = AppTest.from_file(str(Path(__file__).parents[1] / "streamlit/pages" / page))
+    app.session_state["user_timezone"] = "America/Toronto"
+    app.session_state["start_date"] = app.session_state["end_date"] = date.fromisoformat(expected[0][:10])
+    app.run(timeout=15)
+    assert not app.exception
+    (trace,) = _chart(app, title)["data"]
+    assert trace["hovertext"] == expected
+    before, after = map(pd.Timestamp, trace["x"])
+    assert after - before == pd.Timedelta(hours=1)
+    if "07-01" in expected[0]:
+        assert before == pd.Timestamp("2026-07-01 22:30")
+    else:
+        ticks = _chart(app, title)["layout"]["xaxis"]["ticktext"]
+        assert "EDT" in ticks[0] and "EST" in ticks[-1]

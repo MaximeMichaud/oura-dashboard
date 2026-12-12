@@ -32,6 +32,27 @@ def _apply_defaults(fig, title="", height=None):
     return fig
 
 
+def local_sample_axis(fig, timestamps, timezone_name: str):
+    """Label samples in the selected zone without folding repeated hours onto each other."""
+    times = pd.DatetimeIndex(timestamps)
+    if times.empty or times.tz is None:  # Demo data already uses local wall time.
+        return
+    local = times.tz_convert(timezone_name)
+    wall = local.tz_localize(None)
+    utc = times.tz_convert(None)
+    offset_changes = (wall - utc).nunique() > 1
+    fig.update_traces(
+        x=utc if offset_changes else wall,
+        hovertext=local.strftime("%Y-%m-%d %H:%M %Z"),
+        hovertemplate="%{hovertext}<br>%{y}<extra>%{fullData.name}</extra>",
+    )
+    if offset_changes:
+        # Plotly ignores UTC offsets. Use a continuous axis and local labels.
+        ticks = pd.date_range(times[0], times[-1], periods=5)
+        labels = ticks.tz_convert(timezone_name).strftime("%b %d<br>%H:%M %Z")
+        fig.update_xaxes(tickvals=ticks.tz_convert(None), ticktext=labels)
+
+
 def seven_day_trend(fetch, start: date, end: date, column: str) -> pd.DataFrame:
     """Calculate the trailing calendar week before clipping to the selected range."""
     data = fetch(start - timedelta(days=6), end)

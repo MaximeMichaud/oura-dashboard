@@ -2,7 +2,7 @@
 
 from datetime import date, timedelta
 
-from components.charts import line_chart, pie_chart
+from components.charts import line_chart, local_sample_axis, pie_chart
 from components.metrics import stat_card
 from components.theme import BLUE, GREEN, ORANGE, PURPLE, RED
 from data.providers import get_provider
@@ -45,6 +45,7 @@ with left:
             y_label="bpm",
             smooth=False,
         )
+        local_sample_axis(fig, pivot["timestamp"], st.session_state.get("user_timezone", "UTC"))
         st.plotly_chart(fig, width="stretch")
     else:
         st.info("No heart rate data available.")

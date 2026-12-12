@@ -2,7 +2,7 @@
 
 from datetime import date, timedelta
 
-from components.charts import line_chart
+from components.charts import line_chart, local_sample_axis
 from components.metrics import stat_card
 from components.theme import GREEN, ORANGE
 from data import ring
@@ -47,6 +47,7 @@ with c4:
 if not battery.empty:
     st.caption(ring.reading_caption(summary, timezone_name))
     fig = line_chart(battery, "timestamp", "level", colors=[GREEN], title="Battery Level", y_label="%", smooth=False)
+    local_sample_axis(fig, battery["timestamp"], timezone_name)
     fig.update_yaxes(range=[0, 100])
     st.plotly_chart(fig, width="stretch")
 else:
