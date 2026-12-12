@@ -554,9 +554,10 @@ class TestInitialSyncTokenExpired:
 
 
 class TestScheduler:
-    def test_sets_up_schedule_and_runs_loop(self):
+    def test_sets_up_schedule_and_runs_loop(self, caplog):
         from oura_ingest.cli import main
         from oura_ingest.ingest import TokenExpiredError
+        from sqlalchemy.exc import OperationalError
 
         engine, client = MagicMock(), MagicMock()
         fake_stop = MagicMock()
@@ -591,6 +592,15 @@ class TestScheduler:
             job = captured[0]
             job()
             assert mock_sync.call_count == 2
+
+            # A PostgreSQL restart while acquiring the sync lock can fail
+            # before the first endpoint even starts. Keep the next run.
+            mock_sync.side_effect = [OperationalError(None, None, Exception("connection refused")), True]
+            job()
+            fake_stop.set.assert_not_called()
+            assert "next scheduled sync" in caplog.text
+            job()
+            assert mock_sync.call_count == 4
 
             # The scheduled job stops the scheduler when the token expires mid-run.
             mock_sync.side_effect = TokenExpiredError("expired mid-run")

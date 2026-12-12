@@ -284,7 +284,10 @@ def main():
         log.info("--once flag set, exiting after initial sync")
         return
 
-    # Schedule periodic sync
+    # Keep database imports out of the standalone OAuth setup path.
+    from sqlalchemy.exc import InterfaceError, OperationalError
+    from sqlalchemy.exc import TimeoutError as PoolTimeout
+
     interval = cfg.SYNC_INTERVAL_MINUTES
     log.info("Scheduling sync every %d minutes", interval)
 
@@ -294,6 +297,8 @@ def main():
         except TokenExpiredError:
             log.critical("Oura token expired during scheduled sync. Stopping scheduler.")
             _stop.set()
+        except (InterfaceError, OperationalError, PoolTimeout) as exc:
+            log.error("Database unavailable (%s). Will retry at the next scheduled sync.", type(exc).__name__)
 
     schedule.every(interval).minutes.do(_safe_sync)
 
