@@ -127,6 +127,73 @@ def test_api_workouts_preserve_dashboard_columns():
     }
 
 
+@pytest.mark.parametrize("seconds", [":00", ""])
+def test_api_sessions_preserve_local_dates_and_measure_elapsed_time_across_dst(seconds):
+    provider = ApiProvider("test-token")
+    provider._fetch_cached = Mock(
+        return_value=[
+            {
+                "id": "before",
+                "day": "2026-10-31",
+                "type": "meditation",
+                "mood": "good",
+                "start_datetime": "2026-10-31T23:30:00-04:00",
+                "end_datetime": "2026-10-31T23:45:00-04:00",
+            },
+            {
+                "id": "during",
+                "day": "2026-11-01",
+                "type": "rest",
+                "start_datetime": f"2026-11-01T01:50{seconds}-04:00",
+                "end_datetime": f"2026-11-01T01:10{seconds}-05:00",
+            },
+            {
+                "id": "after",
+                "day": "2026-11-01",
+                "type": "breathing",
+                "mood": None,
+                "start_datetime": "2026-11-01T01:20:00-05:00",
+                "end_datetime": "2026-11-01T01:25:30-05:00",
+            },
+        ]
+    )
+
+    sessions = provider.sessions(date(2026, 10, 31), date(2026, 11, 1))
+
+    assert sessions["day"].tolist() == ["2026-11-01", "2026-11-01", "2026-10-31"]
+    assert sessions["type"].tolist() == ["breathing", "rest", "meditation"]
+    assert sessions["duration_minutes"].tolist() == [5.5, 20, 15]
+    assert pd.Timestamp(sessions.iloc[-1]["start_datetime"]).date() == date(2026, 10, 31)
+    assert sessions["mood"].dropna().tolist() == ["good"]
+
+
+@pytest.mark.parametrize("seconds", [":00", ""])
+def test_api_tags_sort_both_formats_by_instant_and_keep_local_dates(seconds):
+    provider = ApiProvider("test-token")
+    feeds = {
+        "tag": [
+            {
+                "id": "legacy",
+                "day": "2026-11-01",
+                "timestamp": "2026-11-01T01:50:00-04:00",
+                "text": None,
+                "tags": ["coffee"],
+            }
+        ],
+        "enhanced_tag": [
+            {"id": "later", "start_day": "2026-11-01", "start_time": f"2026-11-01T01:10{seconds}-05:00"},
+            {"id": "early", "start_day": "2026-10-31", "start_time": "2026-10-31T23:30:00-04:00"},
+        ],
+    }
+    provider._fetch_cached = Mock(side_effect=lambda endpoint, *_: feeds[endpoint])
+
+    tags = provider.tags(date(2026, 10, 31), date(2026, 11, 1))
+
+    assert tags["kind"].tolist() == ["Enhanced", "Tag", "Enhanced"]
+    assert tags["label"].dropna().tolist() == ["coffee"]
+    assert pd.Timestamp(tags.iloc[-1]["time"]).date() == date(2026, 10, 31)
+
+
 def test_api_fetch_rejects_cyclic_next_token(monkeypatch):
     provider = ApiProvider("test-token")
     responses = [

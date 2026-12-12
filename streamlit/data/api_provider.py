@@ -17,6 +17,11 @@ import streamlit as st
 _HISTORY_START = date(2000, 1, 1)
 
 
+def _context_instants(values: pd.Series) -> pd.Series:
+    """Use UTC for ordering and elapsed time while displaying Oura's original local timestamps."""
+    return pd.to_datetime(values, format="ISO8601", utc=True)
+
+
 def _records_on_or_before(records, end: date, predicate=None) -> list[dict]:
     """Keep rows whose day is on or before end. Day text is YYYY-MM-DD."""
     end_iso = end.isoformat()
@@ -814,12 +819,11 @@ class ApiProvider:
         if not data:
             return pd.DataFrame(columns=["day", "type", "mood", "start_datetime", "duration_minutes"])
         df = pd.DataFrame(data)
-        df["start_datetime"] = pd.to_datetime(df["start_datetime"])
-        df["end_datetime"] = pd.to_datetime(df["end_datetime"])
-        df["duration_minutes"] = (df["end_datetime"] - df["start_datetime"]).dt.total_seconds() / 60
-        return df[["day", "type", "mood", "start_datetime", "duration_minutes"]].sort_values(
-            "start_datetime", ascending=False
-        )
+        starts = _context_instants(df["start_datetime"])
+        ends = _context_instants(df["end_datetime"])
+        df["duration_minutes"] = (ends - starts).dt.total_seconds() / 60
+        order = starts.sort_values(ascending=False).index
+        return df.loc[order, ["day", "type", "mood", "start_datetime", "duration_minutes"]]
 
     def tags(self, start: date, end: date) -> pd.DataFrame:
         rows = []
@@ -843,8 +847,7 @@ class ApiProvider:
             )
         df = pd.DataFrame(rows, columns=["time", "kind", "label", "comment"])
         if not df.empty:
-            df["time"] = pd.to_datetime(df["time"])
-            df = df.sort_values("time", ascending=False)
+            df = df.sort_values("time", key=_context_instants, ascending=False)
         return df
 
     def rest_modes(self, start: date, end: date) -> pd.DataFrame:
