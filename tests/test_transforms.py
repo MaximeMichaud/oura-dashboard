@@ -239,15 +239,22 @@ class TestResilienceTransform:
 
 class TestCardiovascularTransform:
     def test_full_record(self):
-        rec = {"day": "2025-01-15", "vascular_age": 32}
+        rec = {"day": "2025-01-15", "vascular_age": 32, "pulse_wave_velocity": 6.75}
         result = transform_cardiovascular(rec)
         assert result["day"] == "2025-01-15"
         assert result["vascular_age"] == 32
+        assert result["pulse_wave_velocity"] == 6.75
 
     def test_null_age(self):
         rec = {"day": "2025-01-15"}
         result = transform_cardiovascular(rec)
         assert result["vascular_age"] is None
+        assert result["pulse_wave_velocity"] is None
+
+    def test_velocity_without_age(self):
+        result = transform_cardiovascular({"day": "2025-01-15", "vascular_age": None, "pulse_wave_velocity": 7.1})
+        assert result["vascular_age"] is None
+        assert result["pulse_wave_velocity"] == 7.1
 
 
 class TestVo2MaxTransform:

@@ -241,6 +241,21 @@ def test_daily_series_uses_selected_civil_days_and_local_midnight(
         assert row[0] == expected
 
 
+def test_pulse_wave_velocity_keeps_missing_readings_and_local_dates(dashboard_connection, loaded_dashboards):
+    dashboard_connection.exec_driver_sql(
+        "CREATE TEMP TABLE daily_cardiovascular_age (LIKE public.daily_cardiovascular_age) ON COMMIT DROP"
+    )
+    dashboard_connection.exec_driver_sql(
+        "INSERT INTO daily_cardiovascular_age (day, vascular_age, pulse_wave_velocity) VALUES "
+        "('2026-09-30', 32, 6.1), ('2026-10-01', NULL, 6.75), ('2026-10-02', 31, NULL), ('2026-10-03', 32, 6.2)"
+    )
+    sql = dashboard_sql(loaded_dashboards, "oura-body", 16, display_timezone="Asia/Tokyo")
+    assert dashboard_connection.exec_driver_sql(sql).all() == [
+        (datetime(2026, 10, 1, tzinfo=ZoneInfo("Asia/Tokyo")), 6.75),
+        (datetime(2026, 10, 2, tzinfo=ZoneInfo("Asia/Tokyo")), None),
+    ]
+
+
 @pytest.mark.parametrize("display_timezone", ["UTC", "America/Toronto", "Asia/Tokyo"])
 def test_context_counts_only_the_selected_civil_days(dashboard_connection, loaded_dashboards, display_timezone):
     dashboard_connection.exec_driver_sql("CREATE TEMP TABLE session (day date) ON COMMIT DROP")

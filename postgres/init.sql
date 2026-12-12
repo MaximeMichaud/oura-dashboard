@@ -128,6 +128,7 @@ CREATE TABLE IF NOT EXISTS daily_cardiovascular_age (
     vascular_age        INTEGER,
     updated_at          TIMESTAMPTZ DEFAULT now()
 );
+ALTER TABLE daily_cardiovascular_age ADD COLUMN IF NOT EXISTS pulse_wave_velocity REAL; -- m/s
 
 CREATE TABLE IF NOT EXISTS daily_vo2_max (
     day                 DATE PRIMARY KEY,

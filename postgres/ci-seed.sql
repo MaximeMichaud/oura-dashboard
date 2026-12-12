@@ -81,8 +81,8 @@ SELECT
 FROM ci_days
 ON CONFLICT (day) DO NOTHING;
 
-INSERT INTO daily_cardiovascular_age (day, vascular_age)
-SELECT day, 30 + offset_days % 5
+INSERT INTO daily_cardiovascular_age (day, vascular_age, pulse_wave_velocity)
+SELECT day, 30 + offset_days % 5, 6.5 + (offset_days % 9) / 10.0
 FROM ci_days
 ON CONFLICT (day) DO NOTHING;
 

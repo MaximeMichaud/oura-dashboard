@@ -559,7 +559,7 @@
       "id": 12,
       "title": "Cardiovascular Age Trend",
       "type": "timeseries",
-      "gridPos": { "x": 6, "y": 12, "w": 18, "h": 6 },
+      "gridPos": { "x": 6, "y": 12, "w": 9, "h": 6 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
       "targets": [
         {
@@ -593,6 +593,41 @@
         "tooltip": {
           "mode": "single"
         }
+      }
+    },
+    {
+      "id": 16,
+      "title": "Pulse Wave Velocity",
+      "description": "Oura's daily pulse wave velocity in metres per second. Older records may have no reading.",
+      "type": "timeseries",
+      "gridPos": { "x": 15, "y": 12, "w": 9, "h": 6 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, pulse_wave_velocity AS \"PWV\" FROM daily_cardiovascular_age WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: m/s",
+          "decimals": 2,
+          "color": { "mode": "fixed", "fixedColor": "#17BECF" },
+          "custom": {
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "showPoints": "auto",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom" },
+        "tooltip": { "mode": "single" }
       }
     },
     {
