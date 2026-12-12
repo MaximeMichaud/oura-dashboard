@@ -808,7 +808,7 @@ def test_postgres_timestamp_ranges_follow_the_user_timezone(frontend_pg_connecti
     conn.execute(
         text(
             "CREATE TEMP TABLE ring_configuration ("
-            "hardware_type text, firmware_version text, set_up_at timestamptz"
+            "hardware_type text, firmware_version text, set_up_at timestamptz, color text, design text, size int"
             ") ON COMMIT DROP"
         )
     )
@@ -1550,3 +1550,35 @@ def test_sleep_cards_distinguish_unknown_durations_and_zero(monkeypatch, total, 
     assert _card_text(app, "Total Sleep") == expected
     assert _card_text(app, "Efficiency") == "N/A"
     assert _card_text(app, "Avg HRV") == "N/A"
+
+
+@pytest.mark.parametrize(
+    ("charging", "in_charger", "status"),
+    [
+        (None, None, ""),
+        (None, True, " · In charger"),
+        (False, False, " · Not charging"),
+        (False, True, " · In charger, not charging"),
+        (True, True, " · Charging"),
+    ],
+)
+def test_ring_page_uses_one_reading_for_state_level_and_local_time(monkeypatch, charging, in_charger, status):
+    provider = ApiProvider("test-token")
+    day = date(2026, 11, 1)
+    sample = {"timestamp": "2026-11-01T06:10:00Z", "level": 0, "charging": charging, "in_charger": in_charger}
+    provider._fetch_cached = Mock(
+        side_effect=lambda endpoint, *args, **kwargs: [sample] if endpoint == "ring_battery_level" else []
+    )
+    monkeypatch.setattr(providers, "get_provider", lambda: provider)
+    monkeypatch.setattr("components.sidebar.render_sidebar", lambda: None)
+    app = AppTest.from_file(str(Path(__file__).parents[1] / "streamlit/pages/8_Ring.py"))
+    app.session_state["user_timezone"] = "America/Toronto"
+    app.session_state["start_date"] = app.session_state["end_date"] = day
+    app.run(timeout=15)
+    assert not app.exception
+    assert _card_text(app, "Battery") == "0%"
+    assert _card_text(app, "Range Minimum") == "0%"
+    assert [line.value for line in app.caption] == [f"Latest battery reading 2026-11-01 01:10 EST{status}"]
+    assert _plot_values(_chart(app, "Battery Level")["data"][0]["y"]) == [0]
+    calls = [call.args[0] for call in provider._fetch_cached.call_args_list]
+    assert calls.count("ring_battery_level") == calls.count("ring_configuration") == 1

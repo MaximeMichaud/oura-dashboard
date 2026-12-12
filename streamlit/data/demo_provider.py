@@ -8,7 +8,7 @@ from datetime import date, timedelta
 
 import pandas as pd
 
-from data import heart_rate
+from data import heart_rate, ring
 
 
 class DemoProvider:
@@ -751,11 +751,4 @@ class DemoProvider:
         return {"age": 35, "weight": 75.0, "height": 1.78, "biological_sex": "male"}
 
     def ring_summary(self, start: date, end: date) -> dict:
-        battery = self.battery_series(start, end)
-        return {
-            "latest_level": int(battery.iloc[-1]["level"]),
-            "minimum_level": int(battery["level"].min()),
-            "charging": bool(battery.iloc[-1]["charging"]),
-            "hardware_type": "gen4",
-            "firmware_version": "3.2.1",
-        }
+        return ring.summarize(self.battery_series(start, end), self.ring_configurations())

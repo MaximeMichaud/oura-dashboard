@@ -5,6 +5,7 @@ from datetime import date, timedelta
 from components.charts import line_chart
 from components.metrics import stat_card
 from components.theme import GREEN, ORANGE
+from data import ring
 from data.providers import get_provider
 
 import streamlit as st
@@ -20,7 +21,10 @@ provider = get_provider()
 start = st.session_state.get("start_date", date.today() - timedelta(days=30))
 end = st.session_state.get("end_date", date.today())
 
-summary = provider.ring_summary(start, end)
+battery = provider.battery_series(start, end)
+configs = provider.ring_configurations()
+summary = ring.summarize(battery, configs)
+timezone_name = st.session_state.get("user_timezone", "UTC")
 hardware_labels = {
     "gen1": "Oura Ring 1",
     "gen2": "Oura Ring 2",
@@ -40,8 +44,8 @@ with c3:
 with c4:
     st.metric("Firmware", summary.get("firmware_version") or "N/A")
 
-battery = provider.battery_series(start, end)
 if not battery.empty:
+    st.caption(ring.reading_caption(summary, timezone_name))
     fig = line_chart(battery, "timestamp", "level", colors=[GREEN], title="Battery Level", y_label="%", smooth=False)
     fig.update_yaxes(range=[0, 100])
     st.plotly_chart(fig, width="stretch")
@@ -51,14 +55,12 @@ else:
 left, right = st.columns(2)
 with left:
     st.subheader("Ring Configurations")
-    configs = provider.ring_configurations()
     if configs.empty:
         st.info("No ring configuration available.")
     else:
         if "hardware_type" in configs:
             configs["hardware_type"] = configs["hardware_type"].map(lambda value: hardware_labels.get(value, value))
         if "set_up_at" in configs:
-            timezone_name = st.session_state.get("user_timezone", "UTC")
             configs["set_up_at"] = local_calendar_days(configs["set_up_at"], timezone_name)
         configs = configs.rename(
             columns={

@@ -16,7 +16,7 @@ import pandas as pd
 import requests
 
 import streamlit as st
-from data import heart_rate
+from data import heart_rate, ring
 
 _HISTORY_START = date(2000, 1, 1)
 
@@ -917,23 +917,4 @@ class ApiProvider:
         return {k: data[0].get(k) for k in ("age", "weight", "height", "biological_sex")}
 
     def ring_summary(self, start: date, end: date) -> dict:
-        battery = self.battery_series(start, end)
-        configs = self.ring_configurations()
-        current = (
-            configs.sort_values("set_up_at", key=_utc_instants, na_position="first").iloc[-1]
-            if not configs.empty
-            else {}
-        )
-        result = {
-            "hardware_type": current.get("hardware_type"),
-            "firmware_version": current.get("firmware_version"),
-        }
-        if not battery.empty:
-            result.update(
-                {
-                    "latest_level": int(battery.iloc[-1]["level"]),
-                    "minimum_level": int(battery["level"].min()),
-                    "charging": bool(battery.iloc[-1]["charging"]),
-                }
-            )
-        return result
+        return ring.summarize(self.battery_series(start, end), self.ring_configurations())

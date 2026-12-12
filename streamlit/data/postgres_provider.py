@@ -10,6 +10,7 @@ import pandas as pd
 from components.db import get_engine, query_df
 
 import streamlit as st
+from data import ring
 from data.heart_rate import HeartRateData
 
 
@@ -703,23 +704,4 @@ class PostgresProvider:
         return df.iloc[0].to_dict() if not df.empty else {}
 
     def ring_summary(self, start: date, end: date) -> dict:
-        return self._ring_summary(start, end, _display_timezone())
-
-    @st.cache_data(ttl=300, show_spinner=False)
-    def _ring_summary(_self, start: date, end: date, display_timezone: str) -> dict:
-        df = query_df(
-            f"""
-            SELECT (SELECT level FROM ring_battery_level WHERE {_LOCAL_TIMESTAMP_RANGE}
-                    ORDER BY timestamp DESC LIMIT 1) AS latest_level,
-                   (SELECT MIN(level) FROM ring_battery_level
-                    WHERE {_LOCAL_TIMESTAMP_RANGE}) AS minimum_level,
-                   (SELECT charging FROM ring_battery_level WHERE {_LOCAL_TIMESTAMP_RANGE}
-                    ORDER BY timestamp DESC LIMIT 1) AS charging,
-                   (SELECT hardware_type FROM ring_configuration
-                    ORDER BY set_up_at DESC NULLS LAST LIMIT 1) AS hardware_type,
-                   (SELECT firmware_version FROM ring_configuration
-                    ORDER BY set_up_at DESC NULLS LAST LIMIT 1) AS firmware_version
-            """,
-            {"start": start, "end": end, "tz": display_timezone},
-        )
-        return df.iloc[0].to_dict() if not df.empty else {}
+        return ring.summarize(self.battery_series(start, end), self.ring_configurations())
