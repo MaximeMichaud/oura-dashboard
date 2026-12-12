@@ -1,7 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
-  "enabledManagers": ["docker-compose", "dockerfile", "pip_requirements", "npm", "github-actions", "pre-commit"],
+  "enabledManagers": ["docker-compose", "dockerfile", "pip_requirements", "npm", "github-actions", "pre-commit", "custom.regex"],
   "ignorePaths": [
     "oura-data-visualiser/**",
     "Oura-Ring-Sleep-Coach/**",
@@ -10,7 +10,7 @@
   ],
   "schedule": ["before 6am on Monday"],
   "labels": ["dependencies"],
-  "dependencyDashboard": true,
+  "dependencyDashboard": { "enabled": true },
   "rangeStrategy": "bump",
   "automerge": true,
   "automergeType": "pr",
@@ -19,13 +19,17 @@
   "customManagers": [
     {
       "customType": "regex",
-      "fileMatch": ["^\\.github/workflows/.+\\.yaml$"],
-      "matchStrings": ["# renovate: datasource=(?<datasource>.*?) depName=(?<depName>.*?)\\s+version: \"(?<currentValue>.*?)\""]
+      "managerFilePatterns": ["/^\\.github/workflows/.+\\.ya?ml$/"],
+      "matchStrings": ["# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)[ \\t]*\\r?\\n[ \\t]+version: \"(?<currentValue>[^\"\\s]+)\""]
     }
   ],
   "packageRules": [
     {
       "matchUpdateTypes": ["major"],
+      "automerge": false
+    },
+    {
+      "matchJsonata": ["isBreaking = true"],
       "automerge": false
     },
     {
@@ -41,8 +45,24 @@
       "groupName": "Playwright dependencies"
     },
     {
-      "matchManagers": ["github-actions"],
+      "matchManagers": ["github-actions", "custom.regex"],
       "groupName": "GitHub Actions"
+    },
+    {
+      "description": "Use the annotated PyPI pins for Ruff in CI instead of tracking them twice.",
+      "matchManagers": ["github-actions"],
+      "matchFileNames": [".github/workflows/ci.yaml"],
+      "matchPackageNames": ["astral-sh/ruff"],
+      "enabled": false
+    },
+    {
+      "description": "Plan a data migration for the persistent pgdata volume before upgrading Compose and CI together.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["postgres"],
+      "matchUpdateTypes": ["major"],
+      "groupName": "PostgreSQL major upgrade",
+      "dependencyDashboardApproval": true,
+      "automerge": false
     },
     {
       "matchManagers": ["pre-commit"],
