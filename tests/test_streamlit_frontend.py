@@ -188,6 +188,66 @@ def test_api_datetime_chunks_respect_30_days_across_fall_back(monkeypatch, start
         assert next_start == previous_end + timedelta(microseconds=1)
 
 
+@pytest.mark.parametrize(
+    ("timezone_name", "day", "expected"),
+    [
+        # Clocks fall back at midnight, so 23:00 to 24:00 happens twice.
+        ("America/Santiago", date(2026, 4, 4), ("2026-04-04T03:00:00+00:00", "2026-04-05T03:59:59.999999+00:00")),
+        # Midnight is skipped and the next day starts when clocks jump to 01:00.
+        ("America/Santiago", date(2026, 9, 5), ("2026-09-05T04:00:00+00:00", "2026-09-06T03:59:59.999999+00:00")),
+        ("America/Santiago", date(2026, 9, 6), ("2026-09-06T04:00:00+00:00", "2026-09-07T02:59:59.999999+00:00")),
+        # Midnight happens twice and the day starts at the first one.
+        ("America/Havana", date(2025, 11, 2), ("2025-11-02T04:00:00+00:00", "2025-11-03T04:59:59.999999+00:00")),
+    ],
+)
+def test_api_datetime_range_covers_local_days_with_midnight_transitions(monkeypatch, timezone_name, day, expected):
+    monkeypatch.setattr(providers.st, "session_state", {"user_timezone": timezone_name})
+    provider = ApiProvider("test-token")
+
+    params = provider._datetime_range_params(day, day)
+
+    assert (params["start_datetime"], params["end_datetime"]) == expected
+
+
+@pytest.mark.parametrize("start", [date(2026, 3, 6), date(2026, 3, 5)])
+def test_api_datetime_chunks_keep_the_repeated_hour_before_midnight(monkeypatch, start):
+    monkeypatch.setattr(providers.st, "session_state", {"user_timezone": "America/Santiago"})
+    fixed_now = datetime(2026, 4, 20, 15, 0, tzinfo=timezone.utc)
+
+    class _FixedDatetime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return fixed_now if tz else fixed_now.replace(tzinfo=None)
+
+    monkeypatch.setattr("data.api_provider.datetime", _FixedDatetime)
+    # Both samples are at 23:30 on April 4 in Santiago, before and after clocks fall back.
+    samples = [
+        {"timestamp": "2026-04-05T02:30:00+00:00", "bpm": 70},
+        {"timestamp": "2026-04-05T03:30:00+00:00", "bpm": 80},
+    ]
+    ranges = []
+
+    def request(url, params):
+        range_start, range_end = (datetime.fromisoformat(params[key]) for key in ("start_datetime", "end_datetime"))
+        ranges.append((range_start, range_end))
+        return _api_response(
+            data=[row for row in samples if range_start <= datetime.fromisoformat(row["timestamp"]) <= range_end]
+        )
+
+    provider = ApiProvider("test-token")
+    provider._request = Mock(side_effect=request)
+
+    records = provider._fetch("heartrate", start, date(2026, 4, 20), query_mode="datetime")
+
+    assert [row["bpm"] for row in records] == [70, 80]
+    assert ranges[0][0] == datetime.fromisoformat(f"{start}T03:00:00+00:00")
+    assert ranges[-1][1] == fixed_now
+    for range_start, range_end in ranges:
+        assert range_end - range_start <= timedelta(days=30)
+    for (_, previous_end), (next_start, _) in zip(ranges, ranges[1:]):
+        assert next_start == previous_end + timedelta(microseconds=1)
+
+
 def test_api_request_retries_transient_network_errors(monkeypatch):
     provider = ApiProvider("test-token")
     response = _api_response(data=[])

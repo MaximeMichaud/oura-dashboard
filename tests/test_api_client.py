@@ -229,6 +229,60 @@ class TestFetchAll:
         for (_, previous_end), (next_start, _) in zip(ranges, ranges[1:]):
             assert next_start == previous_end + timedelta(microseconds=1)
 
+    @pytest.mark.parametrize(
+        ("timezone_name", "day", "expected"),
+        [
+            # Clocks fall back at midnight, so 23:00 to 24:00 happens twice.
+            ("America/Santiago", "2026-04-04", ("2026-04-04T03:00:00+00:00", "2026-04-05T03:59:59.999999+00:00")),
+            # Midnight is skipped and the next day starts when clocks jump to 01:00.
+            ("America/Santiago", "2026-09-05", ("2026-09-05T04:00:00+00:00", "2026-09-06T03:59:59.999999+00:00")),
+            ("America/Santiago", "2026-09-06", ("2026-09-06T04:00:00+00:00", "2026-09-07T02:59:59.999999+00:00")),
+            # Midnight happens twice and the day starts at the first one.
+            ("America/Havana", "2025-11-02", ("2025-11-02T04:00:00+00:00", "2025-11-03T04:59:59.999999+00:00")),
+        ],
+    )
+    def test_datetime_query_covers_local_days_with_midnight_transitions(self, timezone_name, day, expected):
+        client = OuraClient(token="test-token", user_timezone=timezone_name)
+
+        params = client._range_params(day, day, "datetime")
+
+        assert (params["start_datetime"], params["end_datetime"]) == expected
+
+    @pytest.mark.parametrize("start_date", ["2026-03-06", "2026-03-05"])
+    def test_datetime_chunks_keep_the_repeated_hour_before_midnight(self, start_date):
+        client = OuraClient(token="test-token", user_timezone="America/Santiago")
+        # Both samples are at 23:30 on April 4 in Santiago, before and after clocks fall back.
+        samples = [
+            {"timestamp": "2026-04-05T02:30:00+00:00", "bpm": 70},
+            {"timestamp": "2026-04-05T03:30:00+00:00", "bpm": 80},
+        ]
+        ranges = []
+
+        def get(url, params):
+            start, end = (datetime.fromisoformat(params[key]) for key in ("start_datetime", "end_datetime"))
+            ranges.append((start, end))
+            resp = Mock()
+            resp.json.return_value = {
+                "data": [row for row in samples if start <= datetime.fromisoformat(row["timestamp"]) <= end],
+                "next_token": None,
+            }
+            return resp
+
+        client._get = Mock(side_effect=get)
+        now = datetime(2026, 4, 20, 15, 0, tzinfo=timezone.utc)
+
+        with patch("oura_ingest.api_client.datetime", wraps=datetime) as mock_datetime:
+            mock_datetime.now.return_value = now
+            records = list(client.fetch_all("heartrate", start_date, "2026-04-20", query_mode="datetime"))
+
+        assert [row["bpm"] for row in records] == [70, 80]
+        assert ranges[0][0] == datetime.fromisoformat(f"{start_date}T03:00:00+00:00")
+        assert ranges[-1][1] == now
+        for start, end in ranges:
+            assert end - start <= timedelta(days=30)
+        for (_, previous_end), (next_start, _) in zip(ranges, ranges[1:]):
+            assert next_start == previous_end + timedelta(microseconds=1)
+
     def test_collection_404_is_reraised(self):
         client = self._make_client()
         error_resp = Mock(status_code=404)

@@ -32,6 +32,12 @@ def _is_retryable(exc: BaseException) -> bool:
     return False
 
 
+def _local_day_start(day: date, user_timezone: ZoneInfo) -> datetime:
+    # fold=0 maps a repeated midnight to its first occurrence and a skipped
+    # midnight to the instant clocks jump forward, which both start the day.
+    return datetime.combine(day, time.min, tzinfo=user_timezone).astimezone(timezone.utc)
+
+
 class RateLimitError(Exception):
     def __init__(self, retry_after: int):
         self.retry_after = retry_after
@@ -106,16 +112,14 @@ class OuraClient:
 
         now = datetime.now(timezone.utc)
         local_today = now.astimezone(self.user_timezone).date()
-        start = datetime.combine(
-            date.fromisoformat(start_date),
-            time.min,
-            tzinfo=self.user_timezone,
-        ).astimezone(timezone.utc)
+        start = _local_day_start(date.fromisoformat(start_date), self.user_timezone)
         end_day = date.fromisoformat(end_date)
+        # A local day ends just before the next one starts. Its 23:59:59.999999
+        # is ambiguous when clocks fall back at midnight and would end it an hour early.
         end = (
             now
             if end_day == local_today
-            else datetime.combine(end_day, time.max, tzinfo=self.user_timezone).astimezone(timezone.utc)
+            else _local_day_start(end_day + timedelta(days=1), self.user_timezone) - timedelta(microseconds=1)
         )
         return {"start_datetime": start.isoformat(), "end_datetime": end.isoformat()}
 

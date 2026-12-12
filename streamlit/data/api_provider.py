@@ -46,6 +46,12 @@ def _positive_spo2(row: dict) -> float | None:
     return None
 
 
+def _local_day_start(day: date, user_timezone: ZoneInfo) -> datetime:
+    # fold=0 maps a repeated midnight to its first occurrence and a skipped
+    # midnight to the instant clocks jump forward, which both start the day.
+    return datetime.combine(day, datetime_time.min, user_timezone).astimezone(timezone.utc)
+
+
 class ApiProvider:
     """Fetches data directly from the Oura API v2."""
 
@@ -71,20 +77,14 @@ class ApiProvider:
         local_today = now.astimezone(user_timezone).date()
         params = {}
         if start:
-            params["start_datetime"] = (
-                datetime.combine(
-                    start,
-                    datetime_time.min,
-                    user_timezone,
-                )
-                .astimezone(timezone.utc)
-                .isoformat()
-            )
+            params["start_datetime"] = _local_day_start(start, user_timezone).isoformat()
         if end:
+            # A local day ends just before the next one starts. Its 23:59:59.999999
+            # is ambiguous when clocks fall back at midnight and would end it an hour early.
             end_datetime = (
                 now
                 if end == local_today
-                else datetime.combine(end, datetime_time.max, user_timezone).astimezone(timezone.utc)
+                else _local_day_start(end + timedelta(days=1), user_timezone) - timedelta(microseconds=1)
             )
             params["end_datetime"] = end_datetime.isoformat()
         return params
