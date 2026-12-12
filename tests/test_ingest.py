@@ -439,17 +439,17 @@ class TestUpsertBatch:
     def test_empty_rows_returns_zero(self):
         from oura_ingest.ingest import _upsert_batch
 
-        engine, conn = _engine_with_begin()
+        engine, _ = _engine_with_begin()
         assert _upsert_batch(engine, "daily_sleep", "day", []) == 0
-        conn.execute.assert_not_called()
+        engine.begin.assert_not_called()
 
     def test_only_pk_column_is_a_noop(self):
         # Nothing to UPDATE if every column is the PK -> no SQL executed.
         from oura_ingest.ingest import _upsert_batch
 
-        engine, conn = _engine_with_begin()
+        engine, _ = _engine_with_begin()
         assert _upsert_batch(engine, "daily_sleep", "day", [{"day": "2025-01-01"}]) == 0
-        conn.execute.assert_not_called()
+        engine.begin.assert_not_called()
 
     def test_builds_upsert_sql_and_returns_count(self):
         from oura_ingest.ingest import _upsert_batch
@@ -458,9 +458,11 @@ class TestUpsertBatch:
         rows = [{"day": "2025-01-01", "score": 85}, {"day": "2025-01-02", "score": 90}]
         assert _upsert_batch(engine, "daily_sleep", "day", rows) == 2
 
-        conn.execute.assert_called_once()
-        sql = str(conn.execute.call_args[0][0])
+        conn.exec_driver_sql.assert_called_once()
+        sql = conn.exec_driver_sql.call_args.args[0]
         assert "INSERT INTO daily_sleep (day, score)" in sql
+        assert "VALUES (%s, %s), (%s, %s)" in sql
+        assert conn.exec_driver_sql.call_args.args[1] == ("2025-01-01", 85, "2025-01-02", 90)
         assert "ON CONFLICT (day) DO UPDATE SET" in sql
         assert "score = EXCLUDED.score" in sql
         assert "updated_at = now()" in sql
@@ -474,18 +476,16 @@ class TestUpsertBatch:
         rows = [{"day": "d1", "score": 85}, {"day": "d2", "rmssd": 40}]
         _upsert_batch(engine, "t", "day", rows)
 
-        passed = conn.execute.call_args[0][1]
+        passed = conn.exec_driver_sql.call_args.args[1]
         # Every row carries the full column union; absent values are filled with None.
-        assert all(set(r) == {"day", "score", "rmssd"} for r in passed)
-        assert passed[0]["rmssd"] is None
-        assert passed[1]["score"] is None
+        assert passed == ("d1", None, 85, "d2", 40, None)  # day, rmssd, score
 
     def test_columns_sorted_deterministically(self):
         from oura_ingest.ingest import _upsert_batch
 
         engine, conn = _engine_with_begin()
         _upsert_batch(engine, "t", "day", [{"day": "d", "zeta": 1, "alpha": 2}])
-        sql = str(conn.execute.call_args[0][0])
+        sql = conn.exec_driver_sql.call_args.args[0]
         assert sql.index("alpha") < sql.index("day") < sql.index("zeta")
 
     def test_invalid_table_identifier_raises(self):
@@ -494,6 +494,13 @@ class TestUpsertBatch:
         engine, _ = _engine_with_begin()
         with pytest.raises(ValueError, match="Invalid SQL identifier"):
             _upsert_batch(engine, "bad table", "day", [{"day": "d", "x": 1}])
+
+    def test_invalid_pk_identifier_raises(self):
+        from oura_ingest.ingest import _upsert_batch
+
+        engine, _ = _engine_with_begin()
+        with pytest.raises(ValueError, match="Invalid SQL identifier"):
+            _upsert_batch(engine, "t", "bad key", [{"day": "d", "score": 1}])
 
     def test_invalid_column_identifier_raises(self):
         from oura_ingest.ingest import _upsert_batch

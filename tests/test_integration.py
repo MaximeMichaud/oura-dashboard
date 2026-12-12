@@ -393,6 +393,52 @@ class TestUpsertBatchRealDb:
                 conn.execute(text("DELETE FROM sync_history WHERE endpoint = :ep"), {"ep": endpoint.name})
                 conn.execute(text("DELETE FROM sync_log WHERE endpoint = :ep"), {"ep": endpoint.name})
 
+    def test_duplicate_keys_count_all_rows_and_last_partial_row_wins(self, pg_engine, upsert_table):
+        from oura_ingest.ingest import _upsert_batch
+
+        rows = [
+            {"day": "2025-01-01", "score": 70, "note": "old"},
+            {"day": "2025-01-02", "note": "100% O'Brien"},
+            {"day": "2025-01-01", "score": 80},
+        ]
+        assert _upsert_batch(pg_engine, upsert_table, "day", rows) == 3
+        with pg_engine.connect() as conn:
+            stored = conn.execute(text(f"SELECT score, note FROM {upsert_table} ORDER BY day")).all()
+        assert stored == [(80, None), (None, "100% O'Brien")]
+
+    def test_heartrate_conflicts_on_instant_even_with_different_sources_and_offsets(self, pg_engine):
+        from oura_ingest.endpoints.heartrate import HEARTRATE_ENDPOINT as ep
+        from oura_ingest.ingest import _upsert_batch
+
+        instant = "1900-01-02T00:00:00.123456Z"
+        first = ep.transform({"timestamp": instant, "bpm": 65, "source": "awake"})
+        last = ep.transform({"timestamp": "1900-01-01T19:00:00.123456-05:00", "bpm": 55, "source": "sleep"})
+        try:
+            assert _upsert_batch(pg_engine, ep.table, ep.pk, [first]) == 1
+            assert _upsert_batch(pg_engine, ep.table, ep.pk, [first, last]) == 2
+            with pg_engine.connect() as conn:
+                stored = conn.execute(
+                    text("SELECT bpm, source FROM heartrate WHERE timestamp = :ts"), {"ts": instant}
+                ).one()
+            assert tuple(stored) == (55, "sleep")
+        finally:
+            with pg_engine.begin() as conn:
+                conn.execute(text("DELETE FROM heartrate WHERE timestamp = :ts"), {"ts": instant})
+
+    @pytest.mark.parametrize("duplicate", [False, True])
+    def test_invalid_row_rolls_back_entire_batch(self, pg_engine, upsert_table, duplicate):
+        from oura_ingest.ingest import _upsert_batch
+
+        rows = [{"day": "2025-01-01", "score": 70}]
+        if duplicate:
+            rows.append({"day": "2025-01-01", "score": 80})
+        rows.append({"day": None, "score": 90})
+        with pytest.raises(DBAPIError) as error:
+            _upsert_batch(pg_engine, upsert_table, "day", rows)
+        assert error.value.orig.pgcode == "23502"  # NOT NULL violation
+        with pg_engine.connect() as conn:
+            assert conn.scalar(text(f"SELECT count(*) FROM {upsert_table}")) == 0
+
     def test_multi_row_batch_normalises_missing_columns_to_null(self, pg_engine, upsert_table):
         from oura_ingest.ingest import _upsert_batch
 

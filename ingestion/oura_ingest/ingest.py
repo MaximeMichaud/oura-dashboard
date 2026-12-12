@@ -8,9 +8,10 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import requests
+from psycopg2.errors import CardinalityViolation
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 
 from .api_client import OuraClient
 from .auth import OAuthError
@@ -95,23 +96,29 @@ def _upsert_batch(engine: Engine, table: str, pk: str, rows: list[dict]) -> int:
     for r in rows:
         all_keys.update(r.keys())
     cols = sorted(_validate_ident(c) for c in all_keys)
-    # Normalise rows so every row has every key
-    rows = [{c: r.get(c) for c in cols} for r in rows]
 
     non_pk_cols = [c for c in cols if c != pk]
     if not non_pk_cols:
         return 0
 
-    col_list = ", ".join(cols)
-    val_list = ", ".join(f":{c}" for c in cols)
+    # Bind values in column order, filling missing fields with NULL.
+    params = [tuple(row.get(c) for c in cols) for row in rows]
+    insert = f"INSERT INTO {table} ({', '.join(cols)}) VALUES "
+    placeholders = "(" + ", ".join(["%s"] * len(cols)) + ")"
     update_list = ", ".join(f"{c} = EXCLUDED.{c}" for c in non_pk_cols)
+    conflict = f" ON CONFLICT ({pk}) DO UPDATE SET {update_list}, updated_at = now()"
+    sql = insert + ", ".join([placeholders] * len(rows)) + conflict
 
-    sql = (
-        f"INSERT INTO {table} ({col_list}) VALUES ({val_list}) "
-        f"ON CONFLICT ({pk}) DO UPDATE SET {update_list}, updated_at = now()"
-    )
     with engine.begin() as conn:
-        conn.execute(text(sql), rows)
+        try:
+            with conn.begin_nested():
+                conn.exec_driver_sql(sql, tuple(itertools.chain.from_iterable(params)))
+        except DBAPIError as exc:
+            if not isinstance(exc.orig, CardinalityViolation):
+                raise
+            # PostgreSQL cannot update the same key twice in one statement.
+            # Replay in order after the savepoint rollback, including equivalent timestamps.
+            conn.exec_driver_sql(insert + placeholders + conflict, params)
     return len(rows)
 
 
