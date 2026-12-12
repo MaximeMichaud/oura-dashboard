@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-oura}
@@ -14,13 +14,25 @@ services:
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-oura}"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
       timeout: 3s
       retries: 10
 
+  # Explicitly invoked by make upgrade-postgres with the existing server stopped.
+  postgres-upgrade:
+    profiles: ["upgrade"]
+    build:
+      context: ./postgres
+      dockerfile: upgrade/Dockerfile
+    network_mode: none
+    volumes_from: [postgres]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-oura}
+      POSTGRES_USER: ${POSTGRES_USER:-oura}
+
   migrate:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     restart: "no"
     depends_on:
       postgres:

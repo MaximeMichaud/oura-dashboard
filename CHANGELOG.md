@@ -19,7 +19,7 @@
 
 ### Upgrade and validation
 
-* Use Python 3.15 for both services and test PostgreSQL 18 and 19. Compose stays on PostgreSQL 18.
+* Use Python 3.15 for both services and test PostgreSQL 18 and 19. Compose now uses PostgreSQL 19. Existing installations must stop the stack and run `make upgrade-postgres` once. The original 18 cluster stays available for rollback.
 * Apply the schema migration to existing databases before starting the new application images. Old rows keep their five-minute phases. See the [upgrade and backfill instructions](README.md#upgrade-an-existing-installation).
 * Run browser checks against both the demo and seeded PostgreSQL data. Label same-repository pull requests and require approval before major PostgreSQL upgrades.
 

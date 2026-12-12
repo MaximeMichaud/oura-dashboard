@@ -1,4 +1,4 @@
-.PHONY: up up-full down logs status psql migrate oauth-setup lint format format-check test test-quick audit ci pre-commit clean
+.PHONY: up up-full down logs status psql migrate upgrade-postgres oauth-setup lint format format-check test test-quick audit ci pre-commit clean
 
 up:
 	docker compose up -d --build
@@ -23,6 +23,12 @@ psql:
 
 migrate:
 	docker compose run --rm migrate
+
+upgrade-postgres:
+	@running=$$(docker compose --profile ingestion ps --status running -q postgres migrate ingestion grafana streamlit) || exit 1; \
+	if [ -n "$$running" ]; then echo "Stop the stack first with docker compose --profile ingestion stop" >&2; exit 1; fi
+	docker compose create --no-recreate postgres
+	docker compose run --rm --no-deps -T --build postgres-upgrade upgrade
 
 # One-shot local OAuth setup. The callback is published on 127.0.0.1:8765 only.
 # To use a different port, set OURA_REDIRECT_URI (e.g. http://localhost:9000/callback)

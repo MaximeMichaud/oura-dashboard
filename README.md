@@ -4,12 +4,12 @@
 
 Unified dashboard for your [Oura Ring](https://ouraring.com) data - sleep, readiness, activity, stress, and more.
 
-Built with **[Oura API v2](https://cloud.ouraring.com/v2/docs)**, **PostgreSQL 18**, **Grafana 13**, and a Python ingestion service (optional profile) that syncs automatically every 30 minutes.
+Built with **[Oura API v2](https://cloud.ouraring.com/v2/docs)**, **PostgreSQL 19**, **Grafana 13**, and a Python ingestion service (optional profile) that syncs automatically every 30 minutes.
 
 ## Stack
 
 - **Oura API v2** - personal health data
-- **PostgreSQL 18** - persistent storage (22 tables + 1 materialized view, auto-migrated)
+- **PostgreSQL 19** - persistent storage (22 tables + 1 materialized view, auto-migrated)
 - **Grafana 13** - 8 pre-provisioned dashboards (104 panels)
 - **Streamlit** - interactive pages backed by PostgreSQL, the Oura API, or sample data
 - **Python 3.15** - incremental ingestion, automatic retries, and targeted historical imports
@@ -128,13 +128,39 @@ The trend only covers the selected range. Missing readings leave gaps.
 
 ## Upgrade an existing installation
 
-Back up the database and preserve your configuration before updating. Keep the PostgreSQL 18 volume in place.
-After updating the checkout, apply the schema and rebuild the services using your usual Compose profile.
+Fresh installations start on PostgreSQL 19. For an existing **PostgreSQL 18** installation,
+keep the same Compose project, volume, database name and owner. Take and verify an independent
+backup of the database and configuration. Allow space for a second copy of the cluster.
+Stop any external writers. After updating the checkout, run these commands before the first normal startup.
 
 ```bash
-make migrate
-docker compose --profile ingestion up -d --build  # omit the profile if ingestion is disabled
+docker compose --profile ingestion stop
+make upgrade-postgres
+docker compose up -d --build --wait grafana streamlit
+make status
 ```
+
+The offline helper uses [pg_upgrade](https://www.postgresql.org/docs/19/pgupgrade.html) in copy mode
+with the official Alpine images. It uses the PostgreSQL service's mounted volume, preserves
+`18/docker`, and only publishes `19/docker` once the schema and statistics are ready.
+It refuses a running stack or a nonempty destination. External tablespaces, custom WAL locations,
+other image families and nonstandard layouts require a manual migration. If you pin images in
+an override, update both `postgres` and `migrate` to the matching major version.
+
+Check your history in both dashboards before resuming ingestion with
+`docker compose --profile ingestion up -d --build`. For subsequent updates on 19 use `make migrate`.
+
+**Rollback before resuming writes** uses the original data. Later writes and OAuth token rotations
+on 19 will not be present on 18. Stop the stack and use the 18 override for all rollback commands.
+
+```bash
+docker compose --profile ingestion stop
+docker compose -f docker-compose.yaml -f postgres/compose.pg18.yaml up -d --wait postgres
+```
+
+If a custom view blocks the upgrade, resolve that dependency on 18, stop it and retry
+`make upgrade-postgres`. Keep both directories until you have verified the migration.
+Never use `docker compose down -v` during an upgrade or rollback.
 
 Compose also runs the migration before starting dependent services. The upgrade adds nullable columns and
 rebuilds the old `sleep_primary` materialized view once. If custom objects depend on it, PostgreSQL rolls back
@@ -142,9 +168,7 @@ the schema transaction and lists the dependencies. Save their definitions and gr
 custom objects, rerun the migration, then recreate them.
 
 Existing rows gain new measurements on their next sync. Use a [targeted backfill](#historical-backfills)
-for data older than the overlap. PostgreSQL 19 is covered by the test suite. Switching major versions
-requires a separate [database upgrade](https://www.postgresql.org/docs/19/upgrading.html) such as
-dumping and restoring into a fresh volume.
+for data older than the overlap.
 
 ## Configuration
 
@@ -187,6 +211,7 @@ make down      # docker compose down
 make logs      # docker compose logs -f
 make status    # show service status + last sync per endpoint
 make psql      # open psql shell to the database
+make upgrade-postgres  # offline PostgreSQL 18 to 19 upgrade, once per volume
 make migrate   # apply the idempotent schema to an existing database volume
 ```
 
@@ -286,7 +311,7 @@ read endpoint in the [Oura V2 OpenAPI 1.43 schema](https://cloud.ouraring.com/v2
 | Legacy token expired | Use OAuth setup, or update `OURA_TOKEN` if you still have a valid legacy token, then `docker compose --profile ingestion up -d` |
 | "No data" on panels | Check `make status` - if sync_log is empty, the initial import is still running |
 | PostgreSQL connection refused | Wait for the healthcheck - Postgres can take a few seconds to start |
-| Postgres container stays unhealthy after a major version bump | Restore the matching PostgreSQL major version for the existing volume and plan a separate upgrade |
+| Postgres container stays unhealthy after a major version bump | Follow the [PostgreSQL upgrade and rollback instructions](#upgrade-an-existing-installation) |
 | Ingestion stuck | Check `docker compose logs ingestion` for error details |
 | Nested `_stcore` 404s on Streamlit subpages | This is a [confirmed Streamlit multipage bug](https://github.com/streamlit/streamlit/issues/7074). Streamlit also calls the valid root endpoints; verify `/_stcore/health` returns HTTP 200. |
 

@@ -65,6 +65,13 @@
       "automerge": false
     },
     {
+      "description": "The rollback override and conversion image must retain the exact 18 to 19 version pair.",
+      "matchFileNames": ["postgres/compose.pg18.yaml", "postgres/upgrade/Dockerfile"],
+      "matchPackageNames": ["postgres"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
       "matchManagers": ["pre-commit"],
       "groupName": "pre-commit hooks"
     }

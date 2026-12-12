@@ -1,0 +1,6 @@
+# Use with docker-compose.yaml to run the preserved PostgreSQL 18 cluster.
+services:
+  postgres:
+    image: postgres:18-alpine
+  migrate:
+    image: postgres:18-alpine

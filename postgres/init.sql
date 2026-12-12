@@ -373,7 +373,7 @@ BEGIN
             GET STACKED DIAGNOSTICS dependencies = PG_EXCEPTION_DETAIL;
             RAISE EXCEPTION 'Cannot upgrade sleep_primary while other objects depend on it'
                 USING ERRCODE = SQLSTATE, DETAIL = dependencies,
-                      HINT = 'Save the dependent definitions and grants, remove those objects, run make migrate, then recreate them.';
+                      HINT = 'Save the dependent definitions and grants, remove those objects, retry the migration, then recreate them.';
         END;
     END IF;
 

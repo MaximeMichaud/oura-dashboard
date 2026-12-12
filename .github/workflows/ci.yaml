@@ -72,6 +72,14 @@ jobs:
         with:
           dockerfile: streamlit/Dockerfile
 
+      - name: Hadolint - PostgreSQL upgrade image
+        uses: hadolint/hadolint-action@v3.5.0
+        with:
+          dockerfile: postgres/upgrade/Dockerfile
+
+      - name: Lint PostgreSQL upgrade scripts
+        run: shellcheck postgres/upgrade/upgrade.sh scripts/validate-postgres-upgrade.sh
+
       - name: Validate Grafana dashboard JSONs
         run: |
           python -c "
@@ -152,12 +160,12 @@ jobs:
       matrix:
         include:
           # Preserve the existing check and artifact names for the Compose version.
-          - postgres: 18
+          - postgres: 19
             check: Test
             artifact: coverage-report
-          - postgres: 19
-            check: Test (PostgreSQL 19)
-            artifact: coverage-report-pg19
+          - postgres: 18
+            check: Test (PostgreSQL 18)
+            artifact: coverage-report-pg18
     services:
       postgres:
         image: postgres:${{ matrix.postgres }}-alpine
@@ -219,6 +227,16 @@ jobs:
           name: ${{ matrix.artifact }}
           path: coverage.xml
           retention-days: 14
+
+  postgres-upgrade:
+    name: PostgreSQL 18 to 19
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Verify upgrade, failure recovery and rollback on a persistent volume
+        run: bash scripts/validate-postgres-upgrade.sh
 
   build:
     name: Build
