@@ -1,11 +1,13 @@
 """Shared sidebar - time range picker + timezone + provider status."""
 
 import os
+from contextlib import nullcontext
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo, available_timezones
 
 import pandas as pd
 from data.providers import get_provider, show_provider_sidebar
+from streamlit.runtime.scriptrunner import get_script_run_ctx
 
 import streamlit as st
 
@@ -77,7 +79,6 @@ def render_sidebar():
     st.sidebar.title("Oura Dashboard")
     st.sidebar.markdown("---")
 
-    # Time range picker - use key for cross-page persistence
     presets = {
         "Last 7 days": 7,
         "Last 30 days": 30,
@@ -85,28 +86,20 @@ def render_sidebar():
         "Last 6 months": 180,
         "Last year": 365,
     }
-    preset_keys = list(presets.keys())
+    default_tz_index = _TZ_OPTIONS.index(_DEFAULT_TZ) if _DEFAULT_TZ in _TZ_OPTIONS else 0
 
-    if "time_range" not in st.session_state:
-        st.session_state["time_range"] = preset_keys[1]  # "Last 30 days"
+    # With the pages/ router, Streamlit drops page-local bindings on navigation.
+    # Scope only the filters to the main script so tz travels with the page URL
+    # and restoring it doesn't push a second browser history entry.
+    ctx = get_script_run_ctx()
+    with ctx.run_with_active_hash(ctx.pages_manager.main_script_hash) if ctx else nullcontext():
+        preset = st.sidebar.selectbox("Time Range", list(presets), index=1, key="time_range")
+        user_timezone = st.sidebar.selectbox(
+            "Timezone", _TZ_OPTIONS, index=default_tz_index, key="tz", bind="query-params"
+        )
+    st.session_state["user_timezone"] = user_timezone
 
-    preset = st.sidebar.selectbox("Time Range", preset_keys, key="time_range")
-
-    # Timezone picker - restore from query_params on F5, persist via key
-    params = st.query_params
-    if "user_timezone" not in st.session_state:
-        initial_tz = params.get("tz", _DEFAULT_TZ)
-        st.session_state["user_timezone"] = initial_tz if initial_tz in _TZ_OPTIONS else _DEFAULT_TZ
-
-    st.sidebar.selectbox("Timezone", _TZ_OPTIONS, key="user_timezone")
-
-    # Persist timezone to URL so it survives F5
-    if st.session_state["user_timezone"] != _DEFAULT_TZ:
-        params["tz"] = st.session_state["user_timezone"]
-    elif "tz" in params:
-        del params["tz"]
-
-    end_date = _today_in_timezone(st.session_state["user_timezone"])
+    end_date = _today_in_timezone(user_timezone)
     st.session_state["start_date"] = end_date - timedelta(days=presets[preset])
     st.session_state["end_date"] = end_date
 

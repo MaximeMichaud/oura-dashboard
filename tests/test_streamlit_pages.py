@@ -38,17 +38,22 @@ def test_sleep_contributors_do_not_require_matplotlib():
 
 
 @pytest.fixture
-def sleep_page(monkeypatch):
+def demo_app(monkeypatch):
     # At 21:00 UTC, Tokyo is one calendar day ahead of Toronto.
     instant = datetime.combine(date.today(), time(21), timezone.utc)
     today = sidebar._today_in_timezone
     monkeypatch.setattr(sidebar, "_DEFAULT_TZ", "America/Toronto")
     monkeypatch.setattr(sidebar, "_today_in_timezone", lambda zone: today(zone, instant))
-    app = AppTest.from_file(str(STREAMLIT_DIR / "pages/2_Sleep.py"), default_timeout=20)
-    app.session_state["provider"] = DemoProvider()
-    app.run()
-    assert not app.exception
-    return app
+
+    def start(path="app.py", **query_params):
+        app = AppTest.from_file(str(STREAMLIT_DIR / path), default_timeout=20)
+        app.session_state["provider"] = DemoProvider()
+        app.query_params.update(query_params)
+        app.run()
+        assert not app.exception
+        return app
+
+    return start
 
 
 def _picker(app, label):
@@ -59,8 +64,8 @@ def _picker(app, label):
     ("picker", "choice"),
     [("Time Range", "Last 90 days"), ("Timezone", "Asia/Tokyo")],
 )
-def test_sleep_keeps_an_available_night_when_options_change(sleep_page, picker, choice):
-    app = sleep_page
+def test_sleep_keeps_an_available_night_when_options_change(demo_app, picker, choice):
+    app = demo_app("pages/2_Sleep.py")
     night = app.session_state["end_date"] - timedelta(days=4)
     _picker(app, "Night").select(night).run()
     assert _picker(app, "Night").value == night
@@ -74,8 +79,8 @@ def test_sleep_keeps_an_available_night_when_options_change(sleep_page, picker, 
     assert _picker(app, "Night").value == night
 
 
-def test_sleep_falls_back_to_latest_night_when_range_excludes_selection(sleep_page):
-    app = sleep_page
+def test_sleep_falls_back_to_latest_night_when_range_excludes_selection(demo_app):
+    app = demo_app("pages/2_Sleep.py")
     latest = _picker(app, "Night").value
     night = latest - timedelta(days=14)
     _picker(app, "Night").select(night).run()
@@ -86,6 +91,39 @@ def test_sleep_falls_back_to_latest_night_when_range_excludes_selection(sleep_pa
     assert not app.exception
     assert str(night) not in _picker(app, "Night").options
     assert _picker(app, "Night").value == latest
+
+
+def test_sidebar_keeps_the_same_date_window_across_pages(demo_app):
+    app = demo_app(tz="Asia/Tokyo")
+    tokyo_day = app.session_state["end_date"]
+    _picker(app, "Time Range").select("Last 90 days").run()
+
+    for page in ("pages/7_Context.py", "pages/8_Ring.py", "pages/1_Overview.py"):
+        app.switch_page(page).run()
+        assert not app.exception
+        assert _picker(app, "Time Range").value == "Last 90 days"
+        assert _picker(app, "Timezone").value == "Asia/Tokyo"
+        assert app.query_params == {"tz": "Asia/Tokyo"}
+        assert app.session_state["user_timezone"] == "Asia/Tokyo"
+        assert app.session_state["end_date"] == tokyo_day
+        assert app.session_state["start_date"] == app.session_state["end_date"] - timedelta(days=90)
+
+
+def test_sidebar_restores_only_the_timezone_on_reload(demo_app):
+    app = demo_app(tz="Asia/Tokyo")
+    _picker(app, "Time Range").select("Last 7 days").run()
+    app.switch_page("pages/8_Ring.py").run()
+
+    fresh = demo_app("pages/8_Ring.py", **app.query_params)
+    assert _picker(fresh, "Time Range").value == "Last 30 days"
+    assert _picker(fresh, "Timezone").value == "Asia/Tokyo"
+    assert fresh.session_state["user_timezone"] == "Asia/Tokyo"
+
+
+def test_sidebar_discards_an_invalid_timezone_without_dropping_other_params(demo_app):
+    app = demo_app(tz="Mars/Olympus", other="keep")
+    assert _picker(app, "Timezone").value == "America/Toronto"
+    assert app.query_params == {"other": "keep"}
 
 
 def test_streamlit_validator_covers_root_console_errors_and_scroll_container():
