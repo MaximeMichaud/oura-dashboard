@@ -25,8 +25,8 @@ class _CachedPage(NamedTuple):
     records: list[dict]
 
 
-def _context_instants(values: pd.Series) -> pd.Series:
-    """Use UTC for ordering and elapsed time while displaying Oura's original local timestamps."""
+def _utc_instants(values: pd.Series) -> pd.Series:
+    """Normalize ISO 8601 instants with mixed offsets and optional seconds or fractions."""
     return pd.to_datetime(values, format="ISO8601", utc=True)
 
 
@@ -794,7 +794,7 @@ class ApiProvider:
         columns = ["timestamp", "bpm", "source"]
         if data:
             df = pd.DataFrame(data)[columns]
-            df["timestamp"] = pd.to_datetime(df["timestamp"], utc=True)
+            df["timestamp"] = _utc_instants(df["timestamp"])
             df = df.sort_values("timestamp")
         else:
             df = pd.DataFrame(columns=columns)
@@ -840,8 +840,8 @@ class ApiProvider:
         if not data:
             return pd.DataFrame(columns=columns)
         df = pd.DataFrame(data)
-        starts = _context_instants(df["start_datetime"])
-        ends = _context_instants(df["end_datetime"])
+        starts = _utc_instants(df["start_datetime"])
+        ends = _utc_instants(df["end_datetime"])
         df["duration_minutes"] = (ends - starts).dt.total_seconds() / 60
         order = starts.sort_values(ascending=False).index
         return df.reindex(index=order, columns=columns)
@@ -868,7 +868,7 @@ class ApiProvider:
             )
         df = pd.DataFrame(rows, columns=["time", "kind", "label", "comment"])
         if not df.empty:
-            df = df.sort_values("time", key=_context_instants, ascending=False)
+            df = df.sort_values("time", key=_utc_instants, ascending=False)
         return df
 
     def rest_modes(self, start: date, end: date) -> pd.DataFrame:
@@ -886,7 +886,7 @@ class ApiProvider:
         if not data:
             return pd.DataFrame(columns=["timestamp", "level", "charging", "in_charger"])
         df = pd.DataFrame(data).reindex(columns=["timestamp", "level", "charging", "in_charger"])
-        df["timestamp"] = pd.to_datetime(df["timestamp"], utc=True)
+        df["timestamp"] = _utc_instants(df["timestamp"])
         return df.sort_values("timestamp")
 
     def ring_configurations(self) -> pd.DataFrame:
@@ -904,7 +904,11 @@ class ApiProvider:
     def ring_summary(self, start: date, end: date) -> dict:
         battery = self.battery_series(start, end)
         configs = self.ring_configurations()
-        current = configs.sort_values("set_up_at", na_position="first").iloc[-1] if not configs.empty else {}
+        current = (
+            configs.sort_values("set_up_at", key=_utc_instants, na_position="first").iloc[-1]
+            if not configs.empty
+            else {}
+        )
         result = {
             "hardware_type": current.get("hardware_type"),
             "firmware_version": current.get("firmware_version"),

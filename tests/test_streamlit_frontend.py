@@ -1479,3 +1479,34 @@ def test_seven_day_trends_use_previous_civil_days_without_displaying_them(monkey
     assert [pd.Timestamp(day).date() for day in readings["x"]] == [start, end]
     assert _plot_values(readings["y"]) == [90, 60]
     assert _plot_values(average["y"]) == [60, 60]
+
+
+@pytest.mark.parametrize("endpoint", ["heartrate", "ring_battery_level"])
+def test_api_samples_accept_mixed_iso_precision_and_offsets(endpoint):
+    provider = ApiProvider("test-token")
+    day = date(2026, 11, 1)
+    rows = [
+        {"timestamp": "2026-11-01T01:15-05:00", "source": "awake", "bpm": 71, "level": 70},
+        {"timestamp": "2026-11-01T01:30:00.300-04:00", "source": "awake", "bpm": 64, "level": 71},
+        {"timestamp": "2026-11-01T06:40:00Z", "source": "awake", "bpm": 82, "level": 65},
+    ]
+    provider._fetch_cached = Mock(return_value=rows)
+    if endpoint == "heartrate":
+        frame = provider.heart_rate_series(day, day)
+        assert frame["bpm"].tolist() == [64, 71, 82]
+    else:
+        frame = provider.battery_series(day, day)
+        assert frame["level"].tolist() == [71, 70, 65]
+    assert frame["timestamp"].iloc[0] == pd.Timestamp("2026-11-01T05:30:00.300Z")
+
+
+def test_ring_summary_uses_setup_instants_instead_of_string_order():
+    provider = ApiProvider("test-token")
+    configs = [
+        {"hardware_type": "gen4", "set_up_at": "2026-11-01T05:30:00Z"},
+        {"hardware_type": "or5", "set_up_at": "2026-11-01T05:30:00.500Z"},
+        {"hardware_type": "gen3", "set_up_at": None},
+    ]
+    provider._fetch_cached = lambda endpoint, **kwargs: configs
+    provider.battery_series = Mock(return_value=pd.DataFrame())
+    assert provider.ring_summary(date(2026, 11, 1), date(2026, 11, 1))["hardware_type"] == "or5"
