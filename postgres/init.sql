@@ -85,11 +85,10 @@ LANGUAGE sql STABLE PARALLEL SAFE AS $$
                     THEN (series->>'interval')::double precision END AS seconds
     )
     SELECT origin + (item.ordinality - 1) * seconds * interval '1 second',
-           item.value::double precision
+           CASE WHEN jsonb_typeof(item.value) = 'number' THEN item.value::double precision END
     FROM clock, jsonb_array_elements(
         CASE WHEN jsonb_typeof(series->'items') = 'array' THEN series->'items' END
-    ) WITH ORDINALITY AS item
-    WHERE jsonb_typeof(item.value) = 'number';
+    ) WITH ORDINALITY AS item;
 $$;
 
 CREATE TABLE IF NOT EXISTS daily_sleep (

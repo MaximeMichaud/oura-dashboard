@@ -561,7 +561,7 @@ def test_sleep_panels_stop_at_wake_even_with_a_partial_last_stage(dashboard_conn
             "44" + "2" * 20 + "4",
             None,
             {"items": [51, 52, None, 54, 55], "interval": 180, "timestamp": "2026-11-01T01:55:30-04:00"},
-            [(210, 52), (570, 54)],
+            [(210, 52), (390, None), (570, 54)],
         ),
         (None, "4224", {"items": [51, 52, 53, 54]}, [(300, 52), (600, 53)]),
         ("4444", None, {"items": [51]}, []),

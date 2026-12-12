@@ -60,7 +60,7 @@ def test_sleep_page_uses_30_second_phases_and_independent_sample_clocks(monkeypa
     ]
     for title, times in [
         ("Heart Rate During Sleep", ["00:04:00", "00:09:00"]),
-        ("HRV During Sleep", ["00:02:15", "00:08:15"]),
+        ("HRV During Sleep", ["00:02:15", "00:05:15", "00:08:15"]),
     ]:
         plot = next(plot for plot in plots if plot["layout"]["title"]["text"].startswith(title))
         assert plot["layout"]["xaxis"]["range"] == timeline["layout"]["xaxis"]["range"]
@@ -104,8 +104,9 @@ def test_legacy_night_trims_outer_awake_periods_and_uses_five_minute_samples():
     assert timeline.end == pd.Timestamp("2026-11-13 00:30:00-05:00")
     assert timeline.segments["state"].tolist() == ["Deep", "Awake", "Deep", "REM"]
     legacy = timeline.samples({"items": [49, 50, 51, None, 53, 54, 55, 56, 57]})
-    assert legacy["value"].tolist() == [51, 53, 54, 55, 56]
-    assert legacy["time"].iloc[1] == timeline.start + pd.Timedelta(minutes=10)
+    assert legacy["value"].dropna().tolist() == [51, 53, 54, 55, 56]
+    assert pd.isna(legacy["value"].iloc[1])
+    assert legacy["time"].iloc[1] == timeline.start + pd.Timedelta(minutes=5)
 
 
 @pytest.mark.parametrize(
@@ -166,3 +167,15 @@ def test_truncated_phases_only_fall_back_when_coarse_covers_reported_sleep(lengt
     assert timeline.resolution == label
     if label == "5 min":
         assert len(timeline.samples({"items": [55] * 96})) == 96
+
+
+def test_sleep_samples_preserve_gaps_and_only_use_recorded_values_for_stats():
+    timeline = sleep_timeline({"bedtime_start": "2026-11-12T23:00:00Z", "sleep_phase_5_min": "2" * 96}, "UTC")
+    series = {"items": [52] + [None] * 85 + [64]}
+    chart = timeline.sample_chart(series, RED, "HR", "bpm")
+    (trace,) = chart.data
+    assert len(trace.y) == 87 and pd.isna(trace.y[1:-1]).all()
+    assert trace.mode == "lines+markers" and trace.fill in (None, "none")
+    assert trace.connectgaps is False
+    assert "Min: 52  |  Mean: 58  |  Max: 64" in chart.layout.title.text
+    assert timeline.sample_chart({"items": [None, None]}, RED, "HR", "bpm") is None

@@ -91,7 +91,7 @@ class SleepTimeline:
         items = series["items"]
         times = pd.date_range(origin, periods=len(items), freq=pd.Timedelta(seconds=interval))
         frame = pd.DataFrame({"time": times, "value": pd.to_numeric(items, errors="coerce")})
-        return frame.loc[(times >= self.start) & (times < self.end)].dropna()
+        return frame.loc[(times >= self.start) & (times < self.end)]
 
     @property
     def _clock_changes(self):
@@ -124,12 +124,11 @@ class SleepTimeline:
 
     def sample_chart(self, series, color, title, unit):
         frame = self.samples(series)
-        if frame.empty:
+        if frame.empty or not frame["value"].notna().any():
             return None
         plot = frame.assign(time=self._plot_times(frame["time"]))
         fig = intranight_chart(plot, color, title=title, unit=unit)
         fig.update_traces(
-            mode="markers" if len(frame) == 1 else "lines",
             hovertext=frame["time"].dt.strftime("%H:%M:%S %Z"),
             hovertemplate="%{hovertext}<br>%{y} " + unit + "<extra></extra>",
         )

@@ -285,15 +285,17 @@ def intranight_chart(df, color, title="", unit="bpm", height=None):
         st.info(f"No {title.lower()} data available.")
         return None
     vmin, vmean, vmax = df["value"].min(), df["value"].mean(), df["value"].max()
+    gaps = df["value"].isna().any()
     stats = f"Min: {vmin:.0f}  |  Mean: {vmean:.0f}  |  Max: {vmax:.0f}"
     fig = go.Figure()
     fig.add_trace(
         go.Scatter(
             x=df["time"],
             y=df["value"],
-            mode="lines",
+            mode="lines+markers" if gaps or len(df) == 1 else "lines",
+            connectgaps=False,
             line=dict(color=color, width=2, shape="spline"),
-            fill="tozeroy",
+            fill=None if gaps or len(df) == 1 else "tozeroy",
             fillcolor=hex_to_rgba(color, 0.13),
             name=title,
         )
