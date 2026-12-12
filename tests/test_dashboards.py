@@ -693,3 +693,19 @@ def test_daily_measurements_leave_gaps_across_dst(dashboard_connection, loaded_d
     rows = dashboard_connection.exec_driver_sql(sql, execution_options={"no_parameters": True}).all()
     assert [row[1] for row in rows] == [91, None, None, 93]
     assert [row[0].astimezone(ZoneInfo(zone)).hour for row in rows] == [0] * 4
+
+
+@pytest.mark.parametrize("stamp", ["2026-07-01T23:05:00", "2026-07-01T23:05:00-04:00", "2026-07-02T03:05:00Z"])
+def test_naive_sleep_sample_uses_display_timezone_instead_of_db_session(dashboard_connection, loaded_dashboards, stamp):
+    dashboard_connection.exec_driver_sql("SET LOCAL TIME ZONE 'Pacific/Auckland'")
+    dashboard_connection.exec_driver_sql("CREATE TEMP TABLE sleep (LIKE public.sleep) ON COMMIT DROP")
+    dashboard_connection.exec_driver_sql(
+        "INSERT INTO sleep (id, day, type, bedtime_start, sleep_phase_5_min, heart_rate) "
+        "VALUES ('night', '2026-07-02', 'long_sleep', '2026-07-01 23:00:00-04', '222', %s)",
+        (json.dumps({"timestamp": stamp, "items": [56]}),),
+    )
+    sql = dashboard_sql(loaded_dashboards, "oura-sleep", 10, display_timezone="America/Toronto")
+    instant = datetime(2026, 7, 2, 3, 5, tzinfo=timezone.utc)
+    assert dashboard_connection.exec_driver_sql(sql.replace("$night", "2026-07-02")).all() == [
+        (instant.timestamp() * 1000, 56)
+    ]

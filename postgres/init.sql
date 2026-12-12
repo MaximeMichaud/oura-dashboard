@@ -74,12 +74,16 @@ $$;
 
 -- Oura's HR and HRV samples each carry a start time and interval in seconds.
 -- Earlier imports may only have an items array.
-CREATE OR REPLACE FUNCTION sleep_samples(series jsonb, bedtime timestamptz)
+CREATE OR REPLACE FUNCTION sleep_samples(series jsonb, bedtime timestamptz, display_zone text)
 RETURNS TABLE (sample_time timestamptz, reading double precision)
 LANGUAGE sql STABLE PARALLEL SAFE AS $$
     WITH clock AS (
-        SELECT CASE WHEN pg_input_is_valid(series->>'timestamp', 'timestamptz')
-                    THEN (series->>'timestamp')::timestamptz ELSE bedtime END AS origin,
+        SELECT CASE
+                   WHEN pg_input_is_valid(series->>'timestamp', 'timestamptz') IS NOT TRUE THEN bedtime
+                   WHEN series->>'timestamp' ~* '(Z|[T ].*[+-][0-9]{2}(:?[0-9]{2})?)$'
+                       THEN (series->>'timestamp')::timestamptz
+                   ELSE (series->>'timestamp')::timestamp AT TIME ZONE display_zone
+               END AS origin,
                CASE WHEN NOT series ? 'interval' THEN 300
                     WHEN jsonb_typeof(series->'interval') = 'number' AND series->'interval' > '0'::jsonb
                     THEN (series->>'interval')::double precision END AS seconds
