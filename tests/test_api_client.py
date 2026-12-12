@@ -553,3 +553,23 @@ class TestFetchAllErrors:
         client._get = Mock(side_effect=requests.HTTPError(response=None))
         with pytest.raises(requests.HTTPError):
             list(client.fetch_all("daily_sleep", "2024-01-01", "2024-01-31"))
+
+
+@pytest.mark.parametrize(
+    ("header", "expected"),
+    [
+        ("unavailable", 60),
+        ("-5", 60),
+        ("NaN", 60),
+        ("inf", 60),
+        ("Wed, 21 Oct 2015 07:28:00 GMT", 0),
+        ("Wed, 21 Oct 2015 07:30:00 GMT", 90),
+    ],
+)
+def test_retry_after_invalid_values_and_http_dates(header, expected):
+    client = OuraClient(token="t")
+    limited = Mock(status_code=429, headers={"Retry-After": header})
+    with patch("oura_ingest.api_client.datetime") as clock, pytest.raises(RateLimitError) as error:
+        clock.now.return_value = datetime(2015, 10, 21, 7, 28, 30, tzinfo=timezone.utc)
+        TestGetRateLimit._raw_get(client, limited)
+    assert error.value.retry_after == expected

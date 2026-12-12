@@ -1510,3 +1510,30 @@ def test_ring_summary_uses_setup_instants_instead_of_string_order():
     provider._fetch_cached = lambda endpoint, **kwargs: configs
     provider.battery_series = Mock(return_value=pd.DataFrame())
     assert provider.ring_summary(date(2026, 11, 1), date(2026, 11, 1))["hardware_type"] == "or5"
+
+
+@pytest.mark.parametrize(
+    ("header", "expected"),
+    [
+        ("unavailable", 60),
+        ("-5", 60),
+        ("90.7", 90),
+        ("NaN", 60),
+        ("inf", 60),
+        ("Wed, 21 Oct 2015 07:28:00 GMT", 0),
+        ("Wed, 21 Oct 2015 07:30:00 GMT", 90),
+        ("900", 120),
+    ],
+)
+def test_api_retries_bad_or_dated_rate_limits_without_negative_sleep(monkeypatch, header, expected):
+    provider = ApiProvider("test-token")
+    response = _api_response(data=[])
+    limited = Mock(status_code=429, headers={"Retry-After": header})
+    delays = []
+    clock = Mock()
+    clock.now.return_value = datetime(2015, 10, 21, 7, 28, 30, tzinfo=timezone.utc)
+    monkeypatch.setattr("data.api_provider.datetime", clock)
+    monkeypatch.setattr("data.api_provider.requests.get", Mock(side_effect=[limited, response]))
+    monkeypatch.setattr("data.api_provider.time.sleep", delays.append)
+    assert provider._request("https://example.test", {}) is response
+    assert delays == [expected]

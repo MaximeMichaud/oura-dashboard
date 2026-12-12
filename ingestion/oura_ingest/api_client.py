@@ -1,5 +1,7 @@
 import logging
 from datetime import date, datetime, time, timedelta, timezone
+from email.utils import parsedate_to_datetime
+from math import ceil
 from typing import Iterator
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -30,6 +32,21 @@ def _is_retryable(exc: BaseException) -> bool:
     if isinstance(exc, (requests.ConnectionError, requests.Timeout)):
         return True
     return False
+
+
+def _retry_after(value: str | None) -> int:
+    """Parse delta seconds or an HTTP date, keeping the default for malformed headers."""
+    if not value:
+        return 60
+    try:
+        seconds = float(value)
+        return int(seconds) if seconds >= 0 else 60
+    except (ValueError, OverflowError):
+        try:
+            delay = parsedate_to_datetime(value) - datetime.now(timezone.utc)
+            return max(0, ceil(delay.total_seconds()))
+        except (TypeError, ValueError, OverflowError):
+            return 60
 
 
 def _local_day_start(day: date, user_timezone: ZoneInfo) -> datetime:
@@ -96,7 +113,7 @@ class OuraClient:
             self._set_authorization_header(force_refresh=True)
             resp = self.session.get(url, params=params, timeout=30)
         if resp.status_code == 429:
-            retry_after = int(float(resp.headers.get("Retry-After", "60")))
+            retry_after = _retry_after(resp.headers.get("Retry-After"))
             log.warning("Rate limited (429), retry after %ds", retry_after)
             raise RateLimitError(retry_after)
         resp.raise_for_status()

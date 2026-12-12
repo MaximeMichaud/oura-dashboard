@@ -6,6 +6,8 @@ import os
 import time
 from datetime import date, datetime, timedelta, timezone
 from datetime import time as datetime_time
+from email.utils import parsedate_to_datetime
+from math import ceil
 from threading import Lock
 from typing import Any, NamedTuple
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -81,6 +83,21 @@ def _positive_spo2(row: dict) -> float | None:
     return None
 
 
+def _retry_after(value: str | None) -> int:
+    """Parse delta seconds or an HTTP date, keeping the default for malformed headers."""
+    if not value:
+        return 60
+    try:
+        seconds = float(value)
+        return int(seconds) if seconds >= 0 else 60
+    except (ValueError, OverflowError):
+        try:
+            delay = parsedate_to_datetime(value) - datetime.now(timezone.utc)
+            return max(0, ceil(delay.total_seconds()))
+        except (TypeError, ValueError, OverflowError):
+            return 60
+
+
 def _local_day_start(day: date, user_timezone: ZoneInfo) -> datetime:
     # fold=0 maps a repeated midnight to its first occurrence and a skipped
     # midnight to the instant clocks jump forward, which both start the day.
@@ -149,10 +166,7 @@ class ApiProvider:
                 if attempt == max_retries:
                     response.raise_for_status()
                 if response.status_code == 429:
-                    try:
-                        delay = int(response.headers.get("Retry-After", 60))
-                    except (TypeError, ValueError):
-                        delay = 60
+                    delay = _retry_after(response.headers.get("Retry-After"))
                 else:
                     delay = min(2**attempt, 30)
                 time.sleep(min(delay, 120))
