@@ -29,7 +29,6 @@ jobs:
         uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.15.3"
-          allow-prereleases: true
 
       - name: Install pip-audit
         run: pip install pip-audit
