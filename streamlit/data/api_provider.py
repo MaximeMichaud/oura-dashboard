@@ -815,15 +815,16 @@ class ApiProvider:
         return df.groupby("source", as_index=False).size().rename(columns={"size": "count"})
 
     def sessions(self, start: date, end: date) -> pd.DataFrame:
+        columns = ["day", "type", "mood", "start_datetime", "duration_minutes"]
         data = self._fetch_cached("session", start, end)
         if not data:
-            return pd.DataFrame(columns=["day", "type", "mood", "start_datetime", "duration_minutes"])
+            return pd.DataFrame(columns=columns)
         df = pd.DataFrame(data)
         starts = _context_instants(df["start_datetime"])
         ends = _context_instants(df["end_datetime"])
         df["duration_minutes"] = (ends - starts).dt.total_seconds() / 60
         order = starts.sort_values(ascending=False).index
-        return df.loc[order, ["day", "type", "mood", "start_datetime", "duration_minutes"]]
+        return df.reindex(index=order, columns=columns)
 
     def tags(self, start: date, end: date) -> pd.DataFrame:
         rows = []

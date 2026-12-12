@@ -167,6 +167,30 @@ def test_api_sessions_preserve_local_dates_and_measure_elapsed_time_across_dst(s
     assert sessions["mood"].dropna().tolist() == ["good"]
 
 
+def test_context_renders_api_sessions_when_all_moods_are_omitted(monkeypatch):
+    provider = ApiProvider("test-token")
+    sessions = [
+        {
+            "id": "spring",
+            "day": "2026-03-08",
+            "type": "rest",
+            "start_datetime": "2026-03-08T01:50-05:00",
+            "end_datetime": "2026-03-08T03:10:00-04:00",
+        }
+    ]
+    provider._fetch_cached = Mock(side_effect=lambda endpoint, *_: sessions if endpoint == "session" else [])
+    monkeypatch.setattr(providers, "get_provider", lambda: provider)
+    monkeypatch.setattr("components.sidebar.render_sidebar", lambda: None)
+    page = AppTest.from_file(str(Path(__file__).parents[1] / "streamlit/pages/7_Context.py"))
+    page.session_state["start_date"] = page.session_state["end_date"] = date(2026, 3, 8)
+    page.run()
+
+    assert not page.exception
+    frame = page.dataframe[0].value
+    assert frame["mood"].isna().all()
+    assert frame["duration_minutes"].tolist() == [20]
+
+
 @pytest.mark.parametrize("seconds", [":00", ""])
 def test_api_tags_sort_both_formats_by_instant_and_keep_local_dates(seconds):
     provider = ApiProvider("test-token")
