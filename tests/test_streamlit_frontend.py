@@ -938,6 +938,40 @@ def test_api_cache_expires_so_new_sync_data_becomes_visible(monkeypatch):
     assert provider._fetch_cached(*args) == [{"day": "2026-07-08", "score": 90}]
 
 
+def test_slow_api_response_cannot_replace_a_more_recent_result(monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+
+    provider = ApiProvider("test-token")
+    first_started, release_first = Event(), Event()
+    clock = Mock(return_value=1000)
+    monkeypatch.setattr("data.api_provider.time.monotonic", clock)
+
+    def fetch(*args, **kwargs):
+        if not first_started.is_set():
+            first_started.set()
+            assert release_first.wait(timeout=10)
+            return [{"score": 60}]
+        return [{"score": 80}]
+
+    provider._fetch = Mock(side_effect=fetch)
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        slow = worker.submit(provider._fetch_cached, "daily_sleep")
+        try:
+            assert first_started.wait(timeout=10)
+            assert provider._fetch_cached("daily_sleep") == [{"score": 80}]
+            clock.return_value = 1299
+        finally:
+            release_first.set()
+        assert slow.result(timeout=10) == [{"score": 80}]
+    assert provider._fetch_cached("daily_sleep") == [{"score": 80}]
+    assert provider._fetch.call_count == 2
+    # Finishing the slower request must not extend the more recent result's TTL.
+    clock.return_value = 1300
+    provider._fetch_cached("daily_sleep")
+    assert provider._fetch.call_count == 3
+
+
 def test_api_cache_is_isolated_between_accounts(monkeypatch):
     monkeypatch.setattr(providers.st, "session_state", {})
     first = ApiProvider("first-account-token")

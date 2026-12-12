@@ -6,7 +6,8 @@ import os
 import time
 from datetime import date, datetime, timedelta, timezone
 from datetime import time as datetime_time
-from typing import Any
+from threading import Lock
+from typing import Any, NamedTuple
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import pandas as pd
@@ -15,6 +16,12 @@ import requests
 import streamlit as st
 
 _HISTORY_START = date(2000, 1, 1)
+
+
+class _CachedPage(NamedTuple):
+    fetched_at: float
+    request_id: int
+    records: list[dict]
 
 
 def _context_instants(values: pd.Series) -> pd.Series:
@@ -78,7 +85,9 @@ class ApiProvider:
     def __init__(self, token: str):
         self._token = token
         self._headers = {"Authorization": f"Bearer {token}"}
-        self._cache = {}
+        self._cache: dict[tuple, _CachedPage] = {}
+        self._cache_lock = Lock()
+        self._request_id = 0
         self._last_heart_rate: tuple[list[dict], pd.DataFrame] | None = None
 
     @staticmethod
@@ -207,11 +216,21 @@ class ApiProvider:
         # the selected timezone, and a new ring sync must expire cached results.
         timezone_key = str(self._user_timezone()) if query_mode == "datetime" else None
         key = (endpoint, start, end, query_mode, response_mode, timezone_key)
-        cached = self._cache.get(key)
-        if cached is not None and time.monotonic() - cached[0] < self.CACHE_TTL_SECONDS:
-            return cached[1]
+        with self._cache_lock:
+            cached = self._cache.get(key)
+            if cached is not None and time.monotonic() - cached.fetched_at < self.CACHE_TTL_SECONDS:
+                return cached.records
+            self._request_id += 1
+            request_id = self._request_id
+
+        # Streamlit reruns can overlap. Leave the network call outside the lock
+        # and keep a newer response if it has already finished for this key.
         data = self._fetch(endpoint, start, end, query_mode=query_mode, response_mode=response_mode)
-        self._cache[key] = (time.monotonic(), data)
+        with self._cache_lock:
+            cached = self._cache.get(key)
+            if cached is not None and cached.request_id > request_id:
+                return cached.records
+            self._cache[key] = _CachedPage(time.monotonic(), request_id, data)
         return data
 
     # ------------------------------------------------------------------
