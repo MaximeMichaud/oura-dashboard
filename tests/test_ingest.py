@@ -276,7 +276,7 @@ def test_sync_endpoint_uses_local_date_for_window_and_cursor():
         query_mode="date",
         response_mode="collection",
     )
-    mock_sync_log.assert_called_once_with(engine, "local_window", 0, date(2025, 1, 8))
+    mock_sync_log.assert_called_once_with(engine, "local_window", 0, date(2025, 1, 8), preserve_newer=False)
 
 
 def test_sync_endpoint_uses_configured_timeseries_history_window():
@@ -605,7 +605,7 @@ class TestSyncAll:
             with pytest.raises(TokenExpiredError) as exc:
                 ingest.sync_all(engine, client)
 
-        sync.assert_called_once_with(engine, client, first, progress=ANY)
+        sync.assert_called_once_with(engine, client, first, progress=ANY, backfill_from=None)
         record_failure.assert_called_once_with(engine, first.name, str(exc.value), 0)
         history.assert_called_once_with(engine, first.name, 0, ANY, "error", str(exc.value))
         sentinel.touch.assert_not_called()

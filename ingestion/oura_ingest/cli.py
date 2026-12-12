@@ -8,7 +8,7 @@ import signal
 import sys
 import threading
 import time
-from datetime import timedelta
+from datetime import date, timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -178,16 +178,48 @@ def _run_oauth_setup(env_file: str | None, host: str, port: int) -> int:
     return 0
 
 
+def _parse_backfill(parser: argparse.ArgumentParser, args: argparse.Namespace) -> date:
+    if not args.once or not args.endpoint or len(args.endpoint) != 1:
+        parser.error("--backfill-from requires --once and exactly one --endpoint")
+    if len(args.backfill_from) != 1:
+        parser.error("--backfill-from can only be specified once")
+    if (
+        args.list_endpoints
+        or args.oauth_setup
+        or any(value is not None for value in (args.oauth_host, args.oauth_port, args.env_file))
+    ):
+        parser.error("--backfill-from cannot be combined with --list-endpoints or OAuth setup options")
+
+    value = args.backfill_from[0]
+    try:
+        start = date.fromisoformat(value)
+        if start.isoformat() != value:
+            raise ValueError
+    except ValueError:
+        parser.error("--backfill-from requires a valid date in YYYY-MM-DD format")
+    if start > cfg.local_date():
+        parser.error("--backfill-from cannot be in the future")
+    return start
+
+
 def main():
     parser = argparse.ArgumentParser(description="Oura ingestion service")
-    parser.add_argument("--endpoint", help="Sync only this endpoint name")
+    parser.add_argument("--endpoint", action="append", help="Sync only this endpoint name")
     parser.add_argument("--once", action="store_true", help="Sync once and exit (no scheduler)")
+    parser.add_argument(
+        "--backfill-from",
+        action="append",
+        metavar="YYYY-MM-DD",
+        help="Extend a single --once --endpoint sync back to this date, keeping any earlier pending days",
+    )
     parser.add_argument("--list-endpoints", action="store_true", help="Print available endpoints and exit")
     parser.add_argument("--oauth-setup", action="store_true", help="Run local Oura OAuth setup and update .env")
-    parser.add_argument("--oauth-host", default="127.0.0.1", help="Local OAuth callback bind host")
-    parser.add_argument("--oauth-port", type=int, default=8765, help="Local OAuth callback port")
+    parser.add_argument("--oauth-host", help="Local OAuth callback bind host")
+    parser.add_argument("--oauth-port", type=int, help="Local OAuth callback port")
     parser.add_argument("--env-file", help="Path to .env file for --oauth-setup")
     args = parser.parse_args()
+    backfill_from = _parse_backfill(parser, args) if args.backfill_from else None
+    endpoint = args.endpoint[-1] if args.endpoint else None
 
     logging.basicConfig(
         level=os.environ.get("LOG_LEVEL", "INFO").upper(),
@@ -201,9 +233,18 @@ def main():
         return
 
     if args.oauth_setup:
-        raise SystemExit(_run_oauth_setup(args.env_file, args.oauth_host, args.oauth_port))
+        host = args.oauth_host if args.oauth_host is not None else "127.0.0.1"
+        port = args.oauth_port if args.oauth_port is not None else 8765
+        raise SystemExit(_run_oauth_setup(args.env_file, host, port))
 
     _load_ingestion_dependencies()
+
+    if backfill_from is not None:
+        target = next((ep for ep in ALL_ENDPOINTS if ep.name == endpoint), None)
+        if target is None:
+            parser.error(f"unknown --endpoint for --backfill-from: {endpoint}")
+        if target.query_mode == "none":
+            parser.error(f"--backfill-from is not supported for {endpoint} (no date range)")
 
     signal.signal(signal.SIGTERM, _shutdown)
     signal.signal(signal.SIGINT, _shutdown)
@@ -222,15 +263,22 @@ def main():
         client = OuraClient(token_provider=EnvTokenProvider(config=cfg, token_store=token_store))
     except OAuthError as exc:
         log.critical("Could not initialize persisted OAuth state: %s", exc)
+        if backfill_from is not None:
+            raise SystemExit(1) from exc
         return
 
     # Initial sync
     log.info("Running initial sync...")
     try:
-        sync_all(engine, client, only_endpoint=args.endpoint)
+        success = sync_all(engine, client, only_endpoint=endpoint, backfill_from=backfill_from)
     except TokenExpiredError:
         log.critical("Exiting due to invalid Oura token. Refresh your OURA_TOKEN and restart.")
+        if backfill_from is not None:
+            raise SystemExit(1)
         return
+
+    if backfill_from is not None and not success:
+        raise SystemExit(1)
 
     if args.once:
         log.info("--once flag set, exiting after initial sync")
@@ -242,7 +290,7 @@ def main():
 
     def _safe_sync():
         try:
-            sync_all(engine, client, only_endpoint=args.endpoint)
+            sync_all(engine, client, only_endpoint=endpoint)
         except TokenExpiredError:
             log.critical("Oura token expired during scheduled sync. Stopping scheduler.")
             _stop.set()

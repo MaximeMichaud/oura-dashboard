@@ -295,7 +295,7 @@ class TestOnceFlag:
 
             main()
 
-        mock_sync.assert_called_once_with(mock_engine, mock_client, only_endpoint=None)
+        mock_sync.assert_called_once_with(mock_engine, mock_client, only_endpoint=None, backfill_from=None)
 
     def test_with_endpoint_filter(self):
         mock_engine = MagicMock()
@@ -313,7 +313,133 @@ class TestOnceFlag:
 
             main()
 
-        mock_sync.assert_called_once_with(mock_engine, mock_client, only_endpoint="daily_sleep")
+        mock_sync.assert_called_once_with(mock_engine, mock_client, only_endpoint="daily_sleep", backfill_from=None)
+
+
+class TestBackfill:
+    @pytest.fixture
+    def run_cli(self, monkeypatch):
+        from oura_ingest import cli, ingest
+
+        engine, client = MagicMock(), MagicMock()
+        monkeypatch.setattr(cli.cfg, "local_date", lambda: date(2025, 4, 1))
+        monkeypatch.setattr(cli.cfg, "validate", MagicMock())
+        monkeypatch.setattr(cli, "wait_for_db", MagicMock(return_value=engine))
+        monkeypatch.setattr(cli, "OuraClient", MagicMock(return_value=client))
+        monkeypatch.setattr(cli, "_run_oauth_setup", MagicMock(return_value=0))
+        monkeypatch.setattr(cli.signal, "signal", MagicMock())
+        monkeypatch.setattr(cli, "schedule", MagicMock())
+        cli.schedule.every.side_effect = AssertionError("Unexpected scheduled sync")
+        monkeypatch.setattr(ingest, "_SENTINEL_PATH", MagicMock())
+
+        def run(*args):
+            monkeypatch.setattr("sys.argv", ["cli", *args])
+            cli.main()
+
+        return run, engine, client
+
+    @pytest.mark.parametrize(
+        "options",
+        [
+            ["--endpoint", "sleep"],
+            ["--once"],
+            ["--once", "--endpoint", "unknown"],
+            ["--once", "--endpoint", "personal_info"],
+            ["--once", "--endpoint", "ring_configuration"],
+            ["--once", "--endpoint", "sleep", "--endpoint", "daily_sleep"],
+            ["--once", "--endpoint", "sleep", "--backfill-from", "2025-01-01"],
+            ["--once", "--endpoint", "sleep", "--list-endpoints"],
+            ["--once", "--endpoint", "sleep", "--oauth-setup"],
+            ["--once", "--endpoint", "sleep", "--env-file", ".env"],
+            ["--once", "--endpoint", "sleep", "--oauth-host", "localhost"],
+            ["--once", "--endpoint", "sleep", "--oauth-port", "8765"],
+        ],
+    )
+    def test_rejects_invalid_options_before_connecting(self, run_cli, options, capsys):
+        from oura_ingest import cli
+
+        run, _, _ = run_cli
+        with pytest.raises(SystemExit) as exc:
+            run(*options, "--backfill-from", "2025-02-01")
+        assert exc.value.code == 2
+        assert "--backfill-from" in capsys.readouterr().err
+        cli.cfg.validate.assert_not_called()
+        cli.wait_for_db.assert_not_called()
+        cli.OuraClient.assert_not_called()
+        cli._run_oauth_setup.assert_not_called()
+
+    @pytest.mark.parametrize("value", ["2025-02-29", "20250301", "2025-W08-2", "2025-3-1", "2025-04-02"])
+    def test_rejects_invalid_or_future_dates(self, run_cli, value):
+        from oura_ingest import cli
+
+        run, _, _ = run_cli
+        with pytest.raises(SystemExit) as exc:
+            run("--once", "--endpoint", "sleep", "--backfill-from", value)
+        assert exc.value.code == 2
+        cli.wait_for_db.assert_not_called()
+        cli.OuraClient.assert_not_called()
+
+    @pytest.mark.parametrize(
+        ("endpoint", "cursor", "requested", "expected", "mode"),
+        [
+            ("sleep", date(2025, 4, 1), "2024-02-29", "2024-02-29", "date"),
+            ("daily_cardiovascular_age", date(2025, 2, 9), "2025-04-01", "2025-02-01", "date"),
+            ("sleep", None, "2025-03-01", "2024-06-01", "date"),
+            ("heartrate", None, "2024-11-01", "2024-11-01", "datetime"),
+            ("ring_battery_level", None, "2025-02-01", "2025-01-01", "datetime"),
+            ("rest_mode_period", date(2025, 4, 1), "2025-03-01", "2024-06-01", "date"),
+        ],
+    )
+    def test_only_extends_normal_window(self, run_cli, monkeypatch, endpoint, cursor, requested, expected, mode):
+        from oura_ingest import cli
+
+        run, engine, client = run_cli
+        monkeypatch.setattr(cli.cfg, "HISTORY_START_DATE", "2024-06-01")
+        monkeypatch.setattr(cli.cfg, "OVERLAP_DAYS", 8)
+        monkeypatch.setattr(cli.cfg, "TIMESERIES_HISTORY_DAYS", 90)
+        conn = engine.connect.return_value.__enter__.return_value
+        conn.execute.return_value.fetchone.return_value = (cursor,)
+        client.fetch_all.return_value = iter(())
+
+        run("--once", "--endpoint", endpoint, "--backfill-from", requested)
+
+        client.fetch_all.assert_called_once_with(
+            endpoint, expected, "2025-04-01", query_mode=mode, response_mode="collection"
+        )
+        assert cli.cfg.HISTORY_START_DATE == "2024-06-01"
+        assert cli.cfg.OVERLAP_DAYS == 8
+        assert cli.cfg.TIMESERIES_HISTORY_DAYS == 90
+        cli.schedule.every.assert_not_called()
+
+    @pytest.mark.parametrize("failure", ["startup", "auth", "fetch", "lock"])
+    def test_exits_nonzero_on_failure_or_skipped_run(self, run_cli, monkeypatch, failure):
+        from oura_ingest import cli, ingest
+        from oura_ingest.auth import OAuthError
+
+        run, engine, client = run_cli
+        engine.connect.return_value.__enter__.return_value.execute.return_value.fetchone.return_value = None
+        if failure == "startup":
+            cli.OuraClient.side_effect = OAuthError("invalid OAuth state")
+        elif failure == "auth":
+            client.fetch_all.side_effect = OAuthError("invalid grant")
+        elif failure == "fetch":
+            client.fetch_all.side_effect = ConnectionError("next page unavailable")
+        else:
+            monkeypatch.setattr(ingest, "_sync_lock", MagicMock())
+            ingest._sync_lock.acquire.return_value = False
+
+        with pytest.raises(SystemExit) as exc:
+            run("--once", "--endpoint", "sleep", "--backfill-from", "2025-01-01")
+        assert exc.value.code == 1
+        cli.schedule.every.assert_not_called()
+        ingest._SENTINEL_PATH.touch.assert_not_called()
+
+    def test_plain_once_still_returns_normally_after_fetch_failure(self, run_cli):
+        run, engine, client = run_cli
+        engine.connect.return_value.__enter__.return_value.execute.return_value.fetchone.return_value = None
+        client.fetch_all.side_effect = ConnectionError("next page unavailable")
+        run("--once", "--endpoint", "sleep")
+        client.fetch_all.assert_called_once()
 
 
 class TestOAuthStartup:
@@ -345,7 +471,7 @@ class TestOAuthStartup:
         store_factory.assert_called_once_with(engine, "client-secret")
         provider_factory.assert_called_once_with(config=mock_cfg, token_store=token_store)
         client_factory.assert_called_once_with(token_provider=token_provider)
-        mock_sync.assert_called_once_with(engine, client, only_endpoint=None)
+        mock_sync.assert_called_once_with(engine, client, only_endpoint=None, backfill_from=None)
 
     def test_returns_when_persisted_oauth_state_cannot_initialize(self):
         from oura_ingest import cli

@@ -133,7 +133,9 @@ def _upsert(engine: Engine, table: str, pk: str, rows: list[dict]) -> int:
     return total
 
 
-def _update_sync_log(engine: Engine, endpoint_name: str, count: int, sync_date: date | None = None):
+def _update_sync_log(
+    engine: Engine, endpoint_name: str, count: int, sync_date: date | None = None, *, preserve_newer: bool = False
+):
     sql = (
         "INSERT INTO sync_log (endpoint, last_sync_date, record_count, updated_at,"
         " last_error, consecutive_failures, last_success_at) "
@@ -142,6 +144,9 @@ def _update_sync_log(engine: Engine, endpoint_name: str, count: int, sync_date: 
         "last_sync_date = :d, record_count = :c, updated_at = now(), "
         "last_error = NULL, consecutive_failures = 0, last_success_at = now()"
     )
+    if preserve_newer:
+        # Another process may have finished a newer sync during a long backfill.
+        sql += " WHERE sync_log.last_sync_date IS NULL OR sync_log.last_sync_date <= EXCLUDED.last_sync_date"
     with engine.begin() as conn:
         cursor_date = sync_date or cfg.local_date()
         conn.execute(text(sql), {"ep": endpoint_name, "d": cursor_date.isoformat(), "c": count})
@@ -206,7 +211,14 @@ def _transform_stream(ep, records):
         raise TransformError(ep.name, failed_count)
 
 
-def sync_endpoint(engine: Engine, client: OuraClient, ep, *, progress: _SyncProgress | None = None) -> int:
+def sync_endpoint(
+    engine: Engine,
+    client: OuraClient,
+    ep,
+    *,
+    progress: _SyncProgress | None = None,
+    backfill_from: date | None = None,
+) -> int:
     """Sync a single endpoint: fetch from API, transform, upsert in chunks."""
     if progress is None:
         progress = _SyncProgress()
@@ -215,11 +227,15 @@ def sync_endpoint(engine: Engine, client: OuraClient, ep, *, progress: _SyncProg
     if initial_history_days == -1:
         initial_history_days = cfg.TIMESERIES_HISTORY_DAYS
     start = _get_start_date(engine, ep.name, initial_history_days, ep.always_full_sync, today)
+    resume = date.fromisoformat(start)
+    # The cursor advances to today on success, so the entire pending range must be included.
+    if backfill_from is not None and backfill_from < resume:
+        start = backfill_from.isoformat()
     end = today.isoformat()
     log.info("[%s] Fetching %s -> %s", ep.name, start, end)
 
     # Staleness gap warning
-    gap_days = (today - date.fromisoformat(start)).days
+    gap_days = (today - resume).days
     if gap_days > 3 and not ep.always_full_sync:
         log.warning("[%s] Sync gap: %d days behind", ep.name, gap_days)
 
@@ -245,33 +261,35 @@ def sync_endpoint(engine: Engine, client: OuraClient, ep, *, progress: _SyncProg
     count = progress.committed_rows
     duration = progress.elapsed()
 
-    _update_sync_log(engine, ep.name, count, today)
+    _update_sync_log(engine, ep.name, count, today, preserve_newer=backfill_from is not None)
 
     _record_sync_history(engine, ep.name, count, duration, "success")
     log.info("[%s] Upserted %d records in %.1fs", ep.name, count, duration)
     return count
 
 
-def sync_all(engine: Engine, client: OuraClient, only_endpoint: str | None = None):
-    """Sync all (or one) endpoints with overlap guard."""
+def sync_all(
+    engine: Engine, client: OuraClient, only_endpoint: str | None = None, *, backfill_from: date | None = None
+) -> bool:
+    """Return whether all requested endpoints synced successfully, including empty results."""
     if not _sync_lock.acquire(blocking=False):
         log.warning("Sync already in progress, skipping this run")
-        return
+        return False
 
     try:
         endpoints = ALL_ENDPOINTS
-        if only_endpoint:
+        if only_endpoint or backfill_from is not None:
             endpoints = [ep for ep in ALL_ENDPOINTS if ep.name == only_endpoint]
             if not endpoints:
                 log.error("Unknown endpoint: %s", only_endpoint)
-                return
+                return False
 
         total = 0
         successful_endpoints = 0
         for ep in endpoints:
             progress = _SyncProgress()
             try:
-                total += sync_endpoint(engine, client, ep, progress=progress)
+                total += sync_endpoint(engine, client, ep, progress=progress, backfill_from=backfill_from)
                 successful_endpoints += 1
             except Exception as e:
                 auth_error = None
@@ -312,5 +330,6 @@ def sync_all(engine: Engine, client: OuraClient, only_endpoint: str | None = Non
                 log.debug("Could not write sentinel file %s", _SENTINEL_PATH)
 
         log.info("Sync complete - %d total records", total)
+        return successful_endpoints == len(endpoints)
     finally:
         _sync_lock.release()
