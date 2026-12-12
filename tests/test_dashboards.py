@@ -486,6 +486,7 @@ def _sleep_phase_window(loaded_dashboards, dashboard_to: datetime, night: date, 
         (None, "4412434", 300),
         ("", "4412434", 300),
         ("9", "4412434", 300),
+        ("4444", "4412434", 300),
     ],
 )
 def test_phase_timeline_uses_the_finest_valid_resolution(
@@ -524,6 +525,25 @@ def test_phase_timeline_emits_only_transitions_and_the_exclusive_end(dashboard_c
     ]
 
 
+def test_sleep_panels_stop_at_wake_even_with_a_partial_last_stage(dashboard_connection, loaded_dashboards):
+    dashboard_connection.exec_driver_sql("CREATE TEMP TABLE sleep (LIKE public.sleep) ON COMMIT DROP")
+    bedtime = datetime(2026, 11, 1, tzinfo=timezone.utc)
+    wake = bedtime + timedelta(seconds=45)
+    dashboard_connection.exec_driver_sql(
+        "INSERT INTO sleep (id, day, type, bedtime_start, bedtime_end, sleep_phase_30_sec, heart_rate) "
+        "VALUES ('night', '2026-11-01', 'long_sleep', %s, %s, '123', %s)",
+        (bedtime, wake, json.dumps({"interval": 15, "items": [51, 52, 53, 54, 55]})),
+    )
+    phase_sql = dashboard_sql(loaded_dashboards, "oura-sleep", 9).replace("$night", "2026-11-01")
+    hr_sql = dashboard_sql(loaded_dashboards, "oura-sleep", 10).replace("$night", "2026-11-01")
+    assert dashboard_connection.exec_driver_sql(phase_sql).all() == [
+        (bedtime, "Deep"),
+        (bedtime + timedelta(seconds=30), "Light"),
+        (wake, None),
+    ]
+    assert [r[1] for r in dashboard_connection.exec_driver_sql(hr_sql)] == [51, 52, 53]
+
+
 @pytest.mark.parametrize(("panel", "field"), [(10, "heart_rate"), (11, "hrv")])
 @pytest.mark.parametrize(
     ("fine", "coarse", "series", "expected"),
@@ -537,6 +557,8 @@ def test_phase_timeline_emits_only_transitions_and_the_exclusive_end(dashboard_c
         ),
         (None, "4224", {"items": [51, 52, 53, 54]}, [(300, 52), (600, 53)]),
         ("4444", None, {"items": [51]}, []),
+        ("2", None, {"items": [51], "interval": 0}, []),
+        ("2", None, {"items": None}, []),
     ],
 )
 def test_sleep_samples_follow_elapsed_time_across_dst(

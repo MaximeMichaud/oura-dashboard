@@ -51,21 +51,22 @@ ALTER TABLE sleep
 
 -- Trim only the awake periods at the edges. All three night panels share
 -- this half-open time window even when the sampling frequencies differ.
-CREATE OR REPLACE FUNCTION sleep_phase_window(bedtime timestamptz, fine text, coarse text)
+CREATE OR REPLACE FUNCTION sleep_phase_window(bedtime timestamptz, wake timestamptz, fine text, coarse text)
 RETURNS TABLE (starts_at timestamptz, ends_at timestamptz, step interval, phases text)
 LANGUAGE sql STABLE PARALLEL SAFE AS $$
-    WITH selected AS (
-        SELECT CASE WHEN fine ~ '^[1-4]+$' THEN fine END AS detail
-    ), timeline AS (
-        SELECT COALESCE(detail, coarse) AS codes,
-               CASE WHEN detail IS NULL THEN interval '5 minutes' ELSE interval '30 seconds' END AS period
-        FROM selected
+    WITH timeline AS (
+        SELECT seconds * interval '1 second' AS period,
+               CASE WHEN wake IS NULL THEN raw
+                    ELSE left(raw, ceil(extract(epoch FROM wake - bedtime) / seconds)::int) END AS codes
+        FROM (VALUES (fine, 30), (coarse, 300)) AS candidates(raw, seconds)
+        WHERE raw ~ '^[1-4]+$' AND bedtime IS NOT NULL AND (wake IS NULL OR wake > bedtime)
     )
     SELECT bedtime + (length(codes) - length(ltrim(codes, '4'))) * period,
-           bedtime + length(rtrim(codes, '4')) * period,
+           least(wake, bedtime + length(rtrim(codes, '4')) * period),
            period, btrim(codes, '4')
     FROM timeline
-    WHERE bedtime IS NOT NULL AND codes ~ '[123]';
+    WHERE codes ~ '[123]'
+    ORDER BY period LIMIT 1;
 $$;
 
 -- Oura's HR and HRV samples each carry a start time and interval in seconds.
@@ -76,12 +77,15 @@ LANGUAGE sql STABLE PARALLEL SAFE AS $$
     WITH clock AS (
         SELECT CASE WHEN pg_input_is_valid(series->>'timestamp', 'timestamptz')
                     THEN (series->>'timestamp')::timestamptz ELSE bedtime END AS origin,
-               CASE WHEN jsonb_typeof(series->'interval') = 'number' AND series->'interval' > '0'::jsonb
-                    THEN (series->>'interval')::double precision ELSE 300 END AS seconds
+               CASE WHEN NOT series ? 'interval' THEN 300
+                    WHEN jsonb_typeof(series->'interval') = 'number' AND series->'interval' > '0'::jsonb
+                    THEN (series->>'interval')::double precision END AS seconds
     )
     SELECT origin + (item.ordinality - 1) * seconds * interval '1 second',
            item.value::double precision
-    FROM clock, jsonb_array_elements(series->'items') WITH ORDINALITY AS item
+    FROM clock, jsonb_array_elements(
+        CASE WHEN jsonb_typeof(series->'items') = 'array' THEN series->'items' END
+    ) WITH ORDINALITY AS item
     WHERE jsonb_typeof(item.value) = 'number';
 $$;
 
