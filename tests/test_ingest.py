@@ -277,7 +277,7 @@ def test_sync_endpoint_uses_local_date_for_window_and_cursor():
         response_mode="collection",
     )
     mock_sync_log.assert_called_once_with(
-        engine.begin.return_value.__enter__.return_value, "local_window", 0, date(2025, 1, 8), preserve_newer=False
+        engine.begin.return_value.__enter__.return_value, "local_window", 0, date(2025, 1, 8)
     )
 
 

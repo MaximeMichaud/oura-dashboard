@@ -480,6 +480,52 @@ class TestUpsertBatchRealDb:
         with pg_engine.connect() as conn:
             assert conn.scalar(text(f"SELECT count(*) FROM {upsert_table}")) == 0
 
+    @pytest.mark.parametrize("backfill_first", [True, False])
+    def test_backfill_and_scheduled_jobs_exclude_each_other(
+        self, pg_engine, upsert_table, monkeypatch, tmp_path, backfill_first
+    ):
+        import threading
+        from datetime import date
+        from unittest.mock import Mock
+
+        from oura_ingest import ingest
+        from oura_ingest.endpoint import simple_endpoint
+
+        endpoint = simple_endpoint(upsert_table, "day", lambda record: record)
+        monkeypatch.setattr(ingest, "ALL_ENDPOINTS", [endpoint])
+        monkeypatch.setattr(ingest, "_SENTINEL_PATH", tmp_path / "last-sync")
+        day = date(2025, 4, 1)
+        monkeypatch.setattr(ingest.cfg, "local_date", lambda: day)
+        primary, competing = Mock(), Mock()
+        competing.fetch_all.return_value = iter([{"day": day, "score": 91}])
+        backfill = {"only_endpoint": endpoint.name, "backfill_from": date(2024, 1, 1)}
+        first, second = (backfill, {}) if backfill_first else ({}, backfill)
+        attempts = []
+
+        def fetching():
+            # Independent processes have different thread locks and share only the database.
+            with monkeypatch.context() as other:
+                other.setattr(ingest, "_sync_lock", threading.Lock())
+                attempts.append(ingest.sync_all(pg_engine, competing, **second))
+            yield {"day": day, "score": 72}
+
+        primary.fetch_all.return_value = fetching()
+        try:
+            assert ingest.sync_all(pg_engine, primary, **first)
+            assert attempts == [False]
+            competing.fetch_all.assert_not_called()
+            assert ingest.sync_all(pg_engine, competing, **second)
+            with pg_engine.connect() as conn:
+                assert conn.scalar(text(f"SELECT score FROM {upsert_table}")) == 91
+                assert (
+                    conn.scalar(text("SELECT count(*) FROM sync_history WHERE endpoint=:ep"), {"ep": endpoint.name})
+                    == 2
+                )
+        finally:
+            with pg_engine.begin() as conn:
+                conn.execute(text("DELETE FROM sync_history WHERE endpoint=:ep"), {"ep": endpoint.name})
+                conn.execute(text("DELETE FROM sync_log WHERE endpoint=:ep"), {"ep": endpoint.name})
+
     def test_rejected_success_history_rolls_back_the_cursor(self, pg_engine, upsert_table, monkeypatch, tmp_path):
         from datetime import date
         from unittest.mock import Mock
@@ -564,13 +610,16 @@ class TestUpsertBatchRealDb:
             ingest._upsert_batch(pg_engine, upsert_table, "day", [{"day": start, "score": 85}])
             with pg_engine.begin() as conn:
                 ingest._update_sync_log(conn, endpoint.name, 3, previous)
-            for stream, success, cursor, count in [
-                (interrupted(), False, previous, 3),
-                (iter([record]), True, today, 1),
-                (concurrent_sync(), True, newer, 42),
+            for stream, backfill, success, cursor, count in [
+                (interrupted(), start, False, previous, 3),
+                (iter([record]), start, True, today, 1),
+                (concurrent_sync(), start, True, newer, 42),
+                (iter([]), None, True, newer, 42),
             ]:
                 client.fetch_all.return_value = stream
-                assert ingest.sync_all(pg_engine, client, only_endpoint=endpoint.name, backfill_from=start) is success
+                assert (
+                    ingest.sync_all(pg_engine, client, only_endpoint=endpoint.name, backfill_from=backfill) is success
+                )
                 with pg_engine.connect() as conn:
                     status = conn.execute(
                         text("SELECT last_sync_date, record_count FROM sync_log WHERE endpoint = :ep"),

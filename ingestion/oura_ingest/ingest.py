@@ -3,6 +3,7 @@ import logging
 import re
 import threading
 import time
+from contextlib import ExitStack
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from pathlib import Path
@@ -133,20 +134,16 @@ def _upsert(engine: Engine, table: str, pk: str, rows: list[dict]) -> int:
     return total
 
 
-def _update_sync_log(
-    conn: Connection, endpoint_name: str, count: int, sync_date: date | None = None, *, preserve_newer: bool = False
-):
+def _update_sync_log(conn: Connection, endpoint_name: str, count: int, sync_date: date | None = None):
     sql = (
         "INSERT INTO sync_log (endpoint, last_sync_date, record_count, updated_at,"
         " last_error, consecutive_failures, last_success_at) "
         "VALUES (:ep, :d, :c, now(), NULL, 0, now()) "
         "ON CONFLICT (endpoint) DO UPDATE SET "
         "last_sync_date = :d, record_count = :c, updated_at = now(), "
-        "last_error = NULL, consecutive_failures = 0, last_success_at = now()"
+        "last_error = NULL, consecutive_failures = 0, last_success_at = now() "
+        "WHERE sync_log.last_sync_date IS NULL OR sync_log.last_sync_date <= EXCLUDED.last_sync_date"
     )
-    if preserve_newer:
-        # Another process may have finished a newer sync during a long backfill.
-        sql += " WHERE sync_log.last_sync_date IS NULL OR sync_log.last_sync_date <= EXCLUDED.last_sync_date"
     cursor_date = sync_date or cfg.local_date()
     conn.execute(text(sql), {"ep": endpoint_name, "d": cursor_date.isoformat(), "c": count})
 
@@ -269,7 +266,7 @@ def sync_endpoint(
     # Batches commit independently, but a cursor and its successful attempt
     # must become visible together. A failed history write leaves a safe retry point.
     with engine.begin() as conn:
-        _update_sync_log(conn, ep.name, count, today, preserve_newer=backfill_from is not None)
+        _update_sync_log(conn, ep.name, count, today)
         _record_sync_history(conn, ep.name, count, duration, "success")
     log.info("[%s] Upserted %d records in %.1fs", ep.name, count, duration)
     return count
@@ -283,13 +280,25 @@ def sync_all(
         log.warning("Sync already in progress, skipping this run")
         return False
 
-    try:
+    with ExitStack() as stack:
+        stack.callback(_sync_lock.release)
         endpoints = ALL_ENDPOINTS
         if only_endpoint or backfill_from is not None:
             endpoints = [ep for ep in ALL_ENDPOINTS if ep.name == only_endpoint]
             if not endpoints:
                 log.error("Unknown endpoint: %s", only_endpoint)
                 return False
+
+        # The scheduler and a one-off backfill can run in separate containers.
+        # Keep the lock across batch commits and API waits, without holding a
+        # transaction open. Detaching closes the session (and releases the lock)
+        # on every exit instead of returning it to the pool.
+        guard = stack.enter_context(engine.connect())
+        guard.execution_options(isolation_level="AUTOCOMMIT")
+        guard.detach()
+        if not guard.scalar(text("SELECT pg_try_advisory_lock(hashtext('oura-dashboard.ingestion'))")):
+            log.warning("Another ingestion process is syncing this database, skipping this run")
+            return False
 
         total = 0
         successful_endpoints = 0
@@ -339,5 +348,3 @@ def sync_all(
 
         log.info("Sync complete - %d total records", total)
         return successful_endpoints == len(endpoints)
-    finally:
-        _sync_lock.release()
