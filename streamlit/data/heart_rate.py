@@ -1,0 +1,38 @@
+"""Heart rate page data derived from the same sample window."""
+
+from typing import NamedTuple
+
+import pandas as pd
+
+
+class HeartRateData(NamedTuple):
+    summary: dict
+    series: pd.DataFrame
+    sources: pd.DataFrame
+    daily: pd.DataFrame
+
+
+def summary(frame: pd.DataFrame) -> dict:
+    if frame.empty:
+        return {}
+    bpm = frame["bpm"]
+    return {
+        "latest": int(bpm.iloc[-1]),
+        "average": round(bpm.mean(), 1),
+        "minimum": int(bpm.min()),
+        "maximum": int(bpm.max()),
+    }
+
+
+def daily(frame: pd.DataFrame, timezone=None) -> pd.DataFrame:
+    if frame.empty:
+        return pd.DataFrame(columns=["day", "minimum", "average", "maximum"])
+    times = frame["timestamp"]
+    if timezone is not None:
+        times = times.dt.tz_convert(timezone)
+    days = frame.assign(day=times.dt.date)
+    return days.groupby("day", as_index=False)["bpm"].agg(minimum="min", average="mean", maximum="max")
+
+
+def sources(frame: pd.DataFrame) -> pd.DataFrame:
+    return frame.groupby("source", as_index=False).size().rename(columns={"size": "count"})

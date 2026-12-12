@@ -20,7 +20,7 @@ provider = get_provider()
 start = st.session_state.get("start_date", date.today() - timedelta(days=30))
 end = st.session_state.get("end_date", date.today())
 
-summary = provider.heart_rate_summary(start, end)
+summary, series, sources, daily = provider.heart_rate_data(start, end)
 c1, c2, c3, c4 = st.columns(4)
 with c1:
     stat_card("Latest", summary.get("latest"), unit=" bpm", color=RED)
@@ -31,8 +31,6 @@ with c3:
 with c4:
     stat_card("Maximum", summary.get("maximum"), unit=" bpm", color=ORANGE)
 
-series = provider.heart_rate_series(start, end)
-sources = provider.heart_rate_sources(start, end)
 left, right = st.columns([2, 1])
 with left:
     if not series.empty:
@@ -57,7 +55,6 @@ with right:
     else:
         st.info("No source data available.")
 
-daily = provider.heart_rate_daily(start, end)
 if not daily.empty:
     fig = line_chart(
         daily,

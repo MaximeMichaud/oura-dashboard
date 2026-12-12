@@ -702,6 +702,27 @@ def test_api_heart_rate_views_share_one_conversion_and_isolate_series_edits(monk
     provider._fetch.assert_called_once_with("heartrate", day, day, query_mode="datetime", response_mode="collection")
 
 
+def test_heart_rate_page_uses_one_version_of_the_samples(monkeypatch):
+    day = date(2026, 11, 13)
+    provider = ApiProvider("test-token")
+    sample = {"timestamp": "2026-11-13T17:00:00Z", "bpm": 60, "source": "awake"}
+    # Simulate expiration between the cards and the charts.
+    provider._fetch_cached = Mock(side_effect=[[sample], *[[dict(sample, bpm=82)]] * 3])
+    page = _run_page(monkeypatch, "6_Heart_Rate.py", provider, day, day)
+    assert _card_text(page, "Latest") == "60 bpm"
+    assert _plot_values(_chart(page, "Heart Rate by Source")["data"][0]["y"]) == [60]
+    assert _plot_values(_chart(page, "Daily Range")["data"][1]["y"]) == [60]
+    provider._fetch_cached.assert_called_once()
+
+
+def test_demo_heart_rate_page_generates_samples_once(monkeypatch):
+    day = date(2026, 11, 13)
+    provider = DemoProvider()
+    provider._demo_heart_rate = Mock(wraps=provider._demo_heart_rate)
+    _run_page(monkeypatch, "6_Heart_Rate.py", provider, day, day)
+    provider._demo_heart_rate.assert_called_once_with(day, day)
+
+
 def test_api_heart_rate_refresh_respects_timezone_expiry_and_errors(monkeypatch):
     session = {"user_timezone": "UTC"}
     monkeypatch.setattr(providers.st, "session_state", session)

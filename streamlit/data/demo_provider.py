@@ -8,6 +8,8 @@ from datetime import date, timedelta
 
 import pandas as pd
 
+from data import heart_rate
+
 
 class DemoProvider:
     """Generates 90 days of realistic synthetic Oura data."""
@@ -658,27 +660,23 @@ class DemoProvider:
             cursor += pd.Timedelta(minutes=15)
         return pd.DataFrame(rows)
 
+    def heart_rate_data(self, start: date, end: date) -> heart_rate.HeartRateData:
+        frame = self._demo_heart_rate(start, end)
+        return heart_rate.HeartRateData(
+            heart_rate.summary(frame), frame, heart_rate.sources(frame), heart_rate.daily(frame)
+        )
+
     def heart_rate_summary(self, start: date, end: date) -> dict:
-        df = self._demo_heart_rate(start, end)
-        return {
-            "latest": int(df.iloc[-1]["bpm"]),
-            "average": round(df["bpm"].mean(), 1),
-            "minimum": int(df["bpm"].min()),
-            "maximum": int(df["bpm"].max()),
-        }
+        return heart_rate.summary(self._demo_heart_rate(start, end))
 
     def heart_rate_series(self, start: date, end: date) -> pd.DataFrame:
         return self._demo_heart_rate(start, end)
 
     def heart_rate_daily(self, start: date, end: date) -> pd.DataFrame:
-        df = self._demo_heart_rate(start, end)
-        df["day"] = df["timestamp"].dt.date
-        return df.groupby("day", as_index=False)["bpm"].agg(minimum="min", average="mean", maximum="max")
+        return heart_rate.daily(self._demo_heart_rate(start, end))
 
     def heart_rate_sources(self, start: date, end: date) -> pd.DataFrame:
-        return (
-            self._demo_heart_rate(start, end).groupby("source", as_index=False).size().rename(columns={"size": "count"})
-        )
+        return heart_rate.sources(self._demo_heart_rate(start, end))
 
     def sessions(self, start: date, end: date) -> pd.DataFrame:
         days = list(self._range_indices(start, end))[::10]

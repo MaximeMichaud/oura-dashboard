@@ -14,6 +14,7 @@ import pandas as pd
 import requests
 
 import streamlit as st
+from data import heart_rate
 
 _HISTORY_START = date(2000, 1, 1)
 
@@ -837,19 +838,24 @@ class ApiProvider:
         self._last_heart_rate = (data, df)
         return df
 
+    def heart_rate_data(self, start: date, end: date) -> heart_rate.HeartRateData:
+        # The raw cache may expire while the page is rendering. Read it once.
+        frame = self._heart_rate_frame(start, end)
+        return heart_rate.HeartRateData(
+            heart_rate.summary(frame),
+            self._sample_series(frame, start, end),
+            heart_rate.sources(frame),
+            heart_rate.daily(frame, self._user_timezone()),
+        )
+
     def heart_rate_summary(self, start: date, end: date) -> dict:
-        df = self._heart_rate_frame(start, end)
-        if df.empty:
-            return {}
-        return {
-            "latest": int(df.iloc[-1]["bpm"]),
-            "average": round(df["bpm"].mean(), 1),
-            "minimum": int(df["bpm"].min()),
-            "maximum": int(df["bpm"].max()),
-        }
+        return heart_rate.summary(self._heart_rate_frame(start, end))
 
     def heart_rate_series(self, start: date, end: date) -> pd.DataFrame:
-        df = self._heart_rate_frame(start, end)
+        return self._sample_series(self._heart_rate_frame(start, end), start, end)
+
+    @staticmethod
+    def _sample_series(df: pd.DataFrame, start: date, end: date) -> pd.DataFrame:
         if len(df) <= 5000:
             return df.copy()
         bucket_minutes = max(1, ((end - start).days * 24 * 60 + 4999) // 5000)
@@ -860,16 +866,10 @@ class ApiProvider:
         )
 
     def heart_rate_daily(self, start: date, end: date) -> pd.DataFrame:
-        df = self._heart_rate_frame(start, end)
-        if df.empty:
-            return pd.DataFrame(columns=["day", "minimum", "average", "maximum"])
-        df = df.copy()
-        df["day"] = df["timestamp"].dt.tz_convert(self._user_timezone()).dt.date
-        return df.groupby("day", as_index=False)["bpm"].agg(minimum="min", average="mean", maximum="max")
+        return heart_rate.daily(self._heart_rate_frame(start, end), self._user_timezone())
 
     def heart_rate_sources(self, start: date, end: date) -> pd.DataFrame:
-        df = self._heart_rate_frame(start, end)
-        return df.groupby("source", as_index=False).size().rename(columns={"size": "count"})
+        return heart_rate.sources(self._heart_rate_frame(start, end))
 
     def sessions(self, start: date, end: date) -> pd.DataFrame:
         columns = ["day", "type", "mood", "start_datetime", "duration_minutes"]

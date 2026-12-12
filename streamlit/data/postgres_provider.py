@@ -10,6 +10,7 @@ import pandas as pd
 from components.db import get_engine, query_df
 
 import streamlit as st
+from data.heart_rate import HeartRateData
 
 
 def _display_timezone() -> str:
@@ -559,6 +560,15 @@ class PostgresProvider:
     # ------------------------------------------------------------------
     # Extended API pages
     # ------------------------------------------------------------------
+    def heart_rate_data(self, start: date, end: date) -> HeartRateData:
+        zone = _display_timezone()
+        return HeartRateData(
+            self._heart_rate_summary(start, end, zone),
+            self._heart_rate_series(start, end, zone),
+            self._heart_rate_sources(start, end, zone),
+            self._heart_rate_daily(start, end, zone),
+        )
+
     def heart_rate_summary(self, start: date, end: date) -> dict:
         return self._heart_rate_summary(start, end, _display_timezone())
 
