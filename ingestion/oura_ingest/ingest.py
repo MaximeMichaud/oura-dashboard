@@ -318,6 +318,7 @@ def sync_all(
 
                 message = auth_error or str(e)
                 count = progress.committed_rows
+                total += count
                 duration = progress.elapsed()
                 try:
                     _record_sync_failure(engine, ep.name, message, count)
@@ -346,5 +347,5 @@ def sync_all(
             except OSError:
                 log.debug("Could not write sentinel file %s", _SENTINEL_PATH)
 
-        log.info("Sync complete - %d total records", total)
+        log.info("Sync complete - endpoints=%d/%d, committed_rows=%d", successful_endpoints, len(endpoints), total)
         return successful_endpoints == len(endpoints)

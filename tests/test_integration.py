@@ -371,7 +371,7 @@ class TestUpsertBatchRealDb:
         assert rows[0].updated_at > pinned
 
     def test_interrupted_sync_counts_committed_rows_in_status_and_history(
-        self, pg_engine, upsert_table, monkeypatch, tmp_path
+        self, pg_engine, upsert_table, monkeypatch, tmp_path, caplog
     ):
         from unittest.mock import Mock
 
@@ -391,6 +391,7 @@ class TestUpsertBatchRealDb:
         client = Mock()
         today = ingest.cfg.local_date()
         monkeypatch.setattr(ingest.cfg, "local_date", lambda: today)
+        caplog.set_level("INFO", logger="oura_ingest.ingest")
         try:
             # With a successful cursor the summary keeps that run's count.
             # History always records the rows committed by each attempt.
@@ -402,7 +403,10 @@ class TestUpsertBatchRealDb:
             ]
             for stream, committed, summary_count, cursor, result in attempts:
                 client.fetch_all.return_value = stream
+                caplog.clear()
                 ingest.sync_all(pg_engine, client)
+                successes = int(result == "success")
+                assert f"endpoints={successes}/1, committed_rows={committed}" in caplog.text
                 with pg_engine.connect() as conn:
                     status = conn.execute(
                         text("SELECT record_count, last_sync_date FROM sync_log WHERE endpoint = :ep"),
