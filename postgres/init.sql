@@ -363,10 +363,18 @@ CREATE INDEX IF NOT EXISTS idx_sync_history_endpoint_time ON sync_history(endpoi
 DO $$
 DECLARE
     restore_grafana_select boolean;
+    dependencies text;
 BEGIN
     IF pg_get_viewdef(to_regclass('sleep_primary')) ~ 'total_sleep DESC( NULLS LAST)?;$' THEN
         restore_grafana_select := has_table_privilege(to_regrole('oura_grafana'), 'sleep_primary', 'SELECT');
-        DROP MATERIALIZED VIEW sleep_primary;
+        BEGIN
+            DROP MATERIALIZED VIEW sleep_primary;
+        EXCEPTION WHEN dependent_objects_still_exist THEN
+            GET STACKED DIAGNOSTICS dependencies = PG_EXCEPTION_DETAIL;
+            RAISE EXCEPTION 'Cannot upgrade sleep_primary while other objects depend on it'
+                USING ERRCODE = SQLSTATE, DETAIL = dependencies,
+                      HINT = 'Save the dependent definitions and grants, remove those objects, run make migrate, then recreate them.';
+        END;
     END IF;
 
     CREATE MATERIALIZED VIEW IF NOT EXISTS sleep_primary AS

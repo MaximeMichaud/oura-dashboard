@@ -177,6 +177,15 @@ class TestSleepPrimaryView:
                 INSERT INTO sleep (id, day, type, total_sleep) VALUES ('equal', '2026-10-01', 'long_sleep', 25000)
             """)
 
+            conn.exec_driver_sql("CREATE VIEW custom_report AS SELECT id FROM sleep_primary")
+            with pytest.raises(DBAPIError) as blocked, conn.begin_nested():
+                conn.execute(migration)
+            assert blocked.value.orig.pgcode == "2BP01"
+            assert "custom_report" in blocked.value.orig.diag.message_detail
+            assert "recreate" in blocked.value.orig.diag.message_hint
+            assert conn.exec_driver_sql("SELECT id FROM custom_report").scalar_one() == prior
+            conn.exec_driver_sql("DROP VIEW custom_report")
+
             conn.execute(migration)
             assert conn.exec_driver_sql("SELECT id FROM sleep_primary").scalar_one() == "equal"
             assert conn.exec_driver_sql(
