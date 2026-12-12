@@ -28,11 +28,7 @@ if not nights:
     st.warning("No sleep data available for this time range.")
     st.stop()
 
-selected_night = st.sidebar.selectbox(
-    "Night",
-    nights,
-    format_func=lambda d: str(d),
-)
+selected_night = st.sidebar.selectbox("Night", nights, key="sleep_night", persist_state="session")
 
 session = provider.sleep_session(selected_night)
 if not session:
