@@ -630,6 +630,38 @@ class TestSyncAll:
         assert exc.value.__cause__ is rejected
         assert "database unavailable" in caplog.text
 
+    @pytest.mark.parametrize(
+        "rejected", [requests.HTTPError(response=Mock(status_code=401)), OAuthError("invalid_grant")]
+    )
+    def test_auth_failure_still_stops_sync_if_partial_batch_cannot_be_written(self, rejected):
+        from oura_ingest import ingest
+        from sqlalchemy.exc import IntegrityError
+
+        def interrupted():
+            yield {"day": "2026-11-01", "score": 80}
+            yield {"day": "2026-11-02", "score": 81}
+            yield {"day": None, "score": 82}
+            raise rejected
+
+        engine, client = MagicMock(), MagicMock()
+        client.fetch_all.return_value = interrupted()
+        failed_write = IntegrityError(None, None, Exception("missing day"))
+        with (
+            patch.object(ingest, "ALL_ENDPOINTS", [self._endpoint("ep_a"), self._endpoint("ep_b")]),
+            patch.object(ingest, "BATCH_SIZE", 2),
+            patch.object(ingest, "_get_start_date", return_value="2026-11-01"),
+            patch.object(ingest, "_upsert_batch", side_effect=[2, failed_write]),
+            patch.object(ingest, "_record_sync_history") as history,
+            patch.object(ingest, "_SENTINEL_PATH") as sentinel,
+            pytest.raises(ingest.TokenExpiredError) as exc,
+        ):
+            ingest.sync_all(engine, client)
+        assert exc.value.__cause__ is rejected
+        assert rejected.__cause__ is failed_write
+        client.fetch_all.assert_called_once()
+        history.assert_called_once_with(engine, "ep_a", 2, ANY, "error", str(exc.value))
+        sentinel.touch.assert_not_called()
+
     def test_non_401_http_error_records_failure_then_continues_to_next_endpoint(self):
         from oura_ingest import ingest
 

@@ -182,19 +182,19 @@ def _record_sync_history(
 
 
 def _chunked(iterable, n):
-    """Yield successive chunks of size n from iterable."""
+    """Pass on any pending stream error while the final partial chunk is written."""
     it = iter(iterable)
     while True:
         chunk = []
         try:
             chunk.extend(itertools.islice(it, n))
-        except Exception:
+        except Exception as error:
             if chunk:
-                yield chunk
+                yield chunk, error
             raise
         if not chunk:
             return
-        yield chunk
+        yield chunk, None
 
 
 def _transform_stream(ep, records):
@@ -251,8 +251,15 @@ def sync_endpoint(
         ),
     )
     try:
-        for batch in _chunked(stream, BATCH_SIZE):
-            progress.committed_rows += _upsert_batch(engine, ep.table, ep.pk, batch)
+        for batch, pending_error in _chunked(stream, BATCH_SIZE):
+            try:
+                progress.committed_rows += _upsert_batch(engine, ep.table, ep.pk, batch)
+            except Exception as write_error:
+                # A rejected partial batch must not hide the reason the stream
+                # stopped. In particular, auth failures stop all other endpoints.
+                if pending_error is not None:
+                    raise pending_error from write_error
+                raise
     except TransformError as exc:
         exc.record_count = progress.committed_rows
         exc.duration = progress.elapsed()
