@@ -342,6 +342,7 @@ jobs:
           npm ci --prefix scripts
           ./scripts/node_modules/.bin/playwright install --with-deps chromium
           STREAMLIT_URL=http://localhost:8502 node scripts/validate-streamlit.mjs
+          STREAMLIT_URL=http://localhost:8502 node --test scripts/streamlit-navigation.test.mjs
 
       - name: Validate every Grafana dashboard and panel
         run: node scripts/validate-dashboards.mjs

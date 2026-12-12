@@ -7,7 +7,7 @@ import { chromium } from "playwright";
 const baseUrl = process.env.STREAMLIT_URL || "http://localhost:8501";
 const chrome = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || "/opt/google/chrome/chrome";
 
-test("one Back after reloading Ring returns to Context with the selected timezone", async (t) => {
+async function openDashboard(t, route) {
   const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
   t.after(() => browser.close());
   const page = await browser.newPage();
@@ -24,10 +24,34 @@ test("one Back after reloading Ring returns to Context with the selected timezon
     await picker(name).click();
     await picker(name).fill(value);
     await page.getByRole("option", { name: value, exact: true }).click();
+    await page.waitForFunction(
+      ([label, expected]) => document.querySelector(`input[aria-label="${label}"]`)?.value === expected,
+      [name, value],
+    );
   }
 
-  await page.goto(`${baseUrl}/Overview`);
-  await ready("Overview");
+  await page.goto(`${baseUrl}/${route}`);
+  await ready(route);
+  return { page, picker, historyLength, ready, choose };
+}
+
+test("Sleep keeps the chosen night when the date range grows", async (t) => {
+  const { picker, ready, choose } = await openDashboard(t, "Sleep");
+  const latest = await picker("Night").inputValue();
+  const earlier = new Date(`${latest}T12:00:00Z`);
+  earlier.setUTCDate(earlier.getUTCDate() - 4);
+  const night = earlier.toISOString().slice(0, 10);
+
+  await choose("Night", night);
+  await ready("Sleep");
+  assert.equal(await picker("Night").inputValue(), night);
+  await choose("Time Range", "Last 90 days");
+  await ready("Sleep");
+  assert.equal(await picker("Night").inputValue(), night);
+});
+
+test("one Back after reloading Ring returns to Context with the selected timezone", async (t) => {
+  const { page, picker, historyLength, ready, choose } = await openDashboard(t, "Overview");
   const initialLength = await historyLength();
   const timezone = (await picker("Timezone").inputValue()) === "Asia/Tokyo" ? "UTC" : "Asia/Tokyo";
   await choose("Time Range", "Last 7 days");
