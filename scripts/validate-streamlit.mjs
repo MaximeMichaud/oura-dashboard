@@ -63,12 +63,29 @@ async function captureScrollablePage(page, screenshotPath) {
   scrollPositions.push(maxScrollTop);
 
   const parsedPath = path.parse(screenshotPath);
+  const overlappingLegends = new Set();
   for (const [index, scrollTop] of [...new Set(scrollPositions)].entries()) {
     await main.evaluate((element, top) => element.scrollTo({ top, behavior: "instant" }), scrollTop);
     await page.waitForTimeout(250);
+    const overlaps = await page.locator(".js-plotly-plot").evaluateAll((charts) =>
+      charts.flatMap((chart) => {
+        const title = chart.querySelector(".gtitle");
+        const box = title?.getBoundingClientRect();
+        const legend = chart.querySelector(".legend .bg")?.getBoundingClientRect();
+        if (!box?.width || !legend?.width || box.bottom < 0 || box.top > window.innerHeight) return [];
+        const touches = box.left < legend.right && box.right > legend.left &&
+          box.top < legend.bottom && box.bottom > legend.top;
+        return touches ? [title.textContent] : [];
+      }),
+    );
+    for (const title of overlaps) overlappingLegends.add(title);
     await page.screenshot({
       path: path.join(parsedPath.dir, `${parsedPath.name}-scroll-${String(index + 1).padStart(2, "0")}${parsedPath.ext}`),
     });
+  }
+  if (overlappingLegends.size) {
+    failures += 1;
+    console.error(`${parsedPath.name} has legends overlapping chart titles: ${[...overlappingLegends].join(", ")}`);
   }
 
   await main.evaluate((element) => element.scrollTo({ top: 0, behavior: "instant" }));

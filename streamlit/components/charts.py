@@ -24,10 +24,16 @@ _LAYOUT_DEFAULTS = dict(
 
 def _apply_defaults(fig, title="", height=None):
     kw = dict(_LAYOUT_DEFAULTS)
+    kw["height"] = height or kw["height"]
     if title:
         kw["title"] = dict(text=title, font=dict(size=14))
-    if height:
-        kw["height"] = height
+        if fig.layout.showlegend or len(fig.data) > 1:
+            # Reserve up to three legend rows on phones, keeping the plot height.
+            entries = sum(trace.showlegend is not False for trace in fig.data)
+            extra = 66 if entries > 4 else 44
+            kw["title"].update(y=0.98, yanchor="top", yref="container")
+            kw["margin"] = dict(kw["margin"], t=kw["margin"]["t"] + extra)
+            kw["height"] += extra
     fig.update_layout(**kw)
     return fig
 
