@@ -232,10 +232,15 @@ jobs:
 
       - name: Build all images
         run: |
-          DOCKER_BUILDKIT=1 docker compose build \
+          DOCKER_BUILDKIT=1 docker compose --profile ingestion build \
             --build-arg BUILDKIT_INLINE_CACHE=1
         env:
           COMPOSE_DOCKER_CLI_BUILD: 1
+
+      - name: Check ingestion CLI without starting a sync
+        run: |
+          docker compose --profile ingestion run --rm --no-deps ingestion \
+            python -m oura_ingest.cli --list-endpoints | grep -Fx daily_cardiovascular_age
 
   integration:
     name: Integration
@@ -344,6 +349,11 @@ jobs:
           STREAMLIT_URL=http://localhost:8502 node scripts/validate-streamlit.mjs
           STREAMLIT_URL=http://localhost:8502 node --test scripts/streamlit-navigation.test.mjs
 
+      - name: Validate Streamlit with the seeded PostgreSQL database
+        run: |
+          mkdir -p "$RUNNER_TEMP/oura-postgres"
+          TMPDIR="$RUNNER_TEMP/oura-postgres" node scripts/validate-streamlit.mjs
+
       - name: Validate every Grafana dashboard and panel
         run: node scripts/validate-dashboards.mjs
 
@@ -361,6 +371,7 @@ jobs:
           name: browser-validation
           path: |
             /tmp/streamlit
+            ${{ runner.temp }}/oura-postgres/streamlit
             /tmp/panels
             /tmp/sleep-window
           if-no-files-found: ignore
