@@ -4,7 +4,7 @@ from datetime import date, timedelta
 
 import pandas as pd
 from components.charts import horizontal_bar, line_chart, stacked_area, state_timeline
-from components.metrics import gauge_chart, stat_card, stat_card_mapped
+from components.metrics import duration_in, gauge_chart, stat_card, stat_card_mapped
 from components.theme import (
     BREATHING_THRESHOLDS,
     CARDIO_AGE_THRESHOLDS,
@@ -70,23 +70,26 @@ c1, c2, c3 = st.columns([1, 1, 3])
 with c1:
     stat_card_mapped("Stress Summary", stress_data.get("day_summary"), STRESS_MAP)
 with c2:
-    stress_min = (stress_data.get("stress_high") or 0) / 60.0
+    stress_min = duration_in(stress_data.get("stress_high"), 60)
     stat_card("Stress Duration", stress_min, unit=" min", color=RED, fmt=".0f")
 
 with c3:
-    # Stress vs Recovery bargauge
-    stress_h = (stress_data.get("stress_high") or 0) / 3600.0
-    recovery_h = (stress_data.get("recovery_high") or 0) / 3600.0
-    fig = horizontal_bar(
-        ["Stress", "Recovery"],
-        [round(stress_h, 1), round(recovery_h, 1)],
-        fixed_color=None,
-        max_val=16,
-        title="Stress vs Recovery (hours)",
-    )
-    if fig:
+    # Stress vs Recovery bargauge. A missing duration gets no bar; a zero keeps its row.
+    bars = [
+        (name, round(hours, 1), color)
+        for name, hours, color in [
+            ("Stress", duration_in(stress_data.get("stress_high"), 3600), RED),
+            ("Recovery", duration_in(stress_data.get("recovery_high"), 3600), GREEN),
+        ]
+        if hours is not None
+    ]
+    if bars:
+        names, values, colors = zip(*bars)
+        fig = horizontal_bar(
+            list(names), list(values), fixed_color=None, max_val=16, title="Stress vs Recovery (hours)"
+        )
         # Override colors manually
-        fig.data[0].marker.color = [RED, GREEN]
+        fig.data[0].marker.color = list(colors)
         st.plotly_chart(fig, width="stretch")
 
 # Stress/Recovery trend
@@ -98,6 +101,7 @@ if not stress_trend_df.empty:
         y_cols=["stress_h", "recovery_h"],
         colors=[RED, GREEN],
         title="Stress vs Recovery Trend (hours)",
+        keep_gaps=True,
     )
     st.plotly_chart(fig, width="stretch")
 

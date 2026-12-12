@@ -3,7 +3,7 @@
 from datetime import date, timedelta
 
 from components.charts import bar_chart, line_chart, pie_chart, stacked_area
-from components.metrics import stat_card
+from components.metrics import duration_in, stat_card
 from components.sleep import sleep_timeline
 from components.theme import BLUE, CYAN, EFFICIENCY_THRESHOLDS, GREEN, PINK, PURPLE, RED, SLEEP_PHASE_COLORS
 from data.providers import get_provider
@@ -48,7 +48,7 @@ with c3:
 with c4:
     stat_card("Lowest HR", session.get("lowest_heart_rate"), unit=" bpm", color=RED, fmt=".0f")
 with c5:
-    latency_min = (session.get("latency") or 0) / 60.0
+    latency_min = duration_in(session.get("latency"), 60)
     stat_card("Latency", latency_min, unit=" min", color="#7EB2DD", fmt=".0f")
 with c6:
     stat_card("Avg Breathing", session.get("average_breath"), unit=" br/min", color=CYAN, fmt=".1f")

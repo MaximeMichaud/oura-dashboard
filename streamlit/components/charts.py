@@ -141,9 +141,15 @@ def bar_chart(df, x, y, color=None, title="", y_label="", thresholds=None, heigh
 
 
 # -- Stacked area --
-def stacked_area(df, x, y_cols, colors=None, title="", percent=False, height=None):
-    """Stacked area chart. percent=True for 0-100% normalization."""
+def stacked_area(df, x, y_cols, colors=None, title="", percent=False, height=None, keep_gaps=False):
+    """Stacked area chart. percent=True for 0-100% normalization.
+
+    keep_gaps=True (without percent) leaves a missing value out of its band. A Plotly stack group draws it as zero.
+    """
     fig = go.Figure()
+    if keep_gaps:
+        _add_stacked_runs(fig, df, x, y_cols, colors)
+        return _apply_defaults(fig, title, height)
     groupnorm = "percent" if percent else None
     for i, col in enumerate(y_cols):
         color = colors[i] if colors and i < len(colors) else None
@@ -162,6 +168,47 @@ def stacked_area(df, x, y_cols, colors=None, title="", percent=False, height=Non
     if percent:
         fig.update_yaxes(range=[0, 100], ticksuffix="%")
     return _apply_defaults(fig, title, height)
+
+
+def _add_stacked_runs(fig, df, x, y_cols, colors):
+    """Stack each band by hand, one trace per run of known values.
+
+    Plotly fills straight across a gap, so a band is cut into runs, each filled down to its own base.
+    A missing value adds nothing to the bands above it.
+    """
+    # Keep the selected days on the axis even when every value is missing.
+    fig.add_trace(go.Scatter(x=df[x], y=[None] * len(df), mode="lines", showlegend=False, hoverinfo="skip"))
+    base = pd.Series(0.0, index=df.index)
+    for i, col in enumerate(y_cols):
+        color = colors[i] if colors and i < len(colors) else None
+        values = pd.to_numeric(df[col], errors="coerce")
+        known = values.notna()
+        runs = (known != known.shift()).cumsum()[known]
+        for n, (_, run) in enumerate(df[known].groupby(runs)):
+            rows = run.index
+            fig.add_trace(
+                go.Scatter(
+                    x=run[x], y=base.loc[rows], mode="lines", line=dict(width=0), showlegend=False, hoverinfo="skip"
+                )
+            )
+            fig.add_trace(
+                go.Scatter(
+                    x=run[x],
+                    y=base.loc[rows] + values.loc[rows],
+                    customdata=values.loc[rows],
+                    hovertemplate="%{x}<br>%{customdata:.2f}",
+                    name=col,
+                    legendgroup=col,
+                    showlegend=n == 0,
+                    # A single known day between gaps has no area, so show it as a point.
+                    mode="lines" if len(rows) > 1 else "markers",
+                    line=dict(color=color, width=0),
+                    marker=dict(color=color),
+                    fill="tonexty",
+                    fillcolor=color,
+                )
+            )
+        base = base + values.fillna(0)
 
 
 # -- Pie / donut --

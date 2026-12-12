@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 import pytest
 import requests
+from components.charts import stacked_area
 from components.sidebar import _today_in_timezone
 from data import providers
 from data.api_provider import ApiProvider
@@ -18,6 +19,8 @@ from data.oauth import OAuthToken
 from data.postgres_provider import PostgresProvider
 from sqlalchemy import create_engine, text
 from streamlit.testing.v1 import AppTest
+
+import streamlit as st
 
 
 class _FakeSidebar:
@@ -1172,3 +1175,193 @@ def test_body_page_explains_missing_pulse_wave_velocity(monkeypatch, scores, car
     assert [element.value for element in page.caption if element.value.startswith("Latest measurement")] == captions
     assert [element.value for element in page.info] == ["No pulse wave velocity recorded in this period."]
     assert _pwv_chart(page) == []
+
+
+def _run_page(monkeypatch, page, provider, start, end):
+    """Run one page against a provider, as the sidebar would with the selected days."""
+    monkeypatch.setattr(providers, "get_provider", lambda: provider)
+    monkeypatch.setattr("components.sidebar.render_sidebar", lambda: None)
+    st.cache_data.clear()
+    app = AppTest.from_file(str(Path(__file__).parents[1] / "streamlit/pages" / page))
+    app.session_state["start_date"], app.session_state["end_date"] = start, end
+    app.run(timeout=20)
+    assert not app.exception, [str(error) for error in app.exception]
+    return app
+
+
+def _chart(app, title):
+    charts = [json.loads(element.proto.spec) for element in app.get("plotly_chart")]
+    return next(chart for chart in charts if chart["layout"]["title"]["text"] == title)
+
+
+def _plot_values(raw):
+    """Plotly ships numeric arrays as base64; return plain numbers with None for gaps."""
+    if isinstance(raw, dict):
+        raw = np.frombuffer(base64.b64decode(raw["bdata"]), dtype=raw["dtype"])
+    return [None if pd.isna(value) else float(value) for value in raw]
+
+
+DURATION_DAYS = [date(2026, 11, day) for day in range(10, 13)]
+
+
+def _card_text(app, title):
+    """Value shown by a stat card, unit included."""
+    html = next(element.value for element in app.markdown if f">{title}</div>" in element.value)
+    return html.split("font-weight:bold;", 1)[1].split(">", 1)[1].split("</div>", 1)[0]
+
+
+def _stacked_points(chart):
+    """Values a stacked chart draws, as {band: {day: value}}. A Plotly stack group draws None as zero."""
+    points = {}
+    for trace in chart["data"]:
+        if trace.get("hoverinfo") == "skip":
+            continue
+        values = _plot_values(trace["customdata"] if "customdata" in trace else trace["y"])
+        for day, value in zip(trace["x"], values):
+            points.setdefault(trace["name"], {})[str(day)[:10]] = value
+    return points
+
+
+def test_stacked_area_keep_gaps_stacks_only_known_values():
+    """With keep_gaps, a band stops at a missing value, which adds nothing to the bands above it."""
+    days = pd.to_datetime(["2026-11-10", "2026-11-11", "2026-11-12"])
+    frame = pd.DataFrame({"day": days, "stress": [1.0, None, 0.0], "recovery": [0.5, 0.0, None]})
+
+    figure = stacked_area(frame, "day", ["stress", "recovery"], keep_gaps=True)
+
+    bands = []
+    for base, top in zip(figure.data[1::2], figure.data[2::2]):
+        assert list(base.x) == list(top.x)
+        assert top.fill == "tonexty"
+        bands.append((top.name, [str(day)[:10] for day in top.x], list(base.y), list(top.y)))
+    assert bands == [
+        ("stress", ["2026-11-10"], [0.0], [1.0]),
+        ("stress", ["2026-11-12"], [0.0], [0.0]),
+        ("recovery", ["2026-11-10", "2026-11-11"], [1.0, 0.0], [1.5, 0.0]),
+    ]
+
+
+@pytest.mark.parametrize("source", ["api", "postgres"])
+@pytest.mark.parametrize(
+    ("stress", "recovery", "card", "bars", "drawn"),
+    [
+        pytest.param(
+            [3600, None, 0],
+            [1800, 0, None],
+            "0 min",
+            {"Stress": 0.0},
+            {
+                "stress_h": {"2026-11-10": 1.0, "2026-11-12": 0.0},
+                "recovery_h": {"2026-11-10": 0.5, "2026-11-11": 0.0},
+            },
+            id="missing-values",
+        ),
+        pytest.param(
+            [3600, 0, 0],
+            [1800, 0, 0],
+            "0 min",
+            {"Stress": 0.0, "Recovery": 0.0},
+            {
+                "stress_h": {"2026-11-10": 1.0, "2026-11-11": 0.0, "2026-11-12": 0.0},
+                "recovery_h": {"2026-11-10": 0.5, "2026-11-11": 0.0, "2026-11-12": 0.0},
+            },
+            id="real-zeros",
+        ),
+        pytest.param([None] * 3, [None] * 3, "N/A min", None, {}, id="all-missing"),
+    ],
+)
+def test_body_stress_keeps_missing_durations_apart_from_zero(
+    request, monkeypatch, source, stress, recovery, card, bars, drawn
+):
+    """A stress or recovery duration Oura leaves out is unknown, not 0 h, in the cards and the trend."""
+    rows = list(zip(DURATION_DAYS, stress, recovery))
+    if source == "api":
+        payload = [{"day": day.isoformat(), "stress_high": high, "recovery_high": low} for day, high, low in rows]
+        provider = ApiProvider("test-token")
+        provider._fetch_cached = lambda endpoint, *_args, **_kwargs: payload if endpoint == "daily_stress" else []
+    else:
+        conn = request.getfixturevalue("frontend_pg_connection")
+        conn.execute(
+            text("CREATE TEMP TABLE daily_stress (LIKE public.daily_stress INCLUDING DEFAULTS) ON COMMIT DROP")
+        )
+        for day, high, low in rows:
+            conn.execute(
+                text("INSERT INTO daily_stress (day, stress_high, recovery_high) VALUES (:day, :high, :low)"),
+                {"day": day, "high": high, "low": low},
+            )
+        provider = PostgresProvider()
+
+    app = _run_page(monkeypatch, "5_Body.py", provider, DURATION_DAYS[0], DURATION_DAYS[-1])
+
+    frame = provider.stress_trend(DURATION_DAYS[0], DURATION_DAYS[-1])
+    assert [None if pd.isna(value) else float(value) for value in frame["stress_h"]] == [
+        None if value is None else value / 3600 for value in stress
+    ]
+    assert [None if pd.isna(value) else float(value) for value in frame["recovery_h"]] == [
+        None if value is None else value / 3600 for value in recovery
+    ]
+    assert _card_text(app, "Stress Duration") == card
+    titles = [json.loads(element.proto.spec)["layout"]["title"]["text"] for element in app.get("plotly_chart")]
+    if bars is None:
+        assert "Stress vs Recovery (hours)" not in titles
+    else:
+        gauge = _chart(app, "Stress vs Recovery (hours)")["data"][0]
+        assert dict(zip(gauge["y"], _plot_values(gauge["x"]))) == bars
+    trend = _chart(app, "Stress vs Recovery Trend (hours)")
+    assert [str(day)[:10] for day in trend["data"][0]["x"]] == [day.isoformat() for day in DURATION_DAYS]
+    assert _stacked_points(trend) == drawn
+
+
+@pytest.mark.parametrize("source", ["api", "postgres"])
+@pytest.mark.parametrize(
+    ("latencies", "average", "card"),
+    [
+        pytest.param([1800, None, 1800], [30.0, 30.0, 30.0], "N/A min", id="missing-latency"),
+        pytest.param([1800, 0, 1800], [30.0, 15.0, 20.0], "0 min", id="zero-latency"),
+        pytest.param([None] * 3, [None] * 3, "N/A min", id="all-missing"),
+    ],
+)
+def test_sleep_latency_keeps_a_missing_night_apart_from_zero(request, monkeypatch, source, latencies, average, card):
+    """The latency trend and its 7-day average skip a night without latency instead of counting 0 min."""
+    expected = [None if value is None else value / 60 for value in latencies]
+    nights = [
+        {
+            "id": day.isoformat(),
+            "day": day.isoformat(),
+            "type": "long_sleep",
+            "total_sleep_duration": 25000,
+            "latency": latency,
+            "bedtime_start": f"{day - timedelta(days=1)}T22:00:00+00:00",
+            "bedtime_end": f"{day}T06:00:00+00:00",
+        }
+        for day, latency in zip(DURATION_DAYS, latencies)
+    ]
+    if source == "api":
+        provider = ApiProvider("test-token")
+        provider._fetch_cached = lambda endpoint, *_args, **_kwargs: nights if endpoint == "sleep" else []
+    else:
+        conn = request.getfixturevalue("frontend_pg_connection")
+        conn.execute(text("CREATE TEMP TABLE sleep (LIKE public.sleep INCLUDING DEFAULTS) ON COMMIT DROP"))
+        for night in nights:
+            conn.execute(
+                text(
+                    "INSERT INTO sleep (id, day, type, total_sleep, latency, bedtime_start, bedtime_end) "
+                    "VALUES (:id, :day, :type, :total_sleep_duration, :latency, :bedtime_start, :bedtime_end)"
+                ),
+                night,
+            )
+        conn.execute(
+            text(
+                "CREATE TEMP TABLE sleep_primary ON COMMIT DROP AS SELECT DISTINCT ON (day) * FROM sleep "
+                "WHERE type = 'long_sleep' ORDER BY day, total_sleep DESC"
+            )
+        )
+        provider = PostgresProvider()
+
+    app = _run_page(monkeypatch, "2_Sleep.py", provider, DURATION_DAYS[0], DURATION_DAYS[-1])
+    next(box for box in app.selectbox if box.label == "Night").select(DURATION_DAYS[1]).run(timeout=20)
+    assert not app.exception, [str(error) for error in app.exception]
+
+    traces = {trace["name"]: _plot_values(trace["y"]) for trace in _chart(app, "Sleep Latency Trend")["data"]}
+    assert traces == {"latency_min": expected, "7d_avg": average}
+    assert _card_text(app, "Latency") == card

@@ -1,9 +1,15 @@
 """Stat cards and gauge components matching Grafana panels."""
 
+import pandas as pd
 import plotly.graph_objects as go
 
 import streamlit as st
 from components.theme import get_threshold_color, hex_to_rgba
+
+
+def duration_in(seconds, unit_seconds):
+    """Convert a duration in seconds. A missing value stays None, so the card shows N/A, not 0."""
+    return None if pd.isna(seconds) else seconds / unit_seconds
 
 
 def stat_card(title, value, unit="", color=None, thresholds=None, fmt=None):

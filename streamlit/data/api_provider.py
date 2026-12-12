@@ -43,6 +43,11 @@ def _latest_record(records, end: date, predicate=None) -> dict | None:
     return max(chosen, key=lambda row: row["day"])
 
 
+def _duration(seconds, unit_seconds: float) -> float | None:
+    """Convert a duration without reading a missing value as zero."""
+    return None if seconds is None else seconds / unit_seconds
+
+
 def _positive_spo2(row: dict) -> float | None:
     spo2_pct = row.get("spo2_percentage")
     average = spo2_pct.get("average") if isinstance(spo2_pct, dict) else None
@@ -543,7 +548,7 @@ class ApiProvider:
         primary = {}
         for s in sorted(data, key=lambda x: -(x.get("total_sleep_duration") or 0)):
             if s.get("type") == "long_sleep" and s.get("day") not in primary:
-                primary[s["day"]] = (s.get("latency") or 0) / 60.0
+                primary[s["day"]] = _duration(s.get("latency"), 60.0)
         df = pd.DataFrame(list(primary.items()), columns=["day", "latency_min"])
         if not df.empty:
             df["day"] = pd.to_datetime(df["day"])
@@ -733,8 +738,8 @@ class ApiProvider:
         records = [
             {
                 "day": d["day"],
-                "stress_h": (d.get("stress_high") or 0) / 3600.0,
-                "recovery_h": (d.get("recovery_high") or 0) / 3600.0,
+                "stress_h": _duration(d.get("stress_high"), 3600.0),
+                "recovery_h": _duration(d.get("recovery_high"), 3600.0),
             }
             for d in data
         ]
