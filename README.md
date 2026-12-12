@@ -10,8 +10,9 @@ Built with **[Oura API v2](https://cloud.ouraring.com/v2/docs)**, **PostgreSQL 1
 
 - **Oura API v2** - personal health data
 - **PostgreSQL 18** - persistent storage (22 tables + 1 materialized view, auto-migrated)
-- **Grafana 13** - 8 pre-provisioned dashboards (no setup required)
-- **Python 3.14** - ingestion service with incremental sync, retry logic, and CLI flags
+- **Grafana 13** - 8 pre-provisioned dashboards (104 panels)
+- **Streamlit** - interactive pages backed by PostgreSQL, the Oura API, or sample data
+- **Python 3.15** - incremental ingestion, automatic retries, and targeted historical imports
 
 ## Prerequisites
 
@@ -35,7 +36,16 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-This starts PostgreSQL, Grafana, and Streamlit. Streamlit works in PostgreSQL/demo mode even without Oura credentials. Grafana, however, has no demo mode: it reads real data from PostgreSQL, so its dashboards stay empty until you connect an Oura account and start the ingestion profile (step 3). To just explore the UI without an Oura account, open Streamlit at [http://localhost:8501](http://localhost:8501).
+Compose starts PostgreSQL, Grafana, and Streamlit. Both dashboards use PostgreSQL when it is available.
+A new database is empty until you start ingestion in step 3.
+
+To explore Streamlit with sample data alone, run the standalone image and open [the demo](http://localhost:8502).
+This command leaves the database and your Oura account untouched.
+
+```bash
+docker build -t oura-demo ./streamlit
+docker run --rm -p 127.0.0.1:8502:8501 oura-demo
+```
 
 ### 3. Optional: connect Oura (real synced data)
 
@@ -100,13 +110,41 @@ Streamlit is available at [http://localhost:8501](http://localhost:8501).
 | Dashboard | Content |
 |---|---|
 | **Overview** | Sleep score, readiness, steps, stress, resilience, weekly trends, HRV vs readiness correlation |
-| **Sleep** | Sleep phases, HR/HRV intra-night, optimal bedtime, 90-day trends |
+| **Sleep** | Sleep phases at 30-second or five-minute resolution, overnight HR and HRV, optimal bedtime, trends |
 | **Readiness** | Score, temperature, contributors |
 | **Activity** | Steps, calories, MET, breakdown, target vs actual |
-| **Body** | SpO2, stress vs recovery, resilience, cardiovascular age, VO2 Max |
+| **Body** | SpO2, stress vs recovery, resilience, cardiovascular age, pulse wave velocity (m/s), VO2 Max |
 | **Heart Rate** | Heart rate samples, source distribution, and daily ranges |
 | **Context** | Sessions, legacy and enhanced tags, and rest mode periods |
-| **Ring** | Battery history, ring configuration, firmware, and a profile without email |
+| **Ring** | Battery history, reading time and charging state, ring configuration, firmware, and a profile without email |
+
+Sleep uses the longest measured `long_sleep` session on each Oura day. The session ID breaks ties.
+The timeline falls back to five-minute phases if the finer series is missing, invalid, or too short
+for the reported sleep duration and a usable fallback exists. HR and HRV keep their own sampling intervals.
+Streamlit also shows the analysis version, reason, and low-battery alert when available.
+
+The Body page dates the latest available pulse wave velocity reading if it predates the selected end date.
+The trend only covers the selected range. Missing readings leave gaps.
+
+## Upgrade an existing installation
+
+Back up the database and preserve your configuration before updating. Keep the PostgreSQL 18 volume in place.
+After updating the checkout, apply the schema and rebuild the services using your usual Compose profile.
+
+```bash
+make migrate
+docker compose --profile ingestion up -d --build  # omit the profile if ingestion is disabled
+```
+
+Compose also runs the migration before starting dependent services. The upgrade adds nullable columns and
+rebuilds the old `sleep_primary` materialized view once. If custom objects depend on it, PostgreSQL rolls back
+the schema transaction and lists the dependencies. Save their definitions and grants, remove only those
+custom objects, rerun the migration, then recreate them.
+
+Existing rows gain new measurements on their next sync. Use a [targeted backfill](#historical-backfills)
+for data older than the overlap. PostgreSQL 19 is covered by the test suite. Switching major versions
+requires a separate [database upgrade](https://www.postgresql.org/docs/19/upgrading.html) such as
+dumping and restoring into a fresh volume.
 
 ## Configuration
 
@@ -158,9 +196,12 @@ The headless Playwright validators capture the provisioned dashboards and Stream
 sizes. Screenshots are written under the system temporary directory (`TMPDIR` when set).
 
 ```bash
-npm install --prefix scripts
+npm ci --prefix scripts
+./scripts/node_modules/.bin/playwright install chromium
 node scripts/validate-dashboards.mjs
 node scripts/validate-streamlit.mjs
+# With the standalone demo running on port 8502
+STREAMLIT_URL=http://localhost:8502 node --test scripts/streamlit-navigation.test.mjs
 ```
 
 ## CLI Flags
@@ -177,6 +218,25 @@ python -m oura_ingest.cli --once
 # Sync a specific endpoint only
 python -m oura_ingest.cli --once --endpoint daily_sleep
 ```
+
+### Historical backfills
+
+Run one dated endpoint at a time. Choose a start date that covers the missing history.
+
+```bash
+docker compose --profile ingestion run --rm ingestion \
+  python -m oura_ingest.cli --once --endpoint sleep --backfill-from 2025-01-01
+```
+
+Use `daily_cardiovascular_age` for pulse wave velocity, `heartrate` for heart rate samples, or
+`ring_battery_level` for battery history. A backfill reads through today in `USER_TIMEZONE`.
+It starts at the earlier of the requested date and the normal incremental start so that pending days
+are included. The configured history and overlap stay unchanged.
+
+Only one ingestion process can sync a database at a time. Wait for an active sync to finish before retrying.
+With `--backfill-from`, exit status 0 means success, 1 means the run failed or was skipped, and 2 means invalid
+arguments. Committed batches survive an interruption. Repeat the same command to update those rows and
+finish the range. The cursor advances only after a successful import.
 
 ## API Endpoints
 
@@ -207,19 +267,19 @@ depth defaults to 90 days and remains configurable. `personal_info` deliberately
 `rest_mode_period` is fully refetched on every sync so an open period can receive its eventual end date.
 
 Oura features such as Lab Uploads, Locate, metabolic lab results, meals, and GPS routes are not exposed by a public
-read endpoint in the current [OpenAPI 1.35 specification](https://cloud.ouraring.com/v2/static/json/openapi-1.35.json).
+read endpoint in the [Oura V2 OpenAPI 1.43 schema](https://cloud.ouraring.com/v2/static/json/openapi-1.43.json).
 
 ## Troubleshooting
 
 | Issue | Fix |
 |---|---|
-| Dashboard not updating | Hard refresh (Ctrl+Shift+R) or `docker compose down && docker volume rm oura_grafana-storage && make up` |
-| No real Oura data visible | Set `OURA_TOKEN` and start with `docker compose --profile ingestion up -d --build` |
+| Dashboard not updating | Wait for the next provisioning scan, refresh the page, then check `docker compose logs grafana` and `make status` |
+| No real Oura data visible | Configure OAuth or an existing legacy token and start with `docker compose --profile ingestion up -d --build` |
 | No OAuth token yet | Run `make oauth-setup`, then recreate ingestion with `docker compose --profile ingestion up -d` (a plain `restart` does not reload `.env`) |
 | Legacy token expired | Use OAuth setup, or update `OURA_TOKEN` if you still have a valid legacy token, then `docker compose --profile ingestion up -d` |
 | "No data" on panels | Check `make status` - if sync_log is empty, the initial import is still running |
 | PostgreSQL connection refused | Wait for the healthcheck - Postgres can take a few seconds to start |
-| Postgres container stays unhealthy after a major version bump | A new PostgreSQL major cannot reuse an older version's data volume. Dump and restore manually, or reset with `docker compose down -v && make up-full` to re-import |
+| Postgres container stays unhealthy after a major version bump | Restore the matching PostgreSQL major version for the existing volume and plan a separate upgrade |
 | Ingestion stuck | Check `docker compose logs ingestion` for error details |
 | Nested `_stcore` 404s on Streamlit subpages | This is a [confirmed Streamlit multipage bug](https://github.com/streamlit/streamlit/issues/7074). Streamlit also calls the valid root endpoints; verify `/_stcore/health` returns HTTP 200. |
 

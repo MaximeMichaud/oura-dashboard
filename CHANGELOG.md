@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased
+
+### Features
+
+* Display 30-second sleep phases in Grafana and Streamlit when Oura supplies a usable sequence. Retain five-minute history and align HR and HRV to their own timestamps.
+* Show pulse wave velocity in m/s on Body. Streamlit also displays sleep analysis details, overnight battery alerts, and the time and charge state of the latest battery reading.
+* Reimport older history for a single dated endpoint with `--once --endpoint sleep --backfill-from YYYY-MM-DD`.
+
+### Fixes and performance
+
+* Keep the first HRV comparison in a date range, select the same primary sleep session across providers, and calculate trailing weeks using calendar days.
+* Preserve missing measurements and real zeros separately. Break traces at missing samples and show isolated readings.
+* Cover repeated hours at local midnight, handle mixed offsets in Context, and label repeated hours on sensor charts.
+* Keep the chosen night and sidebar filters when changing views. Preserve the timezone across reloads and keep chart legends clear of titles on mobile.
+* Record interrupted syncs and authentication failures without advancing the cursor. Prevent simultaneous runs, pick up OAuth rotations between runs, and reject incomplete API pages.
+* Batch PostgreSQL writes and reuse one prepared heart rate snapshot per Streamlit API render.
+
+### Upgrade and validation
+
+* Use Python 3.15 for both services and test PostgreSQL 18 and 19. Compose stays on PostgreSQL 18.
+* Apply the schema migration to existing databases before starting the new application images. Old rows keep their five-minute phases. See the [upgrade and backfill instructions](README.md#upgrade-an-existing-installation).
+* Run browser checks against both the demo and seeded PostgreSQL data. Label same-repository pull requests and require approval before major PostgreSQL upgrades.
+
 ## [0.3.1](https://github.com/MaximeMichaud/oura-dashboard/compare/v0.3.0...v0.3.1) (2026-11-07)
 
 Oura Dashboard 0.3.1 fixes historical date ranges, missing score days, stale API results, and clipped chart legends. It also includes dependency and runtime maintenance since 0.3.0.
