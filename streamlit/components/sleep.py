@@ -33,6 +33,8 @@ def sleep_timeline(session: dict, timezone: str) -> SleepTimeline | None:
     if bedtime is None or (wake is not None and wake <= bedtime):
         return None
 
+    total = session.get("total_sleep")
+    candidates = []
     for field, seconds, label in (("sleep_phase_30_sec", 30, "30 s"), ("sleep_phase_5_min", 300, "5 min")):
         codes = session.get(field)
         if not isinstance(codes, str) or any(code not in _PHASES for code in codes):
@@ -44,16 +46,24 @@ def sleep_timeline(session: dict, timezone: str) -> SleepTimeline | None:
         if not asleep:
             continue
 
-        start = bedtime + codes.index(asleep) * step
-        segments = []
-        for code, run in groupby(asleep):
-            end = start + sum(1 for _ in run) * step
-            if wake is not None:
-                end = min(end, wake)
-            segments.append({"start": start, "end": end, "state": _PHASES[code]})
-            start = end
-        return SleepTimeline(bedtime, label, pd.DataFrame(segments))
-    return None
+        # Allow one five-minute bin for rounding. Prefer a complete alternative
+        # when this window is too short to contain the reported sleep.
+        too_short = pd.notna(total) and len(asleep) * seconds + 300 < total
+        candidates.append((too_short, seconds, label, codes.index(asleep), asleep))
+    if not candidates:
+        return None
+
+    _, seconds, label, offset, asleep = min(candidates)
+    step = pd.Timedelta(seconds=seconds)
+    start = bedtime + offset * step
+    segments = []
+    for code, run in groupby(asleep):
+        end = start + sum(1 for _ in run) * step
+        if wake is not None:
+            end = min(end, wake)
+        segments.append({"start": start, "end": end, "state": _PHASES[code]})
+        start = end
+    return SleepTimeline(bedtime, label, pd.DataFrame(segments))
 
 
 @dataclass

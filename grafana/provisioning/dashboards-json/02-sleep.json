@@ -686,7 +686,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "WITH sr AS (\n  SELECT * FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC NULLS LAST, id LIMIT 1\n)\nSELECT least(w.starts_at + i * w.step, w.ends_at) AS time,\n       CASE substr(w.phases, i+1, 1)\n         WHEN '1' THEN 'Deep'\n         WHEN '2' THEN 'Light'\n         WHEN '3' THEN 'REM'\n         WHEN '4' THEN 'Awake'\n       END AS \"Phase\"\nFROM sr,\n     sleep_phase_window(sr.bedtime_start, sr.bedtime_end, sr.sleep_phase_30_sec, sr.sleep_phase_5_min) AS w,\n     generate_series(0, length(w.phases)) AS i\nWHERE i = 0 OR substr(w.phases, i, 1) <> substr(w.phases, i+1, 1)\nORDER BY time",
+          "rawSql": "WITH sr AS (\n  SELECT * FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC NULLS LAST, id LIMIT 1\n)\nSELECT least(w.starts_at + i * w.step, w.ends_at) AS time,\n       CASE substr(w.phases, i+1, 1)\n         WHEN '1' THEN 'Deep'\n         WHEN '2' THEN 'Light'\n         WHEN '3' THEN 'REM'\n         WHEN '4' THEN 'Awake'\n       END AS \"Phase\"\nFROM sr,\n     sleep_phase_window(sr.bedtime_start, sr.bedtime_end, sr.sleep_phase_30_sec, sr.sleep_phase_5_min, sr.total_sleep) AS w,\n     generate_series(0, length(w.phases)) AS i\nWHERE i = 0 OR substr(w.phases, i, 1) <> substr(w.phases, i+1, 1)\nORDER BY time",
           "format": "time_series",
           "refId": "A"
         }
@@ -775,7 +775,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "WITH sr AS (\n  SELECT * FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC NULLS LAST, id LIMIT 1\n)\nSELECT (extract(epoch FROM s.sample_time) * 1000)::bigint AS \"Time\",\n       s.reading AS \"Heart Rate\"\nFROM sr,\n     sleep_phase_window(sr.bedtime_start, sr.bedtime_end, sr.sleep_phase_30_sec, sr.sleep_phase_5_min) AS w,\n     sleep_samples(sr.heart_rate, sr.bedtime_start) AS s\nWHERE s.sample_time >= w.starts_at AND s.sample_time < w.ends_at\nORDER BY 1",
+          "rawSql": "WITH sr AS (\n  SELECT * FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC NULLS LAST, id LIMIT 1\n)\nSELECT (extract(epoch FROM s.sample_time) * 1000)::bigint AS \"Time\",\n       s.reading AS \"Heart Rate\"\nFROM sr,\n     sleep_phase_window(sr.bedtime_start, sr.bedtime_end, sr.sleep_phase_30_sec, sr.sleep_phase_5_min, sr.total_sleep) AS w,\n     sleep_samples(sr.heart_rate, sr.bedtime_start) AS s\nWHERE s.sample_time >= w.starts_at AND s.sample_time < w.ends_at\nORDER BY 1",
           "format": "table",
           "refId": "A"
         }
@@ -874,7 +874,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "WITH sr AS (\n  SELECT * FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC NULLS LAST, id LIMIT 1\n)\nSELECT (extract(epoch FROM s.sample_time) * 1000)::bigint AS \"Time\",\n       s.reading AS \"HRV\"\nFROM sr,\n     sleep_phase_window(sr.bedtime_start, sr.bedtime_end, sr.sleep_phase_30_sec, sr.sleep_phase_5_min) AS w,\n     sleep_samples(sr.hrv, sr.bedtime_start) AS s\nWHERE s.sample_time >= w.starts_at AND s.sample_time < w.ends_at\nORDER BY 1",
+          "rawSql": "WITH sr AS (\n  SELECT * FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC NULLS LAST, id LIMIT 1\n)\nSELECT (extract(epoch FROM s.sample_time) * 1000)::bigint AS \"Time\",\n       s.reading AS \"HRV\"\nFROM sr,\n     sleep_phase_window(sr.bedtime_start, sr.bedtime_end, sr.sleep_phase_30_sec, sr.sleep_phase_5_min, sr.total_sleep) AS w,\n     sleep_samples(sr.hrv, sr.bedtime_start) AS s\nWHERE s.sample_time >= w.starts_at AND s.sample_time < w.ends_at\nORDER BY 1",
           "format": "table",
           "refId": "A"
         }

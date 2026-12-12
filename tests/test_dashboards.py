@@ -652,3 +652,26 @@ def test_sleep_phase_window_covers_bedtime_and_late_wake(dashboard_connection, l
     window_start = datetime.fromtimestamp(window_end.timestamp() - 2 * 86400, zone)
     assert window_start <= datetime(2026, 11, 12, 22, 0, tzinfo=zone)
     assert datetime(2026, 11, 13, 7, 0, tzinfo=zone) <= window_end
+
+
+@pytest.mark.parametrize(
+    ("length", "coarse", "total", "seconds"),
+    [(20, "2" * 96, 27000, 300), (20, "222", 27000, 30), (890, "2" * 96, 27000, 30), (889, "2" * 96, 27000, 300)],
+)
+def test_short_phase_sequence_does_not_hide_complete_sleep_samples(
+    dashboard_connection, loaded_dashboards, length, coarse, total, seconds
+):
+    dashboard_connection.exec_driver_sql("CREATE TEMP TABLE sleep (LIKE public.sleep) ON COMMIT DROP")
+    bedtime = datetime(2026, 11, 12, 23, tzinfo=timezone.utc)
+    dashboard_connection.exec_driver_sql(
+        "INSERT INTO sleep (id, day, type, bedtime_start, bedtime_end, total_sleep, "
+        "sleep_phase_30_sec, sleep_phase_5_min, heart_rate) "
+        "VALUES ('night', '2026-11-13', 'long_sleep', %s, %s, %s, %s, %s, %s)",
+        (bedtime, bedtime + timedelta(hours=8), total, "1" * length, coarse, json.dumps({"items": [55] * 96})),
+    )
+    sql = dashboard_sql(loaded_dashboards, "oura-sleep", 9).replace("$night", "2026-11-13")
+    phases = dashboard_connection.exec_driver_sql(sql).all()
+    assert phases[0] == (bedtime, "Light" if seconds == 300 else "Deep")
+    if seconds == 300:
+        sql = dashboard_sql(loaded_dashboards, "oura-sleep", 10).replace("$night", "2026-11-13")
+        assert len(dashboard_connection.exec_driver_sql(sql).all()) == 96

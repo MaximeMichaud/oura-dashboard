@@ -139,3 +139,30 @@ def test_clock_change_keeps_elapsed_time_and_local_labels(bedtime, first, last):
     for chart in [phase, hr]:
         assert chart.layout.xaxis.ticktext[0] == first
         assert chart.layout.xaxis.ticktext[-1] == last
+
+
+@pytest.mark.parametrize(
+    ("length", "coarse", "total", "label"),
+    [
+        (20, "2" * 96, 27000, "5 min"),
+        (20, "2" * 96, None, "30 s"),
+        (20, None, 27000, "30 s"),
+        (20, "222", 27000, "30 s"),
+        (890, "2" * 96, 27000, "30 s"),
+        (889, "2" * 96, 27000, "5 min"),
+    ],
+)
+def test_truncated_phases_only_fall_back_when_coarse_covers_reported_sleep(length, coarse, total, label):
+    timeline = sleep_timeline(
+        {
+            "bedtime_start": "2026-11-12T23:00:00Z",
+            "bedtime_end": "2026-11-13T07:00:00Z",
+            "total_sleep": total,
+            "sleep_phase_30_sec": "1" * length,
+            "sleep_phase_5_min": coarse,
+        },
+        "UTC",
+    )
+    assert timeline.resolution == label
+    if label == "5 min":
+        assert len(timeline.samples({"items": [55] * 96})) == 96

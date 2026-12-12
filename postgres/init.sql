@@ -51,7 +51,7 @@ ALTER TABLE sleep
 
 -- Trim only the awake periods at the edges. All three night panels share
 -- this half-open time window even when the sampling frequencies differ.
-CREATE OR REPLACE FUNCTION sleep_phase_window(bedtime timestamptz, wake timestamptz, fine text, coarse text)
+CREATE OR REPLACE FUNCTION sleep_phase_window(bedtime timestamptz, wake timestamptz, fine text, coarse text, sleep_seconds integer)
 RETURNS TABLE (starts_at timestamptz, ends_at timestamptz, step interval, phases text)
 LANGUAGE sql STABLE PARALLEL SAFE AS $$
     WITH timeline AS (
@@ -66,7 +66,10 @@ LANGUAGE sql STABLE PARALLEL SAFE AS $$
            period, btrim(codes, '4')
     FROM timeline
     WHERE codes ~ '[123]'
-    ORDER BY period LIMIT 1;
+    -- Allow one five-minute bin for rounding, as in the Streamlit timeline.
+    ORDER BY length(btrim(codes, '4')) * period + interval '5 minutes' < sleep_seconds * interval '1 second',
+             period
+    LIMIT 1;
 $$;
 
 -- Oura's HR and HRV samples each carry a start time and interval in seconds.
