@@ -10,7 +10,7 @@ repos:
         args: [--maxkb=500]
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.15.8
+    rev: v0.17.7
     hooks:
       - id: ruff
         args: [--fix]
@@ -19,7 +19,7 @@ repos:
         files: ^(ingestion|streamlit)/
 
   - repo: https://github.com/hadolint/hadolint
-    rev: v2.14.0
+    rev: v2.16.1
     hooks:
       - id: hadolint-docker
 
