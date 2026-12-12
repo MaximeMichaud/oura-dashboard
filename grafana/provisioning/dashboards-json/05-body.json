@@ -53,7 +53,7 @@
       "id": 2,
       "title": "Breathing Disturbance",
       "type": "stat",
-      "gridPos": { "x": 4, "y": 0, "w": 4, "h": 4 },
+      "gridPos": { "x": 4, "y": 0, "w": 6, "h": 4 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
       "targets": [
         {
@@ -93,7 +93,7 @@
       "id": 3,
       "title": "SpO2 Trend",
       "type": "timeseries",
-      "gridPos": { "x": 8, "y": 0, "w": 16, "h": 4 },
+      "gridPos": { "x": 10, "y": 0, "w": 14, "h": 4 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
       "targets": [
         {
@@ -136,7 +136,7 @@
       "id": 4,
       "title": "Stress Summary",
       "type": "stat",
-      "gridPos": { "x": 0, "y": 4, "w": 4, "h": 4 },
+      "gridPos": { "x": 0, "y": 4, "w": 5, "h": 4 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
       "targets": [
         {
@@ -181,7 +181,7 @@
       "id": 5,
       "title": "Stress Duration",
       "type": "stat",
-      "gridPos": { "x": 4, "y": 4, "w": 4, "h": 4 },
+      "gridPos": { "x": 5, "y": 4, "w": 5, "h": 4 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
       "targets": [
         {
@@ -219,7 +219,7 @@
       "id": 6,
       "title": "Stress vs Recovery",
       "type": "bargauge",
-      "gridPos": { "x": 8, "y": 4, "w": 8, "h": 4 },
+      "gridPos": { "x": 10, "y": 4, "w": 7, "h": 4 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
       "targets": [
         {
@@ -282,7 +282,7 @@
       "id": 7,
       "title": "Stress / Recovery Trend",
       "type": "timeseries",
-      "gridPos": { "x": 16, "y": 4, "w": 8, "h": 4 },
+      "gridPos": { "x": 17, "y": 4, "w": 7, "h": 4 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
       "targets": [
         {
@@ -348,7 +348,7 @@
       "id": 8,
       "title": "Resilience Level",
       "type": "stat",
-      "gridPos": { "x": 0, "y": 8, "w": 4, "h": 4 },
+      "gridPos": { "x": 0, "y": 8, "w": 5, "h": 4 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
       "targets": [
         {
@@ -397,7 +397,7 @@
       "id": 9,
       "title": "Contributors",
       "type": "bargauge",
-      "gridPos": { "x": 4, "y": 8, "w": 8, "h": 4 },
+      "gridPos": { "x": 5, "y": 8, "w": 8, "h": 4 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
       "targets": [
         {
@@ -440,7 +440,7 @@
       "id": 10,
       "title": "Resilience Level Timeline",
       "type": "state-timeline",
-      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 4 },
+      "gridPos": { "x": 13, "y": 8, "w": 11, "h": 4 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
       "targets": [
         {
