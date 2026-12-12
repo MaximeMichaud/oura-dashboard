@@ -363,8 +363,8 @@ class ApiProvider:
         for d in data:
             spo2_pct = d.get("spo2_percentage", {})
             avg = spo2_pct.get("average") if isinstance(spo2_pct, dict) else None
-            if avg and avg > 0:
-                records.append({"day": d["day"], "spo2": avg})
+            # Keep a day without a measurement as a gap, like NULLIF(average, 0) in Postgres.
+            records.append({"day": d["day"], "spo2": None if avg == 0 else avg})
         df = pd.DataFrame(records)
         if not df.empty:
             df["day"] = pd.to_datetime(df["day"])

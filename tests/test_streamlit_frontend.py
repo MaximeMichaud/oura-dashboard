@@ -574,6 +574,38 @@ def test_api_overview_skips_missing_spo2_and_stress_summaries():
     assert provider.stress_latest(date(2026, 7, 1))["day_summary"] is None
 
 
+@pytest.mark.parametrize("source", ["api", "postgres"])
+@pytest.mark.parametrize(
+    ("averages", "expected"),
+    [
+        pytest.param([98, None, 0, 96], [98, None, None, 96], id="missing-day"),
+        pytest.param([None] * 4, [None] * 4, id="all-missing"),
+    ],
+)
+def test_spo2_trend_keeps_days_without_a_measurement(request, source, averages, expected):
+    """Oura can send a day with spo2_percentage null. Both modes keep that day as a gap in the trend."""
+    days = [date(2026, 10, day) for day in range(5, 9)]
+    if source == "api":
+        rows = [
+            {"day": day.isoformat(), "spo2_percentage": None if value is None else {"average": value}}
+            for day, value in zip(days, averages)
+        ]
+        provider = ApiProvider("test-token")
+        provider._fetch_cached = lambda endpoint, *_args: rows if endpoint == "daily_spo2" else []
+        frame = provider.spo2_trend(days[0], days[-1])
+    else:
+        conn = request.getfixturevalue("frontend_pg_connection")
+        conn.execute(
+            text("CREATE TEMP TABLE daily_spo2 (day date PRIMARY KEY, spo2_percentage_average real) ON COMMIT DROP")
+        )
+        for day, value in zip(days, averages):
+            conn.execute(text("INSERT INTO daily_spo2 VALUES (:day, :value)"), {"day": day, "value": value})
+        frame = PostgresProvider.spo2_trend.__wrapped__(PostgresProvider(), days[0], days[-1])
+
+    assert [pd.Timestamp(day).date() for day in frame["day"]] == days
+    assert [None if pd.isna(value) else float(value) for value in frame["spo2"]] == expected
+
+
 @pytest.mark.parametrize(
     "start",
     [
