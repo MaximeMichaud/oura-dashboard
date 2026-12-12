@@ -675,3 +675,21 @@ def test_short_phase_sequence_does_not_hide_complete_sleep_samples(
     if seconds == 300:
         sql = dashboard_sql(loaded_dashboards, "oura-sleep", 10).replace("$night", "2026-11-13")
         assert len(dashboard_connection.exec_driver_sql(sql).all()) == 96
+
+
+@pytest.mark.parametrize(
+    ("uid", "panel", "table", "metric"),
+    [
+        ("oura-body", 16, "daily_cardiovascular_age", "pulse_wave_velocity"),
+        ("oura-body", 3, "daily_spo2", "spo2_percentage_average"),
+        ("oura-overview", 13, "daily_spo2", "spo2_percentage_average"),
+    ],
+)
+def test_daily_measurements_leave_gaps_across_dst(dashboard_connection, loaded_dashboards, uid, panel, table, metric):
+    dashboard_connection.exec_driver_sql(f"CREATE TEMP TABLE {table} (day date, {metric} real) ON COMMIT DROP")
+    dashboard_connection.exec_driver_sql(f"INSERT INTO {table} VALUES ('2026-10-31', 91), ('2026-11-03', 93)")
+    zone = "America/Toronto"
+    sql = dashboard_sql(loaded_dashboards, uid, panel, "2026-10-31", "2026-11-03", zone)
+    rows = dashboard_connection.exec_driver_sql(sql, execution_options={"no_parameters": True}).all()
+    assert [row[1] for row in rows] == [91, None, None, 93]
+    assert [row[0].astimezone(ZoneInfo(zone)).hour for row in rows] == [0] * 4

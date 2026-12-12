@@ -1186,13 +1186,6 @@ def _pwv_chart(page):
     return [spec for spec in specs if spec["layout"].get("title", {}).get("text") == "Pulse Wave Velocity Trend"]
 
 
-def _plotly_values(values):
-    """Plotly sends numeric arrays as base64 typed arrays."""
-    if isinstance(values, dict):
-        return np.frombuffer(base64.b64decode(values["bdata"]), dtype=values["dtype"]).tolist()
-    return values
-
-
 @pytest.mark.parametrize(
     ("latest_day", "caption"),
     [
@@ -1215,10 +1208,10 @@ def test_body_page_shows_a_single_pulse_wave_velocity_measurement(monkeypatch, l
     (spec,) = _pwv_chart(page)
     (trace,) = spec["data"]
     assert trace["mode"] == "lines+markers"
-    missing, reading = _plotly_values(trace["y"])
-    assert pd.isna(missing) and reading == 7.4
+    *missing, reading = _plot_values(trace["y"])
+    assert missing and all(v is None for v in missing) and reading == 7.4
     assert not trace["connectgaps"]
-    assert [pd.Timestamp(day).date() for day in _plotly_values(trace["x"])] == [date(2026, 6, 1), latest_day]
+    assert [pd.Timestamp(day).date() for day in trace["x"]] == list(pd.date_range("2026-06-01", latest_day).date)
     assert "m/s" in trace["hovertemplate"]
     first, last = (pd.Timestamp(bound) for bound in spec["layout"]["xaxis"]["range"])
     assert first < pd.Timestamp("2026-06-01") and last > pd.Timestamp("2026-07-01")
@@ -1265,7 +1258,7 @@ def _run_page(monkeypatch, page, provider, start, end):
 
 def _chart(app, title):
     charts = [json.loads(element.proto.spec) for element in app.get("plotly_chart")]
-    return next(chart for chart in charts if chart["layout"]["title"]["text"] == title)
+    return next(chart for chart in charts if chart["layout"].get("title", {}).get("text") == title)
 
 
 def _plot_values(raw):
@@ -1439,3 +1432,24 @@ def test_sleep_latency_keeps_a_missing_night_apart_from_zero(request, monkeypatc
     traces = {trace["name"]: _plot_values(trace["y"]) for trace in _chart(app, "Sleep Latency Trend")["data"]}
     assert traces == {"latency_min": expected, "7d_avg": average}
     assert _card_text(app, "Latency") == card
+
+
+def test_body_does_not_connect_separate_measurements_over_unrecorded_days(monkeypatch):
+    start, end = date(2026, 11, 1), date(2026, 11, 12)
+    provider = DemoProvider()
+    provider.cardio_age_trend = lambda *_: pd.DataFrame(
+        {"day": [start, end], "vascular_age": [43, 44], "pulse_wave_velocity": [6.5, 7.5]}
+    )
+    provider.spo2_trend = lambda *_: pd.DataFrame({"day": [start, end], "spo2": [96, 98]})
+    provider.stress_trend = lambda *_: pd.DataFrame(
+        {"day": [start, end], "stress_h": [1, 2], "recovery_h": [0.25, 0.5]}
+    )
+    page = _run_page(monkeypatch, "5_Body.py", provider, start, end)
+    for title, first, last in [("SpO2 Trend", 96, 98), ("Pulse Wave Velocity Trend", 6.5, 7.5)]:
+        (trace,) = _chart(page, title)["data"]
+        assert _plot_values(trace["y"]) == [first] + [None] * 10 + [last]
+        assert trace["mode"] == "lines+markers"
+        assert trace.get("fill") in (None, "none") and not trace.get("connectgaps")
+    trend = _chart(page, "Stress vs Recovery Trend (hours)")
+    assert len(trend["data"][0]["x"]) == 12
+    assert _stacked_points(trend)["stress_h"] == {"2026-11-01": 1, "2026-11-12": 2}

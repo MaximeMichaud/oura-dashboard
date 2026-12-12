@@ -736,7 +736,7 @@
       "targets": [
         {
           "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, NULLIF(spo2_percentage_average, 0) as \"SpO2 %\" FROM daily_spo2 WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "WITH readings AS (\n  SELECT day, NULLIF(spo2_percentage_average, 0) AS reading FROM daily_spo2 WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n), calendar AS (\n  SELECT generate_series(min(day)::timestamp, max(day)::timestamp, interval '1 day')::date AS day FROM readings\n)\nSELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, reading AS \"SpO2 %\"\nFROM calendar LEFT JOIN readings USING (day) ORDER BY day",
           "format": "time_series",
           "refId": "A"
         }
@@ -764,11 +764,11 @@
               "viz": false
             },
             "insertNulls": false,
-            "lineInterpolation": "smooth",
+            "lineInterpolation": "linear",
             "lineWidth": 2,
             "pointSize": 4,
             "scaleDistribution": { "type": "linear" },
-            "showPoints": "never",
+            "showPoints": "always",
             "spanNulls": false,
             "stacking": { "group": "A", "mode": "none" },
             "thresholdsStyle": { "mode": "off" }

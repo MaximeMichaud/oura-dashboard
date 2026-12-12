@@ -2,7 +2,7 @@
 
 from datetime import date, timedelta
 
-from components.charts import bar_chart, dual_axis_chart, horizontal_bar, line_chart, stacked_area
+from components.charts import bar_chart, daily_grid, dual_axis_chart, horizontal_bar, line_chart, stacked_area
 from components.metrics import gauge_chart, stat_card, stat_card_mapped
 from components.theme import (
     BLUE,
@@ -119,7 +119,9 @@ col_left, col_right = st.columns(2)
 with col_left:
     spo2_df = provider.spo2_trend(start, end)
     if not spo2_df.empty:
-        fig = line_chart(spo2_df, "day", "spo2", colors=[CYAN], title="SpO2 Trend", y_label="%", fill=True)
+        fig = line_chart(
+            daily_grid(spo2_df), "day", "spo2", colors=[CYAN], title="SpO2 Trend", y_label="%", smooth=False
+        )
         st.plotly_chart(fig, width="stretch")
 
 with col_right:

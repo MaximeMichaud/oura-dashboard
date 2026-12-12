@@ -3,7 +3,7 @@
 from datetime import date, timedelta
 
 import pandas as pd
-from components.charts import horizontal_bar, line_chart, stacked_area, state_timeline
+from components.charts import daily_grid, horizontal_bar, line_chart, stacked_area, state_timeline
 from components.metrics import duration_in, gauge_chart, stat_card, stat_card_mapped
 from components.theme import (
     BREATHING_THRESHOLDS,
@@ -57,7 +57,9 @@ with c2:
 with c3:
     spo2_df = provider.spo2_trend(start, end)
     if not spo2_df.empty:
-        fig = line_chart(spo2_df, "day", "spo2", colors=[CYAN], title="SpO2 Trend", y_label="%", fill=True)
+        fig = line_chart(
+            daily_grid(spo2_df), "day", "spo2", colors=[CYAN], title="SpO2 Trend", y_label="%", smooth=False
+        )
         st.plotly_chart(fig, width="stretch")
 
 st.markdown("---")
@@ -96,7 +98,7 @@ with c3:
 stress_trend_df = provider.stress_trend(start, end)
 if not stress_trend_df.empty:
     fig = stacked_area(
-        stress_trend_df,
+        daily_grid(stress_trend_df),
         "day",
         y_cols=["stress_h", "recovery_h"],
         colors=[RED, GREEN],
@@ -189,7 +191,7 @@ with c2:
         st.info("No pulse wave velocity recorded in this period.")
     else:
         fig = line_chart(
-            cardio_df,
+            daily_grid(cardio_df),
             "day",
             "pulse_wave_velocity",
             colors=[PINK],

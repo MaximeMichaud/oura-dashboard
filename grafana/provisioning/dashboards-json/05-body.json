@@ -98,7 +98,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, NULLIF(spo2_percentage_average, 0) as \"SpO2 %\" FROM daily_spo2 WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "WITH readings AS (\n  SELECT day, NULLIF(spo2_percentage_average, 0) AS reading FROM daily_spo2 WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n), calendar AS (\n  SELECT generate_series(min(day)::timestamp, max(day)::timestamp, interval '1 day')::date AS day FROM readings\n)\nSELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, reading AS \"SpO2 %\"\nFROM calendar LEFT JOIN readings USING (day) ORDER BY day",
           "format": "time_series"
         }
       ],
@@ -113,8 +113,8 @@
             "fillOpacity": 20,
             "gradientMode": "scheme",
             "lineWidth": 2,
-            "pointSize": 5,
-            "showPoints": "auto",
+            "pointSize": 4,
+            "showPoints": "always",
             "spanNulls": false
           },
           "min": 85,
@@ -605,7 +605,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, pulse_wave_velocity AS \"PWV\" FROM daily_cardiovascular_age WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "WITH readings AS (\n  SELECT day, pulse_wave_velocity AS reading FROM daily_cardiovascular_age WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n), calendar AS (\n  SELECT generate_series(min(day)::timestamp, max(day)::timestamp, interval '1 day')::date AS day FROM readings\n)\nSELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, reading AS \"PWV\"\nFROM calendar LEFT JOIN readings USING (day) ORDER BY day",
           "format": "time_series"
         }
       ],
@@ -618,8 +618,8 @@
             "fillOpacity": 12,
             "gradientMode": "opacity",
             "lineWidth": 2,
-            "pointSize": 5,
-            "showPoints": "auto",
+            "pointSize": 4,
+            "showPoints": "always",
             "spanNulls": false
           }
         },

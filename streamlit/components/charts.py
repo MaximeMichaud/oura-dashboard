@@ -30,6 +30,14 @@ def _apply_defaults(fig, title="", height=None):
     return fig
 
 
+def daily_grid(frame: pd.DataFrame) -> pd.DataFrame:
+    """Leave a gap for each unreported civil day between the first and last records."""
+    if frame.empty:
+        return frame
+    daily = frame.assign(day=pd.to_datetime(frame["day"])).drop_duplicates("day", keep="last")
+    return daily.set_index("day").sort_index().asfreq("D").reset_index()
+
+
 # -- Line chart --
 def line_chart(df, x, y_cols, colors=None, title="", y_label="", fill=False, smooth=True, dashed=None, height=None):
     """Multi-series line chart. dashed: list of column names to draw dashed."""
@@ -38,14 +46,16 @@ def line_chart(df, x, y_cols, colors=None, title="", y_label="", fill=False, smo
     for i, col in enumerate(y_cols if isinstance(y_cols, list) else [y_cols]):
         color = colors[i] if colors and i < len(colors) else None
         dash = "dash" if col in dashed else "solid"
+        gaps = len(df) == 1 or df[col].isna().any()
         fig.add_trace(
             go.Scatter(
                 x=df[x],
                 y=df[col],
                 name=col,
-                mode="lines",
+                mode="lines+markers" if gaps else "lines",
+                connectgaps=False,
                 line=dict(color=color, width=2, dash=dash, shape="spline" if smooth else "linear"),
-                fill="tozeroy" if fill and i == 0 else None,
+                fill="tozeroy" if fill and i == 0 and not gaps else None,
                 fillcolor=hex_to_rgba(color, 0.13) if fill and color else None,
             )
         )
