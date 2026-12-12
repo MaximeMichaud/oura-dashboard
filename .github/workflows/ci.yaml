@@ -145,11 +145,22 @@ jobs:
           "
 
   test:
-    name: Test
+    name: ${{ matrix.check }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Preserve the existing check and artifact names for the Compose version.
+          - postgres: 18
+            check: Test
+            artifact: coverage-report
+          - postgres: 19
+            check: Test (PostgreSQL 19)
+            artifact: coverage-report-pg19
     services:
       postgres:
-        image: postgres:18-alpine
+        image: postgres:${{ matrix.postgres }}-alpine
         env:
           POSTGRES_DB: oura
           POSTGRES_USER: oura
@@ -170,7 +181,6 @@ jobs:
         uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.15.3"
-          allow-prereleases: true
           cache: pip
           cache-dependency-path: |
             ingestion/requirements.txt
@@ -206,7 +216,7 @@ jobs:
         uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: coverage-report
+          name: ${{ matrix.artifact }}
           path: coverage.xml
           retention-days: 14
 
