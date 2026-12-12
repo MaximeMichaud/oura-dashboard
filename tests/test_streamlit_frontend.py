@@ -1334,7 +1334,7 @@ def test_stacked_area_keep_gaps_stacks_only_known_values():
             },
             id="real-zeros",
         ),
-        pytest.param([None] * 3, [None] * 3, "N/A min", None, {}, id="all-missing"),
+        pytest.param([None] * 3, [None] * 3, "N/A", None, {}, id="all-missing"),
     ],
 )
 def test_body_stress_keeps_missing_durations_apart_from_zero(
@@ -1383,9 +1383,9 @@ def test_body_stress_keeps_missing_durations_apart_from_zero(
 @pytest.mark.parametrize(
     ("latencies", "average", "card"),
     [
-        pytest.param([1800, None, 1800], [30.0, 30.0, 30.0], "N/A min", id="missing-latency"),
+        pytest.param([1800, None, 1800], [30.0, 30.0, 30.0], "N/A", id="missing-latency"),
         pytest.param([1800, 0, 1800], [30.0, 15.0, 20.0], "0 min", id="zero-latency"),
-        pytest.param([None] * 3, [None] * 3, "N/A min", id="all-missing"),
+        pytest.param([None] * 3, [None] * 3, "N/A", id="all-missing"),
     ],
 )
 def test_sleep_latency_keeps_a_missing_night_apart_from_zero(request, monkeypatch, source, latencies, average, card):
@@ -1537,3 +1537,16 @@ def test_api_retries_bad_or_dated_rate_limits_without_negative_sleep(monkeypatch
     monkeypatch.setattr("data.api_provider.time.sleep", delays.append)
     assert provider._request("https://example.test", {}) is response
     assert delays == [expected]
+
+
+@pytest.mark.parametrize(("total", "expected"), [(None, "N/A"), (float("nan"), "N/A"), (0, "0.0h"), (5400, "1.5h")])
+def test_sleep_cards_distinguish_unknown_durations_and_zero(monkeypatch, total, expected):
+    provider = DemoProvider()
+    night = date.today() - timedelta(days=1)
+    session = provider.sleep_session(night)
+    session.update(total_sleep=total, efficiency=float("nan"), average_hrv=None)
+    monkeypatch.setattr(provider, "sleep_session", lambda _: session)
+    app = _run_page(monkeypatch, "2_Sleep.py", provider, night - timedelta(days=3), night)
+    assert _card_text(app, "Total Sleep") == expected
+    assert _card_text(app, "Efficiency") == "N/A"
+    assert _card_text(app, "Avg HRV") == "N/A"

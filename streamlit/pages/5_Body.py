@@ -182,7 +182,7 @@ pwv_day = _present(scores.get("pulse_wave_velocity_day")) if pwv_value is not No
 c1, c2 = st.columns([1, 3])
 
 with c1:
-    stat_card("Pulse Wave Velocity", pwv_value, unit=" m/s" if pwv_value is not None else "", color=PINK, fmt=".1f")
+    stat_card("Pulse Wave Velocity", pwv_value, unit=" m/s", color=PINK, fmt=".1f")
     if pwv_day is not None and pd.Timestamp(pwv_day).date() != end:
         st.caption(f"Latest measurement: {pd.Timestamp(pwv_day):%Y-%m-%d}")
 

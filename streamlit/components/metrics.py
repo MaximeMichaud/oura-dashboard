@@ -8,13 +8,15 @@ from components.theme import get_threshold_color, hex_to_rgba
 
 
 def duration_in(seconds, unit_seconds):
-    """Convert a duration in seconds. A missing value stays None, so the card shows N/A, not 0."""
+    """Convert a duration in seconds, preserving missing values."""
     return None if pd.isna(seconds) else seconds / unit_seconds
 
 
 def stat_card(title, value, unit="", color=None, thresholds=None, fmt=None):
     """Render a Grafana-style stat card with optional threshold coloring."""
-    if thresholds and value is not None:
+    if pd.isna(value):
+        value, unit = None, ""
+    elif thresholds:
         color = get_threshold_color(value, thresholds)
     color = color or "#1F77B4"
 
@@ -41,7 +43,7 @@ def stat_card(title, value, unit="", color=None, thresholds=None, fmt=None):
 
 def stat_card_mapped(title, raw_value, mapping):
     """Stat card for enum values (stress summary, resilience level)."""
-    if raw_value and raw_value in mapping:
+    if raw_value in mapping:
         label, color = mapping[raw_value]
     else:
         label, color = "N/A", "#888888"
@@ -60,7 +62,7 @@ def stat_card_mapped(title, raw_value, mapping):
 
 def gauge_chart(value, min_val=0, max_val=100, title="", thresholds=None, unit=""):
     """Plotly gauge indicator matching Grafana gauge panels."""
-    if value is None:
+    if pd.isna(value):
         st.markdown(
             f"""
         <div style="background:rgba(255,255,255,0.05); border-radius:8px; padding:16px;

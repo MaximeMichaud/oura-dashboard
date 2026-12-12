@@ -38,7 +38,7 @@ if not session:
 # -- Row 1: Stats for selected night --
 c1, c2, c3, c4, c5, c6 = st.columns(6)
 
-total_h = (session.get("total_sleep") or 0) / 3600.0
+total_h = duration_in(session.get("total_sleep"), 3600)
 with c1:
     stat_card("Total Sleep", total_h, unit="h", color=BLUE, fmt=".1f")
 with c2:
