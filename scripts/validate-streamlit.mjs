@@ -104,38 +104,42 @@ try {
 
   for (const [viewportName, viewport] of Object.entries(viewports)) {
     const context = await browser.newContext({ viewport });
-    const page = await context.newPage();
-    const browserErrors = [];
-    const consoleErrors = [];
-    const responseErrors = [];
-    const requestFailures = [];
-    page.on("pageerror", (error) => browserErrors.push(error.message));
-    page.on("console", (message) => {
-      if (message.type() === "error" && !isKnownConsoleNoise(message)) {
-        consoleErrors.push({ text: message.text(), location: message.location() });
-      }
-    });
-    page.on("response", (response) => {
-      if (response.status() >= 400) {
-        responseErrors.push({ status: response.status(), url: response.url() });
-      }
-    });
-    page.on("requestfailed", (request) => {
-      requestFailures.push({ url: request.url(), error: request.failure()?.errorText });
-    });
-
     for (const pageSpec of pages) {
+      // Isolate late requests from the preceding route without ignoring network failures.
+      const page = await context.newPage();
+      const browserErrors = [];
+      const consoleErrors = [];
+      const responseErrors = [];
+      const requestFailures = [];
+      page.on("pageerror", (error) => browserErrors.push(error.message));
+      page.on("console", (message) => {
+        if (message.type() === "error" && !isKnownConsoleNoise(message)) {
+          consoleErrors.push({ text: message.text(), location: message.location() });
+        }
+      });
+      page.on("response", (response) => {
+        if (response.status() >= 400) {
+          responseErrors.push({ status: response.status(), url: response.url() });
+        }
+      });
+      page.on("requestfailed", (request) => {
+        requestFailures.push({ url: request.url(), error: request.failure()?.errorText });
+      });
+
       const { route, slug = route.toLowerCase(), title, icon, expectPlot, requiredText } = pageSpec;
       const routePath = route ? `/${route}` : "/";
       await page.goto(`${baseUrl}${routePath}`, { waitUntil: "domcontentloaded", timeout: 30000 });
-      await page.locator("h1").filter({ hasText: title }).first().waitFor({ timeout: 30000 });
+      // The collapsed mobile sidebar also has an "Oura Dashboard" heading.
+      await page.getByTestId("stMain").getByRole("heading", { name: title, level: 1, exact: true }).waitFor();
       if (expectPlot) {
         await page.locator(".js-plotly-plot").first().waitFor({ timeout: 30000 });
       }
       if (requiredText) {
         await page.getByText(requiredText, { exact: true }).waitFor({ timeout: 30000 });
       }
+      await page.locator('[data-testid="stApp"][data-test-script-state="notRunning"]').waitFor({ timeout: 30000 });
       await page.waitForTimeout(1500);
+      await captureScrollablePage(page, path.join(outputRoot, `${slug}-${viewportName}.png`));
       const bodyText = await page.locator("body").innerText();
       const appError = /Traceback|Uncaught app exception|Connection error/i.test(bodyText);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2);
@@ -169,11 +173,7 @@ try {
             }),
         );
       }
-      await captureScrollablePage(page, path.join(outputRoot, `${slug}-${viewportName}.png`));
-      browserErrors.length = 0;
-      consoleErrors.length = 0;
-      responseErrors.length = 0;
-      requestFailures.length = 0;
+      await page.close();
     }
     await context.close();
   }
