@@ -2,22 +2,13 @@
 
 from datetime import date, timedelta
 
-import pandas as pd
-from components.charts import bar_chart, intranight_chart, line_chart, pie_chart, stacked_area, state_timeline
+from components.charts import bar_chart, line_chart, pie_chart, stacked_area
 from components.metrics import stat_card
+from components.sleep import sleep_timeline
 from components.theme import BLUE, CYAN, EFFICIENCY_THRESHOLDS, GREEN, PINK, PURPLE, RED, SLEEP_PHASE_COLORS
 from data.providers import get_provider
 
 import streamlit as st
-
-
-def _to_local(ts: pd.Timestamp) -> pd.Timestamp:
-    """Convert a timezone-aware timestamp to the user's local time (naive)."""
-    if ts.tzinfo is not None:
-        tz = st.session_state.get("user_timezone", "UTC")
-        return ts.tz_convert(tz).tz_localize(None)
-    return ts
-
 
 st.set_page_config(page_title="Oura - Sleep", layout="wide", page_icon=":material/bedtime:")
 
@@ -93,91 +84,19 @@ with c2:
         )
         st.plotly_chart(fig, width="stretch")
 
-# -- Row 3: Sleep Phase Timeline --
-phase_str = session.get("sleep_phase_5_min") or ""
-bedtime_raw = session.get("bedtime_start")
-if phase_str and bedtime_raw:
-    bedtime = _to_local(pd.Timestamp(bedtime_raw))
-    PHASE_MAP = {"1": "Deep", "2": "Light", "3": "REM", "4": "Awake"}
-
-    # Find bounds (first/last non-awake)
-    sleep_indices = [i for i, ch in enumerate(phase_str) if ch in ("1", "2", "3")]
-    if sleep_indices:
-        lo, hi = sleep_indices[0], sleep_indices[-1]
-
-        # Build segments
-        segments = []
-        current_phase = None
-        seg_start = None
-        for i in range(lo, hi + 1):
-            phase = PHASE_MAP.get(phase_str[i], "Unknown")
-            t = bedtime + pd.Timedelta(minutes=5 * i)
-            if phase != current_phase:
-                if current_phase is not None:
-                    segments.append({"start": seg_start, "end": t, "state": current_phase})
-                current_phase = phase
-                seg_start = t
-        if current_phase is not None:
-            t_end = bedtime + pd.Timedelta(minutes=5 * (hi + 1))
-            segments.append({"start": seg_start, "end": t_end, "state": current_phase})
-
-        if segments:
-            seg_df = pd.DataFrame(segments)
-            fig = state_timeline(seg_df, SLEEP_PHASE_COLORS, title="Sleep Phase Timeline")
-            if fig:
-                st.plotly_chart(fig, width="stretch")
-
-# -- Row 4: Intra-night HR + HRV --
-c1, c2 = st.columns(2)
-
-# Decode HR items
-hr_data = session.get("heart_rate", {})
-hrv_data = session.get("hrv", {})
-
-# Find bounds from sleep phases
-sleep_indices = [i for i, ch in enumerate(phase_str) if ch in ("1", "2", "3")] if phase_str else []
-
-with c1:
-    hr_items = hr_data.get("items", []) if isinstance(hr_data, dict) else []
-    if hr_items and bedtime_raw and sleep_indices:
-        lo, hi = sleep_indices[0], sleep_indices[-1]
-        bt = _to_local(pd.Timestamp(bedtime_raw))
-        records = []
-        for i in range(lo, min(hi + 1, len(hr_items))):
-            val = hr_items[i]
-            if val is not None:
-                records.append(
-                    {
-                        "time": bt + pd.Timedelta(minutes=5 * i),
-                        "value": float(val),
-                    }
-                )
-        if records:
-            hr_df = pd.DataFrame(records)
-            fig = intranight_chart(hr_df, RED, title="Heart Rate During Sleep", unit="bpm")
-            if fig:
-                st.plotly_chart(fig, width="stretch")
-
-with c2:
-    hrv_items = hrv_data.get("items", []) if isinstance(hrv_data, dict) else []
-    if hrv_items and bedtime_raw and sleep_indices:
-        lo, hi = sleep_indices[0], sleep_indices[-1]
-        bt = _to_local(pd.Timestamp(bedtime_raw))
-        records = []
-        for i in range(lo, min(hi + 1, len(hrv_items))):
-            val = hrv_items[i]
-            if val is not None:
-                records.append(
-                    {
-                        "time": bt + pd.Timedelta(minutes=5 * i),
-                        "value": float(val),
-                    }
-                )
-        if records:
-            hrv_df = pd.DataFrame(records)
-            fig = intranight_chart(hrv_df, PURPLE, title="HRV During Sleep", unit="ms")
-            if fig:
-                st.plotly_chart(fig, width="stretch")
+# -- Rows 3 and 4: Sleep phases and intra-night HR/HRV --
+timeline = sleep_timeline(session, st.session_state.get("user_timezone", "UTC"))
+if timeline is not None:
+    st.plotly_chart(timeline.phase_chart(), width="stretch")
+    c1, c2 = st.columns(2)
+    with c1:
+        fig = timeline.sample_chart(session.get("heart_rate"), RED, "Heart Rate During Sleep", "bpm")
+        if fig:
+            st.plotly_chart(fig, width="stretch")
+    with c2:
+        fig = timeline.sample_chart(session.get("hrv"), PURPLE, "HRV During Sleep", "ms")
+        if fig:
+            st.plotly_chart(fig, width="stretch")
 
 st.markdown("---")
 

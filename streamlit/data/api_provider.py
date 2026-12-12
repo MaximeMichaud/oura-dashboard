@@ -457,7 +457,10 @@ class ApiProvider:
             "awake_time": s.get("awake_time"),
             "heart_rate": s.get("heart_rate"),
             "hrv": s.get("hrv"),
+            "sleep_phase_30_sec": s.get("sleep_phase_30_sec"),
             "sleep_phase_5_min": s.get("sleep_phase_5_min"),
+            "sleep_algorithm_version": s.get("sleep_algorithm_version"),
+            "sleep_analysis_reason": s.get("sleep_analysis_reason"),
             "average_heart_rate": s.get("average_heart_rate"),
         }
 
