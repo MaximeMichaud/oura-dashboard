@@ -177,8 +177,15 @@ class OuraClient:
                 break
             if response_mode != "collection":
                 raise ValueError(f"Unknown response mode: {response_mode}")
-            yield from body.get("data", [])
+            # A missing collection is not an empty page. Ending the stream
+            # here would let ingestion advance its cursor over missing data.
+            data = body.get("data") if isinstance(body, dict) else None
+            if not isinstance(data, list) or not all(isinstance(item, dict) for item in data):
+                raise ValueError(f"Invalid collection data for {endpoint}")
             next_token = body.get("next_token")
+            if next_token is not None and not isinstance(next_token, str):
+                raise ValueError(f"Invalid next_token for {endpoint}")
+            yield from data
             if not next_token:
                 break
             if next_token in seen_next_tokens:

@@ -181,8 +181,13 @@ class ApiProvider:
             body = resp.json()
             if response_mode == "single":
                 return [body]
-            all_data.extend(body.get("data", []))
+            data = body.get("data") if isinstance(body, dict) else None
+            if not isinstance(data, list) or not all(isinstance(item, dict) for item in data):
+                raise ValueError(f"Invalid collection data for {endpoint}")
             next_token = body.get("next_token")
+            if next_token is not None and not isinstance(next_token, str):
+                raise ValueError(f"Invalid next_token for {endpoint}")
+            all_data.extend(data)
             if next_token:
                 if next_token in seen_next_tokens:
                     raise RuntimeError(f"Oura API returned a cyclic next_token for {endpoint}")

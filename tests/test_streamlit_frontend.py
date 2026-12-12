@@ -222,6 +222,20 @@ def test_api_tags_sort_both_formats_by_instant_and_keep_local_dates(seconds):
     assert pd.Timestamp(tags.iloc[-1]["time"]).date() == date(2026, 10, 31)
 
 
+@pytest.mark.parametrize("page", [{}, {"data": None}, {"data": [None]}, {"data": [], "next_token": 1}])
+def test_api_fetch_does_not_cache_partial_collections(page):
+    provider = ApiProvider("test-token")
+    malformed = Mock()
+    malformed.json.return_value = page
+    provider._request = Mock(
+        side_effect=[_api_response(data=[{"score": 80}], next_token="page2"), malformed, _api_response(data=[])]
+    )
+    with pytest.raises(ValueError, match="daily_sleep"):
+        provider._fetch_cached("daily_sleep")
+    assert provider._fetch_cached("daily_sleep") == []
+    assert provider._request.call_count == 3
+
+
 def test_api_fetch_rejects_cyclic_next_token(monkeypatch):
     provider = ApiProvider("test-token")
     responses = [

@@ -84,6 +84,21 @@ class TestFetchAll:
     def _make_client(self):
         return OuraClient(token="test-token", user_timezone="UTC")
 
+    @pytest.mark.parametrize(
+        "page", [None, [], {}, {"data": None}, {"data": {}}, {"data": [None]}, {"data": [], "next_token": 1}]
+    )
+    def test_invalid_later_page_is_not_the_end_of_a_collection(self, page):
+        client = self._make_client()
+        first = Mock()
+        first.json.return_value = {"data": [{"score": 85}], "next_token": "page2"}
+        second = Mock()
+        second.json.return_value = page
+        client._get = Mock(side_effect=[first, second])
+        records = client.fetch_all("daily_sleep", "2024-01-01", "2024-01-31")
+        assert next(records) == {"score": 85}
+        with pytest.raises(ValueError, match="daily_sleep"):
+            next(records)
+
     def test_empty_response(self):
         client = self._make_client()
         resp = Mock(status_code=200)
