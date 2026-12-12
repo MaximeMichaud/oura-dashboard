@@ -480,6 +480,57 @@ class TestUpsertBatchRealDb:
         with pg_engine.connect() as conn:
             assert conn.scalar(text(f"SELECT count(*) FROM {upsert_table}")) == 0
 
+    def test_rejected_success_history_rolls_back_the_cursor(self, pg_engine, upsert_table, monkeypatch, tmp_path):
+        from datetime import date
+        from unittest.mock import Mock
+
+        from oura_ingest import ingest
+        from oura_ingest.endpoint import simple_endpoint
+        from sqlalchemy.exc import SQLAlchemyError
+
+        endpoint = simple_endpoint(upsert_table, "day", lambda record: record)
+        client = Mock()
+        client.fetch_all.return_value = iter([{"day": "2025-03-25", "score": 87}])
+        monkeypatch.setattr(ingest, "ALL_ENDPOINTS", [endpoint])
+        monkeypatch.setattr(ingest, "_SENTINEL_PATH", tmp_path / "last-sync")
+        monkeypatch.setattr(ingest.cfg, "local_date", lambda: date(2025, 4, 1))
+        record_history = ingest._record_sync_history
+
+        def reject_success(connection, name, count, duration, status, error=None):
+            if status == "success":
+                raise SQLAlchemyError("history unavailable")
+            record_history(connection, name, count, duration, status, error)
+
+        monkeypatch.setattr(ingest, "_record_sync_history", reject_success)
+        params = {"ep": endpoint.name}
+        try:
+            with pg_engine.begin() as conn:
+                conn.execute(
+                    text(
+                        "INSERT INTO sync_log (endpoint, last_sync_date, record_count) VALUES (:ep, '2025-03-22', 42)"
+                    ),
+                    params,
+                )
+            assert not ingest.sync_all(pg_engine, client)
+            with pg_engine.connect() as conn:
+                summary = conn.execute(
+                    text(
+                        "SELECT last_sync_date, record_count, last_success_at, last_error "
+                        "FROM sync_log WHERE endpoint=:ep"
+                    ),
+                    params,
+                ).one()
+                assert tuple(summary) == (date(2025, 3, 22), 42, None, "history unavailable")
+                attempt = conn.execute(
+                    text("SELECT status, record_count FROM sync_history WHERE endpoint=:ep"), params
+                ).one()
+                assert tuple(attempt) == ("error", 1)
+            assert not ingest._SENTINEL_PATH.exists()
+        finally:
+            with pg_engine.begin() as conn:
+                conn.execute(text("DELETE FROM sync_history WHERE endpoint=:ep"), params)
+                conn.execute(text("DELETE FROM sync_log WHERE endpoint=:ep"), params)
+
     def test_backfill_retries_in_place_and_preserves_newer_cursors(
         self, pg_engine, upsert_table, monkeypatch, tmp_path
     ):
@@ -505,12 +556,14 @@ class TestUpsertBatchRealDb:
             raise ConnectionError("next page unavailable")
 
         def concurrent_sync():
-            ingest._update_sync_log(pg_engine, endpoint.name, 42, newer)
+            with pg_engine.begin() as conn:
+                ingest._update_sync_log(conn, endpoint.name, 42, newer)
             yield record
 
         try:
             ingest._upsert_batch(pg_engine, upsert_table, "day", [{"day": start, "score": 85}])
-            ingest._update_sync_log(pg_engine, endpoint.name, 3, previous)
+            with pg_engine.begin() as conn:
+                ingest._update_sync_log(conn, endpoint.name, 3, previous)
             for stream, success, cursor, count in [
                 (interrupted(), False, previous, 3),
                 (iter([record]), True, today, 1),

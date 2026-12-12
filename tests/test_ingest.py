@@ -276,7 +276,9 @@ def test_sync_endpoint_uses_local_date_for_window_and_cursor():
         query_mode="date",
         response_mode="collection",
     )
-    mock_sync_log.assert_called_once_with(engine, "local_window", 0, date(2025, 1, 8), preserve_newer=False)
+    mock_sync_log.assert_called_once_with(
+        engine.begin.return_value.__enter__.return_value, "local_window", 0, date(2025, 1, 8), preserve_newer=False
+    )
 
 
 def test_sync_endpoint_uses_configured_timeseries_history_window():
@@ -329,12 +331,8 @@ class TestUpdateSyncLog:
         """_update_sync_log executes an UPSERT with correct params."""
         from oura_ingest.ingest import _update_sync_log
 
-        engine = MagicMock()
         conn = MagicMock()
-        engine.begin.return_value.__enter__ = Mock(return_value=conn)
-        engine.begin.return_value.__exit__ = Mock(return_value=False)
-
-        _update_sync_log(engine, "daily_sleep", 42, date(2025, 1, 16))
+        _update_sync_log(conn, "daily_sleep", 42, date(2025, 1, 16))
 
         conn.execute.assert_called_once()
         params = conn.execute.call_args[0][1]
@@ -346,12 +344,8 @@ class TestUpdateSyncLog:
         """The SQL should set last_error=NULL and consecutive_failures=0."""
         from oura_ingest.ingest import _update_sync_log
 
-        engine = MagicMock()
         conn = MagicMock()
-        engine.begin.return_value.__enter__ = Mock(return_value=conn)
-        engine.begin.return_value.__exit__ = Mock(return_value=False)
-
-        _update_sync_log(engine, "daily_sleep", 10)
+        _update_sync_log(conn, "daily_sleep", 10)
 
         sql_str = str(conn.execute.call_args[0][0])
         assert "last_error" in sql_str
@@ -382,12 +376,8 @@ class TestRecordSyncHistory:
         """_record_sync_history inserts a new row with correct params."""
         from oura_ingest.ingest import _record_sync_history
 
-        engine = MagicMock()
         conn = MagicMock()
-        engine.begin.return_value.__enter__ = Mock(return_value=conn)
-        engine.begin.return_value.__exit__ = Mock(return_value=False)
-
-        _record_sync_history(engine, "daily_sleep", 50, 3.5, "success")
+        _record_sync_history(conn, "daily_sleep", 50, 3.5, "success")
 
         conn.execute.assert_called_once()
         params = conn.execute.call_args[0][1]
@@ -401,12 +391,8 @@ class TestRecordSyncHistory:
         """_record_sync_history stores error message when provided."""
         from oura_ingest.ingest import _record_sync_history
 
-        engine = MagicMock()
         conn = MagicMock()
-        engine.begin.return_value.__enter__ = Mock(return_value=conn)
-        engine.begin.return_value.__exit__ = Mock(return_value=False)
-
-        _record_sync_history(engine, "daily_sleep", 0, 1.0, "error", "timeout")
+        _record_sync_history(conn, "daily_sleep", 0, 1.0, "error", "timeout")
 
         params = conn.execute.call_args[0][1]
         assert params["status"] == "error"
@@ -607,7 +593,9 @@ class TestSyncAll:
 
         sync.assert_called_once_with(engine, client, first, progress=ANY, backfill_from=None)
         record_failure.assert_called_once_with(engine, first.name, str(exc.value), 0)
-        history.assert_called_once_with(engine, first.name, 0, ANY, "error", str(exc.value))
+        history.assert_called_once_with(
+            engine.begin.return_value.__enter__.return_value, first.name, 0, ANY, "error", str(exc.value)
+        )
         sentinel.touch.assert_not_called()
         if isinstance(failure, OAuthError):
             assert "invalid_grant" in caplog.text
@@ -659,7 +647,9 @@ class TestSyncAll:
         assert exc.value.__cause__ is rejected
         assert rejected.__cause__ is failed_write
         client.fetch_all.assert_called_once()
-        history.assert_called_once_with(engine, "ep_a", 2, ANY, "error", str(exc.value))
+        history.assert_called_once_with(
+            engine.begin.return_value.__enter__.return_value, "ep_a", 2, ANY, "error", str(exc.value)
+        )
         sentinel.touch.assert_not_called()
 
     def test_non_401_http_error_records_failure_then_continues_to_next_endpoint(self):

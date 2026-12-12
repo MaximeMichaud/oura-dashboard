@@ -10,7 +10,7 @@ from pathlib import Path
 import requests
 from psycopg2.errors import CardinalityViolation
 from sqlalchemy import text
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 
 from .api_client import OuraClient
@@ -134,7 +134,7 @@ def _upsert(engine: Engine, table: str, pk: str, rows: list[dict]) -> int:
 
 
 def _update_sync_log(
-    engine: Engine, endpoint_name: str, count: int, sync_date: date | None = None, *, preserve_newer: bool = False
+    conn: Connection, endpoint_name: str, count: int, sync_date: date | None = None, *, preserve_newer: bool = False
 ):
     sql = (
         "INSERT INTO sync_log (endpoint, last_sync_date, record_count, updated_at,"
@@ -147,9 +147,8 @@ def _update_sync_log(
     if preserve_newer:
         # Another process may have finished a newer sync during a long backfill.
         sql += " WHERE sync_log.last_sync_date IS NULL OR sync_log.last_sync_date <= EXCLUDED.last_sync_date"
-    with engine.begin() as conn:
-        cursor_date = sync_date or cfg.local_date()
-        conn.execute(text(sql), {"ep": endpoint_name, "d": cursor_date.isoformat(), "c": count})
+    cursor_date = sync_date or cfg.local_date()
+    conn.execute(text(sql), {"ep": endpoint_name, "d": cursor_date.isoformat(), "c": count})
 
 
 def _record_sync_failure(engine: Engine, endpoint_name: str, error_msg: str, count: int):
@@ -166,7 +165,7 @@ def _record_sync_failure(engine: Engine, endpoint_name: str, error_msg: str, cou
 
 
 def _record_sync_history(
-    engine: Engine,
+    conn: Connection,
     endpoint_name: str,
     count: int,
     duration: float,
@@ -177,8 +176,7 @@ def _record_sync_history(
         "INSERT INTO sync_history (endpoint, record_count, duration_seconds, status, error_message) "
         "VALUES (:ep, :cnt, :dur, :status, :err)"
     )
-    with engine.begin() as conn:
-        conn.execute(text(sql), {"ep": endpoint_name, "cnt": count, "dur": duration, "status": status, "err": error})
+    conn.execute(text(sql), {"ep": endpoint_name, "cnt": count, "dur": duration, "status": status, "err": error})
 
 
 def _chunked(iterable, n):
@@ -268,9 +266,11 @@ def sync_endpoint(
     count = progress.committed_rows
     duration = progress.elapsed()
 
-    _update_sync_log(engine, ep.name, count, today, preserve_newer=backfill_from is not None)
-
-    _record_sync_history(engine, ep.name, count, duration, "success")
+    # Batches commit independently, but a cursor and its successful attempt
+    # must become visible together. A failed history write leaves a safe retry point.
+    with engine.begin() as conn:
+        _update_sync_log(conn, ep.name, count, today, preserve_newer=backfill_from is not None)
+        _record_sync_history(conn, ep.name, count, duration, "success")
     log.info("[%s] Upserted %d records in %.1fs", ep.name, count, duration)
     return count
 
@@ -312,7 +312,8 @@ def sync_all(
                 duration = progress.elapsed()
                 try:
                     _record_sync_failure(engine, ep.name, message, count)
-                    _record_sync_history(engine, ep.name, count, duration, "error", message)
+                    with engine.begin() as conn:
+                        _record_sync_history(conn, ep.name, count, duration, "error", message)
                 except SQLAlchemyError:
                     if not auth_error:
                         raise
