@@ -1453,3 +1453,29 @@ def test_body_does_not_connect_separate_measurements_over_unrecorded_days(monkey
     trend = _chart(page, "Stress vs Recovery Trend (hours)")
     assert len(trend["data"][0]["x"]) == 12
     assert _stacked_points(trend)["stress_h"] == {"2026-11-01": 1, "2026-11-12": 2}
+
+
+@pytest.mark.parametrize(
+    ("page", "method", "column", "title"),
+    [
+        ("2_Sleep.py", "sleep_hrv_trend", "hrv", "HRV Trend"),
+        ("2_Sleep.py", "sleep_latency_trend", "latency_min", "Sleep Latency Trend"),
+        ("3_Readiness.py", "readiness_trend", "score", "Readiness Score Trend"),
+    ],
+)
+def test_seven_day_trends_use_previous_civil_days_without_displaying_them(monkeypatch, page, method, column, title):
+    provider = DemoProvider()
+    end = date.today() - timedelta(days=1)
+    start = end - timedelta(days=10)
+    days = [start - timedelta(days=7), start - timedelta(days=1), start, end]
+    samples = pd.DataFrame({"day": days, column: [1, 30, 90, 60]})
+
+    def fetch(first, last):
+        return samples.loc[samples.day.between(first, last)].copy()
+
+    monkeypatch.setattr(provider, method, fetch)
+    result = _run_page(monkeypatch, page, provider, start, end)
+    readings, average = _chart(result, title)["data"]
+    assert [pd.Timestamp(day).date() for day in readings["x"]] == [start, end]
+    assert _plot_values(readings["y"]) == [90, 60]
+    assert _plot_values(average["y"]) == [60, 60]

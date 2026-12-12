@@ -1,5 +1,7 @@
 """Reusable Plotly chart builders matching Grafana panel types."""
 
+from datetime import date, timedelta
+
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
@@ -28,6 +30,16 @@ def _apply_defaults(fig, title="", height=None):
         kw["height"] = height
     fig.update_layout(**kw)
     return fig
+
+
+def seven_day_trend(fetch, start: date, end: date, column: str) -> pd.DataFrame:
+    """Calculate the trailing calendar week before clipping to the selected range."""
+    data = fetch(start - timedelta(days=6), end)
+    if data.empty:
+        return data
+    daily = data.assign(day=pd.to_datetime(data["day"])).sort_values("day")
+    daily["7d_avg"] = daily.rolling("7D", on="day", min_periods=1)[column].mean()
+    return daily.loc[daily["day"].between(pd.Timestamp(start), pd.Timestamp(end))]
 
 
 def daily_grid(frame: pd.DataFrame) -> pd.DataFrame:

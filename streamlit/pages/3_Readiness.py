@@ -2,7 +2,7 @@
 
 from datetime import date, timedelta
 
-from components.charts import horizontal_bar, line_chart
+from components.charts import horizontal_bar, line_chart, seven_day_trend
 from components.metrics import gauge_chart, stat_card
 from components.theme import BLUE, CYAN, DARK_GREEN, GREEN, ORANGE, SCORE_THRESHOLDS
 from data.providers import get_provider
@@ -79,9 +79,8 @@ with c2:
 c1, c2 = st.columns(2)
 
 with c1:
-    trend_df = provider.readiness_trend(start, end)
+    trend_df = seven_day_trend(provider.readiness_trend, start, end, "score")
     if not trend_df.empty:
-        trend_df["7d_avg"] = trend_df["score"].rolling(7, min_periods=1).mean()
         fig = line_chart(
             trend_df, "day", ["score", "7d_avg"], colors=[GREEN, DARK_GREEN], title="Readiness Score Trend"
         )

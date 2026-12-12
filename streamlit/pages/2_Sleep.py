@@ -2,7 +2,7 @@
 
 from datetime import date, timedelta
 
-from components.charts import bar_chart, line_chart, pie_chart, stacked_area
+from components.charts import bar_chart, line_chart, pie_chart, seven_day_trend, stacked_area
 from components.metrics import duration_in, stat_card
 from components.sleep import sleep_timeline
 from components.theme import BLUE, CYAN, EFFICIENCY_THRESHOLDS, GREEN, PINK, PURPLE, RED, SLEEP_PHASE_COLORS
@@ -100,9 +100,8 @@ st.markdown("---")
 c1, c2, c3 = st.columns(3)
 
 with c1:
-    hrv_trend_df = provider.sleep_hrv_trend(start, end)
+    hrv_trend_df = seven_day_trend(provider.sleep_hrv_trend, start, end, "hrv")
     if not hrv_trend_df.empty:
-        hrv_trend_df["7d_avg"] = hrv_trend_df["hrv"].rolling(7, min_periods=1).mean()
         fig = line_chart(hrv_trend_df, "day", ["hrv", "7d_avg"], colors=[PURPLE, PINK], title="HRV Trend", y_label="ms")
         st.plotly_chart(fig, width="stretch")
 
@@ -137,9 +136,8 @@ if not contrib_table.empty:
 c1, c2 = st.columns(2)
 
 with c1:
-    lat_df = provider.sleep_latency_trend(start, end)
+    lat_df = seven_day_trend(provider.sleep_latency_trend, start, end, "latency_min")
     if not lat_df.empty:
-        lat_df["7d_avg"] = lat_df["latency_min"].rolling(7, min_periods=1).mean()
         fig = line_chart(
             lat_df,
             "day",
