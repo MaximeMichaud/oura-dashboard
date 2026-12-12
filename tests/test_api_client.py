@@ -467,9 +467,9 @@ class TestGetRetryPolicy:
         return Mock(status_code=429, headers={"Retry-After": retry_after})
 
     @staticmethod
-    def _server_error():
-        resp = Mock(status_code=500)
-        resp.raise_for_status.side_effect = requests.HTTPError(response=Mock(status_code=500))
+    def _server_error(status=500):
+        resp = Mock(status_code=status)
+        resp.raise_for_status.side_effect = requests.HTTPError(response=resp)
         return resp
 
     def test_retries_429_and_waits_the_retry_after_value(self):
@@ -480,8 +480,9 @@ class TestGetRetryPolicy:
         # Each wait equals the Retry-After header, not a generic backoff.
         assert delays == [1, 1]
 
-    def test_retries_500_with_exponential_backoff(self):
-        client = self._client([self._server_error(), self._ok()])
+    @pytest.mark.parametrize("status", [500, 502, 503, 504])
+    def test_retries_server_errors_with_exponential_backoff(self, status):
+        client = self._client([self._server_error(status), self._ok()])
         resp, delays = self._run(client)
         assert resp.status_code == 200
         assert client.session.get.call_count == 2

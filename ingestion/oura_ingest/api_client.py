@@ -28,7 +28,7 @@ def _is_retryable(exc: BaseException) -> bool:
     if isinstance(exc, RateLimitError):
         return True
     if isinstance(exc, requests.HTTPError):
-        return exc.response is not None and exc.response.status_code in (500, 502, 503)
+        return exc.response is not None and exc.response.status_code in (500, 502, 503, 504)
     if isinstance(exc, (requests.ConnectionError, requests.Timeout)):
         return True
     return False
