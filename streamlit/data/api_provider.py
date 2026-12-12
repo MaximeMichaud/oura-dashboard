@@ -67,6 +67,7 @@ class ApiProvider:
         self._token = token
         self._headers = {"Authorization": f"Bearer {token}"}
         self._cache = {}
+        self._last_heart_rate: tuple[list[dict], pd.DataFrame] | None = None
 
     @staticmethod
     def _user_timezone() -> ZoneInfo:
@@ -773,12 +774,22 @@ class ApiProvider:
     # Extended API pages
     # ------------------------------------------------------------------
     def _heart_rate_frame(self, start: date, end: date) -> pd.DataFrame:
+        """Share a read-only frame across the four heart rate views."""
         data = self._fetch_cached("heartrate", start, end, query_mode="datetime")
-        if not data:
-            return pd.DataFrame(columns=["timestamp", "bpm", "source"])
-        df = pd.DataFrame(data)[["timestamp", "bpm", "source"]]
-        df["timestamp"] = pd.to_datetime(df["timestamp"], utc=True)
-        return df.sort_values("timestamp")
+        # A fresh fetch always returns a new list. Let the raw cache own expiry
+        # and timezone selection, and retain only the most recent frame.
+        cached = self._last_heart_rate
+        if cached is not None and cached[0] is data:
+            return cached[1]
+        columns = ["timestamp", "bpm", "source"]
+        if data:
+            df = pd.DataFrame(data)[columns]
+            df["timestamp"] = pd.to_datetime(df["timestamp"], utc=True)
+            df = df.sort_values("timestamp")
+        else:
+            df = pd.DataFrame(columns=columns)
+        self._last_heart_rate = (data, df)
+        return df
 
     def heart_rate_summary(self, start: date, end: date) -> dict:
         df = self._heart_rate_frame(start, end)
@@ -794,7 +805,7 @@ class ApiProvider:
     def heart_rate_series(self, start: date, end: date) -> pd.DataFrame:
         df = self._heart_rate_frame(start, end)
         if len(df) <= 5000:
-            return df
+            return df.copy()
         bucket_minutes = max(1, ((end - start).days * 24 * 60 + 4999) // 5000)
         return (
             df.groupby([pd.Grouper(key="timestamp", freq=f"{bucket_minutes}min"), "source"], as_index=False)["bpm"]

@@ -607,6 +607,52 @@ def test_api_heart_rate_daily_uses_the_selected_timezone(monkeypatch):
     assert int(frame.iloc[0]["maximum"]) == 80
 
 
+def test_api_heart_rate_views_share_one_conversion_and_isolate_series_edits(monkeypatch):
+    monkeypatch.setattr(providers.st, "session_state", {"user_timezone": "UTC"})
+    convert = Mock(wraps=pd.to_datetime)
+    monkeypatch.setattr(pd, "to_datetime", convert)
+    provider = ApiProvider("test-token")
+    day = date(2026, 11, 13)
+    provider._fetch = Mock(
+        return_value=[
+            {"timestamp": "2026-11-13T17:00:00Z", "bpm": 80, "source": "awake"},
+            {"timestamp": "2026-11-13T02:00:00Z", "bpm": 40, "source": "sleep"},
+        ]
+    )
+
+    assert provider.heart_rate_summary(day, day) == {"latest": 80, "average": 60, "minimum": 40, "maximum": 80}
+    series = provider.heart_rate_series(day, day)
+    assert series["bpm"].tolist() == [40, 80]
+    series.loc[series.index[0], "bpm"] = 100
+    series["source"] = "edited"
+    assert provider.heart_rate_sources(day, day).set_index("source")["count"].to_dict() == {"awake": 1, "sleep": 1}
+    assert provider.heart_rate_daily(day, day)["average"].tolist() == [60]
+    assert provider.heart_rate_series(day, day).columns.tolist() == ["timestamp", "bpm", "source"]
+    convert.assert_called_once()
+    provider._fetch.assert_called_once_with("heartrate", day, day, query_mode="datetime", response_mode="collection")
+
+
+def test_api_heart_rate_refresh_respects_timezone_expiry_and_errors(monkeypatch):
+    session = {"user_timezone": "UTC"}
+    monkeypatch.setattr(providers.st, "session_state", session)
+    clock = Mock(return_value=1000)
+    monkeypatch.setattr("data.api_provider.time.monotonic", clock)
+    provider = ApiProvider("test-token")
+    day = date(2026, 11, 13)
+    sample = {"timestamp": "2026-11-13T17:00:00Z", "bpm": 80, "source": "awake"}
+    provider._fetch = Mock(side_effect=[[sample], [dict(sample, bpm=70)], requests.Timeout(), []])
+
+    assert provider.heart_rate_summary(day, day)["latest"] == 80
+    session["user_timezone"] = "America/Toronto"
+    assert provider.heart_rate_summary(day, day)["latest"] == 70
+    clock.return_value = 1299
+    assert provider.heart_rate_summary(day, day)["latest"] == 70
+    clock.return_value = 1300
+    with pytest.raises(requests.Timeout):
+        provider.heart_rate_summary(day, day)
+    assert provider.heart_rate_summary(day, day) == {}
+
+
 def test_postgres_heart_rate_day_follows_the_user_timezone(frontend_pg_connection, monkeypatch):
     monkeypatch.setattr("data.postgres_provider.st.session_state", {"user_timezone": "America/Toronto"})
     conn = frontend_pg_connection
