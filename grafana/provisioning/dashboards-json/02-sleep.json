@@ -834,7 +834,7 @@
         "overrides": [
           {
             "matcher": { "id": "byName", "options": "Time" },
-            "properties": [{ "id": "unit", "value": "dateTimeAsIso" }]
+            "properties": [{ "id": "unit", "value": "time:HH:mm" }]
           }
         ]
       },
@@ -933,7 +933,7 @@
         "overrides": [
           {
             "matcher": { "id": "byName", "options": "Time" },
-            "properties": [{ "id": "unit", "value": "dateTimeAsIso" }]
+            "properties": [{ "id": "unit", "value": "time:HH:mm" }]
           }
         ]
       },
@@ -1173,7 +1173,7 @@
           "sort": "none"
         },
         "legend": {
-          "displayMode": "list",
+          "displayMode": "table",
           "placement": "bottom",
           "calcs": [
             "min",
