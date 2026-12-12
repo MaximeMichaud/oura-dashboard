@@ -1,54 +1,27 @@
-"""Integration tests requiring a real PostgreSQL connection (task 47).
-
-Run with: pytest tests/test_integration.py -v -m integration
-Requires: running PostgreSQL with the oura schema applied.
-Set TEST_DATABASE_URL env var to override the default connection string.
-"""
+"""Integration tests that write to the disposable database selected by TEST_DATABASE_URL."""
 
 import os
 from pathlib import Path
 
 import pytest
+from sqlalchemy import create_engine, text
+from sqlalchemy.exc import DBAPIError
 
-try:
-    from sqlalchemy import create_engine, text
-    from sqlalchemy.engine import make_url
-    from sqlalchemy.exc import DBAPIError
-
-    HAS_SQLALCHEMY = True
-except ImportError:
-    HAS_SQLALCHEMY = False
-
-
-def _get_engine():
-    url = os.getenv("TEST_DATABASE_URL", "postgresql+psycopg2://oura:oura@localhost:5432/oura")
-    return create_engine(url)
-
-
-def _db_available():
-    if not HAS_SQLALCHEMY:
-        return False
-    try:
-        engine = _get_engine()
-        with engine.connect() as conn:
-            conn.execute(text("SELECT 1"))
-        return True
-    except Exception:
-        return False
-
-
-pytestmark = pytest.mark.skipif(not _db_available(), reason="PostgreSQL not available")
+pytestmark = pytest.mark.skipif(not os.getenv("TEST_DATABASE_URL"), reason="Set TEST_DATABASE_URL for PostgreSQL tests")
 
 
 @pytest.fixture(scope="module")
 def pg_engine():
-    return _get_engine()
+    engine = create_engine(os.environ["TEST_DATABASE_URL"])
+    try:
+        yield engine
+    finally:
+        engine.dispose()
 
 
 @pytest.fixture(scope="module")
-def grafana_engine():
-    admin_url = make_url(os.getenv("TEST_DATABASE_URL", "postgresql+psycopg2://oura:oura@localhost:5432/oura"))
-    url = admin_url.set(
+def grafana_engine(pg_engine):
+    url = pg_engine.url.set(
         username="oura_grafana",
         password=os.getenv("GRAFANA_DB_PASSWORD", "oura_grafana"),
     )

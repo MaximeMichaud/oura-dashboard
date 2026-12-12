@@ -190,6 +190,13 @@ make psql      # open psql shell to the database
 make migrate   # apply the idempotent schema to an existing database volume
 ```
 
+## Local tests
+
+Run `make test` with the project dependencies installed. For the full suite, set `TEST_DATABASE_URL`
+to a **disposable** PostgreSQL database initialized with `postgres/init.sql` and
+`postgres/configure-grafana-role.sql`. Use the same `GRAFANA_DB_PASSWORD` when initializing the role and
+running the tests. The tests write and delete rows. Without `TEST_DATABASE_URL`, database tests are skipped.
+
 ## UI Validation
 
 The headless Playwright validators capture the provisioned dashboards and Streamlit pages at desktop and mobile
