@@ -1,4 +1,4 @@
-"""Body dashboard - SpO2, stress, resilience, cardiovascular age, VO2 Max."""
+"""Body dashboard - SpO2, stress, resilience, cardiovascular age, pulse wave velocity, VO2 Max."""
 
 from datetime import date, timedelta
 
@@ -11,6 +11,7 @@ from components.theme import (
     CYAN,
     GREEN,
     ORANGE,
+    PINK,
     PURPLE,
     RED,
     RESILIENCE_MAP,
@@ -28,6 +29,12 @@ st.set_page_config(page_title="Oura - Body", layout="wide", page_icon=":material
 from components.sidebar import render_sidebar  # noqa: E402
 
 render_sidebar()
+
+
+def _present(value):
+    """None for a missing value, including the NaN pandas uses for SQL NULL."""
+    return None if value is None or pd.isna(value) else value
+
 
 st.title("Body")
 
@@ -144,6 +151,8 @@ st.markdown("---")
 
 # ======== Cardiovascular Age Section ========
 st.subheader("Cardiovascular Age")
+# One query serves both the vascular age and the pulse wave velocity charts.
+cardio_df = provider.cardio_age_trend(start, end)
 c1, c2 = st.columns([1, 3])
 
 with c1:
@@ -157,9 +166,42 @@ with c1:
     )
 
 with c2:
-    cardio_df = provider.cardio_age_trend(start, end)
     if not cardio_df.empty:
         fig = line_chart(cardio_df, "day", "vascular_age", colors=[PURPLE], title="Cardiovascular Age Trend", fill=True)
+        st.plotly_chart(fig, width="stretch")
+
+# Missing measurements break the line, including in partially backfilled history.
+pwv_value = _present(scores.get("pulse_wave_velocity"))
+pwv_day = _present(scores.get("pulse_wave_velocity_day")) if pwv_value is not None else None
+c1, c2 = st.columns([1, 3])
+
+with c1:
+    stat_card("Pulse Wave Velocity", pwv_value, unit=" m/s" if pwv_value is not None else "", color=PINK, fmt=".1f")
+    if pwv_day is not None and pd.Timestamp(pwv_day).date() != end:
+        st.caption(f"Latest measurement: {pd.Timestamp(pwv_day):%Y-%m-%d}")
+
+with c2:
+    if not cardio_df["pulse_wave_velocity"].notna().any():
+        st.info("No pulse wave velocity recorded in this period.")
+    else:
+        fig = line_chart(
+            cardio_df,
+            "day",
+            "pulse_wave_velocity",
+            colors=[PINK],
+            title="Pulse Wave Velocity Trend",
+            y_label="m/s",
+            smooth=False,
+        )
+        # Markers keep a lone measurement visible, and the axis spans the selected period.
+        fig.update_traces(
+            mode="lines+markers",
+            connectgaps=False,
+            name="Pulse Wave Velocity",
+            hovertemplate="%{x|%Y-%m-%d}<br>%{y:.1f} m/s<extra></extra>",
+        )
+        half_day = pd.Timedelta(hours=12)
+        fig.update_xaxes(range=[pd.Timestamp(start) - half_day, pd.Timestamp(end) + half_day])
         st.plotly_chart(fig, width="stretch")
 
 st.markdown("---")

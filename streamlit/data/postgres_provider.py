@@ -57,6 +57,12 @@ class PostgresProvider:
                 WHERE spo2_percentage_average > 0 AND day <= :end ORDER BY day DESC LIMIT 1) AS spo2,
             (SELECT vascular_age FROM daily_cardiovascular_age
                 WHERE day <= :end ORDER BY day DESC LIMIT 1) AS cardio_age,
+            (SELECT pulse_wave_velocity FROM daily_cardiovascular_age
+                WHERE pulse_wave_velocity IS NOT NULL AND day <= :end
+                ORDER BY day DESC LIMIT 1) AS pulse_wave_velocity,
+            (SELECT day FROM daily_cardiovascular_age
+                WHERE pulse_wave_velocity IS NOT NULL AND day <= :end
+                ORDER BY day DESC LIMIT 1) AS pulse_wave_velocity_day,
             (SELECT vo2_max FROM daily_vo2_max WHERE day <= :end ORDER BY day DESC LIMIT 1) AS vo2_max,
             (SELECT MAX(vo2_max) FROM daily_vo2_max) AS vo2_max_pb
         """
@@ -522,7 +528,7 @@ class PostgresProvider:
     def cardio_age_trend(_self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             """
-            SELECT day, vascular_age FROM daily_cardiovascular_age
+            SELECT day, vascular_age, pulse_wave_velocity FROM daily_cardiovascular_age
             WHERE day >= :start AND day <= :end ORDER BY day
         """,
             {"start": start, "end": end},

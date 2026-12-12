@@ -1,15 +1,19 @@
+import base64
+import json
 import os
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import Mock
 from zoneinfo import ZoneInfo
 
+import numpy as np
 import pandas as pd
 import pytest
 import requests
 from components.sidebar import _today_in_timezone
 from data import providers
 from data.api_provider import ApiProvider
+from data.demo_provider import DemoProvider
 from data.oauth import OAuthToken
 from data.postgres_provider import PostgresProvider
 from sqlalchemy import create_engine, text
@@ -889,3 +893,219 @@ def test_api_datetime_cache_changes_with_selected_timezone(monkeypatch):
     assert provider._fetch_cached(*args, query_mode="datetime") == [{"bpm": 60}]
     session["user_timezone"] = "Asia/Tokyo"
     assert provider._fetch_cached(*args, query_mode="datetime") == [{"bpm": 70}]
+
+
+# ---------------------------------------------------------------------------
+# Pulse wave velocity (daily_cardiovascular_age.pulse_wave_velocity, m/s)
+# ---------------------------------------------------------------------------
+# Older history has no pulse wave velocity, and the newest row may lack it too.
+_PWV_HISTORY = [
+    ("2026-06-01", 40, None),
+    ("2026-06-10", 38, 7.4),
+    ("2026-06-20", 37, None),
+    ("2026-07-05", 36, 9.9),
+]
+_PWV_OLD_HISTORY_ONLY = [("2026-06-01", 40, None), ("2026-06-20", 37, None)]
+
+_LATEST_SCORES_TABLES = [
+    "daily_sleep (day date, score int)",
+    "daily_readiness (day date, score int)",
+    "daily_activity (day date, active_calories int, steps int)",
+    "daily_stress (day date, day_summary text)",
+    "daily_resilience (day date, level text)",
+    "daily_spo2 (day date, spo2_percentage_average real)",
+    "daily_cardiovascular_age (day date PRIMARY KEY, vascular_age int, pulse_wave_velocity real)",
+    "daily_vo2_max (day date, vo2_max real)",
+]
+
+
+@pytest.mark.parametrize(
+    ("rows", "latest", "latest_day", "trend"),
+    [
+        pytest.param(_PWV_HISTORY, 7.4, date(2026, 6, 10), [None, 7.4, None], id="skips-rows-without-value"),
+        pytest.param(_PWV_OLD_HISTORY_ONLY, None, None, [None, None], id="old-history-only"),
+    ],
+)
+def test_postgres_pulse_wave_velocity_ignores_rows_without_it(frontend_pg_connection, rows, latest, latest_day, trend):
+    conn = frontend_pg_connection
+    for table in _LATEST_SCORES_TABLES:
+        conn.execute(text(f"CREATE TEMP TABLE {table} ON COMMIT DROP"))
+    for day, vascular_age, pwv in rows:
+        conn.execute(
+            text("INSERT INTO daily_cardiovascular_age VALUES (:day, :age, :pwv)"),
+            {"day": day, "age": vascular_age, "pwv": pwv},
+        )
+    provider = PostgresProvider()
+
+    scores = PostgresProvider.latest_scores.__wrapped__(provider, date(2026, 7, 1))
+    frame = PostgresProvider.cardio_age_trend.__wrapped__(provider, date(2026, 6, 1), date(2026, 7, 1))
+
+    assert scores["cardio_age"] == 37
+    if latest is None:
+        assert pd.isna(scores["pulse_wave_velocity"])
+        assert pd.isna(scores["pulse_wave_velocity_day"])
+    else:
+        assert scores["pulse_wave_velocity"] == pytest.approx(latest)
+        assert scores["pulse_wave_velocity_day"] == latest_day
+    assert frame.columns.tolist() == ["day", "vascular_age", "pulse_wave_velocity"]
+    values = frame["pulse_wave_velocity"].tolist()
+    assert [None if pd.isna(value) else pytest.approx(value) for value in values] == trend
+
+
+def _pwv_api_payload(rows):
+    payload = []
+    for index, (day, vascular_age, pwv) in enumerate(rows):
+        record = {"id": day, "day": day, "vascular_age": vascular_age}
+        if index:  # The oldest record omits the key, later ones send it, possibly as null.
+            record["pulse_wave_velocity"] = pwv
+        payload.append(record)
+    return payload
+
+
+@pytest.mark.parametrize(
+    ("rows", "latest", "latest_day"),
+    [
+        pytest.param(_PWV_HISTORY, 7.4, "2026-06-10", id="skips-rows-without-value"),
+        pytest.param(_PWV_OLD_HISTORY_ONLY, None, None, id="old-history-only"),
+    ],
+)
+def test_api_pulse_wave_velocity_reuses_the_cardiovascular_history(rows, latest, latest_day):
+    payload = _pwv_api_payload(rows)
+    calls = []
+
+    def fetch(endpoint, start=None, end=None, **_kwargs):
+        calls.append(endpoint)
+        if endpoint != "daily_cardiovascular_age":
+            return []
+        return [row for row in payload if start.isoformat() <= row["day"] <= end.isoformat()]
+
+    provider = ApiProvider("test-token")
+    provider._fetch_cached = fetch
+
+    scores = provider.latest_scores(date(2026, 7, 1))
+
+    assert calls.count("daily_cardiovascular_age") == 1
+    assert scores["cardio_age"] == 37
+    assert scores["pulse_wave_velocity"] == latest
+    assert scores["pulse_wave_velocity_day"] == latest_day
+
+    frame = provider.cardio_age_trend(date(2026, 6, 1), date(2026, 7, 1))
+
+    assert frame.columns.tolist() == ["day", "vascular_age", "pulse_wave_velocity"]
+    expected = [row[2] for row in rows if row[0] <= "2026-07-01"]
+    assert [None if pd.isna(value) else value for value in frame["pulse_wave_velocity"]] == expected
+
+
+def test_api_cardio_trend_without_records_keeps_the_pulse_wave_velocity_column():
+    provider = ApiProvider("test-token")
+    provider._fetch_cached = lambda *_args, **_kwargs: []
+
+    frame = provider.cardio_age_trend(date(2026, 6, 1), date(2026, 7, 1))
+
+    assert frame.empty
+    assert frame.columns.tolist() == ["day", "vascular_age", "pulse_wave_velocity"]
+
+
+def test_demo_pulse_wave_velocity_matches_its_trend():
+    provider = DemoProvider()
+    today = date.today()
+
+    scores = provider.latest_scores(today)
+    frame = provider.cardio_age_trend(today - timedelta(days=6), today)
+
+    assert not frame.empty
+    assert frame["pulse_wave_velocity"].notna().all()
+    assert scores["pulse_wave_velocity"] == frame["pulse_wave_velocity"].iloc[-1]
+    assert scores["pulse_wave_velocity_day"] == frame["day"].iloc[-1]
+
+
+def _body_page(monkeypatch, scores, cardio_rows):
+    provider = DemoProvider()
+    provider.latest_scores = lambda _end: scores
+    provider.cardio_age_trend = lambda _start, _end: pd.DataFrame(
+        cardio_rows, columns=["day", "vascular_age", "pulse_wave_velocity"]
+    )
+    monkeypatch.setattr(providers, "get_provider", lambda: provider)
+    monkeypatch.setattr("components.sidebar.render_sidebar", lambda: None)
+    page = AppTest.from_file(str(Path(__file__).parents[1] / "streamlit/pages/5_Body.py"))
+    page.session_state["start_date"] = date(2026, 6, 1)
+    page.session_state["end_date"] = date(2026, 7, 1)
+    page.run(timeout=30)
+    assert not page.exception
+    return page
+
+
+def _pwv_card(page):
+    cards = [element.value for element in page.markdown if "Pulse Wave Velocity" in element.value]
+    assert len(cards) == 1
+    return cards[0]
+
+
+def _pwv_chart(page):
+    specs = [json.loads(element.proto.spec) for element in page.get("plotly_chart")]
+    return [spec for spec in specs if spec["layout"].get("title", {}).get("text") == "Pulse Wave Velocity Trend"]
+
+
+def _plotly_values(values):
+    """Plotly sends numeric arrays as base64 typed arrays."""
+    if isinstance(values, dict):
+        return np.frombuffer(base64.b64decode(values["bdata"]), dtype=values["dtype"]).tolist()
+    return values
+
+
+@pytest.mark.parametrize(
+    ("latest_day", "caption"),
+    [
+        pytest.param(date(2026, 6, 10), "Latest measurement: 2026-06-10", id="older-than-the-end-date"),
+        pytest.param(date(2026, 7, 1), None, id="on-the-end-date"),
+    ],
+)
+def test_body_page_shows_a_single_pulse_wave_velocity_measurement(monkeypatch, latest_day, caption):
+    rows = [(date(2026, 6, 1), 40, None), (latest_day, 38, 7.4)]
+    page = _body_page(
+        monkeypatch,
+        {"cardio_age": 38, "pulse_wave_velocity": 7.4, "pulse_wave_velocity_day": latest_day},
+        rows,
+    )
+
+    assert ">7.4 m/s</div>" in _pwv_card(page)
+    captions = [element.value for element in page.caption if element.value.startswith("Latest measurement")]
+    assert captions == ([caption] if caption else [])
+    assert not page.info
+    (spec,) = _pwv_chart(page)
+    (trace,) = spec["data"]
+    assert trace["mode"] == "lines+markers"
+    missing, reading = _plotly_values(trace["y"])
+    assert pd.isna(missing) and reading == 7.4
+    assert not trace["connectgaps"]
+    assert [pd.Timestamp(day).date() for day in _plotly_values(trace["x"])] == [date(2026, 6, 1), latest_day]
+    assert "m/s" in trace["hovertemplate"]
+    first, last = (pd.Timestamp(bound) for bound in spec["layout"]["xaxis"]["range"])
+    assert first < pd.Timestamp("2026-06-01") and last > pd.Timestamp("2026-07-01")
+
+
+@pytest.mark.parametrize(
+    ("scores", "card", "captions"),
+    [
+        pytest.param({"cardio_age": 37}, ">N/A</div>", [], id="never-recorded"),
+        pytest.param(
+            {"cardio_age": 37, "pulse_wave_velocity": float("nan"), "pulse_wave_velocity_day": None},
+            ">N/A</div>",
+            [],
+            id="sql-null",
+        ),
+        pytest.param(
+            {"cardio_age": 37, "pulse_wave_velocity": 6.9, "pulse_wave_velocity_day": "2026-05-20"},
+            ">6.9 m/s</div>",
+            ["Latest measurement: 2026-05-20"],
+            id="latest-before-the-period",
+        ),
+    ],
+)
+def test_body_page_explains_missing_pulse_wave_velocity(monkeypatch, scores, card, captions):
+    page = _body_page(monkeypatch, scores, [(date(2026, 6, 1), 40, None), (date(2026, 6, 20), 37, None)])
+
+    assert card in _pwv_card(page)
+    assert [element.value for element in page.caption if element.value.startswith("Latest measurement")] == captions
+    assert [element.value for element in page.info] == ["No pulse wave velocity recorded in this period."]
+    assert _pwv_chart(page) == []

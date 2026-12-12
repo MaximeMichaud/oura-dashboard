@@ -156,6 +156,10 @@ class DemoProvider:
         # Activity scores
         data["activity_score"] = [max(0, min(100, int(random.gauss(72, 10)))) for _ in days]
 
+        # Pulse wave velocity (m/s), alongside cardiovascular age. Drawn last so the
+        # series above keep their values.
+        data["pulse_wave_velocity"] = [round(4.0 + 0.1 * age + random.gauss(0, 0.2), 1) for age in data["cardio_age"]]
+
         return data
 
     def _idx(self, day: date) -> int | None:
@@ -183,6 +187,8 @@ class DemoProvider:
             "resilience_level": d["resilience_level"][i],
             "spo2": d["spo2"][i],
             "cardio_age": d["cardio_age"][i],
+            "pulse_wave_velocity": d["pulse_wave_velocity"][i],
+            "pulse_wave_velocity_day": d["days"][i],
             "vo2_max": d["vo2_max"][i],
             "vo2_max_pb": max(d["vo2_max"]),
         }
@@ -617,6 +623,7 @@ class DemoProvider:
             {
                 "day": [d["days"][i] for i in rng],
                 "vascular_age": [d["cardio_age"][i] for i in rng],
+                "pulse_wave_velocity": [d["pulse_wave_velocity"][i] for i in rng],
             }
         )
 

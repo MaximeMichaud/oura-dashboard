@@ -32,7 +32,7 @@ st.markdown("""
 - **Sleep** - Phases, intra-night HR/HRV, optimal bedtime, 90-day trends
 - **Readiness** - Score, temperature, all contributors
 - **Activity** - Steps, calories, MET, workouts, targets
-- **Body** - SpO2, stress vs recovery, resilience, cardiovascular age, VO2 Max
+- **Body** - SpO2, stress vs recovery, resilience, cardiovascular age, pulse wave velocity, VO2 Max
 - **Heart Rate** - Samples, sources, and daily range
 - **Context** - Sessions, tags, and rest mode periods
 - **Ring** - Battery, hardware configuration, and local profile
