@@ -276,6 +276,39 @@ def test_env_token_provider_restores_persisted_oauth_state(monkeypatch):
     assert provider.config.OURA_REFRESH_TOKEN == "persisted-refresh"
 
 
+@pytest.mark.parametrize("force_refresh", [False, True])
+@pytest.mark.parametrize("expired", [False, True])
+def test_scheduler_picks_up_oauth_rotation_by_a_backfill(monkeypatch, force_refresh, expired):
+    monkeypatch.delenv("OURA_TOKEN", raising=False)
+    monkeypatch.setenv("OURA_CLIENT_ID", "client-id")
+    monkeypatch.setenv("OURA_CLIENT_SECRET", "client-secret")
+    monkeypatch.setenv("OURA_ACCESS_TOKEN", "before")
+    monkeypatch.setenv("OURA_REFRESH_TOKEN", "before-refresh")
+    monkeypatch.setenv("OURA_ACCESS_TOKEN_EXPIRES_AT", "1")
+    store = _TokenStore()
+    session = _JsonSession({"access_token": "next", "refresh_token": "next-refresh", "expires_in": 3600})
+    scheduler = EnvTokenProvider(config=Config(), session=session, token_store=store)
+    # A separate CLI process rotated the credentials while the scheduler was idle.
+    store.state = {
+        "access_token": "after-backfill",
+        "refresh_token": "after-backfill-refresh",
+        "expires_at": 2 if expired else int(time.time()) + 3600,
+    }
+
+    token = scheduler.get_token(force_refresh=force_refresh)
+
+    if expired:
+        assert token == "next"
+        assert session.requests[0]["data"]["refresh_token"] == "after-backfill-refresh"
+    else:
+        assert token == "after-backfill"
+        assert session.posts == 0
+        # A 401 for the same token must still force an actual refresh.
+        assert scheduler.get_token(force_refresh=True) == "next"
+    assert session.posts == 1
+    assert store.saved["refresh_token"] == "next-refresh"
+
+
 def test_env_token_provider_keeps_newer_oauth_bootstrap(monkeypatch):
     monkeypatch.delenv("OURA_TOKEN", raising=False)
     monkeypatch.setenv("OURA_CLIENT_ID", "client-id")

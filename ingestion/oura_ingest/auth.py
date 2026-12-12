@@ -85,6 +85,14 @@ class EnvTokenProvider:
         if not force_refresh and self._cached_access_token_is_valid():
             return self.config.OURA_ACCESS_TOKEN
 
+        if self.token_store is not None:
+            # A one-off backfill may have rotated the single-use refresh token
+            # between scheduled runs. Only read the store when a refresh is due.
+            previous = self.config.OURA_ACCESS_TOKEN
+            self._restore_persisted_token()
+            if self.config.OURA_ACCESS_TOKEN != previous and self._cached_access_token_is_valid():
+                return self.config.OURA_ACCESS_TOKEN
+
         if not self.config.has_oauth_refresh:
             if self.config.has_legacy_token and not self._legacy_token_rejected:
                 return self.config.OURA_TOKEN
