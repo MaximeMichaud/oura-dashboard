@@ -101,7 +101,7 @@ INSERT INTO sleep (
     id, day, bedtime_start, bedtime_end, duration, total_sleep, awake_time,
     light_sleep, deep_sleep, rem_sleep, restless_periods, efficiency, latency,
     type, average_breath, average_heart_rate, average_hrv, lowest_heart_rate,
-    heart_rate, hrv, sleep_phase_5_min
+    heart_rate, hrv, sleep_phase_5_min, sleep_phase_30_sec, sleep_algorithm_version, sleep_analysis_reason
 )
 SELECT
     'ci-sleep-' || offset_days, day,
@@ -111,8 +111,16 @@ SELECT
     88 + offset_days % 8, 300 + offset_days % 600, 'long_sleep',
     13.5 + (offset_days % 8) / 10.0, 54 + offset_days % 8,
     42 + offset_days % 20, 45 + offset_days % 6,
-    samples.heart_rate, samples.hrv,
-    repeat('2', 40) || repeat('1', 20) || repeat('3', 24) || repeat('4', 12)
+    jsonb_build_object('timestamp', day::timestamp AT TIME ZONE 'UTC' - INTERVAL '1 hour',
+                       'interval', 300, 'items', samples.heart_rate),
+    jsonb_build_object('timestamp', day::timestamp AT TIME ZONE 'UTC' - INTERVAL '1 hour',
+                       'interval', 300, 'items', samples.hrv),
+    repeat('2', 40) || repeat('1', 20) || repeat('3', 24) || repeat('4', 12),
+    CASE WHEN offset_days % 2 = 0 THEN
+        repeat('4', 10) || repeat(repeat('2', 92) || repeat('1', 54) || repeat('2', 25)
+                                    || repeat('3', 54) || repeat('4', 10), 4) || repeat('4', 10)
+    END,
+    'v2', 'foreground_sleep_analysis'
 FROM ci_days
 CROSS JOIN samples
 ON CONFLICT (id) DO NOTHING;

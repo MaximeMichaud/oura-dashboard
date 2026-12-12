@@ -44,7 +44,10 @@ class TestSleepTransform:
             "lowest_heart_rate": 48,
             "heart_rate": {"interval": 300, "items": [52, 51, 50]},
             "hrv": {"interval": 300, "items": [45, 48, 42]},
+            "sleep_phase_30_sec": "44121334224",
             "sleep_phase_5_min": "4433322211",
+            "sleep_algorithm_version": "v2",
+            "sleep_analysis_reason": "bedtime_edit",
             "movement_30_sec": "1112111211",
             "sleep_score_delta": 2.5,
             "period": 0,
@@ -62,7 +65,10 @@ class TestSleepTransform:
         assert result["lowest_heart_rate"] == 48
         assert json.loads(result["heart_rate"]) == {"interval": 300, "items": [52, 51, 50]}
         assert json.loads(result["hrv"]) == {"interval": 300, "items": [45, 48, 42]}
+        assert result["sleep_phase_30_sec"] == "44121334224"
         assert result["sleep_phase_5_min"] == "4433322211"
+        assert result["sleep_algorithm_version"] == "v2"
+        assert result["sleep_analysis_reason"] == "bedtime_edit"
         assert result["low_battery_alert"] is False
 
     def test_minimal_record(self):
@@ -73,6 +79,9 @@ class TestSleepTransform:
         assert result["heart_rate"] is None
         assert result["hrv"] is None
         assert result["total_sleep"] is None
+        assert result["sleep_phase_30_sec"] is None
+        assert result["sleep_algorithm_version"] is None
+        assert result["sleep_analysis_reason"] is None
 
     def test_empty_hr_hrv(self):
         rec = {"id": "empty-hr", "heart_rate": {}, "hrv": {}}

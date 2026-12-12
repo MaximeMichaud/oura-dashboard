@@ -665,6 +665,7 @@
     {
       "id": 9,
       "title": "Sleep Phase Timeline ($night)",
+      "description": "Uses 30-second sleep stages when available and 5-minute stages for older nights. The timeline starts at the first sleep stage and ends after the last.",
       "type": "state-timeline",
       "timeFrom": "2d",
       "timeShift": "$night_shift",
@@ -685,7 +686,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "WITH sr AS (\n  SELECT * FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC LIMIT 1\n), bounds AS (\n  SELECT min(i) as lo, max(i) as hi\n  FROM sr, generate_series(0, length(sleep_phase_5_min)-1) as i\n  WHERE substr(sleep_phase_5_min, i+1, 1) IN ('1','2','3')\n)\n(\n  SELECT\n    sr.bedtime_start + (i * interval '5 minutes') as time,\n    CASE substr(sr.sleep_phase_5_min, i+1, 1)\n      WHEN '1' THEN 'Deep'\n      WHEN '2' THEN 'Light'\n      WHEN '3' THEN 'REM'\n      WHEN '4' THEN 'Awake'\n      ELSE 'Unknown'\n    END as \"Phase\"\n  FROM sr,\n       generate_series(0, length(sr.sleep_phase_5_min)-1) as i,\n       bounds b\n  WHERE i >= b.lo AND i <= b.hi\n)\nUNION ALL\n(\n  SELECT\n    sr.bedtime_start + ((b.hi + 1) * interval '5 minutes') as time,\n    NULL as \"Phase\"\n  FROM sr, bounds b\n)\nORDER BY time",
+          "rawSql": "WITH sr AS (\n  SELECT * FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC LIMIT 1\n)\nSELECT w.starts_at + i * w.step AS time,\n       CASE substr(w.phases, i+1, 1)\n         WHEN '1' THEN 'Deep'\n         WHEN '2' THEN 'Light'\n         WHEN '3' THEN 'REM'\n         WHEN '4' THEN 'Awake'\n       END AS \"Phase\"\nFROM sr,\n     sleep_phase_window(sr.bedtime_start, sr.sleep_phase_30_sec, sr.sleep_phase_5_min) AS w,\n     generate_series(0, length(w.phases)) AS i\nWHERE i = 0 OR substr(w.phases, i, 1) <> substr(w.phases, i+1, 1)\nORDER BY time",
           "format": "time_series",
           "refId": "A"
         }
@@ -774,7 +775,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "WITH sr AS (\n  SELECT * FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC LIMIT 1\n), bounds AS (\n  SELECT min(i) as lo, max(i) as hi\n  FROM sr, generate_series(0, length(sleep_phase_5_min)-1) as i\n  WHERE substr(sleep_phase_5_min, i+1, 1) IN ('1','2','3')\n)\nSELECT\n  (extract(epoch from sr.bedtime_start + ((item.ordinality - 1) * interval '5 minutes')) * 1000)::bigint as \"Time\",\n  (item.value)::numeric as \"Heart Rate\"\nFROM sr,\n     jsonb_array_elements_text(sr.heart_rate->'items') WITH ORDINALITY as item,\n     bounds b\nWHERE item.ordinality - 1 >= b.lo AND item.ordinality - 1 <= b.hi\n  AND item.value IS NOT NULL AND item.value <> 'null' AND item.value <> ''\nORDER BY 1",
+          "rawSql": "WITH sr AS (\n  SELECT * FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC LIMIT 1\n)\nSELECT (extract(epoch FROM s.sample_time) * 1000)::bigint AS \"Time\",\n       s.reading AS \"Heart Rate\"\nFROM sr,\n     sleep_phase_window(sr.bedtime_start, sr.sleep_phase_30_sec, sr.sleep_phase_5_min) AS w,\n     sleep_samples(sr.heart_rate, sr.bedtime_start) AS s\nWHERE s.sample_time >= w.starts_at AND s.sample_time < w.ends_at\nORDER BY 1",
           "format": "table",
           "refId": "A"
         }
@@ -873,7 +874,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "WITH sr AS (\n  SELECT * FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC LIMIT 1\n), bounds AS (\n  SELECT min(i) as lo, max(i) as hi\n  FROM sr, generate_series(0, length(sleep_phase_5_min)-1) as i\n  WHERE substr(sleep_phase_5_min, i+1, 1) IN ('1','2','3')\n)\nSELECT\n  (extract(epoch from sr.bedtime_start + ((item.ordinality - 1) * interval '5 minutes')) * 1000)::bigint as \"Time\",\n  (item.value)::numeric as \"HRV\"\nFROM sr,\n     jsonb_array_elements_text(sr.hrv->'items') WITH ORDINALITY as item,\n     bounds b\nWHERE item.ordinality - 1 >= b.lo AND item.ordinality - 1 <= b.hi\n  AND item.value IS NOT NULL AND item.value <> 'null' AND item.value <> ''\nORDER BY 1",
+          "rawSql": "WITH sr AS (\n  SELECT * FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC LIMIT 1\n)\nSELECT (extract(epoch FROM s.sample_time) * 1000)::bigint AS \"Time\",\n       s.reading AS \"HRV\"\nFROM sr,\n     sleep_phase_window(sr.bedtime_start, sr.sleep_phase_30_sec, sr.sleep_phase_5_min) AS w,\n     sleep_samples(sr.hrv, sr.bedtime_start) AS s\nWHERE s.sample_time >= w.starts_at AND s.sample_time < w.ends_at\nORDER BY 1",
           "format": "table",
           "refId": "A"
         }
