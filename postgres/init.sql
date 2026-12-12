@@ -36,7 +36,13 @@ CREATE TABLE IF NOT EXISTS sleep (
 );
 CREATE INDEX IF NOT EXISTS idx_sleep_day ON sleep(day);
 CREATE INDEX IF NOT EXISTS idx_sleep_day_type ON sleep(day, type);
-CREATE INDEX IF NOT EXISTS idx_sleep_type_day_total ON sleep(type, day, total_sleep DESC);
+-- Replace the old DESC index once to match the primary session ordering.
+DO $$ BEGIN
+    IF pg_index_column_has_property(to_regclass('idx_sleep_type_day_total'), 3, 'nulls_first') THEN
+        DROP INDEX idx_sleep_type_day_total;
+    END IF;
+END $$;
+CREATE INDEX IF NOT EXISTS idx_sleep_type_day_total ON sleep(type, day, total_sleep DESC NULLS LAST);
 
 ALTER TABLE sleep
     ADD COLUMN IF NOT EXISTS sleep_phase_30_sec TEXT,
@@ -343,12 +349,26 @@ CREATE TABLE IF NOT EXISTS sync_history (
 );
 CREATE INDEX IF NOT EXISTS idx_sync_history_endpoint_time ON sync_history(endpoint, synced_at DESC);
 
--- Materialized view: one row per day with the primary (longest) sleep session
-CREATE MATERIALIZED VIEW IF NOT EXISTS sleep_primary AS
-SELECT DISTINCT ON (day) *
-FROM sleep
-WHERE type = 'long_sleep'
-ORDER BY day, total_sleep DESC;
+-- PostgreSQL cannot replace a materialized view's query in place.
+DO $$
+DECLARE
+    restore_grafana_select boolean;
+BEGIN
+    IF pg_get_viewdef(to_regclass('sleep_primary')) ~ 'total_sleep DESC;$' THEN
+        restore_grafana_select := has_table_privilege(to_regrole('oura_grafana'), 'sleep_primary', 'SELECT');
+        DROP MATERIALIZED VIEW sleep_primary;
+    END IF;
+
+    CREATE MATERIALIZED VIEW IF NOT EXISTS sleep_primary AS
+    SELECT DISTINCT ON (day) *
+    FROM sleep
+    WHERE type = 'long_sleep'
+    ORDER BY day, total_sleep DESC NULLS LAST;
+
+    IF restore_grafana_select THEN
+        GRANT SELECT ON sleep_primary TO oura_grafana;
+    END IF;
+END $$;
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_sleep_primary_day ON sleep_primary(day);
 

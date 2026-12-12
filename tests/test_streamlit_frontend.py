@@ -414,6 +414,23 @@ def frontend_pg_connection(monkeypatch):
         engine.dispose()
 
 
+def test_postgres_sleep_details_prefer_longest_measured_session(frontend_pg_connection):
+    frontend_pg_connection.exec_driver_sql("""
+        CREATE TEMP TABLE sleep (
+            day date, type text, total_sleep int, average_hrv real,
+            deep_sleep int, light_sleep int, rem_sleep int, awake_time int
+        ) ON COMMIT DROP;
+        INSERT INTO sleep (day, type, total_sleep, average_hrv, deep_sleep) VALUES
+            ('2026-10-01', 'long_sleep', NULL, 41, 3600),
+            ('2026-10-01', 'long_sleep', 25000, 72, 7200),
+            ('2026-10-01', 'long_sleep', 4000, 50, 600);
+    """)
+    provider = PostgresProvider()
+    night = date(2026, 10, 1)
+    assert provider.sleep_session(night)["average_hrv"] == 72
+    assert provider.sleep_phases_pie(night)["deep"] == 120
+
+
 def test_postgres_scores_preserve_days_without_activity(frontend_pg_connection):
     conn = frontend_pg_connection
     for table, metric in [("daily_sleep", "score"), ("daily_readiness", "score"), ("daily_activity", "steps")]:

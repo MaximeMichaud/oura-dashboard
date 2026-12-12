@@ -37,7 +37,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT total_sleep/3600.0 as \"Total\" FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC LIMIT 1",
+          "rawSql": "SELECT total_sleep/3600.0 as \"Total\" FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC NULLS LAST LIMIT 1",
           "format": "table",
           "refId": "A"
         }
@@ -98,7 +98,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT efficiency FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC LIMIT 1",
+          "rawSql": "SELECT efficiency FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC NULLS LAST LIMIT 1",
           "format": "table",
           "refId": "A"
         }
@@ -166,7 +166,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT average_hrv FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC LIMIT 1",
+          "rawSql": "SELECT average_hrv FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC NULLS LAST LIMIT 1",
           "format": "table",
           "refId": "A"
         }
@@ -227,7 +227,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT lowest_heart_rate FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC LIMIT 1",
+          "rawSql": "SELECT lowest_heart_rate FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC NULLS LAST LIMIT 1",
           "format": "table",
           "refId": "A"
         }
@@ -288,7 +288,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT latency/60.0 as \"Latency\" FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC LIMIT 1",
+          "rawSql": "SELECT latency/60.0 as \"Latency\" FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC NULLS LAST LIMIT 1",
           "format": "table",
           "refId": "A"
         }
@@ -349,7 +349,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT average_breath FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC LIMIT 1",
+          "rawSql": "SELECT average_breath FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC NULLS LAST LIMIT 1",
           "format": "table",
           "refId": "A"
         }
@@ -410,7 +410,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT deep_sleep/60.0 as \"Deep\", light_sleep/60.0 as \"Light\", rem_sleep/60.0 as \"REM\", awake_time/60.0 as \"Awake\" FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC LIMIT 1",
+          "rawSql": "SELECT deep_sleep/60.0 as \"Deep\", light_sleep/60.0 as \"Light\", rem_sleep/60.0 as \"REM\", awake_time/60.0 as \"Awake\" FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC NULLS LAST LIMIT 1",
           "format": "table",
           "refId": "A"
         }
@@ -532,7 +532,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, deep_sleep/3600.0 as \"Deep\", light_sleep/3600.0 as \"Light\", rem_sleep/3600.0 as \"REM\", awake_time/3600.0 as \"Awake\" FROM (SELECT DISTINCT ON (day) day, deep_sleep, light_sleep, rem_sleep, awake_time FROM sleep WHERE type='long_sleep' AND day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day, total_sleep DESC) sub ORDER BY day",
+          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, deep_sleep/3600.0 as \"Deep\", light_sleep/3600.0 as \"Light\", rem_sleep/3600.0 as \"REM\", awake_time/3600.0 as \"Awake\" FROM (SELECT DISTINCT ON (day) day, deep_sleep, light_sleep, rem_sleep, awake_time FROM sleep WHERE type='long_sleep' AND day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day, total_sleep DESC NULLS LAST) sub ORDER BY day",
           "format": "table",
           "refId": "A"
         }
@@ -686,7 +686,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "WITH sr AS (\n  SELECT * FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC LIMIT 1\n)\nSELECT w.starts_at + i * w.step AS time,\n       CASE substr(w.phases, i+1, 1)\n         WHEN '1' THEN 'Deep'\n         WHEN '2' THEN 'Light'\n         WHEN '3' THEN 'REM'\n         WHEN '4' THEN 'Awake'\n       END AS \"Phase\"\nFROM sr,\n     sleep_phase_window(sr.bedtime_start, sr.sleep_phase_30_sec, sr.sleep_phase_5_min) AS w,\n     generate_series(0, length(w.phases)) AS i\nWHERE i = 0 OR substr(w.phases, i, 1) <> substr(w.phases, i+1, 1)\nORDER BY time",
+          "rawSql": "WITH sr AS (\n  SELECT * FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC NULLS LAST LIMIT 1\n)\nSELECT w.starts_at + i * w.step AS time,\n       CASE substr(w.phases, i+1, 1)\n         WHEN '1' THEN 'Deep'\n         WHEN '2' THEN 'Light'\n         WHEN '3' THEN 'REM'\n         WHEN '4' THEN 'Awake'\n       END AS \"Phase\"\nFROM sr,\n     sleep_phase_window(sr.bedtime_start, sr.sleep_phase_30_sec, sr.sleep_phase_5_min) AS w,\n     generate_series(0, length(w.phases)) AS i\nWHERE i = 0 OR substr(w.phases, i, 1) <> substr(w.phases, i+1, 1)\nORDER BY time",
           "format": "time_series",
           "refId": "A"
         }
@@ -775,7 +775,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "WITH sr AS (\n  SELECT * FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC LIMIT 1\n)\nSELECT (extract(epoch FROM s.sample_time) * 1000)::bigint AS \"Time\",\n       s.reading AS \"Heart Rate\"\nFROM sr,\n     sleep_phase_window(sr.bedtime_start, sr.sleep_phase_30_sec, sr.sleep_phase_5_min) AS w,\n     sleep_samples(sr.heart_rate, sr.bedtime_start) AS s\nWHERE s.sample_time >= w.starts_at AND s.sample_time < w.ends_at\nORDER BY 1",
+          "rawSql": "WITH sr AS (\n  SELECT * FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC NULLS LAST LIMIT 1\n)\nSELECT (extract(epoch FROM s.sample_time) * 1000)::bigint AS \"Time\",\n       s.reading AS \"Heart Rate\"\nFROM sr,\n     sleep_phase_window(sr.bedtime_start, sr.sleep_phase_30_sec, sr.sleep_phase_5_min) AS w,\n     sleep_samples(sr.heart_rate, sr.bedtime_start) AS s\nWHERE s.sample_time >= w.starts_at AND s.sample_time < w.ends_at\nORDER BY 1",
           "format": "table",
           "refId": "A"
         }
@@ -874,7 +874,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "WITH sr AS (\n  SELECT * FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC LIMIT 1\n)\nSELECT (extract(epoch FROM s.sample_time) * 1000)::bigint AS \"Time\",\n       s.reading AS \"HRV\"\nFROM sr,\n     sleep_phase_window(sr.bedtime_start, sr.sleep_phase_30_sec, sr.sleep_phase_5_min) AS w,\n     sleep_samples(sr.hrv, sr.bedtime_start) AS s\nWHERE s.sample_time >= w.starts_at AND s.sample_time < w.ends_at\nORDER BY 1",
+          "rawSql": "WITH sr AS (\n  SELECT * FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC NULLS LAST LIMIT 1\n)\nSELECT (extract(epoch FROM s.sample_time) * 1000)::bigint AS \"Time\",\n       s.reading AS \"HRV\"\nFROM sr,\n     sleep_phase_window(sr.bedtime_start, sr.sleep_phase_30_sec, sr.sleep_phase_5_min) AS w,\n     sleep_samples(sr.hrv, sr.bedtime_start) AS s\nWHERE s.sample_time >= w.starts_at AND s.sample_time < w.ends_at\nORDER BY 1",
           "format": "table",
           "refId": "A"
         }
@@ -973,7 +973,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "WITH daily AS (\n  SELECT DISTINCT ON (day) day, average_hrv FROM sleep WHERE type='long_sleep' AND day >= ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date - 6 AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day, total_sleep DESC\n), rolling AS (\n  SELECT day, average_hrv AS \"HRV\",\n    AVG(average_hrv) OVER (ORDER BY day::timestamp RANGE BETWEEN INTERVAL '6 days' PRECEDING AND CURRENT ROW) AS \"7d Avg\"\n  FROM daily\n)\nSELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, \"HRV\", \"7d Avg\" FROM rolling WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "WITH daily AS (\n  SELECT DISTINCT ON (day) day, average_hrv FROM sleep WHERE type='long_sleep' AND day >= ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date - 6 AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day, total_sleep DESC NULLS LAST\n), rolling AS (\n  SELECT day, average_hrv AS \"HRV\",\n    AVG(average_hrv) OVER (ORDER BY day::timestamp RANGE BETWEEN INTERVAL '6 days' PRECEDING AND CURRENT ROW) AS \"7d Avg\"\n  FROM daily\n)\nSELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, \"HRV\", \"7d Avg\" FROM rolling WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
           "format": "table",
           "refId": "A"
         }
@@ -1109,7 +1109,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, lowest_heart_rate as \"Lowest HR\" FROM (SELECT DISTINCT ON (day) day, lowest_heart_rate FROM sleep WHERE type='long_sleep' AND day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day, total_sleep DESC) sub ORDER BY day",
+          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, lowest_heart_rate as \"Lowest HR\" FROM (SELECT DISTINCT ON (day) day, lowest_heart_rate FROM sleep WHERE type='long_sleep' AND day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day, total_sleep DESC NULLS LAST) sub ORDER BY day",
           "format": "time_series",
           "refId": "A"
         }
@@ -1203,7 +1203,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, efficiency as \"Efficiency\" FROM (SELECT DISTINCT ON (day) day, efficiency FROM sleep WHERE type='long_sleep' AND day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day, total_sleep DESC) sub ORDER BY day",
+          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, efficiency as \"Efficiency\" FROM (SELECT DISTINCT ON (day) day, efficiency FROM sleep WHERE type='long_sleep' AND day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day, total_sleep DESC NULLS LAST) sub ORDER BY day",
           "format": "time_series",
           "refId": "A"
         }
@@ -1406,7 +1406,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "WITH daily AS (\n  SELECT DISTINCT ON (day) day, latency FROM sleep WHERE type='long_sleep' AND day >= ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date - 6 AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day, total_sleep DESC\n), rolling AS (\n  SELECT day, latency/60.0 AS \"Latency (min)\",\n    AVG(latency/60.0) OVER (ORDER BY day::timestamp RANGE BETWEEN INTERVAL '6 days' PRECEDING AND CURRENT ROW) AS \"7d Avg\"\n  FROM daily\n)\nSELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, \"Latency (min)\", \"7d Avg\" FROM rolling WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "WITH daily AS (\n  SELECT DISTINCT ON (day) day, latency FROM sleep WHERE type='long_sleep' AND day >= ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date - 6 AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day, total_sleep DESC NULLS LAST\n), rolling AS (\n  SELECT day, latency/60.0 AS \"Latency (min)\",\n    AVG(latency/60.0) OVER (ORDER BY day::timestamp RANGE BETWEEN INTERVAL '6 days' PRECEDING AND CURRENT ROW) AS \"7d Avg\"\n  FROM daily\n)\nSELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, \"Latency (min)\", \"7d Avg\" FROM rolling WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
           "format": "table",
           "refId": "A"
         }
@@ -1534,7 +1534,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, average_breath as \"Breaths/min\" FROM (SELECT DISTINCT ON (day) day, average_breath FROM sleep WHERE type='long_sleep' AND day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day, total_sleep DESC) sub ORDER BY day",
+          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, average_breath as \"Breaths/min\" FROM (SELECT DISTINCT ON (day) day, average_breath FROM sleep WHERE type='long_sleep' AND day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day, total_sleep DESC NULLS LAST) sub ORDER BY day",
           "format": "time_series",
           "refId": "A"
         }

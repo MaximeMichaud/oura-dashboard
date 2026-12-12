@@ -197,6 +197,36 @@ def test_historical_snapshot_does_not_use_future_records(
     assert with_future_records == historical_records_only
 
 
+def test_primary_sleep_panels_ignore_missing_duration_when_measured(dashboard_connection, loaded_dashboards):
+    dashboard_connection.exec_driver_sql("""
+        CREATE TEMP TABLE sleep (
+            day date, type text, total_sleep int, efficiency int, average_hrv real, lowest_heart_rate int,
+            latency int, average_breath real, deep_sleep int, light_sleep int, rem_sleep int, awake_time int,
+            bedtime_start timestamptz, sleep_phase_5_min text, heart_rate jsonb, hrv jsonb,
+            sleep_phase_30_sec text, bedtime_end timestamptz
+        ) ON COMMIT DROP;
+        INSERT INTO sleep VALUES (
+            '2026-10-01', 'long_sleep', 25000, 90, 72, 50, 600, 15, 7200, 14000, 3800, 900,
+            '2026-09-30 23:00+00', '1', '{"items":[50]}', '{"items":[72]}'
+        );
+    """)
+    panels = {"oura-overview": {8}, "oura-sleep": {*range(1, 15), 16, 17}}
+    queries = {}
+    for dashboard in loaded_dashboards:
+        for panel in dashboard["panels"]:
+            if panel["id"] not in panels.get(dashboard["uid"], ()):
+                continue
+            for target in panel["targets"]:
+                sql = interpolate_dashboard_sql(target["rawSql"], "2026-10-01", "2026-10-01", "UTC")
+                queries[panel["title"], target["refId"]] = sql.replace("$night", "2026-10-01")
+
+    expected = {key: dashboard_connection.exec_driver_sql(sql).all() for key, sql in queries.items()}
+    assert len(expected) == 20 and all(expected.values())
+    dashboard_connection.exec_driver_sql("INSERT INTO sleep (day, type) VALUES ('2026-10-01', 'long_sleep')")
+    for key, sql in queries.items():
+        assert dashboard_connection.exec_driver_sql(sql).all() == expected[key], key
+
+
 @pytest.mark.parametrize(
     ("uid", "panel_id", "table", "column", "scale"),
     [

@@ -220,7 +220,7 @@ class PostgresProvider:
             """
             SELECT * FROM sleep
             WHERE type = 'long_sleep' AND day = :night
-            ORDER BY total_sleep DESC LIMIT 1
+            ORDER BY total_sleep DESC NULLS LAST LIMIT 1
         """,
             {"night": night},
         )
@@ -233,7 +233,7 @@ class PostgresProvider:
             SELECT deep_sleep/60.0 AS deep, light_sleep/60.0 AS light,
                    rem_sleep/60.0 AS rem, awake_time/60.0 AS awake
             FROM sleep WHERE type='long_sleep' AND day = :night
-            ORDER BY total_sleep DESC LIMIT 1
+            ORDER BY total_sleep DESC NULLS LAST LIMIT 1
         """,
             {"night": night},
         )
