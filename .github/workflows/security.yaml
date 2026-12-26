@@ -70,7 +70,7 @@ jobs:
           exit-code: "1"
 
       - name: Upload Trivy SARIF to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@v4.39.6
+        uses: github/codeql-action/upload-sarif@v4.39.7
         if: always()
         with:
           sarif_file: ${{ matrix.image }}-trivy.sarif
@@ -83,12 +83,12 @@ jobs:
       - uses: actions/checkout@v7.0.1
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@v4.39.6
+        uses: github/codeql-action/init@v4.39.7
         with:
           languages: python
 
       - name: Perform CodeQL analysis
-        uses: github/codeql-action/analyze@v4.39.6
+        uses: github/codeql-action/analyze@v4.39.7
 
   secret-scan:
     name: Secret Scan
