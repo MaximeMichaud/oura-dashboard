@@ -282,6 +282,20 @@ node scripts/validate-streamlit.mjs
 STREAMLIT_URL=http://localhost:8502 node --test scripts/streamlit-navigation.test.mjs
 ```
 
+## Dependency updates
+
+Renovate opens routine update pull requests on Mondays before 06:00 UTC, for releases that are at least three days old.
+It groups them by Docker images, Python packages, Playwright, GitHub Actions and pre-commit hooks.
+Minor and patch updates merge on their own once the required checks pass, which can be later in the week.
+Major versions, other breaking updates and the [return to a Pillow wheel](#local-tests) wait for a review.
+
+A new PostgreSQL major version first needs approval in the
+[Dependency Dashboard](https://github.com/MaximeMichaud/oura-dashboard/issues/66), because existing volumes
+need an [offline upgrade](#upgrade-an-existing-installation). Renovate leaves the PostgreSQL 18 and 19 images used
+for that upgrade and its rollback on their major versions.
+
+Merged updates go to `main` and reach a tagged version with the next release.
+
 ## CLI Flags
 
 Compose runs the ingestion CLI with the settings from `.env`:
