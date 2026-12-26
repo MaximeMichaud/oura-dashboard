@@ -156,6 +156,10 @@ CREATE TABLE IF NOT EXISTS daily_activity (
     updated_at                           TIMESTAMPTZ DEFAULT now()
 );
 
+-- Order and timing are optional. Never infer a day of non-wear from missing intervals.
+ALTER TABLE daily_activity ADD COLUMN IF NOT EXISTS class_5_min TEXT;
+ALTER TABLE daily_activity ADD COLUMN IF NOT EXISTS activity_start TIMESTAMPTZ;
+
 CREATE TABLE IF NOT EXISTS daily_spo2 (
     day                         DATE PRIMARY KEY,
     spo2_percentage_average     REAL,

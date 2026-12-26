@@ -1,4 +1,4 @@
-"""Choose the data source: PostgreSQL, the Oura API, or synthetic data in an explicit test mode."""
+"""Connect to PostgreSQL or Oura, open a personal export, or opt into test data."""
 
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ from data.oauth import (
     extract_authorization_code,
     get_env_oauth_access_token,
 )
+from data.oura_files import MAX_MIB, ExportError, ExportProvider
 
 APPLICATIONS_URL = "https://cloud.ouraring.com/oauth/applications"
 DOCS_URL = "https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs"
@@ -166,6 +167,13 @@ def show_provider_sidebar():
             st.caption("Demo · Synthetic data only")
         elif mode == "postgresql":
             st.caption("Connected to PostgreSQL")
+        elif mode == "export":
+            provider = st.session_state["provider"]
+            unit = "main night" if provider.nights == 1 else "main nights"
+            st.caption(f"Oura export · {provider.nights} {unit} · {provider.first_night} to {provider.last_night}")
+            st.button(
+                "Clear files", on_click=st.session_state.clear, help="End this file session and remove its readings."
+            )
         else:
             if mode == "api":
                 st.caption("Connected via Oura API")
@@ -187,24 +195,68 @@ def _show_connection_screen():
         if error := st.session_state.get("oura_connection_error"):
             st.error(error)
             st.button("Try again", key="retry_connection", on_click=reset_provider)
+            _show_live_form()
         else:
-            st.write("See your own sleep, readiness and activity. Nothing is displayed until your ring is connected.")
-
-        st.subheader("1. Register an Oura application")
-        st.write("Create an application in your Oura account, or open an existing one, and add this redirect URI.")
-        st.code(os.environ.get("OURA_REDIRECT_URI", DEFAULT_REDIRECT_URI), language="text")
-        st.caption(f"Scopes to select: {os.environ.get('OURA_OAUTH_SCOPES', DEFAULT_SCOPES)}")
-        st.link_button("Open Oura applications", APPLICATIONS_URL, icon=":material/open_in_new:")
-
-        st.subheader("2. Authorize this dashboard")
-        _show_oauth_setup()
-
-        with st.expander("Use an existing Oura token"):
-            _show_legacy_token()
+            st.write("Connect to Oura for live data, or open the sleep history you downloaded from your account.")
+            # The tabs must keep the same script identity as the client ID during navigation.
+            with _shared_across_pages():
+                live, files = st.tabs(["Live connection", "Open an Oura export (beta)"])
+            with files:
+                _show_export_form()
+            with live:
+                _show_live_form()
         st.caption(
-            "This connection ends when you reload the page. To keep it and store your history, "
+            "Reloading this page ends the session. For automatic sync and permanent storage, "
             f"follow the guide in [docs/setup.md]({DOCS_URL}/setup.md)."
         )
+
+
+def _show_live_form():
+    st.subheader("1. Register an Oura application")
+    st.write("Create an application in your Oura account, or open an existing one, and add this redirect URI.")
+    st.code(os.environ.get("OURA_REDIRECT_URI", DEFAULT_REDIRECT_URI), language="text")
+    st.caption(f"Scopes to select: {os.environ.get('OURA_OAUTH_SCOPES', DEFAULT_SCOPES)}")
+    st.link_button("Open Oura applications", APPLICATIONS_URL, icon=":material/open_in_new:")
+
+    st.subheader("2. Authorize this dashboard")
+    _show_oauth_setup()
+
+    with st.expander("Use an existing Oura token"):
+        _show_legacy_token()
+
+
+def _show_export_form():
+    """Only the standalone connection screen accepts a file instead of credentials."""
+    st.write(
+        "Download your data from the [Oura Membership Hub](https://membership.ouraring.com/), "
+        "unzip it and select **sleepmodel.csv** in the App Data folder. No API application is needed for files."
+    )
+    st.caption(
+        "Optional files: dailysleep.csv, dailyreadiness.csv, dailyactivity.csv and workout.csv. "
+        f"Select up to {MAX_MIB} MB in total. Your files go to this Streamlit server. "
+        "Only use a server you trust. Readings stay in memory for this session and do not sync."
+    )
+    with st.form("personal_export", clear_on_submit=True, border=False):
+        uploads = st.file_uploader(
+            "Oura CSV files", type="csv", accept_multiple_files=True, max_upload_size=MAX_MIB, key="oura_files"
+        )
+        if not st.form_submit_button("Open selected CSVs"):
+            return
+    ctx = get_script_run_ctx()
+    try:
+        if sum(upload.size for upload in uploads) > MAX_MIB * 1024**2:
+            raise ExportError(f"Select at most {MAX_MIB} MB in total.")
+        provider = ExportProvider((upload.name, upload.getvalue()) for upload in uploads)
+    except ExportError as error:
+        st.error(str(error))
+        return
+    finally:
+        for upload in uploads:
+            ctx.uploaded_file_mgr.remove_file(session_id=ctx.session_id, file_id=upload.file_id)
+    _forget_session_tokens()
+    st.session_state.pop("oauth_pending", None)
+    _use_provider(provider, "export")
+    st.rerun()
 
 
 def _show_legacy_token():

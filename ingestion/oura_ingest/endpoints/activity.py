@@ -16,6 +16,8 @@ def _transform(rec: dict) -> dict:
         "resting_time": rec.get("resting_time"),
         "sedentary_time": rec.get("sedentary_time"),
         "non_wear_time": rec.get("non_wear_time"),
+        "class_5_min": rec.get("class_5_min"),
+        "activity_start": rec.get("timestamp"),
         "average_met_minutes": rec.get("average_met_minutes"),
         "high_activity_met_minutes": rec.get("high_activity_met_minutes"),
         "medium_activity_met_minutes": rec.get("medium_activity_met_minutes"),

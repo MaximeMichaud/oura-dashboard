@@ -740,6 +740,13 @@ class ApiProvider:
             "target_meters": last.get("target_meters"),
         }
 
+    def activity_intervals(self, start: date, end: date) -> pd.DataFrame:
+        records = self._fetch_cached("daily_activity", start, end)
+        return pd.DataFrame(
+            [(row["day"], row.get("timestamp"), row.get("class_5_min")) for row in records],
+            columns=["day", "activity_start", "class_5_min"],
+        ).sort_values("day", ascending=False)
+
     def activity_trend(self, start: date, end: date) -> pd.DataFrame:
         data = self._fetch_cached("daily_activity", start, end)
         if not data:

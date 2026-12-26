@@ -255,6 +255,14 @@ def show_night_history(provider, start: date, end: date) -> None:
             key="night_comparison",
         )
         measure = right.selectbox("Measure", [*MEASURES, *EXTRA_MEASURES], key="night_measure")
+        if st.session_state.get("provider_mode") == "export":
+            files = provider.collections
+            if view == "Workouts" and not {"workout", "daily_activity"}.issubset(files):
+                st.info("For this comparison, open workout.csv and dailyactivity.csv with sleepmodel.csv.")
+                return
+            if measure == "Temperature deviation" and "daily_readiness" not in files:
+                st.info("For temperature, open dailyreadiness.csv with sleepmodel.csv.")
+                return
         if measure in EXTRA_MEASURES:
             method, _, field = EXTRA_MEASURES[measure]
             try:

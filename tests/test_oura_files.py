@@ -1,0 +1,247 @@
+"""A file session uses only the selected readings and never falls back to live data."""
+
+import csv
+import io
+import json
+from datetime import date
+from pathlib import Path
+from unittest.mock import Mock
+
+import pandas as pd
+import pytest
+from data import oura_files
+from data.oura_files import ExportError, ExportProvider
+from streamlit.testing.v1 import AppTest
+
+ROOT = Path(__file__).parents[1] / "streamlit"
+DAY = date(2023, 11, 5)
+PREV = date(2023, 11, 4)
+
+
+def _csv(*records, delimiter=";"):
+    out = io.StringIO()
+    writer = csv.DictWriter(
+        out, fieldnames=list(dict.fromkeys(key for row in records for key in row)), delimiter=delimiter
+    )
+    writer.writeheader()
+    writer.writerows(records)
+    return out.getvalue().encode("utf-8-sig")
+
+
+def _sleep(**extra):
+    return {"day": DAY, "type": "long_sleep", "total_sleep_duration": 25200, **extra}
+
+
+def _files():
+    # Clock changes from EDT to EST. Preserve both offsets and the gap in the heart rate series.
+    series = {"interval": 300, "timestamp": "2023-11-04T23:00:00-04:00", "items": [51, None, 50, 48]}
+    return [
+        (
+            "sleepmodel.csv",
+            _csv(
+                _sleep(
+                    id="night",
+                    bedtime_start="2023-11-04T23:00:00-04:00",
+                    bedtime_end="2023-11-05T07:00:00-05:00",
+                    deep_sleep_duration=3600,
+                    light_sleep_duration=14400,
+                    rem_sleep_duration=7200,
+                    awake_time=7200,
+                    average_hrv=45,
+                    efficiency=78,
+                    lowest_heart_rate=48,
+                    average_breath=14.2,
+                    latency=0,
+                    sleep_phase_5_min="12" * 54,
+                    heart_rate=json.dumps(series),
+                    comment="do not keep",
+                ),
+                _sleep(day=PREV, average_hrv=41, id="first"),
+                _sleep(type="late_nap", id="nap", total_sleep_duration=3600, average_hrv=90),
+            ),
+        ),
+        (
+            "dailysleep.csv",
+            _csv({"day": DAY, "score": 83, "contributors": json.dumps({"deep_sleep": 91, "timing": None})}),
+        ),
+        (
+            "dailyreadiness.csv",
+            _csv(
+                {
+                    "day": DAY,
+                    "score": 70,
+                    "temperature_deviation": -0.17,
+                    "contributors": json.dumps({"body_temperature": 0}),
+                },
+                delimiter=",",
+            ),
+        ),
+        (
+            "dailyactivity.csv",
+            _csv({"day": PREV, "steps": 4000, "score": 71, "non_wear_time": 300}, {"day": DAY, "steps": 0}),
+        ),
+        (
+            "workout.csv",
+            _csv(
+                {
+                    "day": PREV,
+                    "activity": "walking",
+                    "calories": 125,
+                    "distance": 1234,
+                    "start_datetime": "2023-11-04T19:00:00-04:00",
+                    "end_datetime": "2023-11-04T19:30:00-04:00",
+                }
+            ),
+        ),
+    ]
+
+
+def test_load_join_filter_and_parse_the_original_units():
+    p = ExportProvider(_files())
+    assert (p.first_night, p.last_night, p.nights) == (PREV, DAY, 2)
+    assert p.available_nights(PREV, DAY) == [DAY, PREV]
+    assert p.available_nights(DAY, DAY) == [DAY]
+    assert p.sleep_session(date(2023, 11, 6)) is None
+    session = p.sleep_session(DAY)
+    assert session["bedtime_start"].endswith("-04:00") and session["bedtime_end"].endswith("-05:00")
+    assert session["heart_rate"]["items"] == [51, None, 50, 48]
+    assert session["total_sleep"] == 25200 and session["latency"] == 0 and session["average_hrv"] == 45
+    assert p.sleep_duration_breakdown(DAY, DAY).iloc[0]["deep"] == 1
+    assert p.sleep_contributors_table(PREV, DAY).iloc[0]["Deep Sleep"] == 91
+    scores = p.scores_trend(PREV, DAY)
+    assert pd.isna(scores.iloc[0]["sleep_score"])
+    assert scores.iloc[1][["sleep_score", "readiness_score", "steps"]].tolist() == [83, 70, 0]
+    assert p.readiness_latest(DAY)["temperature_deviation"] == -0.17
+    assert p.activity_latest(PREV)["non_wear_time"] == 300
+    assert p.workouts(PREV, DAY).activity.tolist() == ["walking"]
+    assert p.workouts(DAY, DAY).empty
+    assert "do not keep" not in repr(p._records)
+    assert p._fetch("personal_info") == []
+    with pytest.raises(RuntimeError):
+        p._request("unused", {})
+
+
+def test_old_files_and_absent_columns_are_not_filled_in():
+    p = ExportProvider([("SleepModel.CSV", _csv(_sleep(), delimiter=","))])
+    assert p.nights == 1
+    assert p.sleep_session(DAY)["average_hrv"] is None
+    assert p.scores_trend(PREV, DAY).empty
+    assert p.sleep_hrv_trend(PREV, DAY)["hrv"].isna().all()
+
+
+@pytest.mark.parametrize(
+    "files",
+    [
+        [],
+        [("unknown-private.csv", b"private")],
+        [("sleepmodel.csv", b"")],
+        [("sleepmodel.csv", b"\xff")],
+        [("sleepmodel.csv", b"day;day;type;total_sleep_duration")],
+        [("sleepmodel.csv", b"day;type;total_sleep_duration\nprivate;long_sleep")],
+        [("sleepmodel.csv", _csv(_sleep(type="late_nap")))],
+        [("sleepmodel.csv", _csv(_sleep(id="1"), _sleep(id="1")))],
+        [("sleepmodel.csv", _csv(_sleep())), ("SleepModel.CSV", _csv(_sleep()))],
+        [
+            ("sleepmodel.csv", _csv(_sleep())),
+            ("dailysleep.csv", _csv({"day": DAY, "score": 11}, {"day": DAY, "score": 13})),
+        ],
+        [("sleepmodel.csv", _csv(_sleep())), ("dailyreadiness.csv", _csv({"day": DAY, "score": 120}))],
+        [("sleepmodel.csv", _csv(_sleep())), ("dailyactivity.csv", _csv({"day": DAY, "steps": -1}))],
+        [
+            ("sleepmodel.csv", _csv(_sleep())),
+            (
+                "workout.csv",
+                _csv(
+                    {
+                        "day": DAY,
+                        "activity": "walking",
+                        "start_datetime": "2023-11-05T10:30:00-05:00",
+                        "end_datetime": "2023-11-05T09:00:00-05:00",
+                    }
+                ),
+            ),
+        ],
+    ],
+)
+def test_bad_files_are_rejected_without_echoing_input(files):
+    with pytest.raises(ExportError) as exc:
+        ExportProvider(files)
+    assert "private" not in str(exc.value)
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"type": "private text"},
+        {"day": "private"},
+        {"total_sleep_duration": "NaN"},
+        {"average_hrv": "inf"},
+        {"bedtime_start": "2023-11-04T23:00:00"},
+        {"sleep_phase_5_min": "12x4"},
+        {"efficiency": -2},
+        {"deep_sleep_duration": 200000},
+        {"hrv": "{private"},
+        {"hrv": "[]"},
+        {"heart_rate": '{"items":[10],"interval":0}'},
+        {"heart_rate": '{"items":[true],"interval":300}'},
+    ],
+)
+def test_bad_cell_uses_a_safe_line_number(overrides):
+    with pytest.raises(ExportError, match="sleepmodel.csv near line 2") as exc:
+        ExportProvider([("sleepmodel.csv", _csv(_sleep(**overrides)))])
+    assert "private" not in str(exc.value)
+
+
+def test_limits_are_applied_to_the_whole_selection_and_each_file(monkeypatch):
+    monkeypatch.setattr(oura_files, "MAX_ROWS", 1)
+    with pytest.raises(ExportError, match="rows"):
+        ExportProvider(_files())
+    monkeypatch.setattr(oura_files, "MAX_MIB", 0)
+    with pytest.raises(ExportError, match="total"):
+        ExportProvider(_files())
+
+
+@pytest.mark.parametrize("complete", [False, True])
+@pytest.mark.parametrize(
+    "page", ["app.py", *(p.relative_to(ROOT).as_posix() for p in sorted((ROOT / "pages").glob("*.py")))]
+)
+def test_every_page_stays_in_file_mode(monkeypatch, page, complete):
+    # Clearing a file session must return to an unconfigured standalone app.
+    for key in (
+        "OURA_TOKEN",
+        "OURA_ACCESS_TOKEN",
+        "OURA_REFRESH_TOKEN",
+        "POSTGRES_HOST",
+        "OURA_SAMPLE_DATA",
+        "OURA_DEMO_ONLY",
+    ):
+        monkeypatch.delenv(key, raising=False)
+    network = Mock(side_effect=AssertionError("unexpected network request"))
+    monkeypatch.setattr("requests.Session.send", network)
+    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=15)
+    app.session_state["provider"] = ExportProvider(_files() if complete else [("sleepmodel.csv", _csv(_sleep()))])
+    app.session_state["provider_mode"] = "export"
+    if page != "app.py":
+        app.switch_page(page)
+    app.run()
+    assert not app.exception
+    assert app.session_state["end_date"] == DAY
+    assert app.session_state["provider_mode"] == "export"
+    assert any("Oura export" in c.value for c in app.sidebar.caption)
+    assert all("So far today" not in c.value for c in app.caption)
+    if page.startswith(("pages/5_", "pages/6_", "pages/7_", "pages/8_")):
+        assert any("live Oura connection" in note.value for note in app.info)
+        assert not app.metric
+    if page == "app.py":
+        if complete:
+            assert "83" in [m.value for m in app.metric]
+        else:
+            app.selectbox(key="night_measure").select("Temperature deviation").run()
+            assert any("dailyreadiness.csv" in e.value for e in app.info)
+            app.segmented_control(key="night_comparison").set_value("Workouts").run()
+            assert any("workout.csv" in e.value for e in app.info)
+        next(b for b in app.sidebar.button if b.label == "Clear files").click().run()
+        assert not app.exception
+        assert "provider" not in app.session_state
+        assert app.main.title[0].value == "Connect your Oura Ring"
+    network.assert_not_called()

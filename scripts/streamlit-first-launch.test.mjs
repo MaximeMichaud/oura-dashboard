@@ -6,6 +6,13 @@ import { chromium } from "playwright";
 
 const baseUrl = process.env.STREAMLIT_URL || "http://localhost:8503";
 const chrome = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || "/opt/google/chrome/chrome";
+const file = (name, data) => ({ name, mimeType: "text/csv", buffer: Buffer.from(data) });
+
+async function selectFiles(main, files) {
+  await main.locator('input[type=file]').setInputFiles(files);
+  for (const item of files) await main.getByTestId("stFileChipName").filter({ hasText: item.name }).waitFor();
+  await main.getByRole("button", { name: "Open selected CSVs" }).click();
+}
 
 test("an unconfigured installation asks for Oura access and never displays sample readings", async (t) => {
   const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
@@ -40,4 +47,76 @@ test("an unconfigured installation asks for Oura access and never displays sampl
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2), false);
     await page.close();
   }
+});
+
+test("an older Oura export opens in one session, survives navigation and can be cleared", async (t) => {
+  const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const main = page.getByTestId("stMain");
+  const idle = () => page.locator('[data-testid="stApp"][data-test-script-state="notRunning"]').waitFor();
+  const connected = main.getByRole("heading", { name: "Connect your Oura Ring", exact: true });
+
+  await page.goto(baseUrl);
+  await connected.waitFor();
+  await main.getByText("Open an Oura export (beta)", { exact: true }).click();
+  await selectFiles(main, [file("sleepmodel.csv", "private;malformed\nsensitive-cell;1")]);
+  await main.getByText(/Check the header of sleepmodel/).waitFor();
+  await idle();
+  assert.doesNotMatch(await main.innerText(), /sensitive-cell/);
+
+  await selectFiles(main, [
+    file("sleepmodel.csv", "day;type;total_sleep_duration;average_hrv\n2023-10-31;long_sleep;25200;43"),
+    file("dailysleep.csv", "day;score\n2023-10-31;81"),
+  ]);
+  await main.getByText(/Latest night · Oct 31, 2023/).waitFor();
+  await main.locator(".oura-night dt").first().waitFor();
+  await idle();
+  assert.match(await main.innerText(), /43 ms/);
+  assert.match(await main.innerText(), /Scores for 2023-10-31/);
+  assert.doesNotMatch(await main.innerText(), /Pending|So far today|Connected to the Oura API/);
+  assert.equal(await page.getByTestId("stException").count(), 0);
+
+  const other = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await other.goto(baseUrl);
+  await other.getByRole("heading", { name: "Connect your Oura Ring", exact: true }).waitFor();
+  assert.equal(await other.getByText(/43 ms|Oct 31, 2023/).count(), 0);
+  await other.close();
+
+  await page.getByTestId("stSidebarNav").getByText("Sleep", { exact: true }).click();
+  await page.waitForURL("**/Sleep*");
+  await main.getByRole("heading", { name: "Explore the Night" }).waitFor();
+  await idle();
+  await page.getByRole("button", { name: "Clear files" }).click();
+  await connected.waitFor();
+  await idle();
+  assert.equal(await page.getByTestId("stException").count(), 0);
+  assert.doesNotMatch(await page.locator("body").innerText(), /43 ms|2023-10-31|Oct 31, 2023/);
+  assert.equal(await page.locator(".js-plotly-plot, [data-testid=stMetric], .oura-night").count(), 0);
+});
+
+test("the activity explorer uses the uploaded intervals and distinguishes equal totals", async (t) => {
+  const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  const main = page.getByTestId("stMain");
+  await page.goto(`${baseUrl}/Activity`);
+  await main.getByText("Open an Oura export (beta)", { exact: true }).click();
+  const intervals = ["515251", "355512"].map((block, i) => {
+    const day = `2024-04-0${i + 6}`;
+    return `${day};7500;${day}T00:00:00Z;${"1".repeat(90)}${block}${"2430".repeat(48)}`;
+  });
+  await selectFiles(main, [
+    file("sleepmodel.csv", "day;type;total_sleep_duration\n2024-04-07;long_sleep;25200"),
+    file("dailyactivity.csv", ["day;steps;timestamp;class_5_min", ...intervals].join("\n")),
+  ]);
+  await main.getByText("Explore 5-minute activity", { exact: true }).click();
+  await main.getByText(/15 min of high activity in a single block/).waitFor();
+  await main.getByText("Activity Level Every 5 Minutes", { exact: true }).waitFor();
+  assert.doesNotMatch(await main.innerText(), /Same Totals, Different Timing|Day A/);
+  await main.getByRole("combobox", { name: "Activity day" }).click();
+  await page.getByRole("option", { name: "2024-04-06" }).click();
+  await main.getByText(/15 min of high activity in 3 separate blocks, the longest 5 min/).waitFor();
+  assert.equal(await page.getByTestId("stException").count(), 0);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2), false);
 });

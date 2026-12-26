@@ -38,6 +38,7 @@ DROP MATERIALIZED VIEW sleep_primary;
 ALTER TABLE sleep DROP COLUMN sleep_phase_30_sec;
 ALTER TABLE daily_cardiovascular_age DROP COLUMN pulse_wave_velocity;
 ALTER TABLE daily_cardiovascular_age DROP COLUMN algorithm_version;
+ALTER TABLE daily_activity DROP COLUMN class_5_min, DROP COLUMN activity_start;
 CREATE MATERIALIZED VIEW sleep_primary AS
     SELECT DISTINCT ON (day) * FROM sleep WHERE type = 'long_sleep' ORDER BY day, total_sleep DESC;
 GRANT SELECT ON sleep_primary TO oura_grafana;
@@ -79,6 +80,7 @@ docker compose exec -T postgres pg_amcheck --heapallindexed -U "$POSTGRES_USER" 
 [[ $(sql -c 'SELECT count(sleep_phase_30_sec) FROM sleep') == 0 ]]
 [[ $(sql -c 'SELECT count(pulse_wave_velocity) FROM daily_cardiovascular_age') == 0 ]]
 [[ $(sql -c 'SELECT count(algorithm_version) FROM daily_cardiovascular_age') == 0 ]]
+[[ $(sql -c 'SELECT count(class_5_min), count(activity_start) FROM daily_activity') == "0|0" ]]
 [[ $(sql -c "SELECT has_table_privilege('oura_grafana','sleep_primary','SELECT'),
                     has_table_privilege('oura_grafana','oauth_token_state','SELECT')") == 't|f' ]]
 sql -c 'REFRESH MATERIALIZED VIEW CONCURRENTLY sleep_primary'

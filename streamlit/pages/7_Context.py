@@ -14,7 +14,7 @@ import streamlit as st
 
 st.set_page_config(page_title="Oura - Context", layout="wide", page_icon=":material/event_note:")
 
-from components.sidebar import _today_in_timezone, render_sidebar  # noqa: E402
+from components.sidebar import _today_in_timezone, render_sidebar, require_collection  # noqa: E402
 
 render_sidebar()
 
@@ -191,6 +191,7 @@ def _explore_tags(provider, start: date, end: date) -> None:
 
 
 st.title("Context")
+require_collection()
 
 provider = get_provider()
 start = st.session_state.get("start_date", date.today() - timedelta(days=30))

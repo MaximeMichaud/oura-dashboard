@@ -1,6 +1,6 @@
-"""A calendar of daily steps, and a demo prototype of activity levels in five-minute periods."""
+"""Daily steps and activity levels in five-minute periods."""
 
-from datetime import date
+from datetime import date, timedelta
 from itertools import groupby
 from typing import NamedTuple
 
@@ -114,7 +114,7 @@ def steps_calendar(trend: pd.DataFrame, start: date, end: date) -> tuple[go.Figu
     return fig, summary
 
 
-# -- Activity levels in five-minute periods, demo prototype --
+# -- Activity levels in five-minute periods --
 
 
 class Level(NamedTuple):
@@ -142,9 +142,14 @@ class Block(NamedTuple):
     minutes: int
 
 
+def _usable_sequence(sequence: str | None) -> bool:
+    # Allow extended days during travel, but reject a whole file pasted into a single cell.
+    return isinstance(sequence, str) and 0 < len(sequence) <= 2 * 24 * 12 and set(sequence) <= LEVELS.keys()
+
+
 def activity_blocks(sequence: str | None) -> list[Block]:
     """Join consecutive periods at the same level. A missing or unreadable sequence has no block."""
-    if not isinstance(sequence, str) or set(sequence) - set(LEVELS):
+    if not _usable_sequence(sequence):
         return []
     blocks, start = [], 0
     for code, run in groupby(sequence):
@@ -174,7 +179,17 @@ def high_activity_summary(sequence: str | None) -> str:
     return f"{sum(high)} min of high activity in {len(high)} separate blocks, the longest {max(high)} min"
 
 
-def sequence_chart(sequences: dict[str, str | None]) -> go.Figure:
+def _block_time(block: Block, origin: pd.Timestamp | None) -> str:
+    if origin is None:
+        return f"minutes {block.start} to {block.start + block.minutes}"
+    start = origin + pd.Timedelta(minutes=block.start)
+    end = start + pd.Timedelta(minutes=block.minutes)
+    if start.date() != end.date() or start.date() != origin.date():
+        return f"{start:%b %d %H:%M %Z} to {end:%b %d %H:%M %Z}"
+    return f"{start:%H:%M %Z} to {end:%H:%M %Z}"
+
+
+def sequence_chart(sequences: dict[str, str | None], origins: dict[str, pd.Timestamp] | None = None) -> go.Figure:
     """Draw one lane per day. A lane without a sequence says so instead of looking inactive."""
     lanes = {day: activity_blocks(sequence) for day, sequence in sequences.items()}
     length = max((block.start + block.minutes for blocks in lanes.values() for block in blocks), default=30)
@@ -199,8 +214,7 @@ def sequence_chart(sequences: dict[str, str | None]) -> go.Figure:
                 insidetextanchor="middle",
                 textangle=0,
                 hovertext=[
-                    f"<b>{level.name}, {block.minutes} min</b><br>"
-                    f"{day}, minutes {block.start} to {block.start + block.minutes}"
+                    f"<b>{level.name}, {block.minutes} min</b><br>{day}, {_block_time(block, (origins or {}).get(day))}"
                     for day, block in found
                 ],
                 hoverinfo="text",
@@ -225,7 +239,69 @@ def sequence_chart(sequences: dict[str, str | None]) -> go.Figure:
             fixedrange=True,
         ),
     )
+    if origins is not None:
+        # Allow for partial days, travel and daylight saving. Keep the actual number of samples.
+        spacing = 360 if length > 720 else 180 if length > 240 else 60 if length > 60 else 15
+        ticks = list(range(0, length + 1, spacing))
+        fig.update_layout(
+            uniformtext=dict(minsize=10, mode="hide"),
+            font_color=None,
+            xaxis=dict(
+                title="Time from first interval",
+                tickmode="array",
+                tickvals=ticks,
+                ticktext=[f"{n // 60}h" if n % 60 == 0 else f"{n}m" for n in ticks],
+            ),
+        )
     return fig
+
+
+def show_intervals(provider, start: date, end: date, timezone: str) -> None:
+    """Load intervals on demand. Neither an older sync nor an empty day is a day of non-wear."""
+    section = st.expander("Explore 5-minute activity", key="activity_intervals", on_change="rerun")
+    if not section.open:
+        return
+    with section:
+        try:
+            rows = provider.activity_intervals(start, end)
+        except Exception:
+            st.warning("Could not load activity intervals. The daily totals are still available.")
+            return
+        codes, origins = {}, {}
+        for row in rows.itertuples(index=False):
+            day = pd.Timestamp(row.day).date()
+            if start <= day <= end and _usable_sequence(row.class_5_min):
+                codes[day] = row.class_5_min
+                origin = pd.to_datetime(row.activity_start, errors="coerce")
+                if pd.notna(origin) and origin.tz is not None:
+                    origins[day.isoformat()] = origin.tz_convert(timezone)
+        if not codes:
+            st.info("No 5-minute series in this range. Daily totals alone cannot tell when you moved.")
+            return
+        dates = sorted(codes, reverse=True)
+        selected = st.selectbox("Activity day", dates, key="activity_day")
+        first = max(start, selected - timedelta(days=6))
+        lanes = {stamp.date().isoformat(): codes.get(stamp.date()) for stamp in pd.date_range(first, selected)}
+        sequence = codes[selected]
+        summary = high_activity_summary(sequence)
+        st.write(f"**{selected}** · {summary}")
+        st.plotly_chart(
+            sequence_chart(lanes, origins),
+            width="stretch",
+            config=COMPACT_TOOLBAR,
+            alt=f"Activity in 5-minute intervals from {first} to {selected}. {selected}: {summary}.",
+        )
+        st.caption(
+            f"Each row starts at the first interval Oura reported for that day. "
+            f"Times use {timezone} where a start time is available. Hatched blocks mean the ring was off. "
+            "A partial day may have fewer intervals. Five-minute estimates can differ from daily totals."
+        )
+        origin = origins.get(selected.isoformat())
+        table = [
+            {"Period": _block_time(b, origin), "Activity": LEVELS[b.code].name, "Minutes": b.minutes}
+            for b in activity_blocks(sequence)
+        ]
+        st.dataframe(pd.DataFrame(table), width="stretch", hide_index=True)
 
 
 def show_sample_sequences() -> None:

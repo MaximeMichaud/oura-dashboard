@@ -86,6 +86,7 @@ def render_sidebar():
         "Last 6 months": 180,
         "Last year": 365,
     }
+    files = st.session_state.get("provider_mode") == "export"
     default_tz_index = _TZ_OPTIONS.index(_DEFAULT_TZ) if _DEFAULT_TZ in _TZ_OPTIONS else 0
 
     # With the pages/ router, Streamlit drops page-local bindings on navigation.
@@ -98,7 +99,11 @@ def render_sidebar():
             list(presets),
             index=1,
             key="time_range",
-            help="Daily charts include the selected number of previous calendar days and today.",
+            help=(
+                "The range ends on the last main night in your files, up to today."
+                if files
+                else "Daily charts include the selected number of previous calendar days and today."
+            ),
         )
         user_timezone = st.sidebar.selectbox(
             "Timezone", _TZ_OPTIONS, index=default_tz_index, key="tz", bind="query-params"
@@ -106,6 +111,8 @@ def render_sidebar():
     st.session_state["user_timezone"] = user_timezone
 
     end_date = _today_in_timezone(user_timezone)
+    if files:
+        end_date = min(end_date, st.session_state["provider"].last_night)
     st.session_state["start_date"] = end_date - timedelta(days=presets[preset])
     st.session_state["end_date"] = end_date
 
@@ -117,3 +124,22 @@ def render_sidebar():
     if st.session_state.get("provider_mode") == "demo":
         # Phones collapse the sidebar, so every page also says it in the main area.
         st.info("Synthetic data for testing. These readings do not come from a ring.", icon=":material/science:")
+    elif files:
+        st.caption(f"Oura export · Period ending {end_date} · No live sync. Clear files in the sidebar to start over.")
+
+
+def require_collection(*names: str) -> None:
+    """Tell file users which readings this page needs instead of showing an empty dashboard."""
+    if st.session_state.get("provider_mode") != "export":
+        return
+    if names and st.session_state["provider"].collections.intersection(names):
+        return
+    if names:
+        from data.oura_files import FILES
+
+        choices = " or ".join(filename for filename, collection in FILES.items() if collection in names)
+        st.info(f"To explore this page, clear files in the sidebar and open {choices} with sleepmodel.csv.")
+    else:
+        st.info("This page needs a live Oura connection or a synchronized database. Your sleep history is still open.")
+    st.page_link("pages/2_Sleep.py", label="Explore sleep", icon=":material/bedtime:")
+    st.stop()

@@ -155,6 +155,8 @@ class TestActivityTransform:
     def test_full_record(self):
         rec = {
             "day": "2025-01-15",
+            "timestamp": "2025-01-15T04:00:00-05:00",
+            "class_5_min": "035552",
             "score": 92,
             "active_calories": 450,
             "total_calories": 2200,
@@ -189,7 +191,14 @@ class TestActivityTransform:
         assert result["contributors_move_every_hour"] == 85
         assert result["active_calories"] == 450
         assert result["contributors_training_volume"] == 75
-        assert len(result) == 27
+        assert result["class_5_min"] == "035552"
+        assert result["activity_start"] == "2025-01-15T04:00:00-05:00"
+        assert len(result) == 29
+
+    def test_missing_intervals_do_not_mean_non_wear(self):
+        result = transform_activity({"day": "2025-01-15", "steps": 0})
+        assert result["steps"] == 0
+        assert result["activity_start"] is None and result["class_5_min"] is None
 
 
 class TestSpo2Transform:

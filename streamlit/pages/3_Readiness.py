@@ -13,11 +13,12 @@ import streamlit as st
 
 st.set_page_config(page_title="Oura - Readiness", layout="wide", page_icon=":material/bolt:")
 
-from components.sidebar import render_sidebar  # noqa: E402
+from components.sidebar import render_sidebar, require_collection  # noqa: E402
 
 render_sidebar()
 
 st.title("Readiness")
+require_collection("daily_readiness")
 
 provider = get_provider()
 start = st.session_state.get("start_date", date.today() - timedelta(days=30))

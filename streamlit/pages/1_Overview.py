@@ -27,13 +27,15 @@ import streamlit as st
 
 st.set_page_config(page_title="Oura - Overview", layout="wide", page_icon=":material/dashboard:")
 
-from components.sidebar import render_sidebar  # noqa: E402
+from components.sidebar import render_sidebar, require_collection  # noqa: E402
 
 render_sidebar()
 
 st.title("Overview")
+require_collection("daily_sleep", "daily_readiness", "daily_activity")
 
 provider = get_provider()
+from_files = st.session_state.get("provider_mode") == "export"
 start = st.session_state.get("start_date", date.today() - timedelta(days=30))
 end = st.session_state.get("end_date", date.today())
 
@@ -47,13 +49,13 @@ def _reading_day(key: str, running_total: bool = False) -> None:
     if pd.isna(scores.get(key)) or pd.isna(day):
         return
     day = pd.Timestamp(day).date()
-    if day != end:
+    if day != end or from_files:
         st.caption(f"As of {day}", text_alignment="center")
     elif running_total:
         st.caption("So far today", text_alignment="center")
 
 
-c1, c2, c3, c4, c5, c6 = st.columns(6)
+c1, c2, c3, c4, *body_cards = st.columns(4 if from_files else 6)
 with c1:
     stat_card("Sleep Score", scores.get("sleep_score"), thresholds=SCORE_THRESHOLDS)
     _reading_day("sleep_score")
@@ -66,12 +68,13 @@ with c3:
 with c4:
     stat_card("Steps", scores.get("steps"), color=ORANGE)
     _reading_day("steps", running_total=True)
-with c5:
-    stat_card_mapped("Stress", scores.get("stress_summary"), STRESS_MAP)
-    _reading_day("stress_summary")
-with c6:
-    stat_card_mapped("Resilience", scores.get("resilience_level"), RESILIENCE_MAP)
-    _reading_day("resilience_level")
+if body_cards:
+    with body_cards[0]:
+        stat_card_mapped("Stress", scores.get("stress_summary"), STRESS_MAP)
+        _reading_day("stress_summary")
+    with body_cards[1]:
+        stat_card_mapped("Resilience", scores.get("resilience_level"), RESILIENCE_MAP)
+        _reading_day("resilience_level")
 
 # -- Last seven complete days against the seven before --
 trend_df = provider.scores_trend(start, end)
@@ -79,10 +82,11 @@ recent, previous = complete_weeks(end)
 if not trend_df.empty and start <= recent.start:
     comparable = start <= previous.start
     st.subheader("Last 7 Complete Days")
+    exclusion = "The last export day may be partial and is excluded." if from_files else "Today is not included."
     if comparable:
-        note = f", compared with {previous.start} to {previous.end}. Today is not included."
+        note = f", compared with {previous.start} to {previous.end}. {exclusion}"
     else:
-        note = ". Today is not included. Select Last 30 days or longer to compare with the previous 7 days."
+        note = f". {exclusion} Select Last 30 days or longer to compare with the previous 7 days."
     st.caption(f"{recent.start} to {recent.end}{note}")
     for col, column, title, decimals in zip(
         st.columns(3),
@@ -145,7 +149,7 @@ with col_right:
         st.plotly_chart(fig, width="stretch")
 
 # -- Row 3: Sleep Contributors + Steps 30d + SpO2/Cardio --
-c1, c2, c3 = st.columns(3)
+c1, c2, *cardio_cards = st.columns(2 if from_files else 3)
 
 with c1:
     contrib_df = provider.sleep_contributors_latest(end)
@@ -162,29 +166,31 @@ with c2:
         fig = bar_chart(steps_df, "day", "steps", color=ORANGE, title="Steps (30d)")
         st.plotly_chart(fig, width="stretch")
 
-with c3:
-    stat_card("SpO2", scores.get("spo2"), unit="%", thresholds=SPO2_THRESHOLDS)
-    _reading_day("spo2")
-    gauge_chart(
-        scores.get("cardio_age"),
-        min_val=15,
-        max_val=80,
-        title="Cardiovascular Age",
-        thresholds=CARDIO_AGE_THRESHOLDS,
-        unit=" yrs",
-    )
-    _reading_day("cardio_age")
+if cardio_cards:
+    with cardio_cards[0]:
+        stat_card("SpO2", scores.get("spo2"), unit="%", thresholds=SPO2_THRESHOLDS)
+        _reading_day("spo2")
+        gauge_chart(
+            scores.get("cardio_age"),
+            min_val=15,
+            max_val=80,
+            title="Cardiovascular Age",
+            thresholds=CARDIO_AGE_THRESHOLDS,
+            unit=" yrs",
+        )
+        _reading_day("cardio_age")
 
 # -- Row 4: SpO2 Trend + HRV vs Readiness --
-col_left, col_right = st.columns(2)
+*oxygen_charts, col_right = st.columns(1 if from_files else 2)
 
-with col_left:
-    spo2_df = provider.spo2_trend(start, end)
-    if not spo2_df.empty:
-        fig = line_chart(
-            daily_grid(spo2_df), "day", "spo2", colors=[CYAN], title="SpO2 Trend", y_label="%", smooth=False
-        )
-        st.plotly_chart(fig, width="stretch")
+if oxygen_charts:
+    with oxygen_charts[0]:
+        spo2_df = provider.spo2_trend(start, end)
+        if not spo2_df.empty:
+            fig = line_chart(
+                daily_grid(spo2_df), "day", "spo2", colors=[CYAN], title="SpO2 Trend", y_label="%", smooth=False
+            )
+            st.plotly_chart(fig, width="stretch")
 
 with col_right:
     hrv_read_df = provider.hrv_vs_readiness(start, end)
@@ -218,7 +224,8 @@ if not sync_df.empty and "endpoint" in sync_df.columns:
 
 # -- Row 6: Weekly Trends --
 st.subheader("Weekly Trends")
-st.caption("Weeks start on Monday. Faded bars average fewer than 7 days. Steps leave out today.")
+excluded_day = "the final day of the selected period" if from_files else "today"
+st.caption(f"Weeks start on Monday. Faded bars average fewer than 7 days. Steps leave out {excluded_day}.")
 weekly = provider.weekly_trends(start, end)
 
 w1, w2, w3, w4 = st.columns(4)

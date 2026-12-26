@@ -12,10 +12,11 @@ import streamlit as st
 
 st.set_page_config(page_title="Oura - Ring", layout="wide", page_icon=":material/circle:")
 
-from components.sidebar import local_calendar_days, render_sidebar  # noqa: E402
+from components.sidebar import local_calendar_days, render_sidebar, require_collection  # noqa: E402
 
 render_sidebar()
 st.title("Ring")
+require_collection()
 
 provider = get_provider()
 start = st.session_state.get("start_date", date.today() - timedelta(days=30))

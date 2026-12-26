@@ -27,7 +27,7 @@ import streamlit as st
 
 st.set_page_config(page_title="Oura - Body", layout="wide", page_icon=":material/monitor_heart:")
 
-from components.sidebar import render_sidebar  # noqa: E402
+from components.sidebar import render_sidebar, require_collection  # noqa: E402
 
 render_sidebar()
 
@@ -95,6 +95,7 @@ def _cardio_trend(frame: pd.DataFrame, column: str, name: str, color: str, start
 
 
 st.title("Body")
+require_collection()
 
 provider = get_provider()
 start = st.session_state.get("start_date", date.today() - timedelta(days=30))

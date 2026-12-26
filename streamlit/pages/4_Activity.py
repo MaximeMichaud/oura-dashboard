@@ -4,7 +4,7 @@ from datetime import date, timedelta
 
 import pandas as pd
 from components.activity import following_nights, non_wear_caption, workout_minutes
-from components.activity_views import show_sample_sequences, steps_calendar
+from components.activity_views import show_intervals, show_sample_sequences, steps_calendar
 from components.charts import COMPACT_TOOLBAR, bar_chart, horizontal_bar, line_chart, pie_chart
 from components.exports import download_daily_csv
 from components.metrics import gauge_chart, stat_card
@@ -15,11 +15,12 @@ import streamlit as st
 
 st.set_page_config(page_title="Oura - Activity", layout="wide", page_icon=":material/directions_run:")
 
-from components.sidebar import _today_in_timezone, render_sidebar  # noqa: E402
+from components.sidebar import _today_in_timezone, render_sidebar, require_collection  # noqa: E402
 
 render_sidebar()
 
 st.title("Activity")
+require_collection("daily_activity", "workout")
 
 provider = get_provider()
 start = st.session_state.get("start_date", date.today() - timedelta(days=30))
@@ -150,9 +151,10 @@ with c2:
 
 download_daily_csv(trend_df, "activity", ("day", "steps", "active_calories", "total_calories", "distance_km", "score"))
 
-# -- Prototype on made-up days. Both demos show it, a connected ring never does. --
 if st.session_state.get("provider_mode") == "demo":
     show_sample_sequences()
+else:
+    show_intervals(provider, start, end, st.session_state.get("user_timezone", "UTC"))
 
 # -- Row 6: Workouts --
 st.subheader("Workouts")

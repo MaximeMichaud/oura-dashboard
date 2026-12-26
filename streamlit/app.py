@@ -35,6 +35,7 @@ def show_scores_today() -> None:
     """Look up scores only when asked, within the selected local calendar window."""
     start, today = st.session_state["start_date"], st.session_state["end_date"]
     provider = get_provider()
+    missing = "Not in files" if mode == "export" else "Pending"
 
     def load(fetch):
         try:
@@ -58,12 +59,12 @@ def show_scores_today() -> None:
         days = pd.to_datetime(daily["day"]).dt.date
         daily = daily.assign(day=days)[days.between(start, today)].sort_values("day")
         if daily.empty:
-            column.metric(label, "Pending")
+            column.metric(label, missing)
             column.caption("No score in this range")
         elif daily.iloc[-1]["day"] == today:
             column.metric(label, f"{daily.iloc[-1][key]:.0f}")
         else:
-            column.metric(label, "Pending")
+            column.metric(label, missing)
             column.caption(f"Last score: {daily.iloc[-1][key]:.0f} on {daily.iloc[-1]['day']}")
 
 
@@ -71,6 +72,24 @@ show_night_history(get_provider(), st.session_state["start_date"], st.session_st
 page_link("2_Sleep", "Explore sleep stages and HRV", "bedtime")
 
 st.subheader("Explore your data")
+if mode == "export":
+    from data.oura_files import FILES
+
+    files = get_provider().collections
+    st.caption("Open in this session: " + ", ".join(name for name, collection in FILES.items() if collection in files))
+    if files.intersection({"daily_sleep", "daily_readiness", "daily_activity"}):
+        show_scores_today()
+        page_link("1_Overview", "Overview", "dashboard")
+    else:
+        st.caption(
+            "For daily scores, open dailysleep.csv, dailyreadiness.csv or dailyactivity.csv with sleepmodel.csv."
+        )
+    if "daily_readiness" in files:
+        page_link("3_Readiness", "Readiness", "bolt")
+    if files.intersection({"daily_activity", "workout"}):
+        page_link("4_Activity", "Activity", "directions_run")
+    st.stop()
+
 if st.toggle("Which scores are available today?", key="check_scores"):
     show_scores_today()
 

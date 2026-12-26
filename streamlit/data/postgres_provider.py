@@ -551,6 +551,16 @@ class PostgresProvider:
         return df.iloc[0].to_dict() if not df.empty else {}
 
     @st.cache_data(ttl=300, show_spinner=False)
+    def activity_intervals(_self, start: date, end: date) -> pd.DataFrame:
+        return query_df(
+            """
+            SELECT day, activity_start, class_5_min FROM daily_activity
+            WHERE day BETWEEN :start AND :end ORDER BY day DESC
+            """,
+            {"start": start, "end": end},
+        )
+
+    @st.cache_data(ttl=300, show_spinner=False)
     def activity_trend(_self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             """
