@@ -14,9 +14,9 @@ repos:
     hooks:
       - id: ruff
         args: [--fix]
-        files: ^(ingestion|streamlit)/
+        files: ^(ingestion|streamlit|tests|scripts)/
       - id: ruff-format
-        files: ^(ingestion|streamlit)/
+        files: ^(ingestion|streamlit|tests|scripts)/
 
   - repo: https://github.com/hadolint/hadolint
     rev: v2.17.0

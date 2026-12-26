@@ -34,12 +34,12 @@ jobs:
           version: "0.17.8"
           args: check streamlit/
 
-      - name: Ruff check - tests
+      - name: Ruff check - tests and scripts
         uses: astral-sh/ruff-action@v4.1.0
         with:
           # renovate: datasource=pypi depName=ruff
           version: "0.17.8"
-          args: check tests/
+          args: check tests/ scripts/
 
       - name: Ruff format check - ingestion
         uses: astral-sh/ruff-action@v4.1.0
@@ -55,12 +55,12 @@ jobs:
           version: "0.17.8"
           args: format --check streamlit/
 
-      - name: Ruff format check - tests
+      - name: Ruff format check - tests and scripts
         uses: astral-sh/ruff-action@v4.1.0
         with:
           # renovate: datasource=pypi depName=ruff
           version: "0.17.8"
-          args: format --check tests/
+          args: format --check tests/ scripts/
 
       - name: Hadolint - ingestion/Dockerfile
         uses: hadolint/hadolint-action@v3.5.0

@@ -52,14 +52,16 @@ oauth-setup:
 # CI / quality targets
 # ---------------------------------------------------------------------------
 
+PYTHON_SOURCES = ingestion/ streamlit/ tests/ scripts/*.py
+
 lint:
-	ruff check ingestion/ streamlit/ tests/
+	ruff check $(PYTHON_SOURCES)
 
 format:
-	ruff format ingestion/ streamlit/ tests/
+	ruff format $(PYTHON_SOURCES)
 
 format-check:
-	ruff format --check ingestion/ streamlit/ tests/
+	ruff format --check $(PYTHON_SOURCES)
 
 test:
 	pytest tests/ --cov=oura_ingest --cov-branch --cov-report=term-missing --cov-fail-under=93
