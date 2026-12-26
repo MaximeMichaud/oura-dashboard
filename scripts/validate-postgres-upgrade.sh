@@ -42,11 +42,14 @@ CREATE MATERIALIZED VIEW sleep_primary AS
 GRANT SELECT ON sleep_primary TO oura_grafana;
 CREATE VIEW personal_report AS SELECT day FROM sleep_primary;
 INSERT INTO sync_history (endpoint, status, record_count) VALUES ('sleep', 'success', 90);
-INSERT INTO oauth_token_state (provider, encrypted_payload) VALUES ('fixture', decode('01abcd', 'hex'));
+CREATE EXTENSION IF NOT EXISTS amcheck;
+INSERT INTO oauth_token_state (provider, encrypted_payload)
+VALUES ('fixture', pgp_sym_encrypt('synthetic rotated state', 'fixture', 'cipher-algo=aes256'));
 SQL
 totals="SELECT count(*), sum(total_sleep), (SELECT count(*) FROM sync_log),
                (SELECT count(*) FROM sync_history WHERE record_count = 90),
-               (SELECT count(*) FROM oauth_token_state WHERE encrypted_payload = decode('01abcd', 'hex'))
+               (SELECT count(*) FROM oauth_token_state WHERE provider = 'fixture'
+                AND pgp_sym_decrypt(encrypted_payload, 'fixture') = 'synthetic rotated state')
         FROM sleep_primary"
 before=$(sql -c "$totals")
 [[ $before == '90|2430000|19|1|1' ]]
@@ -65,6 +68,7 @@ docker compose up -d --wait --wait-timeout 120 postgres
 make migrate
 [[ $(sql -c 'SHOW server_version_num') == 19???? ]]
 [[ $(sql -c "$totals") == "$before" ]]
+docker compose exec -T postgres pg_amcheck --heapallindexed -U "$POSTGRES_USER" -d "$POSTGRES_DB"
 [[ $(sql -c 'SELECT count(sleep_phase_30_sec) FROM sleep') == 0 ]]
 [[ $(sql -c 'SELECT count(pulse_wave_velocity) FROM daily_cardiovascular_age') == 0 ]]
 [[ $(sql -c "SELECT has_table_privilege('oura_grafana','sleep_primary','SELECT'),
