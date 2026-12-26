@@ -108,9 +108,11 @@ def _cardio_by_day(records: list[dict]) -> list[dict]:
     """Match ingestion. Keep unambiguous readings and require agreement on the algorithm."""
     days = {}
     for row in records:
-        if not isinstance(row.get("day"), str):
+        try:
+            day = date.fromisoformat(row.get("day")).isoformat()
+        except (TypeError, ValueError):
             continue
-        fields = days.setdefault(row["day"], {})
+        fields = days.setdefault(day, {})
         for field in ("vascular_age", "pulse_wave_velocity", "version"):
             values = fields.setdefault(field, set())
             if row.get(field) is not None or field == "version":

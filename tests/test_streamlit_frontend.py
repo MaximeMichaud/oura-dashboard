@@ -1228,6 +1228,21 @@ def test_cardio_conflicts_are_consistent_across_api_cards_trends_and_ingestion(m
     assert sorted(stored, key=lambda r: r["day"]) == expected
 
 
+def test_api_cardio_ignores_documents_without_a_valid_calendar_day():
+    provider = ApiProvider("test-token")
+    rows = [
+        {"day": "2026-02-28", "vascular_age": 40},
+        {"day": "2026-02-30", "vascular_age": 42},
+        {"day": None, "vascular_age": 43},
+        {"vascular_age": 44},
+    ]
+    provider._fetch_cached = lambda name, *_args, **_kwargs: rows if name == "daily_cardiovascular_age" else []
+    last_day = date(2026, 3, 1)
+    assert provider.latest_scores(last_day)["cardio_age"] == 40
+    frame = provider.cardio_age_trend(date(2026, 2, 28), last_day)
+    assert frame["vascular_age"].tolist() == [40]
+
+
 def test_api_cardio_trend_without_records_keeps_the_pulse_wave_velocity_column():
     provider = ApiProvider("test-token")
     provider._fetch_cached = lambda *_args, **_kwargs: []
