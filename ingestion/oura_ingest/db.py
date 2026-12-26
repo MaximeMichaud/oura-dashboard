@@ -10,7 +10,7 @@ log = logging.getLogger(__name__)
 
 
 def wait_for_db(retries: int = 30, delay: float = 2.0) -> Engine:
-    engine = create_engine(cfg.database_url, pool_pre_ping=True)
+    engine = create_engine(cfg.database_url, pool_pre_ping=True, hide_parameters=True)
     for attempt in range(1, retries + 1):
         try:
             with engine.connect() as conn:

@@ -9,6 +9,7 @@ import sys
 import threading
 import time
 from datetime import date, timedelta
+from functools import partial
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -270,10 +271,13 @@ def main():
             raise SystemExit(1) from exc
         return
 
+    # Only an on-demand run summarizes the days it changed.
+    sync = sync_all if args.once else partial(sync_all, scheduled=True)
+
     # Initial sync
     log.info("Running initial sync...")
     try:
-        success = sync_all(engine, client, only_endpoint=endpoint, backfill_from=backfill_from)
+        success = sync(engine, client, only_endpoint=endpoint, backfill_from=backfill_from)
     except TokenExpiredError:
         log.critical("Exiting due to invalid Oura token. Refresh your OURA_TOKEN and restart.")
         if backfill_from is not None:
@@ -296,7 +300,7 @@ def main():
 
     def _safe_sync():
         try:
-            sync_all(engine, client, only_endpoint=endpoint)
+            sync(engine, client, only_endpoint=endpoint)
         except TokenExpiredError:
             log.critical("Oura token expired during scheduled sync. Stopping scheduler.")
             _stop.set()

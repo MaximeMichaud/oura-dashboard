@@ -3,7 +3,7 @@ import logging
 import re
 import threading
 import time
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager, nullcontext
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from pathlib import Path
@@ -12,7 +12,7 @@ import requests
 from psycopg2.errors import CardinalityViolation
 from sqlalchemy import text
 from sqlalchemy.engine import Connection, Engine
-from sqlalchemy.exc import DBAPIError, SQLAlchemyError
+from sqlalchemy.exc import DBAPIError, SQLAlchemyError, StatementError
 
 from .api_client import OuraClient
 from .auth import OAuthError
@@ -46,6 +46,9 @@ class _SyncProgress:
 log = logging.getLogger(__name__)
 
 BATCH_SIZE = 500
+
+# On-demand syncs report how many days of this endpoint they changed.
+_DAY_SUMMARY_ENDPOINT = "daily_sleep"
 
 _sync_lock = threading.Lock()
 _SENTINEL_PATH = Path("/tmp/oura-last-sync")
@@ -214,6 +217,57 @@ def _transform_stream(ep, records):
         raise TransformError(ep.name, failed_count)
 
 
+def _read_days(engine: Engine, ep) -> dict[date, tuple] | None:
+    """Map each stored day to its write time and measurements, or return None if the read fails."""
+    try:
+        with engine.connect() as conn:
+            rows = conn.execute(text(f"SELECT * FROM {_validate_ident(ep.table)}")).mappings().all()
+    except SQLAlchemyError:
+        # The summary is informative. It must never fail an import.
+        log.warning("[%s] Could not read the stored days, skipping the day summary", ep.name)
+        return None
+    return {
+        row[ep.pk]: (row["updated_at"], {column: value for column, value in row.items() if column != "updated_at"})
+        for row in rows
+    }
+
+
+def _count_days(before: dict[date, tuple], after: dict[date, tuple]) -> tuple[int, int, int]:
+    """Count the days added, changed and left unchanged by the writes between two reads.
+
+    Every upsert refreshes updated_at, even when the measurements stay the same. It only
+    identifies the days that were written, and never makes a day count as changed.
+    """
+    added = changed = unchanged = 0
+    for day, (written_at, values) in after.items():
+        if day not in before:
+            added += 1
+            continue
+        previously_written_at, previous_values = before[day]
+        if written_at == previously_written_at:
+            continue
+        if values == previous_values:
+            unchanged += 1
+        else:
+            changed += 1
+    return added, changed, unchanged
+
+
+@contextmanager
+def _day_summary(engine: Engine, ep):
+    """Log what the enclosed sync changed, including the batches committed before a failure."""
+    before = _read_days(engine, ep)
+    outcome = "Incomplete import, days saved"
+    try:
+        yield
+        outcome = "Days"
+    finally:
+        after = _read_days(engine, ep) if before is not None else None
+        if after is not None:
+            counts = _count_days(before, after)
+            log.info("[%s] %s: %d added, %d changed, %d unchanged", ep.name, outcome, *counts)
+
+
 def sync_endpoint(
     engine: Engine,
     client: OuraClient,
@@ -281,9 +335,18 @@ def sync_endpoint(
 
 
 def sync_all(
-    engine: Engine, client: OuraClient, only_endpoint: str | None = None, *, backfill_from: date | None = None
+    engine: Engine,
+    client: OuraClient,
+    only_endpoint: str | None = None,
+    *,
+    backfill_from: date | None = None,
+    scheduled: bool = False,
 ) -> bool:
-    """Return whether all requested endpoints synced successfully, including empty results."""
+    """Return whether all requested endpoints synced successfully, including empty results.
+
+    On-demand syncs also log how many daily_sleep days they changed. The long-running
+    service passes scheduled=True to skip that comparison.
+    """
     if not _sync_lock.acquire(blocking=False):
         log.warning("Sync already in progress, skipping this run")
         return False
@@ -312,8 +375,10 @@ def sync_all(
         successful_endpoints = 0
         for ep in endpoints:
             progress = _SyncProgress()
+            summarize = ep.name == _DAY_SUMMARY_ENDPOINT and not scheduled
             try:
-                total += sync_endpoint(engine, client, ep, progress=progress, backfill_from=backfill_from)
+                with _day_summary(engine, ep) if summarize else nullcontext():
+                    total += sync_endpoint(engine, client, ep, progress=progress, backfill_from=backfill_from)
                 successful_endpoints += 1
             except Exception as e:
                 auth_error = None
@@ -324,7 +389,13 @@ def sync_all(
                     auth_error = "Oura API token is invalid or expired (401)"
                     log.critical("%s. Stopping all syncs.", auth_error)
 
-                message = auth_error or str(e)
+                # A database exception can include every parameter in the batch and the rejected health record.
+                if isinstance(e, StatementError):
+                    state = getattr(e.orig, "pgcode", None)
+                    code = f", SQLSTATE {state}" if state else ""
+                    message = f"Database write failed ({type(e).__name__}{code})"
+                else:
+                    message = auth_error or str(e)
                 count = progress.committed_rows
                 total += count
                 duration = progress.elapsed()
@@ -338,7 +409,10 @@ def sync_all(
                     log.exception("[%s] Could not record the authentication failure", ep.name)
                 if auth_error:
                     raise TokenExpiredError(auth_error) from e
-                log.error("[%s] Sync failed", ep.name, exc_info=True)
+                if isinstance(e, StatementError) or isinstance(e.__cause__, StatementError):
+                    log.error("[%s] Sync failed: %s", ep.name, message)
+                else:
+                    log.error("[%s] Sync failed", ep.name, exc_info=True)
 
         # Refresh materialized view after sync (CONCURRENTLY cannot run inside a transaction)
         try:
