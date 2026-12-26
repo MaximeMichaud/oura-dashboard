@@ -11,6 +11,8 @@ const baseUrl = process.env.GRAFANA_URL || "http://localhost:3000";
 const outputRoot = path.join(os.tmpdir(), "sleep-window");
 const systemChrome = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || "/opt/google/chrome/chrome";
 const cases = [
+  // The default night must already be visible before midnight in Toronto.
+  ["early-utc", `${new Date().toISOString().slice(0, 10)}T02:00:00Z`, null, null, "UTC"],
   ["morning", "2026-11-13T07:30:00-05:00", "2026-11-01", "2026-11-02T00:00:00-05:00"],
   ["evening", "2026-11-13T22:15:00-05:00", "2026-11-01", "2026-11-02T00:00:00-05:00"],
   ["spring", "2026-03-09T07:30:00-04:00", "2026-03-07", "2026-03-08T00:00:00-05:00"],
@@ -26,10 +28,10 @@ const browser = await chromium.launch({
 let failures = 0;
 try {
   await fs.mkdir(outputRoot, { recursive: true });
-  for (const [name, clock, night, expectedEnd] of cases) {
+  for (const [name, clock, night, expectedEnd, timezone = "America/Toronto"] of cases) {
     const context = await browser.newContext({
       viewport: { width: 1440, height: 700 },
-      timezoneId: "America/Toronto",
+      timezoneId: timezone,
     });
     try {
       const page = await context.newPage();
@@ -44,22 +46,28 @@ try {
       });
       const params = new URLSearchParams({
         orgId: "1", panelId: "9", from: "now-20y", to: "now",
-        timezone: "America/Toronto", "var-night": night,
+        timezone,
       });
+      if (night) params.set("var-night", night);
       await page.goto(`${baseUrl}/d-solo/oura-sleep/sleep?${params}`, { waitUntil: "networkidle" });
-      await page.getByRole("heading", { name: `Sleep Phase Timeline (${night})` }).waitFor();
+      const title = night ? `Sleep Phase Timeline (${night})` : /^Sleep Phase Timeline \(\d{4}-\d{2}-\d{2}\)$/;
+      const heading = page.getByRole("heading", { name: title });
+      await heading.waitFor();
       await page.waitForTimeout(750);
       await page.screenshot({ path: path.join(outputRoot, `${name}.png`) });
       assert.deepEqual(errors, [], "Browser errors");
       assert.ok(lastQuery, "Missing phase timeline request");
-      assert.equal(Number(lastQuery.to), Date.parse(expectedEnd), "Incorrect timeline end");
+      const selected = night ?? (await heading.innerText()).match(/\d{4}-\d{2}-\d{2}/)[0];
+      // For the default UTC night, the panel should end at the next UTC midnight.
+      const end = expectedEnd ? Date.parse(expectedEnd) : Date.parse(selected) + 86_400_000;
+      assert.equal(Number(lastQuery.to), end, "Incorrect timeline end");
       if (night === "2026-11-01") {
         assert.ok(Number(lastQuery.from) <= Date.parse("2026-10-31T18:00:00-04:00"), "Bedtime is clipped");
         assert.ok(Number(lastQuery.to) >= Date.parse("2026-11-01T12:00:00-05:00"), "Late wake is clipped");
       }
       const body = await page.locator("body").innerText();
-      assert.doesNotMatch(body, /No data|Data does not have a time field|Query error|An unexpected error/i);
-      console.log(`${name}: ${night}, end=${new Date(Number(lastQuery.to)).toISOString()}`);
+      assert.doesNotMatch(body, /No data|Data outside time range|Data does not have a time field|Query error|An unexpected error/i);
+      console.log(`${name}: ${selected}, end=${new Date(Number(lastQuery.to)).toISOString()}`);
     } catch (error) {
       failures += 1;
       console.error(`${name}: ${error.message}`);

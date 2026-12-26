@@ -2,7 +2,8 @@
 BEGIN;
 
 CREATE TEMP TABLE ci_days ON COMMIT DROP AS
-SELECT offset_days, CURRENT_DATE - offset_days AS day,
+-- Use completed UTC days. At 02:00 UTC, the next Toronto bedtime is still in the future.
+SELECT offset_days, (now() AT TIME ZONE 'UTC')::date - 1 - offset_days AS day,
        round(81 + 7 * sin(offset_days * 1.7) + 6 * cos(offset_days * 0.41))::int AS sleep_score,
        round(78 + 9 * cos(offset_days * 1.2) + 7 * sin(offset_days * 0.45))::int AS readiness_score,
        round(8800 + 3300 * sin(offset_days * 2.1) + 2100 * cos(offset_days * 0.63))::int AS steps

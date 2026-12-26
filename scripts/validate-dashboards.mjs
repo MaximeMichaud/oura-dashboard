@@ -32,6 +32,7 @@ const allowedEmptyPanels = new Set([
 ]);
 
 const systemChrome = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || "/opt/google/chrome/chrome";
+const panelError = /Query error|Panel plugin not found|An unexpected error|Data outside time range/i;
 let browser;
 let failures = 0;
 
@@ -235,7 +236,7 @@ try {
       await captureScrollableDashboard(page, path.join(outputDir, `dashboard-${viewportName}.png`));
       const dashboardText = await page.locator("body").innerText();
       const dashboardIssues = await consumeIssues(page, state);
-      const dashboardHasError = /Query error|Panel plugin not found|An unexpected error/i.test(dashboardText);
+      const dashboardHasError = panelError.test(dashboardText);
       if (dashboardHasError || hasIssues(dashboardIssues)) {
         failures += 1;
         console.error(
@@ -253,7 +254,7 @@ try {
         const bodyText = await page.locator("body").innerText();
         const key = `${uid}:${panel.id}`;
         const hasNoData = bodyText.includes("No data");
-        const hasError = /Query error|Panel plugin not found|An unexpected error/i.test(bodyText);
+        const hasError = panelError.test(bodyText);
         const issues = await consumeIssues(page, state);
 
         if (hasError || hasIssues(issues) || (hasNoData && !allowedEmptyPanels.has(key))) {
