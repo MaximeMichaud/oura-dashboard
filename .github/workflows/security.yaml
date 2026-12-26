@@ -62,6 +62,8 @@ jobs:
       - name: Run Trivy vulnerability scanner
         uses: aquasecurity/trivy-action@v0.36.0
         with:
+          # renovate: datasource=github-releases depName=aquasecurity/trivy
+          version: "v0.77.0"
           image-ref: ${{ matrix.image }}:scan
           format: sarif
           output: ${{ matrix.image }}-trivy.sarif
