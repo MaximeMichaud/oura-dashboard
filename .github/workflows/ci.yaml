@@ -241,6 +241,15 @@ jobs:
       - name: Verify upgrade, failure recovery and rollback on a persistent volume
         run: bash scripts/validate-postgres-upgrade.sh
 
+  alerts:
+    name: Grafana alert delivery
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Check delivery, recovery and removal on a private Docker network
+        run: python3 scripts/validate-alerts.py
+
   build:
     name: Build
     needs: [lint, test]
@@ -249,7 +258,16 @@ jobs:
       - uses: actions/checkout@v7.0.1
 
       - name: Validate compose file
-        run: docker compose config --quiet
+        run: |
+          docker compose config --quiet
+          OURA_IMAGE_TAG=sha-test docker compose -f docker-compose.yaml -f compose.images.yaml \
+            --profile ingestion config --format json | python3 -c '
+          import json, sys
+          services = json.load(sys.stdin)["services"]
+          for service in ("ingestion", "streamlit"):
+              assert not services[service].get("build")
+              assert services[service]["image"] == f"ghcr.io/maximemichaud/oura-dashboard/{service}:sha-test"
+          '
 
       - name: Build all images
         run: |
@@ -361,11 +379,10 @@ jobs:
           STREAMLIT_IMAGE=$(docker compose images -q streamlit)
           docker run -d --name oura-first-launch -p 127.0.0.1:8503:8501 "$STREAMLIT_IMAGE"
           docker run -d --name oura-streamlit-demo -e OURA_SAMPLE_DATA=true -p 127.0.0.1:8502:8501 "$STREAMLIT_IMAGE"
-          for _ in $(seq 1 30); do
-            curl -sf http://localhost:8502/_stcore/health && break
-            sleep 2
+          for port in 8503 8502; do
+            curl --retry 30 --retry-delay 2 --retry-all-errors --max-time 5 -fsS \
+              "http://127.0.0.1:$port/_stcore/health"
           done
-          curl -sf http://localhost:8502/_stcore/health
           npm ci --prefix scripts
           ./scripts/node_modules/.bin/playwright install --with-deps chromium
           STREAMLIT_URL=http://localhost:8503 node --test scripts/streamlit-first-launch.test.mjs
