@@ -1,0 +1,8 @@
+# Optional prebuilt Python services. Keep the database and dashboards from the matching checkout.
+services:
+  ingestion:
+    build: !reset null
+    image: ghcr.io/maximemichaud/oura-dashboard/ingestion:${OURA_IMAGE_TAG:-latest}
+  streamlit:
+    build: !reset null
+    image: ghcr.io/maximemichaud/oura-dashboard/streamlit:${OURA_IMAGE_TAG:-latest}
