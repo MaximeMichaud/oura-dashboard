@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.4.1](https://github.com/MaximeMichaud/oura-dashboard/compare/v0.4.0...v0.4.1) (2026-12-25)
+
+Oura Dashboard 0.4.1 is a documentation release. It completes the PostgreSQL 19 upgrade guide and corrects the command line examples. Application code, dashboards and the database schema are unchanged since 0.4.0.
+
+### Documentation
+
+* Add PostgreSQL 18 backup commands and a restore check to the upgrade instructions. The whole path from 0.3.1 was run on synthetic data, including the rollback to 18 with both dashboards.
+* Run the CLI examples through Compose. The previous `python -m oura_ingest.cli` form failed from the repository root and did not load `.env`.
+* Explain when Renovate opens dependency updates, which ones merge automatically and which ones wait for a review. Its configuration has not changed.
+* Give the 0.4.0 entry separate upgrade notes, the retry and scheduler fixes it left out, and a full changelog link.
+
+### Upgrade Notes
+
+* Upgrading from 0.4.0 requires no database migration and no new OAuth authorization.
+* Installations still on PostgreSQL 18 must follow the [upgrade instructions](README.md#upgrade-an-existing-installation). Take the backup before updating the checkout.
+
+**Full Changelog:** https://github.com/MaximeMichaud/oura-dashboard/compare/v0.4.0...v0.4.1
+
 ## [0.4.0](https://github.com/MaximeMichaud/oura-dashboard/compare/v0.3.1...v0.4.0) (2026-12-25)
 
 Oura Dashboard 0.4.0 adds 30-second sleep phases, pulse wave velocity and targeted history imports, and moves Compose to PostgreSQL 19.
