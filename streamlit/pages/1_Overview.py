@@ -2,7 +2,10 @@
 
 from datetime import date, timedelta
 
+import pandas as pd
 from components.charts import bar_chart, daily_grid, dual_axis_chart, horizontal_bar, line_chart, stacked_area
+from components.comparisons import inspect_pairs
+from components.exports import download_daily_csv
 from components.metrics import gauge_chart, stat_card, stat_card_mapped
 from components.theme import (
     BLUE,
@@ -18,6 +21,7 @@ from components.theme import (
     STRESS_MAP,
 )
 from data.providers import get_provider
+from data.weekly import average, change, complete_weeks, paired_days
 
 import streamlit as st
 
@@ -36,27 +40,80 @@ end = st.session_state.get("end_date", date.today())
 # -- Row 1: Stat cards --
 scores = provider.latest_scores(end)
 
+
+def _reading_day(key: str, running_total: bool = False) -> None:
+    """Date a reading from an earlier day, and flag a total that is still growing today."""
+    day = scores.get(f"{key}_day")
+    if pd.isna(scores.get(key)) or pd.isna(day):
+        return
+    day = pd.Timestamp(day).date()
+    if day != end:
+        st.caption(f"As of {day}", text_alignment="center")
+    elif running_total:
+        st.caption("So far today", text_alignment="center")
+
+
 c1, c2, c3, c4, c5, c6 = st.columns(6)
 with c1:
     stat_card("Sleep Score", scores.get("sleep_score"), thresholds=SCORE_THRESHOLDS)
+    _reading_day("sleep_score")
 with c2:
     stat_card("Readiness", scores.get("readiness_score"), thresholds=SCORE_THRESHOLDS)
+    _reading_day("readiness_score")
 with c3:
     stat_card("Active Cal", scores.get("active_cal"), unit=" kcal", color=ORANGE)
+    _reading_day("active_cal", running_total=True)
 with c4:
     stat_card("Steps", scores.get("steps"), color=ORANGE)
+    _reading_day("steps", running_total=True)
 with c5:
     stat_card_mapped("Stress", scores.get("stress_summary"), STRESS_MAP)
+    _reading_day("stress_summary")
 with c6:
     stat_card_mapped("Resilience", scores.get("resilience_level"), RESILIENCE_MAP)
+    _reading_day("resilience_level")
 
-st.markdown("---")
+# -- Last seven complete days against the seven before --
+trend_df = provider.scores_trend(start, end)
+recent, previous = complete_weeks(end)
+if not trend_df.empty and start <= recent.start:
+    comparable = start <= previous.start
+    st.subheader("Last 7 Complete Days")
+    if comparable:
+        note = f", compared with {previous.start} to {previous.end}. Today is not included."
+    else:
+        note = ". Today is not included. Select Last 30 days or longer to compare with the previous 7 days."
+    st.caption(f"{recent.start} to {recent.end}{note}")
+    for col, column, title, decimals in zip(
+        st.columns(3),
+        ("sleep_score", "readiness_score", "steps"),
+        ("Avg Sleep Score", "Avg Readiness", "Avg Steps"),
+        (1, 1, 0),
+    ):
+        now = average(trend_df, column, recent)
+        coverage = f"Days with data: {now.days} of 7"
+        delta = description = None
+        if comparable:
+            before = average(trend_df, column, previous)
+            coverage += f", previously {before.days} of 7"
+            delta = change(now, before, decimals)
+            if delta:
+                description = f"from {before.value:,.{decimals}f}"
+        with col:
+            st.metric(
+                title,
+                "N/A" if now.value is None else f"{now.value:,.{decimals}f}",
+                delta,
+                delta_color="off",
+                delta_arrow="off" if delta == "No change" else "auto",
+                delta_description=description,
+            )
+            st.caption(coverage)
 
 # -- Row 2: Scores & Steps Trend + Sleep Duration Breakdown --
 col_left, col_right = st.columns(2)
 
 with col_left:
-    trend_df = provider.scores_trend(start, end)
     if not trend_df.empty:
         fig = dual_axis_chart(
             trend_df,
@@ -70,7 +127,10 @@ with col_left:
             right_label="Steps",
             title="Scores & Steps Trend",
         )
+        for trace, name in zip(fig.data, ["Sleep", "Readiness", "Steps"]):
+            trace.name = name
         st.plotly_chart(fig, width="stretch")
+        download_daily_csv(trend_df, "overview", ("day", "sleep_score", "readiness_score", "steps"))
 
 with col_right:
     breakdown_df = provider.sleep_duration_breakdown(start, end)
@@ -104,6 +164,7 @@ with c2:
 
 with c3:
     stat_card("SpO2", scores.get("spo2"), unit="%", thresholds=SPO2_THRESHOLDS)
+    _reading_day("spo2")
     gauge_chart(
         scores.get("cardio_age"),
         min_val=15,
@@ -112,6 +173,7 @@ with c3:
         thresholds=CARDIO_AGE_THRESHOLDS,
         unit=" yrs",
     )
+    _reading_day("cardio_age")
 
 # -- Row 4: SpO2 Trend + HRV vs Readiness --
 col_left, col_right = st.columns(2)
@@ -139,6 +201,12 @@ with col_right:
             title="HRV vs Next-Day Readiness",
         )
         st.plotly_chart(fig, width="stretch")
+        st.caption(
+            f"{paired_days(hrv_read_df, ['hrv', 'readiness'])} of {(end - start).days + 1} days have a readiness score "
+            "and an HRV reading from the day before. Similar curves do not show that one causes the other."
+        )
+
+inspect_pairs(trend_df, hrv_read_df)
 
 # -- Row 5: Sync Status --
 sync_df = provider.sync_status()
@@ -148,6 +216,7 @@ if not sync_df.empty and "endpoint" in sync_df.columns:
 
 # -- Row 6: Weekly Trends --
 st.subheader("Weekly Trends")
+st.caption("Weeks start on Monday. Faded bars average fewer than 7 days. Steps leave out today.")
 weekly = provider.weekly_trends(start, end)
 
 w1, w2, w3, w4 = st.columns(4)
@@ -161,4 +230,10 @@ for col, key, color, title in [
         df = weekly.get(key)
         if df is not None and not df.empty:
             fig = bar_chart(df, "week", "value", color=color, title=title)
+            reading = "%{y:,.0f}" if key == "steps" else "%{y:.1f}"
+            fig.update_traces(
+                customdata=df["days"],
+                marker_opacity=[1 if days == 7 else 0.45 for days in df["days"]],
+                hovertemplate="Week of %{x|%Y-%m-%d}<br>" + reading + "<br>%{customdata} of 7 days<extra></extra>",
+            )
             st.plotly_chart(fig, width="stretch")

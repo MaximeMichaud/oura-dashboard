@@ -2,7 +2,9 @@
 
 from datetime import date, timedelta
 
+import pandas as pd
 from components.charts import horizontal_bar, line_chart, seven_day_trend
+from components.exports import download_daily_csv
 from components.metrics import gauge_chart, stat_card
 from components.theme import BLUE, CYAN, DARK_GREEN, GREEN, ORANGE, SCORE_THRESHOLDS
 from data.providers import get_provider
@@ -34,7 +36,7 @@ with c2:
 
 with c3:
     # Fixed 7-day window
-    trend_7d = provider.readiness_trend(end - timedelta(days=7), end)
+    trend_7d = provider.readiness_trend(end - timedelta(days=6), end)
     if not trend_7d.empty:
         fig = line_chart(trend_7d, "day", "score", colors=[GREEN], title="Score Trend (7d)", fill=True)
         st.plotly_chart(fig, width="stretch")
@@ -45,27 +47,32 @@ st.markdown("---")
 c1, c2 = st.columns([2, 3])
 
 with c1:
-    contributor_keys = [
-        "Activity Balance",
-        "Body Temp",
-        "HRV Balance",
-        "Prev Day Activity",
-        "Previous Night",
-        "Recovery Index",
-        "Resting HR",
-        "Sleep Balance",
-        "Sleep Regularity",
-    ]
-    names = [k for k in contributor_keys if k in latest and latest[k] is not None]
+    contributor_keys = {
+        "Activity Balance": "activity_balance",
+        "Body Temp": "body_temperature",
+        "HRV Balance": "hrv_balance",
+        "Prev Day Activity": "previous_day_activity",
+        "Previous Night": "previous_night",
+        "Recovery Index": "recovery_index",
+        "Resting HR": "resting_heart_rate",
+        "Sleep Balance": "sleep_balance",
+        "Sleep Regularity": "sleep_regularity",
+    }
+    names = [k for k in contributor_keys if pd.notna(latest.get(k))]
     values = [latest[k] for k in names]
     if names:
-        fig = horizontal_bar(names, values, thresholds=SCORE_THRESHOLDS, title="Contributors")
+        fig = horizontal_bar(names, values, thresholds=SCORE_THRESHOLDS, title="Contributors (points)")
         st.plotly_chart(fig, width="stretch")
+    if not latest:
+        st.info("No readiness data available.")
+    elif len(names) < len(contributor_keys):
+        missing = ", ".join(key for key in contributor_keys if key not in names)
+        st.caption(f"{len(names)} of {len(contributor_keys)} contributors available. Missing: {missing}.")
 
 with c2:
     contrib_trend = provider.readiness_contributors_trend(start, end)
     if not contrib_trend.empty:
-        cols = [c for c in contrib_trend.columns if c != "day"]
+        cols = ["HRV Balance", "Sleep Balance", "Recovery Index", "Resting HR", "Sleep Regularity"]
         fig = line_chart(
             contrib_trend,
             "day",
@@ -74,6 +81,9 @@ with c2:
             title="Readiness Contributors Trends",
         )
         st.plotly_chart(fig, width="stretch")
+        download_daily_csv(
+            contrib_trend.rename(columns=contributor_keys), "readiness", ("day", "score", *contributor_keys.values())
+        )
 
 # -- Row 3: Score Trend with MA + Temperature Trend --
 c1, c2 = st.columns(2)

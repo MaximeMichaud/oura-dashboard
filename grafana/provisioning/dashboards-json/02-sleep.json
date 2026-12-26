@@ -1091,7 +1091,7 @@
     },
     {
       "id": 13,
-      "title": "Resting HR Trend",
+      "title": "Lowest HR Trend",
       "type": "timeseries",
       "gridPos": {
         "h": 8,
@@ -1307,7 +1307,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT day::text as \"Date\", contributors_deep_sleep as \"Deep Sleep\", contributors_efficiency as \"Efficiency\", contributors_latency as \"Latency\", contributors_rem_sleep as \"REM Sleep\", contributors_restfulness as \"Restfulness\", contributors_timing as \"Timing\", contributors_total_sleep as \"Total Sleep\" FROM daily_sleep WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC",
+          "rawSql": "SELECT day::text as \"Date\", score as \"Score\", contributors_deep_sleep as \"Deep Sleep\", contributors_efficiency as \"Efficiency\", contributors_latency as \"Latency\", contributors_rem_sleep as \"REM Sleep\", contributors_restfulness as \"Restfulness\", contributors_timing as \"Timing\", contributors_total_sleep as \"Total Sleep\" FROM daily_sleep WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC",
           "format": "table",
           "refId": "A"
         }
@@ -1360,13 +1360,22 @@
               },
               {
                 "id": "custom.width",
-                "value": 120
+                "value": 160
               }
             ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Score" },
+            "properties": [{ "id": "custom.width", "value": 80 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Deep Sleep" },
+            "properties": [{ "id": "custom.width", "value": 120 }]
           }
         ]
       },
       "options": {
+        "frozenColumns": 1,
         "showHeader": true,
         "sortBy": [
           {

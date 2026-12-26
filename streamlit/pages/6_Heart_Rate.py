@@ -3,6 +3,7 @@
 from datetime import date, timedelta
 
 from components.charts import line_chart, local_sample_axis, pie_chart
+from components.exports import download_daily_csv
 from components.metrics import stat_card
 from components.theme import BLUE, GREEN, ORANGE, PURPLE, RED
 from data.providers import get_provider
@@ -67,3 +68,4 @@ if not daily.empty:
         smooth=False,
     )
     st.plotly_chart(fig, width="stretch")
+    download_daily_csv(daily, "heart-rate", ("day", "minimum", "average", "maximum"))

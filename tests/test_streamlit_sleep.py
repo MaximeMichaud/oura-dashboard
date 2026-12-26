@@ -1,16 +1,24 @@
+import base64
 import json
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from unittest.mock import Mock
 
+import numpy as np
 import pandas as pd
 import pytest
-from components.sleep import sleep_analysis_details, sleep_timeline
-from components.theme import RED
+from components.sleep import READINGS, latency_comparison, sleep_analysis_details, sleep_timeline
+from components.theme import RED, SLEEP_PHASE_COLORS
 from data import providers
 from data.api_provider import ApiProvider
 from data.demo_provider import DemoProvider
+from data.postgres_provider import PostgresProvider
 from streamlit.testing.v1 import AppTest
+
+import streamlit as st
+
+SLEEP_PAGE = str(Path(__file__).parents[1] / "streamlit/pages/2_Sleep.py")
+HEART_RATE, HRV = READINGS["Heart rate"], READINGS["HRV"]
 
 
 def test_api_sleep_session_keeps_both_phase_resolutions_and_sample_metadata():
@@ -192,3 +200,295 @@ def test_analysis_details_only_include_information_reported_by_oura():
     assert not sleep_analysis_details({"sleep_analysis_reason": "unknown"})
     assert sleep_analysis_details({"sleep_algorithm_version": "v1"}) == "Sleep algorithm v1"
     assert sleep_analysis_details({"sleep_analysis_reason": "background_sleep_analysis"}) == "Background analysis"
+
+
+def _open_page(monkeypatch, provider, start=None, end=None, timezone="America/Toronto"):
+    monkeypatch.setattr(providers, "get_provider", lambda: provider)
+    monkeypatch.setattr("components.sidebar.render_sidebar", lambda: None)
+    st.cache_data.clear()
+    page = AppTest.from_file(SLEEP_PAGE, default_timeout=20)
+    page.session_state["user_timezone"] = timezone
+    if start:
+        page.session_state["start_date"], page.session_state["end_date"] = start, end
+    page.run()
+    assert not page.exception, [str(error) for error in page.exception]
+    return page
+
+
+def _plots(block):
+    specs = [json.loads(chart.proto.spec) for chart in block.get("plotly_chart")]
+    return {spec["layout"]["title"]["text"].split("<br>")[0]: spec for spec in specs}
+
+
+def _values(raw):
+    """Plotly ships numeric arrays as base64. Return plain numbers, with None for gaps."""
+    if isinstance(raw, dict):
+        raw = np.frombuffer(base64.b64decode(raw["bdata"]), dtype=raw["dtype"])
+    return [None if pd.isna(value) else float(value) for value in raw]
+
+
+def _separate_charts(page):
+    return next(block for block in page.expander if block.label == "Separate charts")
+
+
+NIGHT = date(2026, 7, 8)
+NIGHT_RECORD = {
+    "id": "night",
+    "day": NIGHT.isoformat(),
+    "type": "long_sleep",
+    "bedtime_start": "2026-07-08T03:59:00+00:00",
+    "bedtime_end": "2026-07-08T04:15:00+00:00",
+    # Asleep from 23:59:30, with 30-second phases and slower samples.
+    "sleep_phase_30_sec": "4" + "1" * 10 + "44" + "2" * 10 + "3" * 9,
+    "sleep_phase_5_min": "414",
+    "heart_rate": {"interval": 300, "items": [49, 51, None, 53]},
+    "hrv": {"timestamp": "2026-07-08T03:59:30+00:00", "interval": 240, "items": [34, 35, 33, 37]},
+    "average_heart_rate": 52.4,
+    "average_hrv": 35,
+}
+
+
+def _api_night(record):
+    provider = ApiProvider("test-token")
+    provider._fetch_cached = lambda endpoint, *_args, **_kwargs: [record] if endpoint == "sleep" else []
+    return provider
+
+
+def _postgres_night(monkeypatch, record):
+    """Return rows as psycopg2 does: parsed dates and JSONB, NaN for a NULL number."""
+    row = record | {name: pd.Timestamp(record[name]) for name in ("bedtime_start", "bedtime_end")}
+    row |= {"day": NIGHT, "total_sleep": float("nan"), "latency": float("nan")}
+
+    def query(sql, params=None):
+        if "SELECT * FROM sleep" in sql:
+            return pd.DataFrame([row])
+        if "SELECT DISTINCT day FROM sleep" in sql:
+            return pd.DataFrame({"day": [NIGHT]})
+        return pd.DataFrame()
+
+    monkeypatch.setattr("data.postgres_provider.query_df", query)
+    return PostgresProvider()
+
+
+@pytest.fixture(params=["api", "postgres"])
+def open_night(request, monkeypatch):
+    def start(**changes):
+        record = NIGHT_RECORD | changes
+        provider = _api_night(record) if request.param == "api" else _postgres_night(monkeypatch, record)
+        return _open_page(monkeypatch, provider, NIGHT, NIGHT)
+
+    return start
+
+
+def test_night_chart_joins_time_phase_value_and_unit_at_each_recorded_sample(open_night):
+    page = open_night()
+    chart = _plots(page)["Heart Rate (bpm) by Sleep Phase"]
+    points = chart["data"][0]
+
+    # Three samples in the sleep window, not one per 30-second phase.
+    assert [pd.Timestamp(x) for x in points["x"]] == [
+        pd.Timestamp(f"2026-07-08 {clock}") for clock in ["00:04:00", "00:09:00", "00:14:00"]
+    ]
+    assert _values(points["y"]) == [51, None, 53]
+    assert points["customdata"] == ["Deep", "Light", "REM"]
+    assert points["hovertext"] == ["00:04:00 EDT", "00:09:00 EDT", "00:14:00 EDT"]
+    assert points["marker"]["color"] == [SLEEP_PHASE_COLORS[phase] for phase in points["customdata"]]
+    assert points["hovertemplate"] == "<b>%{y} bpm</b><br>%{customdata} · %{hovertext}<extra></extra>"
+    assert points["connectgaps"] is False
+
+    page.segmented_control[0].select("HRV").run()
+    assert not page.exception
+    plots = _plots(page)
+    assert "Heart Rate (bpm) by Sleep Phase" not in plots
+    points = plots["HRV (ms) by Sleep Phase"]["data"][0]
+    assert _values(points["y"]) == [34, 35, 33, 37]
+    assert points["customdata"] == ["Deep", "Deep", "Light", "REM"]
+    assert points["hovertext"][0] == "23:59:30 EDT"
+    assert "ms</b>" in points["hovertemplate"]
+
+
+def test_night_chart_draws_each_phase_in_its_own_lane_on_the_same_clock(open_night):
+    page = open_night()
+    chart = _plots(page)["Heart Rate (bpm) by Sleep Phase"]
+    timeline = _plots(page)["Sleep Phase Timeline (30 s)"]
+    lanes = chart["data"][1:]
+
+    assert {lane["name"] for lane in lanes} == {"Deep", "Awake", "Light", "REM"}
+    for lane, bar in zip(lanes, timeline["data"]):
+        assert lane["yaxis"] == "y2" and set(lane["y"]) == {lane["name"]}
+        assert lane["hovertext"] == bar["hovertext"]
+        assert lane["base"] == bar["base"]
+    assert chart["layout"]["yaxis2"]["categoryarray"] == ["Deep", "Light", "REM", "Awake"]
+    assert chart["layout"]["xaxis"]["range"] == timeline["layout"]["xaxis"]["range"]
+
+
+def test_night_chart_follows_the_theme_and_leaves_swipes_to_the_page(open_night):
+    layout = _plots(open_night())["Heart Rate (bpm) by Sleep Phase"]["layout"]
+
+    assert "color" not in layout.get("font", {})
+    assert "paper_bgcolor" not in layout and "plot_bgcolor" not in layout
+    assert layout["dragmode"] is False
+    # Unlike -1, a finite distance keeps Plotly from matching a phase bar far from the pointer.
+    assert layout["hovermode"] == "closest" and layout["hoverdistance"] > 0
+
+
+def test_night_summary_names_the_phase_of_each_extreme_and_counts_gaps(open_night):
+    page = open_night()
+    summary = (
+        "Lowest 51 bpm at 00:04 EDT (Deep) · Mean 52 bpm · Highest 53 bpm at 00:14 EDT (REM)"
+        " · Gaps: 1 of 3 samples missing"
+    )
+    assert summary in [caption.value for caption in page.caption]
+    assert not page.info or all("samples" not in info.value for info in page.info)
+
+    timeline = sleep_timeline({"bedtime_start": "2026-07-08T03:00:00Z", "sleep_phase_5_min": "1223"}, "UTC")
+    repeated = timeline.night_summary({"heart_rate": {"items": [52, 48, 48, 60.5]}}, HEART_RATE)
+    assert repeated == "Lowest 48 bpm first at 03:05 UTC (Light) · Mean 52 bpm · Highest 60.5 bpm at 03:15 UTC (REM)"
+
+
+def test_separate_charts_stay_available_behind_the_combined_one(open_night):
+    block = _separate_charts(open_night())
+    assert not block.proto.expanded
+    assert list(_plots(block)) == ["Sleep Phase Timeline (30 s)", "Heart Rate During Sleep", "HRV During Sleep"]
+
+
+@pytest.mark.parametrize(
+    "samples",
+    [
+        pytest.param(None, id="absent"),
+        pytest.param({"interval": 300, "items": [None, None, None, None]}, id="all-missing"),
+        pytest.param({"timestamp": "2026-07-08T09:00:00+00:00", "interval": 300, "items": [50, 51]}, id="outside"),
+    ],
+)
+@pytest.mark.parametrize("average", [52.4, None])
+def test_a_reading_without_a_curve_is_explained_next_to_the_phases(open_night, samples, average):
+    page = open_night(heart_rate=samples, average_heart_rate=average)
+    note = "Heart Rate: no valid samples between 23:59 EDT and 00:15 EDT, so there is no curve for this night."
+    if average is not None:
+        note += " Oura reports the nightly average (52 bpm) separately."
+
+    assert note in [info.value for info in page.info]
+    block = _separate_charts(page)
+    assert block.proto.expanded
+    assert list(_plots(block)) == ["Sleep Phase Timeline (30 s)", "HRV During Sleep"]
+    assert not any("by Sleep Phase" in title for title in _plots(page))
+
+    page.segmented_control[0].select("HRV").run()
+    assert not page.exception
+    assert "HRV (ms) by Sleep Phase" in _plots(page)
+    assert note not in [info.value for info in page.info]
+
+
+@pytest.mark.parametrize("average", [35, None])
+def test_unusable_phases_are_explained_instead_of_leaving_a_blank(open_night, average):
+    page = open_night(sleep_phase_30_sec=None, sleep_phase_5_min="444", average_hrv=average)
+    (note,) = [info.value for info in page.info if "sleep timeline" in info.value]
+
+    assert note.startswith("The sleep phases or bedtime for this night are missing or incomplete")
+    assert note.endswith("Oura reports the summary values above separately.") is (average is not None)
+    assert not page.segmented_control
+    assert not any("Sleep Phase Timeline" in title for title in _plots(page))
+
+
+@pytest.mark.parametrize(
+    ("bedtime", "clocks"),
+    [
+        ("2026-11-01T05:50:00Z", ["01:50 EDT", "01:55 EDT", "01:00 EST", "01:05 EST"]),
+        ("2026-03-08T06:50:00Z", ["01:50 EST", "01:55 EST", "03:00 EDT", "03:05 EDT"]),
+    ],
+)
+def test_night_chart_separates_the_repeated_hour(bedtime, clocks):
+    session = {"bedtime_start": bedtime, "sleep_phase_5_min": "1223", "hrv": {"items": [40, 41, 42, 43]}}
+    timeline = sleep_timeline(session, "America/Toronto")
+    chart = timeline.night_chart(session, HRV)
+    points = chart.data[0]
+
+    assert list(points.hovertext) == [clock.replace(" ", ":00 ") for clock in clocks]
+    assert list(points.customdata) == ["Deep", "Light", "Light", "REM"]
+    assert set(pd.Series(pd.to_datetime(points.x)).diff().dropna()) == {pd.Timedelta(minutes=5)}
+    assert chart.layout.xaxis.ticktext[0] == clocks[0]
+    summary = timeline.night_summary(session, HRV)
+    assert f"Lowest 40 ms at {clocks[0]} (Deep)" in summary
+    assert f"Highest 43 ms at {clocks[-1]} (REM)" in summary
+
+
+def test_demo_night_matches_its_phase_codes_and_keeps_the_chosen_reading(monkeypatch):
+    provider = DemoProvider()
+    end = date.today() - timedelta(days=1)
+    page = _open_page(monkeypatch, provider, end - timedelta(days=5), end)
+    page.segmented_control[0].select("HRV").run()
+    page.sidebar.selectbox[0].select(end - timedelta(days=3)).run()
+
+    assert not page.exception
+    assert page.segmented_control[0].value == "HRV"
+    session = provider.sleep_session(end - timedelta(days=3))
+    codes, values = session["sleep_phase_5_min"], session["hrv"]["items"]
+    first, last = len(codes) - len(codes.lstrip("4")), len(codes.rstrip("4"))
+    points = _plots(page)["HRV (ms) by Sleep Phase"]["data"][0]
+    names = {"1": "Deep", "2": "Light", "3": "REM", "4": "Awake"}
+    assert points["customdata"] == [names[code] for code in codes[first:last]]
+    assert _values(points["y"]) == values[first:last]
+
+
+WEEK = pd.date_range("2026-11-09", periods=7)  # Monday to Sunday.
+
+
+@pytest.mark.parametrize(
+    ("minutes", "expected"),
+    [
+        pytest.param(
+            [10, 0, None, 7, 30, 4, 6],
+            "Median latency: Mon-Fri **8.5 min** (4 nights) · Sat-Sun **5 min** (2 nights)"
+            " · **3.5 min shorter** on Sat-Sun",
+            id="missing-skipped-zero-kept",
+        ),
+        pytest.param(
+            [5, None, None, None, None, None, 9.25],
+            "Median latency: Mon-Fri **5 min** (1 night) · Sat-Sun **9.2 min** (1 night)"
+            " · **4.2 min longer** on Sat-Sun",
+            id="single-nights",
+        ),
+        pytest.param(
+            [8, 8, 8, 8, 8, 8, 8],
+            "Median latency: Mon-Fri **8 min** (5 nights) · Sat-Sun **8 min** (2 nights) · No difference",
+            id="equal",
+        ),
+        pytest.param(
+            [8, 9, 10, None, None, None, None],
+            "Median latency: Mon-Fri **9 min** (3 nights) · Sat-Sun no reading",
+            id="one-group",
+        ),
+        pytest.param([None] * 7, None, id="all-missing"),
+    ],
+)
+def test_latency_comparison_uses_recorded_nights_only(minutes, expected):
+    assert latency_comparison(pd.DataFrame({"day": WEEK, "latency_min": minutes})) == expected
+    # PostgreSQL returns dates and may leave a column of objects.
+    rows = pd.DataFrame({"day": WEEK.date, "latency_min": pd.Series(minutes, dtype=object)})
+    assert latency_comparison(rows) == expected
+
+
+def test_latency_comparison_only_counts_the_selected_dates(monkeypatch):
+    provider = DemoProvider()
+    end = date.today() - timedelta(days=1)
+    start = end - timedelta(days=13)
+    page = _open_page(monkeypatch, provider, start, end)
+
+    comparison = latency_comparison(provider.sleep_latency_trend(start, end))
+    assert "(10 nights)" in comparison and "(4 nights)" in comparison
+    assert comparison in [element.value for element in page.markdown]
+
+
+def test_contributors_table_shows_the_overall_score_beside_a_pinned_date(monkeypatch):
+    provider = DemoProvider()
+    table = pd.DataFrame({"Date": ["2026-11-10", "2026-11-09"], "Score": [81, None], "Timing": [70, 0]})
+    monkeypatch.setattr(provider, "sleep_contributors_table", lambda *_: table)
+    page = _open_page(monkeypatch, provider)
+
+    (shown,) = page.dataframe
+    columns = json.loads(shown.proto.columns)
+    assert columns["Date"]["pinned"] is True
+    for name in ("Score", "Timing"):
+        assert columns[name]["type_config"]["type"] == "progress"
+        assert (columns[name]["type_config"]["min_value"], columns[name]["type_config"]["max_value"]) == (0, 100)
+    assert pd.isna(shown.value["Score"].iloc[1]) and shown.value["Timing"].iloc[1] == 0

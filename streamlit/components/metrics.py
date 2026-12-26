@@ -31,10 +31,11 @@ def stat_card(title, value, unit="", color=None, thresholds=None, fmt=None):
 
     st.markdown(
         f"""
-    <div style="background:rgba(255,255,255,0.05); border-radius:8px; padding:16px;
+    <div style="background:rgba(255,255,255,0.05); border-radius:8px; padding:16px 8px; container-type:inline-size;
                 text-align:center; border-left:4px solid {color}; margin-bottom:8px;">
-        <div style="font-size:0.8rem; color:#999; margin-bottom:4px;">{title}</div>
-        <div style="font-size:1.8rem; font-weight:bold; color:{color};">{display}{unit}</div>
+        <div style="font-size:0.8rem; opacity:0.78; margin-bottom:4px;">{title}</div>
+        <div style="font-size:clamp(0.95rem, 15cqi, 1.75rem); line-height:2.5rem;
+                    font-weight:bold; color:{color};">{display}{unit}</div>
     </div>
     """,
         unsafe_allow_html=True,
@@ -48,16 +49,7 @@ def stat_card_mapped(title, raw_value, mapping):
     else:
         label, color = "N/A", "#888888"
 
-    st.markdown(
-        f"""
-    <div style="background:rgba(255,255,255,0.05); border-radius:8px; padding:16px;
-                text-align:center; border-left:4px solid {color}; margin-bottom:8px;">
-        <div style="font-size:0.8rem; color:#999; margin-bottom:4px;">{title}</div>
-        <div style="font-size:1.8rem; font-weight:bold; color:{color};">{label}</div>
-    </div>
-    """,
-        unsafe_allow_html=True,
-    )
+    stat_card(title, label, color=color)
 
 
 def gauge_chart(value, min_val=0, max_val=100, title="", thresholds=None, unit=""):
@@ -65,10 +57,11 @@ def gauge_chart(value, min_val=0, max_val=100, title="", thresholds=None, unit="
     if pd.isna(value):
         st.markdown(
             f"""
-        <div style="background:rgba(255,255,255,0.05); border-radius:8px; padding:16px;
+        <div style="background:rgba(255,255,255,0.05); border-radius:8px; padding:16px 8px; container-type:inline-size;
                     text-align:center; margin-bottom:8px;">
-            <div style="font-size:0.8rem; color:#999; margin-bottom:4px;">{title}</div>
-            <div style="font-size:1.8rem; font-weight:bold; color:#888;">N/A</div>
+            <div style="font-size:0.8rem; opacity:0.78; margin-bottom:4px;">{title}</div>
+            <div style="font-size:clamp(0.95rem, 15cqi, 1.75rem); line-height:2.5rem;
+                    font-weight:bold; color:#888;">N/A</div>
         </div>
         """,
             unsafe_allow_html=True,
@@ -109,6 +102,6 @@ def gauge_chart(value, min_val=0, max_val=100, title="", thresholds=None, unit="
     st.plotly_chart(fig, width="stretch")
     if title:
         st.markdown(
-            f"<p style='text-align:center; color:#999; margin-top:-10px;'>{title}</p>",
+            f"<p style='text-align:center; opacity:0.78; margin-top:-10px;'>{title}</p>",
             unsafe_allow_html=True,
         )

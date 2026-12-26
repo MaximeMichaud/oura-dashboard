@@ -1086,14 +1086,14 @@
     },
     {
       "id": 19,
-      "title": "Weekly Steps",
+      "title": "Weekly Steps (completed days)",
       "type": "barchart",
       "gridPos": { "h": 6, "w": 6, "x": 12, "y": 35 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
       "targets": [
         {
           "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT (date_trunc('week', day::timestamp) AT TIME ZONE '$__timezone') AS time, AVG(steps)::int AS \"Avg Steps\" FROM daily_activity WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date GROUP BY 1 ORDER BY 1",
+          "rawSql": "SELECT (date_trunc('week', day::timestamp) AT TIME ZONE '$__timezone') AS time, AVG(steps)::int AS \"Avg Steps\" FROM daily_activity WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AND day < (now() AT TIME ZONE '$__timezone')::date GROUP BY 1 ORDER BY 1",
           "format": "table",
           "refId": "A"
         }

@@ -10,10 +10,14 @@ from plotly.subplots import make_subplots
 import streamlit as st
 from components.theme import get_threshold_color, hex_to_rgba
 
+# Leave room for titles when a touch device keeps the Plotly toolbar visible.
+COMPACT_TOOLBAR = {
+    "modeBarButtonsToRemove": ["toImage", "pan2d", "select2d", "lasso2d", "zoomIn2d", "zoomOut2d", "autoScale2d"],
+}
+
 _LAYOUT_DEFAULTS = dict(
     paper_bgcolor="rgba(0,0,0,0)",
     plot_bgcolor="rgba(0,0,0,0)",
-    font=dict(color="#e0e0e0"),
     margin=dict(t=40, b=40, l=50, r=20),
     legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
     xaxis=dict(gridcolor="rgba(255,255,255,0.08)"),

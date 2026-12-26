@@ -289,6 +289,7 @@ class ApiProvider:
     # Latest scores
     # ------------------------------------------------------------------
     def latest_scores(self, end_date: date) -> dict:
+        """Latest daily scores for overview stat cards, each with the day it was recorded."""
         result = {}
 
         for ep, field, out_key in [
@@ -305,6 +306,7 @@ class ApiProvider:
                 else:
                     last = _latest_record(data, end_date)
                     result[out_key] = last.get(field) if last else None
+                result[f"{out_key}_day"] = last.get("day") if last else None
             except Exception:
                 result[out_key] = None
 
@@ -325,6 +327,7 @@ class ApiProvider:
             if activity:
                 result["active_cal"] = activity.get("active_calories")
                 result["steps"] = activity.get("steps")
+                result["active_cal_day"] = result["steps_day"] = activity.get("day")
         except Exception:
             pass
 
@@ -337,6 +340,7 @@ class ApiProvider:
             )
             if stress:
                 result["stress_summary"] = stress.get("day_summary")
+                result["stress_summary_day"] = stress.get("day")
         except Exception:
             pass
 
@@ -365,17 +369,9 @@ class ApiProvider:
         readiness = self._fetch_cached("daily_readiness", start, end)
         activity = self._fetch_cached("daily_activity", start, end)
 
-        sleep_df = (
-            pd.DataFrame(sleep)[["day", "score"]].rename(columns={"score": "sleep_score"})
-            if sleep
-            else pd.DataFrame(columns=["day", "sleep_score"])
-        )
-        read_df = (
-            pd.DataFrame(readiness)[["day", "score"]].rename(columns={"score": "readiness_score"})
-            if readiness
-            else pd.DataFrame(columns=["day", "readiness_score"])
-        )
-        act_df = pd.DataFrame(activity)[["day", "steps"]] if activity else pd.DataFrame(columns=["day", "steps"])
+        sleep_df = pd.DataFrame(sleep, columns=["day", "score"]).rename(columns={"score": "sleep_score"})
+        read_df = pd.DataFrame(readiness, columns=["day", "score"]).rename(columns={"score": "readiness_score"})
+        act_df = pd.DataFrame(activity, columns=["day", "steps"])
 
         df = sleep_df.merge(read_df, on="day", how="outer").merge(act_df, on="day", how="outer")
         df["day"] = pd.to_datetime(df["day"])
@@ -388,10 +384,11 @@ class ApiProvider:
             records.append(
                 {
                     "day": day,
-                    "deep": (d.get("deep_sleep_duration") or 0) / 3600.0,
-                    "light": (d.get("light_sleep_duration") or 0) / 3600.0,
-                    "rem": (d.get("rem_sleep_duration") or 0) / 3600.0,
-                    "awake": (d.get("awake_time") or 0) / 3600.0,
+                    "total_sleep": d.get("total_sleep_duration"),
+                    "deep": d["deep_sleep_duration"] / 3600.0 if d.get("deep_sleep_duration") is not None else None,
+                    "light": d["light_sleep_duration"] / 3600.0 if d.get("light_sleep_duration") is not None else None,
+                    "rem": d["rem_sleep_duration"] / 3600.0 if d.get("rem_sleep_duration") is not None else None,
+                    "awake": d["awake_time"] / 3600.0 if d.get("awake_time") is not None else None,
                 }
             )
         df = pd.DataFrame(records)
@@ -404,7 +401,7 @@ class ApiProvider:
         last = _latest_record(self._fetch_cached("daily_sleep", _HISTORY_START, end_date), end_date)
         if not last:
             return pd.DataFrame()
-        c = last.get("contributors", {})
+        c = last.get("contributors") or {}
         return pd.DataFrame(
             [
                 {
@@ -465,34 +462,24 @@ class ApiProvider:
         return df
 
     def weekly_trends(self, start: date, end: date) -> dict[str, pd.DataFrame]:
-        result = {}
-        for ep, field, key in [
-            ("daily_sleep", "score", "sleep"),
-            ("daily_readiness", "score", "readiness"),
-            ("daily_activity", "steps", "steps"),
-        ]:
-            data = self._fetch_cached(ep, start, end)
-            if data:
-                df = pd.DataFrame(data)
-                df["day"] = pd.to_datetime(df["day"])
-                df["week"] = df["day"].dt.to_period("W").dt.start_time
-                result[key] = df.groupby("week")[field].mean().reset_index()
-                result[key].columns = ["week", "value"]
-            else:
-                result[key] = pd.DataFrame(columns=["week", "value"])
+        """Weekly averages with the number of recorded days. Steps leave out the end day, still in progress."""
 
-        # HRV from sleep
-        sleep = self._fetch_cached("sleep", start, end)
-        if sleep:
-            primary = {day: s.get("average_hrv") for day, s in _primary_sleep_by_day(sleep).items()}
-            hrv_df = pd.DataFrame(list(primary.items()), columns=["day", "average_hrv"])
-            hrv_df["day"] = pd.to_datetime(hrv_df["day"])
-            hrv_df["week"] = hrv_df["day"].dt.to_period("W").dt.start_time
-            result["hrv"] = hrv_df.groupby("week")["average_hrv"].mean().reset_index()
-            result["hrv"].columns = ["week", "value"]
-        else:
-            result["hrv"] = pd.DataFrame(columns=["week", "value"])
-        return result
+        def by_week(values: dict[str, Any]) -> pd.DataFrame:
+            df = pd.DataFrame(list(values.items()), columns=["day", "value"])
+            df["value"] = pd.to_numeric(df["value"])
+            df["week"] = pd.to_datetime(df["day"]).dt.to_period("W").dt.start_time
+            return df.groupby("week")["value"].agg(value="mean", days="count").reset_index()
+
+        sleep = self._fetch_cached("daily_sleep", start, end)
+        readiness = self._fetch_cached("daily_readiness", start, end)
+        activity = _records_on_or_before(self._fetch_cached("daily_activity", start, end), end - timedelta(days=1))
+        nights = _primary_sleep_by_day(self._fetch_cached("sleep", start, end))
+        return {
+            "sleep": by_week({row["day"]: row.get("score") for row in sleep}),
+            "readiness": by_week({row["day"]: row.get("score") for row in readiness}),
+            "steps": by_week({row["day"]: row.get("steps") for row in activity}),
+            "hrv": by_week({day: night.get("average_hrv") for day, night in nights.items()}),
+        }
 
     def sync_status(self) -> pd.DataFrame:
         return pd.DataFrame(columns=["endpoint", "last_sync_date", "updated_at", "status"])
@@ -500,6 +487,17 @@ class ApiProvider:
     # ------------------------------------------------------------------
     # Sleep page
     # ------------------------------------------------------------------
+    def latest_sleep_episode(self, start: date, end: date) -> dict | None:
+        records = self._fetch_cached("sleep", start, end)
+        episodes = [row for row in records if row.get("type") in ("long_sleep", "late_nap", "sleep")]
+        if not episodes:
+            return None
+        # Compare instants even if the UTC offset changed between episodes.
+        stamps = pd.to_datetime(
+            [row.get("bedtime_start") for row in episodes], format="ISO8601", utc=True, errors="coerce"
+        )
+        return episodes[stamps.argmax()] if stamps.notna().any() else None
+
     def available_nights(self, start: date, end: date) -> list[date]:
         data = self._fetch_cached("sleep", start, end)
         nights = sorted({d["day"] for d in data if d.get("type") == "long_sleep"}, reverse=True)
@@ -567,10 +565,11 @@ class ApiProvider:
         data = self._fetch_cached("daily_sleep", start, end)
         records = []
         for d in data:
-            c = d.get("contributors", {})
+            c = d.get("contributors") or {}
             records.append(
                 {
                     "Date": d["day"],
+                    "Score": d.get("score"),
                     "Deep Sleep": c.get("deep_sleep"),
                     "Efficiency": c.get("efficiency"),
                     "Latency": c.get("latency"),
@@ -621,7 +620,7 @@ class ApiProvider:
         last = _latest_record(self._fetch_cached("daily_readiness", _HISTORY_START, end_date), end_date)
         if not last:
             return {}
-        c = last.get("contributors", {})
+        c = last.get("contributors") or {}
         return {
             "score": last.get("score"),
             "temperature_deviation": last.get("temperature_deviation"),
@@ -640,7 +639,7 @@ class ApiProvider:
         data = self._fetch_cached("daily_readiness", start, end)
         if not data:
             return pd.DataFrame(columns=["day", "score"])
-        df = pd.DataFrame(data)[["day", "score"]]
+        df = pd.DataFrame(data).reindex(columns=["day", "score"])
         df["day"] = pd.to_datetime(df["day"])
         return df.sort_values("day")
 
@@ -648,10 +647,15 @@ class ApiProvider:
         data = self._fetch_cached("daily_readiness", start, end)
         records = []
         for d in data:
-            c = d.get("contributors", {})
+            c = d.get("contributors") or {}
             records.append(
                 {
                     "day": d["day"],
+                    "score": d.get("score"),
+                    "Activity Balance": c.get("activity_balance"),
+                    "Body Temp": c.get("body_temperature"),
+                    "Prev Day Activity": c.get("previous_day_activity"),
+                    "Previous Night": c.get("previous_night"),
                     "HRV Balance": c.get("hrv_balance"),
                     "Sleep Balance": c.get("sleep_balance"),
                     "Recovery Index": c.get("recovery_index"),
@@ -669,7 +673,9 @@ class ApiProvider:
         data = self._fetch_cached("daily_readiness", start, end)
         if not data:
             return pd.DataFrame(columns=["day", "temp"])
-        df = pd.DataFrame(data)[["day", "temperature_deviation"]].rename(columns={"temperature_deviation": "temp"})
+        df = pd.DataFrame(data, columns=["day", "temperature_deviation"]).rename(
+            columns={"temperature_deviation": "temp"}
+        )
         df["day"] = pd.to_datetime(df["day"])
         return df.sort_values("day")
 
@@ -680,18 +686,21 @@ class ApiProvider:
         last = _latest_record(self._fetch_cached("daily_activity", _HISTORY_START, end_date), end_date)
         if not last:
             return {}
-        c = last.get("contributors", {})
+        c = last.get("contributors") or {}
+        distance = last.get("equivalent_walking_distance")
         return {
+            "day": last["day"],
             "score": last.get("score"),
             "active_calories": last.get("active_calories"),
             "total_calories": last.get("total_calories"),
             "steps": last.get("steps"),
-            "distance_km": (last.get("equivalent_walking_distance") or 0) / 1000.0,
+            "distance_km": None if distance is None else distance / 1000.0,
             "high_h": (last.get("high_activity_time") or 0) / 3600.0,
             "medium_h": (last.get("medium_activity_time") or 0) / 3600.0,
             "low_h": (last.get("low_activity_time") or 0) / 3600.0,
             "sedentary_h": (last.get("sedentary_time") or 0) / 3600.0,
             "resting_h": (last.get("resting_time") or 0) / 3600.0,
+            "non_wear_time": last.get("non_wear_time"),
             "average_met_minutes": last.get("average_met_minutes"),
             "Daily Targets": c.get("meet_daily_targets"),
             "Move Hourly": c.get("move_every_hour"),
@@ -709,6 +718,7 @@ class ApiProvider:
             return pd.DataFrame()
         records = []
         for d in data:
+            distance = d.get("equivalent_walking_distance")
             records.append(
                 {
                     "day": d["day"],
@@ -716,7 +726,7 @@ class ApiProvider:
                     "total_calories": d.get("total_calories"),
                     "steps": d.get("steps"),
                     "score": d.get("score") if d.get("score") else None,
-                    "distance_km": (d.get("equivalent_walking_distance") or 0) / 1000.0,
+                    "distance_km": None if distance is None else distance / 1000.0,
                     "met": d.get("average_met_minutes"),
                     "target_calories": d.get("target_calories"),
                     "target_meters": d.get("target_meters"),
@@ -776,7 +786,7 @@ class ApiProvider:
         last = _latest_record(self._fetch_cached("daily_resilience", _HISTORY_START, end_date), end_date)
         if not last:
             return {}
-        c = last.get("contributors", {})
+        c = last.get("contributors") or {}
         return {
             "level": last.get("level"),
             "Sleep Recovery": c.get("sleep_recovery"),
@@ -910,6 +920,23 @@ class ApiProvider:
         if not df.empty:
             df = df.sort_values("time", key=_utc_instants, ascending=False)
         return df
+
+    def tag_mentions(self, start: date, end: date) -> pd.DataFrame:
+        """One row per tag name and entry with its Oura days, without comments. Reuses the pages read by tags()."""
+        rows = []
+        for item in self._fetch_cached("tag", start, end):
+            for name in item.get("tags") or [None]:
+                rows.append({"name": name, "start_day": item.get("day")})
+        for item in self._fetch_cached("enhanced_tag", start, end):
+            rows.append(
+                {
+                    "name": item.get("custom_name"),
+                    "code": item.get("tag_type_code"),
+                    "start_day": item.get("start_day"),
+                    "end_day": item.get("end_day"),
+                }
+            )
+        return pd.DataFrame(rows, columns=["name", "code", "start_day", "end_day"])
 
     def rest_modes(self, start: date, end: date) -> pd.DataFrame:
         data = self._fetch_cached("rest_mode_period", start, end)

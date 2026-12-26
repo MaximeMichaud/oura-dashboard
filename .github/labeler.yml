@@ -27,6 +27,7 @@ docker:
       - any-glob-to-any-file:
           - "Dockerfile*"
           - "docker-compose*"
+          - "compose.*.yaml"
 
 config:
   - changed-files:

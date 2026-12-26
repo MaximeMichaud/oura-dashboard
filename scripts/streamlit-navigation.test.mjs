@@ -100,3 +100,58 @@ test("one Back after reloading Ring returns to Context with the selected timezon
   assert.equal(await picker("Timezone").inputValue(), timezone);
   assert.equal(await historyLength(), initialLength + 2);
 });
+
+async function downloadText(page, label, expectedName) {
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: label, exact: true }).click();
+  const download = await pending;
+  assert.match(download.suggestedFilename(), expectedName);
+  const chunks = [];
+  for await (const chunk of await download.createReadStream()) chunks.push(chunk);
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+test("a sample night opens from home in the chosen timezone and downloads only its summary", async (t) => {
+  const { page, ready, picker } = await openDashboard(t, "Overview");
+  await page.goto(`${baseUrl}/?tz=Europe%2FParis`);
+  await page.getByText("Choose another night or switch to HRV").click();
+  await ready("Sleep");
+  assert.equal(await picker("Timezone").inputValue(), "Europe/Paris");
+  const night = await picker("Night").inputValue();
+  await page.getByText("HRV", { exact: true }).click();
+  await page.getByText("HRV (ms) by Sleep Phase", { exact: true }).waitFor();
+  await page.getByText("Separate charts", { exact: true }).click();
+  await page.getByText("HRV During Sleep", { exact: false }).first().waitFor();
+  const summary = JSON.parse(await downloadText(page, "Download selected night JSON", /^oura-demo-night-.*\.json$/));
+  assert.equal(summary.day, night);
+  assert.ok(summary.primary_sleep.total_sleep_seconds > 0);
+  assert.deepEqual(Object.keys(summary), ["day", "sleep_score", "primary_sleep"]);
+});
+
+test("the filtered overview CSV uses consecutive dates and leaves out other fields", async (t) => {
+  const { page, choose } = await openDashboard(t, "Overview");
+  await choose("Time Range", "Last 7 days");
+  const csv = await downloadText(page, "Download overview CSV", /^oura-demo-overview\.csv$/);
+  const [header, ...rows] = csv.trim().split("\n");
+  assert.equal(header, "day,sleep_score,readiness_score,steps");
+  // Seven completed days plus today if it has already synced in the chosen zone.
+  assert.ok(rows.length >= 6 && rows.length <= 8);
+  const days = rows.map((row) => row.split(",")[0]);
+  assert.deepEqual(days, [...new Set(days)].sort());
+  for (let i = 1; i < days.length; i++) assert.equal(Date.parse(days[i]) - Date.parse(days[i - 1]), 86400000);
+  await page.getByText("Compare next-day scores", { exact: true }).click();
+  await page.getByText(/complete pairs\./).first().waitFor();
+  await page.getByText("HRV and next-day readiness", { exact: true }).click();
+  await page.getByText("HRV (ms)", { exact: true }).last().waitFor();
+  assert.equal(await page.getByTestId("stException").count(), 0);
+});
+
+test("changing score day keeps the tag comparison visible", async (t) => {
+  const { page } = await openDashboard(t, "Context");
+  await page.getByRole("tab", { name: "Tags" }).click();
+  await page.getByText("Explore scores around a tag", { exact: true }).click();
+  await page.getByText("Next day", { exact: true }).click();
+  await page.getByText(/paired with the next day's score/).waitFor();
+  await page.getByText("Scores within 7 days of this entry", { exact: true }).waitFor();
+  assert.equal(await page.getByTestId("stException").count(), 0);
+});

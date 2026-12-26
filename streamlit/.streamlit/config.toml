@@ -1,5 +1,5 @@
 [theme]
-primaryColor = "#1F77B4"
+primaryColor = "#72BAEE"
 backgroundColor = "#1a1a2e"
 secondaryBackgroundColor = "#16213e"
 textColor = "#e0e0e0"
@@ -11,3 +11,6 @@ port = 8501
 
 [browser]
 gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"

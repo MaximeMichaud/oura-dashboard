@@ -6,13 +6,33 @@ from dataclasses import dataclass
 from datetime import datetime
 from itertools import groupby
 from math import ceil, isfinite
+from typing import NamedTuple
 
 import pandas as pd
+import plotly.graph_objects as go
 
 from components.charts import intranight_chart, state_timeline
-from components.theme import SLEEP_PHASE_COLORS
+from components.theme import PURPLE, RED, SLEEP_PHASE_COLORS
 
 _PHASES = {"1": "Deep", "2": "Light", "3": "REM", "4": "Awake"}
+_PHASE_LANES = ["Deep", "Light", "REM", "Awake"]  # Bottom to top, as in a hypnogram.
+_NEUTRAL = "#888888"  # Readable on light and dark backgrounds, and not a phase color.
+
+
+class Reading(NamedTuple):
+    """A measurement sampled through the night, with the session fields that hold it."""
+
+    title: str
+    unit: str
+    samples: str
+    average: str
+    color: str
+
+
+READINGS = {
+    "Heart rate": Reading("Heart Rate", "bpm", "heart_rate", "average_heart_rate", RED),
+    "HRV": Reading("HRV", "ms", "hrv", "average_hrv", PURPLE),
+}
 
 
 def sleep_analysis_details(session: dict) -> str:
@@ -34,6 +54,38 @@ def sleep_analysis_details(session: dict) -> str:
     return " · ".join(notes)
 
 
+def missing_timeline_note(session: dict) -> str:
+    """Explain why a night has no curves, even when its summary values are known."""
+    note = (
+        "The sleep phases or bedtime for this night are missing or incomplete, "
+        "so heart rate and HRV can't be placed on a sleep timeline."
+    )
+    if any(pd.notna(session.get(field)) for field in ("average_hrv", "lowest_heart_rate")):
+        note += " Oura reports the summary values above separately."
+    return note
+
+
+def latency_comparison(latency: pd.DataFrame) -> str | None:
+    """Compare the median latency of weekend and weekday dates. Zero is a reading, a missing night is not."""
+    minutes = pd.to_numeric(latency["latency_min"], errors="coerce")
+    weekend = pd.to_datetime(latency["day"]).dt.day_of_week >= 5
+    medians, parts = [], []
+    for label, group in [("Mon-Fri", minutes[~weekend].dropna()), ("Sat-Sun", minutes[weekend].dropna())]:
+        if group.empty:
+            parts.append(f"{label} no reading")
+            continue
+        medians.append(round(float(group.median()), 1))
+        parts.append(f"{label} **{medians[-1]:g} min** ({len(group)} night{'s' if len(group) > 1 else ''})")
+    if not medians:
+        return None
+    if len(medians) == 2:
+        # Subtract the displayed medians so the difference always matches them.
+        difference = round(medians[1] - medians[0], 1)
+        direction = "longer" if difference > 0 else "shorter"
+        parts.append(f"**{abs(difference):g} min {direction}** on Sat-Sun" if difference else "No difference")
+    return "Median latency: " + " · ".join(parts)
+
+
 def _timestamp(value, timezone) -> pd.Timestamp | None:
     if not isinstance(value, (str, datetime)):
         return None
@@ -43,6 +95,16 @@ def _timestamp(value, timezone) -> pd.Timestamp | None:
     if stamp.tz is None:  # Demo nights use local wall time.
         return stamp.tz_localize(timezone, ambiguous=False, nonexistent="shift_forward")
     return stamp.tz_convert(timezone)
+
+
+def episode_caption(episode: dict | None, timezone: str) -> str | None:
+    """Describe a recent nap separately from the selected main sleep."""
+    if not episode or (start := _timestamp(episode.get("bedtime_start"), timezone)) is None:
+        return None
+    end = _timestamp(episode.get("bedtime_end"), timezone)
+    label = "Main sleep" if episode["type"] == "long_sleep" else "Nap"
+    finish = f"to {end:%Y-%m-%d %H:%M %Z}" if end is not None and end >= start else "· end unknown"
+    return f"Latest in this range · {label} · {start:%Y-%m-%d %H:%M %Z} {finish}"
 
 
 def sleep_timeline(session: dict, timezone: str) -> SleepTimeline | None:
@@ -100,7 +162,7 @@ class SleepTimeline:
         return self.segments["end"].iloc[-1]
 
     def samples(self, series) -> pd.DataFrame:
-        """Filter by instant, keeping the original index even for missing measurements."""
+        """Recorded samples with their phase, keeping the original index even for missing measurements."""
         if not isinstance(series, dict) or not isinstance(series.get("items"), list):
             return pd.DataFrame()
         interval = series.get("interval", 300)
@@ -110,7 +172,10 @@ class SleepTimeline:
         items = series["items"]
         times = pd.date_range(origin, periods=len(items), freq=pd.Timedelta(seconds=interval))
         frame = pd.DataFrame({"time": times, "value": pd.to_numeric(items, errors="coerce")})
-        return frame.loc[(times >= self.start) & (times < self.end)]
+        frame = frame.loc[(times >= self.start) & (times < self.end)]
+        # Segments follow each other without a gap, so the last one to start holds the sample.
+        position = pd.DatetimeIndex(self.segments["start"]).searchsorted(pd.DatetimeIndex(frame["time"]), "right") - 1
+        return frame.assign(phase=self.segments["state"].to_numpy()[position])
 
     @property
     def _clock_changes(self):
@@ -152,3 +217,93 @@ class SleepTimeline:
             hovertemplate="%{hovertext}<br>%{y} " + unit + "<extra></extra>",
         )
         return self._clock_axis(fig)
+
+    def night_chart(self, session: dict, reading: Reading):
+        """One reading above the phase lanes, so a single point gives the time, phase and value."""
+        frame = self.samples(session.get(reading.samples))
+        if frame.empty or not frame["value"].notna().any():
+            return None
+        fig = go.Figure(
+            go.Scatter(
+                x=self._plot_times(frame["time"]),
+                y=frame["value"],
+                name=reading.title,
+                mode="lines+markers",
+                connectgaps=False,
+                cliponaxis=False,
+                line=dict(color=_NEUTRAL, width=1.5),
+                marker=dict(color=frame["phase"].map(SLEEP_PHASE_COLORS).tolist(), size=6),
+                customdata=frame["phase"].tolist(),
+                hovertext=frame["time"].dt.strftime("%H:%M:%S %Z"),
+                hovertemplate="<b>%{y} " + reading.unit + "</b><br>%{customdata} · %{hovertext}<extra></extra>",
+            )
+        )
+        for bar in self.phase_chart().data:
+            bar.update(y=[bar.name] * len(bar.base), yaxis="y2", width=0.75, marker_line_width=0)
+            fig.add_trace(bar)
+        fig.update_layout(
+            # Colors come from the active Streamlit theme, light or dark.
+            title=dict(text=f"{reading.title} ({reading.unit}) by Sleep Phase", font=dict(size=14)),
+            height=430,
+            margin=dict(t=45, b=40, l=50, r=20),
+            showlegend=False,
+            barmode="overlay",
+            # The nearest point answers a tap anywhere on the curve, and a swipe still scrolls the page.
+            hovermode="closest",
+            hoverdistance=300,
+            dragmode=False,
+            xaxis=dict(
+                type="date",
+                anchor="y2",
+                showspikes=True,
+                spikemode="across",
+                spikesnap="hovered data",
+                spikedash="dot",
+                spikethickness=1,
+                spikecolor=_NEUTRAL,
+            ),
+            yaxis=dict(domain=[0.34, 1]),
+            yaxis2=dict(
+                type="category",
+                anchor="x",
+                domain=[0, 0.27],
+                categoryorder="array",
+                categoryarray=_PHASE_LANES,
+                range=[-0.5, len(_PHASE_LANES) - 0.5],
+                showgrid=False,
+            ),
+        )
+        return self._clock_axis(fig)
+
+    def night_summary(self, session: dict, reading: Reading) -> str | None:
+        """Say when the extremes were recorded and how many samples are missing."""
+        frame = self.samples(session.get(reading.samples))
+        if frame.empty or not frame["value"].notna().any():
+            return None
+        values = frame["value"]
+
+        def extreme(name, value):
+            matches = frame.loc[values == value]
+            first = matches.iloc[0]
+            when = "first at" if len(matches) > 1 else "at"
+            return f"{name} {value:g} {reading.unit} {when} {first['time']:%H:%M %Z} ({first['phase']})"
+
+        parts = [
+            extreme("Lowest", values.min()),
+            f"Mean {values.mean():.0f} {reading.unit}",
+            extreme("Highest", values.max()),
+        ]
+        if missing := int(values.isna().sum()):
+            parts.append(f"Gaps: {missing} of {len(values)} samples missing")
+        return " · ".join(parts)
+
+    def missing_samples_note(self, session: dict, reading: Reading) -> str:
+        """Explain an absent curve without blaming the sync, which this page can't check."""
+        note = (
+            f"{reading.title}: no valid samples between {self.start:%H:%M %Z} and {self.end:%H:%M %Z}, "
+            "so there is no curve for this night."
+        )
+        average = session.get(reading.average)
+        if pd.notna(average):
+            note += f" Oura reports the nightly average ({average:.0f} {reading.unit}) separately."
+        return note

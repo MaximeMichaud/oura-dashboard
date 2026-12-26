@@ -30,8 +30,14 @@ def get_provider():
     if "provider" in st.session_state:
         return st.session_state["provider"]
 
-    # 1. Try PostgreSQL
+    # In the Compose demo a database failure must not lead to a personal connection.
+    demo_only = os.environ.get("OURA_DEMO_ONLY") == "true"
     pg_host = os.environ.get("POSTGRES_HOST")
+    if demo_only and (pg_host != "demo-db" or os.environ.get("POSTGRES_DB") != "oura_demo"):
+        st.error("Demo mode requires the sample database. Run make demo to start it.")
+        st.stop()
+
+    # 1. Try PostgreSQL
     if pg_host:
         try:
             from data.postgres_provider import PostgresProvider
@@ -39,10 +45,12 @@ def get_provider():
             provider = PostgresProvider()
             provider.test_connection()
             st.session_state["provider"] = provider
-            st.session_state["provider_mode"] = "postgresql"
+            st.session_state["provider_mode"] = "demo" if demo_only else "postgresql"
             return provider
         except Exception:
-            pass
+            if demo_only:
+                st.error("The sample database is unavailable. Run make demo and reload this page.")
+                st.stop()
 
     # 2. Check for API token in env or session
     token = os.environ.get("OURA_TOKEN") or st.session_state.get("oura_token")
@@ -89,6 +97,9 @@ def show_provider_sidebar():
     mode = st.session_state.get("provider_mode", "demo")
 
     with st.sidebar:
+        if os.environ.get("OURA_DEMO_ONLY") == "true":
+            st.caption("Demo · Synthetic data only")
+            return
         if mode == "postgresql":
             st.caption("Connected to PostgreSQL")
         else:
@@ -96,7 +107,7 @@ def show_provider_sidebar():
                 st.caption("Connected via Oura API")
             else:
                 st.caption("Demo mode - sample data")
-            with st.expander("Connect your Oura Ring", expanded=(mode != "api")):
+            with st.expander("Connect your Oura Ring", expanded=bool(st.session_state.get("oauth_pending"))):
                 token = st.text_input(
                     "Legacy Oura Token",
                     type="password",

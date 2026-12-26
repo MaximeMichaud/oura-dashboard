@@ -742,3 +742,26 @@ def test_naive_sleep_sample_uses_display_timezone_instead_of_db_session(dashboar
     assert dashboard_connection.exec_driver_sql(sql.replace("$night", "2026-07-02")).all() == [
         (instant.timestamp() * 1000, 56)
     ]
+
+
+def test_weekly_steps_exclude_the_current_local_day(dashboard_connection, loaded_dashboards):
+    conn = dashboard_connection
+    conn.exec_driver_sql("CREATE TEMP TABLE daily_activity (day date, steps int) ON COMMIT DROP")
+    conn.exec_driver_sql("INSERT INTO daily_activity VALUES ('2026-04-06', 0), ('2026-04-07', 3000), ('2026-04-08', 1)")
+    sql = dashboard_sql(loaded_dashboards, "oura-overview", 19, "2026-04-06", "2026-04-08", "America/Toronto")
+    # It is already April 9 in UTC, but still the evening of April 8 in Toronto.
+    sql = sql.replace("now()", "'2026-04-09 02:00+00'::timestamptz")
+    assert dashboard_connection.exec_driver_sql(sql).one()._mapping["Avg Steps"] == 1500
+
+
+def test_sleep_table_shows_the_daily_score_once(dashboard_connection, loaded_dashboards):
+    fields = SNAPSHOT_TABLES["daily_sleep"].split()
+    dashboard_connection.exec_driver_sql(
+        "CREATE TEMP TABLE daily_sleep (day date, score int, "
+        + ", ".join(f"{name} int" for name in fields)
+        + ") ON COMMIT DROP"
+    )
+    dashboard_connection.exec_driver_sql("INSERT INTO daily_sleep(day, score) VALUES ('2026-10-01', 77)")
+    sql = dashboard_sql(loaded_dashboards, "oura-sleep", 15)
+    row = dashboard_connection.exec_driver_sql(sql).one()._mapping
+    assert (row["Date"], row["Score"], row["Deep Sleep"]) == ("2026-10-01", 77, None)

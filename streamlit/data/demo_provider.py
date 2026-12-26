@@ -22,69 +22,53 @@ class DemoProvider:
         self._data = self._generate()
 
     def _generate(self) -> dict:
-        random.seed(self._seed)
+        rng = random.Random(self._seed)
         days = [self._start + timedelta(days=i) for i in range(self._days)]
 
         data = {"days": days}
 
         # Sleep scores: normal distribution ~78, range 55-95
-        data["sleep_score"] = [max(40, min(100, int(random.gauss(78, 8)))) for _ in days]
-        data["readiness_score"] = [max(40, min(100, int(random.gauss(75, 9)))) for _ in days]
-        data["steps"] = [max(2000, int(random.gauss(8500, 2500))) for _ in days]
-        data["active_cal"] = [max(100, int(random.gauss(450, 120))) for _ in days]
-        data["total_cal"] = [ac + random.randint(1200, 1800) for ac in data["active_cal"]]
+        data["sleep_score"] = [max(40, min(100, int(rng.gauss(78, 8)))) for _ in days]
+        data["readiness_score"] = [max(40, min(100, int(rng.gauss(75, 9)))) for _ in days]
+        data["steps"] = [max(2000, int(rng.gauss(8500, 2500))) for _ in days]
+        data["active_cal"] = [max(100, int(rng.gauss(450, 120))) for _ in days]
+        data["total_cal"] = [ac + rng.randint(1200, 1800) for ac in data["active_cal"]]
 
-        # Sleep durations (seconds)
-        data["total_sleep"] = [int(random.gauss(7.2, 0.8) * 3600) for _ in days]
-        data["deep_sleep"] = [int(random.gauss(1.2, 0.3) * 3600) for _ in days]
-        data["light_sleep"] = [int(random.gauss(3.5, 0.5) * 3600) for _ in days]
-        data["rem_sleep"] = [int(random.gauss(1.8, 0.4) * 3600) for _ in days]
-        data["awake_time"] = [
-            max(0, ts - ds - ls - rs)
-            for ts, ds, ls, rs in zip(data["total_sleep"], data["deep_sleep"], data["light_sleep"], data["rem_sleep"])
-        ]
-
-        # HR/HRV
-        data["avg_hrv"] = [max(15, round(random.gauss(42, 10), 1)) for _ in days]
-        data["lowest_hr"] = [max(38, int(random.gauss(52, 5))) for _ in days]
-        data["avg_hr"] = [hr + random.randint(5, 12) for hr in data["lowest_hr"]]
-        data["efficiency"] = [max(60, min(100, int(random.gauss(88, 5)))) for _ in days]
-        data["latency"] = [max(60, int(random.gauss(480, 180))) for _ in days]
-        data["avg_breath"] = [round(random.gauss(15.5, 1.0), 1) for _ in days]
+        data["avg_breath"] = [round(rng.gauss(15.5, 1.0), 1) for _ in days]
 
         # Stress
-        data["stress_summary"] = [random.choice(["restored", "normal", "normal", "stressful"]) for _ in days]
-        data["stress_high"] = [max(0, int(random.gauss(4, 2) * 3600)) for _ in days]
-        data["recovery_high"] = [max(0, int(random.gauss(6, 2) * 3600)) for _ in days]
+        data["stress_summary"] = [rng.choice(["restored", "normal", "normal", "stressful"]) for _ in days]
+        data["stress_high"] = [max(0, int(rng.gauss(4, 2) * 3600)) for _ in days]
+        data["recovery_high"] = [max(0, int(rng.gauss(6, 2) * 3600)) for _ in days]
 
         # Resilience
         resilience_choices = ["limited", "adequate", "solid", "solid", "strong", "exceptional"]
-        data["resilience_level"] = [random.choice(resilience_choices) for _ in days]
-        data["res_sleep_recovery"] = [round(random.gauss(65, 15), 1) for _ in days]
-        data["res_daytime_recovery"] = [round(random.gauss(60, 18), 1) for _ in days]
-        data["res_stress"] = [round(random.gauss(55, 20), 1) for _ in days]
+        data["resilience_level"] = [rng.choice(resilience_choices) for _ in days]
+        data["res_sleep_recovery"] = [round(rng.gauss(65, 15), 1) for _ in days]
+        data["res_daytime_recovery"] = [round(rng.gauss(60, 18), 1) for _ in days]
+        data["res_stress"] = [round(rng.gauss(55, 20), 1) for _ in days]
 
         # SpO2
-        data["spo2"] = [round(random.gauss(97.2, 0.8), 1) for _ in days]
-        data["bdi"] = [max(0, round(random.gauss(2.5, 1.5), 1)) for _ in days]
+        data["spo2"] = [round(rng.gauss(97.2, 0.8), 1) for _ in days]
+        data["bdi"] = [max(0, round(rng.gauss(2.5, 1.5), 1)) for _ in days]
 
         # Cardiovascular age
-        data["cardio_age"] = [max(20, int(random.gauss(32, 3))) for _ in days]
+        data["cardio_age"] = [max(20, int(rng.gauss(32, 3))) for _ in days]
         # Show a version change within the default 30-day window.
         change_day = self._end - timedelta(days=14)
         data["algorithm_version"] = ["v1" if day < change_day else "v2" for day in days]
 
         # VO2 max (changes slowly)
-        base_vo2 = random.gauss(44, 3)
-        data["vo2_max"] = [round(base_vo2 + random.gauss(0, 0.5), 1) for _ in days]
+        base_vo2 = rng.gauss(44, 3)
+        data["vo2_max"] = [round(base_vo2 + rng.gauss(0, 0.5), 1) for _ in days]
 
         # Activity breakdown (seconds)
-        data["high_activity"] = [max(0, int(random.gauss(0.8, 0.4) * 3600)) for _ in days]
-        data["medium_activity"] = [int(random.gauss(1.5, 0.6) * 3600) for _ in days]
-        data["low_activity"] = [int(random.gauss(3.0, 1.0) * 3600) for _ in days]
-        data["sedentary"] = [int(random.gauss(8, 2) * 3600) for _ in days]
-        data["resting"] = [int(random.gauss(8, 1) * 3600) for _ in days]
-        data["met"] = [round(random.gauss(1.5, 0.3), 1) for _ in days]
+        data["high_activity"] = [max(0, int(rng.gauss(0.8, 0.4) * 3600)) for _ in days]
+        data["medium_activity"] = [int(rng.gauss(1.5, 0.6) * 3600) for _ in days]
+        data["low_activity"] = [int(rng.gauss(3.0, 1.0) * 3600) for _ in days]
+        data["sedentary"] = [int(rng.gauss(8, 2) * 3600) for _ in days]
+        data["resting"] = [int(rng.gauss(8, 1) * 3600) for _ in days]
+        data["met"] = [round(rng.gauss(1.5, 0.3), 1) for _ in days]
         data["distance_m"] = [int(s * 0.75) for s in data["steps"]]
 
         # Contributors (all 0-100)
@@ -97,7 +81,7 @@ class DemoProvider:
             "timing_c",
             "total_sleep_c",
         ]:
-            data[key] = [max(0, min(100, int(random.gauss(72, 12)))) for _ in days]
+            data[key] = [max(0, min(100, int(rng.gauss(72, 12)))) for _ in days]
 
         for key in [
             "act_balance_c",
@@ -110,7 +94,7 @@ class DemoProvider:
             "sleep_balance_c",
             "sleep_reg_c",
         ]:
-            data[key] = [max(0, min(100, int(random.gauss(68, 14)))) for _ in days]
+            data[key] = [max(0, min(100, int(rng.gauss(68, 14)))) for _ in days]
 
         for key in [
             "daily_targets_c",
@@ -120,55 +104,72 @@ class DemoProvider:
             "training_freq_c",
             "training_vol_c",
         ]:
-            data[key] = [max(0, min(100, int(random.gauss(70, 13)))) for _ in days]
+            data[key] = [max(0, min(100, int(rng.gauss(70, 13)))) for _ in days]
 
-        data["temp_deviation"] = [round(random.gauss(0, 0.3), 2) for _ in days]
+        data["temp_deviation"] = [round(rng.gauss(0, 0.3), 2) for _ in days]
 
-        # Sleep phases for intra-night (generate encoded string)
-        data["sleep_phases"] = []
-        data["hr_items"] = []
-        data["hrv_items"] = []
-        for i in range(self._days):
-            n_intervals = data["total_sleep"][i] // 300  # 5-min intervals
-            phases = []
-            hr = []
-            hrv = []
-            base_hr = data["avg_hr"][i]
-            base_hrv = data["avg_hrv"][i]
-            for j in range(n_intervals):
-                # Cycle through phases roughly
-                cycle_pos = j % 18  # ~90 min cycles
-                if cycle_pos < 3:
-                    phases.append("4")  # awake/light transition
-                elif cycle_pos < 7:
-                    phases.append("2")  # light
-                elif cycle_pos < 11:
-                    phases.append("1")  # deep
-                elif cycle_pos < 15:
-                    phases.append("2")  # light
-                else:
-                    phases.append("3")  # REM
-                hr.append(max(40, int(base_hr + random.gauss(0, 3) - 5 * math.sin(j / n_intervals * 3.14))))
-                hrv.append(max(10, int(base_hrv + random.gauss(0, 8))))
-            data["sleep_phases"].append("".join(phases))
+        # Every chart and summary uses the same underlying five-minute samples.
+        for key in (
+            "sleep_phases",
+            "hr_items",
+            "hrv_items",
+            "total_sleep",
+            "awake_time",
+            "deep_sleep",
+            "light_sleep",
+            "rem_sleep",
+            "latency",
+            "efficiency",
+            "avg_hrv",
+            "lowest_hr",
+            "avg_hr",
+        ):
+            data[key] = []
+        for _ in days:
+            latency = rng.randint(1, 4)
+            phases = "4" * latency
+            for cycle in range(4):
+                phases += (
+                    "2" * rng.randint(5, 9)
+                    + "1" * rng.randint(6 - cycle, 8 - cycle)
+                    + "2" * rng.randint(3, 5)
+                    + "3" * rng.randint(2 + cycle, 4 + cycle)
+                    + "4" * rng.randint(0, 2)
+                )
+            data["sleep_phases"].append(phases)
+            for code, field in zip("1234", ("deep_sleep", "light_sleep", "rem_sleep", "awake_time")):
+                data[field].append(phases.count(code) * 300)
+            asleep = len(phases) - phases.count("4")
+            data["total_sleep"].append(asleep * 300)
+            data["efficiency"].append(round(100 * asleep / len(phases)))
+            data["latency"].append(latency * 300)
+            base_hr, base_hrv = rng.gauss(60, 4), rng.gauss(42, 10)
+            hr = [
+                max(40, round(rng.gauss(base_hr, 3) - 5 * math.sin(j / len(phases) * math.pi)))
+                for j in range(len(phases))
+            ]
+            hrv = [max(10, round(rng.gauss(base_hrv, 8))) for _ in phases]
             data["hr_items"].append(hr)
             data["hrv_items"].append(hrv)
+            data["lowest_hr"].append(min(hr))
+            data["avg_hr"].append(round(sum(hr) / len(hr), 1))
+            data["avg_hrv"].append(round(sum(hrv) / len(hrv), 1))
 
         # Target calories/meters
         data["target_cal"] = [500] * self._days
         data["target_meters"] = [7000] * self._days
 
         # Activity scores
-        data["activity_score"] = [max(0, min(100, int(random.gauss(72, 10)))) for _ in days]
+        data["activity_score"] = [max(0, min(100, int(rng.gauss(72, 10)))) for _ in days]
 
         # Pulse wave velocity (m/s), alongside cardiovascular age. Drawn last so the
         # series above keep their values.
-        data["pulse_wave_velocity"] = [round(4.0 + 0.1 * age + random.gauss(0, 0.2), 1) for age in data["cardio_age"]]
+        data["pulse_wave_velocity"] = [round(4.0 + 0.1 * age + rng.gauss(0, 0.2), 1) for age in data["cardio_age"]]
 
         return data
 
     def _idx(self, day: date) -> int | None:
-        if day < self._start or day > self._end:
+        if day < self._start or day >= self._end:
             return None
         return (day - self._start).days
 
@@ -181,6 +182,7 @@ class DemoProvider:
     # Latest scores
     # ------------------------------------------------------------------
     def latest_scores(self, end_date: date) -> dict:
+        """Latest daily scores for overview stat cards, each with the day it was recorded."""
         i = self._safe_idx(end_date)
         d = self._data
         scores = {
@@ -194,6 +196,16 @@ class DemoProvider:
             "vo2_max": d["vo2_max"][i],
             "vo2_max_pb": max(d["vo2_max"]),
         }
+        for key in (
+            "sleep_score",
+            "readiness_score",
+            "active_cal",
+            "steps",
+            "stress_summary",
+            "resilience_level",
+            "spo2",
+        ):
+            scores[f"{key}_day"] = d["days"][i]
         history = self._range_indices(self._start, end_date)
         for key in ("cardio_age", "pulse_wave_velocity"):
             latest = next((j for j in reversed(history) if pd.notna(d[key][j])), None)
@@ -208,7 +220,7 @@ class DemoProvider:
     def _range_indices(self, start: date, end: date):
         s = max(0, (start - self._start).days)
         e = min(self._days, (end - self._start).days + 1)
-        return range(s, e)
+        return range(s, max(0, e))
 
     def scores_trend(self, start: date, end: date) -> pd.DataFrame:
         rng = self._range_indices(start, end)
@@ -228,6 +240,7 @@ class DemoProvider:
         return pd.DataFrame(
             {
                 "day": [d["days"][i] for i in rng],
+                "total_sleep": [d["total_sleep"][i] for i in rng],
                 "deep": [d["deep_sleep"][i] / 3600.0 for i in rng],
                 "light": [d["light_sleep"][i] / 3600.0 for i in rng],
                 "rem": [d["rem_sleep"][i] / 3600.0 for i in rng],
@@ -283,6 +296,7 @@ class DemoProvider:
         return pd.DataFrame(records)
 
     def weekly_trends(self, start: date, end: date) -> dict[str, pd.DataFrame]:
+        """Weekly averages with the number of recorded days. Steps leave out the end day, still in progress."""
         rng = self._range_indices(start, end)
         d = self._data
 
@@ -300,9 +314,8 @@ class DemoProvider:
 
         result = {}
         for key in ["sleep", "readiness", "steps", "hrv"]:
-            grp = base.groupby("week")[key].mean().reset_index()
-            grp.columns = ["week", "value"]
-            result[key] = grp
+            rows = base[base["day"] < pd.Timestamp(end)] if key == "steps" else base
+            result[key] = rows.groupby("week")[key].agg(value="mean", days="count").reset_index()
         return result
 
     def sync_status(self) -> pd.DataFrame:
@@ -318,6 +331,17 @@ class DemoProvider:
     # ------------------------------------------------------------------
     # Sleep page
     # ------------------------------------------------------------------
+    def latest_sleep_episode(self, start: date, end: date) -> dict | None:
+        nights = self.available_nights(start, end)
+        if not nights:
+            return None
+        latest = nights[0]
+        if not self.nap_frequency(latest, latest).empty:
+            bedtime = pd.Timestamp(latest) + pd.Timedelta(hours=14)
+            return {"type": "late_nap", "bedtime_start": bedtime, "bedtime_end": bedtime + pd.Timedelta(minutes=35)}
+        session = self.sleep_session(latest)
+        return {"type": "long_sleep", **session} if session else None
+
     def available_nights(self, start: date, end: date) -> list[date]:
         rng = self._range_indices(start, end)
         return [self._data["days"][i] for i in reversed(list(rng))]
@@ -336,7 +360,7 @@ class DemoProvider:
             "latency": d["latency"][i],
             "average_breath": d["avg_breath"][i],
             "bedtime_start": bedtime.isoformat(),
-            "bedtime_end": (bedtime + timedelta(seconds=d["total_sleep"][i] + d["latency"][i])).isoformat(),
+            "bedtime_end": (bedtime + timedelta(seconds=d["total_sleep"][i] + d["awake_time"][i])).isoformat(),
             "deep_sleep": d["deep_sleep"][i],
             "light_sleep": d["light_sleep"][i],
             "rem_sleep": d["rem_sleep"][i],
@@ -400,6 +424,7 @@ class DemoProvider:
             records.append(
                 {
                     "Date": str(d["days"][i]),
+                    "Score": d["sleep_score"][i],
                     "Deep Sleep": d["deep_sleep_c"][i],
                     "Efficiency": d["efficiency_c"][i],
                     "Latency": d["latency_c"][i],
@@ -439,14 +464,9 @@ class DemoProvider:
         }
 
     def nap_frequency(self, start: date, end: date) -> pd.DataFrame:
-        rng = self._range_indices(start, end)
-        d = self._data
-        records = []
-        random.seed(self._seed + 100)
-        for i in rng:
-            if random.random() < 0.15:  # ~15% of days have a nap
-                records.append({"day": d["days"][i], "naps": 1})
-        return pd.DataFrame(records) if records else pd.DataFrame(columns=["day", "naps"])
+        rng = random.Random(self._seed + 100)
+        naps = [day for day in self._data["days"] if rng.random() < 0.15 and start <= day <= end]
+        return pd.DataFrame({"day": naps, "naps": 1})
 
     # ------------------------------------------------------------------
     # Readiness page
@@ -484,6 +504,11 @@ class DemoProvider:
         return pd.DataFrame(
             {
                 "day": [d["days"][i] for i in rng],
+                "score": [d["readiness_score"][i] for i in rng],
+                "Activity Balance": [d["act_balance_c"][i] for i in rng],
+                "Body Temp": [d["body_temp_c"][i] for i in rng],
+                "Prev Day Activity": [d["prev_day_c"][i] for i in rng],
+                "Previous Night": [d["prev_night_c"][i] for i in rng],
                 "HRV Balance": [d["hrv_balance_c"][i] for i in rng],
                 "Sleep Balance": [d["sleep_balance_c"][i] for i in rng],
                 "Recovery Index": [d["recovery_idx_c"][i] for i in rng],
@@ -509,6 +534,7 @@ class DemoProvider:
         i = self._safe_idx(end_date)
         d = self._data
         return {
+            "day": d["days"][i],
             "score": d["activity_score"][i],
             "active_calories": d["active_cal"][i],
             "total_calories": d["total_cal"][i],
@@ -519,6 +545,7 @@ class DemoProvider:
             "low_h": d["low_activity"][i] / 3600.0,
             "sedentary_h": d["sedentary"][i] / 3600.0,
             "resting_h": d["resting"][i] / 3600.0,
+            "non_wear_time": (i * 25 % 150) * 60,
             "average_met_minutes": d["met"][i],
             "Daily Targets": d["daily_targets_c"][i],
             "Move Hourly": d["move_hourly_c"][i],
@@ -551,22 +578,23 @@ class DemoProvider:
         rng = self._range_indices(start, end)
         d = self._data
         records = []
-        random.seed(self._seed + 200)
+        draw = random.Random(self._seed + 200)
         types = ["running", "walking", "cycling", "strength_training", "yoga", "swimming"]
-        for i in rng:
-            if random.random() < 0.35:
-                records.append(
-                    {
-                        "day": d["days"][i],
-                        "activity": random.choice(types),
-                        "calories": round(random.gauss(300, 100)),
-                        "distance": round(random.gauss(5000, 2000)),
-                        "start_datetime": pd.Timestamp(f"{d['days'][i]} {(sh := random.randint(6, 17))}:00:00"),
-                        "end_datetime": pd.Timestamp(f"{d['days'][i]} {sh + 1}:00:00"),
-                        "intensity": random.choice(["easy", "moderate", "hard"]),
-                        "source": random.choice(["manual", "autodetected"]),
-                    }
-                )
+        # Draw the whole history so that a day keeps its workout whatever the selected range.
+        for i in range(self._days):
+            if draw.random() < 0.35:
+                workout = {
+                    "day": d["days"][i],
+                    "activity": draw.choice(types),
+                    "calories": round(draw.gauss(300, 100)),
+                    "distance": round(draw.gauss(5000, 2000)),
+                    "start_datetime": pd.Timestamp(f"{d['days'][i]} {(sh := draw.randint(6, 17))}:00:00"),
+                    "end_datetime": pd.Timestamp(f"{d['days'][i]} {sh + 1}:00:00"),
+                    "intensity": draw.choice(["easy", "moderate", "hard"]),
+                    "source": draw.choice(["manual", "autodetected"]),
+                }
+                if i in rng:
+                    records.append(workout)
         if not records:
             return pd.DataFrame(
                 columns=[
@@ -702,7 +730,7 @@ class DemoProvider:
         )
 
     def tags(self, start: date, end: date) -> pd.DataFrame:
-        days = list(self._range_indices(start, end))[::7]
+        # Count from the start of the history so that a day keeps its tag whatever the selected range.
         return pd.DataFrame(
             [
                 {
@@ -711,8 +739,17 @@ class DemoProvider:
                     "label": "caffeine" if i % 2 else "late_meal",
                     "comment": None,
                 }
-                for i in days
-            ]
+                for i in self._range_indices(start, end)
+                if i % 7 == 0
+            ],
+            columns=["time", "kind", "label", "comment"],
+        )
+
+    def tag_mentions(self, start: date, end: date) -> pd.DataFrame:
+        """One row per tag name and entry with its Oura days, without comments."""
+        tags = self.tags(start, end)
+        return pd.DataFrame(
+            {"name": tags["label"], "code": None, "start_day": [time.date() for time in tags["time"]], "end_day": None}
         )
 
     def rest_modes(self, start: date, end: date) -> pd.DataFrame:

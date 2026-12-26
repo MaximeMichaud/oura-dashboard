@@ -1,8 +1,11 @@
--- Synthetic data used only by CI browser validation.
+-- Synthetic data shared by CI browser validation and the disposable demo.
 BEGIN;
 
 CREATE TEMP TABLE ci_days ON COMMIT DROP AS
-SELECT offset_days, CURRENT_DATE - offset_days AS day
+SELECT offset_days, CURRENT_DATE - offset_days AS day,
+       round(81 + 7 * sin(offset_days * 1.7) + 6 * cos(offset_days * 0.41))::int AS sleep_score,
+       round(78 + 9 * cos(offset_days * 1.2) + 7 * sin(offset_days * 0.45))::int AS readiness_score,
+       round(8800 + 3300 * sin(offset_days * 2.1) + 2100 * cos(offset_days * 0.63))::int AS steps
 FROM generate_series(0, 89) AS offset_days;
 
 INSERT INTO daily_sleep (
@@ -11,9 +14,9 @@ INSERT INTO daily_sleep (
     contributors_timing, contributors_total_sleep
 )
 SELECT
-    day, 70 + offset_days % 25, 65 + offset_days % 30, 72 + offset_days % 24,
-    68 + offset_days % 27, 66 + offset_days % 29, 64 + offset_days % 31,
-    71 + offset_days % 25, 69 + offset_days % 28
+    day, sleep_score, sleep_score - 6, 96 - offset_days % 3 * 2,
+    94 - offset_days % 3 * 6, sleep_score - 4, readiness_score,
+    78 + offset_days * 7 % 18, sleep_score + 3
 FROM ci_days
 ON CONFLICT (day) DO NOTHING;
 
@@ -26,7 +29,7 @@ INSERT INTO daily_readiness (
     contributors_sleep_regularity
 )
 SELECT
-    day, 68 + offset_days % 28, ((offset_days % 9) - 4) / 20.0,
+    day, readiness_score, ((offset_days % 9) - 4) / 20.0,
     ((offset_days % 7) - 3) / 30.0, 65 + offset_days % 30,
     72 + offset_days % 24, 63 + offset_days % 32, 67 + offset_days % 29,
     70 + offset_days % 26, 66 + offset_days % 30, 69 + offset_days % 27,
@@ -47,13 +50,13 @@ INSERT INTO daily_activity (
 )
 SELECT
     day, 67 + offset_days % 30, 250 + (offset_days * 17) % 500,
-    1900 + (offset_days * 23) % 700, 5000 + (offset_days * 419) % 9000,
-    3500 + (offset_days * 211) % 8000, 7200 + offset_days * 30,
+    1900 + (offset_days * 23) % 700, steps,
+    round(steps * 0.75), 7200 + offset_days * 30,
     2400 + offset_days * 20, 600 + offset_days * 10, 28800,
-    28000 - offset_days * 40, 0, 1.2 + (offset_days % 12) / 10.0,
+    47400 - offset_days * 60 - (offset_days % 4) * 900, (offset_days % 4) * 900, 1.2 + (offset_days % 12) / 10.0,
     20 + offset_days % 50, 70 + offset_days % 90, 140 + offset_days % 120,
     400 + offset_days % 180, offset_days % 4, 450, 8000,
-    GREATEST(0, 8000 - (3500 + (offset_days * 211) % 8000)),
+    GREATEST(0, 8000 - (round(steps * 0.75))),
     65 + offset_days % 30, 68 + offset_days % 28, 70 + offset_days % 26,
     63 + offset_days % 32, 66 + offset_days % 29, 64 + offset_days % 31
 FROM ci_days
@@ -93,11 +96,28 @@ SELECT day, 40.0 + (offset_days % 15) / 2.0
 FROM ci_days
 ON CONFLICT (day) DO NOTHING;
 
-WITH samples AS (
-    SELECT
-        jsonb_agg(50 + sample % 16 ORDER BY sample) AS heart_rate,
-        jsonb_agg(35 + sample % 30 ORDER BY sample) AS hrv
-    FROM generate_series(1, 96) AS sample
+-- Derive the summary and both timelines from the same five-minute samples.
+WITH nights AS (
+    SELECT offset_days, day,
+           day::timestamp AT TIME ZONE 'America/Toronto' - INTERVAL '1 hour' AS bedtime,
+           repeat('4', 1 + offset_days % 3) ||
+           '222111111122223332222' || repeat('2', sleep_score % 7) ||
+           '22211111222233333224' || repeat('2', readiness_score % 6) ||
+           '22211112222233333222' || repeat('2', offset_days % 8) ||
+           '42221222233333332224' AS phases
+    FROM ci_days
+), samples AS (
+    SELECT offset_days, i,
+           CASE WHEN i <> 37 THEN round(57 + 4 * sin(i * 0.32) + 2 * cos(i * 1.5)
+                                         + 3 * sin(i * 2.7 + offset_days) + 3 * sin(offset_days * 0.67)
+                                         + 2 * cos(offset_days * 1.72))::int END AS bpm,
+           CASE WHEN i <> 37 THEN round(43 + 9 * cos(i * 0.6) + 6 * sin(i * 2.2)
+                                         + 5 * sin(offset_days))::int END AS ms
+    FROM nights CROSS JOIN LATERAL generate_series(1, length(phases)) AS i
+), traces AS (
+    SELECT offset_days, round(avg(bpm), 1) AS avg_hr, min(bpm) AS min_hr, round(avg(ms)) AS avg_hrv,
+           jsonb_agg(bpm ORDER BY i) AS heart_rate, jsonb_agg(ms ORDER BY i) AS hrv
+    FROM samples GROUP BY offset_days
 )
 INSERT INTO sleep (
     id, day, bedtime_start, bedtime_end, duration, total_sleep, awake_time,
@@ -106,25 +126,17 @@ INSERT INTO sleep (
     heart_rate, hrv, sleep_phase_5_min, sleep_phase_30_sec, sleep_algorithm_version, sleep_analysis_reason
 )
 SELECT
-    'ci-sleep-' || offset_days, day,
-    day::timestamp AT TIME ZONE 'UTC' - INTERVAL '1 hour',
-    day::timestamp AT TIME ZONE 'UTC' + INTERVAL '7 hours',
-    28800, 27000, 1800, 14000, 6500, 6500, 12 + offset_days % 8,
-    88 + offset_days % 8, 300 + offset_days % 600, 'long_sleep',
-    13.5 + (offset_days % 8) / 10.0, 54 + offset_days % 8,
-    42 + offset_days % 20, 45 + offset_days % 6,
-    jsonb_build_object('timestamp', day::timestamp AT TIME ZONE 'UTC' - INTERVAL '1 hour',
-                       'interval', 300, 'items', samples.heart_rate),
-    jsonb_build_object('timestamp', day::timestamp AT TIME ZONE 'UTC' - INTERVAL '1 hour',
-                       'interval', 300, 'items', samples.hrv),
-    repeat('2', 40) || repeat('1', 20) || repeat('3', 24) || repeat('4', 12),
-    CASE WHEN offset_days % 2 = 0 THEN
-        repeat('4', 10) || repeat(repeat('2', 92) || repeat('1', 54) || repeat('2', 25)
-                                    || repeat('3', 54) || repeat('4', 10), 4) || repeat('4', 10)
-    END,
+    'ci-sleep-' || offset_days, day, bedtime, bedtime + length(phases) * INTERVAL '5 minutes',
+    length(phases) * 300, length(replace(phases, '4', '')) * 300, regexp_count(phases, '4') * 300,
+    regexp_count(phases, '2') * 300, regexp_count(phases, '1') * 300, regexp_count(phases, '3') * 300,
+    12 + offset_days % 8, round(100.0 * length(replace(phases, '4', '')) / length(phases)),
+    300 * (1 + offset_days % 3), 'long_sleep', 13.5 + (offset_days % 8) / 10.0, avg_hr, avg_hrv, min_hr,
+    jsonb_build_object('timestamp', bedtime, 'interval', 300, 'items', heart_rate),
+    jsonb_build_object('timestamp', bedtime, 'interval', 300, 'items', hrv),
+    phases,
+    CASE WHEN offset_days % 2 = 0 THEN regexp_replace(phases, '(.)', repeat(E'\\1', 10), 'g') END,
     'v2', 'foreground_sleep_analysis'
-FROM ci_days
-CROSS JOIN samples
+FROM nights JOIN traces USING (offset_days)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO sleep (
@@ -161,7 +173,7 @@ SELECT
     day::timestamp AT TIME ZONE 'UTC' + INTERVAL '12 hours',
     day::timestamp AT TIME ZONE 'UTC' + INTERVAL '12 hours 45 minutes',
     (ARRAY['easy', 'moderate', 'hard'])[1 + offset_days % 3],
-    'CI workout', 'manual'
+    'Outdoor exercise', 'manual'
 FROM ci_days
 WHERE offset_days < 20
 ON CONFLICT (id) DO NOTHING;
@@ -234,21 +246,21 @@ INSERT INTO tag (id, day, timestamp, text, tags)
 SELECT
     'ci-tag-' || offset_days, day,
     day::timestamp AT TIME ZONE 'UTC' + INTERVAL '10 hours',
-    'Synthetic CI tag', '["ci"]'::jsonb
+    'Evening routine', '["Reading"]'::jsonb
 FROM ci_days
-WHERE offset_days < 12
+WHERE offset_days % 3 = 1
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO enhanced_tag (
     id, tag_type_code, start_time, end_time, start_day, end_day, comment, custom_name
 )
 SELECT
-    'ci-enhanced-tag-' || offset_days, 'ci_tag',
+    'ci-enhanced-tag-' || offset_days, 'custom',
     day::timestamp AT TIME ZONE 'UTC' + INTERVAL '14 hours',
     day::timestamp AT TIME ZONE 'UTC' + INTERVAL '15 hours',
-    day, day, 'Synthetic CI enhanced tag', 'CI event'
+    day, day, NULL, CASE WHEN offset_days % 4 = 0 THEN 'Late meal' ELSE 'Evening walk' END
 FROM ci_days
-WHERE offset_days < 8
+WHERE offset_days % 2 = 0
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO rest_mode_period (

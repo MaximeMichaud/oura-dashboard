@@ -2,9 +2,17 @@
 
 from datetime import date, timedelta
 
-from components.charts import bar_chart, line_chart, pie_chart, seven_day_trend, stacked_area
+from components.charts import COMPACT_TOOLBAR, bar_chart, line_chart, pie_chart, seven_day_trend, stacked_area
+from components.exports import download_daily_csv, download_night_json
 from components.metrics import duration_in, stat_card
-from components.sleep import sleep_analysis_details, sleep_timeline
+from components.sleep import (
+    READINGS,
+    episode_caption,
+    latency_comparison,
+    missing_timeline_note,
+    sleep_analysis_details,
+    sleep_timeline,
+)
 from components.theme import BLUE, CYAN, EFFICIENCY_THRESHOLDS, GREEN, PINK, PURPLE, RED, SLEEP_PHASE_COLORS
 from data.providers import get_provider
 
@@ -22,10 +30,59 @@ provider = get_provider()
 start = st.session_state.get("start_date", date.today() - timedelta(days=30))
 end = st.session_state.get("end_date", date.today())
 
-# -- Night selector in sidebar --
+
+def show_contributors(contrib_table):
+    if contrib_table.empty:
+        return
+    st.subheader("Sleep Contributors")
+    score_columns = [column for column in contrib_table.columns if column != "Date"]
+    st.dataframe(
+        contrib_table,
+        column_config={
+            # Keep the date in view while the scores scroll sideways on a phone.
+            "Date": st.column_config.Column(pinned=True),
+            **{
+                column: st.column_config.ProgressColumn(column, min_value=0, max_value=100, format="%d")
+                for column in score_columns
+            },
+        },
+        width="stretch",
+        hide_index=True,
+    )
+    names = {
+        "Date": "day",
+        "Score": "score",
+        "Deep Sleep": "deep_sleep",
+        "Efficiency": "efficiency",
+        "Latency": "latency",
+        "REM Sleep": "rem_sleep",
+        "Restfulness": "restfulness",
+        "Timing": "timing",
+        "Total Sleep": "total_sleep",
+    }
+    download_daily_csv(contrib_table.rename(columns=names), "sleep", tuple(names.values()))
+
+
+def show_naps():
+    naps = provider.nap_frequency(start, end)
+    if not naps.empty:
+        st.plotly_chart(bar_chart(naps, "day", "naps", color="#7EB2DD", title="Nap Frequency"), width="stretch")
+    else:
+        st.info("No naps recorded in this period.")
+
+
+# Scores can arrive separately from detailed sessions. A nap never substitutes for the main night.
+timezone = st.session_state.get("user_timezone", "UTC")
+if recent := episode_caption(provider.latest_sleep_episode(start, end), timezone):
+    st.caption(recent)
 nights = provider.available_nights(start, end)
+contrib_table = provider.sleep_contributors_table(start, end)
 if not nights:
-    st.warning("No sleep data available for this time range.")
+    st.warning("No detailed main sleep available for this time range.")
+    if not contrib_table.empty:
+        st.info("Oura reports daily scores separately from sleep sessions. You can also follow scores in Overview.")
+        show_contributors(contrib_table)
+    show_naps()
     st.stop()
 
 selected_night = st.sidebar.selectbox("Night", nights, key="sleep_night", persist_state="session")
@@ -33,6 +90,8 @@ selected_night = st.sidebar.selectbox("Night", nights, key="sleep_night", persis
 session = provider.sleep_session(selected_night)
 if not session:
     st.warning("No sleep data for this night.")
+    show_contributors(contrib_table)
+    show_naps()
     st.stop()
 
 # -- Row 1: Stats for selected night --
@@ -80,25 +139,46 @@ with c2:
         )
         st.plotly_chart(fig, width="stretch")
 
-# -- Rows 3 and 4: Sleep phases and intra-night HR/HRV --
+# -- Row 3: One reading and the sleep phases on the same clock --
+st.subheader("Explore the Night")
 if details := sleep_analysis_details(session):
     st.caption(details)
-timeline = sleep_timeline(session, st.session_state.get("user_timezone", "UTC"))
-if timeline is not None:
-    st.plotly_chart(timeline.phase_chart(), width="stretch")
-    c1, c2 = st.columns(2)
-    with c1:
-        fig = timeline.sample_chart(session.get("heart_rate"), RED, "Heart Rate During Sleep", "bpm")
-        if fig:
-            st.plotly_chart(fig, width="stretch")
-    with c2:
-        fig = timeline.sample_chart(session.get("hrv"), PURPLE, "HRV During Sleep", "ms")
-        if fig:
-            st.plotly_chart(fig, width="stretch")
+timeline = sleep_timeline(session, timezone)
+if timeline is None:
+    st.info(missing_timeline_note(session))
+else:
+    choice = st.segmented_control(
+        "Overnight reading",
+        list(READINGS),
+        default="Heart rate",
+        required=True,
+        key="sleep_reading",
+        persist_state="session",
+    )
+    reading = READINGS[choice]
+    fig = timeline.night_chart(session, reading)
+    if fig:
+        summary = timeline.night_summary(session, reading)
+        st.plotly_chart(fig, width="stretch", config=COMPACT_TOOLBAR, alt=f"{fig.layout.title.text}. {summary}")
+        st.caption(summary)
+        st.caption("Each dot is a recorded sample, colored by sleep phase. Tap or hover over one for details.")
+    else:
+        st.info(timeline.missing_samples_note(session, reading))
 
+    # -- Row 4: The same night as separate charts, open when the combined one is missing --
+    with st.expander("Separate charts", expanded=fig is None):
+        st.plotly_chart(timeline.phase_chart(), width="stretch")
+        for column, single in zip(st.columns(2), READINGS.values()):
+            chart = timeline.sample_chart(
+                session.get(single.samples), single.color, f"{single.title} During Sleep", single.unit
+            )
+            if chart:
+                column.plotly_chart(chart, width="stretch")
+
+download_night_json(selected_night, session, contrib_table)
 st.markdown("---")
 
-# -- Row 5: HRV Trend + Resting HR Trend + Efficiency Trend --
+# -- Row 5: HRV Trend + Lowest HR Trend + Efficiency Trend --
 c1, c2, c3 = st.columns(3)
 
 with c1:
@@ -110,7 +190,7 @@ with c1:
 with c2:
     hr_trend_df = provider.sleep_resting_hr_trend(start, end)
     if not hr_trend_df.empty:
-        fig = line_chart(hr_trend_df, "day", "hr", colors=[RED], title="Resting HR Trend", y_label="bpm")
+        fig = line_chart(hr_trend_df, "day", "hr", colors=[RED], title="Lowest HR Trend", y_label="bpm")
         st.plotly_chart(fig, width="stretch")
 
 with c3:
@@ -120,19 +200,7 @@ with c3:
         st.plotly_chart(fig, width="stretch")
 
 # -- Row 6: Sleep Contributors Table --
-st.subheader("Sleep Contributors")
-contrib_table = provider.sleep_contributors_table(start, end)
-if not contrib_table.empty:
-    contributor_columns = [column for column in contrib_table.columns if column != "Date"]
-    st.dataframe(
-        contrib_table,
-        column_config={
-            column: st.column_config.ProgressColumn(column, min_value=0, max_value=100, format="%d")
-            for column in contributor_columns
-        },
-        width="stretch",
-        hide_index=True,
-    )
+show_contributors(contrib_table)
 
 # -- Row 7: Latency + Breathing trends --
 c1, c2 = st.columns(2)
@@ -149,6 +217,9 @@ with c1:
             y_label="min",
         )
         st.plotly_chart(fig, width="stretch")
+        if comparison := latency_comparison(lat_df):
+            st.markdown(comparison)
+            st.caption("Nights are grouped by their Oura date, as in the Night picker.")
 
 with c2:
     breath_df = provider.sleep_breathing_trend(start, end)
@@ -188,9 +259,4 @@ with c2:
     stat_card("Recommendation", rec.replace("_", " ").title() if rec else "N/A", color=PURPLE)
 
 with c3:
-    nap_df = provider.nap_frequency(start, end)
-    if not nap_df.empty:
-        fig = bar_chart(nap_df, "day", "naps", color="#7EB2DD", title="Nap Frequency")
-        st.plotly_chart(fig, width="stretch")
-    else:
-        st.info("No naps recorded in this period.")
+    show_naps()

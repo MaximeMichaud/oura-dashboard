@@ -93,7 +93,13 @@ def render_sidebar():
     # and restoring it doesn't push a second browser history entry.
     ctx = get_script_run_ctx()
     with ctx.run_with_active_hash(ctx.pages_manager.main_script_hash) if ctx else nullcontext():
-        preset = st.sidebar.selectbox("Time Range", list(presets), index=1, key="time_range")
+        preset = st.sidebar.selectbox(
+            "Time Range",
+            list(presets),
+            index=1,
+            key="time_range",
+            help="Daily charts include the selected number of previous calendar days and today.",
+        )
         user_timezone = st.sidebar.selectbox(
             "Timezone", _TZ_OPTIONS, index=default_tz_index, key="tz", bind="query-params"
         )

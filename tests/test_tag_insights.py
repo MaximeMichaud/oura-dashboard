@@ -1,0 +1,572 @@
+import json
+import os
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from unittest.mock import Mock
+
+import pandas as pd
+import pytest
+from data import providers, tag_insights
+from data.api_provider import ApiProvider
+from data.demo_provider import DemoProvider
+from data.postgres_provider import PostgresProvider
+from data.tag_insights import Entry
+from sqlalchemy import create_engine, text
+from streamlit.testing.v1 import AppTest
+
+import streamlit as st
+
+PAGE = Path(__file__).parent.parent / "streamlit/pages/7_Context.py"
+START, END = date(2026, 3, 2), date(2026, 3, 20)
+PRIVATE_TEXTS = ("private note", "secret thought", "hidden comment", "text only")
+LEGACY_TAGS = [
+    {
+        "id": "1",
+        "day": "2026-03-05",
+        "timestamp": "2026-03-05T23:30:00-05:00",
+        "text": "private note",
+        "tags": ["coffee, black", "late meal"],
+    },
+    {"id": "2", "day": "2026-03-12", "timestamp": "2026-03-12T09:00:00-04:00", "text": "secret thought", "tags": []},
+]
+ENHANCED_TAGS = [
+    {
+        "id": "3",
+        "tag_type_code": "custom",
+        "custom_name": "travel",
+        "start_time": "2026-03-10T08:00:00-04:00",
+        "start_day": "2026-03-10",
+        "end_day": "2026-03-12",
+        "comment": "hidden comment",
+    },
+    {
+        "id": "4",
+        "tag_type_code": "late meal",
+        "start_time": "2026-03-05T21:00:00-05:00",
+        "start_day": "2026-03-05",
+        "end_day": None,
+    },
+    # Logged after midnight, still part of the Oura day that started on the 16th.
+    {
+        "id": "5",
+        "tag_type_code": "late meal",
+        "start_time": "2026-03-17T00:30:00-04:00",
+        "start_day": "2026-03-16",
+    },
+    {
+        "id": "6",
+        "tag_type_code": None,
+        "start_time": "2026-03-17T12:00:00-04:00",
+        "start_day": "2026-03-17",
+        "comment": "text only",
+    },
+]
+
+
+def _mentions(*rows):
+    return pd.DataFrame(rows, columns=["name", "code", "start_day", "end_day"])
+
+
+def _scores(sleep, readiness=None, start=date(2026, 3, 1)):
+    days = [start + timedelta(days=offset) for offset in range(len(sleep))]
+    return tag_insights.daily_scores(
+        pd.DataFrame({"day": days, "sleep_score": sleep, "readiness_score": readiness or [None] * len(sleep)})
+    )
+
+
+def _daily_records():
+    """Three weeks and more on both sides of the range, without a sleep score on March 8."""
+    special = {date(2026, 3, 5): 60, date(2026, 3, 6): 90, date(2026, 3, 16): 70, date(2026, 3, 17): 80}
+    days = [date(2026, 2, 10) + timedelta(days=offset) for offset in range(60)]
+    return {day: (None if day == date(2026, 3, 8) else special.get(day, 80), 70) for day in days}
+
+
+# -- Calculations --
+
+
+def test_names_keep_commas_and_stay_separate():
+    entries, unnamed = tag_insights.named_entries(
+        _mentions(
+            ("coffee, black", None, "2026-03-05", None),
+            ("late meal", None, "2026-03-05", None),
+            ("late meal", None, "2026-03-09", None),
+        ),
+        START,
+        END,
+    )
+
+    assert entries == {
+        "late meal": [Entry(date(2026, 3, 9), date(2026, 3, 9)), Entry(date(2026, 3, 5), date(2026, 3, 5))],
+        "coffee, black": [Entry(date(2026, 3, 5), date(2026, 3, 5))],
+    }
+    assert not unnamed
+
+
+def test_custom_name_comes_before_the_type_code():
+    entries, _ = tag_insights.named_entries(
+        _mentions((" sauna ", "custom", START, None), (None, "tag_generic_alcohol", START, None)), START, END
+    )
+    assert list(entries) == ["sauna", "tag_generic_alcohol"]
+
+
+@pytest.mark.parametrize("name,code", [(None, None), (None, "custom"), ("  ", None), ("", "custom")])
+def test_entries_without_a_tag_name_are_reported_but_not_offered(name, code):
+    assert tag_insights.named_entries(_mentions((name, code, START, None)), START, END) == ({}, True)
+
+
+def test_entries_must_touch_the_range_and_repeats_count_once():
+    entries, unnamed = tag_insights.named_entries(
+        _mentions(
+            ("trip", None, "2026-02-26", "2026-03-03"),
+            ("trip", None, "2026-02-01", "2026-03-01"),
+            ("trip", None, "2026-03-21", None),
+            ("trip", None, "2026-03-09", "2026-03-09"),
+            ("trip", None, "2026-03-09", None),
+            ("trip", None, "2026-03-15", "2026-03-14"),
+            ("trip", None, None, None),
+            (None, None, "2026-04-01", None),
+        ),
+        START,
+        END,
+    )
+
+    assert entries["trip"] == [
+        Entry(date(2026, 3, 15), date(2026, 3, 15)),
+        Entry(date(2026, 3, 9), date(2026, 3, 9)),
+        Entry(date(2026, 2, 26), date(2026, 3, 3)),
+    ]
+    assert not unnamed
+    assert {day.date() for day in tag_insights.tagged_days(entries["trip"], START, END)} == {
+        date(2026, 3, 2),
+        date(2026, 3, 3),
+        date(2026, 3, 9),
+        date(2026, 3, 15),
+    }
+
+
+def test_no_mention_gives_no_entry():
+    assert tag_insights.named_entries(_mentions(), START, END) == ({}, False)
+
+
+def test_comparison_reports_means_groups_and_missing_scores():
+    scores = _scores([70, 80, 80, 90, None])
+    repeated = [Entry(date(2026, 3, day), date(2026, 3, day)) for day in (1, 1, 2)]
+
+    sleep, readiness = tag_insights.compare(scores, repeated, date(2026, 3, 1), date(2026, 3, 5))
+
+    assert sleep == ("Sleep", 75, 2, 85, 2, -10, 1)
+    assert readiness == ("Readiness", None, 0, None, 0, None, 5)
+
+
+def test_comparison_hides_the_difference_for_a_single_day():
+    sleep, _ = tag_insights.compare(
+        _scores([70, 80, 90]), [Entry(date(2026, 3, 1), date(2026, 3, 1))], date(2026, 3, 1), date(2026, 3, 3)
+    )
+    assert (sleep.tagged_mean, sleep.tagged_days, sleep.other_days) == (70, 1, 2)
+    assert sleep.difference is None
+
+
+def test_difference_matches_the_displayed_averages():
+    # 78.44 and 77.46 read as 78.4 and 77.5, so the difference has to read 0.9 and not 1.0.
+    entry = Entry(date(2026, 3, 1), date(2026, 3, 2))
+    sleep, _ = tag_insights.compare(_scores([78.44, 78.44, 77.46, 77.46]), [entry], date(2026, 3, 1), date(2026, 3, 4))
+    assert (sleep.tagged_mean, sleep.other_mean, sleep.difference) == (78.4, 77.5, 0.9)
+
+
+def test_next_day_comparison_keeps_both_days_inside_the_range():
+    scores = _scores([10, 71, 72, 73, 74, 10])
+    entries = [Entry(date(2026, 3, 1), date(2026, 3, 2)), Entry(date(2026, 3, 5), date(2026, 3, 5))]
+
+    sleep, _ = tag_insights.compare(scores, entries, date(2026, 3, 1), date(2026, 3, 5), lag=1)
+
+    # March 1 and 2 read the scores of March 2 and 3. The tag of March 5 has no next day in the range.
+    assert sleep[1:] == (71.5, 2, 73.5, 2, -2, 0)
+
+
+def test_next_day_comparison_of_a_single_day_is_empty():
+    entry = Entry(START, START)
+    for result in tag_insights.compare(_scores([70, 80]), [entry], START, START, lag=1):
+        assert result[1:] == (None, 0, None, 0, None, 0)
+
+
+def test_window_keeps_seven_days_on_each_side_and_leaves_gaps():
+    scores = _scores([80, None, 82], start=date(2026, 3, 7))
+
+    frame = tag_insights.around(scores, Entry(date(2026, 3, 8), date(2026, 3, 8)))
+    assert frame["day"].dt.date.tolist() == [date(2026, 3, 1) + timedelta(days=offset) for offset in range(15)]
+    assert frame.dropna(subset=["Sleep"])["day"].dt.day.tolist() == [7, 9]
+
+    lasting = tag_insights.around(scores, Entry(date(2026, 3, 8), date(2026, 3, 10)))
+    assert (lasting["day"].iloc[0].date(), lasting["day"].iloc[-1].date()) == (date(2026, 3, 1), date(2026, 3, 17))
+
+
+@pytest.mark.parametrize("day", ["2026-03-08", date(2026, 3, 8), pd.Timestamp(2026, 3, 8), datetime(2026, 3, 8)])
+def test_scores_are_indexed_by_day_for_every_date_type(day):
+    raw = pd.DataFrame({"day": [day, day], "sleep_score": [70, 75], "readiness_score": [None, None], "steps": [1, 2]})
+    scores = tag_insights.daily_scores(raw)
+    assert scores.index.tolist() == [pd.Timestamp(2026, 3, 8)]
+    assert scores["sleep_score"].tolist() == [75]
+    assert scores["readiness_score"].isna().all()
+
+
+@pytest.mark.parametrize("frame", [pd.DataFrame(), pd.DataFrame(columns=["day", "sleep_score", "readiness_score"])])
+def test_missing_scores_leave_an_empty_window_and_comparison(frame):
+    scores = tag_insights.daily_scores(frame)
+    entry = Entry(date(2026, 3, 8), date(2026, 3, 8))
+    assert tag_insights.around(scores, entry)[["Sleep", "Readiness"]].isna().all(axis=None)
+    assert [result.missing for result in tag_insights.compare(scores, [entry], START, END)] == [19, 19]
+
+
+def test_score_range_covers_every_window_without_requesting_days_to_come():
+    before = {"trip": [Entry(START - timedelta(days=3), START)]}
+    assert tag_insights.score_range(before, START, END) == (START - timedelta(days=10), END + timedelta(days=7))
+
+    today = date.today()
+    recent = {"trip": [Entry(today, today)]}
+    first, last = tag_insights.score_range(recent, today - timedelta(days=30), today)
+    assert first == today - timedelta(days=37)
+    assert last == today + timedelta(days=1)
+
+
+# -- Providers --
+
+
+def test_demo_tags_do_not_move_when_the_range_changes():
+    provider = DemoProvider()
+    end = date.today()
+    history = provider.tags(end - timedelta(days=90), end)
+    assert set(history["label"]) == {"late_meal", "caffeine"}
+
+    for days in (7, 30, 60):
+        start = end - timedelta(days=days)
+        expected = history[history["time"] >= pd.Timestamp(start)].reset_index(drop=True)
+        assert not expected.empty
+        pd.testing.assert_frame_equal(provider.tags(start, end), expected)
+        mentions = provider.tag_mentions(start, end)
+        assert mentions["start_day"].tolist() == [time.date() for time in expected["time"]]
+        assert mentions["name"].tolist() == expected["label"].tolist()
+
+
+def test_demo_tags_keep_their_columns_outside_the_history():
+    provider = DemoProvider()
+    past = date.today() - timedelta(days=400)
+    assert provider.tags(past, past).columns.tolist() == ["time", "kind", "label", "comment"]
+    assert provider.tag_mentions(past, past).columns.tolist() == ["name", "code", "start_day", "end_day"]
+
+
+@pytest.fixture
+def api_provider():
+    provider = ApiProvider("test-token")
+    feeds = {
+        "tag": LEGACY_TAGS,
+        "enhanced_tag": ENHANCED_TAGS,
+        "daily_sleep": [{"day": str(day), "score": sleep} for day, (sleep, _) in _daily_records().items()],
+        "daily_readiness": [{"day": str(day), "score": readiness} for day, (_, readiness) in _daily_records().items()],
+    }
+
+    def fetch(endpoint, start=None, end=None, **_):
+        return [row for row in feeds.get(endpoint, []) if str(start) <= row.get("day", str(start)) <= str(end)]
+
+    provider._fetch = Mock(side_effect=fetch)
+    provider.reads = lambda: [call.args[0] for call in provider._fetch.call_args_list]
+    return provider
+
+
+@pytest.fixture
+def postgres_provider(monkeypatch):
+    """Answer each query like the database would, with date objects and NULL values."""
+    st.cache_data.clear()
+    named = [(name, None, tag["day"], None) for tag in LEGACY_TAGS for name in tag["tags"] or [None]]
+    enhanced = [
+        (tag.get("custom_name"), tag["tag_type_code"], tag["start_day"], tag.get("end_day")) for tag in ENHANCED_TAGS
+    ]
+    mentions = _mentions(
+        *(
+            (name, code, date.fromisoformat(first), last and date.fromisoformat(last))
+            for name, code, first, last in named + enhanced
+        )
+    )
+    listed = ApiProvider("test-token")
+    listed._fetch = Mock(side_effect=lambda endpoint, *_, **__: {"tag": LEGACY_TAGS}.get(endpoint, ENHANCED_TAGS))
+    reads = []
+
+    def query(sql, params=None):
+        if "daily_sleep" in sql:
+            reads.append("scores")
+            rows = [(day, *scores, None) for day, scores in _daily_records().items()]
+            frame = pd.DataFrame(rows, columns=["day", "sleep_score", "readiness_score", "steps"])
+            return frame[frame["day"].between(params["start"], params["end"])]
+        if "enhanced_tag" in sql and "comment" in sql:
+            reads.append("tags")
+            return listed.tags(START, END)
+        if "enhanced_tag" in sql:
+            reads.append("mentions")
+            return mentions
+        reads.append("other")
+        return pd.DataFrame()
+
+    monkeypatch.setattr("data.postgres_provider.query_df", query)
+    provider = PostgresProvider()
+    provider.reads = lambda: list(reads)
+    yield provider
+    st.cache_data.clear()
+
+
+def test_api_mentions_separate_names_and_leave_comments_out(api_provider):
+    api_provider.tags(START, END)
+    mentions = api_provider.tag_mentions(START, END)
+
+    assert api_provider.reads() == ["tag", "enhanced_tag"]
+    assert mentions.columns.tolist() == ["name", "code", "start_day", "end_day"]
+    assert mentions["name"].dropna().tolist() == ["coffee, black", "late meal", "travel"]
+    assert not any(private in mentions.to_csv() for private in PRIVATE_TEXTS)
+
+
+def test_api_mentions_of_an_empty_account(api_provider):
+    api_provider._fetch.side_effect = lambda *_, **__: []
+    mentions = api_provider.tag_mentions(START, END)
+    assert tag_insights.named_entries(mentions, START, END) == ({}, False)
+
+
+def test_postgres_mentions_match_the_other_providers():
+    """Run the real query against transaction-local synthetic tables."""
+    url = os.environ.get("TEST_DATABASE_URL")
+    if not url:
+        pytest.skip("TEST_DATABASE_URL is required for PostgreSQL provider tests")
+    engine = create_engine(url)
+    try:
+        with engine.connect() as connection, connection.begin(), pytest.MonkeyPatch.context() as patch:
+            connection.exec_driver_sql("""
+                CREATE TEMP TABLE tag (id text, day date, timestamp timestamptz, text text, tags jsonb) ON COMMIT DROP;
+                CREATE TEMP TABLE enhanced_tag (
+                    id text, tag_type_code text, custom_name text, start_time timestamptz,
+                    start_day date, end_day date, comment text
+                ) ON COMMIT DROP;
+            """)
+            for tag in LEGACY_TAGS:
+                connection.execute(
+                    text("INSERT INTO tag VALUES (:id, :day, :timestamp, :text, CAST(:tags AS jsonb))"),
+                    # Ingestion stores an empty list as NULL.
+                    {**tag, "tags": json.dumps(tag["tags"]) if tag["tags"] else None},
+                )
+            outside = {"id": "7", "tag_type_code": "late meal", "start_time": None, "start_day": "2026-03-21"}
+            for tag in [*ENHANCED_TAGS, outside]:
+                connection.execute(
+                    text("""
+                        INSERT INTO enhanced_tag
+                        VALUES (:id, :tag_type_code, :custom_name, :start_time, :start_day, :end_day, :comment)
+                    """),
+                    {"custom_name": None, "end_day": None, "comment": None, **tag},
+                )
+            patch.setattr(
+                "data.postgres_provider.query_df",
+                lambda sql, params=None: pd.read_sql(text(sql), connection, params=params),
+            )
+            mentions = PostgresProvider.tag_mentions.__wrapped__(PostgresProvider(), START, END)
+    finally:
+        engine.dispose()
+
+    assert mentions.columns.tolist() == ["name", "code", "start_day", "end_day"]
+    assert len(mentions) == 7
+    assert not any(private in mentions.to_csv() for private in PRIVATE_TEXTS)
+    entries, unnamed = tag_insights.named_entries(mentions, START, END)
+    assert unnamed
+    assert entries == {
+        "travel": [Entry(date(2026, 3, 10), date(2026, 3, 12))],
+        "late meal": [Entry(date(2026, 3, 16), date(2026, 3, 16)), Entry(date(2026, 3, 5), date(2026, 3, 5))],
+        "coffee, black": [Entry(date(2026, 3, 5), date(2026, 3, 5))],
+    }
+
+
+# -- Context page --
+
+
+@pytest.fixture
+def open_context(monkeypatch):
+    def start(provider, first=START, last=END):
+        monkeypatch.setattr(providers, "get_provider", lambda: provider)
+        monkeypatch.setattr("components.sidebar.render_sidebar", lambda: None)
+        app = AppTest.from_file(str(PAGE), default_timeout=20)
+        app.session_state["start_date"], app.session_state["end_date"] = first, last
+        app.run()
+        assert not app.exception
+        return app
+
+    return start
+
+
+@pytest.fixture(params=["api_provider", "postgres_provider"])
+def account(request):
+    return request.getfixturevalue(request.param)
+
+
+def _charts(app):
+    return [json.loads(element.proto.spec) for element in app.get("plotly_chart")]
+
+
+def _window(app):
+    return next(chart for chart in _charts(app) if "within 7 days" in chart["layout"]["title"]["text"])
+
+
+def _captions(app):
+    return " ".join(caption.value for caption in app.caption)
+
+
+def test_scores_are_not_read_until_the_view_is_open(open_context, account):
+    app = open_context(account)
+    table = app.dataframe[0].value
+    closed = account.reads()
+    assert not {"daily_sleep", "daily_readiness", "daily_activity", "scores", "mentions"} & set(closed)
+    needed = ["mentions", "scores"] if "other" in closed else ["daily_activity", "daily_readiness", "daily_sleep"]
+    assert not app.selectbox and not app.table
+
+    app.toggle(key="explore_tags").set_value(True).run()
+
+    assert not app.exception and not app.warning
+    assert sorted(account.reads()[len(closed) :]) == needed
+    pd.testing.assert_frame_equal(app.dataframe[0].value, table)
+
+    # Changing the tag, the entry or the score day works on the data already read.
+    opened = account.reads()
+    app.selectbox(key="tag_name").select("travel").run()
+    app.radio(key="tag_score_day").set_value("Next day").run()
+    assert not app.exception
+    assert account.reads() == opened
+
+
+def test_selectors_offer_tag_names_without_comments(open_context, account):
+    app = open_context(account)
+    app.toggle(key="explore_tags").set_value(True).run()
+
+    assert app.selectbox(key="tag_name").options == ["travel", "late meal", "coffee, black"]
+    assert app.selectbox(key="tag_entry").options == ["2026-03-10 to 2026-03-12"]
+    app.selectbox(key="tag_name").select("late meal").run()
+    assert app.selectbox(key="tag_entry").options == ["2026-03-16", "2026-03-05"]
+    assert "Entries without a tag name" in _captions(app)
+    exposed = json.dumps(_charts(app)) + _captions(app) + str([box.options for box in app.selectbox])
+    assert not any(private in exposed for private in PRIVATE_TEXTS)
+
+
+def test_comparison_follows_the_score_day(open_context, account):
+    app = open_context(account)
+    app.toggle(key="explore_tags").set_value(True).run()
+    app.selectbox(key="tag_name").select("late meal").run()
+
+    same = app.table[0].value
+    # The other days hold fifteen scores of 80 and the 90 of March 6.
+    assert same.iloc[0].tolist() == ["Sleep", "65.0 (2 days)", "80.6 (16 days)", "\N{MINUS SIGN}15.6"]
+    assert same.iloc[1].tolist() == ["Readiness", "70.0 (2 days)", "70.0 (17 days)", "0.0"]
+    assert "Few days to compare" in _captions(app)
+    assert "score is missing: 1 day for sleep, 0 days for readiness" in _captions(app)
+    assert "from 2026-03-02 to 2026-03-20 is paired with its own score" in _captions(app)
+
+    app.radio(key="tag_score_day").set_value("Next day").run()
+
+    # The other days now hold thirteen scores of 80, the 60 of March 5 and the 70 of March 16.
+    assert app.table[0].value.iloc[0].tolist() == ["Sleep", "85.0 (2 days)", "78.0 (15 days)", "+7.0"]
+    assert "from 2026-03-02 to 2026-03-19 is paired with the next day's score" in _captions(app)
+
+
+def test_marker_and_window_follow_the_entry(open_context, account):
+    app = open_context(account)
+    app.toggle(key="explore_tags").set_value(True).run()
+    app.selectbox(key="tag_name").select("late meal").run()
+
+    for entry in (Entry(date(2026, 3, 16), date(2026, 3, 16)), Entry(date(2026, 3, 5), date(2026, 3, 5))):
+        app.selectbox(key="tag_entry").select(entry).run()
+        assert not app.exception
+        layout = _window(app)["layout"]
+        assert layout["annotations"][0]["text"] == f"late meal<br>{entry.start}"
+        assert layout["shapes"][0]["x0"].startswith(f"{entry.start - timedelta(days=1)}T12:00")
+        assert layout["shapes"][0]["x1"].startswith(f"{entry.start}T12:00")
+        assert layout["xaxis"]["range"][0].startswith(f"{entry.start - timedelta(days=8)}T12:00")
+        assert layout["xaxis"]["range"][1].startswith(f"{entry.start + timedelta(days=7)}T12:00")
+    assert "Gaps are days without a score: 1 day for sleep, 0 days for readiness." in _captions(app)
+
+
+def test_free_text_names_are_shortened_and_escaped_in_the_chart(open_context, api_provider):
+    name = "<b>a long custom name, with details</b>"
+    tag = {
+        "tag_type_code": "custom",
+        "custom_name": name,
+        "start_time": "2026-03-10T08:00:00Z",
+        "start_day": "2026-03-10",
+    }
+    fetch = api_provider._fetch.side_effect
+    api_provider._fetch.side_effect = lambda endpoint, *args, **kwargs: (
+        [tag] if endpoint == "enhanced_tag" else [] if endpoint == "tag" else fetch(endpoint, *args, **kwargs)
+    )
+    app = open_context(api_provider)
+    app.toggle(key="explore_tags").set_value(True).run()
+
+    assert app.selectbox(key="tag_name").options == [name]
+    assert _window(app)["layout"]["annotations"][0]["text"] == "&lt;b&gt;a long custom name, …<br>2026-03-10"
+
+
+def test_unavailable_scores_leave_the_tag_table_in_place(open_context, api_provider):
+    fetch = api_provider._fetch.side_effect
+
+    def fail(endpoint, *args, **kwargs):
+        if endpoint == "daily_sleep":
+            raise RuntimeError("missing scope")
+        return fetch(endpoint, *args, **kwargs)
+
+    api_provider._fetch.side_effect = fail
+    app = open_context(api_provider)
+    app.toggle(key="explore_tags").set_value(True).run()
+
+    assert not app.exception
+    assert [warning.value for warning in app.warning] == ["The scores around tags could not be loaded."]
+    assert len(app.dataframe[0].value) == 6
+
+
+def test_tags_without_any_score_say_so(open_context, api_provider):
+    fetch = api_provider._fetch.side_effect
+    api_provider._fetch.side_effect = lambda endpoint, *args, **kwargs: (
+        [] if endpoint.startswith("daily_") else fetch(endpoint, *args, **kwargs)
+    )
+    app = open_context(api_provider)
+    app.toggle(key="explore_tags").set_value(True).run()
+
+    assert not app.exception and not app.warning
+    assert "No sleep or readiness score within 7 days of this entry." in [info.value for info in app.info]
+    assert app.table[0].value["With this tag"].tolist() == ["N/A (0 days)"] * 2
+    assert "needs at least 2 days in each group" in _captions(app)
+
+
+def test_text_only_entries_are_not_offered(open_context, api_provider):
+    api_provider._fetch.side_effect = lambda endpoint, *_, **__: [LEGACY_TAGS[1]] if endpoint == "tag" else []
+    app = open_context(api_provider)
+    app.toggle(key="explore_tags").set_value(True).run()
+
+    assert not app.exception
+    assert not app.selectbox
+    assert "No named tag in the selected range." in [info.value for info in app.info]
+    assert "daily_sleep" not in api_provider.reads()
+
+
+def test_the_view_is_not_offered_without_tags(open_context, api_provider):
+    api_provider._fetch.side_effect = lambda *_, **__: []
+    app = open_context(api_provider)
+    assert not app.toggle
+    assert "No tags in the selected range." in [info.value for info in app.info]
+
+
+def test_demo_keeps_the_tag_and_entry_when_the_range_grows():
+    app = AppTest.from_file(str(PAGE), default_timeout=20)
+    app.session_state["provider"] = DemoProvider()
+    app.run()
+    app.toggle(key="explore_tags").set_value(True).run()
+    app.selectbox(key="tag_name").select("late_meal").run()
+    entry = app.selectbox(key="tag_entry").value
+    marker = _window(app)["layout"]["annotations"][0]["text"]
+    assert app.table[0].value["With this tag"].str.contains("(2 days)", regex=False).all()
+
+    app.sidebar.selectbox(key="time_range").select("Last 90 days").run()
+
+    assert not app.exception and not app.warning
+    assert app.selectbox(key="tag_name").value == "late_meal"
+    assert app.selectbox(key="tag_entry").value == entry
+    assert _window(app)["layout"]["annotations"][0]["text"] == marker
+    assert len(app.selectbox(key="tag_entry").options) > 2
+    assert "Few days to compare" not in _captions(app)

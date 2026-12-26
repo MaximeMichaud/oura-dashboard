@@ -1,0 +1,70 @@
+# A disposable, local-only installation. Never attach the personal database or ingestion here.
+name: oura-dashboard-demo
+
+services:
+  demo-db:
+    image: postgres:19-alpine
+    environment:
+      POSTGRES_DB: oura_demo
+      POSTGRES_USER: oura
+      # Public demo values, used only by this disposable database.
+      POSTGRES_PASSWORD: oura  # pragma: allowlist secret
+      GRAFANA_DB_PASSWORD: &reader-password oura_grafana  # pragma: allowlist secret
+    tmpfs:
+      - /var/lib/postgresql
+    volumes:
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/10-init.sql:ro
+      - ./postgres/configure-grafana-role.sql:/docker-entrypoint-initdb.d/20-configure-grafana-role.sql:ro
+      - ./postgres/ci-seed.sql:/docker-entrypoint-initdb.d/30-sample-data.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "oura", "-d", "oura_demo"]
+      interval: 2s
+      retries: 30
+
+  demo-grafana:
+    image: grafana/grafana:13.4.1
+    depends_on:
+      demo-db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:13002:3000"
+    environment:
+      POSTGRES_HOST: demo-db
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: oura_demo
+      GRAFANA_DB_USER: oura_grafana
+      GRAFANA_DB_PASSWORD: *reader-password  # pragma: allowlist secret
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+    volumes:
+      - ./grafana/grafana.ini:/etc/grafana/grafana.ini:ro
+      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./grafana/provisioning/dashboards-json:/var/lib/grafana/dashboards:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO /dev/null http://localhost:3000/api/health || exit 1"]
+      interval: 3s
+      retries: 20
+
+  demo-streamlit:
+    build: ./streamlit
+    depends_on:
+      demo-db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:18502:8501"
+    environment:
+      POSTGRES_HOST: demo-db
+      POSTGRES_DB: oura_demo
+      POSTGRES_USER: oura_grafana
+      POSTGRES_PASSWORD: *reader-password  # pragma: allowlist secret
+      OURA_DEMO_ONLY: "true"
+    healthcheck:
+      interval: 3s
+      retries: 20
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${DEMO_SUBNET:-}

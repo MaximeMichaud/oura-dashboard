@@ -2,8 +2,9 @@
 
 from datetime import date, timedelta
 
-import pandas as pd
+from components.activity import following_nights, non_wear_caption, workout_minutes
 from components.charts import bar_chart, horizontal_bar, line_chart, pie_chart
+from components.exports import download_daily_csv
 from components.metrics import gauge_chart, stat_card
 from components.theme import LIGHT_BLUE, ORANGE, RED, SCORE_THRESHOLDS
 from data.providers import get_provider
@@ -54,6 +55,9 @@ with c2:
             labels, values, colors=[RED, ORANGE, "#FFBB78", "#AEC7E8", LIGHT_BLUE], title="Activity Breakdown (hours)"
         )
         st.plotly_chart(fig, width="stretch")
+    # A day spent without the ring has no breakdown to draw, so the caption stands on its own.
+    if non_wear := non_wear_caption(latest):
+        st.caption(non_wear, help="Time without the ring counts as neither rest nor sedentary time.")
 
 with c3:
     trend_df = provider.activity_trend(start, end)
@@ -123,6 +127,8 @@ with c2:
         fig = line_chart(trend_df, "day", "steps", colors=[ORANGE], title="Steps Trend", y_label="steps")
         st.plotly_chart(fig, width="stretch")
 
+download_daily_csv(trend_df, "activity", ("day", "steps", "active_calories", "total_calories", "distance_km", "score"))
+
 # -- Row 6: Workouts --
 st.subheader("Workouts")
 workout_df = provider.workouts(start, end)
@@ -133,9 +139,32 @@ if not workout_df.empty:
     if "activity" in display_df.columns:
         display_df["activity"] = display_df["activity"].str.replace("_", " ").str.title()
     if "distance" in display_df.columns:
-        display_df["distance"] = (display_df["distance"].fillna(0) / 1000).round(1)
+        display_df["distance"] = (display_df["distance"] / 1000).round(1)
         display_df = display_df.rename(columns={"distance": "distance_km"})
     st.dataframe(display_df, width="stretch", hide_index=True)
+
+    if st.toggle(
+        "Compare with the following night",
+        help="Shows the main sleep dated the day after each workout day. Sleep data loads only when this is on.",
+    ):
+        # Shift the whole window by one day to cover every following night with one range.
+        nights = (start + timedelta(days=1), end + timedelta(days=1))
+        st.dataframe(
+            following_nights(workout_df, provider.sleep_duration_breakdown(*nights), provider.sleep_hrv_trend(*nights)),
+            column_config={
+                "day": st.column_config.DateColumn("Workout day", format="YYYY-MM-DD", pinned=True),
+                "duration_min": st.column_config.NumberColumn("Exercise", format="%.0f min"),
+                "night": st.column_config.TextColumn("Night dated"),
+                "sleep_h": st.column_config.NumberColumn(
+                    "Sleep", format="%.1f h", help="Main sleep only. Time awake is excluded."
+                ),
+                "hrv_ms": st.column_config.NumberColumn("Avg HRV", format="%.0f ms"),
+            },
+            width="stretch",
+            hide_index=True,
+            placeholder="N/A",
+        )
+        st.caption("Dates are matched for reference. A difference does not show that the workout caused it.")
 
     # Workout charts
     c1, c2, c3 = st.columns(3)
@@ -155,11 +184,7 @@ if not workout_df.empty:
 
     with c3:
         if "start_datetime" in workout_df.columns and "end_datetime" in workout_df.columns:
-            wk = workout_df.copy()
-            wk["duration_min"] = (
-                pd.to_datetime(wk["end_datetime"]) - pd.to_datetime(wk["start_datetime"])
-            ).dt.total_seconds() / 60
-            dur_by_day = wk.groupby("day")["duration_min"].sum().reset_index()
+            dur_by_day = workout_minutes(workout_df)
             fig = bar_chart(dur_by_day, "day", "duration_min", color=ORANGE, title="Workout Duration (min)")
             st.plotly_chart(fig, width="stretch")
 else:

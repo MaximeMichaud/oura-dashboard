@@ -45,19 +45,24 @@ class PostgresProvider:
     # ------------------------------------------------------------------
     @st.cache_data(ttl=300, show_spinner=False)
     def latest_scores(_self, end_date: date) -> dict:
-        """Latest daily scores for overview stat cards."""
+        """Latest daily scores for overview stat cards, each with the day it was recorded."""
         # Reading the optional key from the row also works before the algorithm_version migration.
         sql = """
         SELECT
-            (SELECT score FROM daily_sleep WHERE day <= :end ORDER BY day DESC LIMIT 1) AS sleep_score,
-            (SELECT score FROM daily_readiness WHERE day <= :end ORDER BY day DESC LIMIT 1) AS readiness_score,
-            (SELECT active_calories FROM daily_activity WHERE day <= :end ORDER BY day DESC LIMIT 1) AS active_cal,
-            (SELECT steps FROM daily_activity WHERE day <= :end ORDER BY day DESC LIMIT 1) AS steps,
-            (SELECT day_summary FROM daily_stress WHERE day_summary IS NOT NULL AND day_summary <> ''
-                AND day <= :end ORDER BY day DESC LIMIT 1) AS stress_summary,
-            (SELECT level FROM daily_resilience WHERE day <= :end ORDER BY day DESC LIMIT 1) AS resilience_level,
-            (SELECT NULLIF(spo2_percentage_average, 0) FROM daily_spo2
-                WHERE spo2_percentage_average > 0 AND day <= :end ORDER BY day DESC LIMIT 1) AS spo2,
+            sleep.score AS sleep_score,
+            sleep.day AS sleep_score_day,
+            readiness.score AS readiness_score,
+            readiness.day AS readiness_score_day,
+            activity.active_calories AS active_cal,
+            activity.day AS active_cal_day,
+            activity.steps,
+            activity.day AS steps_day,
+            stress.day_summary AS stress_summary,
+            stress.day AS stress_summary_day,
+            resilience.level AS resilience_level,
+            resilience.day AS resilience_level_day,
+            oxygen.spo2_percentage_average AS spo2,
+            oxygen.day AS spo2_day,
             age.vascular_age AS cardio_age,
             age.day AS cardio_age_day,
             to_jsonb(age)->>'algorithm_version' AS cardio_age_algorithm_version,
@@ -67,6 +72,26 @@ class PostgresProvider:
             (SELECT vo2_max FROM daily_vo2_max WHERE day <= :end ORDER BY day DESC LIMIT 1) AS vo2_max,
             (SELECT MAX(vo2_max) FROM daily_vo2_max) AS vo2_max_pb
         FROM (SELECT CAST(:end AS date) AS day) AS cutoff
+        LEFT JOIN LATERAL (
+            SELECT day, score FROM daily_sleep WHERE day <= cutoff.day ORDER BY day DESC LIMIT 1
+        ) AS sleep ON TRUE
+        LEFT JOIN LATERAL (
+            SELECT day, score FROM daily_readiness WHERE day <= cutoff.day ORDER BY day DESC LIMIT 1
+        ) AS readiness ON TRUE
+        LEFT JOIN LATERAL (
+            SELECT day, active_calories, steps FROM daily_activity WHERE day <= cutoff.day ORDER BY day DESC LIMIT 1
+        ) AS activity ON TRUE
+        LEFT JOIN LATERAL (
+            SELECT day, day_summary FROM daily_stress
+            WHERE day_summary IS NOT NULL AND day_summary <> '' AND day <= cutoff.day ORDER BY day DESC LIMIT 1
+        ) AS stress ON TRUE
+        LEFT JOIN LATERAL (
+            SELECT day, level FROM daily_resilience WHERE day <= cutoff.day ORDER BY day DESC LIMIT 1
+        ) AS resilience ON TRUE
+        LEFT JOIN LATERAL (
+            SELECT day, spo2_percentage_average FROM daily_spo2
+            WHERE spo2_percentage_average > 0 AND day <= cutoff.day ORDER BY day DESC LIMIT 1
+        ) AS oxygen ON TRUE
         LEFT JOIN LATERAL (
             SELECT * FROM daily_cardiovascular_age
             WHERE vascular_age IS NOT NULL AND day <= cutoff.day ORDER BY day DESC LIMIT 1
@@ -100,7 +125,7 @@ class PostgresProvider:
     def sleep_duration_breakdown(_self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             """
-            SELECT day,
+            SELECT day, total_sleep,
                    deep_sleep / 3600.0 AS deep,
                    light_sleep / 3600.0 AS light,
                    rem_sleep / 3600.0 AS rem,
@@ -168,18 +193,19 @@ class PostgresProvider:
 
     @st.cache_data(ttl=300, show_spinner=False)
     def weekly_trends(_self, start: date, end: date) -> dict[str, pd.DataFrame]:
+        """Weekly averages with the number of recorded days. Steps leave out the end day, still in progress."""
         result = {}
-        for table, col, alias in [
-            ("daily_sleep", "score", "sleep"),
-            ("daily_readiness", "score", "readiness"),
-            ("daily_activity", "steps", "steps"),
+        for table, col, alias, until in [
+            ("daily_sleep", "score", "sleep", "<="),
+            ("daily_readiness", "score", "readiness", "<="),
+            ("daily_activity", "steps", "steps", "<"),
         ]:
             result[alias] = query_df(
                 f"""
                 SELECT date_trunc('week', day::timestamp) AS week,
-                       AVG({col})::int AS value
+                       AVG({col})::float8 AS value, COUNT({col}) AS days
                 FROM {table}
-                WHERE day >= :start AND day <= :end
+                WHERE day >= :start AND day {until} :end
                 GROUP BY 1 ORDER BY 1
             """,
                 {"start": start, "end": end},
@@ -187,7 +213,7 @@ class PostgresProvider:
         result["hrv"] = query_df(
             """
             SELECT date_trunc('week', day::timestamp) AS week,
-                   AVG(average_hrv)::numeric(5,1) AS value
+                   AVG(average_hrv)::float8 AS value, COUNT(average_hrv) AS days
             FROM sleep_primary
             WHERE day >= :start AND day <= :end
             GROUP BY 1 ORDER BY 1
@@ -212,6 +238,19 @@ class PostgresProvider:
     # ------------------------------------------------------------------
     # Sleep page
     # ------------------------------------------------------------------
+    @st.cache_data(ttl=300, show_spinner=False)
+    def latest_sleep_episode(_self, start: date, end: date) -> dict | None:
+        frame = query_df(
+            """
+            SELECT type, bedtime_start, bedtime_end FROM sleep
+            WHERE day BETWEEN :start AND :end AND bedtime_start IS NOT NULL
+              AND type IN ('long_sleep', 'late_nap', 'sleep')
+            ORDER BY bedtime_start DESC, id LIMIT 1
+            """,
+            {"start": start, "end": end},
+        )
+        return frame.iloc[0].to_dict() if not frame.empty else None
+
     @st.cache_data(ttl=300, show_spinner=False)
     def available_nights(_self, start: date, end: date) -> list[date]:
         df = query_df(
@@ -305,7 +344,7 @@ class PostgresProvider:
     def sleep_contributors_table(_self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             """
-            SELECT day::text AS "Date",
+            SELECT day::text AS "Date", score AS "Score",
                    contributors_deep_sleep AS "Deep Sleep",
                    contributors_efficiency AS "Efficiency",
                    contributors_latency AS "Latency",
@@ -404,7 +443,11 @@ class PostgresProvider:
     def readiness_contributors_trend(_self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             """
-            SELECT day,
+            SELECT day, score,
+                   contributors_activity_balance AS "Activity Balance",
+                   contributors_body_temperature AS "Body Temp",
+                   contributors_previous_day_activity AS "Prev Day Activity",
+                   contributors_previous_night AS "Previous Night",
                    contributors_hrv_balance AS "HRV Balance",
                    contributors_sleep_balance AS "Sleep Balance",
                    contributors_recovery_index AS "Recovery Index",
@@ -434,14 +477,14 @@ class PostgresProvider:
     def activity_latest(_self, end_date: date) -> dict:
         df = query_df(
             """
-            SELECT score, active_calories, total_calories, steps,
+            SELECT day, score, active_calories, total_calories, steps,
                    equivalent_walking_distance / 1000.0 AS distance_km,
                    high_activity_time / 3600.0 AS high_h,
                    medium_activity_time / 3600.0 AS medium_h,
                    low_activity_time / 3600.0 AS low_h,
                    sedentary_time / 3600.0 AS sedentary_h,
                    resting_time / 3600.0 AS resting_h,
-                   average_met_minutes,
+                   non_wear_time, average_met_minutes,
                    contributors_meet_daily_targets AS "Daily Targets",
                    contributors_move_every_hour AS "Move Hourly",
                    contributors_recovery_time AS "Recovery Time",
@@ -670,6 +713,22 @@ class PostgresProvider:
             FROM enhanced_tag
             WHERE start_day <= :end AND COALESCE(end_day, start_day) >= :start
             ORDER BY time DESC
+            """,
+            {"start": start, "end": end},
+        )
+
+    @st.cache_data(ttl=300, show_spinner=False)
+    def tag_mentions(_self, start: date, end: date) -> pd.DataFrame:
+        """One row per tag name and entry with its Oura days, without comments."""
+        return query_df(
+            """
+            SELECT item.value AS name, NULL AS code, tag.day AS start_day, NULL AS end_day
+            FROM tag LEFT JOIN LATERAL jsonb_array_elements_text(tag.tags) AS item(value) ON TRUE
+            WHERE tag.day BETWEEN :start AND :end
+            UNION ALL
+            SELECT custom_name, tag_type_code, start_day, end_day
+            FROM enhanced_tag
+            WHERE start_day <= :end AND COALESCE(end_day, start_day) >= :start
             """,
             {"start": start, "end": end},
         )

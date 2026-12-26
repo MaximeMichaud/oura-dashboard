@@ -1,4 +1,15 @@
-.PHONY: up up-full down logs status psql migrate upgrade-postgres oauth-setup lint format format-check test test-quick audit ci pre-commit clean
+.PHONY: demo demo-down up up-full down logs status psql migrate upgrade-postgres oauth-setup lint format format-check test test-quick audit ci pre-commit clean
+
+.DEFAULT_GOAL := up
+
+DEMO_COMPOSE = docker compose --env-file /dev/null -f compose.demo.yaml -p oura-dashboard-demo
+
+demo:
+	$(DEMO_COMPOSE) up -d --build --wait
+	@echo "Open Streamlit at http://127.0.0.1:18502 or Grafana at http://127.0.0.1:13002"
+
+demo-down:
+	$(DEMO_COMPOSE) down --volumes
 
 up:
 	docker compose up -d --build

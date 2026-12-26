@@ -1,18 +1,150 @@
 """Sessions, tags, and rest mode dashboard."""
 
+import html
+import logging
 from datetime import date, timedelta
 
-from components.charts import bar_chart, pie_chart
-from components.theme import BLUE, PURPLE
+import pandas as pd
+from components.charts import COMPACT_TOOLBAR, bar_chart, line_chart, pie_chart
+from components.theme import BLUE, GREEN, PURPLE
+from data import tag_insights
 from data.providers import get_provider
 
 import streamlit as st
 
 st.set_page_config(page_title="Oura - Context", layout="wide", page_icon=":material/event_note:")
 
-from components.sidebar import render_sidebar  # noqa: E402
+from components.sidebar import _today_in_timezone, render_sidebar  # noqa: E402
 
 render_sidebar()
+
+
+def _entry_days(entry: tag_insights.Entry) -> str:
+    return str(entry.start) if entry.start == entry.end else f"{entry.start} to {entry.end}"
+
+
+def _count_days(count: int) -> str:
+    return f"{count} day" if count == 1 else f"{count} days"
+
+
+def _signed(value: float) -> str:
+    rounded = round(value, 1)
+    return "0.0" if rounded == 0 else f"{rounded:+.1f}".replace("-", "\N{MINUS SIGN}")
+
+
+def _surrounding_scores(scores: pd.DataFrame, name: str, entry: tag_insights.Entry) -> None:
+    frame = tag_insights.around(scores, entry)
+    # An entry from yesterday cannot have seven days of follow-up yet.
+    today = _today_in_timezone(st.session_state.get("user_timezone", "UTC"))
+    frame = frame[frame["day"] <= pd.Timestamp(today)]
+    columns = list(tag_insights.SCORES.values())
+    missing = frame[columns].isna().sum()
+    if missing.min() == len(frame):
+        st.info("No sleep or readiness score within 7 days of this entry.")
+        return
+
+    fig = line_chart(
+        frame, "day", columns, colors=[BLUE, GREEN], title="Scores within 7 days of this entry", smooth=False
+    )
+    fig.update_traces(mode="lines+markers")
+    half_day = pd.Timedelta(hours=12)
+    left, right = pd.Timestamp(entry.start) - half_day, pd.Timestamp(entry.end) + half_day
+    fig.add_vrect(x0=left, x1=right, fillcolor=PURPLE, opacity=0.25, line_width=0, layer="below")
+    short_name = name if len(name) <= 24 else f"{name[:23]}…"
+    fig.add_annotation(
+        x=left + (right - left) / 2,
+        y=1,
+        yref="paper",
+        yanchor="top",
+        text=f"{html.escape(short_name)}<br>{_entry_days(entry)}",
+        showarrow=False,
+    )
+    # Keep both sides in view when scores are missing, and leave room for the label above the lines.
+    fig.update_xaxes(range=[frame["day"].iloc[0] - half_day, frame["day"].iloc[-1] + half_day], tickformat="%b %d")
+    fig.update_yaxes(range=[frame[columns].min().min() - 5, frame[columns].max().max() + 18])
+    # Without a fixed font color, the text follows the light or dark theme.
+    fig.update_layout(hovermode="x unified", font_color=None)
+    st.plotly_chart(fig, width="stretch", config=COMPACT_TOOLBAR)
+    if missing.any():
+        st.caption(
+            "Gaps are days without a score: "
+            + ", ".join(f"{_count_days(missing[column])} for {column.lower()}" for column in columns)
+            + "."
+        )
+
+
+def _tagged_and_other_days(scores: pd.DataFrame, entries: list[tag_insights.Entry], start: date, end: date) -> None:
+    st.markdown("**Average scores with and without this tag**")
+    choice = st.radio(
+        "Score day",
+        ["Same day", "Next day"],
+        horizontal=True,
+        key="tag_score_day",
+        help="A sleep score carries the date you wake up. Next day covers the night after the tag.",
+    )
+    lag = 1 if choice == "Next day" else 0
+    results = tag_insights.compare(scores, entries, start, end, lag)
+
+    def average(value: float | None, days: int) -> str:
+        return f"{'N/A' if value is None else f'{value:.1f}'} ({_count_days(days)})"
+
+    st.table(
+        pd.DataFrame(
+            {
+                "Score": result.score,
+                "With this tag": average(result.tagged_mean, result.tagged_days),
+                "No mention": average(result.other_mean, result.other_days),
+                "Difference": "N/A" if result.difference is None else _signed(result.difference),
+            }
+            for result in results
+        ),
+        hide_index=True,
+    )
+
+    smallest = min(min(result.tagged_days, result.other_days) for result in results)
+    if smallest < tag_insights.SMALL_GROUP:
+        note = f"Few days to compare. Under {tag_insights.SMALL_GROUP} days, a single score can shift an average."
+        if smallest < tag_insights.MIN_DAYS:
+            note += f" The difference needs at least {tag_insights.MIN_DAYS} days in each group."
+        st.caption(f":material/warning: {note}")
+
+    paired = "the next day's score" if lag else "its own score"
+    notes = [f"Each day from {start} to {end - timedelta(days=lag)} is paired with {paired}."]
+    if any(result.missing for result in results):
+        left_out = ", ".join(f"{_count_days(result.missing)} for {result.score.lower()}" for result in results)
+        notes.append(f"Left out because the score is missing: {left_out}.")
+    notes.append("No mention means that this tag was not logged, not that nothing happened.")
+    notes.append("Other factors can explain a difference.")
+    st.caption(" ".join(notes))
+
+
+def _explore_tags(provider, start: date, end: date) -> None:
+    try:
+        entries, unnamed = tag_insights.named_entries(provider.tag_mentions(start, end), start, end)
+        if entries:
+            scores = tag_insights.daily_scores(
+                provider.scores_trend(*tag_insights.score_range(entries, start, end)),
+            )
+    except Exception:
+        # An optional view must not take the tag table down with it.
+        logging.getLogger(__name__).exception("Could not load the scores around tags")
+        st.warning("The scores around tags could not be loaded.")
+        return
+
+    if entries:
+        tag_column, entry_column = st.columns(2)
+        name = tag_column.selectbox("Tag", list(entries), key="tag_name")
+        # Start with a full before/after window when one is available.
+        default = next((i for i, item in enumerate(entries[name]) if item.end + tag_insights.WINDOW <= end), 0)
+        entry = entry_column.selectbox("Entry", entries[name], index=default, format_func=_entry_days, key="tag_entry")
+        _surrounding_scores(scores, name, entry)
+        _tagged_and_other_days(scores, entries[name], start, end)
+    else:
+        st.info("No named tag in the selected range.")
+    if unnamed:
+        st.caption("Entries without a tag name appear only in the table below.")
+
+
 st.title("Context")
 
 provider = get_provider()
@@ -48,6 +180,9 @@ with tab_tags:
     if tags.empty:
         st.info("No tags in the selected range.")
     else:
+        if st.toggle("Explore scores around a tag", key="explore_tags"):
+            with st.container(border=True):
+                _explore_tags(provider, start, end)
         by_kind = tags.groupby("kind").size().reset_index(name="count")
         st.plotly_chart(bar_chart(by_kind, "kind", "count", color=PURPLE, title="Tags by Format"), width="stretch")
         st.dataframe(tags, width="stretch", hide_index=True)
