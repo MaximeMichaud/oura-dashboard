@@ -28,6 +28,18 @@
       "managerFilePatterns": ["/^\\.pre-commit-config\\.yaml$/"],
       "matchStrings": ["entry: ghcr\\.io/(?<depName>hadolint/hadolint):(?<currentValue>v[\\d.]+) hadolint"],
       "datasourceTemplate": "github-tags"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^streamlit/requirements\\.txt$/"],
+      "matchStrings": [
+        "# CVE-2026-137940\\. [^\\r\\n]+\\r?\\n(?<depName>pillow) @ https://github\\.com/python-pillow/Pillow/archive/\\S+",
+        "(?<depName>pillow)==(?<currentValue>[\\d.]+)"
+      ],
+      "datasourceTemplate": "pypi",
+      "currentValueTemplate": "{{#if currentValue}}{{{currentValue}}}{{else}}13.1.0.dev0{{/if}}",
+      "versioningTemplate": "pep440",
+      "autoReplaceStringTemplate": "pillow=={{{newValue}}}"
     }
   ],
   "packageRules": [
@@ -54,6 +66,17 @@
     {
       "matchManagers": ["github-actions", "custom.regex"],
       "groupName": "GitHub Actions"
+    },
+    {
+      "description": "Propose the first fixed Pillow wheel for review instead of updating the temporary source archive.",
+      "matchManagers": ["custom.regex"],
+      "matchFileNames": ["streamlit/requirements.txt"],
+      "matchPackageNames": ["pillow"],
+      "allowedVersions": ">=13.1.0",
+      "ignoreUnstable": true,
+      "automerge": false,
+      "groupName": "Pillow wheels",
+      "prBodyNotes": ["Remove the temporary Pillow custom manager and package rule when switching to PyPI. Recheck the native image features and update the build notes."]
     },
     {
       "description": "Use the dated release for the TruffleHog CLI image. Its tag omits the leading v.",
