@@ -6,8 +6,11 @@
 * Explore sleep phases alongside heart rate or HRV, see the latest nap separately and compare weekday and weekend sleep latency.
 * Compare complete weeks, inspect pairs of consecutive dates, and see which days and readiness contributors are missing.
 * Explore scores around a tag and compare workouts with the following night. Activity also shows time without the ring.
-* Download five filtered daily CSVs and a selected night's summary as JSON.
-* Show the daily score alongside sleep contributors in Grafana and exclude today's partial steps from weekly averages.
+* Compare main sleep duration with a second device from a temporary CSV or a sample watch. Explore a step calendar and a demo of five-minute activity blocks.
+* Download five filtered daily CSVs, a selected night's summary and up to seven SpO₂ averages. A separate experimental Apple Shortcuts generator defaults to preview only. Apple Health writes still need device validation.
+* Show the daily score alongside sleep contributors in Grafana, preserve gaps in daily trends and exclude today's partial steps from weekly averages.
+* Check which scores are available today and see when the latest usable values were recorded. Keep demo readings consistent when changing the time range.
+* Report distinct days added, updated and unchanged for manual daily sleep imports. Omit rejected row values from database error summaries.
 
 No schema migration or new OAuth permissions are required to update from 0.4.1.
 

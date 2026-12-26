@@ -145,6 +145,23 @@ Without Docker, install `ingestion/requirements.txt` and run `PYTHONPATH=ingesti
 from the repository root. This form does not load `.env`. Export the variables you need and point
 `POSTGRES_HOST` at a reachable server.
 
+### Manual sleep imports
+
+For a manual `--once` run that includes `daily_sleep`, look for a summary at log level `INFO` after the
+row count. A [historical backfill](#historical-backfills) of `daily_sleep` reports the same totals.
+
+```text
+[daily_sleep] Days: 1 added, 1 changed, 6 unchanged
+```
+
+`Upserted` counts rows. The summary counts distinct dates received during this run. A date repeated
+across pages counts once, according to the final stored values. Only changes in the stored readings count.
+Dates absent from the API response are outside this comparison.
+
+An interrupted run can report `Incomplete import, days saved` for the batches that reached the database.
+Check the preceding error before retrying. The scheduled service and runs skipped because another import
+holds the lock omit this summary. With `LOG_LEVEL=WARNING`, the normal summary is hidden.
+
 ### Historical backfills
 
 Run one dated endpoint at a time. Choose a start date that covers the missing history.
