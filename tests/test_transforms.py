@@ -1,5 +1,6 @@
 import json
 
+import pytest
 from oura_ingest.endpoints.activity import _transform as transform_activity
 from oura_ingest.endpoints.cardiovascular import _transform as transform_cardiovascular
 from oura_ingest.endpoints.enhanced_tag import _transform as transform_enhanced_tag
@@ -259,6 +260,12 @@ class TestCardiovascularTransform:
         result = transform_cardiovascular(rec)
         assert result["vascular_age"] is None
         assert result["pulse_wave_velocity"] is None
+        assert result["algorithm_version"] is None
+
+    @pytest.mark.parametrize("version", [None, "v1", "v2", "v3"])
+    def test_version_is_preserved_without_assuming_a_default(self, version):
+        result = transform_cardiovascular({"day": "2025-01-15", "version": version})
+        assert result["algorithm_version"] == version
 
     def test_velocity_without_age(self):
         result = transform_cardiovascular({"day": "2025-01-15", "vascular_age": None, "pulse_wave_velocity": 7.1})

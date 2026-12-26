@@ -6,6 +6,7 @@ def _transform(rec: dict) -> dict:
         "day": rec["day"],
         "vascular_age": rec.get("vascular_age"),
         "pulse_wave_velocity": rec.get("pulse_wave_velocity"),
+        "algorithm_version": rec.get("version"),
     }
 
 

@@ -438,6 +438,26 @@ class TestUpsertBatchRealDb:
             stored = conn.execute(text(f"SELECT score, note FROM {upsert_table} ORDER BY day")).all()
         assert stored == [(80, None), (None, "100% O'Brien")]
 
+    def test_cardiovascular_version_follows_the_daily_measurements(self, pg_engine, grafana_engine):
+        from oura_ingest.endpoints.cardiovascular import DAILY_CARDIOVASCULAR_AGE_ENDPOINT as ep
+        from oura_ingest.ingest import _upsert_batch
+
+        day = "1900-01-02"
+        query = text(
+            "SELECT vascular_age, pulse_wave_velocity, algorithm_version FROM daily_cardiovascular_age WHERE day = :day"
+        )
+        try:
+            for version, age, velocity in [(None, 32, None), ("v1", 33, 6.5), ("v2", None, 6.75)]:
+                row = ep.transform(
+                    {"day": day, "vascular_age": age, "pulse_wave_velocity": velocity, "version": version}
+                )
+                assert _upsert_batch(pg_engine, ep.table, ep.pk, [row]) == 1
+                with grafana_engine.connect() as conn:
+                    assert conn.execute(query, {"day": day}).one() == (age, velocity, version)
+        finally:
+            with pg_engine.begin() as conn:
+                conn.execute(text("DELETE FROM daily_cardiovascular_age WHERE day = :day"), {"day": day})
+
     def test_heartrate_conflicts_on_instant_even_with_different_sources_and_offsets(self, pg_engine):
         from oura_ingest.endpoints.heartrate import HEARTRATE_ENDPOINT as ep
         from oura_ingest.ingest import _upsert_batch
