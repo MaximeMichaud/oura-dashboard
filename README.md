@@ -10,7 +10,7 @@ Built with **[Oura API v2](https://cloud.ouraring.com/v2/docs)**, **PostgreSQL 1
 
 - **Oura API v2** - personal health data
 - **PostgreSQL 19** - persistent storage (22 tables + 1 materialized view, auto-migrated)
-- **Grafana 13** - 8 pre-provisioned dashboards (104 panels)
+- **Grafana 13** - 8 pre-provisioned dashboards (105 panels)
 - **Streamlit** - interactive pages backed by PostgreSQL, the Oura API, or sample data
 - **Python 3.15** - incremental ingestion, automatic retries, and targeted historical imports
 
@@ -123,8 +123,13 @@ The timeline falls back to five-minute phases if the finer series is missing, in
 for the reported sleep duration and a usable fallback exists. HR and HRV keep their own sampling intervals.
 Streamlit also shows the analysis version, reason, and low-battery alert when available.
 
-The Body page dates the latest available pulse wave velocity reading if it predates the selected end date.
-The trend only covers the selected range. Missing readings leave gaps.
+On Body, Streamlit pairs each latest cardiovascular age and pulse wave velocity reading with its own
+measurement date and Oura algorithm version. Diamonds mark the first observation of a different known
+version in each trend. In Grafana, the timeline below those charts shows the version by day.
+Gray marks a reading with an unknown version. Gaps indicate days with neither measurement.
+The optional Oura field `version` is stored as `daily_cardiovascular_age.algorithm_version`.
+Existing rows start with a null version. Use a [historical backfill](#historical-backfills) to populate
+older readings when Oura supplies the field.
 
 ## Upgrade an existing installation
 
@@ -260,10 +265,13 @@ docker compose --profile ingestion run --rm ingestion \
   python -m oura_ingest.cli --once --endpoint sleep --backfill-from 2025-01-01
 ```
 
-Use `daily_cardiovascular_age` for pulse wave velocity, `heartrate` for heart rate samples, or
+Use `daily_cardiovascular_age` for pulse wave velocity and its algorithm version, `heartrate` for heart rate samples, or
 `ring_battery_level` for battery history. A backfill reads through today in `USER_TIMEZONE`.
 It starts at the earlier of the requested date and the normal incremental start so that pending days
 are included. The configured history and overlap stay unchanged.
+
+Back up the database first. For an existing key, a backfill replaces the stored measurements with
+the current API response. Optional fields that Oura no longer returns can become null.
 
 Only one ingestion process can sync a database at a time. Wait for an active sync to finish before retrying.
 With `--backfill-from`, exit status 0 means success, 1 means the run failed or was skipped, and 2 means invalid
@@ -299,7 +307,7 @@ depth defaults to 90 days and remains configurable. `personal_info` deliberately
 `rest_mode_period` is fully refetched on every sync so an open period can receive its eventual end date.
 
 Oura features such as Lab Uploads, Locate, metabolic lab results, meals, and GPS routes are not exposed by a public
-read endpoint in the [Oura V2 OpenAPI 1.43 schema](https://cloud.ouraring.com/v2/static/json/openapi-1.43.json).
+read endpoint in the [Oura V2 OpenAPI 1.44 schema](https://cloud.ouraring.com/v2/static/json/openapi-1.44.json).
 
 ## Troubleshooting
 
