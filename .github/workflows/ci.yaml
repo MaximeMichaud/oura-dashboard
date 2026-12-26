@@ -374,6 +374,24 @@ jobs:
       - name: Verify Streamlit health
         run: curl -sf http://localhost:8501/_stcore/health && echo "Streamlit ready"
 
+      - name: Verify Streamlit uses the dashboard reader without Oura credentials
+        run: |
+          docker compose exec -T streamlit python - <<'PY'
+          import os
+
+          from sqlalchemy import text
+
+          from components.db import get_engine
+
+          assert not any(key.startswith("OURA_") for key in os.environ)
+          with get_engine().connect() as conn:
+              assert conn.scalar(text("SELECT current_user")) == "oura_grafana"
+              assert conn.scalar(text("SHOW transaction_read_only")) == "on"
+              assert conn.scalar(text("SELECT has_table_privilege('sleep_primary', 'SELECT')"))
+              assert not conn.scalar(text("SELECT has_table_privilege('daily_sleep', 'UPDATE')"))
+              assert not conn.scalar(text("SELECT has_table_privilege('oauth_token_state', 'SELECT')"))
+          PY
+
       - name: Check first launch and every Streamlit page with isolated test data
         run: |
           STREAMLIT_IMAGE=$(docker compose images -q streamlit)

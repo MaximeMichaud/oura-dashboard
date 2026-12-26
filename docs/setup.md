@@ -17,7 +17,10 @@ cp -n .env.example .env
 
 Only copy the example on a fresh install. Keep an existing `.env` and any credentials in it.
 Set `USER_TIMEZONE` in `.env` to your IANA time zone, for example `Europe/Paris` or `America/Toronto`.
-Choose your own database and Grafana passwords before the first start.
+Choose separate passwords for the database owner (`POSTGRES_PASSWORD`), the two dashboards
+(`GRAFANA_DB_PASSWORD`) and the Grafana administrator (`GF_ADMIN_PASSWORD`) before the first start.
+In Compose, only the importer receives Oura credentials. Streamlit and Grafana share a read-only
+PostgreSQL login that cannot read the OAuth token table.
 Review the [configuration reference](operations.md#configuration) for ports and history limits.
 
 The default bind address is `127.0.0.1`. Anyone who can reach the dashboards can view health data.

@@ -1,4 +1,4 @@
--- Configure the least-privileged login used by Grafana.
+-- Configure the read-only login used by Grafana and Streamlit.
 -- psql reads the password from the process environment without exposing it in argv.
 \set ON_ERROR_STOP on
 \getenv grafana_password GRAFANA_DB_PASSWORD

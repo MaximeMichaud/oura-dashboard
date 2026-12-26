@@ -111,12 +111,12 @@ All settings are in `.env`.
 | `STREAMLIT_PORT` | `8501` | Streamlit port |
 | `GF_ADMIN_USER` | `admin` | Grafana admin username |
 | `GF_ADMIN_PASSWORD` | `admin` | Grafana admin password |
-| `GRAFANA_DB_PASSWORD` | `oura_grafana` | Password for Grafana's dedicated read-only PostgreSQL role |
+| `GRAFANA_DB_PASSWORD` | `oura_grafana` | Password for the read-only `oura_grafana` role shared by Streamlit and Grafana |
 | `POSTGRES_HOST` | `postgres` | PostgreSQL host (inside Docker network) |
 | `POSTGRES_PORT` | `5432` | PostgreSQL port |
 | `POSTGRES_DB` | `oura` | PostgreSQL database name |
 | `POSTGRES_USER` | `oura` | PostgreSQL username |
-| `POSTGRES_PASSWORD` | `oura` | PostgreSQL password |
+| `POSTGRES_PASSWORD` | `oura` | Database owner password for setup, migrations and the importer |
 
 ## Makefile Commands
 

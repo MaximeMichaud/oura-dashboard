@@ -53,7 +53,7 @@ Find the container with `docker ps -a --filter name=oura-restore-check` and remo
 | Import history and the date reached by each collection | Yes |
 | `.env` with the Oura client secret, passwords and settings | No |
 | Rotated Oura tokens, even encrypted | No |
-| Database roles and passwords | No, `make migrate` creates the Grafana role again |
+| Database roles and passwords | No, `make migrate` recreates the dashboards' read-only role |
 | Dashboards or users you created in Grafana | No |
 
 Keep a private copy of `.env` in a password manager or another protected place, away from the archive.
@@ -77,7 +77,7 @@ docker compose exec -T postgres sh -c 'pg_restore --exit-on-error --no-owner --n
 ```
 
 If `createdb` says that the database exists, choose another name in both commands. Set `POSTGRES_DB=oura_restored`
-in `.env`, then recreate the services. The migration updates the schema and gives Grafana its read-only access.
+in `.env`, then recreate the services. The migration updates the schema and restores read-only access for both dashboards.
 
 ```bash
 docker compose up -d --build --wait grafana streamlit

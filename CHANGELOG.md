@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Run Streamlit and Grafana with the same read-only PostgreSQL role in Compose. Only the importer receives Oura credentials. Standalone Streamlit still supports direct OAuth.
 * Open an Oura Membership Hub export in standalone Streamlit (beta). Explore your own sleep history in one session using CSV files, with optional scores, steps and workouts.
 * Choose custom dates for charts and downloads. Open all history in PostgreSQL or a file session. Completed historical periods include their final day in weekly averages.
 * [Use prebuilt images](docs/setup.md#use-published-images) for the importer and Streamlit in Compose. Local builds remain the default.

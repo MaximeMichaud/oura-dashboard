@@ -64,7 +64,9 @@ make status
 Open [Streamlit](http://127.0.0.1:8501) for comparisons or [Grafana](http://127.0.0.1:3000)
 for 105 panels. The Python importer syncs [19 Oura collections](docs/operations.md#api-endpoints)
 every 30 minutes by default and revisits the last eight days for late updates.
-Keep both dashboards off the public internet. Anyone who can reach them can see your readings.
+
+Only the importer receives Oura credentials in this stack. Streamlit and Grafana read from
+PostgreSQL with a read-only login. Keep both dashboards private. Anyone who can reach them can see your readings.
 
 Run [`make backup`](docs/backup.md) to save your history. It tests a restore in a separate,
 offline database while your dashboard keeps running. Store the archive privately. It is
