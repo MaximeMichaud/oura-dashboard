@@ -1,0 +1,89 @@
+# Contributing to Oura Dashboard
+
+[Home](README.md) · [Setup](docs/setup.md) · [Operations](docs/operations.md)
+
+## Reproduce an issue without sharing personal data
+
+Start `make demo` and try the same page, time range and time zone. Include the steps, expected result,
+actual result and the version or commit in your [issue](https://github.com/MaximeMichaud/oura-dashboard/issues/new/choose).
+Use synthetic examples for missing days, naps or a time change. Keep your real measurements, exports,
+logs containing identifiers, OAuth callback URLs and `.env` out of issues and pull requests.
+
+## Make a change
+
+* For a new daily metric, check the [API mapping](docs/operations.md#api-endpoints) and the three
+  [Streamlit providers](streamlit/data). Keep missing values distinct from zeros and cover both in a test.
+* For a Grafana panel, edit its [provisioned JSON](grafana/provisioning/dashboards-json) and add an
+  SQL regression to [the dashboard tests](tests/test_dashboards.py). Check the panel on desktop and mobile.
+* For a new download, list the exported fields explicitly. Avoid free text and identifiers.
+
+Create a project virtual environment with Python 3.15 and install the dependencies.
+
+```bash
+python -m venv .venv
+. .venv/bin/activate
+python -m pip install -r ingestion/requirements.txt -r streamlit/requirements.txt pytest pytest-cov ruff==0.17.8
+make ci
+```
+
+## Trace one reading from the API to both dashboards
+
+The [activity fixture](tests/test_transforms.py) sends `contributors.move_every_hour = 85`.
+The [activity transform](ingestion/oura_ingest/endpoints/activity.py) stores the score in
+`daily_activity.contributors_move_every_hour`. The [PostgreSQL provider](streamlit/data/postgres_provider.py)
+calls it **Move Hourly** on [Activity](streamlit/pages/4_Activity.py).
+The [Grafana Activity query](grafana/provisioning/dashboards-json/04-activity.json) calls it **Move Every Hour**.
+Try changing the fixture and its expected value to 72 locally. This test requires neither a database nor a ring.
+
+```bash
+python -m pytest tests/test_transforms.py::TestActivityTransform::test_full_record
+```
+
+## Local tests
+
+The Streamlit image builds Pillow from the [upstream fix for CVE-2026-137940](https://github.com/python-pillow/Pillow/commit/f1d7ae17507a9131ee5f7599dd045a6ef4d40e08).
+The source archive is pinned by commit and SHA-256 until the fixed Pillow 13.1.0 wheels are available.
+For a local installation outside Docker, install a C compiler and the JPEG and zlib development headers.
+`make audit` checks the reported package versions against OSV. The Pillow development version alone
+cannot identify the fix. The commit and archive checksum in `streamlit/requirements.txt` pin its source.
+Renovate proposes a return to a stable wheel for review once a compatible release is available.
+
+Run `make test` with the project dependencies installed. For the full suite, set `TEST_DATABASE_URL`
+to a **disposable** PostgreSQL database initialized with `postgres/init.sql` and
+`postgres/configure-grafana-role.sql`. Use the same `GRAFANA_DB_PASSWORD` when initializing the role and
+running the tests. The tests write and delete rows. Without `TEST_DATABASE_URL`, database tests are skipped.
+
+## UI validation
+
+The Playwright validators run headlessly on desktop and phone layouts. They write screenshots
+under the system temporary directory (`TMPDIR` when set). Inspect changed panels at both sizes.
+
+```bash
+make demo
+npm ci --prefix scripts
+./scripts/node_modules/.bin/playwright install chromium
+GRAFANA_URL=http://127.0.0.1:13002 node scripts/validate-dashboards.mjs
+STREAMLIT_URL=http://127.0.0.1:18502 node scripts/validate-streamlit.mjs
+STREAMLIT_URL=http://127.0.0.1:18502 node --test scripts/streamlit-navigation.test.mjs
+make demo-down
+```
+
+## Dependency updates
+
+Renovate checks for updates throughout the week. The [repository rules](renovate.json5) give routine
+updates a three-day waiting period and allow new branches on Mondays from 00:00 to 06:00 UTC.
+Renovate groups Docker images, Python packages, Playwright, GitHub Actions and pre-commit hooks separately.
+
+The [default limit of two new pull requests per hour](https://docs.renovatebot.com/configuration-options/#prhourlylimit)
+can delay a third group until the next run. If that run falls outside the Monday window, the group can wait
+another week. The [Dependency Dashboard](https://github.com/MaximeMichaud/oura-dashboard/issues/66)
+shows which updates are rate-limited or waiting for the next window.
+
+Eligible minor and patch updates merge automatically once the required checks pass, even outside that window.
+Major versions, other breaking updates and the [return to a Pillow wheel](#local-tests) wait for review.
+
+A new PostgreSQL major version first needs approval in the Dependency Dashboard because existing volumes
+need an [offline upgrade](docs/operations.md#upgrade-an-existing-installation). Renovate keeps the PostgreSQL 18 and 19 images
+for that upgrade and its rollback on their respective major versions.
+
+Merged updates go to `main` and reach a tagged version with the next release.

@@ -1,0 +1,41 @@
+name: Report a bug
+description: Describe a reproducible problem with a dashboard, import or export.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please try the same steps with `make demo`. Use synthetic examples only.
+        Omit personal readings, real exports, screenshots of your data, callback URLs, tokens and configuration files.
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: Specify a release, a commit or the Docker image tag.
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Where does it happen?
+      options:
+        - Standalone sample data
+        - Compose demo
+        - Personal PostgreSQL installation
+        - Direct Oura API
+        - Installation or upgrade
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the page, time range and time zone if relevant. Can you reproduce it in the demo?
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What happened and what did you expect?
+    validations:
+      required: true

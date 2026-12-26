@@ -186,6 +186,7 @@ class TestActivityTransform:
         }
         result = transform_activity(rec)
         assert result["steps"] == 12500
+        assert result["contributors_move_every_hour"] == 85
         assert result["active_calories"] == 450
         assert result["contributors_training_volume"] == 75
         assert len(result) == 27

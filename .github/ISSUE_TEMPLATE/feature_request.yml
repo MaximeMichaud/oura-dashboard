@@ -1,0 +1,20 @@
+name: Suggest a feature
+description: Tell us what you would like to learn from your ring.
+body:
+  - type: markdown
+    attributes:
+      value: Use made-up examples. Please keep personal measurements and credentials private.
+  - type: textarea
+    id: question
+    attributes:
+      label: What question would you like to answer?
+      placeholder: How do my weekday and weekend bedtimes compare?
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: How would you use it?
+      description: Which page, period or export would help? What would show that the result is useful?
+    validations:
+      required: true

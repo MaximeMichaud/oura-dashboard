@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+* Start a disposable 90-day demo of Streamlit and Grafana with `make demo`. The sample stack has its own database and no importer.
+* Explore sleep phases alongside heart rate or HRV, see the latest nap separately and compare weekday and weekend sleep latency.
+* Compare complete weeks, inspect pairs of consecutive dates, and see which days and readiness contributors are missing.
+* Explore scores around a tag and compare workouts with the following night. Activity also shows time without the ring.
+* Download five filtered daily CSVs and a selected night's summary as JSON.
+* Show the daily score alongside sleep contributors in Grafana and exclude today's partial steps from weekly averages.
+
+No schema migration or new OAuth permissions are required to update from 0.4.1.
+
 ## [0.4.1](https://github.com/MaximeMichaud/oura-dashboard/compare/v0.4.0...v0.4.1) (2026-12-25)
 
 Oura Dashboard 0.4.1 is a documentation release. It completes the PostgreSQL 19 upgrade guide and corrects the command-line examples. Application code, dashboards and the database schema are unchanged since 0.4.0.
