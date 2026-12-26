@@ -1,4 +1,4 @@
-"""Describe scores around tagged days. A tag marks a day and does not explain its score."""
+"""Describe readings around tagged days. A tag marks a day and does not explain its readings."""
 
 from __future__ import annotations
 
@@ -8,9 +8,27 @@ from typing import NamedTuple
 import pandas as pd
 
 WINDOW = timedelta(days=7)
-MIN_DAYS = 2  # Below this, a group's average is a single score.
+MIN_DAYS = 2  # Below this, a group's average is a single reading.
 SMALL_GROUP = 5
 SCORES = {"sleep_score": "Sleep", "readiness_score": "Readiness"}
+
+
+class Measure(NamedTuple):
+    """A row of the comparison. The digits are those shown on screen."""
+
+    name: str
+    unit: str = ""
+    digits: int = 1
+
+
+MEASURES = {
+    "sleep_score": Measure("Sleep score"),
+    "readiness_score": Measure("Readiness score"),
+    "hrv_ms": Measure("HRV", "ms"),
+    "lowest_hr_bpm": Measure("Lowest heart rate", "bpm"),
+    "sleep_minutes": Measure("Time asleep", "min", digits=0),
+    "latency_minutes": Measure("Sleep latency", "min", digits=0),
+}
 
 
 class Entry(NamedTuple):
@@ -21,7 +39,7 @@ class Entry(NamedTuple):
 
 
 class Comparison(NamedTuple):
-    score: str
+    measure: Measure
     tagged_mean: float | None
     tagged_days: int
     other_mean: float | None
@@ -76,14 +94,37 @@ def score_range(entries: dict[str, list[Entry]], start: date, end: date) -> tupl
     return first - WINDOW, min(last + WINDOW, max(end, date.today() + timedelta(days=1)))
 
 
-def daily_scores(scores: pd.DataFrame) -> pd.DataFrame:
-    """Index the scores by Oura day, whichever date type the provider returns."""
-    frame = scores.reindex(columns=["day", *SCORES])
+def _by_day(records: pd.DataFrame, columns) -> pd.DataFrame:
+    """Index the columns by Oura day, whichever date type the provider returns."""
+    frame = records.reindex(columns=["day", *columns])
     frame["day"] = pd.to_datetime(frame["day"])
     frame = frame.dropna(subset=["day"]).drop_duplicates("day", keep="last").set_index("day")
-    for column in SCORES:
+    for column in columns:
         frame[column] = pd.to_numeric(frame[column], errors="coerce")
     return frame
+
+
+def daily_scores(scores: pd.DataFrame) -> pd.DataFrame:
+    return _by_day(scores, SCORES)
+
+
+def main_sleep_readings(provider, start: date, end: date) -> pd.DataFrame:
+    """Read the main sleep dated each day, in displayed units.
+
+    The four calls share one range, so the Oura API receives a single sleep request.
+    """
+    reads = {
+        "hrv_ms": (provider.sleep_hrv_trend, "hrv"),
+        "lowest_hr_bpm": (provider.sleep_resting_hr_trend, "hr"),
+        "sleep_minutes": (provider.sleep_duration_breakdown, "total_sleep"),
+        "latency_minutes": (provider.sleep_latency_trend, "latency_min"),
+    }
+    nights = pd.DataFrame({name: _by_day(read(start, end), [column])[column] for name, (read, column) in reads.items()})
+    nights["sleep_minutes"] /= 60  # Providers return the total in seconds.
+    # Falling asleep at once is a reading. Elsewhere, zero means that nothing was measured.
+    measured = nights.gt(0)
+    measured["latency_minutes"] = nights["latency_minutes"].ge(0)
+    return nights.where(measured)
 
 
 def around(scores: pd.DataFrame, entry: Entry) -> pd.DataFrame:
@@ -92,30 +133,32 @@ def around(scores: pd.DataFrame, entry: Entry) -> pd.DataFrame:
     return scores.reindex(days).rename(columns=SCORES).reset_index()
 
 
-def compare(scores: pd.DataFrame, entries, start: date, end: date, lag: int = 0) -> list[Comparison]:
-    """Average the scores of tagged days and of the other days in the range.
+def compare(readings: pd.DataFrame, entries, start: date, end: date, lag: int = 0) -> list[Comparison]:
+    """Average each reading over the tagged days and over the other days in the range.
 
-    A lag of one pairs each day with the next day's score, keeping both days inside the range.
+    A lag of one pairs each day with the next day's readings, keeping both days inside the range.
+    Each measure counts its own days, since a night can have a duration without HRV.
     The difference comes from the rounded averages, so it always matches the figures on screen.
     """
     days = pd.date_range(start, end - timedelta(days=lag))
     tagged = days.isin(list(tagged_days(entries, start, end)))
-    paired = scores.reindex(days + pd.Timedelta(days=lag))
+    paired = readings.reindex(days + pd.Timedelta(days=lag))
     result = []
-    for column, name in SCORES.items():
+    for column in readings:
+        measure = MEASURES[column]
         with_tag = paired.loc[tagged, column].dropna()
         others = paired.loc[~tagged, column].dropna()
-        tagged_mean = round(with_tag.mean(), 1) if len(with_tag) else None
-        other_mean = round(others.mean(), 1) if len(others) else None
+        tagged_mean = round(with_tag.mean(), measure.digits) if len(with_tag) else None
+        other_mean = round(others.mean(), measure.digits) if len(others) else None
         comparable = min(len(with_tag), len(others)) >= MIN_DAYS
         result.append(
             Comparison(
-                name,
+                measure,
                 tagged_mean,
                 len(with_tag),
                 other_mean,
                 len(others),
-                round(tagged_mean - other_mean, 1) if comparable else None,
+                round(tagged_mean - other_mean, measure.digits) if comparable else None,
                 len(days) - len(with_tag) - len(others),
             )
         )

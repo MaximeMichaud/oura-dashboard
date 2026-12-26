@@ -27,9 +27,27 @@ def _count_days(count: int) -> str:
     return f"{count} day" if count == 1 else f"{count} days"
 
 
-def _signed(value: float) -> str:
-    rounded = round(value, 1)
-    return "0.0" if rounded == 0 else f"{rounded:+.1f}".replace("-", "\N{MINUS SIGN}")
+def _with_unit(value: float, measure: tag_insights.Measure) -> str:
+    return f"{value:.{measure.digits}f} {measure.unit}".rstrip()
+
+
+def _average(value: float | None, days: int, measure: tag_insights.Measure) -> str:
+    if value is None:
+        text = "N/A"
+    elif measure.unit == "min" and value >= 60:
+        hours, minutes = divmod(round(value), 60)
+        text = f"{hours} h {minutes:02} min"
+    else:
+        text = _with_unit(value, measure)
+    # On a phone, the only line break falls between the average and its number of days.
+    return " ".join(part.replace(" ", "\N{NO-BREAK SPACE}") for part in (text, f"({_count_days(days)})"))
+
+
+def _difference(value: float | None, measure: tag_insights.Measure) -> str:
+    if value is None:
+        return "N/A"
+    sign = "+" if value > 0 else "\N{MINUS SIGN}" if value < 0 else ""
+    return sign + _with_unit(abs(value), measure).replace(" ", "\N{NO-BREAK SPACE}")
 
 
 def _surrounding_scores(scores: pd.DataFrame, name: str, entry: tag_insights.Entry) -> None:
@@ -73,14 +91,15 @@ def _surrounding_scores(scores: pd.DataFrame, name: str, entry: tag_insights.Ent
         )
 
 
-def _tagged_and_other_days(scores: pd.DataFrame, entries: list[tag_insights.Entry], start: date, end: date) -> None:
-    st.markdown("**Average scores with and without this tag**")
+def _tagged_and_other_days(readings: pd.DataFrame, entries: list[tag_insights.Entry], start: date, end: date) -> None:
+    st.markdown("**Averages with and without this tag**")
     choice = st.radio(
-        "Score day",
+        "Readings from",
         ["Same day", "Next day"],
+        captions=["Night before the tag", "Night after the tag"],
         horizontal=True,
         key="tag_score_day",
-        help="A sleep score carries the date you wake up. Next day covers the night after the tag.",
+        help="A night and its scores carry the date you wake up, so the night after a tag has the next day's date.",
     )
     lag = 1 if choice == "Next day" else 0
     # An untagged, unfinished day can still change groups before midnight.
@@ -88,40 +107,53 @@ def _tagged_and_other_days(scores: pd.DataFrame, entries: list[tag_insights.Entr
     awaiting_tag = lag == 0 and end == today and not any(e.start <= today <= e.end for e in entries)
     if awaiting_tag:
         end -= timedelta(days=1)
-    results = tag_insights.compare(scores, entries, start, end, lag)
+    results = tag_insights.compare(readings, entries, start, end, lag)
 
-    def average(value: float | None, days: int) -> str:
-        return f"{'N/A' if value is None else f'{value:.1f}'} ({_count_days(days)})"
+    small = [result for result in results if min(result.tagged_days, result.other_days) < tag_insights.SMALL_GROUP]
+    if small:
+        rows = "" if len(small) == len(results) else f" for {', '.join(result.measure.name for result in small)}"
+        note = f"Few days to compare{rows}. Under {tag_insights.SMALL_GROUP} days, one reading can shift an average."
+        if any(result.difference is None for result in small):
+            note += f" The difference needs at least {tag_insights.MIN_DAYS} days in each group."
+        st.caption(f":material/warning: {note}")
 
     st.table(
         pd.DataFrame(
             {
-                "Score": result.score,
-                "With this tag": average(result.tagged_mean, result.tagged_days),
-                "No mention": average(result.other_mean, result.other_days),
-                "Difference": "N/A" if result.difference is None else _signed(result.difference),
+                "Measure": result.measure.name,
+                "With this tag": _average(result.tagged_mean, result.tagged_days, result.measure),
+                "No mention": _average(result.other_mean, result.other_days, result.measure),
+                "Difference": _difference(result.difference, result.measure),
             }
             for result in results
         ),
         hide_index=True,
     )
+    st.caption(
+        "Difference is the average with this tag minus the average without a mention. "
+        "Other factors can explain it, so it does not show an effect of the tag. "
+        "No mention means that this tag was not logged, not that nothing happened."
+    )
 
-    smallest = min(min(result.tagged_days, result.other_days) for result in results)
-    if smallest < tag_insights.SMALL_GROUP:
-        note = f"Few days to compare. Under {tag_insights.SMALL_GROUP} days, a single score can shift an average."
-        if smallest < tag_insights.MIN_DAYS:
-            note += f" The difference needs at least {tag_insights.MIN_DAYS} days in each group."
-        st.caption(f":material/warning: {note}")
-
-    paired = "the next day's score" if lag else "its own score"
+    paired = "the next day's scores" if lag else "its own scores"
+    nights = len(results) > len(tag_insights.SCORES)
+    if nights:
+        paired += " and main sleep"
     notes = [f"Each day from {start} to {end - timedelta(days=lag)} is paired with {paired}."]
+    if nights:
+        notes.append("The main sleep does not include naps.")
     if awaiting_tag:
         notes.append("Today is still in progress and has no mention yet, so it is left out.")
-    if any(result.missing for result in results):
-        left_out = ", ".join(f"{_count_days(result.missing)} for {result.score.lower()}" for result in results)
-        notes.append(f"Left out because the score is missing: {left_out}.")
-    notes.append("No mention means that this tag was not logged, not that nothing happened.")
-    notes.append("Other factors can explain a difference.")
+    missing: dict[int, list[str]] = {}
+    for result in results:
+        if result.missing:
+            missing.setdefault(result.missing, []).append(result.measure.name)
+    if missing:
+        left_out = "; ".join(
+            f"{_count_days(days)} for {'every measure' if len(names) == len(results) else ', '.join(names)}"
+            for days, names in missing.items()
+        )
+        notes.append(f"Left out because the reading is missing: {left_out}.")
     st.caption(" ".join(notes))
 
 
@@ -139,13 +171,19 @@ def _explore_tags(provider, start: date, end: date) -> None:
         return
 
     if entries:
+        readings = scores
+        try:
+            readings = scores.join(tag_insights.main_sleep_readings(provider, start, end), how="outer")
+        except Exception:
+            logging.getLogger(__name__).exception("Could not load the main sleep around tags")
+            st.warning("The sleep measurements could not be loaded. Only the scores are compared.")
         tag_column, entry_column = st.columns(2)
         name = tag_column.selectbox("Tag", list(entries), key="tag_name")
         # Start with a full before/after window when one is available.
         default = next((i for i, item in enumerate(entries[name]) if item.end + tag_insights.WINDOW <= end), 0)
         entry = entry_column.selectbox("Entry", entries[name], index=default, format_func=_entry_days, key="tag_entry")
         _surrounding_scores(scores, name, entry)
-        _tagged_and_other_days(scores, entries[name], start, end)
+        _tagged_and_other_days(readings, entries[name], start, end)
     else:
         st.info("No named tag in the selected range.")
     if unnamed:
