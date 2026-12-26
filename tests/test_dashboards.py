@@ -279,6 +279,25 @@ def test_daily_series_uses_selected_civil_days_and_local_midnight(
         assert row[0] == expected
 
 
+def test_cardio_algorithm_covers_only_reported_days_in_local_time(dashboard_connection, loaded_dashboards):
+    dashboard_connection.exec_driver_sql(
+        "CREATE TEMP TABLE daily_cardiovascular_age (LIKE public.daily_cardiovascular_age) ON COMMIT DROP"
+    )
+    dashboard_connection.exec_driver_sql(
+        "INSERT INTO daily_cardiovascular_age (day, vascular_age, pulse_wave_velocity, algorithm_version) VALUES "
+        "('2026-10-30', 38, 6.5, 'v1'), ('2026-10-31', 39, NULL, NULL), ('2026-11-01', 40, NULL, 'v1'), "
+        "('2026-11-02', NULL, NULL, 'v2'), ('2026-11-04', NULL, 6.7, 'v2'), ('2026-11-05', 41, 6.8, 'v2')"
+    )
+    zone = ZoneInfo("America/Toronto")
+    sql = dashboard_sql(loaded_dashboards, "oura-body", 17, "2026-10-31", "2026-11-04", zone.key)
+    rows = dashboard_connection.exec_driver_sql(sql).all()
+    assert rows == [
+        (datetime(2026, 10, 31, tzinfo=zone), datetime(2026, 11, 1, tzinfo=zone), "unknown"),
+        (datetime(2026, 11, 1, tzinfo=zone), datetime(2026, 11, 2, tzinfo=zone), "v1"),
+        (datetime(2026, 11, 4, tzinfo=zone), datetime(2026, 11, 5, tzinfo=zone), "v2"),
+    ]
+
+
 def test_cardio_age_uses_the_latest_available_age_before_cutoff(dashboard_connection, loaded_dashboards):
     dashboard_connection.exec_driver_sql(
         "CREATE TEMP TABLE daily_cardiovascular_age (LIKE public.daily_cardiovascular_age) ON COMMIT DROP"

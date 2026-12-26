@@ -631,11 +631,51 @@
       }
     },
     {
+      "id": 17,
+      "title": "Cardiovascular Algorithm Version",
+      "description": "Oura reports one version per day for vascular age and pulse wave velocity. Gray marks readings without a known version. Gaps indicate days without either measurement.",
+      "type": "state-timeline",
+      "gridPos": { "x": 0, "y": 18, "w": 24, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT day::timestamp AT TIME ZONE '$__timezone' AS time,\n       (day + 1)::timestamp AT TIME ZONE '$__timezone' AS \"timeEnd\",\n       CASE WHEN algorithm_version IN ('v1', 'v2') THEN algorithm_version ELSE 'unknown' END AS \"Algorithm\"\nFROM daily_cardiovascular_age\nWHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n  AND (vascular_age IS NOT NULL OR pulse_wave_velocity IS NOT NULL)\nORDER BY day",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "value": null, "color": "#808080" }] },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "v1": { "text": "v1", "color": "#9467BD", "index": 0 },
+                "v2": { "text": "v2", "color": "#17BECF", "index": 1 },
+                "unknown": { "text": "Unknown", "color": "#808080", "index": 2 }
+              }
+            }
+          ],
+          "custom": { "fillOpacity": 85, "lineWidth": 0, "spanNulls": false }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showValue": "never",
+        "mergeValues": true,
+        "rowHeight": 0.75,
+        "legend": { "displayMode": "list", "placement": "bottom" },
+        "tooltip": { "mode": "single" }
+      }
+    },
+    {
       "id": 13,
       "type": "stat",
       "title": "VO2 Max",
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "oura-pg"},
-      "gridPos": {"x": 0, "y": 18, "w": 6, "h": 4},
+      "gridPos": {"x": 0, "y": 22, "w": 6, "h": 4},
       "fieldConfig": {
         "defaults": {
           "unit": "none",
@@ -666,7 +706,7 @@
       "type": "timeseries",
       "title": "VO2 Max Trend",
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "oura-pg"},
-      "gridPos": {"x": 6, "y": 18, "w": 12, "h": 8},
+      "gridPos": {"x": 6, "y": 22, "w": 12, "h": 8},
       "fieldConfig": {
         "defaults": {
           "unit": "none",
@@ -691,7 +731,7 @@
       "title": "VO2 Max Personal Best",
       "description": "All-time personal best",
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "oura-pg"},
-      "gridPos": {"x": 18, "y": 18, "w": 6, "h": 4},
+      "gridPos": {"x": 18, "y": 22, "w": 6, "h": 4},
       "fieldConfig": {
         "defaults": {
           "unit": "none",

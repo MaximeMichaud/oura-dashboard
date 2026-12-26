@@ -81,9 +81,11 @@ SELECT
 FROM ci_days
 ON CONFLICT (day) DO NOTHING;
 
-INSERT INTO daily_cardiovascular_age (day, vascular_age, pulse_wave_velocity)
-SELECT day, 30 + offset_days % 5, 6.5 + (offset_days % 9) / 10.0
+INSERT INTO daily_cardiovascular_age (day, vascular_age, pulse_wave_velocity, algorithm_version)
+SELECT day, 30 + offset_days % 5, 6.5 + (offset_days % 9) / 10.0,
+       CASE WHEN offset_days < 12 THEN 'v2' WHEN offset_days < 24 THEN 'v1' END
 FROM ci_days
+WHERE offset_days <> 16
 ON CONFLICT (day) DO NOTHING;
 
 INSERT INTO daily_vo2_max (day, vo2_max)
