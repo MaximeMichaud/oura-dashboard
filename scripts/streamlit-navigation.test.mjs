@@ -175,6 +175,17 @@ test("the filtered overview CSV uses consecutive dates and leaves out other fiel
   assert.equal(await page.getByTestId("stException").count(), 0);
 });
 
+test("Sleep exports a calendar of local times, actual durations and clock assumptions", async (t) => {
+  const { page } = await openDashboard(t, "Sleep");
+  await page.getByText("See every bedtime and wake-up", { exact: true }).click();
+  const csv = await downloadText(page, "Download sleep schedule CSV", /^oura-demo-sleep-schedule\.csv$/);
+  const [header, ...days] = csv.trim().split("\n");
+  assert.equal(header, "day,bedtime,wake_time,midpoint,minutes_in_bed,clock,clock_assumed");
+  assert.ok(days.length >= 30);
+  assert.equal(new Set(days.map((row) => row.split(",")[0])).size, days.length);
+  assert.ok(days.some((day) => /,\d\d:\d\d,\d\d:\d\d,\d\d:\d\d,\d+,.+,(True|False)$/.test(day)));
+});
+
 test("changing score day keeps the tag comparison visible", async (t) => {
   const { page } = await openDashboard(t, "Context");
   await page.getByRole("tab", { name: "Tags" }).click();
@@ -182,6 +193,10 @@ test("changing score day keeps the tag comparison visible", async (t) => {
   await page.getByText("Next day", { exact: true }).click();
   await page.getByText(/paired with the next day's score/).waitFor();
   await page.getByText("Scores within 7 days of this entry", { exact: true }).waitFor();
+  const averages = page.getByTestId("stMain").getByRole("table").filter({ hasText: "Sleep latency" });
+  for (const label of ["Sleep score", "Readiness score", "HRV", "Lowest heart rate", "Time asleep", "Sleep latency"]) {
+    await averages.getByText(label, { exact: true }).waitFor();
+  }
   assert.equal(await page.getByTestId("stException").count(), 0);
 });
 
