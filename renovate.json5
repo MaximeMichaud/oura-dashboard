@@ -56,6 +56,12 @@
       "groupName": "GitHub Actions"
     },
     {
+      "description": "Use the dated release for the TruffleHog CLI image. Its tag omits the leading v.",
+      "matchManagers": ["custom.regex"],
+      "matchPackageNames": ["trufflesecurity/trufflehog"],
+      "extractVersion": "^v(?<version>\\d+\\.\\d+\\.\\d+)$"
+    },
+    {
       "description": "Use the annotated PyPI pins for Ruff in CI instead of tracking them twice.",
       "matchManagers": ["github-actions"],
       "matchFileNames": [".github/workflows/ci.yaml"],

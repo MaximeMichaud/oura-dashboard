@@ -103,6 +103,6 @@ jobs:
       - name: TruffleHog secret scan
         uses: trufflesecurity/trufflehog@v3.101.0
         with:
-          # renovate: datasource=docker depName=ghcr.io/trufflesecurity/trufflehog
+          # renovate: datasource=github-releases depName=trufflesecurity/trufflehog
           version: "3.101.0"
           extra_args: --only-verified
