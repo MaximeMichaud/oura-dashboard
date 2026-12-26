@@ -4,7 +4,7 @@ from datetime import date, timedelta
 
 import pandas as pd
 from components.activity import following_nights, non_wear_caption, workout_minutes
-from components.activity_views import show_intervals, show_sample_sequences, steps_calendar
+from components.activity_views import calendar_periods, show_intervals, show_sample_sequences, steps_calendar
 from components.charts import COMPACT_TOOLBAR, bar_chart, horizontal_bar, line_chart, pie_chart
 from components.exports import download_daily_csv
 from components.metrics import gauge_chart, stat_card
@@ -141,10 +141,23 @@ with c2:
             label_visibility="collapsed",
         )
         if view == "Calendar":
-            fig, summary = steps_calendar(trend_df, start, end)
+            periods = calendar_periods(start, end)
+            selected = "Entire range"
+            if len(periods) > 1:
+                selected = st.selectbox(
+                    "Calendar period",
+                    list(periods),
+                    index=1,
+                    help="Show up to 13 weeks at a time. Your other charts and the CSV keep the full selection.",
+                )
+            first, last = periods[selected]
+            fig, summary = steps_calendar(trend_df, first, last)
             st.plotly_chart(fig, width="stretch", config=COMPACT_TOOLBAR, alt=f"Steps Calendar. {summary}")
             st.caption(summary)
-            st.caption("Each column is a week. Tap or hover over a day for details. The last day may be incomplete.")
+            note = "Each column is a week. Tap or hover over a day for details."
+            if last == end and not st.session_state.get("period_end_complete"):
+                note += " The last day may be incomplete."
+            st.caption(note)
         else:
             fig = line_chart(trend_df, "day", "steps", colors=[ORANGE], title="Steps Trend", y_label="steps")
             st.plotly_chart(fig, width="stretch")

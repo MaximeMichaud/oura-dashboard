@@ -484,8 +484,8 @@ class ApiProvider:
             df["day"] = pd.to_datetime(df["day"])
         return df
 
-    def weekly_trends(self, start: date, end: date) -> dict[str, pd.DataFrame]:
-        """Weekly averages with the number of recorded days. Steps leave out the end day, still in progress."""
+    def weekly_trends(self, start: date, end: date, *, end_complete: bool = False) -> dict[str, pd.DataFrame]:
+        """Weekly averages and counts. Leave unfinished days out of step totals."""
 
         def by_week(values: dict[str, Any]) -> pd.DataFrame:
             df = pd.DataFrame(list(values.items()), columns=["day", "value"])
@@ -495,7 +495,8 @@ class ApiProvider:
 
         sleep = self._fetch_cached("daily_sleep", start, end)
         readiness = self._fetch_cached("daily_readiness", start, end)
-        activity = _records_on_or_before(self._fetch_cached("daily_activity", start, end), end - timedelta(days=1))
+        steps_end = end if end_complete else end - timedelta(days=1)
+        activity = _records_on_or_before(self._fetch_cached("daily_activity", start, end), steps_end)
         nights = _primary_sleep_by_day(self._fetch_cached("sleep", start, end))
         return {
             "sleep": by_week({row["day"]: row.get("score") for row in sleep}),

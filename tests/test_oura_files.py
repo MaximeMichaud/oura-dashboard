@@ -201,6 +201,26 @@ def test_limits_are_applied_to_the_whole_selection_and_each_file(monkeypatch):
         ExportProvider(_files())
 
 
+def test_export_history_includes_days_before_and_after_main_sleep():
+    files = [
+        ("sleepmodel.csv", _csv(_sleep())),
+        ("dailyactivity.csv", _csv({"day": "2022-12-31", "steps": 0}, {"day": "2023-11-06", "steps": 11})),
+    ]
+    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=15)
+    app.session_state["provider"] = ExportProvider(files)
+    app.session_state["provider_mode"] = "export"
+    app.run()
+    assert app.session_state["end_date"] == DAY
+    app.sidebar.selectbox(key="time_range").select("All history").run()
+    assert not app.exception
+    assert app.session_state["start_date"] == date(2022, 12, 31)
+    assert app.session_state["end_date"] == date(2023, 11, 6)
+    assert not app.session_state["period_end_complete"]
+    app.sidebar.selectbox(key="time_range").select("Custom dates").run()
+    app.sidebar.date_input[0].set_value((PREV, DAY)).run()
+    assert not app.exception and app.session_state["period_end_complete"]
+
+
 @pytest.mark.parametrize("complete", [False, True])
 @pytest.mark.parametrize(
     "page", ["app.py", *(p.relative_to(ROOT).as_posix() for p in sorted((ROOT / "pages").glob("*.py")))]

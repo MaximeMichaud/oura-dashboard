@@ -243,6 +243,12 @@ class ExportProvider(ApiProvider):
         self.first_night = min(main_days)
         self.nights = len(set(main_days))
         self.collections = frozenset(self._records)
+        dates = [r["day"] for records in self._records.values() for r in records]
+        self._first_day = date.fromisoformat(min(dates))
+        self.last_day = date.fromisoformat(max(dates))
+
+    def first_recorded_day(self, timezone_name: str) -> date:
+        return self._first_day
 
     def _request(self, url, params):
         raise RuntimeError("File mode cannot request data from Oura.")

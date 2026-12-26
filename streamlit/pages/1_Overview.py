@@ -36,6 +36,7 @@ require_collection("daily_sleep", "daily_readiness", "daily_activity")
 
 provider = get_provider()
 from_files = st.session_state.get("provider_mode") == "export"
+end_complete = st.session_state.get("period_end_complete", False)
 start = st.session_state.get("start_date", date.today() - timedelta(days=30))
 end = st.session_state.get("end_date", date.today())
 
@@ -49,7 +50,7 @@ def _reading_day(key: str, running_total: bool = False) -> None:
     if pd.isna(scores.get(key)) or pd.isna(day):
         return
     day = pd.Timestamp(day).date()
-    if day != end or from_files:
+    if day != end or from_files or end_complete:
         st.caption(f"As of {day}", text_alignment="center")
     elif running_total:
         st.caption("So far today", text_alignment="center")
@@ -78,11 +79,14 @@ if body_cards:
 
 # -- Last seven complete days against the seven before --
 trend_df = provider.scores_trend(start, end)
-recent, previous = complete_weeks(end)
+recent, previous = complete_weeks(end + timedelta(days=1) if end_complete else end)
 if not trend_df.empty and start <= recent.start:
     comparable = start <= previous.start
     st.subheader("Last 7 Complete Days")
-    exclusion = "The last export day may be partial and is excluded." if from_files else "Today is not included."
+    if end_complete:
+        exclusion = "Includes the final date of your selection."
+    else:
+        exclusion = "The last export day may be partial and is excluded." if from_files else "Today is not included."
     if comparable:
         note = f", compared with {previous.start} to {previous.end}. {exclusion}"
     else:
@@ -224,9 +228,12 @@ if not sync_df.empty and "endpoint" in sync_df.columns:
 
 # -- Row 6: Weekly Trends --
 st.subheader("Weekly Trends")
-excluded_day = "the final day of the selected period" if from_files else "today"
-st.caption(f"Weeks start on Monday. Faded bars average fewer than 7 days. Steps leave out {excluded_day}.")
-weekly = provider.weekly_trends(start, end)
+weekly_note = "Weeks start on Monday. Faded bars average fewer than 7 days."
+if not end_complete:
+    excluded_day = "the final day of the selected period" if from_files else "today"
+    weekly_note += f" Steps leave out {excluded_day}."
+st.caption(weekly_note)
+weekly = provider.weekly_trends(start, end, end_complete=end_complete)
 
 w1, w2, w3, w4 = st.columns(4)
 for col, key, color, title in [

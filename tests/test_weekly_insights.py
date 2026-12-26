@@ -177,6 +177,31 @@ def load(request):
     st.cache_data.clear()
 
 
+def test_complete_historical_window_includes_the_last_days_steps(load):
+    p = load({"daily_activity": [{"day": TODAY, "steps": 0}, {"day": TODAY - timedelta(days=1), "steps": 90}]})
+    steps = p.weekly_trends(TODAY - timedelta(days=1), TODAY, end_complete=True)["steps"]
+    assert steps["value"].tolist() == [45]
+    assert steps["days"].tolist() == [2]
+
+
+def test_postgres_first_day_uses_all_collections_and_local_dates(pg_connection):
+    st.cache_data.clear()
+    provider = PostgresProvider()
+    for table in [*_PG_TABLES.keys(), "sleep", "workout", "sleep_time", "session", "tag"]:
+        pg_connection.execute(text(f"CREATE TEMP TABLE {table} (day date) ON COMMIT DROP"))
+    for table in ("enhanced_tag", "rest_mode_period"):
+        pg_connection.execute(text(f"CREATE TEMP TABLE {table} (start_day date) ON COMMIT DROP"))
+    for table in ("heartrate", "ring_battery_level"):
+        pg_connection.execute(text(f"CREATE TEMP TABLE {table} (timestamp timestamptz) ON COMMIT DROP"))
+    assert provider.first_recorded_day("UTC") is None
+    pg_connection.execute(text("INSERT INTO heartrate VALUES ('2023-01-01 00:05+00')"))
+    pg_connection.execute(text("INSERT INTO sleep VALUES ('2023-01-09')"))
+    pg_connection.execute(text("INSERT INTO enhanced_tag VALUES ('2023-01-01')"))
+    assert provider.first_recorded_day("America/Toronto") == date(2022, 12, 31)
+    assert provider.first_recorded_day("Asia/Tokyo") == date(2023, 1, 1)
+    st.cache_data.clear()
+
+
 def _latest_rows(stress_day=TODAY):
     return {
         "daily_sleep": [{"day": TODAY, "score": 82}],

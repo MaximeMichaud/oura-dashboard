@@ -11,6 +11,7 @@ from components.activity_views import (
     SAMPLE_DAYS,
     Block,
     activity_blocks,
+    calendar_periods,
     high_activity_summary,
     level_totals,
     sequence_chart,
@@ -206,6 +207,24 @@ def test_page_offers_the_calendar_from_connected_sources(request, activity_page,
     _assert_new_year_cells(_show_calendar(page))
 
     assert SUMMARY in [caption.value for caption in page.caption]
+
+
+@pytest.mark.parametrize("length", [1, 90, 91, 92, 365, 4100])
+def test_calendar_sections_cover_every_date_once_and_keep_whole_weeks(length):
+    end = date(2026, 12, 26)
+    start = end - timedelta(days=length - 1)
+    sections = calendar_periods(start, end)
+    assert sections.pop("Entire range") == (start, end)
+    if length <= 91:
+        assert not sections
+        return
+    expected = end
+    for first, last in sections.values():
+        assert last == expected and 0 <= (last - first).days < 91
+        assert first == start or first.weekday() == 0
+        assert last == end or last.weekday() == 6
+        expected = first - timedelta(days=1)
+    assert expected == start - timedelta(days=1)
 
 
 def test_calendar_reuses_the_trend_already_loaded(monkeypatch, activity_page):

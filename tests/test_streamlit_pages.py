@@ -89,6 +89,42 @@ def test_sleep_keeps_an_available_night_when_options_change(demo_app, picker, ch
     assert _picker(app, "Night").value == night
 
 
+def test_custom_dates_cover_full_past_weeks_across_pages(demo_app):
+    app = demo_app()
+    end = app.session_state["end_date"] - timedelta(days=12)
+    start = end - timedelta(days=13)
+    _picker(app, "Time Range").select("Custom dates").run()
+    app.sidebar.date_input[0].set_value((start,)).run()
+    assert app.sidebar.info and not app.get("plotly_chart")
+    app.sidebar.date_input[0].set_value((start, end)).run()
+    assert not app.exception
+    assert f"Which scores are available on {end}?" in [t.label for t in app.toggle]
+    app.switch_page("pages/1_Overview.py").run()
+    assert not app.exception
+    assert app.session_state["start_date"] == start and app.session_state["end_date"] == end
+    assert any(f"{end - timedelta(days=6)} to {end}, compared with {start}" in c.value for c in app.caption)
+    assert not any("today" in c.value.lower() for c in app.caption)
+    assert sum(c.value == "Days with data: 7 of 7, previously 7 of 7" for c in app.caption) == 3
+    _picker(app, "Time Range").select("Last 7 days").run()
+    assert not app.session_state["period_end_complete"]
+    assert app.session_state["end_date"] == end + timedelta(days=12)
+
+
+@pytest.mark.parametrize("page", PAGE_ICONS)
+def test_one_day_and_all_history_render_on_every_page(demo_app, page):
+    app = demo_app()
+    _picker(app, "Time Range").select("Custom dates").run()
+    day = app.session_state["end_date"] - timedelta(days=4)
+    app.sidebar.date_input[0].set_value((day, day)).run()
+    if page != "app.py":
+        app.switch_page(page).run()
+    assert not app.exception
+    assert app.session_state["start_date"] == app.session_state["end_date"] == day
+    _picker(app, "Time Range").select("All history").run()
+    assert not app.exception
+    assert app.session_state["start_date"] == app.session_state["provider"].first_recorded_day("America/Toronto")
+
+
 def test_sleep_falls_back_to_latest_night_when_range_excludes_selection(demo_app):
     app = demo_app("pages/2_Sleep.py")
     latest = _picker(app, "Night").value

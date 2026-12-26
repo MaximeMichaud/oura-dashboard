@@ -132,7 +132,7 @@ def test_size_limits_are_inclusive():
         return _file(*(f"{date(2016, 1, 1) + timedelta(days=i)},405" for i in range(count)))
 
     assert len(read_minutes(rows(MAX_ROWS))) == MAX_ROWS
-    with pytest.raises(CsvError, match="more than 3,660 rows"):
+    with pytest.raises(CsvError, match="more than 20,000 rows"):
         read_minutes(rows(MAX_ROWS + 1))
 
     limit = MAX_MEGABYTES * 1024 * 1024

@@ -40,6 +40,36 @@ class PostgresProvider:
         with get_engine().connect() as conn:
             conn.execute(text("SELECT 1"))
 
+    @st.cache_data(ttl=300, show_spinner=False)
+    def first_recorded_day(_self, timezone_name: str) -> date | None:
+        """Find the start of locally stored history without scanning high-frequency samples."""
+        result = query_df(
+            """
+            SELECT LEAST(
+                (SELECT min(day) FROM sleep),
+                (SELECT min(day) FROM daily_sleep),
+                (SELECT min(day) FROM daily_readiness),
+                (SELECT min(day) FROM daily_activity),
+                (SELECT min(day) FROM daily_spo2),
+                (SELECT min(day) FROM daily_stress),
+                (SELECT min(day) FROM daily_resilience),
+                (SELECT min(day) FROM daily_cardiovascular_age),
+                (SELECT min(day) FROM daily_vo2_max),
+                (SELECT min(day) FROM workout),
+                (SELECT min(day) FROM sleep_time),
+                (SELECT min(day) FROM session),
+                (SELECT min(day) FROM tag),
+                (SELECT min(start_day) FROM enhanced_tag),
+                (SELECT min(start_day) FROM rest_mode_period),
+                (SELECT (min(timestamp) AT TIME ZONE :tz)::date FROM heartrate),
+                (SELECT (min(timestamp) AT TIME ZONE :tz)::date FROM ring_battery_level)
+            ) AS first_day
+            """,
+            {"tz": timezone_name},
+        )
+        day = result.iloc[0]["first_day"]
+        return pd.Timestamp(day).date() if pd.notna(day) else None
+
     # ------------------------------------------------------------------
     # Latest single values
     # ------------------------------------------------------------------
@@ -225,13 +255,13 @@ class PostgresProvider:
         )
 
     @st.cache_data(ttl=300, show_spinner=False)
-    def weekly_trends(_self, start: date, end: date) -> dict[str, pd.DataFrame]:
-        """Weekly averages with the number of recorded days. Steps leave out the end day, still in progress."""
+    def weekly_trends(_self, start: date, end: date, *, end_complete: bool = False) -> dict[str, pd.DataFrame]:
+        """Weekly averages and counts. Leave unfinished days out of step totals."""
         result = {}
         for table, col, alias, until in [
             ("daily_sleep", "score", "sleep", "<="),
             ("daily_readiness", "score", "readiness", "<="),
-            ("daily_activity", "steps", "steps", "<"),
+            ("daily_activity", "steps", "steps", "<=" if end_complete else "<"),
         ]:
             result[alias] = query_df(
                 f"""

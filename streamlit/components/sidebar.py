@@ -2,7 +2,7 @@
 
 import os
 from contextlib import nullcontext
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo, available_timezones
 
 import pandas as pd
@@ -79,6 +79,7 @@ def render_sidebar():
     st.sidebar.title("Oura Dashboard")
     st.sidebar.markdown("---")
 
+    provider = open_provider()
     presets = {
         "Last 7 days": 7,
         "Last 30 days": 30,
@@ -87,6 +88,9 @@ def render_sidebar():
         "Last year": 365,
     }
     files = st.session_state.get("provider_mode") == "export"
+    options = [*presets, "Custom dates"]
+    if hasattr(provider, "first_recorded_day"):
+        options.append("All history")
     default_tz_index = _TZ_OPTIONS.index(_DEFAULT_TZ) if _DEFAULT_TZ in _TZ_OPTIONS else 0
 
     # With the pages/ router, Streamlit drops page-local bindings on navigation.
@@ -96,11 +100,11 @@ def render_sidebar():
     with ctx.run_with_active_hash(ctx.pages_manager.main_script_hash) if ctx else nullcontext():
         preset = st.sidebar.selectbox(
             "Time Range",
-            list(presets),
+            options,
             index=1,
             key="time_range",
             help=(
-                "The range ends on the last main night in your files, up to today."
+                "Presets end on the last main night in your files. Custom dates and All history include other files."
                 if files
                 else "Daily charts include the selected number of previous calendar days and today."
             ),
@@ -108,24 +112,49 @@ def render_sidebar():
         user_timezone = st.sidebar.selectbox(
             "Timezone", _TZ_OPTIONS, index=default_tz_index, key="tz", bind="query-params"
         )
+        today = _today_in_timezone(user_timezone)
+        last_day = min(today, provider.last_day) if files else today
+        if preset == "Custom dates":
+            earliest = date(2000, 1, 1)
+            initial_end = min(last_day, st.session_state.get("end_date", last_day))
+            initial_start = st.session_state.get("start_date", initial_end - timedelta(days=30))
+            dates = st.sidebar.date_input(
+                "Start and end dates",
+                value=(max(earliest, min(initial_start, initial_end)), initial_end),
+                min_value=earliest,
+                max_value=last_day,
+                format="YYYY-MM-DD",
+                key="custom_dates",
+                help="Both dates are included. Choose the same day twice to view one day.",
+            )
+            if len(dates) != 2 or dates[0] > dates[1] or dates[1] > last_day:
+                st.sidebar.info("Choose both dates in order to open this period.")
+                st.stop()
+            start_date, end_date = dates
+            if "All history" not in options and (end_date - start_date).days > 365:
+                st.sidebar.info("Choose up to a year at a time for a live API connection, or use a local database.")
+                st.stop()
+        elif preset == "All history":
+            end_date = last_day
+            start_date = min(provider.first_recorded_day(user_timezone) or end_date, end_date)
+        else:
+            end_date = min(today, provider.last_night) if files else today
+            start_date = end_date - timedelta(days=presets[preset])
     st.session_state["user_timezone"] = user_timezone
-
-    end_date = _today_in_timezone(user_timezone)
-    if files:
-        end_date = min(end_date, st.session_state["provider"].last_night)
-    st.session_state["start_date"] = end_date - timedelta(days=presets[preset])
+    st.session_state["period_end_complete"] = end_date < last_day
+    st.session_state["start_date"] = start_date
     st.session_state["end_date"] = end_date
 
     st.sidebar.markdown("---")
 
-    # Provider detection + status. Without a usable source this stops the page.
-    open_provider()
     show_provider_sidebar()
     if st.session_state.get("provider_mode") == "demo":
         # Phones collapse the sidebar, so every page also says it in the main area.
         st.info("Synthetic data for testing. These readings do not come from a ring.", icon=":material/science:")
     elif files:
         st.caption(f"Oura export · Period ending {end_date} · No live sync. Clear files in the sidebar to start over.")
+    if preset in ("Custom dates", "All history"):
+        st.caption(f"Selected dates · {start_date} to {end_date} · {user_timezone}")
 
 
 def require_collection(*names: str) -> None:

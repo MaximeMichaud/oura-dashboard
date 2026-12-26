@@ -21,6 +21,20 @@ _STEP_SCALE = [[0, "#FFA64D"], [1, "#A84300"]]
 _LABELED_WEEKS = 6  # Up to about a month, a cell can hold its step count even on a phone.
 
 
+def calendar_periods(start: date, end: date) -> dict[str, tuple[date, date]]:
+    """Offer smaller sections of a long calendar without refetching or filtering the daily CSV."""
+    periods = {"Entire range": (start, end)}
+    if (end - start).days < 91:
+        return periods
+    # Keep complete Monday to Sunday columns together, with partial weeks only at the outer edges.
+    last = end
+    while last >= start:
+        first = max(start, last - timedelta(weeks=12, days=last.weekday()))
+        periods[f"{first} to {last}"] = (first, last)
+        last = first - timedelta(days=1)
+    return periods
+
+
 def steps_calendar(trend: pd.DataFrame, start: date, end: date) -> tuple[go.Figure, str]:
     """Draw one column per week and one row per weekday, with a text summary of the same days.
 

@@ -68,6 +68,32 @@ test("Sleep keeps the chosen night when the date range grows", async (t) => {
   assert.equal(await picker("Night").inputValue(), night);
 });
 
+test("custom calendar dates persist across pages and All history restores the full range", async (t) => {
+  const { page, ready, choose } = await openDashboard(t, "Overview");
+  await choose("Time Range", "Custom dates");
+  const calendar = page.getByTestId("stDateInput");
+  const first = calendar.getByRole("group", { name: "Start and end dates start date" });
+  const day = first.getByRole("spinbutton", { name: /^day,/ });
+  const original = Number(await day.textContent());
+  const updated = original === 1 ? 2 : original - 1;
+  await day.click();
+  await page.keyboard.press(original === 1 ? "ArrowUp" : "ArrowDown");
+  // Leaving the whole range commits both dates. Tab alone moves inside the widget.
+  await page.getByTestId("stMain").getByRole("heading", { name: "Overview", exact: true }).click();
+  const [year, month] = await first.getByRole("spinbutton").allTextContents();
+  const prefix = `Selected dates · ${year}-${month}-${String(updated).padStart(2, "0")} to`;
+  await page.getByText(prefix).waitFor();
+  await page.getByTestId("stSidebarNav").getByText("Sleep", { exact: true }).click();
+  await ready("Sleep");
+  await page.getByText(prefix).waitFor();
+  assert.equal(Number(await day.textContent()), updated);
+  await choose("Time Range", "All history");
+  await ready("Sleep");
+  assert.equal(await calendar.count(), 0);
+  const csv = await downloadText(page, "Download sleep CSV", /^oura-demo-sleep\.csv$/);
+  assert.ok(csv.trim().split("\n").length >= 91);
+});
+
 test("one Back after reloading Ring returns to Context with the selected timezone", async (t) => {
   const { page, picker, historyLength, ready, choose } = await openDashboard(t, "Overview");
   const initialLength = await historyLength();

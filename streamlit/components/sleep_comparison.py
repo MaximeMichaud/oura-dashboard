@@ -15,7 +15,7 @@ from components.charts import COMPACT_TOOLBAR, daily_grid, line_chart
 from components.theme import BLUE
 
 MAX_MEGABYTES = 1
-MAX_ROWS = 3660  # Ten years, one row per day.
+MAX_ROWS = 20_000  # Allow a full calendar even when a ring has more than ten years of history.
 COLUMNS = ("day", "sleep_minutes")
 
 _STATE = "sleep_comparison"
@@ -58,7 +58,7 @@ def read_minutes(data: bytes) -> dict[date, float]:
     if any(header.count(name) != 1 for name in COLUMNS):
         raise CsvError("The first line must name the day and sleep_minutes columns. Start from the template.")
     if len(rows) > MAX_ROWS + 1:
-        raise CsvError(f"This file has more than {MAX_ROWS:,} rows. Keep one row per day, ten years at most.")
+        raise CsvError(f"This file has more than {MAX_ROWS:,} rows. Keep one row per day.")
 
     lines, days, minutes = [], [], []
     for line, cells in rows[1:]:

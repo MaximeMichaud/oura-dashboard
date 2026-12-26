@@ -222,6 +222,9 @@ class DemoProvider:
     # ------------------------------------------------------------------
     # Trends
     # ------------------------------------------------------------------
+    def first_recorded_day(self, timezone_name: str) -> date:
+        return self._start
+
     def _range_indices(self, start: date, end: date):
         s = max(0, (start - self._start).days)
         e = min(self._days, (end - self._start).days + 1)
@@ -314,8 +317,8 @@ class DemoProvider:
                 records.append({"day": d["days"][i], "hrv": d["avg_hrv"][i - 1], "readiness": d["readiness_score"][i]})
         return pd.DataFrame(records)
 
-    def weekly_trends(self, start: date, end: date) -> dict[str, pd.DataFrame]:
-        """Weekly averages with the number of recorded days. Steps leave out the end day, still in progress."""
+    def weekly_trends(self, start: date, end: date, *, end_complete: bool = False) -> dict[str, pd.DataFrame]:
+        """Weekly averages and counts. Leave unfinished days out of step totals."""
         rng = self._range_indices(start, end)
         d = self._data
 
@@ -333,7 +336,7 @@ class DemoProvider:
 
         result = {}
         for key in ["sleep", "readiness", "steps", "hrv"]:
-            rows = base[base["day"] < pd.Timestamp(end)] if key == "steps" else base
+            rows = base[base["day"] < pd.Timestamp(end)] if key == "steps" and not end_complete else base
             result[key] = rows.groupby("week")[key].agg(value="mean", days="count").reset_index()
         return result
 

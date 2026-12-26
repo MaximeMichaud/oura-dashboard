@@ -1,6 +1,7 @@
 """A page shows recorded data, a connection screen or labeled test data. It never invents readings."""
 
 import time
+from datetime import date
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -124,6 +125,22 @@ def test_every_page_asks_for_a_connection_without_creating_data(monkeypatch, net
     assert [link.proto.url for link in app.get("link_button")] == ["https://cloud.ouraring.com/oauth/applications"]
     assert set(_fields(app)) == {"Client ID", "Legacy Oura Token"} and not app.sidebar.text_input
     assert "docs/setup.md" in app.main.caption[-1].value
+    network.assert_not_called()
+
+
+def test_live_custom_dates_allow_a_year_without_querying_an_unbounded_history(monkeypatch, network):
+    _set(monkeypatch, OURA_TOKEN="test")
+    app = AppTest.from_string(OPEN_PAGE, default_timeout=15).run()
+    ranges = app.sidebar.selectbox(key="time_range")
+    assert "All history" not in ranges.options
+    ranges.select("Custom dates").run()
+    app.sidebar.date_input[0].set_value((date(2019, 1, 1), date(2022, 1, 1))).run()
+    assert "up to a year" in app.sidebar.info[0].value
+    assert not app.main.title and not app.exception
+    app.sidebar.date_input[0].set_value((date(2020, 1, 1), date(2020, 12, 31))).run()
+    assert app.session_state["start_date"] == date(2020, 1, 1)
+    assert app.session_state["end_date"] == date(2020, 12, 31)
+    assert _titles(app) == ["Page"]
     network.assert_not_called()
 
 

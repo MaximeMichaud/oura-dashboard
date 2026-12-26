@@ -31,11 +31,13 @@ def page_link(path: str, label: str, icon: str) -> None:
     st.page_link(f"pages/{path}.py", label=label, icon=f":material/{icon}:")
 
 
-def show_scores_today() -> None:
+def show_scores() -> None:
     """Look up scores only when asked, within the selected local calendar window."""
     start, today = st.session_state["start_date"], st.session_state["end_date"]
     provider = get_provider()
-    missing = "Not in files" if mode == "export" else "Pending"
+    missing = "No score" if st.session_state.get("period_end_complete") else "Pending"
+    if mode == "export":
+        missing = "Not in files"
 
     def load(fetch):
         try:
@@ -78,7 +80,7 @@ if mode == "export":
     files = get_provider().collections
     st.caption("Open in this session: " + ", ".join(name for name, collection in FILES.items() if collection in files))
     if files.intersection({"daily_sleep", "daily_readiness", "daily_activity"}):
-        show_scores_today()
+        show_scores()
         page_link("1_Overview", "Overview", "dashboard")
     else:
         st.caption(
@@ -90,8 +92,9 @@ if mode == "export":
         page_link("4_Activity", "Activity", "directions_run")
     st.stop()
 
-if st.toggle("Which scores are available today?", key="check_scores"):
-    show_scores_today()
+score_day = f"on {st.session_state['end_date']}" if st.session_state.get("period_end_complete") else "today"
+if st.toggle(f"Which scores are available {score_day}?", key="check_scores"):
+    show_scores()
 
 for column, (path, title, icon, detail) in zip(
     st.columns(3),
