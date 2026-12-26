@@ -2,6 +2,7 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
   "enabledManagers": ["docker-compose", "dockerfile", "pip_requirements", "npm", "github-actions", "pre-commit", "custom.regex"],
+  "pre-commit": { "enabled": true },
   "ignorePaths": [
     "oura-data-visualiser/**",
     "Oura-Ring-Sleep-Coach/**",
@@ -21,6 +22,12 @@
       "customType": "regex",
       "managerFilePatterns": ["/^\\.github/workflows/.+\\.ya?ml$/"],
       "matchStrings": ["# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)[ \\t]*\\r?\\n[ \\t]+version: \"(?<currentValue>[^\"\\s]+)\""]
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.pre-commit-config\\.yaml$/"],
+      "matchStrings": ["entry: ghcr\\.io/(?<depName>hadolint/hadolint):(?<currentValue>v[\\d.]+) hadolint"],
+      "datasourceTemplate": "github-tags"
     }
   ],
   "packageRules": [
@@ -72,7 +79,9 @@
       "enabled": false
     },
     {
-      "matchManagers": ["pre-commit"],
+      "description": "Update the Hadolint image override together with the hook revision.",
+      "matchManagers": ["pre-commit", "custom.regex"],
+      "matchFileNames": [".pre-commit-config.yaml"],
       "groupName": "pre-commit hooks"
     }
   ]
