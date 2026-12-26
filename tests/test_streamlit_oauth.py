@@ -10,7 +10,9 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 import requests
 from data.oauth import (
+    AUTHORIZE_URL,
     DEFAULT_REDIRECT_URI,
+    TOKEN_URL,
     OAuthError,
     build_authorization_url,
     extract_authorization_code,
@@ -104,17 +106,29 @@ def _start_app():
 
 
 def _input(app, label):
-    return next(widget for widget in app.sidebar.text_input if widget.label == label)
+    # The form fills the page before a connection and moves to the sidebar afterwards.
+    return next(widget for widget in app.text_input if widget.label == label)
+
+
+def _authorization_urls(app):
+    return [code.value for code in app.code if code.value.startswith(AUTHORIZE_URL)]
 
 
 def _authorization(app):
     assert not app.exception
-    return parse_qs(urlsplit(app.sidebar.code[0].value).query)
+    (url,) = _authorization_urls(app)
+    assert [link.proto.url for link in app.get("link_button") if link.proto.label == "Authorize in Oura"] == [url]
+    return parse_qs(urlsplit(url).query)
+
+
+def _token_calls(send):
+    """Leave out the data requests that a page makes as soon as the session is connected."""
+    return [call for call in send.call_args_list if call.args[0].url == TOKEN_URL]
 
 
 def _submit(app, callback):
     _input(app, "Callback URL").input(callback)
-    next(button for button in app.sidebar.button if button.label == "Connect with OAuth").click().run()
+    next(button for button in app.button if button.label == "Connect with OAuth").click().run()
     assert not app.exception
 
 
@@ -132,12 +146,12 @@ def test_manual_oauth_survives_navigation_then_consumes_the_original_verifier(to
     callback = f"{DEFAULT_REDIRECT_URI}?code=private-code&state={original['state'][0]}"
     _submit(app, callback)
     assert not app.error
-    token_http.assert_called_once()
-    request = token_http.call_args.args[0]
+    (call,) = _token_calls(token_http)
+    request = call.args[0]
     assert request.url == "https://api.ouraring.com/oauth/token"
     assert request.method == "POST"
     assert request.headers["Content-Type"] == "application/x-www-form-urlencoded"
-    assert not token_http.call_args.kwargs["allow_redirects"]
+    assert not call.kwargs["allow_redirects"]
     form = parse_qs(request.body)
     verifier = form.pop("code_verifier")[0]
     assert re.fullmatch(r"[A-Za-z0-9._~-]{43,128}", verifier)
@@ -151,6 +165,8 @@ def test_manual_oauth_survives_navigation_then_consumes_the_original_verifier(to
         "redirect_uri": [DEFAULT_REDIRECT_URI],
     }
     assert app.session_state["provider_mode"] == "api"
+    assert app.main.title[0].value == "Oura Dashboard"
+    assert {box.label for box in app.sidebar.text_input} >= {"Client ID", "Client Secret", "Callback URL"}
     assert app.session_state["oura_access_token"] == "demo-access"
     assert app.session_state["oura_refresh_token"] == "demo-refresh"
     assert app.session_state["oura_access_token_expires_at"] > int(time.time())
@@ -167,7 +183,7 @@ def test_manual_oauth_survives_navigation_then_consumes_the_original_verifier(to
 
     _submit(app, callback)
     assert app.error
-    token_http.assert_called_once()
+    assert len(_token_calls(token_http)) == 1
     assert _authorization(app) == fresh
 
 
@@ -199,7 +215,7 @@ def test_manual_oauth_isolated_by_session_and_bound_to_settings(token_http, monk
         changed = current
 
     _input(app, "Client ID").input("").run()
-    assert not app.sidebar.code
+    assert not _authorization_urls(app)
     _input(app, "Client ID").input("new-client").run()
     assert _authorization(app)["state"] != changed["state"]
     token_http.assert_not_called()
@@ -209,7 +225,7 @@ def test_manual_oauth_requires_a_client_secret_and_keeps_the_pending_attempt(tok
     monkeypatch.delenv("OURA_CLIENT_ID")
     monkeypatch.delenv("OURA_CLIENT_SECRET")
     app = _start_app()
-    assert not app.sidebar.code
+    assert not _authorization_urls(app)
     _input(app, "Client ID").input("manual-client").run()
     first = _authorization(app)
     callback = f"{DEFAULT_REDIRECT_URI}?code=private-code&state={first['state'][0]}"
@@ -221,7 +237,7 @@ def test_manual_oauth_requires_a_client_secret_and_keeps_the_pending_attempt(tok
     _input(app, "Client Secret").input("manual-secret")
     _submit(app, callback)
     assert not app.error
-    token_http.assert_called_once()
+    assert len(_token_calls(token_http)) == 1
     assert _authorization(app)["state"] != first["state"]
 
 

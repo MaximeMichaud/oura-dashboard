@@ -353,10 +353,11 @@ jobs:
       - name: Verify Streamlit health
         run: curl -sf http://localhost:8501/_stcore/health && echo "Streamlit ready"
 
-      - name: Validate every Streamlit page in demo mode
+      - name: Check first launch and every Streamlit page with isolated test data
         run: |
           STREAMLIT_IMAGE=$(docker compose images -q streamlit)
-          docker run -d --name oura-streamlit-demo -p 127.0.0.1:8502:8501 "$STREAMLIT_IMAGE"
+          docker run -d --name oura-first-launch -p 127.0.0.1:8503:8501 "$STREAMLIT_IMAGE"
+          docker run -d --name oura-streamlit-demo -e OURA_SAMPLE_DATA=true -p 127.0.0.1:8502:8501 "$STREAMLIT_IMAGE"
           for _ in $(seq 1 30); do
             curl -sf http://localhost:8502/_stcore/health && break
             sleep 2
@@ -364,6 +365,7 @@ jobs:
           curl -sf http://localhost:8502/_stcore/health
           npm ci --prefix scripts
           ./scripts/node_modules/.bin/playwright install --with-deps chromium
+          STREAMLIT_URL=http://localhost:8503 node --test scripts/streamlit-first-launch.test.mjs
           STREAMLIT_URL=http://localhost:8502 node scripts/validate-streamlit.mjs
           STREAMLIT_URL=http://localhost:8502 node --test scripts/streamlit-navigation.test.mjs
 
@@ -402,5 +404,5 @@ jobs:
       - name: Tear down
         if: always()
         run: |
-          docker rm -f oura-streamlit-demo 2>/dev/null || true
+          docker rm -f oura-streamlit-demo oura-first-launch 2>/dev/null || true
           docker compose down -v

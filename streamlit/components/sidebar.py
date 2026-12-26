@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo, available_timezones
 
 import pandas as pd
-from data.providers import get_provider, show_provider_sidebar
+from data.providers import open_provider, show_provider_sidebar
 from streamlit.runtime.scriptrunner import get_script_run_ctx
 
 import streamlit as st
@@ -111,6 +111,9 @@ def render_sidebar():
 
     st.sidebar.markdown("---")
 
-    # Provider detection + status
-    get_provider()
+    # Provider detection + status. Without a usable source this stops the page.
+    open_provider()
     show_provider_sidebar()
+    if st.session_state.get("provider_mode") == "demo":
+        # Phones collapse the sidebar, so every page also says it in the main area.
+        st.info("Synthetic data for testing. These readings do not come from a ring.", icon=":material/science:")

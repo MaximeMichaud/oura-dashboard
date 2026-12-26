@@ -1,4 +1,4 @@
-"""Data provider abstraction - auto-detects PostgreSQL, API, or demo mode."""
+"""Choose the data source: PostgreSQL, the Oura API, or synthetic data in an explicit test mode."""
 
 from __future__ import annotations
 
@@ -6,9 +6,11 @@ import os
 import time
 from contextlib import nullcontext
 
+import requests
 from streamlit.runtime.scriptrunner import get_script_run_ctx
 
 import streamlit as st
+from data.api_provider import ApiProvider
 from data.oauth import (
     DEFAULT_REDIRECT_URI,
     DEFAULT_SCOPES,
@@ -20,115 +22,215 @@ from data.oauth import (
     get_env_oauth_access_token,
 )
 
+APPLICATIONS_URL = "https://cloud.ouraring.com/oauth/applications"
+DOCS_URL = "https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs"
+
+_REJECTED = "Oura refused this connection. The token may be invalid, expired or revoked. Try again or reconnect below."
+_NOT_RENEWED = (
+    "The Oura authorization configured on the server has expired and could not be renewed. "
+    "Try again or reconnect below."
+)
+
+
+class _ApiConnection(ApiProvider):
+    """Replace the page with the connection screen when Oura rejects the token."""
+
+    def _request(self, url, params):
+        try:
+            return super()._request(url, params)
+        except requests.HTTPError as exc:
+            if exc.response is not None and exc.response.status_code == 401:
+                reset_provider()
+                st.session_state["oura_connection_error"] = _REJECTED
+                st.rerun()
+            raise
+
 
 def get_provider():
-    """Auto-detect and return the appropriate data provider.
+    """Return this session's data source, or stop the page and explain what is missing.
 
-    Priority: PostgreSQL > API (token) > Demo.
-    Cached per session so sidebar interactions don't re-create.
+    A configured database is the only source: an outage never switches to the API.
+    Synthetic data requires one of the two test modes, which ignore every credential.
     """
     if "provider" in st.session_state:
         return st.session_state["provider"]
 
-    # In the Compose demo a database failure must not lead to a personal connection.
-    demo_only = os.environ.get("OURA_DEMO_ONLY") == "true"
-    pg_host = os.environ.get("POSTGRES_HOST")
-    if demo_only and (pg_host != "demo-db" or os.environ.get("POSTGRES_DB") != "oura_demo"):
-        st.error("Demo mode requires the sample database. Run make demo to start it.")
-        st.stop()
+    if os.environ.get("OURA_DEMO_ONLY") == "true":
+        # The Compose demo must never read another database.
+        if os.environ.get("POSTGRES_HOST") != "demo-db" or os.environ.get("POSTGRES_DB") != "oura_demo":
+            _stop_unavailable("Demo mode requires the sample database. Run make demo to start it.")
+            return None
+        return _connect_database("demo", "The sample database is unavailable. Run make demo, then try again.")
 
-    # 1. Try PostgreSQL
-    if pg_host:
-        try:
-            from data.postgres_provider import PostgresProvider
+    if os.environ.get("OURA_SAMPLE_DATA") == "true":
+        from data.demo_provider import DemoProvider
 
-            provider = PostgresProvider()
-            provider.test_connection()
-            st.session_state["provider"] = provider
-            st.session_state["provider_mode"] = "demo" if demo_only else "postgresql"
-            return provider
-        except Exception:
-            if demo_only:
-                st.error("The sample database is unavailable. Run make demo and reload this page.")
-                st.stop()
+        return _use_provider(DemoProvider(), "demo")
 
-    # 2. Check for API token in env or session
-    token = os.environ.get("OURA_TOKEN") or st.session_state.get("oura_token")
-    if not token:
-        token = st.session_state.get("oura_access_token")
-    if not token and not st.session_state.get("oauth_env_refresh_failed"):
-        # A stale refresh token or a network blip must not crash the app; fall
-        # back to demo mode and remember the failure so we don't re-hit it on
-        # every rerun.
-        try:
-            # In database mode, ingestion owns refresh-token rotation and
-            # persists replacements. Streamlit may reuse a valid access token,
-            # but must not independently consume the single-use refresh token.
-            token = get_env_oauth_access_token(allow_refresh=not bool(pg_host))
-        except Exception:
-            st.session_state["oauth_env_refresh_failed"] = True
-            token = None
-    if token:
-        from data.api_provider import ApiProvider
+    if os.environ.get("POSTGRES_HOST"):
+        # Ingestion owns the single-use refresh token in this mode, so never fall through to the API.
+        return _connect_database(
+            "postgresql",
+            "The dashboard could not connect to its PostgreSQL database, so no readings are shown. "
+            "Check that the database is running and that the POSTGRES settings are correct, then try again.",
+        )
 
-        provider = ApiProvider(token)
-        st.session_state["provider"] = provider
-        st.session_state["provider_mode"] = "api"
-        return provider
+    if token := _find_api_token():
+        return _use_provider(_ApiConnection(token), "api")
+    _show_connection_screen()
+    st.stop()
 
-    # 3. Fallback to demo
-    from data.demo_provider import DemoProvider
 
-    provider = DemoProvider()
-    st.session_state["provider"] = provider
-    st.session_state["provider_mode"] = "demo"
-    return provider
+def open_provider():
+    """Start a page. Retest a database already in use so an outage never reaches the page's queries."""
+    if hasattr(st.session_state.get("provider"), "test_connection"):
+        reset_provider()
+    return get_provider()
 
 
 def reset_provider():
     """Force re-detection (e.g. after token input)."""
     st.session_state.pop("provider", None)
     st.session_state.pop("provider_mode", None)
-    st.session_state.pop("oauth_env_refresh_failed", None)
+    st.session_state.pop("oura_connection_error", None)
+
+
+def _use_provider(provider, mode: str):
+    st.session_state["provider"] = provider
+    st.session_state["provider_mode"] = mode
+    return provider
+
+
+def _connect_database(mode: str, unavailable: str):
+    try:
+        from data.postgres_provider import PostgresProvider
+
+        provider = PostgresProvider()
+        provider.test_connection()
+    except Exception:
+        # The driver's message can contain the host, the user and the database name.
+        _stop_unavailable(unavailable)
+    else:
+        return _use_provider(provider, mode)
+
+
+def _stop_unavailable(message: str):
+    with st.container(width=720):
+        st.title("Database unavailable")
+        st.error(message)
+        st.button("Try again", key="retry_connection", on_click=reset_provider)
+        st.caption(f"More help in [docs/operations.md]({DOCS_URL}/operations.md#troubleshooting).")
+    st.stop()
+
+
+def _find_api_token() -> str | None:
+    # After a failure, wait for the user instead of sending the same credentials on every rerun.
+    if "oura_connection_error" in st.session_state:
+        return None
+    # A connection made in this session replaces a server token that Oura may have rejected.
+    token = (
+        st.session_state.get("oura_token") or st.session_state.get("oura_access_token") or os.environ.get("OURA_TOKEN")
+    )
+    if token:
+        return token
+    try:
+        token = get_env_oauth_access_token()
+    except Exception:
+        token = None
+    if not token and (os.environ.get("OURA_ACCESS_TOKEN") or os.environ.get("OURA_REFRESH_TOKEN")):
+        st.session_state["oura_connection_error"] = _NOT_RENEWED
+    return token
+
+
+def _forget_session_tokens():
+    for key in ("oura_token", "oura_access_token", "oura_refresh_token", "oura_access_token_expires_at"):
+        st.session_state.pop(key, None)
+
+
+def _shared_across_pages():
+    """Keep one identity on every page, like the sidebar filters.
+
+    A container needs it as much as the widget inside. On navigation the browser drops
+    a page-local container with all its content, including a client ID typed mid-flow.
+    """
+    ctx = get_script_run_ctx()
+    return ctx.run_with_active_hash(ctx.pages_manager.main_script_hash) if ctx else nullcontext()
 
 
 def show_provider_sidebar():
-    """Sidebar widget to show current mode and allow token input."""
-    mode = st.session_state.get("provider_mode", "demo")
+    """Show the current source and, for the Oura API, a way to change the connection."""
+    mode = st.session_state.get("provider_mode")
 
     with st.sidebar:
-        if os.environ.get("OURA_DEMO_ONLY") == "true":
+        if mode == "demo":
             st.caption("Demo · Synthetic data only")
-            return
-        if mode == "postgresql":
+        elif mode == "postgresql":
             st.caption("Connected to PostgreSQL")
         else:
             if mode == "api":
                 st.caption("Connected via Oura API")
-            else:
-                st.caption("Demo mode - sample data")
-            with st.expander("Connect your Oura Ring", expanded=bool(st.session_state.get("oauth_pending"))):
-                token = st.text_input(
-                    "Legacy Oura Token",
-                    type="password",
-                    help="Use this only if you already have an old Oura bearer token.",
-                )
-                if token and token != st.session_state.get("oura_token"):
-                    st.session_state["oura_token"] = token
-                    reset_provider()
-                    st.rerun()
-
+            with _shared_across_pages():
+                section = st.expander("Connect your Oura Ring")
+            with section:
+                _show_legacy_token()
                 st.divider()
+                st.caption("OAuth")
                 _show_oauth_setup()
 
 
+def _show_connection_screen():
+    """First visit without any configuration, or a connection that Oura refused."""
+    with _shared_across_pages():
+        screen = st.container(width=720)
+    with screen:
+        st.title("Connect your Oura Ring")
+        if error := st.session_state.get("oura_connection_error"):
+            st.error(error)
+            st.button("Try again", key="retry_connection", on_click=reset_provider)
+        else:
+            st.write("See your own sleep, readiness and activity. Nothing is displayed until your ring is connected.")
+
+        st.subheader("1. Register an Oura application")
+        st.write("Create an application in your Oura account, or open an existing one, and add this redirect URI.")
+        st.code(os.environ.get("OURA_REDIRECT_URI", DEFAULT_REDIRECT_URI), language="text")
+        st.caption(f"Scopes to select: {os.environ.get('OURA_OAUTH_SCOPES', DEFAULT_SCOPES)}")
+        st.link_button("Open Oura applications", APPLICATIONS_URL, icon=":material/open_in_new:")
+
+        st.subheader("2. Authorize this dashboard")
+        _show_oauth_setup()
+
+        with st.expander("Use an existing Oura token"):
+            _show_legacy_token()
+        st.caption(
+            "This connection ends when you reload the page. To keep it and store your history, "
+            f"follow the guide in [docs/setup.md]({DOCS_URL}/setup.md)."
+        )
+
+
+def _show_legacy_token():
+    st.text_input(
+        "Legacy Oura Token",
+        type="password",
+        key="oura_legacy_token",
+        on_change=_use_legacy_token,
+        help="Use this only if you already have an old Oura bearer token.",
+    )
+
+
+def _use_legacy_token():
+    token = st.session_state["oura_legacy_token"].strip()
+    st.session_state["oura_legacy_token"] = ""
+    if token:
+        _forget_session_tokens()
+        st.session_state["oura_token"] = token
+        reset_provider()
+
+
 def _show_oauth_setup():
-    st.caption("OAuth")
-    # Like the shared sidebar filters, keep one widget identity across pages.
-    # A page-local default can otherwise replace a manually entered ID mid-flow.
-    ctx = get_script_run_ctx()
-    with ctx.run_with_active_hash(ctx.pages_manager.main_script_hash) if ctx else nullcontext():
-        client_id = st.text_input("Client ID", value=os.environ.get("OURA_CLIENT_ID", "")).strip()
+    with _shared_across_pages():
+        client_id = st.text_input(
+            "Client ID", value=os.environ.get("OURA_CLIENT_ID", ""), key="oauth_client_id"
+        ).strip()
     if not client_id:
         st.session_state.pop("oauth_pending", None)
         st.caption("Enter your Oura application's client ID to generate an authorization URL.")
@@ -146,10 +248,11 @@ def _show_oauth_setup():
         st.session_state["oauth_callback"] = ""
 
     url = build_authorization_url(*settings, state=pending.state, code_verifier=pending.code_verifier)
-    st.caption("Open this URL in a new tab and approve access in Oura.")
+    st.link_button("Authorize in Oura", url, icon=":material/open_in_new:")
+    st.caption("Or open this URL in a new tab and approve access in Oura.")
     st.code(url, language="text")
     st.caption(
-        "Copy the full callback URL from the address bar, including code and state, "
+        "After approval, copy the full callback URL from the address bar, including code and state, "
         "even if the page fails to load. Paste it below in this session."
     )
     with st.form("oura_oauth", clear_on_submit=True, border=False):
@@ -159,6 +262,7 @@ def _show_oauth_setup():
             key="oauth_submitted_secret",
             help="Leave blank to use the client secret configured on the server.",
         )
+        st.caption("Your server uses the secret once to finish the connection. It is then cleared, never saved.")
         callback = st.text_input("Callback URL", type="password", key="oauth_callback", autocomplete="off")
         submitted = st.form_submit_button("Connect with OAuth")
     if not submitted:
@@ -182,6 +286,7 @@ def _show_oauth_setup():
         return
 
     st.session_state.pop("oauth_pending")
+    _forget_session_tokens()
     st.session_state["oura_access_token"] = oauth_token.access_token
     if oauth_token.refresh_token:
         st.session_state["oura_refresh_token"] = oauth_token.refresh_token
