@@ -251,19 +251,21 @@ def test_postgres_query_keeps_zero_and_null_steps_apart(monkeypatch):
         with engine.connect() as connection, connection.begin():
             connection.exec_driver_sql("""
                 CREATE TEMP TABLE daily_activity (
-                    day date, score int, active_calories int, total_calories int, steps int,
+                    day date, score int, active_calories int, total_calories int, steps int, non_wear_time int,
                     equivalent_walking_distance int, average_met_minutes real, target_calories int, target_meters int
                 ) ON COMMIT DROP
             """)
             connection.exec_driver_sql("""
-                INSERT INTO daily_activity (day, steps)
-                VALUES ('2024-12-30', 5000), ('2024-12-31', 0), ('2025-01-02', NULL)
+                INSERT INTO daily_activity (day, steps, non_wear_time)
+                VALUES ('2024-12-30', 5000, 0), ('2024-12-31', 0, 86400), ('2025-01-02', NULL, NULL)
             """)
             monkeypatch.setattr(
                 "data.postgres_provider.query_df",
                 lambda sql, params=None: pd.read_sql(text(sql), connection, params=params),
             )
-            fig, _ = steps_calendar(PostgresProvider().activity_trend(FIRST, LAST), FIRST, LAST)
+            trend = PostgresProvider().activity_trend(FIRST, LAST)
+            assert trend["non_wear_time"].dropna().tolist() == [0, 86400]
+            fig, _ = steps_calendar(trend, FIRST, LAST)
     finally:
         engine.dispose()
         st.cache_data.clear()

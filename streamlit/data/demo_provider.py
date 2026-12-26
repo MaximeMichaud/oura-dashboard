@@ -584,6 +584,7 @@ class DemoProvider:
                 "active_calories": [d["active_cal"][i] for i in rng],
                 "total_calories": [d["total_cal"][i] for i in rng],
                 "steps": [d["steps"][i] for i in rng],
+                "non_wear_time": [(i * 25 % 150) * 60 for i in rng],
                 "score": [d["activity_score"][i] for i in rng],
                 "distance_km": [d["distance_m"][i] / 1000.0 for i in rng],
                 "met": [d["met"][i] for i in rng],

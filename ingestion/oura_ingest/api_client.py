@@ -20,6 +20,19 @@ log = logging.getLogger(__name__)
 
 BASE_URL = "https://api.ouraring.com/v2/usercollection"
 
+# These collections exclude end_date, unlike daily_sleep and daily_readiness.
+# Keep the independently deployed Streamlit client in sync (test_oura_date_ranges.py).
+_EXCLUSIVE_END = {"sleep", "daily_activity", "workout"}
+
+
+def _in_requested_days(row: dict, start: str | None, end: str | None) -> bool:
+    day = row.get("day")
+    if not isinstance(day, str):
+        # Leave malformed rows to the transform, which will reject the import.
+        return True
+    day = date.fromisoformat(day).isoformat()
+    return (not start or day >= start) and (not end or day <= end)
+
 
 MAX_RETRY_AFTER = 300  # Cap Retry-After to 5 minutes
 
@@ -151,6 +164,14 @@ class OuraClient:
     ) -> Iterator[dict]:
         """Paginate through an Oura v2 endpoint, yielding each record."""
         params = self._range_params(start_date, end_date, query_mode)
+        clip_days = query_mode == "date" and endpoint in _EXCLUSIVE_END
+        if clip_days:
+            # Leave a UTC day on either side for workouts near local midnight.
+            if endpoint == "workout" and start_date:
+                params["start_date"] = (date.fromisoformat(start_date) - timedelta(days=1)).isoformat()
+            if end_date:
+                padding = 2 if endpoint == "workout" else 1
+                params["end_date"] = (date.fromisoformat(end_date) + timedelta(days=padding)).isoformat()
         if query_mode == "datetime" and start_date and end_date:
             current = date.fromisoformat(start_date)
             final = date.fromisoformat(end_date)
@@ -202,7 +223,9 @@ class OuraClient:
             next_token = body.get("next_token")
             if next_token is not None and not isinstance(next_token, str):
                 raise ValueError(f"Invalid next_token for {endpoint}")
-            yield from data
+            for row in data:
+                if not clip_days or _in_requested_days(row, start_date, end_date):
+                    yield row
             if not next_token:
                 break
             if next_token in seen_next_tokens:

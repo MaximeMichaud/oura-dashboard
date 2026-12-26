@@ -186,6 +186,12 @@ finish the range. The cursor advances only after a successful import.
 
 ## API Endpoints
 
+The dashboard and importer include both requested dates. Oura's `sleep`, `daily_activity` and `workout`
+collections can exclude the end date, so both clients request the following day as the upper bound.
+Workout requests also cover one extra day on either side to account for UTC midnight. Both clients then
+keep only rows whose Oura `day` is in the selected period, including on later pages of results.
+The importer still advances its cursor through today. No manual backfill is needed for the latest night.
+
 | Oura API Endpoint | PostgreSQL Table | Primary Key |
 |---|---|---|
 | `sleep` | `sleep` | `id` (UUID) |

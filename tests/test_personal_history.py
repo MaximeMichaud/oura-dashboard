@@ -119,6 +119,20 @@ def test_medians_count_only_matched_nights_with_a_measurement():
     assert group_medians(values, group) == (None, None, 0, 0)
 
 
+def test_no_sleep_cannot_be_a_zero_deep_stage_and_negative_zero_is_normalized():
+    sleep = pd.DataFrame({"day": DAYS[:2], "total_sleep": [24000, 0], "deep": [0, 0]})
+    result = night_readings(sleep, pd.DataFrame(), START, DAYS[1].date())
+    assert result.deep_minutes.tolist() == [0]
+    assert _value(-0.004, "Temperature deviation") == "0.00 °C"
+
+
+def test_nonwear_all_day_is_not_evidence_of_a_day_without_a_workout():
+    activity = pd.DataFrame({"day": DAYS[:4], "steps": [0] * 4, "non_wear_time": [86400, 720, None, 86400]})
+    workouts = pd.DataFrame({"day": DAYS[3:4]})
+    groups = workout_groups(DAYS, workouts, activity)
+    assert groups.dropna().to_dict() == {DAYS[2]: 0, DAYS[3]: 0, DAYS[4]: 1}
+
+
 @pytest.fixture
 def connected():
     today = date.today()
@@ -224,8 +238,11 @@ def test_connection_errors_never_create_a_chart_from_sample_data(connected):
     app.run()
     assert not app.exception and len(app.warning) == 1
     assert "private" not in app.warning[0].value
+    assert "reload" not in app.warning[0].value
     assert not app.get("plotly_chart")
     provider.sleep_duration_breakdown.side_effect = None
+    app.button(key="retry_sleep_history").click().run()
+    assert app.get("plotly_chart") and not app.warning
     provider.sleep_duration_breakdown.return_value = pd.DataFrame()
     provider.sleep_hrv_trend.return_value = pd.DataFrame()
     app.run()

@@ -29,7 +29,7 @@ def _value(number, measure: str) -> str:
     if pd.isna(number):
         return "No reading"
     if measure in _UNITS:
-        return f"{number:.{_DECIMALS.get(measure, 0)}f} {_unit(measure)}"
+        return f"{number:z.{_DECIMALS.get(measure, 0)}f} {_unit(measure)}"
     hours, minutes = divmod(round(number), 60)
     return f"{hours} h {minutes:02} min" if hours else f"{minutes} min"
 
@@ -183,7 +183,10 @@ def _group_summary(values: pd.Series, group: pd.Series, labels: tuple[str, str],
     digits = _DECIMALS.get(measure, 0)
     first, other, n, m = group_medians(values, group, digits)
     if first is None:
-        return f"{labels[0]} · {n} nights. {labels[1]} · {m} nights. Each group needs at least {MIN_NIGHTS} nights."
+        return (
+            f"{labels[0]} · {n} nights. {labels[1]} · {m} nights. "
+            f"Each group needs at least {MIN_NIGHTS} nights. Try a longer time range."
+        )
     delta = round(first - other, digits)
     gap = f"{delta:+.{digits}f} {_unit(measure)}" if delta else "No difference"
     return (
@@ -228,7 +231,8 @@ def show_night_history(provider, start: date, end: date) -> None:
         sleep = provider.sleep_duration_breakdown(history_start, end)
         hrv = provider.sleep_hrv_trend(history_start, end)
     except Exception:
-        st.warning("Could not load your sleep history. Check the connection and reload this page.")
+        st.warning("Could not load your sleep history. Check the connection, then try again here.")
+        st.button("Try again", key="retry_sleep_history")
         return
     history = night_readings(sleep, hrv, history_start, end)
     nights = history.loc[pd.Timestamp(start) :]
@@ -280,7 +284,8 @@ def show_night_history(provider, start: date, end: date) -> None:
             labels = ("After a workout", "No workout logged")
             note = (
                 "Each night is paired with the previous Oura day. A day without a workout needs a recorded step "
-                "count or activity score to be included. A missing log does not establish a rest day."
+                "count or activity score and fewer than 24 hours of known non-wear. A missing log does not "
+                "establish a rest day."
             )
         elif view == "Weekends":
             group = pd.Series((nights.index.day_of_week >= 5).astype(int), index=nights.index, name="weekend")

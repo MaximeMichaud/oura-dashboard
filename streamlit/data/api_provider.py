@@ -231,11 +231,15 @@ class ApiProvider:
     ) -> list[dict]:
         """Fetch all pages from an Oura API endpoint."""
         params: dict[str, Any] = {}
+        # These endpoints exclude end_date. Workouts may also cross UTC midnight.
+        # The ingestion client has the same contract (test_oura_date_ranges.py).
+        clip_days = query_mode == "date" and endpoint in {"sleep", "daily_activity", "workout"}
         if query_mode == "date":
             if start:
-                params["start_date"] = start.isoformat()
+                params["start_date"] = (start - timedelta(days=1) if endpoint == "workout" else start).isoformat()
             if end:
-                params["end_date"] = end.isoformat()
+                padding = 2 if endpoint == "workout" else int(clip_days)
+                params["end_date"] = (end + timedelta(days=padding)).isoformat()
         elif query_mode == "datetime":
             params = self._datetime_range_params(start, end)
         elif query_mode != "none":
@@ -276,7 +280,12 @@ class ApiProvider:
             next_token = body.get("next_token")
             if next_token is not None and not isinstance(next_token, str):
                 raise ValueError(f"Invalid next_token for {endpoint}")
-            all_data.extend(data)
+            for row in data:
+                if clip_days and isinstance(row.get("day"), str):
+                    day = date.fromisoformat(row["day"])
+                    if (start and day < start) or (end and day > end):
+                        continue
+                all_data.append(row)
             if next_token:
                 if next_token in seen_next_tokens:
                     raise RuntimeError(f"Oura API returned a cyclic next_token for {endpoint}")
@@ -451,7 +460,7 @@ class ApiProvider:
         if any(row["day"] == start.isoformat() for row in readiness):
             # Reuse Overview's cached range and fetch the preceding night separately.
             previous_day = start - timedelta(days=1)
-            preceding = self._fetch_cached("sleep", previous_day, start)
+            preceding = self._fetch_cached("sleep", previous_day, previous_day)
             sleep = sleep + [row for row in preceding if row["day"] == previous_day.isoformat()]
 
         hrv_by_day = {day: s.get("average_hrv") for day, s in _primary_sleep_by_day(sleep).items()}
@@ -511,7 +520,7 @@ class ApiProvider:
         return [date.fromisoformat(n) for n in nights]
 
     def sleep_session(self, night: date) -> dict | None:
-        data = self._fetch_cached("sleep", night - timedelta(days=1), night + timedelta(days=1))
+        data = self._fetch_cached("sleep", night, night)
         s = _primary_sleep_by_day(data).get(night.isoformat())
         if s is None:
             return None
@@ -737,6 +746,7 @@ class ApiProvider:
                     "active_calories": d.get("active_calories"),
                     "total_calories": d.get("total_calories"),
                     "steps": d.get("steps"),
+                    "non_wear_time": d.get("non_wear_time"),
                     "score": d.get("score") if d.get("score") else None,
                     "distance_km": None if distance is None else distance / 1000.0,
                     "met": d.get("average_met_minutes"),

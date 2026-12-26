@@ -55,7 +55,8 @@ or temperature deviation (°C). Temperature comes from Readiness on the same Our
 The CSV includes the selected extra measure and only dates inside the selected period.
 
 **Workouts** pairs each main night with the previous Oura date. Multiple workouts still count as one day.
-Days with no logged workout need either a step count or an activity score to qualify. A recorded zero counts.
+Days with no logged workout need either a step count or an activity score to qualify. A recorded zero counts
+unless Oura reports at least 24 hours without the ring.
 The first night in the range has no preceding day in that range. Missing activity data does not imply rest.
 
 **Weekends** uses the Oura date of each night, with Saturday and Sunday in one group and weekdays in the other.

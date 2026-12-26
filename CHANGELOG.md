@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Include the last requested day of sleep, activity and workouts in both the importer and the direct API dashboard. Use the recorded Oura date for workouts near midnight.
 * Open a connected user's latest night or guide a new user through Oura authorization. An unavailable database or expired connection never falls back to sample data.
 * Compare six nightly measures with the previous 28 days, nights after workouts and weekends. Export the daily readings and groups used in each comparison.
 * Start a disposable 90-day demo of Streamlit and Grafana with `make demo`. The sample stack has its own database and no importer.

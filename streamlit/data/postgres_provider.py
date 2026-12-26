@@ -541,7 +541,7 @@ class PostgresProvider:
     def activity_trend(_self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             """
-            SELECT day, active_calories, total_calories, steps,
+            SELECT day, active_calories, total_calories, steps, non_wear_time,
                    NULLIF(score, 0) AS score,
                    equivalent_walking_distance / 1000.0 AS distance_km,
                    average_met_minutes AS met,

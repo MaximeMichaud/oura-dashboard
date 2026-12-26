@@ -28,7 +28,9 @@ def night_readings(sleep: pd.DataFrame, variability: pd.DataFrame, start: date, 
     nights = nights.reindex(pd.date_range(start, end, name="day")).apply(pd.to_numeric, errors="coerce")
     result = pd.DataFrame(index=nights.index)
     result["sleep_minutes"] = nights.total_sleep.where(nights.total_sleep > 0) / 60
-    result["deep_minutes"] = nights.deep.where(nights.deep >= 0) * 60
+    # A zero deep stage is a measurement if the sleep session itself was recorded.
+    deep = nights.deep.where(nights.deep >= 0)
+    result["deep_minutes"] = deep.mask(deep.eq(0) & result.sleep_minutes.isna()) * 60
     result["hrv_ms"] = nights.hrv.where(nights.hrv > 0)
     last = result.last_valid_index()
     return result.loc[:last] if last is not None else result.iloc[:0]
@@ -70,7 +72,9 @@ def workout_groups(nights: pd.DatetimeIndex, workouts: pd.DataFrame, activity: p
     """
     group = pd.Series(pd.NA, index=nights, dtype="Int64", name="workout_previous_day")
     previous = nights - pd.Timedelta(days=1)
-    covered = _by_day(activity).reindex(columns=["steps", "score"]).notna().any(axis=1)
+    daily = _by_day(activity).reindex(columns=["steps", "score", "non_wear_time"])
+    off_all_day = pd.to_numeric(daily.non_wear_time, errors="coerce").ge(24 * 3600).fillna(False)
+    covered = daily[["steps", "score"]].notna().any(axis=1) & ~off_all_day
     group.loc[previous.isin(covered[covered].index)] = 0
     group.loc[previous.isin(_by_day(workouts).index)] = 1
     return group.where(previous.isin(nights))
