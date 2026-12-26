@@ -36,6 +36,13 @@ htmlcov/
 
 # Personal data
 sleep_data.json
+oura-*.csv
+oura-*-night-*.json
+oura-night-*.json
+oura-spo2.json
+oura-demo-spo2.json
+sleep-comparison-template.csv
+*.shortcut
 
 # Working notes / analysis (not part of the project)
 ANALYSE-PROJETS.md
