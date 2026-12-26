@@ -153,22 +153,32 @@ the cluster and stop any external writers.
 
 Back up the database and configuration **before** updating the checkout, while PostgreSQL 18 is still running.
 The archive holds your health history and `.env` holds your credentials, so keep both private and outside the repository.
+Run the entire block in Bash. It stops on the first error, including an existing backup directory or scratch database.
+It restores the dump into a new database and prints the number of nights and the first and last dates for comparison.
 
 ```bash
-docker compose --profile ingestion stop ingestion
-mkdir -m 700 ../oura-backup
-cp .env ../oura-backup/
-docker compose exec -T postgres sh -c 'pg_dump -Fc -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > ../oura-backup/oura.dump
+(
+  set -eu
+  umask 077
+  mkdir -m 700 ../oura-backup
+  cp .env ../oura-backup/
+  docker compose --profile ingestion stop ingestion
+  docker compose exec -T postgres sh -c 'pg_dump -Fc -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > ../oura-backup/oura.dump
+  docker compose exec -T postgres sh -c 'createdb -U "$POSTGRES_USER" oura_restore_check'
+  docker compose exec -T postgres sh -c 'pg_restore --exit-on-error -U "$POSTGRES_USER" -d oura_restore_check' < ../oura-backup/oura.dump
+  docker compose exec -T postgres sh -ec '
+    sql="SELECT count(DISTINCT day), min(day), max(day) FROM sleep"
+    source_stats=$(psql -XAt -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "$sql")
+    restored_stats=$(psql -XAt -U "$POSTGRES_USER" -d oura_restore_check -c "$sql")
+    printf "Source  %s\nRestore %s\n" "$source_stats" "$restored_stats"
+    test "$source_stats" = "$restored_stats"
+  '
+  docker compose exec -T postgres sh -c 'dropdb -U "$POSTGRES_USER" oura_restore_check'
+)
 ```
 
-Restore the archive into a scratch database to verify it. The number of nights and the dates should match your history.
-
-```bash
-docker compose exec -T postgres sh -c 'createdb -U "$POSTGRES_USER" oura_restore_check'
-docker compose exec -T postgres sh -c 'pg_restore --exit-on-error -U "$POSTGRES_USER" -d oura_restore_check' < ../oura-backup/oura.dump
-docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d oura_restore_check -c "SELECT count(DISTINCT day), min(day), max(day) FROM sleep"'
-docker compose exec -T postgres sh -c 'dropdb -U "$POSTGRES_USER" oura_restore_check'
-```
+Proceed only if the block succeeds and both summaries match your history. If a step fails, keep the backup
+and inspect any existing `oura_restore_check` database before retrying with a fresh backup directory.
 
 After updating the checkout, run these commands before the first normal startup.
 
