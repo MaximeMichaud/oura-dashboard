@@ -73,6 +73,11 @@ def seven_day_trend(fetch, start: date, end: date, column: str) -> pd.DataFrame:
     return daily.loc[daily["day"].between(pd.Timestamp(start), pd.Timestamp(end))]
 
 
+def has_readings(frame: pd.DataFrame, *columns: str) -> bool:
+    """Only draw a chart if one of its series has a value. A recorded zero counts."""
+    return not frame.empty and any(name in frame and frame[name].notna().any() for name in columns)
+
+
 def daily_grid(frame: pd.DataFrame) -> pd.DataFrame:
     """Leave a gap for each unreported civil day between the first and last records."""
     if frame.empty:

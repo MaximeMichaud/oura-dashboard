@@ -3,7 +3,15 @@
 from datetime import date, timedelta
 
 import pandas as pd
-from components.charts import bar_chart, daily_grid, dual_axis_chart, horizontal_bar, line_chart, stacked_area
+from components.charts import (
+    bar_chart,
+    daily_grid,
+    dual_axis_chart,
+    has_readings,
+    horizontal_bar,
+    line_chart,
+    stacked_area,
+)
 from components.comparisons import correlation, inspect_pairs, readiness_pairs
 from components.exports import download_daily_csv
 from components.metrics import gauge_chart, stat_card, stat_card_mapped
@@ -142,7 +150,7 @@ with col_left:
 
 with col_right:
     breakdown_df = provider.sleep_duration_breakdown(start, end)
-    if not breakdown_df.empty:
+    if has_readings(breakdown_df, "deep", "light", "rem", "awake"):
         fig = stacked_area(
             breakdown_df,
             "day",
@@ -157,7 +165,7 @@ c1, c2, *cardio_cards = st.columns(2 if from_files else 3)
 
 with c1:
     contrib_df = provider.sleep_contributors_latest(end)
-    if not contrib_df.empty:
+    if has_readings(contrib_df, *contrib_df.columns):
         row = contrib_df.iloc[0]
         names = list(row.index)
         values = [row[n] for n in names]
@@ -166,7 +174,7 @@ with c1:
 
 with c2:
     steps_df = provider.steps_30d(end)
-    if not steps_df.empty:
+    if has_readings(steps_df, "steps"):
         fig = bar_chart(steps_df, "day", "steps", color=ORANGE, title="Steps (30d)")
         st.plotly_chart(fig, width="stretch")
 
@@ -198,7 +206,7 @@ if oxygen_charts:
 
 with col_right:
     hrv_read_df = provider.hrv_vs_readiness(start, end)
-    if not hrv_read_df.empty:
+    if has_readings(hrv_read_df, "hrv", "readiness"):
         fig = dual_axis_chart(
             hrv_read_df,
             "day",
@@ -244,7 +252,7 @@ for col, key, color, title in [
 ]:
     with col:
         df = weekly.get(key)
-        if df is not None and not df.empty:
+        if df is not None and has_readings(df, "value"):
             fig = bar_chart(df, "week", "value", color=color, title=title)
             reading = "%{y:,.0f}" if key == "steps" else "%{y:.1f}"
             fig.update_traces(

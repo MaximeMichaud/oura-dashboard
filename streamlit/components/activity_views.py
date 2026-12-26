@@ -219,7 +219,7 @@ def sequence_chart(sequences: dict[str, str | None], origins: dict[str, pd.Times
                 base=[block.start for _, block in found],
                 orientation="h",
                 width=0.7,
-                name=level.name,
+                name="Ring off" if origins is not None and code == "0" else level.name,
                 # Hatching sets the ring being off apart from an inactive period without relying on color.
                 marker=dict(color=level.color, line_width=0, pattern_shape="/" if code == "0" else ""),
                 # Only the level being compared carries its duration.
@@ -260,6 +260,8 @@ def sequence_chart(sequences: dict[str, str | None], origins: dict[str, pd.Times
         fig.update_layout(
             uniformtext=dict(minsize=10, mode="hide"),
             font_color=None,
+            # The short legend leaves room for two columns even on narrow screens.
+            legend=dict(font_size=10, x=0.5, xanchor="center"),
             xaxis=dict(
                 title="Time from first interval",
                 tickmode="array",
@@ -315,7 +317,16 @@ def show_intervals(provider, start: date, end: date, timezone: str) -> None:
             {"Period": _block_time(b, origin), "Activity": LEVELS[b.code].name, "Minutes": b.minutes}
             for b in activity_blocks(sequence)
         ]
-        st.dataframe(pd.DataFrame(table), width="stretch", hide_index=True)
+        st.dataframe(
+            pd.DataFrame(table),
+            width="stretch",
+            hide_index=True,
+            column_config={
+                "Period": st.column_config.TextColumn(width=146),
+                "Activity": st.column_config.TextColumn(width=94),
+                "Minutes": st.column_config.NumberColumn("Min", width=48, help="Minutes in this block"),
+            },
+        )
 
 
 def show_sample_sequences() -> None:

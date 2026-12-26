@@ -201,6 +201,34 @@ def test_limits_are_applied_to_the_whole_selection_and_each_file(monkeypatch):
         ExportProvider(_files())
 
 
+@pytest.mark.parametrize(
+    ("page", "absent"),
+    [
+        ("2_Sleep", {"Sleep Phases Stacked (%)", "HRV Trend", "Lowest HR Trend", "Sleep Latency Trend"}),
+        ("3_Readiness", {"Temperature Trend", "Readiness Contributor Trends"}),
+        ("4_Activity", {"Avg MET Trend", "Calories Trend", "Calories vs Target", "Walking Distance"}),
+        ("1_Overview", {"Sleep Duration Breakdown (hours)", "Sleep Contributors"}),
+    ],
+)
+def test_missing_optional_columns_do_not_generate_empty_charts(page, absent):
+    files = [
+        ("sleepmodel.csv", _csv(_sleep())),
+        ("dailyactivity.csv", _csv({"day": DAY, "steps": 0})),
+        ("dailyreadiness.csv", _csv({"day": DAY, "score": 71})),
+    ]
+    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=15)
+    app.session_state["provider"] = ExportProvider(files)
+    app.session_state["provider_mode"] = "export"
+    app.switch_page(f"pages/{page}.py").run()
+    assert not app.exception
+    charts = {json.loads(c.proto.spec)["layout"].get("title", {}).get("text") for c in app.get("plotly_chart")}
+    assert not (charts & absent)
+    if page == "4_Activity":
+        assert "Steps Trend" in charts
+    if page == "3_Readiness":
+        assert app.get("download_button")
+
+
 def test_export_history_includes_days_before_and_after_main_sleep():
     files = [
         ("sleepmodel.csv", _csv(_sleep())),

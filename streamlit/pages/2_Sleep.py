@@ -2,7 +2,15 @@
 
 from datetime import date, timedelta
 
-from components.charts import COMPACT_TOOLBAR, bar_chart, line_chart, pie_chart, seven_day_trend, stacked_area
+from components.charts import (
+    COMPACT_TOOLBAR,
+    bar_chart,
+    has_readings,
+    line_chart,
+    pie_chart,
+    seven_day_trend,
+    stacked_area,
+)
 from components.exports import download_daily_csv, download_night_json
 from components.metrics import duration_in, stat_card
 from components.sleep import (
@@ -140,7 +148,7 @@ with c1:
 
 with c2:
     stacked_df = provider.sleep_phases_stacked(start, end)
-    if not stacked_df.empty:
+    if has_readings(stacked_df, "deep", "light", "rem", "awake"):
         fig = stacked_area(
             stacked_df,
             "day",
@@ -199,19 +207,19 @@ c1, c2, c3 = st.columns(3)
 
 with c1:
     hrv_trend_df = seven_day_trend(provider.sleep_hrv_trend, start, end, "hrv")
-    if not hrv_trend_df.empty:
+    if has_readings(hrv_trend_df, "hrv"):
         fig = line_chart(hrv_trend_df, "day", ["hrv", "7d_avg"], colors=[PURPLE, PINK], title="HRV Trend", y_label="ms")
         st.plotly_chart(fig, width="stretch")
 
 with c2:
     hr_trend_df = provider.sleep_resting_hr_trend(start, end)
-    if not hr_trend_df.empty:
+    if has_readings(hr_trend_df, "hr"):
         fig = line_chart(hr_trend_df, "day", "hr", colors=[RED], title="Lowest HR Trend", y_label="bpm")
         st.plotly_chart(fig, width="stretch")
 
 with c3:
     eff_df = provider.sleep_efficiency_trend(start, end)
-    if not eff_df.empty:
+    if has_readings(eff_df, "efficiency"):
         fig = line_chart(eff_df, "day", "efficiency", colors=[GREEN], title="Efficiency Trend", y_label="%")
         st.plotly_chart(fig, width="stretch")
 
@@ -223,7 +231,7 @@ c1, c2 = st.columns(2)
 
 with c1:
     lat_df = seven_day_trend(provider.sleep_latency_trend, start, end, "latency_min")
-    if not lat_df.empty:
+    if has_readings(lat_df, "latency_min"):
         fig = line_chart(
             lat_df,
             "day",
@@ -238,10 +246,12 @@ with c1:
         if comparison := latency_comparison(lat_df):
             st.markdown(comparison)
             st.caption("Nights are grouped by their Oura date, as in the Night picker.")
+    elif not lat_df.empty:
+        st.caption("No time to fall asleep was recorded for these nights.")
 
 with c2:
     breath_df = provider.sleep_breathing_trend(start, end)
-    if not breath_df.empty:
+    if has_readings(breath_df, "breath"):
         fig = line_chart(
             breath_df, "day", "breath", colors=[CYAN], title="Breathing Rate Trend", y_label="br/min", fill=True
         )

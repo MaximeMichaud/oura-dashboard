@@ -5,7 +5,7 @@ from datetime import date, timedelta
 import pandas as pd
 from components.activity import following_nights, non_wear_caption, workout_minutes
 from components.activity_views import calendar_periods, show_intervals, show_sample_sequences, steps_calendar
-from components.charts import COMPACT_TOOLBAR, bar_chart, horizontal_bar, line_chart, pie_chart
+from components.charts import COMPACT_TOOLBAR, bar_chart, has_readings, horizontal_bar, line_chart, pie_chart
 from components.exports import download_daily_csv
 from components.metrics import gauge_chart, stat_card
 from components.theme import LIGHT_BLUE, ORANGE, RED, SCORE_THRESHOLDS
@@ -50,7 +50,7 @@ c1, c2, c3 = st.columns(3)
 
 with c1:
     steps_df = provider.steps_30d(end)
-    if not steps_df.empty:
+    if has_readings(steps_df, "steps"):
         fig = bar_chart(steps_df, "day", "steps", color=ORANGE, title="Steps (30d)")
         st.plotly_chart(fig, width="stretch")
 
@@ -68,7 +68,7 @@ with c2:
 
 with c3:
     trend_df = provider.activity_trend(start, end)
-    if not trend_df.empty:
+    if has_readings(trend_df, "met"):
         fig = line_chart(trend_df, "day", "met", colors=[ORANGE], title="Avg MET Trend", y_label="MET", fill=True)
         st.plotly_chart(fig, width="stretch")
 
@@ -77,7 +77,7 @@ c1, c2, c3 = st.columns([2, 1, 2])
 
 with c1:
     contrib_keys = ["Daily Targets", "Move Hourly", "Recovery Time", "Stay Active", "Training Freq", "Training Volume"]
-    names = [k for k in contrib_keys if k in latest and latest[k] is not None]
+    names = [k for k in contrib_keys if pd.notna(latest.get(k))]
     vals = [latest[k] for k in names]
     if names:
         fig = horizontal_bar(names, vals, thresholds=SCORE_THRESHOLDS, title="Activity Contributors")
@@ -87,7 +87,7 @@ with c2:
     gauge_chart(latest.get("score"), min_val=0, max_val=100, title="Activity Score", thresholds=SCORE_THRESHOLDS)
 
 with c3:
-    if not trend_df.empty:
+    if has_readings(trend_df, "score"):
         fig = line_chart(trend_df, "day", "score", colors=[ORANGE], title="Activity Score Trend")
         st.plotly_chart(fig, width="stretch")
 
@@ -97,7 +97,7 @@ st.markdown("---")
 c1, c2 = st.columns(2)
 
 with c1:
-    if not trend_df.empty:
+    if has_readings(trend_df, "active_calories", "total_calories"):
         fig = line_chart(
             trend_df,
             "day",
@@ -109,7 +109,7 @@ with c1:
         st.plotly_chart(fig, width="stretch")
 
 with c2:
-    if not trend_df.empty:
+    if has_readings(trend_df, "distance_km"):
         fig = line_chart(trend_df, "day", "distance_km", colors=[ORANGE], title="Walking Distance", y_label="km")
         st.plotly_chart(fig, width="stretch")
 
@@ -117,7 +117,7 @@ with c2:
 c1, c2 = st.columns(2)
 
 with c1:
-    if not trend_df.empty and "target_calories" in trend_df.columns:
+    if has_readings(trend_df, "target_calories"):
         fig = line_chart(
             trend_df,
             "day",
@@ -130,7 +130,7 @@ with c1:
         st.plotly_chart(fig, width="stretch")
 
 with c2:
-    if not trend_df.empty and "steps" in trend_df.columns:
+    if has_readings(trend_df, "steps"):
         view = st.segmented_control(
             "Steps view",
             ["Trend", "Calendar"],

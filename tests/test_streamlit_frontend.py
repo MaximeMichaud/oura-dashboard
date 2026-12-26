@@ -1628,8 +1628,17 @@ def test_sleep_latency_keeps_a_missing_night_apart_from_zero(request, monkeypatc
     next(box for box in app.selectbox if box.label == "Night").select(DURATION_DAYS[1]).run(timeout=20)
     assert not app.exception, [str(error) for error in app.exception]
 
-    traces = {trace["name"]: _plot_values(trace["y"]) for trace in _chart(app, "Sleep Latency Trend")["data"]}
-    assert traces == {"Time to sleep": expected, "7-day average": average}
+    if all(value is None for value in expected):
+        from components.charts import seven_day_trend
+
+        trend = seven_day_trend(provider.sleep_latency_trend, DURATION_DAYS[0], DURATION_DAYS[-1], "latency_min")
+        assert len(trend) == len(latencies)
+        assert trend[["latency_min", "7d_avg"]].isna().all().all()
+        assert "No time to fall asleep was recorded for these nights." in [c.value for c in app.caption]
+        assert all("Sleep Latency Trend" not in plot.proto.spec for plot in app.get("plotly_chart"))
+    else:
+        traces = {trace["name"]: _plot_values(trace["y"]) for trace in _chart(app, "Sleep Latency Trend")["data"]}
+        assert traces == {"Time to sleep": expected, "7-day average": average}
     assert _card_text(app, "Latency") == card
 
 

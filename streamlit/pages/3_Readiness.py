@@ -3,7 +3,7 @@
 from datetime import date, timedelta
 
 import pandas as pd
-from components.charts import horizontal_bar, line_chart, seven_day_trend
+from components.charts import has_readings, horizontal_bar, line_chart, seven_day_trend
 from components.exports import download_daily_csv
 from components.metrics import gauge_chart, reading_date, stat_card
 from components.theme import BLUE, CYAN, DARK_GREEN, GREEN, ORANGE, SCORE_THRESHOLDS
@@ -40,7 +40,7 @@ with c2:
 with c3:
     # Fixed 7-day window
     trend_7d = provider.readiness_trend(end - timedelta(days=6), end)
-    if not trend_7d.empty:
+    if has_readings(trend_7d, "score"):
         fig = line_chart(trend_7d, "day", "score", colors=[GREEN], title="Score Trend (7d)", fill=True)
         st.plotly_chart(fig, width="stretch")
 
@@ -78,15 +78,16 @@ with c2:
     contrib_trend = provider.readiness_contributors_trend(start, end)
     if not contrib_trend.empty:
         cols = ["HRV Balance", "Sleep Balance", "Recovery Index", "Resting HR", "Sleep Regularity"]
-        fig = line_chart(
-            contrib_trend,
-            "day",
-            cols,
-            colors=[GREEN, CYAN, BLUE, "#78C9A4", ORANGE],
-            title="Readiness Contributor Trends",
-            y_label="Points",
-        )
-        st.plotly_chart(fig, width="stretch")
+        if has_readings(contrib_trend, *cols):
+            fig = line_chart(
+                contrib_trend,
+                "day",
+                cols,
+                colors=[GREEN, CYAN, BLUE, "#78C9A4", ORANGE],
+                title="Readiness Contributor Trends",
+                y_label="Points",
+            )
+            st.plotly_chart(fig, width="stretch")
         names_in_csv = {label: f"{key}_score" for label, key in contributor_keys.items()}
         download_daily_csv(
             contrib_trend.rename(columns=names_in_csv), "readiness", ("day", "score", *names_in_csv.values())
@@ -97,7 +98,7 @@ c1, c2 = st.columns(2)
 
 with c1:
     trend_df = seven_day_trend(provider.readiness_trend, start, end, "score")
-    if not trend_df.empty:
+    if has_readings(trend_df, "score"):
         fig = line_chart(
             trend_df, "day", ["score", "7d_avg"], colors=[GREEN, DARK_GREEN], title="Readiness Score Trend"
         )
@@ -105,7 +106,7 @@ with c1:
 
 with c2:
     temp_df = provider.readiness_temp_trend(start, end)
-    if not temp_df.empty:
+    if has_readings(temp_df, "temp"):
         temp_df["baseline"] = 0.0
         fig = line_chart(
             temp_df,
