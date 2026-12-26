@@ -148,6 +148,56 @@ class TestGetStartDate:
 
 
 class TestSyncEndpointTransformErrors:
+    def test_combined_days_survive_a_bad_document_without_advancing_the_cursor(self):
+        from oura_ingest.endpoints.cardiovascular import DAILY_CARDIOVASCULAR_AGE_ENDPOINT as ep
+        from oura_ingest.ingest import TransformError, sync_endpoint
+
+        client = Mock()
+        client.fetch_all.return_value = iter(
+            [
+                {"day": "2026-10-01", "vascular_age": 42, "pulse_wave_velocity": 6.2},
+                {"vascular_age": 39},  # Missing day.
+                {"day": None, "vascular_age": 39},
+                {"day": "2026-02-30", "vascular_age": 39},
+                {"day": "2026-10-02", "vascular_age": 41, "version": "v1"},
+                {"day": "2026-10-01", "vascular_age": 42, "pulse_wave_velocity": 6.7},
+            ]
+        )
+        with (
+            patch("oura_ingest.ingest._get_start_date", return_value="2026-10-01"),
+            patch("oura_ingest.ingest._upsert_batch", return_value=2) as upsert,
+            patch("oura_ingest.ingest._update_sync_log") as cursor,
+            pytest.raises(TransformError) as caught,
+        ):
+            sync_endpoint(Mock(), client, ep)
+        assert caught.value.failed_count == 3
+        assert caught.value.record_count == 2
+        assert upsert.call_args.args[3] == [
+            {"day": "2026-10-01", "vascular_age": 42, "pulse_wave_velocity": None, "algorithm_version": None},
+            {"day": "2026-10-02", "vascular_age": 41, "pulse_wave_velocity": None, "algorithm_version": "v1"},
+        ]
+        cursor.assert_not_called()
+
+    def test_combined_days_are_not_written_when_an_unread_page_may_contain_conflicts(self):
+        from oura_ingest.endpoints.cardiovascular import DAILY_CARDIOVASCULAR_AGE_ENDPOINT as ep
+        from oura_ingest.ingest import sync_endpoint
+
+        def interrupted():
+            yield {"day": "2026-10-01", "vascular_age": 42}
+            raise requests.ConnectionError("next page unavailable")
+
+        client = Mock()
+        client.fetch_all.return_value = interrupted()
+        with (
+            patch("oura_ingest.ingest._get_start_date", return_value="2026-10-01"),
+            patch("oura_ingest.ingest._upsert_batch") as upsert,
+            patch("oura_ingest.ingest._update_sync_log") as cursor,
+            pytest.raises(requests.ConnectionError),
+        ):
+            sync_endpoint(Mock(), client, ep)
+        upsert.assert_not_called()
+        cursor.assert_not_called()
+
     def test_processes_good_records_then_fails_without_advancing_cursor(self, caplog):
         """Good records are committed, but any bad transform fails the endpoint."""
         from oura_ingest.endpoint import Endpoint

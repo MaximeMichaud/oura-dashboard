@@ -195,13 +195,21 @@ def _chunked(iterable, n):
 def _transform_stream(ep, records):
     """Apply transforms, then fail the stream if any records were invalid."""
     failed_count = 0
-    for rec in records:
-        try:
-            yield ep.transform(rec)
-        except Exception:
-            failed_count += 1
-            rec_id = rec.get("id", rec.get("day", "?"))
-            log.warning("[%s] Transform error for record: %s", ep.name, rec_id, exc_info=True)
+
+    def valid_rows():
+        nonlocal failed_count
+        for rec in records:
+            try:
+                yield ep.transform(rec)
+            except Exception:
+                failed_count += 1
+                rec_id = rec.get("id", rec.get("day", "?"))
+                log.warning("[%s] Transform error for record: %s", ep.name, rec_id, exc_info=True)
+
+    # Let the combiner see the end of a complete response before reporting bad
+    # documents. An interrupted page still raises immediately, before aggregation.
+    rows = valid_rows()
+    yield from ep.combine_rows(rows) if ep.combine_rows is not None else rows
     if failed_count:
         raise TransformError(ep.name, failed_count)
 
@@ -245,8 +253,6 @@ def sync_endpoint(
             response_mode=ep.response_mode,
         ),
     )
-    if ep.combine_rows is not None:
-        stream = ep.combine_rows(stream)
     try:
         for batch, pending_error in _chunked(stream, BATCH_SIZE):
             try:

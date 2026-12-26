@@ -1,9 +1,11 @@
+from datetime import date
+
 from ..endpoint import Endpoint
 
 
 def _transform(rec: dict) -> dict:
     return {
-        "day": rec["day"],
+        "day": date.fromisoformat(rec["day"]).isoformat(),
         "vascular_age": rec.get("vascular_age"),
         "pulse_wave_velocity": rec.get("pulse_wave_velocity"),
         "algorithm_version": rec.get("version"),
