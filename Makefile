@@ -1,4 +1,4 @@
-.PHONY: demo demo-down up up-full down logs status psql migrate upgrade-postgres oauth-setup lint format format-check test test-quick audit ci pre-commit clean
+.PHONY: demo demo-down up up-full down logs status psql backup migrate upgrade-postgres oauth-setup lint format format-check test test-quick audit ci pre-commit clean
 
 .DEFAULT_GOAL := up
 
@@ -31,6 +31,10 @@ status:
 
 psql:
 	docker compose exec postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
+
+# Save and verify the database outside the repository. Set BACKUP_DIR to change the destination.
+backup:
+	@bash scripts/backup.sh
 
 migrate:
 	docker compose run --rm migrate

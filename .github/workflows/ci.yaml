@@ -77,8 +77,8 @@ jobs:
         with:
           dockerfile: postgres/upgrade/Dockerfile
 
-      - name: Lint PostgreSQL upgrade scripts
-        run: shellcheck postgres/upgrade/upgrade.sh scripts/validate-postgres-upgrade.sh
+      - name: Lint PostgreSQL upgrade and backup scripts
+        run: shellcheck postgres/upgrade/upgrade.sh scripts/validate-postgres-upgrade.sh scripts/backup.sh
 
       - name: Validate Grafana dashboard JSONs
         run: |
@@ -212,6 +212,9 @@ jobs:
             -f postgres/configure-grafana-role.sql
 
       - name: Run tests with coverage
+        env:
+          # The backup suite starts its own two clusters. Run it once per push.
+          TEST_BACKUP_DOCKER: ${{ matrix.postgres == 19 && '1' || '0' }}
         run: |
           pytest tests/ -v \
             --cov=oura_ingest \
