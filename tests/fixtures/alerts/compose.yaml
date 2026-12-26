@@ -1,0 +1,30 @@
+# Added by scripts/validate-alerts.py. The network has no route to the LAN or the Internet.
+services:
+  postgres:
+    ports: !reset []
+
+  grafana:
+    ports: !reset []
+    environment:
+      # Nothing to download on a network without Internet access.
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      # Grafana routes a newly added contact point after one minute by default.
+      GF_UNIFIED_ALERTING_ALERTMANAGER_CONFIG_POLL_INTERVAL: 10s
+      GF_LOG_LEVEL: warn
+
+  receiver:
+    image: python:3.15-alpine
+    command: ["python", "/receiver.py"]
+    volumes:
+      - ./tests/fixtures/alerts/receiver.py:/receiver.py:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 2s
+      retries: 30
+
+networks:
+  default:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${ALERTS_TEST_SUBNET:-}

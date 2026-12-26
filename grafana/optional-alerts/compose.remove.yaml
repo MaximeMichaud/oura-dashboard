@@ -1,0 +1,5 @@
+# Use once with docker-compose.yaml to delete the alerts added by compose.alerts.yaml.
+services:
+  grafana:
+    volumes:
+      - ./grafana/optional-alerts/remove:/etc/grafana/provisioning/alerting:ro

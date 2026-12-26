@@ -1,0 +1,156 @@
+# Mounted only by compose.alerts.yaml. See docs/alerts.md.
+# Grafana expands environment variables here, so any other dollar sign must be doubled.
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: Oura alerts webhook
+    receivers:
+      - uid: oura-alerts-webhook
+        type: webhook
+        settings:
+          url: $ALERT_WEBHOOK_URL
+          httpMethod: POST
+          # Unlike the URL, Grafana hides the credentials from its viewers. Nothing is sent when empty.
+          authorization_scheme: Bearer
+          authorization_credentials: $ALERT_WEBHOOK_TOKEN
+          # The default body holds query values, database errors and local links. Send fixed text only.
+          payload:
+            template: '{{ template "oura.webhook.payload" . }}'
+
+templates:
+  - orgId: 1
+    name: oura.webhook.payload
+    template: |
+      {{ define "oura.webhook.payload" -}}
+      {{ if eq .Status "resolved" -}}
+      {{ coll.Dict "status" .Status "title" .CommonAnnotations.resolved_title "message" .CommonAnnotations.resolved_message | data.ToJSON }}
+      {{- else -}}
+      {{ coll.Dict "status" .Status "title" .CommonAnnotations.summary "message" .CommonAnnotations.description | data.ToJSON }}
+      {{- end }}
+      {{- end }}
+
+groups:
+  - orgId: 1
+    name: oura-webhook
+    folder: Oura Alerts
+    interval: 5m
+    rules:
+      # Same query and limits as the default rule in provisioning/alerting. Adding a recipient to that
+      # rule would miss a failure that started before the webhook was enabled.
+      - uid: oura-webhook-sync
+        title: Sync Alert for Webhook
+        condition: C
+        for: 10m
+        noDataState: Alerting
+        execErrState: Alerting
+        annotations:
+          summary: Oura sync needs attention
+          description: >-
+            An Oura collection has not synced for more than two hours, no sync has finished yet,
+            or Grafana cannot read the database.
+            Run make status, then check the ingestion logs.
+          resolved_title: Oura sync is working again
+          resolved_message: Collections are syncing normally. No action is needed.
+        notification_settings: &notifications
+          receiver: Oura alerts webhook
+          group_by: [grafana_folder, alertname]
+          group_wait: 30s
+          group_interval: 5m
+          # Grafana forgets what it sent after five days, which caps this reminder.
+          repeat_interval: 4d
+        data:
+          - refId: A
+            datasourceUid: oura-pg
+            relativeTimeRange: &range
+              from: 600
+              to: 0
+            model:
+              rawSql: |
+                SELECT
+                  now() AS time,
+                  EXTRACT(EPOCH FROM (now() - MIN(last_success_at)))/3600 AS hours_stale
+                FROM sync_log
+                WHERE last_success_at IS NOT NULL
+              format: table
+              intervalMs: 300000
+              maxDataPoints: 1
+          - refId: B
+            datasourceUid: __expr__
+            relativeTimeRange: *range
+            model:
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            relativeTimeRange: *range
+            model:
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [2]
+
+      - uid: oura-webhook-ring
+        title: Ring Alert for Webhook
+        condition: C
+        for: 10m
+        # The query returns no row while the sensor sync is late. The sync rule reports that problem,
+        # and this one keeps its state instead of announcing a ring failure or a false recovery.
+        noDataState: KeepLast
+        execErrState: KeepLast
+        annotations:
+          summary: No recent data from your Oura Ring
+          description: >-
+            Sync is working, but no heart rate or battery reading from the last 48 hours has arrived.
+            Open the Oura app near your ring, let it sync and check that the ring is charged.
+            The ring only keeps a few days of readings.
+          resolved_title: Your Oura Ring is sending data again
+          resolved_message: A recent reading has arrived. No action is needed.
+        notification_settings: *notifications
+        data:
+          - refId: A
+            datasourceUid: oura-pg
+            relativeTimeRange: *range
+            model:
+              rawSql: |
+                WITH sensor_sync AS (
+                  SELECT bool_and(last_success_at > now() - INTERVAL '2 hours') AS is_current
+                  FROM sync_log
+                  WHERE endpoint IN ('heartrate', 'ring_battery_level') AND last_success_at IS NOT NULL
+                ), newest AS (
+                  SELECT COALESCE(
+                    GREATEST(
+                      (SELECT MAX(timestamp) FROM heartrate WHERE timestamp <= now()),
+                      (SELECT MAX(timestamp) FROM ring_battery_level WHERE timestamp <= now())
+                    ),
+                    -- With no reading at all, count from the first successful sensor sync.
+                    (SELECT MIN(synced_at) FROM sync_history
+                     WHERE endpoint IN ('heartrate', 'ring_battery_level') AND status = 'success')
+                  ) AS seen_at
+                )
+                SELECT now() AS time, EXTRACT(EPOCH FROM (now() - seen_at))/3600 AS hours_silent
+                FROM newest CROSS JOIN sensor_sync
+                WHERE is_current AND seen_at IS NOT NULL
+              format: table
+              intervalMs: 300000
+              maxDataPoints: 1
+          - refId: B
+            datasourceUid: __expr__
+            relativeTimeRange: *range
+            model:
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            relativeTimeRange: *range
+            model:
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [48]

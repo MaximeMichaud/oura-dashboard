@@ -1,0 +1,10 @@
+# Optional. Sends Grafana alerts to a webhook. Read docs/alerts.md before turning it on or off.
+services:
+  grafana:
+    environment:
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:?Set ALERT_WEBHOOK_URL to the address that receives the alerts}
+      ALERT_WEBHOOK_TOKEN: ${ALERT_WEBHOOK_TOKEN:-}
+    volumes:
+      # Mounted over the default alerting directory. Keep the same target. Docker would otherwise have to
+      # create files inside the default directory of this repository.
+      - ./grafana/optional-alerts/webhook:/etc/grafana/provisioning/alerting:ro

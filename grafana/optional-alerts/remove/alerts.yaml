@@ -1,0 +1,17 @@
+# Mounted once by compose.remove.yaml. Grafana keeps alert settings in its volume
+# after their file is gone, so they have to be deleted explicitly.
+apiVersion: 1
+
+deleteRules:
+  - orgId: 1
+    uid: oura-webhook-sync
+  - orgId: 1
+    uid: oura-webhook-ring
+
+deleteContactPoints:
+  - orgId: 1
+    uid: oura-alerts-webhook
+
+deleteTemplates:
+  - orgId: 1
+    name: oura.webhook.payload
