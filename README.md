@@ -141,8 +141,9 @@ If multiple documents for the same day disagree on a measurement, both import an
 leave that measurement blank. Other unambiguous readings are kept. The version is shown only when
 the documents agree.
 The optional Oura field `version` is stored as `daily_cardiovascular_age.algorithm_version`.
-Existing rows start with a null version. Use a [historical backfill](#historical-backfills) to populate
-older readings when Oura supplies the field.
+Existing rows start with a null version. A [historical backfill](#historical-backfills) of
+`daily_cardiovascular_age` fills older versions when available and reconciles conflicting measurements.
+Without a backfill, dates outside the sync overlap retain the last value written by older importers.
 
 ## Upgrade an existing installation
 
