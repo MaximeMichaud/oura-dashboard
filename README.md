@@ -148,9 +148,29 @@ Without a backfill, dates outside the sync overlap retain the last value written
 ## Upgrade an existing installation
 
 Fresh installations start on PostgreSQL 19. For an existing **PostgreSQL 18** installation,
-keep the same Compose project, volume, database name and owner. Take and verify an independent
-backup of the database and configuration. Allow space for a second copy of the cluster.
-Stop any external writers. After updating the checkout, run these commands before the first normal startup.
+keep the same Compose project, volume, database name and owner. Allow space for a second copy of
+the cluster and stop any external writers.
+
+Back up the database and configuration **before** updating the checkout, while PostgreSQL 18 is still running.
+The archive holds your health history and `.env` holds your credentials, so keep both private and outside the repository.
+
+```bash
+docker compose --profile ingestion stop ingestion
+mkdir -m 700 ../oura-backup
+cp .env ../oura-backup/
+docker compose exec -T postgres sh -c 'pg_dump -Fc -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > ../oura-backup/oura.dump
+```
+
+Restore the archive into a scratch database to verify it. The number of nights and the dates should match your history.
+
+```bash
+docker compose exec -T postgres sh -c 'createdb -U "$POSTGRES_USER" oura_restore_check'
+docker compose exec -T postgres sh -c 'pg_restore --exit-on-error -U "$POSTGRES_USER" -d oura_restore_check' < ../oura-backup/oura.dump
+docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d oura_restore_check -c "SELECT count(DISTINCT day), min(day), max(day) FROM sleep"'
+docker compose exec -T postgres sh -c 'dropdb -U "$POSTGRES_USER" oura_restore_check'
+```
+
+After updating the checkout, run these commands before the first normal startup.
 
 ```bash
 docker compose --profile ingestion stop
