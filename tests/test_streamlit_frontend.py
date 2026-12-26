@@ -1036,8 +1036,85 @@ def test_api_datetime_cache_changes_with_selected_timezone(monkeypatch):
 
 
 # ---------------------------------------------------------------------------
-# Pulse wave velocity (daily_cardiovascular_age.pulse_wave_velocity, m/s)
+# Cardiovascular age and pulse wave velocity (m/s)
 # ---------------------------------------------------------------------------
+_CARDIO_COLUMNS = ["day", "vascular_age", "pulse_wave_velocity", "algorithm_version"]
+
+
+@pytest.fixture(params=["api", "postgres"])
+def cardio_provider(request):
+    # Unversioned and explicitly null history, an unreported day and a change
+    # first visible on different days for the two measurements.
+    rows = [
+        {"day": "2026-06-01", "vascular_age": 42},
+        {"day": "2026-06-02", "vascular_age": 41, "pulse_wave_velocity": 6.9, "version": "v1"},
+        {"day": "2026-06-03", "vascular_age": 40, "pulse_wave_velocity": 7.0, "version": None},
+        {"day": "2026-06-05", "vascular_age": 39, "pulse_wave_velocity": 7.1, "version": "v1"},
+        {"day": "2026-06-06", "vascular_age": None, "pulse_wave_velocity": 7.2, "version": "v2"},
+        {"day": "2026-06-07", "vascular_age": None, "pulse_wave_velocity": None, "version": "v2"},
+        {"day": "2026-06-08", "vascular_age": 38, "pulse_wave_velocity": None, "version": "v2"},
+        {"day": "2026-06-09", "vascular_age": 37, "pulse_wave_velocity": 7.3, "version": "v2"},
+    ]
+    if request.param == "api":
+        provider = ApiProvider("test-token")
+
+        def get(url, params):
+            if not url.endswith("/daily_cardiovascular_age"):
+                return _api_response(data=[])
+            return _api_response(
+                data=[
+                    {"id": row["day"], **row}
+                    for row in reversed(rows)
+                    if params["start_date"] <= row["day"] <= params["end_date"]
+                ]
+            )
+
+        provider._request = get
+    else:
+        conn = request.getfixturevalue("frontend_pg_connection")
+        conn.exec_driver_sql("""
+            CREATE TEMP TABLE daily_cardiovascular_age (LIKE public.daily_cardiovascular_age) ON COMMIT DROP;
+            ALTER TABLE daily_cardiovascular_age ADD COLUMN IF NOT EXISTS algorithm_version text;
+        """)
+        conn.execute(
+            text(
+                "INSERT INTO daily_cardiovascular_age (day, vascular_age, pulse_wave_velocity, algorithm_version) "
+                "VALUES (:day, :vascular_age, :pulse_wave_velocity, :version)"
+            ),
+            [{"pulse_wave_velocity": None, "version": None, **row} for row in rows],
+        )
+        provider = PostgresProvider()
+    st.cache_data.clear()
+    yield provider
+    st.cache_data.clear()
+
+
+def test_cardio_scores_pair_each_latest_measurement_with_its_own_day_and_version(cardio_provider):
+    scores = cardio_provider.latest_scores(date(2026, 6, 7))
+    assert scores["cardio_age"] == 39
+    assert pd.Timestamp(scores["cardio_age_day"]).date() == date(2026, 6, 5)
+    assert scores["cardio_age_algorithm_version"] == "v1"
+    assert scores["pulse_wave_velocity"] == pytest.approx(7.2)
+    assert pd.Timestamp(scores["pulse_wave_velocity_day"]).date() == date(2026, 6, 6)
+    assert scores["pulse_wave_velocity_algorithm_version"] == "v2"
+
+    # A missing version must not inherit a known version from an earlier reading.
+    unversioned = cardio_provider.latest_scores(date(2026, 6, 3))
+    assert unversioned["cardio_age"] == 40
+    assert unversioned["pulse_wave_velocity"] == 7.0
+    assert pd.isna(unversioned["cardio_age_algorithm_version"])
+    assert pd.isna(unversioned["pulse_wave_velocity_algorithm_version"])
+
+
+def test_cardio_trend_keeps_versions_on_the_reported_days_only(cardio_provider):
+    frame = cardio_provider.cardio_age_trend(date(2026, 6, 1), date(2026, 6, 7))
+    assert frame.columns.tolist() == _CARDIO_COLUMNS
+    assert [pd.Timestamp(day).day for day in frame["day"]] == [1, 2, 3, 5, 6, 7]
+    assert [None if pd.isna(v) else v for v in frame["algorithm_version"]] == [None, "v1", None, "v1", "v2", "v2"]
+    assert frame["vascular_age"].isna().tolist() == [False, False, False, False, True, True]
+    assert frame["pulse_wave_velocity"].isna().tolist() == [True, False, False, False, False, True]
+
+
 # Older history has no pulse wave velocity, and the newest row may lack it too.
 _PWV_HISTORY = [
     ("2026-06-01", 40, None),
@@ -1087,7 +1164,10 @@ def test_postgres_pulse_wave_velocity_ignores_rows_without_it(frontend_pg_connec
     else:
         assert scores["pulse_wave_velocity"] == pytest.approx(latest)
         assert scores["pulse_wave_velocity_day"] == latest_day
-    assert frame.columns.tolist() == ["day", "vascular_age", "pulse_wave_velocity"]
+    assert frame.columns.tolist() == _CARDIO_COLUMNS
+    assert frame["algorithm_version"].isna().all()
+    assert pd.isna(scores["cardio_age_algorithm_version"])
+    assert pd.isna(scores["pulse_wave_velocity_algorithm_version"])
     values = frame["pulse_wave_velocity"].tolist()
     assert [None if pd.isna(value) else pytest.approx(value) for value in values] == trend
 
@@ -1131,7 +1211,10 @@ def test_api_pulse_wave_velocity_reuses_the_cardiovascular_history(rows, latest,
 
     frame = provider.cardio_age_trend(date(2026, 6, 1), date(2026, 7, 1))
 
-    assert frame.columns.tolist() == ["day", "vascular_age", "pulse_wave_velocity"]
+    assert frame.columns.tolist() == _CARDIO_COLUMNS
+    assert frame["algorithm_version"].isna().all()
+    assert scores["cardio_age_algorithm_version"] is None
+    assert scores["pulse_wave_velocity_algorithm_version"] is None
     expected = [row[2] for row in rows if row[0] <= "2026-07-01"]
     assert [None if pd.isna(value) else value for value in frame["pulse_wave_velocity"]] == expected
 
@@ -1143,7 +1226,7 @@ def test_api_cardio_trend_without_records_keeps_the_pulse_wave_velocity_column()
     frame = provider.cardio_age_trend(date(2026, 6, 1), date(2026, 7, 1))
 
     assert frame.empty
-    assert frame.columns.tolist() == ["day", "vascular_age", "pulse_wave_velocity"]
+    assert frame.columns.tolist() == _CARDIO_COLUMNS
 
 
 def test_demo_pulse_wave_velocity_matches_its_trend():
@@ -1151,12 +1234,31 @@ def test_demo_pulse_wave_velocity_matches_its_trend():
     today = date.today()
 
     scores = provider.latest_scores(today)
-    frame = provider.cardio_age_trend(today - timedelta(days=6), today)
+    frame = provider.cardio_age_trend(today - timedelta(days=30), today)
 
     assert not frame.empty
     assert frame["pulse_wave_velocity"].notna().all()
     assert scores["pulse_wave_velocity"] == frame["pulse_wave_velocity"].iloc[-1]
     assert scores["pulse_wave_velocity_day"] == frame["day"].iloc[-1]
+    assert frame.columns.tolist() == _CARDIO_COLUMNS
+    assert frame["algorithm_version"].unique().tolist() == ["v1", "v2"]
+    for index in (0, -1):
+        row = frame.iloc[index]
+        latest = provider.latest_scores(row["day"])
+        for key in ("cardio_age", "pulse_wave_velocity"):
+            assert latest[f"{key}_day"] == row["day"]
+            assert latest[f"{key}_algorithm_version"] == row["algorithm_version"]
+
+
+def test_demo_cardio_does_not_show_future_measurements_before_its_history():
+    provider = DemoProvider()
+    end = provider._start - timedelta(days=1)
+    assert provider.cardio_age_trend(end - timedelta(days=7), end).empty
+    scores = provider.latest_scores(end)
+    for key in ("cardio_age", "pulse_wave_velocity"):
+        assert scores[key] is None
+        assert scores[f"{key}_day"] is None
+        assert scores[f"{key}_algorithm_version"] is None
 
 
 def _body_page(monkeypatch, scores, cardio_rows):

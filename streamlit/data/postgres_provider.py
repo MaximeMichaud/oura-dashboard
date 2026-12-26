@@ -46,6 +46,7 @@ class PostgresProvider:
     @st.cache_data(ttl=300, show_spinner=False)
     def latest_scores(_self, end_date: date) -> dict:
         """Latest daily scores for overview stat cards."""
+        # Reading the optional key from the row also works before the algorithm_version migration.
         sql = """
         SELECT
             (SELECT score FROM daily_sleep WHERE day <= :end ORDER BY day DESC LIMIT 1) AS sleep_score,
@@ -57,16 +58,23 @@ class PostgresProvider:
             (SELECT level FROM daily_resilience WHERE day <= :end ORDER BY day DESC LIMIT 1) AS resilience_level,
             (SELECT NULLIF(spo2_percentage_average, 0) FROM daily_spo2
                 WHERE spo2_percentage_average > 0 AND day <= :end ORDER BY day DESC LIMIT 1) AS spo2,
-            (SELECT vascular_age FROM daily_cardiovascular_age
-                WHERE day <= :end ORDER BY day DESC LIMIT 1) AS cardio_age,
-            (SELECT pulse_wave_velocity FROM daily_cardiovascular_age
-                WHERE pulse_wave_velocity IS NOT NULL AND day <= :end
-                ORDER BY day DESC LIMIT 1) AS pulse_wave_velocity,
-            (SELECT day FROM daily_cardiovascular_age
-                WHERE pulse_wave_velocity IS NOT NULL AND day <= :end
-                ORDER BY day DESC LIMIT 1) AS pulse_wave_velocity_day,
+            age.vascular_age AS cardio_age,
+            age.day AS cardio_age_day,
+            to_jsonb(age)->>'algorithm_version' AS cardio_age_algorithm_version,
+            pwv.pulse_wave_velocity,
+            pwv.day AS pulse_wave_velocity_day,
+            to_jsonb(pwv)->>'algorithm_version' AS pulse_wave_velocity_algorithm_version,
             (SELECT vo2_max FROM daily_vo2_max WHERE day <= :end ORDER BY day DESC LIMIT 1) AS vo2_max,
             (SELECT MAX(vo2_max) FROM daily_vo2_max) AS vo2_max_pb
+        FROM (SELECT CAST(:end AS date) AS day) AS cutoff
+        LEFT JOIN LATERAL (
+            SELECT * FROM daily_cardiovascular_age
+            WHERE vascular_age IS NOT NULL AND day <= cutoff.day ORDER BY day DESC LIMIT 1
+        ) AS age ON TRUE
+        LEFT JOIN LATERAL (
+            SELECT * FROM daily_cardiovascular_age
+            WHERE pulse_wave_velocity IS NOT NULL AND day <= cutoff.day ORDER BY day DESC LIMIT 1
+        ) AS pwv ON TRUE
         """
         df = query_df(sql, {"end": end_date})
         return df.iloc[0].to_dict() if not df.empty else {}
@@ -530,7 +538,8 @@ class PostgresProvider:
     def cardio_age_trend(_self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             """
-            SELECT day, vascular_age, pulse_wave_velocity FROM daily_cardiovascular_age
+            SELECT day, vascular_age, pulse_wave_velocity, to_jsonb(c)->>'algorithm_version' AS algorithm_version
+            FROM daily_cardiovascular_age AS c
             WHERE day >= :start AND day <= :end ORDER BY day
         """,
             {"start": start, "end": end},

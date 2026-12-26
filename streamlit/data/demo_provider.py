@@ -70,6 +70,9 @@ class DemoProvider:
 
         # Cardiovascular age
         data["cardio_age"] = [max(20, int(random.gauss(32, 3))) for _ in days]
+        # Show a version change within the default 30-day window.
+        change_day = self._end - timedelta(days=14)
+        data["algorithm_version"] = ["v1" if day < change_day else "v2" for day in days]
 
         # VO2 max (changes slowly)
         base_vo2 = random.gauss(44, 3)
@@ -180,7 +183,7 @@ class DemoProvider:
     def latest_scores(self, end_date: date) -> dict:
         i = self._safe_idx(end_date)
         d = self._data
-        return {
+        scores = {
             "sleep_score": d["sleep_score"][i],
             "readiness_score": d["readiness_score"][i],
             "active_cal": d["active_cal"][i],
@@ -188,12 +191,16 @@ class DemoProvider:
             "stress_summary": d["stress_summary"][i],
             "resilience_level": d["resilience_level"][i],
             "spo2": d["spo2"][i],
-            "cardio_age": d["cardio_age"][i],
-            "pulse_wave_velocity": d["pulse_wave_velocity"][i],
-            "pulse_wave_velocity_day": d["days"][i],
             "vo2_max": d["vo2_max"][i],
             "vo2_max_pb": max(d["vo2_max"]),
         }
+        history = self._range_indices(self._start, end_date)
+        for key in ("cardio_age", "pulse_wave_velocity"):
+            latest = next((j for j in reversed(history) if pd.notna(d[key][j])), None)
+            scores[key] = d[key][latest] if latest is not None else None
+            scores[f"{key}_day"] = d["days"][latest] if latest is not None else None
+            scores[f"{key}_algorithm_version"] = d["algorithm_version"][latest] if latest is not None else None
+        return scores
 
     # ------------------------------------------------------------------
     # Trends
@@ -626,6 +633,7 @@ class DemoProvider:
                 "day": [d["days"][i] for i in rng],
                 "vascular_age": [d["cardio_age"][i] for i in rng],
                 "pulse_wave_velocity": [d["pulse_wave_velocity"][i] for i in rng],
+                "algorithm_version": [d["algorithm_version"][i] for i in rng],
             }
         )
 

@@ -104,11 +104,12 @@ def _local_day_start(day: date, user_timezone: ZoneInfo) -> datetime:
     return datetime.combine(day, datetime_time.min, user_timezone).astimezone(timezone.utc)
 
 
-def _pulse_wave_velocity(row: dict) -> float | None:
-    value = row.get("pulse_wave_velocity")
-    if isinstance(value, (int, float)) and not isinstance(value, bool):
-        return value
-    return None
+def _latest_cardio_reading(records: list[dict], end: date, field: str) -> dict:
+    def measured(row):
+        value = row.get(field)
+        return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+    return _latest_record(records, end, predicate=measured) or {}
 
 
 class ApiProvider:
@@ -275,7 +276,6 @@ class ApiProvider:
             ("daily_sleep", "score", "sleep_score"),
             ("daily_readiness", "score", "readiness_score"),
             ("daily_spo2", None, "spo2"),
-            ("daily_cardiovascular_age", "vascular_age", "cardio_age"),
             ("daily_resilience", "level", "resilience_level"),
         ]:
             try:
@@ -286,13 +286,19 @@ class ApiProvider:
                 else:
                     last = _latest_record(data, end_date)
                     result[out_key] = last.get(field) if last else None
-                if ep == "daily_cardiovascular_age":
-                    # Same history as vascular age. Older records may not carry the field.
-                    pwv = _latest_record(data, end_date, predicate=lambda row: _pulse_wave_velocity(row) is not None)
-                    result["pulse_wave_velocity"] = _pulse_wave_velocity(pwv) if pwv else None
-                    result["pulse_wave_velocity_day"] = pwv["day"] if pwv else None
             except Exception:
                 result[out_key] = None
+
+        # The two readings share a history but may come from different days and algorithms.
+        try:
+            cardio = self._fetch_cached("daily_cardiovascular_age", _HISTORY_START, end_date)
+        except Exception:
+            cardio = []
+        for field, key in [("vascular_age", "cardio_age"), ("pulse_wave_velocity", "pulse_wave_velocity")]:
+            reading = _latest_cardio_reading(cardio, end_date, field)
+            result[key] = reading.get(field)
+            result[f"{key}_day"] = reading.get("day")
+            result[f"{key}_algorithm_version"] = reading.get("version")
 
         # Activity
         try:
@@ -768,12 +774,12 @@ class ApiProvider:
         return df.sort_values("day")
 
     def cardio_age_trend(self, start: date, end: date) -> pd.DataFrame:
-        columns = ["day", "vascular_age", "pulse_wave_velocity"]
+        columns = ["day", "vascular_age", "pulse_wave_velocity", "algorithm_version"]
         data = self._fetch_cached("daily_cardiovascular_age", start, end)
         if not data:
             return pd.DataFrame(columns=columns)
-        # The API may omit pulse_wave_velocity, notably on older records.
-        df = pd.DataFrame(data).reindex(columns=columns)
+        # Older records may omit pulse_wave_velocity or version entirely.
+        df = pd.DataFrame(data).rename(columns={"version": "algorithm_version"}).reindex(columns=columns)
         df["day"] = pd.to_datetime(df["day"])
         return df.sort_values("day")
 
