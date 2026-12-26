@@ -385,3 +385,26 @@ def test_api_export_leaves_missing_values_blank_and_keeps_zeros():
     assert rows == [",".join(columns), "2026-07-07,0,,,", "2026-07-08,9000,0,0,80"]
     assert provider.activity_latest(TUESDAY)["distance_km"] is None
     assert provider.activity_latest(WEDNESDAY)["distance_km"] == 0
+
+
+def test_today_workout_has_no_following_night_yet(monkeypatch, activity_page):
+    monkeypatch.setattr("components.sidebar._today_in_timezone", lambda zone: WEDNESDAY)
+    provider = _api_provider(
+        daily_activity=[{"day": str(WEDNESDAY), "steps": 250}],
+        workout=[_workout(str(WEDNESDAY), "2026-07-08T10:00:00Z", "2026-07-08T10:45:00Z")],
+    )
+    page = activity_page(provider, TUESDAY, WEDNESDAY)
+    assert "So far today" in _captions(page)
+    page.toggle[0].set_value(True).run()
+    assert not page.exception
+    assert _requests(provider, "sleep") == [(WEDNESDAY, WEDNESDAY)]
+    assert page.dataframe[1].value["night"].tolist() == ["Not yet"]
+
+
+def test_demo_includes_two_workouts_on_a_single_day():
+    provider = DemoProvider()
+    end = provider._end
+    sessions = provider.workouts(end - timedelta(days=7), end)
+    total = workout_minutes(sessions)
+    assert len(sessions) > len(total)
+    assert 80 in total["duration_min"].values

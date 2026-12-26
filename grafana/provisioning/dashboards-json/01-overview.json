@@ -24,7 +24,7 @@
       "targets": [
         {
           "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT score FROM daily_sleep WHERE day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT score FROM daily_sleep WHERE score IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
           "format": "table",
           "refId": "A"
         }
@@ -70,7 +70,7 @@
       "targets": [
         {
           "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT score FROM daily_readiness WHERE day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT score FROM daily_readiness WHERE score IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
           "format": "table",
           "refId": "A"
         }
@@ -116,7 +116,7 @@
       "targets": [
         {
           "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT active_calories FROM daily_activity WHERE day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT active_calories FROM daily_activity WHERE active_calories IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
           "format": "table",
           "refId": "A"
         }
@@ -161,7 +161,7 @@
       "targets": [
         {
           "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT steps FROM daily_activity WHERE day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT steps FROM daily_activity WHERE steps IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
           "format": "table",
           "refId": "A"
         }
@@ -255,7 +255,7 @@
       "targets": [
         {
           "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT CASE level WHEN 'limited' THEN 1 WHEN 'adequate' THEN 2 WHEN 'solid' THEN 3 WHEN 'strong' THEN 4 WHEN 'exceptional' THEN 5 ELSE 0 END as resilience_level FROM daily_resilience WHERE day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT CASE level WHEN 'limited' THEN 1 WHEN 'adequate' THEN 2 WHEN 'solid' THEN 3 WHEN 'strong' THEN 4 WHEN 'exceptional' THEN 5 ELSE 0 END as resilience_level FROM daily_resilience WHERE level IS NOT NULL AND level <> '' AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
           "format": "table",
           "refId": "A"
         }
@@ -346,7 +346,7 @@
               "tooltip": false,
               "viz": false
             },
-            "insertNulls": false,
+            "insertNulls": 129600000,
             "lineInterpolation": "smooth",
             "lineWidth": 2,
             "pointSize": 5,
@@ -455,12 +455,12 @@
               "tooltip": false,
               "viz": false
             },
-            "insertNulls": false,
+            "insertNulls": 129600000,
             "lineInterpolation": "smooth",
             "lineWidth": 1,
             "pointSize": 5,
             "scaleDistribution": { "type": "linear" },
-            "showPoints": "never",
+            "showPoints": "auto",
             "spanNulls": false,
             "stacking": { "group": "A", "mode": "normal" },
             "thresholdsStyle": { "mode": "off" }
@@ -521,7 +521,7 @@
       "targets": [
         {
           "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT contributors_deep_sleep as \"Deep Sleep\", contributors_efficiency as \"Efficiency\", contributors_latency as \"Latency\", contributors_rem_sleep as \"REM Sleep\", contributors_restfulness as \"Restfulness\", contributors_timing as \"Timing\", contributors_total_sleep as \"Total Sleep\" FROM daily_sleep WHERE day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT contributors_deep_sleep as \"Deep Sleep\", contributors_efficiency as \"Efficiency\", contributors_latency as \"Latency\", contributors_rem_sleep as \"REM Sleep\", contributors_restfulness as \"Restfulness\", contributors_timing as \"Timing\", contributors_total_sleep as \"Total Sleep\" FROM daily_sleep WHERE COALESCE(contributors_deep_sleep, contributors_efficiency, contributors_latency, contributors_rem_sleep, contributors_restfulness, contributors_timing, contributors_total_sleep) IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
           "format": "table",
           "refId": "A"
         }
@@ -894,7 +894,7 @@
               "tooltip": false,
               "viz": false
             },
-            "insertNulls": false,
+            "insertNulls": 129600000,
             "lineInterpolation": "smooth",
             "lineWidth": 2,
             "pointSize": 5,

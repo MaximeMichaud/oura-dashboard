@@ -570,3 +570,16 @@ def test_demo_keeps_the_tag_and_entry_when_the_range_grows():
     assert _window(app)["layout"]["annotations"][0]["text"] == marker
     assert len(app.selectbox(key="tag_entry").options) > 2
     assert "Few days to compare" not in _captions(app)
+
+
+def test_untagged_today_is_not_an_entire_day_without_a_mention(monkeypatch, open_context, account):
+    monkeypatch.setattr("components.sidebar._today_in_timezone", lambda _: date(2026, 3, 20))
+    app = open_context(account)
+    app.toggle(key="explore_tags").set_value(True).run()
+    app.selectbox(key="tag_name").select("late meal").run()
+    assert "Today is still in progress" in _captions(app)
+    assert "from 2026-03-02 to 2026-03-19 is paired with its own score" in _captions(app)
+    assert "15 days" in app.table[0].value.iloc[0]["No mention"]
+    app.radio(key="tag_score_day").set_value("Next day").run()
+    assert "Today is still in progress" not in _captions(app)
+    assert "from 2026-03-02 to 2026-03-19 is paired with the next day's score" in _captions(app)

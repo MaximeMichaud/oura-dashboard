@@ -4,7 +4,8 @@ from datetime import date, timedelta
 
 import pandas as pd
 from components.charts import daily_grid, horizontal_bar, line_chart, stacked_area, state_timeline
-from components.metrics import duration_in, gauge_chart, stat_card, stat_card_mapped
+from components.metrics import duration_in, gauge_chart, reading_date, stat_card, stat_card_mapped
+from components.spo2_export import review_spo2
 from components.theme import (
     BREATHING_THRESHOLDS,
     CARDIO_AGE_THRESHOLDS,
@@ -39,9 +40,7 @@ def _cardio_details(scores: dict, key: str, end: date) -> None:
     """Show metadata for the card's own reading, even if it predates the chart."""
     if pd.isna(scores.get(key)):
         return
-    day = scores.get(f"{key}_day")
-    if pd.notna(day) and pd.Timestamp(day).date() != end:
-        st.caption(f"Latest measurement: {pd.Timestamp(day):%Y-%m-%d}")
+    reading_date(scores.get(f"{key}_day"), end)
     version = _algorithm_version(scores.get(f"{key}_algorithm_version"))
     st.caption(f"Algorithm version: {version}")
 
@@ -108,11 +107,14 @@ scores = provider.latest_scores(end)
 
 c1, c2, c3 = st.columns([1, 1, 3])
 with c1:
-    stat_card("SpO2 Average", spo2_data.get("spo2"), unit="%", thresholds=SPO2_THRESHOLDS)
+    # The same last usable value as Overview. Oura reports 0 for a night without a measurement.
+    stat_card("SpO2 Average", scores.get("spo2"), unit="%", thresholds=SPO2_THRESHOLDS)
+    reading_date(scores.get("spo2_day"), end)
 with c2:
     stat_card(
         "Breathing Disturbance", spo2_data.get("bdi"), unit=" events/hr", thresholds=BREATHING_THRESHOLDS, fmt=".1f"
     )
+    reading_date(spo2_data.get("bdi_day"), end)
 with c3:
     spo2_df = provider.spo2_trend(start, end)
     if not spo2_df.empty:
@@ -120,6 +122,8 @@ with c3:
             daily_grid(spo2_df), "day", "spo2", colors=[CYAN], title="SpO2 Trend", y_label="%", smooth=False
         )
         st.plotly_chart(fig, width="stretch")
+
+review_spo2(provider, spo2_df, start, end)
 
 st.markdown("---")
 
@@ -129,20 +133,24 @@ stress_data = provider.stress_latest(end)
 
 c1, c2, c3 = st.columns([1, 1, 3])
 with c1:
-    stat_card_mapped("Stress Summary", stress_data.get("day_summary"), STRESS_MAP)
+    stat_card_mapped("Stress Summary", scores.get("stress_summary"), STRESS_MAP)
+    reading_date(scores.get("stress_summary_day"), end)
 with c2:
     stress_min = duration_in(stress_data.get("stress_high"), 60)
     stat_card("Stress Duration", stress_min, unit=" min", color=RED, fmt=".0f")
+    reading_date(stress_data.get("stress_high_day"), end)
 
 with c3:
-    # Stress vs Recovery bargauge. A missing duration gets no bar; a zero keeps its row.
+    # Stress vs Recovery bargauge, from one day only. A missing duration gets no bar; a zero keeps its row.
+    durations = [
+        (name, duration_in(stress_data.get(key), 3600), stress_data.get(f"{key}_day"), color)
+        for name, key, color in [("Stress", "stress_high", RED), ("Recovery", "recovery_high", GREEN)]
+    ]
+    compared_day = max((day for _, hours, day, _ in durations if hours is not None), default=None)
     bars = [
         (name, round(hours, 1), color)
-        for name, hours, color in [
-            ("Stress", duration_in(stress_data.get("stress_high"), 3600), RED),
-            ("Recovery", duration_in(stress_data.get("recovery_high"), 3600), GREEN),
-        ]
-        if hours is not None
+        for name, hours, day, color in durations
+        if hours is not None and day == compared_day
     ]
     if bars:
         names, values, colors = zip(*bars)
@@ -152,6 +160,7 @@ with c3:
         # Override colors manually
         fig.data[0].marker.color = list(colors)
         st.plotly_chart(fig, width="stretch")
+        reading_date(compared_day, end)
 
 # Stress/Recovery trend
 stress_trend_df = provider.stress_trend(start, end)
@@ -175,12 +184,14 @@ res_data = provider.resilience_latest(end)
 c1, c2 = st.columns([1, 2])
 with c1:
     stat_card_mapped("Resilience Level", res_data.get("level"), RESILIENCE_MAP)
+    reading_date(res_data.get("level_day"), end)
     contrib_keys = ["Sleep Recovery", "Daytime Recovery", "Stress"]
-    names = [k for k in contrib_keys if k in res_data and res_data[k] is not None]
+    names = [k for k in contrib_keys if pd.notna(res_data.get(k))]
     vals = [round(res_data[k], 1) for k in names]
     if names:
         fig = horizontal_bar(names, vals, fixed_color=PURPLE, max_val=100, title="Resilience Contributors")
         st.plotly_chart(fig, width="stretch")
+        reading_date(res_data.get("contributors_day"), end)
 
 with c2:
     # Resilience level timeline
@@ -251,6 +262,7 @@ c1, c2, c3 = st.columns([1, 1, 3])
 
 with c1:
     stat_card("VO2 Max", scores.get("vo2_max"), thresholds=VO2_THRESHOLDS, fmt=".1f")
+    reading_date(scores.get("vo2_max_day"), end)
 with c2:
     stat_card("Personal Best", scores.get("vo2_max_pb"), color=ORANGE, fmt=".1f")
 with c3:

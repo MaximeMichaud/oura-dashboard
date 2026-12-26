@@ -83,6 +83,11 @@ def _tagged_and_other_days(scores: pd.DataFrame, entries: list[tag_insights.Entr
         help="A sleep score carries the date you wake up. Next day covers the night after the tag.",
     )
     lag = 1 if choice == "Next day" else 0
+    # An untagged, unfinished day can still change groups before midnight.
+    today = _today_in_timezone(st.session_state.get("user_timezone", "UTC"))
+    awaiting_tag = lag == 0 and end == today and not any(e.start <= today <= e.end for e in entries)
+    if awaiting_tag:
+        end -= timedelta(days=1)
     results = tag_insights.compare(scores, entries, start, end, lag)
 
     def average(value: float | None, days: int) -> str:
@@ -110,6 +115,8 @@ def _tagged_and_other_days(scores: pd.DataFrame, entries: list[tag_insights.Entr
 
     paired = "the next day's score" if lag else "its own score"
     notes = [f"Each day from {start} to {end - timedelta(days=lag)} is paired with {paired}."]
+    if awaiting_tag:
+        notes.append("Today is still in progress and has no mention yet, so it is left out.")
     if any(result.missing for result in results):
         left_out = ", ".join(f"{_count_days(result.missing)} for {result.score.lower()}" for result in results)
         notes.append(f"Left out because the score is missing: {left_out}.")

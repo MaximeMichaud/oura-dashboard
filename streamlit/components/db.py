@@ -22,7 +22,7 @@ def get_engine():
         port=int(port),
         database=db,
     )
-    return create_engine(url, pool_pre_ping=True)
+    return create_engine(url, pool_pre_ping=True, hide_parameters=True)
 
 
 def query_df(sql: str, params: dict | None = None) -> pd.DataFrame:

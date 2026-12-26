@@ -117,6 +117,7 @@ test("a sample night opens from home in the chosen timezone and downloads only i
   await page.getByText("Choose another night or switch to HRV").click();
   await ready("Sleep");
   assert.equal(await picker("Timezone").inputValue(), "Europe/Paris");
+  assert.deepEqual(new URL(page.url()).searchParams.getAll("tz"), ["Europe/Paris"]);
   const night = await picker("Night").inputValue();
   await page.getByText("HRV", { exact: true }).click();
   await page.getByText("HRV (ms) by Sleep Phase", { exact: true }).waitFor();
@@ -153,5 +154,73 @@ test("changing score day keeps the tag comparison visible", async (t) => {
   await page.getByText("Next day", { exact: true }).click();
   await page.getByText(/paired with the next day's score/).waitFor();
   await page.getByText("Scores within 7 days of this entry", { exact: true }).waitFor();
+  assert.equal(await page.getByTestId("stException").count(), 0);
+});
+
+test("home separates today's scores and opens Body with the selected time zone", async (t) => {
+  const { page, ready, picker } = await openDashboard(t, "Overview");
+  await page.goto(`${baseUrl}/?tz=America%2FToronto`);
+  await page.getByText("Which scores are available today?", { exact: true }).click();
+  await page.getByText(/^Scores for .*America\/Toronto/).waitFor();
+  await page.getByTestId("stMetricValue").nth(2).waitFor();
+  assert.equal(await page.getByTestId("stMetricValue").count(), 3);
+  await page.getByTestId("stMain").getByText("Body", { exact: true }).click();
+  await ready("Body");
+  assert.equal(await picker("Timezone").inputValue(), "America/Toronto");
+  await page.getByText(/Observed algorithm version changes/).first().waitFor();
+  await page.getByText("Export nightly SpO₂", { exact: true }).click();
+  const file = JSON.parse(await downloadText(page, "Download demo SpO₂ JSON", /^oura-demo-spo2\.json$/));
+  assert.equal(file.source, "demo");
+  assert.equal(file.schema, "oura-spo2-v1");
+  assert.equal(file.timezone, "America/Toronto");
+  assert.equal(file.nights.length, 7);
+  const days = file.nights.map((night) => night.day);
+  assert.deepEqual(days, [...new Set(days)].sort());
+  for (const { day, sleep_end, spo2_percent } of file.nights) {
+    assert.equal(sleep_end.slice(0, 10), day);
+    assert.match(sleep_end, /-0[45]:00$/);
+    assert.ok(Date.parse(sleep_end) <= Date.now());
+    assert.ok(spo2_percent > 0 && spo2_percent <= 100);
+  }
+});
+
+test("a sleep comparison accepts a second CSV after an error and can be cleared", async (t) => {
+  const { page, picker } = await openDashboard(t, "Sleep");
+  await page.getByText("Compare with another device", { exact: true }).click();
+  const template = await downloadText(page, "Download template", /^sleep-comparison-template\.csv$/);
+  const night = await picker("Night").inputValue();
+  assert.equal(template.split("\n")[0], "day,sleep_minutes");
+  assert.ok(template.includes(`\n${night},\n`));
+  const upload = (data) =>
+    page.locator("input[type=file]").setInputFiles({ name: "watch.csv", mimeType: "text/csv", buffer: Buffer.from(data) });
+  await upload("bad_header\nprivate_text\n");
+  await page.getByText(/The first line must name/).waitFor();
+  await page.getByText("watch.csv", { exact: true }).waitFor({ state: "detached" });
+  assert.equal(await page.getByText(/private_text/).count(), 0);
+  await upload(`day,sleep_minutes\n${night},405\n`);
+  await page.getByText(/1 night on both devices/).waitFor();
+  await page.getByText(/The first line must name/).waitFor({ state: "detached" });
+  const clear = page.getByRole("button", { name: "Clear comparison" });
+  await clear.click();
+  await page.getByRole("button", { name: "Try a sample watch" }).click();
+  await page.getByText(/The watch and the Oura nights are both synthetic/).waitFor();
+  await clear.click();
+  await page.getByRole("button", { name: "Download template" }).waitFor();
+  assert.equal(await page.getByTestId("stException").count(), 0);
+});
+
+test("the step calendar follows the date range and the demo compares activity blocks", async (t) => {
+  const { page, choose } = await openDashboard(t, "Activity");
+  await page.getByText("Calendar", { exact: true }).click();
+  await page.getByText("Steps Calendar", { exact: true }).waitFor();
+  await choose("Time Range", "Last 7 days");
+  const calendar = page.getByText(/Days at 0 steps/);
+  await calendar.waitFor();
+  const counts = (await calendar.innerText()).match(/: (\d+)/g).map((s) => Number(s.slice(2)));
+  assert.equal(counts.reduce((a, b) => a + b), 8);
+  await page.getByText("Show each 5-minute period", { exact: true }).click();
+  await page.getByRole("cell", { name: "Data unavailable", exact: true }).first().waitFor();
+  await page.getByText("Compare with the following night", { exact: true }).click();
+  await page.getByText(/Dates are matched/).waitFor();
   assert.equal(await page.getByTestId("stException").count(), 0);
 });

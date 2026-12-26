@@ -58,7 +58,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT breathing_disturbance_index FROM daily_spo2 WHERE day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT breathing_disturbance_index FROM daily_spo2 WHERE breathing_disturbance_index IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
           "format": "table"
         }
       ],
@@ -186,7 +186,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT stress_high/60.0 as \"Stress (min)\" FROM daily_stress WHERE day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT stress_high/60.0 as \"Stress (min)\" FROM daily_stress WHERE stress_high IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
           "format": "table"
         }
       ],
@@ -224,7 +224,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT stress_high/3600.0 as \"Stress (h)\", recovery_high/3600.0 as \"Recovery (h)\" FROM daily_stress WHERE day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT stress_high/3600.0 as \"Stress (h)\", recovery_high/3600.0 as \"Recovery (h)\" FROM daily_stress WHERE COALESCE(stress_high, recovery_high) IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
           "format": "table"
         }
       ],
@@ -295,11 +295,12 @@
         "defaults": {
           "unit": "h",
           "custom": {
+            "insertNulls": 129600000,
             "fillOpacity": 40,
             "gradientMode": "none",
             "lineWidth": 1,
             "pointSize": 5,
-            "showPoints": "never",
+            "showPoints": "auto",
             "stacking": {
               "mode": "normal",
               "group": "A"
@@ -353,7 +354,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT CASE level WHEN 'limited' THEN 1 WHEN 'adequate' THEN 2 WHEN 'solid' THEN 3 WHEN 'strong' THEN 4 WHEN 'exceptional' THEN 5 ELSE 0 END as resilience_level FROM daily_resilience WHERE day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT CASE level WHEN 'limited' THEN 1 WHEN 'adequate' THEN 2 WHEN 'solid' THEN 3 WHEN 'strong' THEN 4 WHEN 'exceptional' THEN 5 ELSE 0 END as resilience_level FROM daily_resilience WHERE level IS NOT NULL AND level <> '' AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
           "format": "table"
         }
       ],
@@ -402,7 +403,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT contributors_sleep_recovery as \"Sleep Recovery\", contributors_daytime_recovery as \"Daytime Recovery\", contributors_stress as \"Stress\" FROM daily_resilience WHERE day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT contributors_sleep_recovery as \"Sleep Recovery\", contributors_daytime_recovery as \"Daytime Recovery\", contributors_stress as \"Stress\" FROM daily_resilience WHERE COALESCE(contributors_sleep_recovery, contributors_daytime_recovery, contributors_stress) IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
           "format": "table"
         }
       ],
@@ -696,7 +697,7 @@
         {
           "refId": "A",
           "datasource": {"type": "grafana-postgresql-datasource", "uid": "oura-pg"},
-          "rawSql": "SELECT vo2_max FROM daily_vo2_max WHERE day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT vo2_max FROM daily_vo2_max WHERE vo2_max IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
           "format": "table"
         }
       ]
@@ -710,7 +711,7 @@
       "fieldConfig": {
         "defaults": {
           "unit": "none",
-          "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 10, "pointSize": 5, "showPoints": "auto"},
+          "custom": {"insertNulls": 129600000, "spanNulls": false, "drawStyle": "line", "lineWidth": 2, "fillOpacity": 10, "pointSize": 5, "showPoints": "auto"},
           "displayName": "VO2 Max"
         },
         "overrides": []
@@ -747,7 +748,7 @@
         {
           "refId": "A",
           "datasource": {"type": "grafana-postgresql-datasource", "uid": "oura-pg"},
-          "rawSql": "SELECT MAX(vo2_max) AS vo2_max_pb FROM daily_vo2_max",
+          "rawSql": "SELECT MAX(vo2_max) AS vo2_max_pb FROM daily_vo2_max WHERE day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date",
           "format": "table"
         }
       ]

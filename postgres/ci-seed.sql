@@ -97,15 +97,19 @@ FROM ci_days
 ON CONFLICT (day) DO NOTHING;
 
 -- Derive the summary and both timelines from the same five-minute samples.
-WITH nights AS (
-    SELECT offset_days, day,
+WITH sleep_days AS (
+    SELECT *, CASE WHEN extract(isodow FROM day) >= 6 THEN 1 + offset_days % 2
+                   ELSE 2 + (offset_days * 7 % 5) END AS latency_blocks
+    FROM ci_days
+), nights AS (
+    SELECT offset_days, day, latency_blocks,
            day::timestamp AT TIME ZONE 'America/Toronto' - INTERVAL '1 hour' AS bedtime,
-           repeat('4', 1 + offset_days % 3) ||
+           repeat('4', latency_blocks) ||
            '222111111122223332222' || repeat('2', sleep_score % 7) ||
            '22211111222233333224' || repeat('2', readiness_score % 6) ||
            '22211112222233333222' || repeat('2', offset_days % 8) ||
            '42221222233333332224' AS phases
-    FROM ci_days
+    FROM sleep_days
 ), samples AS (
     SELECT offset_days, i,
            CASE WHEN i <> 37 THEN round(57 + 4 * sin(i * 0.32) + 2 * cos(i * 1.5)
@@ -130,7 +134,7 @@ SELECT
     length(phases) * 300, length(replace(phases, '4', '')) * 300, regexp_count(phases, '4') * 300,
     regexp_count(phases, '2') * 300, regexp_count(phases, '1') * 300, regexp_count(phases, '3') * 300,
     12 + offset_days % 8, round(100.0 * length(replace(phases, '4', '')) / length(phases)),
-    300 * (1 + offset_days % 3), 'long_sleep', 13.5 + (offset_days % 8) / 10.0, avg_hr, avg_hrv, min_hr,
+    300 * latency_blocks, 'long_sleep', 13.5 + (offset_days % 8) / 10.0, avg_hr, avg_hrv, min_hr,
     jsonb_build_object('timestamp', bedtime, 'interval', 300, 'items', heart_rate),
     jsonb_build_object('timestamp', bedtime, 'interval', 300, 'items', hrv),
     phases,
@@ -178,6 +182,17 @@ FROM ci_days
 WHERE offset_days < 20
 ON CONFLICT (id) DO NOTHING;
 
+-- A second workout on the same day exercises the daily total in Activity.
+INSERT INTO workout (
+    id, day, activity, calories, distance, start_datetime, end_datetime, intensity, label, source
+)
+SELECT 'ci-evening-walk-' || offset_days, day, 'walking', 85, 1500,
+       day::timestamp AT TIME ZONE 'America/Toronto' + INTERVAL '19 hours',
+       day::timestamp AT TIME ZONE 'America/Toronto' + INTERVAL '19 hours 20 minutes',
+       'easy', 'Evening walk', 'manual'
+FROM ci_days WHERE offset_days IN (2, 9, 16)
+ON CONFLICT (id) DO NOTHING;
+
 WITH points AS (
     SELECT
         sample_time,
@@ -196,6 +211,17 @@ SELECT
     (ARRAY['awake', 'rest', 'workout'])[1 + sample_number % 3]
 FROM points
 ON CONFLICT (timestamp) DO NOTHING;
+
+-- A second workout on the same day exercises the daily total in Activity.
+INSERT INTO workout (
+    id, day, activity, calories, distance, start_datetime, end_datetime, intensity, label, source
+)
+SELECT 'ci-evening-walk-' || offset_days, day, 'walking', 85, 1500,
+       day::timestamp AT TIME ZONE 'America/Toronto' + INTERVAL '19 hours',
+       day::timestamp AT TIME ZONE 'America/Toronto' + INTERVAL '19 hours 20 minutes',
+       'easy', 'Evening walk', 'manual'
+FROM ci_days WHERE offset_days IN (2, 9, 16)
+ON CONFLICT (id) DO NOTHING;
 
 WITH points AS (
     SELECT

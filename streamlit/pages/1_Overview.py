@@ -4,7 +4,7 @@ from datetime import date, timedelta
 
 import pandas as pd
 from components.charts import bar_chart, daily_grid, dual_axis_chart, horizontal_bar, line_chart, stacked_area
-from components.comparisons import inspect_pairs
+from components.comparisons import correlation, inspect_pairs, readiness_pairs
 from components.exports import download_daily_csv
 from components.metrics import gauge_chart, stat_card, stat_card_mapped
 from components.theme import (
@@ -203,10 +203,12 @@ with col_right:
         st.plotly_chart(fig, width="stretch")
         st.caption(
             f"{paired_days(hrv_read_df, ['hrv', 'readiness'])} of {(end - start).days + 1} days have a readiness score "
-            "and an HRV reading from the day before. Similar curves do not show that one causes the other."
+            "and an HRV reading from the day before. "
+            f"{correlation(readiness_pairs(hrv_read_df), 'hrv', 'readiness')} "
+            "Similar curves do not show that one causes the other."
         )
 
-inspect_pairs(trend_df, hrv_read_df)
+inspect_pairs(trend_df, hrv_read_df, (end - start).days + 1)
 
 # -- Row 5: Sync Status --
 sync_df = provider.sync_status()

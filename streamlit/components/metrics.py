@@ -12,6 +12,12 @@ def duration_in(seconds, unit_seconds):
     return None if pd.isna(seconds) else seconds / unit_seconds
 
 
+def reading_date(day, end):
+    """Date a reading taken before the selected end day. A reading without a caption is from that day."""
+    if pd.notna(day) and pd.Timestamp(day).date() != end:
+        st.caption(f"Latest measurement: {pd.Timestamp(day):%Y-%m-%d}")
+
+
 def stat_card(title, value, unit="", color=None, thresholds=None, fmt=None):
     """Render a Grafana-style stat card with optional threshold coloring."""
     if pd.isna(value):
@@ -31,11 +37,12 @@ def stat_card(title, value, unit="", color=None, thresholds=None, fmt=None):
 
     st.markdown(
         f"""
-    <div style="background:rgba(255,255,255,0.05); border-radius:8px; padding:16px 8px; container-type:inline-size;
+    <div style="background:color-mix(in srgb, currentColor 5%, transparent); border-radius:8px;
+                padding:16px 8px; container-type:inline-size;
                 text-align:center; border-left:4px solid {color}; margin-bottom:8px;">
         <div style="font-size:0.8rem; opacity:0.78; margin-bottom:4px;">{title}</div>
         <div style="font-size:clamp(0.95rem, 15cqi, 1.75rem); line-height:2.5rem;
-                    font-weight:bold; color:{color};">{display}{unit}</div>
+                    font-weight:bold; color:color-mix(in srgb, {color} 60%, currentColor);">{display}{unit}</div>
     </div>
     """,
         unsafe_allow_html=True,
@@ -95,9 +102,9 @@ def gauge_chart(value, min_val=0, max_val=100, title="", thresholds=None, unit="
     )
     fig.update_layout(
         height=200,
-        margin={"t": 30, "b": 0, "l": 30, "r": 30},
+        # The outer gauge ticks sit beyond the arc, including the four-digit calorie limit.
+        margin={"t": 30, "b": 0, "l": 36, "r": 36},
         paper_bgcolor="rgba(0,0,0,0)",
-        font={"color": "#e0e0e0"},
     )
     st.plotly_chart(fig, width="stretch")
     if title:

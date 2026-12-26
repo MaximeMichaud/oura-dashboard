@@ -2,6 +2,8 @@
 
 import os
 
+import pandas as pd
+
 import streamlit as st
 
 st.set_page_config(
@@ -31,7 +33,44 @@ else:
 
 
 def page_link(path: str, label: str, icon: str) -> None:
-    st.page_link(f"pages/{path}.py", label=label, icon=f":material/{icon}:", query_params={"tz": timezone})
+    # The sidebar's query binding already carries tz across internal links.
+    st.page_link(f"pages/{path}.py", label=label, icon=f":material/{icon}:")
+
+
+def show_scores_today() -> None:
+    """Look up scores only when asked, within the selected local calendar window."""
+    start, today = st.session_state["start_date"], st.session_state["end_date"]
+    provider = get_provider()
+
+    def load(fetch):
+        try:
+            return fetch(start, today)
+        except Exception:
+            return None
+
+    scores = load(provider.scores_trend)
+    activity = load(provider.activity_trend)
+    st.caption(f"Scores for {today} · {timezone}")
+    if scores is None or activity is None:
+        st.warning("Some scores could not be loaded. Check your connection and try again.")
+    for column, (label, data, key) in zip(
+        st.columns(3),
+        [("Sleep", scores, "sleep_score"), ("Readiness", scores, "readiness_score"), ("Activity", activity, "score")],
+    ):
+        if data is None:
+            column.metric(label, "Unavailable")
+            continue
+        daily = data.reindex(columns=["day", key]).dropna()
+        days = pd.to_datetime(daily["day"]).dt.date
+        daily = daily.assign(day=days)[days.between(start, today)].sort_values("day")
+        if daily.empty:
+            column.metric(label, "Pending")
+            column.caption("No score in this range")
+        elif daily.iloc[-1]["day"] == today:
+            column.metric(label, f"{daily.iloc[-1][key]:.0f}")
+        else:
+            column.metric(label, "Pending")
+            column.caption(f"Last score: {daily.iloc[-1][key]:.0f} on {daily.iloc[-1]['day']}")
 
 
 # Keep first visits to a personal installation free of additional data requests.
@@ -48,6 +87,9 @@ if mode == "demo":
             page_link("2_Sleep", "Choose another night or switch to HRV", "bedtime")
 
 st.subheader("Explore your data")
+if st.toggle("Which scores are available today?", key="check_scores"):
+    show_scores_today()
+
 for column, (path, title, icon, detail) in zip(
     st.columns(3),
     [
@@ -65,7 +107,7 @@ for column, (path, title, icon, detail) in zip(
     [
         ("4_Activity", "Activity", "directions_run", "Pair each workout day with the following night."),
         ("3_Readiness", "Readiness", "bolt", "Check which contributors are available for your readiness score."),
-        ("5_Body", "Body", "monitor_heart", "Look for a change in the algorithm behind cardiovascular age."),
+        ("5_Body", "Body", "monitor_heart", "Find the diamond marking a change in the cardiovascular age algorithm."),
     ],
 ):
     with column:

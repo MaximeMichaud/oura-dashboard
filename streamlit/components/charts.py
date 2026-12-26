@@ -85,6 +85,8 @@ def daily_grid(frame: pd.DataFrame) -> pd.DataFrame:
 def line_chart(df, x, y_cols, colors=None, title="", y_label="", fill=False, smooth=True, dashed=None, height=None):
     """Multi-series line chart. dashed: list of column names to draw dashed."""
     fig = go.Figure()
+    if x == "day":
+        df = daily_grid(df)
     dashed = dashed or []
     for i, col in enumerate(y_cols if isinstance(y_cols, list) else [y_cols]):
         color = colors[i] if colors and i < len(colors) else None
@@ -123,6 +125,8 @@ def dual_axis_chart(
 ):
     """Dual Y-axis chart using secondary_y. bar_cols rendered as bars."""
     fig = make_subplots(specs=[[{"secondary_y": True}]])
+    if x == "day":
+        df = daily_grid(df)
     bar_cols = bar_cols or []
     for i, col in enumerate(left_cols):
         color = left_colors[i] if left_colors and i < len(left_colors) else None
@@ -144,8 +148,9 @@ def dual_axis_chart(
                     x=df[x],
                     y=df[col],
                     name=col,
-                    mode="lines",
-                    line=dict(color=color, width=2, shape="spline"),
+                    mode="lines+markers" if len(df) == 1 or df[col].isna().any() else "lines",
+                    connectgaps=False,
+                    line=dict(color=color, width=2, shape="linear"),
                 ),
                 secondary_y=False,
             )
@@ -169,8 +174,9 @@ def dual_axis_chart(
                     x=df[x],
                     y=df[col],
                     name=col,
-                    mode="lines",
-                    line=dict(color=color, width=2, shape="spline"),
+                    mode="lines+markers" if len(df) == 1 or df[col].isna().any() else "lines",
+                    connectgaps=False,
+                    line=dict(color=color, width=2, shape="linear"),
                 ),
                 secondary_y=True,
             )
@@ -200,7 +206,14 @@ def stacked_area(df, x, y_cols, colors=None, title="", percent=False, height=Non
     keep_gaps=True (without percent) leaves a missing value out of its band. A Plotly stack group draws it as zero.
     """
     fig = go.Figure()
-    if keep_gaps:
+    if x == "day":
+        df = daily_grid(df)
+    if keep_gaps or df[y_cols].isna().any().any() or len(df) == 1:
+        if percent:
+            # A missing phase makes the whole percentage breakdown unknown.
+            total = df[y_cols].sum(axis=1, skipna=False)
+            df[y_cols] = df[y_cols].div(total.where(total > 0), axis=0) * 100
+            fig.update_yaxes(range=[0, 100], ticksuffix="%")
         _add_stacked_runs(fig, df, x, y_cols, colors)
         return _apply_defaults(fig, title, height)
     groupnorm = "percent" if percent else None
@@ -298,7 +311,7 @@ def horizontal_bar(names, values, thresholds=None, max_val=100, fixed_color=None
             x=values,
             orientation="h",
             marker_color=colors,
-            text=[f"{v}" for v in values],
+            text=["" if pd.isna(v) else f"{v:g}" for v in values],
             textposition="auto",
         )
     )

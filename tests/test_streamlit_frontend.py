@@ -1629,7 +1629,7 @@ def test_sleep_latency_keeps_a_missing_night_apart_from_zero(request, monkeypatc
     assert not app.exception, [str(error) for error in app.exception]
 
     traces = {trace["name"]: _plot_values(trace["y"]) for trace in _chart(app, "Sleep Latency Trend")["data"]}
-    assert traces == {"latency_min": expected, "7d_avg": average}
+    assert traces == {"Time to sleep": expected, "7-day average": average}
     assert _card_text(app, "Latency") == card
 
 
@@ -1679,9 +1679,9 @@ def test_seven_day_trends_use_previous_civil_days_without_displaying_them(monkey
     monkeypatch.setattr(provider, method, fetch)
     result = _run_page(monkeypatch, page, provider, start, end)
     readings, average = _chart(result, title)["data"]
-    assert [pd.Timestamp(day).date() for day in readings["x"]] == [start, end]
-    assert _plot_values(readings["y"]) == [90, 60]
-    assert _plot_values(average["y"]) == [60, 60]
+    assert [pd.Timestamp(day).date() for day in readings["x"]] == list(pd.date_range(start, end).date)
+    assert _plot_values(readings["y"]) == [90] + [None] * 9 + [60]
+    assert _plot_values(average["y"]) == [60] + [None] * 9 + [60]
 
 
 @pytest.mark.parametrize("endpoint", ["heartrate", "ring_battery_level"])
@@ -1819,3 +1819,23 @@ def test_sensor_charts_match_the_selected_clock_even_when_an_hour_repeats(monkey
     else:
         ticks = _chart(app, title)["layout"]["xaxis"]["ticktext"]
         assert "EDT" in ticks[0] and "EST" in ticks[-1]
+
+
+def test_overview_keeps_a_missing_calendar_day_out_of_both_score_lines(monkeypatch):
+    provider = DemoProvider()
+    start = date.today() - timedelta(days=7)
+    end = start + timedelta(days=6)
+    days = [start + timedelta(days=i) for i in range(7) if i != 3]
+    provider.hrv_vs_readiness = lambda *_: pd.DataFrame(
+        {"day": days, "hrv": range(30, 36), "readiness": range(60, 72, 2)}
+    )
+    provider.scores_trend = lambda *_: pd.DataFrame(
+        {"day": days, "steps": [0] * 6, "sleep_score": [80] * 6, "readiness_score": [82] * 6}
+    )
+    app = _run_page(monkeypatch, "1_Overview.py", provider, start, end)
+    for title in ["Scores & Steps Trend", "HRV vs Next-Day Readiness"]:
+        for trace in _chart(app, title)["data"][:2]:
+            assert len(trace["x"]) == 7 and _plot_values(trace["y"])[3] is None
+            assert trace["mode"] == "lines+markers"
+            assert not trace["connectgaps"]
+    assert any("6 of 7" in item.value and "Pearson r = +1.00" in item.value for item in app.caption)

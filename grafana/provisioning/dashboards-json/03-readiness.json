@@ -21,7 +21,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT score FROM daily_readiness WHERE day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT score FROM daily_readiness WHERE score IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
           "format": "table"
         }
       ],
@@ -64,7 +64,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT temperature_deviation FROM daily_readiness WHERE day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT temperature_deviation FROM daily_readiness WHERE temperature_deviation IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
           "format": "table"
         }
       ],
@@ -120,6 +120,7 @@
             "fixedColor": "#2CA02C"
           },
           "custom": {
+            "insertNulls": 129600000,
             "axisBorderShow": false,
             "axisCenteredZero": false,
             "axisLabel": "",
@@ -137,7 +138,7 @@
             "lineWidth": 2,
             "pointSize": 5,
             "scaleDistribution": { "type": "linear" },
-            "showPoints": "never",
+            "showPoints": "auto",
             "spanNulls": false,
             "stacking": { "group": "A", "mode": "none" },
             "thresholdsStyle": { "mode": "off" }
@@ -158,14 +159,14 @@
     },
     {
       "id": 4,
-      "title": "Contributors",
+      "title": "Contributors (points)",
       "type": "bargauge",
       "gridPos": { "h": 8, "w": 10, "x": 0, "y": 5 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT\n  contributors_activity_balance as \"Activity Balance\",\n  contributors_body_temperature as \"Body Temp\",\n  contributors_hrv_balance as \"HRV Balance\",\n  contributors_previous_day_activity as \"Prev Day Activity\",\n  contributors_previous_night as \"Previous Night\",\n  contributors_recovery_index as \"Recovery Index\",\n  contributors_resting_heart_rate as \"Resting HR\",\n  contributors_sleep_balance as \"Sleep Balance\",\n  contributors_sleep_regularity as \"Sleep Regularity\"\nFROM daily_readiness WHERE day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT\n  contributors_activity_balance as \"Activity Balance\",\n  contributors_body_temperature as \"Body Temp\",\n  contributors_hrv_balance as \"HRV Balance\",\n  contributors_previous_day_activity as \"Prev Day Activity\",\n  contributors_previous_night as \"Previous Night\",\n  contributors_recovery_index as \"Recovery Index\",\n  contributors_resting_heart_rate as \"Resting HR\",\n  contributors_sleep_balance as \"Sleep Balance\",\n  contributors_sleep_regularity as \"Sleep Regularity\"\nFROM daily_readiness WHERE COALESCE(contributors_activity_balance, contributors_body_temperature, contributors_hrv_balance, contributors_previous_day_activity, contributors_previous_night, contributors_recovery_index, contributors_resting_heart_rate, contributors_sleep_balance, contributors_sleep_regularity) IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
           "format": "table"
         }
       ],
@@ -205,7 +206,7 @@
     },
     {
       "id": 5,
-      "title": "Contributors Trends",
+      "title": "Contributor Trends (points)",
       "type": "timeseries",
       "gridPos": { "h": 8, "w": 14, "x": 10, "y": 5 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
@@ -222,6 +223,7 @@
             "mode": "palette-classic"
           },
           "custom": {
+            "insertNulls": 129600000,
             "axisBorderShow": false,
             "axisCenteredZero": false,
             "axisLabel": "",
@@ -315,6 +317,7 @@
             "mode": "palette-classic"
           },
           "custom": {
+            "insertNulls": 129600000,
             "axisBorderShow": false,
             "axisCenteredZero": false,
             "axisLabel": "",
@@ -398,6 +401,7 @@
             "mode": "palette-classic"
           },
           "custom": {
+            "insertNulls": 129600000,
             "axisBorderShow": false,
             "axisCenteredZero": false,
             "axisLabel": "",

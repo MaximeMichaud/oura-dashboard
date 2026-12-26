@@ -9,7 +9,7 @@
   "version": 1,
   "editable": true,
   "time": {
-    "from": "now-6M",
+    "from": "now-90d",
     "to": "now"
   },
   "timepicker": {},
@@ -559,14 +559,14 @@
               "tooltip": false,
               "viz": false
             },
-            "insertNulls": false,
+            "insertNulls": 129600000,
             "lineInterpolation": "smooth",
             "lineWidth": 1,
             "pointSize": 5,
             "scaleDistribution": {
               "type": "linear"
             },
-            "showPoints": "never",
+            "showPoints": "auto",
             "spanNulls": false,
             "stacking": {
               "group": "A",
@@ -1000,7 +1000,7 @@
               "tooltip": false,
               "viz": false
             },
-            "insertNulls": false,
+            "insertNulls": 129600000,
             "lineInterpolation": "smooth",
             "lineWidth": 2,
             "pointSize": 5,
@@ -1137,7 +1137,7 @@
               "tooltip": false,
               "viz": false
             },
-            "insertNulls": false,
+            "insertNulls": 129600000,
             "lineInterpolation": "smooth",
             "lineWidth": 2,
             "pointSize": 5,
@@ -1231,7 +1231,7 @@
               "tooltip": false,
               "viz": false
             },
-            "insertNulls": false,
+            "insertNulls": 129600000,
             "lineInterpolation": "smooth",
             "lineWidth": 2,
             "pointSize": 5,
@@ -1427,6 +1427,7 @@
             "mode": "fixed"
           },
           "custom": {
+            "insertNulls": 129600000,
             "axisBorderShow": false,
             "axisLabel": "",
             "axisPlacement": "auto",
@@ -1556,6 +1557,7 @@
             "mode": "fixed"
           },
           "custom": {
+            "insertNulls": 129600000,
             "axisBorderShow": false,
             "axisLabel": "",
             "axisPlacement": "auto",

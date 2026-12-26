@@ -89,6 +89,18 @@ async function captureScrollablePage(page, screenshotPath) {
   }
 
   await main.evaluate((element) => element.scrollTo({ top: 0, behavior: "instant" }));
+  // A label can be clipped by its own SVG even when the page fits the viewport.
+  const clippedTicks = await page.locator(".xangularaxistick text").evaluateAll((ticks) =>
+    ticks.filter((tick) => {
+      const plot = tick.ownerSVGElement.getBoundingClientRect();
+      const label = tick.getBoundingClientRect();
+      return label.left < plot.left - 0.5 || label.right > plot.right + 0.5;
+    }).map((tick) => tick.textContent),
+  );
+  if (clippedTicks.length) {
+    failures += 1;
+    console.error(`${parsedPath.name} has clipped gauge labels: ${clippedTicks.join(", ")}`);
+  }
   await page.screenshot({ path: screenshotPath, fullPage: true });
 }
 

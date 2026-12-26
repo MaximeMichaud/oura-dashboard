@@ -145,3 +145,43 @@ def test_streamlit_validator_covers_root_console_errors_and_scroll_container():
     assert "page.locator('[data-testid=\"stMain\"]')" in source
     assert "element.scrollTo" in source
     assert "-scroll-" in source
+
+
+def test_home_shows_only_todays_scores_and_dates_the_rest(demo_app):
+    from unittest.mock import Mock
+
+    import pandas as pd
+
+    app = demo_app(tz="Asia/Tokyo")
+    today = app.session_state["end_date"]
+    yesterday = today - timedelta(days=1)
+    provider = app.session_state["provider"]
+    provider.scores_trend = Mock(
+        return_value=pd.DataFrame(
+            {
+                "day": [today, today + timedelta(days=1), yesterday],
+                "sleep_score": [None, 93, 82],
+                "readiness_score": [76, 97, 84],
+            }
+        )
+    )
+    provider.activity_trend = Mock(return_value=pd.DataFrame())
+    app.run()
+    provider.scores_trend.assert_not_called()
+    app.toggle(key="check_scores").set_value(True).run()
+    assert not app.exception
+    assert [(m.label, m.value) for m in app.metric] == [
+        ("Sleep", "Pending"),
+        ("Readiness", "76"),
+        ("Activity", "Pending"),
+    ]
+    messages = [c.value for c in app.caption]
+    assert f"Last score: 82 on {yesterday}" in messages
+    assert f"Scores for {today} · Asia/Tokyo" in messages
+    assert "No score in this range" in messages
+    provider.scores_trend.assert_called_once_with(app.session_state["start_date"], today)
+    provider.activity_trend.side_effect = ValueError("private data")
+    app.run()
+    assert not app.exception and "private" not in app.warning[0].value
+    assert app.metric[1].value == "76"
+    assert app.metric[2].value == "Unavailable"

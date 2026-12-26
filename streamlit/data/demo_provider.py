@@ -178,24 +178,30 @@ class DemoProvider:
         idx = self._idx(day)
         return min(idx, self._days - 1) if idx is not None else self._days - 1
 
+    def _latest_index(self, end_date: date, *keys: str) -> int | None:
+        """Newest day on or before end_date with a value for at least one key."""
+        history = self._range_indices(self._start, end_date)
+        return next((i for i in reversed(history) if any(pd.notna(self._data[key][i]) for key in keys)), None)
+
+    def _latest_value(self, end_date: date, key: str):
+        """Newest value of one series on or before end_date, with its own day."""
+        i = self._latest_index(end_date, key)
+        return (None, None) if i is None else (self._data[key][i], self._data["days"][i])
+
+    def _latest_contributors(self, end_date: date, fields: dict[str, str]) -> dict:
+        """Contributors by display name, all from the newest day that has at least one."""
+        i = self._latest_index(end_date, *fields.values())
+        values = {name: None if i is None else self._data[key][i] for name, key in fields.items()}
+        return {**values, "contributors_day": None if i is None else self._data["days"][i]}
+
     # ------------------------------------------------------------------
     # Latest scores
     # ------------------------------------------------------------------
     def latest_scores(self, end_date: date) -> dict:
-        """Latest daily scores for overview stat cards, each with the day it was recorded."""
-        i = self._safe_idx(end_date)
+        """Latest usable daily scores for the stat cards, each with the day it was recorded."""
         d = self._data
-        scores = {
-            "sleep_score": d["sleep_score"][i],
-            "readiness_score": d["readiness_score"][i],
-            "active_cal": d["active_cal"][i],
-            "steps": d["steps"][i],
-            "stress_summary": d["stress_summary"][i],
-            "resilience_level": d["resilience_level"][i],
-            "spo2": d["spo2"][i],
-            "vo2_max": d["vo2_max"][i],
-            "vo2_max_pb": max(d["vo2_max"]),
-        }
+        values = (d["vo2_max"][i] for i in self._range_indices(self._start, end_date))
+        scores = {"vo2_max_pb": max((value for value in values if pd.notna(value)), default=None)}
         for key in (
             "sleep_score",
             "readiness_score",
@@ -204,14 +210,13 @@ class DemoProvider:
             "stress_summary",
             "resilience_level",
             "spo2",
+            "vo2_max",
         ):
-            scores[f"{key}_day"] = d["days"][i]
-        history = self._range_indices(self._start, end_date)
+            scores[key], scores[f"{key}_day"] = self._latest_value(end_date, key)
         for key in ("cardio_age", "pulse_wave_velocity"):
-            latest = next((j for j in reversed(history) if pd.notna(d[key][j])), None)
-            scores[key] = d[key][latest] if latest is not None else None
-            scores[f"{key}_day"] = d["days"][latest] if latest is not None else None
-            scores[f"{key}_algorithm_version"] = d["algorithm_version"][latest] if latest is not None else None
+            i = self._latest_index(end_date, key)
+            scores[key], scores[f"{key}_day"] = self._latest_value(end_date, key)
+            scores[f"{key}_algorithm_version"] = None if i is None else d["algorithm_version"][i]
         return scores
 
     # ------------------------------------------------------------------
@@ -274,6 +279,12 @@ class DemoProvider:
                 "day": [d["days"][i] for i in rng],
                 "steps": [d["steps"][i] for i in rng],
             }
+        )
+
+    def primary_sleep_ends(self, start: date, end: date) -> pd.DataFrame:
+        return pd.DataFrame(
+            [(day, self.sleep_session(day)["bedtime_end"]) for day in self.available_nights(start, end)],
+            columns=["day", "bedtime_end"],
         )
 
     def spo2_trend(self, start: date, end: date) -> pd.DataFrame:
@@ -472,21 +483,28 @@ class DemoProvider:
     # Readiness page
     # ------------------------------------------------------------------
     def readiness_latest(self, end_date: date) -> dict:
-        i = self._safe_idx(end_date)
-        d = self._data
+        """Latest score, temperature deviation and contributors, each with its own day."""
+        score, score_day = self._latest_value(end_date, "readiness_score")
+        temperature, temperature_day = self._latest_value(end_date, "temp_deviation")
         return {
-            "score": d["readiness_score"][i],
-            "temperature_deviation": d["temp_deviation"][i],
-            "Activity Balance": d["act_balance_c"][i],
-            "Body Temp": d["body_temp_c"][i],
-            "HRV Balance": d["hrv_balance_c"][i],
-            "Prev Day Activity": d["prev_day_c"][i],
-            "Previous Night": d["prev_night_c"][i],
-            "Recovery Index": d["recovery_idx_c"][i],
-            "Resting HR": d["resting_hr_c"][i],
-            "Sleep Balance": d["sleep_balance_c"][i],
-            "Sleep Regularity": d["sleep_reg_c"][i],
-        }
+            "score": score,
+            "score_day": score_day,
+            "temperature_deviation": temperature,
+            "temperature_deviation_day": temperature_day,
+        } | self._latest_contributors(
+            end_date,
+            {
+                "Activity Balance": "act_balance_c",
+                "Body Temp": "body_temp_c",
+                "HRV Balance": "hrv_balance_c",
+                "Prev Day Activity": "prev_day_c",
+                "Previous Night": "prev_night_c",
+                "Recovery Index": "recovery_idx_c",
+                "Resting HR": "resting_hr_c",
+                "Sleep Balance": "sleep_balance_c",
+                "Sleep Regularity": "sleep_reg_c",
+            },
+        )
 
     def readiness_trend(self, start: date, end: date) -> pd.DataFrame:
         rng = self._range_indices(start, end)
@@ -595,6 +613,20 @@ class DemoProvider:
                 }
                 if i in rng:
                     records.append(workout)
+                    if (self._days - i) % 7 == 6:
+                        evening = pd.Timestamp(d["days"][i]) + timedelta(hours=19)
+                        records.append(
+                            {
+                                "day": d["days"][i],
+                                "activity": "walking",
+                                "calories": 85,
+                                "distance": 1500,
+                                "start_datetime": evening,
+                                "end_datetime": evening + timedelta(minutes=20),
+                                "intensity": "easy",
+                                "source": "manual",
+                            }
+                        )
         if not records:
             return pd.DataFrame(
                 columns=[
@@ -608,19 +640,21 @@ class DemoProvider:
                     "source",
                 ]
             )
-        return pd.DataFrame(records).sort_values("day", ascending=False)
+        return pd.DataFrame(records).sort_values(["day", "start_datetime"], ascending=False)
 
     # ------------------------------------------------------------------
     # Body page
     # ------------------------------------------------------------------
     def stress_latest(self, end_date: date) -> dict:
-        i = self._safe_idx(end_date)
-        d = self._data
-        return {
-            "day_summary": d["stress_summary"][i],
-            "stress_high": d["stress_high"][i],
-            "recovery_high": d["recovery_high"][i],
-        }
+        """Latest durations, each with its own day.
+
+        day_summary stays the newest day's own summary, possibly missing. latest_scores has the last usable one.
+        """
+        newest = self._latest_index(end_date, "days")
+        result = {"day_summary": None if newest is None else self._data["stress_summary"][newest]}
+        for key in ("stress_high", "recovery_high"):
+            result[key], result[f"{key}_day"] = self._latest_value(end_date, key)
+        return result
 
     def stress_trend(self, start: date, end: date) -> pd.DataFrame:
         rng = self._range_indices(start, end)
@@ -634,14 +668,16 @@ class DemoProvider:
         )
 
     def resilience_latest(self, end_date: date) -> dict:
-        i = self._safe_idx(end_date)
-        d = self._data
-        return {
-            "level": d["resilience_level"][i],
-            "Sleep Recovery": d["res_sleep_recovery"][i],
-            "Daytime Recovery": d["res_daytime_recovery"][i],
-            "Stress": d["res_stress"][i],
-        }
+        """Latest level and contributors, each with its own day."""
+        level, level_day = self._latest_value(end_date, "resilience_level")
+        return {"level": level, "level_day": level_day} | self._latest_contributors(
+            end_date,
+            {
+                "Sleep Recovery": "res_sleep_recovery",
+                "Daytime Recovery": "res_daytime_recovery",
+                "Stress": "res_stress",
+            },
+        )
 
     def resilience_timeline(self, start: date, end: date) -> pd.DataFrame:
         rng = self._range_indices(start, end)
@@ -676,25 +712,30 @@ class DemoProvider:
         )
 
     def spo2_latest(self, end_date: date) -> dict:
-        i = self._safe_idx(end_date)
-        d = self._data
-        return {"spo2": d["spo2"][i], "bdi": d["bdi"][i]}
+        """Latest breathing disturbance index with its own day.
+
+        spo2 stays the newest day's own average, None if unmeasured. latest_scores has the last usable one.
+        """
+        newest = self._latest_index(end_date, "days")
+        bdi, bdi_day = self._latest_value(end_date, "bdi")
+        return {"spo2": None if newest is None else self._data["spo2"][newest], "bdi": bdi, "bdi_day": bdi_day}
 
     # ------------------------------------------------------------------
     # Extended API pages
     # ------------------------------------------------------------------
     def _demo_heart_rate(self, start: date, end: date) -> pd.DataFrame:
-        rng = random.Random(self._seed + 300)
-        rows = []
-        cursor = pd.Timestamp(start)
-        finish = pd.Timestamp(end) + pd.Timedelta(days=1)
-        while cursor < finish:
-            hour = cursor.hour
-            source = "workout" if hour in (7, 17) and rng.random() < 0.4 else ("rest" if hour < 7 else "awake")
-            baseline = 125 if source == "workout" else (55 if source == "rest" else 72)
-            rows.append({"timestamp": cursor, "bpm": max(42, int(rng.gauss(baseline, 8))), "source": source})
-            cursor += pd.Timedelta(minutes=15)
-        return pd.DataFrame(rows)
+        timestamps = pd.date_range(start, end + timedelta(days=1), freq="15min", inclusive="left")
+        bpm, sources = [], []
+        for day in range(start.toordinal(), end.toordinal() + 1):
+            # Seed each day on its own so that it keeps its samples whatever the selected range.
+            rng = random.Random(self._seed + 300 + day)
+            for sample in range(96):
+                hour = sample // 4
+                source = "workout" if hour in (7, 17) and rng.random() < 0.4 else ("rest" if hour < 7 else "awake")
+                baseline = 125 if source == "workout" else (55 if source == "rest" else 72)
+                bpm.append(max(42, int(rng.gauss(baseline, 8))))
+                sources.append(source)
+        return pd.DataFrame({"timestamp": timestamps, "bpm": bpm, "source": sources})
 
     def heart_rate_data(self, start: date, end: date) -> heart_rate.HeartRateData:
         frame = self._demo_heart_rate(start, end)
@@ -715,18 +756,20 @@ class DemoProvider:
         return heart_rate.sources(self._demo_heart_rate(start, end))
 
     def sessions(self, start: date, end: date) -> pd.DataFrame:
-        days = list(self._range_indices(start, end))[::10]
+        # Count from the start of the history, like tags. The latest session falls within the last 7 days.
         return pd.DataFrame(
             [
                 {
                     "day": self._data["days"][i],
-                    "type": "meditation" if i % 20 else "breathing",
+                    "type": "breathing" if i % 20 == 5 else "meditation",
                     "mood": "good",
                     "start_datetime": pd.Timestamp(self._data["days"][i]) + pd.Timedelta(hours=20),
                     "duration_minutes": 10 + i % 15,
                 }
-                for i in days
-            ]
+                for i in self._range_indices(start, end)
+                if i % 10 == 5
+            ],
+            columns=["day", "type", "mood", "start_datetime", "duration_minutes"],
         )
 
     def tags(self, start: date, end: date) -> pd.DataFrame:
@@ -753,22 +796,20 @@ class DemoProvider:
         )
 
     def rest_modes(self, start: date, end: date) -> pd.DataFrame:
-        midpoint = max(start, end - timedelta(days=14))
+        # One period with fixed days, recent enough to show in the 7-day range.
+        first = self._end - timedelta(days=5)
+        last = first + timedelta(days=2)
+        periods = [{"start_day": first, "end_day": last, "start_time": None, "end_time": None, "episodes": []}]
         return pd.DataFrame(
-            [
-                {
-                    "start_day": midpoint,
-                    "end_day": midpoint + timedelta(days=2),
-                    "start_time": None,
-                    "end_time": None,
-                    "episodes": [],
-                }
-            ]
+            periods if first <= end and last >= start else [],
+            columns=["start_day", "end_day", "start_time", "end_time", "episodes"],
         )
 
     def battery_series(self, start: date, end: date) -> pd.DataFrame:
         timestamps = pd.date_range(start, end + timedelta(days=1), freq="6h", inclusive="left")
-        levels = [100 - (i * 4) % 92 for i in range(len(timestamps))]
+        # Number the readings from a fixed date so that each one keeps its level whatever the selected range.
+        first = start.toordinal() * 4
+        levels = [100 - (i * 4) % 92 for i in range(first, first + len(timestamps))]
         return pd.DataFrame(
             {
                 "timestamp": timestamps,

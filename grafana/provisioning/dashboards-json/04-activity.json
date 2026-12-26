@@ -37,7 +37,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT active_calories FROM daily_activity WHERE day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT active_calories FROM daily_activity WHERE active_calories IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
           "format": "table"
         }
       ],
@@ -95,7 +95,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT steps FROM daily_activity WHERE day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT steps FROM daily_activity WHERE steps IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
           "format": "table"
         }
       ],
@@ -153,7 +153,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT total_calories FROM daily_activity WHERE day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT total_calories FROM daily_activity WHERE total_calories IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
           "format": "table"
         }
       ],
@@ -211,7 +211,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT round(equivalent_walking_distance/1000.0, 1) as \"km\" FROM daily_activity WHERE day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT round(equivalent_walking_distance/1000.0, 1) as \"km\" FROM daily_activity WHERE equivalent_walking_distance IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
           "format": "table"
         }
       ],
@@ -491,6 +491,7 @@
             "fixedColor": "#FF7F0E"
           },
           "custom": {
+            "insertNulls": 129600000,
             "drawStyle": "line",
             "lineInterpolation": "smooth",
             "lineWidth": 2,
@@ -619,6 +620,7 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
+            "insertNulls": 129600000,
             "drawStyle": "line",
             "lineInterpolation": "smooth",
             "lineWidth": 2,
@@ -730,6 +732,7 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
+            "insertNulls": 129600000,
             "drawStyle": "line",
             "lineInterpolation": "smooth",
             "lineWidth": 2,
@@ -831,6 +834,7 @@
             "fixedColor": "#FF7F0E"
           },
           "custom": {
+            "insertNulls": 129600000,
             "drawStyle": "line",
             "lineInterpolation": "smooth",
             "lineWidth": 2,
@@ -888,7 +892,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT contributors_meet_daily_targets as \"Daily Targets\", contributors_move_every_hour as \"Move Every Hour\", contributors_recovery_time as \"Recovery Time\", contributors_stay_active as \"Stay Active\", contributors_training_frequency as \"Training Freq\", contributors_training_volume as \"Training Volume\" FROM daily_activity WHERE day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT contributors_meet_daily_targets as \"Daily Targets\", contributors_move_every_hour as \"Move Every Hour\", contributors_recovery_time as \"Recovery Time\", contributors_stay_active as \"Stay Active\", contributors_training_frequency as \"Training Freq\", contributors_training_volume as \"Training Volume\" FROM daily_activity WHERE COALESCE(contributors_meet_daily_targets, contributors_move_every_hour, contributors_recovery_time, contributors_stay_active, contributors_training_frequency, contributors_training_volume) IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
           "format": "table"
         }
       ],
@@ -1036,6 +1040,7 @@
             "mode": "fixed"
           },
           "custom": {
+            "insertNulls": 129600000,
             "drawStyle": "line",
             "lineInterpolation": "smooth",
             "lineWidth": 2,
@@ -1325,6 +1330,7 @@
             "mode": "palette-classic"
           },
           "custom": {
+            "insertNulls": 129600000,
             "drawStyle": "line",
             "lineInterpolation": "smooth",
             "lineWidth": 2,
@@ -1409,6 +1415,7 @@
             "mode": "palette-classic"
           },
           "custom": {
+            "insertNulls": 129600000,
             "drawStyle": "line",
             "lineInterpolation": "smooth",
             "lineWidth": 2,

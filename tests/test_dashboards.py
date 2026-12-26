@@ -765,3 +765,56 @@ def test_sleep_table_shows_the_daily_score_once(dashboard_connection, loaded_das
     sql = dashboard_sql(loaded_dashboards, "oura-sleep", 15)
     row = dashboard_connection.exec_driver_sql(sql).one()._mapping
     assert (row["Date"], row["Score"], row["Deep Sleep"]) == ("2026-10-01", 77, None)
+
+
+def test_daily_lines_break_on_missing_dates_but_allow_clock_changes(loaded_dashboards):
+    # A 25-hour day can span two consecutive local midnights. Even a pair of
+    # days containing a one-hour spring clock change takes at least 47 hours.
+    expected = {
+        "oura-overview": {7, 8, 15},
+        "oura-sleep": {8, 12, 13, 14, 16, 17},
+        "oura-readiness": {3, 5, 6, 7},
+        "oura-activity": {7, 9, 10, 11, 14, 19, 20},
+        "oura-body": {7, 14},
+        "oura-heart-rate": {7},
+    }
+    hour_ms = 3600 * 1000
+    for dashboard in loaded_dashboards:
+        panels = {panel["id"]: panel for panel in dashboard["panels"]}
+        for panel_id in expected.get(dashboard["uid"], set()):
+            options = panels[panel_id]["fieldConfig"]["defaults"]["custom"]
+            assert options["spanNulls"] is False
+            assert 25 * hour_ms < options["insertNulls"] < 47 * hour_ms
+            assert options["showPoints"] != "never"
+
+
+@pytest.mark.parametrize(
+    "uid,number,table,metric",
+    [
+        ("oura-overview", 1, "daily_sleep", "score"),
+        ("oura-overview", 2, "daily_readiness", "score"),
+        ("oura-overview", 3, "daily_activity", "active_calories"),
+        ("oura-overview", 4, "daily_activity", "steps"),
+        ("oura-readiness", 1, "daily_readiness", "score"),
+        ("oura-readiness", 2, "daily_readiness", "temperature_deviation"),
+        ("oura-activity", 1, "daily_activity", "active_calories"),
+        ("oura-activity", 2, "daily_activity", "steps"),
+        ("oura-activity", 3, "daily_activity", "total_calories"),
+        ("oura-activity", 13, "daily_activity", "score"),
+        ("oura-body", 2, "daily_spo2", "breathing_disturbance_index"),
+        ("oura-body", 5, "daily_stress", "stress_high"),
+        ("oura-body", 13, "daily_vo2_max", "vo2_max"),
+        ("oura-body", 15, "daily_vo2_max", "vo2_max"),
+    ],
+)
+def test_grafana_falls_back_when_latest_value_is_missing(
+    dashboard_connection, loaded_dashboards, uid, number, table, metric
+):
+    dashboard_connection.exec_driver_sql(f"CREATE TEMP TABLE {table} (day date, {metric} int) ON COMMIT DROP")
+    # Activity score zero is an Oura placeholder. Steps, durations and temperature can be zero.
+    value = 71 if metric == "score" else 0
+    dashboard_connection.exec_driver_sql(
+        f"INSERT INTO {table} VALUES ('2026-10-01', {value}), ('2026-10-02', NULL), ('2026-10-03', 91)"
+    )
+    sql = dashboard_sql(loaded_dashboards, uid, number, display_timezone="America/Toronto")
+    assert dashboard_connection.exec_driver_sql(sql).scalar_one() == value

@@ -83,6 +83,29 @@ def _positive_spo2(row: dict) -> float | None:
     return None
 
 
+def _number(value) -> float | None:
+    """Keep a reported number, zero included."""
+    return value if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
+def _latest_value(records, end: date, read) -> tuple[Any, str | None]:
+    """Newest value on or before end with its own day. read returns None for a day without one."""
+    last = _latest_record(records, end, predicate=lambda row: read(row) is not None)
+    return (read(last), last["day"]) if last else (None, None)
+
+
+def _latest_contributors(records, end: date, fields: dict[str, str]) -> dict:
+    """Contributors by display name, all from the newest day that has at least one."""
+
+    def read(row):
+        contributors = row.get("contributors") or {}
+        values = {name: contributors.get(field) for name, field in fields.items()}
+        return values if any(value is not None for value in values.values()) else None
+
+    values, day = _latest_value(records, end, read)
+    return {**(values or dict.fromkeys(fields)), "contributors_day": day}
+
+
 def _retry_after(value: str | None) -> int:
     """Parse delta seconds or an HTTP date, keeping the default for malformed headers."""
     if not value:
@@ -289,24 +312,19 @@ class ApiProvider:
     # Latest scores
     # ------------------------------------------------------------------
     def latest_scores(self, end_date: date) -> dict:
-        """Latest daily scores for overview stat cards, each with the day it was recorded."""
+        """Latest usable daily scores for the stat cards, each with the day it was recorded."""
         result = {}
 
-        for ep, field, out_key in [
-            ("daily_sleep", "score", "sleep_score"),
-            ("daily_readiness", "score", "readiness_score"),
-            ("daily_spo2", None, "spo2"),
-            ("daily_resilience", "level", "resilience_level"),
+        for ep, out_key, read in [
+            ("daily_sleep", "sleep_score", lambda row: _number(row.get("score"))),
+            ("daily_readiness", "readiness_score", lambda row: _number(row.get("score"))),
+            ("daily_spo2", "spo2", _positive_spo2),
+            ("daily_stress", "stress_summary", lambda row: row.get("day_summary") or None),
+            ("daily_resilience", "resilience_level", lambda row: row.get("level") or None),
         ]:
             try:
                 data = self._fetch_cached(ep, _HISTORY_START, end_date)
-                if ep == "daily_spo2":
-                    last = _latest_record(data, end_date, predicate=lambda row: _positive_spo2(row) is not None)
-                    result["spo2"] = _positive_spo2(last) if last else None
-                else:
-                    last = _latest_record(data, end_date)
-                    result[out_key] = last.get(field) if last else None
-                result[f"{out_key}_day"] = last.get("day") if last else None
+                result[out_key], result[f"{out_key}_day"] = _latest_value(data, end_date, read)
             except Exception:
                 result[out_key] = None
 
@@ -323,39 +341,25 @@ class ApiProvider:
 
         # Activity
         try:
-            activity = _latest_record(self._fetch_cached("daily_activity", _HISTORY_START, end_date), end_date)
-            if activity:
-                result["active_cal"] = activity.get("active_calories")
-                result["steps"] = activity.get("steps")
-                result["active_cal_day"] = result["steps_day"] = activity.get("day")
-        except Exception:
-            pass
-
-        # Stress summary ignores days that have no summary, matching the Postgres card.
-        try:
-            stress = _latest_record(
-                self._fetch_cached("daily_stress", _HISTORY_START, end_date),
-                end_date,
-                predicate=lambda row: bool(row.get("day_summary")),
-            )
-            if stress:
-                result["stress_summary"] = stress.get("day_summary")
-                result["stress_summary_day"] = stress.get("day")
+            activity = self._fetch_cached("daily_activity", _HISTORY_START, end_date)
+            for field, key in [("active_calories", "active_cal"), ("steps", "steps")]:
+                result[key], result[f"{key}_day"] = _latest_value(
+                    activity, end_date, lambda row, field=field: _number(row.get(field))
+                )
         except Exception:
             pass
 
         # VO2 max and its all-time best use the same history. A one-year window hides older bests.
         try:
-            vo2_rows = _records_on_or_before(self._fetch_cached("vO2_max", _HISTORY_START, end_date), end_date)
+            vo2_rows = _records_on_or_before(
+                self._fetch_cached("vO2_max", _HISTORY_START, end_date),
+                end_date,
+                predicate=lambda row: _number(row.get("vo2_max")) is not None,
+            )
             if vo2_rows:
-                result["vo2_max"] = max(vo2_rows, key=lambda row: row["day"]).get("vo2_max")
-                vo2_vals = [
-                    row["vo2_max"]
-                    for row in vo2_rows
-                    if isinstance(row.get("vo2_max"), (int, float)) and not isinstance(row.get("vo2_max"), bool)
-                ]
-                if vo2_vals:
-                    result["vo2_max_pb"] = max(vo2_vals)
+                latest = max(vo2_rows, key=lambda row: row["day"])
+                result["vo2_max"], result["vo2_max_day"] = latest["vo2_max"], latest["day"]
+                result["vo2_max_pb"] = max(row["vo2_max"] for row in vo2_rows)
         except Exception:
             pass
 
@@ -424,6 +428,9 @@ class ApiProvider:
         df = pd.DataFrame(data)[["day", "steps"]]
         df["day"] = pd.to_datetime(df["day"])
         return df.sort_values("day")
+
+    def primary_sleep_ends(self, start: date, end: date) -> pd.DataFrame:
+        return self._sleep_trend(start, end, "bedtime_end", "bedtime_end")
 
     def spo2_trend(self, start: date, end: date) -> pd.DataFrame:
         data = self._fetch_cached("daily_spo2", start, end)
@@ -617,23 +624,28 @@ class ApiProvider:
     # Readiness page
     # ------------------------------------------------------------------
     def readiness_latest(self, end_date: date) -> dict:
-        last = _latest_record(self._fetch_cached("daily_readiness", _HISTORY_START, end_date), end_date)
-        if not last:
-            return {}
-        c = last.get("contributors") or {}
-        return {
-            "score": last.get("score"),
-            "temperature_deviation": last.get("temperature_deviation"),
-            "Activity Balance": c.get("activity_balance"),
-            "Body Temp": c.get("body_temperature"),
-            "HRV Balance": c.get("hrv_balance"),
-            "Prev Day Activity": c.get("previous_day_activity"),
-            "Previous Night": c.get("previous_night"),
-            "Recovery Index": c.get("recovery_index"),
-            "Resting HR": c.get("resting_heart_rate"),
-            "Sleep Balance": c.get("sleep_balance"),
-            "Sleep Regularity": c.get("sleep_regularity"),
-        }
+        """Latest score, temperature deviation and contributors, each with its own day."""
+        rows = self._fetch_cached("daily_readiness", _HISTORY_START, end_date)
+        result = {}
+        for key in ("score", "temperature_deviation"):
+            result[key], result[f"{key}_day"] = _latest_value(
+                rows, end_date, lambda row, key=key: _number(row.get(key))
+            )
+        return result | _latest_contributors(
+            rows,
+            end_date,
+            {
+                "Activity Balance": "activity_balance",
+                "Body Temp": "body_temperature",
+                "HRV Balance": "hrv_balance",
+                "Prev Day Activity": "previous_day_activity",
+                "Previous Night": "previous_night",
+                "Recovery Index": "recovery_index",
+                "Resting HR": "resting_heart_rate",
+                "Sleep Balance": "sleep_balance",
+                "Sleep Regularity": "sleep_regularity",
+            },
+        )
 
     def readiness_trend(self, start: date, end: date) -> pd.DataFrame:
         data = self._fetch_cached("daily_readiness", start, end)
@@ -757,14 +769,17 @@ class ApiProvider:
     # Body page
     # ------------------------------------------------------------------
     def stress_latest(self, end_date: date) -> dict:
-        last = _latest_record(self._fetch_cached("daily_stress", _HISTORY_START, end_date), end_date)
-        if not last:
-            return {}
-        return {
-            "day_summary": last.get("day_summary"),
-            "stress_high": last.get("stress_high"),
-            "recovery_high": last.get("recovery_high"),
-        }
+        """Latest durations, each with its own day.
+
+        day_summary stays the newest day's own summary, possibly missing. latest_scores has the last usable one.
+        """
+        rows = self._fetch_cached("daily_stress", _HISTORY_START, end_date)
+        result = {"day_summary": (_latest_record(rows, end_date) or {}).get("day_summary")}
+        for key in ("stress_high", "recovery_high"):
+            result[key], result[f"{key}_day"] = _latest_value(
+                rows, end_date, lambda row, key=key: _number(row.get(key))
+            )
+        return result
 
     def stress_trend(self, start: date, end: date) -> pd.DataFrame:
         data = self._fetch_cached("daily_stress", start, end)
@@ -783,16 +798,14 @@ class ApiProvider:
         return df
 
     def resilience_latest(self, end_date: date) -> dict:
-        last = _latest_record(self._fetch_cached("daily_resilience", _HISTORY_START, end_date), end_date)
-        if not last:
-            return {}
-        c = last.get("contributors") or {}
-        return {
-            "level": last.get("level"),
-            "Sleep Recovery": c.get("sleep_recovery"),
-            "Daytime Recovery": c.get("daytime_recovery"),
-            "Stress": c.get("stress"),
-        }
+        """Latest level and contributors, each with its own day."""
+        rows = self._fetch_cached("daily_resilience", _HISTORY_START, end_date)
+        level, level_day = _latest_value(rows, end_date, lambda row: row.get("level") or None)
+        return {"level": level, "level_day": level_day} | _latest_contributors(
+            rows,
+            end_date,
+            {"Sleep Recovery": "sleep_recovery", "Daytime Recovery": "daytime_recovery", "Stress": "stress"},
+        )
 
     def resilience_timeline(self, start: date, end: date) -> pd.DataFrame:
         data = self._fetch_cached("daily_resilience", start, end)
@@ -821,14 +834,13 @@ class ApiProvider:
         return df.sort_values("day")
 
     def spo2_latest(self, end_date: date) -> dict:
-        last = _latest_record(self._fetch_cached("daily_spo2", _HISTORY_START, end_date), end_date)
-        if not last:
-            return {}
-        spo2_pct = last.get("spo2_percentage", {})
-        return {
-            "spo2": spo2_pct.get("average") if isinstance(spo2_pct, dict) else None,
-            "bdi": last.get("breathing_disturbance_index"),
-        }
+        """Latest breathing disturbance index with its own day.
+
+        spo2 stays the newest day's own average, None if unmeasured. latest_scores has the last usable one.
+        """
+        rows = self._fetch_cached("daily_spo2", _HISTORY_START, end_date)
+        bdi, bdi_day = _latest_value(rows, end_date, lambda row: _number(row.get("breathing_disturbance_index")))
+        return {"spo2": _positive_spo2(_latest_record(rows, end_date) or {}), "bdi": bdi, "bdi_day": bdi_day}
 
     # ------------------------------------------------------------------
     # Extended API pages

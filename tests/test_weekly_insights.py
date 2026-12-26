@@ -150,7 +150,7 @@ def load(request):
     def from_api(rows):
         payloads = {}
         for table, records in rows.items():
-            endpoint = "sleep" if table == "sleep_primary" else table
+            endpoint = {"sleep_primary": "sleep", "daily_vo2_max": "vO2_max"}.get(table, table)
             payloads[endpoint] = [{**row, "day": str(row["day"]), "type": "long_sleep"} for row in records]
             if table == "daily_spo2":
                 payloads[endpoint] = [
@@ -437,3 +437,20 @@ def test_overview_renders_every_time_range(monkeypatch, mode, days):
     assert len(app.metric) == (3 if mode == "demo" else 0)
     if mode == "demo":
         assert _coverage(app)[0] == "Days with data: 7 of 7" + (", previously 7 of 7" if days > 7 else "")
+
+
+def test_partial_activity_row_keeps_a_real_zero_and_dates_the_other_total(load):
+    prior = TODAY - timedelta(days=1)
+    provider = load(
+        {
+            "daily_activity": [
+                {"day": prior, "steps": 1234, "active_calories": 300},
+                {"day": TODAY, "steps": 0, "active_calories": None},
+            ],
+            "daily_vo2_max": [{"day": prior, "vo2_max": 43}, {"day": TODAY, "vo2_max": 52}],
+        }
+    )
+    readings = provider.latest_scores(TODAY)
+    assert readings["steps"] == 0 and pd.Timestamp(readings["steps_day"]).date() == TODAY
+    assert readings["active_cal"] == 300 and pd.Timestamp(readings["active_cal_day"]).date() == prior
+    assert provider.latest_scores(prior)["vo2_max_pb"] == 43

@@ -45,6 +45,24 @@ def test_night_summary_never_borrows_another_score_or_includes_raw_data(score):
     assert json.loads(night_json(date(2026, 1, 4), sessions, days))["sleep_score"] is None
 
 
+def test_selected_night_export_excludes_the_nap_and_keeps_one_daily_score():
+    night = date(2026, 1, 2)
+    api = ApiProvider("sample")
+    records = {
+        "sleep": [
+            {"day": night.isoformat(), "type": "late_nap", "total_sleep_duration": 1800},
+            {"day": night.isoformat(), "type": "long_sleep", "total_sleep_duration": 25_200},
+        ],
+        "daily_sleep": [{"day": night.isoformat(), "score": 82}],
+    }
+    api._fetch_cached = lambda endpoint, *_: records[endpoint]
+    summary = json.loads(night_json(night, api.sleep_session(night), api.sleep_contributors_table(night, night)))
+    assert set(summary) == {"day", "sleep_score", "primary_sleep"}
+    assert summary["day"] == night.isoformat() and summary["sleep_score"] == 82
+    assert summary["primary_sleep"]["total_sleep_seconds"] == 25_200
+    assert "sleep_score" not in summary["primary_sleep"]
+
+
 def test_missing_api_measurements_stay_blank():
     provider = ApiProvider("sample")
     records = {
@@ -71,7 +89,12 @@ def test_sleep_without_main_session_still_shows_daily_scores_and_naps(monkeypatc
     provider._fetch_cached = lambda endpoint, *_: data[endpoint]
     monkeypatch.setattr(providers, "get_provider", lambda: provider)
     monkeypatch.setattr("components.sidebar.render_sidebar", lambda: None)
-    page = AppTest.from_file(str(ROOT / "pages/2_Sleep.py")).run(timeout=10)
+    # Use the app entrypoint so Streamlit can resolve the destination of the page link.
+    page = AppTest.from_file(str(ROOT / "app.py"))
+    page.session_state["user_timezone"] = "America/Toronto"
+    page.session_state["start_date"] = date(2026, 4, 1)
+    page.session_state["end_date"] = date(2026, 4, 2)
+    page.run(timeout=10).switch_page("pages/2_Sleep.py").run(timeout=10)
     assert not page.exception
     assert "Overview" in page.info[0].value
     assert page.dataframe[0].value["Score"].tolist() == [82]
@@ -144,3 +167,55 @@ def test_newer_nap_with_no_end_never_changes_the_selected_main_night():
     assert "Nap · 2026-06-01 14:00 EDT · end unknown" in episode_caption(episode, "America/Toronto")
     assert provider.available_nights(day, day) == [day]
     assert provider.sleep_session(day)["bedtime_start"] == "2026-05-31T23:00:00-04:00"
+
+
+@pytest.mark.parametrize("score", [None, 0, 82])
+def test_score_only_sleep_navigation_does_not_promise_missing_scores(monkeypatch, score):
+    provider = DemoProvider()
+    provider.sleep_contributors_table = lambda *_: pd.DataFrame({"Date": ["2026-01-22"], "Score": [score]})
+    provider.available_nights = lambda *_: []
+    provider.nap_frequency = lambda *_: pd.DataFrame()
+    monkeypatch.setattr(providers, "get_provider", lambda: provider)
+    page = AppTest.from_file(str(ROOT / "app.py"))
+    page.session_state["provider_mode"] = "demo"
+    page.query_params.update(tz="Asia/Tokyo")
+    page.run(timeout=15)
+    next(box for box in page.sidebar.selectbox if box.label == "Time Range").select("Last 7 days").run()
+    page.switch_page("pages/2_Sleep.py").run(timeout=15)
+    assert not page.exception
+    links = page.get("page_link")
+    if score is None:
+        assert not links
+        assert any("No sleep data available" in item.value for item in page.info)
+    else:
+        assert len(links) == 1
+        assert "Overview" in links[0].proto.label
+        previous_start = page.session_state["start_date"]
+        page.switch_page("pages/1_Overview.py").run(timeout=15)
+        assert not page.exception and page.session_state["start_date"] == previous_start
+        assert page.query_params == {"tz": "Asia/Tokyo"}
+        assert page.session_state["user_timezone"] == "Asia/Tokyo"
+
+
+@pytest.mark.parametrize(
+    ("page", "name", "expected"),
+    [
+        ("2_Sleep", "sleep", "deep_sleep,efficiency,latency,rem_sleep,restfulness,timing,total_sleep"),
+        (
+            "3_Readiness",
+            "readiness",
+            "activity_balance,body_temperature,hrv_balance,previous_day_activity,"
+            "previous_night,recovery_index,resting_heart_rate,sleep_balance,sleep_regularity",
+        ),
+    ],
+)
+def test_contributor_csv_labels_identify_scores_not_units(monkeypatch, page, name, expected):
+    monkeypatch.setattr(providers, "get_provider", DemoProvider)
+    export = Mock()
+    monkeypatch.setattr("components.exports.download_daily_csv", export)
+    app = AppTest.from_file(str(ROOT / f"pages/{page}.py")).run(timeout=15)
+    assert not app.exception
+    frame, filename, fields = export.call_args.args
+    assert filename == name
+    assert fields == ("day", "score", *(f"{key}_score" for key in expected.split(",")))
+    assert frame[list(fields)].notna().all().all()

@@ -13,6 +13,7 @@ from components.sleep import (
     sleep_analysis_details,
     sleep_timeline,
 )
+from components.sleep_comparison import compare_devices
 from components.theme import BLUE, CYAN, EFFICIENCY_THRESHOLDS, GREEN, PINK, PURPLE, RED, SLEEP_PHASE_COLORS
 from data.providers import get_provider
 
@@ -52,13 +53,13 @@ def show_contributors(contrib_table):
     names = {
         "Date": "day",
         "Score": "score",
-        "Deep Sleep": "deep_sleep",
-        "Efficiency": "efficiency",
-        "Latency": "latency",
-        "REM Sleep": "rem_sleep",
-        "Restfulness": "restfulness",
-        "Timing": "timing",
-        "Total Sleep": "total_sleep",
+        "Deep Sleep": "deep_sleep_score",
+        "Efficiency": "efficiency_score",
+        "Latency": "latency_score",
+        "REM Sleep": "rem_sleep_score",
+        "Restfulness": "restfulness_score",
+        "Timing": "timing_score",
+        "Total Sleep": "total_sleep_score",
     }
     download_daily_csv(contrib_table.rename(columns=names), "sleep", tuple(names.values()))
 
@@ -78,11 +79,20 @@ if recent := episode_caption(provider.latest_sleep_episode(start, end), timezone
 nights = provider.available_nights(start, end)
 contrib_table = provider.sleep_contributors_table(start, end)
 if not nights:
-    st.warning("No detailed main sleep available for this time range.")
-    if not contrib_table.empty:
-        st.info("Oura reports daily scores separately from sleep sessions. You can also follow scores in Overview.")
-        show_contributors(contrib_table)
+    if "Score" in contrib_table and contrib_table["Score"].notna().any():
+        st.info("Sleep score available without a detailed night. Follow the daily scores in Overview.")
+        st.page_link(
+            "pages/1_Overview.py",
+            label="View scores in Overview",
+            icon=":material/dashboard:",
+        )
+    elif recent:
+        st.info("No detailed main sleep available for this time range.")
+    else:
+        st.info("No sleep data available for this time range.")
+    show_contributors(contrib_table)
     show_naps()
+    compare_devices(provider, start, end)
     st.stop()
 
 selected_night = st.sidebar.selectbox("Night", nights, key="sleep_night", persist_state="session")
@@ -92,6 +102,7 @@ if not session:
     st.warning("No sleep data for this night.")
     show_contributors(contrib_table)
     show_naps()
+    compare_devices(provider, start, end)
     st.stop()
 
 # -- Row 1: Stats for selected night --
@@ -178,6 +189,9 @@ else:
 download_night_json(selected_night, session, contrib_table)
 st.markdown("---")
 
+# -- The selected period, starting with an optional comparison --
+compare_devices(provider, start, end)
+
 # -- Row 5: HRV Trend + Lowest HR Trend + Efficiency Trend --
 c1, c2, c3 = st.columns(3)
 
@@ -215,7 +229,9 @@ with c1:
             colors=["#7EB2DD", BLUE],
             title="Sleep Latency Trend",
             y_label="min",
+            smooth=False,
         )
+        fig.data[0].name, fig.data[1].name = "Time to sleep", "7-day average"
         st.plotly_chart(fig, width="stretch")
         if comparison := latency_comparison(lat_df):
             st.markdown(comparison)

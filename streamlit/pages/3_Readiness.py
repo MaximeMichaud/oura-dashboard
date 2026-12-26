@@ -5,7 +5,7 @@ from datetime import date, timedelta
 import pandas as pd
 from components.charts import horizontal_bar, line_chart, seven_day_trend
 from components.exports import download_daily_csv
-from components.metrics import gauge_chart, stat_card
+from components.metrics import gauge_chart, reading_date, stat_card
 from components.theme import BLUE, CYAN, DARK_GREEN, GREEN, ORANGE, SCORE_THRESHOLDS
 from data.providers import get_provider
 
@@ -30,9 +30,11 @@ c1, c2, c3 = st.columns([1, 1, 2])
 
 with c1:
     gauge_chart(latest.get("score"), min_val=0, max_val=100, title="Readiness Score", thresholds=SCORE_THRESHOLDS)
+    reading_date(latest.get("score_day"), end)
 
 with c2:
     stat_card("Temperature Deviation", latest.get("temperature_deviation"), unit=" \u00b0C", color=ORANGE, fmt=".2f")
+    reading_date(latest.get("temperature_deviation_day"), end)
 
 with c3:
     # Fixed 7-day window
@@ -63,11 +65,13 @@ with c1:
     if names:
         fig = horizontal_bar(names, values, thresholds=SCORE_THRESHOLDS, title="Contributors (points)")
         st.plotly_chart(fig, width="stretch")
-    if not latest:
+        reading_date(latest.get("contributors_day"), end)
+    if all(pd.isna(value) for value in latest.values()):
         st.info("No readiness data available.")
-    elif len(names) < len(contributor_keys):
+    else:
         missing = ", ".join(key for key in contributor_keys if key not in names)
-        st.caption(f"{len(names)} of {len(contributor_keys)} contributors available. Missing: {missing}.")
+        status = f"{len(names)} of {len(contributor_keys)} contributors available."
+        st.caption(f"{status} Missing: {missing}." if missing else status)
 
 with c2:
     contrib_trend = provider.readiness_contributors_trend(start, end)
@@ -78,11 +82,13 @@ with c2:
             "day",
             cols,
             colors=[GREEN, CYAN, BLUE, "#78C9A4", ORANGE],
-            title="Readiness Contributors Trends",
+            title="Readiness Contributor Trends",
+            y_label="Points",
         )
         st.plotly_chart(fig, width="stretch")
+        names_in_csv = {label: f"{key}_score" for label, key in contributor_keys.items()}
         download_daily_csv(
-            contrib_trend.rename(columns=contributor_keys), "readiness", ("day", "score", *contributor_keys.values())
+            contrib_trend.rename(columns=names_in_csv), "readiness", ("day", "score", *names_in_csv.values())
         )
 
 # -- Row 3: Score Trend with MA + Temperature Trend --

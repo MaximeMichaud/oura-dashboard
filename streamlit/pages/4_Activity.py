@@ -2,8 +2,10 @@
 
 from datetime import date, timedelta
 
+import pandas as pd
 from components.activity import following_nights, non_wear_caption, workout_minutes
-from components.charts import bar_chart, horizontal_bar, line_chart, pie_chart
+from components.activity_views import show_sample_sequences, steps_calendar
+from components.charts import COMPACT_TOOLBAR, bar_chart, horizontal_bar, line_chart, pie_chart
 from components.exports import download_daily_csv
 from components.metrics import gauge_chart, stat_card
 from components.theme import LIGHT_BLUE, ORANGE, RED, SCORE_THRESHOLDS
@@ -13,7 +15,7 @@ import streamlit as st
 
 st.set_page_config(page_title="Oura - Activity", layout="wide", page_icon=":material/directions_run:")
 
-from components.sidebar import render_sidebar  # noqa: E402
+from components.sidebar import _today_in_timezone, render_sidebar  # noqa: E402
 
 render_sidebar()
 
@@ -26,6 +28,10 @@ end = st.session_state.get("end_date", date.today())
 latest = provider.activity_latest(end)
 
 # -- Row 1: Stats --
+today = _today_in_timezone(st.session_state.get("user_timezone", "UTC"))
+if pd.notna(latest.get("day")):
+    recorded = pd.Timestamp(latest["day"]).date()
+    st.caption("So far today" if recorded == today else f"As of {recorded}")
 c1, c2, c3, c4 = st.columns(4)
 with c1:
     gauge_chart(latest.get("active_calories"), min_val=0, max_val=1500, title="Active Calories", unit=" kcal")
@@ -124,10 +130,29 @@ with c1:
 
 with c2:
     if not trend_df.empty and "steps" in trend_df.columns:
-        fig = line_chart(trend_df, "day", "steps", colors=[ORANGE], title="Steps Trend", y_label="steps")
-        st.plotly_chart(fig, width="stretch")
+        view = st.segmented_control(
+            "Steps view",
+            ["Trend", "Calendar"],
+            default="Trend",
+            required=True,
+            key="steps_view",
+            persist_state="session",
+            label_visibility="collapsed",
+        )
+        if view == "Calendar":
+            fig, summary = steps_calendar(trend_df, start, end)
+            st.plotly_chart(fig, width="stretch", config=COMPACT_TOOLBAR, alt=f"Steps Calendar. {summary}")
+            st.caption(summary)
+            st.caption("Each column is a week. Tap or hover over a day for details. The last day may be incomplete.")
+        else:
+            fig = line_chart(trend_df, "day", "steps", colors=[ORANGE], title="Steps Trend", y_label="steps")
+            st.plotly_chart(fig, width="stretch")
 
 download_daily_csv(trend_df, "activity", ("day", "steps", "active_calories", "total_calories", "distance_km", "score"))
+
+# -- Prototype on made-up days. Both demos show it, a connected ring never does. --
+if st.session_state.get("provider_mode") == "demo":
+    show_sample_sequences()
 
 # -- Row 6: Workouts --
 st.subheader("Workouts")
@@ -148,9 +173,13 @@ if not workout_df.empty:
         help="Shows the main sleep dated the day after each workout day. Sleep data loads only when this is on.",
     ):
         # Shift the whole window by one day to cover every following night with one range.
-        nights = (start + timedelta(days=1), end + timedelta(days=1))
+        nights = (start + timedelta(days=1), min(end + timedelta(days=1), today))
+        comparison = following_nights(
+            workout_df, provider.sleep_duration_breakdown(*nights), provider.sleep_hrv_trend(*nights)
+        )
+        comparison.loc[comparison["day"].dt.date >= today, "night"] = "Not yet"
         st.dataframe(
-            following_nights(workout_df, provider.sleep_duration_breakdown(*nights), provider.sleep_hrv_trend(*nights)),
+            comparison,
             column_config={
                 "day": st.column_config.DateColumn("Workout day", format="YYYY-MM-DD", pinned=True),
                 "duration_min": st.column_config.NumberColumn("Exercise", format="%.0f min"),

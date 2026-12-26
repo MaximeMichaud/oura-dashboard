@@ -15,6 +15,11 @@ def steps_and_sleep(trend: pd.DataFrame) -> pd.DataFrame:
     return days[["day", "sleep_score"]].merge(previous, on="day").dropna().sort_values("day")
 
 
+def readiness_pairs(hrv: pd.DataFrame) -> pd.DataFrame:
+    """Use the same complete days in the caption, scatter plot and detail table."""
+    return hrv.reindex(columns=["day", "hrv", "readiness"]).drop_duplicates("day", keep="last").dropna()
+
+
 def correlation(pairs: pd.DataFrame, x: str, y: str) -> str:
     if len(pairs) < 5:
         return "Pearson correlation is hidden below 5 complete pairs."
@@ -23,7 +28,7 @@ def correlation(pairs: pd.DataFrame, x: str, y: str) -> str:
     return f"Pearson r = {pairs[x].corr(pairs[y]):+.2f}."
 
 
-def inspect_pairs(trend: pd.DataFrame, hrv: pd.DataFrame) -> None:
+def inspect_pairs(trend: pd.DataFrame, hrv: pd.DataFrame, days_in_range: int) -> None:
     """Both tables are already on the page. Opening this view adds no provider reads."""
     if trend.empty and hrv.empty:
         return
@@ -35,10 +40,12 @@ def inspect_pairs(trend: pd.DataFrame, hrv: pd.DataFrame) -> None:
         choice = st.radio("Compare", options, horizontal=True, label_visibility="collapsed")
         if choice == options[0]:
             pairs = steps_and_sleep(trend)
+            coverage = f"{days_in_range - 1} possible. Both dates must be inside the selected period."
             x, y, x_label, y_label = "steps", "sleep_score", "Steps", "Sleep score"
         else:
             # Providers already align HRV to the next day's readiness, including the first score in the window.
-            pairs = hrv.reindex(columns=["day", "hrv", "readiness"]).drop_duplicates("day", keep="last").dropna()
+            pairs = readiness_pairs(hrv)
+            coverage = f"{days_in_range} possible. The first score can use HRV from the day before the range."
             x, y, x_label, y_label = "hrv", "readiness", "HRV (ms)", "Readiness score"
         if pairs.empty:
             st.info("No consecutive days with both measurements. Try a wider time range.")
@@ -67,7 +74,7 @@ def inspect_pairs(trend: pd.DataFrame, hrv: pd.DataFrame) -> None:
         fig.update_layout(xaxis_title=x_label, yaxis_title=y_label, height=320, margin=dict(t=10, b=45))
         st.plotly_chart(fig, width="stretch")
         st.caption(
-            f"{len(pairs)} complete pairs. {correlation(pairs, x, y)} "
+            f"{len(pairs)} complete pairs. {coverage} {correlation(pairs, x, y)} "
             "A few unusual days can change the result. An association does not establish cause."
         )
         st.dataframe(dates, hide_index=True, height="auto")

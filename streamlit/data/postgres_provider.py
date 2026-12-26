@@ -45,7 +45,7 @@ class PostgresProvider:
     # ------------------------------------------------------------------
     @st.cache_data(ttl=300, show_spinner=False)
     def latest_scores(_self, end_date: date) -> dict:
-        """Latest daily scores for overview stat cards, each with the day it was recorded."""
+        """Latest usable daily scores for the stat cards, each with the day it was recorded."""
         # Reading the optional key from the row also works before the algorithm_version migration.
         sql = """
         SELECT
@@ -53,10 +53,10 @@ class PostgresProvider:
             sleep.day AS sleep_score_day,
             readiness.score AS readiness_score,
             readiness.day AS readiness_score_day,
-            activity.active_calories AS active_cal,
-            activity.day AS active_cal_day,
-            activity.steps,
-            activity.day AS steps_day,
+            calories.active_calories AS active_cal,
+            calories.day AS active_cal_day,
+            walking.steps,
+            walking.day AS steps_day,
             stress.day_summary AS stress_summary,
             stress.day AS stress_summary_day,
             resilience.level AS resilience_level,
@@ -69,24 +69,33 @@ class PostgresProvider:
             pwv.pulse_wave_velocity,
             pwv.day AS pulse_wave_velocity_day,
             to_jsonb(pwv)->>'algorithm_version' AS pulse_wave_velocity_algorithm_version,
-            (SELECT vo2_max FROM daily_vo2_max WHERE day <= :end ORDER BY day DESC LIMIT 1) AS vo2_max,
-            (SELECT MAX(vo2_max) FROM daily_vo2_max) AS vo2_max_pb
+            vo2.vo2_max,
+            vo2.day AS vo2_max_day,
+            (SELECT MAX(vo2_max) FROM daily_vo2_max WHERE day <= :end) AS vo2_max_pb
         FROM (SELECT CAST(:end AS date) AS day) AS cutoff
         LEFT JOIN LATERAL (
-            SELECT day, score FROM daily_sleep WHERE day <= cutoff.day ORDER BY day DESC LIMIT 1
+            SELECT day, score FROM daily_sleep
+            WHERE score IS NOT NULL AND day <= cutoff.day ORDER BY day DESC LIMIT 1
         ) AS sleep ON TRUE
         LEFT JOIN LATERAL (
-            SELECT day, score FROM daily_readiness WHERE day <= cutoff.day ORDER BY day DESC LIMIT 1
+            SELECT day, score FROM daily_readiness
+            WHERE score IS NOT NULL AND day <= cutoff.day ORDER BY day DESC LIMIT 1
         ) AS readiness ON TRUE
         LEFT JOIN LATERAL (
-            SELECT day, active_calories, steps FROM daily_activity WHERE day <= cutoff.day ORDER BY day DESC LIMIT 1
-        ) AS activity ON TRUE
+            SELECT day, active_calories FROM daily_activity
+            WHERE active_calories IS NOT NULL AND day <= cutoff.day ORDER BY day DESC LIMIT 1
+        ) AS calories ON TRUE
+        LEFT JOIN LATERAL (
+            SELECT day, steps FROM daily_activity
+            WHERE steps IS NOT NULL AND day <= cutoff.day ORDER BY day DESC LIMIT 1
+        ) AS walking ON TRUE
         LEFT JOIN LATERAL (
             SELECT day, day_summary FROM daily_stress
             WHERE day_summary IS NOT NULL AND day_summary <> '' AND day <= cutoff.day ORDER BY day DESC LIMIT 1
         ) AS stress ON TRUE
         LEFT JOIN LATERAL (
-            SELECT day, level FROM daily_resilience WHERE day <= cutoff.day ORDER BY day DESC LIMIT 1
+            SELECT day, level FROM daily_resilience
+            WHERE level IS NOT NULL AND level <> '' AND day <= cutoff.day ORDER BY day DESC LIMIT 1
         ) AS resilience ON TRUE
         LEFT JOIN LATERAL (
             SELECT day, spo2_percentage_average FROM daily_spo2
@@ -100,6 +109,10 @@ class PostgresProvider:
             SELECT * FROM daily_cardiovascular_age
             WHERE pulse_wave_velocity IS NOT NULL AND day <= cutoff.day ORDER BY day DESC LIMIT 1
         ) AS pwv ON TRUE
+        LEFT JOIN LATERAL (
+            SELECT day, vo2_max FROM daily_vo2_max
+            WHERE vo2_max IS NOT NULL AND day <= cutoff.day ORDER BY day DESC LIMIT 1
+        ) AS vo2 ON TRUE
         """
         df = query_df(sql, {"end": end_date})
         return df.iloc[0].to_dict() if not df.empty else {}
@@ -166,6 +179,13 @@ class PostgresProvider:
             WHERE day >= :start AND day <= :end ORDER BY day
         """,
             {"start": start, "end": end_date},
+        )
+
+    @st.cache_data(ttl=300, show_spinner=False)
+    def primary_sleep_ends(_self, start: date, end: date) -> pd.DataFrame:
+        return query_df(
+            "SELECT day, bedtime_end FROM sleep_primary WHERE day BETWEEN :start AND :end ORDER BY day",
+            {"start": start, "end": end},
         )
 
     @st.cache_data(ttl=300, show_spinner=False)
@@ -411,19 +431,38 @@ class PostgresProvider:
     # ------------------------------------------------------------------
     @st.cache_data(ttl=300, show_spinner=False)
     def readiness_latest(_self, end_date: date) -> dict:
+        """Latest score, temperature deviation and contributors, each with its own day."""
         df = query_df(
             """
-            SELECT score, temperature_deviation,
-                   contributors_activity_balance AS "Activity Balance",
-                   contributors_body_temperature AS "Body Temp",
-                   contributors_hrv_balance AS "HRV Balance",
-                   contributors_previous_day_activity AS "Prev Day Activity",
-                   contributors_previous_night AS "Previous Night",
-                   contributors_recovery_index AS "Recovery Index",
-                   contributors_resting_heart_rate AS "Resting HR",
-                   contributors_sleep_balance AS "Sleep Balance",
-                   contributors_sleep_regularity AS "Sleep Regularity"
-            FROM daily_readiness WHERE day <= :end ORDER BY day DESC LIMIT 1
+            SELECT scored.score, scored.day AS score_day,
+                   temperature.temperature_deviation, temperature.day AS temperature_deviation_day,
+                   detail.contributors_activity_balance AS "Activity Balance",
+                   detail.contributors_body_temperature AS "Body Temp",
+                   detail.contributors_hrv_balance AS "HRV Balance",
+                   detail.contributors_previous_day_activity AS "Prev Day Activity",
+                   detail.contributors_previous_night AS "Previous Night",
+                   detail.contributors_recovery_index AS "Recovery Index",
+                   detail.contributors_resting_heart_rate AS "Resting HR",
+                   detail.contributors_sleep_balance AS "Sleep Balance",
+                   detail.contributors_sleep_regularity AS "Sleep Regularity",
+                   detail.day AS contributors_day
+            FROM (SELECT CAST(:end AS date) AS day) AS cutoff
+            LEFT JOIN LATERAL (
+                SELECT day, score FROM daily_readiness
+                WHERE score IS NOT NULL AND day <= cutoff.day ORDER BY day DESC LIMIT 1
+            ) AS scored ON TRUE
+            LEFT JOIN LATERAL (
+                SELECT day, temperature_deviation FROM daily_readiness
+                WHERE temperature_deviation IS NOT NULL AND day <= cutoff.day ORDER BY day DESC LIMIT 1
+            ) AS temperature ON TRUE
+            LEFT JOIN LATERAL (
+                SELECT * FROM daily_readiness
+                WHERE num_nonnulls(
+                    contributors_activity_balance, contributors_body_temperature, contributors_hrv_balance,
+                    contributors_previous_day_activity, contributors_previous_night, contributors_recovery_index,
+                    contributors_resting_heart_rate, contributors_sleep_balance, contributors_sleep_regularity
+                ) > 0 AND day <= cutoff.day ORDER BY day DESC LIMIT 1
+            ) AS detail ON TRUE
         """,
             {"end": end_date},
         )
@@ -531,11 +570,27 @@ class PostgresProvider:
     # ------------------------------------------------------------------
     @st.cache_data(ttl=300, show_spinner=False)
     def stress_latest(_self, end_date: date) -> dict:
+        """Latest durations, each with its own day.
+
+        day_summary stays the newest day's own summary, possibly missing. latest_scores has the last usable one.
+        """
         df = query_df(
             """
-            SELECT day_summary, stress_high, recovery_high
-            FROM daily_stress
-            WHERE day <= :end ORDER BY day DESC LIMIT 1
+            SELECT newest.day_summary,
+                   stress.stress_high, stress.day AS stress_high_day,
+                   recovery.recovery_high, recovery.day AS recovery_high_day
+            FROM (SELECT CAST(:end AS date) AS day) AS cutoff
+            LEFT JOIN LATERAL (
+                SELECT day_summary FROM daily_stress WHERE day <= cutoff.day ORDER BY day DESC LIMIT 1
+            ) AS newest ON TRUE
+            LEFT JOIN LATERAL (
+                SELECT day, stress_high FROM daily_stress
+                WHERE stress_high IS NOT NULL AND day <= cutoff.day ORDER BY day DESC LIMIT 1
+            ) AS stress ON TRUE
+            LEFT JOIN LATERAL (
+                SELECT day, recovery_high FROM daily_stress
+                WHERE recovery_high IS NOT NULL AND day <= cutoff.day ORDER BY day DESC LIMIT 1
+            ) AS recovery ON TRUE
         """,
             {"end": end_date},
         )
@@ -555,13 +610,24 @@ class PostgresProvider:
 
     @st.cache_data(ttl=300, show_spinner=False)
     def resilience_latest(_self, end_date: date) -> dict:
+        """Latest level and contributors, each with its own day."""
         df = query_df(
             """
-            SELECT level,
-                   contributors_sleep_recovery AS "Sleep Recovery",
-                   contributors_daytime_recovery AS "Daytime Recovery",
-                   contributors_stress AS "Stress"
-            FROM daily_resilience WHERE day <= :end ORDER BY day DESC LIMIT 1
+            SELECT graded.level, graded.day AS level_day,
+                   detail.contributors_sleep_recovery AS "Sleep Recovery",
+                   detail.contributors_daytime_recovery AS "Daytime Recovery",
+                   detail.contributors_stress AS "Stress",
+                   detail.day AS contributors_day
+            FROM (SELECT CAST(:end AS date) AS day) AS cutoff
+            LEFT JOIN LATERAL (
+                SELECT day, level FROM daily_resilience
+                WHERE level IS NOT NULL AND level <> '' AND day <= cutoff.day ORDER BY day DESC LIMIT 1
+            ) AS graded ON TRUE
+            LEFT JOIN LATERAL (
+                SELECT * FROM daily_resilience
+                WHERE num_nonnulls(contributors_sleep_recovery, contributors_daytime_recovery, contributors_stress) > 0
+                  AND day <= cutoff.day ORDER BY day DESC LIMIT 1
+            ) AS detail ON TRUE
         """,
             {"end": end_date},
         )
@@ -600,11 +666,22 @@ class PostgresProvider:
 
     @st.cache_data(ttl=300, show_spinner=False)
     def spo2_latest(_self, end_date: date) -> dict:
+        """Latest breathing disturbance index with its own day.
+
+        spo2 stays the newest day's own average, None if unmeasured. latest_scores has the last usable one.
+        """
         df = query_df(
             """
-            SELECT NULLIF(spo2_percentage_average, 0) AS spo2,
-                   breathing_disturbance_index AS bdi
-            FROM daily_spo2 WHERE day <= :end ORDER BY day DESC LIMIT 1
+            SELECT newest.spo2, breathing.breathing_disturbance_index AS bdi, breathing.day AS bdi_day
+            FROM (SELECT CAST(:end AS date) AS day) AS cutoff
+            LEFT JOIN LATERAL (
+                SELECT CASE WHEN spo2_percentage_average > 0 THEN spo2_percentage_average END AS spo2
+                FROM daily_spo2 WHERE day <= cutoff.day ORDER BY day DESC LIMIT 1
+            ) AS newest ON TRUE
+            LEFT JOIN LATERAL (
+                SELECT day, breathing_disturbance_index FROM daily_spo2
+                WHERE breathing_disturbance_index IS NOT NULL AND day <= cutoff.day ORDER BY day DESC LIMIT 1
+            ) AS breathing ON TRUE
         """,
             {"end": end_date},
         )
