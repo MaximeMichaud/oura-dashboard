@@ -60,6 +60,16 @@ def _picker(app, label):
     return next(box for box in app.sidebar.selectbox if box.label == label)
 
 
+def test_body_limits_algorithm_changes_to_the_selected_window(demo_app):
+    app = demo_app("pages/5_Body.py")
+    assert sum("v1 → v2" in caption.value for caption in app.caption) == 2
+
+    _picker(app, "Time Range").select("Last 7 days").run()
+    assert not app.exception
+    assert not any("→" in caption.value for caption in app.caption)
+    assert sum(caption.value == "Algorithm version: v2" for caption in app.caption) == 2
+
+
 @pytest.mark.parametrize(
     ("picker", "choice"),
     [("Time Range", "Last 90 days"), ("Timezone", "Asia/Tokyo")],

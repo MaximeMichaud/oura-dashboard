@@ -31,9 +31,68 @@ from components.sidebar import render_sidebar  # noqa: E402
 render_sidebar()
 
 
-def _present(value):
-    """None for a missing value, including the NaN pandas uses for SQL NULL."""
-    return None if value is None or pd.isna(value) else value
+def _algorithm_version(value) -> str:
+    return value if isinstance(value, str) and value in {"v1", "v2"} else "unknown"
+
+
+def _cardio_details(scores: dict, key: str, end: date) -> None:
+    """Show metadata for the card's own reading, even if it predates the chart."""
+    if pd.isna(scores.get(key)):
+        return
+    day = scores.get(f"{key}_day")
+    if pd.notna(day) and pd.Timestamp(day).date() != end:
+        st.caption(f"Latest measurement: {pd.Timestamp(day):%Y-%m-%d}")
+    version = _algorithm_version(scores.get(f"{key}_algorithm_version"))
+    st.caption(f"Algorithm version: {version}")
+
+
+def _cardio_trend(frame: pd.DataFrame, column: str, name: str, color: str, start: date, end: date) -> None:
+    if column not in frame or frame[column].isna().all():
+        st.info(f"No {name.lower()} recorded in this period.")
+        return
+
+    # Compare known versions only on days this particular measurement was reported.
+    versions = []
+    changes = {}
+    previous = None
+    for index, row in frame.iterrows():
+        version = _algorithm_version(row.get("algorithm_version")) if pd.notna(row[column]) else None
+        versions.append(version)
+        if version in (None, "unknown"):
+            continue
+        if previous is not None and version != previous:
+            changes[index] = f"{row['day']:%Y-%m-%d} ({previous} → {version})"
+        previous = version
+
+    age = column == "vascular_age"
+    fig = line_chart(
+        frame,
+        "day",
+        column,
+        colors=[color],
+        title=f"{name} Trend",
+        y_label="yrs" if age else "m/s",
+        fill=age,
+        smooth=False,
+    )
+    reading = "%{y:.0f} yrs" if age else "%{y:.1f} m/s"
+    fig.update_traces(
+        mode="lines+markers",
+        name=name,
+        customdata=versions,
+        hovertemplate="%{x|%Y-%m-%d}<br>" + reading + "<br>Algorithm version: %{customdata}<extra></extra>",
+    )
+    if changes:
+        fig.update_traces(
+            marker_symbol=["diamond" if i in changes else "circle" for i in frame.index],
+            marker_size=[12 if i in changes else 5 for i in frame.index],
+        )
+    # Keep isolated readings visible and the entire selected period on the axis.
+    half_day = pd.Timedelta(hours=12)
+    fig.update_xaxes(range=[pd.Timestamp(start) - half_day, pd.Timestamp(end) + half_day])
+    st.plotly_chart(fig, width="stretch")
+    if changes:
+        st.caption("◆ Observed algorithm version changes · " + " · ".join(changes.values()))
 
 
 st.title("Body")
@@ -158,7 +217,7 @@ st.markdown("---")
 # ======== Cardiovascular Age Section ========
 st.subheader("Cardiovascular Age")
 # One query serves both the vascular age and the pulse wave velocity charts.
-cardio_df = provider.cardio_age_trend(start, end)
+cardio_df = daily_grid(provider.cardio_age_trend(start, end))
 c1, c2 = st.columns([1, 3])
 
 with c1:
@@ -170,45 +229,19 @@ with c1:
         thresholds=CARDIO_AGE_THRESHOLDS,
         unit=" yrs",
     )
+    _cardio_details(scores, "cardio_age", end)
 
 with c2:
-    if not cardio_df.empty:
-        fig = line_chart(cardio_df, "day", "vascular_age", colors=[PURPLE], title="Cardiovascular Age Trend", fill=True)
-        st.plotly_chart(fig, width="stretch")
+    _cardio_trend(cardio_df, "vascular_age", "Cardiovascular Age", PURPLE, start, end)
 
-# Missing measurements break the line, including in partially backfilled history.
-pwv_value = _present(scores.get("pulse_wave_velocity"))
-pwv_day = _present(scores.get("pulse_wave_velocity_day")) if pwv_value is not None else None
 c1, c2 = st.columns([1, 3])
 
 with c1:
-    stat_card("Pulse Wave Velocity", pwv_value, unit=" m/s", color=PINK, fmt=".1f")
-    if pwv_day is not None and pd.Timestamp(pwv_day).date() != end:
-        st.caption(f"Latest measurement: {pd.Timestamp(pwv_day):%Y-%m-%d}")
+    stat_card("Pulse Wave Velocity", scores.get("pulse_wave_velocity"), unit=" m/s", color=PINK, fmt=".1f")
+    _cardio_details(scores, "pulse_wave_velocity", end)
 
 with c2:
-    if not cardio_df["pulse_wave_velocity"].notna().any():
-        st.info("No pulse wave velocity recorded in this period.")
-    else:
-        fig = line_chart(
-            daily_grid(cardio_df),
-            "day",
-            "pulse_wave_velocity",
-            colors=[PINK],
-            title="Pulse Wave Velocity Trend",
-            y_label="m/s",
-            smooth=False,
-        )
-        # Markers keep a lone measurement visible, and the axis spans the selected period.
-        fig.update_traces(
-            mode="lines+markers",
-            connectgaps=False,
-            name="Pulse Wave Velocity",
-            hovertemplate="%{x|%Y-%m-%d}<br>%{y:.1f} m/s<extra></extra>",
-        )
-        half_day = pd.Timedelta(hours=12)
-        fig.update_xaxes(range=[pd.Timestamp(start) - half_day, pd.Timestamp(end) + half_day])
-        st.plotly_chart(fig, width="stretch")
+    _cardio_trend(cardio_df, "pulse_wave_velocity", "Pulse Wave Velocity", PINK, start, end)
 
 st.markdown("---")
 

@@ -1283,9 +1283,76 @@ def _pwv_card(page):
     return cards[0]
 
 
-def _pwv_chart(page):
+def _cardio_trends(page):
     specs = [json.loads(element.proto.spec) for element in page.get("plotly_chart")]
-    return [spec for spec in specs if spec["layout"].get("title", {}).get("text") == "Pulse Wave Velocity Trend"]
+    return [
+        spec
+        for spec in specs
+        if spec["layout"].get("title", {}).get("text") in {"Cardiovascular Age Trend", "Pulse Wave Velocity Trend"}
+    ]
+
+
+def test_body_marks_the_first_changed_version_on_each_measured_series(monkeypatch, cardio_provider):
+    app = _run_page(monkeypatch, "5_Body.py", cardio_provider, date(2026, 6, 1), date(2026, 6, 8))
+    captions = [item.value for item in app.caption]
+    assert captions.count("Algorithm version: v2") == 2
+    assert [item for item in captions if item.startswith("Latest measurement")] == ["Latest measurement: 2026-06-06"]
+    for title, unit, versions, change_day in [
+        ("Cardiovascular Age Trend", "yrs", ["unknown", "v1", "unknown", None, "v1", None, None, "v2"], 8),
+        ("Pulse Wave Velocity Trend", "m/s", [None, "v1", "unknown", None, "v1", "v2", None, None], 6),
+    ]:
+        chart = _chart(app, title)
+        (trace,) = chart["data"]
+        assert [pd.Timestamp(day).day for day in trace["x"]] == list(range(1, 9))
+        assert [value is None for value in _plot_values(trace["y"])] == [v is None for v in versions]
+        assert not trace["connectgaps"] and trace.get("fill") in (None, "none")
+        assert trace["customdata"] == versions
+        assert "Algorithm version: %{customdata}" in trace["hovertemplate"] and unit in trace["hovertemplate"]
+        assert trace["mode"] == "lines+markers"
+        assert [i + 1 for i, symbol in enumerate(trace["marker"]["symbol"]) if symbol == "diamond"] == [change_day]
+        assert any(f"2026-06-{change_day:02} (v1 → v2)" in caption for caption in captions)
+    assert sum("→" in caption for caption in captions) == 2
+
+
+def test_body_only_draws_the_measurement_present_in_the_window(monkeypatch, cardio_provider):
+    day = date(2026, 6, 6)
+    app = _run_page(monkeypatch, "5_Body.py", cardio_provider, day, day)
+    assert [item.value for item in app.caption] == [
+        "Latest measurement: 2026-06-05",
+        "Algorithm version: v1",
+        "Algorithm version: v2",
+    ]
+    assert [item.value for item in app.info] == ["No cardiovascular age recorded in this period."]
+    (chart,) = _cardio_trends(app)
+    assert chart["layout"]["title"]["text"] == "Pulse Wave Velocity Trend"
+    (trace,) = chart["data"]
+    assert _plot_values(trace["y"]) == pytest.approx([7.2])
+    assert trace["customdata"] == ["v2"]
+    assert trace["mode"] == "lines+markers"
+    assert "diamond" not in trace.get("marker", {}).get("symbol", [])
+
+
+def test_body_keeps_card_versions_outside_an_empty_period_without_drawing_them(monkeypatch, cardio_provider):
+    day = date(2026, 6, 7)  # Oura reported a version but neither measurement.
+    app = _run_page(monkeypatch, "5_Body.py", cardio_provider, day, day)
+    assert [item.value for item in app.caption] == [
+        "Latest measurement: 2026-06-05",
+        "Algorithm version: v1",
+        "Latest measurement: 2026-06-06",
+        "Algorithm version: v2",
+    ]
+    assert [item.value for item in app.info] == [
+        "No cardiovascular age recorded in this period.",
+        "No pulse wave velocity recorded in this period.",
+    ]
+    assert not _cardio_trends(app)
+
+    app.session_state["start_date"] = app.session_state["end_date"] = date(2026, 5, 31)
+    app.run(timeout=20)
+    assert not app.exception
+    assert not app.caption
+    assert not _cardio_trends(app)
+    assert _card_text(app, "Cardiovascular Age") == _card_text(app, "Pulse Wave Velocity") == "N/A"
 
 
 @pytest.mark.parametrize(
@@ -1306,8 +1373,13 @@ def test_body_page_shows_a_single_pulse_wave_velocity_measurement(monkeypatch, l
     assert ">7.4 m/s</div>" in _pwv_card(page)
     captions = [element.value for element in page.caption if element.value.startswith("Latest measurement")]
     assert captions == ([caption] if caption else [])
+    assert [item.value for item in page.caption if item.value.startswith("Algorithm")] == [
+        "Algorithm version: unknown",
+        "Algorithm version: unknown",
+    ]
+    assert not any("→" in item.value for item in page.caption)
     assert not page.info
-    (spec,) = _pwv_chart(page)
+    spec = _chart(page, "Pulse Wave Velocity Trend")
     (trace,) = spec["data"]
     assert trace["mode"] == "lines+markers"
     *missing, reading = _plot_values(trace["y"])
@@ -1315,6 +1387,7 @@ def test_body_page_shows_a_single_pulse_wave_velocity_measurement(monkeypatch, l
     assert not trace["connectgaps"]
     assert [pd.Timestamp(day).date() for day in trace["x"]] == list(pd.date_range("2026-06-01", latest_day).date)
     assert "m/s" in trace["hovertemplate"]
+    assert trace["customdata"] == [None] * len(missing) + ["unknown"]
     first, last = (pd.Timestamp(bound) for bound in spec["layout"]["xaxis"]["range"])
     assert first < pd.Timestamp("2026-06-01") and last > pd.Timestamp("2026-07-01")
 
@@ -1343,7 +1416,7 @@ def test_body_page_explains_missing_pulse_wave_velocity(monkeypatch, scores, car
     assert card in _pwv_card(page)
     assert [element.value for element in page.caption if element.value.startswith("Latest measurement")] == captions
     assert [element.value for element in page.info] == ["No pulse wave velocity recorded in this period."]
-    assert _pwv_chart(page) == []
+    assert [spec["layout"]["title"]["text"] for spec in _cardio_trends(page)] == ["Cardiovascular Age Trend"]
 
 
 def _run_page(monkeypatch, page, provider, start, end):
@@ -1547,7 +1620,11 @@ def test_body_does_not_connect_separate_measurements_over_unrecorded_days(monkey
         {"day": [start, end], "stress_h": [1, 2], "recovery_h": [0.25, 0.5]}
     )
     page = _run_page(monkeypatch, "5_Body.py", provider, start, end)
-    for title, first, last in [("SpO2 Trend", 96, 98), ("Pulse Wave Velocity Trend", 6.5, 7.5)]:
+    for title, first, last in [
+        ("SpO2 Trend", 96, 98),
+        ("Cardiovascular Age Trend", 43, 44),
+        ("Pulse Wave Velocity Trend", 6.5, 7.5),
+    ]:
         (trace,) = _chart(page, title)["data"]
         assert _plot_values(trace["y"]) == [first] + [None] * 10 + [last]
         assert trace["mode"] == "lines+markers"
