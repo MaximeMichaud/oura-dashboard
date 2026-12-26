@@ -1,7 +1,5 @@
 """Oura Dashboard - Streamlit app entrypoint."""
 
-import os
-
 import pandas as pd
 
 import streamlit as st
@@ -13,23 +11,19 @@ st.set_page_config(
     initial_sidebar_state="auto",
 )
 
-from components.charts import COMPACT_TOOLBAR  # noqa: E402
+from components.personal import show_night_history, show_sync  # noqa: E402
 from components.sidebar import render_sidebar  # noqa: E402
-from components.sleep import READINGS, sleep_timeline  # noqa: E402
 from data.providers import get_provider  # noqa: E402
 
 render_sidebar()
 st.title("Oura Dashboard")
 
-mode = st.session_state.get("provider_mode", "demo")
+mode = st.session_state.get("provider_mode")
 timezone = st.session_state["user_timezone"]
-if mode == "demo":
-    message = "Explore 90 days of synthetic data. No Oura account needed."
-    if os.environ.get("OURA_DEMO_ONLY") != "true":
-        message += " To use your own data, open Connect your Oura Ring in the sidebar."
-    st.caption(message)
-else:
-    st.caption("Connected to PostgreSQL" if mode == "postgresql" else "Connected to the Oura API")
+if mode == "postgresql":
+    show_sync(get_provider(), timezone)
+elif mode == "api":
+    st.caption("Connected to the Oura API")
 
 
 def page_link(path: str, label: str, icon: str) -> None:
@@ -73,18 +67,8 @@ def show_scores_today() -> None:
             column.caption(f"Last score: {daily.iloc[-1][key]:.0f} on {daily.iloc[-1]['day']}")
 
 
-# Keep first visits to a personal installation free of additional data requests.
-if mode == "demo":
-    provider = get_provider()
-    nights = provider.available_nights(st.session_state["start_date"], st.session_state["end_date"])
-    if nights and (session := provider.sleep_session(nights[0])):
-        timeline = sleep_timeline(session, timezone)
-        reading = READINGS["Heart rate"]
-        if timeline and (fig := timeline.night_chart(session, reading)):
-            st.subheader("When was my heart rate lowest?")
-            st.caption(f"Oura day {nights[0]} · {timeline.night_summary(session, reading)}")
-            st.plotly_chart(fig, width="stretch", config=COMPACT_TOOLBAR)
-            page_link("2_Sleep", "Choose another night or switch to HRV", "bedtime")
+show_night_history(get_provider(), st.session_state["start_date"], st.session_state["end_date"])
+page_link("2_Sleep", "Explore sleep stages and HRV", "bedtime")
 
 st.subheader("Explore your data")
 if st.toggle("Which scores are available today?", key="check_scores"):

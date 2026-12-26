@@ -111,10 +111,38 @@ async function downloadText(page, label, expectedName) {
   return Buffer.concat(chunks).toString("utf8");
 }
 
-test("a sample night opens from home in the chosen timezone and downloads only its summary", async (t) => {
+test("the home page compares measured nights and exports dates behind the workout split", async (t) => {
+  const { page, choose } = await openDashboard(t, "Overview");
+  await page.goto(`${baseUrl}/`);
+  const main = page.getByTestId("stMain");
+  await main.getByRole("heading", { name: "Sleep patterns" }).waitFor();
+  await main.locator(".oura-night dt").first().waitFor();
+  assert.equal(await main.locator(".oura-night dt").count(), 3);
+  const cards = await main.locator(".oura-night").innerText();
+  await choose("Time Range", "Last 7 days");
+  assert.equal(await main.locator(".oura-night").innerText(), cards);
+  await choose("Measure", "Temperature deviation");
+  await main.getByText(/reported in Readiness/).waitFor();
+  await choose("Time Range", "Last 30 days");
+  await main.getByText("Workouts", { exact: true }).click();
+  await main.getByText(/No workout logged/).first().waitFor();
+  await choose("Measure", "HRV");
+  await main.getByText("See dates and download readings", { exact: true }).click();
+  const csv = await downloadText(page, "Download nightly readings CSV", /^oura-demo-nightly-readings\.csv$/);
+  const [header, ...rows] = csv.trim().split("\n");
+  assert.equal(header, "day,sleep_minutes,deep_minutes,hrv_ms,workout_previous_day");
+  assert.ok(rows.some((row) => row.endsWith(",1")));
+  assert.ok(rows.some((row) => row.endsWith(",0")));
+  assert.ok(rows[0].endsWith(","));
+  await main.getByText("Weekends", { exact: true }).click();
+  await main.getByText(/Saturday and Sunday/).waitFor();
+  assert.equal(await page.getByTestId("stException").count(), 0);
+});
+
+test("a night opens from home in the chosen timezone and downloads only its summary", async (t) => {
   const { page, ready, picker } = await openDashboard(t, "Overview");
   await page.goto(`${baseUrl}/?tz=Europe%2FParis`);
-  await page.getByText("Choose another night or switch to HRV").click();
+  await page.getByText("Explore sleep stages and HRV").click();
   await ready("Sleep");
   assert.equal(await picker("Timezone").inputValue(), "Europe/Paris");
   assert.deepEqual(new URL(page.url()).searchParams.getAll("tz"), ["Europe/Paris"]);
