@@ -78,6 +78,16 @@ make oauth-setup
 ```
 
 The helper prints an Oura authorization URL, waits on `http://localhost:8765/callback` (bound to localhost only), exchanges the callback code, tests the API, and writes OAuth values to `.env` without removing `OURA_TOKEN`.
+If both are configured, ingestion tries the legacy token first and switches to OAuth after a 401.
+
+New connections use [PKCE S256](https://cloud.ouraring.com/docs/authentication) and verify the callback
+`state`. The client secret is still required. Existing connections need no new approval.
+
+In standalone Streamlit, open **Connect your Oura Ring** and enter your client ID. Open the generated
+URL in a second tab. After approval, copy the **entire callback URL**, including `code` and `state`,
+even if the browser cannot reach localhost. Paste it back in the original Streamlit session. Enter the
+client secret if the server has none configured. A code alone cannot identify the originating session.
+If you reload the app, start again with the new authorization URL. Keep the callback URL private.
 
 Oura refresh tokens are single-use. After the first automatic refresh, ingestion stores the replacement token encrypted
 in PostgreSQL using `pgcrypto` and the OAuth client secret. Values in `.env` remain the bootstrap and recovery source;
