@@ -287,6 +287,14 @@ class DemoProvider:
             columns=["day", "bedtime_end"],
         )
 
+    def sleep_schedule(self, start: date, end: date) -> pd.DataFrame:
+        """Main sleeps on the demo's own local clock. Synthetic nights have no UTC offset to keep."""
+        nights = [(day, self.sleep_session(day)) for day in reversed(self.available_nights(start, end))]
+        return pd.DataFrame(
+            [(day, night["bedtime_start"], night["bedtime_end"], None) for day, night in nights],
+            columns=["day", "bedtime_start", "bedtime_end", "recorded_start"],
+        )
+
     def spo2_trend(self, start: date, end: date) -> pd.DataFrame:
         rng = self._range_indices(start, end)
         d = self._data

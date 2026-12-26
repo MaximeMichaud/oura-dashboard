@@ -14,6 +14,7 @@ from components.sleep import (
     sleep_timeline,
 )
 from components.sleep_comparison import compare_devices
+from components.sleep_schedule import show_schedule
 from components.theme import BLUE, CYAN, EFFICIENCY_THRESHOLDS, GREEN, PINK, PURPLE, RED, SLEEP_PHASE_COLORS
 from data.providers import get_provider
 
@@ -189,7 +190,8 @@ else:
 download_night_json(selected_night, session, contrib_table)
 st.markdown("---")
 
-# -- The selected period, starting with an optional comparison --
+# -- The selected period, starting with when each night began and ended --
+show_schedule(provider, start, end, timezone)
 compare_devices(provider, start, end)
 
 # -- Row 5: HRV Trend + Lowest HR Trend + Efficiency Trend --

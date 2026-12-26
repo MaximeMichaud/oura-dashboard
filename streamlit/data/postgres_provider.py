@@ -189,6 +189,19 @@ class PostgresProvider:
         )
 
     @st.cache_data(ttl=300, show_spinner=False)
+    def sleep_schedule(_self, start: date, end: date) -> pd.DataFrame:
+        """Main sleeps with the start of their samples, whose text may keep the UTC offset that TIMESTAMPTZ drops."""
+        return query_df(
+            """
+            SELECT day, bedtime_start, bedtime_end,
+                   COALESCE(heart_rate->>'timestamp', hrv->>'timestamp') AS recorded_start
+            FROM sleep_primary
+            WHERE day BETWEEN :start AND :end ORDER BY day
+        """,
+            {"start": start, "end": end},
+        )
+
+    @st.cache_data(ttl=300, show_spinner=False)
     def spo2_trend(_self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             """

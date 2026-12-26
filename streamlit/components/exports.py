@@ -26,9 +26,14 @@ def _prefix() -> str:
 def download_daily_csv(frame: pd.DataFrame, name: str, columns: tuple[str, ...]) -> None:
     if frame.empty:
         return
+    download_csv(name, daily_csv(frame, columns))
+
+
+def download_csv(name: str, content: bytes) -> None:
+    """Use distinct filenames for public test data and personal downloads."""
     st.download_button(
         f"Download {name.replace('-', ' ')} CSV",
-        data=daily_csv(frame, columns),
+        data=content,
         file_name=f"{_prefix()}-{name}.csv",
         mime="text/csv",
         icon=":material/download:",

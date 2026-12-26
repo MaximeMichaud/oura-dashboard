@@ -1,0 +1,527 @@
+"""Bedtimes, wake-ups and their regularity must survive midnight, clock changes, trips and missing nights."""
+
+import json
+import os
+from datetime import UTC, date, datetime, timedelta
+from datetime import timezone as fixed
+from pathlib import Path
+from unittest.mock import Mock
+from zoneinfo import ZoneInfo
+
+import pandas as pd
+import pytest
+from components.sleep_schedule import (
+    _shift_text,
+    clock_note,
+    coverage_note,
+    middle_summary,
+    schedule_chart,
+    schedule_csv,
+)
+from data.api_provider import ApiProvider
+from data.demo_provider import DemoProvider
+from data.postgres_provider import PostgresProvider
+from data.sleep_schedule import (
+    COLUMNS,
+    WeekendShift,
+    clock_text,
+    duration_text,
+    missing_days,
+    nightly_schedule,
+    usual_time,
+    weekend_shift,
+    weekly_medians,
+)
+from sqlalchemy import create_engine, text
+from streamlit.testing.v1 import AppTest
+
+import streamlit as st
+
+ZONE = "America/Toronto"
+SLEEP_PAGE = str(Path(__file__).parents[1] / "streamlit/pages/2_Sleep.py")
+MONDAY = date(2026, 6, 1)
+
+
+def _night(day, bedtime, wake, offset="-04:00", recorded=True):
+    """A main sleep filed under its wake-up day. A bedtime from noon onward belongs to the evening before."""
+    start = day - timedelta(days=1) if bedtime >= "12:00" else day
+    begin, finish = f"{start}T{bedtime}:00{offset}", f"{day}T{wake}:00{offset}"
+    return dict(day=day, bedtime_start=begin, bedtime_end=finish, recorded_start=begin if recorded else None)
+
+
+def _nights(times, first=MONDAY, **options):
+    return pd.DataFrame([_night(first + timedelta(days=i), *pair, **options) for i, pair in enumerate(times)])
+
+
+def _clocks(nights, *columns):
+    return [tuple(clock_text(value) for value in row) for row in nights[list(columns)].itertuples(index=False)]
+
+
+# -- Clock times --
+
+
+def test_usual_bedtime_around_midnight_is_midnight_and_not_noon():
+    nights = nightly_schedule(_nights([("23:30", "07:00"), ("00:30", "08:00")] * 3), ZONE)
+    usual = usual_time(nights["bedtime"])
+    assert (clock_text(usual.minutes), usual.margin) == ("00:00", 30)
+    assert nights["bedtime"].max() - nights["bedtime"].min() == 60
+
+
+def test_weekend_nights_two_hours_later_shift_the_middle_by_two_hours():
+    nights = nightly_schedule(_nights([("23:00", "07:00")] * 5 + [("01:00", "09:00")] * 2), ZONE)
+    shift = weekend_shift(nights)
+    assert shift.minutes == 120
+    assert middle_summary(shift) == "Middle of the night: Mon-Fri **03:00** (5 nights) · Sat-Sun **05:00** (2 nights)"
+
+
+@pytest.mark.parametrize(
+    "start,end,hours,middle",
+    [
+        # Clocks go back at 02:00 on November 1, so 23:00 to 07:00 lasts nine hours.
+        ("2026-10-31T23:00-04:00", "2026-11-01T07:00-05:00", 9, "02:30"),
+        # And forward on March 8, when it only lasts seven.
+        ("2026-03-07T23:00-05:00", "2026-03-08T07:00-04:00", 7, "03:30"),
+    ],
+)
+@pytest.mark.parametrize("source", ["recorded", "utc", "naive"])
+def test_toronto_clock_changes_keep_the_elapsed_time(start, end, hours, middle, source):
+    recorded = start
+    if source == "utc":
+        start, end = (pd.Timestamp(stamp).tz_convert("UTC") for stamp in (start, end))
+    elif source == "naive":
+        start, end, recorded = start[:16], end[:16], None
+    row = dict(day=pd.Timestamp(end).date(), bedtime_start=start, bedtime_end=end, recorded_start=recorded)
+    nights = nightly_schedule(pd.DataFrame([row]), ZONE)
+    assert _clocks(nights, "bedtime", "wake", "middle") == [("23:00", "07:00", middle)]
+    assert nights["in_bed"].item() == hours * 60
+    assert not nights["away"].item() and not nights["assumed"].item()
+    day = pd.Timestamp(end).date()
+    gap = day + timedelta(days=1)
+    exported = schedule_csv(nights, pd.DatetimeIndex([gap])).decode().splitlines()
+    assert exported == [
+        "day,bedtime,wake_time,midpoint,minutes_in_bed,clock,clock_assumed",
+        f"{day},23:00,07:00,{middle},{hours * 60},{ZONE},False",
+        f"{gap},,,,,,",
+    ]
+
+
+def test_day_sleep_and_a_changing_shift_stay_continuous():
+    # A night worker sleeps in the morning. Bedtimes on either side of noon must not split either.
+    nights = nightly_schedule(_nights([("08:00", "15:00"), ("09:00", "16:30"), ("11:50", "19:00")] * 2), ZONE)
+    assert clock_text(usual_time(nights["bedtime"]).minutes) == "09:00"
+    around_noon = pd.DataFrame(
+        [
+            dict(
+                day=MONDAY + timedelta(days=i),
+                bedtime_start=f"{MONDAY + timedelta(days=i)}T{bedtime}:00-04:00",
+                bedtime_end=f"{MONDAY + timedelta(days=i)}T{wake}:00-04:00",
+            )
+            for i, (bedtime, wake) in enumerate([("11:30", "18:30"), ("12:30", "19:30")] * 3)
+        ]
+    )
+    usual = usual_time(nightly_schedule(around_noon, ZONE)["bedtime"])
+    assert (clock_text(usual.minutes), usual.margin) == ("12:00", 30)
+
+
+def test_wake_up_around_midnight_stays_continuous():
+    evenings = pd.DataFrame(
+        [
+            dict(
+                day=MONDAY + timedelta(days=i),
+                bedtime_start=datetime(2026, 6, 1 + i, 16, tzinfo=ZoneInfo(ZONE)),
+                bedtime_end=datetime(2026, 6, 1 + i, 23, 40, tzinfo=ZoneInfo(ZONE)) + timedelta(minutes=late),
+            )
+            for i, late in enumerate([0, 40] * 3)
+        ]
+    )
+    usual = usual_time(nightly_schedule(evenings, ZONE)["wake"])
+    assert (clock_text(usual.minutes), usual.margin) == ("00:00", 20)
+
+
+def test_one_very_late_night_barely_moves_the_usual_time_or_its_margin():
+    times = [("22:50", "06:50"), ("23:00", "07:00"), ("23:10", "07:10")] * 3
+    calm = usual_time(nightly_schedule(_nights(times), ZONE)["bedtime"])
+    late = usual_time(nightly_schedule(_nights([*times, ("05:00", "12:00")]), ZONE)["bedtime"])
+    assert (clock_text(calm.minutes), calm.margin) == ("23:00", 10)
+    assert abs(late.minutes - calm.minutes) <= 5 and late.margin <= 15
+
+
+# -- Trips and doubtful offsets --
+
+
+def test_night_abroad_keeps_its_own_clock_and_is_reported():
+    records = pd.concat(
+        [_nights([("23:00", "07:00")] * 3), _nights([("23:30", "07:15")] * 2, date(2026, 6, 4), offset="+02:00")]
+    )
+    nights = nightly_schedule(records, ZONE)
+    assert _clocks(nights, "bedtime", "wake")[-1] == ("23:30", "07:15")
+    assert nights["away"].tolist() == [False] * 3 + [True] * 2
+    assert not nights["assumed"].any()
+    assert clock_note(nights, ZONE) == (
+        "Times are local to America/Toronto, except that 2 nights have another UTC offset at bedtime (UTC+02:00) "
+        "and keep their own local time."
+    )
+
+
+def test_postgres_instants_take_the_offset_kept_by_the_samples():
+    row = dict(
+        day=MONDAY,
+        bedtime_start=pd.Timestamp("2026-05-31T21:30Z"),
+        bedtime_end=pd.Timestamp("2026-06-01T05:00Z"),
+        recorded_start="2026-05-31T23:30:00.000+02:00",
+    )
+    nights = nightly_schedule(pd.DataFrame([row]), ZONE)
+    assert _clocks(nights, "bedtime", "wake") == [("23:30", "07:00")]
+    assert nights["away"].item() and nights["clock"].item() == "UTC+02:00"
+
+
+@pytest.mark.parametrize(
+    "recorded",
+    [
+        None,
+        "",
+        "not a time",
+        "2026-05-31T23:30:00",  # No offset at all.
+        "2026-05-31T23:30:00Z",  # Local wall time wrongly marked as UTC.
+        "2026-06-01T03:30:00Z",  # The right instant after a conversion to UTC.
+    ],
+)
+def test_unproven_offset_uses_the_selected_timezone_and_says_so(recorded):
+    row = dict(
+        day=MONDAY,
+        bedtime_start=pd.Timestamp("2026-06-01T03:30Z"),
+        bedtime_end=pd.Timestamp("2026-06-01T11:00Z"),
+        recorded_start=recorded,
+    )
+    nights = nightly_schedule(pd.DataFrame([row]), ZONE)
+    assert _clocks(nights, "bedtime", "wake") == [("23:30", "07:00")]
+    assert nights["assumed"].item() and not nights["away"].item()
+    assert clock_note(nights, ZONE) == (
+        "All times use America/Toronto because the original UTC offset is not confirmed. "
+        "Nights in another timezone appear shifted."
+    )
+
+
+def test_zero_offset_counts_only_when_the_source_also_keeps_others():
+    london = _nights([("23:00", "07:00")], offset="+00:00")
+    alone = nightly_schedule(london, ZONE)
+    assert _clocks(alone, "bedtime") == [("19:00",)] and alone["assumed"].item()
+    mixed = nightly_schedule(pd.concat([london, _nights([("22:00", "06:00")], date(2026, 6, 2))]), ZONE)
+    assert _clocks(mixed, "bedtime") == [("23:00",), ("22:00",)]
+    assert mixed["away"].tolist() == [True, False] and not mixed["assumed"].any()
+    # In winter London is at zero, so the recorded offset agrees with the selected timezone.
+    winter = nightly_schedule(_nights([("23:00", "07:00")], date(2026, 1, 5), offset="+00:00"), "Europe/London")
+    assert not winter["assumed"].item() and not winter["away"].item()
+
+
+def test_partly_confirmed_period_counts_the_other_nights():
+    records = pd.concat(
+        [_nights([("23:00", "07:00")] * 2), _nights([("23:00", "07:00")], date(2026, 6, 3), recorded=False)]
+    )
+    assert clock_note(nightly_schedule(records, ZONE), ZONE) == (
+        "Times are local to America/Toronto. "
+        "The original UTC offset is not confirmed for 1 night, shown in America/Toronto."
+    )
+
+
+# -- Missing or unusable nights --
+
+
+@pytest.mark.parametrize("records", [pd.DataFrame(), pd.DataFrame(columns=["day", "bedtime_start", "bedtime_end"])])
+def test_empty_period_has_no_night(records):
+    nights = nightly_schedule(records, ZONE)
+    assert nights.empty and list(nights.columns) == COLUMNS
+
+
+def test_incomplete_or_impossible_nights_are_left_out():
+    good = _night(date(2026, 6, 6), "23:00", "07:00")
+    bad = [
+        dict(good, day=MONDAY, bedtime_end=None),
+        dict(good, day=date(2026, 6, 2), bedtime_start=pd.NaT),
+        dict(good, day=date(2026, 6, 3), bedtime_start=float("nan")),
+        dict(good, day=date(2026, 6, 4), bedtime_end=good["bedtime_start"]),
+        dict(good, day=date(2026, 6, 5), bedtime_end="2026-06-08T07:00:00-04:00"),
+        dict(good, day=None),
+        dict(good, day=date(2026, 6, 7), bedtime_start="yesterday"),
+    ]
+    nights = nightly_schedule(pd.DataFrame([*bad, good]), ZONE)
+    assert nights["day"].tolist() == [pd.Timestamp("2026-06-06")]
+
+
+def test_too_few_nights_give_no_usual_time_or_shift():
+    nights = nightly_schedule(_nights([("23:00", "07:00")] * 4, date(2026, 6, 3)), ZONE)  # Wednesday to Saturday.
+    assert usual_time(nights["bedtime"]) is None
+    shift = weekend_shift(nights)
+    assert shift.minutes is None and shift.weekend is None
+    assert middle_summary(shift) == "Middle of the night: Mon-Fri **03:00** (3 nights) · Sat-Sun (1 night)"
+
+
+def test_missing_days_leave_out_the_last_one_until_it_syncs():
+    records = _nights([("23:00", "07:00")] * 6)
+    records = records.drop(index=[1, 3])
+    nights = nightly_schedule(records, ZONE)
+    missing = missing_days(nights, MONDAY, date(2026, 6, 7))
+    assert missing.strftime("%m-%d").tolist() == ["06-02", "06-04"]
+    assert coverage_note(nights, missing) == (
+        "4 of 6 days have main sleep times. Shaded days have none. "
+        "Nights use their Oura date, so Friday night counts as Saturday."
+    )
+    assert missing_days(nights, date(2026, 6, 6), date(2026, 6, 6)).empty
+
+
+def test_clock_and_duration_text_round_across_the_hour():
+    assert [clock_text(value) for value in (-0.4, -30, 59.6, 1440, 2879.7)] == [
+        "00:00",
+        "23:30",
+        "01:00",
+        "00:00",
+        "00:00",
+    ]
+    assert [duration_text(value) for value in (0, 59.6, 485)] == ["0 min", "1 h 00 min", "8 h 05 min"]
+
+
+# -- Chart --
+
+
+def _chart(nights, start, end):
+    missing = missing_days(nights, start, end)
+    return schedule_chart(nights, missing, usual_time(nights["bedtime"]), usual_time(nights["wake"]))
+
+
+def _trace(fig, name):
+    return next(trace for trace in fig.data if trace.name == name)
+
+
+def test_chart_places_each_night_and_keeps_an_empty_column_for_a_missing_one():
+    nights = nightly_schedule(_nights([("23:30", "07:00")] * 7).drop(index=[2]), ZONE)
+    fig = _chart(nights, MONDAY, date(2026, 6, 7))
+    weekdays, weekend = _trace(fig, "Mon-Fri"), _trace(fig, "Sat-Sun")
+    assert (len(weekdays.x), len(weekend.x)) == (4, 2)
+    assert set(weekdays.base) == {-30} and set(weekdays.y) == {450}
+    assert [pd.Timestamp(day).date() for day in _trace(fig, "No times").x] == [date(2026, 6, 3)]
+    details = _trace(fig, "Details").hovertext
+    assert len(details) == 7
+    assert details[0] == "Mon, Jun 01, 2026<br><b>23:30 to 07:00</b><br>7 h 30 min in bed<br>America/Toronto"
+    assert details[2] == "Wed, Jun 03, 2026<br>No main sleep times"
+    assert fig.layout.title.text == "Bedtime to Wake-up"
+    # Evening is at the top and both ends of the night fit on the axis.
+    bottom, top = fig.layout.yaxis.range
+    assert bottom > 420 and top < -30
+
+
+def test_chart_axis_follows_day_sleep():
+    day_sleep = nightly_schedule(_nights([("08:00", "15:30")] * 5), ZONE)
+    axis = _chart(day_sleep, MONDAY, date(2026, 6, 5)).layout.yaxis
+    assert {"08:00", "14:00"} <= set(axis.ticktext) or {"09:00", "15:00"} <= set(axis.ticktext)
+    assert axis.range[0] - axis.range[1] <= 10 * 60 and len(axis.ticktext) <= 7
+
+
+def test_chart_starts_with_the_first_recorded_night():
+    nights = nightly_schedule(_nights([("23:00", "07:00")] * 5), ZONE)
+    fig = _chart(nights, date(2026, 1, 1), date(2026, 6, 5))
+    assert len(_trace(fig, "Details").x) == 5
+    assert "No times" not in [trace.name for trace in fig.data]
+
+
+def test_long_period_uses_weekly_medians_and_shows_thin_and_empty_weeks():
+    records = _nights([("23:00", "07:00")] * 154)
+    # The third week keeps three nights and the fifth has none.
+    records = records.drop(index=[*range(14, 18), *range(28, 35)])
+    nights = nightly_schedule(records, ZONE)
+    end = MONDAY + timedelta(days=153)
+    fig = _chart(nights, MONDAY, end)
+    bar = _trace(fig, "Weekly median")
+    assert len(bar.x) == 21
+    assert list(bar.marker.opacity).count(0.45) == 1 and bar.marker.opacity[2] == 0.45
+    assert len(_trace(fig, "No times").x) == 1
+    details = _trace(fig, "Details").hovertext
+    assert details[2] == "Week of Jun 15, 2026<br><b>23:00 to 07:00</b><br>Median of 3 nights"
+    assert details[4] == "Week of Jun 29, 2026<br>No main sleep times"
+    note = coverage_note(nights, missing_days(nights, MONDAY, end))
+    assert note.startswith("143 of 154 days have main sleep times. Each bar is a week")
+    assert weekly_medians(nights)["nights"].tolist()[:4] == [7, 7, 3, 7]
+
+
+# -- Providers --
+
+
+def _session(day, kind, start, end, seconds=27000):
+    return dict(day=str(day), type=kind, bedtime_start=start, bedtime_end=end, total_sleep_duration=seconds)
+
+
+def _with_naps(day):
+    return [
+        _session(day, "late_nap", f"{day}T14:00:00-04:00", f"{day}T15:00:00-04:00", 90000),
+        _session(day, "long_sleep", f"{day - timedelta(days=1)}T23:30:00-04:00", f"{day}T07:00:00-04:00"),
+        _session(day, "long_sleep", f"{day}T08:00:00-04:00", f"{day}T10:00:00-04:00", 6000),
+        _session(day, "rest", f"{day}T18:00:00-04:00", f"{day}T18:30:00-04:00", 95000),
+    ]
+
+
+def test_api_keeps_the_main_sleep_and_its_original_offset():
+    provider = ApiProvider("test-token")
+    provider._fetch_cached = Mock(return_value=[row for i in range(6) for row in _with_naps(MONDAY + timedelta(i))])
+    records = provider.sleep_schedule(MONDAY, date(2026, 6, 6))
+    provider._fetch_cached.assert_called_once_with("sleep", MONDAY, date(2026, 6, 6))
+    nights = nightly_schedule(records, ZONE)
+    assert _clocks(nights, "bedtime", "wake") == [("23:30", "07:00")] * 6
+    assert not nights["assumed"].any()
+    provider._fetch_cached = Mock(return_value=[])
+    assert nightly_schedule(provider.sleep_schedule(MONDAY, MONDAY), ZONE).empty
+
+
+def test_api_reuses_the_sleep_request_already_made_for_the_page():
+    provider = ApiProvider("test-token")
+    provider._fetch = Mock(return_value=_with_naps(MONDAY))
+    provider.sleep_hrv_trend(MONDAY, MONDAY)
+    provider.sleep_schedule(MONDAY, MONDAY)
+    assert provider._fetch.call_count == 1
+
+
+def test_a_file_provider_only_has_to_return_rows_by_day():
+    class Files(ApiProvider):
+        def __init__(self):
+            super().__init__("")
+
+        def _fetch(self, endpoint, start, end, **kwargs):
+            rows = _with_naps(MONDAY) + _with_naps(date(2026, 6, 3))
+            return [row for row in rows if start <= date.fromisoformat(row["day"]) <= end]
+
+    nights = nightly_schedule(Files().sleep_schedule(MONDAY, date(2026, 6, 4)), ZONE)
+    assert _clocks(nights, "bedtime") == [("23:30",)] * 2
+    assert missing_days(nights, MONDAY, date(2026, 6, 4)).tolist() == [pd.Timestamp("2026-06-02")]
+
+
+def test_demo_has_a_local_schedule_without_an_offset_warning():
+    provider = DemoProvider()
+    end = provider.available_nights(date(2000, 1, 1), date(2100, 1, 1))[0]
+    nights = nightly_schedule(provider.sleep_schedule(end - timedelta(days=29), end), ZONE)
+    assert len(nights) == len(provider.available_nights(end - timedelta(days=29), end))
+    assert not nights["assumed"].any() and not nights["away"].any()
+    session = provider.sleep_session(end)
+    assert _clocks(nights, "bedtime", "wake")[-1] == tuple(
+        pd.Timestamp(session[key]).strftime("%H:%M") for key in ("bedtime_start", "bedtime_end")
+    )
+
+
+def test_postgres_reads_main_sleep_with_the_offset_of_its_samples(monkeypatch):
+    if not (url := os.getenv("TEST_DATABASE_URL")):
+        pytest.skip("Requires TEST_DATABASE_URL")
+    st.cache_data.clear()
+    engine = create_engine(url)
+    try:
+        with engine.connect() as conn, conn.begin():
+            conn.execute(
+                text("""
+                INSERT INTO sleep (id, day, type, bedtime_start, bedtime_end, total_sleep, heart_rate, hrv)
+                VALUES
+                  ('paris', '2026-06-01', 'long_sleep', '2026-05-31 21:30+00', '2026-06-01 05:00+00', 27000,
+                   '{"timestamp": "2026-05-31T23:30:00.000+02:00", "interval": 300, "items": [60]}', NULL),
+                  ('nap', '2026-06-01', 'late_nap', '2026-06-01 12:00+00', '2026-06-01 13:00+00', 3600, NULL, NULL),
+                  ('hrv', '2026-06-02', 'long_sleep', '2026-06-02 03:00+00', '2026-06-02 11:00+00', 27000,
+                   NULL, '{"timestamp": "2026-06-01T23:00:00.000-04:00", "interval": 300, "items": [40]}'),
+                  ('none', '2026-06-04', 'long_sleep', '2026-06-04 03:15+00', '2026-06-04 11:00+00', 27000, NULL, NULL)
+            """)
+            )
+            conn.execute(text("REFRESH MATERIALIZED VIEW sleep_primary"))
+            monkeypatch.setattr(
+                "data.postgres_provider.query_df", lambda sql, params: pd.read_sql(text(sql), conn, params=params)
+            )
+            records = PostgresProvider().sleep_schedule(MONDAY, date(2026, 6, 5))
+            nights = nightly_schedule(records, ZONE)
+            assert _clocks(nights, "bedtime", "wake") == [("23:30", "07:00"), ("23:00", "07:00"), ("23:15", "07:00")]
+            assert nights["away"].tolist() == [True, False, False]
+            assert nights["assumed"].tolist() == [False, False, True]
+            assert missing_days(nights, MONDAY, date(2026, 6, 5)).tolist() == [pd.Timestamp("2026-06-03")]
+            conn.rollback()
+    finally:
+        engine.dispose()
+        st.cache_data.clear()
+
+
+# -- Page --
+
+
+def _page(monkeypatch, records, start=MONDAY, end=date(2026, 6, 14)):
+    provider = DemoProvider()
+    # The demo ends today, so its latest night stands in for the detailed one while the schedule keeps fixed dates.
+    latest = provider.available_nights(date.today() - timedelta(days=30), date.today())[:1]
+    provider.available_nights = Mock(return_value=latest)
+    provider.sleep_schedule = Mock(return_value=records)
+    monkeypatch.setattr("data.providers.get_provider", lambda: provider)
+    monkeypatch.setattr("components.sidebar.render_sidebar", lambda: None)
+    page = AppTest.from_file(SLEEP_PAGE, default_timeout=20)
+    page.session_state["user_timezone"] = ZONE
+    page.session_state["start_date"], page.session_state["end_date"] = start, end
+    page.run()
+    assert not page.exception
+    return page
+
+
+def _html(page):
+    return next(block.proto.body for block in page.get("html") if 'class="sleep-schedule"' in block.proto.body)
+
+
+def _titles(page):
+    return [json.loads(chart.proto.spec)["layout"]["title"]["text"] for chart in page.get("plotly_chart")]
+
+
+def test_page_shows_the_usual_times_the_shift_and_every_night(monkeypatch):
+    week = [("23:00", "07:00")] * 5 + [("01:00", "09:00")] * 2
+    page = _page(monkeypatch, _nights(week * 2).drop(index=[3]))
+    assert "Sleep Schedule" in [item.value for item in page.subheader]
+    html = _html(page)
+    for label, value, note in (
+        ("Usual bedtime", "23:00", "± 0 min"),
+        ("Usual wake-up", "07:00", "± 0 min"),
+        ("Weekend shift", "+2 h 00 min", "Later on Sat-Sun"),
+    ):
+        assert f"<dt>{label}</dt><dd>{value}</dd><dd>{note}</dd>" in html
+    assert "Middle of the night: Mon-Fri **03:00** (9 nights) · Sat-Sun **05:00** (4 nights)" in [
+        item.value for item in page.markdown
+    ]
+    captions = [item.value for item in page.caption]
+    assert "Times are local to America/Toronto." in captions
+    assert any(
+        caption.startswith("13 of 14 days have main sleep times. Shaded days have none.") for caption in captions
+    )
+    assert "Bedtime to Wake-up" in _titles(page)
+
+    # The table of up to a year of nights is only sent once its section opens.
+    assert "See every bedtime and wake-up" in [item.label for item in page.expander]
+    assert not any("Bedtime" in item.value for item in page.dataframe)
+    page.session_state["sleep_schedule_nights"] = True
+    page.run()
+    assert not page.exception
+    table = next(item.value for item in page.dataframe if "Bedtime" in item.value)
+    assert table["Date"].tolist()[0] == "Sun 2026-06-14" and len(table) == 14
+    gap = table[table["Date"] == "Thu 2026-06-04"].iloc[0]
+    assert gap[["Bedtime", "Wake-up", "In bed", "Clock"]].isna().all()
+
+
+def test_page_explains_a_short_or_empty_period(monkeypatch):
+    short = _page(monkeypatch, _nights([("23:00", "07:00")] * 3, recorded=False))
+    html = _html(short)
+    assert html.count("Needs 5 nights") == 2 and "Needs 2 nights in each group" in html
+    assert any(item.value.startswith("All times use America/Toronto because") for item in short.caption)
+    empty = _page(monkeypatch, pd.DataFrame())
+    assert "No main sleep in this period has both a bedtime and a wake-up time." in [i.value for i in empty.info]
+    assert "Bedtime to Wake-up" not in _titles(empty)
+
+
+@pytest.mark.parametrize(
+    "weekend,expected", [(145, ("-35 min", "Earlier on Sat-Sun")), (180, ("0 min", "Same on Sat-Sun"))]
+)
+def test_weekend_can_be_earlier_or_the_same(weekend, expected):
+    assert _shift_text(WeekendShift(180, weekend, 5, 2)) == expected
+
+
+def test_offsets_accept_datetimes_from_any_source():
+    paris = fixed(timedelta(hours=2))
+    row = dict(
+        day=MONDAY,
+        bedtime_start=datetime(2026, 5, 31, 21, 30, tzinfo=UTC),
+        bedtime_end=datetime(2026, 6, 1, 5, tzinfo=UTC),
+        recorded_start=datetime(2026, 5, 31, 23, 30, tzinfo=paris),
+    )
+    assert _clocks(nightly_schedule(pd.DataFrame([row]), ZONE), "bedtime") == [("23:30",)]

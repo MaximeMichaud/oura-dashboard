@@ -441,6 +441,13 @@ class ApiProvider:
     def primary_sleep_ends(self, start: date, end: date) -> pd.DataFrame:
         return self._sleep_trend(start, end, "bedtime_end", "bedtime_end")
 
+    def sleep_schedule(self, start: date, end: date) -> pd.DataFrame:
+        """Main sleeps with the original bedtime text, which keeps the UTC offset recorded by Oura."""
+        primary = _primary_sleep_by_day(self._fetch_cached("sleep", start, end))
+        rows = [(day, row.get("bedtime_start"), row.get("bedtime_end")) for day, row in sorted(primary.items())]
+        df = pd.DataFrame(rows, columns=["day", "bedtime_start", "bedtime_end"])
+        return df.assign(day=pd.to_datetime(df["day"]), recorded_start=df["bedtime_start"])
+
     def spo2_trend(self, start: date, end: date) -> pd.DataFrame:
         data = self._fetch_cached("daily_spo2", start, end)
         records = []
