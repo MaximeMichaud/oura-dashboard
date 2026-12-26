@@ -4,6 +4,7 @@ import os
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import Mock
+from urllib.parse import parse_qs, urlsplit
 from zoneinfo import ZoneInfo
 
 import numpy as np
@@ -15,56 +16,11 @@ from components.sidebar import _today_in_timezone
 from data import providers
 from data.api_provider import ApiProvider
 from data.demo_provider import DemoProvider
-from data.oauth import OAuthToken
 from data.postgres_provider import PostgresProvider
 from sqlalchemy import create_engine, text
 from streamlit.testing.v1 import AppTest
 
 import streamlit as st
-
-
-class _FakeSidebar:
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *_args):
-        return False
-
-    def caption(self, _message):
-        pass
-
-    def expander(self, _label, *, expanded):
-        assert expanded
-        return self
-
-
-class _FakeStreamlit:
-    def __init__(self):
-        self.session_state = {"provider_mode": "demo"}
-        self.sidebar = _FakeSidebar()
-        self.text_inputs = {}
-        self.rerun_called = False
-
-    def text_input(self, label, **kwargs):
-        self.text_inputs[label] = kwargs
-        return {
-            "Legacy Oura Token": "",
-            "Client ID": "browser-client-id",
-            "Client Secret": "",
-            "Callback URL or code": "authorization-code",
-        }[label]
-
-    def button(self, label):
-        return label == "Connect with OAuth"
-
-    def expander(self, label, *, expanded):
-        return self.sidebar.expander(label, expanded=expanded)
-
-    def rerun(self):
-        self.rerun_called = True
-
-    def __getattr__(self, _name):
-        return lambda *_args, **_kwargs: None
 
 
 def _api_response(*, data, next_token=None):
@@ -74,22 +30,29 @@ def _api_response(*, data, next_token=None):
 
 
 def test_oauth_env_client_secret_is_not_used_as_widget_value(monkeypatch):
-    fake_streamlit = _FakeStreamlit()
-    exchange = Mock(return_value=OAuthToken("access-token", None, None))
+    monkeypatch.setenv("OURA_CLIENT_ID", "browser-client-id")
     monkeypatch.setenv("OURA_CLIENT_SECRET", "server-client-secret")
-    monkeypatch.setattr(providers, "st", fake_streamlit)
-    monkeypatch.setattr(providers, "exchange_authorization_code", exchange)
-
-    providers.show_provider_sidebar()
-
-    assert fake_streamlit.text_inputs["Client Secret"] == {"type": "password"}
-    exchange.assert_called_once_with(
-        client_id="browser-client-id",
-        client_secret="server-client-secret",
-        code="authorization-code",
-        redirect_uri=providers.DEFAULT_REDIRECT_URI,
-    )
-    assert fake_streamlit.rerun_called
+    monkeypatch.delenv("OURA_REDIRECT_URI", raising=False)
+    response = Mock(status_code=200)
+    response.json.return_value = {"access_token": "access-token"}
+    post = Mock(return_value=response)
+    monkeypatch.setattr("data.oauth.requests.post", post)
+    app = AppTest.from_string("from data.providers import show_provider_sidebar\nshow_provider_sidebar()").run()
+    assert not app.exception
+    fields = {box.label: box for box in app.sidebar.text_input}
+    secret, callback = fields["Client Secret"], fields["Callback URL"]
+    assert secret.value == ""
+    assert secret.proto.type == secret.proto.PASSWORD
+    assert callback.proto.type == callback.proto.PASSWORD
+    url = app.sidebar.code[0].value
+    assert "server-client-secret" not in url
+    state = parse_qs(urlsplit(url).query)["state"][0]
+    callback.input(f"{providers.DEFAULT_REDIRECT_URI}?code=authorization-code&state={state}")
+    app.button[0].click().run()
+    assert not app.exception
+    post.assert_called_once()
+    assert post.call_args.kwargs["data"]["client_secret"] == "server-client-secret"
+    assert app.session_state["oura_access_token"] == "access-token"
 
 
 def test_api_workouts_preserve_dashboard_columns():

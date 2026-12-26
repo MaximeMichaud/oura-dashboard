@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import os
+import re
+import secrets
 import time
-from dataclasses import dataclass
-from urllib.parse import parse_qs, urlencode, urlparse
+from dataclasses import dataclass, field
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 import requests
 
@@ -28,22 +32,62 @@ class OAuthError(Exception):
     """Raised when Oura OAuth fails."""
 
 
-def build_authorization_url(client_id: str, redirect_uri: str, scopes: str) -> str:
+@dataclass(frozen=True, repr=False)
+class PendingAuthorization:
+    """One authorization attempt, held only in the initiating Streamlit session."""
+
+    settings: tuple[str, str, str]
+    state: str = field(default_factory=lambda: secrets.token_urlsafe(24))
+    code_verifier: str = field(default_factory=lambda: secrets.token_urlsafe(32))
+
+
+def build_authorization_url(client_id: str, redirect_uri: str, scopes: str, *, state: str, code_verifier: str) -> str:
+    digest = hashlib.sha256(code_verifier.encode("ascii")).digest()
     params = {
         "client_id": client_id,
         "redirect_uri": redirect_uri,
         "response_type": "code",
         "scope": scopes,
+        "state": state,
+        "code_challenge": base64.urlsafe_b64encode(digest).decode("ascii").rstrip("="),
+        "code_challenge_method": "S256",
     }
     return f"{AUTHORIZE_URL}?{urlencode(params)}"
 
 
-def extract_authorization_code(value: str) -> str:
+def extract_authorization_code(value: str, *, redirect_uri: str, expected_state: str) -> str:
+    """Accept only a complete redirect for this session and its registered endpoint."""
     value = value.strip()
-    if value.startswith("http://") or value.startswith("https://"):
-        query = parse_qs(urlparse(value).query)
-        return (query.get("code") or [""])[0]
-    return value
+    invalid_url = "Paste the full callback URL from the address bar, including code and state."
+    # urlsplit silently drops embedded tabs and newlines, and parse_qs accepts broken escapes.
+    if not value.isprintable() or "#" in value or re.search(r"%(?![0-9A-Fa-f]{2})", value):
+        raise OAuthError(invalid_url)
+    try:
+        callback = urlsplit(value)
+        registered = urlsplit(redirect_uri)
+        params = parse_qs(callback.query, keep_blank_values=True, errors="strict")
+        fixed = parse_qs(registered.query, keep_blank_values=True, errors="strict")
+    except ValueError:
+        raise OAuthError(invalid_url) from None
+    if (
+        callback.scheme not in ("http", "https")
+        or not callback.netloc
+        or callback.scheme != registered.scheme
+        or callback.netloc != registered.netloc
+        or callback.path != registered.path
+        or any(params.get(key) != values for key, values in fixed.items())
+    ):
+        raise OAuthError(invalid_url)
+
+    states = params.get("state", [])
+    if len(states) != 1 or not secrets.compare_digest(states[0].encode(), expected_state.encode()):
+        raise OAuthError("The callback state does not match. Open the authorization URL shown in this session.")
+    if "error" in params:
+        raise OAuthError("Oura did not grant access. Open the authorization URL to try again.")
+    codes = params.get("code", [])
+    if len(codes) != 1 or not codes[0].strip() or not codes[0].isprintable():
+        raise OAuthError(invalid_url)
+    return codes[0]
 
 
 def exchange_authorization_code(
@@ -51,6 +95,7 @@ def exchange_authorization_code(
     client_id: str,
     client_secret: str,
     code: str,
+    code_verifier: str,
     redirect_uri: str,
 ) -> OAuthToken:
     return _post_token(
@@ -59,6 +104,7 @@ def exchange_authorization_code(
             "client_id": client_id,
             "client_secret": client_secret,
             "code": code,
+            "code_verifier": code_verifier,
             "redirect_uri": redirect_uri,
         }
     )
@@ -106,9 +152,13 @@ def get_env_oauth_access_token(*, allow_refresh: bool = True) -> str | None:
 
 
 def _post_token(data: dict[str, str]) -> OAuthToken:
-    resp = requests.post(TOKEN_URL, data=data, timeout=30)
-    if not resp.ok:
-        raise OAuthError(_format_oauth_error(resp))
+    try:
+        resp = requests.post(TOKEN_URL, data=data, timeout=30, allow_redirects=False)
+    except requests.RequestException:
+        raise OAuthError("Could not reach Oura. Please try again.") from None
+    if not 200 <= resp.status_code < 300:
+        # The response may echo submitted credentials. Never render it in the sidebar.
+        raise OAuthError(f"OAuth token request failed with HTTP {resp.status_code}")
 
     try:
         body = resp.json()
@@ -135,15 +185,3 @@ def _post_token(data: dict[str, str]) -> OAuthToken:
         expires_at=expires_at,
         scope=body.get("scope"),
     )
-
-
-def _format_oauth_error(resp: requests.Response) -> str:
-    try:
-        body = resp.json()
-    except ValueError:
-        return f"OAuth token request failed with HTTP {resp.status_code}"
-    if isinstance(body, dict):
-        detail = body.get("error_description") or body.get("detail") or body.get("error") or body.get("title")
-        if detail:
-            return f"OAuth token request failed with HTTP {resp.status_code}: {detail}"
-    return f"OAuth token request failed with HTTP {resp.status_code}"

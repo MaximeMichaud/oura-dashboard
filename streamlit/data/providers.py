@@ -4,12 +4,16 @@ from __future__ import annotations
 
 import os
 import time
+from contextlib import nullcontext
+
+from streamlit.runtime.scriptrunner import get_script_run_ctx
 
 import streamlit as st
 from data.oauth import (
     DEFAULT_REDIRECT_URI,
     DEFAULT_SCOPES,
     OAuthError,
+    PendingAuthorization,
     build_authorization_url,
     exchange_authorization_code,
     extract_authorization_code,
@@ -104,40 +108,77 @@ def show_provider_sidebar():
                     st.rerun()
 
                 st.divider()
-                st.caption("OAuth")
-                client_id = st.text_input("Client ID", value=os.environ.get("OURA_CLIENT_ID", ""))
-                submitted_client_secret = st.text_input("Client Secret", type="password")
-                redirect_uri = os.environ.get("OURA_REDIRECT_URI", DEFAULT_REDIRECT_URI)
-                scopes = os.environ.get("OURA_OAUTH_SCOPES", DEFAULT_SCOPES)
+                _show_oauth_setup()
 
-                if client_id:
-                    st.code(build_authorization_url(client_id, redirect_uri, scopes), language="text")
 
-                callback_value = st.text_input("Callback URL or code")
-                if st.button("Connect with OAuth"):
-                    code = extract_authorization_code(callback_value)
-                    client_secret = submitted_client_secret or os.environ.get("OURA_CLIENT_SECRET", "")
-                    if not all((client_id, client_secret, code)):
-                        st.error("Client ID, client secret, and callback code are required.")
-                    else:
-                        try:
-                            oauth_token = exchange_authorization_code(
-                                client_id=client_id,
-                                client_secret=client_secret,
-                                code=code,
-                                redirect_uri=redirect_uri,
-                            )
-                        except OAuthError as exc:
-                            st.error(str(exc))
-                        else:
-                            st.session_state["oura_access_token"] = oauth_token.access_token
-                            if oauth_token.refresh_token:
-                                st.session_state["oura_refresh_token"] = oauth_token.refresh_token
-                            if oauth_token.expires_at:
-                                st.session_state["oura_access_token_expires_at"] = oauth_token.expires_at
-                                expires_in_days = max(0, int((oauth_token.expires_at - time.time()) / 86400))
-                                st.success(f"Connected. Access token expires in about {expires_in_days} days.")
-                            else:
-                                st.success("Connected.")
-                            reset_provider()
-                            st.rerun()
+def _show_oauth_setup():
+    st.caption("OAuth")
+    # Like the shared sidebar filters, keep one widget identity across pages.
+    # A page-local default can otherwise replace a manually entered ID mid-flow.
+    ctx = get_script_run_ctx()
+    with ctx.run_with_active_hash(ctx.pages_manager.main_script_hash) if ctx else nullcontext():
+        client_id = st.text_input("Client ID", value=os.environ.get("OURA_CLIENT_ID", "")).strip()
+    if not client_id:
+        st.session_state.pop("oauth_pending", None)
+        st.caption("Enter your Oura application's client ID to generate an authorization URL.")
+        return
+
+    redirect_uri = os.environ.get("OURA_REDIRECT_URI", DEFAULT_REDIRECT_URI)
+    scopes = os.environ.get("OURA_OAUTH_SCOPES", DEFAULT_SCOPES)
+    settings = (client_id, redirect_uri, scopes)
+    pending = st.session_state.get("oauth_pending")
+    if pending is None or pending.settings != settings:
+        pending = PendingAuthorization(settings)
+        st.session_state["oauth_pending"] = pending
+        # A new attempt must not inherit the previous form's server-side values.
+        st.session_state["oauth_submitted_secret"] = ""
+        st.session_state["oauth_callback"] = ""
+
+    url = build_authorization_url(*settings, state=pending.state, code_verifier=pending.code_verifier)
+    st.caption("Open this URL in a new tab and approve access in Oura.")
+    st.code(url, language="text")
+    st.caption(
+        "Copy the full callback URL from the address bar, including code and state, "
+        "even if the page fails to load. Paste it below in this session."
+    )
+    with st.form("oura_oauth", clear_on_submit=True, border=False):
+        submitted_client_secret = st.text_input(
+            "Client Secret",
+            type="password",
+            key="oauth_submitted_secret",
+            help="Leave blank to use the client secret configured on the server.",
+        )
+        callback = st.text_input("Callback URL", type="password", key="oauth_callback", autocomplete="off")
+        submitted = st.form_submit_button("Connect with OAuth")
+    if not submitted:
+        return
+
+    client_secret = submitted_client_secret or os.environ.get("OURA_CLIENT_SECRET", "")
+    if not client_secret:
+        st.error("A client secret is required.")
+        return
+    try:
+        code = extract_authorization_code(callback, redirect_uri=redirect_uri, expected_state=pending.state)
+        oauth_token = exchange_authorization_code(
+            client_id=client_id,
+            client_secret=client_secret,
+            code=code,
+            code_verifier=pending.code_verifier,
+            redirect_uri=redirect_uri,
+        )
+    except OAuthError as exc:
+        st.error(str(exc))
+        return
+
+    st.session_state.pop("oauth_pending")
+    st.session_state["oura_access_token"] = oauth_token.access_token
+    if oauth_token.refresh_token:
+        st.session_state["oura_refresh_token"] = oauth_token.refresh_token
+    if oauth_token.expires_at:
+        st.session_state["oura_access_token_expires_at"] = oauth_token.expires_at
+        expires_in_days = max(0, int((oauth_token.expires_at - time.time()) / 86400))
+        st.success(f"Connected. Access token expires in about {expires_in_days} days.")
+    else:
+        st.success("Connected.")
+    reset_provider()
+    st.rerun()
