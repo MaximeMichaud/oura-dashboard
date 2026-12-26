@@ -1,17 +1,23 @@
 # Changelog
 
-## Unreleased
+## [0.4.0](https://github.com/MaximeMichaud/oura-dashboard/compare/v0.3.1...v0.4.0) (2026-12-25)
+
+**Upgrading from PostgreSQL 18 requires an offline migration.** Back up the database and configuration
+and verify the backup before starting the updated stack. Follow the [upgrade instructions](README.md#upgrade-an-existing-installation).
 
 ### Features
 
 * Display 30-second sleep phases in Grafana and Streamlit when Oura supplies a usable sequence. Retain five-minute history and align HR and HRV to their own timestamps.
 * Show pulse wave velocity in m/s on Body. Streamlit also displays sleep analysis details, overnight battery alerts, and the time and charge state of the latest battery reading.
+* Track the Oura algorithm version for cardiovascular age and pulse wave velocity. Inspect the version timeline in Grafana or the change markers in Streamlit.
 * Reimport older history for a single dated endpoint with `--once --endpoint sleep --backfill-from YYYY-MM-DD`.
+* Protect new OAuth connections with PKCE S256 and verify the callback state. Standalone Streamlit now accepts the full callback URL. Existing connections need no new approval.
 
 ### Fixes and performance
 
 * Keep the first HRV comparison in a date range, select the same primary sleep session across providers, and calculate trailing weeks using calendar days.
 * Preserve missing measurements and real zeros separately. Break traces at missing samples and show isolated readings.
+* Keep the most recent available cardiovascular age in Overview and Body. If several Oura documents disagree for one day, leave the conflicting measurement blank and keep the other readings.
 * Cover repeated hours at local midnight, handle mixed offsets in Context, and label repeated hours on sensor charts.
 * Keep the chosen night and sidebar filters when changing views. Preserve the timezone across reloads and keep chart legends clear of titles on mobile.
 * Record interrupted syncs and authentication failures without advancing the cursor. Prevent simultaneous runs, pick up OAuth rotations between runs, and reject incomplete API pages.
@@ -19,8 +25,9 @@
 
 ### Upgrade and validation
 
-* Use Python 3.15 for both services and test PostgreSQL 18 and 19. Compose now uses PostgreSQL 19. Existing installations must stop the stack and run `make upgrade-postgres` once. The original 18 cluster stays available for rollback.
-* Apply the schema migration to existing databases before starting the new application images. Old rows keep their five-minute phases. See the [upgrade and backfill instructions](README.md#upgrade-an-existing-installation).
+* Use Python 3.15 for both services and test PostgreSQL 18 and 19. Compose now uses PostgreSQL 19. Stop the stack on 18 and run `make upgrade-postgres` once. The original 18 cluster remains available for rollback **before** writes and OAuth rotations resume.
+* Apply the schema migration before starting updated applications. Old rows keep their five-minute phases. To fill new fields and reconcile older readings, review the [backfill instructions](README.md#historical-backfills). A reimport can clear values the API no longer supplies.
+* Update Grafana to 13.4.1, Streamlit to 1.69.0 and Plotly to 7.3.0. Pin Pillow to the [upstream fix for CVE-2026-137940](https://github.com/python-pillow/Pillow/commit/f1d7ae17507a9131ee5f7599dd045a6ef4d40e08) pending fixed wheels.
 * Run browser checks against both the demo and seeded PostgreSQL data. Label same-repository pull requests and require approval before major PostgreSQL upgrades.
 
 ## [0.3.1](https://github.com/MaximeMichaud/oura-dashboard/compare/v0.3.0...v0.3.1) (2026-11-07)
