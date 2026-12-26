@@ -298,7 +298,8 @@ def test_cardio_algorithm_covers_only_reported_days_in_local_time(dashboard_conn
     ]
 
 
-def test_cardio_age_uses_the_latest_available_age_before_cutoff(dashboard_connection, loaded_dashboards):
+@pytest.mark.parametrize(("uid", "panel_id"), [("oura-body", 11), ("oura-overview", 12)])
+def test_cardio_age_uses_the_latest_available_age_before_cutoff(dashboard_connection, loaded_dashboards, uid, panel_id):
     dashboard_connection.exec_driver_sql(
         "CREATE TEMP TABLE daily_cardiovascular_age (LIKE public.daily_cardiovascular_age) ON COMMIT DROP"
     )
@@ -306,7 +307,7 @@ def test_cardio_age_uses_the_latest_available_age_before_cutoff(dashboard_connec
         "INSERT INTO daily_cardiovascular_age (day, vascular_age, pulse_wave_velocity) VALUES "
         "('2026-09-30', 32, NULL), ('2026-10-02', NULL, 6.75), ('2026-10-03', 38, 6.2)"
     )
-    sql = dashboard_sql(loaded_dashboards, "oura-body", 11, display_timezone="America/Toronto")
+    sql = dashboard_sql(loaded_dashboards, uid, panel_id, display_timezone="America/Toronto")
     assert dashboard_connection.exec_driver_sql(sql).scalar_one() == 32
 
 
