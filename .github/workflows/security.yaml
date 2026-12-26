@@ -36,8 +36,9 @@ jobs:
       - name: Audit ingestion dependencies
         run: pip-audit -r ingestion/requirements.txt
 
-      - name: Audit streamlit dependencies
-        run: pip-audit -r streamlit/requirements.txt
+      # PyPI cannot audit the pinned upstream Pillow commit. OSV checks version ranges.
+      - name: Audit Streamlit dependencies including Pillow
+        run: pip-audit --strict --vulnerability-service osv -r streamlit/requirements.txt
 
       - name: Audit Playwright dependencies
         run: npm audit --prefix scripts --audit-level=high

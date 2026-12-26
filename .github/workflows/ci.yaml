@@ -197,7 +197,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y postgresql-client
+          sudo apt-get install -y postgresql-client libjpeg-dev zlib1g-dev
           pip install -r ingestion/requirements.txt
           pip install -r streamlit/requirements.txt
           pip install pytest pytest-cov

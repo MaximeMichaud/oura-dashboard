@@ -225,6 +225,11 @@ make migrate   # apply the idempotent schema to an existing database volume
 
 ## Local tests
 
+The Streamlit image builds Pillow from the [upstream fix for CVE-2026-137940](https://github.com/python-pillow/Pillow/commit/f1d7ae17507a9131ee5f7599dd045a6ef4d40e08).
+The source archive is pinned by commit and SHA-256 until the fixed Pillow 13.1.0 wheels are available.
+For a local installation outside Docker, install a C compiler and the JPEG and zlib development headers.
+`make audit` checks Streamlit dependencies against OSV, including this source build.
+
 Run `make test` with the project dependencies installed. For the full suite, set `TEST_DATABASE_URL`
 to a **disposable** PostgreSQL database initialized with `postgres/init.sql` and
 `postgres/configure-grafana-role.sql`. Use the same `GRAFANA_DB_PASSWORD` when initializing the role and

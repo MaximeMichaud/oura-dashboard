@@ -58,7 +58,7 @@ test-quick:
 
 audit:
 	pip-audit -r ingestion/requirements.txt
-	pip-audit -r streamlit/requirements.txt
+	pip-audit --strict --vulnerability-service osv -r streamlit/requirements.txt
 	npm audit --prefix scripts --audit-level=high
 
 ci: lint format-check test

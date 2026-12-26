@@ -1,13 +1,16 @@
 FROM python:3.15-alpine
 
 # hadolint ignore=DL3017
-RUN apk upgrade --no-cache && apk add --no-cache libpq
+RUN apk upgrade --no-cache && apk add --no-cache libpq libjpeg-turbo zlib libwebp libwebpdemux libwebpmux freetype
 
 WORKDIR /app
 COPY requirements.txt .
 RUN apk add --no-cache --virtual .build-deps gcc g++ musl-dev postgresql-dev \
+        libjpeg-turbo-dev zlib-dev libwebp-dev freetype-dev \
     && pip install --no-cache-dir -r requirements.txt \
+    && pip check \
     && apk del .build-deps \
+    && python -c "from PIL import features; assert all(features.check(f) for f in ('jpg', 'zlib', 'webp', 'freetype2'))" \
     && rm -rf /usr/local/lib/python3*/site-packages/pip \
               /usr/local/lib/python3*/site-packages/pip-*.dist-info \
               /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.*
