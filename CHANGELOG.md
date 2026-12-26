@@ -2,20 +2,27 @@
 
 ## Unreleased
 
+* Open an Oura Membership Hub export in standalone Streamlit (beta). Explore your own sleep history in one session using CSV files, with optional scores, steps and workouts.
+* Choose custom dates for charts and downloads. Open all history in PostgreSQL or a file session. Completed historical periods include their final day in weekly averages.
+* [Use prebuilt images](docs/setup.md#use-published-images) for the importer and Streamlit in Compose. Local builds remain the default.
 * Include the last requested day of sleep, activity and workouts in both the importer and the direct API dashboard. Use the recorded Oura date for workouts near midnight.
 * Open a connected user's latest night or guide a new user through Oura authorization. An unavailable database or expired connection never falls back to sample data.
 * Compare six nightly measures with the previous 28 days, nights after workouts and weekends. Export the daily readings and groups used in each comparison.
 * Start a disposable 90-day demo of Streamlit and Grafana with `make demo`. The sample stack has its own database and no importer.
 * Explore sleep phases alongside heart rate or HRV, see the latest nap separately and compare weekday and weekend sleep latency.
 * Compare complete weeks, inspect pairs of consecutive dates, and see which days and readiness contributors are missing.
-* Explore scores around a tag and compare workouts with the following night. Activity also shows time without the ring.
-* Compare main sleep duration with a second device from a temporary CSV or a sample watch. Explore a step calendar and a demo of five-minute activity blocks.
-* Download six filtered daily CSVs, a selected night's summary and up to seven SpO₂ averages. A separate experimental Apple Shortcuts generator defaults to preview only. Apple Health writes still need device validation.
+* Explore bedtimes and wake-up times, variation and weekend shifts. Download the calendar with local clock times and elapsed minutes.
+* Compare two scores and four overnight measurements around a tag, with counts for each group. Compare workouts with the following night.
+* Compare sleep duration with a second device from a temporary CSV. Explore a step calendar, time without the ring and five-minute activity blocks when recorded by Oura.
+* Download seven CSVs, a selected night's summary and up to seven SpO₂ averages. A separate experimental Apple Shortcuts generator defaults to preview only. Apple Health writes still need device validation.
 * Show the daily score alongside sleep contributors in Grafana, preserve gaps in daily trends and exclude today's partial steps from weekly averages.
 * Check which scores are available today and see when the latest usable values were recorded. Keep demo readings consistent when changing the time range.
 * Report distinct days added, updated and unchanged for manual daily sleep imports. Omit rejected row values from database error summaries.
+* Save PostgreSQL history with [`make backup`](docs/backup.md). Each archive is checked by restoring into an isolated database and comparing the contents of every included table.
+* Opt in to [webhook alerts](docs/alerts.md) for missed imports and for a ring with no heart rate or battery readings in 48 hours. The default stack has no delivery address.
 
-No schema migration or new OAuth permissions are required to update from 0.4.1.
+Upgrading from 0.4.1 adds two nullable columns to `daily_activity` automatically.
+Existing totals are preserved and no new OAuth permissions are required. See [five-minute activity](docs/operations.md#five-minute-activity) for older dates.
 
 ## [0.4.1](https://github.com/MaximeMichaud/oura-dashboard/compare/v0.4.0...v0.4.1) (2026-12-25)
 

@@ -74,13 +74,16 @@ STREAMLIT_URL=http://127.0.0.1:18502 node --test scripts/streamlit-navigation.te
 make demo-down
 ```
 
-The default standalone image starts with Oura authorization. To check the empty state and then exercise
-the pages together, run isolated containers from the repo root.
+The default standalone image offers Oura authorization and the CSV reader. To exercise both entry
+points and the dashboards, run isolated containers from the repo root.
 
 ```bash
 docker build -t oura-test ./streamlit
 docker run --rm -d --name oura-first-launch -p 127.0.0.1:8503:8501 oura-test
 docker run --rm -d --name oura-test-samples -e OURA_SAMPLE_DATA=true -p 127.0.0.1:8502:8501 oura-test
+for port in 8503 8502; do
+  curl --retry 30 --retry-delay 2 --retry-all-errors --max-time 5 -fsS "http://127.0.0.1:$port/_stcore/health"
+done
 STREAMLIT_URL=http://127.0.0.1:8503 node --test scripts/streamlit-first-launch.test.mjs
 STREAMLIT_URL=http://127.0.0.1:8502 node --test scripts/streamlit-navigation.test.mjs
 docker stop oura-first-launch oura-test-samples
@@ -88,6 +91,17 @@ docker stop oura-first-launch oura-test-samples
 
 `OURA_SAMPLE_DATA=true` selects the standalone test generator. `OURA_DEMO_ONLY=true` is reserved
 for the isolated Compose database. Neither test mode connects to an Oura account.
+
+## Operational checks
+
+The following checks create and remove their own Docker stacks. The backup tests exercise
+PostgreSQL 18 and 19, including a damaged archive and a concurrent import. The alert test
+uses a receiver on an isolated network to check delivery, recovery, restart and removal.
+
+```bash
+TEST_BACKUP_DOCKER=1 python -m pytest -q tests/test_backup.py
+python3 scripts/validate-alerts.py
+```
 
 ## Dependency updates
 

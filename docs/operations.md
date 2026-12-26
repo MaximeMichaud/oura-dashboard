@@ -5,6 +5,13 @@
 Run commands from the repository root. The personal stack stores data in Docker volumes.
 The [test environment](../CONTRIBUTING.md#ui-validation) uses a separate Compose project.
 
+For a routine backup, [run `make backup`](backup.md). It writes an unencrypted archive and report
+outside the repository and tests a restore without interrupting imports. It excludes OAuth tokens.
+For a major version upgrade, use the procedure below to preserve the authorization as well.
+
+The default Grafana alert has no recipient. [Configure an optional webhook](alerts.md) to
+receive notifications when the importer is late or both sensor streams have gone silent.
+
 ## Upgrade an existing installation
 
 Fresh installations start on PostgreSQL 19. For an existing **PostgreSQL 18** installation,
@@ -183,6 +190,19 @@ Only one ingestion process can sync a database at a time. Wait for an active syn
 With `--backfill-from`, exit status 0 means success, 1 means the run failed or was skipped, and 2 means invalid
 arguments. Committed batches survive an interruption. Repeat the same command to update those rows and
 finish the range. The cursor advances only after a successful import.
+
+### Five-minute activity
+
+Open **Activity** → **Explore 5-minute activity**. Select a date to see up to seven days of
+movement and the start, end and duration of each block on the selected day. The axis counts
+elapsed time since the first interval. Hover or tap for local times when available.
+Hatching indicates time without the ring. A missing row means the interval series is unavailable.
+
+Compose adds `class_5_min` and `activity_start` to `daily_activity` on startup.
+The usual sync fills recent dates when Oura provides the series. Older totals remain usable.
+To fetch older intervals, follow the [backfill precautions](#historical-backfills) and use
+`--endpoint daily_activity` with your chosen start date. This replaces the whole daily record
+with the current API response. No extra OAuth scope is needed.
 
 ## API Endpoints
 

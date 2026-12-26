@@ -1,6 +1,16 @@
-# Work with an Oura export
+# Work with your dashboard exports
 
 [Back to the dashboard](../README.md) · [Connect your ring](setup.md)
+
+Already downloaded your data from Oura? [Open the original Membership Hub files](setup.md#open-an-oura-export).
+The examples below use the smaller analysis files you can download from Streamlit.
+
+Choose **Time Range** → **Custom dates** in the sidebar to limit a CSV to a past period.
+Both dates count. Choose the same date twice for a single day. Your selection follows you across
+pages. The live API allows up to 366 dates per selection. **All history** is available for a local
+database or open files. It starts at the earliest recorded day across collections, so a particular
+metric can start later. Cards show the latest available reading as of the end date. Charts labeled
+with a fixed window, such as **Steps (30d)**, look back from that date.
 
 Open **Overview** in your connected dashboard, choose **Last 30 days** and
 click **Download overview CSV**. Save the file as `oura-overview.csv` in your working directory.
@@ -67,6 +77,23 @@ The CSV includes both groups, even for smaller samples. `workout_previous_day` o
 group and 0 for the second. A blank flag means there is no matching day. Reindexing by date is helpful
 for charts because the file ends at the latest night with a reading.
 
+## Read your sleep schedule
+
+In **Sleep** → **Sleep Schedule**, open **See every bedtime and wake-up** and choose
+**Download sleep schedule CSV**. Read each row by its Oura day, usually the wake-up date.
+Missing nights keep an empty row. Naps are excluded.
+
+* `bedtime`, `wake_time` and `midpoint` are local clock times. `minutes_in_bed` is elapsed time
+  between the two timestamps and includes time awake. Use it for durations across clock changes.
+* `clock` identifies the time zone or UTC offset used. `clock_assumed` flags a fallback to your
+  chosen time zone. A night away from home can then appear shifted. If only the original offset
+  is known, it applies to the entire night.
+* The usual times are medians over at least five main nights. The ± value is the median
+  absolute distance from that time. A weekend shift compares the median midpoint on Saturday
+  and Sunday with weekdays and needs at least two nights in each group.
+
+Longer charts group the bars by week. The CSV always contains the individual dates.
+
 ## Compare two devices
 
 In **Sleep**, expand **Compare with another device**. In demo mode, choose **Try a sample watch** to
@@ -86,7 +113,7 @@ minus the other device, so 420 minutes against 405 gives **+15**. A missing valu
 leaves the difference blank. Each device keeps its own scores.
 
 * Use `YYYY-MM-DD` to avoid ambiguous dates. A semicolon separator and decimal commas are supported.
-* The limit is 1 MiB and 3,660 rows. Values must be between 1 and 1,440 minutes. At least one must
+* The limit is 1 MiB and 20,000 rows. Values must be between 1 and 1,440 minutes. At least one must
   exceed 24 to prevent accidentally importing a column of hours.
 * The CSV goes to your Streamlit server. Only upload to an installation you trust. The parsed data stays
   in session memory until you choose **Clear comparison** or the session expires. It never enters PostgreSQL.
@@ -110,7 +137,7 @@ print(heart[["minimum", "average", "maximum"]].tail(7).round(1))
 | --- | --- |
 | Home | Day, time asleep and deep sleep in minutes, HRV in milliseconds and the selected group flag when applicable. |
 | Overview | Day, sleep score, readiness score and steps. |
-| Sleep | Daily score and seven contributor scores in points. The separate JSON file includes the selected Oura day, its score and the main session summary, with duration fields in seconds. |
+| Sleep | Daily score and seven contributor scores in points, and a separate [sleep schedule](#read-your-sleep-schedule) CSV. The JSON file includes the selected Oura day, its score and the main session summary, with duration fields in seconds. |
 | Readiness | Score and nine contributors in points, including fields absent on some days. |
 | Activity | Steps, active and total calories in kcal, equivalent walking distance in km and activity score. |
 | Heart Rate | Minimum, average and maximum heart rate in bpm per local day. |

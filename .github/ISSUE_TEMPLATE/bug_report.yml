@@ -4,7 +4,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Please try the same steps with `make demo`. Use synthetic examples only.
+        For dashboard issues, try the same steps with `make demo`. For file import issues, share only the headers and a fabricated example.
         Omit personal readings, real exports, screenshots of your data, callback URLs, tokens and configuration files.
   - type: input
     id: version
@@ -18,6 +18,7 @@ body:
     attributes:
       label: Where does it happen?
       options:
+        - Oura export files (beta)
         - Standalone sample data
         - Compose demo
         - Personal PostgreSQL installation

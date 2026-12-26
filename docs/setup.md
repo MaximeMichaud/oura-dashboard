@@ -23,6 +23,34 @@ Review the [configuration reference](operations.md#configuration) for ports and 
 The default bind address is `127.0.0.1`. Anyone who can reach the dashboards can view health data.
 Keep them on a trusted machine. Grafana allows anonymous viewing and Streamlit has no login in this stack.
 
+## Use published images
+
+By default, Compose builds the two Python services from your checkout. To use the published
+Linux images on amd64 or arm64, set this line in `.env` before running `make oauth-setup`.
+
+```dotenv
+COMPOSE_FILE=docker-compose.yaml:compose.images.yaml
+```
+
+On Windows, use a semicolon between the filenames. If you also use [webhook alerts](alerts.md),
+keep `compose.alerts.yaml` last in the same list. Run these commands to check the configuration
+and download both images.
+
+```bash
+docker compose --profile ingestion config --images
+docker compose --profile ingestion pull ingestion streamlit
+```
+
+You should see both `ghcr.io/maximemichaud/oura-dashboard` images. If your Compose version
+does not recognize `!reset`, remove the optional file from `COMPOSE_FILE` to build locally.
+The normal setup commands still work. A “No services to build” message is expected.
+
+The default tag is `latest` from a successful build on `main`. To match an exact checkout,
+run `git rev-parse --short=7 HEAD` and set `OURA_IMAGE_TAG` to `sha-` followed by the first
+seven characters. That commit needs a completed [image build](https://github.com/MaximeMichaud/oura-dashboard/actions/workflows/docker-publish.yaml).
+Use the matching checkout for SQL and Grafana. When updating, pull both images again before
+running `make up-full`.
+
 ## Authorize Oura
 
 Use your Oura account and an OAuth application for a new connection.
@@ -97,22 +125,57 @@ See [troubleshooting](operations.md#troubleshooting) for missing readings or a f
 
 ## Standalone Streamlit
 
-For a single session, [register an Oura application](#authorize-oura) with the same redirect URI
-and scopes. Skip the Make commands. Run the [published image](../README.md#connect-for-one-session)
-or build Streamlit from the repository root.
+For a single session, run the [published image](../README.md#connect-for-one-session)
+or build Streamlit from the repository root. Skip the Make commands. The standalone app accepts
+either a [downloaded export](#open-an-oura-export) or a live connection.
 
 ```bash
 docker build -t oura-streamlit ./streamlit
 docker run --rm -p 127.0.0.1:8502:8501 oura-streamlit
 ```
 
-Open [Streamlit on port 8502](http://127.0.0.1:8502). On **Connect your Oura Ring**, enter your
+For **Live connection**, [register an Oura application](#authorize-oura) with the same redirect URI
+and scopes. Open [Streamlit on port 8502](http://127.0.0.1:8502). On **Connect your Oura Ring**, enter your
 client ID and choose **Authorize in Oura**. After approval, copy the **entire callback URL**, including `code` and `state`,
 even if the browser cannot reach localhost. Paste it back in the original Streamlit session. Enter the
 client secret if the server has none configured. A code alone cannot identify the originating session.
 Choose **Connect with OAuth**. If you reload the app, start again with the new authorization URL.
 Keep the callback URL private. If a configured database is unavailable, the app offers a retry
 and keeps the database as your source. Sample data is limited to [explicit test setups](../CONTRIBUTING.md#ui-validation).
+
+## Open an Oura export
+
+This beta reads selected CSV files in a standalone session. You need access to your Oura account
+to [download your data](https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data).
+The file reader needs no API application, database or access token.
+
+1. Request your data from the [Membership Hub](https://membership.ouraring.com/). Unzip the download on your computer.
+2. Start [standalone Streamlit](#standalone-streamlit) without any credentials or database settings.
+   On **Connect your Oura Ring**, choose **Open an Oura export (beta)**.
+3. In the **App Data** folder, select **sleepmodel.csv** and any optional files below from the same export.
+   Choose **Open selected CSVs**. Presets end on the last main night, up to today. Choose
+   **All history** to include earlier or later activity records from the other files.
+
+| File | Readings |
+| --- | --- |
+| `sleepmodel.csv` (required) | Main nights, naps, stages, breathing, nightly heart rate and HRV when present |
+| `dailysleep.csv` | Sleep score and contributors |
+| `dailyreadiness.csv` | Readiness score, contributors and temperature deviation |
+| `dailyactivity.csv` | Steps, time without the ring, activity totals and five-minute intervals if included |
+| `workout.csv` | Workouts. Include `dailyactivity.csv` too for the home page comparison. |
+
+Use original UTF-8 CSVs with unique headers, up to 32 MiB combined and 20,000 rows per file.
+The reader accepts semicolons or commas. It expects durations in seconds, dates as `YYYY-MM-DD`,
+timestamps with an offset, and JSON for contributors and heart rate series. Keep at least one
+`long_sleep` record. Multiple sessions on a day are fine. Duplicate daily scores are rejected.
+If parsing fails, try the original sleep file alone, then add optional files one by one.
+For a bug report, share column names and a fabricated example only.
+
+Files go to the Streamlit server. Run it on a machine you trust. Select only the listed files,
+never the entire archive. The dashboard keeps selected readings in session memory, makes no Oura
+requests in file mode and writes no rows to PostgreSQL. Choose **Clear files** in the sidebar
+to remove the session's readings. A reload also starts a new session. For updated readings,
+open a new export or use a live connection. File mode cannot be combined with a connected account.
 
 ## What the Ring demo covers
 
