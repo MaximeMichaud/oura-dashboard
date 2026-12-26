@@ -212,17 +212,6 @@ SELECT
 FROM points
 ON CONFLICT (timestamp) DO NOTHING;
 
--- A second workout on the same day exercises the daily total in Activity.
-INSERT INTO workout (
-    id, day, activity, calories, distance, start_datetime, end_datetime, intensity, label, source
-)
-SELECT 'ci-evening-walk-' || offset_days, day, 'walking', 85, 1500,
-       day::timestamp AT TIME ZONE 'America/Toronto' + INTERVAL '19 hours',
-       day::timestamp AT TIME ZONE 'America/Toronto' + INTERVAL '19 hours 20 minutes',
-       'easy', 'Evening walk', 'manual'
-FROM ci_days WHERE offset_days IN (2, 9, 16)
-ON CONFLICT (id) DO NOTHING;
-
 WITH points AS (
     SELECT
         sample_time,

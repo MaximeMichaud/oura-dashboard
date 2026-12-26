@@ -53,7 +53,13 @@ totals="SELECT count(*), sum(total_sleep), (SELECT count(*) FROM sync_log),
                 AND pgp_sym_decrypt(encrypted_payload, 'fixture') = 'synthetic rotated state')
         FROM sleep_primary"
 before=$(sql -c "$totals")
-[[ $before == '90|2430000|19|1|1' ]]
+# Nights vary in length. Check the old view against the underlying sleep stages
+# before using its exact totals to verify both the upgrade and the rollback.
+stage_seconds=$(sql -c "SELECT sum(light_sleep + deep_sleep + rem_sleep) FROM sleep WHERE type = 'long_sleep'")
+if [[ ! $stage_seconds =~ ^[1-9][0-9]*$ || $before != "90|$stage_seconds|19|1|1" ]]; then
+    echo "Unexpected test data before upgrade. Expected 90|$stage_seconds|19|1|1, got $before" >&2
+    exit 1
+fi
 expect_refusal 'Stop the stack first'
 docker compose stop postgres
 expect_refusal 'personal_report'
