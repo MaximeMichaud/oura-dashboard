@@ -19,14 +19,14 @@ from oura_ingest.config import Config
 class _JsonSession:
     """Fake requests session whose token endpoint returns a fixed JSON body."""
 
-    def __init__(self, body, *, ok=True, status_code=200):
+    def __init__(self, body, *, status_code=200):
         self._body = body
-        self._ok = ok
         self._status_code = status_code
         self.posts = 0
         self.requests = []
 
-    def post(self, url, data, timeout):
+    def post(self, url, data, timeout, *, allow_redirects):
+        assert not allow_redirects
         self.posts += 1
         self.requests.append({"url": url, "data": data, "timeout": timeout})
         body = self._body
@@ -38,7 +38,6 @@ class _JsonSession:
                 return body
 
         response = Response()
-        response.ok = self._ok
         response.status_code = self._status_code
         return response
 
@@ -63,12 +62,21 @@ class _TokenStore:
         self.saved = payload
 
 
-def test_build_authorization_url():
-    url = build_authorization_url("client-id", "http://localhost:8765/callback", "daily workout")
+def test_build_authorization_url_uses_rfc7636_s256_challenge():
+    # Public test vector from RFC 7636, Appendix B.
+    verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"  # pragma: allowlist secret
+    challenge = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"  # pragma: allowlist secret
+    url = build_authorization_url(
+        "client-id", "http://localhost:8765/callback", "daily workout", state="xyz", code_verifier=verifier
+    )
     assert url.startswith("https://cloud.ouraring.com/oauth/authorize?")
     assert "client_id=client-id" in url
     assert "response_type=code" in url
     assert "scope=daily+workout" in url
+    assert "state=xyz" in url
+    assert f"code_challenge={challenge}" in url
+    assert "code_challenge_method=S256" in url
+    assert verifier not in url
 
 
 def test_static_token_provider_returns_the_same_token_when_refresh_is_forced():
@@ -80,20 +88,25 @@ def test_static_token_provider_returns_the_same_token_when_refresh_is_forced():
 
 
 def test_extract_authorization_code_from_callback_url():
-    code = extract_authorization_code("http://localhost:8765/callback?iss=x&code=abc123")
-    assert code == "abc123"
+    url = "http://localhost:8765/callback?iss=x&code=abc%2B123&state=known"
+    assert extract_authorization_code(url, expected_state="known") == "abc+123"
 
 
 @pytest.mark.parametrize(
-    ("value", "expected"),
+    "value",
     [
-        ("  ", ""),
-        (" direct-code ", "direct-code"),
-        ("https://localhost/callback?state=known", ""),
+        "direct-code",
+        "/callback?code=x&state=",
+        "/callback?code=x&state=%C3%A9",
+        "/callback?code=x&state=known&state=",
+        "/callback?code=x&code=y&state=known",
+        "/callback?code=%20&state=known",
+        "/callback?code=x&error=&state=known",
     ],
 )
-def test_extract_authorization_code_handles_manual_and_missing_values(value, expected):
-    assert extract_authorization_code(value) == expected
+def test_extract_authorization_code_rejects_ambiguous_or_invalid_callbacks(value):
+    with pytest.raises(OAuthError):
+        extract_authorization_code(value, expected_state="known")
 
 
 def test_exchange_authorization_code_posts_expected_payload(monkeypatch):
@@ -111,6 +124,7 @@ def test_exchange_authorization_code_posts_expected_payload(monkeypatch):
         client_id="client-id",
         client_secret="client-secret",
         code="authorization-code",
+        code_verifier="v" * 43,
         redirect_uri="http://localhost:8765/callback",
         session=session,
     )
@@ -125,6 +139,7 @@ def test_exchange_authorization_code_posts_expected_payload(monkeypatch):
             "data": {
                 "grant_type": "authorization_code",
                 "code": "authorization-code",
+                "code_verifier": "v" * 43,
                 "client_id": "client-id",
                 "client_secret": "client-secret",
                 "redirect_uri": "http://localhost:8765/callback",
@@ -236,21 +251,8 @@ def test_env_token_provider_refreshes_expired_oauth_token(monkeypatch):
     monkeypatch.setenv("OURA_ACCESS_TOKEN", "old-token")
     monkeypatch.setenv("OURA_ACCESS_TOKEN_EXPIRES_AT", "1")
 
-    class Session:
-        def post(self, url, data, timeout):
-            class Response:
-                ok = True
-
-                def json(self):
-                    return {
-                        "access_token": "new-token",
-                        "refresh_token": "new-refresh-token",
-                        "expires_in": 3600,
-                    }
-
-            return Response()
-
-    provider = EnvTokenProvider(config=Config(), session=Session())
+    session = _JsonSession({"access_token": "new-token", "refresh_token": "new-refresh-token", "expires_in": 3600})
+    provider = EnvTokenProvider(config=Config(), session=session)
 
     assert provider.get_token() == "new-token"
     assert provider.config.OURA_REFRESH_TOKEN == "new-refresh-token"
@@ -522,15 +524,17 @@ def test_post_token_requires_access_token():
 )
 def test_post_token_formats_http_errors(body, expected):
     status_code = 400 if isinstance(body, dict) else 502 if isinstance(body, ValueError) else 503
-    session = _JsonSession(body, ok=False, status_code=status_code)
+    session = _JsonSession(body, status_code=status_code)
 
     with pytest.raises(OAuthError, match=f"^{expected}$"):
         _post_token({"grant_type": "refresh_token"}, session=session)
 
 
-def test_build_authorization_url_includes_state():
-    assert "state=xyz" in build_authorization_url("cid", "http://localhost:8765/callback", "daily", state="xyz")
-    assert "state=" not in build_authorization_url("cid", "http://localhost:8765/callback", "daily")
+@pytest.mark.parametrize("status", [307, 400])
+def test_authorization_code_errors_do_not_echo_token_endpoint_details(status):
+    session = _JsonSession({"error_description": "sensitive values"}, status_code=status)
+    with pytest.raises(OAuthError, match=f"^OAuth token request failed with HTTP {status}$"):
+        _post_token({"grant_type": "authorization_code"}, session=session)
 
 
 def test_find_env_file_prefers_existing_env(tmp_path):

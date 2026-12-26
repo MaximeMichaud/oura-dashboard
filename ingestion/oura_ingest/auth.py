@@ -1,12 +1,15 @@
 from __future__ import annotations
 
+import base64
+import hashlib
 import logging
 import os
+import secrets
 import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
-from urllib.parse import parse_qs, urlencode, urlparse
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 import requests
 
@@ -181,26 +184,34 @@ class EnvTokenProvider:
             os.environ["OURA_ACCESS_TOKEN_EXPIRES_AT"] = str(token.expires_at)
 
 
-def build_authorization_url(client_id: str, redirect_uri: str, scopes: str, state: str | None = None) -> str:
+def build_authorization_url(client_id: str, redirect_uri: str, scopes: str, *, state: str, code_verifier: str) -> str:
+    digest = hashlib.sha256(code_verifier.encode("ascii")).digest()
     params = {
         "client_id": client_id,
         "redirect_uri": redirect_uri,
         "response_type": "code",
         "scope": scopes,
+        "state": state,
+        "code_challenge": base64.urlsafe_b64encode(digest).decode("ascii").rstrip("="),
+        "code_challenge_method": "S256",
     }
-    if state:
-        params["state"] = state
     return f"{AUTHORIZE_URL}?{urlencode(params)}"
 
 
-def extract_authorization_code(value: str) -> str:
-    value = value.strip()
-    if not value:
-        return ""
-    if value.startswith("http://") or value.startswith("https://"):
-        query = parse_qs(urlparse(value).query)
-        return (query.get("code") or [""])[0]
-    return value
+def extract_authorization_code(value: str, *, expected_state: str) -> str:
+    params = parse_qs(urlsplit(value).query, keep_blank_values=True)
+    states = params.get("state", [])
+    if len(states) != 1 or not secrets.compare_digest(states[0].encode(), expected_state.encode()):
+        raise OAuthError("state_mismatch")
+    if "error" in params:
+        # Never print arbitrary callback parameters in the terminal.
+        raise OAuthError("access_denied" if params["error"] == ["access_denied"] else "authorization_failed")
+    codes = params.get("code", [])
+    if not codes:
+        raise OAuthError("missing_code")
+    if len(codes) != 1 or not codes[0].strip():
+        raise OAuthError("invalid_code")
+    return codes[0]
 
 
 def exchange_authorization_code(
@@ -208,6 +219,7 @@ def exchange_authorization_code(
     client_id: str,
     client_secret: str,
     code: str,
+    code_verifier: str,
     redirect_uri: str,
     session: requests.Session | None = None,
 ) -> OAuthToken:
@@ -215,6 +227,7 @@ def exchange_authorization_code(
         {
             "grant_type": "authorization_code",
             "code": code,
+            "code_verifier": code_verifier,
             "client_id": client_id,
             "client_secret": client_secret,
             "redirect_uri": redirect_uri,
@@ -243,8 +256,11 @@ def refresh_access_token(
 
 def _post_token(data: dict[str, str], session: requests.Session | None = None) -> OAuthToken:
     http = session or requests.Session()
-    resp = http.post(TOKEN_URL, data=data, timeout=30)
-    if not resp.ok:
+    # A 307/308 redirect would forward the whole form, including the client secret.
+    resp = http.post(TOKEN_URL, data=data, timeout=30, allow_redirects=False)
+    if not 200 <= resp.status_code < 300:
+        if data["grant_type"] == "authorization_code":
+            raise OAuthError(f"OAuth token request failed with HTTP {resp.status_code}")
         raise OAuthError(_format_oauth_error(resp))
 
     try:

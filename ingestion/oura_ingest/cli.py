@@ -11,13 +11,14 @@ import time
 from datetime import date, timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import urlsplit
 
 from .auth import (
     EnvTokenProvider,
     OAuthError,
     build_authorization_url,
     exchange_authorization_code,
+    extract_authorization_code,
     find_env_file,
     update_env_file,
 )
@@ -83,9 +84,11 @@ def _run_oauth_setup(env_file: str | None, host: str, port: int) -> int:
     client_secret = os.environ.get("OURA_CLIENT_SECRET") or getpass.getpass("Oura client secret: ").strip()
     # Honour a user-registered redirect URI; only fall back to the local default.
     redirect_uri = os.environ.get("OURA_REDIRECT_URI") or f"http://localhost:{port}/callback"
-    bind_port = urlparse(redirect_uri).port or port
+    redirect = urlsplit(redirect_uri)
+    bind_port = redirect.port or port
     scopes = os.environ.get("OURA_OAUTH_SCOPES", cfg.OURA_OAUTH_SCOPES)
     state = secrets.token_urlsafe(24)
+    code_verifier = secrets.token_urlsafe(32)
     result: dict[str, object] = {}
 
     class OAuthCallbackHandler(BaseHTTPRequestHandler):
@@ -93,28 +96,25 @@ def _run_oauth_setup(env_file: str | None, host: str, port: int) -> int:
             return
 
         def do_GET(self):
-            parsed = urlparse(self.path)
-            if parsed.path != "/callback":
+            if self.path.partition("?")[0] != (redirect.path or "/"):
                 self.send_response(404)
                 self.end_headers()
                 return
 
-            params = parse_qs(parsed.query)
-            code = (params.get("code") or [""])[0]
-            error = (params.get("error") or [""])[0]
-            returned_state = (params.get("state") or [""])[0]
-            if error or not code:
-                result.update({"ok": False, "error": error or "missing_code"})
+            try:
+                code = extract_authorization_code(self.path, expected_state=state)
+            except OAuthError as exc:
+                result.update({"ok": False, "error": str(exc)})
                 message = "Oura OAuth failed. You can close this tab."
-            elif returned_state != state:
-                result.update({"ok": False, "error": "state_mismatch"})
-                message = "Oura OAuth failed (state mismatch). You can close this tab."
+                if str(exc) == "state_mismatch":
+                    message = "Oura OAuth failed (state mismatch). You can close this tab."
             else:
                 try:
                     token = exchange_authorization_code(
                         client_id=client_id,
                         client_secret=client_secret,
                         code=code,
+                        code_verifier=code_verifier,
                         redirect_uri=redirect_uri,
                     )
                     env_path = find_env_file() if env_file is None else Path(env_file)
@@ -135,21 +135,24 @@ def _run_oauth_setup(env_file: str | None, host: str, port: int) -> int:
                     result.update({"ok": True, "env_file": str(env_path)})
                     try:
                         result["daily_sleep_records"] = _test_token(token.access_token)
-                    except Exception as exc:
-                        result["warning"] = f"tokens saved but API test failed: {exc}"
+                    except Exception:
+                        result["warning"] = "tokens saved but API test failed"
                     message = "Oura OAuth succeeded. You can close this tab."
                 except Exception as exc:
-                    result.update({"ok": False, "error": str(exc)})
+                    reason = str(exc) if isinstance(exc, OAuthError) else "OAuth token exchange or storage failed"
+                    result.update({"ok": False, "error": reason})
                     message = "Oura OAuth token exchange failed. You can close this tab."
 
             payload = f"<html><body><h1>{message}</h1></body></html>".encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(payload)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Referrer-Policy", "no-referrer")
             self.end_headers()
             self.wfile.write(payload)
 
-    auth_url = build_authorization_url(client_id, redirect_uri, scopes, state=state)
+    auth_url = build_authorization_url(client_id, redirect_uri, scopes, state=state, code_verifier=code_verifier)
     print("Open this URL in your browser and approve access:")
     print(auth_url)
     print(f"Waiting for OAuth callback on {redirect_uri} ...")

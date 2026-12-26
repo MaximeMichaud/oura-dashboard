@@ -1,12 +1,16 @@
 """Tests for oura_ingest.cli (task 41)."""
 
+import base64
+import hashlib
 import json
+import re
 import signal
 import threading
 from datetime import date
 from http.client import HTTPConnection
 from http.server import HTTPServer
 from unittest.mock import MagicMock, patch
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
@@ -85,37 +89,48 @@ class TestOAuthSetup:
         assert exc.value.code == 0
         mock_setup.assert_called_once_with(".env", "0.0.0.0", 9999)
 
-    def test_callback_exchanges_code_and_persists_tokens(self, tmp_path, monkeypatch, capsys):
+    @pytest.mark.parametrize("path", ["/callback", "/oura/return"])
+    def test_callback_exchanges_code_and_persists_tokens(self, tmp_path, monkeypatch, capsys, caplog, path):
         from oura_ingest import cli
-        from oura_ingest.auth import OAuthToken
 
         env_file = tmp_path / ".env"
         env_file.write_text("POSTGRES_DB=oura\n")
         monkeypatch.delenv("OURA_CLIENT_ID", raising=False)
         monkeypatch.delenv("OURA_CLIENT_SECRET", raising=False)
-        monkeypatch.setenv("OURA_REDIRECT_URI", "http://localhost:9123/callback")
+        redirect_uri = f"http://localhost:9123{path}"
+        monkeypatch.setenv("OURA_REDIRECT_URI", redirect_uri)
         monkeypatch.setenv("OURA_OAUTH_SCOPES", "daily heartrate")
 
         input_prompt = MagicMock(return_value=" client-id ")
         secret_prompt = MagicMock(return_value=" client-secret ")
         find_env_file = MagicMock(return_value=env_file)
-        exchange_code = MagicMock(
-            return_value=OAuthToken(
-                access_token="access-token",
-                refresh_token="refresh-token",
-                expires_at=1_700_000_000,
-            )
-        )
+        response = MagicMock(status_code=200)
+        response.json.return_value = {
+            "access_token": "access-token",
+            "refresh_token": "refresh-token",
+            "expires_in": 3600,
+        }
+        send = MagicMock(return_value=response)
         smoke_test = MagicMock(return_value=4)
-        server_factory, interaction = _callback_server(["/not-callback", "/callback?code=grant-code&state=test-state"])
+        paths = ["/not-callback"]
+        server_factory, interaction = _callback_server(paths)
+
+        def authorize(address, handler):
+            # Act like a browser following the actual URL printed by this setup run.
+            interaction["output"] = capsys.readouterr().out
+            url = next(line for line in interaction["output"].splitlines() if line.startswith("https://"))
+            interaction["query"] = parse_qs(urlsplit(url).query)
+            state = interaction["query"]["state"][0]
+            paths.append(f"{path}?code=grant-code&state={state}")
+            return server_factory(address, handler)
 
         monkeypatch.setattr("builtins.input", input_prompt)
         monkeypatch.setattr(cli.getpass, "getpass", secret_prompt)
-        monkeypatch.setattr(cli.secrets, "token_urlsafe", MagicMock(return_value="test-state"))
         monkeypatch.setattr(cli, "find_env_file", find_env_file)
-        monkeypatch.setattr(cli, "exchange_authorization_code", exchange_code)
+        monkeypatch.setattr("oura_ingest.auth.time", MagicMock(time=lambda: 1_699_996_400))
+        monkeypatch.setattr("requests.Session.send", send)
         monkeypatch.setattr(cli, "_test_token", smoke_test)
-        monkeypatch.setattr(cli, "HTTPServer", server_factory)
+        monkeypatch.setattr(cli, "HTTPServer", authorize)
         monkeypatch.setattr(cli, "OAUTH_TIMEOUT_SECONDS", 2)
 
         assert cli._run_oauth_setup(None, "127.0.0.1", 8765) == 0
@@ -125,12 +140,27 @@ class TestOAuthSetup:
         assert interaction["responses"][0] == (404, "")
         assert interaction["responses"][1][0] == 200
         assert "Oura OAuth succeeded" in interaction["responses"][1][1]
-        exchange_code.assert_called_once_with(
-            client_id="client-id",
-            client_secret="client-secret",
-            code="grant-code",
-            redirect_uri="http://localhost:9123/callback",
-        )
+        send.assert_called_once()
+        request = send.call_args.args[0]
+        assert request.method == "POST"
+        assert request.url == "https://api.ouraring.com/oauth/token"
+        assert request.headers["Content-Type"] == "application/x-www-form-urlencoded"
+        assert not send.call_args.kwargs["allow_redirects"]
+        form = parse_qs(request.body)
+        verifier = form.pop("code_verifier")[0]
+        assert re.fullmatch(r"[A-Za-z0-9._~-]{43,128}", verifier)
+        assert form == {
+            "grant_type": ["authorization_code"],
+            "client_id": ["client-id"],
+            "client_secret": ["client-secret"],
+            "code": ["grant-code"],
+            "redirect_uri": [redirect_uri],
+        }
+        query = interaction["query"]
+        assert query["redirect_uri"] == [redirect_uri]
+        assert query["code_challenge_method"] == ["S256"]
+        digest = hashlib.sha256(verifier.encode("ascii")).digest()
+        assert query["code_challenge"] == [base64.urlsafe_b64encode(digest).decode().rstrip("=")]
         smoke_test.assert_called_once_with("access-token")
         find_env_file.assert_called_once_with()
 
@@ -142,12 +172,16 @@ class TestOAuthSetup:
             "OURA_REFRESH_TOKEN=refresh-token",
             "OURA_ACCESS_TOKEN=access-token",
             "OURA_ACCESS_TOKEN_EXPIRES_AT=1700000000",
-            "OURA_REDIRECT_URI=http://localhost:9123/callback",
+            f"OURA_REDIRECT_URI={redirect_uri}",
             "OURA_OAUTH_SCOPES=daily heartrate",
         } <= saved_lines
 
         captured = capsys.readouterr()
-        assert "state=test-state" in captured.out
+        output = interaction["output"] + captured.out + captured.err + caplog.text + str(interaction["responses"])
+        for private in (verifier, "client-secret", "grant-code", "access-token", "refresh-token"):
+            assert private not in output
+        assert verifier not in env_file.read_text()
+        assert query["state"][0] not in env_file.read_text()
         result = json.loads(captured.out.strip().splitlines()[-1])
         assert result == {
             "daily_sleep_records": 4,
@@ -171,10 +205,11 @@ class TestOAuthSetup:
             MagicMock(return_value=OAuthToken("saved-access", None, None)),
         )
 
+        tested = []
+
         def failing_smoke_test(access_token):
-            assert access_token == "saved-access"
-            assert "OURA_ACCESS_TOKEN=saved-access" in env_file.read_text()
-            raise RuntimeError("temporary API outage")
+            tested.append((access_token, env_file.read_text()))
+            raise RuntimeError(f"temporary API outage for {access_token}")
 
         server_factory, interaction = _callback_server(["/callback?code=grant-code&state=test-state"])
         monkeypatch.setattr(cli, "_test_token", failing_smoke_test)
@@ -184,19 +219,28 @@ class TestOAuthSetup:
         assert cli._run_oauth_setup(str(env_file), "127.0.0.1", 8765) == 0
         _assert_callback_completed(interaction)
 
+        assert tested == [("saved-access", env_file.read_text())]
         saved_lines = set(env_file.read_text().splitlines())
         assert "OURA_ACCESS_TOKEN=saved-access" in saved_lines
         assert "OURA_REFRESH_TOKEN=" in saved_lines
         assert "OURA_ACCESS_TOKEN_EXPIRES_AT=" in saved_lines
         result = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
-        assert result["warning"] == "tokens saved but API test failed: temporary API outage"
+        assert result["warning"] == "tokens saved but API test failed"
         assert "daily_sleep_records" not in result
 
     @pytest.mark.parametrize(
         ("callback_path", "expected_error", "browser_message"),
         [
             ("/callback?error=access_denied&state=test-state", "access_denied", "Oura OAuth failed."),
+            ("/callback?code=grant&state=test-state&error=private", "authorization_failed", "Oura OAuth failed."),
             ("/callback?state=test-state", "missing_code", "Oura OAuth failed."),
+            ("/callback?code=grant&code=other&state=test-state", "invalid_code", "Oura OAuth failed."),
+            ("/callback?code=grant-code", "state_mismatch", "Oura OAuth failed (state mismatch)."),
+            (
+                "/callback?code=grant-code&state=test-state&state=other",
+                "state_mismatch",
+                "Oura OAuth failed (state mismatch).",
+            ),
             (
                 "/callback?code=grant-code&state=wrong-state",
                 "state_mismatch",
@@ -211,7 +255,7 @@ class TestOAuthSetup:
         monkeypatch.setenv("OURA_CLIENT_SECRET", "client-secret")
         monkeypatch.setenv("OURA_OAUTH_SCOPES", "daily")
         monkeypatch.delenv("OURA_REDIRECT_URI", raising=False)
-        exchange_code = MagicMock()
+        exchange_code = MagicMock(side_effect=AssertionError("Unexpected token exchange"))
         server_factory, interaction = _callback_server([callback_path])
         monkeypatch.setattr(cli.secrets, "token_urlsafe", MagicMock(return_value="test-state"))
         monkeypatch.setattr(cli, "exchange_authorization_code", exchange_code)
@@ -224,9 +268,12 @@ class TestOAuthSetup:
         exchange_code.assert_not_called()
         assert interaction["responses"][0][0] == 200
         assert browser_message in interaction["responses"][0][1]
-        assert f"ERROR: {expected_error}" in capsys.readouterr().err
+        captured = capsys.readouterr()
+        assert f"ERROR: {expected_error}" in captured.err
+        assert "private" not in captured.err + captured.out + str(interaction["responses"])
 
-    def test_callback_reports_token_exchange_error(self, monkeypatch, capsys):
+    @pytest.mark.parametrize("transport_failure", [False, True])
+    def test_callback_reports_token_exchange_error(self, monkeypatch, capsys, transport_failure):
         from oura_ingest import cli
         from oura_ingest.auth import OAuthError
 
@@ -237,11 +284,8 @@ class TestOAuthSetup:
         update_env_file = MagicMock()
         server_factory, interaction = _callback_server(["/callback?code=used-code&state=test-state"])
         monkeypatch.setattr(cli.secrets, "token_urlsafe", MagicMock(return_value="test-state"))
-        monkeypatch.setattr(
-            cli,
-            "exchange_authorization_code",
-            MagicMock(side_effect=OAuthError("authorization code was rejected")),
-        )
+        failure = RuntimeError("private transport data") if transport_failure else OAuthError("code rejected")
+        monkeypatch.setattr(cli, "exchange_authorization_code", MagicMock(side_effect=failure))
         monkeypatch.setattr(cli, "update_env_file", update_env_file)
         monkeypatch.setattr(cli, "HTTPServer", server_factory)
         monkeypatch.setattr(cli, "OAUTH_TIMEOUT_SECONDS", 2)
@@ -252,7 +296,8 @@ class TestOAuthSetup:
         update_env_file.assert_not_called()
         assert interaction["responses"][0][0] == 200
         assert "Oura OAuth token exchange failed" in interaction["responses"][0][1]
-        assert "ERROR: authorization code was rejected" in capsys.readouterr().err
+        expected = "OAuth token exchange or storage failed" if transport_failure else "code rejected"
+        assert capsys.readouterr().err.strip() == f"ERROR: {expected}"
 
     def test_oauth_setup_times_out_and_closes_server(self, monkeypatch, capsys):
         from oura_ingest import cli
