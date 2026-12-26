@@ -284,18 +284,22 @@ STREAMLIT_URL=http://localhost:8502 node --test scripts/streamlit-navigation.tes
 
 ## CLI Flags
 
-The ingestion service supports CLI flags:
+Compose runs the ingestion CLI with the settings from `.env`:
 
 ```bash
 # List all available endpoints
-python -m oura_ingest.cli --list-endpoints
+docker compose --profile ingestion run --rm --no-deps ingestion python -m oura_ingest.cli --list-endpoints
 
 # Sync once and exit (no scheduler)
-python -m oura_ingest.cli --once
+docker compose --profile ingestion run --rm ingestion python -m oura_ingest.cli --once
 
 # Sync a specific endpoint only
-python -m oura_ingest.cli --once --endpoint daily_sleep
+docker compose --profile ingestion run --rm ingestion python -m oura_ingest.cli --once --endpoint daily_sleep
 ```
+
+Without Docker, install `ingestion/requirements.txt` and run `PYTHONPATH=ingestion python -m oura_ingest.cli`
+from the repository root. This form does not load `.env`. Export the variables you need and point
+`POSTGRES_HOST` at a reachable server.
 
 ### Historical backfills
 
