@@ -1219,6 +1219,52 @@ def test_api_pulse_wave_velocity_reuses_the_cardiovascular_history(rows, latest,
     assert [None if pd.isna(value) else value for value in frame["pulse_wave_velocity"]] == expected
 
 
+@pytest.mark.parametrize("reverse", [False, True])
+def test_cardio_conflicts_are_consistent_across_api_cards_trends_and_ingestion(monkeypatch, reverse):
+    from unittest.mock import MagicMock
+
+    from oura_ingest import ingest
+    from oura_ingest.endpoints.cardiovascular import DAILY_CARDIOVASCULAR_AGE_ENDPOINT
+
+    rows = [
+        {"day": "2026-05-01", "version": "v1", "vascular_age": 42, "pulse_wave_velocity": 7.0},
+        {"day": "2026-05-02", "version": "v1", "vascular_age": 41, "pulse_wave_velocity": 6.8},
+        {"day": "2026-05-03", "version": "v1", "vascular_age": 40, "pulse_wave_velocity": 6.7},
+        {"day": "2026-05-02", "version": "v2", "vascular_age": 43, "pulse_wave_velocity": None},
+        {"day": "2026-05-03", "version": "v1", "vascular_age": 40, "pulse_wave_velocity": 7.1},
+    ]
+    if reverse:
+        rows.reverse()
+    provider = ApiProvider("test-token")
+    provider._fetch_cached = lambda name, *_args, **_kwargs: rows if name == "daily_cardiovascular_age" else []
+    end = date(2026, 5, 3)
+    scores = provider.latest_scores(end)
+    assert scores["cardio_age"] == 40
+    assert scores["cardio_age_algorithm_version"] == "v1"
+    assert scores["pulse_wave_velocity"] == 6.8
+    assert scores["pulse_wave_velocity_day"] == "2026-05-02"
+    assert scores["pulse_wave_velocity_algorithm_version"] is None
+
+    frame = provider.cardio_age_trend(date(2026, 5, 1), end)
+    frame["day"] = frame["day"].dt.strftime("%Y-%m-%d")
+    expected = [
+        {"day": "2026-05-01", "algorithm_version": "v1", "vascular_age": 42, "pulse_wave_velocity": 7.0},
+        {"day": "2026-05-02", "algorithm_version": None, "vascular_age": None, "pulse_wave_velocity": 6.8},
+        {"day": "2026-05-03", "algorithm_version": "v1", "vascular_age": 40, "pulse_wave_velocity": None},
+    ]
+    assert frame.astype(object).where(frame.notna(), None).to_dict("records") == expected
+
+    # An intervening page or a database batch boundary must not change a day's result.
+    client = MagicMock()
+    client.fetch_all.return_value = iter(rows)
+    stored = []
+    monkeypatch.setattr(ingest, "BATCH_SIZE", 1)
+    monkeypatch.setattr(ingest, "_upsert_batch", lambda _engine, _table, _pk, batch: stored.extend(batch) or len(batch))
+    monkeypatch.setattr(ingest, "_get_start_date", lambda *_: "2026-05-01")
+    assert ingest.sync_endpoint(MagicMock(), client, DAILY_CARDIOVASCULAR_AGE_ENDPOINT) == 3
+    assert sorted(stored, key=lambda r: r["day"]) == expected
+
+
 def test_api_cardio_trend_without_records_keeps_the_pulse_wave_velocity_column():
     provider = ApiProvider("test-token")
     provider._fetch_cached = lambda *_args, **_kwargs: []

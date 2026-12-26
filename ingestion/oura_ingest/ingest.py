@@ -234,7 +234,7 @@ def sync_endpoint(
     if gap_days > 3 and not ep.always_full_sync:
         log.warning("[%s] Sync gap: %d days behind", ep.name, gap_days)
 
-    # Stream and upsert in chunks instead of buffering all in RAM
+    # Only endpoints with conflicting daily documents need to combine pages before batching.
     stream = _transform_stream(
         ep,
         client.fetch_all(
@@ -245,6 +245,8 @@ def sync_endpoint(
             response_mode=ep.response_mode,
         ),
     )
+    if ep.combine_rows is not None:
+        stream = ep.combine_rows(stream)
     try:
         for batch, pending_error in _chunked(stream, BATCH_SIZE):
             try:

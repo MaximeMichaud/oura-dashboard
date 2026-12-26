@@ -104,6 +104,23 @@ def _local_day_start(day: date, user_timezone: ZoneInfo) -> datetime:
     return datetime.combine(day, datetime_time.min, user_timezone).astimezone(timezone.utc)
 
 
+def _cardio_by_day(records: list[dict]) -> list[dict]:
+    """Match ingestion. Keep unambiguous readings and require agreement on the algorithm."""
+    days = {}
+    for row in records:
+        if not isinstance(row.get("day"), str):
+            continue
+        fields = days.setdefault(row["day"], {})
+        for field in ("vascular_age", "pulse_wave_velocity", "version"):
+            values = fields.setdefault(field, set())
+            if row.get(field) is not None or field == "version":
+                values.add(row.get(field))
+    return [
+        {"day": day, **{k: next(iter(v)) if len(v) == 1 else None for k, v in fields.items()}}
+        for day, fields in days.items()
+    ]
+
+
 def _latest_cardio_reading(records: list[dict], end: date, field: str) -> dict:
     def measured(row):
         value = row.get(field)
@@ -291,7 +308,7 @@ class ApiProvider:
 
         # The two readings share a history but may come from different days and algorithms.
         try:
-            cardio = self._fetch_cached("daily_cardiovascular_age", _HISTORY_START, end_date)
+            cardio = _cardio_by_day(self._fetch_cached("daily_cardiovascular_age", _HISTORY_START, end_date))
         except Exception:
             cardio = []
         for field, key in [("vascular_age", "cardio_age"), ("pulse_wave_velocity", "pulse_wave_velocity")]:
@@ -775,7 +792,7 @@ class ApiProvider:
 
     def cardio_age_trend(self, start: date, end: date) -> pd.DataFrame:
         columns = ["day", "vascular_age", "pulse_wave_velocity", "algorithm_version"]
-        data = self._fetch_cached("daily_cardiovascular_age", start, end)
+        data = _cardio_by_day(self._fetch_cached("daily_cardiovascular_age", start, end))
         if not data:
             return pd.DataFrame(columns=columns)
         # Older records may omit pulse_wave_velocity or version entirely.

@@ -1,4 +1,4 @@
-from ..endpoint import simple_endpoint
+from ..endpoint import Endpoint
 
 
 def _transform(rec: dict) -> dict:
@@ -10,4 +10,24 @@ def _transform(rec: dict) -> dict:
     }
 
 
-DAILY_CARDIOVASCULAR_AGE_ENDPOINT = simple_endpoint("daily_cardiovascular_age", pk="day", transform=_transform)
+def _daily_readings(records):
+    """Compare all pages before a second document for the same day can overwrite the first."""
+    days = {}
+    for row in records:
+        fields = days.setdefault(row["day"], {})
+        for field in ("vascular_age", "pulse_wave_velocity", "algorithm_version"):
+            values = fields.setdefault(field, set())
+            if row[field] is not None or field == "algorithm_version":
+                values.add(row[field])
+    for day, fields in days.items():
+        yield {"day": day, **{k: next(iter(v)) if len(v) == 1 else None for k, v in fields.items()}}
+
+
+DAILY_CARDIOVASCULAR_AGE_ENDPOINT = Endpoint(
+    name="daily_cardiovascular_age",
+    api_path="daily_cardiovascular_age",
+    table="daily_cardiovascular_age",
+    pk="day",
+    transform=_transform,
+    combine_rows=_daily_readings,
+)

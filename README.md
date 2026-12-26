@@ -127,6 +127,9 @@ On Body, Streamlit pairs each latest cardiovascular age and pulse wave velocity 
 measurement date and Oura algorithm version. Diamonds mark the first observation of a different known
 version in each trend. In Grafana, the timeline below those charts shows the version by day.
 Gray marks a reading with an unknown version. Gaps indicate days with neither measurement.
+If multiple documents for the same day disagree on a measurement, both import and direct API mode
+leave that measurement blank. Other unambiguous readings are kept. The version is shown only when
+the documents agree.
 The optional Oura field `version` is stored as `daily_cardiovascular_age.algorithm_version`.
 Existing rows start with a null version. Use a [historical backfill](#historical-backfills) to populate
 older readings when Oura supplies the field.

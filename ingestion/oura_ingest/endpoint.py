@@ -1,3 +1,4 @@
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Callable, Literal
 
@@ -13,6 +14,7 @@ class Endpoint:
     response_mode: Literal["collection", "single"] = "collection"
     initial_history_days: int | None = None
     always_full_sync: bool = False
+    combine_rows: Callable[[Iterable[dict]], Iterable[dict]] | None = None
 
 
 def simple_endpoint(name: str, pk: str, transform: Callable[[dict], dict]) -> Endpoint:
