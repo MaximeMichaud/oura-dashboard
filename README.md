@@ -3,83 +3,81 @@
 [![CI](https://github.com/MaximeMichaud/oura-dashboard/actions/workflows/ci.yaml/badge.svg)](https://github.com/MaximeMichaud/oura-dashboard/actions/workflows/ci.yaml)
 [![Release](https://img.shields.io/github/v/release/MaximeMichaud/oura-dashboard)](https://github.com/MaximeMichaud/oura-dashboard/releases)
 
-**A self-hosted dashboard for your Oura Ring.** See which sleep phase you were in when your heart rate was lowest,
-compare sleep with a second device and download the daily readings behind the charts.
+**A self-hosted Oura Ring dashboard for sleep, HRV, readiness and activity.**
+See how last night compares with your own history. Compare nights after workouts, check how your
+weekends differ and export the readings behind each chart.
 
-[Try the demo](#quick-start) · [Connect your ring](docs/setup.md) · [Upgrade safely](#upgrade-an-existing-installation) · [See all 19 collections](docs/operations.md#api-endpoints)
+[Connect your ring](#quick-start) · [Explore the dashboards](#what-you-can-explore) · [Export your data](#use-the-data-elsewhere) · [Upgrade safely](#upgrade-an-existing-installation)
 
-![A synthetic night in Oura Dashboard. The first low of 51 bpm at 03:20 lines up with deep sleep. A gap marks a missing sample.](docs/images/night.png)
+![Nightly sleep, deep sleep and HRV compared with personal medians, with the workout comparison selected](docs/images/sleep-patterns.png)
 
-*The screenshots use synthetic data. Each dot is one recorded sample. The colored bands below it show the sleep phases.*
+*Public screenshots use test data to keep personal records private. Your dashboard opens your connected history or guides you through Oura authorization.*
 
 ## Quick start
 
-**Try Streamlit without an account.** Run the latest published image with Docker, then open [localhost:8502](http://127.0.0.1:8502).
-This demo generates its own data and needs no database.
+You need **an Oura account, an [Oura API application](https://cloud.ouraring.com/oauth/applications)
+and Docker**. Oura uses [OAuth 2.0](https://cloud.ouraring.com/v2/docs) for new connections.
+Register the redirect URI `http://localhost:8765/callback` and select the
+[requested scopes](docs/setup.md#authorize-oura). Keep your client secret private.
+
+### Connect for one session
 
 ```bash
 docker run --rm -p 127.0.0.1:8502:8501 ghcr.io/maximemichaud/oura-dashboard/streamlit:latest
 ```
 
-**Try the current source with Grafana and Streamlit.** Use Docker Compose v2 and Make.
-This builds the local code, including features that may not yet be in the published image.
-Both apps read the same 90 days of synthetic data. The demo has its own database, ignores your personal `.env`
-and runs without the Oura importer.
+Open [Streamlit](http://127.0.0.1:8502), enter your client ID and choose **Authorize in Oura**.
+Return to the original tab with the full callback URL and your client secret.
+[How the callback works](docs/setup.md#standalone-streamlit).
+
+### Keep your history on your server
+
+For automatic sync, PostgreSQL 19 and all eight Grafana dashboards, use Docker Compose v2 and Make.
+For an existing installation, [read the upgrade guide first](#upgrade-an-existing-installation).
 
 ```bash
 git clone https://github.com/MaximeMichaud/oura-dashboard.git
 cd oura-dashboard
-make demo
+cp -n .env.example .env
 ```
 
-Open [Streamlit](http://127.0.0.1:18502) or [Grafana](http://127.0.0.1:13002).
-Run `make demo-down` to remove the demo. Your personal stack stays separate.
-
-<details>
-<summary>Other ways to run the current source</summary>
-
-For Streamlit alone, run these commands from the checkout and open [localhost:8502](http://127.0.0.1:8502).
+Set your time zone and local passwords in `.env`. Then follow the [setup guide](docs/setup.md)
+to authorize the importer once and start the stack.
 
 ```bash
-docker build -t oura-demo ./streamlit
-docker run --rm -p 127.0.0.1:8502:8501 oura-demo
+make oauth-setup
+make up-full
+make status
 ```
 
-You can also [join deep sleep scores and hours in pandas](docs/exports.md#compare-deep-sleep-scores-and-hours)
-with the same image, offline.
+Open [Streamlit](http://127.0.0.1:8501) for comparisons or [Grafana](http://127.0.0.1:3000)
+for 105 panels. The Python importer syncs [19 Oura collections](docs/operations.md#api-endpoints)
+every 30 minutes by default and revisits the last eight days for late updates.
+Keep both dashboards off the public internet. Anyone who can reach them can see your readings.
 
-For both dashboards without Make, start the Compose demo with the first command and remove it with the second.
+## What changed in your sleep?
 
-```bash
-docker compose --env-file /dev/null -p oura-dashboard-demo -f compose.demo.yaml up -d --build --wait
-docker compose --env-file /dev/null -p oura-dashboard-demo -f compose.demo.yaml down --volumes
-```
+* **How did last night compare?** The home page compares time asleep, deep sleep and heart rate
+  variability (HRV) against the previous 28 days. Each card shows how many nights contributed.
+  Switch **Measure** to lowest heart rate, breathing rate or temperature deviation.
+  Choose **Workouts** to compare the night after a logged workout with other nights, or
+  **Weekends** to compare Saturday and Sunday with weekdays.
+* **When did I wake up?** In **Sleep**, select a night and hover or tap a point to read the
+  time, sleep stage and heart rate. Switch to HRV on the same time axis. Oura's 30-second stages
+  are used when available, with a five-minute fallback.
+* **What changed around a habit?** In **Context** → **Tags**, turn on **Explore scores around a tag**.
+  Choose one of your tags and **Next day**. You can see how many observations support the
+  comparison. A missing tag may simply mean you forgot to log it.
 
-If Docker has exhausted its network address pools, set
-`DEMO_SUBNET` to an unused local subnet before starting the demo.
+![A heart rate sample aligned with its sleep stage in the interactive night view](docs/images/night.png)
 
-</details>
-
-## Three things to try
-
-These links open the local Compose demo.
-
-1. **Explore a night.** In [Sleep](http://127.0.0.1:18502/Sleep), choose a night in the sidebar. Tap a dot to see its time and phase.
-   Switch from heart rate to heart rate variability (HRV). Phases use 30-second data when available, with a five-minute fallback.
-   The original sampling interval stays intact.
-2. **Compare two weeks.** In [Overview](http://127.0.0.1:18502/Overview), check the seven days ending yesterday against the seven before them.
-   Each average shows how many days contributed. Open **Compare next-day scores** to inspect the dates behind each point.
-3. **Check a habit.** In [Context](http://127.0.0.1:18502/Context), open **Tags**, turn on **Explore scores around a tag**
-   and select **Reading** and **Next day**. Compare nights after reading with nights when no reading session was logged.
-   A missing tag could mean you forgot to log the session. A difference in averages cannot tell you its cause.
-
-| Weekly comparison | Scores around a tag |
+| Last week compared with the previous week | Sleep and readiness around a logged event |
 | --- | --- |
-| [![Two weeks of average scores and steps, with the number of days measured](docs/images/week.png)](docs/images/week.png) | [![Sleep and readiness around a logged event, with group sizes and next-day averages](docs/images/tags.png)](docs/images/tags.png) |
+| [![Two weeks of average scores and steps, with the number of days measured](docs/images/week.png)](docs/images/week.png) | [![Group sizes and next-day averages around a tag](docs/images/tags.png)](docs/images/tags.png) |
 
 ## Read a week of sleep
 
-Find the lowest **Score** in the [Grafana Sleep dashboard](http://127.0.0.1:13002/d/oura-sleep/sleep).
+Find the lowest **Score** in the [Grafana Sleep dashboard](http://127.0.0.1:3000/d/oura-sleep/sleep).
 In this sample, December 20 scored **71**. Reading across the row shows **65 points** for deep sleep
 and **96 points** for efficiency. The [pandas example](docs/exports.md#compare-deep-sleep-scores-and-hours)
 shows how to put a score next to the actual time asleep.
@@ -92,37 +90,13 @@ shows how to put a score next to the actual time asleep.
 | Time to fall asleep | Steps by day of the week |
 | --- | --- |
 | [![Median sleep latency of 20 minutes on weekdays and 5 minutes on weekends](docs/images/latency.png)](docs/images/latency.png) | [![Steps calendar with 13,661 steps on the busiest day](docs/images/calendar.png)](docs/images/calendar.png) |
-| In **Sleep**, the median was 15 minutes shorter on weekends in this sample. The comparison includes 22 weekday nights and 9 weekend nights. | In [Activity](http://127.0.0.1:18502/Activity), switch **Trend** to **Calendar**. Each column is a week. Blue means zero steps and gray means no reading. |
-
-The demo also shows how the same 15 active minutes can fall in one stretch or three separate bursts.
-This five-minute activity view uses two fictional half hours. The importer currently stores daily activity totals.
+| In **Sleep**, the median was 15 minutes shorter on weekends in this sample. The comparison includes 22 weekday nights and 9 weekend nights. | In [Activity](http://127.0.0.1:8501/Activity), switch **Trend** to **Calendar**. Each column is a week. Blue means zero steps and gray means no reading. |
 
 </details>
 
-## Connect your ring
-
-Follow the [OAuth setup guide](docs/setup.md) to register an Oura application, configure your time zone and start the importer.
-After creating a new `.env`, run these commands from the project root.
-
-```bash
-make oauth-setup
-make up-full
-make status
-```
-
-The Python importer reads [Oura API v2](https://cloud.ouraring.com/v2/docs) into **PostgreSQL 19**.
-It syncs every 30 minutes by default and revisits recent days so late updates appear in your history.
-Open [Streamlit](http://localhost:8501) for interactive comparisons or [Grafana](http://localhost:3000)
-for eight provisioned dashboards with 105 panels.
-
-![Grafana Overview with daily scores, steps and sleep phases for the same synthetic 30-day period](docs/images/grafana.png)
-
-**Keep your data private.** The default ports bind to loopback. Grafana allows anonymous viewing.
-Keep the dashboards off the public internet and treat exports, backups and OAuth callback URLs as private.
-
-The **Ring** demo simulates a Ring 4. See [sample and device coverage](docs/setup.md#what-the-ring-demo-covers) for details.
-
 ## What you can explore
+
+![Grafana Overview with scores, steps and sleep phases across 30 days](docs/images/grafana.png)
 
 | Page | In Streamlit |
 | --- | --- |
@@ -135,24 +109,24 @@ The **Ring** demo simulates a Ring 4. See [sample and device coverage](docs/setu
 | Context | Tags, sessions and rest mode. Inspect scores up to seven days either side of an event. |
 | Ring | Battery and charging history, hardware, firmware and a profile without email. |
 
-**Curious how a reading gets here?** A sample `contributors.move_every_hour` score of 85 appears as
+**Curious how a reading gets here?** A `contributors.move_every_hour` score of 85 appears as
 **Move Hourly** in Streamlit and **Move Every Hour** in Grafana.
 [Follow the field from the API to both dashboards](CONTRIBUTING.md#trace-one-reading-from-the-api-to-both-dashboards)
-and change it in a test without a ring.
+or review [device coverage](docs/setup.md#what-the-ring-demo-covers).
 
 ## Use the data elsewhere
 
-Download daily CSV files in **Overview**, **Sleep**, **Readiness**, **Activity** and **Heart Rate**.
+Download nightly readings on the **home page** and daily CSV files in **Overview**, **Sleep**, **Readiness**, **Activity** and **Heart Rate**.
 The selected time range applies to each download. Zero is a measurement. Blank cells mean a reading is missing.
 In **Sleep**, the JSON download keeps the daily score separate from the selected main sleep session.
 
-* **Compare a watch and a ring.** Open **Sleep** > **Compare with another device** > **Try a sample watch**.
-  Try the [CSV template](docs/exports.md#compare-two-devices) to compare minutes asleep for each date.
+* **Compare a watch and a ring.** Open **Sleep** > **Compare with another device** > **Download template**.
+  Fill in your watch data and [compare time asleep](docs/exports.md#compare-two-devices) on each date.
 * **Preview a week of oxygen data.** Open **Body** > **Export nightly SpO₂** to review up to seven averages.
   The [Apple Shortcuts guide](docs/apple-health.md) includes a sample file and a screenshot. The optional Apple Health
   import is experimental and still needs testing on an iPhone.
 
-[Explore a week in pandas](docs/exports.md) · [See the database schema](postgres/init.sql) · [Check the API mapping](docs/operations.md#api-endpoints)
+[Analyze your exports in pandas](docs/exports.md) · [See the database schema](postgres/init.sql) · [Check the API mapping](docs/operations.md#api-endpoints)
 
 ## Upgrade an existing installation
 

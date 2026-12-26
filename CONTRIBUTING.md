@@ -55,6 +55,12 @@ running the tests. The tests write and delete rows. Without `TEST_DATABASE_URL`,
 
 ## UI validation
 
+Keep test data separate from your own history. `make demo` starts a disposable PostgreSQL database,
+Streamlit on [port 18502](http://127.0.0.1:18502) and Grafana on [port 13002](http://127.0.0.1:13002).
+It uses 90 days of synthetic readings, ignores your personal `.env` and has no importer.
+If Docker has exhausted its network address pools, set `DEMO_SUBNET` to an unused local subnet.
+Remove only this test environment with `make demo-down`.
+
 The Playwright validators run headlessly on desktop and phone layouts. They write screenshots
 under the system temporary directory (`TMPDIR` when set). Inspect changed panels at both sizes.
 
@@ -67,6 +73,21 @@ STREAMLIT_URL=http://127.0.0.1:18502 node scripts/validate-streamlit.mjs
 STREAMLIT_URL=http://127.0.0.1:18502 node --test scripts/streamlit-navigation.test.mjs
 make demo-down
 ```
+
+The default standalone image starts with Oura authorization. To check the empty state and then exercise
+the pages together, run isolated containers from the repo root.
+
+```bash
+docker build -t oura-test ./streamlit
+docker run --rm -d --name oura-first-launch -p 127.0.0.1:8503:8501 oura-test
+docker run --rm -d --name oura-test-samples -e OURA_SAMPLE_DATA=true -p 127.0.0.1:8502:8501 oura-test
+STREAMLIT_URL=http://127.0.0.1:8503 node --test scripts/streamlit-first-launch.test.mjs
+STREAMLIT_URL=http://127.0.0.1:8502 node --test scripts/streamlit-navigation.test.mjs
+docker stop oura-first-launch oura-test-samples
+```
+
+`OURA_SAMPLE_DATA=true` selects the standalone test generator. `OURA_DEMO_ONLY=true` is reserved
+for the isolated Compose database. Neither test mode connects to an Oura account.
 
 ## Dependency updates
 

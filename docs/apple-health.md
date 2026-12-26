@@ -8,7 +8,7 @@ Start with the preview. It contains no Apple Health actions.
 
 ## Try the demo export
 
-1. Run [the local demo](../README.md#quick-start) and open [Body](http://127.0.0.1:18502/Body).
+1. Run [the isolated test environment](../CONTRIBUTING.md#ui-validation) and open [Body](http://127.0.0.1:18502/Body).
 2. Set the sidebar time zone to the one your phone uses. Choose **Last 30 days**.
 3. Turn on **Export nightly SpO₂**. Review the table and select **Download demo SpO₂ JSON**.
 

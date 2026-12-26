@@ -1,15 +1,15 @@
 # Work with an Oura export
 
-[Back to the dashboard](../README.md) · [Start the demo](../README.md#quick-start)
+[Back to the dashboard](../README.md) · [Connect your ring](setup.md)
 
-Run `make demo`, open [Overview](http://127.0.0.1:18502/Overview), choose **Last 30 days** and
-click **Download overview CSV**. Save the file as `oura-demo-overview.csv` in your working directory.
+Open **Overview** in your connected dashboard, choose **Last 30 days** and
+click **Download overview CSV**. Save the file as `oura-overview.csv` in your working directory.
 In a Python environment with pandas installed, calculate the average over seven calendar dates.
 
 ```python
 import pandas as pd
 
-daily = pd.read_csv("oura-demo-overview.csv", parse_dates=["day"]).set_index("day")
+daily = pd.read_csv("oura-overview.csv", parse_dates=["day"]).set_index("day")
 today = pd.Timestamp.now(tz="America/Toronto").tz_localize(None).normalize()
 week = daily.reindex(pd.date_range(end=today - pd.Timedelta(days=1), periods=7))
 print(week.agg(["mean", "count"]).round(1))
@@ -20,38 +20,51 @@ example leaves it blank. Choosing the last seven rows instead could silently inc
 
 ## Compare deep sleep scores and hours
 
-**Deep Sleep** in the Sleep table is a contributor score in points. **Deep** on the Overview chart
-measures hours asleep in that phase. To compare the two, build the standalone image once from the
-project root. The analysis then runs without a network, a database or an Oura account.
+**Deep Sleep** in the Sleep table is a contributor score in points. **Deep sleep** on the home page
+is a duration. Choose the same period on both pages and save these files to one local directory.
 
-```bash
-docker build -t oura-demo ./streamlit
-docker run --rm -i --network none oura-demo python - <<'PY'
-from datetime import date, timedelta
+1. On the home page, expand **See dates and download readings** and choose **Download nightly readings CSV**.
+2. On **Sleep**, download the sleep contributors CSV.
+
+```python
 import pandas as pd
-from data.demo_provider import DemoProvider
 
-demo = DemoProvider()
-end = date.today() - timedelta(days=1)
-start = end - timedelta(days=6)
-scores = demo.sleep_contributors_table(start, end)[["Date", "Deep Sleep"]].rename(
-    columns={"Date": "day", "Deep Sleep": "deep_sleep_score"}
-)
-hours = demo.sleep_duration_breakdown(start, end)[["day", "deep"]].rename(
-    columns={"deep": "deep_sleep_hours"}
-)
-scores["day"] = pd.to_datetime(scores["day"])
-hours["day"] = pd.to_datetime(hours["day"])
-week = scores.merge(hours, on="day", validate="one_to_one").sort_values("day")
-assert week["day"].tolist() == list(pd.date_range(start, end))
-print(week.round({"deep_sleep_hours": 2}).to_string(index=False))
-PY
+scores = pd.read_csv("oura-sleep.csv", usecols=["day", "deep_sleep_score"], parse_dates=["day"])
+nights = pd.read_csv("oura-nightly-readings.csv", usecols=["day", "deep_minutes"], parse_dates=["day"])
+joined = scores.merge(nights, on="day", how="outer", validate="one_to_one").set_index("day")
+joined["deep_sleep_hours"] = joined["deep_minutes"] / 60
+today = pd.Timestamp.now(tz="America/Toronto").tz_localize(None).normalize()
+week = joined.reindex(pd.date_range(end=today - pd.Timedelta(days=1), periods=7))
+print(week[["deep_sleep_score", "deep_sleep_hours"]].round(2))
 ```
 
-The two tables arrive in opposite orders. Matching on the date keeps each pair together. To check a row,
-run `docker run --rm -p 127.0.0.1:8502:8501 oura-demo` and open [Sleep](http://127.0.0.1:8502/Sleep)
-and [Overview](http://127.0.0.1:8502/Overview). The standalone demo and the Compose demo generate
-different sample histories. Use the standalone app for this example.
+Joining by date keeps scores aligned when the detailed night arrives later. Each missing value stays blank.
+For a reproducible example with no personal data, run the [isolated test stack](../CONTRIBUTING.md#ui-validation)
+and use the same filenames with the `oura-demo-` prefix in place of `oura-`.
+
+## How the home page compares nights
+
+**Personal range** uses main sleep only, excluding naps. Each date has its own median based on the
+preceding 28 calendar days. Selecting **Last 7 days** still uses those 28 days for each comparison.
+A gap never pulls in an older date. At least five readings are needed. The shaded band covers the
+middle half of your previous readings, from the 25th to the 75th percentile. Values outside the
+band are common. A missing reading on the latest night stays missing.
+
+Choose **Measure** to include the lowest heart rate (bpm), breathing rate (breaths per minute)
+or temperature deviation (°C). Temperature comes from Readiness on the same Oura date.
+The CSV includes the selected extra measure and only dates inside the selected period.
+
+**Workouts** pairs each main night with the previous Oura date. Multiple workouts still count as one day.
+Days with no logged workout need either a step count or an activity score to qualify. A recorded zero counts.
+The first night in the range has no preceding day in that range. Missing activity data does not imply rest.
+
+**Weekends** uses the Oura date of each night, with Saturday and Sunday in one group and weekdays in the other.
+Both comparisons need at least five measured nights per group to show a median difference.
+The difference uses the displayed medians. Other factors may account for it.
+
+The CSV includes both groups, even for smaller samples. `workout_previous_day` or `weekend` is 1 for the first
+group and 0 for the second. A blank flag means there is no matching day. Reindexing by date is helpful
+for charts because the file ends at the latest night with a reading.
 
 ## Compare two devices
 
@@ -79,13 +92,13 @@ leaves the difference blank. Each device keeps its own scores.
 
 ## Inspect daily heart rate
 
-Download **Heart Rate** in the demo and save the file as `oura-demo-heart-rate.csv`. This example
+Download the CSV from **Heart Rate** and save the file as `oura-heart-rate.csv`. This example
 shows the last seven dates with readings, in beats per minute. The CSV uses the sidebar time zone.
 
 ```python
 import pandas as pd
 
-heart = pd.read_csv("oura-demo-heart-rate.csv", parse_dates=["day"])
+heart = pd.read_csv("oura-heart-rate.csv", parse_dates=["day"])
 heart = heart.set_index("day", verify_integrity=True)
 print(heart[["minimum", "average", "maximum"]].tail(7).round(1))
 ```
@@ -94,6 +107,7 @@ print(heart[["minimum", "average", "maximum"]].tail(7).round(1))
 
 | Page | Contents |
 | --- | --- |
+| Home | Day, time asleep and deep sleep in minutes, HRV in milliseconds and the selected group flag when applicable. |
 | Overview | Day, sleep score, readiness score and steps. |
 | Sleep | Daily score and seven contributor scores in points. The separate JSON file includes the selected Oura day, its score and the main session summary, with duration fields in seconds. |
 | Readiness | Score and nine contributors in points, including fields absent on some days. |

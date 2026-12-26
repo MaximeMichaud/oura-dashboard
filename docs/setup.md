@@ -1,6 +1,6 @@
 # Connect your Oura Ring
 
-[Back to the dashboard](../README.md) · [Operations](operations.md) · [Try the demo first](../README.md#quick-start)
+[Back to the dashboard](../README.md) · [Operations](operations.md) · [Connect for one session](#standalone-streamlit)
 
 Use this guide for a **new personal installation**. If you already have data, read the
 [upgrade and backup procedure](operations.md#upgrade-an-existing-installation) before updating the checkout.
@@ -25,7 +25,9 @@ Keep them on a trusted machine. Grafana allows anonymous viewing and Streamlit h
 
 ## Authorize Oura
 
-Existing users can keep using `OURA_TOKEN` in `.env`. New Oura API connections should use OAuth.
+Use your Oura account and an OAuth application for a new connection.
+[Oura retired personal access tokens](https://cloud.ouraring.com/v2/docs) in December 2025.
+Leave `OURA_TOKEN` empty on a new installation. It is a compatibility setting for older configurations.
 
 Create an Oura API application at [cloud.ouraring.com/oauth/applications](https://cloud.ouraring.com/oauth/applications).
 
@@ -95,20 +97,22 @@ See [troubleshooting](operations.md#troubleshooting) for missing readings or a f
 
 ## Standalone Streamlit
 
-For a local session without PostgreSQL, build and run Streamlit alone.
+For a single session, [register an Oura application](#authorize-oura) with the same redirect URI
+and scopes. Skip the Make commands. Run the [published image](../README.md#connect-for-one-session)
+or build Streamlit from the repository root.
 
 ```bash
-docker build -t oura-demo ./streamlit
-docker run --rm -p 127.0.0.1:8502:8501 oura-demo
+docker build -t oura-streamlit ./streamlit
+docker run --rm -p 127.0.0.1:8502:8501 oura-streamlit
 ```
 
-Open [Streamlit on port 8502](http://localhost:8502). The initial view uses generated data.
-
-Open **Connect your Oura Ring** and enter your client ID. Open the generated
-URL in a second tab. After approval, copy the **entire callback URL**, including `code` and `state`,
+Open [Streamlit on port 8502](http://127.0.0.1:8502). On **Connect your Oura Ring**, enter your
+client ID and choose **Authorize in Oura**. After approval, copy the **entire callback URL**, including `code` and `state`,
 even if the browser cannot reach localhost. Paste it back in the original Streamlit session. Enter the
 client secret if the server has none configured. A code alone cannot identify the originating session.
-If you reload the app, start again with the new authorization URL. Keep the callback URL private.
+Choose **Connect with OAuth**. If you reload the app, start again with the new authorization URL.
+Keep the callback URL private. If a configured database is unavailable, the app offers a retry
+and keeps the database as your source. Sample data is limited to [explicit test setups](../CONTRIBUTING.md#ui-validation).
 
 ## What the Ring demo covers
 
