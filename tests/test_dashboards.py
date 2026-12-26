@@ -279,6 +279,18 @@ def test_daily_series_uses_selected_civil_days_and_local_midnight(
         assert row[0] == expected
 
 
+def test_cardio_age_uses_the_latest_available_age_before_cutoff(dashboard_connection, loaded_dashboards):
+    dashboard_connection.exec_driver_sql(
+        "CREATE TEMP TABLE daily_cardiovascular_age (LIKE public.daily_cardiovascular_age) ON COMMIT DROP"
+    )
+    dashboard_connection.exec_driver_sql(
+        "INSERT INTO daily_cardiovascular_age (day, vascular_age, pulse_wave_velocity) VALUES "
+        "('2026-09-30', 32, NULL), ('2026-10-02', NULL, 6.75), ('2026-10-03', 38, 6.2)"
+    )
+    sql = dashboard_sql(loaded_dashboards, "oura-body", 11, display_timezone="America/Toronto")
+    assert dashboard_connection.exec_driver_sql(sql).scalar_one() == 32
+
+
 def test_pulse_wave_velocity_keeps_missing_readings_and_local_dates(dashboard_connection, loaded_dashboards):
     dashboard_connection.exec_driver_sql(
         "CREATE TEMP TABLE daily_cardiovascular_age (LIKE public.daily_cardiovascular_age) ON COMMIT DROP"
@@ -680,6 +692,7 @@ def test_short_phase_sequence_does_not_hide_complete_sleep_samples(
 @pytest.mark.parametrize(
     ("uid", "panel", "table", "metric"),
     [
+        ("oura-body", 12, "daily_cardiovascular_age", "vascular_age"),
         ("oura-body", 16, "daily_cardiovascular_age", "pulse_wave_velocity"),
         ("oura-body", 3, "daily_spo2", "spo2_percentage_average"),
         ("oura-overview", 13, "daily_spo2", "spo2_percentage_average"),

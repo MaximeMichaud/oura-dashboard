@@ -522,7 +522,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT vascular_age FROM daily_cardiovascular_age WHERE day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT vascular_age FROM daily_cardiovascular_age WHERE vascular_age IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
           "format": "table"
         }
       ],
@@ -564,7 +564,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, vascular_age as \"Vascular Age\" FROM daily_cardiovascular_age WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "WITH readings AS (\n  SELECT day, vascular_age AS reading FROM daily_cardiovascular_age WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n), calendar AS (\n  SELECT generate_series(min(day)::timestamp, max(day)::timestamp, interval '1 day')::date AS day FROM readings\n)\nSELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, reading AS \"Vascular Age\"\nFROM calendar LEFT JOIN readings USING (day) ORDER BY day",
           "format": "time_series"
         }
       ],
@@ -579,7 +579,7 @@
             "gradientMode": "scheme",
             "lineWidth": 2,
             "pointSize": 5,
-            "showPoints": "auto",
+            "showPoints": "always",
             "spanNulls": false
           }
         },
