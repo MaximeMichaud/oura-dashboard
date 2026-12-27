@@ -53,6 +53,30 @@ to a **disposable** PostgreSQL database initialized with `postgres/init.sql` and
 `postgres/configure-grafana-role.sql`. Use the same `GRAFANA_DB_PASSWORD` when initializing the role and
 running the tests. The tests write and delete rows. Without `TEST_DATABASE_URL`, database tests are skipped.
 
+## Offline sleep viewer
+
+The [browser viewer](docs/sleep-year.md) has no runtime dependency or server. Edit [the source](web/year)
+and rebuild the empty `streamlit/year/index.html` before committing. Streamlit, the terminal and the
+public site use this same file. Keep its single data marker intact. Use Node.js 22.15 or newer
+and Python 3 for the test archives.
+
+```bash
+node scripts/build-year.mjs
+node scripts/build-year.mjs --check
+npm ci --prefix scripts
+./scripts/node_modules/.bin/playwright install chromium
+node --test scripts/year-*.test.mjs
+```
+
+With Firefox and WebKit installed through Playwright, set `YEAR_VIEWER_BROWSERS=chromium,firefox,webkit`
+and `YEAR_ARCHIVE_BROWSERS=chromium,firefox,webkit` to include them. The end-to-end tests open a
+local file with networking disabled and check downloads, language switching, gaps and data removal.
+
+Regenerate the link preview and README screenshot only from the synthetic fixture in
+`node scripts/capture-year.mjs`. Compress them losslessly with
+`oxipng -o 3 --strip safe streamlit/year/preview.png docs/images/sleep-year.png`.
+Do not put a report with personal readings into `streamlit/year/`.
+
 ## UI validation
 
 Keep test data separate from your own history. `make demo` starts a disposable PostgreSQL database,

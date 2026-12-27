@@ -3,27 +3,41 @@
 [![CI](https://github.com/MaximeMichaud/oura-dashboard/actions/workflows/ci.yaml/badge.svg)](https://github.com/MaximeMichaud/oura-dashboard/actions/workflows/ci.yaml)
 [![Release](https://img.shields.io/github/v/release/MaximeMichaud/oura-dashboard)](https://github.com/MaximeMichaud/oura-dashboard/releases)
 
-**A self-hosted Oura Ring dashboard for sleep, HRV, readiness, activity and stress.**
-How did you sleep during a training block compared with the month before?
-See the difference, how many nights you measured and where it falls in your own history.
-Explore in Streamlit and Grafana, or read your PostgreSQL history from the command line.
+**Did you sleep longer than on the same dates last year?** Open your Oura Ring export
+to see the difference, the nights behind it and the gaps in your history. For daily updates,
+self-host the dashboard with Streamlit, Grafana and PostgreSQL to track sleep, HRV, readiness, activity and stress.
 
-[Get started](#quick-start) · [Compare periods](#compare-two-periods) · [CLI](#read-your-history-from-the-terminal) · [Dashboards](#what-you-can-explore) · [Exports](#use-the-data-elsewhere) · [Upgrade](#upgrade-an-existing-installation)
+**[Open your sleep year](https://maximemichaud.github.io/oura-dashboard/)** · [Get your Oura ZIP](docs/sleep-year.md#get-your-own-data) · [Self-host the dashboard](#keep-your-history-on-your-server) · [Français](docs/sleep-year.fr.md)
 
-![Nightly sleep, deep sleep and HRV compared with personal medians, with the workout comparison selected](docs/images/sleep-patterns.png)
+[![Oura sleep year. Each stroke is a night. Two years are compared on the same 291 dates.](docs/images/sleep-year.png)](https://maximemichaud.github.io/oura-dashboard/)
 
-*Public screenshots use test data to keep personal records private. The dashboard opens your own history.*
+*Screenshots use synthetic records for privacy. The viewer starts empty. Your ZIP or CSV stays on your device.*
 
 ## Quick start
 
-You need **Docker** and your own Oura data. Live readings and automatic sync require an Oura
-account and an OAuth application. A downloaded export lets you explore your history offline.
-
-| I want to | Start with | Oura API application |
+| What do you want to do? | Start here | Requirements |
 | --- | --- | --- |
-| Explore my downloaded nights | [Open an export](#connect-for-one-session) in Streamlit (beta) | None |
-| Read the latest data from Oura | [Connect for one session](#connect-for-one-session) in Streamlit | Required |
-| Keep my own database and sync automatically | [Run the full stack](#keep-your-history-on-your-server) with PostgreSQL and Grafana | Required |
+| Explore my sleep history | [Open the browser viewer](https://maximemichaud.github.io/oura-dashboard/) | Oura ZIP or sleep CSV. No installation or API key |
+| Explore scores, steps and workouts from my files | [Open an export in Streamlit](#connect-for-one-session) | Docker and the extracted CSV files |
+| Read live data for one session | [Connect to Oura](#connect-for-one-session) | Docker, an Oura account and an OAuth app |
+| Keep a self-hosted dashboard with automatic sync | [Start the full stack](#keep-your-history-on-your-server) | Docker Compose, Make, an Oura account and an OAuth app |
+
+### Your year in sleep
+
+Sign in to [Oura Membership Hub](https://membership.ouraring.com/) and choose **Export data** →
+**Request your data**. [Oura offers this export even without an active membership](https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data).
+When it's ready, open the ZIP in the [viewer](https://maximemichaud.github.io/oura-dashboard/).
+If you already have `App Data/sleepmodel.csv`, choose that file directly.
+
+* Switch between time asleep, deep sleep, heart rate variability (HRV), lowest heart rate, bedtime and wake-up.
+  Zoom into a month or inspect a single night. Only measures present in the file appear.
+* Compare the same dates across years or the two halves of one history. See the median and count for each group.
+* **Save offline HTML** gives you an empty viewer you can open while disconnected.
+  **Save** keeps your private report, including all imported nights. **Make a poster** creates a PNG
+  with dates and numbers hidden by default. [File formats and privacy](docs/sleep-year.md#work-offline).
+
+Already running Streamlit? Open **Your sleep year** on the home page. Choose
+**Include previous year** to see both years in one file.
 
 ### Connect for one session
 
@@ -44,7 +58,9 @@ Open [Streamlit](http://127.0.0.1:8502) on the same computer.
 
 ### Keep your history on your server
 
-For automatic sync, PostgreSQL 19 and all eight Grafana dashboards, use Docker Compose v2 and Make.
+Use the full stack for sleep, recovery, activity and stress. The Python importer keeps your
+history in PostgreSQL 19. Explore it in Streamlit or Grafana, or [query it from your terminal](#read-your-history-from-the-terminal).
+Start with Docker Compose v2 and Make.
 For an existing installation, [read the upgrade guide first](#upgrade-an-existing-installation).
 
 ```bash
@@ -77,6 +93,8 @@ unencrypted and excludes OAuth tokens, passwords and Grafana settings.
 You can also [enable Grafana alerts](docs/alerts.md) for missed imports or a ring that has
 stopped sending readings. Delivery is off by default.
 
+![Sleep, deep sleep and HRV compared with personal medians, with the workout comparison selected](docs/images/sleep-patterns.png)
+
 ## Compare two periods
 
 Did you sleep longer away from home? Did your readiness change too?
@@ -107,9 +125,10 @@ They make no calls to Oura and require no additional credentials.
 ./oura week --hrv-history             # Compare the last two complete weeks
 ./oura gaps --days 90                 # Find missing dates and days without the ring
 ./oura export activity --last 30      # Write the Activity CSV to stdout
+(umask 077 && ./oura year --previous > "$HOME/oura-sleep-year.html")
 ```
 
-The [CLI guide](docs/cli.md) covers custom periods, JSON output, private files and exit codes.
+The HTML report contains private nightly readings. The [CLI guide](docs/cli.md) covers custom periods, JSON output, private files and exit codes.
 For events missing from Oura, the importer has a separate [read-only comparison](docs/reconciliation.md).
 
 ## What changed in your sleep?
@@ -214,6 +233,7 @@ Read the notes about replacing older measurements before starting.
 
 ## Releases and contributions
 
+If this helps you understand your own sleep, **star the repository** to find it again after your next export.
 Follow [GitHub releases](https://github.com/MaximeMichaud/oura-dashboard/releases) with **Watch** > **Custom** > **Releases**.
 The [changelog](CHANGELOG.md) covers 30-second sleep phases in 0.4.0 and the PostgreSQL upgrade checks in 0.4.1.
 

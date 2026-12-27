@@ -18,7 +18,8 @@ body:
     attributes:
       label: Where does it happen?
       options:
-        - Oura export files (beta)
+        - Sleep year (browser, ZIP or CSV)
+        - Oura export files in Streamlit (beta)
         - Standalone sample data
         - Compose demo
         - Personal PostgreSQL installation

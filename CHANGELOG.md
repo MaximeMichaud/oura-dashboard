@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+* [Open your sleep year](docs/sleep-year.md) from an Oura ZIP or sleep CSV in a single offline HTML file. Compare matching dates, inspect individual nights and create a PNG poster. The viewer works in English and French.
+* Download a private sleep year from Streamlit or run `./oura year --previous` to include the preceding calendar year. Each report shows how many nights were measured.
+
 * Register new OAuth applications in the Oura developer portal. Existing Oura Cloud applications keep a separate edit link.
 * Read your history from the [local CLI](docs/cli.md). Check import and ring status, find gaps, compare periods and export nights, scores, activity, workouts or tags to CSV or JSON.
 * Compare two periods in Overview and save a [printable report](docs/exports.md#compare-two-periods). Optionally compare HRV differences with earlier periods of the same lengths and spacing.

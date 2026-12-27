@@ -28,9 +28,12 @@ Run `./oura --help` or `./oura export --help` for the installed version.
 | What did the dashboard record each day? | `./oura nights --days 14 --format csv` | All 14 dates, including empty ones, with scores, steps, sleep seconds and HRV in ms |
 | What changed this week? | `./oura week --hrv-history` | Last seven completed days against the previous seven, with counts per measure |
 | Can I choose two trips of different lengths? | `./oura compare --first 2026-02-01 2026-02-08 --second 2026-04-12 2026-04-21` | Two averages and their difference for each measure |
+| How did my sleep change year over year? | `./oura year --previous` | A private HTML report with the latest measured year and the previous calendar year |
 | Can I take the data to a spreadsheet? | `./oura export activity --last 30` | CSV with the same columns as the Activity download |
 
-`USER_TIMEZONE` determines today. Dates use `YYYY-MM-DD` and include both ends.
+`USER_TIMEZONE` determines today and the fallback clock for sleep times. It defaults to
+`America/Toronto`, as in Streamlit. A sidebar change affects only that browser session.
+Dates use `YYYY-MM-DD` and include both ends.
 `nights` and `gaps` default to 30 days. They and `week` end yesterday unless you set `--end`
 to an earlier date. `compare` accepts two completed, non-overlapping periods in chronological order.
 Each period can cover 1 to 366 days.
@@ -46,8 +49,26 @@ Each period can cover 1 to 366 days.
 * Add `--hrv-history` to either comparison for an optional [historical reference](hrv-variation.md).
   When nights are too sparse the difference is still shown. JSON adds `hrv_variation` with the
   status, the number of earlier comparisons and the reference in milliseconds, if available.
-* Use `--json` on any command. Comparisons give an object with `first`, `second` and `rows`.
+* Use `--json` on any command except `year`, which writes HTML only. Comparisons give an object with `first`, `second` and `rows`.
   `today`, `nights` and `gaps` give `start`, `end` and `rows`. `export` gives an array of records.
+
+## Save your sleep year
+
+```bash
+umask 077
+mkdir -p "$HOME/oura-exports"
+./oura year --previous > "$HOME/oura-exports/oura-sleep-year.html"
+```
+
+Open the file directly in a browser, even offline. The [interactive report](sleep-year.md)
+includes all measurements for each main night in the chosen years. It is unencrypted.
+Store it privately. Standard output contains the HTML only. Counts and warnings go to stderr.
+
+`./oura year 2025` selects 2025 alone. Without a year, the reader uses the latest Oura
+date with a measured main sleep. `--previous` adds the calendar year immediately before it.
+If that earlier year is empty, the report contains only the requested year and the command
+prints a notice. A year must be four digits from 2000 through the current year.
+Choosing an empty year produces no HTML. Use a new filename to avoid overwriting a previous report.
 
 ## Save a private copy
 
@@ -90,6 +111,8 @@ protects text starting with `=`, `+`, `-` or `@` from spreadsheet formula evalua
 | 3 | The reader could not open or query the dashboard database |
 | 4 | `status` needs attention, or `status --strict` found partial coverage |
 | 5 | `gaps --fail-on-gaps` found at least one flagged day |
+| 6 | `year` found no measured main sleep for the requested year, or there is no history |
+| 7 | `year` could not read the viewer template. Update or rebuild Streamlit |
 
 Docker can also fail before the reader starts. Use `docker compose ps` to check the services.
 An importer run uses [its own exit codes](operations.md#cli-flags).

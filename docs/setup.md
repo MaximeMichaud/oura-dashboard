@@ -5,6 +5,10 @@
 Use this guide for a **new personal installation**. If you already have data, read the
 [upgrade and backup procedure](operations.md#upgrade-an-existing-installation) before updating the checkout.
 
+**Already have your Oura ZIP?** [Open your sleep year](sleep-year.md) in a browser without
+installing anything. The ZIP stays on your device. Live data and automatic sync require
+a separate [Oura authorization](#authorize-oura).
+
 ## Prepare the local stack
 
 Use Docker with Compose v2. The setup helper also uses Make. Skip the clone if you already have the project.

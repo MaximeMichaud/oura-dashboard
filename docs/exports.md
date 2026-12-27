@@ -2,7 +2,9 @@
 
 [Back to the dashboard](../README.md) · [Connect your ring](setup.md)
 
-Already downloaded your data from Oura? [Open the original Membership Hub files](setup.md#open-an-oura-export).
+Open a [Membership Hub ZIP in your browser](sleep-year.md) for a sleep calendar or
+[open the extracted files in Streamlit](setup.md#open-an-oura-export) for more measures.
+Streamlit can also save [one or two years as an interactive HTML report](sleep-year.md#start-from-an-existing-dashboard).
 The examples below use the smaller analysis files you can download from Streamlit.
 
 Choose **Time Range** → **Custom dates** in the sidebar to limit a CSV to a past period.
