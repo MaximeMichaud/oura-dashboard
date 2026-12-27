@@ -255,7 +255,8 @@ Under **Workouts**, start and end times use the selected time zone and include t
 The chart and **Compare with the following night** count overlapping minutes once within each
 Oura day. Two sessions from 09:00 to 10:00 and 09:45 to 10:15 give 75 minutes. An incomplete
 or reversed interval leaves the day's duration blank. The comparison uses the main sleep
-dated the next calendar day, even when a workout crossed midnight. The
+dated the next calendar day, even when a workout crossed midnight. Today's workouts show
+**Not yet**. If all selected workouts are from today, the comparison skips the sleep lookup. The
 [terminal export](cli.md) keeps each workout and its own duration on a separate row.
 
 Compose adds `class_5_min` and `activity_start` to `daily_activity` on startup.

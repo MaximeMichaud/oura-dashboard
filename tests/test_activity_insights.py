@@ -437,7 +437,7 @@ def test_api_comparison_costs_nothing_until_enabled_then_one_request(activity_pa
 
     page.toggle[0].set_value(True).run()
     assert not page.exception
-    assert _requests(provider, "sleep") == [(date(2026, 10, 28), date(2026, 11, 3))]
+    assert _requests(provider, "sleep") == [(date(2026, 11, 1), date(2026, 11, 3))]
     pairs = page.dataframe[1].value
     assert pairs["night"].tolist() == ["2026-11-03", "Night unavailable", "2026-11-01"]
     assert pairs["duration_min"].tolist() == [60, 45, 30]
@@ -500,7 +500,7 @@ def test_postgres_comparison_adds_two_range_queries_only_when_enabled(monkeypatc
     page.toggle[0].set_value(True).run()
     assert not page.exception
     nights = [params for sql, params in queries if "sleep" in sql]
-    assert nights == [{"start": WEDNESDAY, "end": date(2026, 7, 9)}] * 2
+    assert nights == [{"start": WEDNESDAY, "end": WEDNESDAY}] * 2
     (pair,) = page.dataframe[1].value.to_dict("records")
     assert (pair["night"], pair["duration_min"], pair["sleep_h"], pair["hrv_ms"]) == ("2026-07-08", 50, 7.5, 44)
     st.cache_data.clear()
@@ -588,18 +588,42 @@ def test_api_export_leaves_missing_values_blank_and_keeps_zeros():
     assert provider.activity_latest(WEDNESDAY)["distance_km"] == 0
 
 
-def test_today_workout_has_no_following_night_yet(monkeypatch, activity_page):
+@pytest.mark.parametrize("first", [TUESDAY, WEDNESDAY])
+def test_today_workout_has_no_following_night_yet(monkeypatch, activity_page, first):
     monkeypatch.setattr("components.sidebar._today_in_timezone", lambda zone: WEDNESDAY)
     provider = _api_provider(
         daily_activity=[{"day": str(WEDNESDAY), "steps": 250}],
         workout=[_workout(str(WEDNESDAY), "2026-07-08T10:00:00Z", "2026-07-08T10:45:00Z")],
     )
-    page = activity_page(provider, TUESDAY, WEDNESDAY)
+    page = activity_page(provider, first, WEDNESDAY)
     assert "So far today" in _captions(page)
     page.toggle[0].set_value(True).run()
     assert not page.exception
-    assert _requests(provider, "sleep") == [(WEDNESDAY, WEDNESDAY)]
+    assert _requests(provider, "sleep") == []
     assert page.dataframe[1].value["night"].tolist() == ["Not yet"]
+    assert page.dataframe[1].value[["sleep_h", "hrv_ms"]].isna().all().all()
+
+
+def test_new_year_workouts_only_request_the_night_that_has_arrived(monkeypatch, activity_page):
+    today = date(2027, 1, 1)
+    monkeypatch.setattr("components.sidebar._today_in_timezone", lambda zone: today)
+    provider = _api_provider(
+        workout=[
+            _workout("2026-12-31", "2026-12-31T23:40:00-05:00", "2027-01-01T00:10:00-05:00"),
+            _workout("2027-01-01", "2027-01-01T12:00:00-05:00", "2027-01-01T13:00:00-05:00"),
+        ],
+        sleep=[_night("2027-01-01", 7, 47)],
+    )
+    page = activity_page(provider, date(2026, 12, 1), today)
+    assert not _requests(provider, "sleep")
+    page.toggle[0].set_value(True).run()
+    assert not page.exception
+    assert _requests(provider, "sleep") == [(today, today)]
+    pairs = page.dataframe[1].value
+    assert pairs["night"].tolist() == ["Not yet", "2027-01-01"]
+    assert pairs["duration_min"].tolist() == [60, 30]
+    assert pairs.iloc[0][["sleep_h", "hrv_ms"]].isna().all()
+    assert pairs.iloc[1][["sleep_h", "hrv_ms"]].tolist() == [7, 47]
 
 
 def test_demo_includes_two_workouts_on_a_single_day():

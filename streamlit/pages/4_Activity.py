@@ -184,7 +184,8 @@ workout_df = provider.workouts(start, end)
 if not workout_df.empty:
     # Workout table
     display_df = workout_df.copy()
-    display_df["day"] = pd.to_datetime(display_df["day"]).dt.date
+    workout_days = pd.to_datetime(workout_df["day"]).dt.date
+    display_df["day"] = workout_days
     for field in ("start_datetime", "end_datetime"):
         if field in display_df:
             display_df[field] = local_times(display_df[field], timezone)
@@ -215,11 +216,15 @@ if not workout_df.empty:
         "Compare with the following night",
         help="Shows the main sleep dated the day after each workout day. Sleep data loads only when this is on.",
     ):
-        # Shift the whole window by one day to cover every following night with one range.
-        nights = (start + timedelta(days=1), min(end + timedelta(days=1), today))
-        comparison = following_nights(
-            workout_df, provider.sleep_duration_breakdown(*nights), provider.sleep_hrv_trend(*nights)
-        )
+        # A workout today has no following night yet. Read one range for the other workout days.
+        past = workout_days[workout_days < today]
+        if past.empty:
+            comparison = following_nights(workout_df, pd.DataFrame(), pd.DataFrame())
+        else:
+            nights = (past.min() + timedelta(days=1), past.max() + timedelta(days=1))
+            comparison = following_nights(
+                workout_df, provider.sleep_duration_breakdown(*nights), provider.sleep_hrv_trend(*nights)
+            )
         comparison.loc[comparison["day"].dt.date >= today, "night"] = "Not yet"
         st.dataframe(
             comparison,
