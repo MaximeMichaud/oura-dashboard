@@ -79,6 +79,19 @@ The CSV includes both groups, even for smaller samples. `workout_previous_day` o
 group and 0 for the second. A blank flag means there is no matching day. Reindexing by date is helpful
 for charts because the file ends at the latest night with a reading.
 
+## Check the dates behind a correlation
+
+In **Overview**, open **Compare next-day scores**. Each dot corresponds to one table row.
+Compare steps with the next day's sleep score, or nightly HRV with the next day's readiness.
+The table shows both dates in chronological order. A missing day breaks the pair.
+
+* Both dates must be in the selection for steps. For HRV the first readiness score can
+  use the previous night's reading, even if it falls just before the selection.
+* Zero steps count. A nightly HRV average of zero or less is treated as missing in the
+  dashboard, weekly averages and comparisons. The readiness score stays visible.
+* Pearson's correlation needs at least five complete pairs and two values that vary.
+  A few unusual days can change it. It does not tell you what caused a change.
+
 ## Compare two periods
 
 In **Overview**, expand **Check missing days or compare periods**. Start with **Missing days** to

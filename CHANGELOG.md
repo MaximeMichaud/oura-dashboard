@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Keep nonpositive nightly HRV averages out of Streamlit and Grafana trends, weekly averages and comparisons. The next-day table shows each pair in date order, even for unsorted files.
 * Keep the other two scores and the sleep year available when Oura declines access to a daily collection. The affected score is marked unavailable.
 * Distinguish variable sleep schedules from missing times in correlation groups. Read daily files with trailing semicolons and match the language and month buttons to their spoken labels.
 * Release the PostgreSQL import lock before disconnecting so an immediate retry can start after an import or a missing-record check.

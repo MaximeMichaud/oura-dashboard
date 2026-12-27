@@ -67,6 +67,10 @@ def _primary_sleep_by_day(records: list[dict]) -> dict[str, dict]:
         day = row["day"]
         if day not in primary or rank(row) < rank(primary[day]):
             primary[day] = row
+    # Do not edit the source documents in the API or file cache.
+    for day, row in primary.items():
+        if row.get("average_hrv") is not None and heart_rate.nightly_hrv(row["average_hrv"]) is None:
+            primary[day] = {**row, "average_hrv": None}
     return primary
 
 
@@ -481,10 +485,9 @@ class ApiProvider:
             if prev_day in hrv_by_day:
                 records.append({"day": day, "hrv": hrv_by_day[prev_day], "readiness": r.get("score")})
 
-        df = pd.DataFrame(records)
-        if not df.empty:
-            df["day"] = pd.to_datetime(df["day"])
-        return df
+        df = pd.DataFrame(records, columns=["day", "hrv", "readiness"])
+        df["day"] = pd.to_datetime(df["day"])
+        return df.drop_duplicates("day", keep="last").sort_values("day").reset_index(drop=True)
 
     def weekly_trends(self, start: date, end: date, *, end_complete: bool = False) -> dict[str, pd.DataFrame]:
         """Weekly averages and counts. Leave unfinished days out of step totals."""

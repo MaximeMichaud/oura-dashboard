@@ -11,7 +11,7 @@ from components.db import get_engine, query_df
 
 import streamlit as st
 from data import ring
-from data.heart_rate import HeartRateData
+from data.heart_rate import HeartRateData, nightly_hrv
 from data.periods import read_dates
 
 
@@ -251,7 +251,7 @@ class PostgresProvider:
     def hrv_vs_readiness(_self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             """
-            SELECT dr.day, sp.average_hrv AS hrv, dr.score AS readiness
+            SELECT dr.day, CASE WHEN sp.average_hrv > 0 THEN sp.average_hrv END AS hrv, dr.score AS readiness
             FROM daily_readiness dr
             JOIN sleep_primary sp ON sp.day = dr.day - 1
             WHERE dr.day >= :start AND dr.day <= :end
@@ -282,7 +282,8 @@ class PostgresProvider:
         result["hrv"] = query_df(
             """
             SELECT date_trunc('week', day::timestamp) AS week,
-                   AVG(average_hrv)::float8 AS value, COUNT(average_hrv) AS days
+                   (AVG(average_hrv) FILTER (WHERE average_hrv > 0))::float8 AS value,
+                   COUNT(*) FILTER (WHERE average_hrv > 0) AS days
             FROM sleep_primary
             WHERE day >= :start AND day <= :end
             GROUP BY 1 ORDER BY 1
@@ -342,7 +343,11 @@ class PostgresProvider:
         """,
             {"night": night},
         )
-        return df.iloc[0].to_dict() if not df.empty else None
+        if df.empty:
+            return None
+        session = df.iloc[0].to_dict()
+        session["average_hrv"] = nightly_hrv(session.get("average_hrv"))
+        return session
 
     @st.cache_data(ttl=300, show_spinner=False)
     def sleep_phases_pie(_self, night: date) -> dict:
@@ -377,7 +382,7 @@ class PostgresProvider:
     def sleep_hrv_trend(_self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             """
-            SELECT day, average_hrv AS hrv
+            SELECT day, CASE WHEN average_hrv > 0 THEN average_hrv END AS hrv
             FROM sleep_primary
             WHERE day >= :start AND day <= :end
             ORDER BY day

@@ -868,7 +868,7 @@
       "targets": [
         {
           "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT (dr.day::timestamp AT TIME ZONE '$__timezone') AS time, sp.average_hrv AS \"HRV (ms)\", dr.score AS \"Readiness Score\" FROM daily_readiness dr JOIN sleep_primary sp ON sp.day = dr.day - 1 WHERE dr.day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY dr.day",
+          "rawSql": "SELECT (dr.day::timestamp AT TIME ZONE '$__timezone') AS time, CASE WHEN sp.average_hrv > 0 THEN sp.average_hrv END AS \"HRV (ms)\", dr.score AS \"Readiness Score\" FROM daily_readiness dr JOIN sleep_primary sp ON sp.day = dr.day - 1 WHERE dr.day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY dr.day",
           "format": "table",
           "refId": "A"
         }
@@ -1160,7 +1160,7 @@
       "targets": [
         {
           "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT (date_trunc('week', day::timestamp) AT TIME ZONE '$__timezone') AS time, AVG(average_hrv)::numeric(5,1) AS \"Avg HRV\" FROM sleep_primary WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date GROUP BY 1 ORDER BY 1",
+          "rawSql": "SELECT (date_trunc('week', day::timestamp) AT TIME ZONE '$__timezone') AS time, (AVG(average_hrv) FILTER (WHERE average_hrv > 0))::numeric(5,1) AS \"Avg HRV\" FROM sleep_primary WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date GROUP BY 1 ORDER BY 1",
           "format": "table",
           "refId": "A"
         }

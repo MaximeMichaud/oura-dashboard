@@ -1869,3 +1869,48 @@ def test_overview_keeps_a_missing_calendar_day_out_of_both_score_lines(monkeypat
             assert trace["mode"] == "lines+markers"
             assert not trace["connectgaps"]
     assert any("6 of 7" in item.value and "Pearson r = +1.00" in item.value for item in app.caption)
+
+
+def test_overview_pairs_match_the_plotted_nights_and_dates_in_a_shuffled_export(monkeypatch):
+    from data.oura_files import ExportProvider
+
+    # The first readiness score needs the preceding night. The zero on Dec 30
+    # would reverse the sign of the relationship if it counted as measured HRV.
+    days = [date(2026, 12, 29) + timedelta(days=i) for i in range(8)]
+    sleep = ["day;type;total_sleep_duration;average_hrv"]
+    for day, value in zip(days[:-1], [40, 0, 30, "", 50, 60, 70], strict=True):
+        sleep.append(f"{day};long_sleep;25000;{value}")
+    sleep.append(f"{days[1]};late_nap;3600;55")
+    scores = [f"{d};{v}" for d, v in zip(days[1:], [70, 40, 75, 86, 65, 60, 55], strict=True)]
+    provider = ExportProvider(
+        [
+            ("sleepmodel.csv", "\n".join(sleep).encode()),
+            ("dailyreadiness.csv", ("day;score\n" + "\n".join(reversed(scores))).encode()),
+        ]
+    )
+    app = _run_page(monkeypatch, "1_Overview.py", provider, days[1], days[-1])
+    lines = _chart(app, "HRV vs Next-Day Readiness")["data"]
+    assert _plot_values(lines[0]["y"]) == [40, None, 30, None, 50, 60, 70]
+    assert _plot_values(lines[1]["y"]) == [70, 40, 75, 86, 65, 60, 55]
+    assert any("5 of 7" in item.value and "Pearson r = -1.00" in item.value for item in app.caption)
+
+    app.session_state["next_day_scores"] = True
+    app.run()
+    assert any("No consecutive days" in item.value for item in app.info)
+    next(item for item in app.radio if item.label == "Compare").set_value("HRV and next-day readiness").run()
+    assert not app.exception
+    dates = next(table.value for table in app.dataframe if "Score date" in table.value)
+    expected = [
+        ["2026-12-29", 40, "2026-12-30", 70],
+        ["2026-12-31", 30, "2027-01-01", 75],
+        ["2027-01-02", 50, "2027-01-03", 65],
+        ["2027-01-03", 60, "2027-01-04", 60],
+        ["2027-01-04", 70, "2027-01-05", 55],
+    ]
+    assert dates.values.tolist() == expected
+    traces = (json.loads(chart.proto.spec)["data"] for chart in app.get("plotly_chart"))
+    points = next(t for chart in traces for t in chart if t.get("mode") == "markers" and "customdata" in t)
+    assert points["customdata"] == [[row[0], row[2]] for row in expected]
+    assert _plot_values(points["x"]) == [row[1] for row in expected]
+    assert _plot_values(points["y"]) == [row[3] for row in expected]
+    assert any("5 complete pairs." in item.value and "Pearson r = -1.00" in item.value for item in app.caption)

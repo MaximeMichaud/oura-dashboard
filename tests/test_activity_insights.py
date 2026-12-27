@@ -299,6 +299,34 @@ def test_api_comparison_costs_nothing_until_enabled_then_one_request(activity_pa
     assert len(_requests(provider, "sleep")) == 1
 
 
+def test_postgres_workouts_keep_the_next_night_when_its_hrv_is_missing(activity_pg_connection):
+    activity_pg_connection.exec_driver_sql("""
+        CREATE TEMP TABLE workout ON COMMIT DROP AS
+        SELECT day, activity, calories, distance, start_datetime, end_datetime, intensity, source
+        FROM public.workout WITH NO DATA;
+        INSERT INTO workout (day, activity, start_datetime, end_datetime) VALUES
+            ('2026-07-07', 'walking', '2026-07-07 12:00Z', '2026-07-07 12:50Z'),
+            ('2026-07-08', 'walking', '2026-07-08 12:00Z', '2026-07-08 12:30Z');
+        CREATE TEMP TABLE sleep_primary ON COMMIT DROP AS
+        SELECT day, total_sleep, deep_sleep, light_sleep, rem_sleep, awake_time, average_hrv
+        FROM public.sleep_primary WITH NO DATA;
+        INSERT INTO sleep_primary (day, total_sleep, average_hrv) VALUES
+            ('2026-07-08', 27000, 44), ('2026-07-09', 25200, 0);
+    """)
+    provider = PostgresProvider()
+    nights = WEDNESDAY, WEDNESDAY + timedelta(days=1)
+    pairs = following_nights(
+        provider.workouts(TUESDAY, WEDNESDAY),
+        provider.sleep_duration_breakdown(*nights),
+        provider.sleep_hrv_trend(*nights),
+    )
+    assert pairs["night"].tolist() == ["2026-07-09", "2026-07-08"]
+    assert pairs["duration_min"].tolist() == [30, 50]
+    assert pairs["sleep_h"].tolist() == [7, 7.5]
+    assert pairs["hrv_ms"].dropna().tolist() == [44]
+    assert pd.isna(pairs.iloc[0].hrv_ms)
+
+
 def test_postgres_comparison_adds_two_range_queries_only_when_enabled(monkeypatch, activity_page):
     st.cache_data.clear()
     queries = []
@@ -308,7 +336,7 @@ def test_postgres_comparison_adds_two_range_queries_only_when_enabled(monkeypatc
         if "FROM workout" in sql:
             start = pd.Timestamp("2026-07-07 12:00", tz="UTC")
             return pd.DataFrame([_workout(TUESDAY, start, start + pd.Timedelta(minutes=50), distance=5000.0)])
-        if "average_hrv AS hrv" in sql:
+        if "average_hrv" in sql and " AS hrv" in sql:
             return pd.DataFrame({"day": [WEDNESDAY], "hrv": [44.0]})
         if "FROM sleep_primary" in sql:
             return pd.DataFrame({"day": [WEDNESDAY], "deep": [1.5], "light": [4.0], "rem": [2.0], "awake": [0.5]})

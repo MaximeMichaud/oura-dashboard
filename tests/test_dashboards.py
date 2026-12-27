@@ -197,6 +197,27 @@ def test_historical_snapshot_does_not_use_future_records(
     assert with_future_records == historical_records_only
 
 
+def test_nightly_hrv_requires_a_positive_reading_in_both_dashboards(dashboard_connection, loaded_dashboards):
+    dashboard_connection.exec_driver_sql("""
+        CREATE TEMP TABLE sleep (day date, average_hrv real, type text DEFAULT 'long_sleep',
+                                 total_sleep int DEFAULT 28000, id text) ON COMMIT DROP;
+        INSERT INTO sleep (day, average_hrv) VALUES
+            ('2026-09-30', 58), ('2026-10-01', 0), ('2026-10-02', -1), ('2026-10-03', 42);
+        CREATE TEMP VIEW sleep_primary AS SELECT * FROM sleep;
+        CREATE TEMP TABLE daily_readiness (day date, score int) ON COMMIT DROP;
+        INSERT INTO daily_readiness VALUES ('2026-10-01', 70), ('2026-10-02', 75), ('2026-10-03', 80);
+    """)
+
+    def rows(uid, panel):
+        sql = dashboard_sql(loaded_dashboards, uid, panel, "2026-09-30", "2026-10-03")
+        return dashboard_connection.exec_driver_sql(sql.replace("$night", "2026-10-01")).all()
+
+    assert rows("oura-sleep", 3) == [(None,)]
+    assert [row[1:] for row in rows("oura-sleep", 12)] == [(58, 58), (None, 58), (None, 58), (42, 50)]
+    assert [row[1:] for row in rows("oura-overview", 15)] == [(58, 70), (None, 75), (None, 80)]
+    assert [row[1] for row in rows("oura-overview", 20)] == [50]
+
+
 def test_primary_sleep_panels_ignore_missing_duration_when_measured(dashboard_connection, loaded_dashboards):
     dashboard_connection.exec_driver_sql("""
         CREATE TEMP TABLE sleep (

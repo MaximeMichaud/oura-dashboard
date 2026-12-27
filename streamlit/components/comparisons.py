@@ -32,7 +32,7 @@ def inspect_pairs(trend: pd.DataFrame, hrv: pd.DataFrame, days_in_range: int) ->
     """Both tables are already on the page. Opening this view adds no provider reads."""
     if trend.empty and hrv.empty:
         return
-    section = st.expander("Compare next-day scores", on_change="rerun")
+    section = st.expander("Compare next-day scores", key="next_day_scores", on_change="rerun")
     if not section.open:
         return
     with section:
@@ -73,8 +73,9 @@ def inspect_pairs(trend: pd.DataFrame, hrv: pd.DataFrame, days_in_range: int) ->
         )
         fig.update_layout(xaxis_title=x_label, yaxis_title=y_label, height=320, margin=dict(t=10, b=45))
         st.plotly_chart(fig, width="stretch")
+        noun = "pair" if len(pairs) == 1 else "pairs"
         st.caption(
-            f"{len(pairs)} complete pairs. {coverage} {correlation(pairs, x, y)} "
+            f"{len(pairs)} complete {noun}. {coverage} {correlation(pairs, x, y)} "
             "A few unusual days can change the result. An association does not establish cause."
         )
         st.dataframe(dates, hide_index=True, height="auto")

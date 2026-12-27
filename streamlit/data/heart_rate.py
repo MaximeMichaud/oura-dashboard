@@ -1,8 +1,14 @@
-"""Heart rate page data derived from the same sample window."""
+"""Nightly HRV readings and heart rate summaries."""
 
+from math import isfinite
 from typing import NamedTuple
 
 import pandas as pd
+
+
+def nightly_hrv(value: float | None) -> float | None:
+    """Use the same positive nightly average as the sleep year and period comparisons."""
+    return value if value is not None and isfinite(value) and value > 0 else None
 
 
 class HeartRateData(NamedTuple):

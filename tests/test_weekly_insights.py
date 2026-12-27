@@ -171,6 +171,10 @@ def load(request):
                 names = ", ".join(row)
                 values = ", ".join(f":{name}" for name in row)
                 connection.execute(text(f"INSERT INTO {table} ({names}) VALUES ({values})"), row)
+        connection.exec_driver_sql("""
+            CREATE TEMP VIEW sleep AS
+            SELECT day, average_hrv, 'long_sleep' AS type, 27000 AS total_sleep, 'main' AS id FROM sleep_primary
+        """)
         return PostgresProvider()
 
     yield from_api if request.param == "api" else from_postgres
@@ -295,6 +299,28 @@ def test_hrv_pairs_use_the_calendar_day_before_and_need_both_readings(load):
 
     # Tuesday has no HRV from Monday, and Thursday has no readiness score.
     assert paired_days(frame, ["hrv", "readiness"]) == 5
+
+
+def test_nonpositive_nightly_hrv_leaves_a_gap_and_never_pulls_down_the_week(load):
+    days = _days(date(2026, 12, 28), date(2027, 1, 1))
+    values = [42, 0, None, -1, 58]
+    provider = load(
+        {
+            "sleep_primary": [{"day": day, "average_hrv": hrv} for day, hrv in zip(days, values, strict=True)],
+            "daily_readiness": [{"day": day + timedelta(days=1), "score": 80} for day in reversed(days)],
+        }
+    )
+
+    trend = provider.sleep_hrv_trend(days[0], days[-1])
+    scores = provider.hrv_vs_readiness(days[1], days[-1] + timedelta(days=1))
+    assert [pd.Timestamp(day).date() for day in scores.day] == [day + timedelta(days=1) for day in days]
+    assert scores.readiness.tolist() == [80] * 5
+    for frame in (trend, scores):
+        assert frame.hrv.dropna().tolist() == [42, 58]
+        assert frame.hrv.isna().tolist() == [False, True, True, True, False]
+    assert [provider.sleep_session(day)["average_hrv"] for day in days] == [42, None, None, None, 58]
+    weekly = provider.weekly_trends(days[0], days[-1])["hrv"]
+    assert weekly[["value", "days"]].values.tolist() == [[50, 2]]
 
 
 def test_api_weekly_trends_count_a_repeated_document_once():
