@@ -54,6 +54,8 @@ export const YearFormat = (french, apple = false) => {
     if (!OuraYear.isClock(key) && key !== "sleep" && key !== "deep")
       return (n > 0 ? "+" : "−") + value(key, amount);
     const clock = OuraYear.isClock(key);
+    // Half a turn is equally far in both directions, even when the years are swapped.
+    if (clock && amount === 12 * 60) return t("12 hours apart", "12 h d’écart");
     const direction =
       n > 0
         ? clock

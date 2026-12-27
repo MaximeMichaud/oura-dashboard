@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Show bedtimes or wake-up times exactly 12 hours apart without calling either one earlier in the sleep year viewer and poster.
 * Skip the sleep lookup for today's workouts in Activity. Earlier workout days still show the following night's sleep and HRV.
 * Keep every selected date in the sleep schedule CSV and table. Mark widely split schedules as “Varies” and calculate the ± margin from the displayed times.
 * Stop the background importer with `make down` and include its output in `make logs` after guided setup.

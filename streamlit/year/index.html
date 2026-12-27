@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JMrxVLCOlHWBE3INndx7DGKPxGcs1rLCfOhMn5y0tSA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Pi2uCuT3aKZnr8YgtNqf4QzYr9vYe3itrM9t+OxCi2g='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare nights, explore HRV correlations and save a CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -5330,6 +5330,8 @@ const YearFormat = (french, apple = false) => {
     if (!OuraYear.isClock(key) && key !== "sleep" && key !== "deep")
       return (n > 0 ? "+" : "−") + value(key, amount);
     const clock = OuraYear.isClock(key);
+    // Half a turn is equally far in both directions, even when the years are swapped.
+    if (clock && amount === 12 * 60) return t("12 hours apart", "12 h d’écart");
     const direction =
       n > 0
         ? clock

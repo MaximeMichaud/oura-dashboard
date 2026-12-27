@@ -1467,6 +1467,31 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.match(await label("#relation-description"), /Check these readings · Jan 8 · Wake-up 17:45/);
     });
 
+    await t.test("opposite clock times have no earlier or later direction, even after swapping years", async () => {
+      await page.goto(viewer.href);
+      const rows = ["day,sleep_minutes,deep_minutes,hrv_ms,start_hh_mm,end_hh_mm,viewer_source"];
+      for (const year of [2026, 2027]) {
+        for (let d = 1; d <= 21; d++) {
+          const day = new Date(Date.UTC(year, 0, d));
+          const weekend = [0, 6].includes(day.getUTCDay());
+          const times = weekend === (year === 2026) ? "22:00,06:00" : "10:00,18:00";
+          rows.push(day.toISOString().slice(0, 10) + ",420,,," + times + ",oura");
+        }
+      }
+      await read({ name: "nights.csv", mimeType: "text/csv", buffer: Buffer.from(rows.join("\n")) });
+      await page.getByRole("button", { name: "Bedtime", exact: true }).click();
+      assert.equal(await label("#center-value"), "22:00");
+      assert.equal(await label("#change"), "12 hours apart");
+      assert.equal(await label("#week-change"), "12 hours apart");
+      await page.selectOption("#year", "2026");
+      assert.equal(await label("#center-value"), "10:00");
+      assert.equal(await label("#change"), "12 hours apart");
+      await page.click("#language");
+      await page.getByRole("button", { name: "Lever", exact: true }).click();
+      assert.equal(await label("#change"), "12 h d’écart");
+      assert.equal(await label("#week-change"), "12 h d’écart");
+    });
+
     await t.test("reports start at the last measured year, including New Year and leap day", async () => {
       await page.goto(viewer.href);
       for (const through of ["2026-12-26", "2027-01-01", "2027-01-05", "2028-02-29", "2029-01-01"]) {
