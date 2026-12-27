@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-K7UH3jKTDXqojXG/hxDnd+BsfKzuKSbWFVQeIMN1R7w='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-y4CDBP0wlmB8wu2LafLZt2GrWKtKgYT7pSAaH37J8Kg='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP or sleep CSV in your browser. Compare sleep, bedtime and HRV across years. Works offline, from your first recorded night.">
 <meta property="og:title" content="Your year in sleep · Oura Dashboard">
@@ -542,9 +542,26 @@ dialog .secondary {
   font-size: 0.9rem;
   cursor: pointer;
 }
-#poster-dialog .primary {
-  width: 100%;
+.poster-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.poster-actions button {
+  flex: 1 0 auto;
   margin-top: 0;
+}
+#poster-status:empty {
+  margin: 0;
+}
+@media (max-height: 800px) {
+  #print {
+    width: min(100%, 40dvh, max(176px, 74dvh - 282px));
+    margin-block: 10px 12px;
+  }
+  #poster-warning {
+    margin-block: 10px;
+  }
 }
 input[type="checkbox"] {
   margin: 0;
@@ -1401,6 +1418,7 @@ th {
  <symbol id="file" viewBox="0 0 24 24"><path d="M3 10V6a2 2 0 0 1 2-2h5l2.3 2.5H19a2 2 0 0 1 2 2V10M4.5 20a1.5 1.5 0 0 1-1.48-1.25L1.8 11a1 1 0 0 1 1-1.2h18.4a1 1 0 0 1 1 1.2l-1.22 7.75A1.5 1.5 0 0 1 19.5 20Z"/></symbol>
  <symbol id="lock" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="11" rx="2"/><path d="M7.5 10V7a4.5 4.5 0 1 1 9 0v3M12 15v2"/></symbol>
  <symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/></symbol>
+ <symbol id="share" viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M7 10H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></symbol>
  <symbol id="external" viewBox="0 0 24 24"><path d="m6 18 12-12M7 6h11v11"/></symbol>
  <symbol id="forward" viewBox="0 0 24 24"><path d="m8.5 5 7 7-7 7"/></symbol>
  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
@@ -1568,9 +1586,9 @@ th {
 <dialog id="privacy-dialog" aria-labelledby="privacy-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <h2 id="privacy-title" data-fr="Votre fichier reste ici">Your file stays here</h2>
- <p data-fr="Dans un ZIP Oura, votre navigateur extrait seulement sleepmodel.csv. Si vous choisissez Apple Santé, il parcourt le XML pour repérer les périodes de sommeil. L’outil n’envoie aucune mesure et n’écrit rien dans le stockage du navigateur.">Your browser extracts only sleepmodel.csv from an Oura ZIP. If you choose Apple Health, it scans the XML for sleep periods. The viewer sends no readings and writes nothing to browser storage.</p>
+ <p data-fr="Dans un ZIP Oura, votre navigateur extrait seulement sleepmodel.csv. Si vous choisissez Apple Santé, il parcourt le XML pour repérer les périodes de sommeil. L’outil traite le fichier sur votre appareil, sans téléversement ni stockage dans le navigateur.">Your browser extracts only sleepmodel.csv from an Oura ZIP. If you choose Apple Health, it scans the XML for sleep periods. The viewer processes your file on your device without uploads or browser storage.</p>
  <p data-fr="Lors du chargement de la page publique, GitHub Pages reçoit votre adresse IP. Pour une utilisation hors ligne, enregistrez l’outil vide et déconnectez-vous avant d’ouvrir votre export.">Opening the public page sends your IP address to GitHub Pages. To work offline, save an empty copy and disconnect before opening your export.</p>
- <p data-fr="Effacez la vue ou fermez l’onglet pour libérer vos données. Vos fichiers et téléchargements restent sur votre appareil. Les affiches peuvent aussi révéler des habitudes de sommeil.">Clear the view or close this tab to release your readings. Your original files and saved reports stay on your device. Even a poster can reveal sleep patterns.</p>
+ <p data-fr="Effacez la vue ou fermez l’onglet pour libérer vos données. Vos fichiers et téléchargements restent sur votre appareil. Si vous choisissez de partager une affiche, seule l’image affichée est transmise au menu de partage. Elle peut révéler des habitudes de sommeil.">Clear the view or close this tab to release your readings. Your original files and saved reports stay on your device. If you share a poster, only the image you see goes to the share menu. It can reveal sleep patterns.</p>
  <button class="secondary" id="offline-copy"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Enregistrer une copie vide">Save an empty copy</span></button>
 </dialog>
 <dialog id="save-dialog" aria-labelledby="save-title">
@@ -1587,7 +1605,11 @@ th {
  <canvas id="print" width="1600" height="2000" role="img" aria-label="Poster preview"></canvas>
  <label><input id="detailed" type="checkbox"><span data-fr="Inclure l’année, le calendrier et les chiffres">Include year, calendar and numbers</span></label>
  <p class="hint" id="poster-warning"></p>
- <button class="primary" id="save-poster"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Enregistrer le PNG">Save PNG</span></button>
+ <div class="poster-actions">
+  <button class="primary" id="save-poster"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Enregistrer le PNG">Save PNG</span></button>
+  <button class="secondary" id="share-poster" hidden><svg aria-hidden="true"><use href="#share"/></svg><span data-fr="Partager le PNG">Share PNG</span></button>
+ </div>
+ <p role="status" class="hint" id="poster-status"></p>
 </dialog>
 <!--OURA_YEAR_DATA-->
 <script>
@@ -3782,8 +3804,7 @@ function openReport(payload, saved) {
   }
   model = next;
   fmt = YearFormat(fr, model.apple);
-  chosenBaseline =
-    view?.baseline === "history" || model.years.includes(view?.baseline) ? view.baseline : null;
+  chosenBaseline = view?.baseline === "history" || model.years.includes(view?.baseline) ? view.baseline : null;
   month = Number.isInteger(view?.month) && view.month >= -1 && view.month < 12 ? view.month : startingMonth();
   pin =
     Number.isInteger(view?.pin) && data.days[view.pin] && (month < 0 || data.days[view.pin].month === month)
@@ -3832,6 +3853,7 @@ action("clear", () => {
     "apple-report",
     "file-info",
     "poster-warning",
+    "poster-status",
   ])
     el(name).replaceChildren();
   for (const canvas of [el("wheel"), el("print")]) canvas.width = canvas.width;
@@ -4015,27 +4037,63 @@ function drawPoster() {
         ),
   );
 }
+function canSharePoster() {
+  if (!window.isSecureContext || !navigator.share || !navigator.canShare) return false;
+  try {
+    // Test support before a click without reading or encoding the private canvas.
+    return navigator.canShare({ files: [new File([], "poster.png", { type: "image/png" })] });
+  } catch {
+    return false;
+  }
+}
+function posterFile() {
+  const name = (model.demo ? "oura-demo-" : "oura-") + "sleep-poster.png";
+  // Encode at the click to keep the user gesture active, even on a busy browser.
+  const png = el("print").toDataURL("image/png");
+  if (!png.startsWith("data:image/png;base64,")) throw new Error("PNG unavailable");
+  const bytes = decodeBytes(png.slice(png.indexOf(",") + 1));
+  return new File([bytes], name, { type: "image/png" });
+}
 action("poster", () => {
   el("detailed").checked = false;
+  el("share-poster").hidden = !canSharePoster();
+  put("poster-status", "");
   drawPoster();
   el("poster-dialog").showModal();
 });
-el("detailed").onchange = drawPoster;
+el("detailed").onchange = () => {
+  put("poster-status", "");
+  drawPoster();
+};
 action("save-poster", () => {
-  const name = (model.demo ? "oura-demo-" : "oura-") + "sleep-poster.png";
-  // At this fixed size, encoding at the click is quick and preserves user activation.
-  // Chromium can delay an idle toBlob callback for seconds. Keep the long data URL
-  // out of the link and download history by giving the browser a short blob URL.
+  put("poster-status", "");
   try {
-    const png = el("print").toDataURL("image/png");
-    if (!png.startsWith("data:image/png;base64,")) throw new Error("PNG unavailable");
-    const bytes = decodeBytes(png.slice(png.indexOf(",") + 1));
-    download(new Blob([bytes], { type: "image/png" }), name);
+    const file = posterFile();
+    download(file, file.name);
   } catch {
     put(
-      "poster-warning",
+      "poster-status",
       t("The browser could not save this image.", "Le navigateur n’a pas pu enregistrer l’image."),
     );
+  }
+});
+action("share-poster", async () => {
+  const button = el("share-poster");
+  button.disabled = true;
+  put("poster-status", "");
+  try {
+    await navigator.share({ files: [posterFile()] });
+  } catch (error) {
+    if (error?.name !== "AbortError")
+      put(
+        "poster-status",
+        t(
+          "Sharing is unavailable. Use Save PNG to keep the image.",
+          "Partage indisponible. Utilisez « Enregistrer le PNG » pour garder l’image.",
+        ),
+      );
+  } finally {
+    button.disabled = false;
   }
 });
 
