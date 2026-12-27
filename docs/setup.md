@@ -11,16 +11,21 @@ a separate [Oura authorization](#authorize-oura).
 
 ## Guided setup
 
-Use this option on a fresh Linux or macOS checkout with Git, Python 3.10 or newer, Make and
+Use this option for a new Linux or macOS installation with Python 3.10 or newer, Make and
 Docker Compose v2. Use a local Docker engine and open the consent link on that same computer.
 The [Oura API](https://support.ouraring.com/hc/en-us/articles/4415266939155-The-Oura-API)
 requires an active Oura Membership for Gen3 and later.
+
+You can [install from a source ZIP](#install-from-a-source-zip) or use Git to get the current
+version from `main`. The v0.4.1 archive predates the setup command and the `./oura` reader.
 
 ```bash
 git clone https://github.com/MaximeMichaud/oura-dashboard.git
 cd oura-dashboard
 make setup
 ```
+
+### Finish setup
 
 1. Confirm or enter your time zone. If a dashboard or database port is occupied, choose an
    available port. Keep port 8765 free for the Oura callback.
@@ -40,6 +45,22 @@ The helper stops when it finds an existing `.env`, containers or volumes belongi
 Restore the original settings for that installation or follow the [upgrade guide](operations.md#upgrade-an-existing-installation).
 For another instance, use a different folder name. The manual option below also works without
 Python on the host and lets you [use prebuilt images](#use-published-images).
+
+### Install from a source ZIP
+
+For a **new installation**, [download the dashboard source from GitHub](https://github.com/MaximeMichaud/oura-dashboard/archive/refs/heads/main.zip).
+This ZIP contains the application. Keep your personal Oura export separate.
+
+1. Extract the whole archive, including the hidden `.env.example` file. Open a terminal
+   in the extracted `oura-dashboard-main` folder, where you can see `Makefile` and `docker-compose.yaml`.
+2. Run `make setup` and [finish setup](#finish-setup). Keep this folder and its name.
+   Compose uses the folder name to find your database on the next start.
+3. If your extractor dropped the executable bit and `./oura status` reports “Permission denied”,
+   run `chmod u+x ./oura` in that folder, then retry. For a container permission error,
+   [check source permissions](#checkout-permissions).
+
+If `make` cannot find the `setup` target, check that the folder contains `scripts/setup_local.py`.
+For an existing installation, [back up before updating](operations.md#upgrade-an-existing-installation).
 
 ### Docker address pools
 

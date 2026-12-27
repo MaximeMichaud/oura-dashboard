@@ -64,6 +64,10 @@ After updating the checkout, keep the original `.env`. If you use
 [published images](setup.md#use-published-images), select the matching tag and pull both images.
 Follow the section for the version you checked above.
 
+After restarting, reload any open Grafana and Streamlit tabs. Grafana can keep the previous
+menus until you reload. In Streamlit, check **Time Range** again and recreate any downloads.
+A button left open before the restart can still point to an expired file.
+
 ### Already on PostgreSQL 19
 
 Compose applies the schema changes when it starts the dashboards.

@@ -271,8 +271,17 @@ Oura et une application OAuth. À partir de la troisième génération de bagues
 [Oura exige un abonnement actif pour accéder à son API](https://support.ouraring.com/hc/en-us/articles/4415266939155-The-Oura-API).
 Un export déjà téléchargé reste consultable dans le [lecteur](https://maximemichaud.github.io/oura-dashboard/?lang=fr).
 
-Pour une **première installation** sur Linux ou macOS, utilisez Git, Docker Compose v2, Make et
-Python 3.10 ou une version plus récente. Sur l’ordinateur où vous ouvrirez le lien d’autorisation, lancez
+Pour une **première installation** sur Linux ou macOS, utilisez Docker Compose v2, Make et
+Python 3.10 ou une version plus récente. Installez le logiciel sur l’ordinateur où vous ouvrirez
+le lien d’autorisation. Le guide suit la branche `main`. La version `v0.4.1` ne contient
+ni la commande `make setup` ni le lecteur `./oura`.
+
+**Sans Git**, [téléchargez le code du tableau de bord](https://github.com/MaximeMichaud/oura-dashboard/archive/refs/heads/main.zip).
+Extrayez toute l’archive, y compris le fichier caché `.env.example`. Ouvrez un terminal dans
+le dossier `oura-dashboard-main` et lancez `make setup`. Conservez le nom de ce dossier pour
+que Docker Compose retrouve votre base de données.
+
+**Avec Git**, lancez ces commandes dans un terminal.
 
 ```bash
 git clone https://github.com/MaximeMichaud/oura-dashboard.git
@@ -286,8 +295,10 @@ make setup
    l’adresse de retour `http://localhost:8765/callback` et les autorisations indiquées dans le terminal.
 3. Entrez l’identifiant et le secret de l’application dans le terminal. Ouvrez le lien proposé,
    autorisez la connexion, puis ouvrez Streamlit ou Grafana à l’adresse affichée.
-4. Vérifiez le premier import avec `./oura status`. Une fois les données arrivées, `./oura week`
-   compare les sept derniers jours terminés aux sept précédents.
+4. Vérifiez le premier import avec `./oura status`. Si le terminal indique « Permission denied »
+   après l’extraction du ZIP, lancez `chmod u+x ./oura` dans ce dossier et réessayez.
+   Une fois les données arrivées, `./oura week` compare les sept derniers jours terminés
+   aux sept précédents.
 
 Conservez le fichier `.env` en lieu sûr. Si l’autorisation a été interrompue après sa création, continuez avec
 `make oauth-setup`, puis `make up-full`. Pour une installation qui contient déjà vos données, consultez le

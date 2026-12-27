@@ -95,7 +95,13 @@ Use the full stack for sleep, recovery, activity and stress. The Python importer
 history in PostgreSQL 19. Explore it in Streamlit or Grafana, or [query it from your terminal](#read-your-history-from-the-terminal).
 
 For a **new local installation**, use Docker Compose v2, Make and Python 3.10+ on Linux or macOS.
-Run these commands on the computer where you will authorize Oura in a browser.
+Install on the computer where you will authorize Oura. This guide follows `main`.
+The [v0.4.1 release](https://github.com/MaximeMichaud/oura-dashboard/releases/tag/v0.4.1) predates `make setup` and `./oura`.
+
+**Without Git**, [download the dashboard source ZIP](https://github.com/MaximeMichaud/oura-dashboard/archive/refs/heads/main.zip),
+extract it and run `make setup` inside [`oura-dashboard-main`](docs/setup.md#install-from-a-source-zip).
+
+**With Git**, run these commands in a terminal.
 
 ```bash
 git clone https://github.com/MaximeMichaud/oura-dashboard.git
