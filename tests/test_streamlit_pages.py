@@ -6,6 +6,8 @@ from components import sidebar
 from components.icons import page_icon
 from data.demo_provider import DemoProvider
 from data.oura_files import ExportProvider
+from streamlit.proto.RootContainer_pb2 import RootContainer
+from streamlit.runtime.scriptrunner import ScriptRunContext
 from streamlit.testing.v1 import AppTest
 
 import streamlit as st
@@ -197,6 +199,27 @@ def test_sleep_falls_back_to_latest_night_when_range_excludes_selection(demo_app
     assert not app.exception
     assert str(night) not in _picker(app, "Night").options
     assert _picker(app, "Night").value == latest
+
+
+def test_navigation_keeps_the_sidebar_in_place_up_to_the_timezone_picker(demo_app, monkeypatch):
+    # Browser navigation drops page-local elements before the new page arrives.
+    # Losing a header moves the shared widgets and can drop tz from the next URL.
+    app = demo_app(tz="Asia/Tokyo")
+    sidebar_items = []
+    enqueue = ScriptRunContext.enqueue
+
+    def record(ctx, msg):
+        enqueue(ctx, msg)
+        if msg.HasField("delta") and msg.metadata.delta_path[:1] == [RootContainer.SIDEBAR]:
+            label = msg.delta.new_element.selectbox.label
+            sidebar_items.append((label, msg.metadata.active_script_hash == ctx.pages_manager.main_script_hash))
+
+    monkeypatch.setattr(ScriptRunContext, "enqueue", record)
+    app.switch_page("pages/7_Context.py").run()
+    assert not app.exception
+    end = sidebar_items.index(("Timezone", True)) + 1
+    assert ("Time Range", True) in sidebar_items[:end]
+    assert all(shared for _, shared in sidebar_items[:end]), sidebar_items[:end]
 
 
 def test_sidebar_keeps_the_same_date_window_across_pages(demo_app):

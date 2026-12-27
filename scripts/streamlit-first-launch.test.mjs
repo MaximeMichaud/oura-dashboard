@@ -12,8 +12,6 @@ const file = (name, data) => ({ name, mimeType: "text/csv", buffer: Buffer.from(
 async function selectFiles(main, files) {
   await main.locator('input[type=file]').setInputFiles(files);
   for (const item of files) await main.getByTestId("stFileChipName").filter({ hasText: item.name }).waitFor();
-  // The instructions can lose a line as the local font loads, moving the submit button.
-  await main.evaluate(() => document.fonts.ready);
   await main.getByRole("button", { name: "Open selected CSVs" }).click();
 }
 
@@ -53,6 +51,63 @@ test("an unconfigured installation asks for Oura access and never displays sampl
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2), false);
     await page.close();
   }
+});
+
+test("a slow font cannot move the import button out from under a click", async (t) => {
+  const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
+  t.after(() => browser.close());
+  for (const width of [1440, 390]) {
+    const page = await browser.newPage({ viewport: { width, height: 980 } });
+    const main = page.getByTestId("stMain");
+    let release;
+    const wait = new Promise((resolve) => { release = resolve; });
+    await page.route("**/*", async (route) => {
+      if (route.request().resourceType() === "font") await wait;
+      await route.continue();
+    });
+    try {
+      await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
+      await main.getByText("Open an Oura export (beta)", { exact: true }).click();
+      await main.locator('input[type=file]').setInputFiles([
+        file("sleepmodel.csv", "day;type;total_sleep_duration\n2026-01-21;long_sleep;25200"),
+      ]);
+      await main.getByTestId("stFileChipName").waitFor();
+      const button = main.getByRole("button", { name: "Open selected CSVs" });
+      await button.click({ trial: true });
+      const box = await button.boundingBox();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      release();
+      await main.evaluate(() => document.fonts.ready);
+      await page.mouse.up();
+      await main.getByText(/Latest night · Jan 21, 2026/).waitFor();
+      assert.equal(await page.getByTestId("stException").count(), 0);
+    } finally {
+      release();
+      await page.close();
+    }
+  }
+});
+
+test("checking the live connection instructions keeps an unsubmitted file selection", async (t) => {
+  const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const main = page.getByTestId("stMain");
+  const files = main.getByText("Open an Oura export (beta)", { exact: true });
+  await page.goto(baseUrl);
+  await files.click();
+  await main.locator('input[type=file]').setInputFiles([
+    file("sleepmodel.csv", "day;type;total_sleep_duration\n2026-10-12;long_sleep;24000"),
+  ]);
+  const selected = main.getByTestId("stFileChipName").filter({ hasText: "sleepmodel.csv" });
+  await selected.waitFor();
+  await main.getByText("Live connection", { exact: true }).click();
+  await main.getByRole("textbox", { name: "Client ID", exact: true }).waitFor();
+  await files.click();
+  await selected.waitFor();
+  await main.getByRole("button", { name: "Open selected CSVs" }).click();
+  await main.getByText(/Latest night · Oct 12, 2026/).waitFor();
 });
 
 test("an older Oura export opens in one session, survives navigation and can be cleared", async (t) => {

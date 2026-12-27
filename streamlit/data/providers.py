@@ -331,7 +331,7 @@ def _forget_session_tokens():
         st.session_state.pop(key, None)
 
 
-def _shared_across_pages():
+def shared_across_pages():
     """Keep one identity on every page, like the sidebar filters.
 
     A container needs it as much as the widget inside. On navigation the browser drops
@@ -378,7 +378,7 @@ def show_provider_sidebar():
         else:
             if mode == "api":
                 st.caption("Connected via Oura API")
-            with _shared_across_pages():
+            with shared_across_pages():
                 section = st.expander("Connect your Oura Ring")
             with section:
                 _show_legacy_token()
@@ -396,8 +396,8 @@ def show_provider_sidebar():
 
 def _show_connection_screen():
     """First visit without any configuration, or a connection that Oura refused."""
-    with _shared_across_pages():
-        screen = st.container(width=720)
+    with shared_across_pages():
+        screen = st.container(width=720, key="oura_connect")
     with screen:
         st.title("Connect your Oura Ring")
         if error := st.session_state.get("oura_connection_error"):
@@ -405,12 +405,28 @@ def _show_connection_screen():
             st.button("Try again", key="retry_connection", on_click=reset_provider)
             _show_live_form()
         else:
-            st.write("Connect to Oura for live data, or open the sleep history you downloaded from your account.")
+            # The HTML component loads asynchronously. Render the static styles
+            # with the instructions so the submit button stays under the pointer.
+            st.markdown(
+                """
+                <style>
+                .st-key-oura_connect :is(h1, p) { font-family: system-ui, sans-serif; }
+                </style>
+
+                Use a live connection or an export.
+                """,
+                unsafe_allow_html=True,
+            )
             # The tabs must keep the same script identity as the client ID during navigation.
-            with _shared_across_pages():
-                live, files = st.tabs(["Live connection", "Open an Oura export (beta)"])
-            with files:
-                _show_export_form()
+            with shared_across_pages():
+                live, files = st.tabs(
+                    ["Live connection", "Open an Oura export (beta)"], key="connection_source", on_change="rerun"
+                )
+            # Mount in the visible tab so the uploader measures its real width.
+            # Keep it mounted if the user briefly checks the other instructions.
+            if files.open or "oura_files" in st.session_state:
+                with files:
+                    _show_export_form()
             with live:
                 _show_live_form()
         st.caption(
@@ -495,7 +511,7 @@ def _show_oauth_setup():
     # WebKit can remount this field on a page change. Its default must match
     # the client in the authorization link even when Streamlit sends no update.
     default_client = st.session_state.get("oauth_client_id", os.environ.get("OURA_CLIENT_ID", ""))
-    with _shared_across_pages():
+    with shared_across_pages():
         client_id = st.text_input("Client ID", value=default_client, key="oauth_client_id").strip()
     if not client_id:
         st.session_state.pop("oauth_pending", None)

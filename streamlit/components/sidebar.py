@@ -1,14 +1,12 @@
 """Shared sidebar - time range picker + timezone + provider status."""
 
 import os
-from contextlib import nullcontext
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo, available_timezones
 
 import pandas as pd
 from data import DEFAULT_TIMEZONE
-from data.providers import open_provider, show_provider_sidebar
-from streamlit.runtime.scriptrunner import get_script_run_ctx
+from data.providers import open_provider, shared_across_pages, show_provider_sidebar
 
 import streamlit as st
 
@@ -139,8 +137,11 @@ def render_sidebar():
         </style>
         """
     )
-    st.sidebar.title("Oura Dashboard")
-    st.sidebar.markdown("---")
+    # A page-local heading disappears during navigation. The filters below it
+    # would move, and a second quick page change could lose the timezone.
+    with shared_across_pages():
+        st.sidebar.title("Oura Dashboard")
+        st.sidebar.markdown("---")
 
     provider = open_provider()
     presets = {
@@ -164,11 +165,7 @@ def render_sidebar():
     default_tz_index = _TZ_OPTIONS.index(zone) if zone in _TZ_OPTIONS else 0
     next_range = st.session_state.pop("_next_range", None)
 
-    # With the pages/ router, Streamlit drops page-local bindings on navigation.
-    # Scope only the filters to the main script so tz travels with the page URL
-    # and restoring it doesn't push a second browser history entry.
-    ctx = get_script_run_ctx()
-    with ctx.run_with_active_hash(ctx.pages_manager.main_script_hash) if ctx else nullcontext():
+    with shared_across_pages():
         preset = st.sidebar.selectbox(
             "Time Range",
             options,

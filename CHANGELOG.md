@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Keep the import button in place while fonts load. Check the live connection instructions without losing the CSVs you selected.
+* Keep the selected time zone in the URL when switching pages quickly.
 * Clear a watch comparison in Sleep and load another CSV immediately.
 * Keep the nightly readings table open when you switch measures. Prepare the CSV when you open the table so it reflects your latest selection.
 * See the exact date and minutes for each sleep latency reading alongside the seven-day average. Count missing days, see short delays in seconds and download a daily latency CSV.
