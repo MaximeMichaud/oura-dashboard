@@ -318,8 +318,16 @@
 </dialog>
 <dialog id="poster-dialog" aria-labelledby="poster-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
- <h2 id="poster-title" data-fr="Votre affiche">Your poster</h2>
- <canvas id="print" width="1600" height="2000" role="img" aria-label="Poster preview"></canvas>
+ <div class="poster-heading">
+  <h2 id="poster-title" data-fr="Votre affiche">Your poster</h2>
+  <button id="zoom-poster" aria-pressed="false" aria-controls="print-frame">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6"/><path class="plus" d="M10 7v6"/></svg>
+   Zoom
+  </button>
+ </div>
+ <div id="print-frame" role="group" aria-label="Poster preview">
+  <canvas id="print" width="1600" height="2000" role="img" aria-label="Poster preview"></canvas>
+ </div>
  <label><input id="detailed" type="checkbox"><span data-fr="Inclure l’année, le calendrier et les chiffres">Include year, calendar and numbers</span></label>
  <p class="hint" id="poster-warning"></p>
  <div class="poster-actions">

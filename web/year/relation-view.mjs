@@ -122,7 +122,8 @@ export const RelationView = ({ el, put, node, t, download }) => {
   }
 
   function state() {
-    return panel.open && !panel.hidden ? { x: x.value, y: y.value, month: Number(month.value) } : undefined;
+    if (panel.hidden) return undefined;
+    return { x: x.value, y: y.value, month: Number(month.value), open: panel.open };
   }
   function update(model, selected, format, restore) {
     const previous = restore ?? state();
@@ -150,7 +151,8 @@ export const RelationView = ({ el, put, node, t, download }) => {
       ...fmt.months.map((label, i) => new Option(label, String(i))),
     );
     month.value = String(Number.isInteger(m) && m >= 0 && m < 12 ? m : -1);
-    if (restore && valid) panel.open = true;
+    // Older reports saved the selections only when the panel was open.
+    if (restore && valid) panel.open = restore.open !== false;
     paint();
   }
   for (const [field, other] of [

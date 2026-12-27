@@ -166,10 +166,12 @@ Déconnectez-vous, ouvrez `oura-sleep-viewer.html` dans un navigateur récent, p
   même depuis un bilan privé. Les visiteurs ouvrent un lecteur vide.
 * **Enregistrer** crée un bilan HTML privé contenant **toutes les années ouvertes**, les dates et les mesures
   des nuits. Il conserve aussi la langue, la mesure, l’année, la comparaison, le niveau de zoom et la
-  nuit sélectionnée. Le fichier n’est pas chiffré. Les commentaires et identifiants de la bague sont exclus.
+  nuit sélectionnée. Les deux mesures et le mois du graphique de corrélation sont conservés même si
+  la section est repliée. Le fichier n’est pas chiffré. Les commentaires et identifiants de la bague sont exclus.
 * **Créer une affiche** produit une image PNG. Par défaut, les traits sont classés par valeur, sans date
   ni chiffre. Leur répartition peut révéler des habitudes. Une option ajoute le calendrier, l’année et les
-  résultats. Vérifiez l’aperçu avant de diffuser l’image. **Partager le PNG** ouvre le menu de
+  résultats. Choisissez **Zoom** pour agrandir l’aperçu et faites défiler l’affiche pour vérifier les détails.
+  Le PNG contient toujours l’affiche entière. **Partager le PNG** ouvre le menu de
   partage de l’appareil avec cette seule image. Choisissez une destination ou annulez. Le destinataire
   peut en conserver une copie. Si votre navigateur ne propose pas ce menu, utilisez **Enregistrer le PNG**
   pour garder l’image ou la joindre vous-même. Gardez le bilan HTML privé.

@@ -104,7 +104,7 @@ export const YearArt = (() => {
   }
 
   // A fixed radius for missing data keeps February in the right place in leap years.
-  function wheel(ctx, data, labels, selected = -1, month = -1) {
+  function wheel(ctx, data, labels, selected = -1, month = -1, labelSize = 15) {
     const zoom = month >= 0;
     const dates = zoom ? data.months[month].days : data.days;
     const offset = dates[0].index;
@@ -142,7 +142,7 @@ export const YearArt = (() => {
       if (cos(middle) < 0) ctx.rotate(Math.PI);
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.font = "600 15px system-ui,sans-serif";
+      ctx.font = "600 " + labelSize + "px system-ui,sans-serif";
       ctx.fillStyle = group.count ? "#d0e1e7" : "#758995";
       ctx.fillText(zoom ? String(group.start + 1) : labels[group.month], 0, 0);
       ctx.restore();
@@ -207,31 +207,40 @@ export const YearArt = (() => {
     function text(str, y, size, color = "#eff7f7", serif = false, max = 710) {
       ctx.textAlign = "center";
       ctx.fillStyle = color;
-      ctx.font = serif ? "italic " + size + "px Georgia, serif" : "500 " + size + "px system-ui, sans-serif";
-      ctx.fillText(str, 400, y, max);
+      // Canvas compresses letters horizontally when fillText gets a maximum
+      // width. Fit the actual browser font while keeping its proportions.
+      const font = (px) => serif ? "italic " + px + "px Georgia, serif" : "500 " + px + "px system-ui, sans-serif";
+      ctx.font = font(size);
+      const width = ctx.measureText(str).width;
+      if (width > max) ctx.font = font(Math.floor((size * max) / width));
+      ctx.fillText(str, 400, y);
     }
     text(content.top, 76, 19, "#a8ddda");
     text(content.title, 149, 65, "#ffffff", true);
     ctx.save();
     ctx.translate(400, 505);
-    if (detailed) wheel(ctx, data, labels);
+    if (detailed) wheel(ctx, data, labels, -1, -1, 26);
     else {
       ctx.scale(1.1, 1.1);
       imprint(ctx, data);
     }
     ctx.restore();
     if (detailed) {
-      text(content.label, 468, 17, "#c0cfd9", false, 202);
+      text(content.label, 464, 23, "#c0cfd9", false, 220);
       text(content.value, 530, 53, "#fff", false, 228);
-      text(content.count, 568, 20, "#94e6d5", false, 210);
-      text(content.detail, 869, 24);
+      text(content.count, 568, 22, "#94e6d5", false, 218);
+      const [caption, ...numbers] = content.detail.split(" · ");
+      if (numbers.length > 1) {
+        text(caption, 852, 23, "#bbced1");
+        text(numbers.join(" · "), 889, 27);
+      } else text(content.detail, 869, 26);
     } else {
       text(content.label, 515, 28, "#e0eeee", false, 244);
       text(content.distribution, 869, 21, "#bbced1");
     }
     ctx.fillStyle = "#35505e";
     ctx.fillRect(54, 916, 692, 1);
-    text(content.credit, 959, 17, "#adbec7");
+    text(content.credit, 959, 20, "#adbec7");
   }
 
   return { hero, chart, poster, dayAt, tone };

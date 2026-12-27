@@ -28,7 +28,7 @@ export const YearFormat = (french, apple = false) => {
     labels[6] = "JUIL";
   }
   const date = (day, year = false) => (year ? full : short).format(new Date(day));
-  const nights = (n) => number.format(n) + " " + (n === 1 ? t("night", "nuit") : t("nights", "nuits"));
+  const nights = (n) => number.format(n) + " " + t(n === 1 ? "night" : "nights", n < 2 ? "nuit" : "nuits");
   const span = (first, last, year = false) =>
     first === last ? date(first, year) : date(first, year) + " – " + date(last, year);
   const minutes = (n) => (n < 60 ? n + " min" : Math.floor(n / 60) + " h " + two(n % 60));

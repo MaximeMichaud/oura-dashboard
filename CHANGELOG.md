@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Zoom in to check the sleep poster before sharing. The PNG keeps its full size and fits long labels without squeezing the text.
+* Keep the full year in view when a single measure covers just one month. Remember the selected correlation measures even when that section is closed.
 * Keep the Oura client ID visible when switching pages during sign-in, including in WebKit.
 * Wrap Streamlit charts and cards to fit beside the sidebar. Label a single night with its date and keep both years visible when a sleep schedule crosses New Year.
 * Keep the date being typed in the sleep viewer. A leading zero could turn March 3 into March 30. Keep keyboard focus visible when choosing a month, reaching a year boundary or clearing a file.

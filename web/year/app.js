@@ -482,9 +482,11 @@ el("year").onchange = () => {
   render();
 };
 
-// A new ring may only have a few days. Make the first nights easy to select.
+// Zoom automatically only when the entire history for the year fits in one
+// month. A single month of HRV should not hide eleven months of sleep.
 function startingMonth() {
-  return data.valid[0].month === data.valid.at(-1).month ? data.valid[0].month : -1;
+  const first = data.valid[0].month;
+  return data.days.every((d) => !d.row || d.month === first) ? first : -1;
 }
 function openReport(payload, saved) {
   const next = OuraYear.collection(payload);
@@ -764,12 +766,22 @@ function posterFile() {
   const bytes = decodeBytes(png.slice(png.indexOf(",") + 1));
   return new File([bytes], name, { type: "image/png" });
 }
+function zoomPoster(zoom) {
+  const frame = el("print-frame");
+  el("zoom-poster").setAttribute("aria-pressed", String(zoom));
+  frame.classList.toggle("zoomed", zoom);
+  frame.tabIndex = zoom ? 0 : -1;
+  frame.scrollLeft = (frame.scrollWidth - frame.clientWidth) / 2;
+  frame.scrollTop = (frame.scrollHeight - frame.clientHeight) / 2;
+}
+action("zoom-poster", () => zoomPoster(!el("print-frame").classList.contains("zoomed")));
 action("poster", () => {
   el("detailed").checked = false;
   el("share-poster").hidden = !canSharePoster();
   put("poster-status", "");
   drawPoster();
   el("poster-dialog").showModal();
+  zoomPoster(false);
 });
 el("detailed").onchange = () => {
   put("poster-status", "");

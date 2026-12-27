@@ -164,12 +164,14 @@ directly from disk. No local web server is needed.
   even from a private report. Anyone opening the link starts with an empty viewer.
 * **Save** downloads a private, **unencrypted** HTML report with all years you opened, including
   the dates and nightly measurements behind the chart. It also keeps your selected year, measure,
-  comparison, language, zoom and selected night. It leaves out the original files, source names,
-  record IDs and comments. Close the tab when finished. Clearing the view leaves files on disk.
+  comparison, language, zoom and selected night. The two measures and month in the correlation
+  panel are saved even when the panel is closed. The report leaves out the original files, source
+  names, record IDs and comments. Close the tab when finished. Clearing the view leaves files on disk.
 * **Make a poster** creates a PNG. By default, strokes are arranged by value. The image omits
   calendar dates and numeric labels. It still reflects the distribution of your readings.
   The optional calendar includes the year, monthly positions, median, count and comparison
-  when available. Review the preview before deciding whether to share it.
+  when available. Choose **Zoom** to inspect the details and scroll around the poster.
+  Zoom changes only the preview. The PNG always contains the entire poster.
   **Share PNG** opens the device’s share menu with only the preview image. Choose a destination
   or cancel. The destination can keep a copy. If the browser does not support sharing files,
   **Save PNG** lets you keep the image or attach it yourself. Keep the HTML report private.

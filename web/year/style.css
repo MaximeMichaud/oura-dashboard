@@ -565,13 +565,44 @@ dialog .secondary {
 #poster-dialog {
   width: 490px;
 }
-#print {
-  display: block;
+.poster-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 40px;
+  flex-wrap: wrap;
+}
+#poster-title {
+  padding-right: 0;
+}
+#zoom-poster {
+  color: var(--mint);
+  gap: 5px;
+  font-size: 0.9rem;
+}
+#zoom-poster[aria-pressed="true"] .plus {
+  display: none;
+}
+#print-frame {
   width: min(100%, 40dvh);
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
   margin: 15px auto 20px;
   background: #0a141d;
   border-radius: 8px;
   border: 1px solid var(--line);
+}
+#print {
+  display: block;
+  width: 100%;
+}
+#print-frame.zoomed {
+  width: 100%;
+  height: clamp(216px, 43dvh, 490px);
+  overflow: auto;
+}
+#print-frame.zoomed #print {
+  width: 800px;
 }
 #poster-dialog label,
 #matched-box {
@@ -594,7 +625,7 @@ dialog .secondary {
   margin: 0;
 }
 @media (max-height: 800px) {
-  #print {
+  #print-frame {
     width: min(100%, 40dvh, max(176px, 74dvh - 282px));
     margin-block: 10px 12px;
   }

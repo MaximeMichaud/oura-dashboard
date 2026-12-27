@@ -1316,6 +1316,110 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.equal(await visibleFocus(page.locator("#choose")), true, "a second file can be opened in landscape");
     });
 
+    await t.test("a sparse metric does not zoom a full sleep year to its last month", async () => {
+      await page.goto(viewer.href);
+      const rows = ["day,sleep_minutes,deep_minutes,hrv_ms"];
+      for (let m = 1; m <= 12; m++) {
+        rows.push(`2025-${String(m).padStart(2, "0")}-05,${m === 12 ? "360,60,42" : "480,60,"}`);
+      }
+      rows.push("2026-01-05,480,60,45");
+      await read({ name: "nights.csv", mimeType: "text/csv", buffer: Buffer.from(rows.join("\n")) });
+      await page.locator("#metrics").getByText("HRV", { exact: true }).click();
+      await page.selectOption("#year", "2025");
+      await page.locator("#metrics").getByText("Time asleep", { exact: true }).click();
+      assert.equal(await page.inputValue("#scope"), "-1");
+      assert.equal(await label("#center-value"), "8 h 00");
+      await page.selectOption("#scope", "11");
+      await page.locator("#metrics").getByText("HRV", { exact: true }).click();
+      await page.locator("#metrics").getByText("Time asleep", { exact: true }).click();
+      assert.equal(await label("#center-value"), "6 h 00", "keep an explicit month selection");
+    });
+
+    await t.test("a closed relationship panel keeps its axes and month without reopening", async () => {
+      await page.goto(viewer.href);
+      await read({ name: "sleepmodel.csv", mimeType: "text/csv", buffer: sleepYearExample("2026-12-26").buffer });
+      await page.click("#relations summary");
+      await page.selectOption("#relation-x", "hrv");
+      await page.selectOption("#relation-y", "deep");
+      await page.selectOption("#relation-month", "9");
+      await page.click("#relations summary");
+      await page.click("#language");
+      const state = () => page.evaluate(() => [
+        document.querySelector("#relations").open,
+        ...["x", "y", "month"].map((field) => document.querySelector("#relation-" + field).value),
+      ]);
+      const expected = [false, "hrv", "deep", "9"];
+      assert.deepEqual(await state(), expected);
+      await page.click("#export");
+      const report = await getDownload(page, "#save-report", root);
+      await page.goto(pathToFileURL(report.path).href);
+      await page.waitForSelector("#results");
+      assert.deepEqual(await state(), expected);
+      await page.click("#relations summary");
+      await page.waitForSelector("#relation-plot canvas");
+      assert.deepEqual(await state(), [true, ...expected.slice(1)]);
+    });
+
+    await t.test("French empty months use the singular", async () => {
+      await page.goto(viewer.href);
+      await page.click("#language");
+      await read({
+        name: "sleepmodel.csv",
+        mimeType: "text/csv",
+        buffer: Buffer.from("day,type,total_sleep_duration\n2026-04-01,long_sleep,25200\n"),
+      });
+      await page.waitForSelector("#months button");
+      assert.match(await page.locator("#months button").first().getAttribute("title"), /0 nuit$/);
+    });
+
+    await t.test("poster text fits without compression and zooming leaves the PNG unchanged", async () => {
+      await page.goto(viewer.href);
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.click("#language");
+      const rows = ["day,type,total_sleep_duration"];
+      for (let i = 1; i <= 10; i++) {
+        rows.push(`2026-03-${String(i).padStart(2, "0")},long_sleep,${i <= 5 ? 28800 : 25200}`);
+      }
+      await read({ name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(rows.join("\n")) });
+      await page.evaluate(() => {
+        const canvas = document.querySelector("#print");
+        const ctx = canvas.getContext("2d");
+        const original = ctx.fillText.bind(ctx);
+        window.posterText = [];
+        ctx.fillText = (value, x, y, max) => {
+          const width = ctx.measureText(value).width;
+          window.posterText.push({ value, width, max, center: x === 400 && y > 395 && y < 590 });
+          return max == null ? original(value, x, y) : original(value, x, y, max);
+        };
+      });
+      await page.click("#poster");
+      await page.check("#detailed");
+      const lines = await page.evaluate(() => window.posterText);
+      assert.ok(lines.some((line) => line.value.includes("2026")));
+      assert.deepEqual(lines.filter((line) => line.width > line.max), [], "no compressed canvas labels");
+      const normal = await page.locator("#print").boundingBox();
+      const before = await getDownload(page, "#save-poster", root);
+      await page.locator("#zoom-poster").tap();
+      const frame = page.locator("#print-frame");
+      assert.ok(await frame.evaluate((p) => p.scrollTop > 0 && p.scrollLeft > 0));
+      const available = await frame.evaluate((p) => p.clientWidth);
+      assert.ok(lines.some((line) => line.center && line.value.includes("Médiane")));
+      assert.deepEqual(lines.filter((line) => line.center && line.width > available), []);
+      const zoomed = await page.locator("#print").boundingBox();
+      assert.ok(zoomed.width >= normal.width * 2);
+      const after = await getDownload(page, "#save-poster", root);
+      assert.ok(before.bytes.equals(after.bytes));
+      await page.locator("#zoom-poster").press("Enter");
+      assert.equal((await page.locator("#print").boundingBox()).width, normal.width);
+      await page.click("#zoom-poster");
+      await page.click("#poster-dialog .close");
+      await page.click("#poster");
+      assert.equal(await page.getAttribute("#zoom-poster", "aria-pressed"), "false");
+      assert.equal(await page.isChecked("#detailed"), false);
+      await page.click("#poster-dialog .close");
+      await page.click("#clear");
+    });
+
     assert.deepEqual(network, []);
     assert.deepEqual(errors, []);
     assert.deepEqual(await context.storageState({ indexedDB: true }), { cookies: [], origins: [] });
