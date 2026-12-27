@@ -314,14 +314,39 @@ def test_an_unknown_time_zone_is_asked_until_valid(computer, tmp_path, monkeypat
 @pytest.mark.parametrize(
     "family, address", [(socket.AF_INET, "127.0.0.1"), (socket.AF_INET, ""), (socket.AF_INET6, "::1")]
 )
-def test_a_listening_program_makes_its_port_busy(family, address):
+@pytest.mark.parametrize("reuse", [0, 1])
+def test_a_listening_program_makes_its_port_busy(family, address, reuse):
     try:
         server = socket.socket(family)
+        server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, reuse)
         server.bind((address, 0))
-    except OSError:
-        pytest.skip("This computer has no IPv6")
+    except OSError as error:
+        if family == socket.AF_INET6 and error.errno in {errno.EAFNOSUPPORT, errno.EADDRNOTAVAIL}:
+            pytest.skip("No IPv6 loopback interface")
+        raise
     with server:
         server.listen()
         port = server.getsockname()[1]
         assert not first_run._port_is_free(port)
+    assert first_run._port_is_free(port)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Docker on Unix reuses closed sockets")
+@pytest.mark.parametrize("family, address", [(socket.AF_INET, "127.0.0.1"), (socket.AF_INET6, "::1")])
+def test_closed_callback_can_be_reused_immediately(family, address):
+    try:
+        server = socket.create_server((address, 0), family=family)
+    except OSError as error:
+        if family == socket.AF_INET6 and error.errno in {errno.EAFNOSUPPORT, errno.EADDRNOTAVAIL}:
+            pytest.skip("No IPv6 loopback interface")
+        raise
+    with server, socket.socket(family) as client:
+        port = server.getsockname()[1]
+        server.settimeout(2)
+        client.settimeout(2)
+        client.connect((address, port))
+        connection, _ = server.accept()
+        # Closing the callback side first leaves its port in TIME_WAIT.
+        connection.close()
+        assert client.recv(1) == b""
     assert first_run._port_is_free(port)

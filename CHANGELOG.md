@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Let `make setup` reuse the callback port after an Oura connection closes. A program still listening on the port blocks setup.
 * Run `./oura` inside a shell loop or a piped script without losing the next input lines.
 * Respect the browser's text size in the sleep year viewer. On narrow screens, larger labels move outside the ring and the download buttons stay in view.
 * Start Streamlit's annual report with the latest year that has a measured main sleep in your files or database.

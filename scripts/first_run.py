@@ -81,7 +81,7 @@ def prepare(root: Path) -> dict[str, str]:
     _check_docker(root)
     if not _port_is_free(OAUTH_PORT):
         raise SetupError(
-            f"Another program uses port {OAUTH_PORT}, which Oura needs to connect. Stop it, then try again."
+            f"Oura needs port {OAUTH_PORT} to connect. Check what's using it or wait a minute, then try again."
         )
 
     choices = {"USER_TIMEZONE": _choose_timezone()} | {key: str(port) for key, port in _choose_ports(ports).items()}
@@ -185,6 +185,9 @@ def _port_is_free(port: int) -> bool:
     for family, address in ((socket.AF_INET, "127.0.0.1"), (socket.AF_INET6, "::1")):
         try:
             with socket.socket(family) as probe:
+                # Like Docker on Unix, allow a closed callback still in TIME_WAIT.
+                if os.name == "posix":
+                    probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
                 probe.bind((address, port))
         except OSError as error:
             if error.errno in (errno.EADDRINUSE, errno.EACCES):
