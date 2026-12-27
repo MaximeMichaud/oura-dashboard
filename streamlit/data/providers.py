@@ -299,6 +299,9 @@ def _connect_database(mode: str, unavailable: str):
 
 
 def _stop_unavailable(message: str):
+    # The error page has no sidebar widgets. Restore the range when the connection returns.
+    if "time_range" in st.session_state:
+        st.session_state["_next_range"] = st.session_state["time_range"]
     with st.container(width=720):
         st.title("Database unavailable")
         st.error(message)

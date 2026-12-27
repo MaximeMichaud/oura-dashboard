@@ -282,6 +282,56 @@ def test_database_outage_never_switches_source_and_recovers(monkeypatch, network
     refresh.assert_not_called()
 
 
+@pytest.mark.parametrize(
+    ("shortcut", "title", "period"),
+    [
+        ("Explore sleep stages and HRV", "Sleep", "Last 7 days"),
+        ("Overview", "Overview", "Last 90 days"),
+        ("Activity", "Activity", "Custom dates"),
+        (None, "Sleep", "Last 7 days"),
+    ],
+)
+def test_retry_opens_the_requested_page_with_its_filters(monkeypatch, network, shortcut, title, period):
+    _set(monkeypatch, POSTGRES_HOST="test-db", USER_TIMEZONE="UTC")
+    probe = Mock()
+
+    class TestDatabase(demo_provider.DemoProvider):
+        test_connection = probe
+
+        def sync_status(self):
+            return super().sync_status().iloc[:0]
+
+    monkeypatch.setattr("data.postgres_provider.PostgresProvider", TestDatabase)
+    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=20).run()
+    app.sidebar.selectbox(key="tz").select("Asia/Tokyo").run()
+    app.sidebar.selectbox(key="time_range").select(period).run()
+    if period == "Custom dates":
+        app.sidebar.date_input(key="custom_dates").set_value((date(2025, 12, 29), date(2026, 1, 3))).run()
+    assert _titles(app) == ["Oura Dashboard"]
+    dates = app.session_state["start_date"], app.session_state["end_date"]
+
+    probe.side_effect = OSError("offline")
+    if shortcut is None:
+        app.switch_page("pages/2_Sleep.py").run()
+    else:
+        _button(app, shortcut).click().run()
+    assert _titles(app) == ["Database unavailable"]
+    # The browser discards the unmounted selectbox. AppTest can keep its value.
+    if "time_range" in app.session_state:
+        del app.session_state["time_range"]
+    _button(app, "Try again").click().run()
+    assert _titles(app) == ["Database unavailable"]
+
+    probe.side_effect = None
+    _button(app, "Try again").click().run()
+    assert _titles(app) == [title]
+    assert app.sidebar.selectbox(key="tz").value == "Asia/Tokyo"
+    assert app.sidebar.selectbox(key="time_range").value == period
+    assert (app.session_state["start_date"], app.session_state["end_date"]) == dates
+    assert app.session_state["provider_mode"] == "postgresql"
+    network.assert_not_called()
+
+
 @pytest.mark.parametrize("reconnect", ["oauth", "legacy"])
 def test_rejected_token_asks_to_reconnect_and_the_new_connection_wins(monkeypatch, network, reconnect):
     _set(

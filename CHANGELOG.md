@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Keep the requested page, date range and time zone when retrying a database connection.
+* Check that the dashboard and importer can read their entry points before guided setup asks for Oura credentials.
 * Reach all eight Grafana dashboards from any view. Read the full card titles and follow the dates on the steps charts.
 * Read counts and percentages under the workout, session and heart rate charts in Grafana. Categories with equal counts now have distinct slices.
 * Count the end date as part of the 30 days of steps and seven days of readiness in Grafana.

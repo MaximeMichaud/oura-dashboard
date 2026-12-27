@@ -220,7 +220,12 @@ async function openFileComparison(page, rows) {
   await selectFiles(main, [file("sleepmodel.csv", rows.join("\n"))]);
   await main.getByText(/Latest night · /).waitFor();
   await page.locator('[data-testid="stApp"][data-test-script-state="notRunning"]').waitFor();
-  await main.getByText("Overview", { exact: true }).click();
+  // The browser can still be rendering the history above this link when the script stops.
+  await main.locator(".js-plotly-plot").first().waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const overview = main.getByText("Overview", { exact: true });
+  await overview.scrollIntoViewIfNeeded();
+  await overview.click();
   await page.waitForURL("**/Overview*");
   await main.getByText("Check missing days or compare periods", { exact: true }).click();
   const section = main.locator(".st-key-period_review");
