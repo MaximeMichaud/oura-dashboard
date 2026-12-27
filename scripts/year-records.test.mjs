@@ -1,0 +1,475 @@
+// Fabricated records only. Every CSV is built here, in memory.
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { pathToFileURL } from "node:url";
+import { OuraRecords } from "../web/year/records.mjs";
+
+const SOURCE = new URL("../web/year/records.mjs", import.meta.url);
+const read = (...parts) => OuraRecords.read(new Blob(parts));
+const night = (values) => ({ sleep: 25200, deep: null, hrv: null, low: null, bed: null, wake: null, ...values });
+
+function csv(rows, { delimiter = ";", newline = "\r\n", quoted = false } = {}) {
+  const cell = (value) => {
+    const text = String(value ?? "");
+    const quote = quoted || text.includes(delimiter) || /[\r\n]/.test(text);
+    return quote ? `"${text.replaceAll('"', '""')}"` : text;
+  };
+  const columns = [...new Set(rows.flatMap(Object.keys))];
+  const lines = [columns, ...rows.map((row) => columns.map((name) => row[name]))];
+  return lines.map((line) => line.map(cell).join(delimiter) + newline).join("");
+}
+
+// The columns and the order of an original file, with the JSON columns that surround the readings.
+const series = (items) => JSON.stringify({ interval: 300.0, items, timestamp: "2023-11-04T23:00:00.000-04:00" });
+const member = (values) => ({
+  id: "",
+  average_breath: 14.2,
+  average_hrv: "",
+  bedtime_end: "",
+  bedtime_start: "",
+  day: "2023-11-05",
+  deep_sleep_duration: "",
+  heart_rate: series([51, null, 50]),
+  hrv: series([null, 40, 44]),
+  lowest_heart_rate: "",
+  readiness: JSON.stringify({ contributors: { hrv_balance: 71 }, score: 80 }),
+  sleep_phase_5_min: "4212",
+  total_sleep_duration: 25200,
+  type: "long_sleep",
+  ...values,
+});
+
+const trend = (values) => ({
+  date: "2024-01-10",
+  "Activity Burn": 300,
+  "Total Sleep Duration": 25200,
+  "Sleep Score": 80,
+  "Total Bedtime ": 28800,
+  "Deep Sleep Duration": 5400,
+  "Average HRV": 42,
+  "Temperature Deviation (°C)": -0.1,
+  "Lowest Resting Heart Rate": 48,
+  "Bedtime Start": "2024-01-09T23:10:00.000-05:00",
+  "Bedtime End": "2024-01-10T07:10:00.000-05:00",
+  ...values,
+});
+
+async function rejects(input, pattern) {
+  await assert.rejects(typeof input === "string" ? read(input) : OuraRecords.read(input), (error) => {
+    assert.ok(error instanceof Error);
+    assert.match(error.message, pattern);
+    assert.doesNotMatch(error.message, /private/i);
+    return true;
+  });
+}
+
+test("the page can inline the module as a plain script", async () => {
+  const source = await readFile(SOURCE, "utf8");
+  assert.equal(source.match(/\bexport\s/g).length, 1);
+  assert.doesNotMatch(source, /^\s*import\b|import\s*\(|<\/script|<!--/m);
+  const code = source.replace(/^export /m, "");
+  const names = code.split("\n").filter((line) => /^(const|let|var|function|class|async)\b/.test(line));
+  assert.deepEqual(names, ["const OuraRecords = (() => {"]);
+  assert.deepEqual(Object.keys(new Function(`${code}\nreturn OuraRecords;`)()), ["read"]);
+  assert.doesNotMatch(source, /\b(fetch|XMLHttpRequest|sendBeacon|WebSocket|localStorage|indexedDB|console)\b/);
+});
+
+test("an original sleep file gives one main night per date, in order", async () => {
+  const text = csv([
+    member({
+      id: "private-b",
+      day: "2023-11-05",
+      average_hrv: 45,
+      lowest_heart_rate: 48,
+      deep_sleep_duration: 3600,
+      // The clocks go back during this night. Each end keeps its own offset.
+      bedtime_start: "2023-11-04T23:50:30.000-04:00",
+      bedtime_end: "2023-11-05T07:05:59.000-05:00",
+    }),
+    member({ id: "private-n", type: "late_nap", total_sleep_duration: 3600, average_hrv: 90 }),
+    member({ id: "private-s", type: "sleep", total_sleep_duration: 39600 }),
+    member({ id: "private-r", type: "rest", total_sleep_duration: 0 }),
+    member({ id: "private-d", type: "deleted", total_sleep_duration: "" }),
+    member({
+      id: "private-a",
+      day: "2023-11-04",
+      total_sleep_duration: 27001,
+      deep_sleep_duration: 0,
+      comment: "private",
+      bedtime_start: "2023-11-04T00:05:00+05:30",
+      bedtime_end: "2023-11-04T08:00:00+05:30",
+    }),
+  ]);
+  // Original files keep the quotes of a JSON cell without quoting the cell itself.
+  assert.match(text, /;\{"interval"/);
+  const result = await read(text);
+  assert.deepEqual(result, {
+    source: "membership",
+    nights: [
+      night({ day: "2023-11-04", sleep: 27001, deep: 0, bed: 5, wake: 480 }),
+      night({ day: "2023-11-05", deep: 3600, hrv: 45, low: 48, bed: 1430, wake: 425 }),
+    ],
+    skipped: 0,
+  });
+  assert.doesNotMatch(JSON.stringify(result), /private/);
+});
+
+test("the separator, the quotes, the BOM and the line endings do not change the readings", async () => {
+  const rows = [
+    member({ id: "a", average_hrv: 45, comment: 'two "words"; one, two\nand\tmore' }),
+    member({ id: "b", day: "2023-11-06", total_sleep_duration: "27000.0", lowest_heart_rate: "47.5" }),
+  ];
+  const expected = {
+    source: "membership",
+    nights: [night({ day: "2023-11-05", hrv: 45 }), night({ day: "2023-11-06", sleep: 27000, low: 47.5 })],
+    skipped: 0,
+  };
+  for (const delimiter of [";", ",", "\t"]) {
+    for (const newline of ["\n", "\r\n", "\r"]) {
+      for (const quoted of [false, true]) {
+        const text = csv(rows, { delimiter, newline, quoted });
+        assert.deepEqual(await read("﻿", text), expected, JSON.stringify({ delimiter, newline, quoted }));
+        assert.deepEqual(await read(text.slice(0, -newline.length)), expected);
+      }
+    }
+  }
+  const upper = csv(rows).replace("day;", " DAY ;").replaceAll("long_sleep", "Long_Sleep");
+  assert.deepEqual(await read(upper), expected);
+});
+
+test("the main session is the longest one, then the first identifier", async () => {
+  const pick = async (...rows) => (await read(csv(rows))).nights.map(({ sleep, hrv }) => [sleep, hrv]);
+  const short = member({ id: "a", total_sleep_duration: 11000, average_hrv: 30 });
+  const long = member({ id: "b", total_sleep_duration: 20000, average_hrv: 40 });
+  assert.deepEqual(await pick(short, long), [[20000, 40]]);
+  assert.deepEqual(await pick(long, short), [[20000, 40]]);
+  const tie = member({ id: "c", total_sleep_duration: 20000, average_hrv: 50 });
+  assert.deepEqual(await pick(tie, long), [[20000, 40]]);
+  assert.deepEqual(await pick(long, tie), [[20000, 40]]);
+});
+
+test("a main sleep without a usable date or duration is counted, a nap never is", async () => {
+  const good = member({ id: "good" });
+  const unusable = [
+    { total_sleep_duration: "" },
+    { total_sleep_duration: "null" },
+    { total_sleep_duration: 0 },
+    { total_sleep_duration: -25200 },
+    { total_sleep_duration: "NaN" },
+    { total_sleep_duration: "7:00:00" },
+    { total_sleep_duration: "24.690" },
+    { total_sleep_duration: "24,690" },
+    { total_sleep_duration: 86401 },
+    { day: "" },
+    { day: "05/11/2023" },
+    { day: "2023-02-30" },
+    { day: "2023-13-01" },
+    { day: "1999-12-31" },
+    { day: "2023-11-05T00:00:00" },
+    { type: "" },
+    { type: "long_sl" },
+  ];
+  for (const values of unusable) {
+    const { nights, skipped } = await read(csv([good, member({ id: "bad", ...values })]));
+    assert.deepEqual([nights.length, skipped], [1, 1], JSON.stringify(values));
+    if (values.type === undefined) {
+      const nap = await read(csv([good, member({ id: "nap", type: "late_nap", ...values })]));
+      assert.equal(nap.skipped, 0);
+    }
+  }
+  // The longer session of that date still counts, and so does the unusable one.
+  const both = await read(csv([member({ id: "x", total_sleep_duration: "" }), good]));
+  assert.deepEqual([both.nights.length, both.skipped], [1, 1]);
+});
+
+test("an unreadable optional value is left empty and keeps the night", async () => {
+  for (const [column, values] of Object.entries({
+    average_hrv: ["0", "-4", "inf", "private", "4000"],
+    lowest_heart_rate: ["0", "-1", "private", "900"],
+    deep_sleep_duration: ["-1", "private", "25201", "90.5"],
+  })) {
+    for (const value of values) {
+      const result = await read(csv([member({ id: "a", [column]: value })]));
+      assert.deepEqual([result.nights, result.skipped], [[night({ day: "2023-11-05" })], 0], `${column} ${value}`);
+    }
+  }
+  const minimal = "day,type,total_sleep_duration\n2023-11-05,long_sleep,25200\n";
+  assert.deepEqual((await read(minimal)).nights, [night({ day: "2023-11-05" })]);
+});
+
+test("bedtimes stay empty unless their window and local clock are certain", async () => {
+  const times = async (bedtime_start, bedtime_end) => {
+    const { nights, skipped } = await read(csv([member({ id: "a", bedtime_start, bedtime_end })]));
+    assert.equal(skipped, 0);
+    return [nights[0].bed, nights[0].wake];
+  };
+  const start = "2023-11-04T23:00:00-04:00";
+  assert.deepEqual(await times(start, "2023-11-05T07:00:00-04:00"), [1380, 420]);
+  assert.deepEqual(await times("2023-11-05 00:00:00.123+0100", "2023-11-05 07:59:59.999+0100"), [0, 479]);
+  assert.deepEqual(await times(start, ""), [1380, null]);
+  assert.deepEqual(await times("", "2023-11-05T23:59:59-04:00"), [null, 1439]);
+  for (const end of [
+    start,
+    "2023-11-04T07:00:00-04:00",
+    "2023-11-05T23:00:00-04:00",
+    // Shorter than the seven hours asleep.
+    "2023-11-05T04:00:00-04:00",
+  ]) {
+    assert.deepEqual(await times(start, end), [null, null], end);
+  }
+  for (const end of [
+    "2023-11-05T07:00:00",
+    "2023-11-05T24:00:00-04:00",
+    "2023-11-05T07:60:00-04:00",
+    "2023-02-30T07:00:00-04:00",
+    "2023-11-05T07:00:00-19:00",
+    "7:00 AM",
+  ]) {
+    assert.deepEqual(await times(start, end), [1380, null], end);
+  }
+});
+
+test("UTC times are not presented as local unless something confirms them", async (t) => {
+  const zone = process.env.TZ;
+  t.after(() => {
+    if (zone === undefined) delete process.env.TZ;
+    else process.env.TZ = zone;
+  });
+  const winter = (offset, end = offset) =>
+    member({
+      id: "w",
+      day: "2024-01-10",
+      bedtime_start: `2024-01-09T23:00:00${offset}`,
+      bedtime_end: `2024-01-10T07:00:00${end}`,
+    });
+  const summer = member({
+    id: "s",
+    day: "2024-07-10",
+    bedtime_start: "2024-07-09T23:00:00+01:00",
+    bedtime_end: "2024-07-10T07:00:00+01:00",
+  });
+  const beds = async (...rows) => (await read(csv(rows))).nights.map(({ bed, wake }) => [bed, wake]);
+  process.env.TZ = "America/Toronto";
+  assert.deepEqual(await beds(winter("Z")), [[null, null]]);
+  assert.deepEqual(await beds(winter("+00:00")), [[null, null]]);
+  assert.deepEqual(await beds(winter("+00:00"), summer), [[1380, 420], [1380, 420]]);
+  assert.deepEqual(await beds(winter("-05:00")), [[1380, 420]]);
+  process.env.TZ = "Europe/London";
+  assert.deepEqual(await beds(winter("+00:00")), [[1380, 420]]);
+});
+
+test("an exact copy counts once and two versions of a night are refused", async () => {
+  const first = member({ id: "private-a", average_hrv: 45 });
+  const lost = member({ id: "private-b", total_sleep_duration: "" });
+  const nap = member({ id: "private-c", type: "late_nap" });
+  const { nights, skipped } = await read(csv([first, lost, nap, first, lost, { ...nap, average_hrv: 1 }]));
+  assert.deepEqual([nights.length, skipped], [1, 1]);
+  const conflict = /two different versions/;
+  await rejects(csv([first, { ...first, average_hrv: 46 }]), conflict);
+  await rejects(csv([first, { ...first, day: "2023-11-06" }]), conflict);
+  await rejects(csv([first, { ...first, type: "deleted" }]), conflict);
+  await rejects(csv([member({ day: "2023-11-05" }), member({ total_sleep_duration: 20000 })]), conflict);
+});
+
+test("shifted rows are never read into the wrong column", async () => {
+  const header = "id;day;total_sleep_duration;average_hrv;type\n";
+  const good = "a;2023-11-05;25200;45;long_sleep\n";
+  const cases = [
+    ["b;2023-11-06;25200;long_sleep\n", 1],
+    ["b;2023-11-06;25200;45;rest;long_sleep\n", 1],
+    ["b;2023-11-06;252", 1],
+    ["b;2023-11-06;25200;late_nap\n", 0],
+    ["b;2023-11-06;3600;45;late_nap;;\n", 0],
+    ["\n;;;;\n   \n", 0],
+  ];
+  for (const [row, skipped] of cases) {
+    const result = await read(header, good, row);
+    assert.deepEqual([result.nights.map(({ day }) => day), result.skipped], [["2023-11-05"], skipped], row);
+  }
+  const padded = await read(header.replace("\n", ";;\n"), good.replace("\n", ";;\n"));
+  assert.deepEqual([padded.nights[0].hrv, padded.skipped], [45, 0]);
+});
+
+test("the nightly readings of this dashboard convert minutes to whole seconds", async () => {
+  const text = [
+    "day,sleep_minutes,deep_minutes,hrv_ms",
+    "2026-01-03,411.51666666666665,0.0,45",
+    "2026-01-02,,,",
+    "2026-01-01,420.0,60.016666666666666,38.5",
+    "2025-12-31,,,41",
+    "2025-12-30,0,,",
+    "",
+  ].join("\n");
+  assert.deepEqual(await read(text), {
+    source: "dashboard",
+    nights: [
+      night({ day: "2026-01-01", deep: 3601, hrv: 38.5 }),
+      night({ day: "2026-01-03", sleep: 24691, deep: 0, hrv: 45 }),
+    ],
+    // A date without any reading had no night to lose. The two others had one without a duration.
+    skipped: 2,
+  });
+});
+
+test("the extra columns of the home page are recognized or ignored by name", async () => {
+  const low = "day,sleep_minutes,deep_minutes,hrv_ms,lowest_hr_bpm,workout_previous_day\n2026-01-01,420,60,45,48.0,1\n";
+  assert.deepEqual((await read(low)).nights, [night({ day: "2026-01-01", deep: 3600, hrv: 45, low: 48 })]);
+  const flag = "day,sleep_minutes,deep_minutes,hrv_ms,weekend\n2026-01-01,420,60,45,0\n2026-01-02,,,,1\n";
+  assert.deepEqual(await read(flag), {
+    source: "dashboard",
+    nights: [night({ day: "2026-01-01", deep: 3600, hrv: 45 })],
+    skipped: 0,
+  });
+});
+
+test("a spreadsheet's decimal comma is read only when it cannot mean thousands", async () => {
+  const header = "day;sleep_minutes;deep_minutes;hrv_ms\n";
+  const { nights, skipped } = await read(header, "2026-01-01;411,5166667;60,5;45\n2026-01-02;1,234;60;45\n");
+  assert.deepEqual(nights, [night({ day: "2026-01-01", sleep: 24691, deep: 3630, hrv: 45 })]);
+  assert.equal(skipped, 1);
+});
+
+test("a trends file is read when its bedtimes prove that durations are seconds", async () => {
+  const text = csv(
+    [
+      trend({
+        date: "2024-01-11",
+        "Bedtime Start": "2024-01-10T23:10:00-05:00",
+        "Bedtime End": "2024-01-11T07:10:00-05:00",
+      }),
+      trend({}),
+      // Activity on a day without a night.
+      { date: "2024-01-09", "Activity Burn": 120 },
+      // The ring gave no heart rate that night.
+      trend({
+        date: "2024-01-08",
+        "Average HRV": "None",
+        "Lowest Resting Heart Rate": "None",
+        "Bedtime Start": "2024-01-07T23:10:00-05:00",
+        "Bedtime End": "2024-01-08T07:10:00-05:00",
+      }),
+      trend({ date: "2024-01-07", "Total Sleep Duration": "" }),
+      trend({ date: "2024-01-06", "Total Bedtime ": 480 }),
+      trend({ date: "2024-01-05", "Bedtime End": "" }),
+    ],
+    { delimiter: "," },
+  );
+  const reading = { deep: 5400, bed: 1390, wake: 430 };
+  assert.deepEqual(await read(text), {
+    source: "trends",
+    nights: [
+      night({ ...reading, day: "2024-01-08" }),
+      night({ ...reading, day: "2024-01-10", hrv: 42, low: 48 }),
+      night({ ...reading, day: "2024-01-11", hrv: 42, low: 48 }),
+    ],
+    skipped: 3,
+  });
+});
+
+test("a trends file in another unit, or without bedtimes, is refused", async () => {
+  const minutes = trend({ "Total Sleep Duration": 420, "Total Bedtime ": 480, "Deep Sleep Duration": 90 });
+  const hours = trend({ "Total Sleep Duration": 7, "Total Bedtime ": 8, "Deep Sleep Duration": 1.5 });
+  for (const row of [minutes, hours]) {
+    await rejects(csv([row], { delimiter: "," }), /do not match its bedtimes in seconds/);
+  }
+  await rejects("date,Total Sleep Duration,Average HRV\n2024-01-10,25200,42\n", /no unit/);
+});
+
+test("other files are refused in plain words without quoting them", async () => {
+  await rejects("", /empty/);
+  await rejects("﻿ \r\n", /empty/);
+  await rejects("private", /not a supported sleep CSV/);
+  await rejects("day;score\n2023-11-05;80\n", /not a supported sleep CSV/);
+  // The template of the device comparison holds the sleep of another device.
+  await rejects("day,sleep_minutes\n2023-11-05,420\n", /not a supported sleep CSV/);
+  await rejects('[{"day":"2023-11-05","sleep_minutes":420}]', /not a supported sleep CSV/);
+  await rejects("day;day;type;total_sleep_duration\n", /repeats a column/);
+  await rejects("day;type;total_sleep_duration\n", /No main sleep/);
+  await rejects("day;type;total_sleep_duration\nprivate;long_sleep;25200\n", /No main sleep/);
+  await rejects("day;type;total_sleep_duration\n2023-11-05;late_nap;3600\n", /No main sleep/);
+  const start = "day;type;total_sleep_duration;note\n2023-11-05;long_sleep;25200;";
+  await rejects(`${start}"private`, /damaged or incomplete/);
+  await rejects(`${start}"private" text\n`, /damaged or incomplete/);
+  await rejects(start + ";".repeat(5000), /damaged or incomplete/);
+  await rejects(new Blob([new Uint8Array([0x64, 0x61, 0x79, 0xff])]), /not UTF-8/);
+  await rejects(new Blob([new Uint8Array([0x50, 0x4b, 3, 4, 0])]), /ZIP archive/);
+  for (const value of [undefined, null, {}]) await rejects(value, /Choose a CSV file/);
+});
+
+test("the size limit applies before reading and browser errors stay private", async () => {
+  const limit = 64 * 1024 ** 2;
+  const never = () => assert.fail("The file was read");
+  await rejects({ size: limit + 1, arrayBuffer: never }, /64 MiB or less/);
+  const failing = { size: 10, arrayBuffer: () => Promise.reject(new Error("private.csv")) };
+  await rejects(failing, /could not open this file/);
+});
+
+test("a file at the size limit opens", async () => {
+  const header = "id;day;type;total_sleep_duration;hrv\n";
+  const filler = series(Array(700).fill(44));
+  const first = Date.UTC(2000, 0, 1);
+  const lines = [];
+  for (let i = 0, size = header.length; ; i++) {
+    const day = new Date(first + (i % 36000) * 86400000).toISOString().slice(0, 10);
+    const line = `n${i};${day};long_sleep;${20000 + (i % 7000)};${filler}\n`;
+    size += line.length;
+    if (size > 64 * 1024 ** 2) break;
+    lines.push(line);
+  }
+  const { nights, skipped } = await read(header, ...lines);
+  assert.deepEqual([nights.length, skipped], [Math.min(36000, lines.length), 0]);
+});
+
+test("a downloaded page reads a chosen file offline", async (t) => {
+  let chromium;
+  try {
+    ({ chromium } = await import("playwright"));
+  } catch (error) {
+    if (process.env.CI || error.code !== "ERR_MODULE_NOT_FOUND") throw error;
+    t.skip("Playwright is not installed");
+    return;
+  }
+  const chrome = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || "/opt/google/chrome/chrome";
+  const folder = await mkdtemp(path.join(tmpdir(), "oura-year-records-"));
+  t.after(() => rm(folder, { recursive: true, force: true }));
+  const code = (await readFile(SOURCE, "utf8")).replace(/^export /m, "");
+  const page = path.join(folder, "year.html");
+  await writeFile(page, `<!doctype html><meta charset="utf-8"><input type="file"><script>${code}</script>`);
+
+  const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
+  t.after(() => browser.close());
+  const context = await browser.newContext({ offline: true, timezoneId: "America/Toronto" });
+  const tab = await context.newPage();
+  const requests = [];
+  const errors = [];
+  tab.on("request", (request) => requests.push(request.url()));
+  tab.on("pageerror", (error) => errors.push(error.message));
+  await tab.goto(pathToFileURL(page).href);
+  const choose = async (text) => {
+    await tab.setInputFiles("input", { name: "private.csv", mimeType: "text/csv", buffer: Buffer.from(text) });
+    return tab.evaluate(async () => {
+      try {
+        return await OuraRecords.read(document.querySelector("input").files[0]);
+      } catch (error) {
+        return error.message;
+      }
+    });
+  };
+
+  const text = csv([
+    member({ id: "a", bedtime_start: "2023-11-04T23:00:00-04:00", bedtime_end: "2023-11-05T07:00:00-05:00" }),
+  ]);
+  assert.deepEqual(await choose(`﻿${text}`), {
+    source: "membership",
+    nights: [night({ day: "2023-11-05", bed: 1380, wake: 420 })],
+    skipped: 0,
+  });
+  assert.match(await choose("private;text\n1;2\n"), /^This is not a supported sleep CSV\./);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(requests, [pathToFileURL(page).href]);
+  assert.equal(await tab.evaluate(() => localStorage.length + document.cookie.length), 0);
+});

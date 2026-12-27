@@ -1,0 +1,3188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0a141d">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-07aIPRi9+rRTpF6ghPFH3j8dk8cUiTJHqEfFBXAHk24='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<title>Your year in sleep | Oura Ring export viewer</title>
+<meta name="description" content="Open your Oura Ring ZIP or sleep CSV in your browser. Compare sleep, bedtime and HRV across years. Works offline, from your first recorded night.">
+<meta property="og:title" content="Your year in sleep · Oura Dashboard">
+<meta property="og:description" content="Open your Oura export. Compare nights across years. Make a poster. Files stay on your device.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://maximemichaud.github.io/oura-dashboard/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='14' fill='%230a141d'/%3E%3Ccircle cx='24' cy='24' r='15' fill='none' stroke='%238debd5' stroke-width='4' stroke-dasharray='2 2'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: dark;
+  --ink: #eff5f6;
+  --sub: #b0c1cc;
+  --muted: #99afb9;
+  --mint: #91f2d8;
+  --line: #283b47;
+  --bg: #0a141d;
+  --picked: #102630;
+  --paper: #111f29;
+  --serif: Georgia, "Times New Roman", serif;
+  font:
+    16px/1.55 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-font-smoothing: antialiased;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-height: 100svh;
+  background: radial-gradient(85% 90% at 75% 31%, #15233262, transparent 77%);
+  display: flex;
+  flex-direction: column;
+}
+.wrap {
+  width: min(1200px, 89%);
+  margin-inline: auto;
+}
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+button,
+a {
+  touch-action: manipulation;
+}
+button,
+a,
+select,
+summary {
+  cursor: pointer;
+}
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  width: 1.22em;
+  height: 1.22em;
+  flex: none;
+  vertical-align: middle;
+}
+.symbols {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+[hidden] {
+  display: none !important;
+}
+.sr {
+  position: absolute;
+  clip-path: inset(50%);
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.12;
+  font-weight: 560;
+  text-wrap: balance;
+}
+h2 {
+  font-size: 1.16rem;
+  letter-spacing: -0.028em;
+}
+h3 {
+  font-size: 1rem;
+  letter-spacing: -0.02em;
+}
+p {
+  color: var(--sub);
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+a:hover,
+button:hover {
+  color: var(--mint);
+}
+:focus-visible {
+  outline: 3px solid #ffcb98;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+button {
+  border: 0;
+  padding: 0;
+  background: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.63em;
+  font-weight: 560;
+  min-height: 42px;
+  line-height: 1.25;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+button svg {
+  stroke-width: 1.8;
+}
+.top,
+footer,
+.more,
+.report-head,
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+.top {
+  height: 92px;
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  letter-spacing: -0.045em;
+  font-size: 1.17rem;
+  font-weight: 625;
+}
+.brand svg {
+  width: 33px;
+  height: 33px;
+  color: var(--mint);
+  stroke-linecap: butt;
+}
+nav {
+  display: flex;
+  gap: clamp(16px, 2.2vw, 34px);
+  font-size: 0.91rem;
+  color: var(--sub);
+  align-items: center;
+}
+nav button {
+  font-weight: 485;
+}
+#language {
+  font-size: 0.8rem;
+  font-weight: 560;
+  letter-spacing: 0.045em;
+}
+#privacy svg {
+  display: none;
+}
+.repo {
+  color: var(--ink);
+  font-weight: 570;
+}
+.repo svg,
+footer svg {
+  margin-left: 2px;
+}
+.intro {
+  display: grid;
+  grid-template-columns: 48fr 52fr;
+  align-items: center;
+  padding: clamp(36px, 4vw, 76px) 0;
+  min-height: clamp(555px, 47vw, 752px);
+}
+.intro-text {
+  position: relative;
+  z-index: 1;
+}
+.overline {
+  text-transform: uppercase;
+  font-size: 0.74rem;
+  font-weight: 640;
+  letter-spacing: 0.18em;
+  color: var(--mint);
+}
+.feature {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.feature::before {
+  content: "";
+  height: 1px;
+  width: 37px;
+  background: currentColor;
+}
+.intro h1 {
+  font-size: clamp(4.5rem, 7.65vw, 7.42rem);
+  font-weight: 525;
+  letter-spacing: -0.066em;
+  line-height: 0.98;
+  margin: 20px 0 25px;
+}
+.intro h1 em {
+  font: italic 1.09em/0.93 var(--serif);
+  letter-spacing: -0.048em;
+  color: var(--mint);
+}
+:lang(fr) .intro h1 {
+  font-size: clamp(3.3rem, 6.8vw, 6.6rem);
+}
+.lead {
+  font-size: clamp(1rem, 1.42vw, 1.21rem);
+  max-width: 440px;
+  text-wrap: pretty;
+  letter-spacing: -0.009em;
+  line-height: 1.55;
+}
+.cover {
+  width: 103%;
+  margin: 0 -3% 0 0;
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+.cover canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.intro .actions {
+  margin-top: 32px;
+}
+.primary,
+.secondary {
+  padding: 0.85em 1.42em;
+  min-height: 48px;
+  font-size: 0.97rem;
+  border-radius: 999px;
+  letter-spacing: -0.009em;
+}
+.primary {
+  background: var(--mint);
+  color: #092126;
+  font-weight: 670;
+}
+.primary:hover {
+  background: #c1ffeb;
+  color: #071b1e;
+}
+.secondary,
+.round {
+  border: 1px solid #45606d;
+  color: var(--ink);
+}
+.secondary:hover,
+.round:hover {
+  border-color: var(--mint);
+  color: var(--mint);
+}
+.learn {
+  gap: 5px;
+  font-size: 0.94rem;
+}
+.learn svg {
+  width: 1.05em;
+}
+.intro .primary {
+  font-size: 1.03rem;
+  min-height: 55px;
+}
+.formats {
+  color: var(--muted);
+  font-size: 0.92rem;
+  margin: 15px 0 6px;
+}
+.private {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.9rem;
+  color: #c8dadf;
+}
+.private svg {
+  color: var(--mint);
+  height: 17px;
+  width: 17px;
+}
+.more {
+  border-block: 1px solid var(--line);
+  padding: 25px 0;
+}
+.more strong {
+  font-size: 1.07rem;
+  letter-spacing: -0.02em;
+  font-weight: 570;
+}
+.more p {
+  margin-top: 2px;
+  font-size: 0.94rem;
+}
+.more button {
+  flex-shrink: 0;
+}
+.return a {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  line-height: 1.25;
+  flex-shrink: 0;
+  font-weight: 560;
+}
+.return a svg {
+  color: var(--mint);
+}
+.return p {
+  max-width: 650px;
+}
+.return {
+  gap: 16px 24px;
+  flex-wrap: wrap;
+}
+footer {
+  padding: 28px 0 36px;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+footer p {
+  color: inherit;
+}
+footer a {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+main {
+  flex: 1;
+}
+#drop {
+  position: fixed;
+  inset: 16px;
+  background: #102630f8;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-size: 1.6rem;
+  font-weight: 600;
+  color: var(--mint);
+  border: 2px dashed var(--mint);
+  border-radius: 18px;
+  pointer-events: none;
+}
+#notice,
+#activity,
+.banner {
+  font-size: 0.94rem;
+  margin: 15px 0;
+  padding: 13px 16px;
+  border-left: 3px solid var(--mint);
+  background: #12332f;
+  color: #d2f5ed;
+}
+#notice,
+#demo,
+#skipped {
+  background: #332625;
+  color: #ffded0;
+  border-color: #ffb89b;
+}
+dialog {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid #385461;
+  border-radius: 22px;
+  max-width: min(92vw, 510px);
+  max-height: 93dvh;
+  padding: 28px 30px;
+  overflow: auto;
+}
+dialog::backdrop {
+  background: rgba(2, 8, 14, 0.8);
+}
+dialog h2 {
+  font-size: 1.55rem;
+  letter-spacing: -0.048em;
+  padding: 4px 39px 6px 0;
+}
+dialog h3 {
+  margin-top: 24px;
+}
+dialog p,
+dialog ol {
+  margin: 14px 0;
+  font-size: 0.955rem;
+  color: #c6d4dc;
+}
+dialog ol {
+  padding-left: 22px;
+}
+dialog li {
+  margin: 11px 0;
+  padding-left: 4px;
+}
+dialog li::marker {
+  color: var(--mint);
+  font-weight: 600;
+}
+dialog a {
+  color: var(--mint);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+dialog .primary,
+dialog .secondary {
+  margin-top: 9px;
+}
+.close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+}
+.round {
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  flex: none;
+}
+.round svg {
+  width: 18px;
+}
+#poster-dialog {
+  width: 490px;
+}
+#print {
+  display: block;
+  width: min(100%, 40dvh);
+  margin: 15px auto 20px;
+  background: #0a141d;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+#poster-dialog label,
+#matched-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+#poster-dialog .primary {
+  width: 100%;
+  margin-top: 0;
+}
+input[type="checkbox"] {
+  margin: 0;
+  accent-color: var(--mint);
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+/* Annual report */
+#results {
+  padding-top: 36px;
+  font-variant-numeric: tabular-nums;
+}
+.report-head h1 {
+  display: flex;
+  align-items: baseline;
+  column-gap: 0.26em;
+  flex-wrap: wrap;
+  font-size: clamp(2.05rem, 4.1vw, 3.4rem);
+  letter-spacing: -0.064em;
+  font-weight: 525;
+}
+.report-head h1:focus {
+  outline: 0;
+}
+#coverage {
+  margin-top: 8px;
+  font-size: 0.955rem;
+}
+.year-picker {
+  position: relative;
+  color: var(--mint);
+}
+.year-picker svg {
+  position: absolute;
+  width: 0.48em;
+  height: 0.48em;
+  top: 39%;
+  right: 0;
+  transform: rotate(90deg);
+  pointer-events: none;
+  stroke-width: 2.5;
+}
+.year-picker select {
+  padding: 0 0.53em 0 0;
+  letter-spacing: inherit;
+  font: inherit;
+  line-height: inherit;
+  appearance: none;
+  background: none;
+  border: 0;
+}
+.year-picker select:disabled {
+  opacity: 1;
+  -webkit-text-fill-color: var(--mint);
+  cursor: default;
+  padding-right: 0;
+}
+.year-picker select:disabled + svg {
+  display: none;
+}
+select option {
+  font-size: 1rem;
+  color: var(--ink);
+  background: var(--paper);
+}
+.report-head .actions {
+  gap: 12px;
+}
+.simple {
+  padding: 3px 6px;
+  font-size: 0.91rem;
+  font-weight: 500;
+  color: #c3d6e2;
+}
+.metrics {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px 8px;
+  margin: 28px 0 0;
+}
+.metrics button {
+  font-size: 0.94rem;
+  font-weight: 500;
+  border: 1px solid var(--line);
+  border-radius: 50px;
+  padding: 9px 19px;
+  min-height: 40px;
+  color: #bdd0dc;
+}
+.metrics [aria-pressed="true"],
+.metrics button:hover {
+  color: var(--mint);
+  background: #183334;
+  border-color: #5fa69c;
+}
+.overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(26px, 5vw, 78px);
+  padding: 27px 0 42px;
+}
+.figure {
+  align-self: start;
+  text-align: center;
+}
+.dial {
+  position: relative;
+  width: 100%;
+  max-width: 598px;
+  margin-inline: auto;
+  aspect-ratio: 1;
+}
+#wheel {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: pan-y pinch-zoom;
+}
+.center {
+  position: absolute;
+  inset: 29.5%;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  pointer-events: none;
+  container-type: inline-size;
+}
+.center strong {
+  font-size: clamp(1.25rem, 20cqw, 3.35rem);
+  line-height: 1.35;
+  font-weight: 540;
+  letter-spacing: -0.055em;
+  white-space: nowrap;
+}
+.center span {
+  color: var(--sub);
+  font-size: clamp(0.72rem, 7.4cqw, 1.12rem);
+  line-height: 1.32;
+  text-wrap: balance;
+}
+#center-caption {
+  color: var(--mint);
+}
+.scope {
+  margin: 8px auto;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.scope select {
+  appearance: auto;
+  color: var(--mint);
+  border: 0;
+  background: none;
+  padding: 8px 2px;
+  font-size: 0.95rem;
+}
+.legend,
+.scrub {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+}
+.legend {
+  margin: 15px 0 10px;
+  font-size: 0.84rem;
+  color: var(--sub);
+}
+.gradient {
+  border-radius: 10px;
+  height: 5px;
+  width: min(23%, 140px);
+  background: linear-gradient(90deg, #9c95ff, #68b2fd, #51dcd2, #99efbf, #ffd590);
+}
+#gap {
+  border-left: 1px solid #425462;
+  padding-left: 16px;
+  margin-left: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+#gap::before {
+  content: "";
+  background: #5d737e;
+  display: inline-block;
+  width: 3px;
+  height: 10px;
+}
+.hint {
+  font-size: 0.87rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.scrub {
+  margin-top: 14px;
+}
+#back svg {
+  transform: rotate(180deg);
+}
+input[type="date"],
+#baseline {
+  box-sizing: border-box;
+  border: 1px solid #415866;
+  border-radius: 12px;
+  background: var(--paper);
+  padding: 7px 10px;
+  font-size: 0.9rem;
+  height: 40px;
+  min-width: 0;
+}
+input[type="date"] {
+  min-width: 136px;
+  color-scheme: dark;
+}
+.insights section {
+  padding-block: 24px;
+  border-top: 1px solid var(--line);
+}
+.insights section:first-child {
+  padding-top: 6px;
+  border: 0;
+}
+.insights section:last-child {
+  padding-bottom: 4px;
+}
+.section-head {
+  gap: 10px;
+}
+#baseline {
+  padding: 5px 10px;
+  font-size: 0.88rem;
+  color: var(--mint);
+  max-width: 45%;
+}
+.finding {
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
+  font-weight: 510;
+  line-height: 1.18;
+  letter-spacing: -0.041em;
+  color: var(--mint);
+  margin-top: 16px;
+  text-wrap: pretty;
+}
+.finding.small {
+  font-size: 1rem;
+  letter-spacing: 0;
+  color: var(--sub);
+  line-height: 1.45;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding-top: 17px;
+}
+.pair div {
+  border-left: 2px solid #968deb;
+  padding-left: 15px;
+  display: grid;
+  gap: 2px;
+}
+.pair div:last-child {
+  border-left-color: var(--mint);
+}
+.pair span {
+  font-size: 0.87rem;
+  color: var(--sub);
+}
+.pair b {
+  font-size: clamp(1.45rem, 2.15vw, 1.82rem);
+  letter-spacing: -0.04em;
+  line-height: 1.3;
+  font-weight: 530;
+}
+.pair small {
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+#week-change {
+  color: var(--mint);
+  font-size: 0.95rem;
+  font-weight: 560;
+  white-space: nowrap;
+}
+#range-note {
+  margin-top: 14px;
+}
+#matched-box {
+  margin-top: 17px;
+  color: var(--sub);
+}
+#months {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 4px;
+  height: 127px;
+  margin: 16px 0 10px;
+}
+#months button {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+  color: var(--sub);
+  font-size: 0.78rem;
+  border-radius: 5px;
+  padding: 5px 0;
+  align-self: stretch;
+  min-width: 0;
+  transition: background 0.15s;
+}
+#months button:hover,
+#months button[aria-pressed="true"] {
+  background: #263842;
+  color: #fff;
+}
+#months i {
+  width: 80%;
+  max-width: 22px;
+  border-radius: 4px 4px 1px 1px;
+  flex: none;
+  background: var(--bar, #4f6770);
+  height: var(--amount, 3px);
+}
+#month-label {
+  font-size: 0.9rem;
+  min-height: 1.5em;
+}
+details {
+  border-top: 1px solid var(--line);
+}
+summary {
+  padding: 20px 0;
+  font-weight: 570;
+  font-size: 1rem;
+}
+summary::marker {
+  color: var(--mint);
+}
+details:last-child {
+  border-bottom: 1px solid var(--line);
+}
+details p {
+  max-width: 860px;
+  margin: 0 0 16px;
+}
+.table-wrap {
+  overflow: auto;
+  max-height: 420px;
+  margin: 18px 0 30px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.91rem;
+  text-align: right;
+  white-space: nowrap;
+}
+thead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--paper);
+}
+td,
+th {
+  font-weight: 470;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--line);
+}
+th[scope="row"],
+th:first-child {
+  position: sticky;
+  left: 0;
+  text-align: left;
+  background: var(--paper);
+}
+th {
+  color: var(--sub);
+  font-weight: 530;
+}
+#stored {
+  font-size: 0.87rem;
+}
+
+@media (max-width: 1040px) {
+  .wrap {
+    width: 91%;
+  }
+  .intro {
+    grid-template-columns: 1fr 0.9fr;
+  }
+  .intro h1 {
+    font-size: clamp(4rem, 8.3vw, 5.7rem);
+  }
+  .intro .actions {
+    gap: 9px 16px;
+  }
+  .intro .primary {
+    padding: 0.85em 1.18em;
+  }
+  .learn {
+    font-size: 0.88rem;
+  }
+  .top {
+    height: 78px;
+  }
+  .report-head {
+    flex-wrap: wrap;
+  }
+  .overview {
+    gap: 26px;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+  #months {
+    gap: 2px;
+  }
+  .insights section {
+    padding-block: 19px;
+  }
+  .insights h2 {
+    font-size: 1.08rem;
+  }
+  #baseline {
+    max-width: 45%;
+  }
+}
+@media (max-width: 790px) {
+  .wrap {
+    width: min(90%, 615px);
+  }
+  .intro {
+    display: block;
+    position: relative;
+    padding: 52px 0 41px;
+  }
+  .intro h1 {
+    font-size: clamp(4rem, 11.6vw, 5.7rem);
+    margin: 17px 0 26px;
+  }
+  :lang(fr) .intro h1 {
+    font-size: clamp(3rem, 9.7vw, 4.7rem);
+  }
+  .intro .lead {
+    max-width: 96%;
+    font-size: 1.06rem;
+  }
+  .cover {
+    position: absolute;
+    width: 43%;
+    top: 14px;
+    right: 0;
+    margin-right: -1.5%;
+  }
+  :lang(fr) .cover {
+    width: 39%;
+  }
+  .primary,
+  .secondary {
+    font-size: 0.92rem;
+  }
+  .more {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .more button {
+    min-height: 44px;
+  }
+  footer {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+    padding: 22px 0 28px;
+  }
+  #results {
+    padding-top: 24px;
+  }
+  .overview {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 22px 0 26px;
+    gap: 24px;
+  }
+  .insights section:first-child {
+    border-top: 1px solid var(--line);
+    padding-top: 24px;
+  }
+  .metrics {
+    margin-top: 19px;
+    gap: 6px;
+  }
+  .metrics button {
+    font-size: 0.86rem;
+    padding: 8px 14px;
+  }
+  .scrub {
+    gap: 9px;
+  }
+  .pair div {
+    padding-left: 11px;
+  }
+  .report-head .actions {
+    gap: 9px;
+  }
+  .report-head button {
+    font-size: 0.9rem;
+    min-height: 44px;
+    padding: 9px 13px;
+  }
+  .report-head .simple {
+    padding-inline: 5px;
+  }
+  .report-head h1 {
+    font-size: clamp(2.07rem, 7vw, 3rem);
+  }
+  .figure .hint {
+    margin: auto;
+    max-width: 400px;
+  }
+}
+@media (max-width: 560px) {
+  .top {
+    height: 68px;
+  }
+  .brand {
+    font-size: 1rem;
+    gap: 6px;
+  }
+  .brand svg {
+    width: 27px;
+    height: 27px;
+  }
+  nav {
+    font-size: 0.82rem;
+    gap: 14px;
+  }
+  #privacy span {
+    position: absolute;
+    clip-path: inset(50%);
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+  }
+  #privacy svg {
+    display: block;
+    width: 17px;
+    height: 17px;
+  }
+  #language {
+    font-size: 0.77rem;
+  }
+  .intro {
+    padding: 35px 0 32px;
+  }
+  .intro-text {
+    position: static;
+  }
+  .intro .feature {
+    font-size: 0.67rem;
+  }
+  .feature::before {
+    width: 25px;
+  }
+  .intro h1 {
+    font-size: clamp(3.1rem, 11.55vw, 4rem);
+    margin: 19px 0 26px;
+    line-height: 1.03;
+  }
+  :lang(fr) .intro h1 {
+    font-size: clamp(2.5rem, 9.9vw, 3.5rem);
+  }
+  .cover {
+    width: 45%;
+    top: 41px;
+    margin-right: -3.5%;
+  }
+  :lang(fr) .cover {
+    width: 40%;
+    top: 34px;
+    margin-right: -3%;
+  }
+  .intro .lead {
+    font-size: 1rem;
+    max-width: none;
+  }
+  .intro .actions {
+    margin-top: 23px;
+    gap: 8px 13px;
+    justify-content: space-between;
+  }
+  .intro .primary,
+  .intro .learn {
+    font-size: 0.92rem;
+  }
+  .intro .primary {
+    padding: 0.86em 1.25em;
+    min-height: 49px;
+  }
+  .intro .learn {
+    font-size: 0.87rem;
+  }
+  .formats,
+  .private,
+  .more p,
+  footer,
+  .hint {
+    font-size: 0.84rem;
+  }
+  .private {
+    margin-top: 9px;
+  }
+  .private span {
+    text-decoration: underline;
+    text-decoration-color: #5d737c;
+    text-underline-offset: 4px;
+  }
+  .more {
+    padding-block: 22px;
+  }
+  .more strong {
+    font-size: 1rem;
+  }
+  dialog {
+    padding: 23px 19px;
+  }
+  dialog h2 {
+    font-size: 1.35rem;
+  }
+  .close {
+    top: 14px;
+    right: 14px;
+  }
+  .center strong {
+    font-size: 18cqw;
+  }
+  .legend {
+    font-size: 0.78rem;
+    gap: 8px;
+  }
+  .legend #gap {
+    padding-left: 12px;
+  }
+  .report-head {
+    gap: 15px;
+  }
+  #coverage {
+    font-size: 0.875rem;
+  }
+  .metrics button {
+    font-size: 0.83rem;
+    padding-inline: 11px;
+  }
+  #week-change {
+    white-space: normal;
+    text-align: right;
+    flex-shrink: 0;
+    max-width: 45%;
+  }
+  #months button {
+    font-size: 0.7rem;
+  }
+  .dial {
+    width: 105%;
+    margin-inline: -2.5%;
+  }
+  .report-head .actions .simple {
+    margin-left: auto;
+  }
+  .report-head .actions {
+    width: 100%;
+  }
+  .scrub input {
+    font-size: 1rem;
+    max-width: 39vw;
+  }
+  .report-head button {
+    font-size: 0.86rem;
+    gap: 7px;
+  }
+}
+@media (max-width: 400px) {
+  .wrap {
+    width: 91%;
+  }
+  .intro .primary {
+    padding-inline: 1.02em;
+  }
+  .intro .actions {
+    gap: 5px 11px;
+  }
+  .intro .learn {
+    font-size: 0.83rem;
+  }
+  .scrub {
+    gap: 6px;
+  }
+  .report-head button {
+    font-size: 0.81rem;
+    padding-inline: 10px;
+  }
+  .report-head .actions {
+    gap: 5px;
+  }
+  .report-head .actions button svg {
+    width: 16px;
+  }
+  #months button {
+    font-size: 0.65rem;
+  }
+  .cover {
+    width: 42%;
+    top: 54px;
+  }
+  .scrub input {
+    font-size: 0.9rem;
+    max-width: 42vw;
+    padding-inline: 5px;
+  }
+  .scrub .simple {
+    padding: 0;
+    font-size: 0.8rem;
+  }
+  .report-head .simple {
+    padding-inline: 1px;
+  }
+  .section-head h2 {
+    font-size: 1rem;
+  }
+  .section-head #week-change {
+    font-size: 0.84rem;
+  }
+}
+@media (max-width: 359px) {
+  .wrap {
+    width: 92%;
+  }
+  .intro h1 {
+    font-size: 2.86rem;
+  }
+  :lang(fr) .intro h1 {
+    font-size: 2.2rem;
+  }
+  .intro .primary {
+    width: 100%;
+  }
+  .intro .actions {
+    justify-content: center;
+  }
+  .formats {
+    margin-top: 10px;
+  }
+  .report-head .actions button svg {
+    display: none;
+  }
+  #year {
+    font-size: 1.65rem;
+  }
+  .report-head h1 {
+    font-size: 1.82rem;
+  }
+  nav {
+    gap: 10px;
+  }
+  .cover,
+  :lang(fr) .cover {
+    top: 51px;
+  }
+  .metrics button {
+    font-size: 0.8125rem;
+    padding-inline: 8px;
+  }
+  #months button {
+    font-size: 0.61rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+@media print {
+  :root {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  nav,
+  .actions,
+  footer,
+  .round,
+  .simple,
+  .metrics,
+  #export,
+  #matched-box,
+  details:not([open]),
+  dialog,
+  .figure .hint,
+  .return,
+  .scrub {
+    display: none !important;
+  }
+  .overview {
+    display: block;
+  }
+  .dial {
+    width: 420px;
+  }
+  .change,
+  .insights section,
+  .figure,
+  tr {
+    break-inside: avoid;
+  }
+  .table-wrap {
+    max-height: none;
+    overflow: visible;
+  }
+  th,
+  td {
+    padding: 5px;
+    font-size: 9pt;
+  }
+}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.4 7 1-5.1 5 .9 7-5.9-3.5-6.2 3.5 1.1-7-5-5 7-1Z"/></symbol>
+ <symbol id="orbit" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" stroke-width="6" stroke-dasharray="1.2 1.95"/><circle cx="20" cy="20" r="12" stroke-width="1.25"/></symbol>
+ <symbol id="file" viewBox="0 0 24 24"><path d="M3 10V6a2 2 0 0 1 2-2h5l2.3 2.5H19a2 2 0 0 1 2 2V10M4.5 20a1.5 1.5 0 0 1-1.48-1.25L1.8 11a1 1 0 0 1 1-1.2h18.4a1 1 0 0 1 1 1.2l-1.22 7.75A1.5 1.5 0 0 1 19.5 20Z"/></symbol>
+ <symbol id="lock" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="11" rx="2"/><path d="M7.5 10V7a4.5 4.5 0 1 1 9 0v3M12 15v2"/></symbol>
+ <symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/></symbol>
+ <symbol id="external" viewBox="0 0 24 24"><path d="m6 18 12-12M7 6h11v11"/></symbol>
+ <symbol id="forward" viewBox="0 0 24 24"><path d="m8.5 5 7 7-7 7"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+ <symbol id="card" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m3 17 4-3 4 3 5-6 5 5"/></symbol>
+</svg>
+<header class="wrap top">
+ <div class="brand"><svg aria-hidden="true"><use href="#orbit"/></svg>Oura Dashboard</div>
+ <nav>
+  <button id="language" aria-label="Afficher en français">FR</button>
+  <button id="privacy"><svg aria-hidden="true"><use href="#lock"/></svg><span data-fr="Confidentialité">Privacy</span></button>
+  <a href="https://github.com/MaximeMichaud/oura-dashboard" class="repo" rel="noreferrer" target="_blank">GitHub <svg aria-hidden="true"><use href="#external"/></svg></a>
+ </nav>
+</header>
+<main class="wrap">
+ <input type="file" accept=".csv,.zip,text/csv,application/zip" id="picker" hidden>
+ <div id="notice" role="alert" hidden></div>
+ <div id="activity" role="status" hidden></div>
+ <div id="drop" hidden data-fr="Déposez votre fichier Oura">Drop your Oura file</div>
+ <section id="welcome">
+  <div class="intro">
+   <div class="intro-text">
+    <p class="overline feature" data-fr="Pour votre bague Oura">For your Oura Ring</p>
+    <h1><span data-fr="Votre année">Your year</span><br><em data-fr="de sommeil.">in sleep.</em></h1>
+    <p class="lead" data-fr="Visualisez chaque nuit mesurée par votre bague. Comparez sommeil, coucher et VFC aux mêmes dates d’une année à l’autre.">See every night your ring recorded. Compare sleep, bedtime and HRV on the same dates across years.</p>
+    <div class="actions">
+     <button class="primary" id="choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir mon export">Open my export</span></button>
+     <button class="learn" id="instructions"><span data-fr="Obtenir mon fichier">Get my Oura file</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
+    </div>
+    <p class="formats" data-fr="Choisissez ou déposez votre ZIP Oura ou votre CSV de sommeil.">Choose or drop your Oura ZIP or sleep CSV here.</p>
+    <button id="privacy-note" class="private"><svg aria-hidden="true"><use href="#lock"/></svg><span data-fr="Le fichier reste sur votre appareil.">Your file stays on this device.</span></button>
+   </div>
+   <div class="cover" aria-hidden="true"><canvas id="art" width="640" height="640"></canvas></div>
+  </div>
+  <div class="more">
+   <div><strong data-fr="Vous préférez travailler hors ligne ?">Prefer to work offline?</strong><p data-fr="Enregistrez cet outil, déconnectez-vous, puis ouvrez votre fichier.">Save this tool, disconnect, then open your file.</p></div>
+   <button class="secondary" id="save-tool"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Enregistrer l’outil HTML">Save offline HTML</span></button>
+  </div>
+  <noscript>This offline viewer needs JavaScript to read your file. No data has been loaded.</noscript>
+ </section>
+ <section id="results" hidden>
+  <div class="report-head">
+   <div class="titles">
+    <h1 tabindex="-1" id="report-title"><span data-fr="Votre sommeil en">Your sleep in</span>
+     <label class="year-picker"><select id="year" aria-label="Year"></select><svg aria-hidden="true"><use href="#forward"/></svg></label>
+    </h1>
+    <p id="coverage"></p>
+   </div>
+   <div class="actions">
+    <button id="poster" class="primary"><svg aria-hidden="true"><use href="#card"/></svg><span data-fr="Créer une affiche">Make a poster</span></button>
+    <button id="export" class="secondary"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Enregistrer">Save</span></button>
+    <button id="clear" class="simple" data-fr="Effacer">Clear</button>
+   </div>
+  </div>
+  <p class="banner" id="demo" hidden data-fr="Données fictives de test. Ces nuits ne proviennent pas d’une bague.">Synthetic test data. These nights did not come from a ring.</p>
+  <p class="banner" id="stored" hidden data-fr="Ce fichier contient des données personnelles. Effacer la vue ne supprime pas le fichier sur votre appareil.">This file contains personal readings. Clearing this view leaves the file on your device.</p>
+  <p class="banner" id="skipped" hidden></p>
+  <div id="metrics" class="metrics" role="group" aria-label="Measure"></div>
+  <div class="overview">
+   <div class="figure">
+    <div class="dial" id="dial">
+     <canvas id="wheel" width="640" height="640" aria-hidden="true"></canvas>
+     <div class="center"><span id="center-label"></span><strong id="center-value"></strong><span id="center-caption"></span></div>
+    </div>
+    <div class="scope"><label for="scope" data-fr="Agrandir">Zoom</label><select id="scope"></select></div>
+    <div class="legend"><span id="min"></span><span class="gradient"></span><span id="max"></span><span id="gap" data-fr="Sans relevé">Missing</span></div>
+    <p class="hint" id="chart-help"></p>
+    <div class="scrub">
+     <button class="round" id="back" aria-label="Previous date"><svg aria-hidden="true"><use href="#forward"/></svg></button>
+     <label class="date-wrap"><input id="date" type="date" aria-label="Inspect a date"></label>
+     <button class="round" id="next" aria-label="Next date"><svg aria-hidden="true"><use href="#forward"/></svg></button>
+     <button class="simple" id="reset-view" data-fr="Médiane">Median</button>
+    </div>
+    <output id="selected" class="sr"></output>
+   </div>
+   <div class="insights">
+    <section class="change">
+     <div class="section-head"><h2 id="change-title"></h2><select id="baseline" aria-label="Compare with"></select></div>
+     <p class="finding" id="change"></p>
+     <div class="pair" id="periods"></div>
+     <label id="matched-box"><input type="checkbox" id="matched"><span data-fr="Garder les dates mesurées les deux années">Only dates measured in both years</span></label>
+     <p class="hint" id="range-note"></p>
+    </section>
+    <section>
+     <div class="section-head"><h2 data-fr="Semaine et fin de semaine">Weekdays &amp; weekends</h2><span id="week-change"></span></div>
+     <div class="pair" id="groups"></div>
+    </section>
+    <section class="months-section">
+     <h2 data-fr="Médianes mensuelles">Monthly medians</h2>
+     <div id="months"></div>
+     <p id="month-label" aria-live="polite"></p>
+    </section>
+   </div>
+  </div>
+  <details id="night-table"><summary data-fr="Consulter les relevés par nuit">See the nightly readings</summary>
+   <p class="hint" data-fr="Les heures suivent le fuseau du relevé. Un tiret indique une valeur absente du fichier.">Times use the recorded local clock. A dash means the file has no reading.</p>
+   <div class="table-wrap" tabindex="0"><table><thead></thead><tbody></tbody></table></div>
+  </details>
+  <details id="method"><summary data-fr="D’où viennent ces chiffres ?">How are these numbers calculated?</summary>
+   <p data-fr="La nuit principale est la plus longue session de sommeil principal pour une date Oura. Les siestes sont exclues. Une durée correspond au temps endormi, les éveils sont exclus.">We use the longest main sleep on each Oura date, excluding naps. Time asleep excludes time awake in bed.</p>
+   <p data-fr="Chaque mesure utilise ses propres nuits disponibles. Le trait le plus long indique la valeur la plus haute de l’année pour cette mesure. La couleur et la longueur sont relatives à cette année.">Each measure uses its own recorded nights. The longest stroke marks the highest reading for the selected measure. Lengths and colors are relative to that year.</p>
+   <p data-fr="Les heures sont regroupées autour de minuit ou de midi selon le plus grand intervalle sans mesure sur 24 heures. La comparaison prend le chemin le plus court sur le cadran.">Clock times are grouped by splitting the 24-hour clock at the largest gap between readings. Differences take the shortest way around the clock.</p>
+   <p data-fr="Les valeurs centrales sont des médianes. Les écarts utilisent leurs valeurs arrondies et sont masqués si un groupe a moins de cinq nuits. Les jours de fin de semaine sont les samedis et dimanches selon la date Oura.">The central values are medians. Changes use the rounded medians and are hidden with fewer than five readings in either group. Weekend nights use Saturday and Sunday Oura dates.</p>
+   <p data-fr="Les comparaisons sont descriptives. Elles n’établissent aucun lien de cause à effet.">Comparisons describe your records. They cannot tell you what caused a change.</p>
+  </details>
+  <div class="more return">
+   <div><strong data-fr="Revenez avec votre prochain export">Come back with your next export</strong>
+   <p data-fr="Ajoutez le projet à vos favoris GitHub pour retrouver l’outil. Le lien mène au dépôt public.">Star the project on GitHub to find it again. The link opens the public repository.</p></div>
+   <a class="secondary" href="https://github.com/MaximeMichaud/oura-dashboard" target="_blank" rel="noreferrer"><svg aria-hidden="true"><use href="#star"/></svg> <span data-fr="Ajouter une étoile sur GitHub">Star on GitHub</span></a>
+  </div>
+ </section>
+</main>
+<footer class="wrap">
+ <p data-fr="Projet indépendant sans affiliation avec Oura.">An independent project, unaffiliated with Oura.</p>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard#keep-your-history-on-your-server" target="_blank" rel="noreferrer"><span data-fr="Héberger le tableau et synchroniser">Self-host the dashboard &amp; sync</span> <svg aria-hidden="true"><use href="#external"/></svg></a>
+</footer>
+<dialog id="help-dialog" aria-labelledby="help-title">
+ <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ <h2 id="help-title" data-fr="Obtenir mes données Oura">Get your Oura data</h2>
+ <ol>
+  <li><span data-fr="Connectez-vous au">Sign in to the</span> <a href="https://membership.ouraring.com/" rel="noreferrer" target="_blank">Oura Membership Hub <svg aria-hidden="true"><use href="#external"/></svg></a>. <span data-fr="Vous pouvez demander le fichier même sans abonnement actif.">You can request your file even without an active membership.</span></li>
+  <li data-fr="Dans le menu, sélectionnez « Exporter des données », puis « Demander vos données ». Le courriel d’Oura peut prendre jusqu’à dix jours.">In the menu, choose Export data, then Request your data. Oura will email you when it’s ready. It can take up to 10 days.</li>
+  <li data-fr="Téléchargez l’archive depuis le portail et ouvrez-la ici. Si votre appareil l’a décompressée, choisissez App Data/sleepmodel.csv.">Download the ZIP from the Hub and open it here. If your device unzipped it, choose App Data/sleepmodel.csv.</li>
+ </ol>
+ <p><a href="https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data" rel="noreferrer" target="_blank"><span data-fr="Guide officiel Oura">Oura’s export guide</span> <svg aria-hidden="true"><use href="#external"/></svg></a></p>
+ <h3 data-fr="Vous avez déjà un fichier ?">Already have a file?</h3>
+ <p data-fr="Vous pouvez aussi ouvrir le CSV des nuits d’Oura Dashboard ou un ancien export Trends avec la durée du sommeil, les heures de coucher et de lever et le temps au lit.">You can also open a nightly readings CSV from Oura Dashboard, or a legacy Trends CSV with sleep duration, bedtime, wake-up and total time in bed.</p>
+ <button class="primary pick"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Choisir un fichier">Choose a file</span></button>
+</dialog>
+<dialog id="privacy-dialog" aria-labelledby="privacy-title">
+ <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ <h2 id="privacy-title" data-fr="Votre fichier reste ici">Your file stays here</h2>
+ <p data-fr="Le navigateur lit le fichier sur votre appareil. Dans un ZIP, il recherche et extrait uniquement sleepmodel.csv. L’outil n’envoie aucune mesure et n’écrit rien dans le stockage du navigateur.">Your browser reads the file on your device. In a ZIP, it looks for and extracts only sleepmodel.csv. The viewer sends no readings and writes nothing to browser storage.</p>
+ <p data-fr="Lors du chargement de la page publique, GitHub Pages reçoit votre adresse IP. Pour une utilisation hors ligne, enregistrez l’outil vide et déconnectez-vous avant d’ouvrir votre export.">Opening the public page sends your IP address to GitHub Pages. To work offline, save an empty copy and disconnect before opening your export.</p>
+ <p data-fr="Effacez la vue ou fermez l’onglet pour libérer vos données. Vos fichiers et téléchargements restent sur votre appareil. Les affiches peuvent aussi révéler des habitudes de sommeil.">Clear the view or close this tab to release your readings. Your original files and saved reports stay on your device. Even a poster can reveal sleep patterns.</p>
+ <button class="secondary" id="offline-copy"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Enregistrer une copie vide">Save an empty copy</span></button>
+</dialog>
+<dialog id="save-dialog" aria-labelledby="save-title">
+ <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ <h2 id="save-title" data-fr="Conserver mon bilan">Keep your report</h2>
+ <p id="file-info"></p>
+ <p data-fr="Toutes les mesures de nuit importées sont incluses. Le fichier n’est pas chiffré. Gardez-le dans un dossier privé.">This includes all imported nightly readings. The file is not encrypted. Keep it in a private folder.</p>
+ <button class="primary" id="save-report"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Télécharger le bilan HTML">Download private HTML</span></button>
+ <p class="hint" data-fr="Pour retrouver vos graphiques, ouvrez le fichier dans votre navigateur, même sans connexion.">Open the saved file in your browser to revisit the charts, even offline.</p>
+</dialog>
+<dialog id="poster-dialog" aria-labelledby="poster-title">
+ <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ <h2 id="poster-title" data-fr="Votre affiche">Your poster</h2>
+ <canvas id="print" width="1600" height="2000" role="img" aria-label="Poster preview"></canvas>
+ <label><input id="detailed" type="checkbox"><span data-fr="Inclure l’année, le calendrier et les chiffres">Include year, calendar and numbers</span></label>
+ <p class="hint" id="poster-warning"></p>
+ <button class="primary" id="save-poster"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Enregistrer le PNG">Save PNG</span></button>
+</dialog>
+<!--OURA_YEAR_DATA-->
+<script>
+(() => {
+"use strict";
+// Takes sleepmodel.csv out of an Oura Membership Hub ZIP without leaving the browser.
+// It reads the ZIP directory and that one entry. The rest of the export is never read.
+// The page also inlines this file as a classic script, so keep a single top-level declaration.
+const OuraArchive = (() => {
+  const TARGET = "sleepmodel.csv";
+  const MIB = 1024 * 1024;
+  const MAX_CSV = 64 * MIB;
+  const MAX_DIRECTORY = 8 * MIB;
+  const END_SIZE = 22;
+  const MAX_COMMENT = 0xffff;
+  // Deflate expands up to 1032 times and WebKit inflates a whole piece before it can be stopped.
+  // Small pieces keep that overshoot to about 4 MiB.
+  const PIECE = 4096;
+
+  // Error messages are shown to the person. They never quote a name found in the archive.
+  const BY_HAND = "unzip the download on your computer and choose only sleepmodel.csv from its App Data folder.";
+  const NOT_ZIP = `This file is not a ZIP. Choose the ZIP downloaded from Oura Membership Hub, or ${BY_HAND}`;
+  const DAMAGED = `This ZIP is incomplete or damaged. Download it again from Oura Membership Hub, or ${BY_HAND}`;
+  const UNSUPPORTED = `This page cannot open this type of ZIP. Instead, ${BY_HAND}`;
+  const ENCRYPTED = `This ZIP is protected by a password. Instead, ${BY_HAND}`;
+  const OLD_BROWSER = `This browser cannot open compressed ZIP files. Update the browser, or ${BY_HAND}`;
+  const MISSING =
+    "This ZIP has no sleepmodel.csv. Choose the complete ZIP downloaded from Oura Membership Hub.";
+  const DUPLICATE =
+    "This ZIP has more than one sleepmodel.csv. Unzip it on your computer and choose the one to use.";
+  const TOO_LARGE = "sleepmodel.csv is over 64 MiB, the most this page can open.";
+  const UNREADABLE = "The browser could not read this file. Check that it is still there and choose it again.";
+
+  const CRC_TABLE = Uint32Array.from({ length: 256 }, (_, n) => {
+    for (let bit = 0; bit < 8; bit++) n = n & 1 ? (n >>> 1) ^ 0xedb88320 : n >>> 1;
+    return n;
+  });
+
+  function check(condition, message) {
+    if (!condition) throw new Error(message);
+  }
+
+  async function bytes(file, start, end) {
+    let buffer;
+    try {
+      buffer = await file.slice(start, end).arrayBuffer();
+    } catch {
+      throw new Error(UNREADABLE);
+    }
+    check(buffer.byteLength === end - start, UNREADABLE);
+    return new DataView(buffer);
+  }
+
+  // The end record is the last 22 bytes unless a comment follows it, so widen the search gradually.
+  async function findDirectory(file) {
+    const furthest = Math.min(file.size, END_SIZE + MAX_COMMENT);
+    for (let length = END_SIZE; ; length = Math.min(furthest, length * 2)) {
+      const start = file.size - length;
+      const tail = await bytes(file, start, file.size);
+      for (let at = length - END_SIZE; at >= 0; at--) {
+        if (tail.getUint32(at, true) !== 0x06054b50) continue;
+        if (at + END_SIZE + tail.getUint16(at + 20, true) !== length) continue;
+        const count = tail.getUint16(at + 10, true);
+        const size = tail.getUint32(at + 12, true);
+        const offset = tail.getUint32(at + 16, true);
+        const zip64 = count === 0xffff || size === 0xffffffff || offset === 0xffffffff;
+        const split = tail.getUint32(at + 4, true) !== 0 || tail.getUint16(at + 8, true) !== count;
+        check(!zip64 && !split && size <= MAX_DIRECTORY, UNSUPPORTED);
+        check(offset + size <= start + at, DAMAGED);
+        return { count, offset, size };
+      }
+      check(length < furthest, DAMAGED);
+    }
+  }
+
+  function isTarget(name) {
+    // Some tools write "./" prefixes or Windows separators. macOS adds __MACOSX/._ copies.
+    const path = name.toLowerCase().split(/[\\/]/).filter((part) => part !== ".");
+    return path.at(-1) === TARGET && !path.some((part) => part === "__macosx" || part.startsWith("."));
+  }
+
+  async function findEntry(file, { count, offset, size }) {
+    const directory = await bytes(file, offset, offset + size);
+    const decoder = new TextDecoder();
+    let entry = null;
+    let at = 0;
+    for (let i = 0; i < count; i++) {
+      check(at + 46 <= size && directory.getUint32(at, true) === 0x02014b50, DAMAGED);
+      const nameEnd = at + 46 + directory.getUint16(at + 28, true);
+      const next = nameEnd + directory.getUint16(at + 30, true) + directory.getUint16(at + 32, true);
+      check(next <= size, DAMAGED);
+      const name = new Uint8Array(directory.buffer, at + 46, nameEnd - at - 46);
+      if (isTarget(decoder.decode(name))) {
+        check(!entry, DUPLICATE);
+        entry = {
+          name,
+          encrypted: (directory.getUint16(at + 8, true) & 1) === 1,
+          method: directory.getUint16(at + 10, true),
+          crc: directory.getUint32(at + 16, true),
+          packed: directory.getUint32(at + 20, true),
+          size: directory.getUint32(at + 24, true),
+          offset: directory.getUint32(at + 42, true),
+          limit: offset,
+        };
+      }
+      at = next;
+    }
+    check(at === size, DAMAGED);
+    check(entry, MISSING);
+    return entry;
+  }
+
+  // The local header repeats the name. A mismatch means the directory points at something else.
+  async function findData(file, entry) {
+    const nameEnd = 30 + entry.name.length;
+    check(entry.offset + nameEnd <= entry.limit, DAMAGED);
+    const header = await bytes(file, entry.offset, entry.offset + nameEnd);
+    check(
+      header.getUint32(0, true) === 0x04034b50 &&
+        header.getUint16(8, true) === entry.method &&
+        header.getUint16(26, true) === entry.name.length &&
+        entry.name.every((byte, i) => byte === header.getUint8(30 + i)),
+      DAMAGED,
+    );
+    const start = entry.offset + nameEnd + header.getUint16(28, true);
+    check(start + entry.packed <= entry.limit, DAMAGED);
+    return file.slice(start, start + entry.packed);
+  }
+
+  function inflate(data) {
+    let inflater;
+    try {
+      inflater = new DecompressionStream("deflate-raw");
+    } catch {
+      throw new Error(OLD_BROWSER);
+    }
+    const pieces = new TransformStream({
+      transform(chunk, controller) {
+        for (let at = 0; at < chunk.length; at += PIECE) controller.enqueue(chunk.subarray(at, at + PIECE));
+      },
+    });
+    return data.stream().pipeThrough(pieces).pipeThrough(inflater);
+  }
+
+  async function extract(file, entry) {
+    const data = await findData(file, entry);
+    const reader = (entry.method === 8 ? inflate(data) : data.stream()).getReader();
+    const chunks = [];
+    let size = 0;
+    let crc = -1;
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.length;
+        // The declared size is already known to be under the limit.
+        if (size > entry.size) break;
+        for (const byte of value) crc = CRC_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8);
+        chunks.push(value);
+      }
+    } catch {
+      size = -1;
+    }
+    reader.cancel().catch(() => {});
+    if (size !== entry.size || (crc ^ -1) >>> 0 !== entry.crc) {
+      // Browsers report bad data and a file removed midway with the same error. Reading the
+      // signature again tells them apart.
+      await bytes(file, 0, 2);
+      throw new Error(DAMAGED);
+    }
+    return new Blob(chunks, { type: "text/csv" });
+  }
+
+  async function read(file) {
+    check(typeof file?.slice === "function" && file.size >= END_SIZE, NOT_ZIP);
+    check((await bytes(file, 0, 2)).getUint16(0) === 0x504b, NOT_ZIP);
+    const entry = await findEntry(file, await findDirectory(file));
+    check(!entry.encrypted, ENCRYPTED);
+    check(entry.method === 0 || entry.method === 8, UNSUPPORTED);
+    check(entry.packed !== 0xffffffff && entry.size !== 0xffffffff && entry.offset !== 0xffffffff, UNSUPPORTED);
+    check(entry.size <= MAX_CSV, TOO_LARGE);
+    check(entry.method === 8 || entry.packed === entry.size, DAMAGED);
+    return extract(file, entry);
+  }
+
+  return { read };
+})();
+
+// Reads the main nights of one CSV, in memory. Nothing is stored, logged or sent.
+//
+// Where the columns and units come from:
+// - membership: the sleep file in Oura's App Data folder, read like streamlit/data/oura_files.py. Published
+//   files separate columns with semicolons and leave the quotes inside JSON cells as they are, without
+//   quoting the cell. Oura documents all durations as total seconds:
+//   https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data
+// - dashboard: the nightly readings of the home page or the terminal, NIGHT_COLUMNS in
+//   streamlit/data/local_exports.py. The unit is in each column name.
+// - trends: the older daily file from Oura on the Web. Its header has no unit, so each row must prove it:
+//   the seconds between "Bedtime Start" and "Bedtime End" have to match "Total Bedtime".
+//   https://github.com/marktron/oura-sync/blob/main/docs/columns.md
+const OuraRecords = (() => {
+  "use strict";
+
+  const MAX_MIB = 64;
+  const MAX_COLUMNS = 2000;
+  const DAY_SECONDS = 86400;
+  const OTHER_SLEEP = ["sleep", "late_nap", "rest", "deleted"];
+
+  // The columns in "optional" may be absent. Any other column is ignored, private text included.
+  const FORMATS = [
+    {
+      source: "membership",
+      required: { day: "day", type: "type", sleep: "total_sleep_duration" },
+      optional: {
+        id: "id",
+        deep: "deep_sleep_duration",
+        hrv: "average_hrv",
+        low: "lowest_heart_rate",
+        start: "bedtime_start",
+        end: "bedtime_end",
+      },
+    },
+    {
+      source: "dashboard",
+      required: { day: "day", sleep: "sleep_minutes", deep: "deep_minutes", hrv: "hrv_ms" },
+      optional: { low: "lowest_hr_bpm" },
+    },
+    {
+      source: "trends",
+      required: {
+        day: "date",
+        sleep: "total sleep duration",
+        inBed: "total bedtime",
+        start: "bedtime start",
+        end: "bedtime end",
+      },
+      optional: { deep: "deep sleep duration", hrv: "average hrv", low: "lowest resting heart rate" },
+    },
+  ];
+
+  const MALFORMED = "This CSV is damaged or incomplete. Download it again and choose the original file.";
+  const UNSUPPORTED =
+    "This is not a supported sleep CSV. Choose the sleep file from Oura's App Data folder, " +
+    "the nightly readings from this dashboard or a daily trends file from Oura.";
+
+  async function read(blob) {
+    if (typeof blob?.arrayBuffer !== "function") throw new Error("Choose a CSV file.");
+    if (blob.size > MAX_MIB * 1024 ** 2) throw new Error(`Choose a file of ${MAX_MIB} MiB or less.`);
+    const text = decode(await bytes(blob));
+    if (text.trim() === "") throw new Error("This file is empty.");
+
+    const { format, columns, width, records, delimiter } = open(text);
+    const nights = new Map();
+    const seen = new Map();
+    let skipped = 0;
+    let unproven = 0;
+    for (const cells of records) {
+      while (cells.length > width && cells.at(-1).trim() === "") cells.pop();
+      if (cells.length !== width) {
+        // The columns are shifted. Only leave the row out of the count when it is surely not a main sleep.
+        const words = cells.map((cell) => cell.trim().toLowerCase());
+        if (words.includes("long_sleep") || !words.some((word) => OTHER_SLEEP.includes(word))) skipped += 1;
+        continue;
+      }
+      const row = {};
+      for (const [name, index] of Object.entries(columns)) row[name] = present(cells[index]);
+
+      const night = holdsNight(row, format.source) ? measure(row, format.source, delimiter) : null;
+      if (repeated(seen, row, night, format.source) || !night) continue;
+      if (format.source === "trends" && night.sleep !== null && !provesSeconds(night)) {
+        unproven += 1;
+        night.sleep = null;
+      }
+      if (night.day === null || night.sleep === null) {
+        skipped += 1;
+        continue;
+      }
+      const other = nights.get(night.day);
+      if (!other || ranksBefore(night, other)) nights.set(night.day, night);
+    }
+
+    if (nights.size === 0) {
+      throw new Error(
+        unproven > 0
+          ? "The durations in this trends file do not match its bedtimes in seconds, so they cannot be read safely."
+          : "No main sleep with a YYYY-MM-DD date and a sleep duration was found in this file.",
+      );
+    }
+    return { source: format.source, nights: finish([...nights.values()]), skipped };
+  }
+
+  async function bytes(blob) {
+    try {
+      return new Uint8Array(await blob.arrayBuffer());
+    } catch {
+      throw new Error("The browser could not open this file. Choose it again.");
+    }
+  }
+
+  function decode(data) {
+    if (data[0] === 0x50 && data[1] === 0x4b && data[2] === 0x03 && data[3] === 0x04) {
+      throw new Error("This is a ZIP archive. Choose the sleep CSV inside it.");
+    }
+    try {
+      return new TextDecoder("utf-8", { fatal: true }).decode(data);
+    } catch {
+      throw new Error("This file is not UTF-8 text. Choose the original CSV, before any spreadsheet saved it.");
+    }
+  }
+
+  // The right separator is the one that gives a known header.
+  function open(text) {
+    for (const delimiter of [";", ",", "\t"]) {
+      const records = split(text, delimiter);
+      let header;
+      try {
+        header = (records.next().value ?? []).map((cell) => cell.trim().toLowerCase());
+      } catch {
+        continue;
+      }
+      while (header.at(-1) === "") header.pop();
+      for (const format of FORMATS) {
+        if (!Object.values(format.required).every((name) => header.includes(name))) continue;
+        const columns = {};
+        for (const [key, name] of Object.entries({ ...format.required, ...format.optional })) {
+          const index = header.indexOf(name);
+          if (index !== header.lastIndexOf(name)) {
+            throw new Error("This CSV repeats a column name. Choose the original file.");
+          }
+          if (index >= 0) columns[key] = index;
+        }
+        return { format, columns, width: header.length, records, delimiter };
+      }
+      if (header.includes("date") && header.includes("total sleep duration")) {
+        throw new Error(
+          "This trends file has no unit for its sleep durations. " +
+            "It needs the Bedtime Start, Bedtime End and Total Bedtime columns to confirm them.",
+        );
+      }
+    }
+    throw new Error(UNSUPPORTED);
+  }
+
+  // One array of cells per line. A quote only has a meaning at the start of a cell, as in Python's csv module.
+  function* split(text, delimiter) {
+    const stop = new RegExp(`[${delimiter}\r\n]`, "g");
+    let cells = [];
+    let at = 0;
+    while (true) {
+      let value = "";
+      if (text[at] === '"') {
+        let from = at + 1;
+        while (true) {
+          const quote = text.indexOf('"', from);
+          if (quote < 0) throw new Error(MALFORMED);
+          value += text.slice(from, quote);
+          at = quote + 1;
+          if (text[at] !== '"') break;
+          value += '"';
+          from = at + 1;
+        }
+      } else {
+        stop.lastIndex = at;
+        const end = stop.exec(text)?.index ?? text.length;
+        value = text.slice(at, end);
+        at = end;
+      }
+      cells.push(value);
+      const next = text[at];
+      if (next === delimiter) {
+        if (cells.length >= MAX_COLUMNS) throw new Error(MALFORMED);
+        at += 1;
+        continue;
+      }
+      if (next !== undefined && next !== "\r" && next !== "\n") throw new Error(MALFORMED);
+      // Blank lines are left out, including the empty one between a carriage return and its line feed.
+      if (cells.some((cell) => cell.trim() !== "")) yield cells;
+      cells = [];
+      at += 1;
+      if (at >= text.length) return;
+    }
+  }
+
+  function present(cell) {
+    const value = cell.trim();
+    return ["", "null", "none"].includes(value.toLowerCase()) ? null : value;
+  }
+
+  function holdsNight(row, source) {
+    // A type that is missing or unknown could be a main sleep, so its row is counted as unreadable later.
+    if (source === "membership") return !OTHER_SLEEP.includes(row.type?.toLowerCase());
+    // Both daily files keep a row for a day without a night. Nothing was lost there.
+    return ["sleep", "deep", "hrv", "low", "inBed", "start", "end"].some((name) => (row[name] ?? null) !== null);
+  }
+
+  function measure(row, source, delimiter) {
+    const amount = (value) => number(value, delimiter);
+    // Oura writes whole seconds. A fraction there would be another unit or a thousands separator.
+    const seconds = (value) => {
+      const n = amount(value);
+      if (n === null) return null;
+      if (source === "dashboard") return Math.round(n * 60);
+      return Number.isInteger(n) ? n : null;
+    };
+    const known = source !== "membership" || row.type?.toLowerCase() === "long_sleep";
+    const total = known ? seconds(row.sleep) : null;
+    // Oura only confirms a sleep with time asleep in it, so a zero is a missing measurement.
+    const sleep = total > 0 && total <= DAY_SECONDS ? total : null;
+    const deep = seconds(row.deep);
+    const hrv = amount(row.hrv);
+    const low = amount(row.low);
+    return {
+      id: row.id ?? "",
+      day: isoDay(row.day),
+      sleep,
+      deep: deep !== null && sleep !== null && deep <= sleep ? deep : null,
+      hrv: hrv > 0 && hrv <= 1000 ? hrv : null,
+      low: low > 0 && low <= 300 ? low : null,
+      inBed: seconds(row.inBed),
+      start: instant(row.start),
+      end: instant(row.end),
+    };
+  }
+
+  // Digits with a decimal point. Regional spreadsheets write a decimal comma next to another separator.
+  // Exactly three digits after a comma could also be thousands, so that form is refused.
+  function number(value, delimiter) {
+    if (value === null || value === undefined) return null;
+    if (/^\d{1,15}(?:\.\d+)?$/.test(value)) return Number(value);
+    if (delimiter !== "," && /^\d{1,15},(?:\d{1,2}|\d{4,})$/.test(value)) return Number(value.replace(",", "."));
+    return null;
+  }
+
+  function isoDay(value) {
+    const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value ?? "");
+    if (!parts || parts[1] < "2000" || parts[1] > "2100") return null;
+    const date = new Date(`${value}T00:00:00Z`);
+    // February 30 either fails to parse or moves to March.
+    return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value) ? value : null;
+  }
+
+  // The clock shown in the text, its UTC offset in minutes and the instant in seconds.
+  function instant(value) {
+    const parts = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}(?:\.\d+)?))?(Z|([+-])(\d{2}):?(\d{2}))$/.exec(
+      value ?? "",
+    );
+    if (!parts || isoDay(parts[1]) === null) return null;
+    const [, day, hour, minute, second = "0", , sign, offsetHour = "0", offsetMinute = "0"] = parts;
+    const offset = (sign === "-" ? -1 : 1) * (Number(offsetHour) * 60 + Number(offsetMinute));
+    if (hour > 23 || minute > 59 || second >= 60 || offsetMinute > 59 || Math.abs(offset) > 14 * 60) return null;
+    const clock = Number(hour) * 60 + Number(minute);
+    return { clock, offset, at: Date.parse(`${day}T00:00:00Z`) / 1000 + (clock - offset) * 60 + Number(second) };
+  }
+
+  function provesSeconds({ sleep, inBed, start, end }) {
+    if (inBed === null || !start || !end) return false;
+    return sleep <= inBed && Math.abs(end.at - start.at - inBed) <= 1;
+  }
+
+  // The same record twice counts once. Two versions of one record leave no way to know which is right.
+  function repeated(seen, row, night, source) {
+    let key = night?.day;
+    if (source === "membership") key = row.id ? `id ${row.id}` : night && JSON.stringify([row.day, row.start, row.end]);
+    if (!key) return false;
+    const facts = night ? JSON.stringify(night) : "";
+    if (!seen.has(key)) {
+      seen.set(key, facts);
+      return false;
+    }
+    if (seen.get(key) !== facts) {
+      throw new Error("This file has two different versions of the same night. Choose a single original CSV.");
+    }
+    return true;
+  }
+
+  // Longest sleep first, then the identifier, like the main session everywhere else in this project.
+  function ranksBefore(night, other) {
+    return night.sleep !== other.sleep ? night.sleep > other.sleep : night.id < other.id;
+  }
+
+  function finish(nights) {
+    const moments = nights.flatMap(({ start, end }) => [start, end]).filter(Boolean);
+    // Times converted to UTC look like a stay in London. A zero offset is only a local time when the file
+    // also has other offsets, or when this device is at UTC on that date too.
+    const local = moments.some(({ offset }) => offset !== 0);
+    const clock = (moment) => {
+      if (!moment) return null;
+      return local || new Date(moment.at * 1000).getTimezoneOffset() === 0 ? moment.clock : null;
+    };
+    return nights
+      .sort((a, b) => (a.day < b.day ? -1 : 1))
+      .map(({ day, sleep, deep, hrv, low, start, end }) => {
+        const window = start && end ? end.at - start.at : null;
+        // A window that is reversed, longer than a day or shorter than the sleep has at least one wrong end.
+        const plausible = window === null || (window > 0 && window < DAY_SECONDS && window + 1 >= sleep);
+        const [bed, wake] = plausible ? [clock(start), clock(end)] : [null, null];
+        return { day, sleep, deep, hrv, low, bed, wake };
+      });
+  }
+
+  return { read };
+})();
+
+// Oura assigns a date to each sleep. UTC is just a calendar here, not a timezone conversion.
+const OuraYear = (() => {
+  const DAY = 86400000;
+  const metrics = ["sleep", "deep", "hrv", "low", "bed", "wake"];
+  const isClock = (key) => key === "bed" || key === "wake";
+  const iso = (stamp) => new Date(stamp).toISOString().slice(0, 10);
+  const wrap = (minute) => ((minute % 1440) + 1440) % 1440;
+  const median = (values) => {
+    if (!values.length) return null;
+    const ordered = [...values].sort((a, b) => a - b);
+    const middle = Math.floor(ordered.length / 2);
+    return (ordered[middle] + ordered[ordered.length - middle - 1]) / 2;
+  };
+
+  // Cut a clock at the largest gap so 23:50 and 00:10 stay together. For ties prefer noon.
+  function clockStart(values) {
+    const times = [...new Set(values)].sort((a, b) => a - b);
+    let best = -1,
+      cut = 720;
+    for (let i = 0; i < times.length; i++) {
+      const gap = (times[i + 1] ?? times[0] + 1440) - times[i];
+      const candidate = wrap(times[i] + gap / 2);
+      if (gap > best || (gap === best && Math.abs(candidate - 720) < Math.abs(cut - 720))) {
+        best = gap;
+        cut = candidate;
+      }
+    }
+    return cut;
+  }
+
+  function usable(n, min, max) {
+    return Number.isFinite(n) && n >= min && n <= max ? n : null;
+  }
+
+  // The HTML export contains only numbers and ISO dates. Revalidate even a pre-filled file.
+  function collection(data) {
+    if (!data || !Array.isArray(data.nights) || data.nights.length > 40000) throw new Error("Invalid night data.");
+    const days = new Map();
+    const byYear = new Map();
+    for (const row of data.nights) {
+      const day = row?.day;
+      if (
+        typeof day !== "string" ||
+        !/^20\d\d-\d\d-\d\d$|^2100-\d\d-\d\d$/.test(day) ||
+        !Number.isFinite(Date.parse(day)) ||
+        iso(Date.parse(day)) !== day ||
+        days.has(day)
+      ) {
+        throw new Error("Each main sleep needs a distinct, valid calendar date.");
+      }
+      const sleep = usable(row.sleep, 1, 86400);
+      if (sleep == null) throw new Error("A main sleep duration is outside the supported range.");
+      const night = {
+        day,
+        sleep,
+        deep: usable(row.deep, 0, sleep),
+        hrv: usable(row.hrv, 0.01, 10000),
+        low: usable(row.low, 1, 1000),
+        bed: usable(row.bed, 0, 1439),
+        wake: usable(row.wake, 0, 1439),
+      };
+      days.set(day, night);
+      const year = Number(day.slice(0, 4));
+      if (!byYear.has(year)) byYear.set(year, []);
+      byYear.get(year).push(night);
+    }
+    if (!days.size) throw new Error("No main sleep with a recorded duration was found.");
+    const years = [...byYear.keys()].sort((a, b) => b - a);
+    return {
+      days,
+      byYear,
+      years,
+      demo: data.source === "demo",
+      skipped: Number.isSafeInteger(data.skipped) && data.skipped > 0 ? data.skipped : 0,
+    };
+  }
+
+  function available(model, year) {
+    const nights = model.byYear.get(year);
+    return metrics.filter((key) => nights?.some((night) => night[key] != null));
+  }
+
+  function describe(model, year, key) {
+    if (!available(model, year).includes(key)) throw new Error("No readings for this year and measure.");
+    const start = Date.UTC(year, 0, 1);
+    const length = (Date.UTC(year + 1, 0, 1) - start) / DAY;
+    const readings = model.byYear
+      .get(year)
+      .map((d) => d[key])
+      .filter((n) => n != null);
+    const clock = isClock(key);
+    const cut = clock ? clockStart(readings) : 0;
+    const scale = (n) => (n == null || !clock || n >= cut ? n : n + 1440);
+    const days = Array.from({ length }, (_, index) => {
+      const stamp = start + index * DAY;
+      const day = iso(stamp);
+      const row = model.days.get(day) ?? null;
+      const date = new Date(stamp);
+      const dow = (date.getUTCDay() + 6) % 7;
+      const value = scale(row?.[key] ?? null);
+      return { index, day, row, value, dow, month: date.getUTCMonth() };
+    });
+    const valid = days.filter((d) => d.value != null);
+    const values = valid.map((d) => d.value);
+    const min = Math.min(...values),
+      max = Math.max(...values);
+    const fraction = (value) => (max === min ? 0.5 : (value - min) / (max - min));
+    function stats(list) {
+      const numbers = list.map((d) => d.value).filter((n) => n != null);
+      return { count: numbers.length, median: median(numbers) };
+    }
+    const months = Array.from({ length: 12 }, (_, month) => {
+      const entries = days.filter((d) => d.month === month);
+      return { month, start: entries[0].index, days: entries, ...stats(entries) };
+    });
+    const weekdays = stats(valid.filter((d) => d.dow < 5));
+    const weekend = stats(valid.filter((d) => d.dow >= 5));
+    const first = valid[0].day,
+      last = valid.at(-1).day;
+    return {
+      year,
+      key,
+      clock,
+      days,
+      valid,
+      months,
+      min,
+      max,
+      fraction,
+      weekdays,
+      weekend,
+      first,
+      last,
+      median: median(values),
+      total: model.byYear.get(year).reduce((sum, n) => sum + n.sleep, 0),
+    };
+  }
+
+  // Work in displayed units. Crossing midnight must never report an almost 24 h difference.
+  function delta(key, a, b) {
+    if (a == null || b == null) return null;
+    if (isClock(key)) return wrap(Math.round(a) - Math.round(b) + 720) - 720;
+    if (key === "sleep" || key === "deep") return Math.round(a / 60) - Math.round(b / 60);
+    return Math.round(Math.round(a * 10) - Math.round(b * 10)) / 10;
+  }
+
+  // Calendar comparisons use exactly the visible measurement span. In paired mode
+  // a missing month/day on either side excludes both, including 29 February.
+  function comparison(model, data, baseYear, paired = false) {
+    const { key, year, first, last } = data;
+    function group(rows, from, to) {
+      const values = rows.map((r) => r[key]).filter((n) => n != null);
+      let value;
+      if (values.length && isClock(key)) {
+        const cut = clockStart(values);
+        value = median(values.map((n) => (n < cut ? n + 1440 : n)));
+      } else value = median(values);
+      return { from, to, count: values.length, median: value };
+    }
+    let earlier, selected;
+    if (baseYear === null) {
+      const span = (Date.parse(last) - Date.parse(first)) / DAY + 1;
+      if (span < 2) return null;
+      const split = Date.parse(first) + Math.floor(span / 2) * DAY;
+      const rows = model.byYear.get(year);
+      const boundary = iso(split);
+      earlier = group(
+        rows.filter((r) => r.day < boundary),
+        first,
+        iso(split - DAY),
+      );
+      selected = group(
+        rows.filter((r) => r.day >= boundary),
+        boundary,
+        last,
+      );
+    } else {
+      const pick = (y) =>
+        model.byYear.get(y).filter((r) => r.day.slice(4) >= first.slice(4) && r.day.slice(4) <= last.slice(4));
+      const common = (list, y) =>
+        paired ? list.filter((r) => model.days.get(y + r.day.slice(4))?.[key] != null) : list;
+      const edges = (day) => {
+        const date = baseYear + day.slice(4);
+        // A nonexistent Feb 29 has no label or substitute in the other year.
+        return iso(Date.parse(date)) === date ? date : null;
+      };
+      earlier = group(common(pick(baseYear), year), edges(first), edges(last));
+      selected = group(common(pick(year), baseYear), first, last);
+    }
+    const enough = earlier.count >= 5 && selected.count >= 5;
+    return { earlier, selected, change: enough ? delta(key, selected.median, earlier.median) : null };
+  }
+
+  return { collection, available, describe, comparison, delta, isClock, wrap, median };
+})();
+
+// All geometry is in a 640-unit circle. The landing illustration has no readings.
+const YearArt = (() => {
+  const tau = Math.PI * 2;
+  const { cos, sin } = Math;
+
+  function setup(canvas, width, height = width) {
+    const scale = Math.min(3, Math.max(1.5, window.devicePixelRatio || 1));
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+    const ctx = canvas.getContext("2d");
+    ctx.scale(scale, scale);
+    return ctx;
+  }
+  function circle(ctx, radius, line, width = 1) {
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, tau);
+    ctx.strokeStyle = line;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+  function line(ctx, a, r, end, width, color) {
+    const x = sin(a),
+      y = -cos(a);
+    ctx.beginPath();
+    ctx.moveTo(x * r, y * r);
+    ctx.lineTo(x * end, y * end);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+  function glow(ctx, x, y, r, color) {
+    const light = ctx.createRadialGradient(x, y, 0, x, y, r);
+    light.addColorStop(0, color);
+    light.addColorStop(1, "transparent");
+    ctx.fillStyle = light;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+
+  // Two continuous families of curves wrapped around a distorted annulus.
+  function print(ctx, amplitude = 1) {
+    ctx.save();
+    ctx.rotate(-0.29);
+    ctx.scale(1, 0.94);
+    glow(ctx, 110, 120, 240, "#5b61ee27");
+    glow(ctx, -116, -127, 245, "#1dbaa923");
+    glow(ctx, 146, -105, 214, "#ff99601b");
+    const color = ctx.createLinearGradient(-228, -150, 193, 170);
+    for (const [t, c] of [
+      [0, "#b6fff1"],
+      [0.21, "#60e9d9"],
+      [0.42, "#65aff2"],
+      [0.63, "#9689ff"],
+      [0.82, "#ffc9ab"],
+      [1, "#ff826b"],
+    ])
+      color.addColorStop(t, c);
+    function point(a, b) {
+      const twist = b + 2 * a + 0.65 * sin(a * 3 + 1.17) * amplitude;
+      const offset = 0.95 * cos(twist) * sin(2 * a + 0.48) + 0.35 * sin(twist);
+      const r = 196 + 55 * cos(twist) + 13 * sin(4 * a + 0.6) * amplitude + 19 * sin(2 * a) * amplitude;
+      return [cos(a) * r + 17 * sin(twist) * amplitude, sin(a) * r + 39 * sin(twist) * amplitude + 15 * offset];
+    }
+    ctx.globalCompositeOperation = "lighter";
+    ctx.strokeStyle = color;
+    for (let row = 0; row < 124; row++) {
+      ctx.globalAlpha = 0.34 + 0.3 * cos(row * 0.055) ** 2;
+      ctx.lineWidth = row % 8 === 0 ? 0.98 : 0.62;
+      ctx.beginPath();
+      const b = (row * tau) / 124;
+      for (let j = 0; j <= 540; j++) ctx.lineTo(...point((j * tau) / 540, b));
+      ctx.closePath();
+      ctx.stroke();
+    }
+    ctx.lineWidth = 0.55;
+    ctx.globalAlpha = 0.18;
+    ctx.beginPath();
+    for (let i = 0; i < 246; i++) {
+      const a = (i / 246) * tau;
+      ctx.moveTo(...point(a, 0));
+      for (let j = 1; j <= 75; j++) ctx.lineTo(...point(a + 0.18 * sin((j * tau) / 75), (j * tau) / 75));
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function hero(canvas) {
+    const ctx = setup(canvas, 640);
+    ctx.translate(320, 320);
+    print(ctx);
+  }
+
+  const tones = [
+    [156, 149, 255],
+    [104, 178, 253],
+    [81, 220, 210],
+    [153, 239, 191],
+    [255, 213, 144],
+  ];
+  function tone(f) {
+    const position = f * (tones.length - 1);
+    const i = Math.min(tones.length - 2, Math.floor(position));
+    const rgb = tones[i].map((n, c) => Math.round(n + (tones[i + 1][c] - n) * (position - i)));
+    return "rgb(" + rgb.join(",") + ")";
+  }
+
+  // A fixed radius for missing data keeps February in the right place in leap years.
+  function wheel(ctx, data, labels, selected = -1, month = -1) {
+    const zoom = month >= 0;
+    const dates = zoom ? data.months[month].days : data.days;
+    const offset = dates[0].index;
+    const step = tau / dates.length;
+    ctx.save();
+    glow(ctx, 0, 0, 274, "#21445d40");
+    for (const r of [139, 172, 205, 238, 271]) circle(ctx, r, "#B7E7FA15", 0.85);
+    ctx.lineCap = "round";
+    for (const d of dates) {
+      const a = (d.index - offset + 0.5) * step;
+      const fraction = d.value == null ? 0 : data.fraction(d.value);
+      const active = selected === d.index;
+      const color = active ? "#fff" : d.value == null ? "#49606b" : tone(fraction);
+      const end = d.value == null ? 146 : 171 + 100 * fraction;
+      line(ctx, a, 145, end, zoom ? (d.value == null ? 4 : 10) : d.value == null ? 1.5 : 2, color);
+      if (d.value != null) {
+        if (!zoom) line(ctx, a, 138, 142, 1.85, color);
+        line(ctx, a, end + (zoom ? 11 : 3), end + (zoom ? 12 : 4), zoom ? 4 : 2.1, color);
+      }
+    }
+    ctx.globalAlpha = 1;
+    const divisions = zoom ? dates.map((d, start) => ({ start, days: [d], count: d.value != null })) : data.months;
+    for (const group of divisions) {
+      const a = group.start * step;
+      const middle = (group.start + group.days.length / 2) * step;
+      if (!zoom) line(ctx, a, 277, 285, 1.4, "#b1cdcd94");
+      ctx.beginPath();
+      ctx.arc(0, 0, 281, a - Math.PI / 2 + 0.015, a - Math.PI / 2 + step * group.days.length - 0.015);
+      ctx.strokeStyle = "#afd2db3f";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.save();
+      ctx.rotate(middle);
+      ctx.translate(0, -304);
+      if (cos(middle) < 0) ctx.rotate(Math.PI);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = "600 15px system-ui,sans-serif";
+      ctx.fillStyle = group.count ? "#d0e1e7" : "#758995";
+      ctx.fillText(zoom ? String(group.start + 1) : labels[group.month], 0, 0);
+      ctx.restore();
+    }
+    if (selected >= offset && selected < offset + dates.length) {
+      const a = (selected - offset + 0.5) * step;
+      line(ctx, a, 129, 282, 1.5, "#fff");
+      ctx.beginPath();
+      ctx.arc(sin(a) * 281, -cos(a) * 281, 5, 0, tau);
+      ctx.fillStyle = "#fff";
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function chart(canvas, data, labels, selected, month) {
+    const ctx = setup(canvas, 640);
+    ctx.translate(320, 320);
+    wheel(ctx, data, labels, selected, month);
+  }
+
+  function dayAt(x, y, length) {
+    const r = Math.hypot(x, y);
+    if (r < 120 || r > 320) return -1;
+    const pos = (Math.atan2(x, -y) + tau) % tau;
+    return Math.min(length - 1, Math.floor((pos / tau) * length));
+  }
+
+  // Without calendar labels the print is a distribution. Each measured night makes one stroke.
+  // Alternate low and high ranks across the ring so no position corresponds to a date.
+  function imprint(ctx, data) {
+    const values = data.valid.map((d) => d.value).sort((a, b) => a - b);
+    const ordered = values.filter((_, i) => i % 2 === 0).concat(values.filter((_, i) => i % 2 === 1).reverse());
+    ctx.save();
+    ctx.globalAlpha = 0.28;
+    print(ctx, 0.45);
+    ctx.globalAlpha = 1;
+    ctx.lineCap = "round";
+    const step = tau / values.length;
+    for (const [i, n] of ordered.entries()) {
+      const f = data.fraction(n);
+      const a = (i + 0.5) * step - 0.69;
+      const wave = 18 * sin(3 * a) + 12 * cos(2 * a);
+      const end = 207 + wave + f * 64;
+      const color = tone(f);
+      line(ctx, a, 142 + wave, end, Math.min(3, step * 102), color);
+      line(ctx, a, end + 7, end + 8, 2.4, color);
+    }
+    ctx.restore();
+  }
+
+  function poster(canvas, data, labels, content, detailed) {
+    // Fixed PNG size, independent of device density or browser zoom.
+    canvas.width = 1600;
+    canvas.height = 2000;
+    const ctx = canvas.getContext("2d", { alpha: false });
+    ctx.scale(2, 2);
+    ctx.fillStyle = "#09141d";
+    ctx.fillRect(0, 0, 800, 1000);
+    glow(ctx, 35, 130, 660, "#10354064");
+    glow(ctx, 675, 995, 560, "#3e306737");
+    function text(str, y, size, color = "#eff7f7", serif = false, max = 710) {
+      ctx.textAlign = "center";
+      ctx.fillStyle = color;
+      ctx.font = serif ? "italic " + size + "px Georgia, serif" : "500 " + size + "px system-ui, sans-serif";
+      ctx.fillText(str, 400, y, max);
+    }
+    text(content.top, 76, 19, "#a8ddda");
+    text(content.title, 149, 65, "#ffffff", true);
+    ctx.save();
+    ctx.translate(400, 505);
+    if (detailed) wheel(ctx, data, labels);
+    else {
+      ctx.scale(1.1, 1.1);
+      imprint(ctx, data);
+    }
+    ctx.restore();
+    if (detailed) {
+      text(content.label, 468, 17, "#c0cfd9", false, 202);
+      text(content.value, 530, 53, "#fff", false, 228);
+      text(content.count, 568, 20, "#94e6d5", false, 210);
+      text(content.detail, 869, 24);
+    } else {
+      text(content.label, 515, 28, "#e0eeee", false, 244);
+      text(content.distribution, 869, 21, "#bbced1");
+    }
+    ctx.fillStyle = "#35505e";
+    ctx.fillRect(54, 916, 692, 1);
+    text(content.credit, 959, 17, "#adbec7");
+  }
+
+  return { hero, chart, poster, dayAt, tone };
+})();
+
+// The same units and rounding are used in the chart, comparison, table and PNG.
+const YearFormat = (french) => {
+  const t = (english, fr) => (french ? fr : english);
+  const locale = t("en-US", "fr-CA");
+  const metricLabels = {
+    sleep: t("Time asleep", "Sommeil"),
+    deep: t("Deep sleep", "Sommeil profond"),
+    hrv: t("HRV", "VFC"),
+    low: t("Lowest heart rate", "Pouls minimum"),
+    bed: t("Bedtime", "Coucher"),
+    wake: t("Wake-up", "Lever"),
+  };
+  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+  const two = (n) => String(n).padStart(2, "0");
+  const dates = (opts) => new Intl.DateTimeFormat(locale, { ...opts, timeZone: "UTC" });
+  const short = dates({ month: "short", day: "numeric" });
+  const full = dates({ month: "short", day: "numeric", year: "numeric" });
+  const monthName = dates({ month: "long" });
+  const monthAbbreviation = dates({ month: "short" });
+  const monthDates = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(2024, i, 1)));
+  const months = monthDates.map((d) => monthName.format(d));
+  const labels = monthDates.map((d) => monthAbbreviation.format(d).replace(".", "").slice(0, 3).toUpperCase());
+  if (french) {
+    labels[5] = "JUIN";
+    labels[6] = "JUIL";
+  }
+  const date = (day, year = false) => (year ? full : short).format(new Date(day));
+  const nights = (n) => number.format(n) + " " + (n === 1 ? t("night", "nuit") : t("nights", "nuits"));
+  const span = (first, last) => (first === last ? date(first) : date(first) + " – " + date(last));
+  const minutes = (n) => (n < 60 ? n + " min" : Math.floor(n / 60) + " h " + two(n % 60));
+  function value(key, n) {
+    if (n == null) return "-";
+    if (OuraYear.isClock(key)) {
+      const m = OuraYear.wrap(Math.round(n));
+      return two(Math.floor(m / 60)) + ":" + two(m % 60);
+    }
+    if (key === "sleep" || key === "deep") return minutes(Math.round(n / 60));
+    return number.format(Math.round(n * 10) / 10) + (key === "low" ? " bpm" : " ms");
+  }
+  function change(key, n) {
+    if (n == null) return "";
+    if (n === 0) return t("No change", "Aucun écart");
+    const amount = Math.abs(n);
+    if (key === "hrv" || key === "low") return (n > 0 ? "+" : "−") + value(key, amount);
+    const clock = OuraYear.isClock(key);
+    const direction =
+      n > 0
+        ? clock
+          ? t("later", "plus tard")
+          : t("longer", "de plus")
+        : clock
+          ? t("earlier", "plus tôt")
+          : t("less", "de moins");
+    return minutes(amount) + " " + direction;
+  }
+  return { t, nights, date, span, months, labels, value, change, metricLabels };
+};
+
+// The reader messages use fixed phrases. Do not display filenames or raw exceptions.
+const yearFileMessage = (message, french) => {
+  const failure = french
+    ? "Fichier illisible. Choisissez le ZIP d’Oura ou le fichier App Data/sleepmodel.csv."
+    : "Could not read this file. Choose the Oura ZIP or App Data/sleepmodel.csv.";
+  const errors = [
+    ["This file is empty", "Le fichier est vide."],
+    ["This file is not UTF-8", "Ouvrez le CSV d’origine en UTF-8, sans le réenregistrer dans un tableur."],
+    [
+      "This file has two different",
+      "Deux versions d’une même nuit figurent dans le fichier. Ouvrez un seul CSV d’origine.",
+    ],
+    ["This CSV repeats", "Une colonne est en double. Choisissez le fichier d’origine."],
+    ["This CSV is damaged", "Le CSV est incomplet ou endommagé. Téléchargez-le à nouveau."],
+    [
+      "This is not a supported sleep CSV",
+      "Choisissez sleepmodel.csv, un CSV des nuits d’Oura Dashboard ou un ancien fichier Trends.",
+    ],
+    [
+      "This trends file",
+      "Le fichier Trends doit inclure les colonnes Bedtime Start, Bedtime End et Total Bedtime pour confirmer les unités.",
+    ],
+    [
+      "The durations in this trends",
+      "Les durées du fichier Trends ne correspondent pas aux horaires. Impossible de confirmer les unités.",
+    ],
+    ["No main sleep", "Aucune nuit principale avec une durée et une date au format AAAA-MM-JJ."],
+    [
+      "This ZIP has more",
+      "Le ZIP contient plusieurs fichiers sleepmodel.csv. Décompressez-le et choisissez le bon fichier.",
+    ],
+    [
+      "This ZIP has no",
+      "Le ZIP ne contient pas de fichier sleepmodel.csv. Choisissez l’archive complète du portail Oura.",
+    ],
+    [
+      "This ZIP is incomplete",
+      "ZIP incomplet ou endommagé. Téléchargez à nouveau l’archive ou ouvrez App Data/sleepmodel.csv.",
+    ],
+    [
+      "This file is not a ZIP",
+      "Ce fichier n’est pas un ZIP. Choisissez l’archive d’origine ou App Data/sleepmodel.csv.",
+    ],
+    [
+      "This browser cannot open compressed",
+      "Mettez votre navigateur à jour ou décompressez le ZIP et ouvrez App Data/sleepmodel.csv.",
+    ],
+    [
+      "This ZIP is protected",
+      "Le ZIP est protégé par un mot de passe. Décompressez-le et ouvrez App Data/sleepmodel.csv.",
+    ],
+    [
+      "This page cannot open this type",
+      "Ce format ZIP n’est pas pris en charge. Décompressez-le et ouvrez App Data/sleepmodel.csv.",
+    ],
+    ["sleepmodel.csv is over", "Le fichier sleepmodel.csv dépasse la limite de 64 Mio."],
+    ["Choose a file of 64", "Le CSV dépasse la limite de 64 Mio."],
+    ["The browser could not", "Impossible de lire ce fichier. Vérifiez sa disponibilité et réessayez."],
+  ];
+  const entry = errors.find(([start]) => message?.startsWith(start));
+  return entry ? (french ? entry[1] : message) : failure;
+};
+
+// Snapshot the blank viewer before rendering any readings, even in a prefilled report.
+const el = (id) => document.getElementById(id);
+const all = (selector) => document.querySelectorAll(selector);
+const marker = "<!" + "--OURA_YEAR_DATA-->";
+let embedded = el("oura-year-data")?.content.textContent.trim();
+el("oura-year-data")?.replaceWith(document.createComment("OURA_YEAR_DATA"));
+const emptyPage = "<!doctype html>\n" + document.documentElement.outerHTML;
+const strings = Array.from(all("[data-fr]"), (node) => [node, node.textContent]);
+const originalLabels = Array.from(all("[aria-label]"), (node) => [node, node.getAttribute("aria-label")]);
+const frenchLabels = {
+  Year: "Année",
+  Measure: "Mesure",
+  "Previous date": "Date précédente",
+  "Next date": "Date suivante",
+  "Inspect a date": "Consulter une date",
+  "Compare with": "Comparer avec",
+  Close: "Fermer",
+  "Poster preview": "Aperçu de l’affiche",
+};
+let fr = navigator.language?.toLowerCase().startsWith("fr") ?? false;
+let fmt = YearFormat(fr);
+const t = (a, b) => fmt.t(a, b);
+let model = null,
+  data = null,
+  pin = -1,
+  month = -1,
+  hover = -1;
+let baseline = null,
+  drawing = null,
+  busy = false;
+const put = (id, value) => {
+  el(id).textContent = value;
+};
+const node = (tag, text) => {
+  const n = document.createElement(tag);
+  n.textContent = text;
+  return n;
+};
+const action = (id, fn) => {
+  el(id).addEventListener("click", fn);
+};
+function alertUser(message) {
+  put("notice", message);
+  el("notice").hidden = !message;
+  if (message) el("notice").scrollIntoView({ block: "nearest" });
+}
+function translate() {
+  fmt = YearFormat(fr);
+  document.documentElement.lang = fr ? "fr" : "en";
+  document.title = t("Your year in sleep | Oura Ring export viewer", "Votre année de sommeil | Export Oura Ring");
+  for (const [entry, english] of strings) entry.textContent = t(english, entry.dataset.fr);
+  for (const [entry, label] of originalLabels)
+    entry.setAttribute("aria-label", t(label, frenchLabels[label] ?? label));
+  put("language", t("FR", "EN"));
+  el("language").setAttribute("aria-label", t("Afficher en français", "Switch to English"));
+  if (model) render();
+}
+action("language", () => {
+  fr = !fr;
+  alertUser("");
+  translate();
+});
+for (const button of all("dialog .close")) button.onclick = () => button.closest("dialog").close();
+for (const dialog of all("dialog"))
+  dialog.addEventListener("click", (e) => {
+    if (e.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom)
+      dialog.close();
+  });
+action("instructions", () => el("help-dialog").showModal());
+for (const id of ["privacy", "privacy-note"]) action(id, () => el("privacy-dialog").showModal());
+
+function pair(id, rows) {
+  el(id).replaceChildren(
+    ...rows.map(([label, stats]) => {
+      const entry = node("div", "");
+      entry.append(
+        node("span", label),
+        node("b", fmt.value(data.key, stats.median)),
+        node("small", fmt.nights(stats.count)),
+      );
+      return entry;
+    }),
+  );
+}
+
+function changeStats() {
+  return OuraYear.comparison(model, data, baseline, baseline !== null && el("matched").checked);
+}
+function compare() {
+  const yearMode = baseline !== null;
+  const comparison = changeStats();
+  const both = yearMode && el("matched").checked;
+  el("matched-box").hidden = !yearMode;
+  put(
+    "change-title",
+    yearMode
+      ? t("Compared with", "Comparaison avec")
+      : t("First half vs. second half", "Première et seconde moitiés"),
+  );
+  el("change").classList.toggle("small", comparison?.change == null);
+  el("periods").hidden = !comparison;
+  if (!comparison) {
+    put("change-title", t("First reading", "Premier relevé"));
+    put("change", fmt.date(data.first, true) + " · " + fmt.value(data.key, data.median));
+    el("periods").replaceChildren();
+    put(
+      "range-note",
+      t(
+        "Open a longer history to compare two periods.",
+        "Ouvrez un historique plus long pour comparer deux périodes.",
+      ),
+    );
+    return;
+  }
+  const { earlier, selected, change } = comparison;
+  put(
+    "change",
+    change === null
+      ? t(
+          "A difference needs five measured nights in each period.",
+          "L’écart nécessite cinq nuits mesurées dans chaque période.",
+        )
+      : fmt.change(data.key, change),
+  );
+  pair("periods", [
+    [yearMode ? String(baseline) : fmt.span(earlier.from, earlier.to), earlier],
+    [yearMode ? String(data.year) : fmt.span(selected.from, selected.to), selected],
+  ]);
+  const interval = fmt.span(data.first, data.last);
+  const caption = both
+    ? t("Medians for matching dates only", "Médianes des dates communes")
+    : t("Medians over the same calendar span", "Médianes sur les mêmes dates du calendrier");
+  put(
+    "range-note",
+    yearMode
+      ? interval + " · " + caption + "."
+      : t(
+          "The second half is compared with the first. Each uses its own median.",
+          "La seconde moitié est comparée à la première, selon la médiane de chacune.",
+        ),
+  );
+}
+function renderInsights() {
+  const alternatives = model.years.filter(
+    (y) => y !== data.year && OuraYear.available(model, y).includes(data.key),
+  );
+  if (!alternatives.includes(baseline))
+    baseline = alternatives.find((y) => y < data.year) ?? alternatives.at(-1) ?? null;
+  el("baseline").replaceChildren(
+    ...alternatives.map((y) => new Option(String(y), String(y), false, y === baseline)),
+  );
+  el("baseline").hidden = baseline === null;
+  compare();
+  const { weekdays, weekend } = data;
+  const enough = Math.min(weekdays.count, weekend.count) >= 5;
+  put(
+    "week-change",
+    enough ? fmt.change(data.key, OuraYear.delta(data.key, weekend.median, weekdays.median)) : "",
+  );
+  pair("groups", [
+    [t("Mon – Fri", "Lun – Ven"), weekdays],
+    [t("Sat – Sun", "Sam – Dim"), weekend],
+  ]);
+  el("months").replaceChildren(
+    ...data.months.map((m) => {
+      const index = m.month;
+      const button = node("button", "");
+      const bar = node("i", "");
+      if (m.count) {
+        const fraction = data.fraction(m.median);
+        bar.style.setProperty("--bar", YearArt.tone(fraction));
+        bar.style.setProperty("--amount", Math.round(15 + 76 * fraction) + "px");
+      }
+      button.append(bar, node("span", fmt.labels[index].slice(0, 1) + fmt.labels[index].slice(1).toLowerCase()));
+      button.setAttribute("aria-label", monthLabel(m));
+      button.title = monthLabel(m);
+      button.onclick = () => {
+        setMonth(month === index ? -1 : index);
+        if (window.innerWidth <= 790) el("dial").scrollIntoView({ block: "start" });
+      };
+      return button;
+    }),
+  );
+  updateMonth();
+}
+function monthLabel(m) {
+  return [fmt.months[m.month], fmt.value(data.key, m.median), fmt.nights(m.count)].join(" · ");
+}
+function setMonth(index) {
+  month = index;
+  pin = hover = -1;
+  updateMonth();
+  syncDate();
+  draw();
+}
+el("scope").onchange = () => setMonth(Number(el("scope").value));
+function updateMonth() {
+  el("scope").value = String(month);
+  for (const [index, button] of all("#months button").entries())
+    button.setAttribute("aria-pressed", String(index === month));
+  const shown = month >= 0 ? data.months[month] : data.months[data.valid.at(-1).month];
+  put("month-label", monthLabel(shown));
+}
+el("baseline").onchange = () => {
+  baseline = Number(el("baseline").value);
+  compare();
+};
+el("matched").onchange = compare;
+
+function draw() {
+  if (!data) return;
+  const selected = hover < 0 ? pin : hover;
+  const d = data.days[selected];
+  const group = data.months[month];
+  const count = fmt.nights(group ? group.count : data.valid.length);
+  const value = fmt.value(data.key, d ? d.value : group ? group.median : data.median);
+  const label = fmt.metricLabels[data.key];
+  put("center-label", d ? fmt.date(d.day) : group ? fmt.months[month] + " · " + label : label);
+  put("center-value", value);
+  put(
+    "center-caption",
+    d
+      ? d.value == null
+        ? t("No reading", "Sans relevé")
+        : label
+      : group && !group.count
+        ? t("No reading", "Sans relevé")
+        : t("Median", "Médiane") + " · " + count,
+  );
+  YearArt.chart(el("wheel"), data, fmt.labels, selected, month);
+}
+function syncDate() {
+  const chosen = data.days[pin];
+  const day = chosen?.day ?? (month < 0 ? data.last : data.months[month].days[0].day);
+  el("date").value = day;
+  el("back").disabled = day === data.days[0].day;
+  el("next").disabled = day === data.days.at(-1).day;
+  el("reset-view").disabled = pin < 0;
+  put(
+    "selected",
+    chosen
+      ? [
+          fmt.date(day, true),
+          fmt.metricLabels[data.key],
+          chosen.value == null ? t("No reading", "Sans relevé") : fmt.value(data.key, chosen.value),
+        ].join(" · ")
+      : "",
+  );
+}
+function selectDay(index) {
+  pin = index;
+  hover = -1;
+  if (month >= 0 && pin >= 0) month = data.days[pin].month;
+  updateMonth();
+  syncDate();
+  draw();
+}
+function pointIndex(e) {
+  const rect = el("wheel").getBoundingClientRect();
+  const group = data.months[month];
+  const pos = YearArt.dayAt(
+    (640 * (e.clientX - rect.left)) / rect.width - 320,
+    (640 * (e.clientY - rect.top)) / rect.height - 320,
+    group ? group.days.length : data.days.length,
+  );
+  return pos < 0 || !group ? pos : pos + group.start;
+}
+function preview(index) {
+  if (index === hover) return;
+  hover = index;
+  if (!drawing)
+    drawing = requestAnimationFrame(() => {
+      drawing = null;
+      draw();
+    });
+}
+el("wheel").addEventListener("pointermove", (e) => {
+  if (e.pointerType === "mouse" && data) preview(pointIndex(e));
+});
+el("wheel").addEventListener("pointerleave", () => preview(-1));
+el("wheel").onclick = (e) => selectDay(pointIndex(e));
+action("reset-view", () => selectDay(-1));
+el("date").onchange = () => {
+  const i = data.days.findIndex((d) => d.day === el("date").value);
+  if (i >= 0) selectDay(i);
+  else syncDate();
+};
+for (const [id, delta] of [
+  ["back", -1],
+  ["next", 1],
+])
+  action(id, () => {
+    const current = pin >= 0 ? pin : month >= 0 ? data.months[month].start : data.valid.at(-1).index;
+    const i = current + delta;
+    if (data.days[i]) selectDay(i);
+  });
+
+function renderTable() {
+  const table = el("night-table");
+  const head = table.querySelector("thead"),
+    body = table.querySelector("tbody");
+  head.replaceChildren();
+  body.replaceChildren();
+  if (!table.open || !data) return;
+  const keys = OuraYear.available(model, data.year);
+  const row = node("tr", "");
+  for (const title of ["Date", ...keys.map((key) => fmt.metricLabels[key])]) {
+    const th = node("th", title);
+    th.scope = "col";
+    row.append(th);
+  }
+  head.append(row);
+  const fragment = document.createDocumentFragment();
+  for (const d of data.days) {
+    if (!d.row) continue;
+    const tr = node("tr", "");
+    const th = node("th", d.day);
+    th.scope = "row";
+    tr.append(th);
+    for (const key of keys) tr.append(node("td", fmt.value(key, d.row[key])));
+    fragment.append(tr);
+  }
+  body.append(fragment);
+}
+el("night-table").ontoggle = renderTable;
+
+function render(focusMetric = false) {
+  const keys = OuraYear.available(model, data.year);
+  el("metrics").replaceChildren(
+    ...keys.map((key) => {
+      const button = node("button", fmt.metricLabels[key]);
+      button.setAttribute("aria-pressed", String(key === data.key));
+      button.onclick = () => {
+        data = OuraYear.describe(model, data.year, key);
+        hover = -1;
+        render(true);
+      };
+      return button;
+    }),
+  );
+  if (focusMetric) el("metrics").querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+  el("scope").replaceChildren(
+    new Option(t("Full year", "Année entière"), "-1"),
+    ...fmt.months.map((label, index) => new Option(label, String(index))),
+  );
+  const { year, key, valid, first, last, min, max } = data;
+  const span = first === last ? fmt.date(first) : fmt.span(first, last);
+  const daySpan = valid.at(-1).index - valid[0].index + 1;
+  const coverage =
+    daySpan === 1
+      ? t("1 recorded night", "1 nuit mesurée")
+      : t(valid.length + " of " + daySpan + " nights measured", valid.length + " nuits sur " + daySpan);
+  put("coverage", span + " · " + coverage);
+  put(
+    "chart-help",
+    t(
+      "One stroke per night. Tap the circle or use the arrows to inspect a date.",
+      "Chaque trait représente une nuit. Touchez le cercle ou utilisez les flèches pour voir la date.",
+    ),
+  );
+  el("skipped").hidden = !model.skipped;
+  if (model.skipped)
+    put("skipped", t("Rows that could not be used", "Lignes inutilisables") + " · " + model.skipped);
+  put("min", fmt.value(key, min));
+  put("max", fmt.value(key, max));
+  el("date").min = year + "-01-01";
+  el("date").max = year + "-12-31";
+  renderInsights();
+  renderTable();
+  syncDate();
+  draw();
+}
+el("year").onchange = () => {
+  const year = Number(el("year").value);
+  data = OuraYear.describe(model, year, OuraYear.available(model, year).includes(data.key) ? data.key : "sleep");
+  pin = hover = -1;
+  month = startingMonth();
+  baseline = null;
+  render();
+};
+
+// A new ring may only have a few days. Make the first nights easy to select.
+function startingMonth() {
+  return data.valid[0].month === data.valid.at(-1).month ? data.valid[0].month : -1;
+}
+function openReport(payload, saved) {
+  const next = OuraYear.collection(payload);
+  const year = next.years[0];
+  data = OuraYear.describe(next, year, "sleep");
+  model = next;
+  month = startingMonth();
+  el("year").replaceChildren(...model.years.map((y) => new Option(String(y), String(y))));
+  el("year").disabled = model.years.length === 1;
+  el("year").value = String(year);
+  el("stored").hidden = !saved || model.demo;
+  el("demo").hidden = !model.demo;
+  el("matched").checked = false;
+  el("welcome").hidden = true;
+  el("results").hidden = false;
+  render();
+  el("report-title").focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+
+action("clear", () => {
+  model = data = baseline = null;
+  pin = hover = month = -1;
+  for (const name of [
+    "year",
+    "baseline",
+    "scope",
+    "metrics",
+    "coverage",
+    "center-label",
+    "center-value",
+    "center-caption",
+    "selected",
+    "min",
+    "max",
+    "change",
+    "change-title",
+    "periods",
+    "groups",
+    "range-note",
+    "week-change",
+    "months",
+    "month-label",
+    "skipped",
+    "file-info",
+    "poster-warning",
+  ])
+    el(name).replaceChildren();
+  for (const canvas of [el("wheel"), el("print")]) canvas.width = canvas.width;
+  for (const details of all("details")) details.open = false;
+  renderTable();
+  el("date").value = el("date").min = el("date").max = "";
+  el("matched").checked = el("detailed").checked = false;
+  el("results").hidden = true;
+  el("welcome").hidden = false;
+  el("choose").focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+});
+function choose() {
+  el("help-dialog").close();
+  el("picker").click();
+}
+action("choose", choose);
+for (const button of all(".pick")) button.onclick = choose;
+async function loadFiles(files) {
+  if (model || busy) return;
+  if (files.length !== 1) {
+    alertUser(t("Choose one ZIP or sleep CSV at a time.", "Choisissez un seul fichier ZIP ou CSV à la fois."));
+    return;
+  }
+  const [file] = files;
+  busy = true;
+  alertUser("");
+  el("choose").disabled = true;
+  el("activity").hidden = false;
+  put("activity", t("Reading on your device…", "Lecture sur votre appareil…"));
+  try {
+    const magic = new Uint8Array(await file.slice(0, 2).arrayBuffer());
+    const isZip = /\.zip$/i.test(file.name) || (magic[0] === 80 && magic[1] === 75);
+    const csv = isZip ? await OuraArchive.read(file) : file;
+    const payload = await OuraRecords.read(csv);
+    openReport(payload, false);
+  } catch (error) {
+    alertUser(yearFileMessage(error.message, fr));
+  } finally {
+    busy = false;
+    el("choose").disabled = false;
+    el("activity").hidden = true;
+  }
+}
+el("picker").onchange = () => {
+  const files = Array.from(el("picker").files);
+  el("picker").value = "";
+  if (files.length) loadFiles(files);
+};
+window.addEventListener("dragover", (e) => {
+  if (!e.dataTransfer.types.includes("Files")) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = model || busy ? "none" : "copy";
+  el("drop").hidden = busy || !!model;
+});
+window.addEventListener("dragleave", (e) => {
+  if (!e.relatedTarget) el("drop").hidden = true;
+});
+window.addEventListener("drop", (e) => {
+  e.preventDefault();
+  el("drop").hidden = true;
+  loadFiles(Array.from(e.dataTransfer.files));
+});
+
+function decodeBytes(base64) {
+  if (Uint8Array.fromBase64) return Uint8Array.fromBase64(base64);
+  return Uint8Array.from(atob(base64), (ch) => ch.charCodeAt(0));
+}
+function download(blob, name) {
+  const link = node("a", "");
+  const url = URL.createObjectURL(blob);
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+function savePage(content, name) {
+  download(new Blob([content], { type: "text/html;charset=utf-8" }), name + ".html");
+}
+for (const id of ["save-tool", "offline-copy"])
+  action(id, () => {
+    savePage(emptyPage, "oura-sleep-viewer");
+    el("privacy-dialog").close();
+  });
+action("export", () => {
+  put("file-info", fmt.nights(model.days.size) + " · " + model.years.join(", "));
+  el("save-dialog").showModal();
+});
+action("save-report", () => {
+  // Only numeric fields and ISO calendar dates survive OuraYear.collection.
+  const payload = {
+    source: model.demo ? "demo" : "dashboard",
+    skipped: model.skipped,
+    nights: [...model.days.values()],
+  };
+  const stored = "<" + 'template id="oura-year-data">' + btoa(JSON.stringify(payload)) + "</template>";
+  const label = model.years.length === 1 ? data.year : model.years.at(-1) + "-" + model.years[0];
+  savePage(
+    emptyPage.replace(marker, () => stored),
+    (model.demo ? "oura-demo-" : "oura-") + "sleep-year-" + label,
+  );
+  el("save-dialog").close();
+});
+
+function drawPoster() {
+  const detailed = el("detailed").checked;
+  const comparison = changeStats();
+  const measured = fmt.nights(data.valid.length);
+  let detail = fmt.span(data.first, data.last) + " · " + measured;
+  if (comparison?.change != null) {
+    const caption =
+      baseline === null
+        ? t("Second half vs. first", "Seconde moitié par rapport à la première")
+        : data.year + " / " + baseline;
+    detail =
+      caption +
+      " · " +
+      fmt.change(data.key, comparison.change) +
+      " · " +
+      fmt.nights(comparison.selected.count) +
+      " / " +
+      fmt.nights(comparison.earlier.count);
+  }
+  const title = t("My year in sleep", "Mon année de sommeil");
+  YearArt.poster(
+    el("print"),
+    data,
+    fmt.labels,
+    {
+      top: model.demo ? t("SYNTHETIC TEST DATA", "DONNÉES FICTIVES DE TEST") : "OURA DASHBOARD",
+      title: detailed ? title + " · " + data.year : title,
+      label: fmt.metricLabels[data.key],
+      value: fmt.value(data.key, data.median),
+      count: t("Median", "Médiane") + " · " + measured,
+      detail,
+      distribution: t(
+        "Each stroke is a night, arranged by value.",
+        "Chaque trait représente une nuit, classée par valeur.",
+      ),
+      credit: "github.com/MaximeMichaud/oura-dashboard",
+    },
+    detailed,
+  );
+  put(
+    "poster-warning",
+    detailed
+      ? t(
+          "This poster shows personal measurements and dates. Review the preview before sharing.",
+          "Cette affiche indique des dates et des mesures personnelles. Vérifiez l’aperçu avant toute diffusion.",
+        )
+      : t(
+          "The strokes reflect your readings, sorted by value. Dates and numbers are hidden.",
+          "Les traits représentent vos relevés classés par valeur. Les chiffres et les dates sont masqués.",
+        ),
+  );
+}
+action("poster", () => {
+  el("detailed").checked = false;
+  drawPoster();
+  el("poster-dialog").showModal();
+});
+el("detailed").onchange = drawPoster;
+action("save-poster", () => {
+  const name = (model.demo ? "oura-demo-" : "oura-") + "sleep-poster.png";
+  // At this fixed size, encoding at the click is quick and preserves user activation.
+  // Chromium can delay an idle toBlob callback for seconds. Keep the long data URL
+  // out of the link and download history by giving the browser a short blob URL.
+  try {
+    const png = el("print").toDataURL("image/png");
+    if (!png.startsWith("data:image/png;base64,")) throw new Error("PNG unavailable");
+    const bytes = decodeBytes(png.slice(png.indexOf(",") + 1));
+    download(new Blob([bytes], { type: "image/png" }), name);
+  } catch {
+    put(
+      "poster-warning",
+      t("The browser could not save this image.", "Le navigateur n’a pas pu enregistrer l’image."),
+    );
+  }
+});
+
+translate();
+if (embedded !== undefined) {
+  try {
+    const bytes = decodeBytes(embedded);
+    openReport(JSON.parse(new TextDecoder().decode(bytes)), true);
+  } catch {
+    alertUser(
+      t(
+        "This saved report could not be opened. Try your original export.",
+        "Ce bilan est illisible. Réessayez avec votre export d’origine.",
+      ),
+    );
+  }
+  embedded = null;
+}
+YearArt.hero(el("art"));
+
+})();
+</script>
+</body>
+</html>

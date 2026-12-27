@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0a141d">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__DIGEST__'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<title>Your year in sleep | Oura Ring export viewer</title>
+<meta name="description" content="Open your Oura Ring ZIP or sleep CSV in your browser. Compare sleep, bedtime and HRV across years. Works offline, from your first recorded night.">
+<meta property="og:title" content="Your year in sleep · Oura Dashboard">
+<meta property="og:description" content="Open your Oura export. Compare nights across years. Make a poster. Files stay on your device.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://maximemichaud.github.io/oura-dashboard/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='14' fill='%230a141d'/%3E%3Ccircle cx='24' cy='24' r='15' fill='none' stroke='%238debd5' stroke-width='4' stroke-dasharray='2 2'/%3E%3C/svg%3E">
+<style>/*__STYLES__*/</style>
+</head>
+<body>
+<svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.4 7 1-5.1 5 .9 7-5.9-3.5-6.2 3.5 1.1-7-5-5 7-1Z"/></symbol>
+ <symbol id="orbit" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" stroke-width="6" stroke-dasharray="1.2 1.95"/><circle cx="20" cy="20" r="12" stroke-width="1.25"/></symbol>
+ <symbol id="file" viewBox="0 0 24 24"><path d="M3 10V6a2 2 0 0 1 2-2h5l2.3 2.5H19a2 2 0 0 1 2 2V10M4.5 20a1.5 1.5 0 0 1-1.48-1.25L1.8 11a1 1 0 0 1 1-1.2h18.4a1 1 0 0 1 1 1.2l-1.22 7.75A1.5 1.5 0 0 1 19.5 20Z"/></symbol>
+ <symbol id="lock" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="11" rx="2"/><path d="M7.5 10V7a4.5 4.5 0 1 1 9 0v3M12 15v2"/></symbol>
+ <symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/></symbol>
+ <symbol id="external" viewBox="0 0 24 24"><path d="m6 18 12-12M7 6h11v11"/></symbol>
+ <symbol id="forward" viewBox="0 0 24 24"><path d="m8.5 5 7 7-7 7"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+ <symbol id="card" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m3 17 4-3 4 3 5-6 5 5"/></symbol>
+</svg>
+<header class="wrap top">
+ <div class="brand"><svg aria-hidden="true"><use href="#orbit"/></svg>Oura Dashboard</div>
+ <nav>
+  <button id="language" aria-label="Afficher en français">FR</button>
+  <button id="privacy"><svg aria-hidden="true"><use href="#lock"/></svg><span data-fr="Confidentialité">Privacy</span></button>
+  <a href="https://github.com/MaximeMichaud/oura-dashboard" class="repo" rel="noreferrer" target="_blank">GitHub <svg aria-hidden="true"><use href="#external"/></svg></a>
+ </nav>
+</header>
+<main class="wrap">
+ <input type="file" accept=".csv,.zip,text/csv,application/zip" id="picker" hidden>
+ <div id="notice" role="alert" hidden></div>
+ <div id="activity" role="status" hidden></div>
+ <div id="drop" hidden data-fr="Déposez votre fichier Oura">Drop your Oura file</div>
+ <section id="welcome">
+  <div class="intro">
+   <div class="intro-text">
+    <p class="overline feature" data-fr="Pour votre bague Oura">For your Oura Ring</p>
+    <h1><span data-fr="Votre année">Your year</span><br><em data-fr="de sommeil.">in sleep.</em></h1>
+    <p class="lead" data-fr="Visualisez chaque nuit mesurée par votre bague. Comparez sommeil, coucher et VFC aux mêmes dates d’une année à l’autre.">See every night your ring recorded. Compare sleep, bedtime and HRV on the same dates across years.</p>
+    <div class="actions">
+     <button class="primary" id="choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir mon export">Open my export</span></button>
+     <button class="learn" id="instructions"><span data-fr="Obtenir mon fichier">Get my Oura file</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
+    </div>
+    <p class="formats" data-fr="Choisissez ou déposez votre ZIP Oura ou votre CSV de sommeil.">Choose or drop your Oura ZIP or sleep CSV here.</p>
+    <button id="privacy-note" class="private"><svg aria-hidden="true"><use href="#lock"/></svg><span data-fr="Le fichier reste sur votre appareil.">Your file stays on this device.</span></button>
+   </div>
+   <div class="cover" aria-hidden="true"><canvas id="art" width="640" height="640"></canvas></div>
+  </div>
+  <div class="more">
+   <div><strong data-fr="Vous préférez travailler hors ligne ?">Prefer to work offline?</strong><p data-fr="Enregistrez cet outil, déconnectez-vous, puis ouvrez votre fichier.">Save this tool, disconnect, then open your file.</p></div>
+   <button class="secondary" id="save-tool"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Enregistrer l’outil HTML">Save offline HTML</span></button>
+  </div>
+  <noscript>This offline viewer needs JavaScript to read your file. No data has been loaded.</noscript>
+ </section>
+ <section id="results" hidden>
+  <div class="report-head">
+   <div class="titles">
+    <h1 tabindex="-1" id="report-title"><span data-fr="Votre sommeil en">Your sleep in</span>
+     <label class="year-picker"><select id="year" aria-label="Year"></select><svg aria-hidden="true"><use href="#forward"/></svg></label>
+    </h1>
+    <p id="coverage"></p>
+   </div>
+   <div class="actions">
+    <button id="poster" class="primary"><svg aria-hidden="true"><use href="#card"/></svg><span data-fr="Créer une affiche">Make a poster</span></button>
+    <button id="export" class="secondary"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Enregistrer">Save</span></button>
+    <button id="clear" class="simple" data-fr="Effacer">Clear</button>
+   </div>
+  </div>
+  <p class="banner" id="demo" hidden data-fr="Données fictives de test. Ces nuits ne proviennent pas d’une bague.">Synthetic test data. These nights did not come from a ring.</p>
+  <p class="banner" id="stored" hidden data-fr="Ce fichier contient des données personnelles. Effacer la vue ne supprime pas le fichier sur votre appareil.">This file contains personal readings. Clearing this view leaves the file on your device.</p>
+  <p class="banner" id="skipped" hidden></p>
+  <div id="metrics" class="metrics" role="group" aria-label="Measure"></div>
+  <div class="overview">
+   <div class="figure">
+    <div class="dial" id="dial">
+     <canvas id="wheel" width="640" height="640" aria-hidden="true"></canvas>
+     <div class="center"><span id="center-label"></span><strong id="center-value"></strong><span id="center-caption"></span></div>
+    </div>
+    <div class="scope"><label for="scope" data-fr="Agrandir">Zoom</label><select id="scope"></select></div>
+    <div class="legend"><span id="min"></span><span class="gradient"></span><span id="max"></span><span id="gap" data-fr="Sans relevé">Missing</span></div>
+    <p class="hint" id="chart-help"></p>
+    <div class="scrub">
+     <button class="round" id="back" aria-label="Previous date"><svg aria-hidden="true"><use href="#forward"/></svg></button>
+     <label class="date-wrap"><input id="date" type="date" aria-label="Inspect a date"></label>
+     <button class="round" id="next" aria-label="Next date"><svg aria-hidden="true"><use href="#forward"/></svg></button>
+     <button class="simple" id="reset-view" data-fr="Médiane">Median</button>
+    </div>
+    <output id="selected" class="sr"></output>
+   </div>
+   <div class="insights">
+    <section class="change">
+     <div class="section-head"><h2 id="change-title"></h2><select id="baseline" aria-label="Compare with"></select></div>
+     <p class="finding" id="change"></p>
+     <div class="pair" id="periods"></div>
+     <label id="matched-box"><input type="checkbox" id="matched"><span data-fr="Garder les dates mesurées les deux années">Only dates measured in both years</span></label>
+     <p class="hint" id="range-note"></p>
+    </section>
+    <section>
+     <div class="section-head"><h2 data-fr="Semaine et fin de semaine">Weekdays &amp; weekends</h2><span id="week-change"></span></div>
+     <div class="pair" id="groups"></div>
+    </section>
+    <section class="months-section">
+     <h2 data-fr="Médianes mensuelles">Monthly medians</h2>
+     <div id="months"></div>
+     <p id="month-label" aria-live="polite"></p>
+    </section>
+   </div>
+  </div>
+  <details id="night-table"><summary data-fr="Consulter les relevés par nuit">See the nightly readings</summary>
+   <p class="hint" data-fr="Les heures suivent le fuseau du relevé. Un tiret indique une valeur absente du fichier.">Times use the recorded local clock. A dash means the file has no reading.</p>
+   <div class="table-wrap" tabindex="0"><table><thead></thead><tbody></tbody></table></div>
+  </details>
+  <details id="method"><summary data-fr="D’où viennent ces chiffres ?">How are these numbers calculated?</summary>
+   <p data-fr="La nuit principale est la plus longue session de sommeil principal pour une date Oura. Les siestes sont exclues. Une durée correspond au temps endormi, les éveils sont exclus.">We use the longest main sleep on each Oura date, excluding naps. Time asleep excludes time awake in bed.</p>
+   <p data-fr="Chaque mesure utilise ses propres nuits disponibles. Le trait le plus long indique la valeur la plus haute de l’année pour cette mesure. La couleur et la longueur sont relatives à cette année.">Each measure uses its own recorded nights. The longest stroke marks the highest reading for the selected measure. Lengths and colors are relative to that year.</p>
+   <p data-fr="Les heures sont regroupées autour de minuit ou de midi selon le plus grand intervalle sans mesure sur 24 heures. La comparaison prend le chemin le plus court sur le cadran.">Clock times are grouped by splitting the 24-hour clock at the largest gap between readings. Differences take the shortest way around the clock.</p>
+   <p data-fr="Les valeurs centrales sont des médianes. Les écarts utilisent leurs valeurs arrondies et sont masqués si un groupe a moins de cinq nuits. Les jours de fin de semaine sont les samedis et dimanches selon la date Oura.">The central values are medians. Changes use the rounded medians and are hidden with fewer than five readings in either group. Weekend nights use Saturday and Sunday Oura dates.</p>
+   <p data-fr="Les comparaisons sont descriptives. Elles n’établissent aucun lien de cause à effet.">Comparisons describe your records. They cannot tell you what caused a change.</p>
+  </details>
+  <div class="more return">
+   <div><strong data-fr="Revenez avec votre prochain export">Come back with your next export</strong>
+   <p data-fr="Ajoutez le projet à vos favoris GitHub pour retrouver l’outil. Le lien mène au dépôt public.">Star the project on GitHub to find it again. The link opens the public repository.</p></div>
+   <a class="secondary" href="https://github.com/MaximeMichaud/oura-dashboard" target="_blank" rel="noreferrer"><svg aria-hidden="true"><use href="#star"/></svg> <span data-fr="Ajouter une étoile sur GitHub">Star on GitHub</span></a>
+  </div>
+ </section>
+</main>
+<footer class="wrap">
+ <p data-fr="Projet indépendant sans affiliation avec Oura.">An independent project, unaffiliated with Oura.</p>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard#keep-your-history-on-your-server" target="_blank" rel="noreferrer"><span data-fr="Héberger le tableau et synchroniser">Self-host the dashboard &amp; sync</span> <svg aria-hidden="true"><use href="#external"/></svg></a>
+</footer>
+<dialog id="help-dialog" aria-labelledby="help-title">
+ <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ <h2 id="help-title" data-fr="Obtenir mes données Oura">Get your Oura data</h2>
+ <ol>
+  <li><span data-fr="Connectez-vous au">Sign in to the</span> <a href="https://membership.ouraring.com/" rel="noreferrer" target="_blank">Oura Membership Hub <svg aria-hidden="true"><use href="#external"/></svg></a>. <span data-fr="Vous pouvez demander le fichier même sans abonnement actif.">You can request your file even without an active membership.</span></li>
+  <li data-fr="Dans le menu, sélectionnez « Exporter des données », puis « Demander vos données ». Le courriel d’Oura peut prendre jusqu’à dix jours.">In the menu, choose Export data, then Request your data. Oura will email you when it’s ready. It can take up to 10 days.</li>
+  <li data-fr="Téléchargez l’archive depuis le portail et ouvrez-la ici. Si votre appareil l’a décompressée, choisissez App Data/sleepmodel.csv.">Download the ZIP from the Hub and open it here. If your device unzipped it, choose App Data/sleepmodel.csv.</li>
+ </ol>
+ <p><a href="https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data" rel="noreferrer" target="_blank"><span data-fr="Guide officiel Oura">Oura’s export guide</span> <svg aria-hidden="true"><use href="#external"/></svg></a></p>
+ <h3 data-fr="Vous avez déjà un fichier ?">Already have a file?</h3>
+ <p data-fr="Vous pouvez aussi ouvrir le CSV des nuits d’Oura Dashboard ou un ancien export Trends avec la durée du sommeil, les heures de coucher et de lever et le temps au lit.">You can also open a nightly readings CSV from Oura Dashboard, or a legacy Trends CSV with sleep duration, bedtime, wake-up and total time in bed.</p>
+ <button class="primary pick"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Choisir un fichier">Choose a file</span></button>
+</dialog>
+<dialog id="privacy-dialog" aria-labelledby="privacy-title">
+ <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ <h2 id="privacy-title" data-fr="Votre fichier reste ici">Your file stays here</h2>
+ <p data-fr="Le navigateur lit le fichier sur votre appareil. Dans un ZIP, il recherche et extrait uniquement sleepmodel.csv. L’outil n’envoie aucune mesure et n’écrit rien dans le stockage du navigateur.">Your browser reads the file on your device. In a ZIP, it looks for and extracts only sleepmodel.csv. The viewer sends no readings and writes nothing to browser storage.</p>
+ <p data-fr="Lors du chargement de la page publique, GitHub Pages reçoit votre adresse IP. Pour une utilisation hors ligne, enregistrez l’outil vide et déconnectez-vous avant d’ouvrir votre export.">Opening the public page sends your IP address to GitHub Pages. To work offline, save an empty copy and disconnect before opening your export.</p>
+ <p data-fr="Effacez la vue ou fermez l’onglet pour libérer vos données. Vos fichiers et téléchargements restent sur votre appareil. Les affiches peuvent aussi révéler des habitudes de sommeil.">Clear the view or close this tab to release your readings. Your original files and saved reports stay on your device. Even a poster can reveal sleep patterns.</p>
+ <button class="secondary" id="offline-copy"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Enregistrer une copie vide">Save an empty copy</span></button>
+</dialog>
+<dialog id="save-dialog" aria-labelledby="save-title">
+ <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ <h2 id="save-title" data-fr="Conserver mon bilan">Keep your report</h2>
+ <p id="file-info"></p>
+ <p data-fr="Toutes les mesures de nuit importées sont incluses. Le fichier n’est pas chiffré. Gardez-le dans un dossier privé.">This includes all imported nightly readings. The file is not encrypted. Keep it in a private folder.</p>
+ <button class="primary" id="save-report"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Télécharger le bilan HTML">Download private HTML</span></button>
+ <p class="hint" data-fr="Pour retrouver vos graphiques, ouvrez le fichier dans votre navigateur, même sans connexion.">Open the saved file in your browser to revisit the charts, even offline.</p>
+</dialog>
+<dialog id="poster-dialog" aria-labelledby="poster-title">
+ <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ <h2 id="poster-title" data-fr="Votre affiche">Your poster</h2>
+ <canvas id="print" width="1600" height="2000" role="img" aria-label="Poster preview"></canvas>
+ <label><input id="detailed" type="checkbox"><span data-fr="Inclure l’année, le calendrier et les chiffres">Include year, calendar and numbers</span></label>
+ <p class="hint" id="poster-warning"></p>
+ <button class="primary" id="save-poster"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Enregistrer le PNG">Save PNG</span></button>
+</dialog>
+<!--OURA_YEAR_DATA-->
+<script>/*__SCRIPT__*/</script>
+</body>
+</html>

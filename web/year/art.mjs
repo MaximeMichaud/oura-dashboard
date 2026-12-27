@@ -1,0 +1,238 @@
+// All geometry is in a 640-unit circle. The landing illustration has no readings.
+export const YearArt = (() => {
+  const tau = Math.PI * 2;
+  const { cos, sin } = Math;
+
+  function setup(canvas, width, height = width) {
+    const scale = Math.min(3, Math.max(1.5, window.devicePixelRatio || 1));
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+    const ctx = canvas.getContext("2d");
+    ctx.scale(scale, scale);
+    return ctx;
+  }
+  function circle(ctx, radius, line, width = 1) {
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, tau);
+    ctx.strokeStyle = line;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+  function line(ctx, a, r, end, width, color) {
+    const x = sin(a),
+      y = -cos(a);
+    ctx.beginPath();
+    ctx.moveTo(x * r, y * r);
+    ctx.lineTo(x * end, y * end);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+  function glow(ctx, x, y, r, color) {
+    const light = ctx.createRadialGradient(x, y, 0, x, y, r);
+    light.addColorStop(0, color);
+    light.addColorStop(1, "transparent");
+    ctx.fillStyle = light;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+
+  // Two continuous families of curves wrapped around a distorted annulus.
+  function print(ctx, amplitude = 1) {
+    ctx.save();
+    ctx.rotate(-0.29);
+    ctx.scale(1, 0.94);
+    glow(ctx, 110, 120, 240, "#5b61ee27");
+    glow(ctx, -116, -127, 245, "#1dbaa923");
+    glow(ctx, 146, -105, 214, "#ff99601b");
+    const color = ctx.createLinearGradient(-228, -150, 193, 170);
+    for (const [t, c] of [
+      [0, "#b6fff1"],
+      [0.21, "#60e9d9"],
+      [0.42, "#65aff2"],
+      [0.63, "#9689ff"],
+      [0.82, "#ffc9ab"],
+      [1, "#ff826b"],
+    ])
+      color.addColorStop(t, c);
+    function point(a, b) {
+      const twist = b + 2 * a + 0.65 * sin(a * 3 + 1.17) * amplitude;
+      const offset = 0.95 * cos(twist) * sin(2 * a + 0.48) + 0.35 * sin(twist);
+      const r = 196 + 55 * cos(twist) + 13 * sin(4 * a + 0.6) * amplitude + 19 * sin(2 * a) * amplitude;
+      return [cos(a) * r + 17 * sin(twist) * amplitude, sin(a) * r + 39 * sin(twist) * amplitude + 15 * offset];
+    }
+    ctx.globalCompositeOperation = "lighter";
+    ctx.strokeStyle = color;
+    for (let row = 0; row < 124; row++) {
+      ctx.globalAlpha = 0.34 + 0.3 * cos(row * 0.055) ** 2;
+      ctx.lineWidth = row % 8 === 0 ? 0.98 : 0.62;
+      ctx.beginPath();
+      const b = (row * tau) / 124;
+      for (let j = 0; j <= 540; j++) ctx.lineTo(...point((j * tau) / 540, b));
+      ctx.closePath();
+      ctx.stroke();
+    }
+    ctx.lineWidth = 0.55;
+    ctx.globalAlpha = 0.18;
+    ctx.beginPath();
+    for (let i = 0; i < 246; i++) {
+      const a = (i / 246) * tau;
+      ctx.moveTo(...point(a, 0));
+      for (let j = 1; j <= 75; j++) ctx.lineTo(...point(a + 0.18 * sin((j * tau) / 75), (j * tau) / 75));
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function hero(canvas) {
+    const ctx = setup(canvas, 640);
+    ctx.translate(320, 320);
+    print(ctx);
+  }
+
+  const tones = [
+    [156, 149, 255],
+    [104, 178, 253],
+    [81, 220, 210],
+    [153, 239, 191],
+    [255, 213, 144],
+  ];
+  function tone(f) {
+    const position = f * (tones.length - 1);
+    const i = Math.min(tones.length - 2, Math.floor(position));
+    const rgb = tones[i].map((n, c) => Math.round(n + (tones[i + 1][c] - n) * (position - i)));
+    return "rgb(" + rgb.join(",") + ")";
+  }
+
+  // A fixed radius for missing data keeps February in the right place in leap years.
+  function wheel(ctx, data, labels, selected = -1, month = -1) {
+    const zoom = month >= 0;
+    const dates = zoom ? data.months[month].days : data.days;
+    const offset = dates[0].index;
+    const step = tau / dates.length;
+    ctx.save();
+    glow(ctx, 0, 0, 274, "#21445d40");
+    for (const r of [139, 172, 205, 238, 271]) circle(ctx, r, "#B7E7FA15", 0.85);
+    ctx.lineCap = "round";
+    for (const d of dates) {
+      const a = (d.index - offset + 0.5) * step;
+      const fraction = d.value == null ? 0 : data.fraction(d.value);
+      const active = selected === d.index;
+      const color = active ? "#fff" : d.value == null ? "#49606b" : tone(fraction);
+      const end = d.value == null ? 146 : 171 + 100 * fraction;
+      line(ctx, a, 145, end, zoom ? (d.value == null ? 4 : 10) : d.value == null ? 1.5 : 2, color);
+      if (d.value != null) {
+        if (!zoom) line(ctx, a, 138, 142, 1.85, color);
+        line(ctx, a, end + (zoom ? 11 : 3), end + (zoom ? 12 : 4), zoom ? 4 : 2.1, color);
+      }
+    }
+    ctx.globalAlpha = 1;
+    const divisions = zoom ? dates.map((d, start) => ({ start, days: [d], count: d.value != null })) : data.months;
+    for (const group of divisions) {
+      const a = group.start * step;
+      const middle = (group.start + group.days.length / 2) * step;
+      if (!zoom) line(ctx, a, 277, 285, 1.4, "#b1cdcd94");
+      ctx.beginPath();
+      ctx.arc(0, 0, 281, a - Math.PI / 2 + 0.015, a - Math.PI / 2 + step * group.days.length - 0.015);
+      ctx.strokeStyle = "#afd2db3f";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.save();
+      ctx.rotate(middle);
+      ctx.translate(0, -304);
+      if (cos(middle) < 0) ctx.rotate(Math.PI);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = "600 15px system-ui,sans-serif";
+      ctx.fillStyle = group.count ? "#d0e1e7" : "#758995";
+      ctx.fillText(zoom ? String(group.start + 1) : labels[group.month], 0, 0);
+      ctx.restore();
+    }
+    if (selected >= offset && selected < offset + dates.length) {
+      const a = (selected - offset + 0.5) * step;
+      line(ctx, a, 129, 282, 1.5, "#fff");
+      ctx.beginPath();
+      ctx.arc(sin(a) * 281, -cos(a) * 281, 5, 0, tau);
+      ctx.fillStyle = "#fff";
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function chart(canvas, data, labels, selected, month) {
+    const ctx = setup(canvas, 640);
+    ctx.translate(320, 320);
+    wheel(ctx, data, labels, selected, month);
+  }
+
+  function dayAt(x, y, length) {
+    const r = Math.hypot(x, y);
+    if (r < 120 || r > 320) return -1;
+    const pos = (Math.atan2(x, -y) + tau) % tau;
+    return Math.min(length - 1, Math.floor((pos / tau) * length));
+  }
+
+  // Without calendar labels the print is a distribution. Each measured night makes one stroke.
+  // Alternate low and high ranks across the ring so no position corresponds to a date.
+  function imprint(ctx, data) {
+    const values = data.valid.map((d) => d.value).sort((a, b) => a - b);
+    const ordered = values.filter((_, i) => i % 2 === 0).concat(values.filter((_, i) => i % 2 === 1).reverse());
+    ctx.save();
+    ctx.globalAlpha = 0.28;
+    print(ctx, 0.45);
+    ctx.globalAlpha = 1;
+    ctx.lineCap = "round";
+    const step = tau / values.length;
+    for (const [i, n] of ordered.entries()) {
+      const f = data.fraction(n);
+      const a = (i + 0.5) * step - 0.69;
+      const wave = 18 * sin(3 * a) + 12 * cos(2 * a);
+      const end = 207 + wave + f * 64;
+      const color = tone(f);
+      line(ctx, a, 142 + wave, end, Math.min(3, step * 102), color);
+      line(ctx, a, end + 7, end + 8, 2.4, color);
+    }
+    ctx.restore();
+  }
+
+  function poster(canvas, data, labels, content, detailed) {
+    // Fixed PNG size, independent of device density or browser zoom.
+    canvas.width = 1600;
+    canvas.height = 2000;
+    const ctx = canvas.getContext("2d", { alpha: false });
+    ctx.scale(2, 2);
+    ctx.fillStyle = "#09141d";
+    ctx.fillRect(0, 0, 800, 1000);
+    glow(ctx, 35, 130, 660, "#10354064");
+    glow(ctx, 675, 995, 560, "#3e306737");
+    function text(str, y, size, color = "#eff7f7", serif = false, max = 710) {
+      ctx.textAlign = "center";
+      ctx.fillStyle = color;
+      ctx.font = serif ? "italic " + size + "px Georgia, serif" : "500 " + size + "px system-ui, sans-serif";
+      ctx.fillText(str, 400, y, max);
+    }
+    text(content.top, 76, 19, "#a8ddda");
+    text(content.title, 149, 65, "#ffffff", true);
+    ctx.save();
+    ctx.translate(400, 505);
+    if (detailed) wheel(ctx, data, labels);
+    else {
+      ctx.scale(1.1, 1.1);
+      imprint(ctx, data);
+    }
+    ctx.restore();
+    if (detailed) {
+      text(content.label, 468, 17, "#c0cfd9", false, 202);
+      text(content.value, 530, 53, "#fff", false, 228);
+      text(content.count, 568, 20, "#94e6d5", false, 210);
+      text(content.detail, 869, 24);
+    } else {
+      text(content.label, 515, 28, "#e0eeee", false, 244);
+      text(content.distribution, 869, 21, "#bbced1");
+    }
+    ctx.fillStyle = "#35505e";
+    ctx.fillRect(54, 916, 692, 1);
+    text(content.credit, 959, 17, "#adbec7");
+  }
+
+  return { hero, chart, poster, dayAt, tone };
+})();

@@ -1,0 +1,630 @@
+// Snapshot the blank viewer before rendering any readings, even in a prefilled report.
+const el = (id) => document.getElementById(id);
+const all = (selector) => document.querySelectorAll(selector);
+const marker = "<!" + "--OURA_YEAR_DATA-->";
+let embedded = el("oura-year-data")?.content.textContent.trim();
+el("oura-year-data")?.replaceWith(document.createComment("OURA_YEAR_DATA"));
+const emptyPage = "<!doctype html>\n" + document.documentElement.outerHTML;
+const strings = Array.from(all("[data-fr]"), (node) => [node, node.textContent]);
+const originalLabels = Array.from(all("[aria-label]"), (node) => [node, node.getAttribute("aria-label")]);
+const frenchLabels = {
+  Year: "Année",
+  Measure: "Mesure",
+  "Previous date": "Date précédente",
+  "Next date": "Date suivante",
+  "Inspect a date": "Consulter une date",
+  "Compare with": "Comparer avec",
+  Close: "Fermer",
+  "Poster preview": "Aperçu de l’affiche",
+};
+let fr = navigator.language?.toLowerCase().startsWith("fr") ?? false;
+let fmt = YearFormat(fr);
+const t = (a, b) => fmt.t(a, b);
+let model = null,
+  data = null,
+  pin = -1,
+  month = -1,
+  hover = -1;
+let baseline = null,
+  drawing = null,
+  busy = false;
+const put = (id, value) => {
+  el(id).textContent = value;
+};
+const node = (tag, text) => {
+  const n = document.createElement(tag);
+  n.textContent = text;
+  return n;
+};
+const action = (id, fn) => {
+  el(id).addEventListener("click", fn);
+};
+function alertUser(message) {
+  put("notice", message);
+  el("notice").hidden = !message;
+  if (message) el("notice").scrollIntoView({ block: "nearest" });
+}
+function translate() {
+  fmt = YearFormat(fr);
+  document.documentElement.lang = fr ? "fr" : "en";
+  document.title = t("Your year in sleep | Oura Ring export viewer", "Votre année de sommeil | Export Oura Ring");
+  for (const [entry, english] of strings) entry.textContent = t(english, entry.dataset.fr);
+  for (const [entry, label] of originalLabels)
+    entry.setAttribute("aria-label", t(label, frenchLabels[label] ?? label));
+  put("language", t("FR", "EN"));
+  el("language").setAttribute("aria-label", t("Afficher en français", "Switch to English"));
+  if (model) render();
+}
+action("language", () => {
+  fr = !fr;
+  alertUser("");
+  translate();
+});
+for (const button of all("dialog .close")) button.onclick = () => button.closest("dialog").close();
+for (const dialog of all("dialog"))
+  dialog.addEventListener("click", (e) => {
+    if (e.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom)
+      dialog.close();
+  });
+action("instructions", () => el("help-dialog").showModal());
+for (const id of ["privacy", "privacy-note"]) action(id, () => el("privacy-dialog").showModal());
+
+function pair(id, rows) {
+  el(id).replaceChildren(
+    ...rows.map(([label, stats]) => {
+      const entry = node("div", "");
+      entry.append(
+        node("span", label),
+        node("b", fmt.value(data.key, stats.median)),
+        node("small", fmt.nights(stats.count)),
+      );
+      return entry;
+    }),
+  );
+}
+
+function changeStats() {
+  return OuraYear.comparison(model, data, baseline, baseline !== null && el("matched").checked);
+}
+function compare() {
+  const yearMode = baseline !== null;
+  const comparison = changeStats();
+  const both = yearMode && el("matched").checked;
+  el("matched-box").hidden = !yearMode;
+  put(
+    "change-title",
+    yearMode
+      ? t("Compared with", "Comparaison avec")
+      : t("First half vs. second half", "Première et seconde moitiés"),
+  );
+  el("change").classList.toggle("small", comparison?.change == null);
+  el("periods").hidden = !comparison;
+  if (!comparison) {
+    put("change-title", t("First reading", "Premier relevé"));
+    put("change", fmt.date(data.first, true) + " · " + fmt.value(data.key, data.median));
+    el("periods").replaceChildren();
+    put(
+      "range-note",
+      t(
+        "Open a longer history to compare two periods.",
+        "Ouvrez un historique plus long pour comparer deux périodes.",
+      ),
+    );
+    return;
+  }
+  const { earlier, selected, change } = comparison;
+  put(
+    "change",
+    change === null
+      ? t(
+          "A difference needs five measured nights in each period.",
+          "L’écart nécessite cinq nuits mesurées dans chaque période.",
+        )
+      : fmt.change(data.key, change),
+  );
+  pair("periods", [
+    [yearMode ? String(baseline) : fmt.span(earlier.from, earlier.to), earlier],
+    [yearMode ? String(data.year) : fmt.span(selected.from, selected.to), selected],
+  ]);
+  const interval = fmt.span(data.first, data.last);
+  const caption = both
+    ? t("Medians for matching dates only", "Médianes des dates communes")
+    : t("Medians over the same calendar span", "Médianes sur les mêmes dates du calendrier");
+  put(
+    "range-note",
+    yearMode
+      ? interval + " · " + caption + "."
+      : t(
+          "The second half is compared with the first. Each uses its own median.",
+          "La seconde moitié est comparée à la première, selon la médiane de chacune.",
+        ),
+  );
+}
+function renderInsights() {
+  const alternatives = model.years.filter(
+    (y) => y !== data.year && OuraYear.available(model, y).includes(data.key),
+  );
+  if (!alternatives.includes(baseline))
+    baseline = alternatives.find((y) => y < data.year) ?? alternatives.at(-1) ?? null;
+  el("baseline").replaceChildren(
+    ...alternatives.map((y) => new Option(String(y), String(y), false, y === baseline)),
+  );
+  el("baseline").hidden = baseline === null;
+  compare();
+  const { weekdays, weekend } = data;
+  const enough = Math.min(weekdays.count, weekend.count) >= 5;
+  put(
+    "week-change",
+    enough ? fmt.change(data.key, OuraYear.delta(data.key, weekend.median, weekdays.median)) : "",
+  );
+  pair("groups", [
+    [t("Mon – Fri", "Lun – Ven"), weekdays],
+    [t("Sat – Sun", "Sam – Dim"), weekend],
+  ]);
+  el("months").replaceChildren(
+    ...data.months.map((m) => {
+      const index = m.month;
+      const button = node("button", "");
+      const bar = node("i", "");
+      if (m.count) {
+        const fraction = data.fraction(m.median);
+        bar.style.setProperty("--bar", YearArt.tone(fraction));
+        bar.style.setProperty("--amount", Math.round(15 + 76 * fraction) + "px");
+      }
+      button.append(bar, node("span", fmt.labels[index].slice(0, 1) + fmt.labels[index].slice(1).toLowerCase()));
+      button.setAttribute("aria-label", monthLabel(m));
+      button.title = monthLabel(m);
+      button.onclick = () => {
+        setMonth(month === index ? -1 : index);
+        if (window.innerWidth <= 790) el("dial").scrollIntoView({ block: "start" });
+      };
+      return button;
+    }),
+  );
+  updateMonth();
+}
+function monthLabel(m) {
+  return [fmt.months[m.month], fmt.value(data.key, m.median), fmt.nights(m.count)].join(" · ");
+}
+function setMonth(index) {
+  month = index;
+  pin = hover = -1;
+  updateMonth();
+  syncDate();
+  draw();
+}
+el("scope").onchange = () => setMonth(Number(el("scope").value));
+function updateMonth() {
+  el("scope").value = String(month);
+  for (const [index, button] of all("#months button").entries())
+    button.setAttribute("aria-pressed", String(index === month));
+  const shown = month >= 0 ? data.months[month] : data.months[data.valid.at(-1).month];
+  put("month-label", monthLabel(shown));
+}
+el("baseline").onchange = () => {
+  baseline = Number(el("baseline").value);
+  compare();
+};
+el("matched").onchange = compare;
+
+function draw() {
+  if (!data) return;
+  const selected = hover < 0 ? pin : hover;
+  const d = data.days[selected];
+  const group = data.months[month];
+  const count = fmt.nights(group ? group.count : data.valid.length);
+  const value = fmt.value(data.key, d ? d.value : group ? group.median : data.median);
+  const label = fmt.metricLabels[data.key];
+  put("center-label", d ? fmt.date(d.day) : group ? fmt.months[month] + " · " + label : label);
+  put("center-value", value);
+  put(
+    "center-caption",
+    d
+      ? d.value == null
+        ? t("No reading", "Sans relevé")
+        : label
+      : group && !group.count
+        ? t("No reading", "Sans relevé")
+        : t("Median", "Médiane") + " · " + count,
+  );
+  YearArt.chart(el("wheel"), data, fmt.labels, selected, month);
+}
+function syncDate() {
+  const chosen = data.days[pin];
+  const day = chosen?.day ?? (month < 0 ? data.last : data.months[month].days[0].day);
+  el("date").value = day;
+  el("back").disabled = day === data.days[0].day;
+  el("next").disabled = day === data.days.at(-1).day;
+  el("reset-view").disabled = pin < 0;
+  put(
+    "selected",
+    chosen
+      ? [
+          fmt.date(day, true),
+          fmt.metricLabels[data.key],
+          chosen.value == null ? t("No reading", "Sans relevé") : fmt.value(data.key, chosen.value),
+        ].join(" · ")
+      : "",
+  );
+}
+function selectDay(index) {
+  pin = index;
+  hover = -1;
+  if (month >= 0 && pin >= 0) month = data.days[pin].month;
+  updateMonth();
+  syncDate();
+  draw();
+}
+function pointIndex(e) {
+  const rect = el("wheel").getBoundingClientRect();
+  const group = data.months[month];
+  const pos = YearArt.dayAt(
+    (640 * (e.clientX - rect.left)) / rect.width - 320,
+    (640 * (e.clientY - rect.top)) / rect.height - 320,
+    group ? group.days.length : data.days.length,
+  );
+  return pos < 0 || !group ? pos : pos + group.start;
+}
+function preview(index) {
+  if (index === hover) return;
+  hover = index;
+  if (!drawing)
+    drawing = requestAnimationFrame(() => {
+      drawing = null;
+      draw();
+    });
+}
+el("wheel").addEventListener("pointermove", (e) => {
+  if (e.pointerType === "mouse" && data) preview(pointIndex(e));
+});
+el("wheel").addEventListener("pointerleave", () => preview(-1));
+el("wheel").onclick = (e) => selectDay(pointIndex(e));
+action("reset-view", () => selectDay(-1));
+el("date").onchange = () => {
+  const i = data.days.findIndex((d) => d.day === el("date").value);
+  if (i >= 0) selectDay(i);
+  else syncDate();
+};
+for (const [id, delta] of [
+  ["back", -1],
+  ["next", 1],
+])
+  action(id, () => {
+    const current = pin >= 0 ? pin : month >= 0 ? data.months[month].start : data.valid.at(-1).index;
+    const i = current + delta;
+    if (data.days[i]) selectDay(i);
+  });
+
+function renderTable() {
+  const table = el("night-table");
+  const head = table.querySelector("thead"),
+    body = table.querySelector("tbody");
+  head.replaceChildren();
+  body.replaceChildren();
+  if (!table.open || !data) return;
+  const keys = OuraYear.available(model, data.year);
+  const row = node("tr", "");
+  for (const title of ["Date", ...keys.map((key) => fmt.metricLabels[key])]) {
+    const th = node("th", title);
+    th.scope = "col";
+    row.append(th);
+  }
+  head.append(row);
+  const fragment = document.createDocumentFragment();
+  for (const d of data.days) {
+    if (!d.row) continue;
+    const tr = node("tr", "");
+    const th = node("th", d.day);
+    th.scope = "row";
+    tr.append(th);
+    for (const key of keys) tr.append(node("td", fmt.value(key, d.row[key])));
+    fragment.append(tr);
+  }
+  body.append(fragment);
+}
+el("night-table").ontoggle = renderTable;
+
+function render(focusMetric = false) {
+  const keys = OuraYear.available(model, data.year);
+  el("metrics").replaceChildren(
+    ...keys.map((key) => {
+      const button = node("button", fmt.metricLabels[key]);
+      button.setAttribute("aria-pressed", String(key === data.key));
+      button.onclick = () => {
+        data = OuraYear.describe(model, data.year, key);
+        hover = -1;
+        render(true);
+      };
+      return button;
+    }),
+  );
+  if (focusMetric) el("metrics").querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+  el("scope").replaceChildren(
+    new Option(t("Full year", "Année entière"), "-1"),
+    ...fmt.months.map((label, index) => new Option(label, String(index))),
+  );
+  const { year, key, valid, first, last, min, max } = data;
+  const span = first === last ? fmt.date(first) : fmt.span(first, last);
+  const daySpan = valid.at(-1).index - valid[0].index + 1;
+  const coverage =
+    daySpan === 1
+      ? t("1 recorded night", "1 nuit mesurée")
+      : t(valid.length + " of " + daySpan + " nights measured", valid.length + " nuits sur " + daySpan);
+  put("coverage", span + " · " + coverage);
+  put(
+    "chart-help",
+    t(
+      "One stroke per night. Tap the circle or use the arrows to inspect a date.",
+      "Chaque trait représente une nuit. Touchez le cercle ou utilisez les flèches pour voir la date.",
+    ),
+  );
+  el("skipped").hidden = !model.skipped;
+  if (model.skipped)
+    put("skipped", t("Rows that could not be used", "Lignes inutilisables") + " · " + model.skipped);
+  put("min", fmt.value(key, min));
+  put("max", fmt.value(key, max));
+  el("date").min = year + "-01-01";
+  el("date").max = year + "-12-31";
+  renderInsights();
+  renderTable();
+  syncDate();
+  draw();
+}
+el("year").onchange = () => {
+  const year = Number(el("year").value);
+  data = OuraYear.describe(model, year, OuraYear.available(model, year).includes(data.key) ? data.key : "sleep");
+  pin = hover = -1;
+  month = startingMonth();
+  baseline = null;
+  render();
+};
+
+// A new ring may only have a few days. Make the first nights easy to select.
+function startingMonth() {
+  return data.valid[0].month === data.valid.at(-1).month ? data.valid[0].month : -1;
+}
+function openReport(payload, saved) {
+  const next = OuraYear.collection(payload);
+  const year = next.years[0];
+  data = OuraYear.describe(next, year, "sleep");
+  model = next;
+  month = startingMonth();
+  el("year").replaceChildren(...model.years.map((y) => new Option(String(y), String(y))));
+  el("year").disabled = model.years.length === 1;
+  el("year").value = String(year);
+  el("stored").hidden = !saved || model.demo;
+  el("demo").hidden = !model.demo;
+  el("matched").checked = false;
+  el("welcome").hidden = true;
+  el("results").hidden = false;
+  render();
+  el("report-title").focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+
+action("clear", () => {
+  model = data = baseline = null;
+  pin = hover = month = -1;
+  for (const name of [
+    "year",
+    "baseline",
+    "scope",
+    "metrics",
+    "coverage",
+    "center-label",
+    "center-value",
+    "center-caption",
+    "selected",
+    "min",
+    "max",
+    "change",
+    "change-title",
+    "periods",
+    "groups",
+    "range-note",
+    "week-change",
+    "months",
+    "month-label",
+    "skipped",
+    "file-info",
+    "poster-warning",
+  ])
+    el(name).replaceChildren();
+  for (const canvas of [el("wheel"), el("print")]) canvas.width = canvas.width;
+  for (const details of all("details")) details.open = false;
+  renderTable();
+  el("date").value = el("date").min = el("date").max = "";
+  el("matched").checked = el("detailed").checked = false;
+  el("results").hidden = true;
+  el("welcome").hidden = false;
+  el("choose").focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+});
+function choose() {
+  el("help-dialog").close();
+  el("picker").click();
+}
+action("choose", choose);
+for (const button of all(".pick")) button.onclick = choose;
+async function loadFiles(files) {
+  if (model || busy) return;
+  if (files.length !== 1) {
+    alertUser(t("Choose one ZIP or sleep CSV at a time.", "Choisissez un seul fichier ZIP ou CSV à la fois."));
+    return;
+  }
+  const [file] = files;
+  busy = true;
+  alertUser("");
+  el("choose").disabled = true;
+  el("activity").hidden = false;
+  put("activity", t("Reading on your device…", "Lecture sur votre appareil…"));
+  try {
+    const magic = new Uint8Array(await file.slice(0, 2).arrayBuffer());
+    const isZip = /\.zip$/i.test(file.name) || (magic[0] === 80 && magic[1] === 75);
+    const csv = isZip ? await OuraArchive.read(file) : file;
+    const payload = await OuraRecords.read(csv);
+    openReport(payload, false);
+  } catch (error) {
+    alertUser(yearFileMessage(error.message, fr));
+  } finally {
+    busy = false;
+    el("choose").disabled = false;
+    el("activity").hidden = true;
+  }
+}
+el("picker").onchange = () => {
+  const files = Array.from(el("picker").files);
+  el("picker").value = "";
+  if (files.length) loadFiles(files);
+};
+window.addEventListener("dragover", (e) => {
+  if (!e.dataTransfer.types.includes("Files")) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = model || busy ? "none" : "copy";
+  el("drop").hidden = busy || !!model;
+});
+window.addEventListener("dragleave", (e) => {
+  if (!e.relatedTarget) el("drop").hidden = true;
+});
+window.addEventListener("drop", (e) => {
+  e.preventDefault();
+  el("drop").hidden = true;
+  loadFiles(Array.from(e.dataTransfer.files));
+});
+
+function decodeBytes(base64) {
+  if (Uint8Array.fromBase64) return Uint8Array.fromBase64(base64);
+  return Uint8Array.from(atob(base64), (ch) => ch.charCodeAt(0));
+}
+function download(blob, name) {
+  const link = node("a", "");
+  const url = URL.createObjectURL(blob);
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+function savePage(content, name) {
+  download(new Blob([content], { type: "text/html;charset=utf-8" }), name + ".html");
+}
+for (const id of ["save-tool", "offline-copy"])
+  action(id, () => {
+    savePage(emptyPage, "oura-sleep-viewer");
+    el("privacy-dialog").close();
+  });
+action("export", () => {
+  put("file-info", fmt.nights(model.days.size) + " · " + model.years.join(", "));
+  el("save-dialog").showModal();
+});
+action("save-report", () => {
+  // Only numeric fields and ISO calendar dates survive OuraYear.collection.
+  const payload = {
+    source: model.demo ? "demo" : "dashboard",
+    skipped: model.skipped,
+    nights: [...model.days.values()],
+  };
+  const stored = "<" + 'template id="oura-year-data">' + btoa(JSON.stringify(payload)) + "</template>";
+  const label = model.years.length === 1 ? data.year : model.years.at(-1) + "-" + model.years[0];
+  savePage(
+    emptyPage.replace(marker, () => stored),
+    (model.demo ? "oura-demo-" : "oura-") + "sleep-year-" + label,
+  );
+  el("save-dialog").close();
+});
+
+function drawPoster() {
+  const detailed = el("detailed").checked;
+  const comparison = changeStats();
+  const measured = fmt.nights(data.valid.length);
+  let detail = fmt.span(data.first, data.last) + " · " + measured;
+  if (comparison?.change != null) {
+    const caption =
+      baseline === null
+        ? t("Second half vs. first", "Seconde moitié par rapport à la première")
+        : data.year + " / " + baseline;
+    detail =
+      caption +
+      " · " +
+      fmt.change(data.key, comparison.change) +
+      " · " +
+      fmt.nights(comparison.selected.count) +
+      " / " +
+      fmt.nights(comparison.earlier.count);
+  }
+  const title = t("My year in sleep", "Mon année de sommeil");
+  YearArt.poster(
+    el("print"),
+    data,
+    fmt.labels,
+    {
+      top: model.demo ? t("SYNTHETIC TEST DATA", "DONNÉES FICTIVES DE TEST") : "OURA DASHBOARD",
+      title: detailed ? title + " · " + data.year : title,
+      label: fmt.metricLabels[data.key],
+      value: fmt.value(data.key, data.median),
+      count: t("Median", "Médiane") + " · " + measured,
+      detail,
+      distribution: t(
+        "Each stroke is a night, arranged by value.",
+        "Chaque trait représente une nuit, classée par valeur.",
+      ),
+      credit: "github.com/MaximeMichaud/oura-dashboard",
+    },
+    detailed,
+  );
+  put(
+    "poster-warning",
+    detailed
+      ? t(
+          "This poster shows personal measurements and dates. Review the preview before sharing.",
+          "Cette affiche indique des dates et des mesures personnelles. Vérifiez l’aperçu avant toute diffusion.",
+        )
+      : t(
+          "The strokes reflect your readings, sorted by value. Dates and numbers are hidden.",
+          "Les traits représentent vos relevés classés par valeur. Les chiffres et les dates sont masqués.",
+        ),
+  );
+}
+action("poster", () => {
+  el("detailed").checked = false;
+  drawPoster();
+  el("poster-dialog").showModal();
+});
+el("detailed").onchange = drawPoster;
+action("save-poster", () => {
+  const name = (model.demo ? "oura-demo-" : "oura-") + "sleep-poster.png";
+  // At this fixed size, encoding at the click is quick and preserves user activation.
+  // Chromium can delay an idle toBlob callback for seconds. Keep the long data URL
+  // out of the link and download history by giving the browser a short blob URL.
+  try {
+    const png = el("print").toDataURL("image/png");
+    if (!png.startsWith("data:image/png;base64,")) throw new Error("PNG unavailable");
+    const bytes = decodeBytes(png.slice(png.indexOf(",") + 1));
+    download(new Blob([bytes], { type: "image/png" }), name);
+  } catch {
+    put(
+      "poster-warning",
+      t("The browser could not save this image.", "Le navigateur n’a pas pu enregistrer l’image."),
+    );
+  }
+});
+
+translate();
+if (embedded !== undefined) {
+  try {
+    const bytes = decodeBytes(embedded);
+    openReport(JSON.parse(new TextDecoder().decode(bytes)), true);
+  } catch {
+    alertUser(
+      t(
+        "This saved report could not be opened. Try your original export.",
+        "Ce bilan est illisible. Réessayez avec votre export d’origine.",
+      ),
+    );
+  }
+  embedded = null;
+}
+YearArt.hero(el("art"));

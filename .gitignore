@@ -39,6 +39,10 @@ sleep_data.json
 oura-*.csv
 oura-*.ics
 oura-*.html
+oura-*.png
+oura-*.zip
+App Data/
+sleepmodel.csv
 oura-exports/
 oura-*-night-*.json
 oura-night-*.json

@@ -1,0 +1,120 @@
+// The same units and rounding are used in the chart, comparison, table and PNG.
+export const YearFormat = (french) => {
+  const t = (english, fr) => (french ? fr : english);
+  const locale = t("en-US", "fr-CA");
+  const metricLabels = {
+    sleep: t("Time asleep", "Sommeil"),
+    deep: t("Deep sleep", "Sommeil profond"),
+    hrv: t("HRV", "VFC"),
+    low: t("Lowest heart rate", "Pouls minimum"),
+    bed: t("Bedtime", "Coucher"),
+    wake: t("Wake-up", "Lever"),
+  };
+  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+  const two = (n) => String(n).padStart(2, "0");
+  const dates = (opts) => new Intl.DateTimeFormat(locale, { ...opts, timeZone: "UTC" });
+  const short = dates({ month: "short", day: "numeric" });
+  const full = dates({ month: "short", day: "numeric", year: "numeric" });
+  const monthName = dates({ month: "long" });
+  const monthAbbreviation = dates({ month: "short" });
+  const monthDates = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(2024, i, 1)));
+  const months = monthDates.map((d) => monthName.format(d));
+  const labels = monthDates.map((d) => monthAbbreviation.format(d).replace(".", "").slice(0, 3).toUpperCase());
+  if (french) {
+    labels[5] = "JUIN";
+    labels[6] = "JUIL";
+  }
+  const date = (day, year = false) => (year ? full : short).format(new Date(day));
+  const nights = (n) => number.format(n) + " " + (n === 1 ? t("night", "nuit") : t("nights", "nuits"));
+  const span = (first, last) => (first === last ? date(first) : date(first) + " – " + date(last));
+  const minutes = (n) => (n < 60 ? n + " min" : Math.floor(n / 60) + " h " + two(n % 60));
+  function value(key, n) {
+    if (n == null) return "-";
+    if (OuraYear.isClock(key)) {
+      const m = OuraYear.wrap(Math.round(n));
+      return two(Math.floor(m / 60)) + ":" + two(m % 60);
+    }
+    if (key === "sleep" || key === "deep") return minutes(Math.round(n / 60));
+    return number.format(Math.round(n * 10) / 10) + (key === "low" ? " bpm" : " ms");
+  }
+  function change(key, n) {
+    if (n == null) return "";
+    if (n === 0) return t("No change", "Aucun écart");
+    const amount = Math.abs(n);
+    if (key === "hrv" || key === "low") return (n > 0 ? "+" : "−") + value(key, amount);
+    const clock = OuraYear.isClock(key);
+    const direction =
+      n > 0
+        ? clock
+          ? t("later", "plus tard")
+          : t("longer", "de plus")
+        : clock
+          ? t("earlier", "plus tôt")
+          : t("less", "de moins");
+    return minutes(amount) + " " + direction;
+  }
+  return { t, nights, date, span, months, labels, value, change, metricLabels };
+};
+
+// The reader messages use fixed phrases. Do not display filenames or raw exceptions.
+export const yearFileMessage = (message, french) => {
+  const failure = french
+    ? "Fichier illisible. Choisissez le ZIP d’Oura ou le fichier App Data/sleepmodel.csv."
+    : "Could not read this file. Choose the Oura ZIP or App Data/sleepmodel.csv.";
+  const errors = [
+    ["This file is empty", "Le fichier est vide."],
+    ["This file is not UTF-8", "Ouvrez le CSV d’origine en UTF-8, sans le réenregistrer dans un tableur."],
+    [
+      "This file has two different",
+      "Deux versions d’une même nuit figurent dans le fichier. Ouvrez un seul CSV d’origine.",
+    ],
+    ["This CSV repeats", "Une colonne est en double. Choisissez le fichier d’origine."],
+    ["This CSV is damaged", "Le CSV est incomplet ou endommagé. Téléchargez-le à nouveau."],
+    [
+      "This is not a supported sleep CSV",
+      "Choisissez sleepmodel.csv, un CSV des nuits d’Oura Dashboard ou un ancien fichier Trends.",
+    ],
+    [
+      "This trends file",
+      "Le fichier Trends doit inclure les colonnes Bedtime Start, Bedtime End et Total Bedtime pour confirmer les unités.",
+    ],
+    [
+      "The durations in this trends",
+      "Les durées du fichier Trends ne correspondent pas aux horaires. Impossible de confirmer les unités.",
+    ],
+    ["No main sleep", "Aucune nuit principale avec une durée et une date au format AAAA-MM-JJ."],
+    [
+      "This ZIP has more",
+      "Le ZIP contient plusieurs fichiers sleepmodel.csv. Décompressez-le et choisissez le bon fichier.",
+    ],
+    [
+      "This ZIP has no",
+      "Le ZIP ne contient pas de fichier sleepmodel.csv. Choisissez l’archive complète du portail Oura.",
+    ],
+    [
+      "This ZIP is incomplete",
+      "ZIP incomplet ou endommagé. Téléchargez à nouveau l’archive ou ouvrez App Data/sleepmodel.csv.",
+    ],
+    [
+      "This file is not a ZIP",
+      "Ce fichier n’est pas un ZIP. Choisissez l’archive d’origine ou App Data/sleepmodel.csv.",
+    ],
+    [
+      "This browser cannot open compressed",
+      "Mettez votre navigateur à jour ou décompressez le ZIP et ouvrez App Data/sleepmodel.csv.",
+    ],
+    [
+      "This ZIP is protected",
+      "Le ZIP est protégé par un mot de passe. Décompressez-le et ouvrez App Data/sleepmodel.csv.",
+    ],
+    [
+      "This page cannot open this type",
+      "Ce format ZIP n’est pas pris en charge. Décompressez-le et ouvrez App Data/sleepmodel.csv.",
+    ],
+    ["sleepmodel.csv is over", "Le fichier sleepmodel.csv dépasse la limite de 64 Mio."],
+    ["Choose a file of 64", "Le CSV dépasse la limite de 64 Mio."],
+    ["The browser could not", "Impossible de lire ce fichier. Vérifiez sa disponibilité et réessayez."],
+  ];
+  const entry = errors.find(([start]) => message?.startsWith(start));
+  return entry ? (french ? entry[1] : message) : failure;
+};

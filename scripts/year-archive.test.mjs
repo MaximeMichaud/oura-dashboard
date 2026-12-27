@@ -1,0 +1,369 @@
+// Run with node --test scripts/year-archive.test.mjs
+// YEAR_ARCHIVE_BROWSERS=chromium,firefox,webkit also checks the other installed Playwright browsers.
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { pathToFileURL } from "node:url";
+import { crc32, deflateRawSync } from "node:zlib";
+import { OuraArchive } from "../web/year/archive.mjs";
+
+const MIB = 1024 * 1024;
+const CSV = "day;type;total_sleep_duration\n2031-02-03;long_sleep;27000\n2031-02-04;long_sleep;25200\n";
+const sleep = { name: "App Data/sleepmodel.csv", data: CSV };
+const other = { name: "App Data/heartrate.csv", data: "timestamp;bpm\n2031-02-03T00:00:00Z;58\n".repeat(200) };
+const source = await readFile(new URL("../web/year/archive.mjs", import.meta.url), "utf8");
+const classic = source.replace(/^export const /m, "const ");
+
+const u16 = (...values) => Buffer.from(values.flatMap((n) => [n & 255, (n >>> 8) & 255]));
+const u32 = (...values) => Buffer.concat(values.map((n) => u16(n & 0xffff, n >>> 16)));
+
+// Each entry may override what its headers claim to describe unusual or damaged archives.
+function zip(entries, end = {}) {
+  const files = [];
+  const directory = [];
+  let offset = 0;
+  for (const entry of entries) {
+    const data = Buffer.from(entry.data ?? "");
+    const method = entry.method ?? 8;
+    const packed = entry.packed ?? (method === 8 ? deflateRawSync(data) : data);
+    const name = Buffer.from(entry.name);
+    const localName = Buffer.from(entry.localName ?? entry.name);
+    const flags = entry.flags ?? 0;
+    const sizes = [entry.crc ?? crc32(data), entry.packedSize ?? packed.length, entry.size ?? data.length];
+    const streamed = (flags & 8) === 8;
+    const localExtra = entry.localExtra ?? Buffer.alloc(0);
+    const local = Buffer.concat([
+      u32(0x04034b50),
+      u16(20, flags, method, 0, 0),
+      u32(...(streamed ? [0, 0, 0] : sizes)),
+      u16(localName.length, localExtra.length),
+      localName,
+      localExtra,
+      packed,
+      streamed ? u32(0x08074b50, ...sizes) : Buffer.alloc(0),
+    ]);
+    directory.push(
+      u32(0x02014b50),
+      u16(20, 20, flags, method, 0, 0),
+      u32(...sizes),
+      u16(name.length, 0, 0, 0, 0),
+      u32(0, entry.offset ?? offset),
+      name,
+    );
+    files.push(local);
+    offset += local.length;
+  }
+  const index = Buffer.concat(directory);
+  const comment = Buffer.from(end.comment ?? "");
+  const count = end.count ?? entries.length;
+  return Buffer.concat([
+    ...files,
+    index,
+    u32(0x06054b50),
+    u16(end.disk ?? 0, 0, count, count),
+    u32(end.directorySize ?? index.length, end.directoryOffset ?? offset),
+    u16(comment.length),
+    comment,
+  ]);
+}
+
+const open = (buffer) => OuraArchive.read(new Blob([buffer]));
+const text = async (buffer) => (await open(buffer)).text();
+
+test("returns sleepmodel.csv from the layouts people download or make", async () => {
+  for (const name of [
+    "App Data/sleepmodel.csv",
+    "sleepmodel.csv",
+    "Données Oura 2031/App Data/sleepmodel.csv",
+    "./App Data/SleepModel.CSV",
+    "export\\App Data\\sleepmodel.csv",
+  ]) {
+    for (const method of [0, 8]) {
+      for (const flags of [0, 8]) {
+        const archive = zip([{ name: "App Data/", method: 0 }, other, { ...sleep, name, method, flags }, other]);
+        assert.equal(await text(archive), CSV, `${name}, method ${method}, flags ${flags}`);
+      }
+    }
+  }
+  const result = await open(zip([sleep]));
+  assert.ok(result instanceof Blob);
+  assert.equal(result.type, "text/csv");
+  assert.equal(await text(zip([sleep, other], { comment: "c".repeat(65535) })), CSV);
+  // zip and other streaming tools reserve ZIP64 sizes in the local header even for small files.
+  const localExtra = Buffer.concat([u16(1, 16), Buffer.alloc(16)]);
+  assert.equal(await text(zip([{ ...sleep, flags: 8, localExtra }])), CSV);
+});
+
+test("ignores macOS copies, hidden paths and similar names", async () => {
+  const noise = [
+    "__MACOSX/App Data/._sleepmodel.csv",
+    "__MACOSX/App Data/sleepmodel.csv",
+    "App Data/._sleepmodel.csv",
+    ".cache/sleepmodel.csv",
+    "App Data/dailysleepmodel.csv",
+    "App Data/sleepmodel.csv.bak",
+    "App Data/sleepmodel.csv/",
+  ].map((name) => ({ name, data: "not sleep data" }));
+  assert.equal(await text(zip([...noise, sleep, ...noise])), CSV);
+  await assert.rejects(open(zip(noise)), /has no sleepmodel\.csv/);
+  await assert.rejects(open(zip([])), /has no sleepmodel\.csv/);
+});
+
+test("reads only the ZIP directory and the requested entry", async () => {
+  const before = { ...other, name: "App Data/before.csv" };
+  const archive = zip([before, sleep, other]);
+  const reads = [];
+  class Recorder extends Blob {
+    slice(start, end) {
+      reads.push([start, end]);
+      return super.slice(start, end);
+    }
+  }
+  assert.equal(await (await OuraArchive.read(new Recorder([archive]))).text(), CSV);
+  const start = zip([before]).indexOf("PK\x01\x02");
+  const end = zip([before, sleep]).indexOf("PK\x01\x02");
+  const directory = archive.indexOf("PK\x01\x02");
+  assert.ok(reads.length > 3);
+  for (const [from, to] of reads) {
+    const signature = from === 0 && to === 2;
+    assert.ok(signature || from >= directory || (from >= start && to <= end), `read ${from}-${to}`);
+  }
+});
+
+test("refuses more than one possible sleepmodel.csv", async () => {
+  for (const name of [sleep.name, "App Data/SLEEPMODEL.CSV", "older/App Data/sleepmodel.csv"]) {
+    await assert.rejects(open(zip([sleep, { ...sleep, name }])), /more than one sleepmodel\.csv/);
+  }
+});
+
+test("explains what to do without quoting the archive", async () => {
+  const name = "Jane Placeholder/App Data/sleepmodel.csv";
+  const entry = { ...sleep, name };
+  const good = zip([entry, other]);
+  const changed = Buffer.from(good);
+  changed[good.indexOf(deflateRawSync(Buffer.from(CSV))) + 30] ^= 0xff;
+  const stored = zip([{ ...entry, method: 0 }]);
+  stored[stored.indexOf("27000")] ^= 1;
+  const packed = deflateRawSync(Buffer.from(CSV));
+  const cases = {
+    "not a ZIP": [CSV, "", "PK", Buffer.alloc(200)],
+    "incomplete or damaged": [
+      good.subarray(0, -30),
+      good.subarray(0, 60),
+      Buffer.concat([Buffer.from("PK"), good.subarray(40)]),
+      Buffer.concat([good, Buffer.from("trailing")]),
+      changed,
+      stored,
+      zip([{ ...entry, crc: 1 }]),
+      zip([{ ...entry, size: 5 }]),
+      zip([{ ...entry, size: 5000 }]),
+      zip([{ ...entry, method: 0, size: 5 }]),
+      zip([{ ...entry, packed: packed.subarray(0, -8) }]),
+      zip([{ ...entry, packedSize: 100_000 }]),
+      zip([{ ...entry, offset: 100_000 }]),
+      zip([other, { ...entry, offset: 0 }]),
+      zip([{ ...entry, localName: "Jane Placeholder/App Data/heartrate_.csv" }]),
+      zip([entry], { count: 2 }),
+      zip([entry, other], { count: 1 }),
+      zip([entry], { directoryOffset: 9_000 }),
+    ],
+    "protected by a password": [zip([{ ...entry, flags: 1 }])],
+    "cannot open this type of ZIP": [
+      zip([{ ...entry, method: 12 }]),
+      zip([{ ...entry, size: 0xffffffff }]),
+      zip([entry], { disk: 1 }),
+      zip([entry], { count: 0xffff }),
+      zip([entry], { directoryOffset: 0xffffffff }),
+      zip([entry], { directorySize: 9 * MIB }),
+    ],
+  };
+  for (const [reason, archives] of Object.entries(cases)) {
+    for (const [i, archive] of archives.entries()) {
+      await assert.rejects(open(archive), (error) => {
+        assert.ok(error.message.includes(reason), `${reason} ${i}: ${error.message}`);
+        assert.match(error.message, /choose only sleepmodel\.csv from its App Data folder/);
+        assert.doesNotMatch(error.message, /Jane|heartrate|27000/);
+        assert.equal(error.cause, undefined);
+        return true;
+      });
+    }
+  }
+  for (const value of [undefined, null, "sleepmodel.csv", {}]) {
+    await assert.rejects(OuraArchive.read(value), /not a ZIP/);
+  }
+});
+
+test("stops at 64 MiB and at the declared size while inflating", async (t) => {
+  const limit = Buffer.alloc(64 * MIB);
+  assert.equal((await open(zip([{ ...sleep, data: limit }]))).size, limit.length);
+  await assert.rejects(open(zip([{ ...sleep, data: "", size: limit.length + 1 }])), /over 64 MiB/);
+
+  let inflated = 0;
+  let largest = 0;
+  const Native = globalThis.DecompressionStream;
+  t.after(() => (globalThis.DecompressionStream = Native));
+  globalThis.DecompressionStream = class {
+    constructor(format) {
+      const { readable, writable } = new Native(format);
+      const count = new TransformStream({
+        transform(chunk, controller) {
+          inflated += chunk.length;
+          controller.enqueue(chunk);
+        },
+      });
+      const measure = new TransformStream({
+        transform(piece, controller) {
+          largest = Math.max(largest, piece.length);
+          controller.enqueue(piece);
+        },
+      });
+      measure.readable.pipeTo(writable).catch(() => {});
+      return { writable: measure.writable, readable: readable.pipeThrough(count) };
+    }
+  };
+  const bomb = Buffer.alloc(256 * MIB);
+  await assert.rejects(open(zip([{ ...sleep, data: bomb, size: 1000 }])), /damaged/);
+  assert.ok(inflated > 0 && inflated < 16 * MIB, `inflated ${inflated}`);
+  // WebKit inflates each piece completely, at up to 1032 times its size.
+  assert.ok(largest > 0 && largest * 1032 < 16 * MIB, `largest piece ${largest}`);
+});
+
+test("suggests the manual path to a browser without raw deflate", async (t) => {
+  const Native = globalThis.DecompressionStream;
+  t.after(() => (globalThis.DecompressionStream = Native));
+  delete globalThis.DecompressionStream;
+  await assert.rejects(open(zip([sleep])), /Update the browser, or unzip the download/);
+  assert.equal(await text(zip([{ ...sleep, method: 0 }])), CSV);
+});
+
+test("asks for the file again when it disappears while being read", async () => {
+  class Removed extends Blob {
+    slice(start, end) {
+      const part = super.slice(start, end);
+      if (this.gone) part.arrayBuffer = () => Promise.reject(new DOMException("gone", "NotFoundError"));
+      part.stream = () => {
+        this.gone = true;
+        return new ReadableStream({ start: (controller) => controller.error(new TypeError("network error")) });
+      };
+      return part;
+    }
+  }
+  for (const method of [0, 8]) {
+    const file = new Removed([zip([{ ...sleep, method }])]);
+    await assert.rejects(OuraArchive.read(file), /could not read this file/);
+  }
+});
+
+test("opens archives made by ordinary tools", async (t) => {
+  const root = await mkdtemp(path.join(tmpdir(), "year-archive-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(path.join(root, "My export/App Data"), { recursive: true });
+  // Enough rows to span several stream chunks.
+  const csv = CSV + Array.from({ length: 60_000 }, (_, i) => `2031-03-01;rest;${(i * 7919) % 30011}\n`).join("");
+  await writeFile(path.join(root, "My export/App Data/sleepmodel.csv"), csv);
+  await writeFile(path.join(root, "My export/App Data/heartrate.csv"), other.data);
+  const streamed =
+    "import sys, zipfile\n" +
+    "class Pipe:\n" +
+    "    write = sys.stdout.buffer.write\n" +
+    "    flush = sys.stdout.buffer.flush\n" +
+    "with zipfile.ZipFile(Pipe(), 'w', zipfile.ZIP_DEFLATED) as z:\n" +
+    "    for name in ('heartrate.csv', 'sleepmodel.csv'):\n" +
+    "        z.write('My export/App Data/' + name, 'App Data/' + name)\n";
+  const tools = {
+    zip: ["-qr", "out-zip.zip", "My export"],
+    "zip stored": ["-qr0", "out-stored.zip", "My export"],
+    "zip streamed": ["-qr", "-", "My export"],
+    "7z": ["a", "-tzip", "out-7z.zip", "My export"],
+    bsdtar: ["-acf", "out-bsdtar.zip", "-C", "My export", "."],
+    python3: ["-c", streamed],
+  };
+  for (const [label, args] of Object.entries(tools)) {
+    const command = label.split(" ")[0];
+    await t.test(label, async (t) => {
+      if (spawnSync(command, ["--help"]).error) return t.skip(`${command} is not installed`);
+      const stdio = ["ignore", "pipe", "inherit"];
+      const output = execFileSync(command, args, { cwd: root, maxBuffer: 16 * MIB, stdio });
+      const file = args.find((arg) => arg.endsWith(".zip"));
+      assert.equal(await text(file ? await readFile(path.join(root, file)) : output), csv);
+    });
+  }
+});
+
+test("works as a classic script once export is removed", async () => {
+  assert.equal(source.match(/^(?!\/\/|\s|\}|$).*/gm).join("\n"), "export const OuraArchive = (() => {");
+  assert.doesNotMatch(source, /<\/script|<!--|\bimport\b|\bfetch\b|Storage\b|indexedDB/i);
+  const { read } = new Function(`${classic}\nreturn OuraArchive;`)();
+  assert.equal(await (await read(new Blob([zip([sleep])]))).text(), CSV);
+});
+
+for (const name of (process.env.YEAR_ARCHIVE_BROWSERS || "chromium").split(",")) {
+  test(`opens a ZIP from disk in ${name} without any request`, async (t) => {
+    const playwright = await import("playwright").catch((error) => {
+      if (process.env.CI) throw error;
+    });
+    if (!playwright) return t.skip("run npm ci --prefix scripts first");
+    const chrome = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || "/opt/google/chrome/chrome";
+    const executablePath = name === "chromium" && existsSync(chrome) ? chrome : undefined;
+    const browser = await playwright[name].launch({ headless: true, executablePath });
+    t.after(() => browser.close());
+    const root = await mkdtemp(path.join(tmpdir(), "year-archive-"));
+    t.after(() => rm(root, { recursive: true, force: true }));
+    await writeFile(
+      path.join(root, "page.html"),
+      `<!doctype html><meta charset="utf-8"><title>Test</title>
+      <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'">
+      <input type="file"><script>${classic}</script>`,
+    );
+    const page = await browser.newPage();
+    const requests = [];
+    page.on("request", (request) => requests.push(request.url()));
+    const problems = [];
+    page.on("pageerror", (error) => problems.push(error.message));
+    page.on("console", (message) => message.type() === "error" && problems.push(message.text()));
+    const url = pathToFileURL(path.join(root, "page.html")).href;
+    await page.goto(url);
+
+    const file = path.join(root, "export.zip");
+    const result = () =>
+      page.evaluate(async () => {
+        try {
+          const csv = await OuraArchive.read(document.querySelector("input").files[0]);
+          return { size: csv.size, start: await csv.slice(0, 200).text() };
+        } catch (error) {
+          return { error: error.message };
+        }
+      });
+    const choose = async (archive) => {
+      await writeFile(file, archive);
+      await page.locator("input").setInputFiles(file);
+      return result();
+    };
+    const size = Buffer.byteLength(CSV);
+    for (const method of [0, 8]) {
+      assert.deepEqual(await choose(zip([other, { ...sleep, method }, other])), { size, start: CSV });
+    }
+    const large = Buffer.alloc(64 * MIB, "2031-02-03;long_sleep;27000\n");
+    assert.equal((await choose(zip([{ ...sleep, data: large }]))).size, large.length);
+    const bomb = { ...sleep, data: Buffer.alloc(256 * MIB), size: 1000 };
+    assert.match((await choose(zip([bomb]))).error, /damaged/);
+    assert.match((await choose(zip([{ ...sleep, crc: 1 }]))).error, /damaged/);
+    const packed = Buffer.concat([deflateRawSync(Buffer.from(CSV)), Buffer.from("junk")]);
+    assert.match((await choose(zip([{ ...sleep, packed }]))).error, /damaged/);
+    assert.match((await choose(zip([{ ...sleep, packed: packed.subarray(0, 40) }]))).error, /damaged/);
+    assert.match((await choose(CSV)).error, /not a ZIP/);
+
+    assert.deepEqual(problems, []);
+
+    // WebKit also logs this missing file to the console.
+    await choose(zip([sleep]));
+    await rm(file);
+    assert.match((await result()).error, /could not read this file/);
+    // Firefox does not report the page itself.
+    assert.deepEqual(requests.filter((request) => request !== url), []);
+  });
+}
