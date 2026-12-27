@@ -156,11 +156,16 @@ test("the activity explorer uses the uploaded intervals and distinguishes equal 
   await main.getByText(/15 min of high activity in a single block/).waitFor();
   await main.getByText("Activity Level Every 5 Minutes", { exact: true }).waitFor();
   assert.doesNotMatch(await main.innerText(), /Same Totals, Different Timing|Day A/);
-  // The mobile dropdown closes on scroll. Finish bringing it into view before opening it.
   await page.locator('[data-testid="stApp"][data-test-script-state="notRunning"]').waitFor();
-  const day = main.getByRole("combobox", { name: "Activity day" });
-  await day.scrollIntoViewIfNeeded();
-  await day.tap();
+  // A tap at the exact center of a text input can also trigger the
+  // combobox's synthesized touch toggle in Firefox. Tap the menu arrow.
+  const day = main.getByTestId("stSelectbox").filter({
+    has: page.getByRole("combobox", { name: "Activity day", exact: true }),
+  });
+  const open = day.getByRole("button", { name: "Open", exact: true });
+  await open.scrollIntoViewIfNeeded();
+  await open.tap();
+  await page.getByRole("listbox").waitFor();
   await page.getByRole("option", { name: "2024-04-06", exact: true }).tap();
   await main.getByText(/15 min of high activity in 3 separate blocks, the longest 5 min/).waitFor();
   assert.equal(await page.getByTestId("stException").count(), 0);

@@ -63,7 +63,7 @@ async function captureScrollablePage(page, screenshotPath) {
   scrollPositions.push(maxScrollTop);
 
   const parsedPath = path.parse(screenshotPath);
-  const overlappingLegends = new Set();
+  const coveredTitles = new Set();
   for (const [index, scrollTop] of [...new Set(scrollPositions)].entries()) {
     await main.evaluate((element, top) => element.scrollTo({ top, behavior: "instant" }), scrollTop);
     await page.waitForTimeout(250);
@@ -71,21 +71,25 @@ async function captureScrollablePage(page, screenshotPath) {
       charts.flatMap((chart) => {
         const title = chart.querySelector(".gtitle");
         const box = title?.getBoundingClientRect();
-        const legend = chart.querySelector(".legend .bg")?.getBoundingClientRect();
-        if (!box?.width || !legend?.width || box.bottom < 0 || box.top > window.innerHeight) return [];
-        const touches = box.left < legend.right && box.right > legend.left &&
-          box.top < legend.bottom && box.bottom > legend.top;
-        return touches ? [title.textContent] : [];
+        if (!box?.width || box.bottom < 0 || box.top > window.innerHeight) return [];
+        // The toolbar fades in on hover and can stay visible after a tap. Check
+        // the space it occupies even if the pointer is currently elsewhere.
+        return [".legend .bg", ".modebar"].flatMap((selector) => {
+          const other = chart.querySelector(selector)?.getBoundingClientRect();
+          const touches = other?.width && other.height &&
+            box.left < other.right && box.right > other.left && box.top < other.bottom && box.bottom > other.top;
+          return touches ? [`${title.textContent} (${selector})`] : [];
+        });
       }),
     );
-    for (const title of overlaps) overlappingLegends.add(title);
+    for (const title of overlaps) coveredTitles.add(title);
     await page.screenshot({
       path: path.join(parsedPath.dir, `${parsedPath.name}-scroll-${String(index + 1).padStart(2, "0")}${parsedPath.ext}`),
     });
   }
-  if (overlappingLegends.size) {
+  if (coveredTitles.size) {
     failures += 1;
-    console.error(`${parsedPath.name} has legends overlapping chart titles: ${[...overlappingLegends].join(", ")}`);
+    console.error(`${parsedPath.name} has overlapping chart titles: ${[...coveredTitles].join(", ")}`);
   }
 
   await main.evaluate((element) => element.scrollTo({ top: 0, behavior: "instant" }));
@@ -115,7 +119,7 @@ try {
   }
 
   for (const [viewportName, viewport] of Object.entries(viewports)) {
-    const context = await browser.newContext({ viewport });
+    const context = await browser.newContext({ viewport, hasTouch: viewportName === "mobile" });
     // Fail even on a successful third-party request. A favicon can otherwise
     // disclose a visit to a third party before a chart is even mounted.
     await context.route(/^https?:/, (route) => {

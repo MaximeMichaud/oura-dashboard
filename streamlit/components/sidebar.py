@@ -77,6 +77,28 @@ def local_calendar_days(values, timezone_name: str) -> pd.Series:
 
 def render_sidebar():
     """Render the shared sidebar on every page."""
+    # A narrow column on a desktop needs the same space for the Plotly
+    # toolbar as a phone. Keep the normal chart height and all zoom controls.
+    st.html(
+        """
+        <style>
+        [data-testid="stVerticalBlock"]:has(> .stElementContainer [data-testid="stPlotlyChart"]) {
+            container-type: inline-size;
+        }
+        @container (max-width: 530px) {
+            .stElementContainer:has(> [data-testid="stFullScreenFrame"] .gtitle):has(.modebar) {
+                box-sizing: content-box;
+                padding-bottom: 32px;
+            }
+            .js-plotly-plot:has(.gtitle):has(.modebar) {
+                box-sizing: content-box;
+                padding-top: 32px;
+            }
+            .js-plotly-plot:has(.gtitle) .modebar-container { transform: translateY(-32px); }
+        }
+        </style>
+        """
+    )
     st.sidebar.title("Oura Dashboard")
     st.sidebar.markdown("---")
 
