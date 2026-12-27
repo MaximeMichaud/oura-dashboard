@@ -17,7 +17,7 @@ from sqlalchemy.exc import DBAPIError, SQLAlchemyError, StatementError
 from .api_client import OuraClient, request_failure
 from .auth import OAuthError
 from .config import cfg
-from .db import SYNC_LOCK
+from .db import ingestion_guard
 from .endpoints import ALL_ENDPOINTS
 
 # Raised on 401 to stop all syncing (invalid/expired token)
@@ -361,13 +361,7 @@ def sync_all(
                 return False
 
         # The scheduler and a one-off backfill can run in separate containers.
-        # Keep the lock across batch commits and API waits, without holding a
-        # transaction open. Detaching closes the session (and releases the lock)
-        # on every exit instead of returning it to the pool.
-        guard = stack.enter_context(engine.connect())
-        guard.execution_options(isolation_level="AUTOCOMMIT")
-        guard.detach()
-        if not guard.scalar(SYNC_LOCK):
+        if stack.enter_context(ingestion_guard(engine)) is None:
             log.warning("Another ingestion process is syncing this database, skipping this run")
             return False
 

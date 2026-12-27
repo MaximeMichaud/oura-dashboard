@@ -1,8 +1,39 @@
 """Tests for oura_ingest.db (task 24)."""
 
-from unittest.mock import MagicMock, Mock, patch
+from unittest.mock import MagicMock, Mock, call, patch
 
 import pytest
+from sqlalchemy.exc import SQLAlchemyError
+
+
+def test_busy_guard_does_not_attempt_to_release_another_imports_lock():
+    from oura_ingest.db import SYNC_LOCK, ingestion_guard
+
+    engine = MagicMock()
+    session = engine.connect.return_value
+    session.__enter__.return_value.scalar.return_value = False
+    with ingestion_guard(engine) as guard:
+        assert guard is None
+    session.__enter__.return_value.scalar.assert_called_once_with(SYNC_LOCK)
+    session.__exit__.assert_called_once()
+
+
+def test_unlock_error_does_not_hide_an_interrupted_import(caplog):
+    from oura_ingest.db import SYNC_LOCK, SYNC_UNLOCK, ingestion_guard
+
+    engine = MagicMock()
+    session = engine.connect.return_value
+    conn = session.__enter__.return_value
+    conn.invalidated = False
+    conn.scalar.side_effect = [True, SQLAlchemyError("internal driver details")]
+    with pytest.raises(InterruptedError, match="interrupted"), ingestion_guard(engine) as guard:
+        assert guard is conn
+        raise InterruptedError("interrupted")
+    assert conn.scalar.call_args_list == [call(SYNC_LOCK), call(SYNC_UNLOCK)]
+    conn.detach.assert_called_once()
+    session.__exit__.assert_called_once()
+    assert "Could not confirm ingestion lock release" in caplog.text
+    assert "internal driver details" not in caplog.text
 
 
 class TestInstalledPostgresDriver:

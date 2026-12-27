@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Release the PostgreSQL import lock before disconnecting so an immediate retry can start after an import or a missing-record check.
 * [Pair each night with the previous day's steps](docs/sleep-year.md#add-scores-and-steps) and its sleep and readiness scores. Opt in when opening an Oura ZIP, in Streamlit or with `./oura year --daily`. The private HTML, nightly CSV and paired CSV keep the selected readings.
 * Require an explicit choice of a second Health source. Identify possible duplicate ring data, mark revised or ambiguous dates and suggest another year when it has more shared nights.
 * Try other years with matching dates before comparing two halves of a history. Identify isolated clock readings that make a correlation ambiguous.

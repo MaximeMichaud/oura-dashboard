@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 
 import pytest
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.exc import DBAPIError
 
 pytestmark = pytest.mark.skipif(not os.getenv("TEST_DATABASE_URL"), reason="Set TEST_DATABASE_URL for PostgreSQL tests")
@@ -30,6 +30,47 @@ def grafana_engine(pg_engine):
         yield engine
     finally:
         engine.dispose()
+
+
+@pytest.mark.parametrize("task", ["sync", "check"])
+@pytest.mark.parametrize("interrupted", [False, True])
+def test_ingestion_releases_lock_before_disconnect(pg_engine, tmp_path, monkeypatch, task, interrupted):
+    """PostgreSQL may see a client disconnect after the next import has already started."""
+    from datetime import date
+    from unittest.mock import Mock
+
+    from oura_ingest import ingest, reconcile
+
+    monkeypatch.setattr(ingest, "_SENTINEL_PATH", tmp_path / "last-sync")
+    attempts = []
+
+    def probe():
+        with pg_engine.connect() as other:
+            # A transaction-level probe releases its lock as soon as this independent connection rolls back.
+            return other.scalar(text("SELECT pg_try_advisory_xact_lock(hashtext('oura-dashboard.ingestion'))"))
+
+    def work(*args, **kwargs):
+        attempts.append(("during", probe()))
+        if interrupted:
+            raise ConnectionError("next page unavailable")
+        return 0 if task == "sync" else []
+
+    def before_disconnect(dbapi_connection):
+        attempts.append(("before disconnect", probe()))
+
+    event.listen(pg_engine.pool, "close_detached", before_disconnect)
+    try:
+        if task == "sync":
+            monkeypatch.setattr(ingest, "sync_endpoint", work)
+            monkeypatch.setattr(ingest, "_record_sync_failure", Mock())
+            monkeypatch.setattr(ingest, "_record_sync_history", Mock())
+            success = ingest.sync_all(pg_engine, Mock(), only_endpoint="workout")
+        else:
+            success = reconcile.check_missing(pg_engine, Mock(fetch_all=work), "workout", date(2025, 1, 1))
+    finally:
+        event.remove(pg_engine.pool, "close_detached", before_disconnect)
+    assert success is not interrupted
+    assert attempts == [("during", False), ("before disconnect", True)]
 
 
 class TestGrafanaRoleIsolation:

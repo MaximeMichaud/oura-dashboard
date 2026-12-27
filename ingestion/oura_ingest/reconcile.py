@@ -10,7 +10,7 @@ from sqlalchemy.engine import Connection, Engine
 from .api_client import OuraClient, RateLimitError, request_failure
 from .auth import OAuthError
 from .config import cfg
-from .db import SYNC_LOCK
+from .db import ingestion_guard
 
 log = logging.getLogger(__name__)
 
@@ -70,13 +70,8 @@ def check_missing(engine: Engine, client: OuraClient, endpoint: str, start: date
     """
     today = cfg.local_date()
     try:
-        with engine.connect() as guard:
-            # Take the importer's lock (see sync_all) for the whole comparison. It also keeps two
-            # processes from spending the same single-use refresh token.
-            guard.execution_options(isolation_level="AUTOCOMMIT")
-            guard.detach()
-            guard.exec_driver_sql("SET default_transaction_read_only = on")
-            if not guard.scalar(SYNC_LOCK):
+        with ingestion_guard(engine, read_only=True) as guard:
+            if guard is None:
                 log.warning("Another ingestion process is syncing this database, skipping this check")
                 return False
             returned = _fetch_days(client, endpoint, start, today)
