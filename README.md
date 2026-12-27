@@ -35,9 +35,13 @@ The viewer [estimates sleep from recorded intervals](docs/sleep-year.md#use-an-a
 on your device. Times can differ from the Oura app.
 
 * Switch between time asleep, deep sleep, heart rate variability (HRV), lowest heart rate, bedtime and wake-up.
-  Zoom into a month or inspect a single night. Only measures present in the file appear.
+  Zoom into a month, inspect a night or [save the year as CSV](docs/sleep-year.md#save-your-nights-as-a-spreadsheet).
 * Compare matching dates across years, or split your history in half, even across New Year's Day.
   See the median and count for each group.
+* **Do my ring and watch agree?** [Compare two sleep sources](docs/sleep-year.md#compare-two-sources)
+  on the same dates. See the gap night by night, including dates only one device recorded.
+* **When I wake up later, do I sleep longer?** [Plot two measures together](docs/sleep-year.md#explore-correlations),
+  inspect each night and save the paired readings as CSV.
 * **Save offline HTML** gives you an empty viewer you can open while disconnected.
   **Save** keeps your private report, including all imported nights. **Make a poster** creates a PNG
   with dates and numbers hidden by default. On supported devices, **Share PNG** opens the share
@@ -45,6 +49,13 @@ on your device. Times can differ from the Oura app.
 
 Already running Streamlit? Open **Your sleep year** on the home page. Choose
 **Include previous year** to see both years in one file.
+
+<details>
+<summary>See how wake-up time and sleep duration compare across 324 sample nights</summary>
+
+[![Scatter plot of time asleep against wake-up time, with two group medians. Synthetic data.](docs/images/sleep-correlations.png)](docs/sleep-year.md#explore-correlations)
+
+</details>
 
 ### Connect for one session
 

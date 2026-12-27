@@ -53,7 +53,8 @@ const wrap = (...items) => [HEAD, ...items, TAIL].join("\n ");
 
 const at = (iso) => Date.parse(iso) / 1000;
 const start = at("2031-02-04T04:10:00Z");
-const core = { start, end: start + 1830, offsetStart: -300, offsetEnd: -300, stage: "core" };
+const created = at("2031-02-04T12:30:00Z");
+const core = { start, end: start + 1830, offsetStart: -300, offsetEnd: -300, stage: "core", created };
 
 function read(input, size = Infinity) {
   const bytes = typeof input === "string" ? encode(input) : input;
@@ -63,6 +64,8 @@ function read(input, size = Infinity) {
 }
 
 const plain = ({ sources, skipped }) => ({ sources: Object.fromEntries(sources), skipped });
+const entry = (key, value) => `<MetadataEntry key="${key}" value="${value}"/>`;
+const holding = (values, ...entries) => `${record(values, ">")}\n  ${entries.join("\n  ")}\n </Record>`;
 const only = (...items) => {
   const { sources, skipped } = read(wrap(...items));
   return { samples: [...sources.values()].flat(), skipped };
@@ -86,7 +89,9 @@ const SAMPLE = wrap(
   '  <HeartRateVariabilityMetadataList>\n   <InstantaneousBeatsPerMinute bpm="51" time="23:10:02,12"/>',
   "  </HeartRateVariabilityMetadataList>\n </Record>",
   record({ sourceName: "Montre d’Élodie 🌙", value: `${VALUE}AsleepREM` }, ">"),
-  '  <MetadataEntry key="HKTimeZone" value="America/Toronto"/>\n </Record>',
+  '  <MetadataEntry key="HKTimeZone" value="America/Toronto"/>',
+  '  <MetadataEntry key="HKMetadataKeySyncIdentifier" value="Private 42"/>',
+  '  <MetadataEntry key="HKMetadataKeySyncVersion" value="1927960200"/>\n </Record>',
   record({ value: `${VALUE}InBed` }),
   record(),
   record({ value: `${VALUE}Unknown` }),
@@ -96,7 +101,7 @@ const SAMPLE = wrap(
   '<ActivitySummary dateComponents="2031-02-03" activeEnergyBurned="410"/>',
 );
 const EXPECTED = {
-  sources: { "Montre d’Élodie 🌙": [{ ...core, stage: "rem" }], Oura: [core] },
+  sources: { "Montre d’Élodie 🌙": [{ ...core, stage: "rem", zoned: true, version: 1927960200 }], Oura: [core] },
   skipped: 1,
 };
 
@@ -209,10 +214,176 @@ test("keeps instants in UTC and the offset of each end", () => {
   ];
   for (const [startDate, endDate, first, offsetStart, last, offsetEnd] of cases) {
     assert.deepEqual(only(record({ startDate, endDate })), {
-      samples: [{ start: at(first), end: at(last), offsetStart, offsetEnd, stage: "core" }],
+      samples: [{ start: at(first), end: at(last), offsetStart, offsetEnd, stage: "core", created }],
       skipped: 0,
     });
   }
+});
+
+// The clocks in the bedroom, as hours and minutes.
+const clocks = ({ start, end, offsetStart, offsetEnd }) =>
+  [start + offsetStart * 60, end + offsetEnd * 60].map((local) => new Date(local * 1000).toISOString().slice(11, 16));
+
+test("shows a summer night exported in winter at the hours of its own time zone", () => {
+  const values = { startDate: "2030-07-10 22:00:00 -0500", endDate: "2030-07-11 06:00:00 -0500" };
+  const [written] = only(record(values)).samples;
+  assert.deepEqual(clocks(written), ["22:00", "06:00"]);
+  const text = wrap(holding(values, entry("HKTimeZone", "America/Toronto")));
+  for (const size of [1, 7, 64, Infinity]) {
+    const [sample] = read(text, size).sources.get("Oura");
+    assert.deepEqual(clocks(sample), ["23:00", "07:00"]);
+    assert.deepEqual(sample, { ...written, offsetStart: -240, offsetEnd: -240, zoned: true });
+  }
+});
+
+test("finds the offset of the zone at each end without moving the instants", () => {
+  const cases = [
+    // The same local hour comes twice, then one is missing.
+    ["America/Toronto", "2031-11-02T05:30:00Z", -240, "2031-11-02T06:30:00Z", -300],
+    ["America/Toronto", "2031-11-02T05:59:59Z", -240, "2031-11-02T06:00:00Z", -300],
+    ["America/Toronto", "2031-03-09T06:59:59Z", -300, "2031-03-09T07:00:00Z", -240],
+    ["Australia/Lord_Howe", "2031-04-05T14:59:59Z", 660, "2031-04-05T15:00:00Z", 630],
+    // Until 2011, the clocks of St. John's changed one minute after midnight.
+    ["America/St_Johns", "2010-11-07T02:30:59Z", -150, "2010-11-07T02:31:00Z", -210],
+    ["Asia/Tokyo", "2031-07-10T14:00:00Z", 540, "2031-07-10T22:00:00Z", 540],
+    ["Asia/Kathmandu", "2031-07-10T14:00:00Z", 345, "2031-07-10T22:00:00Z", 345],
+    ["Pacific/Kiritimati", "2031-07-10T14:00:00Z", 840, "2031-07-10T22:00:00Z", 840],
+    ["America/Argentina/Buenos_Aires", "2031-07-10T14:00:00Z", -180, "2031-07-10T22:00:00Z", -180],
+    // This sign is the opposite of the usual one.
+    ["Etc/GMT+5", "2031-07-10T14:00:00Z", -300, "2031-07-10T22:00:00Z", -300],
+    ["Europe/London", "2031-01-10T14:00:00Z", 0, "2031-01-10T22:00:00Z", 0],
+    ["UTC", "2031-07-10T14:00:00Z", 0, "2031-07-10T22:00:00Z", 0],
+    ["GMT", "2031-07-10T14:00:00Z", 0, "2031-07-10T22:00:00Z", 0],
+    ["GMT-0000", "2031-07-10T14:00:00Z", 0, "2031-07-10T22:00:00Z", 0],
+    ["GMT+0900", "2031-07-10T14:00:00Z", 540, "2031-07-10T22:00:00Z", 540],
+    ["GMT-03:30", "2031-07-10T14:00:00Z", -210, "2031-07-10T22:00:00Z", -210],
+    ["GMT-1200", "2031-07-10T14:00:00Z", -720, "2031-07-10T22:00:00Z", -720],
+    ["GMT+1400", "2031-07-10T14:00:00Z", 840, "2031-07-10T22:00:00Z", 840],
+  ];
+  // Every record is written with an offset that none of these zones has.
+  const written = (iso) => `${new Date(at(iso) * 1000 + 75 * 60_000).toISOString().slice(0, 19).replace("T", " ")} +0115`;
+  for (const [zone, first, offsetStart, last, offsetEnd] of cases) {
+    const values = { startDate: written(first), endDate: written(last) };
+    assert.deepEqual(only(holding(values, entry("HKTimeZone", zone))), {
+      samples: [{ start: at(first), end: at(last), offsetStart, offsetEnd, stage: "core", created, zoned: true }],
+      skipped: 0,
+    }, zone);
+  }
+});
+
+test("keeps the written offsets when the time zone is unusable or repeated", () => {
+  const zone = (value) => entry("HKTimeZone", value);
+  const kept = { samples: [core], skipped: 0 };
+  for (const value of [
+    "", " ", "Private", "Private/Nowhere", "America/", "/Toronto", " Asia/Tokyo", "Asia/Tokyo ", "Asia/Tokyo&#10;", "&zone;",
+    // Browsers accept some of these, not always with the meaning of the app that wrote them.
+    "EST", "BST", "IST", "JST", "AST", "+0900", "-03:30",
+    "GMT+9", "GMT+900", "GMT+0960", "GMT+1401", "GMT-1201", "GMT+9900", "GMT 0900", "gmt+0900", "UTC+0900", "GMT+09:00:00",
+    `Asia/${"Private".repeat(1000)}`,
+  ]) {
+    assert.deepEqual(only(holding({}, zone(value))), kept, value.slice(0, 40));
+  }
+  for (const entries of [
+    [zone("Asia/Tokyo"), zone("Asia/Tokyo")],
+    [zone("Asia/Tokyo"), zone("GMT+0900")],
+    [zone("Asia/Tokyo"), zone("Private")],
+    [zone(""), zone("Asia/Tokyo")],
+    [zone("Asia/Tokyo"), zone("Asia/Tokyo"), zone("Asia/Tokyo")],
+    ['<MetadataEntry key="HKTimeZone"/>'],
+    ['<MetadataEntry key="HKTimeZone"/>', zone("Asia/Tokyo")],
+    ['<MetadataEntry key="HKTimeZone" value="Asia/Tokyo" value="Asia/Tokyo"/>'],
+    ['<MetadataEntry key="Other" key="HKTimeZone" value="Asia/Tokyo"/>'],
+    [entry("HKTimeZoneName", "Asia/Tokyo"), entry("hktimezone", "Asia/Tokyo"), entry("Private", "HKTimeZone")],
+  ]) {
+    assert.deepEqual(only(holding({}, ...entries)), kept, entries.join());
+  }
+});
+
+test("reads only the metadata written directly in a sleep record it keeps", () => {
+  const entries = [entry("HKTimeZone", "Asia/Tokyo"), entry("HKSyncVersion", "7")];
+  const inside = (name, attributes = "") => `<${name}${attributes}>${entries.join("")}</${name}>`;
+  const other = { type: "HKQuantityTypeIdentifierHeartRate", value: "52" };
+  assert.deepEqual(only(
+    holding({}, inside("HeartRateVariabilityMetadataList"), inside("Record", ` type="${SLEEP}"`)),
+    holding({}, inside("MetadataEntry"), ...entries.map((text) => text.replace("MetadataEntry", "Private"))),
+    holding(other, ...entries),
+    record(),
+    ...entries,
+    holding({ value: `${VALUE}InBed` }, ...entries),
+    record(),
+    holding({ value: `${VALUE}Unknown` }, ...entries),
+    inside("Correlation", ` type="${SLEEP}"`),
+    inside("Workout"),
+    `<Correlation>${holding({}, ...entries)}</Correlation>`,
+  ), { samples: [core, core, core, core], skipped: 1 });
+
+  // The entries after a nested element still belong to the record.
+  const tokyo = { ...core, offsetStart: 540, offsetEnd: 540, zoned: true, version: 7 };
+  assert.deepEqual(only(record(), holding({}, inside("Record"), ...entries), record()), {
+    samples: [core, tokyo, core],
+    skipped: 0,
+  });
+  const open = entries.map((text) => text.replace("/>", "></MetadataEntry>")).reverse();
+  assert.deepEqual(only(holding({}, ...open)), { samples: [tokyo], skipped: 0 });
+});
+
+test("keeps the creation instant and the sync version only when they are readable", () => {
+  const { created: _, ...bare } = core;
+  const { creationDate, ...undated } = night;
+  assert.deepEqual(only(tag(undated)), { samples: [bare], skipped: 0 });
+  for (const value of ["", "2031-02-04", "2031-02-30 07:30:00 -0500", "Private"]) {
+    assert.deepEqual(only(record({ creationDate: value })), { samples: [bare], skipped: 0 }, value);
+  }
+  // The time zone of the night does not change when the record was created.
+  const abroad = holding({ creationDate: "2031-02-04 21:30:00 +0900" }, entry("HKTimeZone", "Europe/Paris"));
+  assert.equal(only(abroad).samples[0].created, created);
+
+  for (const key of ["HKSyncVersion", "HKMetadataKeySyncVersion"]) {
+    for (const [value, version] of [["1", 1], ["1927960200", 1927960200], ["9007199254740991", 9007199254740991]]) {
+      assert.deepEqual(only(holding({}, entry(key, value))), { samples: [{ ...core, version }], skipped: 0 }, value);
+    }
+    for (const value of ["", "0", "-1", "+1", "01", "1.5", "1e3", "0x10", " 1", "9007199254740992", "9".repeat(400), "Private"]) {
+      assert.deepEqual(only(holding({}, entry(key, value))), { samples: [core], skipped: 0 }, `${key} ${value}`);
+    }
+    assert.deepEqual(only(holding({}, entry(key, "2"), entry("HKSyncVersion", "2"))), { samples: [core], skipped: 0 });
+  }
+  const identifiers = ["HKSyncIdentifier", "HKMetadataKeySyncIdentifier", "HKExternalUUID"].map((key) => entry(key, "42"));
+  assert.deepEqual(only(holding({}, ...identifiers)), { samples: [core], skipped: 0 });
+});
+
+test("makes few formatters, whatever the number of records and zones", (t) => {
+  const { DateTimeFormat } = Intl;
+  let made = 0;
+  t.after(() => (Intl.DateTimeFormat = DateTimeFormat));
+  Intl.DateTimeFormat = function (...options) {
+    made += 1;
+    return new DateTimeFormat(...options);
+  };
+  const inZone = (zone) => holding({}, entry("HKTimeZone", zone));
+  const three = [inZone("Asia/Tokyo"), inZone("Private/Nowhere"), inZone("GMT+0900")].join("\n");
+  assert.equal(only(three.repeat(2000)).samples.filter((sample) => sample.zoned).length, 4000);
+  assert.equal(made, 2);
+
+  // Every zone twice in the same order.
+  const zones = Intl.supportedValuesOf("timeZone").filter((zone) => zone.includes("/"));
+  assert.ok(zones.length > 400);
+  made = 0;
+  const { samples } = only(...[...zones, ...zones].map(inZone));
+  assert.equal(made, zones.length);
+  assert.deepEqual(samples.slice(0, zones.length), samples.slice(zones.length));
+  for (const [i, zone] of zones.entries()) {
+    const clock = new DateTimeFormat("sv-SE", { timeZone: zone, dateStyle: "short", timeStyle: "medium" });
+    const local = at(`${clock.format(start * 1000).replace(" ", "T")}Z`);
+    assert.equal(samples[i].offsetStart * 60, local - start, zone);
+  }
+
+  // Names that do not exist push the others out, without changing what the next records give.
+  const invented = Array.from({ length: 700 }, (_, i) => inZone(`Private/N${i}`));
+  made = 0;
+  const after = only(inZone("Asia/Tokyo"), ...invented, inZone("Asia/Tokyo")).samples;
+  assert.equal(made, 702);
+  assert.equal(after.filter((sample) => sample.zoned).length, 2);
+  assert.deepEqual(after[0], after.at(-1));
 });
 
 test("counts the sleep records it cannot use", () => {
@@ -306,6 +477,7 @@ test("refuses other files and damaged markup without quoting them", () => {
     "two lost quotes around a record": wrap('<Me id="1/>', record(), record().replace('"', "")),
     "missing quote": wrap(record().replace('Oura"', "Oura"), record()),
     "unquoted attribute": wrap(record().replace('"Oura"', "Oura")),
+    "unquoted time zone": wrap(holding({}, '<MetadataEntry key="HKTimeZone" value=Private/>')),
     "attribute without value": wrap(record({}, " Private/>")),
     "attributes without a space": wrap(record().replace('" value', '"value')),
     "wrong closing tag": wrap(record({}, ">"), "</Private>"),

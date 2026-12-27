@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* [Compare a ring and a watch](docs/sleep-year.md#compare-two-sources) on the same dates, from an Oura export and Apple Health or two sources in Health. Export nightly differences without merging the sources.
+* [Explore correlations](docs/sleep-year.md#explore-correlations) between two sleep measures in the browser and save the pairs as CSV.
+* [Save all nights for one year](docs/sleep-year.md#save-your-nights-as-a-spreadsheet) as a spreadsheet from the browser. Reopen the CSV with clock times and source type preserved.
+* Use Apple Health time zone metadata when available, flag uncertain clock times and detect likely Oura rewrites of a night. Accept older Oura Trends CSV headers when timestamps confirm the units.
 * Run `make setup` to [connect a new installation](docs/setup.md#guided-setup). Confirm your time zone and local ports, generate passwords and authorize Oura from the same terminal.
 * [Open your sleep year](docs/sleep-year.md) from an Oura ZIP or sleep CSV in a single offline HTML file. Compare matching dates, inspect individual nights and create a PNG poster. The viewer works in English and French.
 * Send only the poster preview to your device’s share menu where supported. Dates and numbers are off each time you open the preview.

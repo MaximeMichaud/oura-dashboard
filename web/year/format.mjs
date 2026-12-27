@@ -57,6 +57,40 @@ export const YearFormat = (french, apple = false) => {
   return { t, nights, date, span, months, labels, value, change, metricLabels };
 };
 
+export const healthQuality = (meta, t) => {
+  if (meta.fromCsv)
+    return t(
+      "This CSV keeps the estimated times. Open the original Health export to check time zones and overlaps.",
+      "Ce CSV conserve les heures estimées. Ouvrez l’export Santé d’origine pour vérifier les fuseaux et les chevauchements.",
+    );
+  const notes = [];
+  if (meta.revisions)
+    notes.push(
+      t(
+        "Likely rewrites where we kept the latest sequence of stages",
+        "Réécritures probables pour lesquelles la dernière série de phases a été retenue",
+      ) +
+        " · " +
+        meta.revisions +
+        ".",
+    );
+  if (meta.overlaps)
+    notes.push(
+      t(
+        "Some stages overlap. Check those nights against the original app.",
+        "Certaines phases se superposent. Vérifiez ces nuits dans l’application d’origine.",
+      ),
+    );
+  if (!meta.zoned)
+    notes.push(
+      t(
+        "Some records lack a time zone. File offsets can shift times or dates across clock changes or travel.",
+        "Certains relevés sont sans fuseau. Le décalage inscrit peut déplacer les heures ou les dates lors d’un changement d’heure ou d’un voyage.",
+      ),
+    );
+  return notes.join(" ");
+};
+
 // The reader messages use fixed phrases. Do not display filenames or raw exceptions.
 export const yearFileMessage = (message, french) => {
   const failure = french

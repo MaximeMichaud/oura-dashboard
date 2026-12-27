@@ -8,11 +8,16 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__DIGEST__'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
-<meta name="description" content="Open your Oura Ring ZIP or sleep CSV in your browser. Compare sleep, bedtime and HRV across years. Works offline, from your first recorded night.">
+<meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare nights, explore HRV correlations and save a CSV. Works offline, without uploads.">
+<link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
+<meta property="og:url" content="https://maximemichaud.github.io/oura-dashboard/">
 <meta property="og:title" content="Your year in sleep · Oura Dashboard">
 <meta property="og:description" content="Open your Oura export. Compare nights across years. Make a poster. Files stay on your device.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://maximemichaud.github.io/oura-dashboard/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Your year in sleep. Open your Oura Ring export and compare nights across years in an offline viewer.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='14' fill='%230a141d'/%3E%3Ccircle cx='24' cy='24' r='15' fill='none' stroke='%238debd5' stroke-width='4' stroke-dasharray='2 2'/%3E%3C/svg%3E">
 <style>/*__STYLES__*/</style>
@@ -81,6 +86,7 @@
   </div>
   <p class="banner" id="demo" hidden data-fr="Données fictives de test. Ces nuits ne proviennent pas d’une bague.">Synthetic test data. These nights did not come from a ring.</p>
   <p class="banner" id="stored" hidden data-fr="Ce fichier contient des données personnelles. Effacer la vue ne supprime pas le fichier sur votre appareil.">This file contains personal readings. Clearing this view leaves the file on your device.</p>
+  <button class="simple" id="source-jump" hidden><span data-fr="Voir les écarts entre les deux sources">See differences between both sources</span> ↓</button>
   <p class="banner" id="apple-report" hidden></p>
   <p class="banner" id="hidden-clocks" hidden data-fr="Les heures du fichier sont en UTC. Certaines heures de coucher et de lever sont masquées car le décalage local est inconnu.">This file uses UTC. Some bedtimes and wake-up times are hidden because the local offset is unknown.</p>
   <p class="banner" id="skipped" hidden></p>
@@ -121,15 +127,78 @@
     </section>
    </div>
   </div>
+  <details id="relations" hidden>
+   <summary data-fr="Explorer les corrélations entre deux mesures">Explore correlations between two measures</summary>
+   <div class="relation-inputs">
+    <label><span data-fr="Axe horizontal">Horizontal axis</span><select id="relation-x"></select></label>
+    <label><span data-fr="Axe vertical">Vertical axis</span><select id="relation-y"></select></label>
+    <label><span id="relation-year"></span><select id="relation-month"></select></label>
+   </div>
+   <div class="relation-body">
+    <div class="plot" id="relation-plot" hidden>
+     <canvas tabindex="0" role="slider" aria-label="Paired readings by date" aria-valuemin="1" aria-describedby="relation-controls"></canvas>
+     <output></output>
+     <p class="hint" id="relation-controls" data-fr="Touchez un point ou parcourez les nuits avec les flèches. Les valeurs identiques se superposent.">Tap a point or use the arrow keys to step through nights. Identical values overlap.</p>
+    </div>
+    <div>
+     <div aria-live="polite">
+      <p id="relation-count"></p>
+      <h2 id="relation-score"></h2>
+      <p class="hint" id="relation-description"></p>
+     </div>
+     <div id="relation-groups" hidden>
+      <h3 id="relation-median"></h3>
+      <div class="pair" id="relation-split"></div>
+     </div>
+     <p class="hint" data-fr="Ces nuits peuvent avoir d’autres points communs. Une corrélation ne prouve pas qu’une mesure influence l’autre.">These nights may have other things in common. A correlation cannot tell you whether one measure caused the other to change.</p>
+     <button class="secondary" id="relation-download" data-fr="Enregistrer les paires CSV">Save paired readings CSV</button>
+    </div>
+   </div>
+  </details>
+  <details id="source-comparison" hidden>
+   <summary id="source-title" data-fr="Comparer mon sommeil avec Apple Santé">Compare my sleep with Apple Health</summary>
+   <div id="source-intro">
+    <p data-fr="Votre montre et votre bague comptent-elles le même temps de sommeil ? Choisissez une source dans un export Apple Santé. Le lecteur rapprochera les durées par date sans fusionner vos données.">Do your watch and ring agree on time asleep? Pick one source in an Apple Health export. The viewer will line up durations by date and keep both records separate.</p>
+    <button type="button" class="secondary" id="source-add" data-fr="Choisir dans Apple Santé">Choose from Apple Health</button>
+   </div>
+   <div id="source-result" hidden>
+    <div class="section-head">
+     <h2 id="source-subtitle"></h2>
+     <select id="source-period" aria-label="Comparison month"></select>
+    </div>
+    <p id="source-labels"></p>
+    <div class="pair" id="source-stats" aria-live="polite"></div>
+    <p id="source-counts"></p>
+    <div class="plot" id="source-plot" hidden>
+     <canvas tabindex="0" role="slider" aria-label="Difference by date" aria-valuemin="1" aria-describedby="source-controls"></canvas>
+     <output></output>
+     <p class="hint" id="source-controls" data-fr="Choisissez un point ou utilisez les flèches pour parcourir les dates communes. Les écarts sont calculés avant l’arrondi.">Choose a point or use the arrow keys to step through shared dates. Differences are calculated before rounding.</p>
+    </div>
+    <p class="hint" id="source-caveat" data-fr="Une date peut désigner des épisodes différents. Pour Santé, le lecteur retient la plus longue période par date de réveil, parfois une sieste. L’écart ne dit pas quelle source est la plus précise.">The same date can refer to different sleep periods. For Health the viewer keeps the longest sleep per wake date, sometimes a nap. A difference cannot tell you which source is more accurate.</p>
+    <p class="hint" id="source-quality"></p>
+    <div class="table-wrap" tabindex="0"><table aria-labelledby="source-subtitle">
+     <thead><tr><th scope="col">Date</th><th scope="col">A</th><th scope="col">B</th><th scope="col">B − A</th></tr></thead>
+     <tbody id="source-rows"></tbody>
+    </table></div>
+    <p class="hint" data-fr="Le CSV privé contient les deux séries en secondes. Le bilan HTML et l’affiche ne gardent que la source A.">The private CSV contains both series in seconds. Your HTML report and poster keep only source A.</p>
+    <div class="actions">
+     <button class="secondary" id="source-download" data-fr="Enregistrer les écarts CSV">Save differences CSV</button>
+     <button class="simple" id="source-remove" data-fr="Effacer la source B">Clear source B</button>
+    </div>
+   </div>
+  </details>
   <details id="night-table"><summary data-fr="Consulter les relevés par nuit">See the nightly readings</summary>
    <p class="hint" data-fr="Les heures suivent le fuseau du relevé. Un tiret indique une valeur absente du fichier.">Times use the recorded local clock. A dash means the file has no reading.</p>
    <div class="table-wrap" tabindex="0"><table><thead></thead><tbody></tbody></table></div>
+   <p class="hint" data-fr="Ce CSV privé contient toutes les nuits mesurées de l’année sélectionnée pour la source principale. Les durées sont en minutes.">This private CSV includes every measured night in the selected year from the main source. Durations are in minutes.</p>
+   <button class="secondary" id="night-download" data-fr="Enregistrer les nuits en CSV">Save nightly readings CSV</button>
   </details>
   <details id="method"><summary data-fr="D’où viennent ces chiffres ?">How are these numbers calculated?</summary>
    <p id="oura-method" data-fr="La nuit principale est la plus longue session de sommeil principal pour une date Oura. Les siestes sont exclues. Une durée correspond au temps endormi, les éveils sont exclus.">We use the longest main sleep on each Oura date, excluding naps. Time asleep excludes time awake in bed.</p>
    <div id="apple-method" hidden>
     <p data-fr="Santé enregistre des intervalles. Nous regroupons les phases de sommeil espacées de 90 minutes ou moins. Les périodes d’éveil et les intervalles sans mesure sont exclus de la durée. Chaque seconde compte une seule fois.">Apple Health records intervals. Sleep intervals up to 90 minutes apart form one period. Time awake and gaps do not add to time asleep. Each second counts only once.</p>
-    <p data-fr="Nous retenons la plus longue période de sommeil par date locale de réveil. Une sieste peut donc apparaître seule. Les heures indiquent le début et la fin du sommeil mesuré, selon les décalages horaires du fichier. La durée de sommeil profond exige des phases complètes et cohérentes.">We keep the longest recorded sleep ending on each local date, even if it was a nap. Times show the first and last moments of recorded sleep using the file's time offsets. Deep sleep requires complete, consistent stages.</p>
+    <p data-fr="Nous retenons la plus longue période de sommeil par date locale de réveil. Une sieste peut donc apparaître seule. Le lecteur utilise le fuseau du relevé quand il est disponible, sinon le décalage écrit dans le fichier. Le sommeil profond exige des phases complètes et cohérentes.">We keep the longest recorded sleep ending on each local date, even if it was a nap. Times use the record’s time zone when available and otherwise use the offsets in the file. Deep sleep requires complete, consistent stages.</p>
+    <p data-fr="Si Oura semble avoir réécrit une même nuit dans Santé, le lecteur privilégie la dernière série continue de phases d’après la version ou l’heure d’écriture. Il peut rester des doublons.">If Oura appears to have rewritten the same night in Health, the viewer prefers the latest continuous sequence of stages by version or write time. Duplicates can remain.</p>
     <p id="apple-counts"></p>
    </div>
    <p data-fr="Chaque mesure utilise ses propres nuits disponibles. Le trait le plus long indique la valeur la plus haute de l’année pour cette mesure. La couleur et la longueur sont relatives à cette année.">Each measure uses its own recorded nights. The longest stroke marks the highest reading for the selected measure. Lengths and colors are relative to that year.</p>
@@ -171,7 +240,7 @@
    <li data-fr="Choisissez « Exporter toutes les données Santé » et enregistrez le ZIP dans Fichiers.">Choose “Export All Health Data” and save the ZIP to Files.</li>
   </ol>
   <p class="apple-warning" data-fr="Ce fichier contient tout votre dossier Santé. Le navigateur parcourt le XML sur votre appareil et ne retient que les relevés de sommeil. Rien n’est envoyé.">This file contains your entire Health history. Your browser scans the XML on this device and keeps only sleep records. Nothing is uploaded.</p>
-  <p data-fr="Les périodes estimées peuvent différer des nuits Oura. Utilisez un seul appareil ou une seule application à la fois.">The estimated periods can differ from Oura nights. Use one app or device at a time.</p>
+  <p data-fr="Les périodes estimées peuvent différer des nuits Oura. Chaque appareil ou application est traité séparément.">The estimated periods can differ from Oura nights. Each app or device is processed separately.</p>
   <input type="file" accept=".zip,.xml,application/zip,text/xml,application/xml" id="apple-file" hidden>
   <button id="apple-open" class="primary" data-fr="Choisir le ZIP ou le XML Santé">Choose Health ZIP or XML</button>
   <button id="apple-confirm" class="primary" hidden data-fr="Lire le sommeil de ce fichier">Read sleep from this file</button>
@@ -182,9 +251,14 @@
   <button class="secondary" id="apple-stop" data-fr="Annuler">Cancel</button>
  </div>
  <div id="apple-choose" hidden>
-  <p data-fr="Chaque source est traitée séparément. Choisissez Oura pour les nuits enregistrées par votre bague. Le nom de la source reste hors du bilan.">Each source is kept separate. Choose Oura for the nights recorded by your ring. The source name stays out of your report.</p>
+  <p id="apple-primary-help" data-fr="Choisissez Oura pour les nuits enregistrées par votre bague. Le premier choix (A) sert au bilan. Les noms restent dans cette fenêtre.">Choose Oura for the nights recorded by your ring. The first choice (A) is used for the report. Names stay in this dialog.</p>
+  <p id="apple-comparison-help" hidden data-fr="Votre export Oura reste la source A. Choisissez la source B à comparer, par exemple votre montre. Son nom reste dans cette fenêtre.">Your Oura export stays as source A. Pick source B, such as your watch, for comparison. Its name stays in this dialog.</p>
   <label for="apple-source" data-fr="Source du sommeil">Sleep source</label>
   <select id="apple-source"></select>
+  <div id="apple-second-choice" hidden>
+   <label for="apple-second" data-fr="Comparer avec une seconde source (B), facultatif">Compare with a second source (B), optional</label>
+   <select id="apple-second"></select>
+  </div>
   <button class="primary" id="apple-show" data-fr="Voir mes nuits">See my nights</button>
  </div>
  <p id="apple-error" role="alert" hidden></p>
@@ -201,7 +275,8 @@
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <h2 id="save-title" data-fr="Conserver mon bilan">Keep your report</h2>
  <p id="file-info"></p>
- <p data-fr="Toutes les mesures de nuit importées sont incluses. Le fichier n’est pas chiffré. Gardez-le dans un dossier privé.">This includes all imported nightly readings. The file is not encrypted. Keep it in a private folder.</p>
+ <p id="save-primary" hidden data-fr="Seule la source A est incluse. Pour conserver la comparaison, enregistrez le CSV des écarts séparément.">Only source A is included. Save the differences CSV separately to keep the comparison.</p>
+ <p data-fr="Toutes les nuits du bilan sont incluses. Le fichier n’est pas chiffré. Gardez-le dans un dossier privé.">This includes all nights in the report. The file is not encrypted. Keep it in a private folder.</p>
  <button class="primary" id="save-report"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Télécharger le bilan HTML">Download private HTML</span></button>
  <p class="hint" data-fr="Pour retrouver vos graphiques, ouvrez le fichier dans votre navigateur, même sans connexion.">Open the saved file in your browser to revisit the charts, even offline.</p>
 </dialog>

@@ -1,5 +1,6 @@
 // The Health XML contains many types of sensitive data. Read it only in this dialog.
-// The report receives daily numbers from a single source. Discard source names on close.
+// The report receives daily numbers from a single source. Keep an optional second series
+// separate for comparison and discard source names on close.
 export const AppleImport = (() => {
   function errorText(code, t) {
     if (code === "HEALTH_ZIP")
@@ -28,15 +29,17 @@ export const AppleImport = (() => {
     );
   }
 
-  function setup({ el, t, openReport, ready, clearNotice }) {
+  function setup({ el, t, openReport, compare, ready, clearNotice }) {
     const dialog = el("apple-dialog");
     const source = el("apple-source");
+    const second = el("apple-second");
     const fileInput = el("apple-file");
     const error = el("apple-error");
     let active = null;
     let pending = null;
     let options = [];
     let skipped = 0;
+    let comparing = false;
 
     function screen(name, msg = "") {
       for (const view of ["info", "reading", "choose"]) el("apple-" + view).hidden = name !== view;
@@ -51,30 +54,60 @@ export const AppleImport = (() => {
       active = pending = null;
       fileInput.value = "";
       source.replaceChildren();
+      second.replaceChildren();
+      comparing = false;
       options = [];
       skipped = 0;
     }
-    function offer(file) {
+    function offer(file, asComparison = false) {
       if (dialog.open) return;
       discard();
       clearNotice();
       pending = file;
+      comparing = asComparison;
+      el("apple-primary-help").hidden = comparing;
+      el("apple-comparison-help").hidden = !comparing;
+      el("apple-show").textContent = comparing
+        ? t("Compare time asleep", "Comparer les durées")
+        : t("See my nights", "Voir mes nuits");
       screen("info");
       dialog.showModal();
     }
+    function listOtherSources() {
+      const keep = second.value;
+      second.replaceChildren(new Option(t("No second source", "Aucune autre source"), ""));
+      el("apple-second-choice").hidden = comparing || options.length < 2;
+      if (comparing) return;
+      for (const [index, [name]] of options.entries()) {
+        if (index !== source.selectedIndex)
+          second.append(new Option(name, String(index), false, keep === String(index)));
+      }
+    }
+    function collect(index) {
+      const { rows, revisions } = AppleWrites.select(...options[index]);
+      const result = AppleNights.collect(rows);
+      return {
+        ...result,
+        source: "apple-health",
+        skipped: skipped + result.skipped,
+        revisions,
+        zoned: rows.every((s) => s.zoned),
+      };
+    }
     function show() {
-      const samples = options[source.selectedIndex]?.[1];
-      if (!samples) return;
+      if (!options[source.selectedIndex]) return;
       try {
-        const result = AppleNights.collect(samples);
-        if (!result.nights.length) {
+        const report = collect(source.selectedIndex);
+        const other = !comparing && second.value ? collect(Number(second.value)) : null;
+        if (!report.nights.length || (other && !other.nights.length)) {
           screen("choose", errorText("UNUSABLE", t));
           return;
         }
-        const report = { ...result, source: "apple-health", skipped: skipped + result.skipped };
+        const addToReport = comparing;
         discard();
         dialog.close();
-        openReport(report, false);
+        if (!addToReport) openReport(report, false);
+        if (addToReport || other) compare(other ?? report);
       } catch {
         if (dialog.open) screen("choose", errorText("FORMAT", t));
       }
@@ -109,12 +142,13 @@ export const AppleImport = (() => {
         skipped = records.skipped;
         options = [...records.sources]
           .filter(([, rows]) => rows.some((r) => r.stage !== "awake"))
-          .sort(([a], [b]) => Number(/\boura\b/i.test(b)) - Number(/\boura\b/i.test(a)) || a.localeCompare(b));
+          .sort(([a], [b]) => Number(AppleWrites.isRing(b)) - Number(AppleWrites.isRing(a)) || a.localeCompare(b));
         if (!options.length) {
           screen("info", errorText(skipped ? "UNUSABLE" : "EMPTY", t));
           return;
         }
         source.replaceChildren(...options.map(([name], index) => new Option(name, String(index))));
+        listOtherSources();
         screen("choose");
         source.focus({ preventScroll: true });
       } catch (e) {
@@ -133,6 +167,7 @@ export const AppleImport = (() => {
       dialog.close();
     };
     el("apple-show").onclick = show;
+    source.onchange = listOtherSources;
     fileInput.onchange = () => {
       const file = fileInput.files[0];
       fileInput.value = "";

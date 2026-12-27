@@ -40,19 +40,82 @@ you can use those records while you wait. This is an alternative for the browser
 2. Choose **Use an Apple Health export** in the [viewer](https://maximemichaud.github.io/oura-dashboard/).
    Choose the ZIP or the extracted `export.xml`. The browser scans that XML on your device and
    keeps only sleep intervals. For extra privacy, [save the empty viewer first](#work-offline).
-3. Choose one source, such as Oura. Records from a watch or another app stay separate.
+3. Choose a primary source, such as Oura. You can also [compare it to a watch](#compare-two-sources).
    **See my nights** opens the report. The saved HTML omits source names and raw intervals.
 
 The viewer **estimates** sleep from the selected source. It joins sleep segments up to
 90 minutes apart. Gaps and awake time add nothing, and overlapping seconds count only once.
 For each wake date, it keeps the longest measured period, even if the only record is a nap.
-Sleep start and end come from the first and last moments asleep. The XML offsets may differ
-from the original time zone when traveling. Deep sleep appears only for complete, consistent
-stage data. The viewer does not infer HRV or heart rate from other Health records.
+Sleep start and end come from the first and last moments asleep. Deep sleep appears only for
+complete, consistent stage data. The viewer does not infer HRV or heart rate from other Health records.
+
+Two details can change what you see.
+
+* **Local time.** The viewer uses each sleep record's `HKTimeZone` if it can read it.
+  Otherwise it keeps the offsets in the XML and flags the uncertainty. These can reflect the
+  time of export. A clock change or a trip can shift the hour or even the wake date.
+* **Revised nights.** Some Oura records in Health look like [two versions of the same night](https://github.com/tryVital/vital-ios/pull/389).
+  The viewer uses the latest version only when it finds continuous sequences with distinct
+  stages, similar start times and substantial overlap. It groups records by sync version or,
+  if absent, a shared creation time. This is an estimate. For ambiguous records, it keeps
+  the original intervals, counts overlaps once and gives awake intervals priority.
 
 The XML limit is 3 GiB and two million sleep records. Use **Cancel** to stop a large import.
 If the ZIP format is unsupported, unzip it first and choose the main XML, leaving out the
 CDA summary. If Health has only time in bed, use the Oura export instead.
+
+## Compare two sources
+
+**How far apart are your ring and watch on nights you wore both?** Start with either file.
+
+* **Oura ZIP or CSV**. Open it first. Expand **Compare my sleep with Apple Health**,
+  choose **Choose from Apple Health** and select your watch from the Health ZIP or XML.
+  Your Oura file is A and your watch is B.
+* **Apple Health alone**. Choose a sleep source and a different second source in the same
+  export before selecting **See my nights**. The order you select is A, then B.
+
+Choose a year and optionally a month. On each shared date, **B − A** is positive if B
+recorded more sleep. For instance, 7 h 20 from A and 7 h 35 from B gives +15 min.
+With at least five pairs the viewer shows the median of those differences and the median
+of their absolute values. The second figure shows how far apart the devices are even when
+positive and negative differences cancel. Neither tells you which device is more accurate.
+
+Check the table for missing dates and mismatched sleep periods. **Save differences CSV**
+includes dates recorded by only one source, with blanks for missing values. All durations
+are in seconds. Keep this file private. The HTML report and poster include only A.
+**Clear source B** removes the comparison from the tab.
+
+## Explore correlations
+
+Open **Explore correlations between two measures** below the monthly chart. Choose two
+measures from the same source. Try **Wake-up** and **Time asleep** for the selected year,
+then narrow the view to a month. Tap a point or use the arrow keys to check the date.
+
+![Wake-up time and sleep duration on 324 synthetic nights](images/sleep-correlations.png)
+
+Only nights with both readings count. **Save paired readings CSV** contains the points in
+the current view, with dates, units in the headers and clock times in 24-hour format.
+
+* **Spearman's ρ** compares how the two measures rank the nights. A value near +1 means
+  higher values tend to go together. Near −1, the order tends to reverse. A value near
+  zero can still hide a curved pattern. This cannot establish cause and effect.
+* The viewer withholds ρ for fewer than 14 pairs, a constant measure or ambiguous clock
+  order. For readability it can also split nights into two groups by the horizontal
+  measure. Matching displayed values stay together, so group sizes can differ. Each
+  group needs five readings. The group medians do not enter the calculation of ρ.
+
+## Save your nights as a spreadsheet
+
+Under **See the nightly readings**, choose **Save nightly readings CSV**. The file includes
+all measured nights in the selected year from source A, even if the chart is zoomed to one
+month. Each row has a date, minutes asleep, deep sleep in minutes, HRV in ms, lowest heart
+rate in bpm, start and end times in 24-hour format and the source type. Missing readings
+stay blank. For Apple Health the times are the start and end of estimated sleep.
+
+You can reopen the CSV here or use its `day` and `sleep_minutes` columns in **Sleep** →
+**Compare with another device** in Streamlit. Keep the file private. The CSV leaves out
+device names, raw intervals and the checks on the original Health file. Save the HTML
+report if you want to keep the checks or several years together.
 
 ## Work offline
 
@@ -122,7 +185,7 @@ A report from a test installation is marked as synthetic.
 | --- | --- |
 | Membership Hub | One ZIP or the original `sleepmodel.csv`. It needs `day`, `type` and `total_sleep_duration` in seconds. |
 | Oura Dashboard | **See dates and download readings** → **Download nightly readings CSV** on the home page or `./oura export nights`. The CSV needs `day`, `sleep_minutes`, `deep_minutes` and `hrv_ms`. |
-| Legacy Oura Trends | A daily CSV with `Date`, `Total Sleep Duration`, `Total Bedtime`, `Bedtime Start` and `Bedtime End`. Times must confirm durations in seconds. |
+| Legacy Oura Trends | A daily CSV with `Date`, `Total Sleep Duration`, `Total Bedtime`, `Bedtime Start` and `Bedtime End`. Older `Total Sleep Time` and `Deep Sleep Time` headers also work. Times must confirm durations in seconds. |
 
 Choose one original UTF-8 file. The sleep CSV may be up to 64 MiB. For ZIP64, encrypted,
 multipart or unsupported archives, extract the ZIP yourself and choose the sleep file.

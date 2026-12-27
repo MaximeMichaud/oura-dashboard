@@ -14,6 +14,9 @@ const frenchLabels = {
   "Next date": "Date suivante",
   "Inspect a date": "Consulter une date",
   "Compare with": "Comparer avec",
+  "Comparison month": "Mois à comparer",
+  "Difference by date": "Écart par date",
+  "Paired readings by date": "Paires de mesures par date",
   Close: "Fermer",
   "Poster preview": "Aperçu de l’affiche",
 };
@@ -338,8 +341,14 @@ function renderTable() {
   body.append(fragment);
 }
 el("night-table").ontoggle = renderTable;
+el("night-download").onclick = () => {
+  if (!model || !data) return;
+  const file = new Blob([OuraRecords.csv(model, data.year)], { type: "text/csv;charset=utf-8" });
+  const prefix = model.demo ? "oura-demo" : model.apple ? "apple-health" : "oura";
+  download(file, prefix + "-nights-" + data.year + ".csv");
+};
 
-function render(focusMetric = false) {
+function render(focusMetric = false, savedRelation = null) {
   const keys = OuraYear.available(model, data.year);
   el("metrics").replaceChildren(
     ...keys.map((key) => {
@@ -370,12 +379,15 @@ function render(focusMetric = false) {
   el("apple-method").hidden = el("apple-report").hidden = !model.apple;
   el("hidden-clocks").hidden = !model.hiddenClocks;
   if (model.apple) {
+    el("apple-counts").hidden = model.apple.fromCsv;
     put(
       "apple-report",
       t(
         "Apple Health · Longest recorded sleep per wake date. These estimates can differ from Oura.",
         "Apple Santé · Plus longue période de sommeil par date de réveil. Ces estimations peuvent différer d’Oura.",
-      ),
+      ) +
+        " " +
+        healthQuality(model.apple, t),
     );
     put(
       "apple-counts",
@@ -409,6 +421,8 @@ function render(focusMetric = false) {
   el("date").max = year + "-12-31";
   renderInsights();
   renderTable();
+  sources.update(model, data.year, fmt);
+  relations.update(model, data.year, fmt, savedRelation);
   syncDate();
   draw();
 }
@@ -452,12 +466,14 @@ function openReport(payload, saved) {
   el("matched").checked = view?.matched !== false;
   el("welcome").hidden = true;
   el("results").hidden = false;
-  render();
+  render(false, view?.relation);
   el("report-title").focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
 
 action("clear", () => {
+  sources.clear();
+  relations.update(null, null, null);
   model = data = baseline = chosenBaseline = null;
   fmt = YearFormat(fr);
   pin = hover = month = -1;
@@ -505,10 +521,13 @@ function choose() {
 }
 action("choose", choose);
 for (const button of all(".pick")) button.onclick = choose;
+const sources = SourceView({ el, put, node, t, download, choose: () => offerHealth(null, true) });
+const relations = RelationView({ el, put, node, t, download });
 const offerHealth = AppleImport.setup({
   el,
   t,
   openReport,
+  compare: sources.add,
   ready: () => !model && !busy,
   clearNotice: () => alertUser(""),
 });
@@ -598,6 +617,7 @@ action("save-report", () => {
       metric: data.key,
       baseline: chosenBaseline,
       matched: el("matched").checked,
+      relation: relations.state(),
       month,
       pin,
       fr,

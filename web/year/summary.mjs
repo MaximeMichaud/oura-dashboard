@@ -74,7 +74,16 @@ export const OuraYear = (() => {
       demo: data.source === "demo",
       skipped: count(data.skipped),
       hiddenClocks: data.hiddenClocks === true,
-      apple: data.source === "apple-health" ? { overlaps: count(data.overlaps), extra: count(data.extra) } : null,
+      apple:
+        data.source === "apple-health"
+          ? {
+              overlaps: count(data.overlaps),
+              extra: count(data.extra),
+              zoned: data.zoned === true,
+              revisions: count(data.revisions),
+              fromCsv: data.fromCsv === true,
+            }
+          : null,
     };
   }
 

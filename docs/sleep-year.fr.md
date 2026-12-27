@@ -37,19 +37,86 @@ dans le navigateur.
    Sélectionnez le ZIP ou le fichier XML principal extrait de l’archive. Le navigateur parcourt le XML
    sur votre appareil et ne retient que les périodes de sommeil. Vous pouvez aussi utiliser
    [le lecteur hors ligne](#garder-le-contrôle-de-vos-données).
-3. Choisissez une seule source, par exemple Oura, puis **Voir mes nuits**. Les autres appareils
-   restent séparés. Le bilan enregistré exclut les noms des sources et les relevés bruts.
+3. Choisissez une source principale, par exemple Oura, puis **Voir mes nuits**. Vous pouvez aussi
+   [la comparer à une montre](#comparer-deux-sources). Le bilan exclut les noms des sources et les relevés bruts.
 
 Le lecteur **estime** le temps de sommeil en regroupant les phases espacées de 90 minutes ou moins.
 Les intervalles sans mesure et les éveils n’ajoutent aucune durée. Chaque seconde compte une seule fois.
 Pour chaque date de réveil, il retient la période la plus longue, même si le seul relevé est une sieste.
-Les heures correspondent au début et à la fin du sommeil mesuré. En voyage, le décalage horaire du fichier
-peut différer du décalage d’origine. Le calcul du sommeil profond exige des phases complètes et cohérentes.
+Les heures correspondent au début et à la fin du sommeil mesuré. Le calcul du sommeil profond exige des phases complètes et cohérentes.
 Le lecteur ne calcule ni la VFC ni le pouls à partir des autres mesures de Santé.
+
+Deux particularités de l’export peuvent modifier le résultat.
+
+* **Heure locale.** Le lecteur utilise le fuseau `HKTimeZone` de chaque relevé si possible.
+  Sinon, il conserve les décalages horaires du XML et signale l’incertitude. Ces décalages peuvent
+  correspondre au moment de l’export. Un changement d’heure ou un voyage peut donc déplacer
+  l’heure affichée, voire le jour du réveil.
+* **Nuits corrigées.** Santé contient parfois [deux versions d’une même nuit Oura](https://github.com/tryVital/vital-ios/pull/389).
+  Le lecteur regroupe les phases par version de synchronisation ou, à défaut, par heure de création.
+  Il retient la dernière version uniquement si les séquences sont continues, comportent plusieurs
+  phases distinctes, commencent à des heures proches et se recouvrent en grande partie.
+  Cette détection reste une estimation. En cas de doute, il garde les intervalles d’origine,
+  compte les chevauchements une seule fois et donne la priorité aux périodes d’éveil.
 
 La limite est de 3 Gio de XML et de deux millions de relevés de sommeil. **Annuler** interrompt la lecture.
 Si le ZIP est incompatible, ouvrez le XML principal après extraction. Le fichier CDA est un résumé distinct.
 Si Santé indique uniquement le temps au lit, utilisez votre export Oura.
+
+## Comparer deux sources
+
+**Votre bague et votre montre mesurent-elles la même durée de sommeil les nuits où vous portez les deux ?**
+
+* **Avec un ZIP ou un CSV Oura**, ouvrez-le d’abord. Dépliez **Comparer mon sommeil avec Apple Santé**,
+  puis **Choisir dans Apple Santé**. Sélectionnez votre montre dans le ZIP ou le XML Santé.
+  Le fichier Oura devient la source A et la montre, la source B.
+* **Avec un seul export Santé**, choisissez deux sources différentes avant de sélectionner
+  **Voir mes nuits**. L’ordre de sélection détermine A, puis B.
+
+Choisissez une année et, au besoin, un mois. Pour chaque date commune, **B − A** est positif si
+B a enregistré plus de sommeil. Par exemple, 7 h 20 sur A et 7 h 35 sur B donnent +15 min.
+À partir de cinq paires, le lecteur indique la médiane des écarts et la médiane de leurs valeurs
+absolues. La seconde montre l’ampleur des écarts même si leur signe change. Aucune des deux
+ne permet de déterminer quel appareil est le plus précis.
+
+Vérifiez dans le tableau les dates manquantes et les périodes de sommeil qui pourraient différer.
+**Enregistrer les écarts CSV** conserve les durées en secondes et laisse les valeurs manquantes
+vides, y compris lorsqu’une seule source a mesuré une nuit. Gardez ce fichier privé.
+Le bilan HTML et l’affiche utilisent uniquement A. **Effacer la source B** retire la comparaison.
+
+## Explorer les corrélations
+
+Sous le graphique mensuel, dépliez **Explorer les corrélations entre deux mesures**. Essayez
+**Lever** et **Sommeil** sur l’année sélectionnée, puis sur un mois. Touchez un point ou utilisez
+les flèches pour retrouver la date. Les deux mesures viennent toujours de la même source.
+
+![Heure du lever et durée du sommeil sur 324 nuits fictives](images/sleep-correlations.png)
+
+Seules les nuits avec les deux mesures comptent. **Enregistrer les paires CSV** conserve les points
+affichés, avec les dates, les unités dans les en-têtes et les heures au format 24 heures.
+
+* **Le coefficient de Spearman ρ** compare le classement des nuits selon les deux mesures.
+  Près de +1, les valeurs élevées vont souvent de pair. Près de −1, le classement tend à
+  s’inverser. Une valeur proche de zéro peut masquer une relation en courbe. Une corrélation
+  ne suffit pas à établir une cause.
+* Le lecteur masque ρ sous 14 paires, si une mesure est constante ou si l’ordre des heures
+  est ambigu. Il peut aussi répartir les nuits en deux groupes selon la mesure horizontale.
+  Les valeurs affichées identiques restent ensemble, ce qui peut donner des groupes de tailles
+  différentes. Il faut cinq nuits par groupe. Les médianes des groupes n’entrent pas dans le calcul de ρ.
+
+## Ouvrir les nuits dans un tableur
+
+Sous **Consulter les relevés par nuit**, choisissez **Enregistrer les nuits en CSV**. Le fichier
+regroupe toutes les nuits mesurées de l’année sélectionnée pour la source A, même si vous
+avez agrandi un seul mois. Chaque ligne donne la date, les durées de sommeil total et profond
+en minutes, la VFC en ms, le pouls minimal en battements par minute, les heures de début
+et de fin et le type de source. Les mesures absentes restent vides. Pour Apple Santé, les
+heures correspondent au début et à la fin du sommeil estimé.
+
+Vous pouvez rouvrir le CSV ici ou utiliser ses colonnes `day` et `sleep_minutes` dans
+**Sleep** → **Compare with another device** de Streamlit. Gardez le fichier privé.
+Il exclut les noms des appareils, les intervalles bruts et les vérifications de l’export Santé.
+Le bilan HTML permet de conserver ces vérifications et de regrouper plusieurs années.
 
 ## Garder le contrôle de vos données
 
@@ -99,7 +166,8 @@ date avec les flèches. Les relevés existent aussi sous forme de tableau.
 Un CSV de sommeil peut peser jusqu’à 64 Mio. En cas de ZIP protégé, de ZIP64 ou de format non pris en
 charge, décompressez le ZIP et choisissez le CSV d’origine. Un tableur peut modifier les dates ou les unités.
 Les [formats acceptés](sleep-year.md#other-formats-and-troubleshooting) incluent aussi le CSV des nuits du
-tableau de bord et certains anciens fichiers Trends.
+tableau de bord et certains anciens fichiers Trends. Les colonnes `Total Sleep Time` et
+`Deep Sleep Time` sont acceptées si les heures confirment que les durées sont en secondes.
 
 Avec Streamlit, ouvrez **Your sleep year** sur la page d’accueil. Cochez **Include previous year** pour
 inclure l’année précédente. Le [terminal](cli.md#save-your-sleep-year) propose `./oura year --previous`.

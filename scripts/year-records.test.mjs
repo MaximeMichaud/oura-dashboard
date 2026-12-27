@@ -7,6 +7,7 @@ import path from "node:path";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
 import { OuraRecords } from "../web/year/records.mjs";
+import { OuraYear } from "../web/year/summary.mjs";
 
 const SOURCE = new URL("../web/year/records.mjs", import.meta.url);
 const read = (...parts) => OuraRecords.read(new Blob(parts));
@@ -74,8 +75,49 @@ test("the page can inline the module as a plain script", async () => {
   const code = source.replace(/^export /m, "");
   const names = code.split("\n").filter((line) => /^(const|let|var|function|class|async)\b/.test(line));
   assert.deepEqual(names, ["const OuraRecords = (() => {"]);
-  assert.deepEqual(Object.keys(new Function(`${code}\nreturn OuraRecords;`)()), ["read"]);
+  assert.deepEqual(Object.keys(new Function(`${code}\nreturn OuraRecords;`)()), ["read", "csv"]);
   assert.doesNotMatch(source, /\b(fetch|XMLHttpRequest|sendBeacon|WebSocket|localStorage|indexedDB|console)\b/);
+});
+
+test("a year CSV preserves whole seconds, midnight, missing readings and the source without identifiers", async () => {
+  const one = night({ day: "2024-02-29", sleep: 25201, deep: 0, bed: 0, wake: 425 });
+  const two = night({ day: "2024-12-31", sleep: 26000, deep: 2999, hrv: 42.5, low: 49 });
+  for (const source of ["dashboard", "apple-health", "demo"]) {
+    const model = OuraYear.collection({
+      source,
+      nights: [two, night({ day: "2025-01-01" }), { ...one, privateNote: "private" }],
+    });
+    const text = OuraRecords.csv(model, 2024);
+    const flag = source === "dashboard" ? "oura" : source;
+    assert.equal(
+      text,
+      "day,sleep_minutes,deep_minutes,hrv_ms,lowest_hr_bpm,start_hh_mm,end_hh_mm,viewer_source\n" +
+        "2024-02-29,420.0167,0,,,00:00,07:05," +
+        flag +
+        "\n" +
+        "2024-12-31,433.3333,49.9833,42.5,49,,," +
+        flag +
+        "\n",
+    );
+    const result = await read(text);
+    assert.equal(result.source, source);
+    assert.deepEqual(result.nights, [one, two]);
+    assert.equal(result.fromCsv === true, source === "apple-health");
+  }
+});
+
+test("an earlier Streamlit download still marks test nights as synthetic", async () => {
+  const sample = "day,sleep_minutes,deep_minutes,hrv_ms\n2025-01-01,430,50,42\n";
+  const blob = Object.assign(new Blob([sample]), { name: "oura-demo-nightly-readings (1).csv" });
+  assert.equal((await OuraRecords.read(blob)).source, "demo");
+  assert.equal((await read(sample)).source, "dashboard");
+});
+
+test("a spreadsheet cannot silently combine different sources or redefine a clock", async () => {
+  const header = "day,sleep_minutes,deep_minutes,hrv_ms,start_hh_mm,viewer_source\n";
+  const valid = header + "2024-01-01,420,,,23:19,oura\n";
+  for (const value of ["24:01,oura", "23:60,oura", "23:00,demo", ",", ",watch", ",apple-health"])
+    await assert.rejects(read(valid + "2024-01-02,430,,," + value + "\n"), /damaged or incomplete/);
 });
 
 test("an original sleep file gives one main night per date, in order", async () => {
@@ -256,7 +298,10 @@ test("UTC times are not presented as local unless something confirms them", asyn
   process.env.TZ = "America/Toronto";
   assert.deepEqual(await beds(winter("Z")), [[null, null]]);
   assert.deepEqual(await beds(winter("+00:00")), [[null, null]]);
-  assert.deepEqual(await beds(winter("+00:00"), summer), [[1380, 420], [1380, 420]]);
+  assert.deepEqual(await beds(winter("+00:00"), summer), [
+    [1380, 420],
+    [1380, 420],
+  ]);
   assert.deepEqual(await beds(winter("-05:00")), [[1380, 420]]);
   process.env.TZ = "Europe/London";
   assert.deepEqual(await beds(winter("+00:00")), [[1380, 420]]);
@@ -316,7 +361,8 @@ test("the nightly readings of this dashboard convert minutes to whole seconds", 
 });
 
 test("the extra columns of the home page are recognized or ignored by name", async () => {
-  const low = "day,sleep_minutes,deep_minutes,hrv_ms,lowest_hr_bpm,workout_previous_day\n2026-01-01,420,60,45,48.0,1\n";
+  const low =
+    "day,sleep_minutes,deep_minutes,hrv_ms,lowest_hr_bpm,workout_previous_day\n2026-01-01,420,60,45,48.0,1\n";
   assert.deepEqual((await read(low)).nights, [night({ day: "2026-01-01", deep: 3600, hrv: 45, low: 48 })]);
   const flag = "day,sleep_minutes,deep_minutes,hrv_ms,weekend\n2026-01-01,420,60,45,0\n2026-01-02,,,,1\n";
   assert.deepEqual(await read(flag), {
@@ -368,6 +414,18 @@ test("a trends file is read when its bedtimes prove that durations are seconds",
     ],
     skipped: 3,
   });
+});
+
+test("legacy Trends Time columns must prove seconds and cannot shadow Duration columns", async () => {
+  const header = "date,Total Bedtime,Total Sleep Time,Deep Sleep Time,Bedtime Start,Bedtime End";
+  const row = "2020-01-10,28800,25200,5400,2020-01-09T23:10:00-05:00,2020-01-10T07:10:00-05:00";
+  assert.deepEqual((await read(header, "\n", row)).nights, [
+    night({ day: "2020-01-10", deep: 5400, bed: 1390, wake: 430 }),
+  ]);
+  await rejects(header + "\n" + row.replace("28800,25200,5400", "480,420,90"), /in seconds/);
+  for (const field of ["Total Sleep Duration", "Deep Sleep Duration"])
+    await rejects(header + "," + field + "\n" + row + ",600", /repeats a column/);
+  await rejects("date,Total Sleep Time\n2020-01-10,25200", /no unit/);
 });
 
 test("a trends file in another unit, or without bedtimes, is refused", async () => {
@@ -440,7 +498,10 @@ test("a downloaded page reads a chosen file offline", async (t) => {
   const page = path.join(folder, "year.html");
   await writeFile(page, `<!doctype html><meta charset="utf-8"><input type="file"><script>${code}</script>`);
 
-  const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
+  const browser = await chromium.launch({
+    headless: true,
+    executablePath: existsSync(chrome) ? chrome : undefined,
+  });
   t.after(() => browser.close());
   const context = await browser.newContext({ offline: true, timezoneId: "America/Toronto" });
   const tab = await context.newPage();

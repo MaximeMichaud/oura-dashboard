@@ -7,6 +7,9 @@
 // - iOS 16.0 to 16.2 misplaced lines of that DTD and wrote startDate twice in some elements:
 //   https://discussions.apple.com/thread/254202523 and https://qiita.com/ftns/items/91b580cff15e6e6a8de0
 // - Sleep values: https://developer.apple.com/documentation/healthkit/hkcategoryvaluesleepanalysis
+// - The dates can carry another UTC offset than the one of that night. HKTimeZone gives the zone of the
+//   night, such as Asia/Tokyo or GMT+0900: https://zenn.dev/m_porun/articles/408427d00c182f
+// - Oura writes the time of each write as the sync version: https://github.com/tryVital/vital-ios/pull/389
 //
 // The page also inlines this file as a classic script, so keep a single top-level declaration.
 export const AppleSleepXml = (() => {
@@ -16,7 +19,10 @@ export const AppleSleepXml = (() => {
   const MAX_DEPTH = 64;
   const MAX_SOURCES = 1000;
   const MAX_NAME = 1000;
-  // More than 50 years at 100 samples a night. This many take about 200 MB.
+  // About 600 time zones exist and the longest name has 32 characters. Each one used takes about 50 KB.
+  const MAX_ZONE_NAME = 64;
+  const MAX_ZONES = 600;
+  // More than 50 years at 100 samples a night. This many take about 320 MB.
   const MAX_SAMPLES = 2_000_000;
 
   const SLEEP = "HKCategoryTypeIdentifierSleepAnalysis";
@@ -29,6 +35,13 @@ export const AppleSleepXml = (() => {
     ["HKCategoryValueSleepAnalysisAsleepREM", "rem"],
     ["HKCategoryValueSleepAnalysisAwake", "awake"],
   ]);
+  // The only metadata read. The other entries can hold anything, such as identifiers.
+  const METADATA = new Map([
+    ["HKTimeZone", "zone"],
+    ["HKSyncVersion", "version"],
+    ["HKMetadataKeySyncVersion", "version"],
+  ]);
+  const READ_METADATA = new RegExp([...METADATA.keys()].join("|"));
 
   // Error messages never quote the file.
   const MESSAGES = {
@@ -49,6 +62,10 @@ export const AppleSleepXml = (() => {
   const NOT_XML = /[^\t\n\r\x20-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/u;
   const PLAIN = /^[\x20-\x25\x27-\x7e]*$/;
   const DATE = /^(20\d\d)-(\d\d)-(\d\d) ([01]\d|2[0-3]):([0-5]\d):([0-5]\d) ([+-])(\d\d)([0-5]\d)$/;
+  const FIXED_ZONE = /^GMT([+-])(\d\d):?([0-5]\d)$/;
+  // An area and a place. Browsers also accept short names, but BST gives Dhaka and AST gives Anchorage.
+  const NAMED_ZONE = /^[A-Za-z]+(?:\/[\w+-]+)+$/;
+  const VERSION = /^[1-9]\d{0,15}$/;
 
   function fail(code) {
     throw Object.assign(new Error(MESSAGES[code]), { code });
@@ -138,10 +155,28 @@ export const AppleSleepXml = (() => {
     const clock = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
     // February 30 would become a day in March.
     if (clock.getUTCMonth() !== month - 1 || clock.getUTCDate() !== day) return null;
-    const size = Number(parts[8]) * 60 + Number(parts[9]);
-    if (size > 14 * 60) return null;
-    const offset = parts[7] === "-" && size > 0 ? -size : size;
+    const offset = minutes(parts[7], parts[8], parts[9]);
+    if (Math.abs(offset) > 14 * 60) return null;
     return { at: clock.getTime() / 1000 - offset * 60, offset };
+  }
+
+  function minutes(sign, hours, rest) {
+    const size = Number(hours) * 60 + Number(rest);
+    return sign === "-" && size > 0 ? -size : size;
+  }
+
+  // The UTC offset in minutes of a zone written as GMT+0900 or GMT-03:30. Local times go from -12:00 to +14:00.
+  function fixedOffset(zone) {
+    if (zone === "GMT" || zone === "UTC") return 0;
+    const parts = FIXED_ZONE.exec(zone);
+    if (!parts) return null;
+    const offset = minutes(parts[1], parts[2], parts[3]);
+    return offset >= -12 * 60 && offset <= 14 * 60 ? offset : null;
+  }
+
+  // A copy, because a slice keeps the piece of the file it comes from in memory.
+  function copy(name) {
+    return Array.from(name).join("");
   }
 
   function create() {
@@ -155,6 +190,9 @@ export const AppleSleepXml = (() => {
     let sources = new Map();
     let samples = 0;
     let skipped = 0;
+    // The sleep record that is still open, with the metadata read so far.
+    let current = null;
+    const zones = new Map();
     const path = [];
 
     function drain() {
@@ -191,6 +229,7 @@ export const AppleSleepXml = (() => {
         const kind = text.charCodeAt(at + 1);
         if (kind === SLASH) {
           if (path.pop() !== text.slice(at + 2, end - 1).trimEnd()) fail("FORMAT");
+          if (current && path.length === 1) closeRecord();
         } else if (kind === QUESTION) checkEncoding(text.slice(at, end));
         else if (kind !== BANG) openTag(at + 1, end - 1);
         else if (text.startsWith("<!D", at) ? started : text.startsWith("<![", at) && path.length < 2) {
@@ -217,38 +256,85 @@ export const AppleSleepXml = (() => {
         started = true;
       } else if (path.length === 1 && name === "Record") {
         const rest = text.slice(at, to);
-        if (rest.includes(SLEEP)) addRecord(attributes(rest));
+        if (rest.includes(SLEEP)) {
+          const sample = addRecord(attributes(rest));
+          if (sample && !closed) current = { sample, zone: undefined, version: undefined };
+        }
+      } else if (current && path.length === 2 && name === "MetadataEntry") {
+        const rest = text.slice(at, to);
+        if (READ_METADATA.test(rest)) addMetadata(attributes(rest));
       }
       if (closed) return;
       if (path.length === MAX_DEPTH) fail("LIMIT");
       path.push(name);
     }
 
+    // Returns the sample it keeps, or null.
     function addRecord(values) {
       const value = (name) => decode(values.get(name));
       // The identifier can be in another attribute. Without a readable type, the record is unusable.
       const type = values.get("type");
-      if (type && decode(type) !== SLEEP) return;
+      if (type && decode(type) !== SLEEP) return null;
       const phase = value("value");
-      if (phase === IN_BED) return;
+      if (phase === IN_BED) return null;
       const stage = STAGES.get(phase);
       const name = value("sourceName");
       const start = instant(value("startDate"));
       const end = instant(value("endDate"));
       if (!type || !stage || !name?.trim() || !start || !end || end.at < start.at) {
         skipped += 1;
-        return;
+        return null;
       }
       let list = sources.get(name);
       if (!list) {
         if (sources.size === MAX_SOURCES || name.length > MAX_NAME) fail("LIMIT");
         list = [];
-        // Copied, because a slice keeps the piece of the file it comes from in memory.
-        sources.set(Array.from(name).join(""), list);
+        sources.set(copy(name), list);
       }
       samples += 1;
       if (samples > MAX_SAMPLES) fail("LIMIT");
-      list.push({ start: start.at, end: end.at, offsetStart: start.offset, offsetEnd: end.offset, stage });
+      const sample = { start: start.at, end: end.at, offsetStart: start.offset, offsetEnd: end.offset, stage };
+      // These are only present when the file gives them: created, zoned and version.
+      const created = instant(value("creationDate"));
+      if (created) sample.created = created.at;
+      list.push(sample);
+      return sample;
+    }
+
+    // A repeated entry has no value, like a repeated attribute.
+    function addMetadata(values) {
+      const field = METADATA.get(decode(values.get("key")));
+      if (field) current[field] = current[field] === undefined ? decode(values.get("value")) : null;
+    }
+
+    // The instants never change, only the offsets that turn them into local times.
+    function closeRecord() {
+      const { sample, zone, version } = current;
+      current = null;
+      const offsetStart = zone ? zoneOffset(zone, sample.start) : null;
+      const offsetEnd = zone ? zoneOffset(zone, sample.end) : null;
+      if (offsetStart !== null && offsetEnd !== null) Object.assign(sample, { offsetStart, offsetEnd, zoned: true });
+      if (version && VERSION.test(version) && Number.isSafeInteger(Number(version))) sample.version = Number(version);
+    }
+
+    // The UTC offset of a zone at this instant, or null when the name is not one.
+    function zoneOffset(zone, at) {
+      const fixed = fixedOffset(zone);
+      if (fixed !== null || zone.length > MAX_ZONE_NAME || !NAMED_ZONE.test(zone)) return fixed;
+      let format = zones.get(zone);
+      if (format === undefined) {
+        try {
+          format = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "longOffset" });
+        } catch {
+          // The browser does not know this name. Its own error would quote it.
+          format = null;
+        }
+        // Only made-up names can fill it. The oldest one leaves, and is made again if it comes back.
+        if (zones.size === MAX_ZONES) zones.delete(zones.keys().next().value);
+        zones.set(copy(zone), format);
+      }
+      // The text is a date followed by GMT-05:00, or by GMT alone.
+      return format && fixedOffset(format.format(at * 1000).split(" ").pop());
     }
 
     // The first error is final. It also frees what was read until then.
@@ -260,6 +346,8 @@ export const AppleSleepXml = (() => {
         } catch (error) {
           stopped = error;
           sources = null;
+          current = null;
+          zones.clear();
           text = "";
           throw error;
         }
@@ -287,6 +375,7 @@ export const AppleSleepXml = (() => {
         if (!started || path.length > 0 || text !== "") fail("FORMAT");
         const result = { sources, skipped };
         sources = null;
+        zones.clear();
         stopped = new Error("This reader has already finished.");
         return result;
       }),

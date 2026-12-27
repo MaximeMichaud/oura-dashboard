@@ -1,4 +1,4 @@
-// Rebuild the public link preview and the README image. Only generated fixtures
+// Rebuild the public link preview and the documentation images. Only generated fixtures
 // enter the viewer. There is no option to open an owner's export or database.
 import { strict as assert } from "node:assert";
 import { fileURLToPath } from "node:url";
@@ -46,6 +46,18 @@ try {
     return { x: 0, y: start, width: window.innerWidth, height: Math.ceil(end - start) + 32 };
   });
   await page.screenshot({ path: path("docs/images/sleep-year.png"), clip });
+  await page.locator("#relations summary").click();
+  await page.selectOption("#relation-x", "wake");
+  await page.locator("#relation-score", { hasText: /Spearman/ }).waitFor();
+  await page.mouse.move(0, 0);
+  await page.evaluate(() => document.activeElement.blur());
+  await page.locator("#relations").evaluate((panel) => panel.scrollIntoView({ block: "center" }));
+  const bounds = await page.locator("#relations").boundingBox();
+  assert.ok(bounds.y >= 0 && bounds.y + bounds.height + 32 <= page.viewportSize().height);
+  await page.screenshot({
+    path: path("docs/images/sleep-correlations.png"),
+    clip: { x: 0, y: Math.floor(bounds.y), width: 1160, height: Math.ceil(bounds.height) + 32 },
+  });
 } finally {
   await browser.close();
 }

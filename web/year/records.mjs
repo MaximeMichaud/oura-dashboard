@@ -35,7 +35,12 @@ export const OuraRecords = (() => {
     {
       source: "dashboard",
       required: { day: "day", sleep: "sleep_minutes", deep: "deep_minutes", hrv: "hrv_ms" },
-      optional: { low: "lowest_hr_bpm" },
+      optional: {
+        low: "lowest_hr_bpm",
+        provenance: "viewer_source",
+        fromClock: "start_hh_mm",
+        toClock: "end_hh_mm",
+      },
     },
     {
       source: "trends",
@@ -64,6 +69,7 @@ export const OuraRecords = (() => {
     const { format, columns, width, records, delimiter } = open(text);
     const nights = new Map();
     const seen = new Map();
+    let provenance;
     let skipped = 0;
     let unproven = 0;
     for (const cells of records) {
@@ -76,6 +82,11 @@ export const OuraRecords = (() => {
       }
       const row = {};
       for (const [name, index] of Object.entries(columns)) row[name] = present(cells[index]);
+      if ("provenance" in row) {
+        provenance ??= row.provenance;
+        if (!["oura", "apple-health", "demo"].includes(provenance) || row.provenance !== provenance)
+          throw new Error(MALFORMED);
+      }
 
       const night = holdsNight(row, format.source) ? measure(row, format.source, delimiter) : null;
       if (repeated(seen, row, night, format.source) || !night) continue;
@@ -98,7 +109,13 @@ export const OuraRecords = (() => {
           : "No main sleep with a YYYY-MM-DD date and a sleep duration was found in this file.",
       );
     }
-    return { source: format.source, ...finish([...nights.values()]), skipped };
+    const source = provenance === "oura" || !provenance ? format.source : provenance;
+    const result = { source, ...finish([...nights.values()]), skipped };
+    // Older Streamlit downloads identify synthetic records only in the filename.
+    if (!provenance && source === "dashboard" && /^oura-demo-nightly-readings\b/i.test(blob.name))
+      result.source = "demo";
+    if (source === "apple-health") result.fromCsv = true;
+    return result;
   }
 
   async function bytes(blob) {
@@ -131,6 +148,11 @@ export const OuraRecords = (() => {
         continue;
       }
       while (header.at(-1) === "") header.pop();
+      // Older Trends exports used "Time" instead of "Duration". Resolve the aliases
+      // before duplicate detection, and still require each row to prove its units.
+      if (header.includes("date")) {
+        header = header.map((name) => name.replace(/^(total|deep) sleep time$/, "$1 sleep duration"));
+      }
       for (const format of FORMATS) {
         if (!Object.values(format.required).every((name) => header.includes(name))) continue;
         const columns = {};
@@ -231,6 +253,8 @@ export const OuraRecords = (() => {
       inBed: seconds(row.inBed),
       start: instant(row.start),
       end: instant(row.end),
+      bed: row.provenance ? parseClock(row.fromClock) : null,
+      wake: row.provenance ? parseClock(row.toClock) : null,
     };
   }
 
@@ -305,15 +329,36 @@ export const OuraRecords = (() => {
     };
     const results = nights
       .sort((a, b) => (a.day < b.day ? -1 : 1))
-      .map(({ day, sleep, deep, hrv, low, start, end }) => {
+      .map(({ day, sleep, deep, hrv, low, start, end, bed: localBed, wake: localWake }) => {
         const window = start && end ? end.at - start.at : null;
         // A window that is reversed, longer than a day or shorter than the sleep has at least one wrong end.
         const plausible = window === null || (window > 0 && window < DAY_SECONDS && window + 1 >= sleep);
         const [bed, wake] = plausible ? [clock(start), clock(end)] : [null, null];
-        return { day, sleep, deep, hrv, low, bed, wake };
+        return { day, sleep, deep, hrv, low, bed: localBed ?? bed, wake: localWake ?? wake };
       });
     return hiddenClocks ? { nights: results, hiddenClocks } : { nights: results };
   }
 
-  return { read };
+  function parseClock(value) {
+    if (!value) return null;
+    if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value)) throw new Error(MALFORMED);
+    return Number(value.slice(0, 2)) * 60 + Number(value.slice(3));
+  }
+
+  // Export the validated primary nights, never dates from the comparison source.
+  // Four decimals of a minute preserve each whole second on reimport.
+  function csv(model, year) {
+    const source = model.demo ? "demo" : model.apple ? "apple-health" : "oura";
+    const minutes = (s) => (s == null ? "" : Number((s / 60).toFixed(4)));
+    const pad = (n) => String(Math.floor(n)).padStart(2, "0");
+    const clock = (m) => (m == null ? "" : pad(m / 60) + ":" + pad(m % 60));
+    const header = "day,sleep_minutes,deep_minutes,hrv_ms,lowest_hr_bpm,start_hh_mm,end_hh_mm,viewer_source";
+    const lines = [];
+    for (const { day, sleep, deep, hrv, low, bed, wake } of model.byYear.get(year)) {
+      lines.push([day, minutes(sleep), minutes(deep), hrv, low, clock(bed), clock(wake), source].join(","));
+    }
+    return [header, ...lines.sort()].join("\n") + "\n";
+  }
+
+  return { read, csv };
 })();
