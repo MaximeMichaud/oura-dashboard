@@ -137,6 +137,38 @@ test("a sleep file alone can compare HRV with earlier nights without an Oura con
   assert.doesNotMatch(await main.innerText(), /HRV difference|2024-12-31|Download printable report/);
 });
 
+test("weekly axes label Mondays and a single bar agrees with its seven-day card", async (t) => {
+  const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const main = page.getByTestId("stMain");
+  await page.goto(`${baseUrl}/Overview`);
+  await main.getByText("Open an Oura export (beta)", { exact: true }).click();
+  await selectFiles(main, [
+    file("sleepmodel.csv", "day;type;total_sleep_duration\n2026-12-21;long_sleep;25200"),
+    file("dailysleep.csv", "day;score\n2026-12-14;82\n2026-12-15;82\n2026-12-16;82\n2026-12-17;83"),
+    file("dailyactivity.csv", "day;steps\n2026-12-14;5000\n2026-12-15;5001"),
+    file("dailyreadiness.csv", "day;score\n2026-11-30;80\n2026-12-07;86\n2026-12-14;82"),
+  ]);
+  await main.getByText("Weekly Trends", { exact: true }).waitFor();
+  const plot = (title) => main.locator(".js-plotly-plot").filter({ hasText: title });
+  const ticks = plot("Avg Readiness").locator(".xtick text");
+  await ticks.first().waitFor();
+  const dates = await ticks.allTextContents();
+  assert.ok(dates.length >= 2);
+  for (const date of dates) assert.equal(new Date(date).getUTCDay(), 1, date);
+  for (const [title, formatted] of [["Avg Steps", "5,000"], ["Avg Sleep Score", "82.2"]]) {
+    const card = main.getByTestId("stMetric").filter({ hasText: title });
+    assert.equal(await card.getByTestId("stMetricValue").innerText(), formatted);
+    const chart = plot(title);
+    await chart.scrollIntoViewIfNeeded();
+    assert.deepEqual(await chart.locator(".xtick text").allTextContents(), ["2026-12-14"]);
+    // Plotly receives pointer input on the interaction layer above the bar.
+    await chart.locator(".nsewdrag").hover();
+    await chart.locator(".hovertext").getByText(formatted, { exact: true }).waitFor();
+  }
+});
+
 test("the activity explorer uses the uploaded intervals and distinguishes equal totals", async (t) => {
   const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
   t.after(() => browser.close());

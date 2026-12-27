@@ -252,6 +252,19 @@ def bar_chart(df, x, y, color=None, title="", y_label="", thresholds=None, heigh
     if y_label:
         fig.update_yaxes(title_text=y_label)
     _single_day_axis(fig, df, x)
+    if x == "week":
+        # Plotly puts date ticks on Sundays and switches to sub-second ticks
+        # for a single date. Give every Monday a slot, even across gaps.
+        starts = pd.to_datetime(df[x])
+        mondays = pd.date_range(starts.min(), starts.max(), freq="W-MON")
+        fig.update_traces(x=starts.dt.strftime("%Y-%m-%d").tolist())
+        fig.update_xaxes(
+            type="category",
+            categoryorder="array",
+            categoryarray=mondays.strftime("%Y-%m-%d").tolist(),
+            automargin=True,
+            nticks=4,
+        )
     if len(df) > 1:
         fig.update_xaxes(tickangle=-45)
     return _apply_defaults(fig, title, height)

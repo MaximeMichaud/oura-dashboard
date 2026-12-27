@@ -200,10 +200,12 @@ def _other_dates(provider) -> str:
     return "For other dates, use Custom dates in the sidebar, up to a year at a time with a live connection."
 
 
-def _range_note(start: date, end: date, last: date) -> str:
+def _range_note(provider, start: date, end: date, last: date) -> str:
     """Say which days count, in which time zone, and why the final one may be left out."""
     note = f"{start} to {last}"
     if st.session_state.get("provider_mode") == "export":
+        if last < end < provider.last_day:
+            return note + ". Today is not included"
         return note + ("" if last == end else ". The last day in your files may be partial and is left out")
     if zone := st.session_state.get("user_timezone"):
         note += f" · {zone}"
@@ -231,7 +233,7 @@ def _show_missing_days(provider, start: date, end: date, last: date, fields: tup
         st.markdown(f"**{len(rows)} of {total} {'is' if len(rows) == 1 else 'are'} incomplete**")
     else:
         st.markdown(f"**No missing readings in {total}**")
-    st.caption(f"{_range_note(start, end, last)}.")
+    st.caption(f"{_range_note(provider, start, end, last)}.")
     _table(
         f"Days with a reading, out of {len(days)}",
         tuple(_MEASURES[field][0] for field in fields),
@@ -309,7 +311,7 @@ def _show_comparison(provider, start: date, end: date, last: date, fields: tuple
         st.info(f"Comparing takes at least two finished days. {_other_dates(provider)}")
         return
     first, second = _pick_periods(defaults, start, last)
-    st.caption(f"Available: {_range_note(start, end, last)}. {_other_dates(provider)}")
+    st.caption(f"Available: {_range_note(provider, start, end, last)}. {_other_dates(provider)}")
     if problem := period_problem(first, second, start, last):
         st.warning(problem)
         return

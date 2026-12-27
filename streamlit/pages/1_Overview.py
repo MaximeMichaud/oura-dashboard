@@ -99,8 +99,10 @@ if not trend_df.empty and start <= recent.start:
     st.subheader("Last 7 Complete Days")
     if end_complete:
         exclusion = "Includes the final date of your selection."
+    elif from_files and end == provider.last_day:
+        exclusion = "The last export day may be partial and is excluded."
     else:
-        exclusion = "The last export day may be partial and is excluded." if from_files else "Today is not included."
+        exclusion = "Today is not included."
     if comparable:
         note = f", compared with {previous.start} to {previous.end}. {exclusion}"
     else:
@@ -263,10 +265,13 @@ for col, key, color, title in [
         df = weekly.get(key)
         if df is not None and has_readings(df, "value"):
             fig = bar_chart(df, "week", "value", color=color, title=title)
-            reading = "%{y:,.0f}" if key == "steps" else "%{y:.1f}"
+            # Use Python's rounding on both the card and the tooltip. Plotly
+            # would round halfway cases up even when the card rounds down.
+            decimals = 0 if key == "steps" else 1
             fig.update_traces(
                 customdata=df["days"],
                 marker_opacity=[1 if days == 7 else 0.45 for days in df["days"]],
-                hovertemplate="Week of %{x|%Y-%m-%d}<br>" + reading + "<br>%{customdata} of 7 days<extra></extra>",
+                hovertext=[f"{v:,.{decimals}f}" if pd.notna(v) else "" for v in df["value"]],
+                hovertemplate="Week of %{x}<br>%{hovertext}<br>%{customdata} of 7 days<extra></extra>",
             )
             st.plotly_chart(fig, width="stretch")
