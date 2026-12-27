@@ -221,7 +221,7 @@ Context and Ring use the API or a synced database.
 | Readiness | Temperature deviation and all nine score contributors. Choose Body, Sleep or Activity to see the factors in each group and which ones are missing. |
 | Activity | Step calendar, [five-minute activity blocks](docs/operations.md#five-minute-activity), time without the ring and sleep after each workout day. |
 | Body | SpO₂, stress, recovery, cardiovascular age, pulse wave velocity and VO₂ max. A diamond marks the first reading whose [algorithm version](docs/operations.md#how-to-read-the-dashboards) differs from the last known one. |
-| Heart Rate | Daytime samples, their sources and the daily minimum, average and maximum. |
+| Heart Rate | See when your pulse changed, filter by source and [download the daily range](docs/exports.md#inspect-daily-heart-rate). |
 | Context | Tags, sessions and rest mode. Inspect scores up to seven days either side of an event and compare the nights around a habit. |
 | Ring | Battery and charging history, hardware, firmware and a profile without email. |
 

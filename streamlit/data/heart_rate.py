@@ -33,6 +33,36 @@ class HeartRateData(NamedTuple):
     daily: pd.DataFrame
 
 
+def chart_interval(start: date, end: date, count: int) -> int:
+    """Keep small selections intact. Larger selections use about 5,000 intervals per source at most."""
+    if count <= 5000:
+        return 0
+    # Every step divides a civil day. Group by offset too, so the two copies
+    # of a repeated local hour remain separate, even at a repeated midnight.
+    minutes = ((end - start).days + 1) * 1440
+    return next(
+        (step for step in (1, 2, 5, 10, 15, 30, 60, 120, 180, 240, 360, 480, 720) if step * 5000 >= minutes), 1440
+    )
+
+
+def chart_series(frame: pd.DataFrame, start: date, end: date, zone: ZoneInfo) -> pd.DataFrame:
+    """Put each local interval's mean at the time of its first actual sample."""
+    minutes = chart_interval(start, end, len(frame))
+    if not minutes:
+        return frame.copy()
+    stamps = frame["timestamp"]
+    wall = stamps.dt.tz_convert(zone).dt.tz_localize(None)
+    result = (
+        frame.assign(bucket=wall.dt.floor(f"{minutes}min"), offset=wall - stamps.dt.tz_localize(None))
+        .groupby(["bucket", "offset", "source"], as_index=False)
+        .agg(timestamp=("timestamp", "min"), bpm=("bpm", "mean"))
+        .sort_values("timestamp", ignore_index=True)[["timestamp", "bpm", "source"]]
+    )
+    result["bpm"] = result["bpm"].map(_average_bpm)
+    result.attrs["interval_minutes"] = minutes
+    return result
+
+
 def summary(frame: pd.DataFrame) -> dict:
     if frame.empty:
         return {}

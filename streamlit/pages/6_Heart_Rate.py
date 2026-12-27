@@ -2,11 +2,11 @@
 
 from datetime import date, timedelta
 
-from components.charts import line_chart, local_sample_axis, pie_chart
+from components.charts import heart_rate_chart, line_chart, pie_chart
 from components.exports import download_daily_csv
 from components.icons import page_icon
 from components.metrics import stat_card
-from components.theme import BLUE, GREEN, ORANGE, PURPLE, RED
+from components.theme import BLUE, GREEN, ORANGE, RED, heart_rate_color
 from data.providers import get_provider
 
 import streamlit as st
@@ -37,24 +37,23 @@ with c4:
 left, right = st.columns([2, 1])
 with left:
     if not series.empty:
-        pivot = series.pivot_table(index="timestamp", columns="source", values="bpm", aggfunc="mean").reset_index()
-        cols = [c for c in pivot.columns if c != "timestamp"]
-        fig = line_chart(
-            pivot,
-            "timestamp",
-            cols,
-            colors=[BLUE, ORANGE, GREEN, RED, PURPLE][: len(cols)],
-            title="Heart Rate by Source",
-            y_label="bpm",
-            smooth=False,
-        )
-        local_sample_axis(fig, pivot["timestamp"], st.session_state.get("user_timezone", "UTC"))
+        fig = heart_rate_chart(series, st.session_state.get("user_timezone", "UTC"))
         st.plotly_chart(fig, width="stretch")
+        if minutes := series.attrs.get("interval_minutes"):
+            st.caption(
+                f"Each point shows a {minutes}-minute average for one source, at its first sample in that interval. "
+                "The cards, daily chart and CSV use all samples."
+            )
     else:
         st.info("No heart rate data available.")
 with right:
     if not sources.empty:
-        fig = pie_chart(sources["source"], sources["count"], title="Samples by Source")
+        fig = pie_chart(
+            sources["source"],
+            sources["count"],
+            colors=[heart_rate_color(s) for s in sources["source"]],
+            title="Samples by Source",
+        )
         st.plotly_chart(fig, width="stretch")
     else:
         st.info("No source data available.")

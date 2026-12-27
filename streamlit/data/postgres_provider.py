@@ -11,7 +11,7 @@ from components.db import get_engine, query_df
 
 import streamlit as st
 from data import ring
-from data.heart_rate import HeartRateData, local_day_start, nightly_hrv
+from data.heart_rate import HeartRateData, chart_interval, local_day_start, nightly_hrv
 from data.periods import read_dates
 
 
@@ -794,10 +794,12 @@ class PostgresProvider:
     # ------------------------------------------------------------------
     def heart_rate_data(self, start: date, end: date) -> HeartRateData:
         zone = _display_timezone()
+        sources = self._heart_rate_sources(start, end, zone)
+        minutes = chart_interval(start, end, sources["count"].sum())
         return HeartRateData(
             self._heart_rate_summary(start, end, zone),
-            self._heart_rate_series(start, end, zone),
-            self._heart_rate_sources(start, end, zone),
+            self._heart_rate_series(start, end, zone, minutes),
+            sources,
             self._heart_rate_daily(start, end, zone),
         )
 
@@ -817,19 +819,33 @@ class PostgresProvider:
         return df.iloc[0].to_dict() if not df.empty else {}
 
     def heart_rate_series(self, start: date, end: date) -> pd.DataFrame:
-        return self._heart_rate_series(start, end, _display_timezone())
+        zone = _display_timezone()
+        sources = self._heart_rate_sources(start, end, zone)
+        return self._heart_rate_series(start, end, zone, chart_interval(start, end, sources["count"].sum()))
 
     @_cached_read()
-    def _heart_rate_series(self, start: date, end: date, display_timezone: str) -> pd.DataFrame:
-        return query_df(
+    def _heart_rate_series(self, start: date, end: date, display_timezone: str, minutes: int) -> pd.DataFrame:
+        params = _sample_bounds(start, end, display_timezone)
+        if not minutes:
+            return query_df(
+                f"SELECT timestamp, bpm, source FROM heartrate WHERE {_LOCAL_TIMESTAMP_RANGE} ORDER BY timestamp",
+                params,
+            )
+        # Match the live chart's local time buckets, keeping repeated hours
+        # separate and using the first measurement instead of an invented time.
+        frame = query_df(
             f"""
-            SELECT date_bin(interval '15 minutes', timestamp, TIMESTAMPTZ '2000-01-01') AS timestamp,
-                   source, AVG(bpm)::numeric(5,1) AS bpm
+            SELECT MIN(timestamp) AS timestamp, AVG(bpm)::numeric(5,1) AS bpm, source
             FROM heartrate WHERE {_LOCAL_TIMESTAMP_RANGE}
-            GROUP BY 1, 2 ORDER BY 1
+            GROUP BY source,
+                date_bin(make_interval(mins => :minutes), timestamp AT TIME ZONE :tz, TIMESTAMP '2000-01-01'),
+                (timestamp AT TIME ZONE :tz) - (timestamp AT TIME ZONE 'UTC')
+            ORDER BY 1
             """,
-            _sample_bounds(start, end, display_timezone),
+            {**params, "minutes": minutes},
         )
+        frame.attrs["interval_minutes"] = minutes
+        return frame
 
     def heart_rate_daily(self, start: date, end: date) -> pd.DataFrame:
         return self._heart_rate_daily(start, end, _display_timezone())

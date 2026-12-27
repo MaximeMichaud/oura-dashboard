@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Leave gaps between heart rate samples, keep source colors consistent and label averages with their first reading. Streamlit groups long histories for faster zooming. The daily CSV still uses every reading.
 * Leave gaps in resilience for unmeasured days. Show the breathing disturbance index out of 100, VO₂ max in mL/kg/min and cardiovascular age up to 100 years in Streamlit and Grafana.
 * Mark an observed change in Oura's algorithm even when the previous known version predates the selected period. Identify today's stress and recovery durations as partial.
 * Keep cards and daily charts in sync after an import. **Refresh readings** reloads the source in the current session.

@@ -1963,8 +1963,11 @@ def test_sensor_charts_match_the_selected_clock_even_when_an_hour_repeats(monkey
     if "07-01" in expected[0]:
         assert before == pd.Timestamp("2026-07-01 22:30")
     else:
-        ticks = _chart(app, title)["layout"]["xaxis"]["ticktext"]
-        assert "EDT" in ticks[0] and "EST" in ticks[-1]
+        # A fixed list of ticks disappears when the user zooms between them.
+        axis = _chart(app, title)["layout"]["xaxis"]
+        assert "tickvals" not in axis and axis.get("tickmode", "auto") == "auto"
+        assert "UTC" in axis["title"]["text"] and "local" in axis["title"]["text"]
+        assert any("%Y" in stop["value"] for stop in axis["tickformatstops"])
 
 
 def test_overview_keeps_a_missing_calendar_day_out_of_both_score_lines(monkeypatch):
@@ -2112,3 +2115,155 @@ def test_api_resilience_omitted_level_does_not_fill_or_hide_missing_days():
     provider._request = lambda *_args, **_kwargs: _api_response(data=[{"day": "2026-12-14"}])
     result = provider.resilience_timeline(date(2026, 12, 12), date(2026, 12, 27))
     assert len(result) == 1 and result.level.isna().all()
+
+
+@pytest.mark.parametrize("mode", ["api", "postgres"])
+@pytest.mark.parametrize(
+    ("zone", "start", "span", "minutes"),
+    [
+        ("America/Toronto", date(2026, 10, 10), 31, 10),
+        ("America/Havana", date(2026, 10, 1), 91, 30),
+        ("Asia/Kathmandu", date(2026, 9, 10), 91, 30),
+        ("Australia/Lord_Howe", date(2026, 4, 1), 181, 60),
+        ("Pacific/Chatham", date(2025, 12, 31), 366, 120),
+    ],
+)
+def test_long_pulse_charts_do_not_mix_dates_sources_or_repeated_clock_hours(
+    request, monkeypatch, mode, zone, start, span, minutes
+):
+    """A group starts at an actual reading and never borrows bpm from an adjacent local date."""
+    tz = ZoneInfo(zone)
+    end = start + timedelta(days=span - 1)
+    monkeypatch.setattr(providers.st, "session_state", {"user_timezone": zone})
+    st.cache_data.clear()
+    # Include both occurrences of the repeated hour, plus the first minute and
+    # last minute of each local day. A dense burst brings the total above 5,000.
+    instants = {
+        datetime.combine(start, datetime.min.time(), tz).astimezone(timezone.utc) + timedelta(seconds=i)
+        for i in range(1, 5002)
+    }
+    for i in range(span):
+        day = start + timedelta(days=i)
+        for hour, minute in [(0, 0), (0, 1), (0, 2), (0, 3), (1, 54), (3, 3), (23, 59)]:
+            for fold in [0, 1]:
+                sample = datetime(day.year, day.month, day.day, hour, minute, 5, tzinfo=tz, fold=fold)
+                actual = sample.astimezone(timezone.utc)
+                if actual.astimezone(tz).date() == day:
+                    instants.add(actual)
+
+    expected = {}
+    rows = []
+    for stamp in sorted(instants):
+        local = stamp.astimezone(tz)
+        source = "rest" if local.minute % 5 == 1 else "awake"
+        bpm = 50 + 30 * (local.day % 2) + 5 * local.fold + (source == "rest") + (local.minute % 3)
+        key = (local.date(), local.utcoffset(), (local.hour * 60 + local.minute) // minutes, source)
+        point = expected.setdefault(key, (stamp, []))
+        point[1].append(bpm)
+        rows.append({"timestamp": stamp.isoformat(), "bpm": bpm, "source": source})
+
+    if mode == "api":
+        provider = ApiProvider("test-token")
+
+        def get(_url, params):
+            first, last = map(datetime.fromisoformat, [params["start_datetime"], params["end_datetime"]])
+            assert last - first <= timedelta(days=30)
+            return _api_response(
+                data=[r for r in reversed(rows) if first <= datetime.fromisoformat(r["timestamp"]) <= last]
+            )
+
+        provider._request = Mock(side_effect=get)
+    else:
+        conn = request.getfixturevalue("frontend_pg_connection")
+        conn.exec_driver_sql("CREATE TEMP TABLE heartrate (timestamp timestamptz, bpm int, source text) ON COMMIT DROP")
+        conn.execute(text("INSERT INTO heartrate VALUES (:timestamp, :bpm, :source)"), rows)
+        provider = PostgresProvider()
+
+    data = provider.heart_rate_data(start, end)
+    assert data.sources["count"].sum() == len(instants)
+    assert len(data.daily) == span
+    assert data.summary["maximum"] == max(row["bpm"] for row in rows)
+    assert len(data.series) == len(expected)
+    assert data.series["timestamp"].is_monotonic_increasing
+    points = {(p.timestamp, p.source): p.bpm for p in data.series.itertuples()}
+    for (*_, source), (stamp, samples) in expected.items():
+        # Exact half-up rounding by counting tenths using integers.
+        assert points[stamp, source] == ((sum(samples) * 20 + len(samples)) // (2 * len(samples))) / 10
+    if mode == "api":
+        requests_made = provider._request.call_count
+        assert requests_made >= 2
+    pd.testing.assert_frame_equal(provider.heart_rate_series(start, end), data.series)
+    assert data.series.attrs["interval_minutes"] == minutes
+    if mode == "api":
+        assert provider._request.call_count == requests_made
+
+
+@pytest.mark.parametrize("mode", ["api", "postgres"])
+def test_five_thousand_samples_keep_their_exact_instants_and_values(request, monkeypatch, mode):
+    monkeypatch.setattr(providers.st, "session_state", {"user_timezone": "UTC"})
+    st.cache_data.clear()
+    first = datetime(2026, 2, 1, 0, 1, 20, tzinfo=timezone.utc)
+    rows = [
+        dict(timestamp=(first + timedelta(minutes=i)).isoformat(), bpm=60 + i % 3, source="awake") for i in range(5000)
+    ]
+    if mode == "api":
+        provider = ApiProvider("test-token")
+        provider._request = Mock(return_value=_api_response(data=rows))
+    else:
+        conn = request.getfixturevalue("frontend_pg_connection")
+        conn.exec_driver_sql("CREATE TEMP TABLE heartrate (timestamp timestamptz, bpm int, source text) ON COMMIT DROP")
+        conn.execute(text("INSERT INTO heartrate VALUES (:timestamp, :bpm, :source)"), rows)
+        provider = PostgresProvider()
+    points = provider.heart_rate_series(first.date(), first.date() + timedelta(days=3))
+    assert len(points) == len(rows)
+    assert points["timestamp"].iloc[0] == first
+    assert points["bpm"].tolist() == [row["bpm"] for row in rows]
+    assert not points.attrs.get("interval_minutes")
+
+
+def test_heart_rate_does_not_bridge_a_40_hour_gap_or_reassign_source_colors(monkeypatch):
+    provider = ApiProvider("test-token")
+    start = date(2026, 12, 22)
+    end = date(2026, 12, 24)
+    samples = [
+        {"timestamp": "2026-12-22T17:00:00Z", "source": "awake", "bpm": 65},
+        {"timestamp": "2026-12-24T09:00:00Z", "source": "awake", "bpm": 89},
+    ]
+    provider._fetch_cached = lambda *_args, **_kwargs: list(samples)
+    palette = {}
+    for sources in [(), ("workout", "sleep"), ("session", "rest", "live", "future")]:
+        for i, source in enumerate(sources):
+            samples.append({"timestamp": f"2026-12-24T{10 + i}:0{len(samples)}:00Z", "source": source, "bpm": 80})
+        app = _run_page(monkeypatch, "6_Heart_Rate.py", provider, start, end)
+        chart = _chart(app, "Heart Rate by Source")
+        (pie,) = _chart(app, "Samples by Source")["data"]
+        colors = dict(zip(pie["labels"], pie["marker"]["colors"], strict=True))
+        assert len(set(colors.values())) == len(colors)
+        assert set(colors) == {r["source"] for r in samples}
+        assert all(colors[source] == color for source, color in palette.items())
+        for trace in chart["data"]:
+            assert trace["mode"] == "markers"
+            assert trace["marker"]["color"] == colors[trace["name"]]
+            readings = [r for r in samples if r["source"] == trace["name"]]
+            assert _plot_values(trace["y"]) == [r["bpm"] for r in sorted(readings, key=lambda r: r["timestamp"])]
+        palette = colors
+
+
+def test_heart_rate_explains_long_intervals_and_keeps_raw_counts(monkeypatch):
+    provider = ApiProvider("test-token")
+    samples = [
+        {
+            "timestamp": (datetime(2026, 12, 3, tzinfo=timezone.utc) + timedelta(seconds=i)).isoformat(),
+            "source": "awake",
+            "bpm": 70 if i else 90,
+        }
+        for i in range(5001)
+    ]
+    provider._fetch_cached = lambda *_args, **_kwargs: samples
+    app = _run_page(monkeypatch, "6_Heart_Rate.py", provider, date(2026, 11, 25), date(2026, 12, 25))
+    assert any("10-minute average" in caption.value and "first sample" in caption.value for caption in app.caption)
+    (trace,) = _chart(app, "Heart Rate by Source")["data"]
+    assert "10-minute average" in trace["hovertemplate"]
+    assert _plot_values(trace["y"]) == [70] * 9
+    assert _card_text(app, "Maximum") == "90 bpm"
+    assert _plot_values(_chart(app, "Samples by Source")["data"][0]["values"]) == [5001]

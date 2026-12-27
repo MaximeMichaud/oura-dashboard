@@ -8,7 +8,7 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
 import streamlit as st
-from components.theme import get_threshold_color, hex_to_rgba
+from components.theme import get_threshold_color, heart_rate_color, hex_to_rgba
 
 # Leave room for titles when a touch device keeps the Plotly toolbar visible.
 COMPACT_TOOLBAR = {
@@ -42,25 +42,59 @@ def _apply_defaults(fig, title="", height=None):
     return fig
 
 
-def local_sample_axis(fig, timestamps, timezone_name: str):
-    """Label samples in the selected zone without folding repeated hours onto each other."""
+def _sample_times(fig, timestamps, timezone_name: str):
+    """Let Plotly recompute date labels on zoom. Tooltips always show local time."""
     times = pd.DatetimeIndex(timestamps)
-    if times.empty or times.tz is None:  # Demo data already uses local wall time.
-        return
+    if times.tz is None:  # Demo data already uses local wall time.
+        return times, times.strftime("%Y-%m-%d %H:%M")
     local = times.tz_convert(timezone_name)
     wall = local.tz_localize(None)
     utc = times.tz_convert(None)
     offset_changes = (wall - utc).nunique() > 1
-    fig.update_traces(
-        x=utc if offset_changes else wall,
-        hovertext=local.strftime("%Y-%m-%d %H:%M %Z"),
-        hovertemplate="%{hovertext}<br>%{y}<extra>%{fullData.name}</extra>",
-    )
     if offset_changes:
-        # Plotly ignores UTC offsets. Use a continuous axis and local labels.
-        ticks = pd.date_range(times[0], times[-1], periods=5)
-        labels = ticks.tz_convert(timezone_name).strftime("%b %d<br>%H:%M %Z")
-        fig.update_xaxes(tickvals=ticks.tz_convert(None), ticktext=labels)
+        # Plotly ignores offsets. Keep an absolute axis and distinguish both
+        # occurrences of the same clock time in the point labels.
+        fig.update_xaxes(
+            title_text="UTC axis · local time on each point",
+            automargin=True,
+            nticks=5,
+            tickformatstops=[
+                dict(dtickrange=[1000, 86_400_000], value="%H:%M\n%b %d, %Y"),
+                dict(dtickrange=[86_400_000, "M1"], value="%b %d\n%Y"),
+                dict(dtickrange=["M1", None], value="%b\n%Y"),
+            ],
+        )
+    return (utc if offset_changes else wall), local.strftime("%Y-%m-%d %H:%M %Z")
+
+
+def local_sample_axis(fig, timestamps, timezone_name: str):
+    """Label a series of time-stamped sensor readings on the selected clock."""
+    x, labels = _sample_times(fig, timestamps, timezone_name)
+    fig.update_traces(x=x, hovertext=labels, hovertemplate="%{hovertext}<br>%{y}<extra>%{fullData.name}</extra>")
+
+
+def heart_rate_chart(series: pd.DataFrame, timezone_name: str):
+    """Show only measured points, leaving gaps even for consecutive rows of the same source."""
+    fig = go.Figure()
+    x, labels = _sample_times(fig, series["timestamp"], timezone_name)
+    minutes = series.attrs.get("interval_minutes")
+    reading = f"{minutes}-minute average · %{{y:.1f}}" if minutes else "%{y}"
+    points = series.assign(x=x, local=labels)
+    for source, values in points.groupby("source"):
+        fig.add_trace(
+            go.Scatter(
+                x=values["x"],
+                y=values["bpm"],
+                name=source,
+                mode="markers",
+                marker=dict(color=heart_rate_color(source), size=4 if len(values) > 500 else 7, opacity=0.85),
+                hovertext=values["local"],
+                hovertemplate="%{hovertext}<br>" + reading + " bpm<extra>%{fullData.name}</extra>",
+            )
+        )
+    fig.update_yaxes(title_text="bpm")
+    fig.update_layout(showlegend=True)
+    return _apply_defaults(fig, "Heart Rate by Source")
 
 
 def seven_day_trend(fetch, start: date, end: date, column: str) -> pd.DataFrame:

@@ -36,16 +36,38 @@
     {
       "id": 5, "title": "Heart Rate by Source", "type": "timeseries", "gridPos": {"x": 0, "y": 4, "w": 18, "h": 9},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "oura-pg"},
-      "targets": [{"refId": "A", "format": "time_series", "rawSql": "SELECT $__timeGroupAlias(timestamp, '15m'), source AS metric, AVG(bpm) AS value FROM heartrate WHERE $__timeFilter(timestamp) GROUP BY 1, 2 ORDER BY 1"}],
-      "fieldConfig": {"defaults": {"unit": "bpm", "custom": {"drawStyle": "line", "lineWidth": 1, "showPoints": "never", "spanNulls": true}}, "overrides": []},
+      "description": "Each dot is the average for one source in a 15-minute interval, shown at its first sample. The cards, source totals and daily range use all readings.",
+      "targets": [{"refId": "A", "format": "time_series", "rawSql": "SELECT MIN(timestamp) AS time, source AS metric, AVG(bpm)::numeric(5,1) AS value\nFROM heartrate\nWHERE $__timeFilter(timestamp)\nGROUP BY source, date_bin(interval '15 minutes', timestamp, TIMESTAMPTZ '2000-01-01 00:00+00')\nORDER BY 1"}],
+      "fieldConfig": {
+        "defaults": {"unit": "bpm", "custom": {"drawStyle": "points", "pointSize": 4, "showPoints": "always", "spanNulls": false}},
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "awake"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#7EB2DD"}}]},
+          {"matcher": {"id": "byName", "options": "live"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#17BECF"}}]},
+          {"matcher": {"id": "byName", "options": "rest"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#73BF69"}}]},
+          {"matcher": {"id": "byName", "options": "session"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#E377C2"}}]},
+          {"matcher": {"id": "byName", "options": "sleep"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#9467BD"}}]},
+          {"matcher": {"id": "byName", "options": "workout"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#FF7F0E"}}]}
+        ]
+      },
       "options": {"legend": {"displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "multi"}}
     },
     {
       "id": 6, "title": "Samples by Source", "type": "piechart", "gridPos": {"x": 18, "y": 4, "w": 6, "h": 9},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "oura-pg"},
       "targets": [{"refId": "A", "format": "table", "rawSql": "SELECT source, COUNT(*) AS samples FROM heartrate WHERE $__timeFilter(timestamp) GROUP BY source ORDER BY samples DESC"}],
-      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
-      "options": {"displayLabels": ["name", "percent"], "legend": {"displayMode": "list", "placement": "bottom"}, "pieType": "donut", "reduceOptions": {"calcs": ["lastNotNull"], "values": true}}
+      "transformations": [{"id": "rowsToFields", "options": {}}],
+      "fieldConfig": {
+        "defaults": {"unit": "short"},
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "awake"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#7EB2DD"}}]},
+          {"matcher": {"id": "byName", "options": "live"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#17BECF"}}]},
+          {"matcher": {"id": "byName", "options": "rest"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#73BF69"}}]},
+          {"matcher": {"id": "byName", "options": "session"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#E377C2"}}]},
+          {"matcher": {"id": "byName", "options": "sleep"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#9467BD"}}]},
+          {"matcher": {"id": "byName", "options": "workout"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#FF7F0E"}}]}
+        ]
+      },
+      "options": {"displayLabels": ["name", "percent"], "legend": {"displayMode": "list", "placement": "bottom"}, "pieType": "donut", "reduceOptions": {"calcs": ["lastNotNull"], "values": false}}
     },
     {
       "id": 7, "title": "Daily Heart Rate Range", "type": "timeseries", "gridPos": {"x": 0, "y": 13, "w": 24, "h": 8},

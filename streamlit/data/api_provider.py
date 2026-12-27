@@ -954,7 +954,7 @@ class ApiProvider:
         frame = self._heart_rate_frame(start, end)
         return heart_rate.HeartRateData(
             heart_rate.summary(frame),
-            self._sample_series(frame, start, end),
+            heart_rate.chart_series(frame, start, end, self._user_timezone()),
             heart_rate.sources(frame),
             heart_rate.daily(frame, self._user_timezone()),
         )
@@ -963,18 +963,7 @@ class ApiProvider:
         return heart_rate.summary(self._heart_rate_frame(start, end))
 
     def heart_rate_series(self, start: date, end: date) -> pd.DataFrame:
-        return self._sample_series(self._heart_rate_frame(start, end), start, end)
-
-    @staticmethod
-    def _sample_series(df: pd.DataFrame, start: date, end: date) -> pd.DataFrame:
-        if len(df) <= 5000:
-            return df.copy()
-        bucket_minutes = max(1, ((end - start).days * 24 * 60 + 4999) // 5000)
-        return (
-            df.groupby([pd.Grouper(key="timestamp", freq=f"{bucket_minutes}min"), "source"], as_index=False)["bpm"]
-            .mean()
-            .dropna()
-        )
+        return heart_rate.chart_series(self._heart_rate_frame(start, end), start, end, self._user_timezone())
 
     def heart_rate_daily(self, start: date, end: date) -> pd.DataFrame:
         return heart_rate.daily(self._heart_rate_frame(start, end), self._user_timezone())

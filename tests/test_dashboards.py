@@ -924,3 +924,48 @@ def test_resilience_stops_at_the_next_local_midnight_even_across_gaps(
         assert row["time"] == datetime.combine(day, time.min, zone)
         assert row["timeEnd"] == datetime.combine(day + timedelta(days=1), time.min, zone)
     assert rows[0]["timeEnd"] - rows[0]["time"] == timedelta(hours=hours)
+
+
+def test_grafana_source_colors_match_the_dot_chart_and_donut(loaded_dashboards):
+    from components.theme import HEART_RATE_COLORS
+
+    dashboard = next(d for d in loaded_dashboards if d["uid"] == "oura-heart-rate")
+    for panel_id in (5, 6):
+        panel = next(p for p in dashboard["panels"] if p["id"] == panel_id)
+        config = panel["fieldConfig"]
+        palette = {
+            rule["matcher"]["options"]: rule["properties"][0]["value"]["fixedColor"] for rule in config["overrides"]
+        }
+        assert palette == HEART_RATE_COLORS
+        if panel_id == 5:
+            assert config["defaults"]["custom"]["drawStyle"] == "points"
+            assert config["defaults"]["custom"]["spanNulls"] is False
+            assert "15-minute" in panel["description"]
+        else:
+            assert panel["transformations"][0]["id"] == "rowsToFields"
+
+
+def test_pulse_dots_use_the_first_actual_sample_for_each_source_across_a_repeated_hour(
+    dashboard_connection, loaded_dashboards
+):
+    dashboard_connection.exec_driver_sql(
+        "CREATE TEMP TABLE heartrate (timestamp timestamptz, bpm integer, source text) ON COMMIT DROP"
+    )
+    dashboard_connection.exec_driver_sql(
+        """
+        INSERT INTO heartrate VALUES
+            ('2026-11-01 01:04:00-04', 60, 'awake'),
+            ('2026-11-01 01:05:00-04', 64, 'awake'),
+            ('2026-11-01 01:06:00-04', 90, 'workout'),
+            ('2026-11-01 01:04:00-05', 66, 'awake'),
+            ('2026-11-03 01:08:00-05', 80, 'awake')
+        """
+    )
+    sql = dashboard_sql(loaded_dashboards, "oura-heart-rate", 5, "2026-11-01", "2026-11-03", "America/Toronto")
+    rows = dashboard_connection.exec_driver_sql(sql).all()
+    assert [(t.astimezone(timezone.utc).strftime("%d %H:%M"), source, bpm) for t, source, bpm in rows] == [
+        ("01 05:04", "awake", 62),
+        ("01 05:06", "workout", 90),
+        ("01 06:04", "awake", 66),
+        ("03 06:08", "awake", 80),
+    ]

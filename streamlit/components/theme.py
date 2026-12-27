@@ -15,6 +15,22 @@ LIGHT_BLUE = "#7EB2DD"
 PINK = "#E377C2"
 DARK_GREEN = "#145A32"
 
+# Keep the same color on the time plot and the source breakdown, even if
+# the selected period contains only a subset of the six Oura sources.
+HEART_RATE_COLORS = {
+    "awake": LIGHT_BLUE,
+    "workout": ORANGE,
+    "rest": GREEN_LIGHT,
+    "sleep": PURPLE,
+    "session": PINK,
+    "live": CYAN,
+}
+
+
+def heart_rate_color(source: str) -> str:
+    return HEART_RATE_COLORS.get(source, "#929AA7")
+
+
 # Sleep phase colors
 SLEEP_PHASE_COLORS = {
     "Deep": BLUE,

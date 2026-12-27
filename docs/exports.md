@@ -202,6 +202,17 @@ leaves the difference blank. Each device keeps its own scores.
 
 ## Inspect daily heart rate
 
+In **Heart Rate by Source**, select a source in the legend to hide or show it. The same
+color identifies that source in **Samples by Source**. A gap between points can mean
+that the ring took no readings. Zoom in to see the dates and hover or tap a point to
+check its local time.
+
+Streamlit plots individual readings for up to 5,000 samples. For longer histories, it
+groups readings by source and local time interval. The caption gives the interval size.
+Each point shows the average at the time of the first reading in that group. If the
+UTC offset changes, the axis uses UTC to keep repeated hours distinct. The point
+labels still show local time. Grafana uses fixed 15-minute intervals for the same chart.
+
 Download the CSV from **Heart Rate** and save the file as `oura-heart-rate.csv`. This example
 shows the last seven dates with readings, in beats per minute. The CSV uses the sidebar time zone.
 Each instant counts once, even if Oura returns a correction with another UTC offset or source.
