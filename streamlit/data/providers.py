@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import os
 import time
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
+from contextvars import ContextVar
 from pathlib import Path
 
 import requests
@@ -62,6 +63,21 @@ class AccessRefused(Exception):
     """Oura accepted the token but not this collection. Carries nothing from the response."""
 
 
+_DAILY = frozenset({"daily_sleep", "daily_readiness", "daily_activity"})
+_optional_daily: ContextVar[set[str] | None] = ContextVar("optional_daily", default=None)
+
+
+@contextmanager
+def optional_daily_readings():
+    """Keep independent scores available during this read and report the refused collections."""
+    refused: set[str] = set()
+    token = _optional_daily.set(refused)
+    try:
+        yield refused
+    finally:
+        _optional_daily.reset(token)
+
+
 class _ApiConnection(ApiProvider):
     """Ask to reconnect when Oura rejects the token, and name the collections it refuses to share."""
 
@@ -102,6 +118,10 @@ class _ApiConnection(ApiProvider):
                 return records
         self._refused_here.add(endpoint)
         self._show_notice()
+        optional = _optional_daily.get()
+        if optional is not None and endpoint in _DAILY:
+            optional.add(endpoint)
+            return []
         # Each section of the home page reports its own failure. An empty answer would be worse there:
         # without the workouts, every night would count as a night with no workout logged.
         if self._notice is None or _on_home_page():

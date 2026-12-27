@@ -15,7 +15,7 @@ st.set_page_config(
 from components.personal import show_night_history, show_sync  # noqa: E402
 from components.sidebar import render_sidebar  # noqa: E402
 from components.year_report import show_sleep_year  # noqa: E402
-from data.providers import get_provider  # noqa: E402
+from data.providers import get_provider, optional_daily_readings  # noqa: E402
 
 render_sidebar()
 st.title("Oura Dashboard")
@@ -47,16 +47,21 @@ def show_scores() -> None:
         except Exception:
             return None
 
-    scores = load(provider.scores_trend)
-    activity = load(provider.activity_trend)
+    with optional_daily_readings() as refused:
+        scores = load(provider.scores_trend)
+        activity = load(provider.activity_trend)
     st.caption(f"Scores for {today} · {timezone}")
     if scores is None or activity is None:
         st.warning("Some scores could not be loaded. Check your connection and try again.")
-    for column, (label, data, key) in zip(
+    for column, (label, data, key, collection) in zip(
         st.columns(3),
-        [("Sleep", scores, "sleep_score"), ("Readiness", scores, "readiness_score"), ("Activity", activity, "score")],
+        [
+            ("Sleep", scores, "sleep_score", "daily_sleep"),
+            ("Readiness", scores, "readiness_score", "daily_readiness"),
+            ("Activity", activity, "score", "daily_activity"),
+        ],
     ):
-        if data is None:
+        if data is None or collection in refused:
             column.metric(label, "Unavailable")
             continue
         daily = data.reindex(columns=["day", key]).dropna()
@@ -74,7 +79,8 @@ def show_scores() -> None:
 
 show_night_history(get_provider(), st.session_state["start_date"], st.session_state["end_date"])
 page_link("2_Sleep", "Explore sleep stages and HRV", "bedtime")
-show_sleep_year(get_provider(), timezone)
+with optional_daily_readings():
+    show_sleep_year(get_provider(), timezone)
 
 st.subheader("Explore your data")
 if mode == "export":

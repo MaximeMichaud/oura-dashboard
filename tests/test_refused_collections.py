@@ -13,7 +13,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 import requests
-from components import sidebar
+from components import sidebar, year_report
 from data import demo_provider, providers
 from data.api_provider import ApiProvider
 from streamlit.testing.v1 import AppTest
@@ -151,6 +151,7 @@ def oura(monkeypatch):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("OURA_TOKEN", TOKEN)
     monkeypatch.setattr(sidebar, "_today_in_timezone", lambda _zone, _now=None: TODAY)
+    monkeypatch.setattr(year_report, "_today_in_timezone", sidebar._today_in_timezone)
     monkeypatch.setattr(demo_provider.DemoProvider, "__init__", Mock(side_effect=AssertionError("invented data")))
     api = FakeOura()
     monkeypatch.setattr(requests.Session, "send", lambda _session, request, **kwargs: api.send(request, **kwargs))
@@ -317,6 +318,70 @@ def test_refused_scores_are_unavailable_rather_than_pending(oura):
     app = _open(HOME, check_scores=True)
     assert {metric.value for metric in app.metric} == {"Unavailable"}
     assert _notices(app, "warning")
+
+
+@pytest.mark.parametrize("refused", ["daily_sleep", "daily_readiness", "daily_activity"])
+def test_one_refused_score_leaves_both_authorized_scores_available(oura, refused):
+    oura.refused = {refused}
+    expected = {"Sleep": "81", "Readiness": "79", "Activity": "74"}
+    expected[{"daily_sleep": "Sleep", "daily_readiness": "Readiness", "daily_activity": "Activity"}[refused]] = (
+        "Unavailable"
+    )
+    app = _open(HOME, check_scores=True)
+    for _ in range(2):
+        assert {metric.label: metric.value for metric in app.metric} == expected
+        assert _notices(app, "warning")
+        assert not any("Check your connection" in item.value for item in app.warning)
+        _checked(app.run())
+    assert oura.calls.count(refused) == 1
+
+
+@pytest.mark.parametrize(
+    "refused",
+    [{"daily_sleep"}, {"daily_readiness"}, {"daily_activity"}, {"daily_sleep", "daily_readiness", "daily_activity"}],
+)
+def test_optional_refusals_leave_the_sleep_year_downloadable(oura, refused, monkeypatch):
+    oura.refused = refused
+    render = Mock(wraps=year_report.render_year)
+    monkeypatch.setattr(year_report, "render_year", render)
+    app = _open(HOME, sleep_year=True, sleep_year_daily=True)
+    assert _notices(app, "warning")
+    assert not any("Could not prepare" in item.value for item in app.warning)
+    (nights,) = render.call_args.args
+    assert len(nights) == len(DAYS)
+    assert nights[-1]["sleep"] == 25200
+    for endpoint, field, value in (
+        ("daily_sleep", "sleepScore", 81),
+        ("daily_readiness", "readiness", 79),
+        ("daily_activity", "steps", 6200),
+    ):
+        assert nights[-1][field] == (None if endpoint in refused else value)
+        assert oura.calls.count(endpoint) == 1
+
+
+def test_optional_daily_readings_never_invent_rest_days_and_can_be_retried(oura):
+    oura.refused = {"daily_activity"}
+    app = _open(HOME, check_scores=True, night_comparison="Workouts", sleep_year=True, sleep_year_daily=True)
+    for _ in range(2):
+        assert any("Could not load workouts and daily activity" in item.value for item in app.warning)
+        assert not any("No workout logged" in item.value for item in app.markdown)
+        assert {m.label: m.value for m in app.metric} == {"Sleep": "81", "Readiness": "79", "Activity": "Unavailable"}
+        _checked(app.run())
+    assert oura.calls.count("daily_activity") == 1
+    oura.refused = frozenset()
+    _checked(_button(app, "Check access again").click().run())
+    assert not _notices(app, "warning")
+    assert any("After a workout" in item.value for item in app.markdown)
+    assert {m.label: m.value for m in app.metric}["Activity"] == "74"
+
+
+def test_missing_sleep_permission_never_produces_a_scores_only_year(oura):
+    oura.refused = {"sleep"}
+    app = _open(HOME, check_scores=True, sleep_year=True, sleep_year_daily=True)
+    assert _notices(app, "warning")
+    assert {m.value for m in app.metric} == {"81", "79", "74"}
+    assert not any("sleep year" in item.label for item in app.get("download_button"))
+    assert not any("No measured main night" in item.value for item in app.info)
 
 
 @pytest.mark.parametrize(
