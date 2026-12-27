@@ -1,0 +1,52 @@
+# Home Assistant package for the latest Oura night. See docs/home-assistant.md in oura-dashboard.
+# Copy this file next to configuration.yaml, then change the light at the end.
+
+sql:
+  - name: Oura latest night
+    unique_id: oura_latest_night
+    db_url: !secret oura_db_url
+    query: SELECT * FROM home_assistant.latest_night
+    # The state is the date of the night. The readings are attributes.
+    column: day
+    device_class: date
+
+template:
+  - binary_sensor:
+      - name: Oura night ready
+        unique_id: oura_night_ready
+        # Home Assistant keeps the last night when it cannot reach PostgreSQL, so its date and both
+        # times are compared with the current time. now() repeats this every minute.
+        state: >-
+          {% set night = 'sensor.oura_latest_night' %}
+          {% set imported = as_datetime(state_attr(night, 'imported_at'), none) %}
+          {% set checked = as_datetime(state_attr(night, 'checked_at'), none) %}
+          {{ state_attr(night, 'day') == now().date() | string
+             and state_attr(night, 'sleep_score') is not none
+             and imported is not none and (now() - imported) | abs < timedelta(hours=2)
+             and checked is not none and (now() - checked) | abs < timedelta(minutes=5) }}
+
+automation:
+  - id: oura_bedroom_light
+    alias: Bedroom light after an Oura night
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.oura_night_ready
+        to: "on"
+      # For a night that arrived while Home Assistant was restarting.
+      - trigger: homeassistant
+        event: start
+    conditions:
+      - condition: state
+        entity_id: binary_sensor.oura_night_ready
+        state: "on"
+      # Once a day, even if the sensor turns off and on again or Home Assistant restarts.
+      - condition: template
+        value_template: >-
+          {{ this.attributes.last_triggered is none
+             or (this.attributes.last_triggered | as_local).date() < now().date() }}
+    actions:
+      - action: light.turn_on
+        target:
+          entity_id: light.bedroom
+        data:
+          brightness_pct: "{{ 80 if state_attr('sensor.oura_latest_night', 'sleep_score') >= 70 else 40 }}"

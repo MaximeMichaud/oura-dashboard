@@ -5,6 +5,11 @@ repos:
       - id: trailing-whitespace
       - id: end-of-file-fixer
       - id: check-yaml
+        exclude: &tagged_yaml ^(compose\.images|postgres/optional-home-assistant/oura|tests/fixtures/(alerts/compose|home-assistant/(compose|configuration)))\.yaml$
+      - id: check-yaml
+        name: Check YAML syntax with Docker Compose and Home Assistant tags
+        files: *tagged_yaml
+        args: [--unsafe]
       - id: check-json
       - id: check-added-large-files
         args: [--maxkb=500]

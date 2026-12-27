@@ -1,0 +1,29 @@
+# Added by scripts/validate-home-assistant.py. The network has no route to the LAN or the Internet.
+services:
+  postgres:
+    ports: !reset []
+
+  home-assistant:
+    image: ghcr.io/home-assistant/home-assistant:2026.12.3
+    environment:
+      TEST_TIME_ZONE: ${TEST_TIME_ZONE:-UTC}
+    volumes:
+      - home-assistant:/config
+      - ./tests/fixtures/home-assistant/configuration.yaml:/config/configuration.yaml:ro
+      - ./postgres/optional-home-assistant/oura.yaml:/config/oura.yaml:ro
+      # Written by the script with a password that only exists during the test.
+      - ./secrets.yaml:/config/secrets.yaml:ro
+    healthcheck:
+      test: ["CMD", "curl", "-sS", "-o", "/dev/null", "http://127.0.0.1:8123/"]
+      interval: 2s
+      retries: 60
+
+volumes:
+  home-assistant:
+
+networks:
+  default:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${HOME_ASSISTANT_TEST_SUBNET:-}

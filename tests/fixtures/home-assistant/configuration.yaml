@@ -1,0 +1,36 @@
+# A small Home Assistant with its own light, automation and template, as in an existing installation.
+homeassistant:
+  time_zone: !env_var TEST_TIME_ZONE
+  packages:
+    oura: !include oura.yaml
+
+api:
+onboarding:
+recorder:
+
+counter:
+  light_changes:
+  light_level:
+
+template:
+  - light:
+      - name: Bedroom
+        turn_on: []
+        turn_off: []
+        set_level:
+          - action: counter.increment
+            target:
+              entity_id: counter.light_changes
+          - action: counter.set_value
+            target:
+              entity_id: counter.light_level
+            data:
+              value: "{{ brightness }}"
+
+automation:
+  - id: unrelated
+    alias: Unrelated automation
+    triggers:
+      - trigger: event
+        event_type: never_sent
+    actions: []
