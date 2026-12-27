@@ -327,17 +327,20 @@ footer svg {
   font-size: 0.94rem;
 }
 .more button {
-  flex-shrink: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .return a {
   display: inline-flex;
   align-items: center;
   gap: 10px;
   line-height: 1.25;
-  flex-shrink: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   font-weight: 560;
 }
 .return a svg {
+  flex-shrink: 0;
   color: var(--mint);
 }
 .return p {

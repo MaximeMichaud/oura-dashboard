@@ -191,10 +191,23 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.waitForSelector("tbody tr");
       assert.equal(await page.locator("tbody tr").count(), 11);
       await page.click("#language");
-      assert.equal(await label("#months button:nth-child(6)"), "Juin");
-      assert.equal(await label("#months button:nth-child(7)"), "Juil");
-      for (const width of [320, 360, 390, 768, 910, 1360]) await fit(width);
-      await page.click("#language");
+      try {
+        assert.equal(await label("#months button:nth-child(6)"), "Juin");
+        assert.equal(await label("#months button:nth-child(7)"), "Juil");
+        for (const width of [320, 360, 390, 768, 910, 1360]) await fit(width);
+        // A wider system font can make the French link longer than the screen.
+        await page.setViewportSize({ width: 320, height: 820 });
+        const fits = await page.locator(".return a").evaluate((link) => {
+          link.style.fontSize = "1.2rem";
+          const box = link.getBoundingClientRect();
+          const visible = box.left >= 0 && box.right <= innerWidth && link.scrollWidth <= link.clientWidth;
+          link.style.removeProperty("font-size");
+          return visible;
+        });
+        assert.ok(fits, "the French GitHub link wraps within the viewport");
+      } finally {
+        await page.click("#language");
+      }
       await fit(390);
       const box = await page.locator("#wheel").boundingBox();
       await page.locator("#wheel").tap({ position: { x: box.width * 0.54, y: box.height * 0.16 } });
