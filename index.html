@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RxSvKene+NB8cc8U6HFh5dIdQ5b/LC65BbbrKHf/044='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-K7UH3jKTDXqojXG/hxDnd+BsfKzuKSbWFVQeIMN1R7w='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP or sleep CSV in your browser. Compare sleep, bedtime and HRV across years. Works offline, from your first recorded night.">
 <meta property="og:title" content="Your year in sleep · Oura Dashboard">
@@ -1672,6 +1672,7 @@ const OuraArchive = (() => {
     if (path.some((part) => part === "__macosx" || part.startsWith("."))) return null;
     const file = path.at(-1);
     if (file === TARGET) return "oura";
+    if (file === "health_connect_export.db") return "android";
     // The filename can be localized. A medical summary (export_cda.xml) isn't the record stream.
     if (
       file === "export.xml" ||
@@ -1690,6 +1691,7 @@ const OuraArchive = (() => {
     const decoder = new TextDecoder();
     let entry = null;
     let hasHealth = false;
+    let hasAndroidBackup = false;
     let at = 0;
     for (let i = 0; i < count; i++) {
       check(at + 46 <= size && directory.getUint32(at, true) === 0x02014b50, DAMAGED);
@@ -1699,6 +1701,7 @@ const OuraArchive = (() => {
       const name = new Uint8Array(directory.buffer, at + 46, nameEnd - at - 46);
       const kind = entryType(decoder.decode(name));
       if (kind === "health") hasHealth = true;
+      if (kind === "android") hasAndroidBackup = true;
       if (kind === type) {
         check(!entry, DUPLICATE);
         entry = {
@@ -1716,6 +1719,11 @@ const OuraArchive = (() => {
     }
     check(at === size, DAMAGED);
     if (!entry && type === "oura" && hasHealth) throw fileError("ASK_HEALTH", MISSING);
+    if (!entry && type === "oura" && hasAndroidBackup)
+      throw fileError(
+        "HEALTH_CONNECT",
+        "Health Connect backups are not supported. On Android, use the ZIP from Oura Membership Hub. Choose “Get my Oura file” for instructions.",
+      );
     check(entry, MISSING);
     return entry;
   }
@@ -3295,6 +3303,10 @@ const yearFileMessage = (message, french) => {
       "Les durées du fichier Trends ne correspondent pas aux horaires. Impossible de confirmer les unités.",
     ],
     ["No main sleep", "Aucune nuit principale avec une durée et une date au format AAAA-MM-JJ."],
+    [
+      "Health Connect backups",
+      "Les sauvegardes Health Connect ne sont pas prises en charge. Sur Android, utilisez le ZIP du portail Oura. Choisissez « Obtenir mon fichier » pour voir les étapes.",
+    ],
     [
       "This ZIP has more",
       "Le ZIP contient plusieurs fichiers sleepmodel.csv. Décompressez-le et choisissez le bon fichier.",
