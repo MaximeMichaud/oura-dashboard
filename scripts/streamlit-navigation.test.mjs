@@ -362,3 +362,23 @@ test("Sleep exports total sleep and the contribution of naps as separate columns
   for (const [, main, other, total] of complete) assert.equal(Number(total), Number(main) + Number(other));
   assert.equal(await page.getByTestId("stException").count(), 0);
 });
+
+test("the sleep year from Streamlit opens independently and identifies test data", async (t) => {
+  const { page } = await openDashboard(t, "Overview");
+  await page.goto(baseUrl + "/");
+  const main = page.getByTestId("stMain");
+  await main.getByText("Your sleep year", { exact: true }).click();
+  await main.getByText("Include previous year", { exact: true }).waitFor();
+  const html = await downloadText(page, "Download demo sleep year", /^oura-demo-sleep-year-\d{4}\.html$/);
+  const encoded = html.match(/<template id="oura-year-data">([A-Za-z0-9+/]+=*)<\/template>/)[1];
+  const payload = JSON.parse(Buffer.from(encoded, "base64").toString("utf8"));
+  assert.equal(payload.source, "demo");
+  assert.ok(payload.nights.length > 0);
+  const viewer = await page.context().browser().newPage({ offline: true });
+  await viewer.route("**/*", (route) => route.abort());
+  await viewer.setContent(html);
+  await viewer.locator("#demo").waitFor();
+  assert.equal(await viewer.inputValue("#year"), payload.nights[0].day.slice(0, 4));
+  assert.match(await viewer.locator("#center-value").textContent(), /\d/);
+  await viewer.close();
+});
