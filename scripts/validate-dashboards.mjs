@@ -7,7 +7,9 @@ import { chromium } from "playwright";
 
 const baseUrl = process.env.GRAFANA_URL || "http://localhost:3000";
 const outputRoot = path.join(os.tmpdir(), "panels");
-const requested = process.argv.slice(2);
+const args = process.argv.slice(2);
+const seeded = args.includes("--seeded");
+const requested = args.filter((arg) => arg !== "--seeded");
 const defaultUids = [
   "oura-overview",
   "oura-sleep",
@@ -35,6 +37,13 @@ const systemChrome = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || "/opt/google/
 const panelError = /Query error|Panel plugin not found|An unexpected error|Data outside time range/i;
 let browser;
 let failures = 0;
+
+function hasReadings(frame) {
+  // An empty query can return a time column or a row of null aggregates.
+  return frame.schema?.fields?.some(
+    (field, i) => field.type !== "time" && frame.data?.values?.[i]?.some((v) => v != null && v !== ""),
+  );
+}
 
 function monitorPage(page) {
   const state = {
@@ -67,14 +76,16 @@ function monitorPage(page) {
       state.datasourceChecks.push(
         (async () => {
           if (!response.ok()) {
-            return `HTTP ${response.status()} from ${response.url()}`;
+            return { error: `HTTP ${response.status()} from ${response.url()}` };
           }
           try {
             const body = await response.json();
-            const resultErrors = Object.values(body.results || {})
-              .map((result) => result.error)
-              .filter(Boolean);
-            return resultErrors.length ? resultErrors.join("; ") : null;
+            const results = Object.values(body.results || {});
+            const errors = results.map((result) => result.error).filter(Boolean);
+            return {
+              error: errors.join("; "),
+              populated: results.some((result) => result.frames?.some(hasReadings)),
+            };
           } catch (error) {
             if (
               error.message.includes("Network.getResponseBody") &&
@@ -83,7 +94,7 @@ function monitorPage(page) {
             ) {
               return null;
             }
-            return `Invalid datasource response: ${error.message}`;
+            return { error: `Invalid datasource response: ${error.message}` };
           }
         })(),
       );
@@ -93,13 +104,18 @@ function monitorPage(page) {
   return state;
 }
 
-async function consumeIssues(page, state) {
+async function consumeIssues(page, state, requireReadings = false) {
+  const checks = await Promise.all(state.datasourceChecks.splice(0));
+  const datasourceErrors = checks.map((check) => check?.error).filter(Boolean);
+  if (requireReadings && !checks.some((check) => check?.populated)) {
+    datasourceErrors.push("No readings returned for this panel from the test database");
+  }
   const issues = {
     browserErrors: state.browserErrors.splice(0),
     consoleErrors: state.consoleErrors.splice(0),
     requestFailures: state.requestFailures.splice(0),
     responseErrors: state.responseErrors.splice(0),
-    datasourceErrors: (await Promise.all(state.datasourceChecks.splice(0))).filter(Boolean),
+    datasourceErrors,
     overflow: await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2),
   };
   return issues;
@@ -276,9 +292,9 @@ try {
         const key = `${uid}:${panel.id}`;
         const hasNoData = bodyText.includes("No data");
         const hasError = panelError.test(bodyText);
-        const issues = await consumeIssues(page, state);
+        const issues = await consumeIssues(page, state, seeded);
 
-        if (hasError || hasIssues(issues) || (hasNoData && !allowedEmptyPanels.has(key))) {
+        if (hasError || hasIssues(issues) || (hasNoData && (seeded || !allowedEmptyPanels.has(key)))) {
           failures += 1;
           console.error(
             `${uid} panel ${panel.id} (${viewportName}) failed: ` +
