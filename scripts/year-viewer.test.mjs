@@ -490,6 +490,17 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.waitForFunction(() =>
         document.getElementById("apple-error").textContent.includes("No sleep intervals"),
       );
+      await pick({
+        name: "bad-records.xml",
+        mimeType: "application/xml",
+        buffer: Buffer.from(
+          '<HealthData><Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="Private" /></HealthData>',
+        ),
+      });
+      await page.waitForFunction(() =>
+        document.getElementById("apple-error").textContent.includes("Sleep records were found"),
+      );
+      assert.doesNotMatch(await label("#apple-error"), /Private/);
       await pick(appleRecords(false));
       await page.waitForSelector("#apple-source");
       await page.selectOption("#apple-source", "1");

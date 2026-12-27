@@ -12,6 +12,11 @@ export const AppleImport = (() => {
         "This export is too large. The XML limit is 3 GiB and two million sleep records. Try your Oura sleep CSV instead.",
         "Cet export est trop volumineux. Le XML est limité à 3 Gio et à deux millions de relevés de sommeil. Essayez le CSV de sommeil Oura.",
       );
+    if (code === "UNUSABLE")
+      return t(
+        "Sleep records were found, but none yielded a usable night. Try a different source or your Oura export.",
+        "Des relevés de sommeil existent, mais aucune nuit n’a pu être calculée. Essayez une autre source ou votre export Oura.",
+      );
     if (code === "EMPTY")
       return t(
         "No sleep intervals were found. Check the sleep sources in Health. Time in bed alone cannot tell us when you slept.",
@@ -63,7 +68,7 @@ export const AppleImport = (() => {
       try {
         const result = AppleNights.collect(samples);
         if (!result.nights.length) {
-          screen("choose", errorText("EMPTY", t));
+          screen("choose", errorText("UNUSABLE", t));
           return;
         }
         const report = { ...result, source: "apple-health", skipped: skipped + result.skipped };
@@ -106,7 +111,7 @@ export const AppleImport = (() => {
           .filter(([, rows]) => rows.some((r) => r.stage !== "awake"))
           .sort(([a], [b]) => Number(/\boura\b/i.test(b)) - Number(/\boura\b/i.test(a)) || a.localeCompare(b));
         if (!options.length) {
-          screen("info", errorText("EMPTY", t));
+          screen("info", errorText(skipped ? "UNUSABLE" : "EMPTY", t));
           return;
         }
         source.replaceChildren(...options.map(([name], index) => new Option(name, String(index))));
