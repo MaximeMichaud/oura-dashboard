@@ -13,7 +13,7 @@ st.set_page_config(
 )
 
 from components.personal import show_night_history, show_sync  # noqa: E402
-from components.sidebar import render_sidebar  # noqa: E402
+from components.sidebar import open_page, render_sidebar  # noqa: E402
 from components.year_report import show_sleep_year  # noqa: E402
 from data.providers import get_provider, optional_daily_readings  # noqa: E402
 
@@ -26,11 +26,6 @@ if mode == "postgresql":
     show_sync(get_provider(), timezone)
 elif mode == "api":
     st.caption("Connected to the Oura API")
-
-
-def page_link(path: str, label: str, icon: str) -> None:
-    # The sidebar's query binding already carries tz across internal links.
-    st.page_link(f"pages/{path}.py", label=label, icon=f":material/{icon}:")
 
 
 def show_scores() -> None:
@@ -78,7 +73,7 @@ def show_scores() -> None:
 
 
 show_night_history(get_provider(), st.session_state["start_date"], st.session_state["end_date"])
-page_link("2_Sleep", "Explore sleep stages and HRV", "bedtime")
+open_page("2_Sleep", "Explore sleep stages and HRV", "bedtime")
 with optional_daily_readings():
     show_sleep_year(get_provider(), timezone)
 
@@ -88,7 +83,7 @@ if mode == "export":
 
     files = get_provider().collections
     st.caption("Open in this session: " + ", ".join(name for name, collection in FILES.items() if collection in files))
-    page_link("1_Overview", "Overview", "dashboard")
+    open_page("1_Overview", "Overview", "dashboard")
     st.caption("Find missing nights or compare two periods from your files.")
     if files.intersection({"daily_sleep", "daily_readiness", "daily_activity"}):
         show_scores()
@@ -97,9 +92,9 @@ if mode == "export":
             "For daily scores, open dailysleep.csv, dailyreadiness.csv or dailyactivity.csv with sleepmodel.csv."
         )
     if "daily_readiness" in files:
-        page_link("3_Readiness", "Readiness", "bolt")
+        open_page("3_Readiness", "Readiness", "bolt")
     if files.intersection({"daily_activity", "workout"}):
-        page_link("4_Activity", "Activity", "directions_run")
+        open_page("4_Activity", "Activity", "directions_run")
     st.stop()
 
 score_day = f"on {st.session_state['end_date']}" if st.session_state.get("period_end_complete") else "today"
@@ -115,7 +110,7 @@ for column, (path, title, icon, detail) in zip(
     ],
 ):
     with column:
-        page_link(path, title, icon)
+        open_page(path, title, icon)
         st.caption(detail)
 
 for column, (path, title, icon, detail) in zip(
@@ -127,9 +122,9 @@ for column, (path, title, icon, detail) in zip(
     ],
 ):
     with column:
-        page_link(path, title, icon)
+        open_page(path, title, icon)
         st.caption(detail)
 
 with st.container(horizontal=True):
-    page_link("6_Heart_Rate", "Heart rate samples", "favorite")
-    page_link("8_Ring", "Ring battery and profile", "circle")
+    open_page("6_Heart_Rate", "Heart rate samples", "favorite")
+    open_page("8_Ring", "Ring battery and profile", "circle")

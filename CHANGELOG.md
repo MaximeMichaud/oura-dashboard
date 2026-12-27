@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Keep the selected time zone in the URL even when opening Sleep immediately from the home page. Carry custom dates through to Overview when only a daily score is available.
 * Keep battery and heart rate charts available across clock changes even when PostgreSQL uses local time. Show each session, tag and rest mode timestamp with the offset for that date in the selected time zone.
 * Separate charging from charger presence in Ring. Check each sample in Streamlit and Grafana, including missing states. Show unavailable firmware or hardware as N/A.
 * Explain how to import dashboard CSV files in a spreadsheet with a decimal point, including when the system uses a decimal comma.

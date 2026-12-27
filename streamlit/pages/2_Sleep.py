@@ -34,7 +34,7 @@ import streamlit as st
 
 st.set_page_config(page_title="Oura - Sleep", layout="wide", page_icon=page_icon("bedtime"))
 
-from components.sidebar import render_sidebar  # noqa: E402
+from components.sidebar import open_page, render_sidebar  # noqa: E402
 
 render_sidebar()
 
@@ -94,11 +94,7 @@ contrib_table = provider.sleep_contributors_table(start, end)
 if not nights:
     if "Score" in contrib_table and contrib_table["Score"].notna().any():
         st.info("Sleep score available without a detailed night. Follow the daily scores in Overview.")
-        st.page_link(
-            "pages/1_Overview.py",
-            label="View scores in Overview",
-            icon=":material/dashboard:",
-        )
+        open_page("1_Overview", "View scores in Overview", "dashboard")
     elif recent:
         st.info("No detailed main sleep available for this time range.")
     else:

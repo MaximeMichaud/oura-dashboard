@@ -204,6 +204,37 @@ test("the home page compares measured nights and exports dates behind the workou
   assert.equal(await page.getByTestId("stException").count(), 0);
 });
 
+test("opening Sleep as soon as it appears keeps a single timezone across reload and Back", async (t) => {
+  const { page, picker, ready, historyLength } = await openDashboard(t, "Overview");
+  const original = await historyLength();
+  // Activate the shortcut on the first possible frame, before slower browsers bind sidebar filters.
+  await page.addInitScript(() => {
+    if (location.pathname !== "/") return;
+    const watch = new MutationObserver(() => {
+      const target = [...document.querySelectorAll("button, a")].find((el) =>
+        el.textContent.includes("Explore sleep stages and HRV"),
+      );
+      if (target) {
+        watch.disconnect();
+        target.click();
+      }
+    });
+    watch.observe(document, { childList: true, subtree: true });
+  });
+  const home = `${baseUrl}/?tz=Europe%2FParis`;
+  await page.goto(home);
+  for (const reload of [false, true]) {
+    if (reload) await page.reload();
+    await ready("Sleep");
+    assert.equal(await picker("Timezone").inputValue(), "Europe/Paris");
+    assert.deepEqual(new URL(page.url()).searchParams.getAll("tz"), ["Europe/Paris"]);
+    assert.equal(await historyLength(), original + 2);
+  }
+  await page.goBack();
+  await page.waitForURL(home);
+  assert.equal(await historyLength(), original + 2);
+});
+
 test("a night opens from home in the chosen timezone and downloads only its summary", async (t) => {
   const { page, ready, picker } = await openDashboard(t, "Overview");
   await page.goto(`${baseUrl}/?tz=Europe%2FParis`);

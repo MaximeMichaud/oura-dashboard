@@ -89,7 +89,7 @@ test("an older Oura export opens in one session, survives navigation and can be 
   assert.equal(await other.getByText(/43 ms|Oct 31, 2023/).count(), 0);
   await other.close();
 
-  await page.getByTestId("stSidebarNav").getByText("Sleep", { exact: true }).click();
+  await main.getByRole("button", { name: /Explore sleep stages and HRV/ }).click();
   await page.waitForURL("**/Sleep*");
   await main.getByRole("heading", { name: "Explore the Night" }).waitFor();
   await idle();
@@ -388,5 +388,41 @@ test("a file session omits conflicting dates from nap totals but keeps main nigh
   assert.match(ics, /DTSTART:20260101T033000Z/);
   assert.match(ics, /DTEND:20260101T120000Z/);
   assert.doesNotMatch(ics, /DTSTART:20260101T020000Z/);
+  assert.equal(await page.getByTestId("stException").count(), 0);
+});
+
+test("a score without a detailed night keeps the custom dates from home to Sleep and Overview", async (t) => {
+  const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ timezoneId: "America/Toronto", viewport: { width: 1440, height: 1000 } });
+  const main = page.getByTestId("stMain");
+  const range = page.getByRole("combobox", { name: "Time Range", exact: true });
+  const period = main.getByText("Selected dates · 2026-01-21 to 2026-02-19 · Europe/Paris", { exact: true });
+
+  await page.goto(`${baseUrl}/?tz=Europe%2FParis`);
+  await main.getByText("Open an Oura export (beta)", { exact: true }).click();
+  await selectFiles(main, [
+    file("sleepmodel.csv", "day;type;total_sleep_duration;average_hrv\n2026-02-20;long_sleep;25200;52"),
+    file("dailysleep.csv", "day;score\n2026-02-19;85"),
+  ]);
+  const sleep = main.getByRole("button", { name: /Explore sleep stages and HRV/ });
+  await sleep.waitFor();
+  await range.click();
+  await page.getByRole("option", { name: "Custom dates", exact: true }).click();
+  const endDay = page.getByTestId("stDateInput").getByRole("spinbutton", { name: /^day,/ }).last();
+  await endDay.click();
+  await page.keyboard.press("ArrowDown");
+  await main.getByRole("heading", { name: "Oura Dashboard", exact: true }).click();
+  await period.waitFor();
+  await main.getByText(/Choose a different date range or open a newer export/).waitFor();
+  await sleep.click();
+  await main.getByText(/Sleep score available without a detailed night/).waitFor();
+  await period.waitFor();
+  await main.getByRole("button", { name: /View scores in Overview/ }).click();
+  await main.getByRole("heading", { name: "Overview", exact: true }).waitFor();
+  await main.getByText("85", { exact: true }).first().waitFor();
+  await period.waitFor();
+  assert.equal(await range.inputValue(), "Custom dates");
+  assert.deepEqual(new URL(page.url()).searchParams.getAll("tz"), ["Europe/Paris"]);
   assert.equal(await page.getByTestId("stException").count(), 0);
 });

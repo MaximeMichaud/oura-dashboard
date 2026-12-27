@@ -183,15 +183,15 @@ def test_score_only_sleep_navigation_does_not_promise_missing_scores(monkeypatch
     next(box for box in page.sidebar.selectbox if box.label == "Time Range").select("Last 7 days").run()
     page.switch_page("pages/2_Sleep.py").run(timeout=15)
     assert not page.exception
-    links = page.get("page_link")
+    links = [button for button in page.button if button.label == "View scores in Overview"]
     if score is None:
         assert not links
         assert any("No sleep data available" in item.value for item in page.info)
     else:
         assert len(links) == 1
-        assert "Overview" in links[0].proto.label
         previous_start = page.session_state["start_date"]
-        page.switch_page("pages/1_Overview.py").run(timeout=15)
+        links[0].click().run(timeout=15)
+        assert any(title.value == "Overview" for title in page.title)
         assert not page.exception and page.session_state["start_date"] == previous_start
         assert page.query_params == {"tz": "Asia/Tokyo"}
         assert page.session_state["user_timezone"] == "Asia/Tokyo"

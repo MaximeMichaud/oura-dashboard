@@ -237,10 +237,16 @@ def show_night_history(provider, start: date, end: date) -> None:
     history = night_readings(sleep, hrv, history_start, end)
     nights = history.loc[pd.Timestamp(start) :]
     if nights.empty:
-        st.info(
-            "No main sleep readings in this period. Sync your ring in the Oura app or choose a longer time range. "
-            "A daily score may arrive before the full night."
-        )
+        if st.session_state.get("provider_mode") == "export":
+            st.info(
+                "No main sleep readings in this period. Choose a different date range or open a newer export. "
+                "A day can have a sleep score without a detailed night."
+            )
+        else:
+            st.info(
+                "No main sleep readings in this period. Sync your ring in the Oura app or choose a longer time range. "
+                "A daily score may arrive before the full night."
+            )
         return
 
     _latest(history)

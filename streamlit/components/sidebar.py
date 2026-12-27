@@ -84,6 +84,16 @@ def local_calendar_days(values, timezone_name: str) -> pd.Series:
     return pd.Series([one_day(stamp) for stamp in stamps], index=stamps.index, dtype=object)
 
 
+def open_page(path: str, label: str, icon: str) -> None:
+    """Navigate within the session and carry the time zone through exactly once."""
+    # An early click on page_link can arrive before the browser binds tz.
+    # Adding tz to the link duplicates it after binding. The server already has the binding.
+    if st.button(label, type="tertiary", icon=f":material/{icon}:"):
+        # switch_page reruns the server before the new page receives the unbound filters.
+        st.session_state["_next_range"] = st.session_state["time_range"]
+        st.switch_page(f"pages/{path}.py")
+
+
 def render_sidebar():
     """Render the shared sidebar on every page."""
     # A narrow column on a desktop needs the same space for the Plotly
@@ -152,6 +162,7 @@ def render_sidebar():
         if browser_zone in _TZ_OPTIONS:
             zone = browser_zone
     default_tz_index = _TZ_OPTIONS.index(zone) if zone in _TZ_OPTIONS else 0
+    next_range = st.session_state.pop("_next_range", None)
 
     # With the pages/ router, Streamlit drops page-local bindings on navigation.
     # Scope only the filters to the main script so tz travels with the page URL
@@ -161,7 +172,7 @@ def render_sidebar():
         preset = st.sidebar.selectbox(
             "Time Range",
             options,
-            index=1,
+            index=options.index(next_range) if next_range in options else 1,
             key="time_range",
             help=(
                 "Presets end on the last main night in your files. Custom dates and All history include other files."
@@ -237,5 +248,5 @@ def require_collection(*names: str) -> None:
         st.info(f"To explore this page, clear files in the sidebar and open {choices} with sleepmodel.csv.")
     else:
         st.info("This page needs a live Oura connection or a synchronized database. Your sleep history is still open.")
-    st.page_link("pages/2_Sleep.py", label="Explore sleep", icon=":material/bedtime:")
+    open_page("2_Sleep", "Explore sleep", "bedtime")
     st.stop()
