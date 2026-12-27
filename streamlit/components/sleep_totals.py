@@ -46,6 +46,7 @@ def show_sleep_totals(provider, start: date, end: date, timezone: str) -> None:
             return
         summary = average_summary(totals)
         st.markdown(summary)
+        download_csv("sleep-with-naps", totals_csv(totals))
         st.plotly_chart(
             totals_chart(totals),
             width="stretch",
@@ -58,7 +59,6 @@ def show_sleep_totals(provider, start: date, end: date, timezone: str) -> None:
             "Time asleep by Oura date, without rest or deleted periods. Sleep scores keep their own rules "
             "and are not added up."
         )
-        download_csv("sleep-with-naps", totals_csv(totals))
 
 
 def _days(number: int) -> str:

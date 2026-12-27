@@ -273,6 +273,7 @@ def _show_comparison(provider, state: dict, start: date, end: date, demo: bool) 
     elif demo:
         st.caption("Demo · Your file is compared with synthetic Oura nights.")
 
+    st.button("Clear comparison", icon=":material/delete:", on_click=_remember)
     if nights.empty:
         st.info("No sleep time from either device in this period.")
     else:
@@ -282,7 +283,6 @@ def _show_comparison(provider, state: dict, start: date, end: date, demo: bool) 
     outside = sum(not start <= day <= end for day in state["nights"])
     if outside and not state.get("sample"):
         st.caption(f"Outside the selected period: {outside} night{'s' if outside > 1 else ''} from your file.")
-    st.button("Clear comparison", icon=":material/delete:", on_click=_remember)
 
 
 def _show_nights(nights: pd.DataFrame, summary: str) -> None:

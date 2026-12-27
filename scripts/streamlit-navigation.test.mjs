@@ -127,10 +127,18 @@ test("one Back after reloading Ring returns to Context with the selected timezon
   assert.equal(await historyLength(), initialLength + 2);
 });
 
+async function settleControl(page, control) {
+  // Streamlit can mount a button before the preceding charts and labels finish moving.
+  await control.waitFor();
+  await page.locator('[data-testid="stApp"][data-test-script-state="notRunning"]').waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  await control.scrollIntoViewIfNeeded();
+}
+
 async function downloadText(page, label, expectedName) {
-  const pending = page.waitForEvent("download");
-  await page.getByRole("button", { name: label, exact: true }).click();
-  const download = await pending;
+  const button = page.getByRole("button", { name: label, exact: true });
+  await settleControl(page, button);
+  const [download] = await Promise.all([page.waitForEvent("download"), button.click()]);
   assert.match(download.suggestedFilename(), expectedName);
   const chunks = [];
   for await (const chunk of await download.createReadStream()) chunks.push(chunk);
@@ -284,9 +292,13 @@ test("a sleep comparison accepts a second CSV after an error and can be cleared"
   await page.getByText(/1 night on both devices/).waitFor();
   await page.getByText(/The first line must name/).waitFor({ state: "detached" });
   const clear = page.getByRole("button", { name: "Clear comparison" });
+  await settleControl(page, clear);
   await clear.click();
-  await page.getByRole("button", { name: "Try a sample watch" }).click();
+  const sample = page.getByRole("button", { name: "Try a sample watch" });
+  await settleControl(page, sample);
+  await sample.click();
   await page.getByText(/The watch and the Oura nights are both synthetic/).waitFor();
+  await settleControl(page, clear);
   await clear.click();
   await page.getByRole("button", { name: "Download template" }).waitFor();
   assert.equal(await page.getByTestId("stException").count(), 0);
@@ -320,7 +332,9 @@ test("Overview compares completed days and exports the same report offline", asy
   const counts = await comparison.locator("small").allTextContents();
   assert.equal(counts.length, 10);
   for (const count of counts) assert.match(count, /^\d+ of \d+ days$/);
-  await section.getByText("Compare HRV with earlier periods", { exact: true }).click();
+  const toggle = section.getByText("Compare HRV with earlier periods", { exact: true });
+  await settleControl(page, toggle);
+  await toggle.click();
   const variation = section.getByText(/HRV difference cannot be compared with your usual variation/);
   await variation.waitFor();
   await page.getByTestId("stApp").and(page.locator('[data-test-script-state="notRunning"]')).waitFor();

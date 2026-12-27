@@ -85,8 +85,8 @@ def show_schedule(provider, start: date, end: date, timezone: str) -> None:
     section = st.expander("See every bedtime and wake-up", key="sleep_schedule_nights", on_change="rerun")
     if section.open:
         with section:
+            _schedule_downloads(records, nights, missing, timezone)
             _show_table(nights, missing)
-            _download_calendar(records, len(nights), timezone)
 
 
 def _count(number: int, noun: str) -> str:
@@ -341,26 +341,28 @@ def _show_table(nights: pd.DataFrame, missing: pd.DatetimeIndex) -> None:
         width="stretch",
     )
     st.caption("An empty row is a day without main sleep times. Clock is the timezone or UTC offset behind each time.")
-    download_csv("sleep-schedule", schedule_csv(nights, missing))
 
 
-def _download_calendar(records: pd.DataFrame, nights: int, timezone: str) -> None:
-    """Offer the nights of the table as calendar events, from the records already on the page."""
+def _schedule_downloads(records: pd.DataFrame, nights: pd.DataFrame, missing: pd.DatetimeIndex, timezone: str) -> None:
+    """Keep the buttons above the table so they stay in place as its rows load."""
     demo = st.session_state.get("provider_mode") == "demo"
     events = sleep_events(records, timezone, demo=demo)
-    if left_out := nights - len(events):
+    with st.container(horizontal=True):
+        download_csv("sleep-schedule", schedule_csv(nights, missing))
+        if events:
+            st.download_button(
+                "Download sleep calendar ICS",
+                data=sleep_calendar(events, demo=demo, exported_at=datetime.now(UTC)),
+                file_name=f"{_prefix()}-sleep-calendar.ics",
+                mime="text/calendar",
+                icon=":material/download:",
+                help="Created here from the selected nights. Nothing is sent to a calendar service.",
+                on_click="ignore",
+            )
+    if left_out := len(nights) - len(events):
         st.caption(f"The calendar file leaves out {_count(left_out, 'night')} recorded without a UTC offset.")
     if not events:
         return
-    st.download_button(
-        "Download sleep calendar ICS",
-        data=sleep_calendar(events, demo=demo, exported_at=datetime.now(UTC)),
-        file_name=f"{_prefix()}-sleep-calendar.ics",
-        mime="text/calendar",
-        icon=":material/download:",
-        help="Created here from the nights above. Nothing is sent to a calendar service.",
-        on_click="ignore",
-    )
     st.caption(
         "The calendar file has one event per main sleep, from bedtime to wake-up, without naps, scores or comments. "
         "Calendar apps use their own timezone, so a night abroad can appear shifted."
