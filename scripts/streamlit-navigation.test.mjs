@@ -20,16 +20,17 @@ async function openDashboard(t, route, width = 1440) {
     assert.equal(await page.getByTestId("stException").count(), 0);
   }
 
-  async function choose(name, value) {
+  async function choose(name, value, checkResult) {
     const control = picker(name);
     await control.scrollIntoViewIfNeeded();
     await control.click();
     await page.getByRole("listbox").waitFor();
     // Only the timezone list needs filtering to mount the requested option.
     if (name === "Timezone") await control.fill(value);
-    // The input updates before the rerun starts. Observe its completion even
-    // when a quick rerun finishes before the next Playwright poll.
-    const rerun = await page.getByTestId("stApp").evaluateHandle((app) => {
+    const option = page.getByRole("option", { name: value, exact: true });
+    // Inputs update before the rerun starts. Prefer checking the rendered
+    // result. Otherwise watch script transitions between Playwright polls.
+    const rerun = checkResult ? null : await page.getByTestId("stApp").evaluateHandle((app) => {
       const state = { done: false };
       const observer = new MutationObserver((changes) => {
         if (changes.some((change) => change.oldValue === "running")) {
@@ -40,9 +41,13 @@ async function openDashboard(t, route, width = 1440) {
       observer.observe(app, { attributeFilter: ["data-test-script-state"], attributeOldValue: true });
       return state;
     });
-    await page.getByRole("option", { name: value, exact: true }).click();
-    await page.waitForFunction((state) => state.done, rerun);
-    await rerun.dispose();
+    await option.click();
+    if (checkResult) {
+      await checkResult();
+    } else {
+      await page.waitForFunction((state) => state.done, rerun);
+      await rerun.dispose();
+    }
     assert.equal(await picker(name).inputValue(), value);
   }
 
@@ -184,16 +189,27 @@ test("the home page compares measured nights and exports dates behind the workou
   await main.locator(".oura-night dt").first().waitFor();
   assert.equal(await main.locator(".oura-night dt").count(), 3);
   const cards = await main.locator(".oura-night").innerText();
-  await choose("Time Range", "Last 7 days");
+  // A fast rerun can finish between browser paints. Check the chart itself
+  // instead of depending on a transient "running" attribute. The demo ends
+  // at the server's midnight, which can be one date away from the browser.
+  const checkPattern = (days, unit) => page.waitForFunction(({ days, unit }) => {
+    const plot = document.querySelector('[data-testid="stMain"] .js-plotly-plot');
+    const count = plot?.data?.[0]?.x?.length;
+    return Math.abs(count - days) <= 1 && plot.layout.yaxis.ticksuffix.trim() === unit;
+  }, { days, unit });
+  await choose("Time Range", "Last 7 days", () => checkPattern(7, "h"));
   assert.equal(await main.locator(".oura-night").innerText(), cards);
-  await choose("Measure", "Temperature deviation");
+  await choose("Measure", "Temperature deviation", () => checkPattern(7, "°C"));
   await main.getByText(/reported in Readiness/).waitFor();
-  await choose("Time Range", "Last 30 days");
+  await choose("Time Range", "Last 30 days", () => checkPattern(30, "°C"));
   await main.getByText("Workouts", { exact: true }).click();
   await main.getByText(/No workout logged/).first().waitFor();
-  await choose("Measure", "HRV");
-  await main.getByText("See dates and download readings", { exact: true }).click();
+  await choose("Measure", "HRV", async () => {
+    // Open immediately, even if the previous chart is still on screen.
+    await main.getByText("See dates and download readings", { exact: true }).click();
+  });
   const csv = await downloadText(page, "Download nightly readings CSV", /^oura-demo-nightly-readings\.csv$/);
+  await checkPattern(30, "ms");
   const [header, ...rows] = csv.trim().split("\n");
   assert.equal(header, "day,sleep_minutes,deep_minutes,hrv_ms,workout_previous_day");
   assert.ok(rows.some((row) => row.endsWith(",1")));
@@ -201,6 +217,15 @@ test("the home page compares measured nights and exports dates behind the workou
   assert.ok(rows[0].endsWith(","));
   await main.getByText("Weekends", { exact: true }).click();
   await main.getByText(/Saturday and Sunday/).waitFor();
+  // Changing to temperature adds an explanation above the chart. Keep the
+  // already-open table and download in place while their columns change.
+  await choose("Measure", "Temperature deviation", () => checkPattern(30, "°C"));
+  await main.getByText(/reported in Readiness/).waitFor();
+  await page.locator('[data-testid="stApp"][data-test-script-state="notRunning"]').waitFor();
+  const readings = main.locator("details").filter({ hasText: "See dates and download readings" });
+  assert.ok(await readings.evaluate((details) => details.open), "Changing the measure closed the table");
+  const updated = await downloadText(page, "Download nightly readings CSV", /^oura-demo-nightly-readings\.csv$/);
+  assert.equal(updated.split("\n")[0], "day,sleep_minutes,deep_minutes,hrv_ms,temperature_deviation_c,weekend");
   assert.equal(await page.getByTestId("stException").count(), 0);
 });
 

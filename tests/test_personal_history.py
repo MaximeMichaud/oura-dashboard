@@ -191,7 +191,17 @@ def connected():
     app = AppTest.from_file(str(APP), default_timeout=15)
     app.session_state["provider"] = provider
     app.session_state["provider_mode"] = "postgresql"
+    app.session_state["night_readings_open"] = True
     return app, provider
+
+
+def test_home_prepares_no_table_or_nightly_download_before_the_section_opens(connected):
+    app, _ = connected
+    app.session_state["night_readings_open"] = False
+    app.run()
+    assert not app.exception
+    assert app.get("plotly_chart") and not app.dataframe
+    assert not app.get("download_button")
 
 
 def test_short_window_keeps_reference_history_but_never_exports_it(connected):

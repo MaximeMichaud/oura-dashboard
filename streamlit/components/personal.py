@@ -275,6 +275,9 @@ def show_night_history(provider, start: date, end: date) -> None:
             if measure == "Temperature deviation" and "daily_readiness" not in files:
                 st.info("For temperature, open dailyreadiness.csv with sleepmodel.csv.")
                 return
+        # Optional captions change the number of chart elements. Keep them in
+        # one slot so switching measures cannot remount a table the user just opened.
+        chart_area = st.container()
         if measure in EXTRA_MEASURES:
             method, _, field = EXTRA_MEASURES[measure]
             try:
@@ -285,7 +288,7 @@ def show_night_history(provider, start: date, end: date) -> None:
             series = extra_readings(history, readings, measure)
             nights = nights.assign(**{field: series})
             if measure == "Temperature deviation":
-                st.caption("Oura's deviation from your baseline in °C, reported in Readiness on the same date.")
+                chart_area.caption("Oura's deviation from your baseline in °C, reported in Readiness on the same date.")
         else:
             field = MEASURES[measure]
             series = history[field]
@@ -331,19 +334,23 @@ def show_night_history(provider, start: date, end: date) -> None:
             values = values.where(group.notna())
             summary = _group_summary(values, group, labels, measure)
             note += " Differences are descriptive and cannot establish a cause."
-        st.markdown(summary)
+        chart_area.markdown(summary)
         if values.notna().any():
             fig = _history_chart(values, measure, group, labels, reference)
-            st.plotly_chart(
+            chart_area.plotly_chart(
                 fig, width="stretch", config=COMPACT_TOOLBAR, alt=f"{measure} · {summary.replace('**', '')}"
             )
         else:
-            st.info("No matching readings in this period.")
+            chart_area.info("No matching readings in this period.")
         if group is not None:
-            st.caption(f"● {labels[0]} · ◆ {labels[1]} · {values.count()} of {len(values)} days included")
+            chart_area.caption(f"● {labels[0]} · ◆ {labels[1]} · {values.count()} of {len(values)} days included")
         if note:
-            st.caption(note)
-        with st.expander("See dates and download readings"):
+            chart_area.caption(note)
+        # Prepare the CSV on open, after any pending changes to the chart controls.
+        section = st.expander("See dates and download readings", key="night_readings_open", on_change="rerun")
+        if not section.open:
+            return
+        with section:
             # The graph needs a full calendar. The table and CLI export only measured nights.
             # A weekend or workout flag alone is not a sleep measurement.
             daily = nights.dropna(how="all").copy()

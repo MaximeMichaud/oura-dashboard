@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Clear a watch comparison in Sleep and load another CSV immediately.
+* Keep the nightly readings table open when you switch measures. Prepare the CSV when you open the table so it reflects your latest selection.
 * See the exact date and minutes for each sleep latency reading alongside the seven-day average. Count missing days, see short delays in seconds and download a daily latency CSV.
 * Show awake stages and readings at both ends of the main night in Sleep and Grafana. In Streamlit, inspect the samples in a table or hide the outer awake periods. Run `make migrate` on existing PostgreSQL 19 installations to update Grafana's night view.
 * Compare watch readings across New Year in Sleep by selecting both annual CSVs together. Read quoted decimal commas in spreadsheet templates.

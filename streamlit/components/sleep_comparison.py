@@ -274,7 +274,10 @@ def compare_devices(provider, start: date, end: date) -> None:
         if "nights" in state:
             _show_comparison(provider, state, start, end, demo)
         else:
-            _show_file_picker(provider, state, start, end, demo)
+            # Replace the whole form with the first result. Otherwise a slow
+            # chart can leave a stale file input below the Clear button.
+            with st.container():
+                _show_file_picker(provider, state, start, end, demo)
 
 
 def _show_file_picker(provider, state: dict, start: date, end: date, demo: bool) -> None:

@@ -514,6 +514,7 @@ test("two watch exports cover both sides of New Year and clear together", async 
   await submit([january, december]);
   await main.getByText("Other device · Apple Health · 2025, 2026", { exact: true }).waitFor();
   await main.getByText("2 nights on both devices · Median difference -1 min · 1 only on Oura").waitFor();
+  assert.equal(await picker.count(), 0, "The old file picker is still mounted below the result");
 
   await clear.click();
   await picker.setInputFiles([december]);
