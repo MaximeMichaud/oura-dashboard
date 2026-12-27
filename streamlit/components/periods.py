@@ -342,9 +342,10 @@ def _show_comparison(provider, start: date, end: date, last: date, fields: tuple
             f"Few readings for {', '.join(sparse)}. At least one average uses fewer than 7 days "
             "or less than half the period."
         )
+    hrv_note = " The HRV difference uses unrounded averages." if "hrv_ms" in fields else ""
     st.caption(
         "Days without a reading are left out of the average, never counted as zero. "
-        "The difference is the second period minus the first. It does not show a cause."
+        f"The difference is the second period minus the first.{hrv_note} It does not show a cause."
     )
     # Load the report only once there is something to put in it.
     from components.period_report import download_report

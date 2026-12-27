@@ -38,7 +38,7 @@ def synthetic(random, days, correlation, drift):
         slow = 0.97 * slow + sqrt(1 - 0.97**2) * random.gauss()
 
 
-def signals(correlation, *, series=1000, length=7, gap=0, history=None, shift=0, drift=0, holes=0):
+def signals(correlation, *, series=1000, length=7, gap=0, history=None, shift=0, drift=0, holes=0, adaptive=False):
     """Return the share of verdicts that are "outside", then the share of series with a verdict.
 
     Without a shift, nothing changes between the periods and every "outside" is a false signal.
@@ -52,7 +52,19 @@ def signals(correlation, *, series=1000, length=7, gap=0, history=None, shift=0,
         nights = list(synthetic(random, history + 2 * length + gap, correlation, drift))
         earlier = [None if random.random() < holes else night for night in nights[:history]]
         first, second = nights[history : history + length], [night + shift for night in nights[-length:]]
-        found.append(describe(earlier, first, second, [None] * gap)["status"])
+        if adaptive:
+            days = calendar([*earlier, *first, *[None] * gap, *second])
+
+            def read(start, end):
+                return (
+                    (START + timedelta(days=i), earlier[i])
+                    for i in range(max(0, (start - START).days), (end - START).days + 1)
+                )
+
+            result = compare_with_history(days[history : history + length], days[-length:], read)
+        else:
+            result = describe(earlier, first, second, [None] * gap)
+        found.append(result["status"])
     verdicts = len(found) - found.count("insufficient")
     return found.count("outside") / verdicts, verdicts / series
 
@@ -66,6 +78,7 @@ def signals(correlation, *, series=1000, length=7, gap=0, history=None, shift=0,
         dict(correlation=0.5, history=83),
         dict(correlation=0.8, history=83),
         dict(correlation=0.5, holes=0.1),
+        dict(correlation=0.5, history=366, holes=0.2, adaptive=True),
         dict(correlation=0.5, drift=5, gap=30),
         dict(correlation=0.97, gap=60, history=383),
         dict(correlation=0.5, drift=8, gap=120, history=683),
@@ -93,7 +106,7 @@ def test_a_clear_change_gets_a_neutral_sentence_and_the_displayed_difference():
     assert result == {
         "status": "outside",
         "text": "The +10.0 ms HRV difference is outside your usual variation. "
-        "Across 153 earlier days, 95% of the differences between similar periods were 0.7 ms or less.",
+        "Across 153 earlier days, at least 95% of absolute differences rounded to 0.7 ms or less.",
         "change_ms": 10.0,
         "usual_ms": 0.7,
         "first_nights": 7,
@@ -202,6 +215,70 @@ def test_history_reader_only_loads_earlier_nights_and_uses_their_actual_dates():
         return ((date.fromisoformat(row["day"]), row["hrv_ms"]) for row in reversed(days))
 
     assert compare_with_history(first, second, backwards) == describe_variation(first, second, days[:153])
+
+
+@pytest.mark.parametrize(
+    "limit,days_read,comparisons", [(None, 366, 71), (366, 366, 71), (273, 273, 52), (153, 153, 28)]
+)
+def test_sparse_weeks_use_more_available_history_once_without_rereading_nights(limit, days_read, comparisons):
+    values = [None if i % 5 == 0 else 50 + i % 7 for i in range(1000)]
+    days = calendar(values + [50] * 7 + [52] * 7)
+    stop = START + timedelta(days=1000)
+    intervals = []
+
+    def read(start, end):
+        intervals.append((start, end))
+        # Include a day outside either end, as an overlapping source might.
+        return (
+            (date.fromisoformat(d["day"]), d["hrv_ms"])
+            for d in reversed(days[(start - START).days - 1 : (end - START).days + 2])
+        )
+
+    result = compare_with_history(days[1000:1007], days[1007:], read, limit=limit)
+    assert result["comparisons"] == comparisons
+    assert result["status"] == ("outside" if comparisons >= 70 else "insufficient")
+    assert result == describe_variation(days[1000:1007], days[1007:], days[1000 - days_read : 1000])
+    expected = [(stop - timedelta(days=153), stop - timedelta(days=1))]
+    if days_read > 153:
+        expected.append((stop - timedelta(days=days_read), stop - timedelta(days=154)))
+    assert intervals == expected
+
+
+@pytest.mark.parametrize("reading", [None, 0, 50])
+def test_empty_or_constant_history_does_not_trigger_another_read(reading):
+    days = calendar([50] * 7 + [60] * 7)
+    calls = []
+
+    def read(start, end):
+        calls.append((start, end))
+        return [(start + timedelta(days=i), reading) for i in range((end - start).days + 1)]
+
+    result = compare_with_history(days[:7], days[7:], read)
+    assert result["status"] == "insufficient"
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("sign", [1, -1])
+def test_equal_changes_are_within_the_limit_even_if_the_displayed_averages_round_apart(sign):
+    low, high = [50] * 6 + [51], [50] + [51] * 6
+    first, second = (low, high) if sign == 1 else (high, low)
+    result = describe(QUIET[:153], first, second)
+    # Both the selected difference and the 28 largest historical differences equal 5/7 ms.
+    assert result["change_ms"] == sign * 0.7
+    assert result["usual_ms"] == 0.7
+    assert result["status"] == "within"
+    assert "rounded to 0.7 ms or less" in result["text"]
+
+
+@pytest.mark.parametrize("base", [50, 50.25, 97.4])
+def test_exact_half_tenths_do_not_push_an_identical_change_across_the_limit(base):
+    # The biggest earlier difference and the selected change both equal 23/20 ms.
+    # Subtracting binary floats can put them on opposite sides of 1.15.
+    history = ([base] * 20 + [base + 1] * 17 + [base + 2] * 3) * 12
+    first, second = [base] * 19 + [base + 1], [base + 1] * 16 + [base + 2] * 4
+    result = describe(history, first, second)
+    assert (result["change_ms"], result["usual_ms"], result["status"]) == (1.2, 1.2, "within")
+    assert describe(history, second, first)["change_ms"] == -1.2
 
 
 def test_too_few_nights_or_a_distant_live_comparison_make_no_extra_request():

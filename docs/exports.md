@@ -115,8 +115,10 @@ ending before the second starts. Pick up to 366 completed days in each. Change *
 to **Custom dates** or **All history** to include a trip or a training block. Each measure
 uses just the days with a reading. Today and a potentially partial last day in a file are excluded.
 
-Turn on **Compare HRV with earlier periods** to [put the difference in context](hrv-variation.md).
-This optional step can read nights before the selected dates. It does not change the averages.
+The sleep difference compares the displayed minutes. The HRV difference uses unrounded averages
+and is then rounded to 0.1 ms. Turn on **Compare HRV with earlier periods** to
+[put the difference in context](hrv-variation.md). This optional step can read nights before
+the selected dates. It does not change the averages.
 
 Choose **Download printable report** to save [a single HTML page](images/period-report.png).
 Open the file locally to print it or save it as PDF. It contains the date ranges, averages,

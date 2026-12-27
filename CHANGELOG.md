@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Compare HRV using unrounded averages and check up to a year of earlier nights when a short comparison has gaps.
+* Round average sleep directly to minutes in Overview, terminal tables and printable reports. Keep the average marker inside the measured range.
 * See how many nights your file contains across years and open another year directly from the top of the sleep viewer. Check the reading for the date shown before moving the arrows.
 * Read the value of every slice in the legend, including small slices that cannot fit a label.
 * Keep steps and scores when an activity duration is missing or unreadable. See the measured times and which ones are missing in Activity.

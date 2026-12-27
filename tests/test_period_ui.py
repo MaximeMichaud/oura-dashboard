@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest.mock import Mock
 from xml.etree import ElementTree
 
+import pandas as pd
 import pytest
 from components import periods, sidebar
 from components.periods import comparison_rows, default_periods, incomplete_days, period_problem
@@ -536,6 +537,30 @@ def test_hrv_history_failure_preserves_comparison_and_can_be_retried(open_page, 
     page.button(key="retry_period_history").click()
     _run(page)
     assert report.call_args.kwargs["variation"]["status"] == "insufficient"
+
+
+def test_subsecond_sleep_average_and_hrv_tie_match_the_report(open_page, report):
+    hrv = [50] * 6 + [51, 50] + [51] * 6
+    changes = {_ago(14 - i): {"sleep_seconds": 25289 + (i >= 10), "hrv_ms": value} for i, value in enumerate(hrv)}
+    provider = DemoProvider()
+    original = provider.sleep_hrv_trend
+
+    def read(start, end):
+        if end == _ago(15):
+            assert start == _ago(167)
+            return pd.DataFrame({"day": pd.date_range(start, end), "hrv": [49, 51, 50, 52, 48] * 30 + [49, 51, 50]})
+        return original(start, end)
+
+    provider.sleep_hrv_trend = read
+    page, _ = open_page(changes, view="Compare periods", period=(_ago(14), TODAY), provider=provider)
+    page.toggle(key="period_hrv_history").set_value(True)
+    _run(page)
+    rows = _comparison(page)
+    assert rows["Time asleep"] == ["7 h 01 min|7 of 7 days", "7 h 01 min|7 of 7 days", "No change"]
+    assert rows["HRV"] == ["50.1 ms|7 of 7 days", "50.9 ms|7 of 7 days", "+0.7 ms"]
+    variation = report.call_args.kwargs["variation"]
+    assert variation["status"] == "within"
+    assert variation["text"] in _texts(page, "info")
 
 
 def test_a_database_is_read_once_for_the_selected_range(monkeypatch, report):

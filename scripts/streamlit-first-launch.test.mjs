@@ -213,6 +213,23 @@ test("an older Oura export opens in one session, survives navigation and can be 
   assert.equal(await page.locator(".js-plotly-plot, [data-testid=stMetric], .oura-night").count(), 0);
 });
 
+async function openFileComparison(page, rows) {
+  const main = page.getByTestId("stMain");
+  await page.goto(baseUrl);
+  await main.getByText("Open an Oura export (beta)", { exact: true }).click();
+  await selectFiles(main, [file("sleepmodel.csv", rows.join("\n"))]);
+  await main.getByText(/Latest night · /).waitFor();
+  await page.locator('[data-testid="stApp"][data-test-script-state="notRunning"]').waitFor();
+  await main.getByText("Overview", { exact: true }).click();
+  await page.waitForURL("**/Overview*");
+  await main.getByText("Check missing days or compare periods", { exact: true }).click();
+  const section = main.locator(".st-key-period_review");
+  await section.getByText("Compare periods", { exact: true }).click();
+  const table = section.getByRole("table").filter({ hasText: "First period" });
+  await table.waitFor();
+  return { section, table };
+}
+
 test("a sleep file alone can compare HRV with earlier nights without an Oura connection", async (t) => {
   const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
   t.after(() => browser.close());
@@ -225,17 +242,7 @@ test("a sleep file alone can compare HRV with earlier nights without an Oura con
     const hrv = age > 30 ? 50 + (age % 13) : age > 15 ? 50 : 60;
     rows.push(`${day};long_sleep;25200;${hrv}`);
   }
-  await page.goto(baseUrl);
-  await main.getByText("Open an Oura export (beta)", { exact: true }).click();
-  await selectFiles(main, [file("sleepmodel.csv", rows.join("\n"))]);
-  await main.getByText(/Latest night · /).waitFor();
-  await idle();
-  await main.getByText("Overview", { exact: true }).click();
-  await page.waitForURL("**/Overview*");
-  await main.getByText("Check missing days or compare periods", { exact: true }).click();
-  const section = main.locator(".st-key-period_review");
-  await section.getByText("Compare periods", { exact: true }).click();
-  const table = section.getByRole("table").filter({ hasText: "First period" });
+  const { section, table } = await openFileComparison(page, rows);
   await table.getByText("+10.0 ms", { exact: true }).waitFor();
   assert.deepEqual(await table.locator("tbody th").allTextContents(), ["Time asleep", "HRV"]);
   await idle();
@@ -247,6 +254,34 @@ test("a sleep file alone can compare HRV with earlier nights without an Oura con
   await main.getByRole("heading", { name: "Connect your Oura Ring", exact: true }).waitFor();
   await idle();
   assert.doesNotMatch(await main.innerText(), /HRV difference|2024-12-31|Download printable report/);
+});
+
+test("a sparse HRV reference and a narrow sleep range survive the printable download", async (t) => {
+  const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const rows = ["day;type;total_sleep_duration;average_hrv"];
+  // There are 123 complete window pairs in the first 329 days and 160 when extended to 366.
+  for (let age = 396; age >= 0; age--) {
+    if (age > 30 && age < 208) continue;
+    const day = new Date(Date.UTC(2026, 0, 16 - age)).toISOString().slice(0, 10);
+    const high = age > 30 ? age % 30 < 11 : age > 15 ? age <= 17 : age <= 13;
+    rows.push(`${day};long_sleep;${age <= 8 ? 25290 : 25289};${high ? 51 : 50}`);
+  }
+  const { section, table } = await openFileComparison(page, rows);
+  assert.equal(await table.getByText("7 h 01 min", { exact: true }).count(), 2);
+  await table.getByText("+0.7 ms", { exact: true }).waitFor();
+  await section.getByText("Compare HRV with earlier periods", { exact: true }).click();
+  const result = section.getByText(/\+0\.7 ms HRV difference is within your usual variation/);
+  await result.waitFor();
+  await section.getByText(/Earlier comparisons: 160 \(at least 150 needed\)/).waitFor();
+  const pending = page.waitForEvent("download");
+  await section.getByRole("button", { name: "Download printable report" }).click();
+  const html = await text(await (await pending).createReadStream());
+  assert.ok(html.includes(await result.innerText()));
+  assert.equal(html.match(/<strong>7 h 01 min<\/strong>/g)?.length, 2);
+  assert.doesNotMatch(html, /<circle cx="-/);
+  assert.equal(await page.getByTestId("stException").count(), 0);
 });
 
 test("weekly axes label Mondays and a single bar agrees with its seven-day card", async (t) => {

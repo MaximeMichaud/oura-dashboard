@@ -5,6 +5,7 @@ import io
 import json
 import os
 from datetime import date, datetime, timedelta, timezone
+from types import SimpleNamespace
 from unittest.mock import MagicMock, Mock
 
 import oura_local as cli
@@ -238,6 +239,36 @@ def test_optional_hrv_history_matches_the_terminal_json_and_offline_report(db, c
     assert db.execute.call_count == 7
 
 
+def test_week_rounds_sleep_once_and_compares_hrv_before_rounding_in_every_format(db, capsys):
+    def rows():
+        sql, (start, end) = db.execute.call_args.args
+        if "generate_series" in sql:
+            for i, hrv in enumerate([50] * 6 + [51, 50] + [51] * 6):
+                yield start + timedelta(days=i), 70, None, 0, 25289 + (i >= 10), hrv, True, None
+        else:
+            assert (end - start).days == 152
+            for i in range(153):
+                yield start + timedelta(days=i), [49, 51, 50, 52, 48][i % 5]
+
+    db.__iter__.side_effect = rows
+    assert cli.main(["week", "--hrv-history", "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    sleep, hrv = payload["rows"][-2:]
+    assert (sleep["first"], sleep["second"], sleep["change"]) == (25289, 25290, 1)
+    assert (hrv["first"], hrv["second"], hrv["change"]) == (50.1, 50.9, 0.7)
+    variation = payload["hrv_variation"]
+    assert variation["status"] == "within" and variation["change_ms"] == 0.7
+    assert cli.main(["week", "--hrv-history"]) == 0
+    table = capsys.readouterr().out
+    sleep_line = next(line for line in table.splitlines() if line.startswith("Time asleep"))
+    assert sleep_line.count("7h 01m") == 2 and sleep_line.endswith("+0 min")
+    assert variation["text"] in table
+    assert cli.main(["week", "--hrv-history", "--format", "html"]) == 0
+    html = capsys.readouterr().out
+    assert html.count("<strong>7 h 01 min</strong>") == 2 and "No change" in html
+    assert variation["text"] in html and "<strong>0.7</strong> ms" in html
+
+
 def test_export_separates_data_progress_and_warnings(db, monkeypatch, capsys):
     export = Mock(return_value=("[]\n", 0, True))
     monkeypatch.setattr("data.local_exports.export_data", export)
@@ -292,6 +323,37 @@ def test_partial_imports_explicitly_name_unsynced_or_missing_collections(db, cap
     assert result["no_log"] == ["sleep"]
     assert result["never_succeeded"] == result["failed_last_attempt"] == ["workout"]
     assert cli.main(["status", "--strict"]) == 4
+
+
+@pytest.mark.skipif(not os.getenv("TEST_DATABASE_URL"), reason="Set TEST_DATABASE_URL for PostgreSQL")
+def test_week_can_extend_a_sparse_reference_as_the_read_only_role():
+    """Every fifth historical night is missing. The first 153 days give only 28 of 70 comparisons."""
+    engine = create_engine(os.environ["TEST_DATABASE_URL"])
+    try:
+        with engine.connect() as conn, conn.connection.cursor() as cursor:
+            cursor.execute("""
+                CREATE TEMP TABLE daily_sleep(day date, score int);
+                CREATE TEMP TABLE daily_readiness(day date, score int);
+                CREATE TEMP TABLE daily_activity(day date, steps int, non_wear_time int);
+                CREATE TEMP TABLE sleep_primary(day date, total_sleep int, average_hrv real);
+                INSERT INTO sleep_primary
+                SELECT date '2026-01-01' + (n - 1000), 25200,
+                       CASE WHEN n < 1000 THEN 50 + n % 7 WHEN n < 1007 THEN 50 ELSE 52 END
+                FROM generate_series(0, 1013) n WHERE n >= 1000 OR n % 5 <> 0;
+                GRANT SELECT ON daily_sleep, daily_readiness, daily_activity, sleep_primary TO oura_grafana;
+                SET LOCAL ROLE oura_grafana;
+            """)
+            args = SimpleNamespace(
+                command="week", start=date(2026, 1, 1), end=date(2026, 1, 14), hrv_history=True, format="json"
+            )
+            result = cli.query(cursor, args, date(2026, 1, 15), "America/Toronto")
+            reference = result["hrv_variation"]
+            assert reference["comparisons"] == 71 and reference["comparisons_needed"] == 70
+            assert reference["change_ms"] == 2 and reference["status"] == "outside"
+            args.format = "html"
+            assert reference["text"] in cli.query(cursor, args, date(2026, 1, 15), "America/Toronto")["output"]
+    finally:
+        engine.dispose()
 
 
 @pytest.mark.skipif(not os.getenv("TEST_DATABASE_URL"), reason="Set TEST_DATABASE_URL for PostgreSQL")

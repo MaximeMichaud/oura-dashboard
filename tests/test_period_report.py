@@ -96,6 +96,16 @@ def test_averages_from_few_readings_are_flagged_and_explained(readings, days, fe
     assert ("marks an average from fewer than 7 days" in html) == few
 
 
+def test_sleep_mean_marker_keeps_fractional_seconds_on_a_narrow_range():
+    html = render_report(
+        _period("2026-10-01", 7, sleep_seconds=25289),
+        _period("2026-10-08", 7, sleep_seconds=[25289] * 3 + [25290] * 4),
+    )
+    sleep = _row(html, "sleep_seconds")
+    assert sleep.count("<strong>7 h 01 min</strong>") == 2 and "No change" in sleep
+    assert re.findall(r'<circle cx="([^"]+)%"', sleep) == ["0.0", "57.1"]
+
+
 def test_both_periods_share_one_scale_and_a_constant_value_stays_centered():
     html = render_report(
         _period("2026-10-01", 7, sleep_score=[50, 60, 60, 60, 60, 60, 70]),

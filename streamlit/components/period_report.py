@@ -4,7 +4,7 @@ from datetime import date
 from html import escape
 from typing import NamedTuple
 
-from data.periods import compare, few_readings
+from data.periods import compare, few_readings, hrv_reading
 
 
 class Measure(NamedTuple):
@@ -96,7 +96,10 @@ def _measure(row: dict, spans: dict, periods: tuple[list[dict], list[dict]]) -> 
     measure = MEASURES[metric]
     ranges = {}
     for period, days in zip(("first", "second"), periods):
-        values = [round(day[metric], measure.decimals) for day in days if day[metric] is not None]
+        readings = [day[metric] for day in days if day[metric] is not None]
+        if metric == "hrv_ms":
+            readings = [hrv_reading(value) for value in readings]
+        values = [float(round(value, measure.decimals)) for value in readings]
         if values:
             ranges[period] = min(values), max(values)
     lowest = min((low for low, _ in ranges.values()), default=0)
@@ -189,7 +192,7 @@ def render_report(first: list[dict], second: list[dict], *, demo: bool = False, 
 <h2>How to read this page</h2>
 <ul>
 <li>Averages use only the days with a reading. Missing days are left out, never counted as zero.</li>
-<li>The change is the second average minus the first, using the values shown.</li>
+<li>The change is the second average minus the first. The HRV difference uses unrounded averages.</li>
 <li>Bars run from the lowest to the highest day. The circle is the average. Both periods share one scale per measure.
 A longer period often has a wider bar.</li>
 <li>A change does not show a cause. Weekdays, travel, illness and ring wear can differ between periods.</li>

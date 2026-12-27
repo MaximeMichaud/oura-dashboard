@@ -236,7 +236,7 @@ def query(cursor, args, today: date, timezone: str) -> dict:
 
         demo = os.getenv("OURA_DEMO_ONLY") == "true"
         return {"output": render_report(first, second, demo=demo, variation=variation)}
-    result = compare(first, second)
+    result = compare(first, second, whole_seconds=args.format == "json")
     if variation is not None:
         result["hrv_variation"] = variation
     return result
@@ -263,6 +263,7 @@ def _print_comparison(result):
         span = result[key]
         print(f"{key.title()} period  {span['start']} to {span['end']} ({span['days']} calendar days)")
     print("Change is the second average minus the first. Counts show days with readings.")
+    print("The HRV difference uses unrounded averages.")
     labels = {
         "sleep_score": "Sleep score",
         "readiness_score": "Readiness",

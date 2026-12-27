@@ -1,6 +1,7 @@
 """Calendar days, coverage and comparisons shared by the dashboard, reports and terminal."""
 
 from datetime import date, timedelta
+from fractions import Fraction
 from math import isfinite
 from statistics import fmean
 
@@ -106,36 +107,63 @@ def difference(recent: float | None, previous: float | None, decimals: int) -> f
     return round(round(recent, decimals) - round(previous, decimals), decimals)
 
 
+def hrv_reading(value: float) -> int | Fraction:
+    """Keep reported decimal values exact. Most readings are whole milliseconds."""
+    return int(value) if float(value).is_integer() else Fraction(str(value))
+
+
+def hrv_mean(readings) -> Fraction:
+    """Average a nonempty collection of exact readings without rounding a tie like 23/20 ms."""
+    return Fraction(sum(readings), len(readings))
+
+
+def hrv_difference(recent: Fraction | None, previous: Fraction | None) -> float | None:
+    """Round the difference once, just like the reference computed from earlier nights."""
+    if recent is None or previous is None:
+        return None
+    return float(round(recent - previous, 1))
+
+
 def few_readings(readings: int, days: int) -> bool:
     """A small number of readings or sparse coverage can make an average fragile."""
     return 0 < readings < max(7, days / 2)
 
 
-def compare(first: list[dict], second: list[dict]) -> dict:
-    """Compute means and coverage per metric. Each input has one row per calendar day."""
+def compare(first: list[dict], second: list[dict], *, whole_seconds: bool = False) -> dict:
+    """Keep fractional sleep seconds for minute formatting and chart positions. JSON uses whole seconds."""
 
     def span(group):
         return {"start": group[0]["day"], "end": group[-1]["day"], "days": len(group)}
 
-    def stats(group, metric, precision):
+    def stats(group, metric):
         values = [day[metric] for day in group if day[metric] is not None]
-        return (round(fmean(values), precision) if values else None, len(values))
+        if metric == "hrv_ms" and values:
+            return hrv_mean([hrv_reading(v) for v in values]), len(values)
+        return (fmean(values) if values else None, len(values))
+
+    def display(mean, metric, precision):
+        if mean is None:
+            return None
+        if metric == "sleep_seconds" and not whole_seconds:
+            return mean
+        return float(round(mean, precision))
 
     if not first or not second:
         raise ValueError("Each period needs at least one calendar day.")
     rows = []
     for metric in FIELDS:
         precision = 0 if metric in ("steps", "sleep_seconds") else 1
-        before, m = stats(first, metric, precision)
-        recent, n = stats(second, metric, precision)
+        before, m = stats(first, metric)
+        recent, n = stats(second, metric)
+        left, right = display(before, metric, precision), display(recent, metric, precision)
         rows.append(
             {
                 "metric": metric,
-                "first": before,
+                "first": left,
                 "first_days": m,
-                "second": recent,
+                "second": right,
                 "second_days": n,
-                "change": difference(recent, before, precision),
+                "change": hrv_difference(recent, before) if metric == "hrv_ms" else difference(right, left, precision),
             }
         )
     return {"first": span(first), "second": span(second), "rows": rows}

@@ -44,8 +44,9 @@ Each period can cover 1 to 366 days.
   `main_session` records whether a main night exists. `off_all_day` can be unknown.
 * Missing data stays empty in CSV and `null` in JSON. A recorded zero steps counts.
   Sleep duration and HRV must be positive to count. Each average has its own denominator.
-* `week` and `compare` show the second average minus the first. Tables and HTML compare displayed
-  sleep minutes. JSON reports `sleep_seconds` at whole-second precision.
+* `week` and `compare` show the second average minus the first. Tables and HTML round sleep averages
+  directly to minutes and compare those minutes. JSON reports `sleep_seconds` at whole-second precision.
+  For HRV, each format subtracts the unrounded averages and rounds the change to 0.1 ms.
 * Add `--hrv-history` to either comparison for an optional [historical reference](hrv-variation.md).
   When nights are too sparse the difference is still shown. JSON adds `hrv_variation` with the
   status, the number of earlier comparisons and the reference in milliseconds, if available.

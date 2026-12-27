@@ -40,6 +40,10 @@ def rows(submit):
     for holes, history in [(0.1, 153), (0.2, 153), (0.2, 273)]:
         yield [f"{holes:.0%}", f"{history} days"], [submit(measure, correlation=0.5, holes=holes, history=history)]
 
+    for holes in (0.1, 0.2):
+        rate = submit(measure, correlation=0.5, holes=holes, history=366, adaptive=True)
+        yield [f"{holes:.0%}", "153 days, up to 366"], [rate]
+
     for gap in (60, 120):
         fixed = submit(measure, fixed=True, correlation=0.97, gap=gap, history=83 + gap)
         current = submit(measure, correlation=0.97, gap=gap, history=83 + 5 * gap)
