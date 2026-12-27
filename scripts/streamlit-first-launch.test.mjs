@@ -426,3 +426,47 @@ test("a score without a detailed night keeps the custom dates from home to Sleep
   assert.deepEqual(new URL(page.url()).searchParams.getAll("tz"), ["Europe/Paris"]);
   assert.equal(await page.getByTestId("stException").count(), 0);
 });
+
+test("a downloaded sleep year preserves usable nights and explains incomplete CSVs offline", async (t) => {
+  const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 810 } });
+  const main = page.getByTestId("stMain");
+  await page.goto(baseUrl);
+  await main.getByText("Open an Oura export (beta)", { exact: true }).click();
+  await selectFiles(main, [
+    file("sleepmodel.csv", [
+      "id;day;type;total_sleep_duration;bedtime_start;bedtime_end",
+      "a;2026-01-01;long_sleep;90000;;",
+      "b;2026-01-01;long_sleep;25200;2025-12-31T23:15:00-05:00;",
+      "c;2026-01-02;long_sleep;;;",
+      "d;2026-01-03;long_sleep;27000;;2026-01-03T07:20:00-05:00",
+      "private-cell;2026-01-04",
+    ].join("\n")),
+    file("dailysleep.csv", "day;score\n2026-01-01;88;\n2026-01-03;86;"),
+    file("dailyactivity.csv", "day;steps\n2025-12-31;12.000\n2026-01-02;8300"),
+  ]);
+  await page.getByText(/Time asleep is available for 2 of 3 main nights/).waitFor();
+  await main.getByText("Your sleep year", { exact: true }).click();
+  await main.getByText("Include scores and previous-day steps", { exact: true }).click();
+  await main.getByText(/Sleep scores: 2 · Readiness scores: 0 · Previous-day steps: 1/).waitFor();
+  await page.locator('[data-testid="stApp"][data-test-script-state="notRunning"]').waitFor();
+  const pending = page.waitForEvent("download");
+  await main.getByRole("button", { name: /Download your sleep year/ }).click();
+  const download = await pending;
+  assert.equal(download.suggestedFilename(), "oura-sleep-year-2026.html");
+  const html = await text(await download.createReadStream());
+  const payload = JSON.parse(Buffer.from(html.match(/<template id="oura-year-data">([^<]+)/)[1], "base64"));
+  assert.doesNotMatch(JSON.stringify(payload), /private-cell/);
+  assert.deepEqual(payload.nights.map(n => [n.day, n.sleep, n.bed, n.wake, n.sleepScore, n.steps]), [
+    ["2026-01-01", 25200, 1395, null, 88, null],
+    ["2026-01-03", 27000, null, 440, 86, 8300],
+  ]);
+  const offline = await browser.newPage({ offline: true, locale: "en-US" });
+  await offline.setContent(html);
+  await offline.waitForSelector("#partial-import");
+  assert.match(await offline.locator("#skipped").innerText(), /· 2$/);
+  assert.match(await offline.locator("#daily-title").innerText(), /2 of 3 files matched/);
+  await offline.click("#daily-title");
+  assert.match(await offline.locator("#daily-files").innerText(), /dailyreadiness.csv.*Not included/);
+});

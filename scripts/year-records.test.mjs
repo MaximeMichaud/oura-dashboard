@@ -204,6 +204,7 @@ test("a main sleep without a usable date or duration is counted, a nap never is"
     { total_sleep_duration: "NaN" },
     { total_sleep_duration: "7:00:00" },
     { total_sleep_duration: "24.690" },
+    { total_sleep_duration: "25.000" },
     { total_sleep_duration: "24,690" },
     { total_sleep_duration: 86401 },
     { day: "" },

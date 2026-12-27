@@ -143,6 +143,11 @@ def _series(value):
 def _measurement(field, value):
     number = _number(value)
     if number is not None:
+        # A thousands separator can look like a decimal point. Reading "12.000"
+        # as 12 steps or "25.200" as 25 seconds changes the meaning of a night.
+        if field in {"steps", "score", "non_wear_time"} or field.endswith("_duration"):
+            if not re.fullmatch(r"[0-9]+(?:\.0+)?", value) or value.endswith(".000"):
+                raise ValueError
         if field in ("score", "efficiency") and not 0 <= number <= 100:
             raise ValueError
         if (field.endswith(("_duration", "_time")) or field == "latency") and number > 172800:
@@ -284,6 +289,12 @@ def _read(name: str, data: bytes) -> tuple[list[dict], RowIssues]:
     if not named or len(header) > 8192:
         expected = ", ".join(sorted(required))
         raise ExportError(f"Check the header of {name}. Expected unique columns including {expected}.")
+    # Accept an extra separator only when the entire body follows that convention.
+    # An isolated extra cell can be a split number that shifts every value after it.
+    if width == len(fields) and all(
+        text.rstrip().endswith(delimiter) and text.count(delimiter) == width for text in lines if text.strip()
+    ):
+        width += 1
     first = len(taken) + 1
     for line, text in enumerate(lines, first):
         # The second export can belong to someone else.
@@ -298,7 +309,10 @@ def _read(name: str, data: bytes) -> tuple[list[dict], RowIssues]:
         if count > MAX_ROWS:
             raise ExportError(f"Limit each file to {MAX_ROWS:,} rows.")
         row, emptied = None, set()
-        if cells and len(cells) == width and not any(cells[len(fields) :]):
+        # Oura CSVs can have padding after the last named column. Every
+        # named column must still be present. Never shift a short row.
+        if cells and len(fields) <= len(cells) <= width and not any(cells[len(fields) :]):
+            cells = cells[: len(fields)]
             raw = dict(zip(fields, cells))
             try:
                 row, emptied = _record(endpoint, raw)
@@ -350,13 +364,31 @@ class ExportProvider(ApiProvider):
             self._records[FILES[name]], issues = _read(name, data)
             if any(issues):
                 self.row_issues[name] = issues
-        main_days = [date.fromisoformat(r["day"]) for r in self._records.get("sleep", []) if r["type"] == "long_sleep"]
+        main_days = set()
+        measured = set()
+        self.excessive_durations: list[date] = []
+        self.missing_durations: list[date] = []
+        for row in self._records.get("sleep", []):
+            if row["type"] != "long_sleep":
+                continue
+            day = date.fromisoformat(row["day"])
+            main_days.add(day)
+            if not row["total_sleep_duration"]:
+                self.missing_durations.append(day)
+            elif row["total_sleep_duration"] > 86400:
+                # An impossible duration must not win over a usable sleep on the same date.
+                self.excessive_durations.append(day)
+                row["total_sleep_duration"] = None
+            else:
+                measured.add(day)
         if not main_days:
             raise ExportError("Include sleepmodel.csv with at least one main sleep (long_sleep).")
         self.last_night = max(main_days)
         self.first_night = min(main_days)
-        self.nights = len(set(main_days))
+        self.nights = len(main_days)
+        self.measured_nights = len(measured)
         self.collections = frozenset(self._records)
+        self.filenames = frozenset(name for name, collection in FILES.items() if collection in self.collections)
         dates = [r["day"] for records in self._records.values() for r in records]
         self._first_day = date.fromisoformat(min(dates))
         self.last_day = date.fromisoformat(max(dates))

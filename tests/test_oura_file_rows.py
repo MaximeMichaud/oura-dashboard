@@ -109,6 +109,7 @@ def test_an_unreadable_nap_leaves_the_day_unknown_instead_of_too_short():
     [
         "x;2026-05-03;long_sleep",
         _text(_night(SECOND)).splitlines()[1] + ";",
+        _text(_night(SECOND)).splitlines()[1] + ";unexpected",
         _text(_night(SECOND)).splitlines()[1].replace("25200", "25;200"),
         _text(_night("private")).splitlines()[1],
         _text(_night("2026-02-30")).splitlines()[1],
@@ -130,6 +131,28 @@ def test_a_separator_at_the_end_of_every_line_does_not_shift_columns():
     # The extra columns have no name, so a value there means that the row is shifted.
     p = _open(text.replace("\n", ";\n") + _text(_night(THIRD)).splitlines()[1] + ";private\n")
     assert p._records == expected and p.row_issues == {"sleepmodel.csv": (1, 0)}
+
+
+@pytest.mark.parametrize("header,first,second", [(";", "", ""), ("", ";", ";"), (";;", ";", ";;")])
+def test_only_unnamed_empty_padding_can_vary_between_lines(header, first, second):
+    rows = ["day;type;total_sleep_duration", "2026-05-02;long_sleep;25200", "2026-05-03;long_sleep;24900"]
+    text = "\n".join(row + suffix for row, suffix in zip(rows, (header, first, second)))
+    p = _open(text, dailysleep="day;score;\n2026-05-02;89\n2026-05-03;87;")
+    assert [row["total_sleep_duration"] for row in p._fetch("sleep")] == [25200, 24900]
+    assert [row["score"] for row in p._fetch("daily_sleep")] == [89, 87]
+    assert not p.row_issues
+
+
+@pytest.mark.parametrize("bad", ["12.000", "12,000", "25.200", "26000.5", "1_000", "1e3"])
+def test_an_ambiguous_integer_never_turns_into_a_short_night_or_a_small_step_count(bad):
+    p = _open(
+        f"day;type;total_sleep_duration\n2026-05-02;long_sleep;{bad}\n2026-05-03;long_sleep;24900.0",
+        dailyactivity=f"day;steps\n2026-05-01;{bad}\n2026-05-02;7100.0",
+    )
+    assert [row["total_sleep_duration"] for row in p._fetch("sleep")] == [None, 24900]
+    assert [row["steps"] for row in p._fetch("daily_activity")] == [None, 7100]
+    assert p.row_issues == {"sleepmodel.csv": (0, 1), "dailyactivity.csv": (0, 1)}
+    assert p.nights == 2 and p.measured_nights == 1
 
 
 def test_an_exact_copy_counts_once():

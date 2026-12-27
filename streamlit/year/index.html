@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PXKHKo4XuJj7b2m90/qrAKgDj4uCMMxLelSUSN1PwZo='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TZ6eZIjME7krJv5W9nQTd49EAP1pJ6HFpd9iLIZskgo='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare nights, explore HRV correlations and save a CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -1782,6 +1782,7 @@ th {
   <p class="banner" id="hidden-clocks" hidden data-fr="Les heures du fichier sont en UTC. Certaines heures de coucher et de lever sont masquées car le décalage local est inconnu.">This file uses UTC. Some bedtimes and wake-up times are hidden because the local offset is unknown.</p>
   <p class="banner" id="assumed-clocks" hidden data-fr="Le décalage local de certaines nuits est inconnu. Les heures utilisent alors le fuseau choisi dans le tableau de bord et peuvent être décalées en voyage.">Some nights lack a confirmed local offset. Their times use the dashboard time zone and may be shifted during travel.</p>
   <p class="banner" id="skipped" hidden></p>
+  <p class="banner" id="partial-import" hidden data-fr="Certaines lignes des CSV importés ont été ignorées ou contenaient des valeurs illisibles. Vérifiez les avertissements dans Streamlit avant de comparer vos nuits.">Some rows in the CSV import were skipped or contained unreadable values. Check the warnings in Streamlit before comparing nights.</p>
   <p class="banner" id="daily-zip" hidden data-fr="Les nuits sont prêtes. Pour ajouter les scores et les pas, ouvrez le ZIP complet d’Oura avec l’option cochée.">Your nights are ready. To add scores and steps, open the full Oura ZIP with the option checked.</p>
   <details id="daily-files-box" hidden>
    <summary id="daily-title"></summary>
@@ -2554,7 +2555,7 @@ const OuraRecords = (() => {
     const amount = (value) => number(value, delimiter);
     // Oura writes whole seconds. A fraction there would be another unit or a thousands separator.
     const seconds = (value) => {
-      const n = amount(value);
+      const n = source === "membership" ? whole(value, delimiter) : amount(value);
       if (n === null) return null;
       if (source === "dashboard") return Math.round(n * 60);
       return Number.isInteger(n) ? n : null;
@@ -2871,7 +2872,7 @@ const DailyReadings = (() => {
         if (info.conflicts) parts.push(t("Conflicting dates", "Dates en conflit") + " · " + info.conflicts);
       } else if (info?.status === "unreadable")
         parts.push(t("Could not read a unique file", "Impossible de lire un fichier unique"));
-      else parts.push(t("Missing from sleep folder", "Absent du dossier de sommeil"));
+      else parts.push(t("Not included in the import", "Absent des fichiers importés"));
       list.append(node("li", parts.join(" · ")));
     }
     put(
@@ -3959,6 +3960,7 @@ const OuraYear = (() => {
       demo: data.source === "demo",
       device: data.source === "apple-health" && ["ring", "watch"].includes(data.device) ? data.device : "unknown",
       skipped: count(data.skipped),
+      partialImport: data.source === "dashboard" && data.partialImport === true,
       hiddenClocks: data.hiddenClocks === true,
       assumedClocks: data.assumedClocks === true,
       apple:
@@ -5762,6 +5764,7 @@ function render(focusMetric = false, savedRelation = null) {
       "Chaque trait représente une nuit. Agrandissez un mois pour choisir une nuit au toucher ou avancez jour par jour avec les flèches.",
     ),
   );
+  el("partial-import").hidden = !model.partialImport;
   el("skipped").hidden = !model.skipped;
   if (model.skipped)
     put("skipped", t("Rows that could not be used", "Lignes inutilisables") + " · " + model.skipped);
@@ -5975,6 +5978,7 @@ action("save-report", () => {
     ...(model.daily ? { daily: model.daily } : {}),
     hiddenClocks: model.hiddenClocks,
     assumedClocks: model.assumedClocks,
+    ...(model.partialImport ? { partialImport: true } : {}),
     view: {
       year: data.year,
       metric: data.key,

@@ -256,7 +256,6 @@ def test_current_year_stops_today():
     [
         ("2024-05-01T07:00:00-04:00", "2024-05-01T06:00:00-04:00"),
         ("2024-04-29T06:00:00-04:00", "2024-05-01T07:00:00-04:00"),
-        ("2024-04-30T23:00:00-04:00", None),
         ("not a time", "2024-05-01T07:00:00-04:00"),
     ],
 )
@@ -750,7 +749,7 @@ def test_whole_years_are_available_from_files_whatever_the_time_range(home):
     assert not app.exception
     options = downloads[-1][1]
     assert options["file_name"] == "oura-sleep-year-2024.html"
-    assert _payload(options["data"]) == {"source": "dashboard", "skipped": 0, "nights": EXPECTED}
+    assert _payload(options["data"]) == {"source": "dashboard", "skipped": 1, "nights": EXPECTED}
     assert _section(app).markdown[0].value == "**6 main nights in 2024** · Naps are not included."
 
 
@@ -854,7 +853,12 @@ def test_daily_values_from_files_without_the_daily_collections(home):
     app.toggle(key="sleep_year_daily").set_value(True).run()
     assert not app.exception and not _section(app).warning
     nights = _with_daily(EXPECTED, [(None, readiness, None) for _, readiness, _ in DAILY_2024])
-    assert _payload(downloads[-1][1]["data"]) == {"source": "dashboard", "skipped": 0, "nights": nights}
+    assert _payload(downloads[-1][1]["data"]) == {
+        "source": "dashboard",
+        "skipped": 1,
+        "nights": nights,
+        "daily": {"sleepScore": {"status": "absent"}, "readiness": {"status": "ok"}, "steps": {"status": "absent"}},
+    }
     captions = [item.value for item in _section(app).caption]
     assert "Nights with daily values · Sleep scores: 0 · Readiness scores: 2 · Previous-day steps: 0" in captions
 
@@ -877,7 +881,7 @@ def test_demo_file_names_both_years(home):
     app.toggle(key="sleep_year_previous").set_value(True).run()
     label, options = downloads[-1]
     assert (label, options["file_name"]) == ("Download demo sleep years", "oura-demo-sleep-year-2023-2024.html")
-    assert _payload(options["data"]) == {"source": "demo", "skipped": 0, "nights": YEAR_2023 + EXPECTED}
+    assert _payload(options["data"]) == {"source": "demo", "skipped": 1, "nights": YEAR_2023 + EXPECTED}
     assert _section(app).caption[-1].value == "Synthetic data from 2023 and 2024. The file is marked as a demo."
 
 
@@ -1085,9 +1089,76 @@ def test_home_discloses_skipped_nights_before_the_html_is_downloaded(home, monke
     assert [night["day"] for night in payload["nights"]] == ["2026-12-26"]
 
 
+def test_file_report_uses_the_longest_valid_sleep_and_counts_rejected_records_in_its_year_only():
+    from data.year_report import YearNotes
+
+    p = _export(
+        _night("2025-12-30", sleep=0),
+        _night("2026-01-01", sleep=90000, hrv=99),
+        _night("2026-01-01", sleep=25200, hrv=44),
+        _night("2026-01-02", sleep=0),
+        _night("2026-01-03", sleep=None),
+        _night("2026-01-04", sleep=None, kind="late_nap"),
+        _night("2026-01-06", sleep=None),
+    )
+    notes = YearNotes()
+    nights = load_year(p, 2026, date(2026, 1, 5), ZONE, notes=notes)
+    assert [(row["day"], row["sleep"], row["hrv"]) for row in nights] == [("2026-01-01", 25200, 44)]
+    assert _payload(render_year(nights, demo=False, notes=notes))["skipped"] == 3
+    assert p.measured_nights == 1 and p.nights == 5
+
+
+def test_partial_import_warning_stays_with_the_page_and_unused_files_are_ignored(home, monkeypatch):
+    monkeypatch.setattr("components.year_report._today_in_timezone", lambda zone: date(2026, 12, 27))
+    sleep = b"day;type;total_sleep_duration\n2026-01-01;long_sleep;25200\n2026-01-02;long_sleep;\n"
+    scores = b"day;score\n2026-01-01;77\n2026-01-02\n"
+    p = ExportProvider([("sleepmodel.csv", sleep), ("dailysleep.csv", scores)])
+    app, downloads = home(p, "export")
+    payload = _payload(downloads[-1][1]["data"])
+    assert payload["skipped"] == 1 and "partialImport" not in payload and "daily" not in payload
+    assert any("1 of 2 main nights" in note.value for note in app.sidebar.caption)
+    assert any("without a measured duration" in note.value for note in _section(app).caption)
+    app.toggle(key="sleep_year_daily").set_value(True).run()
+    payload = _payload(downloads[-1][1]["data"])
+    assert payload["partialImport"] is True and payload["daily"]["sleepScore"]["status"] == "ok"
+    assert payload["daily"]["readiness"]["status"] == "absent"
+    assert payload["nights"][0]["sleepScore"] == 77
+    p = ExportProvider([("sleepmodel.csv", sleep + b"2026-01-03;private-text\n")])
+    _, downloads = home(p, "export")
+    payload = _payload(downloads[-1][1]["data"])
+    assert payload["partialImport"] is True and "private-text" not in str(payload)
+
+
+@pytest.mark.parametrize("provider", [_api, _export])
+def test_preserve_a_single_recorded_clock_without_fabricating_the_other(provider):
+    records = provider(
+        _night("2026-01-01", "2025-12-31T23:10:50+01:00"),
+        _night("2026-01-02", None, "2026-01-02T06:55:45+09:00"),
+        _night("2026-01-03", "2026-01-02T22:15:00Z"),
+        _night("2026-01-04", "2026-01-03T22:00:00Z", "2026-01-04T01:00:00Z"),
+    )
+    nights = load_year(records, 2026, date(2026, 1, 4), ZONE)
+    assert [(n["bed"], n["wake"]) for n in nights] == [(1390, None), (None, 415), (1335, None), (None, None)]
+
+
 def test_invalid_times_do_not_destroy_valid_measurements():
     short = _night("2026-12-25", "2026-12-25T00:00:00-05:00", "2026-12-25T05:00:00-05:00")
     allowed = _night("2026-12-26", "2026-12-25T23:59:40-05:00", "2026-12-26T06:59:39-05:00")
     short, allowed = load_year(_api(short, allowed), 2026, date(2026, 12, 26), ZONE)
     assert (short["sleep"], short["bed"], short["wake"]) == (25200, None, None)
     assert (allowed["sleep"], allowed["bed"], allowed["wake"]) == (25200, 1439, 419)
+
+
+@pytest.mark.parametrize("provider", [_api, _export])
+def test_a_single_clock_uses_the_same_zone_evidence_as_complete_nights(provider):
+    from data.year_report import YearNotes
+
+    notes = YearNotes()
+    alone = _night("2024-05-01", "2024-04-30T23:00:00Z")
+    (night,) = load_year(provider(alone), 2024, TODAY, ZONE, notes=notes)
+    assert (night["sleep"], night["bed"], night["wake"], notes.assumed) == (25200, 1140, None, True)
+    notes = YearNotes()
+    pair = _night("2024-05-02", "2024-05-01T23:00:00-04:00", "2024-05-02T07:00:00-04:00")
+    night, other = load_year(provider(alone, pair, _night("2024-05-03")), 2024, TODAY, ZONE, notes=notes)[:2]
+    assert (night["sleep"], night["bed"], night["wake"], notes.assumed) == (25200, 1380, None, False)
+    assert (other["bed"], other["wake"]) == (1380, 420)

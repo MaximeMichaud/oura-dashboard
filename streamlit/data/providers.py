@@ -365,6 +365,11 @@ def show_provider_sidebar():
         elif mode == "export":
             unit = "main night" if provider.nights == 1 else "main nights"
             st.caption(f"Oura export · {provider.nights} {unit} · {provider.first_night} to {provider.last_night}")
+            if provider.measured_nights < provider.nights:
+                st.caption(
+                    f"Time asleep is available for {provider.measured_nights} of {provider.nights} {unit}. "
+                    "Only these nights can appear in Your sleep year."
+                )
             if st.button("Clear files", help="End this file session and remove its readings."):
                 # Streamlit marks orphaned downloads on one run and releases them on the next.
                 # Finish both passes before leaving the user on the connection screen.

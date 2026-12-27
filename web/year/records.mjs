@@ -241,7 +241,7 @@ export const OuraRecords = (() => {
     const amount = (value) => number(value, delimiter);
     // Oura writes whole seconds. A fraction there would be another unit or a thousands separator.
     const seconds = (value) => {
-      const n = amount(value);
+      const n = source === "membership" ? whole(value, delimiter) : amount(value);
       if (n === null) return null;
       if (source === "dashboard") return Math.round(n * 60);
       return Number.isInteger(n) ? n : null;

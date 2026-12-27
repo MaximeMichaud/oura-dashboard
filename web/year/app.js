@@ -458,6 +458,7 @@ function render(focusMetric = false, savedRelation = null) {
       "Chaque trait représente une nuit. Agrandissez un mois pour choisir une nuit au toucher ou avancez jour par jour avec les flèches.",
     ),
   );
+  el("partial-import").hidden = !model.partialImport;
   el("skipped").hidden = !model.skipped;
   if (model.skipped)
     put("skipped", t("Rows that could not be used", "Lignes inutilisables") + " · " + model.skipped);
@@ -671,6 +672,7 @@ action("save-report", () => {
     ...(model.daily ? { daily: model.daily } : {}),
     hiddenClocks: model.hiddenClocks,
     assumedClocks: model.assumedClocks,
+    ...(model.partialImport ? { partialImport: true } : {}),
     view: {
       year: data.year,
       metric: data.key,

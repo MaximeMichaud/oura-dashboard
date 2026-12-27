@@ -99,6 +99,7 @@ export const OuraYear = (() => {
       demo: data.source === "demo",
       device: data.source === "apple-health" && ["ring", "watch"].includes(data.device) ? data.device : "unknown",
       skipped: count(data.skipped),
+      partialImport: data.source === "dashboard" && data.partialImport === true,
       hiddenClocks: data.hiddenClocks === true,
       assumedClocks: data.assumedClocks === true,
       apple:

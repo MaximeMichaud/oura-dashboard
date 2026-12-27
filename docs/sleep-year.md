@@ -220,14 +220,22 @@ use the arrows to move one day at a time or open **See the nightly readings** fo
   opposite shifts. You can still inspect each recorded time.
 * **Inconsistent durations.** A night with more than 24 hours of sleep is skipped.
   If sleep exceeds the recorded time in bed by more than one second, the report keeps
-  the duration and leaves the clock times blank.
+  the duration and leaves the clock times blank. When the export has only a bedtime or only
+  a wake-up time, you can still see that time. The missing one stays blank.
 
 ## Start from an existing dashboard
 
 On the Streamlit home page, expand **Your sleep year**, choose a year and optionally
 **Include previous year**. Turn on **Include scores and previous-day steps** for daily readings.
-The sidebar range does not limit the report. With PostgreSQL
-you can also [generate the same report from the terminal](cli.md#save-your-sleep-year).
+The sidebar range does not limit the report. If you select 2026, the second year can only be
+2025. To compare 2026 with 2024 instead, open the original ZIP in the browser viewer.
+
+For CSV imports, the report counts main sleep records with an unusable or missing duration.
+If another main sleep on that date has a valid duration, the longest valid one is used.
+A separate warning stays with the saved page when the source files had damaged rows.
+Check the original import for details. A line without a readable date cannot be assigned to a year.
+
+With PostgreSQL you can also [generate the same report from the terminal](cli.md#save-your-sleep-year).
 A report from a test installation is marked as synthetic.
 
 ## Other formats and troubleshooting

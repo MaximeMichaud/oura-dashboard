@@ -228,10 +228,16 @@ of sleep and HRV or check for missing nights. Only measurements from the files y
 Use original UTF-8 CSVs with unique headers, up to 32 MiB combined and 20,000 rows per file.
 The reader accepts semicolons or commas. It expects durations in seconds, dates as `YYYY-MM-DD`,
 timestamps with an offset, and JSON for contributors and heart rate series. Keep at least one
-`long_sleep` record. Multiple sessions on a day are fine. Conflicting versions of a record are rejected.
+`long_sleep` record. Multiple sleep sessions on a day are fine. An identical row counts once.
+Streamlit rejects different versions of a record. For daily files this includes two different
+IDs on the same date, even when the scores agree. Keep the original numbers. For example,
+`12.000` could mean 12 or 12,000 steps, so the importer leaves it blank.
+
 If a few rows are damaged, a **Partial export** warning lists how many were skipped and how many
 were kept with unreadable fields left blank. If more rows have problems than are intact, the reader
-asks for the original file. Check the warning before using a comparison.
+asks for the original file. Check the warning before using a comparison. The sidebar distinguishes
+dates with a main sleep record from dates with a usable duration. Only the latter appear in
+[Your sleep year](sleep-year.md#start-from-an-existing-dashboard).
 If parsing fails, try the original sleep file alone, then add optional files one by one.
 For a bug report, share column names and a fabricated example only.
 

@@ -488,6 +488,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
           source: "dashboard",
           skipped: 1,
           assumedClocks: true,
+          partialImport: true,
           nights: [{ day: "2026-12-26", sleep: 25200, bed: 1439, wake: 420 }],
         };
         const encoded = Buffer.from(JSON.stringify(payload)).toString("base64");
@@ -496,6 +497,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await page.goto(pathToFileURL(name).href);
         await page.waitForSelector("#stored");
         assert.ok(await page.isVisible("#assumed-clocks"));
+        assert.ok(await page.isVisible("#partial-import"));
+        assert.match(await label("#partial-import"), /CSV import/);
         assert.match(await label("#assumed-clocks"), /dashboard time zone/);
         assert.match(await label("#skipped"), /· 1$/);
         await page.click("#language");
@@ -504,6 +507,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         const copy = await getDownload(page, "#save-report", root);
         await page.goto(pathToFileURL(copy.path).href);
         await page.waitForSelector("#assumed-clocks");
+        assert.ok(await page.isVisible("#partial-import"));
+        assert.match(await label("#partial-import"), /CSV importés/);
         assert.match(await label("#skipped"), /· 1$/);
         await page.click("#clear");
         await read({
@@ -513,6 +518,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         });
         await page.waitForSelector("#results");
         assert.equal(await page.isVisible("#assumed-clocks"), false);
+        assert.equal(await page.isVisible("#partial-import"), false);
         assert.equal(await page.isVisible("#skipped"), false);
       },
     );

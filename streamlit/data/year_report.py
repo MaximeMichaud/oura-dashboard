@@ -8,12 +8,13 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from math import inf
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 
 from data.local_exports import _number, _read_frame
 from data.personal import extra_readings, night_readings
-from data.sleep_schedule import DAY_MINUTES, nightly_schedule
+from data.sleep_schedule import DAY_MINUTES, _parse, nightly_schedule
 
 TEMPLATE = Path(__file__).parents[1] / "year" / "index.html"
 MARKER = "<!--OURA_YEAR_DATA-->"
@@ -34,6 +35,7 @@ _NIGHTS = """
 
 # Only read on request. The page shows these next to the night, so steps are those of the day before it.
 _DAILY_LABELS = {"sleepScore": "Sleep scores", "readiness": "Readiness scores", "steps": "Previous-day steps"}
+_DAILY_FILES = {"sleepScore": "dailysleep.csv", "readiness": "dailyreadiness.csv", "steps": "dailyactivity.csv"}
 _DAILY_COLUMNS = ("day", "sleep_score", "readiness_score", "steps", "non_wear_time")
 _DAILY = """
     SELECT day, s.score AS sleep_score, r.score AS readiness_score, a.steps, a.non_wear_time
@@ -63,11 +65,18 @@ class YearNotes:
 
     skipped: int = 0
     assumed: bool = False
+    missing: int = 0
+    partial_import: bool = False
+    daily_files: dict[str, dict[str, str]] | None = None
 
     def messages(self) -> list[str]:
         result = []
         if self.skipped:
             result.append(f"Main nights excluded because the duration exceeded 24 hours: {self.skipped}.")
+        if self.missing:
+            result.append(f"Main sleep records without a measured duration: {self.missing}.")
+        if self.partial_import:
+            result.append("Some of the imported rows were incomplete. The report includes a warning.")
         if self.assumed:
             result.append("Some clock times use the dashboard time zone. Travel may shift the hours shown.")
         return result
@@ -85,7 +94,22 @@ def load_year(
 ) -> list[dict]:
     """Each year's four sleep views use one cached API download. Other collections are opt-in."""
 
+    notes = notes if notes is not None else YearNotes()
+    issues = getattr(provider, "row_issues", None)
+    if issues is not None:
+        # Rows with an unreadable date cannot be assigned to a year. Keep a warning
+        # without embedding file contents or counts from outside the selected period.
+        notes.partial_import = "sleepmodel.csv" in issues
+        if daily:
+            notes.partial_import |= any(name in issues for name in _DAILY_FILES.values())
+            notes.daily_files = {
+                key: {"status": "ok" if name in provider.filenames else "absent"} for key, name in _DAILY_FILES.items()
+            }
+
     def read_sleep(start, end):
+        if issues is not None:
+            notes.skipped += sum(start <= day <= end for day in provider.excessive_durations)
+            notes.missing += sum(start <= day <= end for day in provider.missing_durations)
         return (
             provider.sleep_duration_breakdown(start, end),
             provider.sleep_hrv_trend(start, end),
@@ -152,13 +176,13 @@ def _report(year, today, timezone, read_sleep, read_daily, previous, notes):
     # Choose how to interpret UTC offsets once across all measured nights. A trip to London
     # must not change time zone on January 1 just because one year contains only UTC offsets.
     schedule = pd.concat(schedules, ignore_index=True) if schedules else pd.DataFrame()
-    clocks = nightly_schedule(schedule, timezone).set_index("day")
+    clocks = _report_clocks(schedule, timezone)
     result = []
     for frame, daily in reversed(periods):
         times = clocks.reindex(frame.index)
         # Use the recorded minute, as the CSV reader does. A duration cannot outlast its
         # own window. Allow one second of rounding in the timestamps.
-        plausible = times["in_bed"] * 60 + 1 >= frame["sleep"]
+        plausible = times["in_bed"].isna() | (times["in_bed"] * 60 + 1 >= frame["sleep"])
         notes.assumed |= bool((times["assumed"].eq(True) & plausible).any())
         minutes = ((times[["bedtime", "wake"]].astype(float) // 1) % DAY_MINUTES).where(plausible)
         nights = frame.join(minutes.rename(columns={"bedtime": "bed"}))
@@ -168,6 +192,43 @@ def _report(year, today, timezone, read_sleep, read_daily, previous, notes):
         ]
         result.extend(add_daily(rows, *daily) if daily else rows)
     return result
+
+
+def _report_clocks(schedule, timezone):
+    """A report may show one recorded time even when there is no interval to plot on Sleep."""
+    if "recorded_end" not in schedule or not (schedule["bedtime_start"].isna() ^ schedule["bedtime_end"].isna()).any():
+        return nightly_schedule(schedule, timezone).set_index("day")
+
+    # These two columns contain the original instants in API and file mode.
+    # Never treat a discarded, implausible pair as two independent readings.
+    zone = ZoneInfo(timezone)
+    moments = [
+        (day, _parse(begin), _parse(end))
+        for day, begin, end in schedule[["day", "recorded_start", "recorded_end"]].itertuples(index=False, name=None)
+        if pd.isna(begin) or pd.isna(end)
+    ]
+    keeps_offsets = any(stamp and stamp.utcoffset() for _, bed, wake in moments for stamp in (bed, wake))
+    paired = nightly_schedule(schedule, timezone, keeps_offsets=keeps_offsets)
+    if not keeps_offsets:
+        keeps_offsets = any(
+            stamp is not None and stamp.utcoffset()
+            for field in ("recorded_start", "recorded_end")
+            for stamp in map(_parse, schedule.loc[schedule["day"].isin(paired["day"]), field])
+        )
+    rows = []
+    for day, bed, wake in moments:
+        stamp = bed or wake
+        if stamp is None or stamp.utcoffset() is None:
+            continue
+        local = stamp.astimezone(zone)
+        assumed = not keeps_offsets and local.utcoffset() != stamp.utcoffset()
+        if assumed:
+            stamp = local
+        minute = stamp.hour * 60 + stamp.minute
+        rows.append((pd.Timestamp(day), minute if bed else None, minute if wake else None, None, assumed))
+    fields = ["day", "bedtime", "wake", "in_bed", "assumed"]
+    partial = pd.DataFrame(rows, columns=fields)
+    return pd.concat([paired[fields], partial], ignore_index=True).set_index("day")
 
 
 def _measurements(sleep, variability, heart_rate, start, end, notes):
@@ -255,8 +316,13 @@ def render_year(nights: list[dict], *, demo: bool, notes: YearNotes | None = Non
         raise YearPageError("The sleep year page is missing or unreadable.") from error
     if page.count(MARKER) != 1:
         raise YearPageError(f"The sleep year page must contain {MARKER} exactly once.")
-    payload = {"source": "demo" if demo else "dashboard", "skipped": notes.skipped if notes else 0, "nights": nights}
-    if notes and notes.assumed:
+    notes = notes if notes is not None else YearNotes()
+    payload = {"source": "demo" if demo else "dashboard", "skipped": notes.skipped + notes.missing, "nights": nights}
+    if notes.partial_import:
+        payload["partialImport"] = True
+    if notes.daily_files:
+        payload["daily"] = notes.daily_files
+    if notes.assumed:
         payload["assumedClocks"] = True
     data = b64encode(json.dumps(payload, allow_nan=False, separators=(",", ":")).encode("utf-8")).decode("ascii")
     return page.replace(MARKER, f'<template id="oura-year-data">{data}</template>')

@@ -62,7 +62,7 @@ export const DailyReadings = (() => {
         if (info.conflicts) parts.push(t("Conflicting dates", "Dates en conflit") + " · " + info.conflicts);
       } else if (info?.status === "unreadable")
         parts.push(t("Could not read a unique file", "Impossible de lire un fichier unique"));
-      else parts.push(t("Missing from sleep folder", "Absent du dossier de sommeil"));
+      else parts.push(t("Not included in the import", "Absent des fichiers importés"));
       list.append(node("li", parts.join(" · ")));
     }
     put(

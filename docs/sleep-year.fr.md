@@ -216,6 +216,7 @@ utiliser les flèches pour avancer jour par jour ou ouvrir le tableau **Consulte
   travail de nuit, les horaires de chaque nuit restent consultables même sans médiane.
 * Les nuits de plus de 24 heures de sommeil sont écartées. Si le sommeil dépasse le temps
   au lit de plus d’une seconde, le bilan garde la durée et masque les horaires incohérents.
+  Si seul le coucher ou le lever est renseigné, cette heure reste visible.
   Lorsque le décalage d’origine est inconnu, les [horaires du tableau de bord](exports.md#read-your-sleep-schedule)
   utilisent le fuseau sélectionné. Après un voyage, le réveil peut alors apparaître décalé.
 
@@ -228,7 +229,15 @@ tableau de bord et certains anciens fichiers Trends. Les colonnes `Total Sleep T
 `Deep Sleep Time` sont acceptées si les heures confirment que les durées sont en secondes.
 
 Avec Streamlit, ouvrez **Your sleep year** sur la page d’accueil. Cochez **Include previous year** pour
-inclure l’année précédente. **Include scores and previous-day steps** ajoute les relevés quotidiens.
+inclure l’année précédente. Pour 2026, cette option ajoute uniquement 2025. Pour comparer 2026
+à 2024, ouvrez le ZIP d’origine dans le lecteur web. **Include scores and previous-day steps**
+ajoute les relevés quotidiens.
+
+Avec des CSV, le bilan indique combien de périodes de sommeil principal ont une durée absente
+ou inutilisable. Pour une même date, il conserve la plus longue durée valide. Si des lignes des
+fichiers importés étaient endommagées, l’avertissement reste dans la page enregistrée. Vérifiez
+les détails dans Streamlit. Une ligne sans date lisible ne peut être rattachée à une année.
+
 Le [terminal](cli.md#save-your-sleep-year) propose `./oura year --previous --daily`.
 Lors d’un signalement, gardez vos fichiers et vos dates privées.
 
