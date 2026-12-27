@@ -25,6 +25,10 @@ The viewer needs a recent browser with JavaScript. It works without Docker, an A
 or your Oura password. It never connects to your ring. For automatic imports, see
 [the separate OAuth setup](setup.md#authorize-oura).
 
+On Android, use the ZIP from Oura Membership Hub. The
+[Health Connect backup](https://support.google.com/android/answer/15323271?hl=en)
+is a different format used to transfer records between Android devices. The viewer leaves that database unopened.
+
 ## Use an Apple Health export
 
 If you [already sync Oura sleep to Apple Health](https://support.ouraring.com/hc/en-us/articles/360025438734-Apple-Health-Integration),

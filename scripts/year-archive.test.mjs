@@ -391,6 +391,22 @@ test("an Oura selection never opens the Health XML implicitly, even for a mixed 
   assert.ok(slices.every(([from, to]) => to <= at || from >= at + deflateRawSync(Buffer.from(xml)).length));
 });
 
+test("a Health Connect backup directs Android users to their Oura ZIP without opening the database", async () => {
+  const backup = { name: "folder/health_connect_export.db", data: "private records" };
+  const input = zip([backup]);
+  const compressed = deflateRawSync(Buffer.from(backup.data));
+  const start = input.indexOf(compressed);
+  assert.ok(start > 0);
+  const blob = new Blob([input]);
+  const slice = blob.slice.bind(blob);
+  blob.slice = (a, b) => {
+    assert.ok(b <= start || a >= start + compressed.length);
+    return slice(a, b);
+  };
+  await assert.rejects(OuraArchive.read(blob), { code: "HEALTH_CONNECT", message: /Oura Membership Hub/ });
+  assert.equal(await text(zip([backup, sleep])), CSV);
+});
+
 test("stream only the Health XML, including localized names and extracted files", async () => {
   const cda = { name: "apple_health_export/export_cda.xml", data: "not a sleep stream" };
   const others = [sleep, other, cda, { name: "private/unknown.xml", data: xml.repeat(100) }];

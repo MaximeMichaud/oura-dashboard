@@ -20,6 +20,10 @@ Le lecteur utilise les mesures présentes dans votre fichier. Vous n’avez beso
 La synchronisation automatique du [tableau de bord complet](setup.md#authorize-oura) demande un compte Oura
 et une application OAuth.
 
+Sur Android, utilisez le ZIP du portail Oura. La
+[sauvegarde Health Connect](https://support.google.com/android/answer/15323271?hl=fr)
+sert au transfert des données entre appareils Android. Le lecteur laisse cette base de données fermée.
+
 ## Utiliser un export Apple Santé
 
 Si [Oura enregistre déjà votre sommeil dans Santé](https://support.ouraring.com/hc/fr/articles/360025438734),

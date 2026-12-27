@@ -77,6 +77,7 @@ export const OuraArchive = (() => {
     if (path.some((part) => part === "__macosx" || part.startsWith("."))) return null;
     const file = path.at(-1);
     if (file === TARGET) return "oura";
+    if (file === "health_connect_export.db") return "android";
     // The filename can be localized. A medical summary (export_cda.xml) isn't the record stream.
     if (
       file === "export.xml" ||
@@ -95,6 +96,7 @@ export const OuraArchive = (() => {
     const decoder = new TextDecoder();
     let entry = null;
     let hasHealth = false;
+    let hasAndroidBackup = false;
     let at = 0;
     for (let i = 0; i < count; i++) {
       check(at + 46 <= size && directory.getUint32(at, true) === 0x02014b50, DAMAGED);
@@ -104,6 +106,7 @@ export const OuraArchive = (() => {
       const name = new Uint8Array(directory.buffer, at + 46, nameEnd - at - 46);
       const kind = entryType(decoder.decode(name));
       if (kind === "health") hasHealth = true;
+      if (kind === "android") hasAndroidBackup = true;
       if (kind === type) {
         check(!entry, DUPLICATE);
         entry = {
@@ -121,6 +124,11 @@ export const OuraArchive = (() => {
     }
     check(at === size, DAMAGED);
     if (!entry && type === "oura" && hasHealth) throw fileError("ASK_HEALTH", MISSING);
+    if (!entry && type === "oura" && hasAndroidBackup)
+      throw fileError(
+        "HEALTH_CONNECT",
+        "Health Connect backups are not supported. On Android, use the ZIP from Oura Membership Hub. Choose “Get my Oura file” for instructions.",
+      );
     check(entry, MISSING);
     return entry;
   }

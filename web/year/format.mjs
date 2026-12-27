@@ -85,6 +85,10 @@ export const yearFileMessage = (message, french) => {
     ],
     ["No main sleep", "Aucune nuit principale avec une durée et une date au format AAAA-MM-JJ."],
     [
+      "Health Connect backups",
+      "Les sauvegardes Health Connect ne sont pas prises en charge. Sur Android, utilisez le ZIP du portail Oura. Choisissez « Obtenir mon fichier » pour voir les étapes.",
+    ],
+    [
       "This ZIP has more",
       "Le ZIP contient plusieurs fichiers sleepmodel.csv. Décompressez-le et choisissez le bon fichier.",
     ],
