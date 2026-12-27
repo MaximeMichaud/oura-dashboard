@@ -113,6 +113,9 @@ Workouts and tags keep their original dates. Times use the configured time zone 
 Comments, custom workout labels and Oura identifiers are omitted. In CSV, a leading apostrophe
 protects text starting with `=`, `+`, `-` or `@` from spreadsheet formula evaluation.
 
+[Import CSV files in a spreadsheet](exports.md#open-a-csv-in-a-spreadsheet) with a decimal point
+so distances and other measurements stay numeric.
+
 ## Check a script's exit status
 
 | Code | Meaning |

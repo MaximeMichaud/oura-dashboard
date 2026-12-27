@@ -148,6 +148,12 @@ en minutes, la VFC en ms, le pouls minimal en battements par minute, les heures 
 et de fin et le type de source. Les mesures absentes restent vides. Pour Apple Santé, les
 heures correspondent au début et à la fin du sommeil estimé.
 
+Pour conserver les décimales dans [LibreOffice Calc](https://help.libreoffice.org/latest/fr/text/shared/00/00000208.html),
+choisissez **Unicode (UTF-8)**, **Virgule** comme seul séparateur de colonnes, le guillemet droit
+comme séparateur de texte et **Anglais (États-Unis)** comme langue d’import. Le fichier utilise
+le point décimal. Avec une virgule décimale, le tableur peut interpréter `47.5` comme du texte.
+Gardez le CSV d’origine pour pouvoir le rouvrir.
+
 Vous pouvez rouvrir le CSV ici ou utiliser ses colonnes `day` et `sleep_minutes` dans
 **Sleep** → **Compare with another device** de Streamlit. Gardez le fichier privé.
 Il exclut les noms des appareils, les intervalles bruts et les vérifications de l’export Santé.

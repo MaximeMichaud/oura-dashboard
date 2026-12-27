@@ -145,6 +145,9 @@ month. Each row has a date, minutes asleep, deep sleep in minutes, HRV in ms, lo
 rate in bpm, start and end times in 24-hour format and the source type. Missing readings
 stay blank. For Apple Health the times are the start and end of estimated sleep.
 
+For a [spreadsheet](exports.md#open-a-csv-in-a-spreadsheet), import as UTF-8 with a comma
+between columns and a decimal point.
+
 You can reopen the CSV here or use its `day` and `sleep_minutes` columns in **Sleep** →
 **Compare with another device** in Streamlit. Keep the file private. The CSV leaves out
 device names, raw intervals and the checks on the original Health file. Save the HTML

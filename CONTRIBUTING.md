@@ -74,6 +74,11 @@ local file with networking disabled and check downloads, language switching, gap
 The Apple Health tests generate sleep intervals and unrelated records in memory. Keep real exports
 out of the checkout, including extracted XML and CSV files.
 
+To check the file limits with full-size inputs, run `node scripts/validate-year-limits.mjs`.
+It uses the same `YEAR_VIEWER_BROWSERS` setting. Allow at least 5 GiB of free space in the
+temporary directory. This optional check generates synthetic exports including a 3 GiB XML file
+and verifies the values after import, cancellation and retry.
+
 Regenerate the link preview and README screenshots only from the synthetic fixture with
 `node scripts/capture-year.mjs`. It stops at today's date in Toronto. To reproduce these
 screenshots, use `node scripts/capture-year.mjs 2026-12-26`. Check the displayed years and

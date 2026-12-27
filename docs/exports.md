@@ -227,6 +227,18 @@ heart = heart.set_index("day", verify_integrity=True)
 print(heart[["minimum", "average", "maximum"]].tail(7).round(1))
 ```
 
+## Open a CSV in a spreadsheet
+
+The dashboard writes UTF-8 files with comma-separated columns and a decimal point.
+Open the original file with your spreadsheet’s text import dialog. In
+[LibreOffice Calc](https://help.libreoffice.org/latest/en-US/text/shared/00/00000208.html),
+choose **Unicode (UTF-8)**, **Comma** as the only separator, a double quote as the text
+delimiter and **English (USA)** as the import language. This setting applies to the import.
+
+Check one distance in the preview. For example, `3.439` km is just over three kilometres.
+With a decimal-comma locale, a spreadsheet can read it as text or as `3439` kilometres.
+Keep the original CSV if you want to reopen it in the dashboard.
+
 ## Download formats
 
 | Page | Contents |
