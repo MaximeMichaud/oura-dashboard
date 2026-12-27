@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Stop the background importer with `make down` and include its output in `make logs` after guided setup.
 * Open CSVs up to the full 32 MiB limit for Oura exports and 1 MiB for watch comparisons in Streamlit.
 * Let `make setup` reuse the callback port after an Oura connection closes. A program still listening on the port blocks setup.
 * Run `./oura` inside a shell loop or a piped script without losing the next input lines.

@@ -195,7 +195,8 @@ New connections use [PKCE S256](https://cloud.ouraring.com/docs/authentication) 
 `state`. The client secret is still required. Existing connections need no new approval.
 
 Oura refresh tokens are single-use. After the first automatic refresh, ingestion stores the replacement token encrypted
-in PostgreSQL using `pgcrypto` and the OAuth client secret. Values in `.env` remain the bootstrap and recovery source.
+in PostgreSQL using `pgcrypto` and the OAuth client secret. The original tokens in `.env` start the
+first import. If you lose the database after a refresh, authorize Oura again with `make oauth-setup`.
 Rotated tokens are never written back to the repository or stored as plaintext in the database. In PostgreSQL mode,
 ingestion is the only process allowed to rotate this token, preventing Streamlit from consuming the same token during a
 temporary database outage.

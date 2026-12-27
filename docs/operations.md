@@ -161,14 +161,19 @@ make demo      # local synthetic Streamlit and Grafana demo
 make demo-down # remove the disposable demo only
 make up        # docker compose up -d --build (simple mode)
 make up-full   # docker compose --profile ingestion up -d --build
-make down      # docker compose down
-make logs      # docker compose logs -f
+make down      # stop the dashboards, importer and database, keeping their volumes
+make logs      # follow logs from all running services, including the importer
 make status    # show service status + last sync per endpoint
 make backup    # save history and verify a restore on a separate database
 make psql      # open psql shell to the database
 make upgrade-postgres  # offline PostgreSQL 18 to 19 upgrade, once per volume
 make migrate   # apply the idempotent schema to an existing database volume
 ```
+
+To pause an installation started by `make setup`, run `make down`. To resume automatic
+imports, run `make up-full` in the same folder. Check `make status` after startup.
+If you use Compose directly, include `--profile ingestion` with `down` and `logs` so
+the importer is included even when the profile was enabled only at startup.
 
 ## CLI Flags
 
@@ -355,9 +360,18 @@ Without a backfill, dates outside the sync overlap retain the last value written
 
 ## Reset
 
-**This deletes the personal database and Grafana volumes.** Back up the database and OAuth state first. To stop the sample installation, use `make demo-down` instead.
+To stop the stack and **keep your data**, use `make down`. To remove the sample installation,
+use `make demo-down`.
+
+**The command below deletes the personal database, its OAuth state and Grafana's volume.**
+[Back up and test the restore](#back-up-and-test-the-restore) first.
+Keep the existing `.env` private.
 
 ```bash
-docker compose down -v   # removes all data volumes
-make up-full             # fresh start, re-imports from HISTORY_START_DATE
+docker compose --profile ingestion down -v
 ```
+
+For a fresh OAuth installation, [authorize Oura again](setup.md#authorize-oura) with
+`make oauth-setup` before running `make up-full`. The original refresh token in `.env`
+may have been used already. Daily collections start at `HISTORY_START_DATE`. Heart rate and
+battery history start on that date or `TIMESERIES_HISTORY_DAYS` ago, whichever is later.

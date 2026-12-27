@@ -164,7 +164,7 @@ still has the view, the login is kept and the message names that database. Run t
 | `password authentication failed` in the Home Assistant log | Set a new password as described above |
 | `permission denied` or `relation does not exist` | Run the installation again in the database named at the end of the address |
 | `binary_sensor.oura_night_ready` stays `off` | Compare `day`, `sleep_score`, `imported_at` and `checked_at` with [the rules](#when-a-night-can-be-used), then run `make status` |
-| `docker compose down` says that the network is still in use | Home Assistant is attached to it. The dashboard is stopped, and the network is reused at the next start |
+| `make down` says that the network is still in use | If Home Assistant is attached to it, the stopped dashboard can reuse that network at the next start. Use `docker compose --profile ingestion ps` to check that the importer also stopped |
 
 ## Test a change to this option
 

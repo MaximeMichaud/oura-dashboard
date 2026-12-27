@@ -60,6 +60,14 @@ def test_make_setup_runs_the_launcher_and_does_not_start_the_stack_separately(tm
     assert "docker compose" not in result.stdout
 
 
+@pytest.mark.skipif(shutil.which("make") is None, reason="Make is optional for the manual installation")
+@pytest.mark.parametrize("target, command", [("down", "down"), ("logs", "logs -f")])
+def test_make_manages_the_same_services_as_guided_setup_without_removing_volumes(tmp_path, target, command):
+    shutil.copyfile(ROOT / "Makefile", tmp_path / "Makefile")
+    result = subprocess.run(["make", "-n", target], cwd=tmp_path, capture_output=True, text=True, check=True)
+    assert result.stdout.strip() == f"docker compose --profile ingestion {command}"
+
+
 def test_invalid_template_or_existing_stack_stops_before_authorization(setup, capsys):
     (setup.ROOT / ".env.example").write_text("OURA_OAUTH_SCOPES=\n")
     assert setup.main() == 1

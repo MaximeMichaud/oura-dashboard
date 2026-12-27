@@ -23,10 +23,10 @@ up-full:
 	docker compose --profile ingestion up -d --build
 
 down:
-	docker compose down
+	docker compose --profile ingestion down
 
 logs:
-	docker compose logs -f
+	docker compose --profile ingestion logs -f
 
 status:
 	@docker compose ps

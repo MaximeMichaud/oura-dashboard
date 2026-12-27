@@ -121,6 +121,7 @@ Open the addresses printed by the helper. The defaults are [Streamlit](http://12
 for comparisons and [Grafana](http://127.0.0.1:3000) for 105 panels.
 The Python importer syncs [19 Oura collections](docs/operations.md#api-endpoints)
 every 30 minutes by default and revisits the last eight days for late updates.
+Use `make down` to stop the stack and keep your history. Run `make up-full` in the same folder to resume.
 
 Only the importer receives Oura credentials in this stack. Streamlit and Grafana read from
 PostgreSQL with a read-only login. Keep both dashboards private. Anyone who can reach Grafana
