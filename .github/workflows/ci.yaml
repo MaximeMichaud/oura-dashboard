@@ -431,6 +431,18 @@ jobs:
           assert round(mean(float(day["steps"]) for day in daily)) == steps["second"]
           PY
 
+      - name: Test offline sleep reports in Chromium, Firefox and WebKit
+        env:
+          YEAR_VIEWER_BROWSERS: chromium,firefox,webkit
+          YEAR_ARCHIVE_BROWSERS: chromium,firefox,webkit
+        run: |
+          npm ci --prefix scripts
+          ./scripts/node_modules/.bin/playwright install --with-deps chromium firefox webkit
+          sudo apt-get install -y --no-install-recommends zip 7zip libarchive-tools
+          for tool in zip 7z bsdtar; do command -v "$tool"; done
+          node --test scripts/year-*.test.mjs
+          node scripts/validate-year-exports.mjs "$RUNNER_TEMP/main-sleeps.json" "$RUNNER_TEMP/oura-sleep-year.html"
+
       - name: Check first launch and every Streamlit page with isolated test data
         run: |
           STREAMLIT_IMAGE=$(docker inspect --format '{{.Image}}' "$(docker compose ps -q streamlit)")
@@ -440,10 +452,6 @@ jobs:
             curl --retry 30 --retry-delay 2 --retry-all-errors --max-time 5 -fsS \
               "http://127.0.0.1:$port/_stcore/health"
           done
-          npm ci --prefix scripts
-          ./scripts/node_modules/.bin/playwright install --with-deps chromium
-          node --test scripts/year-*.test.mjs
-          node scripts/validate-year-exports.mjs "$RUNNER_TEMP/main-sleeps.json" "$RUNNER_TEMP/oura-sleep-year.html"
           STREAMLIT_URL=http://localhost:8503 node --test scripts/streamlit-first-launch.test.mjs
           STREAMLIT_URL=http://localhost:8502 node scripts/validate-streamlit.mjs
           STREAMLIT_URL=http://localhost:8502 node --test scripts/streamlit-navigation.test.mjs

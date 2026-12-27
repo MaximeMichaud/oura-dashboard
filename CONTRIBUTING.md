@@ -73,9 +73,17 @@ npm ci --prefix scripts
 node --test scripts/year-*.test.mjs
 ```
 
-With Firefox and WebKit installed through Playwright, set `YEAR_VIEWER_BROWSERS=chromium,firefox,webkit`
-and `YEAR_ARCHIVE_BROWSERS=chromium,firefox,webkit` to include them. The end-to-end tests open a
-local file with networking disabled and check downloads, language switching, gaps and data removal.
+CI tests the viewer and archive reader in all three Playwright engines. To run the same checks,
+make sure `zip`, `7z` and `bsdtar` are on your path. Tests for missing archive tools are skipped locally.
+
+```bash
+./scripts/node_modules/.bin/playwright install chromium firefox webkit
+YEAR_VIEWER_BROWSERS=chromium,firefox,webkit \
+  YEAR_ARCHIVE_BROWSERS=chromium,firefox,webkit node --test scripts/year-*.test.mjs
+```
+
+The end-to-end tests open a local file with networking disabled and check downloads, language switching,
+gaps and data removal.
 The Apple Health tests generate sleep intervals and unrelated records in memory. Keep real exports
 out of the checkout, including extracted XML and CSV files.
 

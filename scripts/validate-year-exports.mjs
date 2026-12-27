@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
-import { chromium } from "playwright";
+import { chromium, firefox, webkit } from "playwright";
 
 const [sql, terminal] = process.argv.slice(2);
 const baseUrl = process.env.STREAMLIT_URL || "http://localhost:8501";
@@ -65,8 +65,7 @@ async function download(page, button) {
   return Buffer.concat(chunks).toString();
 }
 
-const browser = await chromium.launch({ headless: true });
-try {
+async function checkDownloads(browser) {
   const ui = await browser.newPage({ timezoneId: "Europe/Paris" });
   await ui.goto(baseUrl + "/?tz=America%2FToronto");
   const main = ui.getByTestId("stMain");
@@ -98,6 +97,15 @@ try {
   await viewer.click("#export");
   check(await download(viewer, viewer.locator("#save-report")), "Offline ZIP viewer");
   assert.deepEqual(external, []);
-} finally {
-  await browser.close();
+}
+
+const engines = { chromium, firefox, webkit };
+for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  console.log("Comparing Streamlit and ZIP downloads in " + engine);
+  const browser = await engines[engine].launch({ headless: true });
+  try {
+    await checkDownloads(browser);
+  } finally {
+    await browser.close();
+  }
 }
