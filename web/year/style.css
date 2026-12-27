@@ -524,9 +524,26 @@ dialog .secondary {
   font-size: 0.9rem;
   cursor: pointer;
 }
-#poster-dialog .primary {
-  width: 100%;
+.poster-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.poster-actions button {
+  flex: 1 0 auto;
   margin-top: 0;
+}
+#poster-status:empty {
+  margin: 0;
+}
+@media (max-height: 800px) {
+  #print {
+    width: min(100%, 40dvh, max(176px, 74dvh - 282px));
+    margin-block: 10px 12px;
+  }
+  #poster-warning {
+    margin-block: 10px;
+  }
 }
 input[type="checkbox"] {
   margin: 0;

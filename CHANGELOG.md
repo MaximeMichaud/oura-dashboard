@@ -4,6 +4,7 @@
 
 * Run `make setup` to [connect a new installation](docs/setup.md#guided-setup). Confirm your time zone and local ports, generate passwords and authorize Oura from the same terminal.
 * [Open your sleep year](docs/sleep-year.md) from an Oura ZIP or sleep CSV in a single offline HTML file. Compare matching dates, inspect individual nights and create a PNG poster. The viewer works in English and French.
+* Send only the poster preview to your device’s share menu where supported. Dates and numbers are off each time you open the preview.
 * Download a private sleep year from Streamlit or run `./oura year --previous` to include the preceding calendar year. Each report shows how many nights were measured.
 * Compare matching calendar dates by default, including when years have different gaps. Compare the two halves of short histories across New Year's Day. Saved files reopen on the selected comparison.
 * Estimate sleep from one source in an [Apple Health export](docs/sleep-year.md#use-an-apple-health-export) while waiting for an Oura ZIP. The browser reads the file locally.

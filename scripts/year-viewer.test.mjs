@@ -274,6 +274,87 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.click("#poster-dialog .close");
     });
 
+    await t.test("sharing requires a click and passes only the visible PNG to the device", async () => {
+      // Never invoke the host's share sheet. Only the two browser APIs are simulated.
+      await page.evaluate(() => {
+        window.offers = [];
+        window.probes = [];
+        window.support = false;
+        Object.defineProperties(navigator, {
+          canShare: {
+            configurable: true,
+            value({ files }) {
+              window.probes.push(files.map((file) => [file.name, file.type, file.size]));
+              return window.support;
+            },
+          },
+          share: {
+            configurable: true,
+            async value(payload) {
+              const [file] = payload.files;
+              const encoded = await new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.readAsDataURL(file);
+              });
+              window.offers.push({
+                keys: Object.keys(payload),
+                count: payload.files.length,
+                name: file.name,
+                type: file.type,
+                matches: encoded === document.getElementById("print").toDataURL("image/png"),
+              });
+              if (window.failure) throw new DOMException("private OS error", window.failure);
+            },
+          },
+        });
+      });
+      try {
+        await page.click("#poster");
+        assert.equal(await page.isVisible("#share-poster"), false);
+        assert.ok(await page.isVisible("#save-poster"));
+        await page.click("#poster-dialog .close");
+        await page.evaluate(() => (window.support = true));
+        await page.click("#language");
+        await page.click("#poster");
+        await fit(320);
+        assert.equal(await label("#share-poster"), "Partager le PNG");
+        assert.equal(await page.isChecked("#detailed"), false);
+        assert.equal(await page.evaluate(() => window.offers.length), 0);
+        assert.deepEqual(
+          await page.evaluate(() => window.probes),
+          Array(2).fill([["poster.png", "image/png", 0]]),
+        );
+        for (const failure of ["AbortError", "NotAllowedError", ""]) {
+          await page.evaluate((value) => (window.failure = value), failure);
+          if (!failure) await page.check("#detailed");
+          await page.click("#share-poster");
+          await page.waitForSelector("#share-poster:enabled");
+          if (failure === "NotAllowedError") {
+            assert.match(await label("#poster-status"), /Enregistrer le PNG/);
+            assert.doesNotMatch(await label("#poster-dialog"), /private OS error/);
+          } else assert.equal(await label("#poster-status"), "");
+        }
+        const offer = {
+          keys: ["files"],
+          count: 1,
+          name: "oura-sleep-poster.png",
+          type: "image/png",
+          matches: true,
+        };
+        assert.deepEqual(await page.evaluate(() => window.offers), [offer, offer, offer]);
+        assert.match(await label("#poster-warning"), /personnelles/);
+      } finally {
+        await page.evaluate(() => {
+          delete navigator.share;
+          delete navigator.canShare;
+          document.getElementById("poster-dialog").close();
+        });
+        if ((await page.locator("html").getAttribute("lang")) === "fr") await page.click("#language");
+        await fit(390);
+      }
+    });
+
     await t.test("the private file reopens offline and saving the empty tool removes all readings", async () => {
       const metricValue = await label("#center-value");
       const selection = await page.inputValue("#scope");

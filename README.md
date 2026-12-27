@@ -40,7 +40,8 @@ on your device. Times can differ from the Oura app.
   See the median and count for each group.
 * **Save offline HTML** gives you an empty viewer you can open while disconnected.
   **Save** keeps your private report, including all imported nights. **Make a poster** creates a PNG
-  with dates and numbers hidden by default. [File formats and privacy](docs/sleep-year.md#work-offline).
+  with dates and numbers hidden by default. On supported devices, **Share PNG** opens the share
+  menu with just that image. [File formats and privacy](docs/sleep-year.md#work-offline).
 
 Already running Streamlit? Open **Your sleep year** on the home page. Choose
 **Include previous year** to see both years in one file.

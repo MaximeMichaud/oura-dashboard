@@ -437,8 +437,7 @@ function openReport(payload, saved) {
   }
   model = next;
   fmt = YearFormat(fr, model.apple);
-  chosenBaseline =
-    view?.baseline === "history" || model.years.includes(view?.baseline) ? view.baseline : null;
+  chosenBaseline = view?.baseline === "history" || model.years.includes(view?.baseline) ? view.baseline : null;
   month = Number.isInteger(view?.month) && view.month >= -1 && view.month < 12 ? view.month : startingMonth();
   pin =
     Number.isInteger(view?.pin) && data.days[view.pin] && (month < 0 || data.days[view.pin].month === month)
@@ -487,6 +486,7 @@ action("clear", () => {
     "apple-report",
     "file-info",
     "poster-warning",
+    "poster-status",
   ])
     el(name).replaceChildren();
   for (const canvas of [el("wheel"), el("print")]) canvas.width = canvas.width;
@@ -670,27 +670,63 @@ function drawPoster() {
         ),
   );
 }
+function canSharePoster() {
+  if (!window.isSecureContext || !navigator.share || !navigator.canShare) return false;
+  try {
+    // Test support before a click without reading or encoding the private canvas.
+    return navigator.canShare({ files: [new File([], "poster.png", { type: "image/png" })] });
+  } catch {
+    return false;
+  }
+}
+function posterFile() {
+  const name = (model.demo ? "oura-demo-" : "oura-") + "sleep-poster.png";
+  // Encode at the click to keep the user gesture active, even on a busy browser.
+  const png = el("print").toDataURL("image/png");
+  if (!png.startsWith("data:image/png;base64,")) throw new Error("PNG unavailable");
+  const bytes = decodeBytes(png.slice(png.indexOf(",") + 1));
+  return new File([bytes], name, { type: "image/png" });
+}
 action("poster", () => {
   el("detailed").checked = false;
+  el("share-poster").hidden = !canSharePoster();
+  put("poster-status", "");
   drawPoster();
   el("poster-dialog").showModal();
 });
-el("detailed").onchange = drawPoster;
+el("detailed").onchange = () => {
+  put("poster-status", "");
+  drawPoster();
+};
 action("save-poster", () => {
-  const name = (model.demo ? "oura-demo-" : "oura-") + "sleep-poster.png";
-  // At this fixed size, encoding at the click is quick and preserves user activation.
-  // Chromium can delay an idle toBlob callback for seconds. Keep the long data URL
-  // out of the link and download history by giving the browser a short blob URL.
+  put("poster-status", "");
   try {
-    const png = el("print").toDataURL("image/png");
-    if (!png.startsWith("data:image/png;base64,")) throw new Error("PNG unavailable");
-    const bytes = decodeBytes(png.slice(png.indexOf(",") + 1));
-    download(new Blob([bytes], { type: "image/png" }), name);
+    const file = posterFile();
+    download(file, file.name);
   } catch {
     put(
-      "poster-warning",
+      "poster-status",
       t("The browser could not save this image.", "Le navigateur n’a pas pu enregistrer l’image."),
     );
+  }
+});
+action("share-poster", async () => {
+  const button = el("share-poster");
+  button.disabled = true;
+  put("poster-status", "");
+  try {
+    await navigator.share({ files: [posterFile()] });
+  } catch (error) {
+    if (error?.name !== "AbortError")
+      put(
+        "poster-status",
+        t(
+          "Sharing is unavailable. Use Save PNG to keep the image.",
+          "Partage indisponible. Utilisez « Enregistrer le PNG » pour garder l’image.",
+        ),
+      );
+  } finally {
+    button.disabled = false;
   }
 });
 
