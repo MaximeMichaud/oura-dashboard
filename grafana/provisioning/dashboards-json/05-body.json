@@ -625,7 +625,7 @@
     },
     {
       "id": 17,
-      "title": "Cardiovascular Algorithm Version",
+      "title": "Algorithm Version",
       "description": "Oura reports one version per day for vascular age and pulse wave velocity. Gray marks readings without a known version. Gaps indicate days without either measurement.",
       "type": "state-timeline",
       "gridPos": { "x": 0, "y": 18, "w": 24, "h": 4 },

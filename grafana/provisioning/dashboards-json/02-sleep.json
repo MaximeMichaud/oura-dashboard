@@ -666,7 +666,7 @@
     },
     {
       "id": 9,
-      "title": "Sleep stages · $night",
+      "title": "Stages · $night",
       "description": "Stages in the main sleep session, including time awake in bed. Uses 30-second stages when available or 5-minute stages when they provide better coverage.",
       "type": "state-timeline",
       "timeFrom": "$night_span",

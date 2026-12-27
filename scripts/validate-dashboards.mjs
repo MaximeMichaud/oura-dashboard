@@ -21,7 +21,7 @@ const defaultUids = [
 const uids = requested.length ? requested : defaultUids;
 const viewports = {
   desktop: { width: 1440, height: 900 },
-  mobile: { width: 390, height: 844 },
+  mobile: { width: 320, height: 844 },
 };
 const allowedEmptyPanels = new Set([
   "oura-body:13",

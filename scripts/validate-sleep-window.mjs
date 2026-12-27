@@ -51,7 +51,7 @@ try {
       });
       if (night) params.set("var-night", night);
       await page.goto(`${baseUrl}/d-solo/oura-sleep/sleep?${params}`, { waitUntil: "networkidle" });
-      const title = night ? `Sleep stages · ${night}` : /^Sleep stages · \d{4}-\d{2}-\d{2}$/;
+      const title = night ? `Stages · ${night}` : /^Stages · \d{4}-\d{2}-\d{2}$/;
       const heading = page.getByRole("heading", { name: title });
       await heading.waitFor();
       await page.waitForTimeout(750);
