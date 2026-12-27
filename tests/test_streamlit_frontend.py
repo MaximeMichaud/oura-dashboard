@@ -239,6 +239,23 @@ def test_api_datetime_range_uses_selected_timezone(monkeypatch):
     }
 
 
+def test_api_pulse_stops_at_now_only_while_the_last_local_day_is_in_progress(monkeypatch):
+    monkeypatch.setattr(providers.st, "session_state", {"user_timezone": "Pacific/Chatham"})
+    clock = Mock(wraps=datetime)
+    monkeypatch.setattr("data.api_provider.datetime", clock)
+    provider = ApiProvider("test-token")
+    provider._request = Mock(return_value=_api_response(data=[]))
+
+    # Midnight on 1 January in Chatham is still 31 December in UTC.
+    for now, expected in [
+        ("2026-12-31T10:04:00+00:00", "2026-12-31T10:04:00+00:00"),
+        ("2026-12-31T10:15:00+00:00", "2026-12-31T10:14:59.999999+00:00"),
+    ]:
+        clock.now.return_value = datetime.fromisoformat(now)
+        provider._fetch("heartrate", date(2025, 12, 31), date(2026, 12, 31), query_mode="datetime")
+        assert provider._request.call_args.args[1]["end_datetime"] == expected
+
+
 @pytest.mark.parametrize("start", [date(2026, 10, 7), date(2026, 8, 8)])
 def test_api_datetime_chunks_respect_30_days_across_fall_back(monkeypatch, start):
     monkeypatch.setattr(providers.st, "session_state", {"user_timezone": "America/Toronto"})
@@ -2210,6 +2227,11 @@ def test_long_pulse_charts_do_not_mix_dates_sources_or_repeated_clock_hours(
         rows.append({"timestamp": stamp.isoformat(), "bpm": bpm, "source": source})
 
     if mode == "api":
+        # This fixture includes a 23:59 reading on the last day, so it must be a finished day.
+        clock = Mock(wraps=datetime)
+        next_midnight = datetime.combine(end + timedelta(days=1), datetime.min.time(), tz)
+        clock.now.return_value = next_midnight.astimezone(timezone.utc)
+        monkeypatch.setattr("data.api_provider.datetime", clock)
         provider = ApiProvider("test-token")
 
         def get(_url, params):

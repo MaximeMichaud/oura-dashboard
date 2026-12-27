@@ -506,9 +506,11 @@ def test_postgres_comparison_adds_two_range_queries_only_when_enabled(monkeypatc
     st.cache_data.clear()
 
 
-def test_demo_comparison_matches_the_nights_of_the_sleep_page(activity_page):
+def test_demo_comparison_matches_the_nights_of_the_sleep_page(activity_page, monkeypatch):
     provider = DemoProvider()
     first, last = provider._end - timedelta(days=90), provider._end
+    # The demo ends yesterday in the generator's timezone. Use the same day on the page.
+    monkeypatch.setattr("components.sidebar._today_in_timezone", lambda zone: last)
     page = activity_page(provider, first, last)
     page.toggle[0].set_value(True).run()
     assert not page.exception
