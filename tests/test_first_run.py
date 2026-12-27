@@ -36,6 +36,11 @@ class Computer:
         self.stub.mkdir()
         for name in (".env.example", "docker-compose.yaml"):
             shutil.copy(ROOT / name, self.root)
+        for name in ("streamlit/app.py", "ingestion/oura_ingest/cli.py"):
+            entry = self.root / name
+            entry.parent.mkdir(parents=True)
+            entry.write_text("# Public application code\n")
+            entry.chmod(0o644)
         self.docker = self.stub / "docker"
         self.docker.write_text(STUB_DOCKER)
         self.docker.chmod(0o755)
@@ -77,6 +82,38 @@ class Computer:
 @pytest.fixture
 def computer(tmp_path, monkeypatch):
     return Computer(tmp_path, monkeypatch)
+
+
+@pytest.mark.parametrize("name", ["streamlit/app.py", "ingestion/oura_ingest/cli.py"])
+@pytest.mark.parametrize("mode", [0o600, 0o640])
+def test_private_checkout_stops_before_creating_credentials(computer, name, mode):
+    entry = computer.root / name
+    entry.chmod(mode)
+    message = computer.refuses("docs/setup.md#checkout-permissions")
+    assert name in message
+    assert entry.stat().st_mode & 0o777 == mode
+    assert not (computer.stub / "calls").exists()
+    assert not computer.prompts
+    assert not computer.env.exists()
+
+
+def test_private_parent_does_not_prevent_container_access_to_public_code(computer):
+    computer.root.chmod(0o700)
+    computer.prepare("", "yes")
+    assert computer.env.stat().st_mode & 0o777 == 0o600
+    assert computer.root.stat().st_mode & 0o777 == 0o700
+
+
+@pytest.mark.parametrize("directory", [False, True])
+def test_incomplete_checkout_does_not_request_authorization(computer, directory):
+    entry = computer.root / "streamlit/app.py"
+    entry.unlink()
+    if directory:
+        entry.mkdir()
+    computer.refuses("Cannot read streamlit/app.py")
+    assert not computer.env.exists()
+    assert not computer.prompts
+    assert not (computer.stub / "calls").exists()
 
 
 def test_creates_private_settings_from_the_example(computer, capsys):

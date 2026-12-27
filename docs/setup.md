@@ -40,6 +40,29 @@ Restore the original settings for that installation or follow the [upgrade guide
 For another instance, use a different folder name. The manual option below also works without
 Python on the host and lets you [use prebuilt images](#use-published-images).
 
+### Checkout permissions
+
+If `make setup` says a container cannot read the application, check the permissions on the
+source files. Cloning with `umask 077` or `027` can make them unreadable inside the images.
+PostgreSQL can also report `10-init.sql: Permission denied` on first startup.
+
+For a **new installation with no settings or database**, use a private parent directory.
+Change the mask only for the public clone.
+
+```bash
+mkdir -m 700 my-oura &&
+  (umask 022 && git clone https://github.com/MaximeMichaud/oura-dashboard.git my-oura/oura-dashboard) &&
+  cd my-oura/oura-dashboard &&
+  make setup
+```
+
+If you already created `.env` or started PostgreSQL, keep the same checkout and volume.
+Restore read access for the container users to the original application code in `streamlit/`
+and `ingestion/oura_ingest/`, the two SQL scripts mounted from `postgres/`, `grafana/grafana.ini`
+and `grafana/provisioning/`. The directories inside these trees also need search permission.
+Keep `.env` private. Never change permissions recursively on the whole project.
+After a successful authorization, run `make up-full` to rebuild and retry, then `./oura status`.
+
 ## Prepare the local stack
 
 Use Docker with Compose v2. The setup helper also uses Make. Skip the clone if you already have the project.
@@ -47,7 +70,7 @@ Use Docker with Compose v2. The setup helper also uses Make. Skip the clone if y
 ```bash
 git clone https://github.com/MaximeMichaud/oura-dashboard.git
 cd oura-dashboard
-cp -n .env.example .env
+(umask 077 && cp -n .env.example .env)
 ```
 
 Only copy the example on a fresh install. Keep an existing `.env` and any credentials in it.

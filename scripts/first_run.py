@@ -6,6 +6,7 @@ import os
 import re
 import secrets
 import socket
+import stat
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
@@ -55,6 +56,21 @@ def prepare(root: Path) -> dict[str, str]:
             raise KeyError
     except (OSError, KeyError, ValueError):
         raise SetupError(".env.example is missing or incomplete. Restore the project's copy and try again.") from None
+
+    # Docker COPY preserves the checkout's modes but changes the owner to root.
+    # Both Python images run as 10001:10001. Catch a restrictive clone before OAuth.
+    for name in ("streamlit/app.py", "ingestion/oura_ingest/cli.py"):
+        try:
+            mode = (root / name).stat().st_mode
+        except OSError:
+            mode = 0
+        if not stat.S_ISREG(mode):
+            raise SetupError(f"Cannot read {name}. Restore the project's copy and try again.")
+        if not mode & stat.S_IROTH:
+            raise SetupError(
+                f"The container cannot read {name} with these file permissions. "
+                "No settings changed. See docs/setup.md#checkout-permissions."
+            )
 
     # Compose prefers exported variables to .env, now and in every later command.
     if inherited := sorted((example.keys() | COMPOSE_KEYS) & os.environ.keys()):
