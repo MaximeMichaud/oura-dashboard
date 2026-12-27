@@ -166,9 +166,9 @@ For events missing from Oura, the importer has a separate [read-only comparison]
   Switch **Measure** to lowest heart rate, breathing rate or temperature deviation.
   Choose **Workouts** to compare the night after a logged workout with other nights, or
   **Weekends** to compare Saturday and Sunday with weekdays.
-* **Was I awake when my heart rate climbed?** In **Sleep**, select a night and hover or tap a point to read the
-  time, sleep stage and heart rate. Switch to HRV on the same time axis. Oura's 30-second stages
-  are used when available, with a five-minute fallback.
+* **Was I awake when my heart rate climbed?** Open **Sleep** → [Explore the Night](docs/exports.md#check-a-nighttime-reading).
+  Tap a point to see the stage Oura recorded at that time, including awake time before and after sleep.
+  Switch to HRV on the same clock, or look up the exact reading in the table.
 * **How regular is my sleep?** Open **Sleep Schedule** to see your usual bedtime and wake-up time,
   how much they vary, and how far the middle of your night shifts on weekends.
 * **How much sleep came from naps?** In **Sleep**, open [Total sleep with naps](docs/exports.md#count-naps-and-other-sleep)
@@ -177,7 +177,7 @@ For events missing from Oura, the importer has a separate [read-only comparison]
   Choose a tag and **Next day** to compare HRV, lowest heart rate, time asleep, sleep latency and
   two scores. Each row has its own count. A missing tag may simply mean you forgot to log it.
 
-![A heart rate sample aligned with its sleep stage in the interactive night view](docs/images/night.png)
+![A sample night with a heart rate of 65 bpm during an awake stage at 02:40](docs/images/night.png)
 
 | Bedtimes and wake-up times | Before and after a logged event |
 | --- | --- |

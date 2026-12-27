@@ -126,6 +126,22 @@ than seven days or less than half the period. Keep the report private.
 
 You can also [save the same report from the terminal](cli.md#save-a-private-copy).
 
+## Check a nighttime reading
+
+In **Sleep**, select a main night and scroll to **Explore the Night**. Choose **Heart rate** or **HRV**.
+Tap a point or open **Check individual samples** for the time, stage and value. The stage is the one
+recorded at that instant. It may change between consecutive readings.
+
+* The chart uses the time zone in the sidebar. After a trip, **Sleep Schedule** may show different
+  clock times because it can use the offsets recorded on the trip.
+* The chart starts at bedtime and stops at the end of the recorded stages or at the end of the
+  session, whichever comes first. A sample exactly at that end is outside the chart. A gap means a
+  reading is missing. [How the dashboards choose a stage sequence](operations.md#how-to-read-the-dashboards).
+* If the recording starts or ends with awake time, **Hide awake time before and after sleep**
+  limits the chart and table to the first through last sleep stages. Awakenings in between stay visible.
+  The minimum, mean and maximum use the visible readings. Oura's summary cards and the downloaded
+  JSON still describe the main session.
+
 ## Count naps and other sleep
 
 In **Sleep**, open **Total sleep with naps**. Each [bar](images/sleep-with-naps.png) shows a day

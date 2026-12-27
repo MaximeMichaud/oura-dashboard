@@ -267,8 +267,16 @@ read endpoint in the [Oura V2 OpenAPI 1.44 schema](https://cloud.ouraring.com/v2
 ## How to read the dashboards
 
 Sleep uses the longest measured `long_sleep` session on each Oura day. The session ID breaks ties.
-The timeline falls back to five-minute phases if the finer series is missing, invalid, or too short
-for the reported sleep duration and a usable fallback exists. HR and HRV keep their own sampling intervals.
+The timeline includes awake stages at both ends of the night. HR and HRV keep their own sampling
+intervals. [Check a reading in Streamlit](exports.md#check-a-nighttime-reading) for its exact time and stage.
+
+Streamlit and Grafana choose between 30-second and five-minute stages. They ignore invalid sequences
+and those with no sleep. They first prefer a sequence that covers the reported time asleep, counting
+only deep, light and REM stages, then one that reaches the end of the session. Both checks allow
+five minutes for rounding. When both sequences qualify, the finer one wins. Neither chart extends
+stages past the recorded end of the session. On an existing PostgreSQL 19 installation, run
+`make migrate` after updating to apply the same rules to Grafana.
+
 With the default relative date range, the Grafana timeline fits the recorded stages of the selected
 night, with ten minutes of padding at either end when possible. An absolute dashboard range can
 override that zoom. Return to a relative range to see the whole night.

@@ -65,21 +65,25 @@ def test_sleep_page_uses_30_second_phases_and_independent_sample_clocks(monkeypa
     assert "Sleep algorithm v2 · Bedtime edited · Low battery alert" in [caption.value for caption in page.caption]
     plots = [json.loads(chart.proto.spec) for chart in page.get("plotly_chart")]
     timeline = next(plot for plot in plots if plot["layout"]["title"]["text"] == "Sleep Phase Timeline (30 s)")
-    assert timeline["layout"]["xaxis"]["range"] == ["2026-07-07T23:59:30", "2026-07-08T00:11:15"]
+    assert timeline["layout"]["xaxis"]["range"] == ["2026-07-07T23:59:00", "2026-07-08T00:11:15"]
     assert timeline["data"][-1]["hovertext"] == ["00:10:30 EDT - 00:11:15 EDT"]
     assert [(trace["name"], pd.Timestamp(trace["base"][0])) for trace in timeline["data"]] == [
+        ("Awake", pd.Timestamp("2026-07-07 23:59:00")),
         ("Deep", pd.Timestamp("2026-07-07 23:59:30")),
-        ("Awake", pd.Timestamp("2026-07-08 00:04:30")),
         ("Light", pd.Timestamp("2026-07-08 00:05:30")),
         ("REM", pd.Timestamp("2026-07-08 00:10:30")),
     ]
-    for title, times in [
-        ("Heart Rate During Sleep", ["00:04:00", "00:09:00"]),
-        ("HRV During Sleep", ["00:02:15", "00:05:15", "00:08:15"]),
+    assert timeline["data"][0]["hovertext"] == ["23:59:00 EDT - 23:59:30 EDT", "00:04:30 EDT - 00:05:30 EDT"]
+    for title, initial, times in [
+        ("Heart Rate in Bed", "23:59:00", ["00:04:00", "00:09:00"]),
+        ("HRV in Bed", "23:59:15", ["00:02:15", "00:05:15", "00:08:15"]),
     ]:
         plot = next(plot for plot in plots if plot["layout"]["title"]["text"].startswith(title))
         assert plot["layout"]["xaxis"]["range"] == timeline["layout"]["xaxis"]["range"]
-        assert [pd.Timestamp(t) for t in plot["data"][0]["x"]] == [pd.Timestamp(f"2026-07-08 {t}") for t in times]
+        assert [pd.Timestamp(t) for t in plot["data"][0]["x"]] == [
+            pd.Timestamp(f"2026-07-07 {initial}"),
+            *(pd.Timestamp(f"2026-07-08 {t}") for t in times),
+        ]
 
 
 def test_fine_phases_are_grouped_before_rendering_and_clipped_at_wake():
@@ -91,11 +95,11 @@ def test_fine_phases_are_grouped_before_rendering_and_clipped_at_wake():
     }
     timeline = sleep_timeline(session, "UTC")
 
-    assert timeline.start == bedtime + pd.Timedelta(minutes=1)
+    assert timeline.start == bedtime
     assert timeline.end == session["bedtime_end"]
-    assert timeline.segments["state"].tolist() == ["Light", "Deep"]
+    assert timeline.segments["state"].tolist() == ["Awake", "Light", "Deep"]
     chart = timeline.phase_chart()
-    assert [list(trace.x) for trace in chart.data] == [[958 * 30_000], [15_000]]
+    assert [list(trace.x) for trace in chart.data] == [[60_000], [958 * 30_000], [15_000]]
 
 
 @pytest.mark.parametrize("fine", [None, pd.NA, "", "444", "2x1", "120", 123])
@@ -104,16 +108,19 @@ def test_invalid_or_awake_only_fine_phases_fall_back_to_five_minutes(fine):
     timeline = sleep_timeline(session, "UTC")
 
     assert timeline.resolution == "5 min"
-    assert timeline.start == pd.Timestamp("2026-11-12T23:55:00Z")
+    assert timeline.start == pd.Timestamp("2026-11-12T23:50:00Z")
+    assert timeline.between_sleep_stages().start == pd.Timestamp("2026-11-12T23:55:00Z")
 
 
-def test_legacy_night_trims_outer_awake_periods_and_uses_five_minute_samples():
+def test_legacy_night_can_focus_on_sleep_and_uses_five_minute_samples():
     session = {
         "bedtime_start": "2026-11-12T23:50:00",
         "sleep_phase_5_min": "441141334",
     }
     timeline = sleep_timeline(session, "America/Toronto")
 
+    assert timeline.segments["state"].tolist() == ["Awake", "Deep", "Awake", "Deep", "REM", "Awake"]
+    timeline = timeline.between_sleep_stages()
     assert timeline.phase_chart().layout.title.text == "Sleep Phase Timeline (5 min)"
     assert timeline.start == pd.Timestamp("2026-11-13 00:00:00-05:00")
     assert timeline.end == pd.Timestamp("2026-11-13 00:30:00-05:00")
@@ -172,7 +179,7 @@ def test_truncated_phases_only_fall_back_when_coarse_covers_reported_sleep(lengt
     timeline = sleep_timeline(
         {
             "bedtime_start": "2026-11-12T23:00:00Z",
-            "bedtime_end": "2026-11-13T07:00:00Z",
+            # Isolate the sleep-duration check from the check for missing stages at wake-up.
             "total_sleep": total,
             "sleep_phase_30_sec": "1" * length,
             "sleep_phase_5_min": coarse,
@@ -292,18 +299,99 @@ def open_night(request, monkeypatch):
     return start
 
 
+def test_awake_edges_keep_both_peaks_and_can_be_hidden(open_night):
+    page = open_night(
+        bedtime_start="2026-07-08T03:00:00Z",
+        bedtime_end="2026-07-08T03:50:00Z",
+        sleep_phase_30_sec="4" * 20 + "2" * 40 + "4" * 40,
+        heart_rate={"items": [80, 82, 55, 54, 53, 52, 70, 85, 90, 88, 99]},
+        hrv={"items": [72, 65, 48, 51, None, 49, 41, 42, 44, 40, 0]},
+    )
+    title = "Heart Rate (bpm) by Sleep Phase"
+    points = _plots(page)[title]["data"][0]
+    assert _values(points["y"]) == [80, 82, 55, 54, 53, 52, 70, 85, 90, 88]
+    assert points["customdata"] == ["Awake"] * 2 + ["Light"] * 4 + ["Awake"] * 4
+    assert any("Highest 90 bpm at 23:40 EDT (Awake)" in cap.value for cap in page.caption)
+    assert any("America/Toronto" in cap.value and "sample" in cap.value for cap in page.caption)
+
+    page.toggle(key="sleep_hide_outer_awake").set_value(True).run()
+    assert not page.exception
+    assert _values(_plots(page)[title]["data"][0]["y"]) == [55, 54, 53, 52]
+    assert any("Highest 55 bpm at 23:10 EDT (Light)" in cap.value for cap in page.caption)
+    assert not any("Highest 90 bpm" in cap.value for cap in page.caption)
+    page.segmented_control[0].select("HRV").run()
+    assert _values(_plots(page)["HRV (ms) by Sleep Phase"]["data"][0]["y"]) == [48, 51, None, 49]
+    page.toggle(key="sleep_hide_outer_awake").set_value(False).run()
+    assert _values(_plots(page)["HRV (ms) by Sleep Phase"]["data"][0]["y"]) == [
+        72,
+        65,
+        48,
+        51,
+        None,
+        49,
+        41,
+        42,
+        44,
+        40,
+    ]
+
+
+def test_fallback_uses_time_asleep_and_keeps_a_low_after_prolonged_wake():
+    session = {
+        "bedtime_start": "2026-10-09T23:00:00-04:00",
+        "sleep_phase_30_sec": "2" * 40 + "4" * 50 + "2" * 30,
+        "sleep_phase_5_min": "222244444" + "2" * 9,
+        "total_sleep": 3900,
+        "heart_rate": {"items": [55] * 4 + [70] * 5 + [55] * 3 + [48, 47, 46, 47, 48, 49]},
+    }
+    timeline = sleep_timeline(session, "America/Toronto")
+    assert timeline.resolution == "5 min"
+    assert "Lowest 46 bpm at 00:10 EDT (Light)" in timeline.night_summary(session, HEART_RATE)
+    assert len(timeline.samples(session["heart_rate"])) == 18
+
+
+def test_a_short_recording_without_a_complete_alternative_has_an_explicit_note(open_night):
+    page = open_night(
+        sleep_phase_30_sec="1" * 10 + "4" * 2,
+        sleep_phase_5_min=None,
+        total_sleep_duration=900,
+        total_sleep=900,
+    )
+    assert any("stage recording is incomplete" in item.value for item in page.caption)
+    assert "Heart Rate (bpm) by Sleep Phase" in _plots(page)
+
+
+def test_time_table_preserves_partial_intervals_and_uses_the_stage_at_the_timestamp(open_night):
+    page = open_night(
+        bedtime_start="2026-07-08T03:00:00Z",
+        bedtime_end="2026-07-08T03:30:00Z",
+        sleep_phase_30_sec="2" * 22 + "4" * 7 + "2" * 31,
+        heart_rate={"items": [55, None, 69, 55, 54, 55, 90]},
+    )
+    assert not any("bpm" in table.value for table in page.dataframe)
+    page.session_state["sleep_sample_table"] = True
+    page.run()
+    assert not page.exception
+    samples = next(table.value for table in page.dataframe if "bpm" in table.value)
+    assert len(samples) == 6
+    assert list(samples.iloc[2]) == ["23:10:00 EDT", "Light", 69]
+    assert pd.isna(samples["bpm"].iloc[1])
+    assert samples["Time"].iloc[-1] == "23:25:00 EDT"
+
+
 def test_night_chart_joins_time_phase_value_and_unit_at_each_recorded_sample(open_night):
     page = open_night()
     chart = _plots(page)["Heart Rate (bpm) by Sleep Phase"]
     points = chart["data"][0]
 
-    # Three samples in the sleep window, not one per 30-second phase.
+    # Four measurements including the one before falling asleep, each on its own clock.
     assert [pd.Timestamp(x) for x in points["x"]] == [
-        pd.Timestamp(f"2026-07-08 {clock}") for clock in ["00:04:00", "00:09:00", "00:14:00"]
+        pd.Timestamp("2026-07-07 23:59:00"),
+        *(pd.Timestamp(f"2026-07-08 {clock}") for clock in ["00:04:00", "00:09:00", "00:14:00"]),
     ]
-    assert _values(points["y"]) == [51, None, 53]
-    assert points["customdata"] == ["Deep", "Light", "REM"]
-    assert points["hovertext"] == ["00:04:00 EDT", "00:09:00 EDT", "00:14:00 EDT"]
+    assert _values(points["y"]) == [49, 51, None, 53]
+    assert points["customdata"] == ["Awake", "Deep", "Light", "REM"]
+    assert points["hovertext"] == ["23:59:00 EDT", "00:04:00 EDT", "00:09:00 EDT", "00:14:00 EDT"]
     assert points["marker"]["color"] == [SLEEP_PHASE_COLORS[phase] for phase in points["customdata"]]
     assert points["hovertemplate"] == "<b>%{y} bpm</b><br>%{customdata} · %{hovertext}<extra></extra>"
     assert points["connectgaps"] is False
@@ -347,8 +435,8 @@ def test_night_chart_follows_the_theme_and_leaves_swipes_to_the_page(open_night)
 def test_night_summary_names_the_phase_of_each_extreme_and_counts_gaps(open_night):
     page = open_night()
     summary = (
-        "Lowest 51 bpm at 00:04 EDT (Deep) · Mean 52 bpm · Highest 53 bpm at 00:14 EDT (REM)"
-        " · Gaps: 1 of 3 samples missing"
+        "Lowest 49 bpm at 23:59 EDT (Awake) · Mean 51 bpm · Highest 53 bpm at 00:14 EDT (REM)"
+        " · Gaps: 1 of 4 samples missing"
     )
     assert summary in [caption.value for caption in page.caption]
     assert not page.info or all("samples" not in info.value for info in page.info)
@@ -361,7 +449,7 @@ def test_night_summary_names_the_phase_of_each_extreme_and_counts_gaps(open_nigh
 def test_separate_charts_stay_available_behind_the_combined_one(open_night):
     block = _separate_charts(open_night())
     assert not block.proto.expanded
-    assert list(_plots(block)) == ["Sleep Phase Timeline (30 s)", "Heart Rate During Sleep", "HRV During Sleep"]
+    assert list(_plots(block)) == ["Sleep Phase Timeline (30 s)", "Heart Rate in Bed", "HRV in Bed"]
 
 
 @pytest.mark.parametrize(
@@ -382,7 +470,7 @@ def test_a_reading_without_a_curve_is_explained_next_to_the_phases(open_night, s
     assert note in [info.value for info in page.info]
     block = _separate_charts(page)
     assert block.proto.expanded
-    assert list(_plots(block)) == ["Sleep Phase Timeline (30 s)", "HRV During Sleep"]
+    assert list(_plots(block)) == ["Sleep Phase Timeline (30 s)", "HRV in Bed"]
     assert not any("by Sleep Phase" in title for title in _plots(page))
 
     page.segmented_control[0].select("HRV").run()
@@ -435,11 +523,10 @@ def test_demo_night_matches_its_phase_codes_and_keeps_the_chosen_reading(monkeyp
     assert page.segmented_control[0].value == "HRV"
     session = provider.sleep_session(end - timedelta(days=3))
     codes, values = session["sleep_phase_5_min"], session["hrv"]["items"]
-    first, last = len(codes) - len(codes.lstrip("4")), len(codes.rstrip("4"))
     points = _plots(page)["HRV (ms) by Sleep Phase"]["data"][0]
     names = {"1": "Deep", "2": "Light", "3": "REM", "4": "Awake"}
-    assert points["customdata"] == [names[code] for code in codes[first:last]]
-    assert _values(points["y"]) == values[first:last]
+    assert points["customdata"] == [names[code] for code in codes]
+    assert _values(points["y"]) == values
 
 
 WEEK = pd.date_range("2026-11-09", periods=7)  # Monday to Sunday.

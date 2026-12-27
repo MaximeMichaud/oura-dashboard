@@ -176,6 +176,20 @@ timeline = sleep_timeline(session, timezone)
 if timeline is None:
     st.info(missing_timeline_note(session))
 else:
+    if timeline.incomplete:
+        st.caption(
+            "The stage recording is incomplete for this night. Only samples within the recorded stages appear below."
+        )
+    if timeline.has_outer_awake and st.toggle(
+        "Hide awake time before and after sleep",
+        key="sleep_hide_outer_awake",
+        help="Keep awakenings between the first and last sleep stages. Only the exploration charts and samples change.",
+    ):
+        timeline = timeline.between_sleep_stages()
+    st.caption(
+        f"Chart times in {timezone} · {timeline.start:%b %d %H:%M %Z} to {timeline.end:%b %d %H:%M %Z}. "
+        f"Each sample uses the stage at its timestamp ({timeline.resolution} stages)."
+    )
     choice = st.segmented_control(
         "Overnight reading",
         list(READINGS),
@@ -190,7 +204,12 @@ else:
         summary = timeline.night_summary(session, reading)
         st.plotly_chart(fig, width="stretch", config=COMPACT_TOOLBAR, alt=f"{fig.layout.title.text}. {summary}")
         st.caption(summary)
-        st.caption("Each dot is a recorded sample, colored by sleep phase. Tap or hover over one for details.")
+        st.caption(
+            "Tap or hover for details. Statistics use visible samples. Oura reports the nightly summary separately."
+        )
+        with st.expander("Check individual samples", key="sleep_sample_table", on_change="rerun") as details:
+            if details.open:
+                st.dataframe(timeline.sample_table(session, reading), hide_index=True, width="stretch")
     else:
         st.info(timeline.missing_samples_note(session, reading))
 
@@ -199,7 +218,7 @@ else:
         st.plotly_chart(timeline.phase_chart(), width="stretch")
         for column, single in zip(st.columns(2), READINGS.values()):
             chart = timeline.sample_chart(
-                session.get(single.samples), single.color, f"{single.title} During Sleep", single.unit
+                session.get(single.samples), single.color, f"{single.title} in Bed", single.unit
             )
             if chart:
                 column.plotly_chart(chart, width="stretch")

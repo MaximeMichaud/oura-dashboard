@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Show awake stages and readings at both ends of the main night in Sleep and Grafana. In Streamlit, inspect the samples in a table or hide the outer awake periods. Run `make migrate` on existing PostgreSQL 19 installations to update Grafana's night view.
 * Compare watch readings across New Year in Sleep by selecting both annual CSVs together. Read quoted decimal commas in spreadsheet templates.
 * Label the recorded date on single-night sleep charts and include years when sleep patterns or nap totals cross New Year.
 * Keep the most recent activity readings and the last group of contributors visible when a newer day is incomplete. Label older values with their dates.

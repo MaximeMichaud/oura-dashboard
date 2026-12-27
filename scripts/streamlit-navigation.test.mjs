@@ -246,7 +246,7 @@ test("a night opens from home in the chosen timezone and downloads only its summ
   await page.getByText("HRV", { exact: true }).click();
   await page.getByText("HRV (ms) by Sleep Phase", { exact: true }).waitFor();
   await page.getByText("Separate charts", { exact: true }).click();
-  await page.getByText("HRV During Sleep", { exact: false }).first().waitFor();
+  await page.getByText("HRV in Bed", { exact: false }).first().waitFor();
   const summary = JSON.parse(await downloadText(page, "Download selected night JSON", /^oura-demo-night-.*\.json$/));
   assert.equal(summary.day, night);
   assert.ok(summary.primary_sleep.total_sleep_seconds > 0);

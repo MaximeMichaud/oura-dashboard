@@ -140,7 +140,7 @@ def episode_caption(episode: dict | None, timezone: str) -> str | None:
 
 
 def sleep_timeline(session: dict, timezone: str) -> SleepTimeline | None:
-    """Choose the finest usable sequence, trimming only the outer awake periods."""
+    """Keep all recorded stages in bed. Match the choice in PostgreSQL sleep_phase_window."""
     bedtime = _timestamp(session.get("bedtime_start"), timezone)
     wake = _timestamp(session.get("bedtime_end"), timezone)
     if bedtime is None or (wake is not None and wake <= bedtime):
@@ -155,28 +155,35 @@ def sleep_timeline(session: dict, timezone: str) -> SleepTimeline | None:
         step = pd.Timedelta(seconds=seconds)
         if wake is not None:
             codes = codes[: ceil((wake - bedtime) / step)]
-        asleep = codes.strip("4")
-        if not asleep:
+        if not codes.strip("4"):
             continue
 
-        # Allow one five-minute bin for rounding. Prefer a complete alternative
-        # when this window is too short to contain the reported sleep.
-        too_short = pd.notna(total) and len(asleep) * seconds + 300 < total
-        candidates.append((too_short, seconds, label, codes.index(asleep), asleep))
+        # Compare only the intervals scored as sleep to the reported time asleep.
+        # A partial last bin stops at wake, even if its code indicates sleep.
+        stop = bedtime + len(codes) * step
+        measured = (len(codes) - codes.count("4")) * seconds
+        if wake is not None and stop > wake and codes[-1] != "4":
+            measured -= (stop - wake).total_seconds()
+
+        # Allow one five-minute bin for rounding. Prefer a sequence that covers
+        # the reported sleep, then the end of the session, then finer stages.
+        too_short = pd.notna(total) and measured + 300 < total
+        ends_early = wake is not None and stop + pd.Timedelta(minutes=5) < wake
+        candidates.append((too_short, ends_early, seconds, label, codes))
     if not candidates:
         return None
 
-    _, seconds, label, offset, asleep = min(candidates)
+    too_short, ends_early, seconds, label, codes = min(candidates)
     step = pd.Timedelta(seconds=seconds)
-    start = bedtime + offset * step
+    start = bedtime
     segments = []
-    for code, run in groupby(asleep):
+    for code, run in groupby(codes):
         end = start + sum(1 for _ in run) * step
         if wake is not None:
             end = min(end, wake)
         segments.append({"start": start, "end": end, "state": _PHASES[code]})
         start = end
-    return SleepTimeline(bedtime, label, pd.DataFrame(segments))
+    return SleepTimeline(bedtime, label, pd.DataFrame(segments), too_short or ends_early)
 
 
 @dataclass
@@ -184,6 +191,21 @@ class SleepTimeline:
     bedtime: pd.Timestamp
     resolution: str
     segments: pd.DataFrame
+    incomplete: bool
+
+    @property
+    def has_outer_awake(self) -> bool:
+        phases = self.segments["state"]
+        return phases.iloc[0] == "Awake" or phases.iloc[-1] == "Awake"
+
+    def between_sleep_stages(self) -> SleepTimeline:
+        """Focus on the first through last sleep stage, preserving awakenings in between."""
+        phases = self.segments["state"]
+        first = 1 if phases.iloc[0] == "Awake" else 0
+        last = -1 if phases.iloc[-1] == "Awake" else None
+        return SleepTimeline(
+            self.bedtime, self.resolution, self.segments.iloc[first:last].reset_index(drop=True), self.incomplete
+        )
 
     @property
     def start(self):
@@ -208,6 +230,17 @@ class SleepTimeline:
         # Segments follow each other without a gap, so the last one to start holds the sample.
         position = pd.DatetimeIndex(self.segments["start"]).searchsorted(pd.DatetimeIndex(frame["time"]), "right") - 1
         return frame.assign(phase=self.segments["state"].to_numpy()[position])
+
+    def sample_table(self, session: dict, reading: Reading) -> pd.DataFrame:
+        """Let readers inspect adjacent points that are hard to tap individually."""
+        frame = self.samples(session.get(reading.samples))
+        return pd.DataFrame(
+            {
+                "Time": frame["time"].dt.strftime("%H:%M:%S %Z"),
+                "Stage": frame["phase"],
+                reading.unit: frame["value"],
+            }
+        )
 
     @property
     def _clock_changes(self):

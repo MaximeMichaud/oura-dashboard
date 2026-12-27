@@ -667,7 +667,7 @@
     {
       "id": 9,
       "title": "Sleep stages · $night",
-      "description": "Uses 30-second sleep stages when available and 5-minute stages for older nights. The timeline starts at the first sleep stage and ends after the last.",
+      "description": "Stages in the main sleep session, including time awake in bed. Uses 30-second stages when available or 5-minute stages when they provide better coverage.",
       "type": "state-timeline",
       "timeFrom": "$night_span",
       "timeShift": "$night_shift",
@@ -759,7 +759,8 @@
     },
     {
       "id": 10,
-      "title": "Heart Rate During Sleep ($night)",
+      "title": "Heart rate · $night",
+      "description": "Includes samples during recorded awake stages, even before falling asleep and after the last sleep stage. The last interval stops at the end of the session.",
       "type": "trend",
       "gridPos": {
         "h": 8,
@@ -858,7 +859,8 @@
     },
     {
       "id": 11,
-      "title": "HRV During Sleep ($night)",
+      "title": "HRV · $night",
+      "description": "Includes samples during recorded awake stages, even before falling asleep and after the last sleep stage. The last interval stops at the end of the session.",
       "type": "trend",
       "gridPos": {
         "h": 8,

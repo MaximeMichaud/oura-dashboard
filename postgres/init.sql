@@ -49,7 +49,7 @@ ALTER TABLE sleep
     ADD COLUMN IF NOT EXISTS sleep_algorithm_version TEXT,
     ADD COLUMN IF NOT EXISTS sleep_analysis_reason TEXT;
 
--- Trim only the awake periods at the edges. All three night panels share
+-- Keep awake stages before and after sleep. All three night panels share
 -- this half-open time window even when the sampling frequencies differ.
 CREATE OR REPLACE FUNCTION sleep_phase_window(bedtime timestamptz, wake timestamptz, fine text, coarse text, sleep_seconds integer)
 RETURNS TABLE (starts_at timestamptz, ends_at timestamptz, step interval, phases text)
@@ -60,14 +60,22 @@ LANGUAGE sql STABLE PARALLEL SAFE AS $$
                     ELSE left(raw, ceil(extract(epoch FROM wake - bedtime) / seconds)::int) END AS codes
         FROM (VALUES (fine, 30), (coarse, 300)) AS candidates(raw, seconds)
         WHERE raw ~ '^[1-4]+$' AND bedtime IS NOT NULL AND (wake IS NULL OR wake > bedtime)
+    ), windows AS (
+        SELECT codes, period, bedtime + length(codes) * period AS stop,
+               length(replace(codes, '4', '')) * period AS asleep
+        FROM timeline
+        WHERE codes ~ '[123]'
+    ), coverage AS (
+        SELECT codes, period, least(wake, stop) AS last_time,
+               asleep - CASE WHEN stop > wake AND right(codes, 1) <> '4'
+                             THEN stop - wake ELSE interval '0' END AS measured
+        FROM windows
     )
-    SELECT bedtime + (length(codes) - length(ltrim(codes, '4'))) * period,
-           least(wake, bedtime + length(rtrim(codes, '4')) * period),
-           period, btrim(codes, '4')
-    FROM timeline
-    WHERE codes ~ '[123]'
-    -- Allow one five-minute bin for rounding, as in the Streamlit timeline.
-    ORDER BY length(btrim(codes, '4')) * period + interval '5 minutes' < sleep_seconds * interval '1 second',
+    SELECT bedtime, last_time, period, codes
+    FROM coverage
+    -- Match Streamlit. Keep both awake ends, counting only sleep towards the reported duration.
+    ORDER BY measured + interval '5 minutes' < sleep_seconds * interval '1 second',
+             last_time + interval '5 minutes' < wake,
              period
     LIMIT 1;
 $$;

@@ -587,11 +587,9 @@ def test_phase_timeline_uses_the_finest_valid_resolution(
     )
     sql = dashboard_sql(loaded_dashboards, "oura-sleep", 9).replace("$night", "2026-11-01")
     rows = dashboard_connection.exec_driver_sql(sql).all()
-    # Both ends are trimmed. An awakening inside the sleep window is preserved.
-    assert rows == [
-        (bedtime + timedelta(seconds=index * seconds), phase)
-        for index, phase in enumerate(["Deep", "Light", "Awake", "REM", None], start=2)
-    ]
+    # The first two awake bins share one transition. Preserve both edges and the awakening inside.
+    transitions = [(0, "Awake"), (2, "Deep"), (3, "Light"), (4, "Awake"), (5, "REM"), (6, "Awake"), (7, None)]
+    assert rows == [(bedtime + timedelta(seconds=index * seconds), phase) for index, phase in transitions]
 
 
 def test_phase_timeline_emits_only_transitions_and_the_exclusive_end(dashboard_connection, loaded_dashboards):
@@ -634,14 +632,14 @@ def test_sleep_panels_stop_at_wake_even_with_a_partial_last_stage(dashboard_conn
 @pytest.mark.parametrize(
     ("fine", "coarse", "series", "expected"),
     [
-        # The 30-second phases cover [60, 660). The samples have their own clock.
+        # The 30-second phases cover [0, 690). The samples have their own clock.
         (
             "44" + "2" * 20 + "4",
             None,
             {"items": [51, 52, None, 54, 55], "interval": 180, "timestamp": "2026-11-01T01:55:30-04:00"},
-            [(210, 52), (390, None), (570, 54)],
+            [(30, 51), (210, 52), (390, None), (570, 54)],
         ),
-        (None, "4224", {"items": [51, 52, 53, 54]}, [(300, 52), (600, 53)]),
+        (None, "4224", {"items": [51, 52, 53, 54]}, [(0, 51), (300, 52), (600, 53), (900, 54)]),
         ("4444", None, {"items": [51]}, []),
         ("2", None, {"items": [51], "interval": 0}, []),
         ("2", None, {"items": None}, []),
@@ -686,8 +684,65 @@ def test_sleep_percentages_require_all_stages_of_the_main_night(dashboard_connec
     assert len(days) == 2 and days[0][1:].count(0) == 1
 
 
+@pytest.mark.parametrize(("panel", "field"), [(10, "heart_rate"), (11, "hrv")])
+def test_samples_keep_both_awake_ends_but_stop_at_bedtime_end(dashboard_connection, loaded_dashboards, panel, field):
+    db = dashboard_connection
+    db.exec_driver_sql("CREATE TEMP TABLE sleep (LIKE public.sleep) ON COMMIT DROP")
+    db.exec_driver_sql(
+        f"INSERT INTO sleep (id, day, type, bedtime_start, bedtime_end, sleep_phase_30_sec, {field})"
+        " VALUES ('main','2026-10-10','long_sleep','2026-10-09 23:00-04','2026-10-09 23:50-04',%s,%s)",
+        ("4" * 20 + "2" * 40 + "4" * 40, json.dumps({"items": [80, 82, 55, 54, 53, 52, 70, 85, 90, 88, 99]})),
+    )
+    statement = dashboard_sql(loaded_dashboards, "oura-sleep", panel).replace("$night", "2026-10-10")
+    assert [row[1] for row in db.exec_driver_sql(statement)] == [80, 82, 55, 54, 53, 52, 70, 85, 90, 88]
+
+
+@pytest.mark.parametrize(
+    ("fine", "coarse", "total", "wake", "expected"),
+    [
+        ("2" * 40 + "4" * 50 + "2" * 30, "222244444" + "2" * 9, 3900, None, 300),
+        ("2" * 10 + "4" * 40, "2" + "4" * 10, 300, 3300, 300),
+        ("2" * 10 + "4" * 40, "2" + "4" * 10, 300, 1800, 30),
+        ("2" * 10 + "4" * 40, "2" + "4" * 10, 301, None, 30),
+        ("2" * 40, "2" * 18, None, 5400, 300),
+        ("2" * 40, "2" * 3, 3600, 5400, 30),
+        # Enough sleep to meet the duration tolerance, but the last 35 minutes are missing.
+        ("1" * 890, "2" * 96, 27000, 28800, 300),
+        # At a 5-minute shortfall keep the finer stages. One more second changes the choice.
+        ("1" * 890, "2" * 96, 27000, 27000, 30),
+        ("1" * 890, "2" * 96, 27000, 27001, 300),
+        # Only 17 seconds of the final sleep interval fall before wake-up at either resolution.
+        ("4" * 20 + "1" * 11, "1441", 660, 917, 30),
+    ],
+)
+def test_sleep_chart_resolution_matches_streamlit(dashboard_connection, fine, coarse, total, wake, expected):
+    from components.sleep import sleep_timeline
+
+    bed = datetime(2026, 11, 1, 5, 45, tzinfo=timezone.utc)
+    end = bed + timedelta(seconds=wake) if wake else None
+    window = dashboard_connection.exec_driver_sql(
+        "SELECT * FROM sleep_phase_window(%s, %s, %s, %s, %s)", (bed, end, fine, coarse, total)
+    ).one()
+    timeline = sleep_timeline(
+        {
+            "bedtime_start": bed,
+            "bedtime_end": end,
+            "total_sleep": total,
+            "sleep_phase_30_sec": fine,
+            "sleep_phase_5_min": coarse,
+        },
+        "America/Toronto",
+    )
+    assert window.step == timedelta(seconds=expected)
+    chosen = fine if expected == 30 else coarse
+    assert window.phases == (chosen if wake is None else chosen[: (wake + expected - 1) // expected])
+    assert timeline.resolution == ("30 s" if expected == 30 else "5 min")
+    assert timeline.start.tz_convert("UTC") == window.starts_at == bed
+    assert timeline.end.tz_convert("UTC") == window.ends_at
+
+
 def test_phase_window_fits_the_actual_stages(dashboard_connection, loaded_dashboards):
-    """Fit the main night, ignoring a nap, a shorter main sleep and time awake at the ends."""
+    """Fit the main night including awake ends, ignoring a nap and a shorter main sleep."""
     dashboard_connection.exec_driver_sql("CREATE TEMP TABLE sleep (LIKE public.sleep) ON COMMIT DROP")
     dashboard_connection.exec_driver_sql(
         """
@@ -704,8 +759,8 @@ def test_phase_window_fits_the_actual_stages(dashboard_connection, loaded_dashbo
     shift_sql = _sleep_phase_window(loaded_dashboards, clock, night, zone)
     span_sql = _sleep_phase_window(loaded_dashboards, clock, night, zone, span=True)
     end = _apply_absolute_shift(clock, _grafana_shift(dashboard_connection.exec_driver_sql(shift_sql).scalar_one()))
-    assert end == datetime(2026, 11, 1, 7, 5, 30, tzinfo=ZoneInfo(zone))
-    assert dashboard_connection.exec_driver_sql(span_sql).scalar_one() == "551m"
+    assert end == datetime(2026, 11, 1, 7, 10, tzinfo=ZoneInfo(zone))
+    assert dashboard_connection.exec_driver_sql(span_sql).scalar_one() == "560m"
 
 
 def test_sleep_phase_window_falls_back_without_usable_stages(dashboard_connection, loaded_dashboards):
@@ -794,7 +849,7 @@ def test_short_phase_sequence_does_not_hide_complete_sleep_samples(
         "INSERT INTO sleep (id, day, type, bedtime_start, bedtime_end, total_sleep, "
         "sleep_phase_30_sec, sleep_phase_5_min, heart_rate) "
         "VALUES ('night', '2026-11-13', 'long_sleep', %s, %s, %s, %s, %s, %s)",
-        (bedtime, bedtime + timedelta(hours=8), total, "1" * length, coarse, json.dumps({"items": [55] * 96})),
+        (bedtime, None, total, "1" * length, coarse, json.dumps({"items": [55] * 96})),
     )
     sql = dashboard_sql(loaded_dashboards, "oura-sleep", 9).replace("$night", "2026-11-13")
     phases = dashboard_connection.exec_driver_sql(sql).all()
