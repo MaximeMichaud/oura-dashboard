@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fR+sSLh7jQmpiqgVVdJ1vDHTuUlVgmFnWgRkyCg65wQ='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ywTTDn4/YOC1pFn5sMYdmlwgjQ/Ebw3zDM7xVXu2QaI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare nights, explore HRV correlations and save a CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -1685,7 +1685,7 @@ th {
 <header class="wrap top">
  <div class="brand"><svg aria-hidden="true"><use href="#orbit"/></svg>Oura Dashboard</div>
  <nav>
-  <button id="language" aria-label="Afficher en français">FR</button>
+  <button id="language" lang="fr" aria-label="FR · Afficher en français">FR</button>
   <button id="privacy"><svg aria-hidden="true"><use href="#lock"/></svg><span data-fr="Confidentialité">Privacy</span></button>
   <a href="https://github.com/MaximeMichaud/oura-dashboard" class="repo" rel="noreferrer" target="_blank">GitHub <svg aria-hidden="true"><use href="#external"/></svg></a>
  </nav>
@@ -2340,6 +2340,10 @@ const OuraRecords = (() => {
     "This is not a supported sleep CSV. Choose the sleep file from Oura's App Data folder, " +
     "the nightly readings from this dashboard or a daily trends file from Oura.";
 
+  function trimPadding(cells, width = 0) {
+    while (cells.length > width && cells.at(-1).trim() === "") cells.pop();
+  }
+
   async function read(blob) {
     if (typeof blob?.arrayBuffer !== "function") throw new Error("Choose a CSV file.");
     if (blob.size > MAX_MIB * 1024 ** 2) throw new Error(`Choose a file of ${MAX_MIB} MiB or less.`);
@@ -2353,7 +2357,7 @@ const OuraRecords = (() => {
     let skipped = 0;
     let unproven = 0;
     for (const cells of records) {
-      while (cells.length > width && cells.at(-1).trim() === "") cells.pop();
+      trimPadding(cells, width);
       if (cells.length !== width) {
         // The columns are shifted. Only leave the row out of the count when it is surely not a main sleep.
         const words = cells.map((cell) => cell.trim().toLowerCase());
@@ -2427,7 +2431,7 @@ const OuraRecords = (() => {
       } catch {
         continue;
       }
-      while (header.at(-1) === "") header.pop();
+      trimPadding(header);
       // Older Trends exports used "Time" instead of "Duration". Resolve the aliases
       // before duplicate detection, and still require each row to prove its units.
       if (header.includes("date")) {
@@ -2693,6 +2697,9 @@ const OuraRecords = (() => {
       rows += 1;
       if (rows > MAX_DAILY_ROWS)
         throw new Error("This daily CSV has more than 40,000 rows. Choose the original file.");
+      // Extra trailing separators are common in spreadsheet exports. In a comma-separated file,
+      // a split number such as 12,000 could instead have shifted every field after the reading.
+      if (delimiter !== "," || columns.value === width - 1) trimPadding(cells, width);
       const value = cells.length === width ? dailyValue(cells, columns, delimiter, kind) : NaN;
       if (value === null) continue;
       const day = isoDay(cells[columns.day]?.trim());
@@ -2719,6 +2726,7 @@ const OuraRecords = (() => {
       } catch {
         continue;
       }
+      trimPadding(header);
       if (!header.includes(names.day) || !header.includes(names.value)) continue;
       const columns = {};
       for (const [key, name] of Object.entries(names)) {
@@ -2814,7 +2822,12 @@ const DailyReadings = (() => {
       if (info?.status === "ok") {
         const count = nights.filter((night) => night[key] != null).length;
         if (count) used++;
-        parts.push(t(count + " of " + nights.length + " nights", count + " nuits sur " + nights.length));
+        parts.push(
+          t(
+            count + " of " + nights.length + (nights.length === 1 ? " night" : " nights"),
+            count + (count > 1 ? " nuits sur " : " nuit sur ") + nights.length,
+          ),
+        );
         if (info.skipped) parts.push(t("Skipped rows", "Lignes ignorées") + " · " + info.skipped);
         if (info.conflicts) parts.push(t("Conflicting dates", "Dates en conflit") + " · " + info.conflicts);
       } else if (info?.status === "unreadable")
@@ -2826,7 +2839,12 @@ const DailyReadings = (() => {
       "daily-title",
       t(
         "Daily readings in " + year + " · " + used + " of 3 files matched",
-        "Relevés quotidiens de " + year + " · " + used + " fichiers sur 3 avec des mesures",
+        "Relevés quotidiens de " +
+          year +
+          " · " +
+          used +
+          (used > 1 ? " fichiers" : " fichier") +
+          " sur 3 avec des mesures",
       ),
     );
   }
@@ -4387,18 +4405,13 @@ const RelationView = ({ el, put, node, t, download }) => {
       const lower = value(rows[0]),
         upper = value(rows.at(-1));
       const boundary = lower === upper ? lower : lower + " – " + upper;
+      const median = OuraYear.displayMedian(
+        y.value,
+        rows.map((p) => p.y),
+      );
       item.append(
         node("span", fmt.metricLabels[x.value] + " · " + boundary),
-        node(
-          "b",
-          fmt.value(
-            y.value,
-            OuraYear.displayMedian(
-              y.value,
-              rows.map((p) => p.y),
-            ),
-          ),
-        ),
+        node("b", fmt.groupValue(y.value, { median, count: rows.length })),
         node("small", fmt.nights(rows.length)),
       );
       el("relation-split").append(item);
@@ -5090,6 +5103,10 @@ const YearFormat = (french, apple = false) => {
     if (key === "sleepScore" || key === "readiness") return number.format(n) + (n === 1 ? " pt" : " pts");
     return number.format(Math.round(n * 10) / 10) + (key === "low" ? " bpm" : " ms");
   }
+  function groupValue(key, stats) {
+    if (stats.ambiguous || (stats.count && stats.median == null)) return t("Varies", "Variable");
+    return value(key, stats.median);
+  }
   function change(key, n) {
     if (n == null) return "";
     if (n === 0) return t("No change", "Aucun écart");
@@ -5107,7 +5124,7 @@ const YearFormat = (french, apple = false) => {
           : t("less", "de moins");
     return minutes(amount) + " " + direction;
   }
-  return { t, nights, date, span, months, labels, value, change, metricLabels };
+  return { t, nights, date, span, months, labels, value, groupValue, change, metricLabels };
 };
 
 const healthFlags = (meta, t) => {
@@ -5293,7 +5310,8 @@ function translate() {
   for (const [entry, label] of originalLabels)
     entry.setAttribute("aria-label", t(label, frenchLabels[label] ?? label));
   put("language", t("FR", "EN"));
-  el("language").setAttribute("aria-label", t("Afficher en français", "Switch to English"));
+  el("language").lang = t("fr", "en");
+  el("language").setAttribute("aria-label", t("FR · Afficher en français", "EN · Switch to English"));
   if (model) render();
 }
 action("language", () => {
@@ -5335,8 +5353,7 @@ action("copy-public", async () => {
 });
 
 function groupValue(stats) {
-  if (stats.ambiguous || (stats.count && stats.median == null)) return t("Varies", "Variable");
-  return fmt.value(data.key, stats.median);
+  return fmt.groupValue(data.key, stats);
 }
 function pair(id, rows) {
   el(id).replaceChildren(
@@ -5452,8 +5469,9 @@ function renderInsights() {
         bar.style.setProperty("--bar", YearArt.tone(fraction));
         bar.style.setProperty("--amount", Math.round(15 + 76 * fraction) + "px");
       }
-      button.append(bar, node("span", fmt.labels[index].slice(0, 1) + fmt.labels[index].slice(1).toLowerCase()));
-      button.setAttribute("aria-label", monthLabel(m));
+      const short = fmt.labels[index].slice(0, 1) + fmt.labels[index].slice(1).toLowerCase();
+      button.append(bar, node("span", short));
+      button.setAttribute("aria-label", monthLabel(m, short));
       button.title = monthLabel(m);
       button.onclick = () => {
         setMonth(month === index ? -1 : index);
@@ -5464,8 +5482,8 @@ function renderInsights() {
   );
   updateMonth();
 }
-function monthLabel(m) {
-  return [fmt.months[m.month], groupValue(m), fmt.nights(m.count)].join(" · ");
+function monthLabel(m, name = fmt.months[m.month]) {
+  return [name, groupValue(m), fmt.nights(m.count)].join(" · ");
 }
 function setMonth(index) {
   month = index;
