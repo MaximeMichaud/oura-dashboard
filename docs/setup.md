@@ -56,21 +56,16 @@ running `make up-full`.
 
 ## Authorize Oura
 
-Use your Oura account and an OAuth application for a new connection.
-[Oura retired personal access tokens](https://cloud.ouraring.com/v2/docs) in December 2025.
-Leave `OURA_TOKEN` empty on a new installation. It is a compatibility setting for older configurations.
+Sign in with your Oura account and create an OAuth application in the
+[Oura developer portal](https://developer.ouraring.com/). If you originally registered
+your application on Oura Cloud, [edit it in the previous portal](https://cloud.ouraring.com/oauth/applications).
+[Oura's API guide](https://support.ouraring.com/hc/en-us/articles/4415266939155-The-Oura-API)
+explains account and membership requirements. You can also [open a downloaded export](#open-an-oura-export).
 
-Create an Oura API application at [cloud.ouraring.com/oauth/applications](https://cloud.ouraring.com/oauth/applications).
-
-| Field | Suggested value |
-|---|---|
-| Display Name | `Oura Dashboard Local` |
-| Description | `Personal local dashboard for my own Oura data.` |
-| Contact Email | Your Oura email |
-| Website | Your project or profile URL, for example this repository URL |
-| Privacy Policy | Your project or profile URL |
-| Terms of Service | Your project or profile URL |
-| Redirect URIs | `http://localhost:8765/callback` |
+Choose a name you will recognize on the consent screen, such as `Oura Dashboard Local`.
+Add `http://localhost:8765/callback` as a redirect URI. Copy it exactly, including the port and path.
+You will need the application's client ID and client secret. Leave `OURA_TOKEN` empty on a new
+installation. [Oura retired personal access tokens](https://api.ouraring.com/v2/docs) in December 2025.
 
 Select the scopes the setup helper requests by default.
 

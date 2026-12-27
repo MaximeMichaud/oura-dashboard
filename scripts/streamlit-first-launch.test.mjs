@@ -27,7 +27,10 @@ test("an unconfigured installation asks for Oura access and never displays sampl
     assert.doesNotMatch(await main.innerText(), /synthetic|sample data|demo mode|latest night/i);
     await main.locator("code").filter({ hasText: "http://localhost:8765/callback" }).waitFor();
     assert.equal(await page.locator(".js-plotly-plot, [data-testid=stMetric], .oura-night").count(), 0);
-    assert.equal(await main.locator('a[href="https://cloud.ouraring.com/oauth/applications"]').count(), 1);
+    const portal = main.getByRole("link", { name: /Open Oura developer portal/ });
+    assert.equal(await portal.getAttribute("href"), "https://developer.ouraring.com/");
+    const existing = main.getByRole("link", { name: "edit it in the previous portal" });
+    assert.equal(await existing.getAttribute("href"), "https://cloud.ouraring.com/oauth/applications");
     const client = main.getByRole("textbox", { name: "Client ID", exact: true });
     await client.fill("local-test-client");
     await client.press("Enter");

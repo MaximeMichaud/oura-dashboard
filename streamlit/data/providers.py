@@ -23,7 +23,8 @@ from data.oauth import (
 )
 from data.oura_files import MAX_MIB, ExportError, ExportProvider
 
-APPLICATIONS_URL = "https://cloud.ouraring.com/oauth/applications"
+APPLICATIONS_URL = "https://developer.ouraring.com/"
+PREVIOUS_APPLICATIONS_URL = "https://cloud.ouraring.com/oauth/applications"
 DOCS_URL = "https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs"
 
 _REJECTED = "Oura refused this connection. The token may be invalid, expired or revoked. Try again or reconnect below."
@@ -213,15 +214,20 @@ def _show_connection_screen():
 
 def _show_live_form():
     st.subheader("1. Register an Oura application")
-    st.write("Create an application in your Oura account, or open an existing one, and add this redirect URI.")
+    st.write("Sign in with your Oura account. Create or open an application and add this redirect URI.")
     st.code(os.environ.get("OURA_REDIRECT_URI", DEFAULT_REDIRECT_URI), language="text")
     st.caption(f"Scopes to select: {os.environ.get('OURA_OAUTH_SCOPES', DEFAULT_SCOPES)}")
-    st.link_button("Open Oura applications", APPLICATIONS_URL, icon=":material/open_in_new:")
+    st.link_button("Open Oura developer portal", APPLICATIONS_URL, icon=":material/open_in_new:")
+    st.caption(
+        "If you registered your application on Oura Cloud, "
+        f"[edit it in the previous portal]({PREVIOUS_APPLICATIONS_URL})."
+    )
 
     st.subheader("2. Authorize this dashboard")
     _show_oauth_setup()
 
-    with st.expander("Use an existing Oura token"):
+    with st.expander("Use an existing OAuth access token"):
+        st.caption("For a short session only. The token will not refresh. Never enter a refresh token here.")
         _show_legacy_token()
 
 
@@ -261,11 +267,11 @@ def _show_export_form():
 
 def _show_legacy_token():
     st.text_input(
-        "Legacy Oura Token",
+        "OAuth access token",
         type="password",
         key="oura_legacy_token",
         on_change=_use_legacy_token,
-        help="Use this only if you already have an old Oura bearer token.",
+        help="Use a valid Oura OAuth access token. For a new connection, register the application above.",
     )
 
 

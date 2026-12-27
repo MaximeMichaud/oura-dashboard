@@ -4,6 +4,7 @@ import time
 from datetime import date
 from pathlib import Path
 from unittest.mock import Mock
+from uuid import uuid4
 
 import pytest
 from data import demo_provider
@@ -16,7 +17,7 @@ PAGES = ["app.py", *(f"pages/{page.name}" for page in sorted((ROOT / "pages").gl
 CREDENTIALS = {
     "OURA_TOKEN": "private-legacy",
     "OURA_CLIENT_ID": "private-client",
-    "OURA_CLIENT_SECRET": "private-secret",
+    "OURA_CLIENT_SECRET": uuid4().hex,
     "OURA_REFRESH_TOKEN": "private-refresh",
     "OURA_ACCESS_TOKEN": "private-access",
 }
@@ -122,8 +123,9 @@ def test_every_page_asks_for_a_connection_without_creating_data(monkeypatch, net
     assert "provider" not in app.session_state and "provider_mode" not in app.session_state
     assert not (app.metric or app.dataframe or app.get("plotly_chart") or app.error or app.info)
     assert [code.value for code in app.main.code] == [DEFAULT_REDIRECT_URI]
-    assert [link.proto.url for link in app.get("link_button")] == ["https://cloud.ouraring.com/oauth/applications"]
-    assert set(_fields(app)) == {"Client ID", "Legacy Oura Token"} and not app.sidebar.text_input
+    assert [link.proto.url for link in app.get("link_button")] == ["https://developer.ouraring.com/"]
+    assert any("https://cloud.ouraring.com/oauth/applications" in caption.value for caption in app.main.caption)
+    assert set(_fields(app)) == {"Client ID", "OAuth access token"} and not app.sidebar.text_input
     assert "docs/setup.md" in app.main.caption[-1].value
     network.assert_not_called()
 
@@ -163,7 +165,7 @@ def test_sample_mode_labels_every_page_and_ignores_personal_settings(monkeypatch
     assert app.session_state["provider_mode"] == "demo"
     assert app.main.info[0].value.startswith("Synthetic data for testing.")
     assert "Synthetic data only" in app.sidebar.caption[0].value
-    assert not {"Client ID", "Client Secret", "Callback URL", "Legacy Oura Token"} & set(_fields(app))
+    assert not {"Client ID", "Client Secret", "Callback URL", "OAuth access token"} & set(_fields(app))
     for source in (network, refresh, database):
         source.assert_not_called()
 
@@ -217,7 +219,12 @@ def test_database_outage_never_switches_source_and_recovers(monkeypatch, network
 
 @pytest.mark.parametrize("reconnect", ["oauth", "legacy"])
 def test_rejected_token_asks_to_reconnect_and_the_new_connection_wins(monkeypatch, network, reconnect):
-    _set(monkeypatch, OURA_TOKEN="private-old", OURA_CLIENT_ID="client", OURA_CLIENT_SECRET="private-secret")
+    _set(
+        monkeypatch,
+        OURA_TOKEN="private-old",
+        OURA_CLIENT_ID="client",
+        OURA_CLIENT_SECRET=CREDENTIALS["OURA_CLIENT_SECRET"],
+    )
     _reply(network, 401, detail="private detail")
     app = AppTest.from_string(READ_DATA).run()
 
@@ -232,8 +239,8 @@ def test_rejected_token_asks_to_reconnect_and_the_new_connection_wins(monkeypatc
     network.reset_mock()
     _reply(network, 200, data=[])
     if reconnect == "legacy":
-        _fields(app)["Legacy Oura Token"].input(" private-new ").run()
-        assert _fields(app)["Legacy Oura Token"].value == ""
+        _fields(app)["OAuth access token"].input(" private-new ").run()
+        assert _fields(app)["OAuth access token"].value == ""
     else:
         exchange = Mock(return_value=OAuthToken("private-new", None, None))
         monkeypatch.setattr("data.providers.exchange_authorization_code", exchange)
@@ -264,7 +271,8 @@ def test_failed_server_refresh_is_explained_and_retried_only_on_request(monkeypa
     refresh.assert_called_once()
     assert _titles(app) == ["Connect your Oura Ring"]
     assert "could not be renewed" in app.error[0].value
-    for private in ("private response", "private-secret", "private-refresh", "private-access"):
+    assert _fields(app)["Client ID"].value == CREDENTIALS["OURA_CLIENT_ID"]
+    for private in ("private response", CREDENTIALS["OURA_CLIENT_SECRET"], "private-refresh", "private-access"):
         assert private not in _content(app)
 
     refresh.side_effect = None

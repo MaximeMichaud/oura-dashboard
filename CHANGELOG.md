@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Register new OAuth applications in the Oura developer portal. Existing Oura Cloud applications keep a separate edit link.
 * Read your history from the [local CLI](docs/cli.md). Check import and ring status, find gaps, compare periods and export nights, scores, activity, workouts or tags to CSV or JSON.
 * Compare two periods in Overview and save a [printable report](docs/exports.md#compare-two-periods). Optionally compare HRV differences with earlier periods of the same lengths and spacing.
 * Include naps in a separate daily sleep total and CSV. Download main sleep times as an [iCalendar file](docs/exports.md#add-your-nights-to-a-calendar).

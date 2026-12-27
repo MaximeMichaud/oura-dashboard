@@ -36,8 +36,8 @@ Open [Streamlit](http://127.0.0.1:8502) on the same computer.
 * **Open an Oura export (beta)** to read a snapshot. Unzip your [Membership Hub](https://membership.ouraring.com/)
   download and select `App Data/sleepmodel.csv` to compare sleep and HRV. [Four optional files](docs/setup.md#open-an-oura-export)
   add scores, step counts and workouts. Use **Clear files** to end the session.
-* **Live connection** uses [OAuth 2.0](https://cloud.ouraring.com/v2/docs). Create an
-  [Oura application](https://cloud.ouraring.com/oauth/applications) with the redirect URI
+* **Live connection** uses [OAuth 2.0](https://cloud.ouraring.com/docs/authentication). Register an
+  application in the [Oura developer portal](https://developer.ouraring.com/) with the redirect URI
   `http://localhost:8765/callback` and the [requested scopes](docs/setup.md#authorize-oura).
   Enter your client ID, choose **Authorize in Oura**, then return to the original tab with
   the full callback URL and your client secret. [How the callback works](docs/setup.md#standalone-streamlit).
