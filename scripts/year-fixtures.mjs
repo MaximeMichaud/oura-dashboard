@@ -26,6 +26,15 @@ export function revisedNightXml(withVersion = false) {
   return [...parts, "</HealthData>"].join("");
 }
 
+// Limit published examples to Toronto's current date. Tests can still build future fixtures.
+export function screenshotExample(args, now = new Date()) {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto" }).format(now);
+  const through = args[0] ?? today;
+  if (through > today || args.length > 1)
+    throw new Error("Use node scripts/capture-year.mjs [YYYY-MM-DD] with a date no later than today.");
+  return { through, ...sleepYearExample(through) };
+}
+
 // Use real calendar bounds in generated screenshots. A leap year must not move
 // the last date into January, and a partial year should have no future nights.
 export function sleepYearExample(through) {

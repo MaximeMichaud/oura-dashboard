@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
-import { revisedNightXml, sleepYearExample } from "./year-fixtures.mjs";
+import { revisedNightXml, screenshotExample, sleepYearExample } from "./year-fixtures.mjs";
 
 const viewer = new URL("../streamlit/year/index.html", import.meta.url);
 const html = await readFile(viewer, "utf8");
@@ -24,6 +24,30 @@ test("the published copy is empty and a single inline script matches the policy"
   const digest = createHash("sha256").update(scripts[0][1].replaceAll("\r\n", "\n")).digest("base64");
   assert.ok(html.includes("script-src 'sha256-" + digest + "'"));
   assert.doesNotMatch(html, /<script\s+src=|<link[^>]*rel="stylesheet"|<iframe\b|<form\b/i);
+});
+
+test("the screenshot rolls over at Toronto midnight, including in summer", () => {
+  for (const [instant, lastDay] of [
+    ["2027-01-01T04:59:59Z", "2026-12-31"],
+    ["2027-01-01T05:00:00Z", "2027-01-01"],
+    ["2027-07-01T03:59:59Z", "2027-06-30"],
+    ["2027-07-01T04:00:00Z", "2027-07-01"],
+    ["2028-03-01T04:59:59Z", "2028-02-29"],
+  ]) {
+    const { buffer, through, year } = screenshotExample([], new Date(instant));
+    assert.equal(through, lastDay);
+    assert.equal(year, Number(lastDay.slice(0, 4)));
+    assert.equal(buffer.toString().split("\n").at(-1).split(",")[0], lastDay);
+  }
+});
+
+test("a dated screenshot can be reproduced but cannot include future nights", () => {
+  const now = new Date("2027-01-01T04:59:59Z");
+  const example = screenshotExample(["2026-12-26"], now);
+  assert.equal(example.count, 318);
+  assert.equal(example.paired, 290);
+  assert.throws(() => screenshotExample(["2027-01-01"], now), /no later than today/);
+  assert.throws(() => screenshotExample(["2026-02-29"], now), /YYYY-MM-DD/);
 });
 
 function zippedNights() {
@@ -147,6 +171,21 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     context.on("console", (m) => {
       if (m.type() === "error") errors.push(m.text().slice(0, 100));
     });
+    // storageState() omits file:// origins and sessionStorage. Watch access
+    // before the viewer starts, including in every reopened private report.
+    await context.addInitScript(() => {
+      for (const name of ["localStorage", "sessionStorage", "indexedDB", "caches"]) {
+        const descriptor = Object.getOwnPropertyDescriptor(window, name);
+        if (!descriptor?.get) continue;
+        Object.defineProperty(window, name, {
+          ...descriptor,
+          get() {
+            console.error("Unexpected browser storage access: " + name);
+            return descriptor.get.call(this);
+          },
+        });
+      }
+    });
     const page = await context.newPage();
     page.setDefaultTimeout(12000);
     const label = (selector) => page.locator(selector).textContent();
@@ -171,6 +210,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       );
     }
 
+    // Keep navigation, file selection and final checks in the same queue.
+    // Node 24.0-24.2 can return from t.test() before its callback has finished.
     await t.test("direct links explain how to get an export and never choose a file", async () => {
       let opened = 0;
       const onChooser = () => opened++;
@@ -195,8 +236,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.equal(opened, 0);
       page.off("filechooser", onChooser);
     });
-    await page.goto(viewer.href);
     await t.test("starts with the owner's file, no sample data or account form", async () => {
+      await page.goto(viewer.href);
       assert.equal(await page.isVisible("#welcome"), true);
       assert.equal(await page.isVisible("#results"), false);
       assert.equal(await page.locator("input[type=password],iframe").count(), 0);
@@ -217,9 +258,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.click("#language");
     });
 
-    await read(zippedNights());
-    await page.waitForSelector("#results");
     await t.test("accessible names start with the visible language and month labels", async () => {
+      await read(zippedNights());
+      await page.waitForSelector("#results");
       const button = page.locator("#language");
       try {
         for (const language of ["fr", "en"]) {
@@ -1656,8 +1697,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       }
     });
 
-    assert.deepEqual(network, []);
-    assert.deepEqual(errors, []);
-    assert.deepEqual(await context.storageState({ indexedDB: true }), { cookies: [], origins: [] });
+    await t.test("every step stayed offline and avoided browser storage", async () => {
+      assert.deepEqual(network, []);
+      assert.deepEqual(errors, []);
+      assert.deepEqual(await context.storageState({ indexedDB: true }), { cookies: [], origins: [] });
+    });
   });
 }

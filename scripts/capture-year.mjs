@@ -3,13 +3,9 @@
 import { strict as assert } from "node:assert";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
-import { sleepYearExample } from "./year-fixtures.mjs";
+import { screenshotExample } from "./year-fixtures.mjs";
 
-const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto" }).format(new Date());
-const through = process.argv[2] ?? today;
-if (through > today || process.argv.length > 3)
-  throw new Error("Use node scripts/capture-year.mjs [YYYY-MM-DD] with a date no later than today.");
-const { year, count, previousCount, paired, buffer } = sleepYearExample(through);
+const { through, year, count, previousCount, paired, buffer } = screenshotExample(process.argv.slice(2));
 
 const path = (name) => fileURLToPath(new URL("../" + name, import.meta.url));
 const browser = await chromium.launch({ headless: true });
