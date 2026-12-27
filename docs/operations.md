@@ -7,7 +7,7 @@ The [test environment](../CONTRIBUTING.md#ui-validation) uses a separate Compose
 
 For a routine backup, [run `make backup`](backup.md). It writes an unencrypted archive and report
 outside the repository and tests a restore without interrupting imports. It excludes OAuth tokens.
-For a major version upgrade, use the procedure below to preserve the authorization as well.
+For an upgrade, use the procedure below to preserve the authorization as well.
 
 The default Grafana alert has no recipient. [Configure an optional webhook](alerts.md) to
 receive notifications when the importer is late or both sensor streams have gone silent.
@@ -18,12 +18,21 @@ data source, including tag comments and profile details. Keep it off public netw
 
 ## Upgrade an existing installation
 
-Fresh installations start on PostgreSQL 19. For an existing **PostgreSQL 18** installation,
-keep the same Compose project, volume, database name and owner. Allow space for a second copy of
-the cluster and stop any external writers.
+Before you update the checkout, check the version of the running database.
 
-Back up the database and configuration **before** updating the checkout, while PostgreSQL 18 is still running.
-The archive holds your health history and `.env` holds your credentials, so keep both private and outside the repository.
+```bash
+docker compose exec -T postgres sh -c 'cat "$PGDATA/PG_VERSION"'
+```
+
+Keep the same Compose project, volume, database name and owner. Stop any external writers.
+Both versions need a backup and room for a test restore. **PostgreSQL 18** also needs room for
+a second copy of the cluster during the upgrade.
+
+### Back up and test the restore
+
+Leave PostgreSQL running on the original checkout. The block below stops the importer.
+The dump includes health history and encrypted OAuth state. Keep it and your `.env` private,
+outside the repository.
 Run the entire block in Bash. It stops on the first error, including an existing backup directory or scratch database.
 It restores the dump into a new database and prints the number of nights and the first and last dates for comparison.
 
@@ -51,7 +60,25 @@ It restores the dump into a new database and prints the number of nights and the
 Proceed only if the block succeeds and both summaries match your history. If a step fails, keep the backup
 and inspect any existing `oura_restore_check` database before retrying with a fresh backup directory.
 
-After updating the checkout, run these commands before the first normal startup.
+After updating the checkout, keep the original `.env`. If you use
+[published images](setup.md#use-published-images), select the matching tag and pull both images.
+Follow the section for the version you checked above.
+
+### Already on PostgreSQL 19
+
+Compose applies the schema changes when it starts the dashboards.
+
+```bash
+docker compose --profile ingestion stop
+docker compose up -d --build --wait grafana streamlit
+make status
+```
+
+Check your history in both dashboards. Run `make up-full` to resume automatic imports.
+If the code and images are already up to date and only the schema needs to be reapplied,
+use `make migrate`.
+
+### Moving from PostgreSQL 18 to 19
 
 ```bash
 docker compose --profile ingestion stop
@@ -67,8 +94,7 @@ It refuses a running stack or a nonempty destination. External tablespaces, cust
 other image families and nonstandard layouts require a manual migration. If you pin images in
 an override, update both `postgres` and `migrate` to the matching major version.
 
-Check your history in both dashboards before resuming ingestion with
-`docker compose --profile ingestion up -d --build`. For subsequent updates on 19 use `make migrate`.
+Check your history in both dashboards before running `make up-full` to resume automatic imports.
 
 **Rollback before resuming writes** uses the original data. Later writes and OAuth token rotations
 on 19 will not be present on 18. Stop the stack and use the 18 override for all rollback commands.
@@ -82,7 +108,9 @@ If a custom view blocks the upgrade, resolve that dependency on 18, stop it and 
 `make upgrade-postgres`. Keep both directories until you have verified the migration.
 Never use `docker compose down -v` during an upgrade or rollback.
 
-Compose also runs the migration before starting dependent services. The upgrade adds nullable columns and
+### What changes in the database
+
+The upgrade adds nullable columns and
 rebuilds the old `sleep_primary` materialized view once. If custom objects depend on it, PostgreSQL rolls back
 the schema transaction and lists the dependencies. Save their definitions and grants, remove only those
 custom objects, rerun the migration, then recreate them.
