@@ -3,7 +3,7 @@ export const OuraYear = (() => {
   const DAY = 86400000;
   const metrics = ["sleep", "deep", "hrv", "low", "bed", "wake"];
   const isClock = (key) => key === "bed" || key === "wake";
-  const iso = (stamp) => new Date(stamp).toISOString().slice(0, 10);
+  const iso = (stamp) => (Number.isFinite(stamp) ? new Date(stamp).toISOString().slice(0, 10) : null);
   const wrap = (minute) => ((minute % 1440) + 1440) % 1440;
   const median = (values) => {
     if (!values.length) return null;
@@ -66,12 +66,15 @@ export const OuraYear = (() => {
     }
     if (!days.size) throw new Error("No main sleep with a recorded duration was found.");
     const years = [...byYear.keys()].sort((a, b) => b - a);
+    const count = (n) => (Number.isSafeInteger(n) && n > 0 ? n : 0);
     return {
       days,
       byYear,
       years,
       demo: data.source === "demo",
-      skipped: Number.isSafeInteger(data.skipped) && data.skipped > 0 ? data.skipped : 0,
+      skipped: count(data.skipped),
+      hiddenClocks: data.hiddenClocks === true,
+      apple: data.source === "apple-health" ? { overlaps: count(data.overlaps), extra: count(data.extra) } : null,
     };
   }
 
@@ -158,21 +161,31 @@ export const OuraYear = (() => {
       return { from, to, count: values.length, median: value };
     }
     let earlier, selected;
-    if (baseYear === null) {
-      const span = (Date.parse(last) - Date.parse(first)) / DAY + 1;
+    if (baseYear === null || baseYear === "history") {
+      // History can span New Year's Day. Split elapsed dates, never the number
+      // of observations. An unworn week belongs to neither group's median.
+      const rows =
+        baseYear === null ? model.byYear.get(year) : [...model.days.values()].filter((r) => r[key] != null);
+      let from = first;
+      let to = last;
+      for (const r of rows) {
+        if (r[key] == null) continue;
+        if (r.day < from) from = r.day;
+        if (r.day > to) to = r.day;
+      }
+      const span = (Date.parse(to) - Date.parse(from)) / DAY + 1;
       if (span < 2) return null;
-      const split = Date.parse(first) + Math.floor(span / 2) * DAY;
-      const rows = model.byYear.get(year);
+      const split = Date.parse(from) + Math.floor(span / 2) * DAY;
       const boundary = iso(split);
       earlier = group(
         rows.filter((r) => r.day < boundary),
-        first,
+        from,
         iso(split - DAY),
       );
       selected = group(
         rows.filter((r) => r.day >= boundary),
         boundary,
-        last,
+        to,
       );
     } else {
       const pick = (y) =>
@@ -191,5 +204,15 @@ export const OuraYear = (() => {
     return { earlier, selected, change: enough ? delta(key, selected.median, earlier.median) : null };
   }
 
-  return { collection, available, describe, comparison, delta, isClock, wrap, median };
+  function comparisonOptions(model, data, choice) {
+    const years = model.years.filter((year) => year !== data.year && available(model, year).includes(data.key));
+    if (!years.length) return { years, selected: null };
+    if (choice === "history" || years.includes(choice)) return { years, selected: choice };
+    const other = years.find((year) => year < data.year) ?? years.at(-1);
+    const common = comparison(model, data, other, true);
+    const selected = common.change === null ? "history" : other;
+    return { years, selected };
+  }
+
+  return { collection, available, describe, comparison, comparisonOptions, delta, isClock, wrap, median };
 })();

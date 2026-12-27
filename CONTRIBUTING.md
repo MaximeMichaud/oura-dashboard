@@ -71,11 +71,28 @@ node --test scripts/year-*.test.mjs
 With Firefox and WebKit installed through Playwright, set `YEAR_VIEWER_BROWSERS=chromium,firefox,webkit`
 and `YEAR_ARCHIVE_BROWSERS=chromium,firefox,webkit` to include them. The end-to-end tests open a
 local file with networking disabled and check downloads, language switching, gaps and data removal.
+The Apple Health tests generate sleep intervals and unrelated records in memory. Keep real exports
+out of the checkout, including extracted XML and CSV files.
 
 Regenerate the link preview and README screenshot only from the synthetic fixture in
 `node scripts/capture-year.mjs`. Compress them losslessly with
 `oxipng -o 3 --strip safe streamlit/year/preview.png docs/images/sleep-year.png`.
 Do not put a report with personal readings into `streamlit/year/`.
+
+For a site update, wait for CI on `main`. GitHub Pages serves the root of `gh-pages`, a subtree
+of `streamlit/year`. Inspect the candidate before publishing it. Only `.nojekyll`, `index.html`
+and `preview.png` belong there.
+
+```bash
+node scripts/build-year.mjs --check
+site=$(git subtree split --prefix=streamlit/year HEAD)
+git ls-tree -r --name-only "$site"
+git show "$site:index.html" | cmp - streamlit/year/index.html
+```
+
+Maintainers can then fast-forward `gh-pages` to that commit. Check the
+[published viewer](https://maximemichaud.github.io/oura-dashboard/) against the local file
+and confirm it opens on the file picker.
 
 ## UI validation
 

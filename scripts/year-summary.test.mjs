@@ -129,3 +129,50 @@ test("pairing drops missing readings from both groups and requires five measured
   assert.equal(half.selected.from, "2025-03-05");
   assert.equal(half.change, null);
 });
+
+test("a non-overlapping history at New Year still compares its two halves", () => {
+  const rows = Array.from({ length: 20 }, (_, i) =>
+    example(new Date(Date.UTC(2025, 11, 22 + i)).toISOString().slice(0, 10), i < 10 ? 25200 : 27000),
+  );
+  const model = load(...rows.reverse());
+  for (const y of [2025, 2026]) {
+    const data = year.describe(model, y, "sleep");
+    assert.equal(year.comparisonOptions(model, data).selected, "history");
+    const groups = year.comparison(model, data, "history");
+    assert.deepEqual(groups.earlier, { from: "2025-12-22", to: "2025-12-31", count: 10, median: 25200 });
+    assert.deepEqual(groups.selected, { from: "2026-01-01", to: "2026-01-10", count: 10, median: 27000 });
+    assert.equal(groups.change, 30);
+    assert.equal(year.comparisonOptions(model, data, 2026).selected, y === 2025 ? 2026 : "history");
+  }
+});
+test("coverage bias can change the sign of a comparison even with a common span", () => {
+  const model = load(
+    ...Array.from({ length: 10 }, (_, i) =>
+      example("2025-01-" + String(i + 1).padStart(2, "0"), i < 5 ? 28800 : 21600),
+    ),
+    ...Array.from({ length: 5 }, (_, i) => example("2026-01-0" + (i + 1), 28200)),
+    example("2026-01-10", 21000),
+  );
+  const data = year.describe(model, 2026, "sleep");
+  const choice = year.comparisonOptions(model, data);
+  assert.equal(choice.selected, 2025);
+  assert.equal(year.comparison(model, data, choice.selected, true).change, -10);
+  assert.equal(year.comparison(model, data, choice.selected, false).change, 50);
+  assert.equal(year.comparisonOptions(model, data, "history").selected, "history");
+});
+
+test("history only spans dates with data for this measure", () => {
+  const model = load(
+    example("2022-01-02", 24800),
+    example("2025-12-28", 24800, { hrv: 35 }),
+    example("2026-01-03", 24800, { hrv: 42 }),
+    example("2026-07-01", 24800),
+  );
+  const data = year.describe(model, 2026, "hrv");
+  const choice = year.comparisonOptions(model, data);
+  assert.deepEqual(choice, { years: [2025], selected: "history" });
+  const comparison = year.comparison(model, data, "history");
+  assert.deepEqual(comparison.earlier, { from: "2025-12-28", to: "2025-12-30", count: 1, median: 35 });
+  assert.deepEqual(comparison.selected, { from: "2025-12-31", to: "2026-01-03", count: 1, median: 42 });
+  assert.equal(comparison.change, null);
+});

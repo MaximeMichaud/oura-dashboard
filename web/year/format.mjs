@@ -1,5 +1,5 @@
 // The same units and rounding are used in the chart, comparison, table and PNG.
-export const YearFormat = (french) => {
+export const YearFormat = (french, apple = false) => {
   const t = (english, fr) => (french ? fr : english);
   const locale = t("en-US", "fr-CA");
   const metricLabels = {
@@ -7,8 +7,8 @@ export const YearFormat = (french) => {
     deep: t("Deep sleep", "Sommeil profond"),
     hrv: t("HRV", "VFC"),
     low: t("Lowest heart rate", "Pouls minimum"),
-    bed: t("Bedtime", "Coucher"),
-    wake: t("Wake-up", "Lever"),
+    bed: apple ? t("Sleep start", "Début du sommeil") : t("Bedtime", "Coucher"),
+    wake: apple ? t("Sleep end", "Fin du sommeil") : t("Wake-up", "Lever"),
   };
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   const two = (n) => String(n).padStart(2, "0");
@@ -26,7 +26,8 @@ export const YearFormat = (french) => {
   }
   const date = (day, year = false) => (year ? full : short).format(new Date(day));
   const nights = (n) => number.format(n) + " " + (n === 1 ? t("night", "nuit") : t("nights", "nuits"));
-  const span = (first, last) => (first === last ? date(first) : date(first) + " – " + date(last));
+  const span = (first, last, year = false) =>
+    first === last ? date(first, year) : date(first, year) + " – " + date(last, year);
   const minutes = (n) => (n < 60 ? n + " min" : Math.floor(n / 60) + " h " + two(n % 60));
   function value(key, n) {
     if (n == null) return "-";

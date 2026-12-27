@@ -1,10 +1,11 @@
-// Takes sleepmodel.csv out of an Oura Membership Hub ZIP without leaving the browser.
-// It reads the ZIP directory and that one entry. The rest of the export is never read.
+// Read the ZIP directory and just one entry. Opening an Oura export reads only
+// sleepmodel.csv. Streaming the Apple Health XML requires a separate user action.
 // The page also inlines this file as a classic script, so keep a single top-level declaration.
 export const OuraArchive = (() => {
   const TARGET = "sleepmodel.csv";
   const MIB = 1024 * 1024;
   const MAX_CSV = 64 * MIB;
+  const MAX_XML = 3 * 1024 * MIB;
   const MAX_DIRECTORY = 8 * MIB;
   const END_SIZE = 22;
   const MAX_COMMENT = 0xffff;
@@ -19,8 +20,7 @@ export const OuraArchive = (() => {
   const UNSUPPORTED = `This page cannot open this type of ZIP. Instead, ${BY_HAND}`;
   const ENCRYPTED = `This ZIP is protected by a password. Instead, ${BY_HAND}`;
   const OLD_BROWSER = `This browser cannot open compressed ZIP files. Update the browser, or ${BY_HAND}`;
-  const MISSING =
-    "This ZIP has no sleepmodel.csv. Choose the complete ZIP downloaded from Oura Membership Hub.";
+  const MISSING = "This ZIP has no sleepmodel.csv. Choose the complete ZIP downloaded from Oura Membership Hub.";
   const DUPLICATE =
     "This ZIP has more than one sleepmodel.csv. Unzip it on your computer and choose the one to use.";
   const TOO_LARGE = "sleepmodel.csv is over 64 MiB, the most this page can open.";
@@ -68,16 +68,33 @@ export const OuraArchive = (() => {
     }
   }
 
-  function isTarget(name) {
+  function entryType(name) {
     // Some tools write "./" prefixes or Windows separators. macOS adds __MACOSX/._ copies.
-    const path = name.toLowerCase().split(/[\\/]/).filter((part) => part !== ".");
-    return path.at(-1) === TARGET && !path.some((part) => part === "__macosx" || part.startsWith("."));
+    const path = name
+      .toLowerCase()
+      .split(/[\\/]/)
+      .filter((part) => part !== ".");
+    if (path.some((part) => part === "__macosx" || part.startsWith("."))) return null;
+    const file = path.at(-1);
+    if (file === TARGET) return "oura";
+    // The filename can be localized. A medical summary (export_cda.xml) isn't the record stream.
+    if (
+      file === "export.xml" ||
+      (path.at(-2) === "apple_health_export" && file?.endsWith(".xml") && !file.includes("cda"))
+    )
+      return "health";
+    return null;
   }
 
-  async function findEntry(file, { count, offset, size }) {
+  function fileError(code, message) {
+    return Object.assign(new Error(message), { code });
+  }
+
+  async function findEntry(file, { count, offset, size }, type) {
     const directory = await bytes(file, offset, offset + size);
     const decoder = new TextDecoder();
     let entry = null;
+    let hasHealth = false;
     let at = 0;
     for (let i = 0; i < count; i++) {
       check(at + 46 <= size && directory.getUint32(at, true) === 0x02014b50, DAMAGED);
@@ -85,7 +102,9 @@ export const OuraArchive = (() => {
       const next = nameEnd + directory.getUint16(at + 30, true) + directory.getUint16(at + 32, true);
       check(next <= size, DAMAGED);
       const name = new Uint8Array(directory.buffer, at + 46, nameEnd - at - 46);
-      if (isTarget(decoder.decode(name))) {
+      const kind = entryType(decoder.decode(name));
+      if (kind === "health") hasHealth = true;
+      if (kind === type) {
         check(!entry, DUPLICATE);
         entry = {
           name,
@@ -101,6 +120,7 @@ export const OuraArchive = (() => {
       at = next;
     }
     check(at === size, DAMAGED);
+    if (!entry && type === "oura" && hasHealth) throw fileError("ASK_HEALTH", MISSING);
     check(entry, MISSING);
     return entry;
   }
@@ -137,46 +157,81 @@ export const OuraArchive = (() => {
     return data.stream().pipeThrough(pieces).pipeThrough(inflater);
   }
 
-  async function extract(file, entry) {
-    const data = await findData(file, entry);
-    const reader = (entry.method === 8 ? inflate(data) : data.stream()).getReader();
-    const chunks = [];
+  async function consume(file, entry, push, signal) {
+    const data = entry ? await findData(file, entry) : file;
+    const reader = (entry?.method === 8 ? inflate(data) : data.stream()).getReader();
+    const total = entry ? entry.size : file.size;
+    const cancel = () => reader.cancel().catch(() => {});
+    signal?.addEventListener("abort", cancel, { once: true });
     let size = 0;
     let crc = -1;
+    let start = Date.now();
     try {
       for (;;) {
-        const { done, value } = await reader.read();
+        signal?.throwIfAborted();
+        const { done, value } = await reader.read().catch(() => {
+          size = -1;
+          return { done: true };
+        });
+        signal?.throwIfAborted();
         if (done) break;
         size += value.length;
-        // The declared size is already known to be under the limit.
-        if (size > entry.size) break;
-        for (const byte of value) crc = CRC_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8);
-        chunks.push(value);
+        if (size > total) break;
+        if (entry) {
+          for (let i = 0; i < value.length; i++) crc = CRC_TABLE[(crc ^ value[i]) & 0xff] ^ (crc >>> 8);
+        }
+        push(value, size, total);
+        // A local stream may resolve every read synchronously. Let the user cancel long imports.
+        if (signal && Date.now() - start >= 48) {
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          start = Date.now();
+        }
       }
-    } catch {
-      size = -1;
+    } finally {
+      signal?.removeEventListener("abort", cancel);
+      cancel();
     }
-    reader.cancel().catch(() => {});
-    if (size !== entry.size || (crc ^ -1) >>> 0 !== entry.crc) {
+    if (size !== total || (entry && (crc ^ -1) >>> 0 !== entry.crc)) {
       // Browsers report bad data and a file removed midway with the same error. Reading the
       // signature again tells them apart.
       await bytes(file, 0, 2);
       throw new Error(DAMAGED);
     }
-    return new Blob(chunks, { type: "text/csv" });
   }
 
-  async function read(file) {
+  async function locate(file, type) {
     check(typeof file?.slice === "function" && file.size >= END_SIZE, NOT_ZIP);
     check((await bytes(file, 0, 2)).getUint16(0) === 0x504b, NOT_ZIP);
-    const entry = await findEntry(file, await findDirectory(file));
+    const entry = await findEntry(file, await findDirectory(file), type);
     check(!entry.encrypted, ENCRYPTED);
     check(entry.method === 0 || entry.method === 8, UNSUPPORTED);
     check(entry.packed !== 0xffffffff && entry.size !== 0xffffffff && entry.offset !== 0xffffffff, UNSUPPORTED);
-    check(entry.size <= MAX_CSV, TOO_LARGE);
     check(entry.method === 8 || entry.packed === entry.size, DAMAGED);
-    return extract(file, entry);
+    return entry;
   }
 
-  return { read };
+  async function read(file) {
+    const entry = await locate(file, "oura");
+    check(entry.size <= MAX_CSV, TOO_LARGE);
+    const chunks = [];
+    await consume(file, entry, (chunk) => chunks.push(chunk));
+    return new Blob(chunks, { type: "text/csv" });
+  }
+
+  async function readHealth(file, push, signal) {
+    signal?.throwIfAborted();
+    const zip = file.size >= 2 && (await bytes(file, 0, 2)).getUint16(0) === 0x504b;
+    let entry = null;
+    if (zip) {
+      try {
+        entry = await locate(file, "health");
+      } catch {
+        throw fileError("HEALTH_ZIP", "Choose the XML export from Apple Health.");
+      }
+    }
+    if ((entry?.size ?? file.size) > MAX_XML) throw fileError("LIMIT", "The XML exceeds 3 GiB.");
+    await consume(file, entry, push, signal);
+  }
+
+  return { read, readHealth };
 })();

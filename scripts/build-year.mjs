@@ -7,7 +7,17 @@ const output = new URL("../streamlit/year/", import.meta.url);
 const target = new URL("index.html", output);
 const source = async (name) =>
   (await readFile(new URL("../web/year/" + name, import.meta.url), "utf8")).replaceAll("\r\n", "\n");
-const modules = ["archive.mjs", "records.mjs", "summary.mjs", "art.mjs", "format.mjs", "app.js"];
+const modules = [
+  "archive.mjs",
+  "records.mjs",
+  "apple-xml.mjs",
+  "apple-nights.mjs",
+  "apple-import.mjs",
+  "summary.mjs",
+  "art.mjs",
+  "format.mjs",
+  "app.js",
+];
 const parts = await Promise.all(modules.map(source));
 const script =
   '\n(() => {\n"use strict";\n' +

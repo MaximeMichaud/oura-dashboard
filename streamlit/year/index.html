@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-07aIPRi9+rRTpF6ghPFH3j8dk8cUiTJHqEfFBXAHk24='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bpqU0b2m/PekxvvSyfhFmjbaarAnzJHG2ZUY10hpPoI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP or sleep CSV in your browser. Compare sleep, bedtime and HRV across years. Works offline, from your first recorded night.">
 <meta property="og:title" content="Your year in sleep · Oura Dashboard">
@@ -200,6 +200,7 @@ nav button {
 .repo {
   color: var(--ink);
   font-weight: 570;
+  white-space: nowrap;
 }
 .repo svg,
 footer svg {
@@ -330,6 +331,16 @@ footer svg {
   color: var(--mint);
   height: 17px;
   width: 17px;
+}
+.apple-link {
+  color: var(--mint);
+  font-size: 0.86rem;
+  gap: 5px;
+  text-align: left;
+}
+.apple-link svg {
+  width: 1em;
+  flex-shrink: 0;
 }
 .more {
   border-block: 1px solid var(--line);
@@ -462,6 +473,40 @@ dialog a {
 dialog .primary,
 dialog .secondary {
   margin-top: 9px;
+}
+#apple-dialog {
+  width: min(92vw, 510px);
+}
+.apple-progress {
+  color: var(--mint);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-block: 8px 20px;
+  font-variant-numeric: tabular-nums;
+}
+.apple-progress progress {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--mint);
+}
+.apple-warning {
+  padding-left: 16px;
+  border-left: 2px solid var(--mint);
+}
+#apple-error {
+  color: #ffccab;
+}
+#apple-source {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 12px;
+  border: 1px solid #598191;
+  border-radius: 10px;
+  background: var(--bg);
+  margin-block: 8px 18px;
+  text-overflow: ellipsis;
 }
 .close {
   position: absolute;
@@ -950,11 +995,11 @@ th {
     padding: 52px 0 41px;
   }
   .intro h1 {
-    font-size: clamp(4rem, 11.6vw, 5.7rem);
+    font-size: min(10.75vw, 4.6rem);
     margin: 17px 0 26px;
   }
   :lang(fr) .intro h1 {
-    font-size: clamp(3rem, 9.7vw, 4.7rem);
+    font-size: min(8.7vw, 3.7rem);
   }
   .intro .lead {
     max-width: 96%;
@@ -962,13 +1007,13 @@ th {
   }
   .cover {
     position: absolute;
-    width: 43%;
+    width: 39%;
     top: 14px;
     right: 0;
     margin-right: -1.5%;
   }
   :lang(fr) .cover {
-    width: 39%;
+    width: 36%;
   }
   .primary,
   .secondary {
@@ -1077,12 +1122,12 @@ th {
     width: 25px;
   }
   .intro h1 {
-    font-size: clamp(3.1rem, 11.55vw, 4rem);
+    font-size: 11.3vw;
     margin: 19px 0 26px;
     line-height: 1.03;
   }
   :lang(fr) .intro h1 {
-    font-size: clamp(2.5rem, 9.9vw, 3.5rem);
+    font-size: 8.95vw;
   }
   .cover {
     width: 45%;
@@ -1090,7 +1135,7 @@ th {
     margin-right: -3.5%;
   }
   :lang(fr) .cover {
-    width: 40%;
+    width: 38%;
     top: 34px;
     margin-right: -3%;
   }
@@ -1250,10 +1295,22 @@ th {
     width: 92%;
   }
   .intro h1 {
-    font-size: 2.86rem;
+    font-size: 11.6vw;
   }
   :lang(fr) .intro h1 {
-    font-size: 2.2rem;
+    font-size: 9.2vw;
+  }
+  .brand {
+    font-size: 0.925rem;
+  }
+  .brand svg {
+    width: 22px;
+  }
+  .repo svg {
+    display: none;
+  }
+  .top {
+    gap: 6px;
   }
   .intro .primary {
     width: 100%;
@@ -1374,6 +1431,7 @@ th {
     </div>
     <p class="formats" data-fr="Choisissez ou déposez votre ZIP Oura ou votre CSV de sommeil.">Choose or drop your Oura ZIP or sleep CSV here.</p>
     <button id="privacy-note" class="private"><svg aria-hidden="true"><use href="#lock"/></svg><span data-fr="Le fichier reste sur votre appareil.">Your file stays on this device.</span></button>
+    <button class="apple-link" id="apple-start"><span data-fr="Ouvrir un export Apple Santé">Use an Apple Health export</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
    </div>
    <div class="cover" aria-hidden="true"><canvas id="art" width="640" height="640"></canvas></div>
   </div>
@@ -1399,6 +1457,8 @@ th {
   </div>
   <p class="banner" id="demo" hidden data-fr="Données fictives de test. Ces nuits ne proviennent pas d’une bague.">Synthetic test data. These nights did not come from a ring.</p>
   <p class="banner" id="stored" hidden data-fr="Ce fichier contient des données personnelles. Effacer la vue ne supprime pas le fichier sur votre appareil.">This file contains personal readings. Clearing this view leaves the file on your device.</p>
+  <p class="banner" id="apple-report" hidden></p>
+  <p class="banner" id="hidden-clocks" hidden data-fr="Les heures du fichier sont en UTC. Certaines heures de coucher et de lever sont masquées car le décalage local est inconnu.">This file uses UTC. Some bedtimes and wake-up times are hidden because the local offset is unknown.</p>
   <p class="banner" id="skipped" hidden></p>
   <div id="metrics" class="metrics" role="group" aria-label="Measure"></div>
   <div class="overview">
@@ -1442,10 +1502,15 @@ th {
    <div class="table-wrap" tabindex="0"><table><thead></thead><tbody></tbody></table></div>
   </details>
   <details id="method"><summary data-fr="D’où viennent ces chiffres ?">How are these numbers calculated?</summary>
-   <p data-fr="La nuit principale est la plus longue session de sommeil principal pour une date Oura. Les siestes sont exclues. Une durée correspond au temps endormi, les éveils sont exclus.">We use the longest main sleep on each Oura date, excluding naps. Time asleep excludes time awake in bed.</p>
+   <p id="oura-method" data-fr="La nuit principale est la plus longue session de sommeil principal pour une date Oura. Les siestes sont exclues. Une durée correspond au temps endormi, les éveils sont exclus.">We use the longest main sleep on each Oura date, excluding naps. Time asleep excludes time awake in bed.</p>
+   <div id="apple-method" hidden>
+    <p data-fr="Santé enregistre des intervalles. Nous regroupons les phases de sommeil espacées de 90 minutes ou moins. Les périodes d’éveil et les intervalles sans mesure sont exclus de la durée. Chaque seconde compte une seule fois.">Apple Health records intervals. Sleep intervals up to 90 minutes apart form one period. Time awake and gaps do not add to time asleep. Each second counts only once.</p>
+    <p data-fr="Nous retenons la plus longue période de sommeil par date locale de réveil. Une sieste peut donc apparaître seule. Les heures indiquent le début et la fin du sommeil mesuré, selon les décalages horaires du fichier. La durée de sommeil profond exige des phases complètes et cohérentes.">We keep the longest recorded sleep ending on each local date, even if it was a nap. Times show the first and last moments of recorded sleep using the file's time offsets. Deep sleep requires complete, consistent stages.</p>
+    <p id="apple-counts"></p>
+   </div>
    <p data-fr="Chaque mesure utilise ses propres nuits disponibles. Le trait le plus long indique la valeur la plus haute de l’année pour cette mesure. La couleur et la longueur sont relatives à cette année.">Each measure uses its own recorded nights. The longest stroke marks the highest reading for the selected measure. Lengths and colors are relative to that year.</p>
    <p data-fr="Les heures sont regroupées autour de minuit ou de midi selon le plus grand intervalle sans mesure sur 24 heures. La comparaison prend le chemin le plus court sur le cadran.">Clock times are grouped by splitting the 24-hour clock at the largest gap between readings. Differences take the shortest way around the clock.</p>
-   <p data-fr="Les valeurs centrales sont des médianes. Les écarts utilisent leurs valeurs arrondies et sont masqués si un groupe a moins de cinq nuits. Les jours de fin de semaine sont les samedis et dimanches selon la date Oura.">The central values are medians. Changes use the rounded medians and are hidden with fewer than five readings in either group. Weekend nights use Saturday and Sunday Oura dates.</p>
+   <p data-fr="Les valeurs centrales sont des médianes. Les écarts utilisent leurs valeurs arrondies et sont masqués si un groupe a moins de cinq nuits. Les samedis et dimanches du tableau comptent comme jours de fin de semaine.">The central values are medians. Changes use the rounded medians and are hidden with fewer than five readings in either group. Weekend nights are those dated Saturday or Sunday in the table.</p>
    <p data-fr="Les comparaisons sont descriptives. Elles n’établissent aucun lien de cause à effet.">Comparisons describe your records. They cannot tell you what caused a change.</p>
   </details>
   <div class="more return">
@@ -1472,10 +1537,38 @@ th {
  <p data-fr="Vous pouvez aussi ouvrir le CSV des nuits d’Oura Dashboard ou un ancien export Trends avec la durée du sommeil, les heures de coucher et de lever et le temps au lit.">You can also open a nightly readings CSV from Oura Dashboard, or a legacy Trends CSV with sleep duration, bedtime, wake-up and total time in bed.</p>
  <button class="primary pick"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Choisir un fichier">Choose a file</span></button>
 </dialog>
+<dialog id="apple-dialog" aria-labelledby="apple-title">
+ <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ <h2 id="apple-title" data-fr="Sommeil dans Apple Santé">Sleep in Apple Health</h2>
+ <div id="apple-info">
+  <p data-fr="Si votre bague enregistre déjà le sommeil dans Santé, vous pouvez utiliser ces relevés en attendant votre export Oura.">If your ring already saves sleep to Apple Health, you can use those readings while waiting for your Oura export.</p>
+  <ol>
+   <li data-fr="Sur l’iPhone, ouvrez Santé et touchez votre photo ou vos initiales.">Open Health on your iPhone and tap your picture or initials.</li>
+   <li data-fr="Choisissez « Exporter toutes les données Santé » et enregistrez le ZIP dans Fichiers.">Choose “Export All Health Data” and save the ZIP to Files.</li>
+  </ol>
+  <p class="apple-warning" data-fr="Ce fichier contient tout votre dossier Santé. Le navigateur parcourt le XML sur votre appareil et ne retient que les relevés de sommeil. Rien n’est envoyé.">This file contains your entire Health history. Your browser scans the XML on this device and keeps only sleep records. Nothing is uploaded.</p>
+  <p data-fr="Les périodes estimées peuvent différer des nuits Oura. Utilisez un seul appareil ou une seule application à la fois.">The estimated periods can differ from Oura nights. Use one app or device at a time.</p>
+  <input type="file" accept=".zip,.xml,application/zip,text/xml,application/xml" id="apple-file" hidden>
+  <button id="apple-open" class="primary" data-fr="Choisir le ZIP ou le XML Santé">Choose Health ZIP or XML</button>
+  <button id="apple-confirm" class="primary" hidden data-fr="Lire le sommeil de ce fichier">Read sleep from this file</button>
+ </div>
+ <div id="apple-reading" hidden>
+  <p role="status" id="apple-progress-label" data-fr="Lecture du sommeil sur cet appareil…">Reading sleep on this device…</p>
+  <div class="apple-progress"><progress id="apple-progress" aria-labelledby="apple-progress-label" max="100"></progress><span id="apple-percent"></span></div>
+  <button class="secondary" id="apple-stop" data-fr="Annuler">Cancel</button>
+ </div>
+ <div id="apple-choose" hidden>
+  <p data-fr="Chaque source est traitée séparément. Choisissez Oura pour les nuits enregistrées par votre bague. Le nom de la source reste hors du bilan.">Each source is kept separate. Choose Oura for the nights recorded by your ring. The source name stays out of your report.</p>
+  <label for="apple-source" data-fr="Source du sommeil">Sleep source</label>
+  <select id="apple-source"></select>
+  <button class="primary" id="apple-show" data-fr="Voir mes nuits">See my nights</button>
+ </div>
+ <p id="apple-error" role="alert" hidden></p>
+</dialog>
 <dialog id="privacy-dialog" aria-labelledby="privacy-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <h2 id="privacy-title" data-fr="Votre fichier reste ici">Your file stays here</h2>
- <p data-fr="Le navigateur lit le fichier sur votre appareil. Dans un ZIP, il recherche et extrait uniquement sleepmodel.csv. L’outil n’envoie aucune mesure et n’écrit rien dans le stockage du navigateur.">Your browser reads the file on your device. In a ZIP, it looks for and extracts only sleepmodel.csv. The viewer sends no readings and writes nothing to browser storage.</p>
+ <p data-fr="Dans un ZIP Oura, votre navigateur extrait seulement sleepmodel.csv. Si vous choisissez Apple Santé, il parcourt le XML pour repérer les périodes de sommeil. L’outil n’envoie aucune mesure et n’écrit rien dans le stockage du navigateur.">Your browser extracts only sleepmodel.csv from an Oura ZIP. If you choose Apple Health, it scans the XML for sleep periods. The viewer sends no readings and writes nothing to browser storage.</p>
  <p data-fr="Lors du chargement de la page publique, GitHub Pages reçoit votre adresse IP. Pour une utilisation hors ligne, enregistrez l’outil vide et déconnectez-vous avant d’ouvrir votre export.">Opening the public page sends your IP address to GitHub Pages. To work offline, save an empty copy and disconnect before opening your export.</p>
  <p data-fr="Effacez la vue ou fermez l’onglet pour libérer vos données. Vos fichiers et téléchargements restent sur votre appareil. Les affiches peuvent aussi révéler des habitudes de sommeil.">Clear the view or close this tab to release your readings. Your original files and saved reports stay on your device. Even a poster can reveal sleep patterns.</p>
  <button class="secondary" id="offline-copy"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Enregistrer une copie vide">Save an empty copy</span></button>
@@ -1500,13 +1593,14 @@ th {
 <script>
 (() => {
 "use strict";
-// Takes sleepmodel.csv out of an Oura Membership Hub ZIP without leaving the browser.
-// It reads the ZIP directory and that one entry. The rest of the export is never read.
+// Read the ZIP directory and just one entry. Opening an Oura export reads only
+// sleepmodel.csv. Streaming the Apple Health XML requires a separate user action.
 // The page also inlines this file as a classic script, so keep a single top-level declaration.
 const OuraArchive = (() => {
   const TARGET = "sleepmodel.csv";
   const MIB = 1024 * 1024;
   const MAX_CSV = 64 * MIB;
+  const MAX_XML = 3 * 1024 * MIB;
   const MAX_DIRECTORY = 8 * MIB;
   const END_SIZE = 22;
   const MAX_COMMENT = 0xffff;
@@ -1521,8 +1615,7 @@ const OuraArchive = (() => {
   const UNSUPPORTED = `This page cannot open this type of ZIP. Instead, ${BY_HAND}`;
   const ENCRYPTED = `This ZIP is protected by a password. Instead, ${BY_HAND}`;
   const OLD_BROWSER = `This browser cannot open compressed ZIP files. Update the browser, or ${BY_HAND}`;
-  const MISSING =
-    "This ZIP has no sleepmodel.csv. Choose the complete ZIP downloaded from Oura Membership Hub.";
+  const MISSING = "This ZIP has no sleepmodel.csv. Choose the complete ZIP downloaded from Oura Membership Hub.";
   const DUPLICATE =
     "This ZIP has more than one sleepmodel.csv. Unzip it on your computer and choose the one to use.";
   const TOO_LARGE = "sleepmodel.csv is over 64 MiB, the most this page can open.";
@@ -1570,16 +1663,33 @@ const OuraArchive = (() => {
     }
   }
 
-  function isTarget(name) {
+  function entryType(name) {
     // Some tools write "./" prefixes or Windows separators. macOS adds __MACOSX/._ copies.
-    const path = name.toLowerCase().split(/[\\/]/).filter((part) => part !== ".");
-    return path.at(-1) === TARGET && !path.some((part) => part === "__macosx" || part.startsWith("."));
+    const path = name
+      .toLowerCase()
+      .split(/[\\/]/)
+      .filter((part) => part !== ".");
+    if (path.some((part) => part === "__macosx" || part.startsWith("."))) return null;
+    const file = path.at(-1);
+    if (file === TARGET) return "oura";
+    // The filename can be localized. A medical summary (export_cda.xml) isn't the record stream.
+    if (
+      file === "export.xml" ||
+      (path.at(-2) === "apple_health_export" && file?.endsWith(".xml") && !file.includes("cda"))
+    )
+      return "health";
+    return null;
   }
 
-  async function findEntry(file, { count, offset, size }) {
+  function fileError(code, message) {
+    return Object.assign(new Error(message), { code });
+  }
+
+  async function findEntry(file, { count, offset, size }, type) {
     const directory = await bytes(file, offset, offset + size);
     const decoder = new TextDecoder();
     let entry = null;
+    let hasHealth = false;
     let at = 0;
     for (let i = 0; i < count; i++) {
       check(at + 46 <= size && directory.getUint32(at, true) === 0x02014b50, DAMAGED);
@@ -1587,7 +1697,9 @@ const OuraArchive = (() => {
       const next = nameEnd + directory.getUint16(at + 30, true) + directory.getUint16(at + 32, true);
       check(next <= size, DAMAGED);
       const name = new Uint8Array(directory.buffer, at + 46, nameEnd - at - 46);
-      if (isTarget(decoder.decode(name))) {
+      const kind = entryType(decoder.decode(name));
+      if (kind === "health") hasHealth = true;
+      if (kind === type) {
         check(!entry, DUPLICATE);
         entry = {
           name,
@@ -1603,6 +1715,7 @@ const OuraArchive = (() => {
       at = next;
     }
     check(at === size, DAMAGED);
+    if (!entry && type === "oura" && hasHealth) throw fileError("ASK_HEALTH", MISSING);
     check(entry, MISSING);
     return entry;
   }
@@ -1639,48 +1752,83 @@ const OuraArchive = (() => {
     return data.stream().pipeThrough(pieces).pipeThrough(inflater);
   }
 
-  async function extract(file, entry) {
-    const data = await findData(file, entry);
-    const reader = (entry.method === 8 ? inflate(data) : data.stream()).getReader();
-    const chunks = [];
+  async function consume(file, entry, push, signal) {
+    const data = entry ? await findData(file, entry) : file;
+    const reader = (entry?.method === 8 ? inflate(data) : data.stream()).getReader();
+    const total = entry ? entry.size : file.size;
+    const cancel = () => reader.cancel().catch(() => {});
+    signal?.addEventListener("abort", cancel, { once: true });
     let size = 0;
     let crc = -1;
+    let start = Date.now();
     try {
       for (;;) {
-        const { done, value } = await reader.read();
+        signal?.throwIfAborted();
+        const { done, value } = await reader.read().catch(() => {
+          size = -1;
+          return { done: true };
+        });
+        signal?.throwIfAborted();
         if (done) break;
         size += value.length;
-        // The declared size is already known to be under the limit.
-        if (size > entry.size) break;
-        for (const byte of value) crc = CRC_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8);
-        chunks.push(value);
+        if (size > total) break;
+        if (entry) {
+          for (let i = 0; i < value.length; i++) crc = CRC_TABLE[(crc ^ value[i]) & 0xff] ^ (crc >>> 8);
+        }
+        push(value, size, total);
+        // A local stream may resolve every read synchronously. Let the user cancel long imports.
+        if (signal && Date.now() - start >= 48) {
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          start = Date.now();
+        }
       }
-    } catch {
-      size = -1;
+    } finally {
+      signal?.removeEventListener("abort", cancel);
+      cancel();
     }
-    reader.cancel().catch(() => {});
-    if (size !== entry.size || (crc ^ -1) >>> 0 !== entry.crc) {
+    if (size !== total || (entry && (crc ^ -1) >>> 0 !== entry.crc)) {
       // Browsers report bad data and a file removed midway with the same error. Reading the
       // signature again tells them apart.
       await bytes(file, 0, 2);
       throw new Error(DAMAGED);
     }
-    return new Blob(chunks, { type: "text/csv" });
   }
 
-  async function read(file) {
+  async function locate(file, type) {
     check(typeof file?.slice === "function" && file.size >= END_SIZE, NOT_ZIP);
     check((await bytes(file, 0, 2)).getUint16(0) === 0x504b, NOT_ZIP);
-    const entry = await findEntry(file, await findDirectory(file));
+    const entry = await findEntry(file, await findDirectory(file), type);
     check(!entry.encrypted, ENCRYPTED);
     check(entry.method === 0 || entry.method === 8, UNSUPPORTED);
     check(entry.packed !== 0xffffffff && entry.size !== 0xffffffff && entry.offset !== 0xffffffff, UNSUPPORTED);
-    check(entry.size <= MAX_CSV, TOO_LARGE);
     check(entry.method === 8 || entry.packed === entry.size, DAMAGED);
-    return extract(file, entry);
+    return entry;
   }
 
-  return { read };
+  async function read(file) {
+    const entry = await locate(file, "oura");
+    check(entry.size <= MAX_CSV, TOO_LARGE);
+    const chunks = [];
+    await consume(file, entry, (chunk) => chunks.push(chunk));
+    return new Blob(chunks, { type: "text/csv" });
+  }
+
+  async function readHealth(file, push, signal) {
+    signal?.throwIfAborted();
+    const zip = file.size >= 2 && (await bytes(file, 0, 2)).getUint16(0) === 0x504b;
+    let entry = null;
+    if (zip) {
+      try {
+        entry = await locate(file, "health");
+      } catch {
+        throw fileError("HEALTH_ZIP", "Choose the XML export from Apple Health.");
+      }
+    }
+    if ((entry?.size ?? file.size) > MAX_XML) throw fileError("LIMIT", "The XML exceeds 3 GiB.");
+    await consume(file, entry, push, signal);
+  }
+
+  return { read, readHealth };
 })();
 
 // Reads the main nights of one CSV, in memory. Nothing is stored, logged or sent.
@@ -1783,7 +1931,7 @@ const OuraRecords = (() => {
           : "No main sleep with a YYYY-MM-DD date and a sleep duration was found in this file.",
       );
     }
-    return { source: format.source, nights: finish([...nights.values()]), skipped };
+    return { source: format.source, ...finish([...nights.values()]), skipped };
   }
 
   async function bytes(blob) {
@@ -1957,7 +2105,8 @@ const OuraRecords = (() => {
   // The same record twice counts once. Two versions of one record leave no way to know which is right.
   function repeated(seen, row, night, source) {
     let key = night?.day;
-    if (source === "membership") key = row.id ? `id ${row.id}` : night && JSON.stringify([row.day, row.start, row.end]);
+    if (source === "membership")
+      key = row.id ? `id ${row.id}` : night && JSON.stringify([row.day, row.start, row.end]);
     if (!key) return false;
     const facts = night ? JSON.stringify(night) : "";
     if (!seen.has(key)) {
@@ -1980,11 +2129,14 @@ const OuraRecords = (() => {
     // Times converted to UTC look like a stay in London. A zero offset is only a local time when the file
     // also has other offsets, or when this device is at UTC on that date too.
     const local = moments.some(({ offset }) => offset !== 0);
+    let hiddenClocks = false;
     const clock = (moment) => {
       if (!moment) return null;
-      return local || new Date(moment.at * 1000).getTimezoneOffset() === 0 ? moment.clock : null;
+      if (local || new Date(moment.at * 1000).getTimezoneOffset() === 0) return moment.clock;
+      hiddenClocks = true;
+      return null;
     };
-    return nights
+    const results = nights
       .sort((a, b) => (a.day < b.day ? -1 : 1))
       .map(({ day, sleep, deep, hrv, low, start, end }) => {
         const window = start && end ? end.at - start.at : null;
@@ -1993,9 +2145,605 @@ const OuraRecords = (() => {
         const [bed, wake] = plausible ? [clock(start), clock(end)] : [null, null];
         return { day, sleep, deep, hrv, low, bed, wake };
       });
+    return hiddenClocks ? { nights: results, hiddenClocks } : { nights: results };
   }
 
   return { read };
+})();
+
+// Reads the sleep records of an Apple Health export.xml piece by piece. The file can take gigabytes, so
+// only the sleep samples stay in memory. Nothing is stored, logged or sent.
+//
+// Where the format comes from:
+// - The file starts with its own DTD. It has no text between tags, and it says that any Record inside a
+//   Correlation is repeated at the top level: https://github.com/AlekSi/applehealth/blob/main/healthkit11.dtd
+// - iOS 16.0 to 16.2 misplaced lines of that DTD and wrote startDate twice in some elements:
+//   https://discussions.apple.com/thread/254202523 and https://qiita.com/ftns/items/91b580cff15e6e6a8de0
+// - Sleep values: https://developer.apple.com/documentation/healthkit/hkcategoryvaluesleepanalysis
+//
+// The page also inlines this file as a classic script, so keep a single top-level declaration.
+const AppleSleepXml = (() => {
+  const PIECE = 64 * 1024;
+  // The longest tag, comment or DTD, in characters. The DTD of an export takes a few thousand.
+  const MAX_MARKUP = 1024 * 1024;
+  const MAX_DEPTH = 64;
+  const MAX_SOURCES = 1000;
+  const MAX_NAME = 1000;
+  // More than 50 years at 100 samples a night. This many take about 200 MB.
+  const MAX_SAMPLES = 2_000_000;
+
+  const SLEEP = "HKCategoryTypeIdentifierSleepAnalysis";
+  const IN_BED = "HKCategoryValueSleepAnalysisInBed";
+  const STAGES = new Map([
+    ["HKCategoryValueSleepAnalysisAsleep", "asleep"],
+    ["HKCategoryValueSleepAnalysisAsleepUnspecified", "asleep"],
+    ["HKCategoryValueSleepAnalysisAsleepCore", "core"],
+    ["HKCategoryValueSleepAnalysisAsleepDeep", "deep"],
+    ["HKCategoryValueSleepAnalysisAsleepREM", "rem"],
+    ["HKCategoryValueSleepAnalysisAwake", "awake"],
+  ]);
+
+  // Error messages never quote the file.
+  const MESSAGES = {
+    FORMAT: "This is not a complete Apple Health export. Choose the original export.xml.",
+    LIMIT: "This Apple Health export is larger than this page can read.",
+    ENCODING: "This file is not UTF-8 text. Choose the original export.xml.",
+  };
+
+  const [TAB, LF, CR, SPACE] = [9, 10, 13, 32];
+  const [BANG, DOUBLE, SINGLE, SLASH, LESS, GREATER, QUESTION] = Array.from("!\"'/<>?", (c) => c.charCodeAt(0));
+  // In two parts, because an HTML page treats the whole mark in a script as the start of a comment.
+  const COMMENT = "<!-" + "-";
+  const NAME = /^[\w:.-]+$/;
+  const DTD_PARTS = /"[^"]*"|'[^']*'|<!-{2}[^]*?-->|<!-{2}|["'[\]>]/g;
+  const ATTRIBUTE = /[ \t\r\n]+([^ \t\r\n=<>"'/]+)[ \t\r\n]*=[ \t\r\n]*(?:"([^"]*)"|'([^']*)')/y;
+  const REFERENCE = /&(?:#(\d+)|#x([\dA-Fa-f]+)|(\w+));|&/g;
+  const NAMED = new Map([["amp", "&"], ["lt", "<"], ["gt", ">"], ["quot", '"'], ["apos", "'"]]);
+  const NOT_XML = /[^\t\n\r\x20-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/u;
+  const PLAIN = /^[\x20-\x25\x27-\x7e]*$/;
+  const DATE = /^(20\d\d)-(\d\d)-(\d\d) ([01]\d|2[0-3]):([0-5]\d):([0-5]\d) ([+-])(\d\d)([0-5]\d)$/;
+
+  function fail(code) {
+    throw Object.assign(new Error(MESSAGES[code]), { code });
+  }
+
+  function isBlank(code) {
+    return code === LF || code === SPACE || code === TAB || code === CR;
+  }
+
+  function after(text, mark, from) {
+    const at = text.indexOf(mark, from);
+    return at < 0 ? -1 : at + mark.length;
+  }
+
+  // Where the markup starting at this "<" ends, or -1 when the rest has not arrived yet.
+  function markupEnd(text, at) {
+    const kind = text.charCodeAt(at + 1);
+    if (kind === QUESTION) return after(text, "?>", at + 2);
+    if (kind !== BANG) return tagEnd(text, at + 1);
+    if (text.startsWith(COMMENT, at)) return after(text, "-->", at + 4);
+    if (text.startsWith("<![CDATA[", at)) return after(text, "]]>", at + 9);
+    if (text.startsWith("<!DOCTYPE", at)) return doctypeEnd(text, at + 9);
+    return text.length - at < 9 ? -1 : fail("FORMAT");
+  }
+
+  // A quoted value may hold ">" but never "<", which reveals a lost quote before it hides the next records.
+  function tagEnd(text, at) {
+    let quote = 0;
+    for (; at < text.length; at++) {
+      const code = text.charCodeAt(at);
+      if (code === LESS) fail("FORMAT");
+      if (quote !== 0) {
+        if (code === quote) quote = 0;
+      } else if (code === DOUBLE || code === SINGLE) quote = code;
+      else if (code === GREATER) return at + 1;
+    }
+    return -1;
+  }
+
+  // The declarations are skipped without being understood, so a damaged DTD does no harm and no entity
+  // is ever defined or loaded.
+  function doctypeEnd(text, at) {
+    let inside = false;
+    DTD_PARTS.lastIndex = at;
+    for (let part; (part = DTD_PARTS.exec(text)?.[0]); ) {
+      if (part === "[") inside = true;
+      else if (part === "]") inside = false;
+      else if (part === ">") {
+        if (!inside) return DTD_PARTS.lastIndex;
+      } else if (part.length === 1 || part === COMMENT) return -1;
+    }
+    return -1;
+  }
+
+  // The values stay as written. A repeated attribute has none, because either one could be wrong.
+  function attributes(text) {
+    const values = new Map();
+    let at = 0;
+    ATTRIBUTE.lastIndex = 0;
+    for (let match; (match = ATTRIBUTE.exec(text)); at = ATTRIBUTE.lastIndex) {
+      const [, name, double, single] = match;
+      values.set(name, values.has(name) ? null : (double ?? single));
+    }
+    for (; at < text.length; at++) if (!isBlank(text.charCodeAt(at))) fail("FORMAT");
+    return values;
+  }
+
+  function decode(value) {
+    if (typeof value !== "string") return null;
+    // Almost every value is ASCII without a reference.
+    if (PLAIN.test(value)) return value;
+    let known = true;
+    const text = value.replace(/\r\n|[\t\r\n]/g, " ").replace(REFERENCE, (_, decimal, hex, name) => {
+      const code = decimal ? Number(decimal) : parseInt(hex, 16);
+      const character = name ? NAMED.get(name) : code <= 0x10ffff ? String.fromCodePoint(code) : undefined;
+      if (character === undefined) known = false;
+      return character;
+    });
+    return known && !NOT_XML.test(text) ? text : null;
+  }
+
+  // Seconds since 1970 and the UTC offset in minutes, from a date such as 2031-02-03 23:10:00 -0500.
+  function instant(value) {
+    const parts = DATE.exec(value ?? "");
+    if (!parts) return null;
+    const [year, month, day, hour, minute, second] = parts.slice(1, 7).map(Number);
+    const clock = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
+    // February 30 would become a day in March.
+    if (clock.getUTCMonth() !== month - 1 || clock.getUTCDate() !== day) return null;
+    const size = Number(parts[8]) * 60 + Number(parts[9]);
+    if (size > 14 * 60) return null;
+    const offset = parts[7] === "-" && size > 0 ? -size : size;
+    return { at: clock.getTime() / 1000 - offset * 60, offset };
+  }
+
+  function create() {
+    const decoder = new TextDecoder("utf-8", { fatal: true });
+    // Pieces of one size keep the speed and the memory the same whatever the size of the chunks.
+    const piece = new Uint8Array(PIECE);
+    let used = 0;
+    let text = "";
+    let started = false;
+    let stopped = null;
+    let sources = new Map();
+    let samples = 0;
+    let skipped = 0;
+    const path = [];
+
+    function drain() {
+      let more;
+      try {
+        more = decoder.decode(piece.subarray(0, used), { stream: true });
+      } catch {
+        fail("ENCODING");
+      }
+      used = 0;
+      // Zeros are what a damaged disk or an interrupted copy leaves. They could hide lost records.
+      if (more.includes("\0")) fail("FORMAT");
+      text += more;
+      text = text.slice(read());
+    }
+
+    // Reads all the complete markup and returns where the unfinished one starts.
+    function read() {
+      for (let at = 0; ; ) {
+        if (path.length > 1) {
+          at = text.indexOf("<", at);
+          if (at < 0) return text.length;
+        } else {
+          // The file has no text here, so anything else is damage or another kind of file.
+          while (isBlank(text.charCodeAt(at))) at++;
+          if (at === text.length) return at;
+          if (text.charCodeAt(at) !== LESS) fail("FORMAT");
+        }
+        const end = markupEnd(text, at);
+        if (end < 0) {
+          if (text.length - at > MAX_MARKUP) fail("LIMIT");
+          return at;
+        }
+        const kind = text.charCodeAt(at + 1);
+        if (kind === SLASH) {
+          if (path.pop() !== text.slice(at + 2, end - 1).trimEnd()) fail("FORMAT");
+        } else if (kind === QUESTION) checkEncoding(text.slice(at, end));
+        else if (kind !== BANG) openTag(at + 1, end - 1);
+        else if (text.startsWith("<!D", at) ? started : text.startsWith("<![", at) && path.length < 2) {
+          fail("FORMAT");
+        }
+        at = end;
+      }
+    }
+
+    function checkEncoding(declaration) {
+      const encoding = /^<\?xml\s[^]*?\sencoding\s*=\s*["']([^"']*)/.exec(declaration)?.[1];
+      if (encoding !== undefined && !/^utf-?8$/i.test(encoding)) fail("ENCODING");
+    }
+
+    function openTag(from, to) {
+      const closed = text.charCodeAt(to - 1) === SLASH;
+      if (closed) to -= 1;
+      let at = from;
+      while (at < to && !isBlank(text.charCodeAt(at))) at++;
+      const name = text.slice(from, at);
+      if (!NAME.test(name)) fail("FORMAT");
+      if (path.length === 0) {
+        if (started || name !== "HealthData") fail("FORMAT");
+        started = true;
+      } else if (path.length === 1 && name === "Record") {
+        const rest = text.slice(at, to);
+        if (rest.includes(SLEEP)) addRecord(attributes(rest));
+      }
+      if (closed) return;
+      if (path.length === MAX_DEPTH) fail("LIMIT");
+      path.push(name);
+    }
+
+    function addRecord(values) {
+      const value = (name) => decode(values.get(name));
+      // The identifier can be in another attribute. Without a readable type, the record is unusable.
+      const type = values.get("type");
+      if (type && decode(type) !== SLEEP) return;
+      const phase = value("value");
+      if (phase === IN_BED) return;
+      const stage = STAGES.get(phase);
+      const name = value("sourceName");
+      const start = instant(value("startDate"));
+      const end = instant(value("endDate"));
+      if (!type || !stage || !name?.trim() || !start || !end || end.at < start.at) {
+        skipped += 1;
+        return;
+      }
+      let list = sources.get(name);
+      if (!list) {
+        if (sources.size === MAX_SOURCES || name.length > MAX_NAME) fail("LIMIT");
+        list = [];
+        // Copied, because a slice keeps the piece of the file it comes from in memory.
+        sources.set(Array.from(name).join(""), list);
+      }
+      samples += 1;
+      if (samples > MAX_SAMPLES) fail("LIMIT");
+      list.push({ start: start.at, end: end.at, offsetStart: start.offset, offsetEnd: end.offset, stage });
+    }
+
+    // The first error is final. It also frees what was read until then.
+    function guard(work) {
+      return (chunk) => {
+        if (stopped) throw stopped;
+        try {
+          return work(chunk);
+        } catch (error) {
+          stopped = error;
+          sources = null;
+          text = "";
+          throw error;
+        }
+      };
+    }
+
+    return {
+      push: guard((chunk) => {
+        for (let at = 0; at < chunk.length; ) {
+          const part = chunk.subarray(at, at + PIECE - used);
+          piece.set(part, used);
+          used += part.length;
+          at += part.length;
+          if (used === PIECE) drain();
+        }
+      }),
+      finish: guard(() => {
+        drain();
+        try {
+          decoder.decode();
+        } catch {
+          // The file stops in the middle of a character.
+          fail("FORMAT");
+        }
+        if (!started || path.length > 0 || text !== "") fail("FORMAT");
+        const result = { sources, skipped };
+        sources = null;
+        stopped = new Error("This reader has already finished.");
+        return result;
+      }),
+    };
+  }
+
+  return { create };
+})();
+
+// Builds at most one sleep per wake-up date from the readings that one source wrote to Apple Health.
+//
+// Time counts as asleep when a sleep reading covers it and no awake reading does. Each second counts once
+// and a gap adds nothing. Sleep resumed within 90 minutes belongs to the same period. The longest period
+// that ends on a local date is kept, which is not necessarily the main sleep chosen by Oura.
+const AppleNights = (() => {
+  "use strict";
+
+  const DAY = 86400;
+  const GAP = 90 * 60;
+  const STAGES = ["asleep", "core", "deep", "rem", "awake"];
+  // The page reads the dates from 2000 to 2100.
+  const FIRST = Date.UTC(2000, 0, 1) / 1000;
+  const LAST = Date.UTC(2101, 0, 1) / 1000;
+
+  function collect(samples) {
+    const edges = [];
+    let skipped = 0;
+    for (const sample of samples) {
+      if (!readable(sample)) {
+        skipped += 1;
+        continue;
+      }
+      const { start, end, offsetStart, offsetEnd, stage } = sample;
+      edges.push({ at: start, step: 1, stage, offset: offsetStart }, { at: end, step: -1, stage, offset: offsetEnd });
+    }
+    edges.sort((a, b) => a.at - b.at);
+    const { periods, cancelled } = measure(edges);
+    skipped += cancelled;
+
+    const kept = new Map();
+    const clashes = new Set();
+    let extra = 0;
+    for (const period of periods) {
+      const wake = period.end + period.offsetEnd * 60;
+      if (period.end - period.start > DAY || wake < FIRST || wake >= LAST) {
+        skipped += 1;
+        continue;
+      }
+      const day = new Date(wake * 1000).toISOString().slice(0, 10);
+      if (period.clash) clashes.add(day);
+      const other = kept.get(day);
+      if (other) extra += 1;
+      // Periods come in order of time, so the earliest one stays when two are equally long.
+      if (!other || period.sleep > other.sleep) kept.set(day, period);
+    }
+
+    const nights = [...kept]
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([day, { start, end, offsetStart, offsetEnd, sleep, deep }]) => ({
+        day,
+        sleep,
+        deep,
+        bed: clock(start, offsetStart),
+        wake: clock(end, offsetEnd),
+        hrv: null,
+        low: null,
+      }));
+    return { nights, skipped, overlaps: clashes.size, extra };
+  }
+
+  function readable(sample) {
+    if (!sample || !STAGES.includes(sample.stage)) return false;
+    const { start, end, offsetStart, offsetEnd } = sample;
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end)) return false;
+    // Local times go from UTC-12:00 to UTC+14:00.
+    const real = (offset) => Number.isInteger(offset) && offset >= -720 && offset <= 840;
+    return end > start && end - start <= DAY && real(offsetStart) && real(offsetEnd);
+  }
+
+  // Walks through time once. Between two edges, the same readings stay open.
+  function measure(edges) {
+    const open = { asleep: 0, core: 0, deep: 0, rem: 0, awake: 0 };
+    const periods = [];
+    let period = null;
+    let asleep = false;
+    // The latest stretch of sleep readings covered by awake readings, and whether sleep was measured near it.
+    let cut = null;
+    let cancelled = 0;
+
+    for (let i = 0; i < edges.length;) {
+      const from = i;
+      const at = edges[from].at;
+      for (; i < edges.length && edges[i].at === at; i++) open[edges[i].stage] += edges[i].step;
+      const seconds = i < edges.length ? edges[i].at - at : 0;
+
+      const phases = (open.core > 0) + (open.deep > 0) + (open.rem > 0);
+      const recorded = open.asleep > 0 || phases > 0;
+      // "Asleep" names no stage, so it never contradicts one. Awake does.
+      const clash = phases + (open.awake > 0) > 1;
+      const before = asleep;
+      asleep = recorded && open.awake === 0;
+
+      if (before && !asleep) {
+        period.end = at;
+        period.offsetEnd = offsetAt(edges, from, i, -1);
+      }
+      if (asleep && !before) {
+        if (!period || at - period.end > GAP) {
+          period = { start: at, offsetStart: offsetAt(edges, from, i, 1), sleep: 0, deep: 0, clash: false };
+          periods.push(period);
+        }
+        if (cut && at - cut.end <= GAP) {
+          cut.near = true;
+          period.clash ||= cut.clash;
+        }
+        if (cut) cut.clash = false;
+      }
+
+      if (asleep) {
+        period.sleep += seconds;
+        period.clash ||= clash;
+        // Deep sleep is only known when exactly one stage covers every second asleep.
+        if (phases !== 1) period.deep = null;
+        else if (open.deep > 0 && period.deep !== null) period.deep += seconds;
+      } else if (recorded) {
+        if (!cut || at - cut.end > GAP) {
+          if (cut && !cut.near) cancelled += 1;
+          cut = { near: period !== null && at - period.end <= GAP, clash: false };
+        }
+        cut.end = at + seconds;
+        cut.clash ||= clash;
+        if (cut.near) period.clash ||= clash;
+      }
+    }
+    // Sleep readings that awake readings cover entirely leave nothing to show, so they count as unusable.
+    if (cut && !cut.near) cancelled += 1;
+    return { periods, cancelled };
+  }
+
+  // The UTC offset written where sleep starts (1) or stops (-1): the sleep reading's own, else the one of the
+  // awake reading that cuts it. The lowest wins if they disagree, so the order of the file never matters.
+  function offsetAt(edges, from, to, step) {
+    let found = null;
+    for (let i = from; i < to; i++) {
+      const edge = edges[i];
+      const own = edge.stage !== "awake";
+      if (edge.step !== (own ? step : -step)) continue;
+      if (!found || (own && !found.own) || (own === found.own && edge.offset < found.offset)) {
+        found = { own, offset: edge.offset };
+      }
+    }
+    return found.offset;
+  }
+
+  // Whole minutes, like the clocks read from an Oura file.
+  function clock(at, offset) {
+    return Math.floor(((at + offset * 60) % DAY) / 60);
+  }
+
+  return { collect };
+})();
+
+// The Health XML contains many types of sensitive data. Read it only in this dialog.
+// The report receives daily numbers from a single source. Discard source names on close.
+const AppleImport = (() => {
+  function errorText(code, t) {
+    if (code === "HEALTH_ZIP")
+      return t(
+        "Choose the original Health ZIP, or unzip it and choose export.xml. The CDA file is a separate summary.",
+        "Choisissez le ZIP original de Santé ou extrayez le fichier export.xml. Le fichier CDA est un résumé distinct.",
+      );
+    if (code === "LIMIT")
+      return t(
+        "This export is too large. The XML limit is 3 GiB and two million sleep records. Try your Oura sleep CSV instead.",
+        "Cet export est trop volumineux. Le XML est limité à 3 Gio et à deux millions de relevés de sommeil. Essayez le CSV de sommeil Oura.",
+      );
+    if (code === "EMPTY")
+      return t(
+        "No sleep intervals were found. Check the sleep sources in Health. Time in bed alone cannot tell us when you slept.",
+        "Aucune période de sommeil trouvée. Vérifiez les sources de sommeil dans Santé. Le temps au lit seul ne permet pas de savoir quand vous avez dormi.",
+      );
+    return t(
+      "Could not read this Health export. Try a new ZIP or the original XML from the Health app.",
+      "Impossible de lire cet export Santé. Essayez un nouveau ZIP ou le fichier XML original de l’application Santé.",
+    );
+  }
+
+  function setup({ el, t, openReport, ready, clearNotice }) {
+    const dialog = el("apple-dialog");
+    const source = el("apple-source");
+    const fileInput = el("apple-file");
+    const error = el("apple-error");
+    let active = null;
+    let pending = null;
+    let options = [];
+    let skipped = 0;
+
+    function screen(name, msg = "") {
+      for (const view of ["info", "reading", "choose"]) el("apple-" + view).hidden = name !== view;
+      el("apple-confirm").hidden = !pending;
+      el("apple-open").hidden = !!pending;
+      error.textContent = msg;
+      error.hidden = !msg;
+      dialog.scrollTop = 0;
+    }
+    function discard() {
+      active?.abort();
+      active = pending = null;
+      fileInput.value = "";
+      source.replaceChildren();
+      options = [];
+      skipped = 0;
+    }
+    function offer(file) {
+      if (dialog.open) return;
+      discard();
+      clearNotice();
+      pending = file;
+      screen("info");
+      dialog.showModal();
+    }
+    function show() {
+      const samples = options[source.selectedIndex]?.[1];
+      if (!samples) return;
+      try {
+        const result = AppleNights.collect(samples);
+        if (!result.nights.length) {
+          screen("choose", errorText("EMPTY", t));
+          return;
+        }
+        const report = { ...result, source: "apple-health", skipped: skipped + result.skipped };
+        discard();
+        dialog.close();
+        openReport(report, false);
+      } catch {
+        if (dialog.open) screen("choose", errorText("FORMAT", t));
+      }
+    }
+
+    async function read(file) {
+      if (!file || active || !dialog.open) return;
+      pending = null;
+      const controller = new AbortController();
+      active = controller;
+      screen("reading");
+      const progress = el("apple-progress");
+      progress.value = 0;
+      el("apple-percent").textContent = "0%";
+      el("apple-stop").focus({ preventScroll: true });
+      const parser = AppleSleepXml.create();
+      try {
+        await OuraArchive.readHealth(
+          file,
+          (chunk, size, total) => {
+            parser.push(chunk);
+            const percent = Math.floor((size / total) * 100);
+            if (percent !== progress.value) {
+              progress.value = percent;
+              el("apple-percent").textContent = percent + "%";
+            }
+          },
+          controller.signal,
+        );
+        if (!dialog.open || controller.signal.aborted) return;
+        const records = parser.finish();
+        skipped = records.skipped;
+        options = [...records.sources]
+          .filter(([, rows]) => rows.some((r) => r.stage !== "awake"))
+          .sort(([a], [b]) => Number(/\boura\b/i.test(b)) - Number(/\boura\b/i.test(a)) || a.localeCompare(b));
+        if (!options.length) {
+          screen("info", errorText("EMPTY", t));
+          return;
+        }
+        source.replaceChildren(...options.map(([name], index) => new Option(name, String(index))));
+        screen("choose");
+        source.focus({ preventScroll: true });
+      } catch (e) {
+        if (dialog.open && !controller.signal.aborted) screen("info", errorText(e?.code, t));
+      } finally {
+        if (active === controller) active = null;
+      }
+    }
+    el("apple-start").onclick = () => {
+      if (ready()) offer(null);
+    };
+    el("apple-confirm").onclick = () => read(pending);
+    el("apple-open").onclick = () => fileInput.click();
+    el("apple-stop").onclick = () => {
+      discard();
+      dialog.close();
+    };
+    el("apple-show").onclick = show;
+    fileInput.onchange = () => {
+      const file = fileInput.files[0];
+      fileInput.value = "";
+      read(file);
+    };
+    dialog.addEventListener("close", () => {
+      if (!dialog.open) discard();
+    });
+    return offer;
+  }
+
+  return { setup };
 })();
 
 // Oura assigns a date to each sleep. UTC is just a calendar here, not a timezone conversion.
@@ -2003,7 +2751,7 @@ const OuraYear = (() => {
   const DAY = 86400000;
   const metrics = ["sleep", "deep", "hrv", "low", "bed", "wake"];
   const isClock = (key) => key === "bed" || key === "wake";
-  const iso = (stamp) => new Date(stamp).toISOString().slice(0, 10);
+  const iso = (stamp) => (Number.isFinite(stamp) ? new Date(stamp).toISOString().slice(0, 10) : null);
   const wrap = (minute) => ((minute % 1440) + 1440) % 1440;
   const median = (values) => {
     if (!values.length) return null;
@@ -2066,12 +2814,15 @@ const OuraYear = (() => {
     }
     if (!days.size) throw new Error("No main sleep with a recorded duration was found.");
     const years = [...byYear.keys()].sort((a, b) => b - a);
+    const count = (n) => (Number.isSafeInteger(n) && n > 0 ? n : 0);
     return {
       days,
       byYear,
       years,
       demo: data.source === "demo",
-      skipped: Number.isSafeInteger(data.skipped) && data.skipped > 0 ? data.skipped : 0,
+      skipped: count(data.skipped),
+      hiddenClocks: data.hiddenClocks === true,
+      apple: data.source === "apple-health" ? { overlaps: count(data.overlaps), extra: count(data.extra) } : null,
     };
   }
 
@@ -2158,21 +2909,31 @@ const OuraYear = (() => {
       return { from, to, count: values.length, median: value };
     }
     let earlier, selected;
-    if (baseYear === null) {
-      const span = (Date.parse(last) - Date.parse(first)) / DAY + 1;
+    if (baseYear === null || baseYear === "history") {
+      // History can span New Year's Day. Split elapsed dates, never the number
+      // of observations. An unworn week belongs to neither group's median.
+      const rows =
+        baseYear === null ? model.byYear.get(year) : [...model.days.values()].filter((r) => r[key] != null);
+      let from = first;
+      let to = last;
+      for (const r of rows) {
+        if (r[key] == null) continue;
+        if (r.day < from) from = r.day;
+        if (r.day > to) to = r.day;
+      }
+      const span = (Date.parse(to) - Date.parse(from)) / DAY + 1;
       if (span < 2) return null;
-      const split = Date.parse(first) + Math.floor(span / 2) * DAY;
-      const rows = model.byYear.get(year);
+      const split = Date.parse(from) + Math.floor(span / 2) * DAY;
       const boundary = iso(split);
       earlier = group(
         rows.filter((r) => r.day < boundary),
-        first,
+        from,
         iso(split - DAY),
       );
       selected = group(
         rows.filter((r) => r.day >= boundary),
         boundary,
-        last,
+        to,
       );
     } else {
       const pick = (y) =>
@@ -2191,7 +2952,17 @@ const OuraYear = (() => {
     return { earlier, selected, change: enough ? delta(key, selected.median, earlier.median) : null };
   }
 
-  return { collection, available, describe, comparison, delta, isClock, wrap, median };
+  function comparisonOptions(model, data, choice) {
+    const years = model.years.filter((year) => year !== data.year && available(model, year).includes(data.key));
+    if (!years.length) return { years, selected: null };
+    if (choice === "history" || years.includes(choice)) return { years, selected: choice };
+    const other = years.find((year) => year < data.year) ?? years.at(-1);
+    const common = comparison(model, data, other, true);
+    const selected = common.change === null ? "history" : other;
+    return { years, selected };
+  }
+
+  return { collection, available, describe, comparison, comparisonOptions, delta, isClock, wrap, median };
 })();
 
 // All geometry is in a 640-unit circle. The landing illustration has no readings.
@@ -2434,7 +3205,7 @@ const YearArt = (() => {
 })();
 
 // The same units and rounding are used in the chart, comparison, table and PNG.
-const YearFormat = (french) => {
+const YearFormat = (french, apple = false) => {
   const t = (english, fr) => (french ? fr : english);
   const locale = t("en-US", "fr-CA");
   const metricLabels = {
@@ -2442,8 +3213,8 @@ const YearFormat = (french) => {
     deep: t("Deep sleep", "Sommeil profond"),
     hrv: t("HRV", "VFC"),
     low: t("Lowest heart rate", "Pouls minimum"),
-    bed: t("Bedtime", "Coucher"),
-    wake: t("Wake-up", "Lever"),
+    bed: apple ? t("Sleep start", "Début du sommeil") : t("Bedtime", "Coucher"),
+    wake: apple ? t("Sleep end", "Fin du sommeil") : t("Wake-up", "Lever"),
   };
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   const two = (n) => String(n).padStart(2, "0");
@@ -2461,7 +3232,8 @@ const YearFormat = (french) => {
   }
   const date = (day, year = false) => (year ? full : short).format(new Date(day));
   const nights = (n) => number.format(n) + " " + (n === 1 ? t("night", "nuit") : t("nights", "nuits"));
-  const span = (first, last) => (first === last ? date(first) : date(first) + " – " + date(last));
+  const span = (first, last, year = false) =>
+    first === last ? date(first, year) : date(first, year) + " – " + date(last, year);
   const minutes = (n) => (n < 60 ? n + " min" : Math.floor(n / 60) + " h " + two(n % 60));
   function value(key, n) {
     if (n == null) return "-";
@@ -2582,6 +3354,7 @@ let model = null,
   month = -1,
   hover = -1;
 let baseline = null,
+  chosenBaseline = null,
   drawing = null,
   busy = false;
 const put = (id, value) => {
@@ -2601,7 +3374,7 @@ function alertUser(message) {
   if (message) el("notice").scrollIntoView({ block: "nearest" });
 }
 function translate() {
-  fmt = YearFormat(fr);
+  fmt = YearFormat(fr, model?.apple);
   document.documentElement.lang = fr ? "fr" : "en";
   document.title = t("Your year in sleep | Oura Ring export viewer", "Votre année de sommeil | Export Oura Ring");
   for (const [entry, english] of strings) entry.textContent = t(english, entry.dataset.fr);
@@ -2645,15 +3418,14 @@ function changeStats() {
   return OuraYear.comparison(model, data, baseline, baseline !== null && el("matched").checked);
 }
 function compare() {
-  const yearMode = baseline !== null;
+  const yearMode = Number.isInteger(baseline);
+  const history = baseline === "history";
   const comparison = changeStats();
   const both = yearMode && el("matched").checked;
   el("matched-box").hidden = !yearMode;
   put(
     "change-title",
-    yearMode
-      ? t("Compared with", "Comparaison avec")
-      : t("First half vs. second half", "Première et seconde moitiés"),
+    yearMode ? t("Compared with", "Comparaison avec") : t("First vs. second half", "Les deux moitiés"),
   );
   el("change").classList.toggle("small", comparison?.change == null);
   el("periods").hidden = !comparison;
@@ -2681,31 +3453,39 @@ function compare() {
       : fmt.change(data.key, change),
   );
   pair("periods", [
-    [yearMode ? String(baseline) : fmt.span(earlier.from, earlier.to), earlier],
-    [yearMode ? String(data.year) : fmt.span(selected.from, selected.to), selected],
+    [yearMode ? String(baseline) : fmt.span(earlier.from, earlier.to, history), earlier],
+    [yearMode ? String(data.year) : fmt.span(selected.from, selected.to, history), selected],
   ]);
   const interval = fmt.span(data.first, data.last);
   const caption = both
     ? t("Medians for matching dates only", "Médianes des dates communes")
-    : t("Medians over the same calendar span", "Médianes sur les mêmes dates du calendrier");
+    : t(
+        "All readings in this span. The dates may differ",
+        "Toutes les mesures de la période. Les dates peuvent différer",
+      );
   put(
     "range-note",
     yearMode
       ? interval + " · " + caption + "."
-      : t(
-          "The second half is compared with the first. Each uses its own median.",
-          "La seconde moitié est comparée à la première, selon la médiane de chacune.",
-        ),
+      : history
+        ? t(
+            "Second half minus first half across all imported years. Choose a year above to compare matching dates.",
+            "Seconde moitié moins première moitié de tout l’historique. Sélectionnez une année ci-dessus pour comparer les dates communes.",
+          )
+        : t(
+            "The second half is compared with the first. Each uses its own median.",
+            "La seconde moitié est comparée à la première, selon la médiane de chacune.",
+          ),
   );
 }
 function renderInsights() {
-  const alternatives = model.years.filter(
-    (y) => y !== data.year && OuraYear.available(model, y).includes(data.key),
-  );
-  if (!alternatives.includes(baseline))
-    baseline = alternatives.find((y) => y < data.year) ?? alternatives.at(-1) ?? null;
+  // Coverage can differ between sleep, HRV and the other readings. Only a
+  // deliberate selection should carry over when the automatic choice changes.
+  const choices = OuraYear.comparisonOptions(model, data, chosenBaseline);
+  baseline = choices.selected;
   el("baseline").replaceChildren(
-    ...alternatives.map((y) => new Option(String(y), String(y), false, y === baseline)),
+    ...choices.years.map((y) => new Option(String(y), String(y), false, y === baseline)),
+    new Option(t("History", "Historique"), "history", false, baseline === "history"),
   );
   el("baseline").hidden = baseline === null;
   compare();
@@ -2760,7 +3540,7 @@ function updateMonth() {
   put("month-label", monthLabel(shown));
 }
 el("baseline").onchange = () => {
-  baseline = Number(el("baseline").value);
+  chosenBaseline = baseline = el("baseline").value === "history" ? "history" : Number(el("baseline").value);
   compare();
 };
 el("matched").onchange = compare;
@@ -2787,9 +3567,14 @@ function draw() {
   );
   YearArt.chart(el("wheel"), data, fmt.labels, selected, month);
 }
+function initialDate() {
+  if (month < 0) return data.valid.at(-1);
+  const group = data.months[month];
+  return group.days.find((day) => day.value != null) ?? group.days[0];
+}
 function syncDate() {
   const chosen = data.days[pin];
-  const day = chosen?.day ?? (month < 0 ? data.last : data.months[month].days[0].day);
+  const day = (chosen ?? initialDate()).day;
   el("date").value = day;
   el("back").disabled = day === data.days[0].day;
   el("next").disabled = day === data.days.at(-1).day;
@@ -2848,7 +3633,7 @@ for (const [id, delta] of [
   ["next", 1],
 ])
   action(id, () => {
-    const current = pin >= 0 ? pin : month >= 0 ? data.months[month].start : data.valid.at(-1).index;
+    const current = pin >= 0 ? pin : initialDate().index;
     const i = current + delta;
     if (data.days[i]) selectDay(i);
   });
@@ -2909,6 +3694,33 @@ function render(focusMetric = false) {
       ? t("1 recorded night", "1 nuit mesurée")
       : t(valid.length + " of " + daySpan + " nights measured", valid.length + " nuits sur " + daySpan);
   put("coverage", span + " · " + coverage);
+  el("oura-method").hidden = !!model.apple;
+  el("apple-method").hidden = el("apple-report").hidden = !model.apple;
+  el("hidden-clocks").hidden = !model.hiddenClocks;
+  if (model.apple) {
+    put(
+      "apple-report",
+      t(
+        "Apple Health · Longest recorded sleep per wake date. These estimates can differ from Oura.",
+        "Apple Santé · Plus longue période de sommeil par date de réveil. Ces estimations peuvent différer d’Oura.",
+      ),
+    );
+    put(
+      "apple-counts",
+      t(
+        "All imported years · Other sleep periods excluded: " +
+          model.apple.extra +
+          " · Days with overlapping stages: " +
+          model.apple.overlaps +
+          ".",
+        "Toutes les années importées · Autres périodes écartées : " +
+          model.apple.extra +
+          " · Jours avec des phases superposées : " +
+          model.apple.overlaps +
+          ".",
+      ),
+    );
+  }
   put(
     "chart-help",
     t(
@@ -2933,7 +3745,7 @@ el("year").onchange = () => {
   data = OuraYear.describe(model, year, OuraYear.available(model, year).includes(data.key) ? data.key : "sleep");
   pin = hover = -1;
   month = startingMonth();
-  baseline = null;
+  chosenBaseline = null;
   render();
 };
 
@@ -2943,16 +3755,30 @@ function startingMonth() {
 }
 function openReport(payload, saved) {
   const next = OuraYear.collection(payload);
-  const year = next.years[0];
-  data = OuraYear.describe(next, year, "sleep");
+  const view = saved ? payload.view : null;
+  const year = next.years.includes(view?.year) ? view.year : next.years[0];
+  const metric = OuraYear.available(next, year).includes(view?.metric) ? view.metric : "sleep";
+  data = OuraYear.describe(next, year, metric);
+  if (typeof view?.fr === "boolean" && fr !== view.fr) {
+    fr = view.fr;
+    translate();
+  }
   model = next;
-  month = startingMonth();
+  fmt = YearFormat(fr, model.apple);
+  chosenBaseline =
+    view?.baseline === "history" || model.years.includes(view?.baseline) ? view.baseline : null;
+  month = Number.isInteger(view?.month) && view.month >= -1 && view.month < 12 ? view.month : startingMonth();
+  pin =
+    Number.isInteger(view?.pin) && data.days[view.pin] && (month < 0 || data.days[view.pin].month === month)
+      ? view.pin
+      : -1;
+  hover = -1;
   el("year").replaceChildren(...model.years.map((y) => new Option(String(y), String(y))));
   el("year").disabled = model.years.length === 1;
   el("year").value = String(year);
   el("stored").hidden = !saved || model.demo;
   el("demo").hidden = !model.demo;
-  el("matched").checked = false;
+  el("matched").checked = view?.matched !== false;
   el("welcome").hidden = true;
   el("results").hidden = false;
   render();
@@ -2961,7 +3787,8 @@ function openReport(payload, saved) {
 }
 
 action("clear", () => {
-  model = data = baseline = null;
+  model = data = baseline = chosenBaseline = null;
+  fmt = YearFormat(fr);
   pin = hover = month = -1;
   for (const name of [
     "year",
@@ -2984,6 +3811,8 @@ action("clear", () => {
     "months",
     "month-label",
     "skipped",
+    "apple-counts",
+    "apple-report",
     "file-info",
     "poster-warning",
   ])
@@ -3004,13 +3833,21 @@ function choose() {
 }
 action("choose", choose);
 for (const button of all(".pick")) button.onclick = choose;
+const offerHealth = AppleImport.setup({
+  el,
+  t,
+  openReport,
+  ready: () => !model && !busy,
+  clearNotice: () => alertUser(""),
+});
 async function loadFiles(files) {
-  if (model || busy) return;
+  if (model || busy || document.querySelector("dialog[open]")) return;
   if (files.length !== 1) {
     alertUser(t("Choose one ZIP or sleep CSV at a time.", "Choisissez un seul fichier ZIP ou CSV à la fois."));
     return;
   }
   const [file] = files;
+  if (/\.xml$/i.test(file.name)) return offerHealth(file);
   busy = true;
   alertUser("");
   el("choose").disabled = true;
@@ -3023,6 +3860,7 @@ async function loadFiles(files) {
     const payload = await OuraRecords.read(csv);
     openReport(payload, false);
   } catch (error) {
+    if (error.code === "ASK_HEALTH") return offerHealth(file);
     alertUser(yearFileMessage(error.message, fr));
   } finally {
     busy = false;
@@ -3038,8 +3876,9 @@ el("picker").onchange = () => {
 window.addEventListener("dragover", (e) => {
   if (!e.dataTransfer.types.includes("Files")) return;
   e.preventDefault();
-  e.dataTransfer.dropEffect = model || busy ? "none" : "copy";
-  el("drop").hidden = busy || !!model;
+  const blocked = !!model || busy || !!document.querySelector("dialog[open]");
+  e.dataTransfer.dropEffect = blocked ? "none" : "copy";
+  el("drop").hidden = blocked;
 });
 window.addEventListener("dragleave", (e) => {
   if (!e.relatedTarget) el("drop").hidden = true;
@@ -3077,9 +3916,20 @@ action("export", () => {
   el("save-dialog").showModal();
 });
 action("save-report", () => {
-  // Only numeric fields and ISO calendar dates survive OuraYear.collection.
+  // Store only normalized nights, counts and the controls needed to reopen this view.
   const payload = {
-    source: model.demo ? "demo" : "dashboard",
+    source: model.demo ? "demo" : model.apple ? "apple-health" : "dashboard",
+    ...model.apple,
+    hiddenClocks: model.hiddenClocks,
+    view: {
+      year: data.year,
+      metric: data.key,
+      baseline: chosenBaseline,
+      matched: el("matched").checked,
+      month,
+      pin,
+      fr,
+    },
     skipped: model.skipped,
     nights: [...model.days.values()],
   };
@@ -3097,7 +3947,7 @@ function drawPoster() {
   const comparison = changeStats();
   const measured = fmt.nights(data.valid.length);
   let detail = fmt.span(data.first, data.last) + " · " + measured;
-  if (comparison?.change != null) {
+  if (comparison?.change != null && baseline !== "history") {
     const caption =
       baseline === null
         ? t("Second half vs. first", "Seconde moitié par rapport à la première")
@@ -3117,7 +3967,11 @@ function drawPoster() {
     data,
     fmt.labels,
     {
-      top: model.demo ? t("SYNTHETIC TEST DATA", "DONNÉES FICTIVES DE TEST") : "OURA DASHBOARD",
+      top: model.demo
+        ? t("SYNTHETIC TEST DATA", "DONNÉES FICTIVES DE TEST")
+        : model.apple
+          ? t("APPLE HEALTH · ESTIMATE", "APPLE SANTÉ · ESTIMATION")
+          : "OURA DASHBOARD",
       title: detailed ? title + " · " + data.year : title,
       label: fmt.metricLabels[data.key],
       value: fmt.value(data.key, data.median),

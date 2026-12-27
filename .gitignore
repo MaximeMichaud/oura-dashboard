@@ -43,6 +43,10 @@ oura-*.png
 oura-*.zip
 App Data/
 sleepmodel.csv
+apple_health_export/
+export.zip
+export.xml
+export_cda.xml
 oura-exports/
 oura-*-night-*.json
 oura-night-*.json

@@ -364,6 +364,109 @@ for (const name of (process.env.YEAR_ARCHIVE_BROWSERS || "chromium").split(","))
     await rm(file);
     assert.match((await result()).error, /could not read this file/);
     // Firefox does not report the page itself.
-    assert.deepEqual(requests.filter((request) => request !== url), []);
+    assert.deepEqual(
+      requests.filter((request) => request !== url),
+      [],
+    );
   });
 }
+
+const xml = '<HealthData locale="en_US"><ExportDate value="2025-01-01 11:00:00 -0500"/></HealthData>';
+const health = { name: "apple_health_export/export.xml", data: xml };
+
+test("an Oura selection never opens the Health XML implicitly, even for a mixed ZIP", async () => {
+  const input = zip([sleep, health]);
+  assert.equal(await text(input), CSV);
+  const appleOnly = zip([health]);
+  let slices = [];
+  const blob = new Blob([appleOnly]);
+  const slice = blob.slice.bind(blob);
+  blob.slice = (start, end) => {
+    slices.push([start, end]);
+    return slice(start, end);
+  };
+  await assert.rejects(OuraArchive.read(blob), { code: "ASK_HEALTH" });
+  const at = appleOnly.indexOf(deflateRawSync(Buffer.from(xml)));
+  assert.ok(at > 0);
+  assert.ok(slices.every(([from, to]) => to <= at || from >= at + deflateRawSync(Buffer.from(xml)).length));
+});
+
+test("stream only the Health XML, including localized names and extracted files", async () => {
+  const cda = { name: "apple_health_export/export_cda.xml", data: "not a sleep stream" };
+  const others = [sleep, other, cda, { name: "private/unknown.xml", data: xml.repeat(100) }];
+  for (const input of [
+    xml,
+    zip([health]),
+    zip([...others, health]),
+    zip([{ ...health, method: 0 }, ...others]),
+    zip([{ ...health, name: "extra/apple_health_export/exportation.xml", flags: 8 }, ...others]),
+  ]) {
+    const chunks = [];
+    let progress = 0;
+    await OuraArchive.readHealth(new Blob([input]), (bytes, size, total) => {
+      assert.equal(total, Buffer.byteLength(xml));
+      assert.ok(size > progress);
+      chunks.push(bytes);
+      progress = size;
+    });
+    assert.equal(progress, xml.length);
+    assert.equal(Buffer.concat(chunks).toString(), xml);
+  }
+});
+
+test("Health import rejects ambiguous, incomplete and oversized XML, including a failed final read", async () => {
+  for (const entries of [
+    [sleep],
+    [health, health],
+    [{ ...health, flags: 1 }],
+    [{ ...health, name: "apple_health_export/export_cda.xml" }],
+    [{ ...health, crc: 1 }],
+    [{ ...health, size: 3 }],
+    [{ ...health, size: 4 * 1024 * MIB - 2 }],
+  ]) {
+    await assert.rejects(OuraArchive.readHealth(new Blob([zip(entries)]), () => {}));
+  }
+  const large = { size: 3 * 1024 * MIB + 1, slice: () => new Blob(["<H"]) };
+  await assert.rejects(OuraArchive.readHealth(large, assert.fail), { code: "LIMIT" });
+  const failed = {
+    size: 2,
+    slice: () => new Blob(["<H"]),
+    stream: () =>
+      new ReadableStream({
+        start(c) {
+          c.enqueue(new Uint8Array(2));
+        },
+        pull(c) {
+          c.error(new Error("do not show a filename"));
+        },
+      }),
+  };
+  await assert.rejects(
+    OuraArchive.readHealth(failed, () => {}),
+    /incomplete or damaged/,
+  );
+});
+
+test("the reader stops streaming as soon as the owner cancels or the XML parser rejects a chunk", async () => {
+  const big = zip([{ ...health, data: xml.repeat(24000) }]);
+  const controller = new AbortController();
+  let count = 0;
+  await assert.rejects(
+    OuraArchive.readHealth(
+      new Blob([big]),
+      () => {
+        count++;
+        controller.abort();
+      },
+      controller.signal,
+    ),
+    { name: "AbortError" },
+  );
+  assert.equal(count, 1);
+  await assert.rejects(
+    OuraArchive.readHealth(new Blob([big]), () => {
+      throw Object.assign(new Error("Invalid XML"), { code: "FORMAT" });
+    }),
+    { code: "FORMAT" },
+  );
+});

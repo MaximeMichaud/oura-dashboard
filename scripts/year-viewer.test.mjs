@@ -65,6 +65,45 @@ function zippedNights() {
   };
 }
 
+function appleRecords(archived) {
+  const sample = (source, start, end, value) =>
+    '<Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="' +
+    source +
+    '" startDate="' +
+    start +
+    '" endDate="' +
+    end +
+    '" value="HKCategoryValueSleepAnalysis' +
+    value +
+    '"/>';
+  const a = "2026-03-07 23:05:00 -0500",
+    b = "2026-03-08 00:05:00 -0500",
+    c = "2026-03-08 07:05:00 -0400";
+  const xml = [
+    '<?xml version="1.0" encoding="UTF-8"?><HealthData locale="fr_CA">',
+    '<ExportDate value="2026-04-01 11:00:00 -0400"/><Me extra="private-account"/>',
+    '<Record type="HKQuantityTypeIdentifierHeartRate" sourceName="private-device" value="43"/>',
+    sample("Private &amp; Watch", "2026-03-07 21:05:00 -0500", c, "AsleepUnspecified"),
+    sample("Oura Personal", a, b, "AsleepDeep"),
+    sample("Oura Personal", a, b, "AsleepDeep"),
+    sample("Oura Personal", b, c, "AsleepCore"),
+    sample("Oura Personal", "2026-03-08 15:00:00 -0400", "2026-03-08 15:30:00 -0400", "Asleep"),
+    "</HealthData>",
+  ].join("\n");
+  if (!archived) return { name: "private-xml.xml", mimeType: "application/xml", buffer: Buffer.from(xml) };
+  const script = [
+    "import sys, zipfile",
+    "with zipfile.ZipFile(sys.stdout.buffer,'w',compression=zipfile.ZIP_DEFLATED) as z:",
+    "    z.writestr('apple_health_export/export_cda.xml','private-cda')",
+    "    z.writestr('apple_health_export/export.xml',sys.stdin.buffer.read())",
+  ].join("\n");
+  return {
+    name: "private-health.zip",
+    mimeType: "application/zip",
+    buffer: execFileSync("python3", ["-c", script], { input: xml }),
+  };
+}
+
 async function getDownload(page, button, folder) {
   const result = page.waitForEvent("download");
   await page.click(button);
@@ -161,7 +200,11 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.equal(await label("#change"), "20 min longer");
       assert.match(await label("#skipped"), /1$/);
       assert.equal(await page.inputValue("#scope"), "2");
+      assert.equal(await page.isChecked("#matched"), true);
+      assert.deepEqual(await groups(), ["10 nights", "10 nights"]);
+      await page.uncheck("#matched");
       assert.deepEqual(await groups(), ["11 nights", "11 nights"]);
+      assert.match(await label("#range-note"), /dates may differ/);
       await page.check("#matched");
       assert.deepEqual(await groups(), ["10 nights", "10 nights"]);
       await page.getByRole("button", { name: "HRV", exact: true }).click();
@@ -232,6 +275,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     });
 
     await t.test("the private file reopens offline and saving the empty tool removes all readings", async () => {
+      const metricValue = await label("#center-value");
+      const selection = await page.inputValue("#scope");
       await page.click("#export");
       assert.match(await label("#save-dialog"), /not encrypted/);
       const file = await getDownload(page, "#save-report", root);
@@ -245,7 +290,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.equal(JSON.parse(clean).nights.length, 22);
       await page.goto(pathToFileURL(file.path).href);
       await page.waitForSelector("#stored");
-      assert.equal(await label("#center-value"), "7 h 00");
+      assert.equal(await label("#center-value"), metricValue);
+      assert.equal(await page.inputValue("#scope"), selection);
       await page.click("#privacy");
       const blank = await getDownload(page, "#offline-copy", root);
       assert.doesNotMatch(blank.bytes.toString(), privateTemplate);
@@ -284,6 +330,191 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       const contents = copy.bytes.toString().match(privateTemplate)[1];
       assert.equal(JSON.parse(Buffer.from(contents, "base64").toString()).source, "demo");
     });
+    await t.test("saved files retain the comparison, year, reading and language", async () => {
+      await page.goto(viewer.href);
+      const rows = ["day,type,total_sleep_duration,average_hrv"];
+      for (let d = 1; d <= 10; d++) {
+        const mmdd = "-01-" + String(d).padStart(2, "0");
+        rows.push(["2025" + mmdd, "long_sleep", d <= 5 ? 28800 : 21600, 56].join(","));
+        if (d <= 5 || d === 10) rows.push(["2026" + mmdd, "long_sleep", d <= 5 ? 28200 : 21000, 59].join(","));
+      }
+      await read({ name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(rows.join("\n")) });
+      await page.waitForSelector("#results");
+      assert.equal(await label("#change"), "10 min less");
+      assert.equal(await page.isChecked("#matched"), true);
+      assert.deepEqual(await groups(), ["6 nights", "6 nights"]);
+      await page.uncheck("#matched");
+      assert.equal(await label("#change"), "50 min longer");
+      await page.selectOption("#year", "2025");
+      await page.getByRole("button", { name: "HRV", exact: true }).click();
+      await page.click("#language");
+      await page.click("#next");
+      const selected = await page.inputValue("#date");
+      const change = await label("#change");
+      await page.click("#export");
+      const file = await getDownload(page, "#save-report", root);
+      await page.goto(pathToFileURL(file.path).href);
+      await page.waitForSelector("#stored");
+      assert.equal(await page.inputValue("#year"), "2025");
+      assert.equal(await page.inputValue("#date"), selected);
+      assert.equal(await page.inputValue("#baseline"), "2026");
+      assert.equal(await page.isChecked("#matched"), false);
+      assert.equal(await label("#change"), change);
+      assert.equal(await label('#metrics [aria-pressed="true"]'), "VFC");
+      assert.equal(await page.locator("html").getAttribute("lang"), "fr");
+    });
+    await t.test("only a deliberate comparison carries over to other readings", async () => {
+      await page.goto(viewer.href);
+      const rows = ["day,type,total_sleep_duration,average_hrv"];
+      for (let d = 1; d <= 12; d++) {
+        const mmdd = "-01-" + String(d).padStart(2, "0");
+        rows.push(["2025" + mmdd, "long_sleep", 24000, d <= 6 ? 52 : ""].join(","));
+        rows.push(["2026" + mmdd, "long_sleep", 26000, d > 6 ? 49 : ""].join(","));
+      }
+      await read({ name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(rows.join("\n")) });
+      await page.waitForSelector("#results");
+      const metric = (name) => page.getByRole("button", { name, exact: true }).click();
+      assert.equal(await page.inputValue("#baseline"), "2025");
+      await metric("HRV");
+      assert.equal(await page.inputValue("#baseline"), "history");
+      assert.deepEqual(await groups(), ["6 nights", "6 nights"]);
+      await metric("Time asleep");
+      assert.equal(await page.inputValue("#baseline"), "2025");
+      await page.selectOption("#baseline", "history");
+      await metric("HRV");
+      await metric("Time asleep");
+      assert.equal(await page.inputValue("#baseline"), "history");
+      await page.click("#export");
+      const file = await getDownload(page, "#save-report", root);
+      await page.goto(pathToFileURL(file.path).href);
+      await page.waitForSelector("#stored");
+      assert.equal(await page.inputValue("#baseline"), "history");
+    });
+    await t.test("New Year falls inside the comparison and UTC offsets are explained", async () => {
+      await page.goto(viewer.href);
+      const csv = ["day,type,total_sleep_duration,bedtime_start,bedtime_end"];
+      for (let i = 0; i < 20; i++) {
+        const day = new Date(Date.UTC(2025, 11, 22 + i)).toISOString().slice(0, 10);
+        csv.push([day, "long_sleep", i < 10 ? 25200 : 27000, day + "T00:01:00Z", day + "T08:01:00Z"].join(","));
+      }
+      await read({ name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(csv.join("\n")) });
+      await page.waitForSelector("#results");
+      assert.equal(await page.inputValue("#baseline"), "history");
+      assert.equal(await label("#change"), "30 min longer");
+      assert.match(await label("#periods"), /2025.*2026/);
+      assert.deepEqual(await groups(), ["10 nights", "10 nights"]);
+      assert.ok(await page.isVisible("#hidden-clocks"));
+      await page.selectOption("#year", "2025");
+      assert.equal(await page.inputValue("#date"), "2025-12-22");
+      await page.click("#next");
+      assert.equal(await page.inputValue("#date"), "2025-12-23");
+      await fit(320);
+      await page.selectOption("#baseline", "2026");
+      assert.deepEqual(await groups(), ["0 nights", "0 nights"]);
+      await page.click("#clear");
+      await read(zippedNights());
+      await page.waitForSelector("#results");
+      assert.ok(!(await page.isVisible("#hidden-clocks")));
+    });
+    await t.test("Health ZIPs require consent, keep sources separate and retain no source name", async () => {
+      await page.goto(viewer.href);
+      await page.setViewportSize({ width: 320, height: 740 });
+      await read(appleRecords(true));
+      await page.waitForSelector("#apple-confirm");
+      assert.ok(!(await page.isVisible("#apple-source")));
+      assert.ok(!(await page.isVisible("#results")));
+      await page.click("#apple-dialog .close");
+      await read(appleRecords(true));
+      await page.click("#apple-confirm");
+      await page.waitForSelector("#apple-source");
+      assert.deepEqual(await page.locator("#apple-source option").allTextContents(), [
+        "Oura Personal",
+        "Private & Watch",
+      ]);
+      assert.ok(await page.locator("#apple-dialog").evaluate((d) => d.scrollWidth <= d.clientWidth));
+      await page.click("#apple-show");
+      await page.waitForSelector("#results");
+      assert.equal(await label("#center-value"), "7 h 00");
+      assert.ok(await page.isVisible("#apple-report"));
+      assert.equal(await page.locator("#metrics button").count(), 4);
+      assert.equal(await page.locator("#apple-source option").count(), 0);
+      assert.doesNotMatch(await page.content(), /private-account|Oura Personal|Private &amp; Watch/);
+      await page.click("#method summary");
+      assert.ok(await page.isVisible("#apple-method"));
+      assert.ok(!(await page.isVisible("#oura-method")));
+      assert.match(await label("#apple-counts"), /Other sleep periods excluded: 1/);
+      await page.click("#language");
+      await fit(320);
+      await page.click("#export");
+      const saved = await getDownload(page, "#save-report", root);
+      const html = saved.bytes.toString();
+      const decoded = Buffer.from(html.match(privateTemplate)[1], "base64").toString();
+      assert.doesNotMatch(
+        decoded + html,
+        /private-account|private-device|private-health|Oura Personal|Private &|private-cda/,
+      );
+      const payload = JSON.parse(decoded);
+      assert.equal(payload.source, "apple-health");
+      assert.deepEqual(payload.nights, [
+        { day: "2026-03-08", sleep: 25200, deep: 3600, hrv: null, low: null, bed: 1385, wake: 425 },
+      ]);
+      await page.goto(pathToFileURL(saved.path).href);
+      await page.waitForSelector("#apple-report");
+      assert.equal(await label("#center-value"), "7 h 00");
+      assert.match(await label("#apple-report"), /Apple Santé/);
+      await page.click("#clear");
+      assert.equal(await page.locator("#apple-file").evaluate((e) => e.files.length), 0);
+      assert.equal(await label("#apple-report"), "");
+      await read(zippedNights());
+      await page.waitForSelector("#results");
+      assert.ok(!(await page.isVisible("#apple-report")));
+      assert.match(await label("#metrics"), /Coucher/);
+    });
+    await t.test("a Health XML can be retried, cancelled, or opened using another source", async () => {
+      await page.goto(viewer.href);
+      await page.click("#apple-start");
+      await page.waitForSelector("#apple-open");
+      const pick = async (input) => page.locator("#apple-file").setInputFiles(input);
+      await pick({
+        name: "private-bad.xml",
+        mimeType: "application/xml",
+        buffer: Buffer.from("<Other>private-note</Other>"),
+      });
+      await page.waitForSelector("#apple-error");
+      assert.doesNotMatch(await label("#apple-error"), /private-bad|private-note/);
+      await pick({
+        name: "empty.xml",
+        mimeType: "application/xml",
+        buffer: Buffer.from("<HealthData></HealthData>"),
+      });
+      await page.waitForFunction(() =>
+        document.getElementById("apple-error").textContent.includes("No sleep intervals"),
+      );
+      await pick(appleRecords(false));
+      await page.waitForSelector("#apple-source");
+      await page.selectOption("#apple-source", "1");
+      await page.click("#apple-show");
+      await page.waitForSelector("#results");
+      assert.equal(await label("#center-value"), "9 h 00");
+      assert.equal(await page.locator("#metrics button").count(), 3);
+      await page.click("#clear");
+      await page.click("#apple-start");
+      await page.evaluate(() => {
+        const transfer = new DataTransfer();
+        transfer.items.add(new File(["<HealthData/>"], "test.xml"));
+        const input = document.getElementById("apple-file");
+        input.files = transfer.files;
+        input.dispatchEvent(new Event("change"));
+        document.getElementById("apple-stop").click();
+      });
+      await page.waitForSelector("#apple-dialog", { state: "hidden" });
+      await page.click("#apple-start");
+      assert.ok(!(await page.isVisible("#apple-error")));
+      assert.ok(!(await page.isVisible("#apple-source")));
+      await page.click("#apple-dialog .close");
+      assert.ok(await page.isVisible("#welcome"));
+    });
+
     assert.deepEqual(network, []);
     assert.deepEqual(errors, []);
     assert.deepEqual(await context.storageState({ indexedDB: true }), { cookies: [], origins: [] });

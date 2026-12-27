@@ -3,8 +3,8 @@
 [Ouvrir le bilan](https://maximemichaud.github.io/oura-dashboard/) · [English](sleep-year.md) · [Tableau de bord complet](../README.md#quick-start)
 
 **Avez-vous dormi plus longtemps qu’aux mêmes dates l’an dernier ?** Ouvrez votre export Oura
-et choisissez deux années. Cochez **Garder les dates mesurées les deux années** pour écarter
-de part et d’autre les nuits sans relevé. Le graphique fonctionne dès la première nuit enregistrée.
+et choisissez deux années. Le lecteur conserve par défaut les dates mesurées les deux années.
+Le graphique fonctionne dès la première nuit enregistrée.
 
 ## Obtenir le fichier
 
@@ -20,6 +20,33 @@ Le lecteur utilise les mesures présentes dans votre fichier. Vous n’avez beso
 La synchronisation automatique du [tableau de bord complet](setup.md#authorize-oura) demande un compte Oura
 et une application OAuth.
 
+## Utiliser un export Apple Santé
+
+Si [Oura enregistre déjà votre sommeil dans Santé](https://support.ouraring.com/hc/fr/articles/360025438734),
+vous pouvez consulter ces relevés en attendant votre export Oura. Cette option est réservée au lecteur
+dans le navigateur.
+
+1. Dans Santé sur l’iPhone, touchez votre photo ou vos initiales, puis
+   [Exporter toutes les données Santé](https://support.apple.com/fr-ca/guide/iphone/iph5ede58c3d/ios).
+   Enregistrez le ZIP dans un dossier privé. **Il contient l’ensemble de vos données Santé.**
+2. Dans [le lecteur](https://maximemichaud.github.io/oura-dashboard/), choisissez **Ouvrir un export Apple Santé**.
+   Sélectionnez le ZIP ou le fichier XML principal extrait de l’archive. Le navigateur parcourt le XML
+   sur votre appareil et ne retient que les périodes de sommeil. Vous pouvez aussi utiliser
+   [le lecteur hors ligne](#garder-le-contrôle-de-vos-données).
+3. Choisissez une seule source, par exemple Oura, puis **Voir mes nuits**. Les autres appareils
+   restent séparés. Le bilan enregistré exclut les noms des sources et les relevés bruts.
+
+Le lecteur **estime** le temps de sommeil en regroupant les phases espacées de 90 minutes ou moins.
+Les intervalles sans mesure et les éveils n’ajoutent aucune durée. Chaque seconde compte une seule fois.
+Pour chaque date de réveil, il retient la période la plus longue, même si le seul relevé est une sieste.
+Les heures correspondent au début et à la fin du sommeil mesuré. En voyage, le décalage horaire du fichier
+peut différer du décalage d’origine. Le calcul du sommeil profond exige des phases complètes et cohérentes.
+Le lecteur ne calcule ni la VFC ni le pouls à partir des autres mesures de Santé.
+
+La limite est de 3 Gio de XML et de deux millions de relevés de sommeil. **Annuler** interrompt la lecture.
+Si le ZIP est incompatible, ouvrez le XML principal après extraction. Le fichier CDA est un résumé distinct.
+Si Santé indique uniquement le temps au lit, utilisez votre export Oura.
+
 ## Garder le contrôle de vos données
 
 Pour tout faire hors ligne, choisissez **Enregistrer l’outil HTML** avant d’ouvrir votre export.
@@ -27,9 +54,10 @@ Déconnectez-vous, ouvrez `oura-sleep-viewer.html` dans un navigateur récent, p
 
 * La page publique est hébergée par [GitHub Pages](https://docs.github.com/fr/pages/getting-started-with-github-pages/what-is-github-pages),
   qui reçoit votre adresse IP lors de la visite. Votre navigateur traite le fichier sur votre appareil.
-  Dans un ZIP, le lecteur consulte le répertoire et extrait uniquement `sleepmodel.csv`.
+  Dans un ZIP Oura, le lecteur consulte le répertoire et extrait uniquement `sleepmodel.csv`.
 * **Enregistrer** crée un bilan HTML privé contenant **toutes les années ouvertes**, les dates et les mesures
-  des nuits. Le fichier n’est pas chiffré. Les commentaires et identifiants de la bague sont exclus.
+  des nuits. Il conserve aussi la langue, la mesure, l’année, la comparaison, le niveau de zoom et la
+  nuit sélectionnée. Le fichier n’est pas chiffré. Les commentaires et identifiants de la bague sont exclus.
 * **Créer une affiche** produit une image PNG. Par défaut, les traits sont classés par valeur, sans date
   ni chiffre. Leur répartition peut révéler des habitudes. Une option ajoute le calendrier, l’année et les
   résultats. Vérifiez l’aperçu avant de diffuser l’image. Le lecteur ne publie rien.
@@ -37,7 +65,8 @@ Déconnectez-vous, ouvrez `oura-sleep-viewer.html` dans un navigateur récent, p
 
 ## Lire le bilan
 
-Chaque trait représente une nuit principale à sa date Oura. Un repère gris indique une mesure absente.
+Chaque trait représente une nuit principale à sa date Oura ou, pour Apple Santé, la période retenue à sa date
+de réveil. Un repère gris indique une mesure absente.
 La couleur et la longueur sont relatives aux valeurs de l’année. Agrandissez un mois ou choisissez une
 date avec les flèches. Les relevés existent aussi sous forme de tableau.
 
@@ -47,12 +76,14 @@ date avec les flèches. Les relevés existent aussi sous forme de tableau.
   Les siestes et les minutes d’éveil sont exclues du temps endormi.
 * Chaque mesure a ses propres dates et son propre effectif. Les nuits absentes sont exclues des médianes.
   Zéro minute de sommeil profond reste une mesure. Une durée totale, un pouls ou une VFC à zéro restent vides.
-* Le bilan utilise la première et la dernière date mesurées de l’année sélectionnée pour la mesure choisie.
-  L’autre année couvre le même intervalle du calendrier. En mode dates communes, le 29 février ne peut
-  correspondre qu’à un autre 29 février. Le cercle continue d’afficher toutes les nuits de l’année sélectionnée.
-* Si une seule année est disponible, le bilan compare la seconde moitié de la période à la première.
-  En cas de nombre impair de jours, le jour central rejoint la seconde moitié. Le samedi et le dimanche
-  correspondent aux dates Oura de fin de semaine.
+* Pour comparer deux années, le lecteur ne retient par défaut que les dates mesurées les deux années.
+  Le 29 février ne peut correspondre qu’à un autre 29 février. Le cercle montre toute l’année sélectionnée.
+  Décochez **Garder les dates mesurées les deux années** pour utiliser tous les relevés entre la première
+  et la dernière date mesurées de l’année choisie. Des dates manquantes différentes peuvent inverser l’écart.
+* Avec une seule année ou moins de cinq dates communes au départ, le bilan compare les deux moitiés
+  de l’historique de la mesure, même à cheval sur deux années. Le jour central d’une période d’un nombre
+  impair de jours rejoint la seconde moitié. Si plusieurs années sont disponibles, le menu de comparaison
+  permet de choisir une année ou **Historique**. L’affiche représente uniquement l’année choisie.
 * L’écart utilise les médianes arrondies et nécessite cinq nuits mesurées de chaque côté. Il ne suffit pas à
   établir une cause. Un coucher à 00 h 10 est vingt minutes plus tard qu’un coucher à 23 h 50.
 

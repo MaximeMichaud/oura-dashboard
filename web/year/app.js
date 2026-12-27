@@ -26,6 +26,7 @@ let model = null,
   month = -1,
   hover = -1;
 let baseline = null,
+  chosenBaseline = null,
   drawing = null,
   busy = false;
 const put = (id, value) => {
@@ -45,7 +46,7 @@ function alertUser(message) {
   if (message) el("notice").scrollIntoView({ block: "nearest" });
 }
 function translate() {
-  fmt = YearFormat(fr);
+  fmt = YearFormat(fr, model?.apple);
   document.documentElement.lang = fr ? "fr" : "en";
   document.title = t("Your year in sleep | Oura Ring export viewer", "Votre année de sommeil | Export Oura Ring");
   for (const [entry, english] of strings) entry.textContent = t(english, entry.dataset.fr);
@@ -89,15 +90,14 @@ function changeStats() {
   return OuraYear.comparison(model, data, baseline, baseline !== null && el("matched").checked);
 }
 function compare() {
-  const yearMode = baseline !== null;
+  const yearMode = Number.isInteger(baseline);
+  const history = baseline === "history";
   const comparison = changeStats();
   const both = yearMode && el("matched").checked;
   el("matched-box").hidden = !yearMode;
   put(
     "change-title",
-    yearMode
-      ? t("Compared with", "Comparaison avec")
-      : t("First half vs. second half", "Première et seconde moitiés"),
+    yearMode ? t("Compared with", "Comparaison avec") : t("First vs. second half", "Les deux moitiés"),
   );
   el("change").classList.toggle("small", comparison?.change == null);
   el("periods").hidden = !comparison;
@@ -125,31 +125,39 @@ function compare() {
       : fmt.change(data.key, change),
   );
   pair("periods", [
-    [yearMode ? String(baseline) : fmt.span(earlier.from, earlier.to), earlier],
-    [yearMode ? String(data.year) : fmt.span(selected.from, selected.to), selected],
+    [yearMode ? String(baseline) : fmt.span(earlier.from, earlier.to, history), earlier],
+    [yearMode ? String(data.year) : fmt.span(selected.from, selected.to, history), selected],
   ]);
   const interval = fmt.span(data.first, data.last);
   const caption = both
     ? t("Medians for matching dates only", "Médianes des dates communes")
-    : t("Medians over the same calendar span", "Médianes sur les mêmes dates du calendrier");
+    : t(
+        "All readings in this span. The dates may differ",
+        "Toutes les mesures de la période. Les dates peuvent différer",
+      );
   put(
     "range-note",
     yearMode
       ? interval + " · " + caption + "."
-      : t(
-          "The second half is compared with the first. Each uses its own median.",
-          "La seconde moitié est comparée à la première, selon la médiane de chacune.",
-        ),
+      : history
+        ? t(
+            "Second half minus first half across all imported years. Choose a year above to compare matching dates.",
+            "Seconde moitié moins première moitié de tout l’historique. Sélectionnez une année ci-dessus pour comparer les dates communes.",
+          )
+        : t(
+            "The second half is compared with the first. Each uses its own median.",
+            "La seconde moitié est comparée à la première, selon la médiane de chacune.",
+          ),
   );
 }
 function renderInsights() {
-  const alternatives = model.years.filter(
-    (y) => y !== data.year && OuraYear.available(model, y).includes(data.key),
-  );
-  if (!alternatives.includes(baseline))
-    baseline = alternatives.find((y) => y < data.year) ?? alternatives.at(-1) ?? null;
+  // Coverage can differ between sleep, HRV and the other readings. Only a
+  // deliberate selection should carry over when the automatic choice changes.
+  const choices = OuraYear.comparisonOptions(model, data, chosenBaseline);
+  baseline = choices.selected;
   el("baseline").replaceChildren(
-    ...alternatives.map((y) => new Option(String(y), String(y), false, y === baseline)),
+    ...choices.years.map((y) => new Option(String(y), String(y), false, y === baseline)),
+    new Option(t("History", "Historique"), "history", false, baseline === "history"),
   );
   el("baseline").hidden = baseline === null;
   compare();
@@ -204,7 +212,7 @@ function updateMonth() {
   put("month-label", monthLabel(shown));
 }
 el("baseline").onchange = () => {
-  baseline = Number(el("baseline").value);
+  chosenBaseline = baseline = el("baseline").value === "history" ? "history" : Number(el("baseline").value);
   compare();
 };
 el("matched").onchange = compare;
@@ -231,9 +239,14 @@ function draw() {
   );
   YearArt.chart(el("wheel"), data, fmt.labels, selected, month);
 }
+function initialDate() {
+  if (month < 0) return data.valid.at(-1);
+  const group = data.months[month];
+  return group.days.find((day) => day.value != null) ?? group.days[0];
+}
 function syncDate() {
   const chosen = data.days[pin];
-  const day = chosen?.day ?? (month < 0 ? data.last : data.months[month].days[0].day);
+  const day = (chosen ?? initialDate()).day;
   el("date").value = day;
   el("back").disabled = day === data.days[0].day;
   el("next").disabled = day === data.days.at(-1).day;
@@ -292,7 +305,7 @@ for (const [id, delta] of [
   ["next", 1],
 ])
   action(id, () => {
-    const current = pin >= 0 ? pin : month >= 0 ? data.months[month].start : data.valid.at(-1).index;
+    const current = pin >= 0 ? pin : initialDate().index;
     const i = current + delta;
     if (data.days[i]) selectDay(i);
   });
@@ -353,6 +366,33 @@ function render(focusMetric = false) {
       ? t("1 recorded night", "1 nuit mesurée")
       : t(valid.length + " of " + daySpan + " nights measured", valid.length + " nuits sur " + daySpan);
   put("coverage", span + " · " + coverage);
+  el("oura-method").hidden = !!model.apple;
+  el("apple-method").hidden = el("apple-report").hidden = !model.apple;
+  el("hidden-clocks").hidden = !model.hiddenClocks;
+  if (model.apple) {
+    put(
+      "apple-report",
+      t(
+        "Apple Health · Longest recorded sleep per wake date. These estimates can differ from Oura.",
+        "Apple Santé · Plus longue période de sommeil par date de réveil. Ces estimations peuvent différer d’Oura.",
+      ),
+    );
+    put(
+      "apple-counts",
+      t(
+        "All imported years · Other sleep periods excluded: " +
+          model.apple.extra +
+          " · Days with overlapping stages: " +
+          model.apple.overlaps +
+          ".",
+        "Toutes les années importées · Autres périodes écartées : " +
+          model.apple.extra +
+          " · Jours avec des phases superposées : " +
+          model.apple.overlaps +
+          ".",
+      ),
+    );
+  }
   put(
     "chart-help",
     t(
@@ -377,7 +417,7 @@ el("year").onchange = () => {
   data = OuraYear.describe(model, year, OuraYear.available(model, year).includes(data.key) ? data.key : "sleep");
   pin = hover = -1;
   month = startingMonth();
-  baseline = null;
+  chosenBaseline = null;
   render();
 };
 
@@ -387,16 +427,30 @@ function startingMonth() {
 }
 function openReport(payload, saved) {
   const next = OuraYear.collection(payload);
-  const year = next.years[0];
-  data = OuraYear.describe(next, year, "sleep");
+  const view = saved ? payload.view : null;
+  const year = next.years.includes(view?.year) ? view.year : next.years[0];
+  const metric = OuraYear.available(next, year).includes(view?.metric) ? view.metric : "sleep";
+  data = OuraYear.describe(next, year, metric);
+  if (typeof view?.fr === "boolean" && fr !== view.fr) {
+    fr = view.fr;
+    translate();
+  }
   model = next;
-  month = startingMonth();
+  fmt = YearFormat(fr, model.apple);
+  chosenBaseline =
+    view?.baseline === "history" || model.years.includes(view?.baseline) ? view.baseline : null;
+  month = Number.isInteger(view?.month) && view.month >= -1 && view.month < 12 ? view.month : startingMonth();
+  pin =
+    Number.isInteger(view?.pin) && data.days[view.pin] && (month < 0 || data.days[view.pin].month === month)
+      ? view.pin
+      : -1;
+  hover = -1;
   el("year").replaceChildren(...model.years.map((y) => new Option(String(y), String(y))));
   el("year").disabled = model.years.length === 1;
   el("year").value = String(year);
   el("stored").hidden = !saved || model.demo;
   el("demo").hidden = !model.demo;
-  el("matched").checked = false;
+  el("matched").checked = view?.matched !== false;
   el("welcome").hidden = true;
   el("results").hidden = false;
   render();
@@ -405,7 +459,8 @@ function openReport(payload, saved) {
 }
 
 action("clear", () => {
-  model = data = baseline = null;
+  model = data = baseline = chosenBaseline = null;
+  fmt = YearFormat(fr);
   pin = hover = month = -1;
   for (const name of [
     "year",
@@ -428,6 +483,8 @@ action("clear", () => {
     "months",
     "month-label",
     "skipped",
+    "apple-counts",
+    "apple-report",
     "file-info",
     "poster-warning",
   ])
@@ -448,13 +505,21 @@ function choose() {
 }
 action("choose", choose);
 for (const button of all(".pick")) button.onclick = choose;
+const offerHealth = AppleImport.setup({
+  el,
+  t,
+  openReport,
+  ready: () => !model && !busy,
+  clearNotice: () => alertUser(""),
+});
 async function loadFiles(files) {
-  if (model || busy) return;
+  if (model || busy || document.querySelector("dialog[open]")) return;
   if (files.length !== 1) {
     alertUser(t("Choose one ZIP or sleep CSV at a time.", "Choisissez un seul fichier ZIP ou CSV à la fois."));
     return;
   }
   const [file] = files;
+  if (/\.xml$/i.test(file.name)) return offerHealth(file);
   busy = true;
   alertUser("");
   el("choose").disabled = true;
@@ -467,6 +532,7 @@ async function loadFiles(files) {
     const payload = await OuraRecords.read(csv);
     openReport(payload, false);
   } catch (error) {
+    if (error.code === "ASK_HEALTH") return offerHealth(file);
     alertUser(yearFileMessage(error.message, fr));
   } finally {
     busy = false;
@@ -482,8 +548,9 @@ el("picker").onchange = () => {
 window.addEventListener("dragover", (e) => {
   if (!e.dataTransfer.types.includes("Files")) return;
   e.preventDefault();
-  e.dataTransfer.dropEffect = model || busy ? "none" : "copy";
-  el("drop").hidden = busy || !!model;
+  const blocked = !!model || busy || !!document.querySelector("dialog[open]");
+  e.dataTransfer.dropEffect = blocked ? "none" : "copy";
+  el("drop").hidden = blocked;
 });
 window.addEventListener("dragleave", (e) => {
   if (!e.relatedTarget) el("drop").hidden = true;
@@ -521,9 +588,20 @@ action("export", () => {
   el("save-dialog").showModal();
 });
 action("save-report", () => {
-  // Only numeric fields and ISO calendar dates survive OuraYear.collection.
+  // Store only normalized nights, counts and the controls needed to reopen this view.
   const payload = {
-    source: model.demo ? "demo" : "dashboard",
+    source: model.demo ? "demo" : model.apple ? "apple-health" : "dashboard",
+    ...model.apple,
+    hiddenClocks: model.hiddenClocks,
+    view: {
+      year: data.year,
+      metric: data.key,
+      baseline: chosenBaseline,
+      matched: el("matched").checked,
+      month,
+      pin,
+      fr,
+    },
     skipped: model.skipped,
     nights: [...model.days.values()],
   };
@@ -541,7 +619,7 @@ function drawPoster() {
   const comparison = changeStats();
   const measured = fmt.nights(data.valid.length);
   let detail = fmt.span(data.first, data.last) + " · " + measured;
-  if (comparison?.change != null) {
+  if (comparison?.change != null && baseline !== "history") {
     const caption =
       baseline === null
         ? t("Second half vs. first", "Seconde moitié par rapport à la première")
@@ -561,7 +639,11 @@ function drawPoster() {
     data,
     fmt.labels,
     {
-      top: model.demo ? t("SYNTHETIC TEST DATA", "DONNÉES FICTIVES DE TEST") : "OURA DASHBOARD",
+      top: model.demo
+        ? t("SYNTHETIC TEST DATA", "DONNÉES FICTIVES DE TEST")
+        : model.apple
+          ? t("APPLE HEALTH · ESTIMATE", "APPLE SANTÉ · ESTIMATION")
+          : "OURA DASHBOARD",
       title: detailed ? title + " · " + data.year : title,
       label: fmt.metricLabels[data.key],
       value: fmt.value(data.key, data.median),

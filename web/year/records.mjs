@@ -98,7 +98,7 @@ export const OuraRecords = (() => {
           : "No main sleep with a YYYY-MM-DD date and a sleep duration was found in this file.",
       );
     }
-    return { source: format.source, nights: finish([...nights.values()]), skipped };
+    return { source: format.source, ...finish([...nights.values()]), skipped };
   }
 
   async function bytes(blob) {
@@ -272,7 +272,8 @@ export const OuraRecords = (() => {
   // The same record twice counts once. Two versions of one record leave no way to know which is right.
   function repeated(seen, row, night, source) {
     let key = night?.day;
-    if (source === "membership") key = row.id ? `id ${row.id}` : night && JSON.stringify([row.day, row.start, row.end]);
+    if (source === "membership")
+      key = row.id ? `id ${row.id}` : night && JSON.stringify([row.day, row.start, row.end]);
     if (!key) return false;
     const facts = night ? JSON.stringify(night) : "";
     if (!seen.has(key)) {
@@ -295,11 +296,14 @@ export const OuraRecords = (() => {
     // Times converted to UTC look like a stay in London. A zero offset is only a local time when the file
     // also has other offsets, or when this device is at UTC on that date too.
     const local = moments.some(({ offset }) => offset !== 0);
+    let hiddenClocks = false;
     const clock = (moment) => {
       if (!moment) return null;
-      return local || new Date(moment.at * 1000).getTimezoneOffset() === 0 ? moment.clock : null;
+      if (local || new Date(moment.at * 1000).getTimezoneOffset() === 0) return moment.clock;
+      hiddenClocks = true;
+      return null;
     };
-    return nights
+    const results = nights
       .sort((a, b) => (a.day < b.day ? -1 : 1))
       .map(({ day, sleep, deep, hrv, low, start, end }) => {
         const window = start && end ? end.at - start.at : null;
@@ -308,6 +312,7 @@ export const OuraRecords = (() => {
         const [bed, wake] = plausible ? [clock(start), clock(end)] : [null, null];
         return { day, sleep, deep, hrv, low, bed, wake };
       });
+    return hiddenClocks ? { nights: results, hiddenClocks } : { nights: results };
   }
 
   return { read };

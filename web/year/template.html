@@ -54,6 +54,7 @@
     </div>
     <p class="formats" data-fr="Choisissez ou déposez votre ZIP Oura ou votre CSV de sommeil.">Choose or drop your Oura ZIP or sleep CSV here.</p>
     <button id="privacy-note" class="private"><svg aria-hidden="true"><use href="#lock"/></svg><span data-fr="Le fichier reste sur votre appareil.">Your file stays on this device.</span></button>
+    <button class="apple-link" id="apple-start"><span data-fr="Ouvrir un export Apple Santé">Use an Apple Health export</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
    </div>
    <div class="cover" aria-hidden="true"><canvas id="art" width="640" height="640"></canvas></div>
   </div>
@@ -79,6 +80,8 @@
   </div>
   <p class="banner" id="demo" hidden data-fr="Données fictives de test. Ces nuits ne proviennent pas d’une bague.">Synthetic test data. These nights did not come from a ring.</p>
   <p class="banner" id="stored" hidden data-fr="Ce fichier contient des données personnelles. Effacer la vue ne supprime pas le fichier sur votre appareil.">This file contains personal readings. Clearing this view leaves the file on your device.</p>
+  <p class="banner" id="apple-report" hidden></p>
+  <p class="banner" id="hidden-clocks" hidden data-fr="Les heures du fichier sont en UTC. Certaines heures de coucher et de lever sont masquées car le décalage local est inconnu.">This file uses UTC. Some bedtimes and wake-up times are hidden because the local offset is unknown.</p>
   <p class="banner" id="skipped" hidden></p>
   <div id="metrics" class="metrics" role="group" aria-label="Measure"></div>
   <div class="overview">
@@ -122,10 +125,15 @@
    <div class="table-wrap" tabindex="0"><table><thead></thead><tbody></tbody></table></div>
   </details>
   <details id="method"><summary data-fr="D’où viennent ces chiffres ?">How are these numbers calculated?</summary>
-   <p data-fr="La nuit principale est la plus longue session de sommeil principal pour une date Oura. Les siestes sont exclues. Une durée correspond au temps endormi, les éveils sont exclus.">We use the longest main sleep on each Oura date, excluding naps. Time asleep excludes time awake in bed.</p>
+   <p id="oura-method" data-fr="La nuit principale est la plus longue session de sommeil principal pour une date Oura. Les siestes sont exclues. Une durée correspond au temps endormi, les éveils sont exclus.">We use the longest main sleep on each Oura date, excluding naps. Time asleep excludes time awake in bed.</p>
+   <div id="apple-method" hidden>
+    <p data-fr="Santé enregistre des intervalles. Nous regroupons les phases de sommeil espacées de 90 minutes ou moins. Les périodes d’éveil et les intervalles sans mesure sont exclus de la durée. Chaque seconde compte une seule fois.">Apple Health records intervals. Sleep intervals up to 90 minutes apart form one period. Time awake and gaps do not add to time asleep. Each second counts only once.</p>
+    <p data-fr="Nous retenons la plus longue période de sommeil par date locale de réveil. Une sieste peut donc apparaître seule. Les heures indiquent le début et la fin du sommeil mesuré, selon les décalages horaires du fichier. La durée de sommeil profond exige des phases complètes et cohérentes.">We keep the longest recorded sleep ending on each local date, even if it was a nap. Times show the first and last moments of recorded sleep using the file's time offsets. Deep sleep requires complete, consistent stages.</p>
+    <p id="apple-counts"></p>
+   </div>
    <p data-fr="Chaque mesure utilise ses propres nuits disponibles. Le trait le plus long indique la valeur la plus haute de l’année pour cette mesure. La couleur et la longueur sont relatives à cette année.">Each measure uses its own recorded nights. The longest stroke marks the highest reading for the selected measure. Lengths and colors are relative to that year.</p>
    <p data-fr="Les heures sont regroupées autour de minuit ou de midi selon le plus grand intervalle sans mesure sur 24 heures. La comparaison prend le chemin le plus court sur le cadran.">Clock times are grouped by splitting the 24-hour clock at the largest gap between readings. Differences take the shortest way around the clock.</p>
-   <p data-fr="Les valeurs centrales sont des médianes. Les écarts utilisent leurs valeurs arrondies et sont masqués si un groupe a moins de cinq nuits. Les jours de fin de semaine sont les samedis et dimanches selon la date Oura.">The central values are medians. Changes use the rounded medians and are hidden with fewer than five readings in either group. Weekend nights use Saturday and Sunday Oura dates.</p>
+   <p data-fr="Les valeurs centrales sont des médianes. Les écarts utilisent leurs valeurs arrondies et sont masqués si un groupe a moins de cinq nuits. Les samedis et dimanches du tableau comptent comme jours de fin de semaine.">The central values are medians. Changes use the rounded medians and are hidden with fewer than five readings in either group. Weekend nights are those dated Saturday or Sunday in the table.</p>
    <p data-fr="Les comparaisons sont descriptives. Elles n’établissent aucun lien de cause à effet.">Comparisons describe your records. They cannot tell you what caused a change.</p>
   </details>
   <div class="more return">
@@ -152,10 +160,38 @@
  <p data-fr="Vous pouvez aussi ouvrir le CSV des nuits d’Oura Dashboard ou un ancien export Trends avec la durée du sommeil, les heures de coucher et de lever et le temps au lit.">You can also open a nightly readings CSV from Oura Dashboard, or a legacy Trends CSV with sleep duration, bedtime, wake-up and total time in bed.</p>
  <button class="primary pick"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Choisir un fichier">Choose a file</span></button>
 </dialog>
+<dialog id="apple-dialog" aria-labelledby="apple-title">
+ <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ <h2 id="apple-title" data-fr="Sommeil dans Apple Santé">Sleep in Apple Health</h2>
+ <div id="apple-info">
+  <p data-fr="Si votre bague enregistre déjà le sommeil dans Santé, vous pouvez utiliser ces relevés en attendant votre export Oura.">If your ring already saves sleep to Apple Health, you can use those readings while waiting for your Oura export.</p>
+  <ol>
+   <li data-fr="Sur l’iPhone, ouvrez Santé et touchez votre photo ou vos initiales.">Open Health on your iPhone and tap your picture or initials.</li>
+   <li data-fr="Choisissez « Exporter toutes les données Santé » et enregistrez le ZIP dans Fichiers.">Choose “Export All Health Data” and save the ZIP to Files.</li>
+  </ol>
+  <p class="apple-warning" data-fr="Ce fichier contient tout votre dossier Santé. Le navigateur parcourt le XML sur votre appareil et ne retient que les relevés de sommeil. Rien n’est envoyé.">This file contains your entire Health history. Your browser scans the XML on this device and keeps only sleep records. Nothing is uploaded.</p>
+  <p data-fr="Les périodes estimées peuvent différer des nuits Oura. Utilisez un seul appareil ou une seule application à la fois.">The estimated periods can differ from Oura nights. Use one app or device at a time.</p>
+  <input type="file" accept=".zip,.xml,application/zip,text/xml,application/xml" id="apple-file" hidden>
+  <button id="apple-open" class="primary" data-fr="Choisir le ZIP ou le XML Santé">Choose Health ZIP or XML</button>
+  <button id="apple-confirm" class="primary" hidden data-fr="Lire le sommeil de ce fichier">Read sleep from this file</button>
+ </div>
+ <div id="apple-reading" hidden>
+  <p role="status" id="apple-progress-label" data-fr="Lecture du sommeil sur cet appareil…">Reading sleep on this device…</p>
+  <div class="apple-progress"><progress id="apple-progress" aria-labelledby="apple-progress-label" max="100"></progress><span id="apple-percent"></span></div>
+  <button class="secondary" id="apple-stop" data-fr="Annuler">Cancel</button>
+ </div>
+ <div id="apple-choose" hidden>
+  <p data-fr="Chaque source est traitée séparément. Choisissez Oura pour les nuits enregistrées par votre bague. Le nom de la source reste hors du bilan.">Each source is kept separate. Choose Oura for the nights recorded by your ring. The source name stays out of your report.</p>
+  <label for="apple-source" data-fr="Source du sommeil">Sleep source</label>
+  <select id="apple-source"></select>
+  <button class="primary" id="apple-show" data-fr="Voir mes nuits">See my nights</button>
+ </div>
+ <p id="apple-error" role="alert" hidden></p>
+</dialog>
 <dialog id="privacy-dialog" aria-labelledby="privacy-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <h2 id="privacy-title" data-fr="Votre fichier reste ici">Your file stays here</h2>
- <p data-fr="Le navigateur lit le fichier sur votre appareil. Dans un ZIP, il recherche et extrait uniquement sleepmodel.csv. L’outil n’envoie aucune mesure et n’écrit rien dans le stockage du navigateur.">Your browser reads the file on your device. In a ZIP, it looks for and extracts only sleepmodel.csv. The viewer sends no readings and writes nothing to browser storage.</p>
+ <p data-fr="Dans un ZIP Oura, votre navigateur extrait seulement sleepmodel.csv. Si vous choisissez Apple Santé, il parcourt le XML pour repérer les périodes de sommeil. L’outil n’envoie aucune mesure et n’écrit rien dans le stockage du navigateur.">Your browser extracts only sleepmodel.csv from an Oura ZIP. If you choose Apple Health, it scans the XML for sleep periods. The viewer sends no readings and writes nothing to browser storage.</p>
  <p data-fr="Lors du chargement de la page publique, GitHub Pages reçoit votre adresse IP. Pour une utilisation hors ligne, enregistrez l’outil vide et déconnectez-vous avant d’ouvrir votre export.">Opening the public page sends your IP address to GitHub Pages. To work offline, save an empty copy and disconnect before opening your export.</p>
  <p data-fr="Effacez la vue ou fermez l’onglet pour libérer vos données. Vos fichiers et téléchargements restent sur votre appareil. Les affiches peuvent aussi révéler des habitudes de sommeil.">Clear the view or close this tab to release your readings. Your original files and saved reports stay on your device. Even a poster can reveal sleep patterns.</p>
  <button class="secondary" id="offline-copy"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Enregistrer une copie vide">Save an empty copy</span></button>

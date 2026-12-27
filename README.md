@@ -17,7 +17,7 @@ self-host the dashboard with Streamlit, Grafana and PostgreSQL to track sleep, H
 
 | What do you want to do? | Start here | Requirements |
 | --- | --- | --- |
-| Explore my sleep history | [Open the browser viewer](https://maximemichaud.github.io/oura-dashboard/) | Oura ZIP or sleep CSV. No installation or API key |
+| Explore my sleep history | [Open the browser viewer](https://maximemichaud.github.io/oura-dashboard/) | Oura ZIP, sleep CSV or [Apple Health export](docs/sleep-year.md#use-an-apple-health-export). No installation or API key |
 | Explore scores, steps and workouts from my files | [Open an export in Streamlit](#connect-for-one-session) | Docker and the extracted CSV files |
 | Read live data for one session | [Connect to Oura](#connect-for-one-session) | Docker, an Oura account and an OAuth app |
 | Keep a self-hosted dashboard with automatic sync | [Start the full stack](#keep-your-history-on-your-server) | Docker Compose, Make, an Oura account and an OAuth app |
@@ -29,9 +29,15 @@ Sign in to [Oura Membership Hub](https://membership.ouraring.com/) and choose **
 When it's ready, open the ZIP in the [viewer](https://maximemichaud.github.io/oura-dashboard/).
 If you already have `App Data/sleepmodel.csv`, choose that file directly.
 
+**Waiting for your export?** If Oura already writes sleep to Apple Health, choose
+**Use an Apple Health export**. Select one source to avoid counting the same night twice.
+The viewer [estimates sleep from recorded intervals](docs/sleep-year.md#use-an-apple-health-export)
+on your device. Times can differ from the Oura app.
+
 * Switch between time asleep, deep sleep, heart rate variability (HRV), lowest heart rate, bedtime and wake-up.
   Zoom into a month or inspect a single night. Only measures present in the file appear.
-* Compare the same dates across years or the two halves of one history. See the median and count for each group.
+* Compare matching dates across years, or split your history in half, even across New Year's Day.
+  See the median and count for each group.
 * **Save offline HTML** gives you an empty viewer you can open while disconnected.
   **Save** keeps your private report, including all imported nights. **Make a poster** creates a PNG
   with dates and numbers hidden by default. [File formats and privacy](docs/sleep-year.md#work-offline).

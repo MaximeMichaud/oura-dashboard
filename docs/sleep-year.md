@@ -3,8 +3,8 @@
 [Open the viewer](https://maximemichaud.github.io/oura-dashboard/) · [Français](sleep-year.fr.md) · [Full dashboard](../README.md#quick-start)
 
 **Did you sleep longer than on the same dates last year?** Open an Oura export, select a year
-and choose **Time asleep**. Look at the count under each median. Choose **Only dates measured
-in both years** to compare the same calendar dates. You can start with a single night.
+and choose **Time asleep**. Look at the count under each median. Only dates measured in both
+years count by default. You can start with a single night.
 
 [![Sleep year showing measured nights and the difference on matching dates, with synthetic test records](images/sleep-year.png)](https://maximemichaud.github.io/oura-dashboard/)
 
@@ -25,6 +25,31 @@ The viewer needs a recent browser with JavaScript. It works without Docker, an A
 or your Oura password. It never connects to your ring. For automatic imports, see
 [the separate OAuth setup](setup.md#authorize-oura).
 
+## Use an Apple Health export
+
+If you [already sync Oura sleep to Apple Health](https://support.ouraring.com/hc/en-us/articles/360025438734-Apple-Health-Integration),
+you can use those records while you wait. This is an alternative for the browser viewer only.
+
+1. In Health on iPhone, tap your picture or initials. Choose
+   [Export All Health Data](https://support.apple.com/guide/iphone/share-your-health-data-iph5ede58c3d/ios).
+   Save the ZIP to a private location. **It contains your entire Health export.**
+2. Choose **Use an Apple Health export** in the [viewer](https://maximemichaud.github.io/oura-dashboard/).
+   Choose the ZIP or the extracted `export.xml`. The browser scans that XML on your device and
+   keeps only sleep intervals. For extra privacy, [save the empty viewer first](#work-offline).
+3. Choose one source, such as Oura. Records from a watch or another app stay separate.
+   **See my nights** opens the report. The saved HTML omits source names and raw intervals.
+
+The viewer **estimates** sleep from the selected source. It joins sleep segments up to
+90 minutes apart. Gaps and awake time add nothing, and overlapping seconds count only once.
+For each wake date, it keeps the longest measured period, even if the only record is a nap.
+Sleep start and end come from the first and last moments asleep. The XML offsets may differ
+from the original time zone when traveling. Deep sleep appears only for complete, consistent
+stage data. The viewer does not infer HRV or heart rate from other Health records.
+
+The XML limit is 3 GiB and two million sleep records. Use **Cancel** to stop a large import.
+If the ZIP format is unsupported, unzip it first and choose the main XML, leaving out the
+CDA summary. If Health has only time in bed, use the Oura export instead.
+
 ## Work offline
 
 Choose **Save offline HTML** before opening any data. Disconnect and open the saved
@@ -36,7 +61,8 @@ directly from disk. No local web server is needed.
 * **Opening your file** processes it in the tab. There is no upload, analytics or browser storage.
   Select **Clear** to remove the readings from the view and open a different file.
 * **Save** downloads a private, **unencrypted** HTML report with all years you opened, including
-  the dates and nightly measurements behind the chart. It leaves out the original files,
+  the dates and nightly measurements behind the chart. It also keeps your selected year, measure,
+  comparison, language, zoom and selected night. It leaves out the original files, source names,
   record IDs and comments. Close the tab when finished. Clearing the view leaves files on disk.
 * **Make a poster** creates a PNG. By default, strokes are arranged by value. The image omits
   calendar dates and numeric labels. It still reflects the distribution of your readings.
@@ -45,7 +71,8 @@ directly from disk. No local web server is needed.
 
 ## Read the chart
 
-Each stroke represents one main sleep on its Oura date. A short gray mark means the selected
+Each stroke represents one main sleep on its Oura date, or one estimated period on its wake date
+for an Apple Health export. A short gray mark means the selected
 measure is absent. Longer strokes show higher values within that year. Colors use the year's
 range, so compare numbers across years. Zoom into a month to see individual dates or use
 the date field and arrows. **See the nightly readings** provides a table.
@@ -57,12 +84,16 @@ the date field and arrows. **See the nightly readings** provides a table.
 * **Coverage.** Each measure has its own start and end dates and count. A missing night never
   enters a median as zero. Zero deep sleep is a reading. Zero total sleep, heart rate or HRV
   is treated as missing. The year and month views use the same color scale.
-* **Two years.** The comparison uses the first and last dates measured for the selected field
-  in the selected year. The other year uses the same month and day boundaries. With matching
-  dates enabled, missing readings are removed from both groups. February 29 can only match
-  another February 29. The ring still shows all readings for the selected year.
-* **One year.** The comparison splits the observed calendar span into two halves. When a period has an odd
-  number of days, the middle day goes into the second half. A single date shows its reading.
+* **Two years.** The default comparison includes only month and day pairs measured in both
+  years for the selected field. February 29 can only match another February 29. The ring still shows all
+  readings for the selected year. Uncheck **Only dates measured in both years** to compare all
+  readings between the selected year's first and last measured dates in each year. Different gaps
+  can change the direction of the difference.
+* **History.** With a single year or fewer than five common dates in the default comparison,
+  the viewer splits the entire observed calendar span for that measure in half. This works across
+  New Year's Day. The middle day of an odd span goes into the second half. A single date shows its
+  reading. When multiple years are available, the comparison menu lets you switch between a year
+  and **History**. The chart and poster always show just the selected year.
 * **Differences.** The later half minus the earlier half, the selected year minus the comparison
   year, or weekends minus weekdays. Changes compare the rounded medians. Each group needs
   five readings to show a difference. A change alone cannot explain its cause.
@@ -93,4 +124,4 @@ combining files. If some rows are unusable, the viewer displays a count.
 
 A spreadsheet may change dates, encoding or column names. Retry with the original file.
 If you [report a problem](https://github.com/MaximeMichaud/oura-dashboard/issues/new/choose),
-include your browser and the error message. Keep your real ZIP, CSV, report and dates private.
+include your browser and the error message. Keep your real ZIP, CSV, XML, report and dates private.

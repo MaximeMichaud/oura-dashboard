@@ -18,7 +18,7 @@ body:
     attributes:
       label: Where does it happen?
       options:
-        - Sleep year (browser, ZIP or CSV)
+        - Sleep year (browser, Oura or Apple Health)
         - Oura export files in Streamlit (beta)
         - Standalone sample data
         - Compose demo

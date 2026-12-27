@@ -21,7 +21,7 @@ try {
   await page.addStyleTag({
     content: `
   .wrap{width:1064px} .top{height:0;border:0;position:relative;top:72px}
-  nav, .intro .actions, .private, .feature, .formats, .more, footer{display:none}
+  nav, .intro .actions, .private, .apple-link, .feature, .formats, .more, footer{display:none}
   .brand{font-size:25px;gap:11px} .brand svg{width:38px;height:38px}
   .intro{grid-template-columns:48fr 52fr;height:630px;min-height:0;padding:0}
   .intro h1{font-size:108px;margin:0 0 32px}
