@@ -522,6 +522,30 @@ def test_terminal_defaults_to_the_latest_year_with_a_main_night(terminal, capsys
     assert _payload(capsys.readouterr().out)["nights"] == EXPECTED
 
 
+@pytest.mark.parametrize(
+    ("zone", "midnight_utc"),
+    [("America/Toronto", "2027-01-01T05:00:00Z"), ("Pacific/Kiritimati", "2026-12-31T10:00:00Z")],
+)
+def test_terminal_year_follows_local_midnight_and_waits_for_measured_sleep(
+    terminal, capsys, monkeypatch, zone, midnight_utc
+):
+    monkeypatch.setenv("USER_TIMEZONE", zone)
+    midnight = datetime.fromisoformat(midnight_utc)
+    clock = Mock()
+    monkeypatch.setattr(cli, "datetime", clock)
+    last = _night("2026-12-31")
+    first = _night("2027-01-01")
+    for instant, record, expected in [
+        (midnight - timedelta(seconds=1), first, last),
+        (midnight, first, first),
+        (midnight, _night("2027-01-01", sleep=None), last),
+    ]:
+        clock.now.side_effect = lambda tz, now=instant: now.astimezone(tz)
+        terminal(last, record)
+        assert cli.main(["year"]) == 0
+        assert [n["day"] for n in _payload(capsys.readouterr().out)["nights"]] == [expected["day"]]
+
+
 def test_terminal_marks_the_demo(terminal, monkeypatch, capsys):
     terminal(*NIGHTS)
     monkeypatch.setenv("OURA_DEMO_ONLY", "true")
