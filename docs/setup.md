@@ -185,6 +185,12 @@ If Oura refuses access to specific readings, Streamlit lists them above the page
 Check the app's permissions and your membership, then choose **Check access again**.
 If you changed the permissions, authorize the app again.
 
+**Refresh readings** in the sidebar keeps your filters and connection. With the live API, it
+reads the current page from Oura again. Otherwise the session can reuse a response for five
+minutes. A chart uses the history already read for its cards when they share an end date.
+With PostgreSQL, opening a page checks for a newer import or a refreshed sleep history.
+Refresh readings also picks up manual database edits. It does not run the importer.
+
 For a temporary connection failure, choose **Try again** in the same tab. Reloading the
 browser would end a connection you made in the page. If Oura limits requests, wait for the
 number of seconds shown. Switching pages or trying early will not shorten that wait.

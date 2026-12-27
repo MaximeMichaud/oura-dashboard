@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* Keep cards and daily charts in sync after an import. **Refresh readings** reloads the source in the current session.
+* Keep daily scores and resilience levels when the contributors are null, and stress durations when the summary is blank.
+* Explore all nine readiness contributors by group. The temperature baseline now crosses missing days while readings stay blank.
+* Keep the sleep schedule and nap downloads and the comparison controls in place while tables and charts load.
 * Show local dates on activity blocks that fall outside the Oura day. Display workout times in the selected time zone, count overlapping minutes once per day and leave unknown durations blank.
 * Use the last activity record for a day and the last version of a workout when Oura repeats them across API pages.
 * Keep both copies of a repeated midnight on the right day in Heart Rate and Ring. Count corrected samples once and round heart rate averages consistently in live and synced views.

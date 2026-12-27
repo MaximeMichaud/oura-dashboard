@@ -39,17 +39,34 @@ def _sample_bounds(start: date, end: date, display_timezone: str) -> dict:
     }
 
 
+def _cached_read(ttl=300):
+    """Share results only across page views of the same database revision."""
+    return st.cache_data(
+        ttl=ttl,
+        show_spinner=False,
+        max_entries=32,
+        hash_funcs={f"{__name__}.PostgresProvider": lambda provider: provider._revision},
+    )
+
+
 class PostgresProvider:
     """Reads data from PostgreSQL (same DB as Grafana)."""
 
+    _revision = None
+
     def test_connection(self):
+        # This probe already runs on every page. Ingestion commits the sync
+        # log per collection, then refreshes sleep_primary in a separate step.
         from sqlalchemy import text
 
         with get_engine().connect() as conn:
-            conn.execute(text("SELECT 1"))
+            row = conn.execute(
+                text("SELECT (SELECT max(updated_at) FROM sync_log), (SELECT max(updated_at) FROM sleep_primary)")
+            ).one()
+        self._revision = (*row, st.session_state.get("postgres_refresh"))
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def first_recorded_day(_self, timezone_name: str) -> date | None:
+    @_cached_read()
+    def first_recorded_day(self, timezone_name: str) -> date | None:
         """Find the start of locally stored history without scanning high-frequency samples."""
         result = query_df(
             """
@@ -81,8 +98,8 @@ class PostgresProvider:
     # ------------------------------------------------------------------
     # Latest single values
     # ------------------------------------------------------------------
-    @st.cache_data(ttl=300, show_spinner=False)
-    def latest_scores(_self, end_date: date) -> dict:
+    @_cached_read()
+    def latest_scores(self, end_date: date) -> dict:
         """Latest usable daily scores for the stat cards, each with the day it was recorded."""
         # Reading the optional key from the row also works before the algorithm_version migration.
         sql = """
@@ -158,13 +175,13 @@ class PostgresProvider:
     # ------------------------------------------------------------------
     # Time-filtered trends
     # ------------------------------------------------------------------
-    @st.cache_data(ttl=300, show_spinner=False)
-    def period_readings(_self, start: date, end: date) -> list[dict]:
+    @_cached_read()
+    def period_readings(self, start: date, end: date) -> list[dict]:
         with get_engine().connect() as connection, connection.connection.cursor() as cursor:
             return read_dates(cursor, start, end)
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def scores_trend(_self, start: date, end: date, *, include_steps: bool = True) -> pd.DataFrame:
+    @_cached_read()
+    def scores_trend(self, start: date, end: date, *, include_steps: bool = True) -> pd.DataFrame:
         steps = ", a.steps" if include_steps else ""
         activity = "FULL OUTER JOIN daily_activity a USING (day)" if include_steps else ""
         return query_df(
@@ -179,8 +196,8 @@ class PostgresProvider:
             {"start": start, "end": end},
         )
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def sleep_duration_breakdown(_self, start: date, end: date) -> pd.DataFrame:
+    @_cached_read()
+    def sleep_duration_breakdown(self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             """
             SELECT day, total_sleep,
@@ -195,8 +212,8 @@ class PostgresProvider:
             {"start": start, "end": end},
         )
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def sleep_contributors_latest(_self, end_date: date) -> pd.DataFrame:
+    @_cached_read()
+    def sleep_contributors_latest(self, end_date: date) -> pd.DataFrame:
         return query_df(
             """
             SELECT contributors_deep_sleep AS "Deep Sleep",
@@ -213,8 +230,8 @@ class PostgresProvider:
             {"end": end_date},
         )
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def steps_30d(_self, end_date: date) -> pd.DataFrame:
+    @_cached_read()
+    def steps_30d(self, end_date: date) -> pd.DataFrame:
         from datetime import timedelta
 
         start = end_date - timedelta(days=30)
@@ -226,15 +243,15 @@ class PostgresProvider:
             {"start": start, "end": end_date},
         )
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def primary_sleep_ends(_self, start: date, end: date) -> pd.DataFrame:
+    @_cached_read()
+    def primary_sleep_ends(self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             "SELECT day, bedtime_end FROM sleep_primary WHERE day BETWEEN :start AND :end ORDER BY day",
             {"start": start, "end": end},
         )
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def sleep_schedule(_self, start: date, end: date) -> pd.DataFrame:
+    @_cached_read()
+    def sleep_schedule(self, start: date, end: date) -> pd.DataFrame:
         """Main sleeps with the start of their samples, whose text may keep the UTC offset that TIMESTAMPTZ drops."""
         return query_df(
             """
@@ -246,8 +263,8 @@ class PostgresProvider:
             {"start": start, "end": end},
         )
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def spo2_trend(_self, start: date, end: date) -> pd.DataFrame:
+    @_cached_read()
+    def spo2_trend(self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             """
             SELECT day, NULLIF(spo2_percentage_average, 0) AS spo2
@@ -256,8 +273,8 @@ class PostgresProvider:
             {"start": start, "end": end},
         )
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def hrv_vs_readiness(_self, start: date, end: date) -> pd.DataFrame:
+    @_cached_read()
+    def hrv_vs_readiness(self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             """
             SELECT dr.day, CASE WHEN sp.average_hrv > 0 THEN sp.average_hrv END AS hrv, dr.score AS readiness
@@ -269,8 +286,8 @@ class PostgresProvider:
             {"start": start, "end": end},
         )
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def weekly_trends(_self, start: date, end: date, *, end_complete: bool = False) -> dict[str, pd.DataFrame]:
+    @_cached_read()
+    def weekly_trends(self, start: date, end: date, *, end_complete: bool = False) -> dict[str, pd.DataFrame]:
         """Weekly averages and counts. Leave unfinished days out of step totals."""
         result = {}
         for table, col, alias, until in [
@@ -301,8 +318,8 @@ class PostgresProvider:
         )
         return result
 
-    @st.cache_data(ttl=60, show_spinner=False)
-    def sync_status(_self) -> pd.DataFrame:
+    @_cached_read(ttl=60)
+    def sync_status(self) -> pd.DataFrame:
         return query_df("""
             SELECT endpoint, last_sync_date, updated_at, last_success_at, last_error, consecutive_failures,
                    CASE
@@ -317,8 +334,8 @@ class PostgresProvider:
     # ------------------------------------------------------------------
     # Sleep page
     # ------------------------------------------------------------------
-    @st.cache_data(ttl=300, show_spinner=False)
-    def latest_sleep_episode(_self, start: date, end: date) -> dict | None:
+    @_cached_read()
+    def latest_sleep_episode(self, start: date, end: date) -> dict | None:
         frame = query_df(
             """
             SELECT type, bedtime_start, bedtime_end FROM sleep
@@ -330,8 +347,8 @@ class PostgresProvider:
         )
         return frame.iloc[0].to_dict() if not frame.empty else None
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def available_nights(_self, start: date, end: date) -> list[date]:
+    @_cached_read()
+    def available_nights(self, start: date, end: date) -> list[date]:
         df = query_df(
             """
             SELECT DISTINCT day FROM sleep
@@ -342,8 +359,8 @@ class PostgresProvider:
         )
         return df["day"].tolist()
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def sleep_session(_self, night: date) -> dict | None:
+    @_cached_read()
+    def sleep_session(self, night: date) -> dict | None:
         df = query_df(
             """
             SELECT * FROM sleep
@@ -358,8 +375,8 @@ class PostgresProvider:
         session["average_hrv"] = nightly_hrv(session.get("average_hrv"))
         return session
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def sleep_phases_pie(_self, night: date) -> dict:
+    @_cached_read()
+    def sleep_phases_pie(self, night: date) -> dict:
         df = query_df(
             """
             SELECT deep_sleep/60.0 AS deep, light_sleep/60.0 AS light,
@@ -371,8 +388,8 @@ class PostgresProvider:
         )
         return df.iloc[0].to_dict() if not df.empty else {}
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def sleep_phases_stacked(_self, start: date, end: date) -> pd.DataFrame:
+    @_cached_read()
+    def sleep_phases_stacked(self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             """
             SELECT day,
@@ -387,8 +404,8 @@ class PostgresProvider:
             {"start": start, "end": end},
         )
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def sleep_hrv_trend(_self, start: date, end: date) -> pd.DataFrame:
+    @_cached_read()
+    def sleep_hrv_trend(self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             """
             SELECT day, CASE WHEN average_hrv > 0 THEN average_hrv END AS hrv
@@ -399,8 +416,8 @@ class PostgresProvider:
             {"start": start, "end": end},
         )
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def sleep_resting_hr_trend(_self, start: date, end: date) -> pd.DataFrame:
+    @_cached_read()
+    def sleep_resting_hr_trend(self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             """
             SELECT day, lowest_heart_rate AS hr
@@ -411,8 +428,8 @@ class PostgresProvider:
             {"start": start, "end": end},
         )
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def sleep_efficiency_trend(_self, start: date, end: date) -> pd.DataFrame:
+    @_cached_read()
+    def sleep_efficiency_trend(self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             """
             SELECT day, efficiency
@@ -423,8 +440,8 @@ class PostgresProvider:
             {"start": start, "end": end},
         )
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def sleep_contributors_table(_self, start: date, end: date) -> pd.DataFrame:
+    @_cached_read()
+    def sleep_contributors_table(self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             """
             SELECT day::text AS "Date", score AS "Score",
@@ -442,8 +459,8 @@ class PostgresProvider:
             {"start": start, "end": end},
         )
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def sleep_latency_trend(_self, start: date, end: date) -> pd.DataFrame:
+    @_cached_read()
+    def sleep_latency_trend(self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             """
             SELECT day, latency / 60.0 AS latency_min
@@ -454,8 +471,8 @@ class PostgresProvider:
             {"start": start, "end": end},
         )
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def sleep_breathing_trend(_self, start: date, end: date) -> pd.DataFrame:
+    @_cached_read()
+    def sleep_breathing_trend(self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             """
             SELECT day, average_breath AS breath
@@ -466,8 +483,8 @@ class PostgresProvider:
             {"start": start, "end": end},
         )
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def optimal_bedtime(_self, end_date: date) -> dict:
+    @_cached_read()
+    def optimal_bedtime(self, end_date: date) -> dict:
         df = query_df(
             """
             SELECT day, optimal_bedtime_start, optimal_bedtime_end, recommendation
@@ -477,8 +494,8 @@ class PostgresProvider:
         )
         return df.iloc[0].to_dict() if not df.empty else {}
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def nap_frequency(_self, start: date, end: date) -> pd.DataFrame:
+    @_cached_read()
+    def nap_frequency(self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             """
             SELECT day, count(*) AS naps
@@ -489,8 +506,8 @@ class PostgresProvider:
             {"start": start, "end": end},
         )
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def sleep_episodes(_self, start: date, end: date) -> pd.DataFrame:
+    @_cached_read()
+    def sleep_episodes(self, start: date, end: date) -> pd.DataFrame:
         """Every stored episode with its type, rest and deleted ones included. data.sleep_totals decides what counts."""
         return query_df(
             """
@@ -504,8 +521,8 @@ class PostgresProvider:
     # ------------------------------------------------------------------
     # Readiness page
     # ------------------------------------------------------------------
-    @st.cache_data(ttl=300, show_spinner=False)
-    def readiness_latest(_self, end_date: date) -> dict:
+    @_cached_read()
+    def readiness_latest(self, end_date: date) -> dict:
         """Latest score, temperature deviation and contributors, each with its own day."""
         df = query_df(
             """
@@ -543,8 +560,8 @@ class PostgresProvider:
         )
         return df.iloc[0].to_dict() if not df.empty else {}
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def readiness_trend(_self, start: date, end: date) -> pd.DataFrame:
+    @_cached_read()
+    def readiness_trend(self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             """
             SELECT day, score FROM daily_readiness
@@ -553,8 +570,8 @@ class PostgresProvider:
             {"start": start, "end": end},
         )
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def readiness_contributors_trend(_self, start: date, end: date) -> pd.DataFrame:
+    @_cached_read()
+    def readiness_contributors_trend(self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             """
             SELECT day, score,
@@ -573,8 +590,8 @@ class PostgresProvider:
             {"start": start, "end": end},
         )
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def readiness_temp_trend(_self, start: date, end: date) -> pd.DataFrame:
+    @_cached_read()
+    def readiness_temp_trend(self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             """
             SELECT day, temperature_deviation AS temp
@@ -587,8 +604,8 @@ class PostgresProvider:
     # ------------------------------------------------------------------
     # Activity page
     # ------------------------------------------------------------------
-    @st.cache_data(ttl=300, show_spinner=False)
-    def activity_latest(_self, end_date: date) -> dict:
+    @_cached_read()
+    def activity_latest(self, end_date: date) -> dict:
         df = query_df(
             """
             SELECT day, score, active_calories, total_calories, steps,
@@ -612,8 +629,8 @@ class PostgresProvider:
         )
         return df.iloc[0].to_dict() if not df.empty else {}
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def activity_intervals(_self, start: date, end: date) -> pd.DataFrame:
+    @_cached_read()
+    def activity_intervals(self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             """
             SELECT day, activity_start, class_5_min FROM daily_activity
@@ -622,8 +639,8 @@ class PostgresProvider:
             {"start": start, "end": end},
         )
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def activity_trend(_self, start: date, end: date) -> pd.DataFrame:
+    @_cached_read()
+    def activity_trend(self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             """
             SELECT day, active_calories, total_calories, steps, non_wear_time,
@@ -637,8 +654,8 @@ class PostgresProvider:
             {"start": start, "end": end},
         )
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def workouts(_self, start: date, end: date) -> pd.DataFrame:
+    @_cached_read()
+    def workouts(self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             """
             SELECT day, activity, calories, distance,
@@ -653,8 +670,8 @@ class PostgresProvider:
     # ------------------------------------------------------------------
     # Body page
     # ------------------------------------------------------------------
-    @st.cache_data(ttl=300, show_spinner=False)
-    def stress_latest(_self, end_date: date) -> dict:
+    @_cached_read()
+    def stress_latest(self, end_date: date) -> dict:
         """Latest durations, each with its own day.
 
         day_summary stays the newest day's own summary, possibly missing. latest_scores has the last usable one.
@@ -681,8 +698,8 @@ class PostgresProvider:
         )
         return df.iloc[0].to_dict() if not df.empty else {}
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def stress_trend(_self, start: date, end: date) -> pd.DataFrame:
+    @_cached_read()
+    def stress_trend(self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             """
             SELECT day, stress_high / 3600.0 AS stress_h,
@@ -693,8 +710,8 @@ class PostgresProvider:
             {"start": start, "end": end},
         )
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def resilience_latest(_self, end_date: date) -> dict:
+    @_cached_read()
+    def resilience_latest(self, end_date: date) -> dict:
         """Latest level and contributors, each with its own day."""
         df = query_df(
             """
@@ -718,8 +735,8 @@ class PostgresProvider:
         )
         return df.iloc[0].to_dict() if not df.empty else {}
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def resilience_timeline(_self, start: date, end: date) -> pd.DataFrame:
+    @_cached_read()
+    def resilience_timeline(self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             """
             SELECT day, level FROM daily_resilience
@@ -728,8 +745,8 @@ class PostgresProvider:
             {"start": start, "end": end},
         )
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def cardio_age_trend(_self, start: date, end: date) -> pd.DataFrame:
+    @_cached_read()
+    def cardio_age_trend(self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             """
             SELECT day, vascular_age, pulse_wave_velocity, to_jsonb(c)->>'algorithm_version' AS algorithm_version
@@ -739,8 +756,8 @@ class PostgresProvider:
             {"start": start, "end": end},
         )
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def vo2_max_trend(_self, start: date, end: date) -> pd.DataFrame:
+    @_cached_read()
+    def vo2_max_trend(self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             """
             SELECT day, vo2_max FROM daily_vo2_max
@@ -749,8 +766,8 @@ class PostgresProvider:
             {"start": start, "end": end},
         )
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def spo2_latest(_self, end_date: date) -> dict:
+    @_cached_read()
+    def spo2_latest(self, end_date: date) -> dict:
         """Latest breathing disturbance index with its own day.
 
         spo2 stays the newest day's own average, None if unmeasured. latest_scores has the last usable one.
@@ -787,8 +804,8 @@ class PostgresProvider:
     def heart_rate_summary(self, start: date, end: date) -> dict:
         return self._heart_rate_summary(start, end, _display_timezone())
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def _heart_rate_summary(_self, start: date, end: date, display_timezone: str) -> dict:
+    @_cached_read()
+    def _heart_rate_summary(self, start: date, end: date, display_timezone: str) -> dict:
         df = query_df(
             f"""
             SELECT (array_agg(bpm ORDER BY timestamp DESC))[1] AS latest,
@@ -802,8 +819,8 @@ class PostgresProvider:
     def heart_rate_series(self, start: date, end: date) -> pd.DataFrame:
         return self._heart_rate_series(start, end, _display_timezone())
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def _heart_rate_series(_self, start: date, end: date, display_timezone: str) -> pd.DataFrame:
+    @_cached_read()
+    def _heart_rate_series(self, start: date, end: date, display_timezone: str) -> pd.DataFrame:
         return query_df(
             f"""
             SELECT date_bin(interval '15 minutes', timestamp, TIMESTAMPTZ '2000-01-01') AS timestamp,
@@ -817,8 +834,8 @@ class PostgresProvider:
     def heart_rate_daily(self, start: date, end: date) -> pd.DataFrame:
         return self._heart_rate_daily(start, end, _display_timezone())
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def _heart_rate_daily(_self, start: date, end: date, display_timezone: str) -> pd.DataFrame:
+    @_cached_read()
+    def _heart_rate_daily(self, start: date, end: date, display_timezone: str) -> pd.DataFrame:
         return query_df(
             f"""
             SELECT (timestamp AT TIME ZONE :tz)::date AS day, MIN(bpm) AS minimum,
@@ -832,8 +849,8 @@ class PostgresProvider:
     def heart_rate_sources(self, start: date, end: date) -> pd.DataFrame:
         return self._heart_rate_sources(start, end, _display_timezone())
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def _heart_rate_sources(_self, start: date, end: date, display_timezone: str) -> pd.DataFrame:
+    @_cached_read()
+    def _heart_rate_sources(self, start: date, end: date, display_timezone: str) -> pd.DataFrame:
         return query_df(
             f"""
             SELECT source, COUNT(*) AS count FROM heartrate
@@ -842,8 +859,8 @@ class PostgresProvider:
             _sample_bounds(start, end, display_timezone),
         )
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def sessions(_self, start: date, end: date) -> pd.DataFrame:
+    @_cached_read()
+    def sessions(self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             """
             SELECT day, type, mood, start_datetime,
@@ -853,8 +870,8 @@ class PostgresProvider:
             {"start": start, "end": end},
         )
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def tags(_self, start: date, end: date) -> pd.DataFrame:
+    @_cached_read()
+    def tags(self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             """
             SELECT timestamp AS time, 'Tag' AS kind,
@@ -879,8 +896,8 @@ class PostgresProvider:
             {"start": start, "end": end},
         )
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def tag_mentions(_self, start: date, end: date) -> pd.DataFrame:
+    @_cached_read()
+    def tag_mentions(self, start: date, end: date) -> pd.DataFrame:
         """One row per tag name and entry with its Oura days, without comments."""
         return query_df(
             """
@@ -895,8 +912,8 @@ class PostgresProvider:
             {"start": start, "end": end},
         )
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def rest_modes(_self, start: date, end: date) -> pd.DataFrame:
+    @_cached_read()
+    def rest_modes(self, start: date, end: date) -> pd.DataFrame:
         return query_df(
             """
             SELECT start_day, end_day, start_time, end_time, episodes
@@ -909,8 +926,8 @@ class PostgresProvider:
     def battery_series(self, start: date, end: date) -> pd.DataFrame:
         return self._battery_series(start, end, _display_timezone())
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def _battery_series(_self, start: date, end: date, display_timezone: str) -> pd.DataFrame:
+    @_cached_read()
+    def _battery_series(self, start: date, end: date, display_timezone: str) -> pd.DataFrame:
         return query_df(
             f"""
             SELECT timestamp, level, charging, in_charger FROM ring_battery_level
@@ -919,8 +936,8 @@ class PostgresProvider:
             _sample_bounds(start, end, display_timezone),
         )
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def ring_configurations(_self) -> pd.DataFrame:
+    @_cached_read()
+    def ring_configurations(self) -> pd.DataFrame:
         return query_df(
             """
             SELECT color, design, firmware_version, hardware_type, set_up_at, size
@@ -928,8 +945,8 @@ class PostgresProvider:
             """
         )
 
-    @st.cache_data(ttl=300, show_spinner=False)
-    def personal_profile(_self) -> dict:
+    @_cached_read()
+    def personal_profile(self) -> dict:
         df = query_df("SELECT age, weight, height, biological_sex FROM personal_info LIMIT 1")
         return df.iloc[0].to_dict() if not df.empty else {}
 

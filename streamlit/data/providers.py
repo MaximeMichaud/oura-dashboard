@@ -93,6 +93,12 @@ class _ApiConnection(ApiProvider):
         self._answered: set[str] = set()
         self._start_notice(None)
 
+    def refreshed(self):
+        """Use a fresh cache even if an older request is still finishing in another rerun."""
+        fresh = _ApiConnection(self._token)
+        fresh._retry_at = self._retry_at
+        return fresh
+
     def _request(self, url, params):
         if self._notice is not None and time.monotonic() < self._retry_at:
             self._rate_limit()
@@ -335,6 +341,14 @@ def _shared_across_pages():
     return ctx.run_with_active_hash(ctx.pages_manager.main_script_hash) if ctx else nullcontext()
 
 
+def _refresh_readings():
+    if st.session_state.get("provider_mode") == "api":
+        _use_provider(st.session_state["provider"].refreshed(), "api")
+    else:
+        # Only this session should bypass results from the same database revision.
+        st.session_state["postgres_refresh"] = time.monotonic_ns()
+
+
 def show_provider_sidebar():
     """Show the current source and, for the Oura API, a way to change the connection."""
     mode = st.session_state.get("provider_mode")
@@ -366,6 +380,13 @@ def show_provider_sidebar():
                 st.divider()
                 st.caption("OAuth")
                 _show_oauth_setup()
+        if mode in ("api", "postgresql"):
+            help_text = (
+                "Read from Oura again in this session. Results are normally reused for up to five minutes."
+                if mode == "api"
+                else "Read the database again. This does not start an import from Oura."
+            )
+            st.button("Refresh readings", on_click=_refresh_readings, help=help_text, icon=":material/refresh:")
 
 
 def _show_connection_screen():
