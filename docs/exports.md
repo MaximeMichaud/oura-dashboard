@@ -205,11 +205,26 @@ Each date must be unique. Leave missing measurements empty. The difference is Ou
 minus the other device, so 420 minutes against 405 gives **+15**. A missing value on either side
 leaves the difference blank. Each device keeps its own scores.
 
-* Use `YYYY-MM-DD` to avoid ambiguous dates. A semicolon separator and decimal commas are supported.
-* The limit is 1 MiB and 20,000 rows. Values must be between 1 and 1,440 minutes. At least one must
-  exceed 24 to prevent accidentally importing a column of hours.
+* Use `YYYY-MM-DD` to avoid ambiguous dates. If your spreadsheet uses a decimal comma, save with
+  semicolons between columns (`2026-12-03;405,5`) or quote the number (`2026-12-03,"405,5"`).
+  For quoted decimal commas, use one or two decimal places. Leave out thousands separators.
+* In a template, values must be between 1 and 1,440 minutes. At least one must exceed 24
+  to prevent accidentally importing a column of hours.
+* The limit is 1 MiB and 20,000 rows for the whole selection.
 * The CSV goes to your Streamlit server. Only upload to an installation you trust. The parsed data stays
   in session memory until you choose **Clear comparison** or the session expires. It never enters PostgreSQL.
+
+### Compare a watch across New Year
+
+In the [sleep year viewer](sleep-year.md#save-your-nights-as-a-spreadsheet), choose the watch
+as **source A**. Save its nights as CSV for each year you need. For December and January,
+select the original CSVs for both years in Streamlit, then choose **Compare selected CSVs**.
+Use one viewer file per year. For a filled-in template, use a single file covering the whole period.
+
+Check that you used the same watch throughout. The viewer omits device names. Streamlit
+shows the source type and years it received and rejects a mix of Apple Health and Oura files.
+The viewer's own comparison uses **B minus A**. With the ring as A and the watch as B,
+the sign is reversed in Streamlit, which always uses **Oura minus the other device**.
 
 ## Inspect daily heart rate
 

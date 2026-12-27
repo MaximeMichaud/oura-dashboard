@@ -153,6 +153,11 @@ You can reopen the CSV here or use its `day` and `sleep_minutes` columns in **Sl
 device names, raw intervals and the checks on the original Health file. Save the HTML
 report if you want to keep the checks or several years together.
 
+For a [watch comparison across New Year](exports.md#compare-a-watch-across-new-year),
+choose the watch as **source A**, save one CSV per year and select both files together
+in Streamlit. Check the watch before saving each file. Streamlit subtracts the watch
+reading from Oura's reading.
+
 ## Work offline
 
 Choose **Save offline HTML** before opening any data. Disconnect and open the saved

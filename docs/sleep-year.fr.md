@@ -159,6 +159,12 @@ Vous pouvez rouvrir le CSV ici ou utiliser ses colonnes `day` et `sleep_minutes`
 Il exclut les noms des appareils, les intervalles bruts et les vérifications de l’export Santé.
 Le bilan HTML permet de conserver ces vérifications et de regrouper plusieurs années.
 
+Pour comparer la bague à une montre de décembre à janvier, choisissez la montre comme
+**source A**, enregistrez un CSV par année et sélectionnez les deux fichiers ensemble
+dans Streamlit. Vérifiez que vous avez choisi la même montre pour les deux années, puis
+cliquez sur **Compare selected CSVs**.
+Streamlit soustrait la durée de la montre à celle d’Oura. Dans le lecteur, l’écart vaut B moins A.
+
 ## Garder le contrôle de vos données
 
 Pour tout faire hors ligne, choisissez **Enregistrer l’outil HTML** avant d’ouvrir votre export.

@@ -2,6 +2,7 @@
 
 import csv
 import io
+import re
 from datetime import date, datetime, timedelta
 from itertools import islice
 from math import nan
@@ -38,6 +39,11 @@ def template_csv(start: date, end: date) -> bytes:
 
 def read_minutes(data: bytes) -> dict[date, float]:
     """Read the minutes asleep for each day. A day without a value is left out, never set to zero."""
+    return _read_csv(data)[0]
+
+
+def _read_csv(data: bytes) -> tuple[dict[date, float], str | None, int]:
+    """Return the days with measurements, viewer source and number of input rows."""
     if len(data) > MAX_MEGABYTES * 1024 * 1024:
         raise CsvError(f"This file is larger than {MAX_MEGABYTES} MB. Keep one row per day.")
     try:
@@ -80,7 +86,11 @@ def read_minutes(data: bytes) -> dict[date, float]:
             origin = source
         lines.append(line)
         days.append(day)
-        minutes.append(_read_duration(duration.replace(",", ".") if semicolons else duration, line, viewer=viewer))
+        # In a comma-delimited export, csv.reader keeps a decimal comma in one
+        # cell only when it was quoted. Do not guess at thousands separators.
+        if semicolons or re.fullmatch(r"[0-9]+,[0-9]{1,2}", duration):
+            duration = duration.replace(",", ".")
+        minutes.append(_read_duration(duration, line, viewer=viewer))
 
     known = [value for value in minutes if value is not None]
     if not known:
@@ -95,7 +105,34 @@ def read_minutes(data: bytes) -> dict[date, float]:
         first_line[day] = line
         if value is not None:
             nights[day] = value
-    return nights
+    return nights, origin, len(days)
+
+
+def _read_uploads(uploads: list[UploadedFile]) -> tuple[dict[date, float], str | None]:
+    """Combine annual viewer files, never silently substituting one for another."""
+    if sum(file.size for file in uploads) > MAX_MEGABYTES * 1024 * 1024:
+        raise CsvError(f"Select at most {MAX_MEGABYTES} MB in total.")
+    nights = {}
+    years = set()
+    source = None
+    count = 0
+    for file in uploads:
+        readings, origin, rows = _read_csv(file.getvalue())
+        count += rows
+        if count > MAX_ROWS:
+            raise CsvError(f"Select at most {MAX_ROWS:,} rows in total.")
+        if len(uploads) > 1:
+            if origin is None:
+                raise CsvError("Choose one template, or annual CSVs from the sleep year viewer.")
+            if source is not None and source != origin:
+                raise CsvError("Choose years from the same source. Apple Health and Oura cannot be combined.")
+            file_years = {day.year for day in readings}
+            if len(file_years) != 1 or years & file_years:
+                raise CsvError("Choose one CSV per year from the sleep year viewer.")
+            years.update(file_years)
+        nights.update(readings)
+        source = origin
+    return nights, source
 
 
 def _read_duration(text: str, line: int, *, viewer: bool = False) -> float | None:
@@ -197,17 +234,23 @@ def _remember(**values) -> None:
 
 
 def _load_file(key: str) -> None:
-    upload = st.session_state[key]
-    if not isinstance(upload, UploadedFile):
+    uploads = st.session_state.get(key)
+    if not uploads:
+        _remember(error="Choose a CSV with sleep times from the other device.")
         return
-    data = upload.getvalue()
-    # Streamlit keeps an upload until the session ends. Only the values below are needed.
-    ctx = get_script_run_ctx()
-    ctx.uploaded_file_mgr.remove_file(session_id=ctx.session_id, file_id=upload.file_id)
     try:
-        _remember(nights=read_minutes(data))
+        if not all(isinstance(upload, UploadedFile) for upload in uploads):
+            raise CsvError("A file is no longer available. Select all the files again.")
+        nights, source = _read_uploads(uploads)
+        _remember(nights=nights, source=source)
     except CsvError as error:
         _remember(error=str(error))
+    finally:
+        # Release every upload even if only one file in a selection is invalid.
+        ctx = get_script_run_ctx()
+        for upload in uploads:
+            if isinstance(upload, UploadedFile):
+                ctx.uploaded_file_mgr.remove_file(session_id=ctx.session_id, file_id=upload.file_id)
 
 
 def _load_sample(provider, end: date) -> None:
@@ -253,17 +296,26 @@ def _show_file_picker(provider, state: dict, start: date, end: date, demo: bool)
         if demo:
             st.button("Try a sample watch", icon=":material/watch:", on_click=_load_sample, args=(provider, end))
     key = f"sleep_comparison_file_{state.get('upload', 0)}"
-    st.file_uploader(
-        "Sleep time from the other device",
-        type="csv",
-        key=key,
-        max_upload_size=MAX_MEGABYTES,
-        on_change=_load_file,
-        args=(key,),
+    st.caption(
+        "Using the sleep year viewer? Select the annual CSVs for the same device together, "
+        "one per year. The viewer exports source A."
     )
+    # Uploads can finish in separate reruns. Process the user's whole selection once.
+    with st.form("sleep_comparison_files", clear_on_submit=True, border=False):
+        st.file_uploader(
+            "Sleep time from the other device",
+            type="csv",
+            accept_multiple_files=True,
+            key=key,
+            max_upload_size=MAX_MEGABYTES,
+        )
+        st.form_submit_button("Compare selected CSVs", on_click=_load_file, args=(key,))
     if "error" in state:
         st.error(state["error"])
-    st.caption("Your Streamlit server keeps these values in memory until you clear them or end the session.")
+    st.caption(
+        f"Up to {MAX_MEGABYTES} MB and {MAX_ROWS:,} rows in total. Your Streamlit server keeps these values in memory "
+        "until you clear them or end the session."
+    )
 
 
 def _show_comparison(provider, state: dict, start: date, end: date, demo: bool) -> None:
@@ -273,6 +325,16 @@ def _show_comparison(provider, state: dict, start: date, end: date, demo: bool) 
     elif demo:
         st.caption("Demo · Your file is compared with synthetic Oura nights.")
 
+    if source := state.get("source"):
+        years = {day.year for day in state["nights"]}
+        label = "Apple Health" if source == "apple-health" else "Oura"
+        st.caption(f"Other device · {label} · {', '.join(map(str, sorted(years)))}")
+        if source == "oura" and not demo:
+            st.warning("The other file also comes from Oura. Check that you are comparing two different devices.")
+        elif source == "apple-health":
+            st.caption("Apple Health CSVs omit device names. Check that source A was the same watch in every file.")
+        if any(year not in years for year in range(start.year, end.year + 1)):
+            st.info("Some years in this period are missing. Clear the comparison to select the annual CSVs together.")
     st.button("Clear comparison", icon=":material/delete:", on_click=_remember)
     if nights.empty:
         st.info("No sleep time from either device in this period.")

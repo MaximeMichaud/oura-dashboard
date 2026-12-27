@@ -374,10 +374,17 @@ test("a sleep comparison accepts a second CSV after an error and can be cleared"
   const night = await picker("Night").inputValue();
   assert.equal(template.split("\n")[0], "day,sleep_minutes");
   assert.ok(template.includes(`\n${night},\n`));
-  const upload = (data) =>
-    page.locator("input[type=file]").setInputFiles({ name: "watch.csv", mimeType: "text/csv", buffer: Buffer.from(data) });
+  const upload = async (data) => {
+    await page.locator("input[type=file]").setInputFiles({ name: "watch.csv", mimeType: "text/csv", buffer: Buffer.from(data) });
+    await page.getByTestId("stFileChipName").filter({ hasText: "watch.csv" }).waitFor();
+    const compare = page.getByRole("button", { name: "Compare selected CSVs" });
+    await settleControl(page, compare);
+    await compare.click();
+  };
   await upload("bad_header\nprivate_text\n");
   await page.getByText(/The first line must name/).waitFor();
+  await page.locator('[data-testid="stApp"][data-test-script-state="notRunning"]').waitFor();
+  assert.equal(await page.locator("input[type=file]").count(), 1);
   await page.getByText("watch.csv", { exact: true }).waitFor({ state: "detached" });
   assert.equal(await page.getByText(/private_text/).count(), 0);
   await upload(`day,sleep_minutes\n${night},405\n`);

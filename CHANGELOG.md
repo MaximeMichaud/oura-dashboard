@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Compare watch readings across New Year in Sleep by selecting both annual CSVs together. Read quoted decimal commas in spreadsheet templates.
 * Label the recorded date on single-night sleep charts and include years when sleep patterns or nap totals cross New Year.
 * Keep the most recent activity readings and the last group of contributors visible when a newer day is incomplete. Label older values with their dates.
 

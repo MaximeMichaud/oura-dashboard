@@ -240,8 +240,9 @@ The JSON keeps the daily score separate from the main sleep session.
 
 * **Use last night in [Home Assistant](docs/home-assistant.md).** A dedicated database login reads
   one view with the latest night. A freshness check helps automations skip stale readings. Optional, on the same Linux host.
-* **Compare a watch and a ring.** Open **Sleep** > **Compare with another device** > **Download template**.
-  Fill in your watch data and [compare time asleep](docs/exports.md#compare-two-devices) on each date.
+* **Compare a watch and a ring.** Open **Sleep** > **Compare with another device**.
+  [Fill in the template or select your watch's annual CSVs together](docs/exports.md#compare-two-devices)
+  to compare the same nights, even across New Year.
 * **Preview a week of oxygen data.** Open **Body** > **Export nightly SpO₂** to review up to seven averages.
   The [Apple Shortcuts guide](docs/apple-health.md) includes a sample file and a screenshot. The optional Apple Health
   import is experimental and still needs testing on an iPhone.

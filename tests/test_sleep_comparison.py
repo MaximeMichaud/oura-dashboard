@@ -22,6 +22,7 @@ from components.sleep_comparison import (
 from data import providers
 from data.api_provider import ApiProvider
 from data.demo_provider import DemoProvider
+from data.oura_files import ExportProvider
 from data.postgres_provider import PostgresProvider
 from streamlit.runtime.memory_uploaded_file_manager import MemoryUploadedFileManager
 from streamlit.testing.v1 import AppTest
@@ -61,6 +62,7 @@ def test_template_lists_every_day_and_reads_back_once_filled():
         _file("2026-07-01,405", "2026-07-02,", "2026-07-03,430.5"),
         b"\xef\xbb\xbf" + _file("2026-07-01,405", "2026-07-02,", "2026-07-03,430.5").replace(b"\n", b"\r\n"),
         _file("2026-07-01;405", "2026-07-02;", "2026-07-03;430,5", header="day;sleep_minutes"),
+        _file('2026-07-01,"405,0"', "2026-07-02,", '2026-07-03,"430,5"'),
         _file('"2026-07-01", 405 ', "", ",", "2026-07-02", "2026-07-03,430.5", header=" Day ,SLEEP_MINUTES"),
         # Other columns are ignored, whatever their order. Time in bed is one of them.
         _file(
@@ -70,7 +72,7 @@ def test_template_lists_every_day_and_reads_back_once_filled():
             header="time_in_bed,day,note,sleep_minutes",
         ),
     ],
-    ids=["template", "excel-utf8", "semicolons", "loose", "extra-columns"],
+    ids=["template", "excel-utf8", "semicolons", "quoted-decimal-comma", "loose", "extra-columns"],
 )
 def test_common_spreadsheet_variants_give_the_same_nights(data):
     assert read_minutes(data) == {D1: 405, D3: 430.5}
@@ -135,7 +137,7 @@ def test_regional_dates_need_a_single_possible_order(days, expected):
         (_file("2026-07-01,405", "2026-07-02,0"), "Line 3: sleep_minutes must be between 1 and 1440"),
         *(
             (_file(f"2026-07-01,{value}"), "Line 2: sleep_minutes must be between 1 and 1440")
-            for value in ("-405", "1440.5", "24300", "nan", "inf", "7:05", "6h45", "N/A", '"405,5"')
+            for value in ("-405", "1440.5", "24300", "nan", "inf", "7:05", "6h45", "N/A", '"1,234"')
         ),
         ("day,sleep_minutes\n2026-07-01,405\n".encode("utf-16"), "can't be read as text"),
         ("day,sleep_minutes,note\n2026-07-01,405,réveil\n".encode("latin-1"), "can't be read as text"),
@@ -308,7 +310,107 @@ def _button(page, label):
 
 def _upload(page, data):
     page.file_uploader[0].upload("watch.csv", data, "text/csv")
+    _button(page, "Compare selected CSVs").click()
     return _run(page)
+
+
+def _annual(day, minutes=405, source="apple-health"):
+    return _file(f"{day},{minutes},,,,,,{source}", header=VIEWER)
+
+
+def _select_years(page, *files):
+    for number, data in enumerate(files):
+        page.file_uploader[0].upload(f"unnamed-device-{number}.csv", data, "text/csv")
+    _button(page, "Compare selected CSVs").click()
+    return _run(page)
+
+
+def test_empty_submission_and_unsubmitted_files_do_not_load_a_comparison(open_page):
+    page = open_page()
+    _select_years(page)
+    assert "Choose a CSV" in page.error[0].value
+    page.file_uploader[0].upload("first.csv", _annual("2025-12-31"), "text/csv")
+    page.file_uploader[0].upload("second.csv", _annual("2026-01-01"), "text/csv")
+    _run(page)
+    assert "nights" not in page.session_state["sleep_comparison"]
+    assert not _section(page).dataframe
+
+
+def test_a_missing_upload_never_leaves_the_other_year_as_a_partial_comparison(open_page, monkeypatch):
+    add_file = MemoryUploadedFileManager.add_file
+    managers = []
+
+    def lose_second_file(manager, session_id, file):
+        add_file(manager, session_id, file)
+        managers.append(manager)
+        if len(managers) == 2:
+            manager.remove_file(session_id, file.file_id)
+
+    monkeypatch.setattr(MemoryUploadedFileManager, "add_file", lose_second_file)
+    page = _select_years(open_page(), _annual("2026-12-31"), _annual("2027-01-01"))
+    assert "no longer available" in page.error[0].value
+    assert not _section(page).dataframe
+    assert not any(files for manager in managers for files in manager.file_storage.values())
+
+
+def test_two_watch_years_cover_one_period_across_new_year(open_page):
+    first, last = date(2026, 12, 31), date(2027, 1, 2)
+    sleep = _file(
+        "2026-12-31,long_sleep,25200",
+        "2027-01-01,long_sleep,24600",
+        "2027-01-02,long_sleep,24000",
+        header="day,type,total_sleep_duration",
+    )
+    provider = ExportProvider([("sleepmodel.csv", sleep)])
+    page = open_page(provider, mode="api", period=(first, last))
+    _select_years(page, _annual(last, 412), _annual(first, 410))
+    assert not page.error and not page.file_uploader
+    table = _table(page).set_index("Date")
+    assert table.loc[str(first), "Difference"] == 10 and table.loc[str(last), "Difference"] == -12
+    assert pd.isna(table.loc["2027-01-01", "Difference"])
+    assert "2 nights on both devices · Median difference -1 min · 1 only on Oura" in _section(page).markdown[0].value
+    assert any("2026, 2027" in item.value for item in _section(page).caption)
+    _button(page, "Clear comparison").click()
+    _run(page)
+    assert "nights" not in page.session_state["sleep_comparison"]
+    assert not _section(page).dataframe
+    _select_years(page, _annual(first))
+    assert any("years in this period are missing" in item.value for item in _section(page).info)
+
+
+@pytest.mark.parametrize(
+    ("other", "message"),
+    [
+        (_annual("2026-07-01", 415), "one CSV per year"),
+        (_annual("2026-08-01", 415), "one CSV per year"),
+        (_annual("2025-07-01", source="oura"), "same source"),
+        (_annual("2025-07-01", source="demo"), "synthetic"),
+        (_file("2025-07-01,400"), "viewer"),
+        (b"unreadable", "first line"),
+    ],
+)
+def test_invalid_years_do_not_load_a_partial_comparison(open_page, other, message):
+    page = _select_years(open_page(), _annual("2026-07-01"), other)
+    assert message in page.error[0].value
+    assert "unnamed-device" not in page.error[0].value
+    assert page.file_uploader and not _section(page).dataframe
+    assert "nights" not in page.session_state["sleep_comparison"]
+
+
+def test_multiple_viewer_files_share_upload_limits(open_page, monkeypatch):
+    pair = (_annual("2025-07-01"), _annual("2026-07-01"))
+    page = _select_years(open_page(), *(data + b" " * (530 * 1024) for data in pair))
+    assert "1 MB" in page.error[0].value
+    monkeypatch.setattr("components.sleep_comparison.MAX_ROWS", 1)
+    _select_years(page, *pair)
+    assert "rows" in page.error[0].value
+    assert "nights" not in page.session_state["sleep_comparison"]
+
+
+def test_viewer_source_is_visible_even_when_the_other_device_is_oura(open_page):
+    page = open_page(mode="api")
+    _upload(page, _annual(page.session_state["end_date"], source="oura"))
+    assert any("also comes from Oura" in warning.value for warning in page.warning)
 
 
 def _table(page):
@@ -394,6 +496,10 @@ def test_upload_is_dropped_once_read_and_values_stay_in_their_session(open_page,
     assert managers and not any(files for manager in managers for files in manager.file_storage.values())
     _upload(page := open_page(), b"not a table")
     assert page.error and not any(files for manager in managers for files in manager.file_storage.values())
+    _select_years(page, _annual("2025-08-01"), b"not a table", _annual("2026-08-01"))
+    assert page.error and not any(files for manager in managers for files in manager.file_storage.values())
+    _select_years(page, _annual("2025-08-01"), _annual("2026-08-01"))
+    assert not page.error and not any(files for manager in managers for files in manager.file_storage.values())
 
     _run(neighbour)
     assert neighbour.file_uploader and "sleep_comparison" not in neighbour.session_state

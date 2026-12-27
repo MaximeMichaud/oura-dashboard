@@ -477,3 +477,64 @@ test("a downloaded sleep year preserves usable nights and explains incomplete CS
   await offline.click("#daily-title");
   assert.match(await offline.locator("#daily-files").innerText(), /dailyreadiness.csv.*Not included/);
 });
+
+test("two watch exports cover both sides of New Year and clear together", async (t) => {
+  const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const main = page.getByTestId("stMain");
+  const picker = main.locator("input[type=file]");
+  const idle = () => page.locator('[data-testid="stApp"][data-test-script-state="notRunning"]').waitFor();
+  const clear = main.getByRole("button", { name: "Clear comparison" });
+  const submit = async (files) => {
+    await picker.setInputFiles(files);
+    for (const item of files) await main.getByTestId("stFileChipName").filter({ hasText: item.name }).waitFor();
+    const compare = main.getByRole("button", { name: "Compare selected CSVs" });
+    await idle();
+    await page.evaluate(() => document.fonts.ready);
+    await compare.scrollIntoViewIfNeeded();
+    await compare.click();
+  };
+  const annual = (year, row, source = "apple-health") => file(
+    `watch-${year}.csv`,
+    "day,sleep_minutes,deep_minutes,hrv_ms,lowest_hr_bpm,start_hh_mm,end_hh_mm,viewer_source\n" +
+      `${row},,,,,,${source}\n`,
+  );
+  const december = annual(2025, "2025-12-31,410");
+  const january = annual(2026, "2026-01-02,412");
+  await page.goto(baseUrl + "/Sleep");
+  await main.getByText("Open an Oura export (beta)", { exact: true }).click();
+  await selectFiles(main, [file("sleepmodel.csv", [
+    "day;type;total_sleep_duration",
+    "2025-12-31;long_sleep;25200",
+    "2026-01-01;long_sleep;24600",
+    "2026-01-02;long_sleep;24000",
+  ].join("\n"))]);
+  await main.getByText("Compare with another device", { exact: true }).click();
+  await submit([january, december]);
+  await main.getByText("Other device · Apple Health · 2025, 2026", { exact: true }).waitFor();
+  await main.getByText("2 nights on both devices · Median difference -1 min · 1 only on Oura").waitFor();
+
+  await clear.click();
+  await picker.setInputFiles([december]);
+  await main.getByTestId("stFileChipName").filter({ hasText: december.name }).waitFor();
+  await idle();
+  assert.equal(await clear.count(), 0);
+  await submit([annual(2026, "2026-01-02,412", "oura")]);
+  await main.getByText(/Apple Health and Oura cannot be combined/).waitFor();
+  // The uploader gets a new key after an error. Verify the previous one is gone.
+  await idle();
+  assert.equal(await picker.count(), 1);
+  assert.equal(await main.getByTestId("stFileChipName").count(), 0);
+  assert.equal(await clear.count(), 0);
+  await submit([january]);
+  await main.getByText(/Some years in this period are missing/).waitFor();
+  await main.getByText(/1 night on both devices · Median difference -12 min/).waitFor();
+
+  await clear.click();
+  await submit([file("watch.csv", 'day,sleep_minutes\n2025-12-31,"405,5"\n')]);
+  await main.getByText("1 night on both devices · Median difference +14.5 min · 2 only on Oura").waitFor();
+  await idle();
+  assert.doesNotMatch(await main.innerText(), /Other device · Apple Health|watch-202[56]\.csv/);
+  assert.equal(await page.getByTestId("stException").count(), 0);
+});
