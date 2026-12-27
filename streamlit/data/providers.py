@@ -6,13 +6,14 @@ import os
 import time
 from contextlib import contextmanager, nullcontext
 from contextvars import ContextVar
+from math import ceil
 from pathlib import Path
 
 import requests
 from streamlit.runtime.scriptrunner import get_script_run_ctx
 
 import streamlit as st
-from data.api_provider import ApiProvider
+from data.api_provider import ApiProvider, InvalidResponse, RepeatedPage, _retry_after
 from data.oauth import (
     DEFAULT_REDIRECT_URI,
     DEFAULT_SCOPES,
@@ -79,23 +80,61 @@ def optional_daily_readings():
 
 
 class _ApiConnection(ApiProvider):
-    """Ask to reconnect when Oura rejects the token, and name the collections it refuses to share."""
+    """Handle connection and permission issues within the current Streamlit session."""
+
+    # One short retry for a temporary failure. Never hold the page open while rate limited.
+    MAX_RETRIES = 1
+    WAIT_ON_RATE_LIMIT = False
 
     def __init__(self, token: str):
         super().__init__(token)
         self._refused: dict[str, float] = {}
+        self._retry_at = 0.0
         self._answered: set[str] = set()
         self._start_notice(None)
 
     def _request(self, url, params):
+        if self._notice is not None and time.monotonic() < self._retry_at:
+            self._rate_limit()
         try:
             return super()._request(url, params)
         except requests.HTTPError as exc:
-            if exc.response is not None and exc.response.status_code == 401:
+            status = exc.response.status_code if exc.response is not None else None
+            if status == 401:
                 reset_provider()
                 st.session_state["oura_connection_error"] = _REJECTED
                 st.rerun()
+            if status == 429 and self._notice is not None:
+                self._retry_at = time.monotonic() + _retry_after(exc.response.headers.get("Retry-After"))
+                self._rate_limit()
             raise
+
+    def _rate_limit(self):
+        seconds = max(0, ceil(self._retry_at - time.monotonic()))
+        wait = f" in {seconds} second{'s' if seconds != 1 else ''}" if seconds else ""
+        self._notice.warning(f"Oura has paused requests for this connection. Try again{wait}.")
+        self._notice.button("Try again", key="retry_oura")
+        st.stop()
+
+    def _stop_incomplete(self, endpoint, error):
+        # An unfinished collection must not reach a chart or a download as an empty list.
+        # Stop before requests for further collections can multiply the wait.
+        status = (
+            error.response.status_code if isinstance(error, requests.HTTPError) and error.response is not None else None
+        )
+        if self._notice is None or (status == 404 and _on_home_page()):
+            # The home page already handles an absent endpoint independently in each section.
+            raise error
+        if isinstance(error, (requests.Timeout, requests.ConnectionError)):
+            reason = "Could not reach Oura."
+        elif status and status >= 500:
+            reason = "Oura is temporarily unavailable."
+        else:
+            reason = "Oura did not return a complete response."
+        label = _READINGS.get(endpoint, "these readings")
+        self._notice.error(f"{reason} Try again in this tab to load {label} without reconnecting.")
+        self._notice.button("Try again", key="retry_oura")
+        st.stop()
 
     def _fetch_cached(self, endpoint, *args, **kwargs):
         """Read a refused collection as empty, below a notice that says so.
@@ -108,9 +147,11 @@ class _ApiConnection(ApiProvider):
                 records = super()._fetch_cached(endpoint, *args, **kwargs)
             except requests.HTTPError as exc:
                 if exc.response is None or exc.response.status_code != 403:
-                    raise
+                    self._stop_incomplete(endpoint, exc)
                 self._refused[endpoint] = time.monotonic()
                 self._answered.discard(endpoint)
+            except (requests.RequestException, InvalidResponse, RepeatedPage) as exc:
+                self._stop_incomplete(endpoint, exc)
             else:
                 self._refused.pop(endpoint, None)
                 self._answered.add(endpoint)

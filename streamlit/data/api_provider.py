@@ -21,6 +21,14 @@ from data import heart_rate, ring
 _HISTORY_START = date(2000, 1, 1)
 
 
+class InvalidResponse(ValueError):
+    """A response cannot be used as a complete Oura collection."""
+
+
+class RepeatedPage(RuntimeError):
+    """Oura returned a page cursor we already followed for this collection."""
+
+
 class _CachedPage(NamedTuple):
     fetched_at: float
     request_id: int
@@ -163,6 +171,8 @@ class ApiProvider:
 
     BASE_URL = "https://api.ouraring.com/v2/usercollection"
     CACHE_TTL_SECONDS = 300
+    MAX_RETRIES = 5
+    WAIT_ON_RATE_LIMIT = True
 
     def __init__(self, token: str):
         self._token = token
@@ -199,18 +209,17 @@ class ApiProvider:
         return params
 
     def _request(self, url: str, params: dict[str, Any]) -> requests.Response:
-        max_retries = 5
-        for attempt in range(max_retries + 1):
+        for attempt in range(self.MAX_RETRIES + 1):
             try:
                 response = requests.get(url, headers=self._headers, params=params, timeout=30)
             except (requests.ConnectionError, requests.Timeout):
-                if attempt == max_retries:
+                if attempt == self.MAX_RETRIES:
                     raise
                 time.sleep(min(2**attempt, 30))
                 continue
 
             if response.status_code == 429 or response.status_code in {500, 502, 503, 504}:
-                if attempt == max_retries:
+                if attempt == self.MAX_RETRIES or (response.status_code == 429 and not self.WAIT_ON_RATE_LIMIT):
                     response.raise_for_status()
                 if response.status_code == 429:
                     delay = _retry_after(response.headers.get("Retry-After"))
@@ -276,23 +285,28 @@ class ApiProvider:
         while url:
             resp = self._request(url, params)
             body = resp.json()
+            if not isinstance(body, dict):
+                raise InvalidResponse(f"Invalid response for {endpoint}")
             if response_mode == "single":
                 return [body]
-            data = body.get("data") if isinstance(body, dict) else None
+            data = body.get("data")
             if not isinstance(data, list) or not all(isinstance(item, dict) for item in data):
-                raise ValueError(f"Invalid collection data for {endpoint}")
+                raise InvalidResponse(f"Invalid collection data for {endpoint}")
             next_token = body.get("next_token")
             if next_token is not None and not isinstance(next_token, str):
-                raise ValueError(f"Invalid next_token for {endpoint}")
+                raise InvalidResponse(f"Invalid next_token for {endpoint}")
             for row in data:
                 if clip_days and isinstance(row.get("day"), str):
-                    day = date.fromisoformat(row["day"])
+                    try:
+                        day = date.fromisoformat(row["day"])
+                    except ValueError:
+                        raise InvalidResponse(f"Invalid date for {endpoint}") from None
                     if (start and day < start) or (end and day > end):
                         continue
                 all_data.append(row)
             if next_token:
                 if next_token in seen_next_tokens:
-                    raise RuntimeError(f"Oura API returned a cyclic next_token for {endpoint}")
+                    raise RepeatedPage(f"Oura API returned a cyclic next_token for {endpoint}")
                 seen_next_tokens.add(next_token)
                 params = {"next_token": next_token}
             else:

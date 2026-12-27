@@ -185,6 +185,11 @@ If Oura refuses access to specific readings, Streamlit lists them above the page
 Check the app's permissions and your membership, then choose **Check access again**.
 If you changed the permissions, authorize the app again.
 
+For a temporary connection failure, choose **Try again** in the same tab. Reloading the
+browser would end a connection you made in the page. If Oura limits requests, wait for the
+number of seconds shown. Switching pages or trying early will not shorten that wait.
+An interrupted download from Oura is discarded and read again from the first page.
+
 ## Open an Oura export
 
 This beta reads selected CSV files in a standalone session. You need access to your Oura account

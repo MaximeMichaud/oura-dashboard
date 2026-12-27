@@ -92,7 +92,17 @@ def token_http(monkeypatch):
     monkeypatch.setenv("OURA_OAUTH_SCOPES", "daily workout")
     response = Mock(status_code=200)
     response.json.return_value = {"access_token": "demo-access", "refresh_token": "demo-refresh", "expires_in": 3600}
-    send = Mock(return_value=response)
+    # A successful connection immediately reads the home page. Keep token and collection responses distinct.
+    collection = Mock(status_code=200)
+    collection.json.return_value = {"data": [], "next_token": None}
+
+    def reply(request, **kwargs):
+        if request.method == "GET" and request.url.startswith("https://api.ouraring.com/v2/usercollection/"):
+            return collection
+        assert request.url == "https://api.ouraring.com/oauth/token"
+        return response
+
+    send = Mock(return_value=response, side_effect=reply)
     monkeypatch.setattr("requests.Session.send", send)
     return send
 

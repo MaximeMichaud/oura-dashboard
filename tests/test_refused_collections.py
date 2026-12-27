@@ -8,13 +8,14 @@ import json
 import logging
 from datetime import date, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import Mock
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
 import requests
 from components import sidebar, year_report
-from data import demo_provider, providers
+from data import api_provider, demo_provider, providers
 from data.api_provider import ApiProvider
 from streamlit.testing.v1 import AppTest
 
@@ -489,6 +490,119 @@ def test_a_refusal_without_a_page_to_explain_it_raises_nothing_private(oura):
         providers._ApiConnection(TOKEN).workouts(TODAY, TODAY)
     assert str(caught.value) == "Oura refused access to workouts"
     assert caught.value.__cause__ is None and caught.value.__context__ is None
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    waits = []
+    fake = SimpleNamespace(now=1000.0, waits=waits, sleep=waits.append)
+    fake.monotonic = lambda: fake.now
+    # The Streamlit runner needs its own clock and sleeps.
+    for module in (api_provider, providers):
+        monkeypatch.setattr(module, "time", fake)
+    return fake
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_service_outage_stops_the_page_and_retry_keeps_the_connection(oura, clock, page):
+    oura.status, oura.refused = 503, EVERYTHING
+    app = _open(page)
+    connection = app.session_state["provider"]
+    assert len(oura.calls) == 2 and clock.waits == [1]
+    assert "Oura is temporarily unavailable" in app.main.error[0].value
+    assert not app.get("download_button") and not _button(app, "Check access again")
+    oura.refused = frozenset()
+    _checked(_button(app, "Try again").click().run())
+    assert not app.main.error and not _button(app, "Try again")
+    assert app.session_state["provider"] is connection
+    assert len(oura.calls) > 2
+
+
+def test_rate_limit_has_no_blocking_sleep_and_is_shared_across_pages(oura, clock, monkeypatch):
+    oura.status, oura.refused = 429, EVERYTHING
+    send = oura.send
+
+    def limited(*args, **kwargs):
+        response = send(*args, **kwargs)
+        response.headers["Retry-After"] = "93"
+        return response
+
+    monkeypatch.setattr(oura, "send", limited)
+    app = _open(HOME)
+    assert "93 seconds" in app.main.warning[0].value
+    clock.now += 92
+    _checked(_button(app, "Try again").click().run())
+    assert "1 second." in app.main.warning[0].value
+    _checked(app.switch_page("pages/6_Heart_Rate.py").run())
+    assert _button(app, "Try again") and len(oura.calls) == 1 and not clock.waits
+    oura.refused = frozenset()
+    clock.now += 1
+    _checked(_button(app, "Try again").click().run())
+    assert not _button(app, "Try again") and "heartrate" in oura.calls
+    assert not clock.waits
+
+
+def test_an_outage_after_a_successful_read_never_relabels_the_old_download(oura, clock):
+    app = _open("pages/6_Heart_Rate.py")
+    assert app.get("download_button")
+    clock.now += ApiProvider.CACHE_TTL_SECONDS
+    oura.status, oura.refused = 503, EVERYTHING
+    _checked(app.run())
+    assert app.main.error and not app.get("download_button")
+    assert not app.get("plotly_chart")
+    oura.refused = frozenset()
+    _checked(_button(app, "Try again").click().run())
+    assert app.get("download_button")
+
+
+@pytest.mark.parametrize("response", [None, {"data": [{"day": "not a day"}]}])
+def test_an_invalid_sleep_response_explains_the_interruption_without_reconnecting(oura, monkeypatch, response):
+    send = oura.send
+
+    def malformed(request, **kwargs):
+        broken = send(request, **kwargs)
+        broken._content = json.dumps(response).encode()
+        return broken
+
+    monkeypatch.setattr(oura, "send", malformed)
+    app = _open("pages/2_Sleep.py")
+    assert "Oura did not return a complete response" in app.main.error[0].value
+    assert not app.get("download_button") and _button(app, "Try again")
+
+
+@pytest.mark.parametrize("failure", ["invalid", "loop", "bad_json", "denied_range", "timeout", "connection"])
+def test_a_failed_second_page_is_never_exported_or_cached(oura, clock, monkeypatch, failure):
+    send = oura.send
+    calls = []
+
+    def broken(request, **kwargs):
+        calls.append(request.url)
+        response = send(request, **kwargs)
+        if len(calls) == 1 or failure == "loop":
+            response._content = json.dumps({"data": [], "next_token": RESPONSE_MARKER}).encode()
+        elif failure == "invalid":
+            response._content = b'{"data":[null]}'
+        elif failure == "bad_json":
+            response._content = b"<html>"
+        elif failure == "denied_range":
+            response.status_code = 422
+        elif failure == "timeout":
+            raise requests.Timeout(RESPONSE_MARKER)
+        else:
+            raise requests.ConnectionError(RESPONSE_MARKER)
+        return response
+
+    monkeypatch.setattr(oura, "send", broken)
+    app = _open("pages/6_Heart_Rate.py")
+    assert len(calls) == (3 if failure in {"timeout", "connection"} else 2)
+    assert RESPONSE_MARKER in calls[1]
+    assert app.main.error and not app.get("download_button")
+    assert not _button(app, "Check access again")
+    monkeypatch.setattr(oura, "send", send)
+    before = len(oura.calls)
+    _checked(_button(app, "Try again").click().run())
+    assert "heartrate" in oura.calls[before:]
+    assert not app.main.error and app.get("download_button")
 
 
 def test_every_collection_read_by_the_dashboard_has_a_name():

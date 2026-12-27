@@ -148,3 +148,52 @@ def test_export_is_on_demand_and_provider_errors_do_not_break_body(monkeypatch):
     assert not page.exception and page.warning
     assert "private" not in page.warning[0].value
     assert not page.get("download_button")
+
+
+@pytest.mark.parametrize("mode", ["api", "postgresql"])
+def test_review_explains_unmatched_days_and_removes_the_previous_download(monkeypatch, mode):
+    # A sleep without an oxygen reading must never supply another day's wake time.
+    provider = ApiProvider("unused")
+    days = ["2020-01-01", "2020-01-02", "2020-01-03"]
+    sleep = [
+        {"type": "long_sleep", "day": day, "bedtime_end": f"{day}T12:00:00Z", "total_sleep_duration": 24000}
+        for day in days[:2]
+    ]
+    readings = [{"day": day, "spo2_percentage": {"average": 97.5}} for day in days[1:]]
+    provider._fetch_cached = lambda endpoint, *_: {"daily_spo2": readings, "sleep": sleep}[endpoint]
+    downloads = []
+    download = st.download_button
+
+    def collect(label, **kwargs):
+        downloads.append(json.loads(kwargs["data"]))
+        return download(label, **kwargs)
+
+    monkeypatch.setattr(st, "download_button", collect)
+    page = AppTest.from_string("""
+from datetime import date
+import streamlit as st
+from components.spo2_export import review_spo2
+
+start, end = date(2020, 1, 1), date(2020, 1, 3)
+provider = st.session_state["provider"]
+review_spo2(provider, provider.spo2_trend(start, end), start, end)
+""")
+    page.session_state["provider"] = provider
+    page.session_state["user_timezone"] = ZONE
+    page.session_state["provider_mode"] = mode
+    page.run().toggle(key="export_spo2").set_value(True).run()
+    assert not page.exception
+    assert "Days excluded in this range: 1." in page.caption[1].value
+    assert "keep it private" in page.caption[2].value
+    assert page.get("download_button")[0].label == "Download SpO₂ JSON"
+    assert downloads[0]["source"] == "oura"
+    assert downloads[0]["nights"] == [
+        {"day": "2020-01-02", "sleep_end": "2020-01-02T07:00:00-05:00", "spo2_percent": 97.5}
+    ]
+
+    sleep.pop()
+    page.run()
+    assert not page.exception
+    assert "Days excluded in this range: 2." in page.caption[1].value
+    assert "No matching nights" in page.info[0].value
+    assert not page.table and not page.get("download_button") and len(downloads) == 1
