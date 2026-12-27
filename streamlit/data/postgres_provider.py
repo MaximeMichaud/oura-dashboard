@@ -616,22 +616,51 @@ class PostgresProvider:
     def activity_latest(self, end_date: date) -> dict:
         df = query_df(
             """
-            SELECT day, score, active_calories, total_calories, steps,
-                   equivalent_walking_distance / 1000.0 AS distance_km,
-                   high_activity_time / 3600.0 AS high_h,
-                   medium_activity_time / 3600.0 AS medium_h,
-                   low_activity_time / 3600.0 AS low_h,
-                   sedentary_time / 3600.0 AS sedentary_h,
-                   resting_time / 3600.0 AS resting_h,
-                   non_wear_time, average_met_minutes,
-                   contributors_meet_daily_targets AS "Daily Targets",
-                   contributors_move_every_hour AS "Move Hourly",
-                   contributors_recovery_time AS "Recovery Time",
-                   contributors_stay_active AS "Stay Active",
-                   contributors_training_frequency AS "Training Freq",
-                   contributors_training_volume AS "Training Volume",
-                   target_calories, target_meters
-            FROM daily_activity WHERE day <= :end ORDER BY day DESC LIMIT 1
+            SELECT latest.day, rating.score, rating.day AS score_day,
+                   active.active_calories, active.day AS active_calories_day,
+                   total.total_calories, total.day AS total_calories_day,
+                   movement.steps, movement.day AS steps_day,
+                   distance.equivalent_walking_distance / 1000.0 AS distance_km, distance.day AS distance_km_day,
+                   latest.high_activity_time / 3600.0 AS high_h,
+                   latest.medium_activity_time / 3600.0 AS medium_h,
+                   latest.low_activity_time / 3600.0 AS low_h,
+                   latest.sedentary_time / 3600.0 AS sedentary_h,
+                   latest.resting_time / 3600.0 AS resting_h,
+                   latest.non_wear_time, latest.average_met_minutes, latest.target_calories, latest.target_meters,
+                   detail.day AS contributors_day,
+                   detail.contributors_meet_daily_targets AS "Daily Targets",
+                   detail.contributors_move_every_hour AS "Move Hourly",
+                   detail.contributors_recovery_time AS "Recovery Time",
+                   detail.contributors_stay_active AS "Stay Active",
+                   detail.contributors_training_frequency AS "Training Freq",
+                   detail.contributors_training_volume AS "Training Volume"
+            FROM (SELECT * FROM daily_activity WHERE day <= :end ORDER BY day DESC LIMIT 1) AS latest
+            LEFT JOIN LATERAL (
+                SELECT day, score FROM daily_activity WHERE day <= latest.day AND score > 0
+                ORDER BY day DESC LIMIT 1
+            ) AS rating ON TRUE
+            LEFT JOIN LATERAL (
+                SELECT day, active_calories FROM daily_activity WHERE day <= latest.day AND active_calories IS NOT NULL
+                ORDER BY day DESC LIMIT 1
+            ) AS active ON TRUE
+            LEFT JOIN LATERAL (
+                SELECT day, total_calories FROM daily_activity WHERE day <= latest.day AND total_calories IS NOT NULL
+                ORDER BY day DESC LIMIT 1
+            ) AS total ON TRUE
+            LEFT JOIN LATERAL (
+                SELECT day, steps FROM daily_activity WHERE day <= latest.day AND steps IS NOT NULL
+                ORDER BY day DESC LIMIT 1
+            ) AS movement ON TRUE
+            LEFT JOIN LATERAL (
+                SELECT day, equivalent_walking_distance FROM daily_activity
+                WHERE day <= latest.day AND equivalent_walking_distance IS NOT NULL ORDER BY day DESC LIMIT 1
+            ) AS distance ON TRUE
+            LEFT JOIN LATERAL (
+                SELECT * FROM daily_activity WHERE day <= latest.day AND num_nonnulls(
+                    contributors_meet_daily_targets, contributors_move_every_hour, contributors_recovery_time,
+                    contributors_stay_active, contributors_training_frequency, contributors_training_volume
+                ) > 0 ORDER BY day DESC LIMIT 1
+            ) AS detail ON TRUE
         """,
             {"end": end_date},
         )

@@ -573,10 +573,19 @@ class DemoProvider:
     # Activity page
     # ------------------------------------------------------------------
     def activity_latest(self, end_date: date) -> dict:
-        i = self._safe_idx(end_date)
+        i = self._latest_index(end_date, "days")
+        if i is None:
+            return {}
         d = self._data
+        day = d["days"][i]
         return {
-            "day": d["days"][i],
+            "day": day,
+            "score_day": day,
+            "steps_day": day,
+            "total_calories_day": day,
+            "active_calories_day": day,
+            "distance_km_day": day,
+            "contributors_day": day,
             "score": d["activity_score"][i],
             "active_calories": d["active_cal"][i],
             "total_calories": d["total_cal"][i],

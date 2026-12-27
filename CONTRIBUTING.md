@@ -39,6 +39,11 @@ Try changing the fixture and its expected value to 72 locally. This test require
 python -m pytest tests/test_transforms.py::TestActivityTransform::test_full_record
 ```
 
+To trace the same reading through both dashboards, set up the disposable database below and run
+`python -m pytest tests/test_activity_insights.py tests/test_dashboards.py -k "factors_keep or move_every_hour"`.
+The tests check 85, 72 and zero, then add a later day without contributors. Each dashboard must
+keep the last group of factors together, without filling its gaps with values from other days.
+
 ## Local tests
 
 The Streamlit image builds Pillow from the [upstream fix for CVE-2026-137940](https://github.com/python-pillow/Pillow/commit/f1d7ae17507a9131ee5f7599dd045a6ef4d40e08).

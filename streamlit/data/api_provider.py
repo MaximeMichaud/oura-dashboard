@@ -775,17 +775,38 @@ class ApiProvider:
     # Activity page
     # ------------------------------------------------------------------
     def activity_latest(self, end_date: date) -> dict:
-        last = _latest_record(self._daily_rows("daily_activity", _HISTORY_START, end_date), end_date)
+        rows = self._daily_rows("daily_activity", _HISTORY_START, end_date)
+        last = _latest_record(rows, end_date)
         if not last:
             return {}
-        c = last.get("contributors") or {}
-        distance = last.get("equivalent_walking_distance")
+        # Keep the time breakdown together. Independent cards can have different reporting dates.
+        values = {}
+        for key in ("active_calories", "total_calories", "steps"):
+            values[key], values[key + "_day"] = _latest_value(
+                rows, end_date, lambda row, key=key: _number(row.get(key))
+            )
+        values["score"], values["score_day"] = _latest_value(
+            rows, end_date, lambda row: _number(row.get("score")) or None
+        )
+        distance, values["distance_km_day"] = _latest_value(
+            rows, end_date, lambda row: _number(row.get("equivalent_walking_distance"))
+        )
+        contributors = _latest_contributors(
+            rows,
+            end_date,
+            {
+                "Daily Targets": "meet_daily_targets",
+                "Move Hourly": "move_every_hour",
+                "Recovery Time": "recovery_time",
+                "Stay Active": "stay_active",
+                "Training Freq": "training_frequency",
+                "Training Volume": "training_volume",
+            },
+        )
         return {
+            **values,
+            **contributors,
             "day": last["day"],
-            "score": last.get("score"),
-            "active_calories": last.get("active_calories"),
-            "total_calories": last.get("total_calories"),
-            "steps": last.get("steps"),
             "distance_km": None if distance is None else distance / 1000.0,
             "high_h": (last.get("high_activity_time") or 0) / 3600.0,
             "medium_h": (last.get("medium_activity_time") or 0) / 3600.0,
@@ -794,12 +815,6 @@ class ApiProvider:
             "resting_h": (last.get("resting_time") or 0) / 3600.0,
             "non_wear_time": last.get("non_wear_time"),
             "average_met_minutes": last.get("average_met_minutes"),
-            "Daily Targets": c.get("meet_daily_targets"),
-            "Move Hourly": c.get("move_every_hour"),
-            "Recovery Time": c.get("recovery_time"),
-            "Stay Active": c.get("stay_active"),
-            "Training Freq": c.get("training_frequency"),
-            "Training Volume": c.get("training_volume"),
             "target_calories": last.get("target_calories"),
             "target_meters": last.get("target_meters"),
         }

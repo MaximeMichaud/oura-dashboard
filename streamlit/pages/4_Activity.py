@@ -8,7 +8,7 @@ from components.activity_views import calendar_periods, show_intervals, show_sam
 from components.charts import COMPACT_TOOLBAR, bar_chart, has_readings, horizontal_bar, line_chart, pie_chart
 from components.exports import download_daily_csv
 from components.icons import page_icon
-from components.metrics import gauge_chart, stat_card
+from components.metrics import gauge_chart, reading_date, stat_card
 from components.theme import LIGHT_BLUE, ORANGE, RED, SCORE_THRESHOLDS
 from data.providers import get_provider
 
@@ -32,18 +32,23 @@ latest = provider.activity_latest(end)
 # -- Row 1: Stats --
 timezone = st.session_state.get("user_timezone", "UTC")
 today = _today_in_timezone(timezone)
+recorded = end
 if pd.notna(latest.get("day")):
     recorded = pd.Timestamp(latest["day"]).date()
     st.caption("So far today" if recorded == today else f"As of {recorded}")
 c1, c2, c3, c4 = st.columns(4)
 with c1:
     gauge_chart(latest.get("active_calories"), min_val=0, max_val=1500, title="Active Calories", unit=" kcal")
+    reading_date(latest.get("active_calories_day"), recorded)
 with c2:
     stat_card("Steps", latest.get("steps"), color=ORANGE)
+    reading_date(latest.get("steps_day"), recorded)
 with c3:
     stat_card("Total Calories", latest.get("total_calories"), unit=" kcal", color=RED)
+    reading_date(latest.get("total_calories_day"), recorded)
 with c4:
     stat_card("Distance", latest.get("distance_km"), unit=" km", color=ORANGE, fmt=".1f")
+    reading_date(latest.get("distance_km_day"), recorded)
 
 st.markdown("---")
 
@@ -84,9 +89,11 @@ with c1:
     if names:
         fig = horizontal_bar(names, vals, thresholds=SCORE_THRESHOLDS, title="Activity Contributors")
         st.plotly_chart(fig, width="stretch")
+        reading_date(latest.get("contributors_day"), end)
 
 with c2:
     gauge_chart(latest.get("score"), min_val=0, max_val=100, title="Activity Score", thresholds=SCORE_THRESHOLDS)
+    reading_date(latest.get("score_day"), end)
 
 with c3:
     if has_readings(trend_df, "score"):

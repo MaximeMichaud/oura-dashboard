@@ -158,6 +158,30 @@ SNAPSHOT_TABLES = {
 }
 
 
+@pytest.mark.parametrize("hourly", [85, 72, 0])
+def test_grafana_move_every_hour_uses_the_last_group_of_contributors(dashboard_connection, loaded_dashboards, hourly):
+    from oura_ingest.endpoints.activity import _transform
+
+    db = dashboard_connection
+    db.exec_driver_sql("CREATE TEMP TABLE daily_activity (LIKE public.daily_activity INCLUDING ALL) ON COMMIT DROP")
+    for day, factors in (
+        ("2026-07-06", {"recovery_time": 98}),
+        ("2026-07-07", {"move_every_hour": hourly}),
+        ("2026-07-08", None),
+        ("2026-07-09", {"move_every_hour": 100}),
+    ):
+        row = _transform({"day": day, "contributors": factors})
+        db.exec_driver_sql(
+            "INSERT INTO daily_activity (day, contributors_move_every_hour, contributors_recovery_time) "
+            "VALUES (%s, %s, %s)",
+            (row["day"], row["contributors_move_every_hour"], row["contributors_recovery_time"]),
+        )
+    sql = dashboard_sql(loaded_dashboards, "oura-activity", 12, "2026-07-07", "2026-07-08", "America/Toronto")
+    result = db.exec_driver_sql(sql).mappings().one()
+    assert result["Move Every Hour"] == hourly
+    assert result["Recovery Time"] is None
+
+
 @pytest.mark.parametrize(
     ("uid", "panel_id", "table"),
     [

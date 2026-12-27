@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Keep the most recent activity readings and the last group of contributors visible when a newer day is incomplete. Label older values with their dates.
+
 * Keep valid nights when an Oura CSV also contains an impossible duration. Show missing times, daily file coverage and incomplete import warnings in saved sleep years.
 * Keep the selected time zone in the URL even when opening Sleep immediately from the home page. Carry custom dates through to Overview when only a daily score is available.
 * Keep battery and heart rate charts available across clock changes even when PostgreSQL uses local time. Show each session, tag and rest mode timestamp with the offset for that date in the selected time zone.

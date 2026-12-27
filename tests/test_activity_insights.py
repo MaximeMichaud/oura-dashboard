@@ -538,3 +538,84 @@ def test_demo_includes_two_workouts_on_a_single_day():
     total = workout_minutes(sessions)
     assert len(sessions) > len(total)
     assert 80 in total["duration_min"].values
+
+
+@pytest.mark.parametrize("source", ["api", "files", "postgres"])
+@pytest.mark.parametrize("hourly", [85, 72, 0])
+def test_activity_cards_and_factors_keep_their_dates(activity_page, source, hourly, request):
+    """A later day without contributors must not hide the last measured set or fill it from other days."""
+    from data.oura_files import ExportProvider
+    from oura_ingest.endpoints.activity import _transform
+
+    monday = "2026-07-06"
+    records = [
+        {"day": monday, "steps": 15, "score": 81, "contributors": {"recovery_time": 98}, "active_calories": 73},
+        {
+            "day": str(TUESDAY),
+            "steps": 3000,
+            "score": 0,
+            "equivalent_walking_distance": 1425,
+            "total_calories": 2000,
+            "contributors": {"move_every_hour": hourly},
+        },
+        {"day": str(WEDNESDAY), "steps": 0, "non_wear_time": 300, "total_calories": 0, "contributors": None},
+        {"day": "2026-07-09", "score": 88, "steps": 4567, "contributors": {"move_every_hour": 100}},
+    ]
+    if source == "postgres":
+        db = request.getfixturevalue("activity_pg_connection")
+        db.exec_driver_sql("CREATE TEMP TABLE daily_activity (LIKE public.daily_activity INCLUDING ALL) ON COMMIT DROP")
+        for record in records:
+            row = _transform(record)
+            columns, values = ", ".join(row), ", ".join(":" + k for k in row)
+            db.execute(text(f"INSERT INTO daily_activity ({columns}) VALUES ({values})"), row)
+        provider = PostgresProvider()
+    elif source == "files":
+        fields = (
+            "day",
+            "steps",
+            "score",
+            "equivalent_walking_distance",
+            "active_calories",
+            "total_calories",
+            "non_wear_time",
+            "contributors",
+        )
+        rows = [";".join(fields)]
+        for record in records:
+            rows.append(
+                ";".join(json.dumps(record.get(f)) if f == "contributors" else str(record.get(f, "")) for f in fields)
+            )
+        provider = ExportProvider(
+            [
+                ("sleepmodel.csv", b"day;type;total_sleep_duration\n2026-07-08;long_sleep;25200"),
+                ("dailyactivity.csv", "\n".join(rows).encode()),
+            ]
+        )
+    else:
+        provider = _api_provider(daily_activity=records)
+
+    assert not provider.activity_latest(date(2026, 7, 5))
+    latest = provider.activity_latest(WEDNESDAY)
+    assert (str(latest["day"]), latest["non_wear_time"]) == (str(WEDNESDAY), 300)
+    for key, day, expected in [
+        ("active_calories", monday, 73),
+        ("score", monday, 81),
+        ("steps", str(WEDNESDAY), 0),
+        ("total_calories", str(WEDNESDAY), 0),
+        ("distance_km", str(TUESDAY), 1.425),
+    ]:
+        assert latest[key] == expected and pd.Timestamp(latest[key + "_day"]).date().isoformat() == day
+    assert pd.Timestamp(latest["contributors_day"]).date() == TUESDAY
+    assert latest["Move Hourly"] == hourly and pd.isna(latest["Recovery Time"])
+    app = activity_page(provider, TUESDAY, WEDNESDAY)
+    charts = [json.loads(c.proto.spec) for c in app.get("plotly_chart")]
+    (chart,) = [p for p in charts if p["layout"].get("title", {}).get("text") == "Activity Contributors"]
+    assert chart["data"][0]["y"] == ["Move Hourly"] and chart["data"][0]["x"] == [hourly]
+    assert _captions(app).count(f"Latest measurement: {TUESDAY}") == 2
+    assert _captions(app).count(f"Latest measurement: {monday}") == 2
+    assert _breakdown(app) is None
+
+
+def test_the_demo_does_not_display_a_future_activity_when_the_date_precedes_the_history():
+    provider = DemoProvider()
+    assert provider.activity_latest(provider._start - timedelta(days=1)) == {}
