@@ -356,15 +356,21 @@ class PostgresProvider:
         return frame.iloc[0].to_dict() if not frame.empty else None
 
     @_cached_read()
-    def available_nights(self, start: date, end: date) -> list[date]:
-        df = query_df(
+    def available_nights(self, start: date, end: date, *, measured_only: bool = False) -> list[date]:
+        if measured_only:
+            # Use the same primary night and duration limits as the annual report.
+            sql = """
+                SELECT day FROM sleep_primary
+                WHERE day BETWEEN :start AND :end AND total_sleep BETWEEN 1 AND 86400
+                ORDER BY day DESC
             """
-            SELECT DISTINCT day FROM sleep
-            WHERE type = 'long_sleep' AND day >= :start AND day <= :end
-            ORDER BY day DESC
-        """,
-            {"start": start, "end": end},
-        )
+        else:
+            sql = """
+                SELECT DISTINCT day FROM sleep
+                WHERE type = 'long_sleep' AND day BETWEEN :start AND :end
+                ORDER BY day DESC
+            """
+        df = query_df(sql, {"start": start, "end": end})
         return df["day"].tolist()
 
     @_cached_read()

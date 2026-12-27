@@ -243,6 +243,10 @@ use the arrows to move one day at a time or open **See the nightly readings** fo
 
 On the Streamlit home page, expand **Your sleep year**, choose a year and optionally
 **Include previous year**. Turn on **Include scores and previous-day steps** for daily readings.
+With files or PostgreSQL, the newest year with a measured main sleep comes first.
+A January night with HRV but no sleep duration is still available in **Sleep**.
+A live connection checks the year you select, so the list can include empty years.
+
 The sidebar range does not limit the report. If you select 2026, the second year can only be
 2025. To compare 2026 with 2024 instead, open the original ZIP in the browser viewer.
 

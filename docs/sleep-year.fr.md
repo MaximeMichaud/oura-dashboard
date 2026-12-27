@@ -246,8 +246,13 @@ Les [formats acceptés](sleep-year.md#other-formats-and-troubleshooting) incluen
 tableau de bord et certains anciens fichiers Trends. Les colonnes `Total Sleep Time` et
 `Deep Sleep Time` sont acceptées si les heures confirment que les durées sont en secondes.
 
-Avec Streamlit, ouvrez **Your sleep year** sur la page d’accueil. Cochez **Include previous year** pour
-inclure l’année précédente. Pour 2026, cette option ajoute uniquement 2025. Pour comparer 2026
+Avec Streamlit, ouvrez **Your sleep year** sur la page d’accueil. Avec les fichiers ou PostgreSQL,
+la première année proposée est la plus récente avec une durée de sommeil principal mesurée.
+Une nuit de janvier avec une VFC mais sans durée reste consultable dans **Sleep**.
+En connexion directe, l’application vérifie l’année choisie. La liste peut donc inclure des années vides.
+
+Cochez **Include previous year** pour ajouter l’année précédente.
+Pour 2026, cette option ajoute uniquement 2025. Pour comparer 2026
 à 2024, ouvrez le ZIP d’origine dans le lecteur web. **Include scores and previous-day steps**
 ajoute les relevés quotidiens.
 

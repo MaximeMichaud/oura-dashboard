@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Start Streamlit's annual report with the latest year that has a measured main sleep in your files or database.
 * Keep the requested page, date range and time zone when retrying a database connection.
 * Check that the dashboard and importer can read their entry points before guided setup asks for Oura credentials.
 * Reach all eight Grafana dashboards from any view. Read the full card titles and follow the dates on the steps charts.

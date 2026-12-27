@@ -53,9 +53,10 @@ class YearPageError(RuntimeError):
 
 
 def recorded_years(provider, today: date) -> list[int]:
-    """Years to choose from, newest first. Stored history only offers the years that have a main night."""
+    """Offer years that can produce a report, newest first, without scanning a live account."""
     if hasattr(provider, "first_recorded_day"):
-        return sorted({night.year for night in provider.available_nights(_HISTORY_START, today)}, reverse=True)
+        nights = provider.available_nights(_HISTORY_START, today, measured_only=True)
+        return sorted({night.year for night in nights}, reverse=True)
     return list(range(today.year, FIRST_RING_YEAR - 1, -1))
 
 

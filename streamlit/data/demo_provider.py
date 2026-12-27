@@ -360,9 +360,13 @@ class DemoProvider:
         session = self.sleep_session(latest)
         return {"type": "long_sleep", **session} if session else None
 
-    def available_nights(self, start: date, end: date) -> list[date]:
+    def available_nights(self, start: date, end: date, *, measured_only: bool = False) -> list[date]:
         rng = self._range_indices(start, end)
-        return [self._data["days"][i] for i in reversed(list(rng))]
+        return [
+            self._data["days"][i]
+            for i in reversed(list(rng))
+            if not measured_only or 1 <= self._data["total_sleep"][i] <= 86400
+        ]
 
     def sleep_session(self, night: date) -> dict | None:
         i = self._idx(night)

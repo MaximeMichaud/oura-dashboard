@@ -777,6 +777,43 @@ def test_whole_years_are_available_from_files_whatever_the_time_range(home):
     assert _section(app).markdown[0].value == "**6 main nights in 2024** · Naps are not included."
 
 
+@pytest.mark.parametrize("duration", [None, 0, 86401, 25200])
+def test_new_year_only_becomes_the_default_after_a_measured_main_night(home, monkeypatch, duration):
+    today = date(2027, 1, 2)
+    monkeypatch.setattr("components.year_report._today_in_timezone", lambda zone: today)
+    monkeypatch.setattr("components.sidebar._today_in_timezone", lambda zone: today)
+    provider = _export(
+        _night("2025-12-31"),
+        _night("2026-12-31"),
+        _night("2027-01-01", sleep=duration),
+        _night("2027-01-02", kind="late_nap"),
+        _night("2027-01-03"),  # Tomorrow in the selected time zone.
+    )
+    # Sleep must still offer the January night for its other readings.
+    assert provider.available_nights(date(2027, 1, 1), today) == [date(2027, 1, 1)]
+    app, downloads = home(provider, "export")
+    choice = app.selectbox(key="sleep_year_choice")
+    year = 2027 if duration == 25200 else 2026
+    assert choice.options == [str(y) for y in range(year, 2024, -1)]
+    assert choice.value == year
+    assert downloads[-1][1]["file_name"] == f"oura-sleep-year-{year}.html"
+    app.toggle(key="sleep_year_previous").set_value(True).run()
+    assert not app.exception
+    nights = _payload(downloads[-1][1]["data"])["nights"]
+    assert [n["day"] for n in nights] == (
+        ["2026-12-31", "2027-01-01"] if year == 2027 else ["2025-12-31", "2026-12-31"]
+    )
+
+
+def test_unmeasured_export_does_not_offer_a_year_with_no_download(home, monkeypatch):
+    monkeypatch.setattr("components.year_report._today_in_timezone", lambda zone: date(2027, 1, 1))
+    app, downloads = home(_export(_night("2026-12-31", sleep=None)), "export")
+    section = _section(app)
+    assert not downloads and not section.selectbox
+    assert "measured duration" in section.info[0].value
+    assert "Sync" not in section.info[0].value
+
+
 def test_live_connection_explains_an_empty_year_and_recovers_from_a_failure(home, monkeypatch):
     monkeypatch.setattr("components.year_report._today_in_timezone", lambda zone: TODAY)
     provider = _api(*NIGHTS)
@@ -952,7 +989,15 @@ def test_postgres_terminal_and_dashboard_agree_on_the_real_view(monkeypatch):
     try:
         with engine.connect() as conn, conn.begin():
             conn.execute(text("SET LOCAL timezone TO 'UTC'"))
-            for night in [*NIGHTS, *OTHERS]:
+            rollover = [
+                _night("2002-12-31"),
+                _night("2003-01-01", sleep=None),
+                _night("2003-01-02", kind="late_nap"),
+                _night("2003-01-03", sleep=0),
+                _night("2003-01-04", sleep=86401),
+                _night("2003-01-05", sleep=86400),
+            ]
+            for night in [*NIGHTS, *OTHERS, *rollover]:
                 conn.execute(
                     text("""
                     INSERT INTO sleep (id, day, type, bedtime_start, bedtime_end, total_sleep, deep_sleep,
@@ -973,6 +1018,10 @@ def test_postgres_terminal_and_dashboard_agree_on_the_real_view(monkeypatch):
                 "data.postgres_provider.query_df", lambda sql, params: pd.read_sql(text(sql), conn, params=params)
             )
             with conn.connection.cursor() as cursor:
+                for day, expected in [(1, 2002), (2, 2002), (3, 2002), (4, 2002), (5, 2003)]:
+                    today = date(2003, 1, day)
+                    assert query_year(cursor, None, today, ZONE)[0] == expected
+                    assert recorded_years(PostgresProvider(), today)[0] == expected
                 assert query_year(cursor, 2024, TODAY, ZONE) == (2024, EXPECTED)
                 assert query_year(cursor, None, TODAY, ZONE)[0] == 2025
                 assert query_year(cursor, None, date(2024, 12, 31), ZONE) == (2024, EXPECTED)

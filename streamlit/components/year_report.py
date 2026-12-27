@@ -22,7 +22,10 @@ def show_sleep_year(provider, timezone: str) -> None:
         try:
             years = recorded_years(provider, today)
             if not years:
-                st.info("No main night recorded yet. Sync your ring in the Oura app, then come back.")
+                if st.session_state.get("provider_mode") == "export":
+                    st.info(f"These files have no main night with a measured duration on or before {today}.")
+                else:
+                    st.info("No main night recorded yet with a duration. Sync your ring in the Oura app.")
                 return
             year = st.selectbox("Year", years, key="sleep_year_choice", width=160)
             include_previous = st.toggle("Include previous year", key="sleep_year_previous")

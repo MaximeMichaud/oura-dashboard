@@ -578,10 +578,18 @@ class ApiProvider:
         )
         return episodes[stamps.argmax()] if stamps.notna().any() else None
 
-    def available_nights(self, start: date, end: date) -> list[date]:
+    def available_nights(self, start: date, end: date, *, measured_only: bool = False) -> list[date]:
         data = self._fetch_cached("sleep", start, end)
-        nights = sorted({d["day"] for d in data if d.get("type") == "long_sleep"}, reverse=True)
-        return [date.fromisoformat(n) for n in nights]
+        if measured_only:
+            # A main night with HRV but no duration still belongs on Sleep.
+            days = {
+                day
+                for day, night in _primary_sleep_by_day(data).items()
+                if 1 <= (night.get("total_sleep_duration") or 0) <= 86400
+            }
+        else:
+            days = {d["day"] for d in data if d.get("type") == "long_sleep"}
+        return [date.fromisoformat(day) for day in sorted(days, reverse=True)]
 
     def sleep_session(self, night: date) -> dict | None:
         data = self._fetch_cached("sleep", night, night)
