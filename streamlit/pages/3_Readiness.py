@@ -3,11 +3,11 @@
 from datetime import date, timedelta
 
 import pandas as pd
-from components.charts import has_readings, horizontal_bar, line_chart, seven_day_trend
+from components.charts import daily_grid, has_readings, horizontal_bar, line_chart, seven_day_trend
 from components.exports import download_daily_csv
 from components.icons import page_icon
 from components.metrics import gauge_chart, reading_date, stat_card
-from components.theme import BLUE, CYAN, DARK_GREEN, GREEN, ORANGE, SCORE_THRESHOLDS
+from components.theme import BLUE, CYAN, DARK_GREEN, GREEN, ORANGE, PURPLE, RED, SCORE_THRESHOLDS
 from data.providers import get_provider
 
 import streamlit as st
@@ -15,6 +15,13 @@ import streamlit as st
 st.set_page_config(page_title="Oura - Readiness", layout="wide", page_icon=page_icon("bolt"))
 
 from components.sidebar import render_sidebar, require_collection  # noqa: E402
+
+# Nine lines on one chart cannot be told apart, so related contributors share one. Each keeps its color.
+CONTRIBUTOR_GROUPS = {
+    "Body": {"HRV Balance": PURPLE, "Resting HR": RED, "Recovery Index": CYAN, "Body Temp": ORANGE},
+    "Sleep": {"Previous Night": BLUE, "Sleep Balance": CYAN, "Sleep Regularity": ORANGE},
+    "Activity": {"Prev Day Activity": ORANGE, "Activity Balance": BLUE},
+}
 
 render_sidebar()
 
@@ -35,7 +42,8 @@ with c1:
     reading_date(latest.get("score_day"), end)
 
 with c2:
-    stat_card("Temperature Deviation", latest.get("temperature_deviation"), unit=" \u00b0C", color=ORANGE, fmt=".2f")
+    # "z" drops the minus sign of a small deviation that rounds to zero.
+    stat_card("Temperature Deviation", latest.get("temperature_deviation"), unit=" \u00b0C", color=ORANGE, fmt="z.2f")
     reading_date(latest.get("temperature_deviation_day"), end)
 
 with c3:
@@ -78,17 +86,36 @@ with c1:
 with c2:
     contrib_trend = provider.readiness_contributors_trend(start, end)
     if not contrib_trend.empty:
-        cols = ["HRV Balance", "Sleep Balance", "Recovery Index", "Resting HR", "Sleep Regularity"]
-        if has_readings(contrib_trend, *cols):
+        recorded = {
+            group: [name for name in colors if has_readings(contrib_trend, name)]
+            for group, colors in CONTRIBUTOR_GROUPS.items()
+        }
+        choices = [group for group, found in recorded.items() if found]
+        if choices:
+            group = st.segmented_control(
+                "Contributors to chart",
+                choices,
+                default=choices[0],
+                required=True,
+                key="readiness_contributors",
+                persist_state="session",
+                label_visibility="collapsed",
+            )
+            charted = recorded[group]
             fig = line_chart(
                 contrib_trend,
                 "day",
-                cols,
-                colors=[GREEN, CYAN, BLUE, "#78C9A4", ORANGE],
+                charted,
+                colors=[CONTRIBUTOR_GROUPS[group][name] for name in charted],
                 title="Readiness Contributor Trends",
-                y_label="Points",
+                # A single line has no legend to name it.
+                y_label="Points" if len(charted) > 1 else f"{charted[0]} (points)",
             )
             st.plotly_chart(fig, width="stretch")
+            grouped = [name for colors in CONTRIBUTOR_GROUPS.values() for name in colors]
+            absent = [name for name in grouped if not has_readings(contrib_trend, name)]
+            if absent:
+                st.caption(f"No readings in this period: {', '.join(absent)}.")
         names_in_csv = {label: f"{key}_score" for label, key in contributor_keys.items()}
         download_daily_csv(
             contrib_trend.rename(columns=names_in_csv), "readiness", ("day", "score", *names_in_csv.values())
@@ -108,7 +135,8 @@ with c1:
 with c2:
     temp_df = provider.readiness_temp_trend(start, end)
     if has_readings(temp_df, "temp"):
-        temp_df["baseline"] = 0.0
+        # The reference also covers days without a record. The temperature keeps its gaps.
+        temp_df = daily_grid(temp_df).assign(baseline=0.0)
         fig = line_chart(
             temp_df,
             "day",
