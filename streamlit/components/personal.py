@@ -332,11 +332,30 @@ def show_night_history(provider, start: date, end: date) -> None:
         if note:
             st.caption(note)
         with st.expander("See dates and download readings"):
-            daily = nights.copy()
+            # The graph needs a full calendar. The table and CLI export only measured nights.
+            # A weekend or workout flag alone is not a sleep measurement.
+            daily = nights.dropna(how="all").copy()
             if group is not None:
                 daily[group.name] = group
                 st.caption(f"1 = {labels[0]} · 0 = {labels[1]} · Blank = unknown")
             daily = daily.reset_index()
             daily["day"] = daily.day.dt.date
-            st.dataframe(daily, width="stretch", hide_index=True)
+            # The grid mounts after the expander opens. Keep the button above it so it stays in place.
             download_daily_csv(daily, "nightly-readings", tuple(daily.columns))
+            st.dataframe(
+                daily.iloc[::-1],
+                width="stretch",
+                hide_index=True,
+                placeholder="-",
+                column_config={
+                    "day": st.column_config.DateColumn("Date", pinned=True),
+                    "sleep_minutes": "Time asleep (min)",
+                    "deep_minutes": "Deep sleep (min)",
+                    "hrv_ms": "HRV (ms)",
+                    "lowest_hr_bpm": "Lowest heart rate (bpm)",
+                    "breaths_per_minute": "Breaths per minute",
+                    "temperature_deviation_c": "Temperature deviation (°C)",
+                    "workout_previous_day": "Workout the day before",
+                    "weekend": "Weekend",
+                },
+            )

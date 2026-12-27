@@ -211,6 +211,22 @@ def test_selected_measure_alone_is_fetched_and_exported(connected, label, method
     assert not app.exception and "private" not in app.warning[0].value
 
 
+@pytest.mark.parametrize("view", ["Personal range", "Workouts", "Weekends"])
+def test_home_lists_only_measured_dates_even_when_a_group_flag_exists(connected, view):
+    app, provider = connected
+    first, gap, last = provider.sleep_duration_breakdown.return_value.day.iloc[-3:]
+    provider.sleep_duration_breakdown.return_value = pd.DataFrame(
+        {"day": [first, gap], "total_sleep": [25200, None], "deep": [0, None]}
+    )
+    provider.sleep_hrv_trend.return_value = pd.DataFrame({"day": [last], "hrv": [42]})
+    app.run().segmented_control(key="night_comparison").set_value(view).run()
+    assert not app.exception
+    rows = app.dataframe[0].value
+    assert rows.day.tolist() == [last.date(), first.date()]
+    assert rows.hrv_ms.iloc[0] == 42
+    assert rows.deep_minutes.iloc[1] == 0
+
+
 def test_first_view_needs_only_sleep_and_workout_data_is_loaded_on_demand(connected):
     app, provider = connected
     app.run()

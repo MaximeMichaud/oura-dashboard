@@ -2,8 +2,8 @@
 
 ## Unreleased
 
+* Put the latest measured night first in the home table. Keep the CSV button in place as the table opens and omit empty dates from the file, matching the terminal.
 * Retry an interrupted Oura API read in the same Streamlit session. Show how long to wait when requests are limited and keep unfinished collections out of downloads.
-
 * Add sleep and naps in seconds before rounding. Account for overlapping intervals even when an episode lacks a duration. The CSV flags overlaps between different Oura dates and leaves those totals blank.
 * Keep nonpositive nightly HRV averages out of Streamlit and Grafana trends, weekly averages and comparisons. The next-day table shows each pair in date order, even for unsorted files.
 * Keep the other two scores and the sleep year available when Oura declines access to a daily collection. The affected score is marked unavailable.

@@ -1,6 +1,7 @@
 // Run against an unconfigured Streamlit container. Never authorize a real account in this test.
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
+import { text } from "node:stream/consumers";
 import test from "node:test";
 import { chromium } from "playwright";
 
@@ -11,6 +12,8 @@ const file = (name, data) => ({ name, mimeType: "text/csv", buffer: Buffer.from(
 async function selectFiles(main, files) {
   await main.locator('input[type=file]').setInputFiles(files);
   for (const item of files) await main.getByTestId("stFileChipName").filter({ hasText: item.name }).waitFor();
+  // The instructions can lose a line as the local font loads, moving the submit button.
+  await main.evaluate(() => document.fonts.ready);
   await main.getByRole("button", { name: "Open selected CSVs" }).click();
 }
 
@@ -113,6 +116,8 @@ test("a sleep file alone can compare HRV with earlier nights without an Oura con
   await page.goto(baseUrl);
   await main.getByText("Open an Oura export (beta)", { exact: true }).click();
   await selectFiles(main, [file("sleepmodel.csv", rows.join("\n"))]);
+  await main.getByText(/Latest night · /).waitFor();
+  await idle();
   await main.getByText("Overview", { exact: true }).click();
   await page.waitForURL("**/Overview*");
   await main.getByText("Check missing days or compare periods", { exact: true }).click();
@@ -121,6 +126,7 @@ test("a sleep file alone can compare HRV with earlier nights without an Oura con
   const table = section.getByRole("table").filter({ hasText: "First period" });
   await table.getByText("+10.0 ms", { exact: true }).waitFor();
   assert.deepEqual(await table.locator("tbody th").allTextContents(), ["Time asleep", "HRV"]);
+  await idle();
   await section.getByText("Compare HRV with earlier periods", { exact: true }).click();
   await section.getByText(/\+10.0 ms HRV difference is outside your usual variation/).waitFor();
   await idle();
@@ -179,7 +185,13 @@ test("file sessions start on the browser clock and clearing removes their prepar
     await main.getByText("See dates and download readings", { exact: true }).click();
     const pending = page.waitForEvent("download");
     await main.getByRole("button", { name: "Download nightly readings CSV" }).click();
-    const link = (await pending).url();
+    const download = await pending;
+    const link = download.url();
+    const csv = await text(await download.createReadStream());
+    assert.deepEqual(csv.trimEnd().split("\n"), [
+      "day,sleep_minutes,deep_minutes,hrv_ms",
+      `2026-03-29,410,,${hrv}`,
+    ]);
     const status = async () => {
       const response = await page.request.get(link);
       const code = response.status();
@@ -250,9 +262,7 @@ test("a file session omits conflicting dates from nap totals but keeps main nigh
     const pending = page.waitForEvent("download");
     await main.getByRole("button", { name: label, exact: true }).click();
     const result = await pending;
-    const chunks = [];
-    for await (const chunk of await result.createReadStream()) chunks.push(chunk);
-    return Buffer.concat(chunks).toString("utf8");
+    return text(await result.createReadStream());
   }
   await page.goto(baseUrl + "/Sleep");
   await main.getByText("Open an Oura export (beta)", { exact: true }).click();

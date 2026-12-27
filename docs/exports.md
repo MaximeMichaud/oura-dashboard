@@ -75,9 +75,10 @@ The first night in the range has no preceding day in that range. Missing activit
 Both comparisons need at least five measured nights per group to show a median difference.
 The difference uses the displayed medians. Other factors may account for it.
 
-The CSV includes both groups, even for smaller samples. `workout_previous_day` or `weekend` is 1 for the first
-group and 0 for the second. A blank flag means there is no matching day. Reindexing by date is helpful
-for charts because the file ends at the latest night with a reading.
+The table starts with the most recent night. The CSV runs from oldest to newest, including both groups
+even for smaller samples. Both skip dates without a sleep reading. The graph keeps the gaps visible.
+`workout_previous_day` or `weekend` is 1 for the first group and 0 for the second. A blank flag means
+there is no matching day.
 
 ## Check the dates behind a correlation
 
