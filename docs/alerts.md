@@ -23,8 +23,9 @@ ALERT_WEBHOOK_URL=https://ntfy.example.com/your-topic?template=grafana
 ALERT_WEBHOOK_TOKEN=
 ```
 
-On Windows, separate the two files with a semicolon. If you use a `docker-compose.override.yaml`, add it
-to the list, because Compose no longer loads it by itself once `COMPOSE_FILE` is set.
+If you already set `COMPOSE_FILE`, add `compose.alerts.yaml` to the end of your existing list.
+Keep any [local network override](setup.md#docker-address-pools) after `docker-compose.yaml`.
+On Windows, separate filenames with a semicolon.
 
 `ALERT_WEBHOOK_TOKEN` is optional. When set, it is sent as an `Authorization: Bearer` header.
 Then recreate Grafana. The `make` commands also use these settings from now on.
@@ -86,12 +87,14 @@ Grafana forgets sent messages after five days, so a longer delay has no effect.
 
 Grafana keeps the alerts and the address in its own volume. **Removing the lines from `.env` is not enough.**
 Run the removal once. It deletes what this option added and keeps the default rule, your dashboards and other settings.
+If you use a local override, insert `-f docker-compose.override.yaml` after `-f docker-compose.yaml`.
 
 ```bash
 docker compose -f docker-compose.yaml -f grafana/optional-alerts/compose.remove.yaml up -d --wait grafana
 ```
 
-Then delete `COMPOSE_FILE`, `ALERT_WEBHOOK_URL` and `ALERT_WEBHOOK_TOKEN` from `.env` and return to the normal stack.
+Then restore the previous `COMPOSE_FILE` setting in `.env`, or remove it if you had none.
+Remove `ALERT_WEBHOOK_URL` and `ALERT_WEBHOOK_TOKEN` and return to the normal stack.
 
 ```bash
 docker compose up -d --wait grafana

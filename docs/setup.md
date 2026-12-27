@@ -34,11 +34,38 @@ make setup
 **If interrupted**, keep `.env`. If authorization did not finish, run `make oauth-setup`.
 After authorization, run `make up-full`, then `make status`. Changing a database password in
 a new file cannot change the password of an existing PostgreSQL volume.
+If Docker ran out of [network addresses](#docker-address-pools), choose a subnet before retrying.
 
 The helper stops when it finds an existing `.env`, containers or volumes belonging to this project.
 Restore the original settings for that installation or follow the [upgrade guide](operations.md#upgrade-an-existing-installation).
 For another instance, use a different folder name. The manual option below also works without
 Python on the host and lets you [use prebuilt images](#use-published-images).
+
+### Docker address pools
+
+If Docker reports `all predefined address pools have been fully subnetted`, it could not
+choose a network for the new installation. Keep `.env` and your existing Docker networks.
+
+Create `docker-compose.override.yaml` next to `docker-compose.yaml`, or merge the following
+settings into your existing override. Replace the example with an unused private subnet
+that does not overlap your LAN, VPN or any other Docker network.
+
+```yaml
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 192.168.240.0/28
+```
+
+Compose loads this file automatically unless you list the files yourself. If you set
+`COMPOSE_FILE`, include `docker-compose.override.yaml` after the base file and before
+any optional files. Use a colon between filenames on Linux or macOS. Keep the override
+with your installation.
+
+Run `docker compose --profile ingestion config --quiet` to check the configuration.
+If you still need to authorize Oura, run `make oauth-setup`. Then run `make up-full`
+and `make status`.
 
 ### Checkout permissions
 
@@ -93,7 +120,8 @@ Linux images on amd64 or arm64, set this line in `.env` before running `make oau
 COMPOSE_FILE=docker-compose.yaml:compose.images.yaml
 ```
 
-On Windows, use a semicolon between the filenames. If you also use [webhook alerts](alerts.md),
+On Windows, use a semicolon between the filenames. Include any [local network override](#docker-address-pools)
+after `docker-compose.yaml`. If you also use [webhook alerts](alerts.md),
 keep `compose.alerts.yaml` last in the same list. Run these commands to check the configuration
 and download both images.
 

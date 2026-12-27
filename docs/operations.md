@@ -337,6 +337,7 @@ Without a backfill, dates outside the sync overlap retain the last value written
 
 | Issue | Fix |
 |---|---|
+| Docker says `all predefined address pools have been fully subnetted` | [Choose a subnet for this project](setup.md#docker-address-pools) and resume setup with the existing `.env`. |
 | Dashboard not updating | Wait for the next provisioning scan, refresh the page, then check `docker compose logs grafana` and `make status` |
 | No imports recorded yet | [Authorize Oura](setup.md#authorize-oura) and start with `docker compose --profile ingestion up -d --build`. Check `make status` for the first sync. |
 | Database unavailable | Check `docker compose ps` and database settings. Choose **Try again** when PostgreSQL is healthy. Streamlit keeps the same data source. |

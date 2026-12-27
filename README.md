@@ -158,7 +158,7 @@ They make no calls to Oura and require no additional credentials.
 
 ```bash
 ./oura status                         # Check imports and ring freshness
-./oura week --hrv-history             # Compare the last two complete weeks
+./oura week --hrv-history             # Compare the last 7 finished days with the previous 7
 ./oura gaps --days 90                 # Find missing dates and days without the ring
 ./oura export activity --last 30      # Write the Activity CSV to stdout
 (umask 077 && ./oura year --previous > "$HOME/oura-sleep-year.html")
