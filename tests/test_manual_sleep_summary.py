@@ -50,7 +50,7 @@ def run_cli(monkeypatch, tmp_path, caplog):
     cli._load_ingestion_dependencies()
     caplog.set_level("INFO")
 
-    def run(engine, *pages, args=SLEEP):
+    def run(engine, *pages, args=SLEEP, expected_error=False):
         """Import the pages in order. An exception stands for a page that could not be fetched."""
         responses = [
             page
@@ -66,7 +66,12 @@ def run_cli(monkeypatch, tmp_path, caplog):
         monkeypatch.setattr(cli, "OuraClient", Mock(return_value=client))
         monkeypatch.setattr("sys.argv", ["cli", *args])
         caplog.clear()
-        cli.main()
+        if expected_error:
+            with pytest.raises(SystemExit) as stopped:
+                cli.main()
+            assert stopped.value.code == 1
+        else:
+            cli.main()
         assert client._get.call_count == len(pages)
         return _summaries(caplog)
 
@@ -138,13 +143,13 @@ class TestManualImport:
     def test_failed_page_reports_only_the_saved_days(self, run_cli, stored, monkeypatch, caplog):
         monkeypatch.setattr(ingest, "BATCH_SIZE", 2)
         failure = requests.ConnectionError("next page unavailable")
-        assert run_cli(MagicMock(), WEEK[:3], failure) == [
+        assert run_cli(MagicMock(), WEEK[:3], failure, expected_error=True) == [
             "Incomplete import, days saved: 3 added, 0 changed, 0 unchanged"
         ]
         assert "[daily_sleep] Sync failed" in caplog.text
 
     def test_invalid_record_marks_the_summary_as_incomplete(self, run_cli, stored):
-        assert run_cli(MagicMock(), [*WEEK[:2], {"score": 80}]) == [
+        assert run_cli(MagicMock(), [*WEEK[:2], {"score": 80}], expected_error=True) == [
             "Incomplete import, days saved: 2 added, 0 changed, 0 unchanged"
         ]
 
@@ -294,7 +299,9 @@ class TestManualImportRealDb:
         run_cli(engine, WEEK[:3])
         # A score of 101 breaks a table constraint, which rolls back both rows of its batch.
         pages = [_night(0, score=81), _night(1)], [_night(2, score=82), _night(3, score=101)]
-        assert run_cli(engine, *pages) == ["Incomplete import, days saved: 0 added, 1 changed, 1 unchanged"]
+        assert run_cli(engine, *pages, expected_error=True) == [
+            "Incomplete import, days saved: 0 added, 1 changed, 1 unchanged"
+        ]
         assert self._history(engine) == [("success", 3), ("error", 2)]
         with engine.connect() as conn:
             assert conn.scalars(text("SELECT score FROM daily_sleep ORDER BY day")).all() == [81, 80, 80]
@@ -308,5 +315,7 @@ class TestManualImportRealDb:
     def test_interrupted_import_then_retry(self, run_cli, engine, monkeypatch):
         monkeypatch.setattr(ingest, "BATCH_SIZE", 2)
         failure = requests.ConnectionError("next page unavailable")
-        assert run_cli(engine, WEEK[:3], failure) == ["Incomplete import, days saved: 3 added, 0 changed, 0 unchanged"]
+        assert run_cli(engine, WEEK[:3], failure, expected_error=True) == [
+            "Incomplete import, days saved: 3 added, 0 changed, 0 unchanged"
+        ]
         assert run_cli(engine, WEEK) == ["Days: 4 added, 0 changed, 3 unchanged"]

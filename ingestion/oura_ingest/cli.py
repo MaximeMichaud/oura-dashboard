@@ -182,32 +182,49 @@ def _run_oauth_setup(env_file: str | None, host: str, port: int) -> int:
     return 0
 
 
+def _parse_start_date(parser: argparse.ArgumentParser, option: str, values: list[str]) -> date:
+    if len(values) != 1:
+        parser.error(f"{option} can only be specified once")
+    try:
+        start = date.fromisoformat(values[0])
+        if start.isoformat() != values[0]:
+            raise ValueError
+    except ValueError:
+        parser.error(f"{option} requires a valid date in YYYY-MM-DD format")
+    if start > cfg.local_date():
+        parser.error(f"{option} cannot be in the future")
+    return start
+
+
 def _parse_backfill(parser: argparse.ArgumentParser, args: argparse.Namespace) -> date:
     if not args.once or not args.endpoint or len(args.endpoint) != 1:
         parser.error("--backfill-from requires --once and exactly one --endpoint")
-    if len(args.backfill_from) != 1:
-        parser.error("--backfill-from can only be specified once")
     if (
         args.list_endpoints
         or args.oauth_setup
         or any(value is not None for value in (args.oauth_host, args.oauth_port, args.env_file))
     ):
         parser.error("--backfill-from cannot be combined with --list-endpoints or OAuth setup options")
+    return _parse_start_date(parser, "--backfill-from", args.backfill_from)
 
-    value = args.backfill_from[0]
-    try:
-        start = date.fromisoformat(value)
-        if start.isoformat() != value:
-            raise ValueError
-    except ValueError:
-        parser.error("--backfill-from requires a valid date in YYYY-MM-DD format")
-    if start > cfg.local_date():
-        parser.error("--backfill-from cannot be in the future")
-    return start
+
+def _parse_check(parser: argparse.ArgumentParser, args: argparse.Namespace) -> date:
+    from .reconcile import DAY_FIELDS
+
+    if (
+        args.once
+        or args.list_endpoints
+        or args.oauth_setup
+        or any(value is not None for value in (args.oauth_host, args.oauth_port, args.env_file))
+    ):
+        parser.error("--check-missing-from cannot be combined with --once, --list-endpoints or OAuth setup options")
+    if not args.endpoint or len(args.endpoint) != 1 or args.endpoint[0] not in DAY_FIELDS:
+        parser.error(f"--check-missing-from requires exactly one --endpoint among {', '.join(DAY_FIELDS)}")
+    return _parse_start_date(parser, "--check-missing-from", args.check_missing_from)
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Oura ingestion service")
+    parser = argparse.ArgumentParser(description="Oura ingestion service", allow_abbrev=False)
     parser.add_argument("--endpoint", action="append", help="Sync only this endpoint name")
     parser.add_argument("--once", action="store_true", help="Sync once and exit (no scheduler)")
     parser.add_argument(
@@ -216,6 +233,13 @@ def main():
         metavar="YYYY-MM-DD",
         help="Extend a single --once --endpoint sync back to this date, keeping any earlier pending days",
     )
+    parser.add_argument(
+        "--check-missing-from",
+        action="append",
+        metavar="YYYY-MM-DD",
+        help="Count the stored events of one --endpoint that Oura no longer returns since this date, then exit "
+        "without importing or deleting (workout, session, tag, enhanced_tag)",
+    )
     parser.add_argument("--list-endpoints", action="store_true", help="Print available endpoints and exit")
     parser.add_argument("--oauth-setup", action="store_true", help="Run local Oura OAuth setup and update .env")
     parser.add_argument("--oauth-host", help="Local OAuth callback bind host")
@@ -223,7 +247,16 @@ def main():
     parser.add_argument("--env-file", help="Path to .env file for --oauth-setup")
     args = parser.parse_args()
     backfill_from = _parse_backfill(parser, args) if args.backfill_from else None
-    endpoint = args.endpoint[-1] if args.endpoint else None
+    check_from = _parse_check(parser, args) if args.check_missing_from else None
+    if args.once and (
+        args.list_endpoints
+        or args.oauth_setup
+        or any(value is not None for value in (args.oauth_host, args.oauth_port, args.env_file))
+    ):
+        parser.error("--once cannot be combined with --list-endpoints or OAuth setup options")
+    if args.endpoint and len(args.endpoint) != 1:
+        parser.error("specify --endpoint only once")
+    endpoint = args.endpoint[0] if args.endpoint else None
 
     logging.basicConfig(
         level=os.environ.get("LOG_LEVEL", "INFO").upper(),
@@ -243,11 +276,12 @@ def main():
 
     _load_ingestion_dependencies()
 
-    if backfill_from is not None:
+    if endpoint is not None:
         target = next((ep for ep in ALL_ENDPOINTS if ep.name == endpoint), None)
         if target is None:
-            parser.error(f"unknown --endpoint for --backfill-from: {endpoint}")
-        if target.query_mode == "none":
+            detail = " for --backfill-from" if backfill_from is not None else ""
+            parser.error(f"unknown --endpoint{detail}: {endpoint!r}")
+        if backfill_from is not None and target.query_mode == "none":
             parser.error(f"--backfill-from is not supported for {endpoint} (no date range)")
 
     signal.signal(signal.SIGTERM, _shutdown)
@@ -267,9 +301,14 @@ def main():
         client = OuraClient(token_provider=EnvTokenProvider(config=cfg, token_store=token_store))
     except OAuthError as exc:
         log.critical("Could not initialize persisted OAuth state: %s", exc)
-        if backfill_from is not None:
+        if args.once or check_from is not None:
             raise SystemExit(1) from exc
         return
+
+    if check_from is not None:
+        from .reconcile import check_missing
+
+        raise SystemExit(0 if check_missing(engine, client, endpoint, check_from) else 1)
 
     # Only an on-demand run summarizes the days it changed.
     sync = sync_all if args.once else partial(sync_all, scheduled=True)
@@ -280,14 +319,13 @@ def main():
         success = sync(engine, client, only_endpoint=endpoint, backfill_from=backfill_from)
     except TokenExpiredError:
         log.critical("Exiting due to invalid Oura token. Refresh your OURA_TOKEN and restart.")
-        if backfill_from is not None:
+        if args.once:
             raise SystemExit(1)
         return
 
-    if backfill_from is not None and not success:
-        raise SystemExit(1)
-
     if args.once:
+        if not success:
+            raise SystemExit(1)
         log.info("--once flag set, exiting after initial sync")
         return
 

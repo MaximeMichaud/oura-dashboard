@@ -472,6 +472,18 @@ class TestGetRetryPolicy:
         resp.raise_for_status.side_effect = requests.HTTPError(response=resp)
         return resp
 
+    def test_retry_log_does_not_include_pagination_parameters(self, caplog):
+        client = OuraClient(token="local-test")
+        client.session.get = Mock(
+            side_effect=[
+                requests.HTTPError("503 for /sleep?next_token=private-page", response=Mock(status_code=503)),
+                self._ok(),
+            ]
+        )
+        _, delays = self._run(client)
+        assert delays == [4]
+        assert "HTTPError 503" in caplog.text and "private-page" not in caplog.text
+
     def test_retries_429_and_waits_the_retry_after_value(self):
         client = self._client([self._rate_limited("1"), self._rate_limited("1"), self._ok()])
         resp, delays = self._run(client)

@@ -7,7 +7,6 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import requests
 from tenacity import (
-    before_sleep_log,
     retry,
     retry_if_exception,
     stop_after_attempt,
@@ -74,6 +73,17 @@ class RateLimitError(Exception):
         super().__init__(f"Rate limited, retry after {retry_after}s")
 
 
+def request_failure(exc: BaseException) -> str:
+    """HTTP exception messages can contain the full URL and a pagination token."""
+    response = getattr(exc, "response", None)
+    return type(exc).__name__ + (f" {response.status_code}" if response is not None else "")
+
+
+def _log_retry(state) -> None:
+    reason = request_failure(state.outcome.exception())
+    log.warning("Oura request failed (%s), retrying in %g seconds", reason, state.next_action.sleep)
+
+
 def _wait_for_rate_limit(retry_state) -> float:
     """Custom wait: use Retry-After for 429, exponential backoff otherwise."""
     exc = retry_state.outcome.exception()
@@ -115,7 +125,7 @@ class OuraClient:
         stop=stop_after_attempt(6),
         wait=_wait_for_rate_limit,
         retry=retry_if_exception(_is_retryable),
-        before_sleep=before_sleep_log(log, logging.WARNING),
+        before_sleep=_log_retry,
         reraise=True,
     )
     def _get(self, url: str, params: dict) -> requests.Response:

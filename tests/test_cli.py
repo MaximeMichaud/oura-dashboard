@@ -457,7 +457,8 @@ class TestBackfill:
         cli.schedule.every.assert_not_called()
 
     @pytest.mark.parametrize("failure", ["startup", "auth", "fetch", "lock"])
-    def test_exits_nonzero_on_failure_or_skipped_run(self, run_cli, monkeypatch, failure):
+    @pytest.mark.parametrize("backfill", [[], ["--backfill-from", "2025-01-01"]])
+    def test_exits_nonzero_on_failure_or_skipped_run(self, run_cli, monkeypatch, failure, backfill):
         from oura_ingest import cli, ingest
         from oura_ingest.auth import OAuthError
 
@@ -474,15 +475,40 @@ class TestBackfill:
             ingest._sync_lock.acquire.return_value = False
 
         with pytest.raises(SystemExit) as exc:
-            run("--once", "--endpoint", "sleep", "--backfill-from", "2025-01-01")
+            run("--once", "--endpoint", "sleep", *backfill)
         assert exc.value.code == 1
         cli.schedule.every.assert_not_called()
         ingest._SENTINEL_PATH.touch.assert_not_called()
 
-    def test_plain_once_still_returns_normally_after_fetch_failure(self, run_cli):
+    @pytest.mark.parametrize(
+        "options",
+        [
+            ["--endpoint", "slep"],
+            ["--endpoint", ""],
+            ["--endpoint", "sleep", "--endpoint", "daily_sleep"],
+            ["--list-endpoints"],
+            ["--oauth-setup"],
+            ["--env-file", ".env"],
+            ["--oauth-port", "8765"],
+            ["--oauth-host", "localhost"],
+        ],
+    )
+    def test_once_rejects_ambiguous_or_unknown_targets_before_connecting(self, run_cli, options):
+        from oura_ingest import cli
+
+        run, _, _ = run_cli
+        with pytest.raises(SystemExit) as exc:
+            run("--once", *options)
+        assert exc.value.code == 2
+        cli.cfg.validate.assert_not_called()
+        cli.wait_for_db.assert_not_called()
+        cli.OuraClient.assert_not_called()
+        cli._run_oauth_setup.assert_not_called()
+
+    def test_once_succeeds_with_an_empty_page(self, run_cli):
         run, engine, client = run_cli
         engine.connect.return_value.__enter__.return_value.execute.return_value.fetchone.return_value = None
-        client.fetch_all.side_effect = ConnectionError("next page unavailable")
+        client.fetch_all.return_value = iter(())
         run("--once", "--endpoint", "sleep")
         client.fetch_all.assert_called_once()
 
@@ -518,7 +544,7 @@ class TestOAuthStartup:
         client_factory.assert_called_once_with(token_provider=token_provider)
         mock_sync.assert_called_once_with(engine, client, only_endpoint=None, backfill_from=None)
 
-    def test_returns_when_persisted_oauth_state_cannot_initialize(self):
+    def test_once_fails_when_persisted_oauth_state_cannot_initialize(self):
         from oura_ingest import cli
         from oura_ingest.auth import OAuthError
 
@@ -540,8 +566,10 @@ class TestOAuthStartup:
             patch.object(cli, "log", logger),
             patch.object(cli.signal, "signal"),
         ):
-            cli.main()
+            with pytest.raises(SystemExit) as stopped:
+                cli.main()
 
+        assert stopped.value.code == 1
         provider_factory.assert_called_once_with(config=mock_cfg, token_store=None)
         client_factory.assert_not_called()
         mock_sync.assert_not_called()

@@ -14,9 +14,10 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.exc import DBAPIError, SQLAlchemyError, StatementError
 
-from .api_client import OuraClient
+from .api_client import OuraClient, request_failure
 from .auth import OAuthError
 from .config import cfg
+from .db import SYNC_LOCK
 from .endpoints import ALL_ENDPOINTS
 
 # Raised on 401 to stop all syncing (invalid/expired token)
@@ -204,10 +205,9 @@ def _transform_stream(ep, records):
         for rec in records:
             try:
                 yield ep.transform(rec)
-            except Exception:
+            except Exception as exc:
                 failed_count += 1
-                rec_id = rec.get("id", rec.get("day", "?"))
-                log.warning("[%s] Transform error for record: %s", ep.name, rec_id, exc_info=True)
+                log.warning("[%s] Transform error (%s), skipping the record", ep.name, type(exc).__name__)
 
     # Let the combiner see the end of a complete response before reporting bad
     # documents. An interrupted page still raises immediately, before aggregation.
@@ -342,7 +342,7 @@ def sync_all(
     backfill_from: date | None = None,
     scheduled: bool = False,
 ) -> bool:
-    """Return whether all requested endpoints synced successfully, including empty results.
+    """Return whether all requested collections and their dashboard data are current.
 
     On-demand syncs also log how many daily_sleep days they changed. The long-running
     service passes scheduled=True to skip that comparison.
@@ -367,7 +367,7 @@ def sync_all(
         guard = stack.enter_context(engine.connect())
         guard.execution_options(isolation_level="AUTOCOMMIT")
         guard.detach()
-        if not guard.scalar(text("SELECT pg_try_advisory_lock(hashtext('oura-dashboard.ingestion'))")):
+        if not guard.scalar(SYNC_LOCK):
             log.warning("Another ingestion process is syncing this database, skipping this run")
             return False
 
@@ -394,6 +394,8 @@ def sync_all(
                     state = getattr(e.orig, "pgcode", None)
                     code = f", SQLSTATE {state}" if state else ""
                     message = f"Database write failed ({type(e).__name__}{code})"
+                elif isinstance(e, requests.RequestException):
+                    message = auth_error or request_failure(e)
                 else:
                     message = auth_error or str(e)
                 count = progress.committed_rows
@@ -409,18 +411,22 @@ def sync_all(
                     log.exception("[%s] Could not record the authentication failure", ep.name)
                 if auth_error:
                     raise TokenExpiredError(auth_error) from e
-                if isinstance(e, StatementError) or isinstance(e.__cause__, StatementError):
+                if isinstance(e, (StatementError, requests.RequestException)) or isinstance(
+                    e.__cause__, StatementError
+                ):
                     log.error("[%s] Sync failed: %s", ep.name, message)
                 else:
                     log.error("[%s] Sync failed", ep.name, exc_info=True)
 
-        # Refresh materialized view after sync (CONCURRENTLY cannot run inside a transaction)
+        # Keep refreshing on every run so even a targeted sync can repair an earlier failure.
+        view_ready = True
         try:
             with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
                 conn.execute(text("REFRESH MATERIALIZED VIEW CONCURRENTLY sleep_primary"))
             log.info("Refreshed materialized view sleep_primary")
-        except Exception:
-            log.warning("Could not refresh sleep_primary view", exc_info=True)
+        except Exception as exc:
+            view_ready = not any(ep.name == "sleep" for ep in endpoints)
+            log.warning("Could not refresh sleep_primary view (%s)", type(exc).__name__)
 
         # A failed run must not make the ingestion healthcheck look fresh.
         if successful_endpoints:
@@ -430,4 +436,4 @@ def sync_all(
                 log.debug("Could not write sentinel file %s", _SENTINEL_PATH)
 
         log.info("Sync complete - endpoints=%d/%d, committed_rows=%d", successful_endpoints, len(endpoints), total)
-        return successful_endpoints == len(endpoints)
+        return successful_endpoints == len(endpoints) and view_ready

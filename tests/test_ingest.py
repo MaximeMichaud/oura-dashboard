@@ -702,12 +702,12 @@ class TestSyncAll:
         )
         sentinel.touch.assert_not_called()
 
-    def test_non_401_http_error_records_failure_then_continues_to_next_endpoint(self):
+    def test_non_401_http_error_records_failure_then_continues_to_next_endpoint(self, caplog):
         from oura_ingest import ingest
 
         engine, client = MagicMock(), MagicMock()
         ep_a, ep_b = self._endpoint("ep_a"), self._endpoint("ep_b")
-        http_500 = requests.HTTPError(response=Mock(status_code=500))
+        http_500 = requests.HTTPError("500 at /sleep?next_token=private-page", response=Mock(status_code=500))
         with (
             patch.object(ingest, "ALL_ENDPOINTS", [ep_a, ep_b]),
             patch.object(ingest, "sync_endpoint", side_effect=[http_500, 3]) as mock_sync,
@@ -717,6 +717,8 @@ class TestSyncAll:
         ):
             ingest.sync_all(engine, client)
 
+        assert "private-page" not in caplog.text
+        assert mock_fail.call_args.args[2] == mock_hist.call_args_list[0].args[5] == "HTTPError 500"
         # Exhausting retries for one endpoint must not short-circuit the others.
         assert [c.args[2] for c in mock_sync.call_args_list] == [ep_a, ep_b]
         mock_fail.assert_called_once()
@@ -783,20 +785,22 @@ class TestSyncAll:
         assert mock_history.call_args.args[2:5] == (2, ANY, "error")
         sentinel.touch.assert_not_called()
 
-    def test_view_refresh_failure_is_swallowed(self, caplog):
+    @pytest.mark.parametrize(("endpoint", "complete"), [("sleep", False), ("daily_activity", True)])
+    def test_view_refresh_failure_only_blocks_sleep_import_success(self, caplog, endpoint, complete):
         from oura_ingest import ingest
 
         engine, client = MagicMock(), MagicMock()
-        engine.connect.return_value.execution_options.side_effect = Exception("db gone")
+        engine.connect.return_value.execution_options.side_effect = Exception("private database details")
         with (
-            patch.object(ingest, "ALL_ENDPOINTS", [self._endpoint("ep_a")]),
+            patch.object(ingest, "ALL_ENDPOINTS", [self._endpoint(endpoint)]),
             patch.object(ingest, "sync_endpoint", return_value=1),
             patch.object(ingest, "_SENTINEL_PATH") as sentinel,
             caplog.at_level("WARNING"),
         ):
-            ingest.sync_all(engine, client)
+            assert ingest.sync_all(engine, client) is complete
 
         assert any("Could not refresh" in r.message for r in caplog.records)
+        assert "private database details" not in caplog.text
         # The sentinel is still written despite the view-refresh failure.
         sentinel.touch.assert_called_once()
 
