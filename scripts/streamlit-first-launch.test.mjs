@@ -94,8 +94,11 @@ test("the setup links stay readable and a keyboard user can open a sleep file", 
   await upload.waitFor();
   await checkContrast();
 
+  // Give the browser time to enable file chooser interception while we tab to the button.
+  const pendingChooser = page.waitForEvent("filechooser");
   await tabTo(upload);
-  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.keyboard.press("Enter")]);
+  await page.keyboard.press("Enter");
+  const chooser = await pendingChooser;
   await chooser.setFiles(file("sleepmodel.csv", "day;type;total_sleep_duration\n2026-10-12;long_sleep;24000"));
   await main.getByTestId("stFileChipDeleteBtn").waitFor();
   await tabTo(main.getByRole("button", { name: "Open selected CSVs", disabled: false }));
