@@ -3,7 +3,7 @@
 from datetime import date, timedelta
 
 import pandas as pd
-from components.activity import following_nights, non_wear_caption, workout_minutes
+from components.activity import following_nights, local_workout_times, non_wear_caption, workout_minutes
 from components.activity_views import calendar_periods, show_intervals, show_sample_sequences, steps_calendar
 from components.charts import COMPACT_TOOLBAR, bar_chart, has_readings, horizontal_bar, line_chart, pie_chart
 from components.exports import download_daily_csv
@@ -30,7 +30,8 @@ end = st.session_state.get("end_date", date.today())
 latest = provider.activity_latest(end)
 
 # -- Row 1: Stats --
-today = _today_in_timezone(st.session_state.get("user_timezone", "UTC"))
+timezone = st.session_state.get("user_timezone", "UTC")
+today = _today_in_timezone(timezone)
 if pd.notna(latest.get("day")):
     recorded = pd.Timestamp(latest["day"]).date()
     st.caption("So far today" if recorded == today else f"As of {recorded}")
@@ -168,7 +169,7 @@ download_daily_csv(trend_df, "activity", ("day", "steps", "active_calories", "to
 if st.session_state.get("provider_mode") == "demo":
     show_sample_sequences()
 else:
-    show_intervals(provider, start, end, st.session_state.get("user_timezone", "UTC"))
+    show_intervals(provider, start, end, timezone)
 
 # -- Row 6: Workouts --
 st.subheader("Workouts")
@@ -177,12 +178,32 @@ workout_df = provider.workouts(start, end)
 if not workout_df.empty:
     # Workout table
     display_df = workout_df.copy()
+    display_df["day"] = pd.to_datetime(display_df["day"]).dt.date
+    for field in ("start_datetime", "end_datetime"):
+        if field in display_df:
+            display_df[field] = local_workout_times(display_df[field], timezone)
     if "activity" in display_df.columns:
         display_df["activity"] = display_df["activity"].str.replace("_", " ").str.title()
     if "distance" in display_df.columns:
         display_df["distance"] = (display_df["distance"] / 1000).round(1)
         display_df = display_df.rename(columns={"distance": "distance_km"})
-    st.dataframe(display_df, width="stretch", hide_index=True)
+    st.caption(f"Dates follow Oura. Workout times use {timezone}. Overlapping minutes count once per day.")
+    st.dataframe(
+        display_df,
+        column_config={
+            "day": st.column_config.DateColumn("Oura day", format="YYYY-MM-DD", pinned=True),
+            "activity": "Activity",
+            "start_datetime": "Start",
+            "end_datetime": "End",
+            "distance_km": "Distance (km)",
+            "calories": "Energy (kcal)",
+            "intensity": "Intensity",
+            "source": "Source",
+        },
+        width="stretch",
+        hide_index=True,
+        placeholder="N/A",
+    )
 
     if st.toggle(
         "Compare with the following night",
@@ -234,7 +255,10 @@ if not workout_df.empty:
     with c3:
         if "start_datetime" in workout_df.columns and "end_datetime" in workout_df.columns:
             dur_by_day = workout_minutes(workout_df)
-            fig = bar_chart(dur_by_day, "day", "duration_min", color=ORANGE, title="Workout Duration (min)")
-            st.plotly_chart(fig, width="stretch")
+            if has_readings(dur_by_day, "duration_min"):
+                fig = bar_chart(dur_by_day, "day", "duration_min", color=ORANGE, title="Workout Duration (min)")
+                st.plotly_chart(fig, width="stretch")
+            if dur_by_day["duration_min"].isna().any():
+                st.caption("Workout duration is unavailable on days with missing or invalid times.")
 else:
     st.info("No workout data available for this period.")

@@ -69,6 +69,63 @@ def test_allow_long_travel_days_without_drawing_unbounded_sequences():
     assert activity_blocks("51" * 1000) == []
 
 
+TRAVEL = {
+    "day": "2026-11-02",
+    "steps": 6000,
+    "timestamp": "2026-11-02T04:00:00+01:00",
+    "class_5_min": "1" * 12 + "5" * 6 + "1" * 270,
+}
+
+
+def _check_travel_day(provider):
+    app = _app(provider)
+    table = app.dataframe[0].value
+    period = table.loc[table["Activity"] == "High", "Period"].item()
+    assert period == "2026-11-01, 23:00 EST to 23:30 EST"
+    fig = json.loads(app.get("plotly_chart")[0].proto.spec)
+    high = next(trace for trace in fig["data"] if trace["name"] == "High")
+    hover = high["hovertext"][high["y"].index("2026-11-02")]
+    assert period in hover
+    assert "2026-11-02, 23:00" not in hover
+
+
+def test_activity_day_can_start_on_the_previous_local_date():
+    p = ApiProvider("unused")
+    p._fetch = Mock(return_value=[TRAVEL])
+    _check_travel_day(p)
+    activity = ";".join(TRAVEL) + "\n" + ";".join(map(str, TRAVEL.values()))
+    _check_travel_day(
+        ExportProvider(
+            [
+                ("sleepmodel.csv", b"day;type;total_sleep_duration\n2026-11-02;long_sleep;23040"),
+                ("dailyactivity.csv", activity.encode()),
+            ]
+        )
+    )
+
+
+def test_interval_dates_can_cross_into_a_different_year_in_either_direction():
+    starts = {"2027-01-01": pd.Timestamp("2026-12-31T23:55Z"), "2026-12-31": pd.Timestamp("2027-01-01T01:00Z")}
+    fig = sequence_chart({"2027-01-01": "5515", "2026-12-31": "55"}, starts)
+    high = next(trace for trace in fig.data if trace.name == "High")
+    assert "2026-12-31 23:55 UTC to 2027-01-01 00:05 UTC" in high.hovertext[0]
+    assert "00:10 UTC to 00:15 UTC" in high.hovertext[1]
+    assert "2027-01-01, 01:00 UTC to 01:10 UTC" in high.hovertext[2]
+
+
+def test_later_activity_record_replaces_the_entire_day_across_all_views():
+    p = ApiProvider("unused")
+    correction = {"day": TRAVEL["day"], "steps": 9000, "class_5_min": "155"}
+    p._fetch = Mock(return_value=[TRAVEL, correction])
+    assert p.activity_latest(LAST)["steps"] == 9000
+    assert p.activity_trend(FIRST, LAST)["steps"].tolist() == [9000]
+    assert p.activity_intervals(FIRST, LAST).to_dict("records") == [
+        {"day": TRAVEL["day"], "activity_start": None, "class_5_min": "155"}
+    ]
+    # The correction has no timestamp. Never borrow the earlier start time.
+    assert _app(p).dataframe[0].value["Period"].tolist() == ["minutes 0 to 5", "minutes 5 to 15"]
+
+
 def test_daylight_saving_and_travel_do_not_compress_or_invent_blocks():
     fall = pd.Timestamp("2026-11-01T01:55:00-04:00").tz_convert("America/Toronto")
     spring = pd.Timestamp("2026-03-08T01:55:00-05:00").tz_convert("America/Toronto")
@@ -134,6 +191,9 @@ def test_postgres_round_trip_including_sparse_days(monkeypatch):
             assert first == "053525" and pd.isna(missing) and last == "035552"
             assert data["activity_start"].iloc[2] == pd.Timestamp("2026-10-31T08:00:00Z")
             assert provider.activity_intervals(LAST, LAST)["class_5_min"].tolist() == ["053525"]
+            _upsert_batch(nested_engine, "daily_activity", "day", [DAILY_ACTIVITY_ENDPOINT.transform(TRAVEL)])
+            st.cache_data.clear()
+            _check_travel_day(provider)
             conn.rollback()
     finally:
         st.cache_data.clear()

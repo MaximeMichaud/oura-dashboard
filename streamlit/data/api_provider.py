@@ -339,9 +339,9 @@ class ApiProvider:
         # Streamlit reruns can overlap. Leave the network call outside the lock
         # and keep a newer response if it has already finished for this key.
         data = self._fetch(endpoint, start, end, query_mode=query_mode, response_mode=response_mode)
-        if endpoint == "sleep":
-            # A later page can replace a session or mark it deleted. All views,
-            # including the calendar, must pick the same version as the nap totals.
+        if endpoint in {"sleep", "workout"}:
+            # A later page can replace a session or mark it deleted. All views
+            # must pick the same version. Keep records without an ID separate.
             latest = {row["id"]: i for i, row in enumerate(data) if row.get("id")}
             data = [row for i, row in enumerate(data) if not row.get("id") or latest[row["id"]] == i]
         with self._cache_lock:
@@ -384,7 +384,7 @@ class ApiProvider:
 
         # Activity
         try:
-            activity = self._fetch_cached("daily_activity", _HISTORY_START, end_date)
+            activity = self._activity_days(_HISTORY_START, end_date)
             for field, key in [("active_calories", "active_cal"), ("steps", "steps")]:
                 result[key], result[f"{key}_day"] = _latest_value(
                     activity, end_date, lambda row, field=field: _number(row.get(field))
@@ -419,7 +419,7 @@ class ApiProvider:
         read_df = pd.DataFrame(readiness, columns=["day", "score"]).rename(columns={"score": "readiness_score"})
         df = sleep_df.merge(read_df, on="day", how="outer")
         if include_steps:
-            activity = self._fetch_cached("daily_activity", start, end)
+            activity = self._activity_days(start, end)
             df = df.merge(pd.DataFrame(activity, columns=["day", "steps"]), on="day", how="outer")
         df["day"] = pd.to_datetime(df["day"])
         return df.sort_values("day").reset_index(drop=True)
@@ -465,7 +465,7 @@ class ApiProvider:
 
     def steps_30d(self, end_date: date) -> pd.DataFrame:
         start = end_date - timedelta(days=30)
-        data = self._fetch_cached("daily_activity", start, end_date)
+        data = self._activity_days(start, end_date)
         if not data:
             return pd.DataFrame(columns=["day", "steps"])
         df = pd.DataFrame(data)[["day", "steps"]]
@@ -531,7 +531,7 @@ class ApiProvider:
         sleep = self._fetch_cached("daily_sleep", start, end)
         readiness = self._fetch_cached("daily_readiness", start, end)
         steps_end = end if end_complete else end - timedelta(days=1)
-        activity = _records_on_or_before(self._fetch_cached("daily_activity", start, end), steps_end)
+        activity = _records_on_or_before(self._activity_days(start, end), steps_end)
         nights = _primary_sleep_by_day(self._fetch_cached("sleep", start, end))
         return {
             "sleep": by_week({row["day"]: row.get("score") for row in sleep}),
@@ -753,8 +753,14 @@ class ApiProvider:
     # ------------------------------------------------------------------
     # Activity page
     # ------------------------------------------------------------------
+    def _activity_days(self, start: date, end: date) -> list[dict]:
+        # Cache all pages, then match the database upsert by Oura day. Never
+        # combine an earlier timestamp with a later version of the intervals.
+        rows = self._fetch_cached("daily_activity", start, end)
+        return list({row["day"]: row for row in rows if row.get("day")}.values())
+
     def activity_latest(self, end_date: date) -> dict:
-        last = _latest_record(self._fetch_cached("daily_activity", _HISTORY_START, end_date), end_date)
+        last = _latest_record(self._activity_days(_HISTORY_START, end_date), end_date)
         if not last:
             return {}
         c = last.get("contributors") or {}
@@ -784,14 +790,14 @@ class ApiProvider:
         }
 
     def activity_intervals(self, start: date, end: date) -> pd.DataFrame:
-        records = self._fetch_cached("daily_activity", start, end)
+        records = self._activity_days(start, end)
         return pd.DataFrame(
             [(row["day"], row.get("timestamp"), row.get("class_5_min")) for row in records],
             columns=["day", "activity_start", "class_5_min"],
         ).sort_values("day", ascending=False)
 
     def activity_trend(self, start: date, end: date) -> pd.DataFrame:
-        data = self._fetch_cached("daily_activity", start, end)
+        data = self._activity_days(start, end)
         if not data:
             return pd.DataFrame()
         records = []

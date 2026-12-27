@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Show local dates on activity blocks that fall outside the Oura day. Display workout times in the selected time zone, count overlapping minutes once per day and leave unknown durations blank.
+* Use the last activity record for a day and the last version of a workout when Oura repeats them across API pages.
 * Keep both copies of a repeated midnight on the right day in Heart Rate and Ring. Count corrected samples once and round heart rate averages consistently in live and synced views.
 * Count tags that started before the selected dates in Context. Compare sleep and readiness without reading activity, and explain why **Next day** needs two dates.
 * Put the latest measured night first in the home table. Keep the CSV button in place as the table opens and omit empty dates from the file, matching the terminal.

@@ -209,7 +209,17 @@ finish the range. The cursor advances only after a successful import.
 Open **Activity** → **Explore 5-minute activity**. Select a date to see up to seven days of
 movement and the start, end and duration of each block on the selected day. The axis counts
 elapsed time since the first interval. Hover or tap for local times when available.
-Hatching indicates time without the ring. A missing row means the interval series is unavailable.
+Hatching indicates time without the ring. **Data unavailable** means Oura did not supply a
+usable series for that date. Rows keep their Oura dates. For example, an interval from
+November 2, 2026 at 04:00 in Paris starts on November 1 at 22:00 in Toronto. If you select Toronto,
+the table and chart show the local date next to the time.
+
+Under **Workouts**, start and end times use the selected time zone and include the UTC offset.
+The chart and **Compare with the following night** count overlapping minutes once within each
+Oura day. Two sessions from 09:00 to 10:00 and 09:45 to 10:15 give 75 minutes. An incomplete
+or reversed interval leaves the day's duration blank. The comparison uses the main sleep
+dated the next calendar day, even when a workout crossed midnight. The
+[terminal export](cli.md) keeps each workout and its own duration on a separate row.
 
 Compose adds `class_5_min` and `activity_start` to `daily_activity` on startup.
 The usual sync fills recent dates when Oura provides the series. Older totals remain usable.

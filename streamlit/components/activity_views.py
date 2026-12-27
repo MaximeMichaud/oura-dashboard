@@ -193,14 +193,18 @@ def high_activity_summary(sequence: str | None) -> str:
     return f"{sum(high)} min of high activity in {len(high)} separate blocks, the longest {max(high)} min"
 
 
-def _block_time(block: Block, origin: pd.Timestamp | None) -> str:
+def _block_time(block: Block, origin: pd.Timestamp | None, day: str) -> str:
     if origin is None:
         return f"minutes {block.start} to {block.start + block.minutes}"
     start = origin + pd.Timedelta(minutes=block.start)
     end = start + pd.Timedelta(minutes=block.minutes)
-    if start.date() != end.date() or start.date() != origin.date():
+    # The selected timezone can place even the first sample outside its Oura day.
+    if start.year != end.year:
+        return f"{start:%Y-%m-%d %H:%M %Z} to {end:%Y-%m-%d %H:%M %Z}"
+    if start.date() != end.date():
         return f"{start:%b %d %H:%M %Z} to {end:%b %d %H:%M %Z}"
-    return f"{start:%H:%M %Z} to {end:%H:%M %Z}"
+    times = f"{start:%H:%M %Z} to {end:%H:%M %Z}"
+    return times if start.date().isoformat() == day else f"{start:%Y-%m-%d}, {times}"
 
 
 def sequence_chart(sequences: dict[str, str | None], origins: dict[str, pd.Timestamp] | None = None) -> go.Figure:
@@ -228,7 +232,9 @@ def sequence_chart(sequences: dict[str, str | None], origins: dict[str, pd.Times
                 insidetextanchor="middle",
                 textangle=0,
                 hovertext=[
-                    f"<b>{level.name}, {block.minutes} min</b><br>{day}, {_block_time(block, (origins or {}).get(day))}"
+                    f"<b>{level.name}, {block.minutes} min</b><br>"
+                    + (f"Oura day {day}<br>" if origins is not None else f"{day}, ")
+                    + _block_time(block, (origins or {}).get(day), day)
                     for day, block in found
                 ],
                 hoverinfo="text",
@@ -308,21 +314,27 @@ def show_intervals(provider, start: date, end: date, timezone: str) -> None:
             alt=f"Activity in 5-minute intervals from {first} to {selected}. {selected}: {summary}.",
         )
         st.caption(
-            f"Each row starts at the first interval Oura reported for that day. "
+            "Rows follow Oura days. After a trip, the local date of a block can differ from its row. "
             f"Times use {timezone} where a start time is available. Hatched blocks mean the ring was off. "
             "A partial day may have fewer intervals. Five-minute estimates can differ from daily totals."
         )
         origin = origins.get(selected.isoformat())
         table = [
-            {"Period": _block_time(b, origin), "Activity": LEVELS[b.code].name, "Minutes": b.minutes}
+            {
+                "Period": _block_time(b, origin, selected.isoformat()),
+                "Activity": LEVELS[b.code].name,
+                "Minutes": b.minutes,
+            }
             for b in activity_blocks(sequence)
         ]
         st.dataframe(
             pd.DataFrame(table),
             width="stretch",
             hide_index=True,
+            # Taller rows let Streamlit wrap the date and times on narrow screens.
+            row_height=72 if any(len(row["Period"]) > 22 for row in table) else None,
             column_config={
-                "Period": st.column_config.TextColumn(width=146),
+                "Period": st.column_config.TextColumn(width=151),
                 "Activity": st.column_config.TextColumn(width=94),
                 "Minutes": st.column_config.NumberColumn("Min", width=48, help="Minutes in this block"),
             },

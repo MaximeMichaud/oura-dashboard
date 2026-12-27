@@ -167,6 +167,53 @@ test("the activity explorer uses the uploaded intervals and distinguishes equal 
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2), false);
 });
 
+test("an activity block can fall on the local evening before its Oura day", async (t) => {
+  const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ timezoneId: "Europe/Paris", viewport: { width: 1280, height: 900 } });
+  const main = page.getByTestId("stMain");
+  await page.goto(`${baseUrl}/Activity?tz=America%2FToronto`);
+  await main.getByText("Open an Oura export (beta)", { exact: true }).click();
+  const series = "1".repeat(12) + "5".repeat(6) + "1".repeat(270);
+  await selectFiles(main, [
+    file("sleepmodel.csv", "day;type;total_sleep_duration\n2026-11-02;long_sleep;25200"),
+    file("dailyactivity.csv", `day;steps;timestamp;class_5_min\n2026-11-02;6000;2026-11-02T04:00:00+01:00;${series}`),
+    file("workout.csv", [
+      "day;activity;start_datetime;end_datetime",
+      "2026-11-01;running;2026-11-02T04:30:00Z;2026-11-02T05:15:00Z",
+      "2026-11-01;walking;2026-11-02T05:00:00Z;2026-11-02T05:30:00Z",
+    ].join("\n")),
+  ]);
+  await main.getByText("Explore 5-minute activity", { exact: true }).click();
+  const chart = main.locator(".js-plotly-plot").filter({ hasText: "Activity Level Every 5 Minutes" });
+  await chart.getByText("2026-11-02", { exact: true }).waitFor();
+  await page.locator('[data-testid="stApp"][data-test-script-state="notRunning"]').waitFor();
+  // Streamlit displays the cells on a canvas and exposes their contents in a hidden grid.
+  const tables = main.getByTestId("stDataFrame");
+  const period = "2026-11-01, 23:00 EST to 23:30 EST";
+  await tables.first().scrollIntoViewIfNeeded();
+  await tables.first().getByText(period, { exact: true }).waitFor({ state: "attached" });
+  await chart.scrollIntoViewIfNeeded();
+  // Plotly handles pointer events on an overlay above the bars.
+  const overlay = chart.locator(".nsewdrag");
+  const plot = await overlay.boundingBox();
+  const bar = await chart.locator(".barlayer .point path").first().boundingBox();
+  await overlay.hover({ position: { x: bar.x - plot.x + bar.width / 2, y: bar.y - plot.y + bar.height / 2 } });
+  const tooltip = chart.locator(".hoverlayer");
+  await tooltip.getByText("High, 30 min", { exact: true }).waitFor();
+  assert.ok((await tooltip.textContent()).includes(period));
+  await tables.nth(1).scrollIntoViewIfNeeded();
+  await tables.nth(1).getByText("2026-11-01 23:30:00-05:00", { exact: true }).waitFor({ state: "attached" });
+  await tables.nth(1).getByText("2026-11-01", { exact: true }).first().waitFor({ state: "attached" });
+  await main.getByText("Compare with the following night", { exact: true }).click();
+  await tables.nth(2).scrollIntoViewIfNeeded();
+  await tables.nth(2).getByText("2026-11-02", { exact: true }).waitFor({ state: "attached" });
+  for (const value of ["2026-11-01", "60", "7"]) {
+    await tables.nth(2).getByText(value, { exact: true }).waitFor({ state: "attached" });
+  }
+  assert.equal(await page.getByTestId("stException").count(), 0);
+});
+
 test("file sessions start on the browser clock and clearing removes their prepared downloads", async (t) => {
   const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
   t.after(() => browser.close());

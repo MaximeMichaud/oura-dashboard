@@ -244,6 +244,85 @@ def test_workout_minutes_accept_mixed_offsets_and_keep_unknown_totals_unknown():
     assert pd.isna(minutes["duration_min"].iloc[2])
 
 
+def test_workout_day_counts_each_elapsed_minute_once_even_during_a_clock_change():
+    raw = [
+        _workout("2026-07-07", "2026-07-07T09:05:00-04:00", "2026-07-07T10:00:00-04:00"),
+        _workout("2026-07-07", "2026-07-07T09:00:00-04:00", "2026-07-07T10:00:00-04:00"),
+        _workout("2026-07-07", "2026-07-07T09:12:00-04:00", "2026-07-07T09:15:00-04:00"),
+        _workout("2026-07-07", "2026-07-07T09:50:00-04:00", "2026-07-07T10:10:00-04:00"),
+        _workout("2026-07-07", "2026-07-07T15:00:00Z", "2026-07-07T15:20:30Z"),
+        _workout("2026-11-01", "2026-11-01T01:50:00-04:00", "2026-11-01T01:10:00-05:00"),
+        _workout("2026-11-01", "2026-11-01T06:00:00Z", "2026-11-01T06:20:00Z"),
+    ]
+    for rows in (raw, raw[::-1]):
+        workouts = pd.DataFrame(rows)
+        assert workout_minutes(workouts)["duration_min"].tolist() == [90.5, 30]
+        assert following_nights(workouts, pd.DataFrame(), pd.DataFrame())["duration_min"].tolist() == [30, 90.5]
+
+
+@pytest.mark.parametrize("finish", ["2026-07-07T12:59:59Z", "invalid", None])
+def test_bad_workout_times_leave_the_daily_total_unknown_without_losing_the_night(finish):
+    workouts = pd.DataFrame(
+        [
+            _workout(TUESDAY, "2026-07-07T07:00:00Z", "2026-07-07T08:00:00Z"),
+            _workout(TUESDAY, "2026-07-07T13:00:00Z", finish),
+        ]
+    )
+    result = following_nights(workouts, pd.DataFrame([{"day": WEDNESDAY, "total_sleep": 25200}]), pd.DataFrame())
+    assert pd.isna(result.iloc[0].duration_min)
+    assert result.iloc[0].sleep_h == 7
+
+
+def test_api_keeps_last_version_of_each_workout_without_merging_anonymous_sessions():
+    first = _workout("2026-07-07", "2026-07-07T12:00:00Z", "2026-07-07T12:30:00Z", id="morning")
+    corrected = {**first, "end_datetime": "2026-07-07T12:10:00Z", "calories": 90}
+    other = _workout("2026-07-07", "2026-07-07T13:00:00Z", "2026-07-07T13:30:00Z", calories=70)
+    provider = _api_provider(workout=[first, other, corrected, {**other, "calories": 80}])
+    workouts = provider.workouts(TUESDAY, WEDNESDAY)
+    assert sorted(workouts["calories"]) == [70, 80, 90]
+    assert workout_minutes(workouts)["duration_min"].tolist() == [40]
+
+
+def test_workout_table_uses_selected_zone_without_changing_oura_day(activity_page, activity_pg_connection):
+    activity_pg_connection.exec_driver_sql("""
+        CREATE TEMP TABLE workout ON COMMIT DROP AS
+        SELECT day, activity, calories, distance, start_datetime, end_datetime, intensity, source
+        FROM public.workout WITH NO DATA;
+        INSERT INTO workout (day, activity, start_datetime, end_datetime) VALUES
+            ('2026-10-28', 'walking', '2026-10-29 03:30Z', '2026-10-29 04:15Z');
+    """)
+    day = date(2026, 10, 28)
+    page = activity_page(PostgresProvider(), day, day)
+    page.session_state["user_timezone"] = "America/Toronto"
+    page.run()
+    assert not page.exception
+    row = page.dataframe[0].value.iloc[0]
+    assert str(row.day)[:10] == "2026-10-28"
+    assert row.start_datetime == "2026-10-28 23:30:00-04:00"
+    assert row.end_datetime == "2026-10-29 00:15:00-04:00"
+
+
+def test_workout_display_keeps_both_offsets_and_reports_empty_duration(activity_page):
+    first, last = date(2026, 11, 1), date(2026, 11, 2)
+    provider = _api_provider(
+        workout=[
+            _workout(str(first), "2026-11-01T01:50:00-04:00", "2026-11-01T01:10:00-05:00"),
+            _workout(str(last), "2026-11-02T01:50:00-05:00", None),
+        ]
+    )
+    page = activity_page(provider, first, last)
+    page.session_state["user_timezone"] = "America/Toronto"
+    page.toggle[0].set_value(True).run()
+    assert not page.exception
+    workouts = page.dataframe[0].value
+    assert workouts.iloc[1].start_datetime == "2026-11-01 01:50:00-04:00"
+    assert workouts.iloc[1].end_datetime == "2026-11-01 01:10:00-05:00"
+    assert pd.isna(workouts.iloc[0].end_datetime)
+    minutes = page.dataframe[1].value["duration_min"]
+    assert pd.isna(minutes.iloc[0]) and minutes.iloc[1] == 20
+    assert any("Workout duration is unavailable" in item.value for item in page.caption)
+
+
 @pytest.mark.parametrize("readings,expected", [([None], None), ([75, None], None), ([0], 0), ([75, 15], 90)])
 def test_workout_calories_require_a_measurement_for_each_workout(activity_page, readings, expected):
     provider = _api_provider(
