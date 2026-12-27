@@ -6,12 +6,13 @@ from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo, available_timezones
 
 import pandas as pd
+from data import DEFAULT_TIMEZONE
 from data.providers import open_provider, show_provider_sidebar
 from streamlit.runtime.scriptrunner import get_script_run_ctx
 
 import streamlit as st
 
-_DEFAULT_TZ = os.environ.get("USER_TIMEZONE", "America/Toronto")
+_DEFAULT_TZ = os.environ.get("USER_TIMEZONE") or DEFAULT_TIMEZONE
 
 # Common timezones (covers most users without a 400-item dropdown)
 _COMMON_TIMEZONES = [

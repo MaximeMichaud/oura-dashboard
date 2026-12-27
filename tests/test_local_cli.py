@@ -77,6 +77,15 @@ def test_monitor_tracks_all_and_only_the_real_collections():
         "export nights --from 2025-03-06 --to 2025-03-09 --last 3",
         "export workouts --from 2025-03-07 --to 2025-03-06",
         "export tags --from 2025-03-09 --to 2025-03-10",
+        "year 2026",
+        "year 1999",
+        "year 25",
+        "year 2024-01",
+        "year 2023 2024",
+        "year 2024 --json",
+        "year 2026 --previous",
+        "year 2024 --previous 2023",
+        "year 2024 --prev",
     ],
 )
 def test_invalid_input_never_connects(command, db, capsys):

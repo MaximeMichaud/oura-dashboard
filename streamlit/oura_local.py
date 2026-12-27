@@ -10,6 +10,7 @@ from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import psycopg2
+from data import DEFAULT_TIMEZONE
 from data.periods import DAY_COLUMNS, compare, gaps, read_dates
 from data.sync_health import status
 
@@ -35,6 +36,12 @@ def iso_day(value: str) -> date:
     raise argparse.ArgumentTypeError("Use a valid date in YYYY-MM-DD format.")
 
 
+def calendar_year(value: str) -> int:
+    if len(value) == 4 and value.isascii() and value.isdigit() and int(value) >= 2000:
+        return int(value)
+    raise argparse.ArgumentTypeError("Use a year in YYYY format, from 2000.")
+
+
 def dataset_name(value: str) -> str:
     # Only export needs pandas. Keep other commands quick, even on a small server.
     from data.local_exports import DATASETS
@@ -55,8 +62,16 @@ def build_parser() -> argparse.ArgumentParser:
         ("week", "Compare the last 7 completed days with the previous 7"),
         ("compare", "Compare two completed periods with counts for each measure"),
         ("export", "Write recorded nights, overview, activity, workouts or tags to CSV or JSON"),
+        ("year", "Write a calendar year of main sleeps as one private HTML page that opens offline"),
     ]:
         cmd = commands.add_parser(name, help=label, description=label + ".", allow_abbrev=False)
+        if name == "year":
+            cmd.add_argument(
+                "year", nargs="?", type=calendar_year, metavar="YYYY", help="default: the latest year with a main sleep"
+            )
+            cmd.add_argument("--previous", action="store_true", help="also include the calendar year before it")
+            cmd.set_defaults(format="html")
+            continue
         formats = ("table", "json")
         if name == "export":
             cmd.add_argument("dataset", type=dataset_name, help="nights, overview, activity, workouts or tags")
@@ -104,6 +119,10 @@ def build_parser() -> argparse.ArgumentParser:
 def validate(parser, args, today: date) -> None:
     """Resolve every date before connecting. A typo must never select a different range."""
     if args.command == "status":
+        return
+    if args.command == "year":
+        if args.year and args.year > today.year:
+            parser.error("Choose a year that has already started.")
         return
     if args.command == "today":
         args.start = args.end = today
@@ -156,6 +175,17 @@ def query(cursor, args, today: date, timezone: str) -> dict:
 
         output, count, comments = export_data(cursor, args.dataset, args.start, args.end, timezone, args.format)
         return {"output": output, "days": count, "comments": comments}
+    if args.command == "year":
+        from data.year_report import YearPageError, query_year, render_year
+
+        year, nights = query_year(cursor, args.year, today, timezone)
+        previous = query_year(cursor, year - 1, today, timezone)[1] if args.previous and nights else []
+        demo = os.getenv("OURA_DEMO_ONLY") == "true"
+        try:
+            output = render_year(previous + nights, demo=demo) if nights else ""
+        except YearPageError as error:
+            return {"page_error": str(error)}
+        return {"output": output, "year": year, "nights": len(nights), "previous": len(previous), "demo": demo}
 
     if args.command == "compare":
         first, second = read_dates(cursor, *args.first), read_dates(cursor, *args.second)
@@ -258,6 +288,23 @@ def display(args, result, today: date):
             print("Private comments or labels were excluded.", file=sys.stderr)
         sys.stdout.write(result["output"])
         return
+    if args.command == "year":
+        if not result["nights"]:
+            print(f"No measured main sleep {f'in {args.year}' if args.year else 'yet'}.", file=sys.stderr)
+            return
+        year, scope = result["year"], ""
+        print(f"{year} · Main nights: {result['nights']}", file=sys.stderr)
+        if result["previous"]:
+            print(f"{year - 1} · Main nights: {result['previous']}", file=sys.stderr)
+            scope = " from both years"
+        elif args.previous:
+            print(f"No measured main sleep in {year - 1}. The page only includes {year}.", file=sys.stderr)
+        if result["demo"]:
+            print(f"Synthetic data{scope}. The page is marked as a demo.", file=sys.stderr)
+        else:
+            print(f"This page contains private health data for each night{scope}. Keep it private.", file=sys.stderr)
+        sys.stdout.write(result["output"])
+        return
     if args.format == "html":
         print(result["output"])
         return
@@ -297,7 +344,7 @@ def display(args, result, today: date):
 def main(argv=None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    timezone = os.getenv("USER_TIMEZONE") or "UTC"
+    timezone = os.getenv("USER_TIMEZONE") or DEFAULT_TIMEZONE
     try:
         today = datetime.now(ZoneInfo(timezone)).date()
     except (ValueError, ZoneInfoNotFoundError):
@@ -308,6 +355,9 @@ def main(argv=None) -> int:
             db.set_session(readonly=True, isolation_level="REPEATABLE READ")
             with db.cursor() as cursor:
                 result = query(cursor, args, today, timezone)
+        if args.command == "year" and "page_error" in result:
+            print(f"{result['page_error']} Update or rebuild the dashboard, then try again.", file=sys.stderr)
+            return 7
         display(args, result, today)
     except (psycopg2.Error, ValueError, OverflowError):
         print("Cannot read the dashboard. Check the read-only database settings and schema.", file=sys.stderr)
@@ -316,6 +366,8 @@ def main(argv=None) -> int:
         return 4
     if args.command == "gaps" and args.fail_on_gaps and result["rows"]:
         return 5
+    if args.command == "year" and not result["nights"]:
+        return 6
     return 0
 
 

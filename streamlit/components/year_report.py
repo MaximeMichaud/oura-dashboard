@@ -1,0 +1,77 @@
+"""Optional download of a calendar year of main sleeps, whatever period the page shows."""
+
+from __future__ import annotations
+
+from data.year_report import YearPageError, load_year, recorded_years, render_year
+
+import streamlit as st
+from components.sidebar import _today_in_timezone
+
+
+def show_sleep_year(provider, timezone: str) -> None:
+    """Offer the year as one HTML file. Closed, it makes no provider request."""
+    section = st.expander("Your sleep year", key="sleep_year", on_change="rerun")
+    if not section.open:
+        return
+    today = _today_in_timezone(timezone)
+    with section:
+        st.caption(
+            "Explore a calendar year of main nights in one file. It opens in your browser, even offline. "
+            "The time range in the sidebar does not change it."
+        )
+        try:
+            years = recorded_years(provider, today)
+            if not years:
+                st.info("No main night recorded yet. Sync your ring in the Oura app, then come back.")
+                return
+            year = st.selectbox("Year", years, key="sleep_year_choice", width=160)
+            include_previous = st.toggle("Include previous year", key="sleep_year_previous")
+            with st.spinner(f"Loading your nights from {year}..."):
+                nights = load_year(provider, year, today, timezone)
+            if not nights:
+                st.info(f"No measured main night in {year}. Choose another year.")
+                return
+            previous = []
+            if include_previous:
+                with st.spinner(f"Loading your nights from {year - 1}..."):
+                    previous = load_year(provider, year - 1, today, timezone)
+                if not previous:
+                    st.info(f"No measured main night in {year - 1}. The file only includes {year}.")
+            _download(year, nights, previous, so_far=year == today.year)
+        except YearPageError:
+            st.warning("This installation is missing a working sleep year page. Update or rebuild the dashboard.")
+        except Exception:
+            st.warning("Could not prepare your sleep year. Check the connection, then try again here.")
+            st.button("Try again", key="retry_sleep_year")
+
+
+def _count(nights: list[dict]) -> str:
+    return f"{len(nights)} main night{'' if len(nights) == 1 else 's'}"
+
+
+def _download(year: int, nights: list[dict], previous: list[dict], *, so_far: bool) -> None:
+    # An unknown source counts as synthetic, so test data never passes for a personal year.
+    demo = st.session_state.get("provider_mode") not in {"postgresql", "api", "export"}
+    count = f"{_count(nights)} in {year}{' so far' if so_far else ''}"
+    plural = scope = included = ""
+    period = str(year)
+    if previous:
+        count += f" and {_count(previous)} in {year - 1}"
+        plural, scope, included = "s", f" from {year - 1} and {year}", "Both years are in the file. "
+        # The page saves its own copies with the same oldest and newest year.
+        period = f"{year - 1}-{year}"
+    st.markdown(f"**{count}** · {included}Naps are not included.")
+    st.download_button(
+        f"Download {'demo' if demo else 'your'} sleep year{plural}",
+        data=render_year(previous + nights, demo=demo),
+        file_name=f"{'oura-demo' if demo else 'oura'}-sleep-year-{period}.html",
+        mime="text/html",
+        icon=":material/download:",
+        on_click="ignore",
+    )
+    st.caption(
+        f"Synthetic data{scope}. The file is marked as a demo."
+        if demo
+        else f"Contains private health data{scope}. Each night includes sleep duration, deep sleep, "
+        "HRV, lowest heart rate, bedtime and wake-up time. Keep the file private."
+    )

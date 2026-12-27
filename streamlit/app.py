@@ -13,6 +13,7 @@ st.set_page_config(
 
 from components.personal import show_night_history, show_sync  # noqa: E402
 from components.sidebar import render_sidebar  # noqa: E402
+from components.year_report import show_sleep_year  # noqa: E402
 from data.providers import get_provider  # noqa: E402
 
 render_sidebar()
@@ -72,6 +73,7 @@ def show_scores() -> None:
 
 show_night_history(get_provider(), st.session_state["start_date"], st.session_state["end_date"])
 page_link("2_Sleep", "Explore sleep stages and HRV", "bedtime")
+show_sleep_year(get_provider(), timezone)
 
 st.subheader("Explore your data")
 if mode == "export":
