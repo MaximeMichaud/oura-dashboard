@@ -1,0 +1,105 @@
+# Read your Oura history from the terminal
+
+[Home](../README.md) · [Setup](setup.md) · [Run an import](operations.md#cli-flags) · [File formats](exports.md)
+
+Run `./oura` in the repository after your [Compose stack](../README.md#keep-your-history-on-your-server)
+has synced. It runs inside the existing Streamlit container, using the dashboard's read-only
+PostgreSQL login. Your computer needs Docker Compose and a shell. You can read the stored history
+while Oura is offline. The command cannot import new readings or read a standalone browser session.
+
+```bash
+./oura status
+./oura today
+./oura week
+./oura gaps --days 30
+```
+
+If your shell cannot run `./oura`, replace it with `docker compose exec -T streamlit python -m oura_local`.
+For example, `docker compose exec -T streamlit python -m oura_local week` works in PowerShell too.
+Run `./oura --help` or `./oura export --help` for the installed version.
+
+## Choose a question
+
+| Question | Command | Result |
+| --- | --- | --- |
+| Did the imports finish and is the ring sending data? | `./oura status --strict` | Issues by collection and the latest sensor and main sleep dates |
+| What has arrived so far today? | `./oura today` | One provisional row. Missing values stay blank even if yesterday has a score |
+| Which dates need a closer look? | `./oura gaps --days 90` | Missing readings, dates without a main sleep and days with 24 hours of reported non-wear |
+| What did the dashboard record each day? | `./oura nights --days 14 --format csv` | All 14 dates, including empty ones, with scores, steps, sleep seconds and HRV in ms |
+| What changed this week? | `./oura week --hrv-history` | Last seven completed days against the previous seven, with counts per measure |
+| Can I choose two trips of different lengths? | `./oura compare --first 2026-02-01 2026-02-08 --second 2026-04-12 2026-04-21` | Two averages and their difference for each measure |
+| Can I take the data to a spreadsheet? | `./oura export activity --last 30` | CSV with the same columns as the Activity download |
+
+`USER_TIMEZONE` determines today. Dates use `YYYY-MM-DD` and include both ends.
+`nights` and `gaps` default to 30 days. They and `week` end yesterday unless you set `--end`
+to an earlier date. `compare` accepts two completed, non-overlapping periods in chronological order.
+Each period can cover 1 to 366 days.
+
+## Read the numbers
+
+* Each day has at most one primary night. A sleep score can arrive before its detailed night.
+  `main_session` records whether a main night exists. `off_all_day` can be unknown.
+* Missing data stays empty in CSV and `null` in JSON. A recorded zero steps counts.
+  Sleep duration and HRV must be positive to count. Each average has its own denominator.
+* `week` and `compare` show the second average minus the first. Tables and HTML compare displayed
+  sleep minutes. JSON reports `sleep_seconds` at whole-second precision.
+* Add `--hrv-history` to either comparison for an optional [historical reference](hrv-variation.md).
+  When nights are too sparse the difference is still shown. JSON adds `hrv_variation` with the
+  status, the number of earlier comparisons and the reference in milliseconds, if available.
+* Use `--json` on any command. Comparisons give an object with `first`, `second` and `rows`.
+  `today`, `nights` and `gaps` give `start`, `end` and `rows`. `export` gives an array of records.
+
+## Save a private copy
+
+Use a private directory outside the checkout. Redirect stdout to a file. The export dates,
+day count and any warnings go to stderr. A temporary file keeps the last good copy intact
+if the next export fails.
+
+```bash
+umask 077
+out="$HOME/oura-exports"
+mkdir -p "$out"
+./oura export overview --last 7 > "$out/week.tmp" && mv "$out/week.tmp" "$out/week.csv"
+./oura export workouts --from 2026-01-01 --to 2026-01-31 --json > "$out/workouts.json"
+./oura week --hrv-history --format html > "$out/comparison.html"
+```
+
+Open the [printable HTML report](exports.md#compare-two-periods) locally and print or save it as PDF.
+The files contain health information. A tag name or a workout time can identify a private event.
+
+| `./oura export` dataset | Columns and units |
+| --- | --- |
+| `nights` | Date, sleep and deep sleep **in minutes**, HRV in ms. Like the home page, dates without any measured value are left out |
+| `overview` | Date, sleep score, readiness score and steps |
+| `activity` | Date, steps, active and total calories in kcal, equivalent walking distance in km and activity score |
+| `workouts` | Date, start, end, elapsed minutes, activity, intensity, source, kcal and km |
+| `tags` | Start and end dates and times, tag name and collection. One row per name, including overlapping multi-day entries |
+
+`export` defaults to CSV for the last 30 completed days. Choose `--last N` or a pair of
+`--from` and `--to` dates. An explicit end date can include today and its partial readings.
+Workouts and tags keep their original dates. Times use the configured time zone with a UTC offset.
+Comments, custom workout labels and Oura identifiers are omitted. In CSV, a leading apostrophe
+protects text starting with `=`, `+`, `-` or `@` from spreadsheet formula evaluation.
+
+## Check a script's exit status
+
+| Code | Meaning |
+| --- | --- |
+| 0 | Command completed. Empty data and a partial status are allowed by default |
+| 2 | Invalid command, date, range, format or time zone |
+| 3 | The reader could not open or query the dashboard database |
+| 4 | `status` needs attention, or `status --strict` found partial coverage |
+| 5 | `gaps --fail-on-gaps` found at least one flagged day |
+
+Docker can also fail before the reader starts. Use `docker compose ps` to check the services.
+An importer run uses [its own exit codes](operations.md#cli-flags).
+
+`status` reports `attention` when no import has succeeded, a successful import is over two hours
+old or the ring has been silent for over 48 hours. A failed attempt, missing log or collection
+that never succeeded can give `partial`. Check the named collections and your permissions.
+
+The ring state is `unknown` if either sensor import is missing, late or failing. If both are
+current, the most recent heart rate or battery sample determines freshness. Before the first
+reading, the clock starts at the first successful sensor import and the state can be `waiting`.
+For `silent`, open the Oura app and let the ring sync. The importer can only read what reaches Oura.
+For a workout or tag that disappeared from Oura, use the separate [event check](reconciliation.md).

@@ -5,18 +5,9 @@ import math
 from datetime import date
 
 import pandas as pd
+from data.local_exports import daily_csv
 
 import streamlit as st
-
-
-def daily_csv(frame: pd.DataFrame, columns: tuple[str, ...]) -> bytes:
-    """Export only the requested date and numeric measurements, with stable headers."""
-    daily = frame.reindex(columns=columns).copy()
-    daily["day"] = pd.to_datetime(daily["day"]).dt.date
-    daily = daily.dropna(subset=["day"]).sort_values("day", kind="stable").drop_duplicates("day", keep="last")
-    for name in columns[1:]:
-        daily[name] = pd.to_numeric(daily[name], errors="coerce").convert_dtypes()
-    return daily.to_csv(index=False, lineterminator="\n").encode("utf-8")
 
 
 def _prefix() -> str:

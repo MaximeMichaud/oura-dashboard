@@ -1,0 +1,300 @@
+"""Read-only terminal commands, their exit codes and the shape of stdout."""
+
+import csv
+import io
+import json
+import os
+from datetime import date, datetime, timedelta, timezone
+from unittest.mock import MagicMock, Mock
+
+import oura_local as cli
+import psycopg2
+import pytest
+from data.periods import DAY_COLUMNS
+from data.sync_health import ENDPOINTS, status
+from oura_ingest.endpoints import ALL_ENDPOINTS
+from sqlalchemy import create_engine
+
+NOW = datetime(2025, 3, 10, 2, 30, tzinfo=timezone.utc)
+TODAY = date(2025, 3, 9)
+
+
+class Clock(datetime):
+    @classmethod
+    def now(cls, tz):
+        return NOW.astimezone(tz)
+
+
+@pytest.fixture
+def db(monkeypatch):
+    monkeypatch.setenv("USER_TIMEZONE", "America/Toronto")
+    monkeypatch.setattr(cli, "datetime", Clock)
+    cursor = MagicMock()
+    connection = MagicMock()
+    connection.cursor.return_value.__enter__.return_value = cursor
+    monkeypatch.setattr(cli, "connect", Mock(return_value=connection))
+    return cursor
+
+
+def test_monitor_tracks_all_and_only_the_real_collections():
+    assert sorted(ENDPOINTS) == sorted(field.name for field in ALL_ENDPOINTS)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "",
+        "nights --days -1",
+        "nights --days 0",
+        "nights --days 367",
+        "nights --days=5 --days 7",
+        "week --end 2025-01-01 --end 2025-02-01",
+        "nights --day 5",
+        "nights --json --format csv",
+        "nights --end 2025-03-09",
+        "today --end 2025-03-08",
+        "today --days 7",
+        "today --format html",
+        "week --end 0001-01-05",
+        "week --end 2025-02-29",
+        "week --end 20250308",
+        "gaps --end 2025-W10-2",
+        "gaps --fail",
+        "compare --first 2024-03-01 2024-04-02",
+        "compare --first 2024-01-01 2024-01-31 --first 2024-02-01 2024-02-29 --second 2024-03-01 2024-03-31",
+        "compare --first 2024-01-01 2025-01-01 --second 2025-01-02 2025-02-01",
+        "compare --first 2025-01-10 2025-01-09 --second 2025-02-01 2025-02-26",
+        "compare --first 2025-02-01 2025-02-28 --second 2025-02-28 2025-03-01",
+        "compare --first 2025-02-01 2025-02-28 --second 2025-03-01 2025-03-09",
+        "export sleep --last 3",
+        "export overview --from 2025-03-07",
+        "export activity --to 2025-03-09",
+        "export nights --last 0",
+        "export nights --last 367",
+        "export nights --last 365 --last=7",
+        "export activity --from 2025-01-01 --from 2025-01-02 --to 2025-01-03",
+        "export tags --from 2025-01-01 --to 2025-01-03 --to 2025-01-04",
+        "export nights --from 2025-03-06 --to 2025-03-09 --last 3",
+        "export workouts --from 2025-03-07 --to 2025-03-06",
+        "export tags --from 2025-03-09 --to 2025-03-10",
+    ],
+)
+def test_invalid_input_never_connects(command, db, capsys):
+    with pytest.raises(SystemExit) as error:
+        cli.main(command.split())
+    assert error.value.code == 2
+    cli.connect.assert_not_called()
+    output = capsys.readouterr()
+    assert not output.out and output.err
+
+
+def test_invalid_timezone_does_not_pick_other_dates(db, monkeypatch):
+    monkeypatch.setenv("USER_TIMEZONE", "Not/AZone")
+    with pytest.raises(SystemExit) as error:
+        cli.main(["week"])
+    assert error.value.code == 2
+    cli.connect.assert_not_called()
+
+
+@pytest.mark.parametrize("role,host", [("oura", "host"), ("", "host"), ("oura_grafana", "")])
+def test_login_requires_explicit_dashboard_role(role, host, monkeypatch, capsys):
+    monkeypatch.setenv("POSTGRES_USER", role)
+    monkeypatch.setenv("POSTGRES_HOST", host)
+    monkeypatch.setattr(psycopg2, "connect", Mock())
+    assert cli.main(["nights", "--json"]) == 3
+    psycopg2.connect.assert_not_called()
+    assert not capsys.readouterr().out
+
+
+def test_database_error_never_leaks_credentials_or_partial_results(monkeypatch, capsys):
+    monkeypatch.setenv("POSTGRES_USER", "oura_grafana")
+    monkeypatch.setenv("POSTGRES_HOST", "private-hostname")
+    monkeypatch.setattr(psycopg2, "connect", Mock(side_effect=psycopg2.OperationalError("private-hostname")))
+    assert cli.main(["status", "--json"]) == 3
+    output = capsys.readouterr()
+    assert not output.out and output.err and "private-hostname" not in output.err
+    assert psycopg2.connect.call_args.kwargs["user"] == "oura_grafana"
+
+
+def test_no_partial_output_if_second_query_fails(db, capsys):
+    db.execute.side_effect = [None, psycopg2.DatabaseError("sensitive input")]
+    assert cli.main("compare --first 2024-01-01 2024-01-07 --second 2025-01-01 2025-01-07".split()) == 3
+    output = capsys.readouterr()
+    assert not output.out and output.err and "sensitive input" not in output.err
+    cli.connect.return_value.set_session.assert_called_once_with(readonly=True, isolation_level="REPEATABLE READ")
+    cli.connect.return_value.close.assert_called_once()
+
+
+def _dates(db):
+    def rows():
+        start, length = db.execute.call_args.args[1]
+        for offset in range(length + 1):
+            yield (start + timedelta(days=offset), 70, None, 0, 24000, 44, True, None)
+
+    db.__iter__.side_effect = rows
+
+
+def test_nights_and_today_respect_local_day_and_csv_nulls(db, capsys):
+    _dates(db)
+    assert cli.main(["nights", "--days", "2", "--format", "csv"]) == 0
+    output = capsys.readouterr()
+    assert not output.err
+    rows = list(csv.DictReader(io.StringIO(output.out)))
+    assert list(rows[0]) == list(DAY_COLUMNS)
+    assert [row["day"] for row in rows] == ["2025-03-07", "2025-03-08"]
+    assert rows[1]["steps"] == "0" and rows[1]["readiness_score"] == rows[1]["off_all_day"] == ""
+    assert cli.main(["today", "--json"]) == 0
+    today = json.loads(capsys.readouterr().out)
+    assert today["provisional"] and today["start"] == today["end"] == TODAY.isoformat()
+    assert len(today["rows"]) == 1 and today["rows"][0]["day"] == TODAY.isoformat()
+    assert cli.main(["today"]) == 0
+    assert "provisional" in capsys.readouterr().out
+
+
+def test_gaps_optional_failure_and_empty_csv(db, capsys):
+    _dates(db)
+    assert cli.main(["gaps", "--days", "1", "--json", "--fail-on-gaps"]) == 5
+    expected = [{"day": "2025-03-08", "missing": ["readiness_score"], "off_all_day": None}]
+    assert json.loads(capsys.readouterr().out)["rows"] == expected
+    assert cli.main(["gaps"]) == 0
+    assert "readiness_score" in capsys.readouterr().out
+    db.__iter__.side_effect = lambda: iter([(TODAY - timedelta(days=1), 80, 73, 0, 23450, 35, True, 0)])
+    assert cli.main(["gaps", "--days", "1", "--format", "csv", "--fail-on-gaps"]) == 0
+    assert capsys.readouterr().out == "day,missing,off_all_day\n"
+
+
+def test_week_and_explicit_comparison_match_including_printable_output(db, capsys):
+    _dates(db)
+    periods = "compare --first 2025-02-23 2025-03-01 --second 2025-03-02 2025-03-08".split()
+    for fmt in ["table", "json", "html"]:
+        assert cli.main(["week", "--format", fmt]) == 0
+        week = capsys.readouterr()
+        assert cli.main([*periods, "--format", fmt]) == 0
+        comparison = capsys.readouterr()
+        assert comparison.out == week.out and week.out
+        assert not week.err and not comparison.err
+        if fmt == "html":
+            assert "<html" in week.out and "<script" not in week.out and "2025-02-23" in week.out
+        if fmt == "json":
+            rows = json.loads(week.out)["rows"]
+            assert rows[1]["first_days"] == 0 and rows[1]["change"] is None
+            assert rows[2]["second_days"] == 7 and rows[2]["second"] == 0
+
+
+def test_optional_hrv_history_matches_the_terminal_json_and_offline_report(db, capsys):
+    def rows():
+        sql, (start, end) = db.execute.call_args.args
+        if "generate_series" in sql:
+            for offset in range(end + 1):
+                yield start + timedelta(days=offset), 70, None, 0, 24000, 50 if offset < 7 else 60, True, None
+        else:
+            assert "average_hrv FROM sleep_primary" in sql
+            assert end == TODAY - timedelta(days=15)
+            assert start == end - timedelta(days=152)
+            for offset in range(153):
+                yield start + timedelta(days=offset), 50 + offset % 5
+
+    db.__iter__.side_effect = rows
+    assert cli.main(["week", "--json"]) == 0
+    assert "hrv_variation" not in json.loads(capsys.readouterr().out)
+    assert db.execute.call_count == 1
+    assert cli.main(["week", "--hrv-history", "--json"]) == 0
+    details = json.loads(capsys.readouterr().out)["hrv_variation"]
+    assert details["change_ms"] == 10.0 and details["status"] == "outside"
+    for fmt in ("table", "html"):
+        assert cli.main(["week", "--hrv-history", "--format", fmt]) == 0
+        assert details["text"] in capsys.readouterr().out
+    assert db.execute.call_count == 7
+
+
+def test_export_separates_data_progress_and_warnings(db, monkeypatch, capsys):
+    export = Mock(return_value=("[]\n", 0, True))
+    monkeypatch.setattr("data.local_exports.export_data", export)
+    assert cli.main("export tags --from 2025-03-08 --to 2025-03-09 --json".split()) == 0
+    export.assert_called_once_with(db, "tags", date(2025, 3, 8), TODAY, "America/Toronto", "json")
+    out = capsys.readouterr()
+    assert out.out == "[]\n"
+    assert "2025-03-08 to 2025-03-09" in out.err and "provisional" in out.err and "comments" in out.err
+    assert cli.main("export overview --last 7".split()) == 0
+    export.assert_called_with(db, "overview", date(2025, 3, 2), date(2025, 3, 8), "America/Toronto", "csv")
+
+
+@pytest.mark.parametrize(
+    "hours,first,failures,ring,code",
+    [
+        (49, 75, 0, "silent", 4),
+        (48, 75, 0, "ok", 0),
+        (None, 48, 0, "waiting", 0),
+        (None, 49, 0, "silent", 4),
+        (None, None, 0, "unknown", 0),
+        (50, 70, 2, "unknown", 0),
+    ],
+)
+def test_status_distinguishes_no_samples_from_a_failed_import(db, capsys, hours, first, failures, ring, code):
+    db.fetchone.return_value = (
+        NOW,
+        None if hours is None else NOW - timedelta(hours=hours),
+        None if first is None else NOW - timedelta(hours=first),
+        TODAY,
+    )
+    db.__iter__.return_value = [(n, NOW, failures if n == "heartrate" else 0) for n in ENDPOINTS]
+    assert cli.main(["status", "--json"]) == code
+    output = capsys.readouterr()
+    result = json.loads(output.out)
+    assert result["ring"] == ring and not output.err
+    assert cli.main(["status", "--strict"]) == (0 if result["status"] == "ok" else 4)
+    if ring == "silent":
+        assert "Oura app" in capsys.readouterr().out
+
+
+def test_partial_imports_explicitly_name_unsynced_or_missing_collections(db, capsys):
+    db.fetchone.return_value = (NOW, NOW, None, None)
+    db.__iter__.return_value = [(n, NOW, 0) for n in ENDPOINTS if n not in ("sleep", "workout")] + [
+        ("workout", None, 12),
+        ("PRIVATE", NOW, 3),
+    ]
+    assert cli.main(["status", "--json"]) == 0
+    out = capsys.readouterr().out
+    assert "PRIVATE" not in out
+    result = json.loads(out)
+    assert result["status"] == "partial"
+    assert result["no_log"] == ["sleep"]
+    assert result["never_succeeded"] == result["failed_last_attempt"] == ["workout"]
+    assert cli.main(["status", "--strict"]) == 4
+
+
+@pytest.mark.skipif(not os.getenv("TEST_DATABASE_URL"), reason="Set TEST_DATABASE_URL for PostgreSQL")
+def test_viewer_handles_empty_logs_future_samples_and_stale_sensors():
+    engine = create_engine(os.environ["TEST_DATABASE_URL"])
+    try:
+        with engine.connect() as conn, conn.connection.cursor() as cursor:
+            cursor.execute("""
+                CREATE TEMP TABLE sync_log(endpoint text, last_success_at timestamptz, consecutive_failures int);
+                CREATE TEMP TABLE sync_history(endpoint text, synced_at timestamptz, status text);
+                CREATE TEMP TABLE heartrate(timestamp timestamptz);
+                CREATE TEMP TABLE ring_battery_level(timestamp timestamptz);
+                CREATE TEMP TABLE sleep_primary(day date);
+                GRANT SELECT ON sync_log, sync_history, heartrate, ring_battery_level, sleep_primary TO oura_grafana;
+                INSERT INTO sleep_primary VALUES ('2025-03-08'), ('2025-03-11');
+                INSERT INTO heartrate VALUES (now() + interval '2 hours');
+                SET LOCAL ROLE oura_grafana;
+            """)
+            empty = status(cursor, TODAY)
+            assert empty["problems"] == ["no_successful_sync"] and len(empty["no_log"]) == len(ENDPOINTS)
+            assert empty["latest_sleep_day"] == "2025-03-08" and empty["last_ring_reading_at"] is None
+            cursor.execute("""
+                RESET ROLE;
+                INSERT INTO sync_log VALUES ('heartrate', now(), 0), ('ring_battery_level', now(), 0);
+                INSERT INTO sync_history VALUES ('heartrate', now()-interval '49 hours', 'success');
+                SET LOCAL ROLE oura_grafana;
+            """)
+            assert status(cursor, TODAY)["problems"] == ["ring_silent"]
+            cursor.execute("""
+                RESET ROLE;
+                UPDATE sync_log SET last_success_at=now()-interval '121 minutes' WHERE endpoint='heartrate';
+                SET LOCAL ROLE oura_grafana;
+            """)
+            late = status(cursor, TODAY)
+            assert late["problems"] == ["import_late"] and late["ring"] == "unknown"
+    finally:
+        engine.dispose()

@@ -3,9 +3,11 @@
 import os
 import re
 import textwrap
+from datetime import date
 from pathlib import Path
 
 import pytest
+from data.sync_health import status
 from sqlalchemy import create_engine, text
 
 ROOT = Path(__file__).parent.parent
@@ -105,6 +107,17 @@ def test_ring_query_as_the_grafana_role(synced, newest, first_success, expected)
             conn.execute(text(statements), ages)
             conn.execute(text("SET LOCAL ROLE oura_grafana"))
             rows = conn.exec_driver_sql(queries(WEBHOOK)[1]).mappings().all()
+            with conn.connection.cursor() as cursor:
+                monitor = status(cursor, date.today())
+            # The CLI also reports missing permissions. It needs both sensor collections to be current.
+            if expected is None or None in synced:
+                assert monitor["ring"] == "unknown"
+            elif expected > 48:
+                assert monitor["ring"] == "silent"
+            elif newest == (None, None):
+                assert monitor["ring"] == "waiting"
+            else:
+                assert monitor["ring"] == "ok"
     finally:
         engine.dispose()
 
