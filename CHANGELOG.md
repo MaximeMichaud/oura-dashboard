@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Keep both copies of a repeated midnight on the right day in Heart Rate and Ring. Count corrected samples once and round heart rate averages consistently in live and synced views.
 * Count tags that started before the selected dates in Context. Compare sleep and readiness without reading activity, and explain why **Next day** needs two dates.
 * Put the latest measured night first in the home table. Keep the CSV button in place as the table opens and omit empty dates from the file, matching the terminal.
 * Retry an interrupted Oura API read in the same Streamlit session. Show how long to wait when requests are limited and keep unfinished collections out of downloads.

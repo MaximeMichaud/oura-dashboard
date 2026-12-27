@@ -204,6 +204,9 @@ leaves the difference blank. Each device keeps its own scores.
 
 Download the CSV from **Heart Rate** and save the file as `oura-heart-rate.csv`. This example
 shows the last seven dates with readings, in beats per minute. The CSV uses the sidebar time zone.
+Each instant counts once, even if Oura returns a correction with another UTC offset or source.
+When a clock hour repeats, both hours count. The daily average uses the original samples
+rounded only after averaging, to one decimal place.
 
 ```python
 import pandas as pd

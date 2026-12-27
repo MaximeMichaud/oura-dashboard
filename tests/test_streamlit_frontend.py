@@ -666,6 +666,54 @@ def test_api_heart_rate_daily_uses_the_selected_timezone(monkeypatch):
     assert int(frame.iloc[0]["maximum"]) == 80
 
 
+def test_api_revised_sensor_samples_count_once_across_pages(monkeypatch):
+    """A correction can change the source and use another offset for the same instant."""
+    monkeypatch.setattr(providers.st, "session_state", {"user_timezone": "America/Toronto"})
+    day = date(2026, 5, 1)
+    provider = ApiProvider("test-token")
+    first = "2026-05-01T13:05:02.123456Z"
+    second = "2026-05-01T09:05:02.123456-04:00"
+    earlier = "2026-05-01T13:05:02.123455Z"
+    provider._request = Mock(
+        side_effect=[
+            _api_response(data=[dict(timestamp=first, bpm=130, source="awake")], next_token="pulse"),
+            _api_response(
+                data=[dict(timestamp=second, bpm=60, source="sleep"), dict(timestamp=earlier, bpm=58, source="sleep")]
+            ),
+            _api_response(data=[dict(timestamp=first, level=10, charging=True)], next_token="battery"),
+            _api_response(data=[dict(timestamp=second, level=87, charging=False), dict(timestamp=earlier, level=88)]),
+        ]
+    )
+
+    data = provider.heart_rate_data(day, day)
+    assert data.summary == {"latest": 60, "minimum": 58, "maximum": 60, "average": 59}
+    assert data.series["bpm"].tolist() == [58, 60]
+    assert data.sources.to_dict("records") == [{"source": "sleep", "count": 2}]
+    assert data.daily.iloc[0].tolist() == [day, 58, 59, 60]
+    battery = provider.battery_series(day, day)
+    assert battery["level"].tolist() == [88, 87]
+    assert not battery["charging"].iloc[-1]
+
+
+@pytest.mark.parametrize("mode", ["api", "postgres"])
+def test_daily_and_overall_heart_rate_round_half_up_to_one_decimal(request, monkeypatch, mode):
+    """The summary, daily chart and CSV all use the precision of the PostgreSQL aggregate."""
+    monkeypatch.setattr(providers.st, "session_state", {"user_timezone": "UTC"})
+    day = date(2026, 6, 8)
+    rows = [dict(timestamp=f"{day}T13:0{i}:00Z", bpm=bpm, source="awake") for i, bpm in enumerate([60, 60, 60, 61])]
+    if mode == "api":
+        provider = ApiProvider("test-token")
+        provider._request = Mock(return_value=_api_response(data=rows))
+    else:
+        conn = request.getfixturevalue("frontend_pg_connection")
+        conn.exec_driver_sql("CREATE TEMP TABLE heartrate (timestamp timestamptz, bpm int, source text) ON COMMIT DROP")
+        conn.execute(text("INSERT INTO heartrate VALUES (:timestamp, :bpm, :source)"), rows)
+        provider = PostgresProvider()
+    data = provider.heart_rate_data(day, day)
+    assert data.summary["average"] == 60.3
+    assert data.daily["average"].tolist() == [60.3]
+
+
 def test_api_heart_rate_views_share_one_conversion_and_isolate_series_edits(monkeypatch):
     monkeypatch.setattr(providers.st, "session_state", {"user_timezone": "UTC"})
     convert = Mock(wraps=pd.to_datetime)
@@ -844,6 +892,35 @@ def test_postgres_timestamp_bounds_cover_dst_days_and_timezone_changes(frontend_
     assert utc.iloc[0][["minimum", "average", "maximum"]].tolist() == [60, 80, 100]
     session["user_timezone"] = "America/Toronto"
     pd.testing.assert_frame_equal(provider.heart_rate_daily(day, day), local)
+
+
+def test_postgres_sensor_days_include_both_midnights_when_the_hour_repeats(frontend_pg_connection, monkeypatch):
+    monkeypatch.setattr(providers.st, "session_state", {"user_timezone": "Atlantic/Azores"})
+    frontend_pg_connection.exec_driver_sql("""
+        SET LOCAL TIME ZONE 'Asia/Tokyo';
+        CREATE TEMP TABLE heartrate (timestamp timestamptz PRIMARY KEY, bpm int, source text) ON COMMIT DROP;
+        CREATE TEMP TABLE ring_battery_level (
+            timestamp timestamptz PRIMARY KEY, level int, charging bool, in_charger bool
+        ) ON COMMIT DROP;
+        INSERT INTO heartrate VALUES
+            ('2026-10-24 23:59:59.999999+00', 52, 'awake'),
+            ('2026-10-25 00:00:00+00', 61, 'awake'),
+            ('2026-10-25 00:00:00-01', 59, 'sleep'),
+            ('2026-10-26 00:00:00-01', 69, 'awake');
+        INSERT INTO ring_battery_level SELECT timestamp, bpm, false, false FROM heartrate;
+    """)
+    provider = PostgresProvider()
+    day = date(2026, 10, 25)
+    previous = day - timedelta(days=1)
+    assert provider.heart_rate_summary(previous, previous)["latest"] == 52
+    assert provider.battery_series(previous, previous)["level"].tolist() == [52]
+    data = provider.heart_rate_data(day, day)
+    assert data.summary == {"latest": 59, "average": 60, "minimum": 59, "maximum": 61}
+    assert data.daily["day"].tolist() == [day]
+    assert data.daily["average"].tolist() == [60]
+    assert data.series["bpm"].tolist() == [61, 59]
+    assert data.sources.set_index("source")["count"].to_dict() == {"awake": 1, "sleep": 1}
+    assert provider.battery_series(day, day)["level"].tolist() == [61, 59]
 
 
 def test_postgres_tag_labels_list_tag_names(frontend_pg_connection):

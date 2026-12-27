@@ -5,7 +5,6 @@ from __future__ import annotations
 import os
 import time
 from datetime import date, datetime, timedelta, timezone
-from datetime import time as datetime_time
 from email.utils import parsedate_to_datetime
 from math import ceil
 from threading import Lock
@@ -133,10 +132,10 @@ def _retry_after(value: str | None) -> int:
             return 60
 
 
-def _local_day_start(day: date, user_timezone: ZoneInfo) -> datetime:
-    # fold=0 maps a repeated midnight to its first occurrence and a skipped
-    # midnight to the instant clocks jump forward, which both start the day.
-    return datetime.combine(day, datetime_time.min, user_timezone).astimezone(timezone.utc)
+def _sensor_readings(frame: pd.DataFrame) -> pd.DataFrame:
+    """Match the importer's timestamp key. The last version wins, even across offsets and sources."""
+    frame["timestamp"] = _utc_instants(frame["timestamp"])
+    return frame.drop_duplicates("timestamp", keep="last").sort_values("timestamp")
 
 
 def _cardio_by_day(records: list[dict]) -> list[dict]:
@@ -196,14 +195,14 @@ class ApiProvider:
         local_today = now.astimezone(user_timezone).date()
         params = {}
         if start:
-            params["start_datetime"] = _local_day_start(start, user_timezone).isoformat()
+            params["start_datetime"] = heart_rate.local_day_start(start, user_timezone).isoformat()
         if end:
             # A local day ends just before the next one starts. Its 23:59:59.999999
             # is ambiguous when clocks fall back at midnight and would end it an hour early.
             end_datetime = (
                 now
                 if end == local_today
-                else _local_day_start(end + timedelta(days=1), user_timezone) - timedelta(microseconds=1)
+                else heart_rate.local_day_start(end + timedelta(days=1), user_timezone) - timedelta(microseconds=1)
             )
             params["end_datetime"] = end_datetime.isoformat()
         return params
@@ -923,9 +922,7 @@ class ApiProvider:
             return cached[1]
         columns = ["timestamp", "bpm", "source"]
         if data:
-            df = pd.DataFrame(data)[columns]
-            df["timestamp"] = _utc_instants(df["timestamp"])
-            df = df.sort_values("timestamp")
+            df = _sensor_readings(pd.DataFrame(data)[columns])
         else:
             df = pd.DataFrame(columns=columns)
         self._last_heart_rate = (data, df)
@@ -1033,8 +1030,7 @@ class ApiProvider:
         if not data:
             return pd.DataFrame(columns=["timestamp", "level", "charging", "in_charger"])
         df = pd.DataFrame(data).reindex(columns=["timestamp", "level", "charging", "in_charger"])
-        df["timestamp"] = _utc_instants(df["timestamp"])
-        return df.sort_values("timestamp")
+        return _sensor_readings(df)
 
     def ring_configurations(self) -> pd.DataFrame:
         data = self._fetch_cached("ring_configuration", query_mode="none")

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from datetime import date
+from datetime import date, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import pandas as pd
@@ -11,7 +11,7 @@ from components.db import get_engine, query_df
 
 import streamlit as st
 from data import ring
-from data.heart_rate import HeartRateData, nightly_hrv
+from data.heart_rate import HeartRateData, local_day_start, nightly_hrv
 from data.periods import read_dates
 
 
@@ -25,11 +25,18 @@ def _display_timezone() -> str:
     return str(raw)
 
 
-# Civil dates from the UI are local midnights, not the database session date.
-_LOCAL_TIMESTAMP_RANGE = (
-    "timestamp >= (CAST(:start AS timestamp) AT TIME ZONE :tz) "
-    "AND timestamp < ((CAST(:end AS date) + INTERVAL '1 day') AT TIME ZONE :tz)"
-)
+_LOCAL_TIMESTAMP_RANGE = "timestamp >= :first_sample AND timestamp < :next_day"
+
+
+def _sample_bounds(start: date, end: date, display_timezone: str) -> dict:
+    # PostgreSQL resolves an ambiguous local midnight to its second occurrence.
+    # Give it the same UTC bounds as the API and keep the timestamp index usable.
+    zone = ZoneInfo(display_timezone)
+    return {
+        "first_sample": local_day_start(start, zone),
+        "next_day": local_day_start(end + timedelta(days=1), zone),
+        "tz": display_timezone,
+    }
 
 
 class PostgresProvider:
@@ -788,7 +795,7 @@ class PostgresProvider:
                    AVG(bpm)::numeric(5,1) AS average, MIN(bpm) AS minimum, MAX(bpm) AS maximum
             FROM heartrate WHERE {_LOCAL_TIMESTAMP_RANGE}
             """,
-            {"start": start, "end": end, "tz": display_timezone},
+            _sample_bounds(start, end, display_timezone),
         )
         return df.iloc[0].to_dict() if not df.empty else {}
 
@@ -804,7 +811,7 @@ class PostgresProvider:
             FROM heartrate WHERE {_LOCAL_TIMESTAMP_RANGE}
             GROUP BY 1, 2 ORDER BY 1
             """,
-            {"start": start, "end": end, "tz": display_timezone},
+            _sample_bounds(start, end, display_timezone),
         )
 
     def heart_rate_daily(self, start: date, end: date) -> pd.DataFrame:
@@ -819,7 +826,7 @@ class PostgresProvider:
             FROM heartrate WHERE {_LOCAL_TIMESTAMP_RANGE}
             GROUP BY 1 ORDER BY 1
             """,
-            {"start": start, "end": end, "tz": display_timezone},
+            _sample_bounds(start, end, display_timezone),
         )
 
     def heart_rate_sources(self, start: date, end: date) -> pd.DataFrame:
@@ -832,7 +839,7 @@ class PostgresProvider:
             SELECT source, COUNT(*) AS count FROM heartrate
             WHERE {_LOCAL_TIMESTAMP_RANGE} GROUP BY source
             """,
-            {"start": start, "end": end, "tz": display_timezone},
+            _sample_bounds(start, end, display_timezone),
         )
 
     @st.cache_data(ttl=300, show_spinner=False)
@@ -909,7 +916,7 @@ class PostgresProvider:
             SELECT timestamp, level, charging, in_charger FROM ring_battery_level
             WHERE {_LOCAL_TIMESTAMP_RANGE} ORDER BY timestamp
             """,
-            {"start": start, "end": end, "tz": display_timezone},
+            _sample_bounds(start, end, display_timezone),
         )
 
     @st.cache_data(ttl=300, show_spinner=False)
