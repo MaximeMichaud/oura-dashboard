@@ -66,6 +66,7 @@ class Backup:
 
     def run(self, **env: str) -> tuple[int, str]:
         process = self.start(**env)
+        self.pid = process.pid
         output, _ = process.communicate(timeout=180)
         return process.returncode, output
 
@@ -111,7 +112,7 @@ def test_verified_backup_is_private_and_isolated(backup):
     assert "2025-12-31" not in output and "daily_sleep" not in output
 
     run = next(line for line in backup.calls.splitlines() if line.startswith("run "))
-    assert "--name oura-restore-check-" in run
+    assert f"--name oura-restore-check-{STAMP}-{backup.pid} " in run
     assert "--network none" in run and "sha256:running-image" in run
     assert not re.search(r"(^| )(-p|--publish|-v|--volume|--mount) ", run)
     assert "rm -fv newly-created-trial" in backup.calls
@@ -281,8 +282,10 @@ class Stack(Backup):
             *("-U", "ring_owner", "-d", database, "-c", query),
         ).strip()
 
-    def leftovers(self) -> str:
-        return self.docker("ps", "-aq", "--filter", "name=oura-restore-check")
+    def restore_containers(self) -> str:
+        # The script names the trial with its shell PID. Another concurrent
+        # backup can still be using its own isolated copy when ours finishes.
+        return self.docker("ps", "-aq", "--filter", f"name=^/oura-restore-check-.*-{self.pid}$")
 
 
 @pytest.fixture(scope="module", params=["18", "19"])
@@ -315,7 +318,6 @@ def test_real_backup_during_an_import_restores_into_a_new_database(stack):
                 "UPDATE daily_sleep SET score = 100 - score"
             )
 
-    before = set(stack.leftovers().split())
     writes = threading.Thread(target=importer)
     writes.start()
     try:
@@ -330,7 +332,7 @@ def test_real_backup_during_an_import_restores_into_a_new_database(stack):
     assert re.search(r"^sleep +100 +90 ", report, re.M)
     assert re.search(r'^mine\."My notes" +1 +1 +2024-01-01 +2024-01-01$', report, re.M)
     assert "oauth_token_state" not in report
-    assert set(stack.leftovers().split()) <= before
+    assert not stack.restore_containers()
 
     # The archive also restores next to the original with the documented options.
     stack.docker("compose", "exec", "-T", "postgres", "createdb", "-U", "ring_owner", "oura_restored")
@@ -346,7 +348,7 @@ def test_real_backup_during_an_import_restores_into_a_new_database(stack):
 
 
 def test_real_archive_damage_is_detected(stack):
-    before, saved = set(stack.leftovers().split()), set(stack.saved)
+    saved = set(stack.saved)
     docker = shutil.which("docker")
     shim = stack.stub / "docker"
     shim.write_text(
@@ -362,4 +364,4 @@ def test_real_archive_damage_is_detected(stack):
     [failed] = set(stack.saved) - saved
     assert failed.endswith(".failed")
     assert [p.name for p in (stack.root / failed).iterdir()] == ["errors.log"]
-    assert set(stack.leftovers().split()) <= before
+    assert not stack.restore_containers()
