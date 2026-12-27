@@ -1,8 +1,10 @@
-"""Add up the measured sleep of each Oura day, naps included, without counting any minute twice."""
+"""Estimate daily sleep with naps, preserving uncertainty when episodes overlap."""
 
 from __future__ import annotations
 
+from bisect import bisect_left, bisect_right
 from collections import defaultdict
+from math import inf, isfinite
 from typing import NamedTuple
 from zoneinfo import ZoneInfo
 
@@ -13,7 +15,7 @@ from data.sleep_schedule import _parse
 # Oura's other types are "rest", a detected nap that the wearer rejected, and "deleted".
 COUNTED = ("long_sleep", "sleep", "late_nap")
 FIELDS = ["id", "day", "type", "bedtime_start", "bedtime_end", "total_sleep"]
-COLUMNS = ["day", "main", "other", "total", "episodes", "unmeasured", "overlap"]
+COLUMNS = ["day", "main", "other", "total", "episodes", "unmeasured", "overlap", "cross_day_overlap"]
 
 
 class _Episode(NamedTuple):
@@ -30,8 +32,8 @@ def daily_totals(records: pd.DataFrame, timezone_name: str) -> pd.DataFrame:
     """One row per Oura day that has sleep, in whole minutes.
 
     A day keeps the main sleep shown everywhere else. Its other episodes, short or long, go to "other".
-    An amount is empty when one of its episodes has no measured sleep, because time in bed includes time awake.
-    "overlap" is empty when a missing start or end prevents the check.
+    Unmeasured time outside the measured episodes leaves the total blank. If different Oura days claim
+    the same time we cannot allocate it to either day, so only show the individual parts.
     """
     zone = ZoneInfo(timezone_name)
     rows = records.reindex(columns=FIELDS)
@@ -42,16 +44,19 @@ def daily_totals(records: pd.DataFrame, timezone_name: str) -> pd.DataFrame:
     days = defaultdict(list)
     for row in rows.itertuples(index=False):
         days[pd.Timestamp(row.day).normalize()].append(_episode(row, zone))
-    totals = pd.DataFrame([(day, *_add_up(days[day])) for day in sorted(days)], columns=COLUMNS)
+    conflicts = _cross_day_overlaps(days)
+    totals = pd.DataFrame([(day, *_add_up(days[day], day in conflicts)) for day in sorted(days)], columns=COLUMNS)
     return totals.astype({"day": "datetime64[ns]", **dict.fromkeys(COLUMNS[1:], "Int64")})
 
 
 def _episode(row, zone: ZoneInfo) -> _Episode:
     begin, finish = (_instant(value, zone) for value in (row.bedtime_start, row.bedtime_end))
-    if begin is None or finish is None or not 0 < finish - begin < 24 * 60 * 60:
+    # A duration of zero does not establish any measured sleep.
+    asleep = (
+        row.total_sleep if pd.notna(row.total_sleep) and isfinite(row.total_sleep) and row.total_sleep > 0 else None
+    )
+    if begin is None or finish is None or not 0 < finish - begin <= 86400 or (asleep or 0) > finish - begin:
         begin = finish = None
-    # Oura only confirms an episode with sleep in it, so a zero is a missing measurement.
-    asleep = row.total_sleep if row.total_sleep > 0 else None
     return _Episode("" if pd.isna(row.id) else str(row.id), row.type == "long_sleep", asleep, begin, finish)
 
 
@@ -63,51 +68,92 @@ def _instant(value, zone: ZoneInfo) -> float | None:
     return (stamp.replace(tzinfo=zone) if stamp.tzinfo is None else stamp).timestamp()
 
 
-def _add_up(episodes: list[_Episode]) -> tuple:
-    """Values of one day, in the order of COLUMNS."""
-    ranked = sorted(episodes, key=lambda episode: (episode.asleep is None, -(episode.asleep or 0), episode.id))
-    main = next((episode for episode in ranked if episode.long), None)
-    ranked.sort(key=lambda episode: episode is not main)
-    counted, main_part, other_parts, shared = [], None, [], 0
-    for episode in ranked:
-        asleep, overlap, new = _new_sleep(episode, counted)
-        counted += new
-        shared += overlap
-        if episode is main:
-            main_part = asleep
+def _cross_day_overlaps(days) -> set:
+    """Sweep known intervals in instant order, including trips and clock changes."""
+    windows = sorted(
+        (record.begin, record.finish, day)
+        for day, records in days.items()
+        for record in records
+        if record.begin is not None
+    )
+    conflicts = set()
+    latest_end, latest_day = -inf, None
+    for begin, end, day in windows:
+        if begin < latest_end and day != latest_day:
+            conflicts.update((day, latest_day))
+        if end > latest_end:
+            latest_end, latest_day = end, day
+    return conflicts
+
+
+def _windows(episodes: list[_Episode]) -> tuple[list[tuple], float]:
+    """Merge time in bed, counting each additional copy of a shared second."""
+    windows = []
+    shared = 0
+    for begin, end in sorted((ep.begin, ep.finish) for ep in episodes if ep.begin is not None):
+        if windows and begin <= windows[-1][1]:
+            left, right = windows.pop()
+            shared += min(right, end) - begin
+            windows.append((left, max(right, end)))
         else:
-            other_parts.append(asleep)
-
-    unmeasured = other_parts.count(None) + (main is not None and main_part is None)
-    main_minutes = None if main_part is None else round(main_part / 60)
-    other_minutes = round(sum(other_parts) / 60) if other_parts and None not in other_parts else None
-    # Add the displayed minutes so the total always matches its parts.
-    total = None if unmeasured else (main_minutes or 0) + (other_minutes or 0)
-    unchecked = len(episodes) > 1 and any(episode.begin is None for episode in episodes)
-    return main_minutes, other_minutes, total, len(episodes), unmeasured, None if unchecked else round(shared / 60)
+            windows.append((begin, end))
+    return windows, shared
 
 
-def _new_sleep(episode: _Episode, counted: list[tuple]) -> tuple[float | None, float, list[tuple]]:
-    """Sleep that an episode surely adds, the time it shares with the counted ones, and the intervals it adds.
+def _minimum_sleep(measured: list[_Episode]) -> float:
+    """Least distinct sleep in seconds consistent with the measured durations.
 
-    Oura gives one amount of sleep per episode, not where it falls. Taking all the shared time out of it
-    can make a day slightly too short, never too long.
+    Process intervals by end time. When one needs more sleep than the earlier
+    intervals already account for, place the extra seconds as late as possible.
+    This leaves the most overlap available to every later interval. The selected
+    blocks are disjoint and store the cumulative duration through their end.
     """
-    if episode.begin is None:
-        return episode.asleep, 0, []
-    in_bed = episode.finish - episode.begin
-    new = _outside(episode.begin, episode.finish, counted)
-    shared = in_bed - sum(finish - begin for begin, finish in new)
-    if episode.asleep is None:
-        # Nothing is missing when the whole episode is already counted.
-        return (None, 0, []) if new else (0, shared, [])
-    return max(0, min(episode.asleep, in_bed) - shared) if shared else episode.asleep, shared, new
+    blocks = []
+    total = 0
+    timed = (ep for ep in measured if ep.begin is not None)
+    for ep in sorted(timed, key=lambda ep: ep.finish):
+        index = bisect_left(blocks, (ep.begin,)) - 1
+        before = 0
+        if index >= 0:
+            _, end, cumulative = blocks[index]
+            before = cumulative - max(0, end - ep.begin)
+        extra = ep.asleep - (total - before)
+        if extra <= 0:
+            continue
+        total += extra
+        start = ep.finish - extra
+        while blocks and blocks[-1][1] >= start:
+            lower, upper, _ = blocks.pop()
+            start -= upper - lower
+        blocks.append((start, ep.finish, total))
+    return total
 
 
-def _outside(begin: float, finish: float, counted: list[tuple]) -> list[tuple]:
-    """Parts of an interval that no counted interval covers."""
-    parts = [(begin, finish)]
-    for start, end in counted:
-        cut = [side for low, high in parts for side in ((low, min(high, start)), (max(low, end), high))]
-        parts = [(low, high) for low, high in cut if low < high]
-    return parts
+def _add_up(episodes: list[_Episode], conflict: bool) -> tuple:
+    """Keep the reported main night, then derive additional minutes from the combined seconds."""
+    main = min(
+        (ep for ep in episodes if ep.long),
+        key=lambda ep: (ep.asleep is None, -(ep.asleep or 0), ep.id),
+        default=None,
+    )
+    measured = [ep for ep in episodes if ep.asleep is not None]
+    covered, _ = _windows(measured)
+    missing = 0
+    for ep in episodes:
+        if ep is main or ep.asleep is not None:
+            continue
+        # An unmeasured nap wholly inside measured windows adds no new interval.
+        if ep.begin is not None:
+            index = bisect_right(covered, (ep.begin, inf)) - 1
+            if index >= 0 and covered[index][1] >= ep.finish:
+                continue
+        missing += 1
+    unmeasured = missing + (main is not None and main.asleep is None)
+    unchecked = len(episodes) > 1 and any(ep.begin is None for ep in episodes)
+    overlap = None if unchecked else round(_windows(episodes)[1] / 60)
+    seconds = _minimum_sleep(measured) + sum(ep.asleep for ep in measured if ep.begin is None)
+    minutes = round(seconds / 60)
+    main_minutes = round(main.asleep / 60) if main is not None and main.asleep is not None else None
+    other = minutes - (main_minutes or 0) if not missing and len(episodes) > int(main is not None) else None
+    total = None if unmeasured or conflict else minutes
+    return main_minutes, other, total, len(episodes), unmeasured, overlap, int(conflict)

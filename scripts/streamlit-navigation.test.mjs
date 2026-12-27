@@ -355,7 +355,7 @@ test("Sleep exports total sleep and the contribution of naps as separate columns
   await page.getByText("Total sleep with naps", { exact: true }).click();
   const csv = await downloadText(page, "Download sleep with naps CSV", /^oura-demo-sleep-with-naps\.csv$/);
   const [header, ...days] = csv.trim().split("\n");
-  assert.equal(header, "day,main_sleep_minutes,other_sleep_minutes,total_sleep_minutes,episodes,unmeasured_episodes,overlap_minutes");
+  assert.equal(header, "day,main_sleep_minutes,other_sleep_minutes,total_sleep_minutes,episodes,unmeasured_episodes,overlap_minutes,cross_day_overlap");
   const complete = days.map((line) => line.split(",")).filter((row) => row[1] && row[3]);
   assert.ok(complete.length > 0);
   assert.ok(complete.some((row) => Number(row[2]) > 0));

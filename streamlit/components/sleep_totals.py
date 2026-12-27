@@ -24,6 +24,7 @@ _CSV_COLUMNS = {
     "episodes": "episodes",
     "unmeasured": "unmeasured_episodes",
     "overlap": "overlap_minutes",
+    "cross_day_overlap": "cross_day_overlap",
 }
 
 
@@ -85,9 +86,23 @@ def day_notes(totals: pd.DataFrame) -> str:
         notes.append(f"{_days(unknown)} with an unmeasured episode and no total. Faded bars show the measured part.")
     if shared := int((totals["overlap"] > 0).sum()):
         minutes = duration_text(totals["overlap"].sum())
-        notes.append(f"{_days(shared)} with overlapping episodes. The {minutes} they share count once.")
+        notes.append(f"{_days(shared)} with overlapping episodes ({minutes} of shared time in bed).")
+        if ((totals["overlap"] > 0) & totals["total"].notna()).any():
+            notes.append("Totals use the minimum distinct sleep that fits the measurements.")
+    conflicts = totals.loc[totals["cross_day_overlap"] == 1, "day"]
+    if not conflicts.empty:
+        dates = ", ".join(conflicts.head(4).dt.strftime("%Y-%m-%d"))
+        if len(conflicts) > 4:
+            dates += f" and {len(conflicts) - 4} more"
+        notes.append(
+            f"{_days(len(conflicts))} with overlapping episodes on different Oura dates ({dates}). "
+            "Those totals are blank and left out of both averages."
+        )
     if unchecked := int(totals["overlap"].isna().sum()):
-        notes.append(f"{_days(unchecked)} where a missing start or end prevents checking for an overlap.")
+        notes.append(
+            f"{_days(unchecked)} with missing or inconsistent times. "
+            "Overlap cannot be checked, so totals may be too high."
+        )
     return " ".join(notes)
 
 
@@ -103,8 +118,12 @@ def _details(day) -> str:
     ]
     if day.unmeasured:
         lines.append(f"Episodes without a sleep time: {day.unmeasured}")
-    if pd.notna(day.overlap) and day.overlap:
-        lines.append(f"Overlap counted once: {duration_text(day.overlap)}")
+    if day.cross_day_overlap:
+        lines.append("Overlapping episodes on different Oura dates")
+    if pd.isna(day.overlap):
+        lines.append("Overlap unknown")
+    elif day.overlap:
+        lines.append(f"Shared time in bed: {duration_text(day.overlap)}")
     return "<br>".join(lines)
 
 
@@ -122,7 +141,7 @@ def totals_chart(totals: pd.DataFrame) -> go.Figure:
                 y=hours[column].astype(float),
                 width=(0.7 if wide else 0.85) * _DAY_MS,
                 name=name,
-                marker=dict(color=color, opacity=[0.45 if faded else 1 for faded in days["unmeasured"].fillna(0) > 0]),
+                marker=dict(color=color, opacity=[0.45 if faded else 1 for faded in days["total"].isna()]),
             )
             for (column, (name, color)), base in zip(_PARTS.items(), (0, hours["main"].fillna(0).astype(float)))
         ]

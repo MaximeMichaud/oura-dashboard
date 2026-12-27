@@ -314,6 +314,11 @@ class ApiProvider:
         # Streamlit reruns can overlap. Leave the network call outside the lock
         # and keep a newer response if it has already finished for this key.
         data = self._fetch(endpoint, start, end, query_mode=query_mode, response_mode=response_mode)
+        if endpoint == "sleep":
+            # A later page can replace a session or mark it deleted. All views,
+            # including the calendar, must pick the same version as the nap totals.
+            latest = {row["id"]: i for i, row in enumerate(data) if row.get("id")}
+            data = [row for i, row in enumerate(data) if not row.get("id") or latest[row["id"]] == i]
         with self._cache_lock:
             cached = self._cache.get(key)
             if cached is not None and cached.request_id > request_id:

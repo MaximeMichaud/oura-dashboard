@@ -239,3 +239,48 @@ test("a phone shows one measured night as a stack under its date, even with a da
   assert.equal(await page.getByTestId("stException").count(), 0);
   assert.deepEqual(external, []);
 });
+
+test("a file session omits conflicting dates from nap totals but keeps main nights in the calendar", async (t) => {
+  const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ timezoneId: "America/Toronto", viewport: { width: 390, height: 844 } });
+  const main = page.getByTestId("stMain");
+  const idle = () => page.locator('[data-testid="stApp"][data-test-script-state="notRunning"]').waitFor();
+  async function download(label) {
+    const pending = page.waitForEvent("download");
+    await main.getByRole("button", { name: label, exact: true }).click();
+    const result = await pending;
+    const chunks = [];
+    for await (const chunk of await result.createReadStream()) chunks.push(chunk);
+    return Buffer.concat(chunks).toString("utf8");
+  }
+  await page.goto(baseUrl + "/Sleep");
+  await main.getByText("Open an Oura export (beta)", { exact: true }).click();
+  const csv = [
+    "day;type;total_sleep_duration;bedtime_start;bedtime_end",
+    "2025-12-29;long_sleep;25290;2025-12-28T23:00:00-05:00;2025-12-29T07:00:00-05:00",
+    "2025-12-29;late_nap;1890;2025-12-29T12:00:00-05:00;2025-12-29T12:40:00-05:00",
+    "2025-12-30;long_sleep;25200;2025-12-29T23:00:00-05:00;2025-12-30T07:00:00-05:00",
+    "2025-12-30;sleep;0;2025-12-30T06:00:00-05:00;2025-12-30T09:00:00-05:00",
+    "2025-12-31;sleep;8400;2025-12-31T21:00:00-05:00;2025-12-31T23:30:00-05:00",
+    "2026-01-01;long_sleep;28800;2025-12-31T22:30:00-05:00;2026-01-01T07:00:00-05:00",
+  ].join("\n");
+  await selectFiles(main, [file("sleepmodel.csv", csv)]);
+  await main.getByText("Total sleep with naps", { exact: true }).click();
+  await main.getByText(/2 days with overlapping episodes on different Oura dates/).waitFor();
+  await idle();
+  const rows = (await download("Download sleep with naps CSV")).trimEnd().split("\n");
+  assert.deepEqual(rows.slice(1), [
+    "2025-12-29,422,31,453,2,0,0,0",
+    "2025-12-30,420,,,2,1,60,0",
+    "2025-12-31,,140,,1,0,0,1",
+    "2026-01-01,480,,,1,0,0,1",
+  ]);
+  await main.getByText("See every bedtime and wake-up", { exact: true }).click();
+  const ics = await download("Download sleep calendar ICS");
+  assert.equal(ics.match(/BEGIN:VEVENT/g)?.length, 3);
+  assert.match(ics, /DTSTART:20260101T033000Z/);
+  assert.match(ics, /DTEND:20260101T120000Z/);
+  assert.doesNotMatch(ics, /DTSTART:20260101T020000Z/);
+  assert.equal(await page.getByTestId("stException").count(), 0);
+});

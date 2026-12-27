@@ -5,6 +5,7 @@ import io
 import json
 import os
 from datetime import date, timedelta
+from itertools import combinations, combinations_with_replacement
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -15,7 +16,7 @@ from data.api_provider import ApiProvider
 from data.demo_provider import DemoProvider
 from data.oura_files import ExportProvider
 from data.postgres_provider import PostgresProvider
-from data.sleep_totals import COLUMNS, daily_totals
+from data.sleep_totals import COLUMNS, _Episode, _minimum_sleep, daily_totals
 from sqlalchemy import create_engine, text
 from streamlit.testing.v1 import AppTest
 
@@ -67,11 +68,13 @@ def _day(*episodes):
 
 def test_naps_are_added_beside_the_main_sleep():
     day = _day(_night(), _episode(), _episode("sleep", "17:00", "18:00", 45))
-    assert day == dict(main=420, other=75, total=495, episodes=3, unmeasured=0, overlap=0)
+    assert day == dict(main=420, other=75, total=495, episodes=3, unmeasured=0, overlap=0, cross_day_overlap=0)
 
 
 def test_a_day_without_a_nap_has_an_empty_nap_amount_and_not_a_zero():
-    assert _day(_night()) == dict(main=420, other=None, total=420, episodes=1, unmeasured=0, overlap=0)
+    assert _day(_night()) == dict(
+        main=420, other=None, total=420, episodes=1, unmeasured=0, overlap=0, cross_day_overlap=0
+    )
 
 
 @pytest.mark.parametrize("kind", ["rest", "deleted", None, "unknown"])
@@ -118,7 +121,7 @@ def test_short_parts_alone_give_a_total_without_inventing_a_main_sleep():
 
 def test_parts_that_touch_do_not_overlap():
     assert _day(_night(), _episode("sleep", "07:00", "08:00", 50)) == dict(
-        main=420, other=50, total=470, episodes=2, unmeasured=0, overlap=0
+        main=420, other=50, total=470, episodes=2, unmeasured=0, overlap=0, cross_day_overlap=0
     )
 
 
@@ -127,7 +130,7 @@ def test_parts_that_touch_do_not_overlap():
 
 def test_an_episode_inside_the_main_sleep_adds_nothing():
     day = _day(_night(), _episode("sleep", "05:00", "06:30", 80))
-    assert day == dict(main=420, other=0, total=420, episodes=2, unmeasured=0, overlap=90)
+    assert day == dict(main=420, other=0, total=420, episodes=2, unmeasured=0, overlap=90, cross_day_overlap=0)
 
 
 def test_a_partial_overlap_only_removes_the_shared_time():
@@ -139,15 +142,33 @@ def test_a_partial_overlap_only_removes_the_shared_time():
     assert _day(*parts)["total"] == 509
 
 
-def test_time_shared_by_three_episodes_is_removed_once_from_each_newcomer():
+def test_each_of_three_overlapping_sleep_amounts_sets_a_constraint():
     day = _day(
         _night(),
         _episode("sleep", "06:30", "08:30", 100),
         _episode("sleep", "06:45", "08:45", 90),
     )
-    # The second adds 100 - 30 minutes, the third only has 15 minutes of its own.
-    assert (day["other"], day["overlap"]) == (70, 30 + 105)
-    assert day["total"] <= 420 + 105  # Never more than the time between 07:00 and 08:45.
+    # The third has 90 minutes asleep but only 15 before 07:00. At least 75
+    # must follow 07:00, which also accommodates the second episode's 100.
+    assert (day["other"], day["overlap"], day["total"]) == (75, 30 + 105, 495)
+
+
+def test_overlap_estimate_matches_exhaustive_sleep_placements_in_a_five_minute_window():
+    # Each bit in a placement is one minute asleep. Enumerate every placement
+    # independently of the order and allocation strategy the dashboard uses.
+    possible = [
+        (_Episode("", False, minutes * 60, start * 60, stop * 60), ((1 << (stop - start)) - 1) << start)
+        for start, stop in combinations(range(6), 2)
+        for minutes in range(1, stop - start + 1)
+    ]
+    placements = sorted(range(1 << 5), key=int.bit_count)
+    for case in combinations_with_replacement(possible, 3):
+        minimum = next(
+            mask.bit_count() * 60
+            for mask in placements
+            if all((mask & window).bit_count() * 60 >= ep.asleep for ep, window in case)
+        )
+        assert _minimum_sleep([ep for ep, _ in reversed(case)]) == minimum
 
 
 def test_overlap_uses_instants_when_the_clocks_go_back():
@@ -182,14 +203,85 @@ def test_oura_days_stay_separate():
     assert totals["total"].tolist() == [420, 470]
 
 
+def test_overlap_across_oura_days_does_not_become_extra_sleep_in_a_report():
+    late = _episode(
+        "sleep", minutes=140, bedtime_start="2026-06-01T21:00:00-04:00", bedtime_end="2026-06-01T23:30:00-04:00"
+    )
+    following = _night(day=NEXT, start="22:30", minutes=480)
+    later = _night(day=NEXT + timedelta(days=1))
+    frame = daily_totals(_api(late, following, later).sleep_episodes(DAY, NEXT + timedelta(days=1)), ZONE)
+    assert frame.total.isna().tolist() == [True, True, False]
+    assert frame.main.dropna().tolist() == [480, 420]
+    assert frame.other.dropna().tolist() == [140]
+    assert frame.cross_day_overlap.tolist() == [1, 1, 0]
+    assert "2 days with overlapping episodes on different Oura dates (2026-06-01, 2026-06-02)" in day_notes(frame)
+    assert "7 h 00 min** (1 day)" in average_summary(frame)
+    rows = list(csv.DictReader(io.StringIO(totals_csv(frame).decode())))
+    assert [row["cross_day_overlap"] for row in rows] == ["1", "1", "0"]
+    assert [row["total_sleep_minutes"] for row in rows] == ["", "", "420"]
+    assert "different Oura dates" in totals_chart(frame).data[-1].hovertext[0]
+    pd.testing.assert_frame_equal(
+        frame, daily_totals(_api(later, following, late).sleep_episodes(DAY, NEXT + timedelta(days=1)), ZONE)
+    )
+
+
+def test_cross_day_overlap_uses_instants_and_excludes_periods_that_only_touch():
+    # 11:00 in Paris and 05:00 in Toronto are the same instant in June.
+    other = _episode(day=NEXT, bedtime_start="2026-06-01T11:00:00+02:00", bedtime_end="2026-06-01T12:00:00+02:00")
+    assert _totals(other, _night()).cross_day_overlap.tolist() == [1, 1]
+    at_wake = {**other, "bedtime_start": "2026-06-01T13:00:00+02:00", "bedtime_end": "2026-06-01T14:00:00+02:00"}
+    assert _totals(_night(), at_wake).total.tolist() == [420, 30]
+
+
+def test_many_conflicts_name_only_the_first_four_dates_but_keep_every_flag():
+    days = [DAY + timedelta(days=i) for i in range(6)]
+    rows = [_night(day=day, bedtime_start="2026-06-01T00:00:00Z", bedtime_end="2026-06-01T07:30:00Z") for day in days]
+    frame = daily_totals(_api(*rows).sleep_episodes(days[0], days[-1]), ZONE)
+    assert "2026-06-04 and 2 more" in day_notes(frame)
+    assert frame.total.isna().all() and frame.cross_day_overlap.sum() == 6
+
+
+def test_a_partly_overlapping_unmeasured_nap_still_has_a_known_interval():
+    day = _day(_night(), _episode("sleep", "06:00", "09:00", 0))
+    assert day["overlap"] == 60
+    assert day["total"] is None and day["unmeasured"] == 1
+    # Adding a second unmeasured interval must not make it a measured one.
+    day = _day(_night(), _episode("sleep", "06:00", "09:00", 0), _episode("sleep", "07:30", "08:00", None))
+    assert day["overlap"] == 90 and day["unmeasured"] == 2
+
+
+def test_disjoint_sleep_inside_a_longer_window_sets_a_lower_bound():
+    # The two short episodes establish at least 300 minutes, even though both
+    # fit inside the main night and that document reports just 200 minutes.
+    parts = (
+        _night(start="22:00", end="08:00", minutes=200),
+        _episode("sleep", "22:00", "01:00", 150),
+        _episode("sleep", "05:00", "08:00", 150),
+    )
+    for order in (parts, reversed(parts)):
+        day = _day(*order)
+        assert (day["main"], day["other"], day["total"]) == (200, 100, 300)
+
+
+@pytest.mark.parametrize(("main", "nap", "total"), [(421.5, 31.5, 453), (420.5, 30.5, 451), (420.45, 30.45, 451)])
+def test_measured_seconds_are_added_before_rounding(main, nap, total):
+    day = _day(_night(minutes=main), _episode(minutes=nap))
+    assert day["total"] == total == day["main"] + day["other"]
+    assert day["main"] == round(main)
+
+
 # -- Missing measurements --
 
 
 @pytest.mark.parametrize("minutes", [None, 0])
 def test_an_unmeasured_nap_makes_the_total_unknown_and_never_uses_time_in_bed(minutes):
     nap = _episode(minutes=minutes, time_in_bed=2400)
-    assert _day(_night(), nap) == dict(main=420, other=None, total=None, episodes=2, unmeasured=1, overlap=0)
-    assert _day(nap) == dict(main=None, other=None, total=None, episodes=1, unmeasured=1, overlap=0)
+    assert _day(_night(), nap) == dict(
+        main=420, other=None, total=None, episodes=2, unmeasured=1, overlap=0, cross_day_overlap=0
+    )
+    assert _day(nap) == dict(
+        main=None, other=None, total=None, episodes=1, unmeasured=1, overlap=0, cross_day_overlap=0
+    )
 
 
 def test_an_unmeasured_main_sleep_keeps_the_nap_without_a_total():
@@ -263,10 +355,14 @@ def test_notes_only_name_the_days_that_differ():
         "1 day without recorded sleep. "
         "1 day without a main sleep, left out of the average. "
         "1 day with an unmeasured episode and no total. Faded bars show the measured part. "
-        "1 day with overlapping episodes. The 20 min they share count once."
+        "1 day with overlapping episodes (20 min of shared time in bed). "
+        "Totals use the minimum distinct sleep that fits the measurements."
     )
     unchecked = _totals(_night(), _episode(bedtime_end=None))
-    assert day_notes(unchecked) == "1 day where a missing start or end prevents checking for an overlap."
+    assert (
+        day_notes(unchecked)
+        == "1 day with missing or inconsistent times. Overlap cannot be checked, so totals may be too high."
+    )
 
 
 def test_chart_stacks_naps_on_the_main_sleep_and_keeps_empty_days():
@@ -276,14 +372,14 @@ def test_chart_stacks_naps_on_the_main_sleep_and_keeps_empty_days():
     assert list(main.y[[0, 4]]) == [7, pytest.approx(440 / 60)] and pd.isna(main.y[1]) and pd.isna(main.y[2])
     assert list(other.base) == [7, 0, 0, pytest.approx(400 / 60), pytest.approx(440 / 60)]
     assert pd.isna(other.y[2]) and pd.isna(other.y[3])
-    assert list(main.marker.opacity) == [1, 1, 1, 0.45, 1]
+    assert list(main.marker.opacity) == [1, 1, 0.45, 0.45, 1]
     assert details.hovertext == (
         "Mon, Jun 01, 2026<br><b>7 h 30 min</b><br>Main sleep: 7 h 00 min<br>Naps and other sleep: 30 min",
         "Tue, Jun 02, 2026<br><b>30 min</b><br>Naps and other sleep: 30 min",
         "Wed, Jun 03, 2026<br>No recorded sleep",
         "Thu, Jun 04, 2026<br><b>Total unknown</b><br>Main sleep: 6 h 40 min<br>Episodes without a sleep time: 1",
         "Fri, Jun 05, 2026<br><b>8 h 00 min</b><br>Main sleep: 7 h 20 min<br>Naps and other sleep: 40 min"
-        "<br>Overlap counted once: 20 min",
+        "<br>Shared time in bed: 20 min",
     )
     assert fig.layout.yaxis.range[0] == 0 and fig.layout.yaxis.range[1] > 8
 
@@ -296,12 +392,12 @@ def test_displayed_parts_always_add_up_to_the_total():
 
 def test_csv_keeps_unknown_cells_and_missing_days_empty_without_identifiers():
     assert totals_csv(_sample()).decode().splitlines() == [
-        "day,main_sleep_minutes,other_sleep_minutes,total_sleep_minutes,episodes,unmeasured_episodes,overlap_minutes",
-        "2026-06-01,420,30,450,2,0,0",
-        "2026-06-02,,30,30,1,0,0",
-        "2026-06-03,,,,,,",
-        "2026-06-04,400,,,2,1,0",
-        "2026-06-05,440,40,480,2,0,20",
+        "day,main_sleep_minutes,other_sleep_minutes,total_sleep_minutes,episodes,unmeasured_episodes,overlap_minutes,cross_day_overlap",
+        "2026-06-01,420,30,450,2,0,0,0",
+        "2026-06-02,,30,30,1,0,0,0",
+        "2026-06-03,,,,,,,",
+        "2026-06-04,400,,,2,1,0,0",
+        "2026-06-05,440,40,480,2,0,20,0",
     ]
 
 
@@ -399,10 +495,10 @@ def test_postgres_adds_naps_across_a_clock_change(monkeypatch):
             provider, start, end = PostgresProvider(), date(2026, 11, 1), date(2026, 11, 5)
             totals = daily_totals(provider.sleep_episodes(start, end), ZONE)
             assert totals_csv(totals).decode().splitlines()[1:] == [
-                "2026-11-01,275,270,545,3,0,60",
-                "2026-11-02,420,,,2,1,0",
-                "2026-11-03,,,,,,",
-                "2026-11-04,420,25,445,2,0,",
+                "2026-11-01,275,270,545,3,0,60,0",
+                "2026-11-02,420,,,2,1,0,0",
+                "2026-11-03,,,,,,,",
+                "2026-11-04,420,25,445,2,0,,0",
             ]
             main = provider.sleep_duration_breakdown(start, end)["total_sleep"]
             assert (totals["main"] * 60).tolist() == main.tolist()

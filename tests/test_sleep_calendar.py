@@ -271,3 +271,24 @@ def test_api_reuses_the_loaded_nights_without_naps():
     provider.sleep_hrv_trend(MONDAY, date(2026, 6, 3))
     assert len(_read(_export(provider.sleep_schedule(MONDAY, date(2026, 6, 3))))) == 3
     assert provider._fetch.call_count == 1
+
+
+def test_calendar_and_nap_totals_use_the_last_copy_of_each_sleep_record():
+    from data.sleep_totals import daily_totals
+
+    provider = ApiProvider("test-token")
+    first, second, third = [
+        dict(row, day=str(row["day"]), id=str(i), type="long_sleep", total_sleep_duration=27000)
+        for i, row in enumerate(_week(3).to_dict("records"))
+    ]
+    adjusted = dict(second, bedtime_end="2026-06-02T07:15:00-04:00", total_sleep_duration=25200)
+    provider._fetch = Mock(return_value=[first, second, third, dict(first, type="deleted"), adjusted])
+    start, end = MONDAY, MONDAY + timedelta(days=2)
+    totals = daily_totals(provider.sleep_episodes(start, end), ZONE)
+    assert totals.total.tolist() == [420, 450]
+    events = _read(_export(provider.sleep_schedule(start, end)))
+    assert len(events) == 2
+    assert events[0]["DTEND"] == "20260602T111500Z"
+    assert provider.available_nights(start, end) == [end, MONDAY + timedelta(days=1)]
+    assert provider.sleep_duration_breakdown(start, end).total_sleep.tolist() == [25200, 27000]
+    assert provider._fetch.call_count == 1

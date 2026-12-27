@@ -122,9 +122,19 @@ according to Oura. The longest measured `long_sleep` is the main night. Addition
 night. Rest periods and deleted episodes are left out.
 
 * Both averages use the same dates. Days with only a nap are listed but left out of the averages.
-* Missing or zero sleep duration leaves the total blank. Time in bed cannot replace time asleep.
-* Overlapping intervals are counted once, so the combined time can be an underestimate.
-  Missing start or end times prevent an overlap check and leave `overlap_minutes` blank.
+* A missing or zero sleep duration leaves the total blank. An extra episode entirely inside
+  measured windows adds no new interval, so its missing duration does not block a total.
+  `unmeasured_episodes` counts the episodes that still prevent a total.
+* On one Oura date, overlapping windows use the least distinct sleep compatible with the
+  reported amounts. This may underestimate sleep. `overlap_minutes` measures shared time in
+  bed, including episodes without a duration. It counts each extra copy of a shared minute.
+* With missing or inconsistent times, the measured amounts still count. Their sum can be too
+  high. On a day with multiple episodes, `overlap_minutes` is then blank.
+* If two episodes in the selection overlap across **different Oura dates**, both dates have
+  `cross_day_overlap=1`. Their parts remain visible, but their totals are blank and neither
+  average uses them. The check can only see episodes in the selected period.
+* Durations are added in seconds before rounding the total to minutes. The additional
+  minutes are the rounded total minus the displayed main sleep.
 * **Download sleep with naps CSV** keeps a row for every day between the first and last records.
   It includes main, additional and total minutes, episode counts and any overlap.
 
@@ -151,9 +161,10 @@ Longer charts group the bars by week. The CSV always contains the individual dat
 
 ## Add your nights to a calendar
 
-In the same section choose **Download sleep calendar ICS**. Each main night with a known
-start and end becomes one **Main sleep** event from bedtime to wake-up, including time awake.
-Naps, scores, comments and Oura identifiers stay out of the file.
+In the same section choose **Download sleep calendar ICS**. Each Oura date contributes at
+most one **Main sleep** event. It uses the longest main episode with its recorded start and end,
+including time awake. A known time window can appear even when the sleep duration is missing.
+Other parts of a split night, naps, scores, comments and Oura identifiers stay out of the file.
 
 * UTC times preserve the actual instants through clock changes. Your calendar displays them
   in its own time zone, so a night abroad can appear shifted.
