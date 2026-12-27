@@ -141,9 +141,14 @@ def nightly_schedule(records: pd.DataFrame, timezone_name: str, *, keeps_offsets
 
 
 def _whole_days_to_center(middles: np.ndarray) -> np.ndarray:
-    """Whole days that bring each night next to the others, so 23:50 and 00:10 are never a day apart."""
-    angles = middles * 2 * np.pi / DAY_MINUTES
-    center = np.arctan2(np.sin(angles).sum(), np.cos(angles).sum()) * DAY_MINUTES / (2 * np.pi)
+    """Cut the clock in its largest empty gap, as in the year viewer."""
+    # Cutting opposite the average can split a second shift even when its hours are nearly identical.
+    times = np.unique(middles % DAY_MINUTES)
+    gaps = np.diff(times, append=times[0] + DAY_MINUTES)
+    cuts = (times + gaps / 2) % DAY_MINUTES
+    # Break ties at the cut closest to noon, keeping the usual overnight hours together.
+    centers = cuts[gaps == gaps.max()] - DAY_MINUTES / 2
+    center = centers[np.argmin(abs(centers))]
     return np.rint((center - middles) / DAY_MINUTES) * DAY_MINUTES
 
 

@@ -455,6 +455,33 @@ def test_weekend_shift_is_the_short_way_around_the_clock():
     assert _shift_text(WeekendShift(3 * 60, 15 * 60, 5, 2)) == ("12 h", "Opposite times")
 
 
+@pytest.mark.parametrize("minutes", [-5, 0, 5])
+def test_two_similar_weekend_shifts_stay_together_opposite_the_weekday_schedule(minutes):
+    # A difference of 20 minutes between the weekend midpoints is not 23 hours and 40 minutes.
+    weekend = [(clock_text(11 * 60 + m), clock_text(19 * 60 + m)) for m in (minutes - 10, minutes + 10)]
+    nights = nightly_schedule(_nights([("23:00", "07:00")] * 5 + weekend), ZONE)
+    shift = weekend_shift(nights)
+    assert not shift.varies
+    assert clock_text(shift.weekday) == "03:00"
+    assert clock_text(shift.weekend) == clock_text(15 * 60 + minutes)
+    assert abs(shift.minutes) == 720 - abs(minutes)
+    if minutes:
+        assert (shift.minutes > 0) == (minutes < 0)
+    else:
+        assert _shift_text(shift) == ("12 h", "Opposite times")
+    assert nights["middle"].iloc[-2:].diff().iloc[-1] == 20
+
+
+def test_a_week_of_day_sleep_keeps_its_median_when_other_weeks_are_at_night():
+    times = [("23:00", "07:00")] * 126 + [("10:50", "18:50"), ("11:10", "19:10")] * 3
+    nights = nightly_schedule(_nights(times), ZONE)
+    fig = _chart(nights, MONDAY, MONDAY + timedelta(days=len(times) - 1))
+    assert "11:00 to 19:00" in _trace(fig, "Details").hovertext[-1]
+    assert len(_trace(fig, "Weekly median").x) == 19
+    assert _trace(fig, "Weekly median").y[-1] == 480
+    assert "Times vary" not in {trace.name for trace in fig.data}
+
+
 def test_clock_and_duration_text_round_across_the_hour():
     assert [clock_text(value) for value in (-0.4, -30, 59.6, 1440, 2879.7)] == [
         "00:00",
