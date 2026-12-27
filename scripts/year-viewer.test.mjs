@@ -1608,6 +1608,54 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       }
     });
 
+    await t.test("forced colors keep the monthly bars, selection and chart key visible", async () => {
+      const highContrast = await context.newPage();
+      try {
+        await highContrast.goto(viewer.href);
+        await highContrast.locator("#picker").setInputFiles({
+          name: "sleepmodel.csv",
+          mimeType: "text/csv",
+          buffer: sleepYearExample("2026-12-26").buffer,
+        });
+        await highContrast.locator("#months button").nth(5).press("Enter");
+        for (const colorScheme of ["light", "dark"]) {
+          await highContrast.emulateMedia({ forcedColors: "active", colorScheme });
+          const months = highContrast.locator("#months");
+          const image = await months.screenshot({ animations: "disabled", scale: "css" });
+          // Test the rendered bars. A height and a background in the stylesheet
+          // do not guarantee a visible mark after the browser replaces colors.
+          const visible = await months.evaluate(async (panel, png) => {
+            const img = new Image();
+            img.src = "data:image/png;base64," + png;
+            await img.decode();
+            const canvas = document.createElement("canvas");
+            canvas.width = img.width;
+            canvas.height = img.height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0);
+            const origin = panel.getBoundingClientRect();
+            const pixel = (x, y) => ctx.getImageData(x, y, 1, 1).data.slice(0, 3).join();
+            return [...panel.querySelectorAll("i")].filter((bar) => {
+              const rect = bar.getBoundingClientRect();
+              const x = rect.left - origin.left + rect.width / 2;
+              const y = rect.top - origin.top;
+              return pixel(x, y + rect.height / 2) !== pixel(x, y - 3);
+            }).length;
+          }, image.toString("base64"));
+          assert.equal(visible, 12, colorScheme);
+          const style = (selector, property) =>
+            highContrast.locator(selector).evaluate((e, key) => getComputedStyle(e)[key], property);
+          for (const selector of ['#months [aria-pressed="true"] span', '#metrics [aria-pressed="true"]']) {
+            assert.equal(await style(selector, "textDecorationLine"), "underline");
+          }
+          assert.notEqual(await style(".gradient", "backgroundImage"), "none");
+          assert.match(await style("#wheel", "backgroundColor"), /^rgb\(/, "Opaque backing for the dial labels");
+        }
+      } finally {
+        await highContrast.close();
+      }
+    });
+
     assert.deepEqual(network, []);
     assert.deepEqual(errors, []);
     assert.deepEqual(await context.storageState({ indexedDB: true }), { cookies: [], origins: [] });

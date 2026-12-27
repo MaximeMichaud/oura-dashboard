@@ -1753,6 +1753,44 @@ th {
     transition: none !important;
   }
 }
+@media (forced-colors: active) {
+  /* Canvas labels and lines are drawn in light colors. Keep their dark backing
+     and matching color key without overriding the reader's text palette. */
+  #wheel,
+  .plot canvas {
+    forced-color-adjust: none;
+    background: var(--bg);
+  }
+  #wheel {
+    border-radius: 50%;
+  }
+  .center {
+    border-radius: 50%;
+    background: Canvas;
+  }
+  .gradient {
+    forced-color-adjust: none;
+    outline: 1px solid CanvasText;
+  }
+  #months i,
+  #gap::before {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+  .metrics [aria-pressed="true"],
+  #months [aria-pressed="true"] span {
+    text-decoration: underline 2px;
+    text-underline-offset: 0.2em;
+  }
+  .primary:not(:focus-visible) {
+    outline: 1px solid ButtonText;
+    outline-offset: -1px;
+  }
+  .brand svg,
+  .private svg {
+    color: CanvasText;
+  }
+}
 @media print {
   :root {
     print-color-adjust: exact;
