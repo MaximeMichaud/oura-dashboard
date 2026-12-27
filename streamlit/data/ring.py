@@ -3,6 +3,25 @@
 import pandas as pd
 
 
+def _label(value) -> str | None:
+    return None if pd.isna(value) else str(value).strip() or None
+
+
+def charging_history(battery: pd.DataFrame, times) -> pd.DataFrame:
+    """Keep charger presence independent of whether the battery is taking a charge."""
+
+    def flag(value):
+        if pd.isna(value):
+            return "Unknown"
+        return "Yes" if value else "No"
+
+    history = battery.reindex(columns=["level", "charging", "in_charger"]).copy()
+    history.insert(0, "Time", times)
+    for column in ("charging", "in_charger"):
+        history[column] = history[column].map(flag)
+    return history.rename(columns={"level": "Battery (%)", "charging": "Charging", "in_charger": "In charger"})
+
+
 def summarize(battery: pd.DataFrame, configs: pd.DataFrame) -> dict:
     result = {}
     if not configs.empty:
@@ -10,7 +29,9 @@ def summarize(battery: pd.DataFrame, configs: pd.DataFrame) -> dict:
         current = configs.sort_values(
             "set_up_at", key=lambda s: pd.to_datetime(s, format="ISO8601", utc=True), na_position="first"
         ).iloc[-1]
-        result.update(hardware_type=current.get("hardware_type"), firmware_version=current.get("firmware_version"))
+        result.update(
+            hardware_type=_label(current.get("hardware_type")), firmware_version=_label(current.get("firmware_version"))
+        )
     if not battery.empty:
         latest = battery.iloc[-1]
         result.update(

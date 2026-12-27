@@ -15,7 +15,7 @@ import streamlit as st
 
 st.set_page_config(page_title="Oura - Context", layout="wide", page_icon=page_icon("event_note"))
 
-from components.sidebar import _today_in_timezone, render_sidebar, require_collection  # noqa: E402
+from components.sidebar import _today_in_timezone, local_times, render_sidebar, require_collection  # noqa: E402
 
 render_sidebar()
 
@@ -204,6 +204,14 @@ end = st.session_state.get("end_date", date.today())
 sessions = provider.sessions(start, end)
 tags = provider.tags(start, end)
 rest_modes = provider.rest_modes(start, end)
+timezone = st.session_state.get("user_timezone", "UTC")
+
+
+def _show_records(records: pd.DataFrame, *columns: str) -> None:
+    # Arrow otherwise gives the entire column the offset of the first row.
+    times = {field: local_times(records[field], timezone) for field in columns if field in records}
+    st.dataframe(records.assign(**times), width="stretch", hide_index=True)
+
 
 c1, c2, c3 = st.columns(3)
 c1.metric("Sessions", len(sessions))
@@ -224,7 +232,7 @@ with tab_sessions:
             mood = sessions.dropna(subset=["mood"]).groupby("mood").size().reset_index(name="count")
             if not mood.empty:
                 st.plotly_chart(pie_chart(mood["mood"], mood["count"], title="Mood"), width="stretch")
-        st.dataframe(sessions, width="stretch", hide_index=True)
+        _show_records(sessions, "start_datetime")
 
 with tab_tags:
     if tags.empty:
@@ -235,10 +243,10 @@ with tab_tags:
                 _explore_tags(provider, start, end)
         by_kind = tags.groupby("kind").size().reset_index(name="count")
         st.plotly_chart(bar_chart(by_kind, "kind", "count", color=PURPLE, title="Tags by Format"), width="stretch")
-        st.dataframe(tags, width="stretch", hide_index=True)
+        _show_records(tags, "time")
 
 with tab_rest:
     if rest_modes.empty:
         st.info("No rest mode periods in the selected range.")
     else:
-        st.dataframe(rest_modes, width="stretch", hide_index=True)
+        _show_records(rest_modes, "start_time", "end_time")

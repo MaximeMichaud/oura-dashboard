@@ -2277,3 +2277,72 @@ def test_heart_rate_explains_long_intervals_and_keeps_raw_counts(monkeypatch):
     assert _plot_values(trace["y"]) == [70] * 9
     assert _card_text(app, "Maximum") == "90 bpm"
     assert _plot_values(_chart(app, "Samples by Source")["data"][0]["values"]) == [5001]
+
+
+def _check_context_clocks(monkeypatch, provider):
+    monkeypatch.setattr(providers, "get_provider", lambda: provider)
+    monkeypatch.setattr("components.sidebar.render_sidebar", lambda: None)
+    page = AppTest.from_file(str(Path(__file__).parents[1] / "streamlit/pages/7_Context.py"))
+    page.session_state["start_date"] = date(2026, 10, 31)
+    page.session_state["end_date"] = date(2026, 11, 1)
+    page.session_state["user_timezone"] = "America/Toronto"
+    page.run()
+    assert not page.exception
+    sessions, tags, rest = [item.value for item in page.dataframe]
+    times = ["2026-11-01 01:30:00-05:00", "2026-11-01 01:30:00-04:00", "2026-10-31 16:00:00-04:00"]
+    assert sessions["start_datetime"].tolist() == times
+    assert tags["time"].tolist() == times
+    assert rest["start_time"].tolist() == [times[-1]]
+    assert rest["end_time"].isna().all()
+
+    page.session_state["user_timezone"] = "Asia/Tokyo"
+    page.run()
+    assert not page.exception
+    assert page.dataframe[0].value["start_datetime"].tolist() == [
+        "2026-11-01 15:30:00+09:00",
+        "2026-11-01 14:30:00+09:00",
+        "2026-11-01 05:00:00+09:00",
+    ]
+
+
+@pytest.mark.parametrize("session", ["America/Toronto", "UTC"])
+def test_context_clocks_are_independent_of_the_database_session(monkeypatch, frontend_pg_connection, session):
+    db = frontend_pg_connection
+    db.execute(text("SELECT set_config('TimeZone', :session, true)"), {"session": session})
+    db.exec_driver_sql(
+        """
+        CREATE TEMP TABLE session (
+            day date, type text, mood text, start_datetime timestamptz, end_datetime timestamptz);
+        CREATE TEMP TABLE tag (LIKE public.tag);
+        CREATE TEMP TABLE enhanced_tag (LIKE public.enhanced_tag);
+        CREATE TEMP TABLE rest_mode_period (LIKE public.rest_mode_period);
+        INSERT INTO session VALUES
+            ('2026-10-31','rest',NULL,'2026-10-31 20:00Z','2026-10-31 20:05Z'),
+            ('2026-11-01','rest',NULL,'2026-11-01 05:30Z','2026-11-01 05:35Z'),
+            ('2026-11-01','rest',NULL,'2026-11-01 06:30Z','2026-11-01 06:35Z');
+        INSERT INTO enhanced_tag (id, start_day, start_time, custom_name)
+            SELECT start_datetime::text, day, start_datetime, 'travel' FROM session;
+        INSERT INTO rest_mode_period (id, start_day, start_time)
+            VALUES ('active', '2026-10-31', '2026-10-31 20:00Z');
+        """
+    )
+    st.cache_data.clear()
+    try:
+        _check_context_clocks(monkeypatch, PostgresProvider())
+    finally:
+        st.cache_data.clear()
+
+
+def test_context_clocks_use_the_selected_zone_for_direct_api_dates(monkeypatch):
+    provider = ApiProvider("test-token")
+    times = ["2026-10-31T20:00:00Z", "2026-11-01T05:30:00Z", "2026-11-01T06:30:00Z"]
+    data = {
+        "session": [
+            {"day": t[:10], "type": "rest", "start_datetime": t, "end_datetime": t.replace(":00Z", ":30Z")}
+            for t in times
+        ],
+        "enhanced_tag": [{"start_time": t, "start_day": t[:10], "custom_name": "travel"} for t in times],
+        "rest_mode_period": [{"start_time": times[0], "start_day": times[0][:10]}],
+    }
+    provider._fetch_cached = lambda endpoint, *_: data.get(endpoint, [])
+    _check_context_clocks(monkeypatch, provider)

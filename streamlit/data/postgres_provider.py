@@ -39,6 +39,14 @@ def _sample_bounds(start: date, end: date, display_timezone: str) -> dict:
     }
 
 
+def _query_samples(sql: str, params: dict) -> pd.DataFrame:
+    """Return sample timestamps in UTC, as the API does, whatever the timezone of the database session."""
+    frame = query_df(sql, params)
+    # pandas leaves plain Python datetimes when the session's UTC offset changes within the range.
+    frame["timestamp"] = pd.to_datetime(frame["timestamp"], utc=True)
+    return frame
+
+
 def _cached_read(ttl=300):
     """Share results only across page views of the same database revision."""
     return st.cache_data(
@@ -827,13 +835,13 @@ class PostgresProvider:
     def _heart_rate_series(self, start: date, end: date, display_timezone: str, minutes: int) -> pd.DataFrame:
         params = _sample_bounds(start, end, display_timezone)
         if not minutes:
-            return query_df(
+            return _query_samples(
                 f"SELECT timestamp, bpm, source FROM heartrate WHERE {_LOCAL_TIMESTAMP_RANGE} ORDER BY timestamp",
                 params,
             )
         # Match the live chart's local time buckets, keeping repeated hours
         # separate and using the first measurement instead of an invented time.
-        frame = query_df(
+        frame = _query_samples(
             f"""
             SELECT MIN(timestamp) AS timestamp, AVG(bpm)::numeric(5,1) AS bpm, source
             FROM heartrate WHERE {_LOCAL_TIMESTAMP_RANGE}
@@ -944,7 +952,7 @@ class PostgresProvider:
 
     @_cached_read()
     def _battery_series(self, start: date, end: date, display_timezone: str) -> pd.DataFrame:
-        return query_df(
+        return _query_samples(
             f"""
             SELECT timestamp, level, charging, in_charger FROM ring_battery_level
             WHERE {_LOCAL_TIMESTAMP_RANGE} ORDER BY timestamp

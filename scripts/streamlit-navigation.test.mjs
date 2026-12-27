@@ -478,3 +478,38 @@ test("the sleep year from Streamlit opens independently and identifies test data
   assert.match(await viewer.locator("#center-value").textContent(), /steps$/);
   await viewer.close();
 });
+
+test("Ring shows charging and charger presence for each reading on a phone", async (t) => {
+  const { page } = await openDashboard(t, "Ring", 390);
+  const main = page.getByTestId("stMain");
+  const chart = main.locator(".js-plotly-plot").first();
+  await chart.locator(".nsewdrag").waitFor();
+  const points = await chart.evaluate((plot) => {
+    const { xaxis, yaxis } = plot._fullLayout;
+    const trace = plot._fullData[0];
+    return trace.customdata.map(([charging, docked], i) => ({
+      charging,
+      docked,
+      level: trace.y[i],
+      x: xaxis.d2p(trace.x[i]),
+      y: yaxis.d2p(trace.y[i]),
+    }));
+  });
+  assert.ok(points.length >= 28);
+  for (const point of points) {
+    assert.equal(point.charging, point.level < 18 ? "Yes" : "No");
+    assert.equal(point.docked, point.charging);
+  }
+  const { x, y } = points[Math.floor(points.length / 2)];
+  await chart.locator(".nsewdrag").hover({ position: { x, y } });
+  const tooltip = chart.locator(".hoverlayer");
+  await tooltip.getByText(/^Charging: (Yes|No)$/).waitFor();
+  await tooltip.getByText(/^In charger: (Yes|No)$/).waitFor();
+  const section = main.locator("details").filter({ hasText: "See battery and charging history" });
+  assert.equal(await section.getByTestId("stDataFrame").count(), 0);
+  await section.locator("summary").focus();
+  await page.keyboard.press("Enter");
+  await section.getByTestId("stDataFrame").waitFor();
+  assert.equal(await main.getByTestId("stException").count(), 0);
+  assert.ok(await main.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+});

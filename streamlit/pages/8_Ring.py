@@ -1,6 +1,7 @@
 """Ring, battery, and local profile dashboard."""
 
 from datetime import date, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 
 from components.charts import line_chart, local_sample_axis
 from components.icons import page_icon
@@ -46,14 +47,31 @@ with c3:
 with c4:
     st.metric("Firmware", summary.get("firmware_version") or "N/A")
 
+if not configs.empty:
+    st.caption("Hardware and firmware come from the latest ring configuration, regardless of the dates selected.")
+
 if not battery.empty:
     st.caption(ring.reading_caption(summary, timezone_name))
     fig = line_chart(battery, "timestamp", "level", colors=[GREEN], title="Battery Level", y_label="%", smooth=False)
     local_sample_axis(fig, battery["timestamp"], timezone_name)
+    trace = fig.data[0]
+    history = ring.charging_history(battery, trace.hovertext)
+    trace.update(
+        customdata=history[["Charging", "In charger"]].values.tolist(),
+        hovertemplate=(
+            "%{hovertext}<br>Battery: %{y}%<br>Charging: %{customdata[0]}"
+            "<br>In charger: %{customdata[1]}<extra></extra>"
+        ),
+    )
+    if len(history) == 1:
+        fig.update_xaxes(tickmode="array", tickvals=[trace.x[0]], ticktext=[trace.hovertext[0]])
     fig.update_yaxes(range=[0, 100])
     st.plotly_chart(fig, width="stretch")
+    samples = st.expander("See battery and charging history", key="battery_history", on_change="rerun")
+    if samples.open:
+        samples.dataframe(history.iloc[::-1], width="stretch", hide_index=True)
 else:
-    st.info("No battery data available.")
+    st.info("No battery readings in the selected range. Try a longer period.")
 
 left, right = st.columns(2)
 with left:
@@ -86,6 +104,10 @@ with right:
         p1, p2 = st.columns(2)
         p1.metric("Age", profile.get("age") or "N/A")
         height = profile.get("height")
-        p2.metric("Height", f"{height * 100:.0f} cm" if height else "N/A")
-        p1.metric("Weight", f"{profile['weight']:.1f} kg" if profile.get("weight") else "N/A")
+        weight = profile.get("weight")
+        # Match PostgreSQL's numeric rounding on the Grafana profile.
+        cm = (Decimal(str(height)) * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP) if height else None
+        kg = Decimal(str(weight)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP) if weight else None
+        p2.metric("Height", f"{cm} cm" if cm is not None else "N/A")
+        p1.metric("Weight", f"{kg} kg" if kg is not None else "N/A")
         p2.metric("Biological Sex", str(profile.get("biological_sex") or "N/A").title())

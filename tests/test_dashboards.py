@@ -641,6 +641,7 @@ def test_sleep_samples_follow_elapsed_time_across_dst(
 @pytest.mark.parametrize("duration", ["deep_sleep", "light_sleep", "rem_sleep", "awake_time"])
 def test_sleep_percentages_require_all_stages_of_the_main_night(dashboard_connection, loaded_dashboards, duration):
     db = dashboard_connection
+    db.exec_driver_sql("SET LOCAL TIME ZONE 'America/Toronto'")
     db.exec_driver_sql("CREATE TEMP TABLE sleep (LIKE public.sleep) ON COMMIT DROP")
     db.exec_driver_sql(
         """INSERT INTO sleep (id, day, type, total_sleep, deep_sleep, light_sleep, rem_sleep, awake_time)
@@ -653,7 +654,8 @@ def test_sleep_percentages_require_all_stages_of_the_main_night(dashboard_connec
     # Never fall back to the smaller session merely because it has a full set of phases.
     db.exec_driver_sql(f"UPDATE sleep SET {duration} = NULL WHERE id = 'main'")
     assert not db.exec_driver_sql(pie).all()
-    assert db.exec_driver_sql(trend).one()[0].date() == date(2026, 10, 2)
+    # Grafana requests midnight UTC here. A PostgreSQL session west of UTC returns it on the previous date.
+    assert db.exec_driver_sql(trend).one()[0] == datetime(2026, 10, 2, tzinfo=timezone.utc)
     db.exec_driver_sql(f"UPDATE sleep SET {duration} = 0 WHERE id = 'main'")
     assert list(db.exec_driver_sql(pie).one()).count(0) == 1
     days = db.exec_driver_sql(trend).all()
@@ -968,4 +970,45 @@ def test_pulse_dots_use_the_first_actual_sample_for_each_source_across_a_repeate
         ("01 05:06", "workout", 90),
         ("01 06:04", "awake", 66),
         ("03 06:08", "awake", 80),
+    ]
+
+
+@pytest.mark.parametrize("charging", [True, False, None])
+@pytest.mark.parametrize("docked", [True, False, None])
+def test_ring_dock_and_charging_are_independent(dashboard_connection, loaded_dashboards, charging, docked):
+    conn = dashboard_connection
+    conn.exec_driver_sql(
+        "CREATE TEMP TABLE ring_battery_level (timestamp timestamptz, level int, charging bool, in_charger bool)"
+    )
+    conn.exec_driver_sql("INSERT INTO ring_battery_level VALUES ('2026-10-01 11:00Z', 40, true, true)")
+    conn.exec_driver_sql("INSERT INTO ring_battery_level VALUES ('2026-10-01 12:00Z', 100, %s, %s)", (charging, docked))
+
+    def query(panel):
+        return dashboard_sql(loaded_dashboards, "oura-ring", panel)
+
+    assert conn.exec_driver_sql(query(3)).scalar_one() == {True: 1, False: 0, None: -1}[charging]
+    latest, older = conn.exec_driver_sql(query(6)).all()
+    label = {True: "Yes", False: "No", None: "Unknown"}
+    assert latest[1:] == (label[charging], label[docked])
+    assert older[1:] == ("Yes", "Yes")
+
+
+def test_ring_single_and_missing_samples(loaded_dashboards):
+    dashboard = next(d for d in loaded_dashboards if d["uid"] == "oura-ring")
+    panels = {panel["id"]: panel for panel in dashboard["panels"]}
+    assert panels[2]["fieldConfig"]["defaults"]["noValue"] == "No data"
+    status = panels[3]["fieldConfig"]["defaults"]["mappings"][0]["options"]
+    assert [status[k]["text"] for k in ("-1", "0", "1")] == ["Unknown", "No", "Yes"]
+    assert panels[5]["fieldConfig"]["defaults"]["custom"]["showPoints"] == "auto"
+
+
+def test_ring_profile_uses_the_same_units_and_precision_as_streamlit(dashboard_connection, loaded_dashboards):
+    conn = dashboard_connection
+    conn.exec_driver_sql("CREATE TEMP TABLE personal_info (age int, height real, weight real, biological_sex text)")
+    conn.exec_driver_sql("INSERT INTO personal_info VALUES (NULL, 1.745, 74.25, 'female')")
+    assert conn.exec_driver_sql(dashboard_sql(loaded_dashboards, "oura-ring", 8)).all() == [
+        ("Age", "N/A"),
+        ("Height (cm)", "175"),
+        ("Weight (kg)", "74.3"),
+        ("Biological sex", "Female"),
     ]

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* Keep battery and heart rate charts available across clock changes even when PostgreSQL uses local time. Show each session, tag and rest mode timestamp with the offset for that date in the selected time zone.
+* Separate charging from charger presence in Ring. Check each sample in Streamlit and Grafana, including missing states. Show unavailable firmware or hardware as N/A.
+* Explain how to import dashboard CSV files in a spreadsheet with a decimal point, including when the system uses a decimal comma.
+
 * Zoom in to check the sleep poster before sharing. The PNG keeps its full size and fits long labels without squeezing the text.
 * Keep the full year in view when a single measure covers just one month. Remember the selected correlation measures even when that section is closed.
 * Keep the Oura client ID visible when switching pages during sign-in, including in WebKit.

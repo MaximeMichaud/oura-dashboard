@@ -24,15 +24,6 @@ def non_wear_caption(activity: dict) -> str | None:
     return f"Activity on {pd.Timestamp(day):%Y-%m-%d} · Ring not worn: {_duration_label(activity.get('non_wear_time'))}"
 
 
-def local_workout_times(values: pd.Series, timezone: str) -> pd.Series:
-    """Keep both the local date and offset visible, even for the repeated hour in autumn."""
-    # The demo supplies local wall times without an offset.
-    if pd.api.types.is_datetime64_dtype(values):
-        return values
-    instants = pd.to_datetime(values, format="ISO8601", utc=True, errors="coerce")
-    return instants.dt.tz_convert(timezone).astype("str")
-
-
 def workout_minutes(workouts: pd.DataFrame) -> pd.DataFrame:
     """Count elapsed workout time once per Oura day. An invalid interval leaves its day unknown."""
     # API ranges can mix UTC offsets and optional fractions of a second.

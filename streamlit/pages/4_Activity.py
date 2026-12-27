@@ -3,7 +3,7 @@
 from datetime import date, timedelta
 
 import pandas as pd
-from components.activity import following_nights, local_workout_times, non_wear_caption, workout_minutes
+from components.activity import following_nights, non_wear_caption, workout_minutes
 from components.activity_views import calendar_periods, show_intervals, show_sample_sequences, steps_calendar
 from components.charts import COMPACT_TOOLBAR, bar_chart, has_readings, horizontal_bar, line_chart, pie_chart
 from components.exports import download_daily_csv
@@ -16,7 +16,7 @@ import streamlit as st
 
 st.set_page_config(page_title="Oura - Activity", layout="wide", page_icon=page_icon("directions_run"))
 
-from components.sidebar import _today_in_timezone, render_sidebar, require_collection  # noqa: E402
+from components.sidebar import _today_in_timezone, local_times, render_sidebar, require_collection  # noqa: E402
 
 render_sidebar()
 
@@ -181,7 +181,7 @@ if not workout_df.empty:
     display_df["day"] = pd.to_datetime(display_df["day"]).dt.date
     for field in ("start_datetime", "end_datetime"):
         if field in display_df:
-            display_df[field] = local_workout_times(display_df[field], timezone)
+            display_df[field] = local_times(display_df[field], timezone)
     if "activity" in display_df.columns:
         display_df["activity"] = display_df["activity"].str.replace("_", " ").str.title()
     if "distance" in display_df.columns:

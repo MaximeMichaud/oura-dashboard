@@ -11,8 +11,13 @@ Choose **Time Range** → **Custom dates** in the sidebar to limit a CSV to a pa
 Both dates count. Choose the same date twice for a single day. Your selection follows you across
 pages. The live API allows up to 366 dates per selection. **All history** is available for a local
 database or open files. It starts at the earliest recorded day across collections, so a particular
-metric can start later. Cards show the latest available reading as of the end date. Charts labeled
-with a fixed window, such as **Steps (30d)**, look back from that date.
+metric can start later. Score cards show the latest available reading as of the end date.
+Charts labeled with a fixed window, such as **Steps (30d)**, look back from that date.
+
+On **Ring**, the battery cards use only readings in the selected period. Open **See battery and
+charging history** to check each sample, newest first. A full ring can be in its charger with
+charging off. **Unknown** means the ring did not report that state. Hardware and firmware always
+refer to the most recently configured ring, even when viewing a past period.
 
 Open **Overview** in your connected dashboard, choose **Last 30 days** and
 click **Download overview CSV**. Save the file as `oura-overview.csv` in your working directory.

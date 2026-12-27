@@ -62,6 +62,15 @@ def _today_in_timezone(timezone_name: str, now: datetime | None = None):
     return current.astimezone(ZoneInfo(timezone_name)).date()
 
 
+def local_times(values: pd.Series, timezone: str) -> pd.Series:
+    """Keep both the local date and offset visible, even for the repeated hour in autumn."""
+    # The demo supplies local wall times without an offset.
+    if pd.api.types.is_datetime64_dtype(values):
+        return values
+    instants = pd.to_datetime(values, format="ISO8601", utc=True, errors="coerce")
+    return instants.dt.tz_convert(timezone).astype("str")
+
+
 def local_calendar_days(values, timezone_name: str) -> pd.Series:
     """Calendar day of each instant in the selected timezone. Missing stays missing."""
     stamps = pd.to_datetime(pd.Series(values), utc=True, format="ISO8601")

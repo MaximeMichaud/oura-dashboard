@@ -223,7 +223,7 @@ Context and Ring use the API or a synced database.
 | Body | SpO₂, stress, recovery, cardiovascular age, pulse wave velocity and VO₂ max. A diamond marks the first reading whose [algorithm version](docs/operations.md#how-to-read-the-dashboards) differs from the last known one. |
 | Heart Rate | See when your pulse changed, filter by source and [download the daily range](docs/exports.md#inspect-daily-heart-rate). |
 | Context | Tags, sessions and rest mode. Inspect scores up to seven days either side of an event and compare the nights around a habit. |
-| Ring | Battery and charging history, hardware, firmware and a profile without email. |
+| Ring | Battery level, charging and charger presence in the selected period. Current hardware, firmware and a profile without email. |
 
 **Curious how a reading gets here?** A `contributors.move_every_hour` score of 85 appears as
 **Move Hourly** in Streamlit and **Move Every Hour** in Grafana.
