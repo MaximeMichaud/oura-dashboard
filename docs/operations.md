@@ -11,6 +11,10 @@ For a major version upgrade, use the procedure below to preserve the authorizati
 
 The default Grafana alert has no recipient. [Configure an optional webhook](alerts.md) to
 receive notifications when the importer is late or both sensor streams have gone silent.
+The [local CLI](cli.md) also checks imports on demand. For home automation,
+[Home Assistant](home-assistant.md) can read one view with its own limited login.
+Both dashboards are private interfaces. Grafana's anonymous viewers can also query the
+data source, including tag comments and profile details. Keep it off public networks.
 
 ## Upgrade an existing installation
 
@@ -128,6 +132,7 @@ make up-full   # docker compose --profile ingestion up -d --build
 make down      # docker compose down
 make logs      # docker compose logs -f
 make status    # show service status + last sync per endpoint
+make backup    # save history and verify a restore on a separate database
 make psql      # open psql shell to the database
 make upgrade-postgres  # offline PostgreSQL 18 to 19 upgrade, once per volume
 make migrate   # apply the idempotent schema to an existing database volume
@@ -135,7 +140,15 @@ make migrate   # apply the idempotent schema to an existing database volume
 
 ## CLI Flags
 
-Compose runs the ingestion CLI with the settings from `.env`.
+For read-only queries, use [`./oura`](cli.md) in the running stack. It can list gaps,
+compare finished periods and export CSV or JSON without a request to Oura.
+
+For imports and [checking for moved or missing events](reconciliation.md), Compose runs
+the ingestion CLI with the settings from `.env`. An invalid option exits with status 2.
+`--once` returns 0 only after every requested collection completes. For `sleep`, this also
+requires the main-night view to refresh. If that step fails, imported sessions stay in the
+database and the next sync tries to refresh the view again. An error or a skipped run
+returns 1. The scheduled service keeps its normal retry cycle.
 
 ```bash
 # List all available endpoints
@@ -187,8 +200,8 @@ Back up the database first. For an existing key, a backfill replaces the stored 
 the current API response. Optional fields that Oura no longer returns can become null.
 
 Only one ingestion process can sync a database at a time. Wait for an active sync to finish before retrying.
-With `--backfill-from`, exit status 0 means success, 1 means the run failed or was skipped, and 2 means invalid
-arguments. Committed batches survive an interruption. Repeat the same command to update those rows and
+Backfills use the same exit codes as any other `--once` run. An empty response can still be successful.
+Use at most one `--endpoint` per command. Committed batches survive an interruption. Repeat the same command to update those rows and
 finish the range. The cursor advances only after a successful import.
 
 ### Five-minute activity

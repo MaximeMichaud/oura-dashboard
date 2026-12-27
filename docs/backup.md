@@ -78,6 +78,8 @@ docker compose exec -T postgres sh -c 'pg_restore --exit-on-error --no-owner --n
 
 If `createdb` says that the database exists, choose another name in both commands. Set `POSTGRES_DB=oura_restored`
 in `.env`, then recreate the services. The migration updates the schema and restores read-only access for both dashboards.
+If you enabled [Home Assistant](home-assistant.md#update-change-the-password-or-restore), the archive
+contains its view but excludes the login. Reapply the optional installation in the restored database.
 
 ```bash
 docker compose up -d --build --wait grafana streamlit

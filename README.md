@@ -4,10 +4,11 @@
 [![Release](https://img.shields.io/github/v/release/MaximeMichaud/oura-dashboard)](https://github.com/MaximeMichaud/oura-dashboard/releases)
 
 **A self-hosted Oura Ring dashboard for sleep, HRV, readiness, activity and stress.**
-How much later do you sleep on weekends? Is your heart rate different after a workout?
-Compare each night with your own history, explore patterns around your tags and take the readings with you.
+How did you sleep during a training block compared with the month before?
+See the difference, how many nights you measured and where it falls in your own history.
+Explore in Streamlit and Grafana, or read your PostgreSQL history from the command line.
 
-[Connect your ring](#quick-start) · [Explore the dashboards](#what-you-can-explore) · [Export your data](#use-the-data-elsewhere) · [Upgrade safely](#upgrade-an-existing-installation)
+[Get started](#quick-start) · [Compare periods](#compare-two-periods) · [CLI](#read-your-history-from-the-terminal) · [Dashboards](#what-you-can-explore) · [Exports](#use-the-data-elsewhere) · [Upgrade](#upgrade-an-existing-installation)
 
 ![Nightly sleep, deep sleep and HRV compared with personal medians, with the workout comparison selected](docs/images/sleep-patterns.png)
 
@@ -15,7 +16,8 @@ Compare each night with your own history, explore patterns around your tags and 
 
 ## Quick start
 
-You need **Docker** and either an **Oura export** or **access to your Oura account**.
+You need **Docker** and your own Oura data. Live readings and automatic sync require an Oura
+account and an OAuth application. A downloaded export lets you explore your history offline.
 
 | I want to | Start with | Oura API application |
 | --- | --- | --- |
@@ -32,7 +34,7 @@ docker run --rm -p 127.0.0.1:8502:8501 ghcr.io/maximemichaud/oura-dashboard/stre
 Open [Streamlit](http://127.0.0.1:8502) on the same computer.
 
 * **Open an Oura export (beta)** to read a snapshot. Unzip your [Membership Hub](https://membership.ouraring.com/)
-  download and select `App Data/sleepmodel.csv`. [Four optional files](docs/setup.md#open-an-oura-export)
+  download and select `App Data/sleepmodel.csv` to compare sleep and HRV. [Four optional files](docs/setup.md#open-an-oura-export)
   add scores, step counts and workouts. Use **Clear files** to end the session.
 * **Live connection** uses [OAuth 2.0](https://cloud.ouraring.com/v2/docs). Create an
   [Oura application](https://cloud.ouraring.com/oauth/applications) with the redirect URI
@@ -66,13 +68,49 @@ for 105 panels. The Python importer syncs [19 Oura collections](docs/operations.
 every 30 minutes by default and revisits the last eight days for late updates.
 
 Only the importer receives Oura credentials in this stack. Streamlit and Grafana read from
-PostgreSQL with a read-only login. Keep both dashboards private. Anyone who can reach them can see your readings.
+PostgreSQL with a read-only login. Keep both dashboards private. Anyone who can reach Grafana
+can query the underlying data, including tag comments and profile details.
 
 Run [`make backup`](docs/backup.md) to save your history. It tests a restore in a separate,
 offline database while your dashboard keeps running. Store the archive privately. It is
 unencrypted and excludes OAuth tokens, passwords and Grafana settings.
 You can also [enable Grafana alerts](docs/alerts.md) for missed imports or a ring that has
 stopped sending readings. Delivery is off by default.
+
+## Compare two periods
+
+Did you sleep longer away from home? Did your readiness change too?
+Open **Overview** → **Check missing days or compare periods**. Check the gaps first, then
+select **Compare periods** and choose the dates before and during the trip. Each average
+shows how many days contributed. A day with zero steps counts. An absent day stays missing.
+
+Turn on **Compare HRV with earlier periods** to see whether the difference in heart rate
+variability falls within your [usual variation](docs/hrv-variation.md). The comparison uses
+earlier windows of the same lengths and spacing. With too little history, you still see the
+averages. [Save the comparison](docs/exports.md#compare-two-periods) as a self-contained HTML
+file or print it to PDF.
+
+<details>
+<summary>Preview a one-page report with daily ranges, averages and coverage</summary>
+
+![Printable comparison of two 15-day periods using synthetic data](docs/images/period-report.png)
+
+</details>
+
+## Read your history from the terminal
+
+With the full stack running, these commands read the same database as the dashboards.
+They make no calls to Oura and require no additional credentials.
+
+```bash
+./oura status                         # Check imports and ring freshness
+./oura week --hrv-history             # Compare the last two complete weeks
+./oura gaps --days 90                 # Find missing dates and days without the ring
+./oura export activity --last 30      # Write the Activity CSV to stdout
+```
+
+The [CLI guide](docs/cli.md) covers custom periods, JSON output, private files and exit codes.
+For events missing from Oura, the importer has a separate [read-only comparison](docs/reconciliation.md).
 
 ## What changed in your sleep?
 
@@ -86,6 +124,8 @@ stopped sending readings. Delivery is off by default.
   are used when available, with a five-minute fallback.
 * **How regular is my sleep?** Open **Sleep Schedule** to see your usual bedtime and wake-up time,
   how much they vary, and how far the middle of your night shifts on weekends.
+* **How much sleep came from naps?** In **Sleep**, open [Total sleep with naps](docs/exports.md#count-naps-and-other-sleep)
+  to see the main night and additional sleep separately. [See the chart](docs/images/sleep-with-naps.png).
 * **What changed around a habit?** In **Context** → **Tags**, turn on **Explore scores around a tag**.
   Choose a tag and **Next day** to compare HRV, lowest heart rate, time asleep, sleep latency and
   two scores. Each row has its own count. A missing tag may simply mean you forgot to log it.
@@ -126,7 +166,7 @@ Direct API sessions can explore up to a year at a time.
 
 | Page | In Streamlit |
 | --- | --- |
-| Overview | Sleep, readiness, steps, stress and resilience. Compare steps with the next day’s sleep score or HRV with next-day readiness. |
+| Overview | Sleep, readiness, steps, stress and resilience. Check missing days, compare periods and download a printable report. |
 | Sleep | Nightly phases, heart rate, HRV, naps, [bedtimes and regularity](docs/exports.md#read-your-sleep-schedule) and a [second device comparison](docs/exports.md#compare-two-devices). |
 | Readiness | Temperature deviation and the nine score contributors, with missing factors identified. |
 | Activity | Step calendar, [five-minute activity blocks](docs/operations.md#five-minute-activity), time without the ring and sleep after each workout day. |
@@ -144,9 +184,12 @@ or review [device coverage](docs/setup.md#what-the-ring-demo-covers).
 
 Download nightly readings on the **home page** and daily CSV files in **Overview**, **Sleep**, **Readiness**, **Activity** and **Heart Rate**.
 The selected time range applies to each download. Zero is a measurement. Blank cells mean a reading is missing.
-In **Sleep**, download your [schedule CSV](docs/exports.md#read-your-sleep-schedule) or a single
-night as JSON. The JSON keeps the daily score separate from the main sleep session.
+In **Sleep**, download your [schedule CSV](docs/exports.md#read-your-sleep-schedule),
+[calendar file (ICS)](docs/exports.md#add-your-nights-to-a-calendar) or a single night as JSON.
+The JSON keeps the daily score separate from the main sleep session.
 
+* **Use last night in [Home Assistant](docs/home-assistant.md).** A dedicated database login reads
+  one view with the latest night. A freshness check helps automations skip stale readings. Optional, on the same Linux host.
 * **Compare a watch and a ring.** Open **Sleep** > **Compare with another device** > **Download template**.
   Fill in your watch data and [compare time asleep](docs/exports.md#compare-two-devices) on each date.
 * **Preview a week of oxygen data.** Open **Body** > **Export nightly SpO₂** to review up to seven averages.

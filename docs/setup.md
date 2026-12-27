@@ -167,6 +167,9 @@ The file reader needs no API application, database or access token.
 | `dailyactivity.csv` | Steps, time without the ring, activity totals and five-minute intervals if included |
 | `workout.csv` | Workouts. Include `dailyactivity.csv` too for the home page comparison. |
 
+With just `sleepmodel.csv`, open **Overview** to [compare two periods](exports.md#compare-two-periods)
+of sleep and HRV or check for missing nights. Only measurements from the files you opened are counted.
+
 Use original UTF-8 CSVs with unique headers, up to 32 MiB combined and 20,000 rows per file.
 The reader accepts semicolons or commas. It expects durations in seconds, dates as `YYYY-MM-DD`,
 timestamps with an offset, and JSON for contributors and heart rate series. Keep at least one

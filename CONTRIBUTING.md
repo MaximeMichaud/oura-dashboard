@@ -22,7 +22,7 @@ Create a project virtual environment with Python 3.15 and install the dependenci
 ```bash
 python -m venv .venv
 . .venv/bin/activate
-python -m pip install -r ingestion/requirements.txt -r streamlit/requirements.txt pytest pytest-cov ruff==0.17.8
+python -m pip install -r ingestion/requirements.txt -r streamlit/requirements.txt pytest pytest-cov icalendar==7.3.3 ruff==0.17.8
 make ci
 ```
 
@@ -97,10 +97,13 @@ for the isolated Compose database. Neither test mode connects to an Oura account
 The following checks create and remove their own Docker stacks. The backup tests exercise
 PostgreSQL 18 and 19, including a damaged archive and a concurrent import. The alert test
 uses a receiver on an isolated network to check delivery, recovery, restart and removal.
+The optional Home Assistant test starts a real instance with synthetic data and checks
+permissions, freshness, a database outage and removal. It requires Linux and Docker Compose.
 
 ```bash
 TEST_BACKUP_DOCKER=1 python -m pytest -q tests/test_backup.py
 python3 scripts/validate-alerts.py
+python3 scripts/validate-home-assistant.py
 ```
 
 ## Dependency updates

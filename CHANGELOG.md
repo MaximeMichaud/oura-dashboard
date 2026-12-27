@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+* Read your history from the [local CLI](docs/cli.md). Check import and ring status, find gaps, compare periods and export nights, scores, activity, workouts or tags to CSV or JSON.
+* Compare two periods in Overview and save a [printable report](docs/exports.md#compare-two-periods). Optionally compare HRV differences with earlier periods of the same lengths and spacing.
+* Include naps in a separate daily sleep total and CSV. Download main sleep times as an [iCalendar file](docs/exports.md#add-your-nights-to-a-calendar).
+* Allow [Home Assistant](docs/home-assistant.md) to read the latest main night through an optional, dedicated database view.
+* [Check for events missing from Oura](docs/reconciliation.md) without deleting records. Keep response URLs and page tokens out of retry messages.
+* **Script compatibility**. One-off imports now exit with status 1 on failure or a skipped run. Unknown or repeated collections exit with status 2 before connecting. Check the exit status before running an export.
 * Run Streamlit and Grafana with the same read-only PostgreSQL role in Compose. Only the importer receives Oura credentials. Standalone Streamlit still supports direct OAuth.
 * Open an Oura Membership Hub export in standalone Streamlit (beta). Explore your own sleep history in one session using CSV files, with optional scores, steps and workouts.
 * Choose custom dates for charts and downloads. Open all history in PostgreSQL or a file session. Completed historical periods include their final day in weekly averages.
@@ -15,7 +21,7 @@
 * Explore bedtimes and wake-up times, variation and weekend shifts. Download the calendar with local clock times and elapsed minutes.
 * Compare two scores and four overnight measurements around a tag, with counts for each group. Compare workouts with the following night.
 * Compare sleep duration with a second device from a temporary CSV. Explore a step calendar, time without the ring and five-minute activity blocks when recorded by Oura.
-* Download seven CSVs, a selected night's summary and up to seven SpO₂ averages. A separate experimental Apple Shortcuts generator defaults to preview only. Apple Health writes still need device validation.
+* Download dashboard CSVs, a selected night's summary and up to seven SpO₂ averages. A separate experimental Apple Shortcuts generator defaults to preview only. Apple Health writes still need device validation.
 * Show the daily score alongside sleep contributors in Grafana, preserve gaps in daily trends and exclude today's partial steps from weekly averages.
 * Check which scores are available today and see when the latest usable values were recorded. Keep demo readings consistent when changing the time range.
 * Report distinct days added, updated and unchanged for manual daily sleep imports. Omit rejected row values from database error summaries.

@@ -77,6 +77,42 @@ The CSV includes both groups, even for smaller samples. `workout_previous_day` o
 group and 0 for the second. A blank flag means there is no matching day. Reindexing by date is helpful
 for charts because the file ends at the latest night with a reading.
 
+## Compare two periods
+
+In **Overview**, expand **Check missing days or compare periods**. Start with **Missing days** to
+see how many dates have each reading. A missing main night and a day with 24 hours of reported
+non-wear are called out separately. A missing score alone cannot tell you why it is absent.
+
+Select **Compare periods**. Both date ranges must fit in the sidebar selection, with the first
+ending before the second starts. Pick up to 366 completed days in each. Change **Time Range**
+to **Custom dates** or **All history** to include a trip or a training block. Each measure
+uses just the days with a reading. Today and a potentially partial last day in a file are excluded.
+
+Turn on **Compare HRV with earlier periods** to [put the difference in context](hrv-variation.md).
+This optional step can read nights before the selected dates. It does not change the averages.
+
+Choose **Download printable report** to save [a single HTML page](images/period-report.png).
+Open the file locally to print it or save it as PDF. It contains the date ranges, averages,
+counts, daily extremes and differences, plus the HRV comparison if selected. It embeds no
+daily series and makes no network requests. **Few readings** flags an average based on fewer
+than seven days or less than half the period. Keep the report private.
+
+You can also [save the same report from the terminal](cli.md#save-a-private-copy).
+
+## Count naps and other sleep
+
+In **Sleep**, open **Total sleep with naps**. Each [bar](images/sleep-with-naps.png) shows a day
+according to Oura. The longest measured `long_sleep` is the main night. Additional `long_sleep`,
+`sleep` and `late_nap` episodes count as other sleep. This can include another part of a split
+night. Rest periods and deleted episodes are left out.
+
+* Both averages use the same dates. Days with only a nap are listed but left out of the averages.
+* Missing or zero sleep duration leaves the total blank. Time in bed cannot replace time asleep.
+* Overlapping intervals are counted once, so the combined time can be an underestimate.
+  Missing start or end times prevent an overlap check and leave `overlap_minutes` blank.
+* **Download sleep with naps CSV** keeps a row for every day between the first and last records.
+  It includes main, additional and total minutes, episode counts and any overlap.
+
 ## Read your sleep schedule
 
 In **Sleep** → **Sleep Schedule**, open **See every bedtime and wake-up** and choose
@@ -93,6 +129,21 @@ Missing nights keep an empty row. Naps are excluded.
   and Sunday with weekdays and needs at least two nights in each group.
 
 Longer charts group the bars by week. The CSV always contains the individual dates.
+
+## Add your nights to a calendar
+
+In the same section choose **Download sleep calendar ICS**. Each main night with a known
+start and end becomes one **Main sleep** event from bedtime to wake-up, including time awake.
+Naps, scores, comments and Oura identifiers stay out of the file.
+
+* UTC times preserve the actual instants through clock changes. Your calendar displays them
+  in its own time zone, so a night abroad can appear shifted.
+* Try a separate calendar for each person. The event ID is stable for a given Oura date.
+  Importing another person's file into the same calendar could replace an event.
+* Download again after Oura corrects a night. Your calendar decides whether a second import
+  updates an event or creates a duplicate. Removing a night in Oura cannot remove an imported event.
+* Events are marked private and free. Some apps ignore these flags. Importing into a shared or
+  online calendar can disclose when you slept.
 
 ## Compare two devices
 
@@ -136,8 +187,8 @@ print(heart[["minimum", "average", "maximum"]].tail(7).round(1))
 | Page | Contents |
 | --- | --- |
 | Home | Day, time asleep and deep sleep in minutes, HRV in milliseconds and the selected group flag when applicable. |
-| Overview | Day, sleep score, readiness score and steps. |
-| Sleep | Daily score and seven contributor scores in points, and a separate [sleep schedule](#read-your-sleep-schedule) CSV. The JSON file includes the selected Oura day, its score and the main session summary, with duration fields in seconds. |
+| Overview | Day, sleep score, readiness score and steps. A [printable comparison](#compare-two-periods) is available separately. |
+| Sleep | Daily score and seven contributor scores in points, [sleep with naps](#count-naps-and-other-sleep), [schedule CSV](#read-your-sleep-schedule) and [calendar ICS](#add-your-nights-to-a-calendar). The JSON file includes the selected Oura day, its score and the main session summary, with duration fields in seconds. |
 | Readiness | Score and nine contributors in points, including fields absent on some days. |
 | Activity | Steps, active and total calories in kcal, equivalent walking distance in km and activity score. |
 | Heart Rate | Minimum, average and maximum heart rate in bpm per local day. |
@@ -147,9 +198,10 @@ In the Sleep and Readiness CSVs, `score` is the daily score and every contributo
 `_score`. For example, `resting_heart_rate_score` is in points. To find a night's lowest heart rate
 in bpm, download the selected night JSON and read `primary_sleep.lowest_heart_rate_bpm`.
 
-CSV files are UTF-8 with ISO dates in ascending order. They contain at most one row per date.
+Dashboard CSV files are UTF-8 with ISO dates in ascending order. They contain at most one row per date.
+For datasets with multiple workouts or tags on one date, use [the terminal exports](cli.md#save-a-private-copy).
 The date filter includes the selected number of previous days and the current day when available.
 The seven-day summary excludes today because totals can still change.
 
-The downloads omit identifiers, tag comments and individual heart rate samples. Personal exports
+The downloads omit Oura identifiers, tag comments and individual heart rate samples. Personal exports
 still contain health data. Use demo files for examples and avoid committing personal downloads.
