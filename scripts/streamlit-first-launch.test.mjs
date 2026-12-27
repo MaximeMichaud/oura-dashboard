@@ -150,8 +150,12 @@ test("the activity explorer uses the uploaded intervals and distinguishes equal 
   await main.getByText(/15 min of high activity in a single block/).waitFor();
   await main.getByText("Activity Level Every 5 Minutes", { exact: true }).waitFor();
   assert.doesNotMatch(await main.innerText(), /Same Totals, Different Timing|Day A/);
-  await main.getByRole("combobox", { name: "Activity day" }).click();
-  await page.getByRole("option", { name: "2024-04-06" }).click();
+  // The mobile dropdown closes on scroll. Finish bringing it into view before opening it.
+  await page.locator('[data-testid="stApp"][data-test-script-state="notRunning"]').waitFor();
+  const day = main.getByRole("combobox", { name: "Activity day" });
+  await day.scrollIntoViewIfNeeded();
+  await day.tap();
+  await page.getByRole("option", { name: "2024-04-06", exact: true }).tap();
   await main.getByText(/15 min of high activity in 3 separate blocks, the longest 5 min/).waitFor();
   assert.equal(await page.getByTestId("stException").count(), 0);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2), false);
