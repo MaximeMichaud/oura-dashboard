@@ -1,5 +1,6 @@
 // Run against the demo app with STREAMLIT_URL=http://localhost:8501 node --test scripts/streamlit-navigation.test.mjs
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import test from "node:test";
 import { chromium } from "playwright";
@@ -482,6 +483,35 @@ test("Overview compares completed days and exports the same report offline", asy
   for (const width of [360, 1200]) {
     await offline.setViewportSize({ width, height: 850 });
     assert.equal(await offline.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
+  }
+  // US Letter at 96 CSS pixels per inch, with a third of an inch reserved on each edge.
+  await offline.setViewportSize({ width: 752, height: 992 });
+  await offline.emulateMedia({ media: "print" });
+  assert.equal(await offline.locator("button").isVisible(), false);
+  assert.equal(await offline.locator("footer").isVisible(), true);
+  const overflow = await offline.evaluate(() => ({
+    width: document.documentElement.scrollWidth - innerWidth,
+    height: document.documentElement.scrollHeight - innerHeight,
+  }));
+  assert.deepEqual(overflow, { width: 0, height: 0 }, "The printable report must fit on one sheet");
+  // Playwright exposes PDF output only for Chromium. Read the actual text layer, including page breaks.
+  if (offline.context().browser().browserType().name() === "chromium") {
+    for (const format of ["Letter", "A4"]) {
+      const input = await offline.pdf({ format, printBackground: true });
+      const print = spawnSync("pdftotext", ["-layout", "-", "-"], { input, encoding: "utf8" });
+      if (print.error?.code === "ENOENT" && !process.env.CI) {
+        t.diagnostic("Install pdftotext to check the text and page count of the exported PDFs.");
+        break;
+      }
+      if (print.error) throw print.error;
+      assert.equal(print.status, 0, print.stderr);
+      assert.equal(print.stdout.split("\f").length - 1, 1, `Expected a single ${format} page`);
+      const printed = print.stdout.replace(/\s+/g, " ");
+      for (const value of [...saved, ...counts, "Demo data.", "Not medical advice."]) {
+        assert.ok(printed.includes(value), `Missing from the ${format} PDF: ${value}`);
+      }
+      assert.doesNotMatch(printed, /Print or save as PDF|file:\/\//);
+    }
   }
   assert.deepEqual(requests, []);
   await offline.close();

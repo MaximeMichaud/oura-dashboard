@@ -438,8 +438,8 @@ jobs:
         run: |
           npm ci --prefix scripts
           ./scripts/node_modules/.bin/playwright install --with-deps chromium firefox webkit
-          sudo apt-get install -y --no-install-recommends zip 7zip libarchive-tools
-          for tool in zip 7z bsdtar; do command -v "$tool"; done
+          sudo apt-get install -y --no-install-recommends zip 7zip libarchive-tools poppler-utils
+          for tool in zip 7z bsdtar pdftotext; do command -v "$tool"; done
           node --test scripts/year-*.test.mjs
           node scripts/validate-year-exports.mjs "$RUNNER_TEMP/main-sleeps.json" "$RUNNER_TEMP/oura-sleep-year.html"
 

@@ -43,6 +43,15 @@ def test_every_compared_measurement_has_a_name_and_a_unit():
     assert all(measure.unit for measure in MEASURES.values())
 
 
+def test_singular_units_apply_to_the_average_and_to_either_sign_of_change():
+    first = _period("2026-12-18", 7, steps=1, sleep_score=82, hrv_ms=46)
+    second = _period("2026-12-25", 7, steps=2, sleep_score=81, hrv_ms=47)
+    text = _text(render_report(first, second))
+    assert "1 step |" in text and "2 steps |" in text
+    assert "+ 1 step |" in text and "\N{MINUS SIGN} 1.0 point |" in text
+    assert "+ 1.0 ms |" in text
+
+
 def test_printed_example_uses_the_original_hrv_values_before_rounding(monkeypatch):
     """Reproduce the README report, including the two means explained in docs/exports.md."""
     monkeypatch.setattr(demo_provider, "date", Mock(today=lambda: date(2026, 12, 27)))

@@ -126,6 +126,8 @@ The Playwright validators run headlessly on desktop and phone layouts. They writ
 under the system temporary directory (`TMPDIR` when set). Inspect changed panels at both sizes.
 Use `--seeded` with the demo database, as CI does. Every panel should receive a reading,
 including VO₂ max, sessions and tags. A personal history can lack those measurements.
+With `pdftotext` (Poppler) on your path, the navigation test also checks that the printed
+comparison fits one page on A4 and US Letter and that its numbers can be copied. CI requires it.
 
 ```bash
 make demo

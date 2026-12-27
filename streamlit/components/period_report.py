@@ -36,7 +36,10 @@ def _average(metric: str, value: float) -> str:
     if metric == "sleep_seconds":
         return f"<strong>{_duration(round(value / 60))}</strong>"
     measure = MEASURES[metric]
-    return f"<strong>{value:,.{measure.decimals}f}</strong> {measure.unit}"
+    unit = measure.unit
+    if value == 1 and unit in ("steps", "points"):
+        unit = unit.removesuffix("s")
+    return f"<strong>{value:,.{measure.decimals}f}</strong> {unit}"
 
 
 def _reading(metric: str, value: float) -> str:
@@ -313,9 +316,12 @@ footer { display: flex; justify-content: space-between; gap: 24px; margin-top: 1
 }
 @page { margin: 0; }
 @media print {
-  body { background: none; padding: 0; }
+  /* With some system fonts, copying tabular digits from a WebKit PDF gives unreadable text. */
+  body { background: none; padding: 0; font-family: Arial, Helvetica, sans-serif; }
   button { display: none; }
-  main { max-width: none; box-shadow: none; }
+  main { max-width: none; padding: 8mm 10mm; box-shadow: none; }
+  tbody th { padding-top: 6px; }
+  tbody tr:last-child td, tbody tr .change { padding-bottom: 7px; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 """
