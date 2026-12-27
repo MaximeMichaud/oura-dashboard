@@ -1245,6 +1245,77 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       }
     });
 
+    await t.test("typing a leading zero does not move the day or reset an unfinished date", async () => {
+      await page.goto(viewer.href);
+      await read({ name: "sleepmodel.csv", mimeType: "text/csv", buffer: sleepYearExample("2026-12-26").buffer });
+      const date = page.locator("#date");
+      await date.waitFor();
+      if (engine === "chromium") {
+        // Same day and month in both regional orders. Chromium fires change while typing 0.
+        await page.locator("#back").focus();
+        await page.keyboard.press("Tab");
+        await page.keyboard.type("03032026");
+        await page.keyboard.press("Enter");
+        assert.equal(await date.inputValue(), "2026-03-03");
+        assert.match(await label("#selected"), /Mar 3, 2026/);
+      }
+      await date.focus();
+      await date.fill("2026-03-17");
+      await date.dispatchEvent("change");
+      for (const partial of ["", "0002-03-17"]) {
+        await date.fill(partial);
+        await date.dispatchEvent("change");
+        assert.equal(await date.inputValue(), partial);
+        assert.match(await label("#selected"), /Mar 17, 2026/);
+        await date.blur();
+        assert.equal(await date.inputValue(), "2026-03-17");
+        await date.focus();
+      }
+      for (const [start, action, expected] of [
+        ["2026-01-02", "back", "2026-01-01"],
+        ["2026-12-30", "next", "2026-12-31"],
+        ["2026-03-03", "reset-view", "2026-12-26"],
+      ]) {
+        await date.fill(start);
+        await date.dispatchEvent("change");
+        await page.locator("#" + action).press("Enter");
+        assert.ok(await page.isDisabled("#" + action));
+        assert.equal(await date.inputValue(), expected);
+        assert.equal(await page.evaluate(() => document.activeElement.id), "date");
+      }
+      await page.click("#clear");
+    });
+
+    await t.test("keyboard focus stays visible after a month selection and after clearing a file", async () => {
+      await page.goto(viewer.href);
+      await page.setViewportSize({ width: 390, height: 760 });
+      await read({ name: "sleepmodel.csv", mimeType: "text/csv", buffer: sleepYearExample("2026-12-26").buffer });
+      const visibleFocus = (target) =>
+        target.evaluate((node) => {
+          const rect = node.getBoundingClientRect();
+          return document.activeElement === node && rect.top >= 0 && rect.bottom <= innerHeight;
+        });
+      const july = page.locator("#months button").nth(6);
+      await july.scrollIntoViewIfNeeded();
+      await july.press("Enter");
+      assert.equal(await page.inputValue("#scope"), "6");
+      assert.ok(await visibleFocus(july), "the selected month should stay in view for keyboard users");
+      await page.keyboard.press("Tab");
+      assert.ok(await visibleFocus(page.locator("#months button").nth(7)));
+
+      await july.tap();
+      assert.equal(await page.inputValue("#scope"), "-1");
+      assert.ok(
+        await page.locator("#dial").evaluate((el) => {
+          const rect = el.getBoundingClientRect();
+          return rect.top >= -1 && rect.bottom <= innerHeight;
+        }),
+      );
+      await page.setViewportSize({ width: 852, height: 320 });
+      await page.locator("#clear").press("Enter");
+      assert.equal(await visibleFocus(page.locator("#choose")), true, "a second file can be opened in landscape");
+    });
+
     assert.deepEqual(network, []);
     assert.deepEqual(errors, []);
     assert.deepEqual(await context.storageState({ indexedDB: true }), { cookies: [], origins: [] });

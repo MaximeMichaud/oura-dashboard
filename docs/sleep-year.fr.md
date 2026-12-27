@@ -179,8 +179,11 @@ Déconnectez-vous, ouvrez `oura-sleep-viewer.html` dans un navigateur récent, p
 
 Chaque trait représente une nuit principale à sa date Oura ou, pour Apple Santé, la période retenue à sa date
 de réveil. Un repère gris indique une mesure absente.
-La couleur et la longueur sont relatives aux valeurs de l’année. Agrandissez un mois ou choisissez une
-date avec les flèches. Les relevés existent aussi sous forme de tableau.
+La couleur et la longueur sont relatives aux valeurs de l’année.
+
+Sur un petit écran, quelques pixels peuvent séparer deux nuits. Choisissez un mois sous **Agrandir**,
+puis touchez un trait. Vérifiez la date au centre du cercle. Vous pouvez aussi saisir une date précise,
+utiliser les flèches pour avancer jour par jour ou ouvrir le tableau **Consulter les relevés par nuit**.
 
 * Les mesures disponibles peuvent comprendre le temps endormi, le sommeil profond, la variabilité de
   la fréquence cardiaque (VFC), le pouls minimum et les heures de coucher et de lever.

@@ -179,8 +179,11 @@ directly from disk. No local web server is needed.
 Each stroke represents one main sleep on its Oura date, or one estimated period on its wake date
 for an Apple Health export. A short gray mark means the selected
 measure is absent. Longer strokes show higher values within that year. Colors use the year's
-range, so compare numbers across years. Zoom into a month to see individual dates or use
-the date field and arrows. **See the nightly readings** provides a table.
+range, so compare numbers across years.
+
+On a small screen, two nights can be just a few pixels apart. Choose a month under **Zoom**,
+then tap a stroke. Check the date in the center of the circle. You can also type an exact date,
+use the arrows to move one day at a time or open **See the nightly readings** for a table.
 
 * **Measures.** Choose time asleep, deep sleep, HRV, lowest heart rate, bedtime or wake-up.
   The controls show only the fields recorded for the selected year. The viewer uses the

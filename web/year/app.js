@@ -219,9 +219,10 @@ function renderInsights() {
       button.append(bar, node("span", short));
       button.setAttribute("aria-label", monthLabel(m, short));
       button.title = monthLabel(m);
-      button.onclick = () => {
+      button.onclick = (event) => {
         setMonth(month === index ? -1 : index);
-        if (window.innerWidth <= 790) el("dial").scrollIntoView({ block: "start" });
+        // Keep the month buttons in view when navigating by keyboard.
+        if (event.detail && window.innerWidth <= 790) el("dial").scrollIntoView({ block: "start" });
       };
       return button;
     }),
@@ -286,7 +287,7 @@ function initialDate() {
 function syncDate() {
   const chosen = data.days[pin];
   const day = (chosen ?? initialDate()).day;
-  el("date").value = day;
+  if (el("date").value !== day) el("date").value = day;
   el("back").disabled = day === data.days[0].day;
   el("next").disabled = day === data.days.at(-1).day;
   el("reset-view").disabled = pin < 0;
@@ -301,13 +302,14 @@ function syncDate() {
       : "",
   );
 }
-function selectDay(index) {
+function selectDay(index, event) {
   pin = index;
   hover = -1;
   if (month >= 0 && pin >= 0) month = data.days[pin].month;
   updateMonth();
   syncDate();
   draw();
+  if (event?.detail === 0 && event.currentTarget.disabled) el("date").focus();
 }
 function pointIndex(e) {
   const rect = el("wheel").getBoundingClientRect();
@@ -333,20 +335,25 @@ el("wheel").addEventListener("pointermove", (e) => {
 });
 el("wheel").addEventListener("pointerleave", () => preview(-1));
 el("wheel").onclick = (e) => selectDay(pointIndex(e));
-action("reset-view", () => selectDay(-1));
+action("reset-view", (event) => selectDay(-1, event));
 el("date").onchange = () => {
   const i = data.days.findIndex((d) => d.day === el("date").value);
   if (i >= 0) selectDay(i);
-  else syncDate();
+  // A leading zero and the first digits of a year can each fire change.
+  // Replacing the value mid-entry moves the cursor to a different date part.
+  else if (document.activeElement !== el("date")) syncDate();
+};
+el("date").onblur = () => {
+  if (data && (!el("date").value || !el("date").validity.valid)) syncDate();
 };
 for (const [id, delta] of [
   ["back", -1],
   ["next", 1],
 ])
-  action(id, () => {
+  action(id, (event) => {
     const current = pin >= 0 ? pin : initialDate().index;
     const i = current + delta;
-    if (data.days[i]) selectDay(i);
+    if (data.days[i]) selectDay(i, event);
   });
 
 function renderTable() {
@@ -447,8 +454,8 @@ function render(focusMetric = false, savedRelation = null) {
   put(
     "chart-help",
     t(
-      "One stroke per night. Tap the circle or use the arrows to inspect a date.",
-      "Chaque trait représente une nuit. Touchez le cercle ou utilisez les flèches pour voir la date.",
+      "One stroke per night. Zoom to a month to tap a night, or move one day at a time with the arrows.",
+      "Chaque trait représente une nuit. Agrandissez un mois pour choisir une nuit au toucher ou avancez jour par jour avec les flèches.",
     ),
   );
   el("skipped").hidden = !model.skipped;
@@ -555,8 +562,8 @@ action("clear", () => {
   el("matched").checked = el("detailed").checked = el("include-daily").checked = false;
   el("results").hidden = true;
   el("welcome").hidden = false;
-  el("choose").focus({ preventScroll: true });
   window.scrollTo(0, 0);
+  el("choose").focus();
 });
 function choose() {
   el("help-dialog").close();
