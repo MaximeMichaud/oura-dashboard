@@ -20,7 +20,7 @@ self-host the dashboard with Streamlit, Grafana and PostgreSQL to track sleep, H
 | Explore my sleep history | [Open the browser viewer](https://maximemichaud.github.io/oura-dashboard/) | Oura ZIP, sleep CSV or [Apple Health export](docs/sleep-year.md#use-an-apple-health-export). No installation or API key |
 | Explore scores, steps and workouts from my files | [Open an export in Streamlit](#connect-for-one-session) | Docker and the extracted CSV files |
 | Read live data for one session | [Connect to Oura](#connect-for-one-session) | Docker, an Oura account and an OAuth app |
-| Keep a self-hosted dashboard with automatic sync | [Start the full stack](#keep-your-history-on-your-server) | Docker Compose, Make, an Oura account and an OAuth app |
+| Automatically sync my ring | [Run the guided setup](#keep-your-history-on-your-server) | Local Docker Compose, Make, Python 3.10+, an Oura account and an OAuth app |
 
 ### Your year in sleep
 
@@ -66,27 +66,28 @@ Open [Streamlit](http://127.0.0.1:8502) on the same computer.
 
 Use the full stack for sleep, recovery, activity and stress. The Python importer keeps your
 history in PostgreSQL 19. Explore it in Streamlit or Grafana, or [query it from your terminal](#read-your-history-from-the-terminal).
-Start with Docker Compose v2 and Make.
-For an existing installation, [read the upgrade guide first](#upgrade-an-existing-installation).
+
+For a **new local installation**, use Docker Compose v2, Make and Python 3.10+ on Linux or macOS.
+Run these commands on the computer where you will authorize Oura in a browser.
 
 ```bash
 git clone https://github.com/MaximeMichaud/oura-dashboard.git
 cd oura-dashboard
-cp -n .env.example .env
+make setup
 ```
 
-Set your time zone and local passwords in `.env`. To skip the two Python builds,
-[choose the published images](docs/setup.md#use-published-images) first.
-Then follow the [setup guide](docs/setup.md) to authorize the importer once and start the stack.
+Confirm your time zone and ports. The helper creates a private `.env` with three different passwords,
+then walks you through [Oura authorization](docs/setup.md#authorize-oura). Register an app at
+[developer.ouraring.com](https://developer.ouraring.com/) with `http://localhost:8765/callback`.
+For Gen3 and newer rings, [live API access requires an active membership](https://support.ouraring.com/hc/en-us/articles/4415266939155-The-Oura-API).
 
-```bash
-make oauth-setup
-make up-full
-make status
-```
+Already have a configuration? [Continue setup](docs/setup.md#guided-setup) or
+[upgrade your installation](#upgrade-an-existing-installation). For custom settings or
+[prebuilt images](docs/setup.md#use-published-images), follow the [manual steps](docs/setup.md#prepare-the-local-stack).
 
-Open [Streamlit](http://127.0.0.1:8501) for comparisons or [Grafana](http://127.0.0.1:3000)
-for 105 panels. The Python importer syncs [19 Oura collections](docs/operations.md#api-endpoints)
+Open the addresses printed by the helper. The defaults are [Streamlit](http://127.0.0.1:8501)
+for comparisons and [Grafana](http://127.0.0.1:3000) for 105 panels.
+The Python importer syncs [19 Oura collections](docs/operations.md#api-endpoints)
 every 30 minutes by default and revisits the last eight days for late updates.
 
 Only the importer receives Oura credentials in this stack. Streamlit and Grafana read from

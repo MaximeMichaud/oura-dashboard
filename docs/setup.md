@@ -9,6 +9,37 @@ Use this guide for a **new personal installation**. If you already have data, re
 installing anything. The ZIP stays on your device. Live data and automatic sync require
 a separate [Oura authorization](#authorize-oura).
 
+## Guided setup
+
+Use this option on a fresh Linux or macOS checkout with Git, Python 3.10 or newer, Make and
+Docker Compose v2. Use a local Docker engine and open the consent link on that same computer.
+The [Oura API](https://support.ouraring.com/hc/en-us/articles/4415266939155-The-Oura-API)
+requires an active Oura Membership for Gen3 and later.
+
+```bash
+git clone https://github.com/MaximeMichaud/oura-dashboard.git
+cd oura-dashboard
+make setup
+```
+
+1. Confirm or enter your time zone. If a dashboard or database port is occupied, choose an
+   available port. Keep port 8765 free for the Oura callback.
+2. Review the addresses. Answer `y` to create `.env`. The helper generates separate passwords
+   for PostgreSQL, the dashboard reader and Grafana administration. Keep the file private.
+3. [Register an Oura app](#authorize-oura) with the redirect URI and scopes printed in the terminal.
+   Enter the client ID and secret and approve the request in your browser.
+4. The helper builds and starts the stack. Open the two addresses it prints. The dashboards
+   can be ready before the first import finishes. Check progress with `./oura status`.
+
+**If interrupted**, keep `.env`. If authorization did not finish, run `make oauth-setup`.
+After authorization, run `make up-full`, then `make status`. Changing a database password in
+a new file cannot change the password of an existing PostgreSQL volume.
+
+The helper stops when it finds an existing `.env`, containers or volumes belonging to this project.
+Restore the original settings for that installation or follow the [upgrade guide](operations.md#upgrade-an-existing-installation).
+For another instance, use a different folder name. The manual option below also works without
+Python on the host and lets you [use prebuilt images](#use-published-images).
+
 ## Prepare the local stack
 
 Use Docker with Compose v2. The setup helper also uses Make. Skip the clone if you already have the project.

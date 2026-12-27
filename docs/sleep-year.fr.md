@@ -1,6 +1,6 @@
 # Votre année de sommeil
 
-[Ouvrir le bilan](https://maximemichaud.github.io/oura-dashboard/) · [English](sleep-year.md) · [Tableau de bord complet](../README.md#quick-start)
+[Ouvrir le bilan](https://maximemichaud.github.io/oura-dashboard/) · [Synchroniser ma bague](#synchroniser-ma-bague) · [English](sleep-year.md)
 
 **Avez-vous dormi plus longtemps qu’aux mêmes dates l’an dernier ?** Ouvrez votre export Oura
 et choisissez deux années. Le lecteur conserve par défaut les dates mesurées les deux années.
@@ -101,3 +101,32 @@ tableau de bord et certains anciens fichiers Trends.
 Avec Streamlit, ouvrez **Your sleep year** sur la page d’accueil. Cochez **Include previous year** pour
 inclure l’année précédente. Le [terminal](cli.md#save-your-sleep-year) propose `./oura year --previous`.
 Lors d’un signalement, gardez vos fichiers et vos dates privées.
+
+## Synchroniser ma bague
+
+Pour retrouver vos nuits, vos pas et vos scores automatiquement dans le tableau de bord, il faut un compte
+Oura et une application OAuth. À partir de la troisième génération de bagues,
+[Oura exige un abonnement actif pour accéder à son API](https://support.ouraring.com/hc/en-us/articles/4415266939155-The-Oura-API).
+Un export déjà téléchargé reste consultable dans le [lecteur](https://maximemichaud.github.io/oura-dashboard/).
+
+Pour une **première installation** sur Linux ou macOS, utilisez Git, Docker Compose v2, Make et
+Python 3.10 ou une version plus récente. Sur l’ordinateur où vous ouvrirez le lien d’autorisation, lancez
+
+```bash
+git clone https://github.com/MaximeMichaud/oura-dashboard.git
+cd oura-dashboard
+make setup
+```
+
+1. Confirmez votre fuseau horaire et les ports locaux. Tapez `y` pour créer le fichier privé `.env`.
+   L’assistant génère les mots de passe des services.
+2. Sur le [portail développeur Oura](https://developer.ouraring.com/), ajoutez une application avec
+   l’adresse de retour `http://localhost:8765/callback` et les autorisations indiquées dans le terminal.
+3. Entrez l’identifiant et le secret de l’application dans le terminal. Ouvrez le lien proposé,
+   autorisez la connexion, puis ouvrez Streamlit ou Grafana à l’adresse affichée.
+4. Vérifiez le premier import avec `./oura status`. Une fois les données arrivées, `./oura week`
+   compare les sept derniers jours terminés aux sept précédents.
+
+Conservez le fichier `.env` en lieu sûr. Si l’autorisation a été interrompue après sa création, continuez avec
+`make oauth-setup`, puis `make up-full`. Pour une installation qui contient déjà vos données, consultez le
+[guide de mise à jour](operations.md#upgrade-an-existing-installation).

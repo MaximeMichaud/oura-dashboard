@@ -1,8 +1,13 @@
-.PHONY: demo demo-down up up-full down logs status psql backup migrate upgrade-postgres oauth-setup lint format format-check test test-quick audit ci pre-commit clean
+.PHONY: setup demo demo-down up up-full down logs status psql backup migrate upgrade-postgres oauth-setup lint format format-check test test-quick audit ci pre-commit clean
 
 .DEFAULT_GOAL := up
 
 DEMO_COMPOSE = docker compose --env-file /dev/null -f compose.demo.yaml -p oura-dashboard-demo
+
+setup:
+	@python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null || \
+		{ echo 'Guided setup needs Python 3.10 or newer. See docs/setup.md for manual setup with Docker.' >&2; exit 1; }
+	@python3 scripts/setup_local.py
 
 demo:
 	$(DEMO_COMPOSE) up -d --build --wait
