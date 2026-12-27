@@ -82,6 +82,27 @@ def render_sidebar():
     st.html(
         """
         <style>
+        /* The open sidebar can leave just 430px on a tablet. Size rows by the space
+           they have and wrap six cards or four charts into balanced rows. */
+        [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]
+            :is(.oura-stat, [data-testid="stMetric"], [data-testid="stPlotlyChart"])) {
+            container-type: inline-size;
+            & > [data-testid="stColumn"] { min-width: min(100%, 8rem); }
+            & > [data-testid="stColumn"]:has([data-testid="stMetric"]) { min-width: min(100%, 11rem); }
+            & > [data-testid="stColumn"]:has([data-testid="stPlotlyChart"]) { min-width: min(100%, 16rem); }
+            @container (width < 67rem) {
+                &:has(> :nth-child(2):last-child) > [data-testid="stColumn"] { flex-basis: 0; }
+                &:has(> :nth-child(4):last-child) > [data-testid="stColumn"]:has([data-testid="stPlotlyChart"]) {
+                    flex-basis: calc(50% - 1rem);
+                }
+            }
+            @container (width < 53rem) {
+                &:has(> :nth-child(6)) > [data-testid="stColumn"] { flex-basis: calc(100% / 3 - 1rem); }
+            }
+            @container (width < 35rem) {
+                &:has(> :nth-child(4):last-child) > [data-testid="stColumn"] { flex-basis: calc(50% - 1rem); }
+            }
+        }
         [data-testid="stVerticalBlock"]:has(> .stElementContainer [data-testid="stPlotlyChart"]) {
             container-type: inline-size;
         }

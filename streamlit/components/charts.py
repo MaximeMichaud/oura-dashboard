@@ -1,6 +1,7 @@
 """Reusable Plotly chart builders matching Grafana panel types."""
 
 from datetime import date, timedelta
+from math import ceil
 
 import pandas as pd
 import plotly.express as px
@@ -118,6 +119,21 @@ def daily_grid(frame: pd.DataFrame) -> pd.DataFrame:
         return frame
     daily = frame.assign(day=pd.to_datetime(frame["day"])).drop_duplicates("day", keep="last")
     return daily.set_index("day").sort_index().asfreq("D").reset_index()
+
+
+def calendar_ticks(dates: pd.DatetimeIndex, centers: pd.DatetimeIndex) -> dict:
+    """Label a few whole days or weeks at their centers, including the year across New Year."""
+    step = ceil(len(dates) / 4)
+    visible = slice(step // 2, None, step)
+    label = "%b %d" if dates[0].year == dates[-1].year else "%b %d<br>%Y"
+    if len(dates) == 1:
+        label = "%Y-%m-%d"
+    return dict(
+        tickmode="array",
+        tickvals=centers[visible],
+        ticktext=dates[visible].strftime(label).tolist(),
+        automargin=True,
+    )
 
 
 def _single_day_axis(fig, df, x):

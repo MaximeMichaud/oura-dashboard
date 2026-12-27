@@ -451,6 +451,33 @@ def test_chart_axis_follows_day_sleep():
     assert axis.range[0] - axis.range[1] <= 10 * 60 and len(axis.ticktext) <= 7
 
 
+def test_one_night_has_just_its_own_date_under_the_bar():
+    day = date(2026, 12, 20)
+    nights = nightly_schedule(_nights([("23:00", "07:00")], day), ZONE)
+    axis = _chart(nights, day, day).layout.xaxis
+    assert axis.tickmode == "array"
+    assert list(axis.ticktext) == ["2026-12-20"]
+    assert list(pd.to_datetime(axis.tickvals)) == [pd.Timestamp(day)]
+
+
+@pytest.mark.parametrize("count", [2, 4, 7, 31, 120, 121, 366, 1461])
+def test_schedule_dates_match_the_nights_or_mondays_shown_on_tap(count):
+    start = date(2026, 12, 31)
+    nights = nightly_schedule(_nights([("23:00", "07:00")] * count, start), ZONE)
+    fig = _chart(nights, start, start + timedelta(days=count - 1))
+    axis = fig.layout.xaxis
+    assert axis.tickmode == "array"
+    assert 1 <= len(set(axis.ticktext)) == len(axis.tickvals) == len(axis.ticktext) <= 4
+    details = _trace(fig, "Details")
+    tips = dict(zip(pd.to_datetime(details.x), details.hovertext, strict=True))
+    for marker, label in zip(pd.to_datetime(axis.tickvals), axis.ticktext, strict=True):
+        day = marker - pd.Timedelta(days=3 if count > 120 else 0)
+        assert label == day.strftime("%b %d<br>%Y")
+        assert day.strftime("%b %d, %Y") in tips[marker]
+        if count > 120:
+            assert day.weekday() == 0
+
+
 def test_chart_starts_with_the_first_recorded_night():
     nights = nightly_schedule(_nights([("23:00", "07:00")] * 5), ZONE)
     fig = _chart(nights, date(2026, 1, 1), date(2026, 6, 5))

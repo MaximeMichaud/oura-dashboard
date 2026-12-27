@@ -25,7 +25,7 @@ from data.sleep_schedule import (
 )
 
 import streamlit as st
-from components.charts import COMPACT_TOOLBAR
+from components.charts import COMPACT_TOOLBAR, calendar_ticks
 from components.exports import _prefix, download_csv
 
 # Distinct for color-blind readers on the light and dark themes.
@@ -288,16 +288,20 @@ def schedule_chart(
         hoverlabel=dict(bgcolor=colors),
         **full,
     )
+    # Across New Year the date labels occupy a second line. Keep the key below it.
+    show_years = slots[0].year != slots[-1].year
     fig.update_layout(
         # Colors come from the active Streamlit theme, light or dark.
         title=dict(text="Bedtime to Wake-up", font=dict(size=14)),
-        height=360,
+        height=380 if show_years else 360,
         margin=dict(t=40, b=30, l=5, r=10),
         barmode="overlay",
         hovermode="closest",
         dragmode=False,
-        legend=dict(orientation="h", yanchor="top", y=-0.12, xanchor="left", x=0, itemclick=False),
-        xaxis=dict(type="date", range=edges, tickformat="%b %d", nticks=5, fixedrange=True, showgrid=False),
+        legend=dict(
+            orientation="h", yanchor="top", y=-0.24 if show_years else -0.12, xanchor="left", x=0, itemclick=False
+        ),
+        xaxis=dict(type="date", range=edges, fixedrange=True, showgrid=False, **calendar_ticks(slots, middles)),
         yaxis=dict(**axis, fixedrange=True, automargin=True, zeroline=False),
     )
     return fig

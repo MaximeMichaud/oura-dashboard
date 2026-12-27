@@ -37,7 +37,7 @@ def stat_card(title, value, unit="", color=None, thresholds=None, fmt=None):
 
     st.markdown(
         f"""
-    <div style="background:color-mix(in srgb, currentColor 5%, transparent); border-radius:8px;
+    <div class="oura-stat" style="background:color-mix(in srgb, currentColor 5%, transparent); border-radius:8px;
                 padding:16px 8px; container-type:inline-size;
                 text-align:center; border-left:4px solid {color}; margin-bottom:8px;">
         <div style="font-size:0.8rem; opacity:0.78; margin-bottom:4px;">{title}</div>

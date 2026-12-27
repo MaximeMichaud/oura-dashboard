@@ -7,10 +7,10 @@ import { chromium } from "playwright";
 const baseUrl = process.env.STREAMLIT_URL || "http://localhost:8501";
 const chrome = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || "/opt/google/chrome/chrome";
 
-async function openDashboard(t, route) {
+async function openDashboard(t, route, width = 1440) {
   const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
   t.after(() => browser.close());
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
+  const page = await browser.newPage({ viewport: { width, height: 1100 } });
   const picker = (name) => page.getByRole("combobox", { name, exact: true });
   const historyLength = () => page.evaluate(() => history.length);
 
@@ -52,6 +52,37 @@ async function openDashboard(t, route) {
   await page.evaluate(() => document.fonts.ready);
   return { page, picker, historyLength, ready, choose };
 }
+
+test("the open sidebar leaves room for scores and weekly dates on a tablet", async (t) => {
+  const { page } = await openDashboard(t, "Overview", 890);
+  await page.getByTestId("stSidebarNav").waitFor();
+  const main = page.getByTestId("stMain");
+  const weekly = main.locator(".js-plotly-plot").filter({ hasText: "Avg Steps" });
+  await weekly.locator(".xtick text").first().waitFor();
+  await page.evaluate(() => document.fonts.ready);
+
+  // A word split across two lines won't trigger a horizontal overflow check.
+  for (const word of ["Readiness", "Resilience"]) {
+    const label = main.getByText(word, { exact: true }).first();
+    assert.equal(await label.evaluate((element) => {
+      const text = new Range();
+      text.selectNodeContents(element);
+      return text.getClientRects().length;
+    }), 1, word);
+  }
+  for (const title of ["Sleep Duration Breakdown (hours)", "Avg Steps"]) {
+    const chart = main.locator(".js-plotly-plot").filter({ hasText: title });
+    await chart.scrollIntoViewIfNeeded();
+    await chart.locator(".gtitle").waitFor();
+    assert.deepEqual(await chart.evaluate((plot) => {
+      const bounds = plot.getBoundingClientRect();
+      return [...plot.querySelectorAll(".gtitle, .xtick text, .ytick text")].filter((label) => {
+        const rect = label.getBoundingClientRect();
+        return rect.left < bounds.left - 1 || rect.right > bounds.right + 1 || rect.bottom > bounds.bottom + 1;
+      }).map((label) => label.textContent);
+    }), [], title);
+  }
+});
 
 test("Sleep keeps the chosen night when the date range grows", async (t) => {
   const { picker, ready, choose } = await openDashboard(t, "Sleep");

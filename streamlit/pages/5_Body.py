@@ -4,7 +4,7 @@ from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 import pandas as pd
-from components.charts import daily_grid, horizontal_bar, line_chart, stacked_area, state_timeline
+from components.charts import calendar_ticks, daily_grid, horizontal_bar, line_chart, stacked_area, state_timeline
 from components.icons import page_icon
 from components.metrics import duration_in, gauge_chart, reading_date, stat_card, stat_card_mapped
 from components.spo2_export import review_spo2
@@ -220,7 +220,10 @@ with c2:
             segments.append({"start": day, "end": tomorrow, "state": row.level})
     if segments:
         fig = state_timeline(pd.DataFrame(segments), RESILIENCE_TIMELINE_COLORS, title="Resilience Level Timeline")
-        fig.update_xaxes(range=[pd.Timestamp(start), pd.Timestamp(end + timedelta(days=1))])
+        fig.update_xaxes(range=[pd.Timestamp(start), pd.Timestamp(end + timedelta(days=1))], automargin=True)
+        if (end - start).days < 4:
+            days = pd.date_range(start, end)
+            fig.update_xaxes(**calendar_ticks(days, days + pd.Timedelta(hours=12)))
         st.plotly_chart(fig, width="stretch")
 
 

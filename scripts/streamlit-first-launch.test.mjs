@@ -363,6 +363,18 @@ test("a file session omits conflicting dates from nap totals but keeps main nigh
   await main.getByText("Total sleep with naps", { exact: true }).click();
   await main.getByText(/2 days with overlapping episodes on different Oura dates/).waitFor();
   await idle();
+  const schedule = main.locator(".js-plotly-plot").filter({ hasText: "Bedtime to Wake-up" });
+  await schedule.scrollIntoViewIfNeeded();
+  await schedule.locator(".xtick text").first().waitFor();
+  assert.deepEqual(await schedule.locator(".xtick text").allTextContents(), [
+    "Dec 292025", "Dec 302025", "Dec 312025", "Jan 012026",
+  ]);
+  assert.ok(await schedule.evaluate((chart) => {
+    const legend = chart.querySelector(".legend .bg").getBoundingClientRect();
+    return [...chart.querySelectorAll(".xtick text")].every((label) =>
+      label.getBoundingClientRect().bottom < legend.top
+    );
+  }), "the legend must leave both years visible");
   const rows = (await download("Download sleep with naps CSV")).trimEnd().split("\n");
   assert.deepEqual(rows.slice(1), [
     "2025-12-29,422,31,453,2,0,0,0",

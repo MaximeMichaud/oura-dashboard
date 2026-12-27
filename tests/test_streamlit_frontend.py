@@ -2091,6 +2091,16 @@ def test_body_keeps_velocity_rounding_units_and_running_stress_clear(monkeypatch
         assert sum(item.value == "So far today" for item in app.caption) == (0 if complete else 2)
 
 
+def test_one_day_of_resilience_is_labelled_with_its_date_not_the_next_midnight(monkeypatch):
+    day = date(2026, 12, 20)
+    provider = DemoProvider()
+    provider.resilience_timeline = lambda start, end: pd.DataFrame({"day": [day], "level": ["solid"]})
+    chart = _chart(_run_page(monkeypatch, "5_Body.py", provider, day, day), "Resilience Level Timeline")
+    axis = chart["layout"]["xaxis"]
+    assert axis["ticktext"] == ["2026-12-20"]
+    assert pd.to_datetime(axis["tickvals"]).tolist() == [pd.Timestamp("2026-12-20 12:00")]
+
+
 def test_resilience_timeline_has_full_days_with_gaps_even_between_identical_levels(monkeypatch):
     provider = DemoProvider()
     provider.resilience_timeline = lambda start, end: pd.DataFrame(
