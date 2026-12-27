@@ -200,7 +200,8 @@ night. Rest periods and deleted episodes are left out.
 
 In **Sleep** → **Sleep Schedule**, open **See every bedtime and wake-up** and choose
 **Download sleep schedule CSV**. Read each row by its Oura day, usually the wake-up date.
-Missing nights keep an empty row. Naps are excluded.
+The CSV and table keep a row for every selected date, including empty dates before the first
+recorded night and after the last one. Today's times may still arrive. Naps are excluded.
 
 * `bedtime`, `wake_time` and `midpoint` are local clock times. `minutes_in_bed` is elapsed time
   between the two timestamps and includes time awake. Use it for durations across clock changes.
@@ -212,10 +213,17 @@ Missing nights keep an empty row. Naps are excluded.
   `clock_assumed` flags a fallback when the original offset is unknown. After a trip or a clock
   change, the time shown can differ from the local time where you woke up.
 * The usual times are medians over at least five main nights. The ± value is the median
-  absolute distance from that time. A weekend shift compares the median midpoint on Saturday
-  and Sunday with weekdays and needs at least two nights in each group.
+  distance from the displayed time, using the minutes shown in the table. A weekend shift
+  compares Saturday and Sunday midpoints with weekdays and needs at least two nights in
+  each group. The difference takes the shorter way around the clock.
+* **Varies** means there is no single usual time. As in the [year viewer](sleep-year.md#read-the-chart),
+  more than 60% of the readings must be within three hours of the median. For example,
+  alternating between 11 pm and 11 am should never give a usual bedtime of 5 am.
 
-Longer charts group the bars by week. The CSV always contains the individual dates.
+If more than half the selected dates come before the first night with times, the chart
+starts with that night so you can still see the individual bars. For more than 120 days
+on the chart, each bar represents a week. Stripes mark weeks where the bedtime or wake-up
+varies too much to draw one bar. Gray columns mean there were no times.
 
 ## Add your nights to a calendar
 

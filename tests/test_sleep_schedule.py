@@ -391,17 +391,68 @@ def test_too_few_nights_give_no_usual_time_or_shift():
     assert middle_summary(shift) == "Middle of the night: Mon-Fri **03:00** (3 nights) · Sat-Sun (1 night)"
 
 
-def test_missing_days_leave_out_the_last_one_until_it_syncs():
+def test_both_ends_of_the_selection_count_even_when_the_last_night_has_no_times():
     records = _nights([("23:00", "07:00")] * 6)
     records = records.drop(index=[1, 3])
     nights = nightly_schedule(records, ZONE)
     missing = missing_days(nights, MONDAY, date(2026, 6, 7))
-    assert missing.strftime("%m-%d").tolist() == ["06-02", "06-04"]
+    assert missing.strftime("%m-%d").tolist() == ["06-02", "06-04", "06-07"]
     assert coverage_note(nights, missing) == (
-        "4 of 6 days have main sleep times. Shaded days have none. "
+        "4 of 7 days have main sleep times. Shaded days have none. "
         "Nights use their Oura date, so Friday night counts as Saturday."
     )
     assert missing_days(nights, date(2026, 6, 6), date(2026, 6, 6)).empty
+    assert missing_days(nights, date(2026, 6, 7), date(2026, 6, 7)).tolist() == [pd.Timestamp("2026-06-07")]
+
+
+def test_export_keeps_unmeasured_dates_on_both_sides_of_new_year():
+    start, end = date(2026, 12, 29), date(2027, 1, 4)
+    records = _nights([("23:00", "07:00")] * 5, start + timedelta(days=1), offset="-05:00")
+    nights = nightly_schedule(records, ZONE)
+    missing = missing_days(nights, start, end)
+    assert coverage_note(nights, missing).startswith("5 of 7 days")
+    dates = pd.date_range(start, end)
+    rows = schedule_csv(nights, missing).decode().splitlines()[1:]
+    assert [line.split(",")[0] for line in rows] == dates.strftime("%Y-%m-%d").tolist()
+    assert rows[0] == "2026-12-29,,,,,," and rows[-1] == "2027-01-04,,,,,,"
+    assert len(sleep_events(records, ZONE, demo=False)) == 5
+    fig = _chart(nights, start, end)
+    assert list(pd.to_datetime(_trace(fig, "Details").x)) == list(dates)
+    assert list(pd.to_datetime(_trace(fig, "No times").x)) == [dates[0], dates[-1]]
+
+
+def test_displayed_margin_covers_at_least_half_the_displayed_nights_after_rounding():
+    # Rounding the median and the deviation independently used to show 23:02 ± 0 min, covering only one night.
+    times = [("23:00", "07:00")] * 2 + [("23:02", "07:02")] + [("23:03", "07:03")] * 3
+    nights = nightly_schedule(_nights(times), ZONE)
+    for column in ("bedtime", "wake"):
+        typical = usual_time(nights[column])
+        assert typical.margin == 1
+        assert (abs(nights[column] - typical.minutes) <= typical.margin).sum() >= 3
+
+
+def test_alternating_shifts_keep_every_night_without_inventing_a_typical_time():
+    nights = nightly_schedule(_nights([("23:00", "07:00"), ("11:00", "19:00")] * 7), ZONE)
+    assert usual_time(nights["bedtime"]) is None and usual_time(nights["wake"]) is None
+    shift = weekend_shift(nights)
+    assert shift.minutes is None and (shift.weekday_nights, shift.weekend_nights) == (10, 4)
+    assert _shift_text(shift)[0] == "Varies"
+    assert "Mon-Fri varies (10 nights)" in middle_summary(shift)
+    fig = _chart(nights, MONDAY, date(2026, 6, 14))
+    assert "Usual" not in {trace.name for trace in fig.data}
+    assert len(_trace(fig, "Details").x) == 14
+
+
+def test_usual_time_uses_the_same_three_hour_and_sixty_percent_cutoffs_as_the_annual_viewer():
+    assert usual_time(pd.Series([0, 0, 0, 181, 181])) is None
+    assert usual_time(pd.Series([0, 0, 0, 180, 181])).minutes == 0
+    assert usual_time(pd.Series([0, 0, 0, 1, 1420])).margin == 0
+
+
+def test_weekend_shift_is_the_short_way_around_the_clock():
+    assert WeekendShift(23 * 60, 30, 5, 2).minutes == 90
+    assert WeekendShift(30, 23 * 60, 5, 2).minutes == -90
+    assert _shift_text(WeekendShift(3 * 60, 15 * 60, 5, 2)) == ("12 h", "Opposite times")
 
 
 def test_clock_and_duration_text_round_across_the_hour():
@@ -483,6 +534,37 @@ def test_chart_starts_with_the_first_recorded_night():
     fig = _chart(nights, date(2026, 1, 1), date(2026, 6, 5))
     assert len(_trace(fig, "Details").x) == 5
     assert "No times" not in [trace.name for trace in fig.data]
+    missing = missing_days(nights, date(2026, 1, 1), date(2026, 6, 5))
+    assert len(schedule_csv(nights, missing).decode().splitlines()) == 157
+    assert "chart starts on 2026-06-01" in coverage_note(nights, missing)
+
+
+@pytest.mark.parametrize("skip", [7, 8])
+def test_chart_only_skips_the_leading_gap_when_it_takes_up_more_than_half_the_selection(skip):
+    end = MONDAY + timedelta(days=13)
+    records = _nights([("23:00", "07:00")] * (14 - skip), MONDAY + timedelta(days=skip))
+    nights = nightly_schedule(records, ZONE)
+    missing = missing_days(nights, MONDAY, end)
+    fig = _chart(nights, MONDAY, end)
+    assert len(_trace(fig, "Details").x) == (14 if skip == 7 else 6)
+    assert ("chart starts on" in coverage_note(nights, missing)) == (skip == 8)
+    assert len(schedule_csv(nights, missing).decode().splitlines()) == 15
+
+
+def test_inconsistent_weeks_are_not_drawn_as_a_single_sleep_or_marked_as_missing():
+    # Six time records per week, split between day and night, followed by one week without records.
+    records = _nights(([("23:00", "07:00"), ("11:00", "19:00")] * 3 + [("23:00", "07:00")]) * 18)
+    nights = nightly_schedule(records.drop(index=range(6, len(records), 7)), ZONE)
+    end = MONDAY + timedelta(days=132)
+    fig = _chart(nights, MONDAY, end)
+    details = _trace(fig, "Details").hovertext
+    assert len(details) == 19 and "Times vary" in details[0] and "6 nights" in details[0]
+    assert "No main sleep times" in details[-1]
+    assert len(_trace(fig, "No times").x) == 1
+    varying = _trace(fig, "Times vary")
+    assert len(varying.x) == 18 and varying.marker.pattern.shape == "/"
+    assert varying.marker.pattern.fillmode == "replace"
+    assert not any(trace.name == "Weekly median" and len(trace.x) for trace in fig.data)
 
 
 def test_long_period_uses_weekly_medians_and_shows_thin_and_empty_weeks():
@@ -576,7 +658,7 @@ def test_a_file_provider_only_has_to_return_rows_by_day():
 
     nights = nightly_schedule(Files().sleep_schedule(MONDAY, date(2026, 6, 4)), ZONE)
     assert _clocks(nights, "bedtime") == [("23:30",)] * 2
-    assert missing_days(nights, MONDAY, date(2026, 6, 4)).tolist() == [pd.Timestamp("2026-06-02")]
+    assert missing_days(nights, MONDAY, date(2026, 6, 4)).strftime("%m-%d").tolist() == ["06-02", "06-04"]
 
 
 def test_demo_has_a_local_schedule_without_an_offset_warning():
@@ -619,7 +701,7 @@ def test_postgres_reads_main_sleep_with_the_offset_of_its_samples(monkeypatch):
             assert _clocks(nights, "bedtime", "wake") == [("23:30", "07:00"), ("23:00", "07:00"), ("23:15", "07:00")]
             assert nights["away"].tolist() == [True, False, False]
             assert nights["assumed"].tolist() == [False, False, True]
-            assert missing_days(nights, MONDAY, date(2026, 6, 5)).tolist() == [pd.Timestamp("2026-06-03")]
+            assert missing_days(nights, MONDAY, date(2026, 6, 5)).strftime("%m-%d").tolist() == ["06-03", "06-05"]
             conn.rollback()
     finally:
         engine.dispose()
@@ -684,6 +766,34 @@ def test_page_shows_the_usual_times_the_shift_and_every_night(monkeypatch):
     assert table["Date"].tolist()[0] == "Sun 2026-06-14" and len(table) == 14
     gap = table[table["Date"] == "Thu 2026-06-04"].iloc[0]
     assert gap[["Bedtime", "Wake-up", "In bed", "Clock"]].isna().all()
+
+
+def test_page_holds_the_two_empty_ends_in_the_table_and_only_calls_today_pending(monkeypatch):
+    end = date(2026, 6, 7)
+    clocks = _nights([("23:00", "07:00")] * 5, date(2026, 6, 2))
+    monkeypatch.setattr("components.sleep_schedule._today_in_timezone", lambda zone: end)
+    page = _page(monkeypatch, clocks, end=end)
+    assert any(item.value.startswith("5 of 7 days") for item in page.caption)
+    assert "Today's sleep times may still arrive." in [item.value for item in page.caption]
+    page.session_state["sleep_schedule_nights"] = True
+    monkeypatch.setattr("components.sleep_schedule._today_in_timezone", lambda zone: end + timedelta(days=1))
+    page.run()
+    assert not page.exception
+    assert "Today's sleep times may still arrive." not in [item.value for item in page.caption]
+    table = next(item.value for item in page.dataframe if "Bedtime" in item.value)
+    assert table["Date"].tolist() == pd.date_range(MONDAY, end).strftime("%a %Y-%m-%d")[::-1].tolist()
+    assert table.iloc[[0, -1]].drop(columns="Date").isna().all().all()
+
+
+def test_one_variable_clock_does_not_hide_the_other_typical_time(monkeypatch):
+    # Sleep starts at 18:00 or 01:00, always ending at 08:00.
+    records = _nights([("18:00", "08:00"), ("01:00", "08:00")] * 7)
+    page = _page(monkeypatch, records)
+    html = _html(page)
+    assert "<dt>Usual bedtime</dt><dd>Varies</dd>" in html
+    assert "<dt>Usual wake-up</dt><dd>08:00</dd>" in html
+    assert "Needs 5 nights" not in html
+    assert any("60%" in item.value for item in page.caption)
 
 
 def test_page_explains_a_short_or_empty_period(monkeypatch):

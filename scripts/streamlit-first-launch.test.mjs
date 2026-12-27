@@ -764,6 +764,46 @@ test("Sleep keeps awake samples through the repeated hour and scopes the chart w
   assert.equal(await page.getByTestId("stException").count(), 0);
 });
 
+test("Sleep keeps both ends of a sparse schedule and does not invent a typical time between shifts", async (t) => {
+  const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 320, height: 844 }, timezoneId: "America/Toronto" });
+  const main = page.getByTestId("stMain");
+  await page.goto(baseUrl + "/Sleep");
+  await main.getByText("Open an Oura export (beta)", { exact: true }).click();
+  const day = (i) => new Date(Date.UTC(2025, 11, 17 + i)).toISOString().slice(0, 10);
+  const entries = ["day;type;total_sleep_duration;bedtime_start;bedtime_end"];
+  // The two weeks straddle New Year. Both groups contain the same number of day and night shifts.
+  for (let i = 5; i < 19; i++) {
+    const start = i % 2 ? day(i - 1) + "T23:00" : day(i) + "T11:00";
+    const end = day(i) + (i % 2 ? "T07:00" : "T19:00");
+    entries.push(day(i) + ";long_sleep;25200;" + start + ":00-05:00;" + end + ":00-05:00");
+  }
+  entries.push(day(30) + ";long_sleep;25200;;");
+  await selectFiles(main, [file("sleepmodel.csv", entries.join("\n"))]);
+  await main.getByText(/14 of 31 days have main sleep times/).waitFor();
+  const cards = main.locator("dl.sleep-schedule");
+  assert.deepEqual(await cards.locator("dd:first-of-type").allTextContents(), ["Varies", "Varies", "Varies"]);
+  assert.ok(await cards.locator("dd, dt").evaluateAll(els => els.every(el => el.scrollWidth <= el.clientWidth + 1)));
+  const graph = main.locator(".js-plotly-plot").filter({ hasText: "Bedtime to Wake-up" });
+  await graph.scrollIntoViewIfNeeded();
+  const labels = await graph.evaluate(el => el.data.find(t => t.name === "Details").hovertext);
+  assert.equal(labels.length, 31);
+  assert.match(labels[0], /Dec 17, 2025.*No main sleep times/);
+  assert.match(labels[30], /Jan 16, 2026.*No main sleep times/);
+  await main.getByText("See every bedtime and wake-up", { exact: true }).click();
+  const pending = page.waitForEvent("download");
+  await main.getByRole("button", { name: "Download sleep schedule CSV" }).click();
+  const csv = await text(await (await pending).createReadStream());
+  const rows = csv.trim().split("\n").slice(1);
+  assert.deepEqual(rows.map(row => row.split(",")[0]), Array.from({ length: 31 }, (_, i) => day(i)));
+  for (let i = 0; i <= 30; i++) {
+    if (i < 5 || i > 18) assert.equal(rows[i], day(i) + ",,,,,,");
+    else assert.equal(rows[i].split(",")[1], i % 2 ? "23:00" : "11:00");
+  }
+  assert.equal(await page.getByTestId("stException").count(), 0);
+});
+
 test("Sleep shows the nightly latency beside its average and leaves unmeasured dates blank in the CSV", async (t) => {
   const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
   t.after(() => browser.close());

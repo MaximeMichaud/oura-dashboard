@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Keep every selected date in the sleep schedule CSV and table. Mark widely split schedules as “Varies” and calculate the ± margin from the displayed times.
 * Stop the background importer with `make down` and include its output in `make logs` after guided setup.
 * Open CSVs up to the full 32 MiB limit for Oura exports and 1 MiB for watch comparisons in Streamlit.
 * Let `make setup` reuse the callback port after an Oura connection closes. A program still listening on the port blocks setup.

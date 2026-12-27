@@ -27,6 +27,7 @@ from data.sleep_schedule import (
 import streamlit as st
 from components.charts import COMPACT_TOOLBAR, calendar_ticks
 from components.exports import _prefix, download_csv
+from components.sidebar import _today_in_timezone
 
 # Distinct for color-blind readers on the light and dark themes.
 _COLORS = {"Mon-Fri": "#3987e5", "Sat-Sun": "#d95926"}
@@ -64,9 +65,14 @@ def show_schedule(provider, start: date, end: date, timezone: str) -> None:
     bedtime, wake = usual_time(nights["bedtime"]), usual_time(nights["wake"])
     shift = weekend_shift(nights)
     st.html(_cards(bedtime, wake, shift))
-    if bedtime and wake:
+    if bedtime or wake:
         st.caption(
-            f"Medians of {len(nights)} main sleeps, without naps. At least half of them are within the ± margin."
+            f"Medians of {len(nights)} main sleeps, excluding naps. Each ± margin covers at least half the times shown."
+        )
+    if (len(nights) >= MIN_NIGHTS and not (bedtime and wake)) or shift.varies:
+        st.caption(
+            "Varies means the times are too spread out to show a usual time. "
+            "More than 60% of the readings must be within three hours of the median."
         )
     summary = middle_summary(shift)
     st.markdown(summary)
@@ -80,6 +86,8 @@ def show_schedule(provider, start: date, end: date, timezone: str) -> None:
         alt=f"Bedtime to wake-up for {_count(len(nights), 'night')}. {usual}{summary.replace('**', '')}",
     )
     st.caption(coverage_note(nights, missing))
+    if st.session_state.get("provider_mode") != "export" and pd.Timestamp(_today_in_timezone(timezone)) in missing:
+        st.caption("Today's sleep times may still arrive.")
     st.caption(clock_note(nights, timezone))
     # Keep the daily rows and their downloads out of the initial page load.
     section = st.expander("See every bedtime and wake-up", key="sleep_schedule_nights", on_change="rerun")
@@ -100,8 +108,12 @@ def _cards(bedtime: Usual | None, wake: Usual | None, shift: WeekendShift) -> st
     """Three figures side by side, even on a narrow phone. The text only holds fixed labels and numbers."""
     cards = []
     for label, usual in (("Usual bedtime", bedtime), ("Usual wake-up", wake)):
-        value = clock_text(usual.minutes) if usual else "N/A"
-        cards.append((label, value, f"± {duration_text(usual.margin)}" if usual else f"Needs {MIN_NIGHTS} nights"))
+        if usual:
+            cards.append((label, clock_text(usual.minutes), f"± {duration_text(usual.margin)}"))
+        elif shift.weekday_nights + shift.weekend_nights < MIN_NIGHTS:
+            cards.append((label, "N/A", f"Needs {MIN_NIGHTS} nights"))
+        else:
+            cards.append((label, "Varies", "No usual time"))
     cards.append(("Weekend shift", *_shift_text(shift)))
     body = "".join(f"<div><dt>{label}</dt><dd>{value}</dd><dd>{note}</dd></div>" for label, value, note in cards)
     return f'{_STYLE}<dl class="sleep-schedule">{body}</dl>'
@@ -109,8 +121,12 @@ def _cards(bedtime: Usual | None, wake: Usual | None, shift: WeekendShift) -> st
 
 def _shift_text(shift: WeekendShift) -> tuple[str, str]:
     minutes = shift.minutes
+    if shift.varies:
+        return "Varies", "No usual midpoint"
     if minutes is None:
         return "N/A", f"Needs {MIN_GROUP} nights in each group"
+    if abs(minutes) == 12 * 60:
+        return "12 h", "Opposite times"
     if not minutes:
         return "0 min", "Same on Sat-Sun"
     return f"{'+' if minutes > 0 else '-'}{duration_text(abs(minutes))}", (
@@ -126,6 +142,8 @@ def middle_summary(shift: WeekendShift) -> str:
         ("Sat-Sun", shift.weekend, shift.weekend_nights),
     ):
         clock = f"**{clock_text(middle)}** " if middle is not None else ""
+        if middle is None and nights >= MIN_GROUP:
+            clock = "varies "
         parts.append(f"{label} {clock}({_count(nights, 'night')})")
     return "Middle of the night: " + " · ".join(parts)
 
@@ -135,13 +153,19 @@ def middle_summary(shift: WeekendShift) -> str:
 
 def coverage_note(nights: pd.DataFrame, missing: pd.DatetimeIndex) -> str:
     """Count the recorded days and explain how the chart shows them."""
-    note = f"{len(nights)} of {_count(len(nights) + len(missing), 'day')} have main sleep times. "
-    if _by_week(nights, missing):
+    total = len(nights) + len(missing)
+    verb = "has" if total == 1 else "have"
+    note = f"{len(nights)} of {_count(total, 'day')} {verb} main sleep times. "
+    days = _chart_days(nights, missing)
+    if len(days) < total:
+        note += f"The chart starts on {days[0]:%Y-%m-%d}. The table and CSV include earlier dates. "
+    if len(days) > _MAX_NIGHT_BARS:
         return note + (
             "Each bar is a week, from its median bedtime to its median wake-up. "
+            "Stripes mark weeks with no typical bedtime or wake-up. "
             f"Faded weeks have fewer than {_FULL_WEEK} nights. Shorter periods show every night."
         )
-    if len(missing.intersection(_calendar(nights, missing))):
+    if len(missing.intersection(days)):
         note += "Shaded days have none. "
     return note + "Nights use their Oura date, so Friday night counts as Saturday."
 
@@ -175,12 +199,15 @@ def clock_note(nights: pd.DataFrame, timezone: str) -> str:
 
 
 def _calendar(nights: pd.DataFrame, missing: pd.DatetimeIndex) -> pd.DatetimeIndex:
-    """Every day from the first night. Earlier days usually mean there was no ring yet."""
-    return pd.date_range(nights["day"].iloc[0], max([nights["day"].iloc[-1], *missing[-1:]]), name="Date")
+    """Keep one row per selected day even before the first recorded night."""
+    return pd.DatetimeIndex(nights["day"]).union(missing).rename("Date")
 
 
-def _by_week(nights: pd.DataFrame, missing: pd.DatetimeIndex) -> bool:
-    return len(_calendar(nights, missing)) > _MAX_NIGHT_BARS
+def _chart_days(nights: pd.DataFrame, missing: pd.DatetimeIndex) -> pd.DatetimeIndex:
+    """Keep a long history before the first night from squeezing the measured nights into a single bar."""
+    days = _calendar(nights, missing)
+    from_first = days[days >= nights["day"].iloc[0]]
+    return from_first if 2 * len(from_first) < len(days) else days
 
 
 def _clock_axis(starts: pd.Series, ends: pd.Series) -> dict:
@@ -226,34 +253,40 @@ def _night_bars(nights: pd.DataFrame, days: pd.DatetimeIndex) -> tuple[list[go.B
 def _week_bars(weeks: pd.DataFrame, starts: pd.DatetimeIndex) -> tuple[list[go.Bar], list[str], list[str]]:
     """The same for weekly medians, where one color is enough."""
     color = _COLORS["Mon-Fri"]
+    typical = weeks.dropna(subset=["bedtime", "wake"])
     bar = go.Bar(
-        x=weeks["week"] + pd.Timedelta(days=3),
-        base=weeks["bedtime"],
-        y=_bar_lengths(weeks),
+        x=typical["week"] + pd.Timedelta(days=3),
+        base=typical["bedtime"],
+        y=_bar_lengths(typical),
         width=5.5 * _DAY_MS,
         name="Weekly median",
-        marker=dict(color=color, opacity=[1 if nights >= _FULL_WEEK else 0.45 for nights in weeks["nights"]]),
+        marker=dict(color=color, opacity=[1 if nights >= _FULL_WEEK else 0.45 for nights in typical["nights"]]),
     )
     text = {
         week.week: f"<b>{clock_text(week.bedtime)} to {clock_text(week.wake)}</b>"
         f"<br>Median of {_count(week.nights, 'night')}"
-        for week in weeks.itertuples()
+        for week in typical.itertuples()
     }
+    for week in weeks.drop(index=typical.index).itertuples():
+        text[week.week] = f"Times vary · {_count(week.nights, 'night')}"
     details = [f"Week of {week:%b %d, %Y}<br>{text.get(week, 'No main sleep times')}" for week in starts]
-    return [bar], details, [color if week in text else _NEUTRAL for week in starts]
+    bars = [] if typical.empty else [bar]
+    return bars, details, [color if week in text else _NEUTRAL for week in starts]
 
 
 def schedule_chart(
     nights: pd.DataFrame, missing: pd.DatetimeIndex, bedtime: Usual | None, wake: Usual | None
 ) -> go.Figure:
     """One floating bar per night, or per week over a long period. A gap keeps its place, shaded, without a bar."""
-    slots = _calendar(nights, missing)
+    slots = _chart_days(nights, missing)
     rows, recorded, days = nights, nights["day"], 1
-    if _by_week(nights, missing):
+    if len(slots) > _MAX_NIGHT_BARS:
         rows, slots, days = weekly_medians(nights), pd.DatetimeIndex(week_starts(slots).unique()), 7
         recorded = rows["week"]
     bars, details, colors = _night_bars(rows, slots) if days == 1 else _week_bars(rows, slots)
-    axis = _clock_axis(rows["bedtime"], rows["bedtime"] + _bar_lengths(rows))
+    typical = rows.dropna(subset=["bedtime", "wake"])
+    bounds = nights if typical.empty else typical
+    axis = _clock_axis(bounds["bedtime"], bounds["bedtime"] + _bar_lengths(bounds))
     high, low = axis["range"]
     middles = slots + pd.Timedelta(days=days // 2)
     full = dict(base=high, width=days * _DAY_MS)  # From the bottom of the plot to its top.
@@ -262,6 +295,10 @@ def schedule_chart(
     if len(gaps):
         shade = dict(color="rgba(136,136,136,0.22)")
         bars.append(go.Bar(x=gaps, y=[low - high] * len(gaps), name="No times", marker=shade, **full))
+    if days == 7 and len(typical) != len(rows):
+        x = rows.drop(index=typical.index)["week"] + pd.Timedelta(days=3)
+        shade = dict(color=_COLORS["Mon-Fri"], pattern=dict(shape="/", fillmode="replace", solidity=0.25))
+        bars.append(go.Bar(x=x, y=[low - high] * len(x), name="Times vary", marker=shade, **full))
     fig = go.Figure(bars)
     fig.update_traces(marker_line_width=0, hoverinfo="skip")
 

@@ -24,7 +24,7 @@ class Usual(NamedTuple):
 
 
 class WeekendShift(NamedTuple):
-    """Median middle of the night in each group, None when the group is too small."""
+    """Median midpoint in each group, None for too few nights or no typical time."""
 
     weekday: int | None
     weekend: int | None
@@ -32,9 +32,16 @@ class WeekendShift(NamedTuple):
     weekend_nights: int
 
     @property
+    def varies(self) -> bool:
+        return (self.weekday is None and self.weekday_nights >= MIN_GROUP) or (
+            self.weekend is None and self.weekend_nights >= MIN_GROUP
+        )
+
+    @property
     def minutes(self) -> int | None:
-        # Subtract the displayed medians so the difference always matches them.
-        return None if self.weekday is None or self.weekend is None else self.weekend - self.weekday
+        if self.weekday is None or self.weekend is None:
+            return None
+        return _clock_delta(self.weekend, self.weekday)
 
 
 class _Sleep(NamedTuple):
@@ -140,20 +147,38 @@ def _whole_days_to_center(middles: np.ndarray) -> np.ndarray:
     return np.rint((center - middles) / DAY_MINUTES) * DAY_MINUTES
 
 
-def usual_time(minutes: pd.Series) -> Usual | None:
-    """Median and median distance to it. One late night barely moves either."""
-    if len(minutes) < MIN_NIGHTS:
+def _clock_delta(minutes, center):
+    """Shortest difference on the clock, even when two times straddle midnight."""
+    return (minutes - center + DAY_MINUTES // 2) % DAY_MINUTES - DAY_MINUTES // 2
+
+
+def _typical_time(minutes: pd.Series, minimum: int = 1) -> float | None:
+    """Match the annual viewer. A median between opposite work shifts can be hours from either."""
+    if len(minutes) < minimum:
         return None
-    median = minutes.median()
-    return Usual(round(median), round((minutes - median).abs().median()))
+    values = minutes.to_numpy()
+    center = float(np.median(values))
+    close = abs(_clock_delta(values, center)) <= 180
+    return center if close.sum() * 5 > len(values) * 3 else None
+
+
+def usual_time(minutes: pd.Series) -> Usual | None:
+    """Measure the margin on the same minute clock as the card and the CSV."""
+    center = _typical_time(minutes, MIN_NIGHTS)
+    if center is None:
+        return None
+    displayed = round(center)
+    distances = abs(_clock_delta(minutes.round(), displayed))
+    return Usual(displayed, round(distances.median()))
 
 
 def weekend_shift(nights: pd.DataFrame) -> WeekendShift:
     """Compare the middle of the night on Saturday and Sunday dates with the other days."""
     weekend = is_weekend(nights["day"])
     groups = [nights.loc[~weekend, "middle"], nights.loc[weekend, "middle"]]
-    medians = [round(group.median()) if len(group) >= MIN_GROUP else None for group in groups]
-    return WeekendShift(*medians, *(len(group) for group in groups))
+    medians = (_typical_time(group, MIN_GROUP) for group in groups)
+    displayed = [round(center) if center is not None else None for center in medians]
+    return WeekendShift(*displayed, *(len(group) for group in groups))
 
 
 def is_weekend(days: pd.Series) -> pd.Series:
@@ -166,16 +191,19 @@ def week_starts(days) -> pd.Series:
 
 
 def weekly_medians(nights: pd.DataFrame) -> pd.DataFrame:
-    """Median bedtime, wake-up and time in bed for each week that has a night, with the number of nights."""
+    """Keep the weekly counts even when the two ends of a bar would not represent the nights."""
     weeks = nights.assign(week=week_starts(nights["day"]).to_numpy()).groupby("week", as_index=False)
     return weeks.agg(
-        bedtime=("bedtime", "median"), wake=("wake", "median"), in_bed=("in_bed", "median"), nights=("day", "count")
+        bedtime=("bedtime", _typical_time),
+        wake=("wake", _typical_time),
+        in_bed=("in_bed", "median"),
+        nights=("day", "count"),
     )
 
 
 def missing_days(nights: pd.DataFrame, start: date, end: date) -> pd.DatetimeIndex:
-    """Days without a night. The last day is left out because its night may not have synced yet."""
-    return pd.date_range(start, end - timedelta(days=1)).difference(pd.DatetimeIndex(nights["day"]))
+    """All dates without times in the inclusive selection, including either boundary."""
+    return pd.date_range(start, end).difference(pd.DatetimeIndex(nights["day"]))
 
 
 def clock_text(minutes: float) -> str:
