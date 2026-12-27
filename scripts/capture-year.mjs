@@ -27,7 +27,7 @@ try {
   // Give the link card a title and a short description readable when scaled down.
   await page.addStyleTag({
     content: `
-  .wrap{width:1064px} .top{height:0;border:0;position:relative;top:72px}
+  .wrap{width:1064px} .top{min-height:0;height:0;flex-wrap:nowrap;border:0;position:relative;top:72px}
   nav, .intro .actions, .private, .apple-link, .feature, .formats, .daily-option, .more, footer{display:none}
   .brand{font-size:25px;gap:11px} .brand svg{width:38px;height:38px}
   .intro{grid-template-columns:48fr 52fr;height:630px;min-height:0;padding:0}

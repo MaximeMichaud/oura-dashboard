@@ -1551,6 +1551,63 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.click("#clear");
     });
 
+    await t.test("enlarged French text fits offline with browser storage disabled", async () => {
+      const small = await context.newPage();
+      try {
+        await small.setViewportSize({ width: 320, height: 640 });
+        await small.addInitScript(() => {
+          window.storageAttempts = [];
+          for (const name of ["localStorage", "sessionStorage", "indexedDB", "caches"]) {
+            Object.defineProperty(window, name, {
+              get() {
+                window.storageAttempts.push(name);
+                throw new DOMException("Storage is disabled", "SecurityError");
+              },
+            });
+          }
+        });
+        await small.goto(viewer.href + "?lang=fr");
+        const overflow = () =>
+          small.evaluate(() => {
+            const root = document.querySelector("dialog[open]") || document.documentElement;
+            return root.scrollWidth - root.clientWidth;
+          });
+        await small.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+        assert.equal(await overflow(), 0, "opening screen");
+        await small.setInputFiles("#picker", {
+          name: "sleepmodel.csv",
+          mimeType: "text/csv",
+          buffer: sleepYearExample("2026-12-26").buffer,
+        });
+        await small.waitForSelector("#results");
+        assert.equal(await small.inputValue("#year"), "2026");
+        assert.match(await small.innerText("#coverage"), /318/);
+        await small.getByRole("button", { name: "Sommeil profond", exact: true }).click();
+        await small.selectOption("#scope", "8");
+        const circle = await small.locator("#wheel").boundingBox();
+        const value = await small.locator("#center-value").boundingBox();
+        assert.ok(Math.abs(circle.width - circle.height) < 1);
+        assert.ok(Math.abs(value.y + value.height / 2 - circle.y - circle.height / 2) < 1);
+        const heading = await small.locator("#center-label").boundingBox();
+        const caption = await small.locator("#center-caption").boundingBox();
+        assert.ok(heading.y + heading.height <= circle.y + 1 && caption.y >= circle.y + circle.height - 1);
+        await small.locator("#relations summary").press("Enter");
+        await small.waitForSelector("#relation-plot canvas");
+        assert.equal(await overflow(), 0, "report and correlations");
+        for (const id of ["poster", "export"]) {
+          await small.locator("#" + id).press("Enter");
+          await small.waitForSelector("dialog[open]");
+          assert.equal(await overflow(), 0, id);
+          await small.keyboard.press("Escape");
+        }
+        await small.locator("#clear").press("Enter");
+        await small.waitForSelector("#choose");
+        assert.deepEqual(await small.evaluate(() => window.storageAttempts), []);
+      } finally {
+        await small.close();
+      }
+    });
+
     assert.deepEqual(network, []);
     assert.deepEqual(errors, []);
     assert.deepEqual(await context.storageState({ indexedDB: true }), { cookies: [], origins: [] });

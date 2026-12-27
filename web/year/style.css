@@ -10,7 +10,7 @@
   --paper: #111f29;
   --serif: Georgia, "Times New Roman", serif;
   font:
-    16px/1.55 -apple-system,
+    100%/1.55 -apple-system,
     BlinkMacSystemFont,
     "Segoe UI",
     system-ui,
@@ -26,6 +26,7 @@
 body {
   margin: 0;
   min-height: 100svh;
+  container: layout / inline-size;
   background: radial-gradient(85% 90% at 75% 31%, #15233262, transparent 77%);
   display: flex;
   flex-direction: column;
@@ -123,6 +124,8 @@ button {
   justify-content: center;
   gap: 0.63em;
   font-weight: 560;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   min-height: 42px;
   line-height: 1.25;
 }
@@ -144,7 +147,8 @@ footer,
   gap: 18px;
 }
 .top {
-  height: 92px;
+  flex-wrap: wrap;
+  min-height: 92px;
   border-bottom: 1px solid var(--line);
 }
 .brand {
@@ -190,7 +194,7 @@ footer svg {
 }
 .intro {
   display: grid;
-  grid-template-columns: 48fr 52fr;
+  grid-template-columns: minmax(0, 48fr) minmax(0, 52fr);
   align-items: center;
   padding: clamp(36px, 4vw, 76px) 0;
   min-height: clamp(555px, 47vw, 752px);
@@ -218,7 +222,7 @@ footer svg {
   background: currentColor;
 }
 .intro h1 {
-  font-size: clamp(4.5rem, 7.65vw, 7.42rem);
+  font-size: min(7.65vw, 7.42rem);
   font-weight: 525;
   letter-spacing: -0.066em;
   line-height: 0.98;
@@ -230,7 +234,7 @@ footer svg {
   color: var(--mint);
 }
 :lang(fr) .intro h1 {
-  font-size: clamp(3.3rem, 6.8vw, 6.6rem);
+  font-size: min(6.8vw, 6.6rem);
 }
 .lead {
   font-size: clamp(1rem, 1.42vw, 1.21rem);
@@ -350,10 +354,6 @@ footer svg {
   margin-top: 2px;
   font-size: 0.94rem;
 }
-.more button {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-}
 .questions {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
@@ -465,6 +465,7 @@ main {
   border-color: #ffb89b;
 }
 dialog {
+  overflow-wrap: anywhere;
   background: var(--paper);
   color: var(--ink);
   border: 1px solid #385461;
@@ -510,6 +511,7 @@ dialog a {
 dialog .primary,
 dialog .secondary {
   margin-top: 9px;
+  padding-inline: min(1.42em, 6vw);
 }
 #apple-dialog {
   width: min(92vw, 510px);
@@ -772,6 +774,10 @@ select option {
   gap: clamp(26px, 5vw, 78px);
   padding: 27px 0 42px;
 }
+.figure,
+.insights {
+  container: layout / inline-size;
+}
 .figure {
   align-self: start;
   text-align: center;
@@ -812,6 +818,7 @@ select option {
 }
 .center span {
   color: var(--sub);
+  padding-inline: 0.4em;
   font-size: clamp(0.72rem, 7.4cqw, 1.12rem);
   line-height: 1.32;
   text-wrap: balance;
@@ -874,6 +881,10 @@ select option {
   line-height: 1.5;
   color: var(--muted);
 }
+.scrub,
+.scope {
+  flex-wrap: wrap;
+}
 .scrub {
   margin-top: 14px;
 }
@@ -889,7 +900,7 @@ input[type="date"],
   background: var(--paper);
   padding: 7px 10px;
   font-size: 0.9rem;
-  height: 40px;
+  min-height: 40px;
   min-width: 0;
 }
 input[type="date"] {
@@ -933,7 +944,7 @@ input[type="date"] {
 }
 .pair {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
   gap: 10px;
   padding-top: 17px;
 }
@@ -1140,7 +1151,7 @@ th {
   column-gap: 14px;
 }
 .plot output span {
-  white-space: nowrap;
+  text-wrap: balance;
 }
 .plot .hint {
   margin: 5px auto 0;
@@ -1251,10 +1262,10 @@ th {
     width: 91%;
   }
   .intro {
-    grid-template-columns: 1fr 0.9fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
   }
   .intro h1 {
-    font-size: clamp(4rem, 8.3vw, 5.7rem);
+    font-size: min(8.3vw, 5.7rem);
   }
   .intro .actions {
     gap: 9px 16px;
@@ -1266,7 +1277,7 @@ th {
     font-size: 0.88rem;
   }
   .top {
-    height: 78px;
+    min-height: 78px;
   }
   .report-head {
     flex-wrap: wrap;
@@ -1383,7 +1394,7 @@ th {
 }
 @media (max-width: 560px) {
   .top {
-    height: 68px;
+    min-height: 68px;
   }
   .brand {
     font-size: 1rem;
@@ -1646,6 +1657,95 @@ th {
   }
   #months button {
     font-size: 0.61rem;
+  }
+}
+/* Allow text-only zoom without shrinking the type or clipping the controls. */
+@container layout (width < 20rem) {
+  .top {
+    padding-block: 8px;
+    row-gap: 0;
+  }
+  .feature {
+    max-width: 60%;
+  }
+  .relation-inputs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .relation-inputs label,
+  .relation-inputs label:last-child {
+    display: block;
+  }
+  dialog .primary svg,
+  dialog .secondary svg {
+    display: none;
+  }
+  /* Move the labels clear of the ring. The plotted circle stays square. */
+  .dial {
+    width: 100%;
+    margin: auto;
+    aspect-ratio: auto;
+    display: grid;
+    grid-template-columns: 100%;
+  }
+  .center {
+    display: contents;
+    container-type: normal;
+  }
+  #wheel,
+  #center-value {
+    grid-area: 2 / 1;
+    place-self: center;
+  }
+  #wheel {
+    height: auto;
+  }
+  #center-value {
+    font-size: 9cqw;
+  }
+  #center-value.wide {
+    font-size: 6cqw;
+  }
+  .center span {
+    font-size: 0.8rem;
+  }
+  .legend {
+    flex-wrap: wrap;
+  }
+  .legend #gap {
+    border: 0;
+    padding: 0;
+  }
+  .scrub {
+    display: grid;
+    grid-template-columns: 40px 1fr 40px;
+  }
+  .date-wrap {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .scrub input {
+    max-width: 100%;
+    width: 100%;
+  }
+  #next {
+    grid-row: 2;
+    grid-column: 3;
+  }
+  .section-head {
+    flex-wrap: wrap;
+  }
+  .section-head #week-change,
+  #baseline {
+    max-width: 100%;
+    text-align: left;
+  }
+  #months {
+    grid-template-columns: repeat(6, 1fr);
+    height: auto;
+    grid-auto-rows: calc(108px + 1em);
+  }
+  #months button {
+    font-size: min(0.8rem, 6cqw);
   }
 }
 @media (prefers-reduced-motion: reduce) {
