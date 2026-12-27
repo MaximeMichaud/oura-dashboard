@@ -126,8 +126,10 @@ then narrow the view to a month. Tap a point or use the arrow keys to check the 
 
 ![Wake-up time and sleep duration on 318 synthetic nights in 2026](images/sleep-correlations.png)
 
-Only nights with both readings count. **Save paired readings CSV** contains the points in
-the current view, with dates, units in the headers and clock times in 24-hour format.
+In this example, all 318 nights in 2026 have both readings. Only 290 have a matching date
+in 2025. The scatter plot uses all 318 because it pairs two readings from the same night.
+**Save paired readings CSV** contains the points in the current view, with dates, units in
+the headers and clock times in 24-hour format.
 
 * **Spearman's ρ** compares how the two measures rank the nights. A value near +1 means
   higher values tend to go together. Near −1, the order tends to reverse. A value near

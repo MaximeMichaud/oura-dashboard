@@ -1358,6 +1358,15 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
           assert.deepEqual(await groups(), ["290 nights", "290 nights"]);
           assert.deepEqual(await page.locator("#periods b").allTextContents(), ["6 h 48", "7 h 18"]);
           assert.equal(await label("#change"), "30 min longer");
+          // The correlation screenshot uses all measured nights, including dates
+          // without a match in the previous year. Equal wake times stay together.
+          await page.click("#relations summary");
+          await page.selectOption("#relation-x", "wake");
+          assert.match(await label("#relation-count"), /318 of 318/);
+          assert.match(await label("#relation-score"), /\+0\.73/);
+          assert.deepEqual(await page.locator("#relation-split b").allTextContents(), ["6 h 53", "7 h 39"]);
+          assert.deepEqual(await page.locator("#relation-split small").allTextContents(), ["158 nights", "160 nights"]);
+          await page.click("#relations summary");
         }
         await page.click("#night-table summary");
         await page.locator("#night-table tbody tr").last().waitFor();

@@ -4,12 +4,14 @@ import re
 import runpy
 import sys
 from datetime import date, timedelta
+from statistics import mean
 from unittest.mock import Mock
 
 import pytest
 from components import period_report
 from components.period_report import MEASURES, download_report, render_report
-from data.periods import FIELDS
+from data import demo_provider
+from data.periods import FIELDS, read_days
 
 READINGS = {"sleep_score": 80, "readiness_score": 75, "steps": 8000, "sleep_seconds": 25200, "hrv_ms": 42.5}
 
@@ -39,6 +41,21 @@ def _row(html, metric):
 def test_every_compared_measurement_has_a_name_and_a_unit():
     assert set(MEASURES) == set(FIELDS)
     assert all(measure.unit for measure in MEASURES.values())
+
+
+def test_printed_example_uses_the_original_hrv_values_before_rounding(monkeypatch):
+    """Reproduce the README report, including the two means explained in docs/exports.md."""
+    monkeypatch.setattr(demo_provider, "date", Mock(today=lambda: date(2026, 12, 27)))
+    days = read_days(demo_provider.DemoProvider(), date(2026, 11, 27), date(2026, 12, 26))
+    first, second = days[:15], days[15:]
+    assert round(mean(day["hrv_ms"] for day in first), 3) == 49.32
+    assert round(mean(day["hrv_ms"] for day in second), 3) == 44.753
+
+    text = _text(render_report(first, second, demo=True))
+    assert text.count("15 of 15 days") == 10
+    assert "6 h 56 min" in text and "7 h 05 min" in text and "+9 min" in text
+    # Subtracting the displayed averages would give -4.5 ms.
+    assert "49.3 ms" in text and "44.8 ms" in text and "\N{MINUS SIGN} 4.6 ms" in text
 
 
 def test_averages_show_units_counts_and_the_second_minus_the_first():

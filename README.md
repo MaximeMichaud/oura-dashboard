@@ -11,7 +11,8 @@ self-host the dashboard with Streamlit, Grafana and PostgreSQL to track sleep, H
 
 [![Oura sleep year. The ring shows 318 nights in 2026. The comparison uses 290 matching dates in 2025 and 2026.](docs/images/sleep-year.png)](https://maximemichaud.github.io/oura-dashboard/)
 
-*Screenshots use synthetic records for privacy. The viewer starts empty. Your ZIP or CSV stays on your device.*
+*On the 290 dates recorded in both years, median sleep rose from 6 h 48 to 7 h 18.
+The screenshots use synthetic data. The viewer starts empty and your files stay on your device.*
 
 ## Quick start
 
@@ -61,6 +62,9 @@ can generate it with `./oura year --previous --daily`.
 
 <details>
 <summary>See how wake-up time and sleep duration compare across 318 sample nights</summary>
+
+All 318 nights in 2026 have a wake-up time and a sleep duration. The 158 nights with earlier
+wake-ups had a median of 6 h 53 asleep. The other 160 had a median of 7 h 39.
 
 [![Scatter plot of time asleep against wake-up time, with two group medians. Synthetic data.](docs/images/sleep-correlations.png)](docs/sleep-year.md#explore-correlations)
 
@@ -140,6 +144,9 @@ file or print it to PDF.
 <details>
 <summary>Preview a one-page report with daily ranges, averages and coverage</summary>
 
+In this example, the second period averaged **9 minutes more sleep** per night. Both periods
+had a reading on all 15 days. [How to read the differences](docs/exports.md#compare-two-periods)
+
 ![Printable comparison of two 15-day periods using synthetic data](docs/images/period-report.png)
 
 </details>
@@ -213,7 +220,7 @@ With CSV files, you can explore the home page, Overview, Sleep, Readiness and Ac
 depending on [which files you open](docs/setup.md#open-an-oura-export). Body, Heart Rate,
 Context and Ring use the API or a synced database.
 
-![Grafana Overview with scores, steps and sleep phases across 30 days](docs/images/grafana.png)
+![Grafana Overview with sleep and readiness scores, steps and sleep phases in the Last 30 days view](docs/images/grafana.png)
 
 | Page | In Streamlit |
 | --- | --- |

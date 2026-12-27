@@ -127,8 +127,10 @@ les flèches pour retrouver la date. Les deux mesures viennent toujours de la m�
 
 ![Heure du lever et durée du sommeil sur 318 nuits fictives de 2026](images/sleep-correlations.png)
 
-Seules les nuits avec les deux mesures comptent. **Enregistrer les paires CSV** conserve les points
-affichés, avec les dates, les unités dans les en-têtes et les heures au format 24 heures.
+Dans cet exemple, les 318 nuits de 2026 ont les deux mesures. Seules 290 ont aussi une mesure
+à la même date en 2025. Le graphique utilise les 318 nuits, car il compare deux mesures d’une
+même nuit. **Enregistrer les paires CSV** conserve les points affichés, les dates, les unités
+dans les en-têtes et les heures au format 24 heures.
 
 * **Le coefficient de Spearman ρ** compare le classement des nuits selon les deux mesures.
   Près de +1, les valeurs élevées vont souvent de pair. Près de −1, le classement tend à
