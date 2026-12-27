@@ -160,3 +160,82 @@ test("the activity explorer uses the uploaded intervals and distinguishes equal 
   assert.equal(await page.getByTestId("stException").count(), 0);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2), false);
 });
+
+test("file sessions start on the browser clock and clearing removes their prepared downloads", async (t) => {
+  const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
+  t.after(() => browser.close());
+  const fileZone = async (timezoneId, query, hrv) => {
+    const page = await browser.newPage({ timezoneId, viewport: { width: 1340, height: 920 } });
+    const main = page.getByTestId("stMain");
+    const waitForIdle = () => page.locator('[data-testid="stApp"][data-test-script-state="notRunning"]').waitFor();
+    await page.goto(baseUrl + "/" + query);
+    await main.getByText("Open an Oura export (beta)", { exact: true }).click();
+    const rows = ["day;type;total_sleep_duration;average_hrv;bedtime_start;bedtime_end"];
+    rows.push(`2026-03-29;long_sleep;24600;${hrv};2026-03-28T22:19:00+01:00;2026-03-29T06:45:00+02:00`);
+    await selectFiles(main, [file("sleepmodel.csv", rows.join("\n"))]);
+    await main.getByText(/Latest night · Mar 29, 2026/).waitFor();
+    await waitForIdle();
+    const zone = await page.getByRole("combobox", { name: "Timezone", exact: true }).inputValue();
+    await main.getByText("See dates and download readings", { exact: true }).click();
+    const pending = page.waitForEvent("download");
+    await main.getByRole("button", { name: "Download nightly readings CSV" }).click();
+    const link = (await pending).url();
+    const status = async () => {
+      const response = await page.request.get(link);
+      const code = response.status();
+      await response.dispose();
+      return code;
+    };
+    assert.equal(await status(), 200);
+    async function clear() {
+      await page.getByRole("button", { name: "Clear files" }).click();
+      await main.getByRole("heading", { name: "Connect your Oura Ring", exact: true }).waitFor();
+      await waitForIdle();
+      assert.equal(await page.getByTestId("stException").count(), 0);
+      assert.doesNotMatch(await main.innerText(), /Mar 29, 2026|nightly readings CSV/);
+    }
+    return { zone, clear, status };
+  };
+
+  const local = await fileZone("Europe/Paris", "", 49);
+  const explicit = await fileZone("Asia/Tokyo", "?tz=Pacific%2FAuckland", 54);
+  await local.clear();
+  assert.deepEqual({ zone: local.zone, download: await local.status() }, { zone: "Europe/Paris", download: 404 });
+  assert.equal(explicit.zone, "Pacific/Auckland");
+  assert.equal(await explicit.status(), 200);
+  await explicit.clear();
+  assert.equal(await explicit.status(), 404);
+});
+
+test("a phone shows one measured night as a stack under its date, even with a damaged row", async (t) => {
+  const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ timezoneId: "Asia/Tokyo", viewport: { width: 390, height: 844 }, hasTouch: true });
+  const main = page.getByTestId("stMain");
+  const external = [];
+  await page.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    if (!["http:", "https:"].includes(url.protocol) || url.origin === new URL(baseUrl).origin) return route.continue();
+    external.push(url.hostname);
+    return route.abort();
+  });
+  await page.goto(baseUrl + "/Sleep");
+  await main.getByText("Open an Oura export (beta)", { exact: true }).click();
+  const rows = [
+    "day;type;total_sleep_duration;deep_sleep_duration;light_sleep_duration;rem_sleep_duration;awake_time",
+    "2026-10-07;long_sleep;25200;5400;16200;3600;1800",
+    "private-date;long_sleep;25200;5400;16200;3600;1800",
+  ];
+  await selectFiles(main, [file("sleepmodel.csv", rows.join("\n"))]);
+  await main.getByText(/Partial export .*sleepmodel.csv .*Rows skipped: 1/).waitFor();
+  const plot = main.locator(".js-plotly-plot").filter({ hasText: "Sleep Phases Stacked" });
+  await plot.locator(".xtick").first().waitFor();
+  await page.locator('[data-testid="stApp"][data-test-script-state="notRunning"]').waitFor();
+  assert.deepEqual(await plot.locator(".xtick text").allTextContents(), ["2026-10-07"]);
+  const widths = await plot.locator(".barlayer .point path").evaluateAll((paths) => paths.map((el) => el.getBoundingClientRect().width));
+  assert.equal(widths.length, 4);
+  assert.ok(widths.every((width) => width >= 50), "The bands must be visible on a phone");
+  assert.doesNotMatch(await main.innerText(), /private-date/);
+  assert.equal(await page.getByTestId("stException").count(), 0);
+  assert.deepEqual(external, []);
+});

@@ -3,6 +3,7 @@
 from datetime import date, timedelta
 
 from components.charts import line_chart, local_sample_axis
+from components.icons import page_icon
 from components.metrics import stat_card
 from components.theme import GREEN, ORANGE
 from data import ring
@@ -10,7 +11,7 @@ from data.providers import get_provider
 
 import streamlit as st
 
-st.set_page_config(page_title="Oura - Ring", layout="wide", page_icon=":material/circle:")
+st.set_page_config(page_title="Oura - Ring", layout="wide", page_icon=page_icon("circle"))
 
 from components.sidebar import local_calendar_days, render_sidebar, require_collection  # noqa: E402
 

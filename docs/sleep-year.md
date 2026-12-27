@@ -18,7 +18,7 @@ years count by default. You can start with a single night.
    says a request can take up to ten days and is available even without an active membership.
    You can only see measurements that are present in your export.
 3. [Open the viewer](https://maximemichaud.github.io/oura-dashboard/). Choose **Open my export**
-   or drop the ZIP onto the page. The viewer reads the ZIP directory and extracts **only**
+   or drop the ZIP onto the page. By default it reads the directory and extracts only
    `sleepmodel.csv`. If your browser unzipped the download, choose `App Data/sleepmodel.csv`.
 
 The viewer needs a recent browser with JavaScript. It works without Docker, an API application
@@ -29,6 +29,34 @@ On Android, use the ZIP from Oura Membership Hub. The
 [Health Connect backup](https://support.google.com/android/answer/15323271?hl=en)
 is a different format used to transfer records between Android devices. The viewer leaves that database unopened.
 
+## Add scores and steps
+
+**Did you sleep longer on nights after more walking?** Check **Include scores and steps
+from my Oura ZIP** before opening the original ZIP. In **Explore correlations between
+two measures**, choose **Previous day’s steps** and **Time asleep**. Check the number of
+paired nights. The two groups show how your median sleep differed on lower and higher step days.
+
+The reader looks next to `sleepmodel.csv` for three optional files. Each CSV can be up to
+64 MiB. Nothing is added for a date without a measured main sleep.
+
+| File | What appears for a night dated January 1 |
+| --- | --- |
+| `dailysleep.csv` | January 1 sleep score |
+| `dailyreadiness.csv` | January 1 readiness score |
+| `dailyactivity.csv` | December 31 steps, even if the report starts in January |
+
+* **Daily readings** shows coverage in the selected year. An absent or unreadable file
+  leaves the other measures available. Skipped rows and conflicting dates cover the entire
+  file. Identical values count once and conflicting values for one date stay blank.
+* The viewer accepts whole scores from 1 to 100. It excludes days with at least 24 hours of
+  non-wear. Zero steps count only when the export reports less than 24 hours of non-wear.
+  Weekends refer to the date of the night, so Saturday shows Friday's steps.
+* [Naps can change both scores](https://support.ouraring.com/hc/en-us/articles/1500009653181-Nap-Detection).
+  A [readiness score](https://support.ouraring.com/hc/en-us/articles/360025589793-Readiness-Score)
+  already reflects sleep. A correlation can partly reflect how a score is calculated.
+* **Save** keeps these readings with the nights. The annual CSV adds `sleep_score`,
+  `readiness_score` and `previous_day_steps` when available. You can reopen it here.
+
 ## Use an Apple Health export
 
 If you [already sync Oura sleep to Apple Health](https://support.ouraring.com/hc/en-us/articles/360025438734-Apple-Health-Integration),
@@ -37,7 +65,7 @@ you can use those records while you wait. This is an alternative for the browser
 1. In Health on iPhone, tap your picture or initials. Choose
    [Export All Health Data](https://support.apple.com/guide/iphone/share-your-health-data-iph5ede58c3d/ios).
    Save the ZIP to a private location. **It contains your entire Health export.**
-2. Choose **Use an Apple Health export** in the [viewer](https://maximemichaud.github.io/oura-dashboard/).
+2. Choose [Use an Apple Health export](https://maximemichaud.github.io/oura-dashboard/#apple-health).
    Choose the ZIP or the extracted `export.xml`. The browser scans that XML on your device and
    keeps only sleep intervals. For extra privacy, [save the empty viewer first](#work-offline).
 3. Choose a primary source, such as Oura. You can also [compare it to a watch](#compare-two-sources).
@@ -59,6 +87,9 @@ Two details can change what you see.
   stages, similar start times and substantial overlap. It groups records by sync version or,
   if absent, a shared creation time. This is an estimate. For ambiguous records, it keeps
   the original intervals, counts overlaps once and gives awake intervals priority.
+  Check the dates marked **Revised**, **Check versions** or **Check stages** in the
+  nightly table. A flag can also refer to a shorter sleep on that date. Multiple changes
+  totaling more than five minutes can trigger a warning even if each one is small.
 
 The XML limit is 3 GiB and two million sleep records. Use **Cancel** to stop a large import.
 If the ZIP format is unsupported, unzip it first and choose the main XML, leaving out the
@@ -70,11 +101,13 @@ CDA summary. If Health has only time in bed, use the Oura export instead.
 
 * **Oura ZIP or CSV**. Open it first. Expand **Compare my sleep with Apple Health**,
   choose **Choose from Apple Health** and select your watch from the Health ZIP or XML.
-  Your Oura file is A and your watch is B.
+  Your Oura file is A and your watch is B. Choose B explicitly. Selecting Oura in Health
+  could compare your ring with another copy of the same measurements.
 * **Apple Health alone**. Choose a sleep source and a different second source in the same
   export before selecting **See my nights**. The order you select is A, then B.
 
-Choose a year and optionally a month. On each shared date, **B − A** is positive if B
+Choose a year and optionally a month. When there are too few shared dates, the viewer
+points to a year with more matches if available. On each shared date, **B − A** is positive if B
 recorded more sleep. For instance, 7 h 20 from A and 7 h 35 from B gives +15 min.
 With at least five pairs the viewer shows the median of those differences and the median
 of their absolute values. The second figure shows how far apart the devices are even when
@@ -91,7 +124,7 @@ Open **Explore correlations between two measures** below the monthly chart. Choo
 measures from the same source. Try **Wake-up** and **Time asleep** for the selected year,
 then narrow the view to a month. Tap a point or use the arrow keys to check the date.
 
-![Wake-up time and sleep duration on 324 synthetic nights](images/sleep-correlations.png)
+![Wake-up time and sleep duration on 318 synthetic nights in 2026](images/sleep-correlations.png)
 
 Only nights with both readings count. **Save paired readings CSV** contains the points in
 the current view, with dates, units in the headers and clock times in 24-hour format.
@@ -127,6 +160,8 @@ directly from disk. No local web server is needed.
   receives your IP address when you visit the public site. External links open only when you follow them.
 * **Opening your file** processes it in the tab. There is no upload, analytics or browser storage.
   Select **Clear** to remove the readings from the view and open a different file.
+* **Copy viewer link** copies only [the public address](https://maximemichaud.github.io/oura-dashboard/),
+  even from a private report. Anyone opening the link starts with an empty viewer.
 * **Save** downloads a private, **unencrypted** HTML report with all years you opened, including
   the dates and nightly measurements behind the chart. It also keeps your selected year, measure,
   comparison, language, zoom and selected night. It leaves out the original files, source names,
@@ -159,7 +194,8 @@ the date field and arrows. **See the nightly readings** provides a table.
   readings for the selected year. Uncheck **Only dates measured in both years** to compare all
   readings between the selected year's first and last measured dates in each year. Different gaps
   can change the direction of the difference.
-* **History.** With a single year or fewer than five common dates in the default comparison,
+  The viewer tries earlier years, newest first, then later years until it finds five matches.
+* **History.** With a single year or fewer than five common dates in every comparison,
   the viewer splits the entire observed calendar span for that measure in half. This works across
   New Year's Day. The middle day of an odd span goes into the second half. A single date shows its
   reading. When multiple years are available, the comparison menu lets you switch between a year
@@ -171,11 +207,18 @@ the date field and arrows. **See the nightly readings** provides a table.
   offsets in the file. If all timestamps are UTC and the device is in another zone, the
   CSV viewer omits uncertain local times. A dashboard report uses [Sleep Schedule](exports.md#read-your-sleep-schedule)
   and its selected time zone when the original offset cannot be confirmed.
+* **Split schedules.** A bedtime or wake-up median appears only when more than 60% of the
+  readings are within three hours of it. This avoids showing a typical bedtime between
+  opposite shifts. You can still inspect each recorded time.
+* **Inconsistent durations.** A night with more than 24 hours of sleep is skipped.
+  If sleep exceeds the recorded time in bed by more than one second, the report keeps
+  the duration and leaves the clock times blank.
 
 ## Start from an existing dashboard
 
 On the Streamlit home page, expand **Your sleep year**, choose a year and optionally
-**Include previous year**. The sidebar range does not limit the report. With PostgreSQL
+**Include previous year**. Turn on **Include scores and previous-day steps** for daily readings.
+The sidebar range does not limit the report. With PostgreSQL
 you can also [generate the same report from the terminal](cli.md#save-your-sleep-year).
 A report from a test installation is marked as synthetic.
 

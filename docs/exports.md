@@ -123,9 +123,13 @@ Missing nights keep an empty row. Naps are excluded.
 
 * `bedtime`, `wake_time` and `midpoint` are local clock times. `minutes_in_bed` is elapsed time
   between the two timestamps and includes time awake. Use it for durations across clock changes.
-* `clock` identifies the time zone or UTC offset used. `clock_assumed` flags a fallback to your
-  chosen time zone. A night away from home can then appear shifted. If only the original offset
-  is known, it applies to the entire night.
+* `clock` identifies the time zone or UTC offsets used. A direct API session or a CSV can
+  supply separate offsets for bedtime and wake-up. When they differ, the midpoint uses the
+  bedtime clock unless the selected time zone accounts for the change.
+* PostgreSQL keeps the instants but may only have the original offset at bedtime. In that case
+  the dashboard uses the selected zone if it matches the start, or a fixed offset otherwise.
+  `clock_assumed` flags a fallback when the original offset is unknown. After a trip or a clock
+  change, the time shown can differ from the local time where you woke up.
 * The usual times are medians over at least five main nights. The ± value is the median
   absolute distance from that time. A weekend shift compares the median midpoint on Saturday
   and Sunday with weekdays and needs at least two nights in each group.

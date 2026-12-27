@@ -374,11 +374,32 @@ test("the sleep year from Streamlit opens independently and identifies test data
   const payload = JSON.parse(Buffer.from(encoded, "base64").toString("utf8"));
   assert.equal(payload.source, "demo");
   assert.ok(payload.nights.length > 0);
+  assert.ok(payload.nights.every((n) => !("steps" in n || "sleepScore" in n || "readiness" in n)));
   const viewer = await page.context().browser().newPage({ offline: true });
   await viewer.route("**/*", (route) => route.abort());
   await viewer.setContent(html);
   await viewer.locator("#demo").waitFor();
   assert.equal(await viewer.inputValue("#year"), payload.nights[0].day.slice(0, 4));
   assert.match(await viewer.locator("#center-value").textContent(), /\d/);
+  assert.equal(await viewer.isVisible("#daily-note"), false);
+
+  await main.getByText("Include scores and previous-day steps", { exact: true }).click();
+  await main.getByText(/Nights with daily values/).waitFor();
+  const report = await downloadText(page, "Download demo sleep year", /^oura-demo-sleep-year-\d{4}\.html$/);
+  const daily = report.match(/<template id="oura-year-data">([A-Za-z0-9+/]+=*)<\/template>/)[1];
+  const decoded = JSON.parse(Buffer.from(daily, "base64").toString("utf8"));
+  assert.equal(decoded.source, "demo");
+  assert.deepEqual(
+    decoded.nights.map(({ sleepScore, readiness, steps, ...night }) => night),
+    payload.nights,
+  );
+  assert.ok(decoded.nights.every((night) => Number.isInteger(night.readiness) && Number.isInteger(night.sleepScore)));
+  assert.ok(decoded.nights.some((night) => Number.isInteger(night.steps)));
+  await viewer.goto("about:blank");
+  await viewer.setContent(report);
+  await viewer.locator("#demo").waitFor();
+  await viewer.locator("#daily-note").waitFor();
+  await viewer.getByRole("button", { name: "Previous day’s steps", exact: true }).click();
+  assert.match(await viewer.locator("#center-value").textContent(), /steps$/);
   await viewer.close();
 });

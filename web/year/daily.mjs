@@ -1,0 +1,73 @@
+// File access happens only when requested, once per collection. Do not keep the ZIP,
+// its folder names or a daily record that has no corresponding main night.
+export const DailyReadings = (() => {
+  const files = {
+    sleepScore: "dailysleep.csv",
+    readiness: "dailyreadiness.csv",
+    steps: "dailyactivity.csv",
+  };
+  const keys = Object.keys(files);
+  const any = (nights) => keys.some((key) => nights.some((night) => night[key] != null));
+
+  async function attach(payload, file, archive, records) {
+    if (payload.source === "apple-health" || payload.source === "demo") return;
+    if (!file || payload.source !== "membership") {
+      if (!any(payload.nights)) payload.needsZip = true;
+      return;
+    }
+    const daily = {};
+    for (const key of keys) {
+      try {
+        const blob = await archive.readDaily(file, key);
+        if (!blob) {
+          daily[key] = { status: "absent" };
+          continue;
+        }
+        const { values, skipped, conflicts } = await records.daily(blob, key);
+        // The parser has already moved each activity date to the next calendar day.
+        for (const night of payload.nights) {
+          if (values.has(night.day)) night[key] = values.get(night.day);
+        }
+        daily[key] = { status: "ok", skipped, conflicts };
+      } catch {
+        daily[key] = { status: "unreadable" };
+      }
+    }
+    payload.daily = daily;
+  }
+
+  function render(model, year, { el, node, t, put }) {
+    const nights = model.byYear.get(year);
+    const list = el("daily-files");
+    list.replaceChildren();
+    el("daily-zip").hidden = !model.needsZip;
+    el("daily-files-box").hidden = !model.daily;
+    el("daily-note").hidden = !any(nights);
+    el("save-daily").hidden = !any([...model.days.values()]);
+    if (el("daily-files-box").hidden) return;
+    let used = 0;
+    for (const key of keys) {
+      const info = model.daily[key];
+      const parts = [files[key]];
+      if (info?.status === "ok") {
+        const count = nights.filter((night) => night[key] != null).length;
+        if (count) used++;
+        parts.push(t(count + " of " + nights.length + " nights", count + " nuits sur " + nights.length));
+        if (info.skipped) parts.push(t("Skipped rows", "Lignes ignorées") + " · " + info.skipped);
+        if (info.conflicts) parts.push(t("Conflicting dates", "Dates en conflit") + " · " + info.conflicts);
+      } else if (info?.status === "unreadable")
+        parts.push(t("Could not read a unique file", "Impossible de lire un fichier unique"));
+      else parts.push(t("Missing from sleep folder", "Absent du dossier de sommeil"));
+      list.append(node("li", parts.join(" · ")));
+    }
+    put(
+      "daily-title",
+      t(
+        "Daily readings in " + year + " · " + used + " of 3 files matched",
+        "Relevés quotidiens de " + year + " · " + used + " fichiers sur 3 avec des mesures",
+      ),
+    );
+  }
+
+  return { attach, render };
+})();

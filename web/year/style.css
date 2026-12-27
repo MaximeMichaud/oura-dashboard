@@ -302,6 +302,19 @@ footer svg {
   font-size: 0.92rem;
   margin: 15px 0 6px;
 }
+.daily-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 6px 0 8px;
+  padding: 6px 0;
+  font-size: 0.9rem;
+  color: #d8e8ee;
+  cursor: pointer;
+}
+.daily-option:hover {
+  color: var(--mint);
+}
 .private {
   display: flex;
   gap: 8px;
@@ -341,6 +354,33 @@ footer svg {
   max-width: 100%;
   overflow-wrap: anywhere;
 }
+.questions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 24px 7%;
+  border-bottom: 1px solid var(--line);
+  padding: clamp(26px, 4vw, 52px) 0;
+}
+.questions section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.questions h2 {
+  font-size: clamp(1.2rem, 2vw, 1.45rem);
+  line-height: 1.26;
+}
+.questions p {
+  font-size: 0.98rem;
+  max-width: 54ch;
+}
+.questions .learn {
+  text-align: left;
+  color: var(--mint);
+  margin-top: auto;
+  min-height: 44px;
+}
 .return a {
   display: inline-flex;
   align-items: center;
@@ -360,6 +400,21 @@ footer svg {
 .return {
   gap: 16px 24px;
   flex-wrap: wrap;
+}
+.return > div:first-child {
+  flex: 1 1 25rem;
+}
+.return .actions {
+  gap: 6px 16px;
+  max-width: 100%;
+}
+#copy-status {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+  color: var(--mint);
+}
+#copy-status:empty {
+  display: none;
 }
 footer {
   padding: 28px 0 36px;
@@ -629,6 +684,21 @@ select option {
   gap: 7px 8px;
   margin: 28px 0 0;
 }
+#daily-files-box {
+  margin: 18px 0 0;
+  padding: 10px 0;
+}
+#daily-files-box summary {
+  font: inherit;
+  color: var(--mint);
+}
+#daily-files {
+  padding-left: 1.2em;
+  overflow-wrap: anywhere;
+}
+#daily-note {
+  margin: 12px 0 0;
+}
 .metrics button {
   font-size: 0.94rem;
   font-weight: 500;
@@ -685,6 +755,9 @@ select option {
   font-weight: 540;
   letter-spacing: -0.055em;
   white-space: nowrap;
+}
+.center strong.wide {
+  font-size: clamp(0.95rem, 15cqw, 2.45rem);
 }
 .center span {
   color: var(--sub);
@@ -911,6 +984,23 @@ details p {
   border-radius: 14px;
   border: 1px solid var(--line);
 }
+.table-wrap small {
+  display: block;
+  max-width: 14em;
+  font-weight: 500;
+  font-size: 0.78rem;
+  white-space: normal;
+  color: #ffd09a;
+}
+#source-available {
+  margin-bottom: 16px;
+  color: var(--mint);
+  text-align: left;
+}
+#apple-same-ring,
+#source-same-ring {
+  color: #ffd09a;
+}
 table {
   border-collapse: collapse;
   width: 100%;
@@ -1013,6 +1103,10 @@ th {
 }
 .relation-inputs {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.relation-body > .hint {
+  grid-column: 1 / -1;
+  margin: 0;
 }
 .relation-inputs span,
 #relation-count {

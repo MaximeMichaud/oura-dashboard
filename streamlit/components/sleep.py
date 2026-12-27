@@ -11,7 +11,7 @@ from typing import NamedTuple
 import pandas as pd
 import plotly.graph_objects as go
 
-from components.charts import intranight_chart, state_timeline
+from components.charts import horizontal_bar, intranight_chart, pie_chart, state_timeline
 from components.theme import PURPLE, RED, SLEEP_PHASE_COLORS
 
 _PHASES = {"1": "Deep", "2": "Light", "3": "REM", "4": "Awake"}
@@ -52,6 +52,38 @@ def sleep_analysis_details(session: dict) -> str:
     if session.get("low_battery_alert") is True:
         notes.append("Low battery alert")
     return " · ".join(notes)
+
+
+def phase_breakdown(phases: dict) -> tuple[go.Figure | None, str | None]:
+    """Chart the known minutes of one night and note what is missing. A recorded zero is known."""
+    minutes = {name: phases.get(name.lower()) for name in _PHASE_LANES}
+    known = {name: float(value) for name, value in minutes.items() if pd.notna(value)}
+    if not known:
+        return None, "Deep, light, REM and awake durations are all missing for this night."
+
+    names, values = list(known), list(known.values())
+    colors = [SLEEP_PHASE_COLORS[name] for name in names]
+    missing = [name for name in minutes if name not in known]
+    if not missing and sum(values) > 0:
+        return pie_chart(names, values, colors=colors, title="Sleep Phases (minutes)"), None
+
+    # A donut would turn a partial total into percentages of the night.
+    # Plotly only labels a zero bar on the outside, so leave room for the text.
+    fig = horizontal_bar(names, values, max_val=max(values) * 1.35 or 1, title="Recorded Sleep Phases (minutes)")
+    fig.update_traces(
+        marker_color=colors,
+        textposition="outside",
+        texttemplate="%{x:.0f} min",
+        hovertemplate="%{y}: %{x:.1f} min<extra></extra>",
+    )
+    note = f"Duration missing for this night: {', '.join(missing)}. Percentages need all four phases."
+    return fig, note if missing else None
+
+
+def nights_with_phase_shares(nights: pd.DataFrame) -> pd.Series:
+    """Percentages need all four durations and a total above zero."""
+    phases = nights[[name.lower() for name in _PHASE_LANES]].apply(pd.to_numeric)
+    return phases.sum(axis=1, skipna=False) > 0
 
 
 def missing_timeline_note(session: dict) -> str:

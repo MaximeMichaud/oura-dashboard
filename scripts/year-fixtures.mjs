@@ -25,3 +25,52 @@ export function revisedNightXml(withVersion = false) {
   series(["22:30", "00:30", "01:45", "06:00"], ["Core", "Deep", "REM"], "06:30", 2);
   return [...parts, "</HealthData>"].join("");
 }
+
+// Use real calendar bounds in generated screenshots. A leap year must not move
+// the last date into January, and a partial year should have no future nights.
+export function sleepYearExample(through) {
+  const end = Date.parse(through + "T00:00:00Z");
+  if (!Number.isFinite(end) || new Date(end).toISOString().slice(0, 10) !== through)
+    throw new Error("Use YYYY-MM-DD for the last night.");
+  const year = new Date(end).getUTCFullYear();
+  const january = Date.UTC(year, 0, 1);
+  const first = Date.UTC(year - 1, 0, 1);
+  const dates = [new Set(), new Set()];
+  let seed = 345;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const stamp = (ts) => new Date(ts).toISOString().slice(0, 19) + "-05:00";
+  const rows = [
+    "day,type,total_sleep_duration,deep_sleep_duration,average_hrv,lowest_heart_rate,bedtime_start,bedtime_end",
+  ];
+  for (let i = 0, base = first; base <= end; i++, base += 86400000) {
+    const date = new Date(base);
+    const current = base >= january;
+    const key = date.toISOString().slice(5, 10);
+    const gap = random() < 0.086 || (current && key > "05-12" && key < "05-27");
+    if (gap && key > "01-07" && base !== end) continue;
+    dates[Number(current)].add(key);
+    const late = [6, 0].includes(date.getUTCDay());
+    const minutes =
+      369 + 45 * current + 25 * late + 100 * (random() - 0.5) + 36 * Math.sin(i * 0.028) + 50 * random();
+    const sleep = Math.round(minutes * 60);
+    const bed = base + Math.round(-48 + 45 * late + 120 * (random() - 0.5)) * 60000;
+    rows.push(
+      [
+        date.toISOString().slice(0, 10),
+        "long_sleep",
+        sleep,
+        Math.round((random() * 60 + 55) * 60),
+        Math.round(35 + 26 * random()),
+        Math.round(46 + 9 * random()),
+        stamp(bed),
+        stamp(bed + (sleep + 1620) * 1000),
+      ].join(","),
+    );
+  }
+  return {
+    year,
+    count: dates[1].size,
+    paired: [...dates[1]].filter((day) => dates[0].has(day)).length,
+    buffer: Buffer.from(rows.join("\n")),
+  };
+}

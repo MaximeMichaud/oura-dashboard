@@ -1,12 +1,13 @@
 """Oura Dashboard - Streamlit app entrypoint."""
 
 import pandas as pd
+from components.icons import page_icon
 
 import streamlit as st
 
 st.set_page_config(
     page_title="Oura Dashboard",
-    page_icon=":material/health_metrics:",
+    page_icon=page_icon("health_metrics"),
     layout="wide",
     initial_sidebar_state="auto",
 )

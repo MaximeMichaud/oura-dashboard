@@ -74,8 +74,10 @@ local file with networking disabled and check downloads, language switching, gap
 The Apple Health tests generate sleep intervals and unrelated records in memory. Keep real exports
 out of the checkout, including extracted XML and CSV files.
 
-Regenerate the link preview and README screenshots only from the synthetic fixture in
-`node scripts/capture-year.mjs`. Compress them losslessly with
+Regenerate the link preview and README screenshots only from the synthetic fixture with
+`node scripts/capture-year.mjs`. It stops at today's date in Toronto. To reproduce these
+screenshots, use `node scripts/capture-year.mjs 2026-12-26`. Check the displayed years and
+the printed night and pair counts against the README and both language guides. Compress the files losslessly with
 `oxipng -o 3 --strip safe streamlit/year/preview.png docs/images/sleep-year.png docs/images/sleep-correlations.png`.
 Do not put a report with personal readings into `streamlit/year/`.
 

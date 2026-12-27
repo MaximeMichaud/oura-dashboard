@@ -32,7 +32,16 @@ export const RelationView = ({ el, put, node, t, download }) => {
       const boundary = lower === upper ? lower : lower + " – " + upper;
       item.append(
         node("span", fmt.metricLabels[x.value] + " · " + boundary),
-        node("b", fmt.value(y.value, OuraYear.median(rows.map((p) => p.y)))),
+        node(
+          "b",
+          fmt.value(
+            y.value,
+            OuraYear.displayMedian(
+              y.value,
+              rows.map((p) => p.y),
+            ),
+          ),
+        ),
         node("small", fmt.nights(rows.length)),
       );
       el("relation-split").append(item);
@@ -44,6 +53,8 @@ export const RelationView = ({ el, put, node, t, download }) => {
     lastX = x.value;
     lastY = y.value;
     el("relation-groups").hidden = true;
+    el("relation-scores").hidden = true;
+    el("relation-steps").hidden = true;
     el("relation-split").replaceChildren();
     for (const key of ["count", "score", "description", "median"]) put("relation-" + key, "");
     if (!panel.open || panel.hidden || !current) return plot(null);
@@ -52,6 +63,8 @@ export const RelationView = ({ el, put, node, t, download }) => {
     const rows = m < 0 ? all : all.filter((r) => Number(r.day.slice(5, 7)) === m + 1);
     const a = x.value,
       b = y.value;
+    el("relation-scores").hidden = ![a, b].some((key) => key === "sleepScore" || key === "readiness");
+    el("relation-steps").hidden = a !== "steps" && b !== "steps";
     result = NightRelations.analyze(rows, a, b);
     const { points, reason, rho } = result;
     el("relation-download").hidden = !points.length;
@@ -72,7 +85,18 @@ export const RelationView = ({ el, put, node, t, download }) => {
     };
     if (reason) {
       put("relation-score", t("No correlation calculated", "Corrélation non calculée"));
-      put("relation-description", missing[reason]);
+      let explanation = missing[reason];
+      if (reason === "clock") {
+        const examples = NightRelations.clockExamples(points, a, b);
+        if (examples.length) {
+          const dates = examples.map(
+            ({ day, key, value }) => fmt.date(day) + " · " + fmt.metricLabels[key] + " " + fmt.value(key, value),
+          );
+          explanation += " " + t("Check these readings", "Vérifiez ces relevés") + " · " + dates.join(", ") + ".";
+        }
+        if (m < 0) explanation += t(" Try one month.", " Essayez un seul mois.");
+      }
+      put("relation-description", explanation);
     } else {
       const score = Number(rho.toFixed(2));
       const shown = score.toLocaleString(t("en-US", "fr-CA"), {
@@ -120,7 +144,9 @@ export const RelationView = ({ el, put, node, t, download }) => {
       return paint();
     }
     const valid = keys.includes(previous?.x) && keys.includes(previous?.y) && previous.x !== previous.y;
-    const initial = ["bed", "hrv", "wake", "low", "deep"].find((key) => keys.includes(key));
+    const initial = ["steps", "bed", "hrv", "wake", "low", "deep", "readiness", "sleepScore"].find((key) =>
+      keys.includes(key),
+    );
     for (const field of [x, y]) field.replaceChildren(...keys.map((k) => new Option(fmt.metricLabels[k], k)));
     x.value = valid ? previous.x : initial;
     y.value = valid ? previous.y : "sleep";

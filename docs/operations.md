@@ -259,6 +259,11 @@ read endpoint in the [Oura V2 OpenAPI 1.44 schema](https://cloud.ouraring.com/v2
 Sleep uses the longest measured `long_sleep` session on each Oura day. The session ID breaks ties.
 The timeline falls back to five-minute phases if the finer series is missing, invalid, or too short
 for the reported sleep duration and a usable fallback exists. HR and HRV keep their own sampling intervals.
+With the default relative date range, the Grafana timeline fits the recorded stages of the selected
+night, with ten minutes of padding at either end when possible. An absolute dashboard range can
+override that zoom. Return to a relative range to see the whole night.
+Sleep stage percentages require durations for deep, light, REM and awake. If one is missing,
+Grafana leaves the chart empty for that night. Streamlit can still show individual durations.
 Streamlit also shows the analysis version, reason, and low-battery alert when available.
 
 On Body, Streamlit pairs each latest cardiovascular age and pulse wave velocity reading with its own

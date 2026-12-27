@@ -3,6 +3,10 @@
 // Time counts as asleep when a sleep reading covers it and no awake reading does. Each second counts once
 // and a gap adds nothing. Sleep resumed within 90 minutes belongs to the same period. The longest period
 // that ends on a local date is kept, which is not necessarily the main sleep chosen by Oura.
+//
+// With { withFlags: true }, it also lists the wake-up dates to look at again. A date is listed when any period
+// that ends on it has the flag, even if a longer one is kept, so each listed date has a night in the result.
+// The date is the one of the period as measured here: another reading of the records could end on another date.
 export const AppleNights = (() => {
   "use strict";
 
@@ -13,7 +17,12 @@ export const AppleNights = (() => {
   const FIRST = Date.UTC(2000, 0, 1) / 1000;
   const LAST = Date.UTC(2101, 0, 1) / 1000;
 
-  function collect(samples) {
+  // What a period can carry, as bits: stages that overlap, then the notes left by AppleWrites.
+  const OVERLAP = 1;
+  const UNCERTAIN = 2;
+  const REVISED = 4;
+
+  function collect(samples, { withFlags = false } = {}) {
     const edges = [];
     let skipped = 0;
     for (const sample of samples) {
@@ -22,14 +31,18 @@ export const AppleNights = (() => {
         continue;
       }
       const { start, end, offsetStart, offsetEnd, stage } = sample;
-      edges.push({ at: start, step: 1, stage, offset: offsetStart }, { at: end, step: -1, stage, offset: offsetEnd });
+      const note = sample.write === "uncertain" || sample.write === "revised" ? sample.write : null;
+      edges.push(
+        { at: start, step: 1, stage, note, offset: offsetStart },
+        { at: end, step: -1, stage, note, offset: offsetEnd },
+      );
     }
     edges.sort((a, b) => a.at - b.at);
     const { periods, cancelled } = measure(edges);
     skipped += cancelled;
 
     const kept = new Map();
-    const clashes = new Set();
+    const flags = new Map();
     let extra = 0;
     for (const period of periods) {
       const wake = period.end + period.offsetEnd * 60;
@@ -38,7 +51,7 @@ export const AppleNights = (() => {
         continue;
       }
       const day = new Date(wake * 1000).toISOString().slice(0, 10);
-      if (period.clash) clashes.add(day);
+      flags.set(day, (flags.get(day) ?? 0) | period.flags);
       const other = kept.get(day);
       if (other) extra += 1;
       // Periods come in order of time, so the earliest one stays when two are equally long.
@@ -56,7 +69,11 @@ export const AppleNights = (() => {
         hrv: null,
         low: null,
       }));
-    return { nights, skipped, overlaps: clashes.size, extra };
+    const days = (flag) => nights.map(({ day }) => day).filter((day) => flags.get(day) & flag);
+    const overlapDays = days(OVERLAP);
+    const result = { nights, skipped, overlaps: overlapDays.length, extra };
+    if (!withFlags) return result;
+    return { ...result, overlapDays, uncertainDays: days(UNCERTAIN), revisedDays: days(REVISED) };
   }
 
   function readable(sample) {
@@ -70,24 +87,30 @@ export const AppleNights = (() => {
 
   // Walks through time once. Between two edges, the same readings stay open.
   function measure(edges) {
-    const open = { asleep: 0, core: 0, deep: 0, rem: 0, awake: 0 };
+    const open = { asleep: 0, core: 0, deep: 0, rem: 0, awake: 0, uncertain: 0, revised: 0 };
     const periods = [];
     let period = null;
     let asleep = false;
     // The latest stretch of sleep readings covered by awake readings, and whether sleep was measured near it.
+    // Its flags go to the periods on both sides.
     let cut = null;
     let cancelled = 0;
 
     for (let i = 0; i < edges.length;) {
       const from = i;
       const at = edges[from].at;
-      for (; i < edges.length && edges[i].at === at; i++) open[edges[i].stage] += edges[i].step;
+      for (; i < edges.length && edges[i].at === at; i++) {
+        const { stage, note, step } = edges[i];
+        open[stage] += step;
+        if (note) open[note] += step;
+      }
       const seconds = i < edges.length ? edges[i].at - at : 0;
 
       const phases = (open.core > 0) + (open.deep > 0) + (open.rem > 0);
       const recorded = open.asleep > 0 || phases > 0;
       // "Asleep" names no stage, so it never contradicts one. Awake does.
       const clash = phases + (open.awake > 0) > 1;
+      const now = (clash && OVERLAP) | (open.uncertain > 0 && UNCERTAIN) | (open.revised > 0 && REVISED);
       const before = asleep;
       asleep = recorded && open.awake === 0;
 
@@ -97,30 +120,30 @@ export const AppleNights = (() => {
       }
       if (asleep && !before) {
         if (!period || at - period.end > GAP) {
-          period = { start: at, offsetStart: offsetAt(edges, from, i, 1), sleep: 0, deep: 0, clash: false };
+          period = { start: at, offsetStart: offsetAt(edges, from, i, 1), sleep: 0, deep: 0, flags: 0 };
           periods.push(period);
         }
         if (cut && at - cut.end <= GAP) {
           cut.near = true;
-          period.clash ||= cut.clash;
+          period.flags |= cut.flags;
         }
-        if (cut) cut.clash = false;
+        if (cut) cut.flags = 0;
       }
 
       if (asleep) {
         period.sleep += seconds;
-        period.clash ||= clash;
+        period.flags |= now;
         // Deep sleep is only known when exactly one stage covers every second asleep.
         if (phases !== 1) period.deep = null;
         else if (open.deep > 0 && period.deep !== null) period.deep += seconds;
       } else if (recorded) {
         if (!cut || at - cut.end > GAP) {
           if (cut && !cut.near) cancelled += 1;
-          cut = { near: period !== null && at - period.end <= GAP, clash: false };
+          cut = { near: period !== null && at - period.end <= GAP, flags: 0 };
         }
         cut.end = at + seconds;
-        cut.clash ||= clash;
-        if (cut.near) period.clash ||= clash;
+        cut.flags |= now;
+        if (cut.near) period.flags |= now;
       }
     }
     // Sleep readings that awake readings cover entirely leave nothing to show, so they count as unusable.

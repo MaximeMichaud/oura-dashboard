@@ -116,6 +116,15 @@ try {
 
   for (const [viewportName, viewport] of Object.entries(viewports)) {
     const context = await browser.newContext({ viewport });
+    // Fail even on a successful third-party request. A favicon can otherwise
+    // disclose a visit to a third party before a chart is even mounted.
+    await context.route(/^https?:/, (route) => {
+      const target = new URL(route.request().url());
+      if (target.origin === new URL(baseUrl).origin) return route.continue();
+      console.error("Unexpected external origin: " + target.origin);
+      failures += 1;
+      return route.abort();
+    });
     for (const pageSpec of pages) {
       // Isolate late requests from the preceding route without ignoring network failures.
       const page = await context.newPage();
@@ -156,7 +165,9 @@ try {
       const appError = /Traceback|Uncaught app exception|Connection error/i.test(bodyText);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2);
       const favicon = await page.locator("link[rel~=icon]").first().getAttribute("href");
-      const faviconMatches = favicon?.includes(`/materialsymbolsrounded/${icon}/`) ?? false;
+      const svg = "data:image/svg+xml;base64,";
+      const faviconMatches = favicon?.startsWith(svg) &&
+        Buffer.from(favicon.slice(svg.length), "base64").toString().includes(`<title>${icon}</title>`);
       const unexpectedResponses = responseErrors.filter(({ url }) => {
         const pathname = new URL(url).pathname;
         const routePrefix = route ? `/${route}` : "";

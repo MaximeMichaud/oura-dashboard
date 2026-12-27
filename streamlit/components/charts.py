@@ -86,12 +86,28 @@ def daily_grid(frame: pd.DataFrame) -> pd.DataFrame:
     return daily.set_index("day").sort_index().asfreq("D").reset_index()
 
 
+def _single_day_axis(fig, df, x):
+    """Keep Plotly from labelling a single date in fractions of a second."""
+    if x == "day" and len(df) == 1:
+        day = pd.Timestamp(df[x].iloc[0])
+        half = pd.Timedelta(hours=12)
+        fig.update_xaxes(
+            type="date",
+            range=[day - half, day + half],
+            tickmode="array",
+            tickvals=[day],
+            ticktext=[day.date().isoformat()],
+        )
+        fig.update_traces(selector={"type": "bar"}, width=half.total_seconds() * 1000)
+
+
 # -- Line chart --
 def line_chart(df, x, y_cols, colors=None, title="", y_label="", fill=False, smooth=True, dashed=None, height=None):
     """Multi-series line chart. dashed: list of column names to draw dashed."""
     fig = go.Figure()
     if x == "day":
         df = daily_grid(df)
+        _single_day_axis(fig, df, x)
     dashed = dashed or []
     for i, col in enumerate(y_cols if isinstance(y_cols, list) else [y_cols]):
         color = colors[i] if colors and i < len(colors) else None
@@ -185,6 +201,7 @@ def dual_axis_chart(
                 ),
                 secondary_y=True,
             )
+    _single_day_axis(fig, df, x)
     fig.update_yaxes(title_text=left_label, secondary_y=False, gridcolor="rgba(255,255,255,0.08)")
     fig.update_yaxes(title_text=right_label, secondary_y=True, gridcolor="rgba(255,255,255,0.04)")
     return _apply_defaults(fig, title, height)
@@ -200,7 +217,9 @@ def bar_chart(df, x, y, color=None, title="", y_label="", thresholds=None, heigh
         fig = go.Figure(go.Bar(x=df[x], y=df[y], marker_color=color or "#FF7F0E"))
     if y_label:
         fig.update_yaxes(title_text=y_label)
-    fig.update_xaxes(tickangle=-45)
+    _single_day_axis(fig, df, x)
+    if len(df) > 1:
+        fig.update_xaxes(tickangle=-45)
     return _apply_defaults(fig, title, height)
 
 
@@ -219,6 +238,14 @@ def stacked_area(df, x, y_cols, colors=None, title="", percent=False, height=Non
             total = df[y_cols].sum(axis=1, skipna=False)
             df[y_cols] = df[y_cols].div(total.where(total > 0), axis=0) * 100
             fig.update_yaxes(range=[0, 100], ticksuffix="%")
+        if x == "day" and len(df) == 1:
+            for i, col in enumerate(y_cols):
+                color = colors[i] if colors and i < len(colors) else None
+                if df[col].notna().any():
+                    fig.add_bar(x=df[x], y=df[col], name=col, marker_color=color)
+            _single_day_axis(fig, df, x)
+            fig.update_layout(barmode="stack")
+            return _apply_defaults(fig, title, height)
         _add_stacked_runs(fig, df, x, y_cols, colors)
         return _apply_defaults(fig, title, height)
     groupnorm = "percent" if percent else None

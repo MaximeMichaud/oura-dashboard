@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 import pytest
 import requests
-from components.charts import stacked_area
+from components.charts import bar_chart, dual_axis_chart, line_chart, stacked_area
 from components.sidebar import _today_in_timezone
 from data import providers
 from data.api_provider import ApiProvider
@@ -1486,6 +1486,27 @@ def _stacked_points(chart):
         for day, value in zip(trace["x"], values):
             points.setdefault(trace["name"], {})[str(day)[:10]] = value
     return points
+
+
+def test_one_day_charts_use_a_calendar_label_and_a_visible_bar():
+    day = pd.Timestamp("2026-12-25")
+    frame = pd.DataFrame({"day": [day], "light": [150], "deep": [50]})
+    stacked = stacked_area(frame, "day", ["deep", "light"], percent=True)
+    assert stacked.layout.barmode == "stack"
+    assert [trace.y[0] for trace in stacked.data] == [25, 75]
+    for figure in [
+        stacked,
+        line_chart(frame, "day", "deep"),
+        bar_chart(frame, "day", "deep"),
+        dual_axis_chart(frame, "day", ["light"], ["deep"], bar_cols=["light"]),
+    ]:
+        assert figure.layout.xaxis.ticktext == ("2026-12-25",)
+        assert figure.layout.xaxis.range == (day - pd.Timedelta(hours=12), day + pd.Timedelta(hours=12))
+        for trace in figure.data:
+            if trace.type == "bar":
+                assert trace.width == 43_200_000
+            else:
+                assert "markers" in trace.mode
 
 
 def test_stacked_area_keep_gaps_stacks_only_known_values():

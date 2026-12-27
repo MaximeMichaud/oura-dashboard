@@ -176,3 +176,22 @@ test("history only spans dates with data for this measure", () => {
   assert.deepEqual(comparison.selected, { from: "2025-12-31", to: "2026-01-03", count: 1, median: 42 });
   assert.equal(comparison.change, null);
 });
+
+test("an intervening year with no shared dates does not hide the last comparable year", () => {
+  const model = load(
+    ...[2024, 2025, 2026].flatMap((y) =>
+      Array.from({ length: 10 }, (_, i) =>
+        example(
+          y + (y === 2025 ? "-09-" : "-02-") + String(i + 1).padStart(2, "0"),
+          y === 2024 ? 25200 : y === 2025 ? 28800 : 24300,
+        ),
+      ),
+    ),
+  );
+  const current = year.describe(model, 2026, "sleep");
+  assert.deepEqual(year.comparisonOptions(model, current), { years: [2025, 2024], selected: 2024 });
+  assert.equal(year.comparisonOptions(model, current, 2025).selected, 2025);
+  assert.equal(year.comparisonOptions(model, current, "history").selected, "history");
+  assert.equal(year.comparisonOptions(model, year.describe(model, 2024, "sleep")).selected, 2026);
+  assert.equal(year.comparisonOptions(model, year.describe(model, 2025, "sleep")).selected, "history");
+});

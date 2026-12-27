@@ -200,6 +200,27 @@ test("a clock over more than 12 h, or split between two opposite times, has no c
   assert.equal(reason(300, 1019), null);
 });
 
+test("a lone afternoon sleep is identified without dropping a night or guessing a correlation", () => {
+  const observations = Array.from({ length: 365 }, (_, i) => ({
+    day: date(i),
+    sleep: 24000 + i * 10,
+    wake: i === 8 ? 1065 : 308 + Math.floor((i % 90) * 1.9),
+  }));
+  for (const [x, y] of [
+    ["wake", "sleep"],
+    ["sleep", "wake"],
+  ]) {
+    const { points, reason, rho } = analyze(observations, x, y);
+    assert.equal(reason, "clock");
+    assert.equal(rho, null);
+    assert.equal(points.length, 365);
+    assert.deepEqual(NightRelations.clockExamples(points, x, y), [{ day: date(8), value: 1065, key: "wake" }]);
+  }
+  observations[12].wake = 1065;
+  const { points } = analyze(observations, "wake", "sleep");
+  assert.deepEqual(NightRelations.clockExamples(points, "wake", "sleep"), []);
+});
+
 test("the CSV holds the pairs only, with units, exact numbers and plain times", () => {
   const rows = load(
     { day: "2024-03-01", deep: 0, bed: 5, hrv: 41.123456789, low: 48.5 },
@@ -251,7 +272,16 @@ test("invalid measures, rows, dates and readings are refused with one message th
     refused(() => csv({ points: list }, "hrv", "bed"));
   }
   refused(() => csv(null, "hrv", "bed"));
-  for (const day of [undefined, 20240229, "", "2023-02-29", "2024-13-01", "2024-2-9", "1999-12-31", "2101-01-01"]) {
+  for (const day of [
+    undefined,
+    20240229,
+    "",
+    "2023-02-29",
+    "2024-13-01",
+    "2024-2-9",
+    "1999-12-31",
+    "2101-01-01",
+  ]) {
     refused(() => analyze([{ ...night, day }], "hrv", "bed"));
     refused(() => csv({ points: [{ ...point, day }] }, "hrv", "bed"));
   }

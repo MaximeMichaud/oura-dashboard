@@ -4,6 +4,7 @@ from datetime import date, timedelta
 
 import pandas as pd
 from components.charts import daily_grid, horizontal_bar, line_chart, stacked_area, state_timeline
+from components.icons import page_icon
 from components.metrics import duration_in, gauge_chart, reading_date, stat_card, stat_card_mapped
 from components.spo2_export import review_spo2
 from components.theme import (
@@ -25,7 +26,7 @@ from data.providers import get_provider
 
 import streamlit as st
 
-st.set_page_config(page_title="Oura - Body", layout="wide", page_icon=":material/monitor_heart:")
+st.set_page_config(page_title="Oura - Body", layout="wide", page_icon=page_icon("monitor_heart"))
 
 from components.sidebar import render_sidebar, require_collection  # noqa: E402
 

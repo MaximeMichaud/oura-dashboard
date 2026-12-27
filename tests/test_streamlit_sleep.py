@@ -7,11 +7,13 @@ from unittest.mock import Mock
 import numpy as np
 import pandas as pd
 import pytest
-from components.sleep import READINGS, latency_comparison, sleep_analysis_details, sleep_timeline
+from components.exports import night_json
+from components.sleep import READINGS, latency_comparison, phase_breakdown, sleep_analysis_details, sleep_timeline
 from components.theme import RED, SLEEP_PHASE_COLORS
 from data import providers
 from data.api_provider import ApiProvider
 from data.demo_provider import DemoProvider
+from data.oura_files import ExportProvider
 from data.postgres_provider import PostgresProvider
 from streamlit.testing.v1 import AppTest
 
@@ -492,3 +494,182 @@ def test_contributors_table_shows_the_overall_score_beside_a_pinned_date(monkeyp
         assert columns[name]["type_config"]["type"] == "progress"
         assert (columns[name]["type_config"]["min_value"], columns[name]["type_config"]["max_value"]) == (0, 100)
     assert pd.isna(shown.value["Score"].iloc[1]) and shown.value["Timing"].iloc[1] == 0
+
+
+# Each phase with its field in Oura's API and export, its database column and its key in the night JSON.
+PHASE_FIELDS = {
+    "Deep": ("deep_sleep_duration", "deep_sleep", "deep_seconds"),
+    "Light": ("light_sleep_duration", "light_sleep", "light_seconds"),
+    "REM": ("rem_sleep_duration", "rem_sleep", "rem_seconds"),
+    "Awake": ("awake_time", "awake_time", "awake_seconds"),
+}
+FULL_NIGHT = {"Deep": 3600, "Light": 14400, "REM": 7200, "Awake": 3600}
+
+
+def _phase_source(kind, monkeypatch, nights, **extra):
+    """The same nights read from an Oura export, the API or PostgreSQL. None is a blank cell, a null or a NULL."""
+    records = [
+        {"id": day.isoformat(), "day": day.isoformat(), "type": "long_sleep", "total_sleep_duration": 25200}
+        | {PHASE_FIELDS[phase][0]: seconds for phase, seconds in phases.items()}
+        for day, phases in nights.items()
+    ]
+    if kind == "file":
+        return ExportProvider([("sleepmodel.csv", pd.DataFrame(records, dtype=object).to_csv(index=False).encode())])
+    if kind == "api":
+        provider = ApiProvider("test-token")
+        payloads = {"sleep": records} | extra
+
+        def fetch(endpoint, start=None, end=None, **_kwargs):
+            return [row for row in payloads.get(endpoint, []) if start.isoformat() <= row["day"] <= end.isoformat()]
+
+        provider._fetch_cached = fetch
+        return provider
+
+    def query(sql, params=None):
+        if "FROM sleep_time" in sql:
+            return pd.DataFrame(extra.get("sleep_time", []))
+        if "SELECT DISTINCT day FROM sleep" in sql:
+            return pd.DataFrame({"day": sorted(nights, reverse=True)})
+        if "SELECT * FROM sleep" in sql:
+            row = {PHASE_FIELDS[phase][1]: seconds for phase, seconds in nights[params["night"]].items()}
+            return pd.DataFrame([{"day": params["night"], "total_sleep": 25200} | row])
+        for unit in (60, 3600):
+            if "AS deep" in sql and f"{unit}.0 AS deep" in sql.replace(" / ", "/"):
+                days = [params["night"]] if "night" in params else sorted(nights)
+                rows = [
+                    {"day": day} | {phase.lower(): None if s is None else s / unit for phase, s in nights[day].items()}
+                    for day in days
+                ]
+                return pd.DataFrame(rows)
+        return pd.DataFrame()
+
+    monkeypatch.setattr("data.postgres_provider.query_df", query)
+    return PostgresProvider()
+
+
+def _phase_json(provider, night):
+    summary = json.loads(night_json(night, provider.sleep_session(night), pd.DataFrame()))["primary_sleep"]
+    return {phase: summary[fields[2]] for phase, fields in PHASE_FIELDS.items()}
+
+
+def _texts(elements):
+    return [element.value for element in elements]
+
+
+@pytest.mark.parametrize("kind", ["file", "api", "postgres"])
+def test_a_missing_phase_keeps_the_known_minutes_without_percentages(monkeypatch, kind):
+    previous = NIGHT - timedelta(days=1)
+    nights = {previous: FULL_NIGHT | {"REM": 0}, NIGHT: FULL_NIGHT | {"REM": None}}
+    provider = _phase_source(kind, monkeypatch, nights)
+    page = _open_page(monkeypatch, provider, previous, NIGHT)
+
+    plots = _plots(page)
+    assert "Sleep Phases (minutes)" not in plots
+    bars = plots["Recorded Sleep Phases (minutes)"]["data"][0]
+    assert dict(zip(bars["y"], _values(bars["x"]), strict=True)) == {"Deep": 60, "Light": 240, "Awake": 60}
+    assert bars["marker"]["color"] == [SLEEP_PHASE_COLORS[phase] for phase in bars["y"]]
+    assert "Duration missing for this night: REM. Percentages need all four phases." in _texts(page.caption)
+    assert _phase_json(provider, NIGHT) == nights[NIGHT]
+
+    # Only the other night has percentages, and its recorded zero is one of them.
+    shares = {
+        trace["name"]: (trace["x"], _values(trace["customdata"]))
+        for trace in plots["Sleep Phases Stacked (%)"]["data"]
+        if "customdata" in trace
+    }
+    assert {name: values for name, (_, values) in shares.items()} == {
+        "deep": [pytest.approx(100 / 6)],
+        "light": [pytest.approx(400 / 6)],
+        "rem": [0],
+        "awake": [pytest.approx(100 / 6)],
+    }
+    assert {pd.Timestamp(day).date() for days, _ in shares.values() for day in days} == {previous}
+    assert "Nights without the phase durations needed for percentages: 1 of 2." in _texts(page.caption)
+
+    page.sidebar.selectbox[0].select(previous).run()
+    assert not page.exception
+    plots = _plots(page)
+    pie = plots["Sleep Phases (minutes)"]["data"][0]
+    assert dict(zip(pie["labels"], _values(pie["values"]), strict=True)) == {
+        "Deep": 60,
+        "Light": 240,
+        "REM": 0,
+        "Awake": 60,
+    }
+    assert "Recorded Sleep Phases (minutes)" not in plots
+    assert not any("Duration missing" in text for text in _texts(page.caption))
+    assert _phase_json(provider, previous) == nights[previous]
+
+
+@pytest.mark.parametrize("kind", ["file", "api", "postgres"])
+def test_a_night_without_any_phase_duration_says_so_and_keeps_its_total(monkeypatch, kind):
+    nights = {NIGHT: dict.fromkeys(FULL_NIGHT)}
+    provider = _phase_source(kind, monkeypatch, nights)
+    page = _open_page(monkeypatch, provider, NIGHT, NIGHT)
+
+    assert not any("Sleep Phases" in title for title in _plots(page))
+    assert "Deep, light, REM and awake durations are all missing for this night." in _texts(page.info)
+    assert "No night in this period has the phase durations needed for percentages." in _texts(page.info)
+    assert any(">Total Sleep<" in text and "7.0h" in text for text in _texts(page.markdown))
+    assert _phase_json(provider, NIGHT) == nights[NIGHT]
+
+
+@pytest.mark.parametrize("kind", ["file", "api", "postgres"])
+def test_a_single_night_with_a_missing_phase_has_no_blank_percentage_chart(monkeypatch, kind):
+    provider = _phase_source(kind, monkeypatch, {NIGHT: FULL_NIGHT | {"Deep": None, "Awake": None}})
+    page = _open_page(monkeypatch, provider, NIGHT, NIGHT)
+
+    assert "Sleep Phases Stacked (%)" not in _plots(page)
+    assert "No night in this period has the phase durations needed for percentages." in _texts(page.info)
+    assert "Duration missing for this night: Deep, Awake. Percentages need all four phases." in _texts(page.caption)
+
+
+def test_four_recorded_zeros_are_shown_as_minutes_instead_of_an_empty_donut():
+    fig, note = phase_breakdown({"deep": 0, "light": 0.0, "rem": 0, "awake": 0})
+    assert (fig.data[0].type, list(fig.data[0].x), note) == ("bar", [0, 0, 0, 0], None)
+    # In any other position, Plotly leaves out the "0 min" label.
+    assert (fig.data[0].textposition, fig.data[0].texttemplate) == ("outside", "%{x:.0f} min")
+
+
+@pytest.mark.parametrize("missing", [None, float("nan"), pd.NA])
+def test_every_kind_of_missing_duration_is_left_out(missing):
+    fig, note = phase_breakdown({"deep": 60, "light": missing, "rem": 0})
+    assert dict(zip(fig.data[0].y, fig.data[0].x, strict=True)) == {"Deep": 60, "REM": 0}
+    assert note.startswith("Duration missing for this night: Light, Awake.")
+    assert phase_breakdown({"deep": missing})[0] is None
+
+
+@pytest.mark.parametrize("kind", ["api", "postgres"])
+@pytest.mark.parametrize(
+    ("window", "recommendation", "cards"),
+    [
+        ((-3600, 1800), "follow_optimal_bedtime", {"Optimal Bedtime": "23:00 - 00:30", "Recommendation": "Follow"}),
+        ((-3600, 1800), None, {"Optimal Bedtime": "23:00 - 00:30"}),
+        ((None, None), "earlier_bedtime", {"Bedtime": "Earlier Bedtime"}),
+        ((None, None), None, {}),
+        (None, None, {}),
+    ],
+)
+def test_bedtime_cards_only_show_what_oura_reported(monkeypatch, kind, window, recommendation, cards):
+    rows = []
+    if window and kind == "api":
+        offsets = {"start_offset": window[0], "end_offset": window[1]}
+        rows = [{"day": NIGHT.isoformat(), "optimal_bedtime": offsets, "recommendation": recommendation}]
+    elif window:
+        names = ("optimal_bedtime_start", "optimal_bedtime_end", "recommendation")
+        rows = [dict(zip(names, (*window, recommendation), strict=True))]
+    if rows:
+        rows[0]["day"] = "2026-07-01"
+    provider = _phase_source(kind, monkeypatch, {NIGHT: FULL_NIGHT}, sleep_time=rows)
+    page = _open_page(monkeypatch, provider, NIGHT, NIGHT)
+
+    shown = {
+        title: text
+        for title in ("Optimal Bedtime", "Bedtime", "Recommendation")
+        for text in _texts(page.markdown)
+        if f">{title}</div>" in text
+    }
+    assert shown.keys() == cards.keys()
+    assert all(value in shown[title] for title, value in cards.items())
+    assert ("Oura recommendation for 2026-07-01." in _texts(page.caption)) is bool(cards)
+    assert ("No bedtime recommendation is available up to 2026-07-08." in _texts(page.info)) is (not cards)

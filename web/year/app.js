@@ -62,6 +62,7 @@ function translate() {
 action("language", () => {
   fr = !fr;
   alertUser("");
+  put("copy-status", "");
   translate();
 });
 for (const button of all("dialog .close")) button.onclick = () => button.closest("dialog").close();
@@ -72,18 +73,39 @@ for (const dialog of all("dialog"))
     if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom)
       dialog.close();
   });
-action("instructions", () => el("help-dialog").showModal());
+for (const id of ["instructions", "export-help"]) action(id, () => el("help-dialog").showModal());
+for (const id of ["compare-help", "waiting-health"])
+  action(id, () => {
+    if (model || busy) return;
+    el("help-dialog").close();
+    offerHealth(null);
+  });
 for (const id of ["privacy", "privacy-note"]) action(id, () => el("privacy-dialog").showModal());
 
+// A saved report may be open from a private path. Share only the public viewer address.
+action("copy-public", async () => {
+  const url = "https://maximemichaud.github.io/oura-dashboard/";
+  const current = model;
+  if (!current) return;
+  let message;
+  try {
+    await navigator.clipboard.writeText(url);
+    message = t("Link to the empty viewer copied.", "Lien du lecteur vide copié.");
+  } catch {
+    message = t("Copy this address", "Copiez cette adresse") + " · " + url;
+  }
+  if (model === current) put("copy-status", message);
+});
+
+function groupValue(stats) {
+  if (stats.ambiguous || (stats.count && stats.median == null)) return t("Varies", "Variable");
+  return fmt.value(data.key, stats.median);
+}
 function pair(id, rows) {
   el(id).replaceChildren(
     ...rows.map(([label, stats]) => {
       const entry = node("div", "");
-      entry.append(
-        node("span", label),
-        node("b", fmt.value(data.key, stats.median)),
-        node("small", fmt.nights(stats.count)),
-      );
+      entry.append(node("span", label), node("b", groupValue(stats)), node("small", fmt.nights(stats.count)));
       return entry;
     }),
   );
@@ -120,12 +142,17 @@ function compare() {
   const { earlier, selected, change } = comparison;
   put(
     "change",
-    change === null
+    comparison.ambiguous
       ? t(
-          "A difference needs five measured nights in each period.",
-          "L’écart nécessite cinq nuits mesurées dans chaque période.",
+          "Times vary too widely for a single typical time.",
+          "Les horaires sont trop dispersés pour donner une heure habituelle.",
         )
-      : fmt.change(data.key, change),
+      : change === null
+        ? t(
+            "A difference needs five measured nights in each period.",
+            "L’écart nécessite cinq nuits mesurées dans chaque période.",
+          )
+        : fmt.change(data.key, change),
   );
   pair("periods", [
     [yearMode ? String(baseline) : fmt.span(earlier.from, earlier.to, history), earlier],
@@ -168,7 +195,11 @@ function renderInsights() {
   const enough = Math.min(weekdays.count, weekend.count) >= 5;
   put(
     "week-change",
-    enough ? fmt.change(data.key, OuraYear.delta(data.key, weekend.median, weekdays.median)) : "",
+    enough && (weekend.median == null || weekdays.median == null)
+      ? t("Times vary", "Horaires variables")
+      : enough
+        ? fmt.change(data.key, OuraYear.delta(data.key, weekend.median, weekdays.median))
+        : "",
   );
   pair("groups", [
     [t("Mon – Fri", "Lun – Ven"), weekdays],
@@ -179,7 +210,7 @@ function renderInsights() {
       const index = m.month;
       const button = node("button", "");
       const bar = node("i", "");
-      if (m.count) {
+      if (m.median != null) {
         const fraction = data.fraction(m.median);
         bar.style.setProperty("--bar", YearArt.tone(fraction));
         bar.style.setProperty("--amount", Math.round(15 + 76 * fraction) + "px");
@@ -197,7 +228,7 @@ function renderInsights() {
   updateMonth();
 }
 function monthLabel(m) {
-  return [fmt.months[m.month], fmt.value(data.key, m.median), fmt.nights(m.count)].join(" · ");
+  return [fmt.months[m.month], groupValue(m), fmt.nights(m.count)].join(" · ");
 }
 function setMonth(index) {
   month = index;
@@ -226,10 +257,12 @@ function draw() {
   const d = data.days[selected];
   const group = data.months[month];
   const count = fmt.nights(group ? group.count : data.valid.length);
-  const value = fmt.value(data.key, d ? d.value : group ? group.median : data.median);
+  const stats = group ?? { median: data.median, count: data.valid.length };
+  const value = d ? fmt.value(data.key, d.value) : groupValue(stats);
   const label = fmt.metricLabels[data.key];
   put("center-label", d ? fmt.date(d.day) : group ? fmt.months[month] + " · " + label : label);
   put("center-value", value);
+  el("center-value").classList.toggle("wide", value.length > 9);
   put(
     "center-caption",
     d
@@ -238,7 +271,9 @@ function draw() {
         : label
       : group && !group.count
         ? t("No reading", "Sans relevé")
-        : t("Median", "Médiane") + " · " + count,
+        : stats.median == null
+          ? count
+          : t("Median", "Médiane") + " · " + count,
   );
   YearArt.chart(el("wheel"), data, fmt.labels, selected, month);
 }
@@ -329,11 +364,13 @@ function renderTable() {
   }
   head.append(row);
   const fragment = document.createDocumentFragment();
+  const flags = healthFlags(model.apple, t);
   for (const d of data.days) {
     if (!d.row) continue;
     const tr = node("tr", "");
     const th = node("th", d.day);
     th.scope = "row";
+    if (flags.has(d.day)) th.append(node("small", flags.get(d.day)));
     tr.append(th);
     for (const key of keys) tr.append(node("td", fmt.value(key, d.row[key])));
     fragment.append(tr);
@@ -378,6 +415,7 @@ function render(focusMetric = false, savedRelation = null) {
   el("oura-method").hidden = !!model.apple;
   el("apple-method").hidden = el("apple-report").hidden = !model.apple;
   el("hidden-clocks").hidden = !model.hiddenClocks;
+  el("assumed-clocks").hidden = !model.assumedClocks;
   if (model.apple) {
     el("apple-counts").hidden = model.apple.fromCsv;
     put(
@@ -420,6 +458,7 @@ function render(focusMetric = false, savedRelation = null) {
   el("date").min = year + "-01-01";
   el("date").max = year + "-12-31";
   renderInsights();
+  DailyReadings.render(model, data.year, { el, node, t, put });
   renderTable();
   sources.update(model, data.year, fmt);
   relations.update(model, data.year, fmt, savedRelation);
@@ -498,9 +537,12 @@ action("clear", () => {
     "months",
     "month-label",
     "skipped",
+    "daily-title",
+    "daily-files",
     "apple-counts",
     "apple-report",
     "file-info",
+    "copy-status",
     "poster-warning",
     "poster-status",
   ])
@@ -509,7 +551,7 @@ action("clear", () => {
   for (const details of all("details")) details.open = false;
   renderTable();
   el("date").value = el("date").min = el("date").max = "";
-  el("matched").checked = el("detailed").checked = false;
+  el("matched").checked = el("detailed").checked = el("include-daily").checked = false;
   el("results").hidden = true;
   el("welcome").hidden = false;
   el("choose").focus({ preventScroll: true });
@@ -529,6 +571,7 @@ const offerHealth = AppleImport.setup({
   openReport,
   compare: sources.add,
   ready: () => !model && !busy,
+  primaryIsRing: () => !!model && (!model.apple || model.device === "ring"),
   clearNotice: () => alertUser(""),
 });
 async function loadFiles(files) {
@@ -542,6 +585,8 @@ async function loadFiles(files) {
   busy = true;
   alertUser("");
   el("choose").disabled = true;
+  const daily = el("include-daily").checked;
+  el("include-daily").disabled = true;
   el("activity").hidden = false;
   put("activity", t("Reading on your device…", "Lecture sur votre appareil…"));
   try {
@@ -549,6 +594,7 @@ async function loadFiles(files) {
     const isZip = /\.zip$/i.test(file.name) || (magic[0] === 80 && magic[1] === 75);
     const csv = isZip ? await OuraArchive.read(file) : file;
     const payload = await OuraRecords.read(csv);
+    if (daily) await DailyReadings.attach(payload, isZip ? file : null, OuraArchive, OuraRecords);
     openReport(payload, false);
   } catch (error) {
     if (error.code === "ASK_HEALTH") return offerHealth(file);
@@ -556,6 +602,7 @@ async function loadFiles(files) {
   } finally {
     busy = false;
     el("choose").disabled = false;
+    el("include-daily").disabled = false;
     el("activity").hidden = true;
   }
 }
@@ -611,7 +658,9 @@ action("save-report", () => {
   const payload = {
     source: model.demo ? "demo" : model.apple ? "apple-health" : "dashboard",
     ...model.apple,
+    ...(model.daily ? { daily: model.daily } : {}),
     hiddenClocks: model.hiddenClocks,
+    assumedClocks: model.assumedClocks,
     view: {
       year: data.year,
       metric: data.key,
@@ -666,8 +715,8 @@ function drawPoster() {
           : "OURA DASHBOARD",
       title: detailed ? title + " · " + data.year : title,
       label: fmt.metricLabels[data.key],
-      value: fmt.value(data.key, data.median),
-      count: t("Median", "Médiane") + " · " + measured,
+      value: groupValue({ median: data.median, count: data.valid.length }),
+      count: data.median == null ? measured : t("Median", "Médiane") + " · " + measured,
       detail,
       distribution: t(
         "Each stroke is a night, arranged by value.",
@@ -764,5 +813,13 @@ if (embedded !== undefined) {
     );
   }
   embedded = null;
+} else {
+  const showGuide = () => {
+    if (model || busy || document.querySelector("dialog[open]")) return;
+    if (location.hash === "#apple-health") offerHealth(null);
+    if (location.hash === "#oura-export") el("help-dialog").showModal();
+  };
+  showGuide();
+  window.addEventListener("hashchange", showGuide);
 }
 YearArt.hero(el("art"));

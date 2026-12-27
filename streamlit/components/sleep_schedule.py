@@ -162,7 +162,7 @@ def clock_note(nights: pd.DataFrame, timezone: str) -> str:
         own = "keeps its" if away.sum() == 1 else "keep their"
         note = (
             f"Times are local to {timezone}, except that {_count(int(away.sum()), 'night')} {verb} another "
-            f"UTC offset at bedtime ({offsets}) and {own} own local time."
+            f"UTC offset at bedtime or wake-up ({offsets}) and {own} own local time."
         )
     if assumed.any():
         note += (
@@ -192,6 +192,12 @@ def _clock_axis(starts: pd.Series, ends: pd.Series) -> dict:
     return dict(range=[high, low], tickvals=ticks, ticktext=[clock_text(tick) for tick in ticks])
 
 
+def _bar_lengths(rows: pd.DataFrame) -> pd.Series:
+    """From bedtime to wake-up on the clock. A flight west can end before its bedtime, so show the time in bed."""
+    lengths = rows["wake"] - rows["bedtime"]
+    return lengths.where(lengths > 0, rows["in_bed"])
+
+
 def _night_bars(nights: pd.DataFrame, days: pd.DatetimeIndex) -> tuple[list[go.Bar], list[str], list[str]]:
     """Bars for each kind of day, then the details and color of every day."""
     weekend = is_weekend(nights["day"])
@@ -200,7 +206,7 @@ def _night_bars(nights: pd.DataFrame, days: pd.DatetimeIndex) -> tuple[list[go.B
         go.Bar(
             x=group["day"],
             base=group["bedtime"],
-            y=group["wake"] - group["bedtime"],
+            y=_bar_lengths(group),
             width=(0.7 if wide else 0.85) * _DAY_MS,
             name=name,
             marker=dict(color=_COLORS[name], cornerradius=4 if wide else 0),
@@ -223,7 +229,7 @@ def _week_bars(weeks: pd.DataFrame, starts: pd.DatetimeIndex) -> tuple[list[go.B
     bar = go.Bar(
         x=weeks["week"] + pd.Timedelta(days=3),
         base=weeks["bedtime"],
-        y=weeks["wake"] - weeks["bedtime"],
+        y=_bar_lengths(weeks),
         width=5.5 * _DAY_MS,
         name="Weekly median",
         marker=dict(color=color, opacity=[1 if nights >= _FULL_WEEK else 0.45 for nights in weeks["nights"]]),
@@ -247,7 +253,7 @@ def schedule_chart(
         rows, slots, days = weekly_medians(nights), pd.DatetimeIndex(week_starts(slots).unique()), 7
         recorded = rows["week"]
     bars, details, colors = _night_bars(rows, slots) if days == 1 else _week_bars(rows, slots)
-    axis = _clock_axis(rows["bedtime"], rows["wake"])
+    axis = _clock_axis(rows["bedtime"], rows["bedtime"] + _bar_lengths(rows))
     high, low = axis["range"]
     middles = slots + pd.Timedelta(days=days // 2)
     full = dict(base=high, width=days * _DAY_MS)  # From the bottom of the plot to its top.

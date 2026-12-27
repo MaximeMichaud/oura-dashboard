@@ -393,6 +393,7 @@
     {
       "id": 7,
       "title": "Sleep Phases",
+      "description": "Percentages need deep, light, REM and awake durations. A missing stage leaves a gap. A recorded zero counts.",
       "type": "piechart",
       "gridPos": {
         "h": 10,
@@ -410,7 +411,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT deep_sleep/60.0 as \"Deep\", light_sleep/60.0 as \"Light\", rem_sleep/60.0 as \"REM\", awake_time/60.0 as \"Awake\" FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC NULLS LAST, id LIMIT 1",
+          "rawSql": "WITH main AS (\n  SELECT deep_sleep, light_sleep, rem_sleep, awake_time\n  FROM sleep WHERE type='long_sleep' AND day = '$night'\n  ORDER BY total_sleep DESC NULLS LAST, id LIMIT 1\n)\nSELECT deep_sleep/60.0 as \"Deep\", light_sleep/60.0 as \"Light\", rem_sleep/60.0 as \"REM\", awake_time/60.0 as \"Awake\"\nFROM main\nWHERE deep_sleep + light_sleep + rem_sleep + awake_time > 0",
           "format": "table",
           "refId": "A"
         }
@@ -515,6 +516,7 @@
     {
       "id": 8,
       "title": "Sleep Phases Stacked %",
+      "description": "Percentages need deep, light, REM and awake durations. A missing stage leaves a gap. A recorded zero counts.",
       "type": "timeseries",
       "gridPos": {
         "h": 10,
@@ -532,7 +534,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, deep_sleep/3600.0 as \"Deep\", light_sleep/3600.0 as \"Light\", rem_sleep/3600.0 as \"REM\", awake_time/3600.0 as \"Awake\" FROM (SELECT DISTINCT ON (day) day, deep_sleep, light_sleep, rem_sleep, awake_time FROM sleep WHERE type='long_sleep' AND day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day, total_sleep DESC NULLS LAST, id) sub ORDER BY day",
+          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, deep_sleep/3600.0 as \"Deep\", light_sleep/3600.0 as \"Light\", rem_sleep/3600.0 as \"REM\", awake_time/3600.0 as \"Awake\"\nFROM (\n  SELECT DISTINCT ON (day) day, deep_sleep, light_sleep, rem_sleep, awake_time\n  FROM sleep WHERE type='long_sleep'\n    AND day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n  ORDER BY day, total_sleep DESC NULLS LAST, id\n) AS main\nWHERE deep_sleep + light_sleep + rem_sleep + awake_time > 0\nORDER BY day",
           "format": "table",
           "refId": "A"
         }
@@ -664,10 +666,10 @@
     },
     {
       "id": 9,
-      "title": "Sleep Phase Timeline ($night)",
+      "title": "Sleep stages · $night",
       "description": "Uses 30-second sleep stages when available and 5-minute stages for older nights. The timeline starts at the first sleep stage and ends after the last.",
       "type": "state-timeline",
-      "timeFrom": "2d",
+      "timeFrom": "$night_span",
       "timeShift": "$night_shift",
       "hideTimeOverride": true,
       "gridPos": {
@@ -1778,13 +1780,28 @@
         "current": {}
       },
       {
+        "name": "night_span",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "oura-pg"
+        },
+        "query": "WITH sr AS (\n  SELECT * FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC NULLS LAST, id LIMIT 1\n), span AS (\n  SELECT w.starts_at, w.ends_at\n  FROM sr, sleep_phase_window(sr.bedtime_start, sr.bedtime_end, sr.sleep_phase_30_sec, sr.sleep_phase_5_min, sr.total_sleep) AS w\n)\nSELECT COALESCE((SELECT CEIL(EXTRACT(EPOCH FROM (ends_at - starts_at)) / 60 + 20)::int || 'm' FROM span), '2d')",
+        "refresh": 2,
+        "sort": 0,
+        "includeAll": false,
+        "multi": false,
+        "hide": 2,
+        "current": {}
+      },
+      {
         "name": "night_shift",
         "type": "query",
         "datasource": {
           "type": "grafana-postgresql-datasource",
           "uid": "oura-pg"
         },
-        "query": "SELECT CASE WHEN secs <= 0 THEN '0s' ELSE concat_ws('-', (SELECT string_agg(piece::text || 'h', '-' ORDER BY ord) FROM (SELECT 99999 AS piece, g AS ord FROM generate_series(1, (hours / 99999)::int) AS g UNION ALL SELECT MOD(hours, 99999)::int, (hours / 99999)::int + 1 WHERE MOD(hours, 99999) > 0) chunks WHERE hours > 0), CASE WHEN mins > 0 THEN mins::text || 'm' END, CASE WHEN rem > 0 THEN rem::text || 's' END) END FROM (SELECT secs, (secs / 3600) AS hours, (MOD(secs, 3600) / 60) AS mins, MOD(secs, 60) AS rem FROM (SELECT GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (to_timestamp(${__to} / 1000.0) - (('$night'::date + 1)::timestamp AT TIME ZONE '$__timezone')))))::bigint AS secs) gap) parts",
+        "query": "WITH sr AS (\n  SELECT * FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC NULLS LAST, id LIMIT 1\n), span AS (\n  SELECT w.starts_at, w.ends_at\n  FROM sr, sleep_phase_window(sr.bedtime_start, sr.bedtime_end, sr.sleep_phase_30_sec, sr.sleep_phase_5_min, sr.total_sleep) AS w\n)\nSELECT CASE WHEN secs <= 0 THEN '0s' ELSE concat_ws('-', (SELECT string_agg(piece::text || 'h', '-' ORDER BY ord) FROM (SELECT 99999 AS piece, g AS ord FROM generate_series(1, (hours / 99999)::int) AS g UNION ALL SELECT MOD(hours, 99999)::int, (hours / 99999)::int + 1 WHERE MOD(hours, 99999) > 0) chunks WHERE hours > 0), CASE WHEN mins > 0 THEN mins::text || 'm' END, CASE WHEN rem > 0 THEN rem::text || 's' END) END FROM (SELECT secs, (secs / 3600) AS hours, (MOD(secs, 3600) / 60) AS mins, MOD(secs, 60) AS rem FROM (SELECT GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (to_timestamp(${__to} / 1000.0) - COALESCE((SELECT ends_at + interval '10 minutes' FROM span), (('$night'::date + 1)::timestamp AT TIME ZONE '$__timezone'))))))::bigint AS secs) gap) parts",
         "refresh": 2,
         "sort": 0,
         "includeAll": false,

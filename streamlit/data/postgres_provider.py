@@ -456,7 +456,7 @@ class PostgresProvider:
     def optimal_bedtime(_self, end_date: date) -> dict:
         df = query_df(
             """
-            SELECT optimal_bedtime_start, optimal_bedtime_end, recommendation
+            SELECT day, optimal_bedtime_start, optimal_bedtime_end, recommendation
             FROM sleep_time WHERE day <= :end ORDER BY day DESC LIMIT 1
         """,
             {"end": end_date},

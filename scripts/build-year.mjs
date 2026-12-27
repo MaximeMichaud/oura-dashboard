@@ -10,6 +10,7 @@ const source = async (name) =>
 const modules = [
   "archive.mjs",
   "records.mjs",
+  "daily.mjs",
   "apple-xml.mjs",
   "apple-writes.mjs",
   "apple-nights.mjs",

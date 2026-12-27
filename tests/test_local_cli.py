@@ -86,6 +86,10 @@ def test_monitor_tracks_all_and_only_the_real_collections():
         "year 2026 --previous",
         "year 2024 --previous 2023",
         "year 2024 --prev",
+        "year 2026 --daily",
+        "year 2024 --daily 2023",
+        "year 2024 --dail",
+        "nights --daily",
     ],
 )
 def test_invalid_input_never_connects(command, db, capsys):
@@ -95,6 +99,16 @@ def test_invalid_input_never_connects(command, db, capsys):
     cli.connect.assert_not_called()
     output = capsys.readouterr()
     assert not output.out and output.err
+
+
+@pytest.mark.parametrize(
+    "command", ["year 2024 --previous --daily", "year --daily --previous 2024", "year --previous 2024 --daily"]
+)
+def test_year_options_combine_in_any_order_and_start_off(command):
+    args = cli.build_parser().parse_args(command.split())
+    assert (args.year, args.previous, args.daily) == (2024, True, True)
+    args = cli.build_parser().parse_args(["year"])
+    assert (args.year, args.previous, args.daily) == (None, False, False)
 
 
 def test_invalid_timezone_does_not_pick_other_dates(db, monkeypatch):

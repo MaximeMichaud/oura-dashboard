@@ -139,7 +139,7 @@ def test_old_files_and_absent_columns_are_not_filled_in():
         [("sleepmodel.csv", b"day;day;type;total_sleep_duration")],
         [("sleepmodel.csv", b"day;type;total_sleep_duration\nprivate;long_sleep")],
         [("sleepmodel.csv", _csv(_sleep(type="late_nap")))],
-        [("sleepmodel.csv", _csv(_sleep(id="1"), _sleep(id="1")))],
+        [("sleepmodel.csv", _csv(_sleep(id="1"), _sleep(id="1", average_hrv=45)))],
         [("sleepmodel.csv", _csv(_sleep())), ("SleepModel.CSV", _csv(_sleep()))],
         [
             ("sleepmodel.csv", _csv(_sleep())),
@@ -227,6 +227,18 @@ def test_missing_optional_columns_do_not_generate_empty_charts(page, absent):
         assert "Steps Trend" in charts
     if page == "3_Readiness":
         assert app.get("download_button")
+
+
+@pytest.mark.parametrize("complete", [False, True])
+def test_file_mode_explains_the_absent_bedtime_recommendation(complete):
+    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=15)
+    app.session_state["provider"] = ExportProvider(_files() if complete else [("sleepmodel.csv", _csv(_sleep()))])
+    app.session_state["provider_mode"] = "export"
+    app.switch_page("pages/2_Sleep.py").run()
+    assert not app.exception
+    assert any(info.value.startswith("Bedtime recommendations aren't read from export files.") for info in app.info)
+    titles = (">Recommendation</div>", ">Bedtime</div>", ">Optimal Bedtime</div>")
+    assert not any(title in text.value for text in app.markdown for title in titles)
 
 
 def test_export_history_includes_days_before_and_after_main_sleep():

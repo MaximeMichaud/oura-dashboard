@@ -7,9 +7,9 @@
 to see the difference, the nights behind it and the gaps in your history. For daily updates,
 self-host the dashboard with Streamlit, Grafana and PostgreSQL to track sleep, HRV, readiness, activity and stress.
 
-**[Open your sleep year](https://maximemichaud.github.io/oura-dashboard/)** · [Get your Oura ZIP](docs/sleep-year.md#get-your-own-data) · [Self-host the dashboard](#keep-your-history-on-your-server) · [Français](docs/sleep-year.fr.md)
+**[Open your sleep year](https://maximemichaud.github.io/oura-dashboard/)** · [Get your Oura ZIP](https://maximemichaud.github.io/oura-dashboard/#oura-export) · [Apple Health](https://maximemichaud.github.io/oura-dashboard/#apple-health) · [Self-host](#keep-your-history-on-your-server) · [Français](docs/sleep-year.fr.md)
 
-[![Oura sleep year. Each stroke is a night. Two years are compared on the same 291 dates.](docs/images/sleep-year.png)](https://maximemichaud.github.io/oura-dashboard/)
+[![Oura sleep year. The ring shows 318 nights in 2026. The comparison uses 290 matching dates in 2025 and 2026.](docs/images/sleep-year.png)](https://maximemichaud.github.io/oura-dashboard/)
 
 *Screenshots use synthetic records for privacy. The viewer starts empty. Your ZIP or CSV stays on your device.*
 
@@ -17,10 +17,13 @@ self-host the dashboard with Streamlit, Grafana and PostgreSQL to track sleep, H
 
 | What do you want to do? | Start here | Requirements |
 | --- | --- | --- |
-| Explore my sleep history | [Open the browser viewer](https://maximemichaud.github.io/oura-dashboard/) | Oura ZIP, sleep CSV or [Apple Health export](docs/sleep-year.md#use-an-apple-health-export). No installation or API key |
-| Explore scores, steps and workouts from my files | [Open an export in Streamlit](#connect-for-one-session) | Docker and the extracted CSV files |
+| Compare nights, scores and steps | [Open the browser viewer](https://maximemichaud.github.io/oura-dashboard/) | Oura ZIP. For sleep alone, a sleep CSV or [Apple Health export](docs/sleep-year.md#use-an-apple-health-export) also works. No installation or API key |
+| Explore workouts and sleep stages from my files | [Open an export in Streamlit](#connect-for-one-session) | Docker and the extracted CSV files |
 | Read live data for one session | [Connect to Oura](#connect-for-one-session) | Docker, an Oura account and an OAuth app |
 | Automatically sync my ring | [Run the guided setup](#keep-your-history-on-your-server) | Local Docker Compose, Make, Python 3.10+, an Oura account and an OAuth app |
+
+For Gen3 and newer rings, [Oura requires an active membership for live API access](https://support.ouraring.com/hc/en-us/articles/4415266939155-The-Oura-API).
+You can still download your export and open it in either file reader without an active membership.
 
 ### Your year in sleep
 
@@ -29,8 +32,9 @@ Sign in to [Oura Membership Hub](https://membership.ouraring.com/) and choose **
 When it's ready, open the ZIP in the [viewer](https://maximemichaud.github.io/oura-dashboard/).
 If you already have `App Data/sleepmodel.csv`, choose that file directly.
 
-**Waiting for your export?** If Oura already writes sleep to Apple Health, choose
-**Use an Apple Health export**. Select one source to avoid counting the same night twice.
+**Waiting for your export?** If Oura already writes sleep to Apple Health,
+[open your Health export](https://maximemichaud.github.io/oura-dashboard/#apple-health).
+Choose Oura alone or compare it with your Apple Watch. Their readings stay separate.
 The viewer [estimates sleep from recorded intervals](docs/sleep-year.md#use-an-apple-health-export)
 on your device. Times can differ from the Oura app.
 
@@ -40,18 +44,22 @@ on your device. Times can differ from the Oura app.
   See the median and count for each group.
 * **Do my ring and watch agree?** [Compare two sleep sources](docs/sleep-year.md#compare-two-sources)
   on the same dates. See the gap night by night, including dates only one device recorded.
-* **When I wake up later, do I sleep longer?** [Plot two measures together](docs/sleep-year.md#explore-correlations),
-  inspect each night and save the paired readings as CSV.
+* **Do I sleep longer after a more active day?** Before opening the ZIP, choose
+  [Include scores and steps](docs/sleep-year.md#add-scores-and-steps). Plot the previous day’s steps
+  against time asleep. See which dates have both readings and save the pairs as CSV.
+* **When I wake up later, do I sleep longer?** [Plot two measures together](docs/sleep-year.md#explore-correlations)
+  and inspect any night behind the result.
 * **Save offline HTML** gives you an empty viewer you can open while disconnected.
   **Save** keeps your private report, including all imported nights. **Make a poster** creates a PNG
   with dates and numbers hidden by default. On supported devices, **Share PNG** opens the share
   menu with just that image. [File formats and privacy](docs/sleep-year.md#work-offline).
 
 Already running Streamlit? Open **Your sleep year** on the home page. Choose
-**Include previous year** to see both years in one file.
+**Include previous year** to see both years in one file. The [terminal](docs/cli.md#save-your-sleep-year)
+can generate it with `./oura year --previous --daily`.
 
 <details>
-<summary>See how wake-up time and sleep duration compare across 324 sample nights</summary>
+<summary>See how wake-up time and sleep duration compare across 318 sample nights</summary>
 
 [![Scatter plot of time asleep against wake-up time, with two group medians. Synthetic data.](docs/images/sleep-correlations.png)](docs/sleep-year.md#explore-correlations)
 
@@ -74,6 +82,8 @@ Open [Streamlit](http://127.0.0.1:8502) on the same computer.
   Enter your client ID, choose **Authorize in Oura**, then return to the original tab with
   the full callback URL and your client secret. [How the callback works](docs/setup.md#standalone-streamlit).
 
+Check **Timezone** in the sidebar. Standalone Streamlit starts with your browser's time zone when available.
+
 ### Keep your history on your server
 
 Use the full stack for sleep, recovery, activity and stress. The Python importer keeps your
@@ -91,7 +101,6 @@ make setup
 Confirm your time zone and ports. The helper creates a private `.env` with three different passwords,
 then walks you through [Oura authorization](docs/setup.md#authorize-oura). Register an app at
 [developer.ouraring.com](https://developer.ouraring.com/) with `http://localhost:8765/callback`.
-For Gen3 and newer rings, [live API access requires an active membership](https://support.ouraring.com/hc/en-us/articles/4415266939155-The-Oura-API).
 
 Already have a configuration? [Continue setup](docs/setup.md#guided-setup) or
 [upgrade your installation](#upgrade-an-existing-installation). For custom settings or
@@ -199,6 +208,9 @@ with the actual hours of deep sleep.
 Use **Time Range** → **Custom dates** for a trip, a training block or a single day.
 The dates follow you between pages. **All history** covers your local database or open files.
 Direct API sessions can explore up to a year at a time.
+With CSV files, you can explore the home page, Overview, Sleep, Readiness and Activity
+depending on [which files you open](docs/setup.md#open-an-oura-export). Body, Heart Rate,
+Context and Ring use the API or a synced database.
 
 ![Grafana Overview with scores, steps and sleep phases across 30 days](docs/images/grafana.png)
 

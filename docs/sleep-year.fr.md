@@ -24,6 +24,36 @@ Sur Android, utilisez le ZIP du portail Oura. La
 [sauvegarde Health Connect](https://support.google.com/android/answer/15323271?hl=fr)
 sert au transfert des données entre appareils Android. Le lecteur laisse cette base de données fermée.
 
+## Ajouter les scores et les pas
+
+**Est-ce que je dors plus après avoir beaucoup marché ?** Cochez **Lire aussi les scores et les
+pas du ZIP Oura** avant d’ouvrir le ZIP d’origine. Dans **Explorer les corrélations entre deux
+mesures**, choisissez **Pas de la veille** et **Sommeil**. Vérifiez le nombre de paires de
+mesures, puis comparez les durées médianes des nuits qui suivent les journées où vous avez
+marché le plus et le moins.
+
+Le lecteur cherche trois fichiers facultatifs dans le même dossier que `sleepmodel.csv`.
+Chaque CSV peut peser jusqu’à 64 Mio. Une date sans nuit principale mesurée reste absente.
+
+| Fichier | Mesure associée à la nuit du 1er janvier |
+| --- | --- |
+| `dailysleep.csv` | Score de sommeil du 1er janvier |
+| `dailyreadiness.csv` | Score de préparation du 1er janvier |
+| `dailyactivity.csv` | Pas du 31 décembre, même si le bilan commence en janvier |
+
+* **Relevés quotidiens** indique la couverture de l’année sélectionnée. Un fichier absent ou
+  illisible laisse les autres mesures accessibles. Les lignes ignorées et les dates en conflit
+  sont comptées dans tout le fichier. Une valeur répétée compte une seule fois. Si deux valeurs
+  se contredisent, la case reste vide.
+* Le lecteur accepte les scores entiers de 1 à 100. Il exclut les journées avec au moins
+  24 heures sans bague. Un zéro pas compte seulement si le temps sans bague est connu et
+  inférieur à 24 heures. Le samedi correspond à la nuit du samedi et aux pas du vendredi.
+* [Une sieste peut modifier les deux scores](https://support.ouraring.com/hc/fr/articles/1500009653181).
+  Le [score de préparation](https://support.ouraring.com/hc/fr/articles/360025589793) tient déjà compte
+  du sommeil. Une corrélation peut donc refléter en partie la méthode de calcul du score.
+* **Enregistrer** conserve ces mesures avec les nuits. Le CSV annuel ajoute `sleep_score`,
+  `readiness_score` et `previous_day_steps` quand ces mesures existent. Vous pouvez le rouvrir ici.
+
 ## Utiliser un export Apple Santé
 
 Si [Oura enregistre déjà votre sommeil dans Santé](https://support.ouraring.com/hc/fr/articles/360025438734),
@@ -33,7 +63,7 @@ dans le navigateur.
 1. Dans Santé sur l’iPhone, touchez votre photo ou vos initiales, puis
    [Exporter toutes les données Santé](https://support.apple.com/fr-ca/guide/iphone/iph5ede58c3d/ios).
    Enregistrez le ZIP dans un dossier privé. **Il contient l’ensemble de vos données Santé.**
-2. Dans [le lecteur](https://maximemichaud.github.io/oura-dashboard/), choisissez **Ouvrir un export Apple Santé**.
+2. Choisissez [Ouvrir un export Apple Santé](https://maximemichaud.github.io/oura-dashboard/#apple-health).
    Sélectionnez le ZIP ou le fichier XML principal extrait de l’archive. Le navigateur parcourt le XML
    sur votre appareil et ne retient que les périodes de sommeil. Vous pouvez aussi utiliser
    [le lecteur hors ligne](#garder-le-contrôle-de-vos-données).
@@ -58,6 +88,9 @@ Deux particularités de l’export peuvent modifier le résultat.
   phases distinctes, commencent à des heures proches et se recouvrent en grande partie.
   Cette détection reste une estimation. En cas de doute, il garde les intervalles d’origine,
   compte les chevauchements une seule fois et donne la priorité aux périodes d’éveil.
+  Dans le tableau des nuits, vérifiez les dates marquées **Révisée**, **Vérifier les versions**
+  ou **Vérifier les phases**. Le signalement peut concerner une sieste du même jour. Plusieurs
+  écarts qui dépassent cinq minutes au total peuvent suffire à le déclencher.
 
 La limite est de 3 Gio de XML et de deux millions de relevés de sommeil. **Annuler** interrompt la lecture.
 Si le ZIP est incompatible, ouvrez le XML principal après extraction. Le fichier CDA est un résumé distinct.
@@ -69,11 +102,13 @@ Si Santé indique uniquement le temps au lit, utilisez votre export Oura.
 
 * **Avec un ZIP ou un CSV Oura**, ouvrez-le d’abord. Dépliez **Comparer mon sommeil avec Apple Santé**,
   puis **Choisir dans Apple Santé**. Sélectionnez votre montre dans le ZIP ou le XML Santé.
-  Le fichier Oura devient la source A et la montre, la source B.
+  Le fichier Oura devient la source A et la montre, la source B. Choisissez B explicitement.
+  Si vous sélectionnez Oura dans Santé, vous risquez de comparer deux copies des mêmes mesures.
 * **Avec un seul export Santé**, choisissez deux sources différentes avant de sélectionner
   **Voir mes nuits**. L’ordre de sélection détermine A, puis B.
 
-Choisissez une année et, au besoin, un mois. Pour chaque date commune, **B − A** est positif si
+Choisissez une année et, au besoin, un mois. Si les dates communes sont trop rares, le lecteur
+propose une année qui en a davantage quand il en trouve une. Pour chaque date commune, **B − A** est positif si
 B a enregistré plus de sommeil. Par exemple, 7 h 20 sur A et 7 h 35 sur B donnent +15 min.
 À partir de cinq paires, le lecteur indique la médiane des écarts et la médiane de leurs valeurs
 absolues. La seconde montre l’ampleur des écarts même si leur signe change. Aucune des deux
@@ -90,7 +125,7 @@ Sous le graphique mensuel, dépliez **Explorer les corrélations entre deux mesu
 **Lever** et **Sommeil** sur l’année sélectionnée, puis sur un mois. Touchez un point ou utilisez
 les flèches pour retrouver la date. Les deux mesures viennent toujours de la même source.
 
-![Heure du lever et durée du sommeil sur 324 nuits fictives](images/sleep-correlations.png)
+![Heure du lever et durée du sommeil sur 318 nuits fictives de 2026](images/sleep-correlations.png)
 
 Seules les nuits avec les deux mesures comptent. **Enregistrer les paires CSV** conserve les points
 affichés, avec les dates, les unités dans les en-têtes et les heures au format 24 heures.
@@ -125,7 +160,10 @@ Déconnectez-vous, ouvrez `oura-sleep-viewer.html` dans un navigateur récent, p
 
 * La page publique est hébergée par [GitHub Pages](https://docs.github.com/fr/pages/getting-started-with-github-pages/what-is-github-pages),
   qui reçoit votre adresse IP lors de la visite. Votre navigateur traite le fichier sur votre appareil.
-  Dans un ZIP Oura, le lecteur consulte le répertoire et extrait uniquement `sleepmodel.csv`.
+  Par défaut, il extrait seulement `sleepmodel.csv` du ZIP Oura. L’option des scores et des pas
+  ajoute [trois fichiers quotidiens](#ajouter-les-scores-et-les-pas).
+* **Copier le lien de l’outil** copie uniquement [l’adresse publique](https://maximemichaud.github.io/oura-dashboard/),
+  même depuis un bilan privé. Les visiteurs ouvrent un lecteur vide.
 * **Enregistrer** crée un bilan HTML privé contenant **toutes les années ouvertes**, les dates et les mesures
   des nuits. Il conserve aussi la langue, la mesure, l’année, la comparaison, le niveau de zoom et la
   nuit sélectionnée. Le fichier n’est pas chiffré. Les commentaires et identifiants de la bague sont exclus.
@@ -154,12 +192,21 @@ date avec les flèches. Les relevés existent aussi sous forme de tableau.
   Le 29 février ne peut correspondre qu’à un autre 29 février. Le cercle montre toute l’année sélectionnée.
   Décochez **Garder les dates mesurées les deux années** pour utiliser tous les relevés entre la première
   et la dernière date mesurées de l’année choisie. Des dates manquantes différentes peuvent inverser l’écart.
-* Avec une seule année ou moins de cinq dates communes au départ, le bilan compare les deux moitiés
+  Le lecteur cherche au moins cinq dates communes dans les années antérieures, de la plus récente
+  à la plus ancienne, puis dans les années suivantes.
+* Avec une seule année ou si aucune autre année n’a cinq dates communes, le bilan compare les deux moitiés
   de l’historique de la mesure, même à cheval sur deux années. Le jour central d’une période d’un nombre
   impair de jours rejoint la seconde moitié. Si plusieurs années sont disponibles, le menu de comparaison
   permet de choisir une année ou **Historique**. L’affiche représente uniquement l’année choisie.
 * L’écart utilise les médianes arrondies et nécessite cinq nuits mesurées de chaque côté. Il ne suffit pas à
   établir une cause. Un coucher à 00 h 10 est vingt minutes plus tard qu’un coucher à 23 h 50.
+* Le lecteur affiche une heure médiane de coucher ou de lever si plus de 60 % des relevés
+  se situent à trois heures ou moins de cette médiane. Si vous alternez travail de jour et
+  travail de nuit, les horaires de chaque nuit restent consultables même sans médiane.
+* Les nuits de plus de 24 heures de sommeil sont écartées. Si le sommeil dépasse le temps
+  au lit de plus d’une seconde, le bilan garde la durée et masque les horaires incohérents.
+  Lorsque le décalage d’origine est inconnu, les [horaires du tableau de bord](exports.md#read-your-sleep-schedule)
+  utilisent le fuseau sélectionné. Après un voyage, le réveil peut alors apparaître décalé.
 
 ## Formats et dépannage
 
@@ -170,7 +217,8 @@ tableau de bord et certains anciens fichiers Trends. Les colonnes `Total Sleep T
 `Deep Sleep Time` sont acceptées si les heures confirment que les durées sont en secondes.
 
 Avec Streamlit, ouvrez **Your sleep year** sur la page d’accueil. Cochez **Include previous year** pour
-inclure l’année précédente. Le [terminal](cli.md#save-your-sleep-year) propose `./oura year --previous`.
+inclure l’année précédente. **Include scores and previous-day steps** ajoute les relevés quotidiens.
+Le [terminal](cli.md#save-your-sleep-year) propose `./oura year --previous --daily`.
 Lors d’un signalement, gardez vos fichiers et vos dates privées.
 
 ## Synchroniser ma bague

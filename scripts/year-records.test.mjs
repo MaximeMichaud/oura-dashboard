@@ -75,7 +75,7 @@ test("the page can inline the module as a plain script", async () => {
   const code = source.replace(/^export /m, "");
   const names = code.split("\n").filter((line) => /^(const|let|var|function|class|async)\b/.test(line));
   assert.deepEqual(names, ["const OuraRecords = (() => {"]);
-  assert.deepEqual(Object.keys(new Function(`${code}\nreturn OuraRecords;`)()), ["read", "csv"]);
+  assert.deepEqual(Object.keys(new Function(`${code}\nreturn OuraRecords;`)()), ["read", "csv", "daily"]);
   assert.doesNotMatch(source, /\b(fetch|XMLHttpRequest|sendBeacon|WebSocket|localStorage|indexedDB|console)\b/);
 });
 
@@ -480,6 +480,171 @@ test("a file at the size limit opens", async () => {
   }
   const { nights, skipped } = await read(header, ...lines);
   assert.deepEqual([nights.length, skipped], [Math.min(36000, lines.length), 0]);
+});
+
+const daily = async (kind, ...parts) => {
+  const { values, ...counts } = await OuraRecords.daily(new Blob(parts), kind);
+  assert.ok(values instanceof Map);
+  return { values: Object.fromEntries(values), ...counts };
+};
+const only = (values, skipped = 0, conflicts = 0) => ({ values, skipped, conflicts });
+
+async function refusesDaily(blob, kind, pattern) {
+  await assert.rejects(OuraRecords.daily(blob, kind), (error) => {
+    assert.match(error.message, pattern);
+    assert.doesNotMatch(error.message, /private/i);
+    return true;
+  });
+}
+
+test("daily scores keep their own date and steps move to the following night", async () => {
+  const scores = "day;score\n2023-12-31;80\n2024-02-28;1\n2024-02-29;100\n";
+  for (const kind of ["sleepScore", "readiness"])
+    assert.deepEqual(await daily(kind, scores), only({ "2023-12-31": 80, "2024-02-28": 1, "2024-02-29": 100 }));
+
+  const days = ["2023-02-28", "2023-12-31", "2024-02-28", "2024-02-29", "2024-04-30"];
+  // The clocks change on these two dates in Toronto. A night still follows each of them.
+  days.push("2024-03-10", "2024-11-03");
+  const text = "day;steps\n" + days.map((day, i) => `${day};${i + 1}\n`).join("");
+  assert.deepEqual(
+    await daily("steps", text),
+    only({
+      "2023-03-01": 1,
+      "2024-01-01": 2,
+      "2024-02-29": 3,
+      "2024-03-01": 4,
+      "2024-05-01": 5,
+      "2024-03-11": 6,
+      "2024-11-04": 7,
+    }),
+  );
+});
+
+test("a daily score outside 1 to 100 is never kept and only an unreadable one is counted", async () => {
+  const good = "day;score\n2024-01-01;80\n";
+  for (const value of ["", " ", "null", "None", "NULL", "0", "0.0"])
+    assert.deepEqual(await daily("sleepScore", good, `2024-01-02;${value}\n`), only({ "2024-01-01": 80 }), value);
+  for (const value of ["101", "-1", "79.5", "80.000", "80,000", "1e1", "NaN", "0x50", "8 0", "private"])
+    assert.deepEqual(await daily("readiness", good, `2024-01-02;${value}\n`), only({ "2024-01-01": 80 }, 1), value);
+  assert.deepEqual(await daily("readiness", good, "2024-01-02;79.0\n"), only({ "2024-01-01": 80, "2024-01-02": 79 }));
+});
+
+test("zero steps count only when the ring was worn for a part of that day", async () => {
+  const read = (steps, unworn) => daily("steps", `non_wear_time;steps;day\n${unworn};${steps};2024-01-01\n`);
+  const night = "2024-01-02";
+  for (const unworn of ["0", "300", "300.0", "86399"])
+    assert.deepEqual(await read(0, unworn), only({ [night]: 0 }), unworn);
+  // Off for the whole day, which has 25 hours in autumn: there was nothing to measure.
+  for (const unworn of ["86400", "90000"])
+    for (const steps of [0, 5000]) assert.deepEqual(await read(steps, unworn), only({}), `${steps} ${unworn}`);
+  for (const unworn of ["", "null", "-1", "300.5", "12.000", "private"]) {
+    assert.deepEqual(await read(0, unworn), only({}, 1), unworn);
+    assert.deepEqual(await read(5000, unworn), only({ [night]: 5000 }), unworn);
+  }
+  assert.deepEqual(await daily("steps", "day;steps\n2024-01-01;0\n2024-01-02;7\n"), only({ "2024-01-03": 7 }, 1));
+
+  for (const steps of ["", "null", "None"]) assert.deepEqual(await read(steps, 0), only({}), steps);
+  for (const steps of ["-1", "12.5", "12.000", "12,000", "private"])
+    for (const unworn of [0, 86400]) assert.deepEqual(await read(steps, unworn), only({}, 1), `${steps} ${unworn}`);
+});
+
+test("a repeated daily date counts once and a disputed one stays empty", async () => {
+  const rows = (...values) => "day;score\n" + values.map((value) => `2024-01-01;${value}\n`).join("");
+  const kept = only({ "2024-01-01": 80 });
+  const disputed = only({}, 0, 1);
+  assert.deepEqual(await daily("sleepScore", rows(80, 80, "80.0")), kept);
+  assert.deepEqual(await daily("sleepScore", rows("", 80, 0)), kept);
+  assert.deepEqual(await daily("sleepScore", rows(80, "private")), only({ "2024-01-01": 80 }, 1));
+  for (const values of [
+    [80, 81],
+    [80, 81, 80],
+    [80, 81, 81, 82, 80],
+  ])
+    assert.deepEqual(await daily("sleepScore", rows(...values)), disputed, String(values));
+  // A proven zero is a measurement, so it can disagree too. The dispute follows the steps to the next night.
+  const steps = "day;steps;non_wear_time\n2024-01-01;0;0\n2024-01-01;9;0\n2024-01-02;5;0\n";
+  assert.deepEqual(await daily("steps", steps), only({ "2024-01-03": 5 }, 0, 1));
+});
+
+test("a daily row with an unusable date is counted only when it held a measurement", async () => {
+  for (const day of ["", "private", "2024-02-30", "2024-13-01", "01/02/2024", "2024-01-02T00:00:00", "1999-12-31"]) {
+    assert.deepEqual(await daily("sleepScore", `day;score\n${day};80\n2024-01-01;70\n`), only({ "2024-01-01": 70 }, 1));
+    assert.deepEqual(await daily("sleepScore", `day;score\n${day};null\n`), only({}));
+  }
+  // The night after the last supported date is out of range for the rest of the page.
+  assert.deepEqual(await daily("steps", "day;steps\n2100-12-31;5\n"), only({}, 1));
+});
+
+test("daily columns are found by name with any separator and nothing else is returned", async () => {
+  const rows = [
+    {
+      id: "private-1",
+      contributors: JSON.stringify({ deep_sleep: 71, private: 3 }),
+      SCORE: 80,
+      " Day ": "2024-01-01",
+      comment: 'private "words"; one, two\nand\tmore',
+      non_wear_time: "private",
+    },
+    { id: "private-2", contributors: series([1, null]), SCORE: 81, " Day ": "2024-01-02" },
+  ];
+  const expected = only({ "2024-01-01": 80, "2024-01-02": 81 });
+  assert.match(csv(rows), /;\{"deep_sleep"/);
+  for (const delimiter of [";", ",", "\t"])
+    for (const newline of ["\n", "\r\n", "\r"])
+      for (const quoted of [false, true]) {
+        const text = csv(rows, { delimiter, newline, quoted });
+        assert.deepEqual(await daily("readiness", "﻿", text), expected, JSON.stringify({ delimiter, newline }));
+        assert.deepEqual(await daily("readiness", text.slice(0, -newline.length)), expected);
+      }
+  // A column that is not used may be repeated or have no name.
+  assert.deepEqual(await daily("steps", "note;day;note;;steps\n;2024-01-01;;;5\n"), only({ "2024-01-02": 5 }));
+});
+
+test("a daily row of another width is counted and never realigned", async () => {
+  const header = "id;day;score\n";
+  for (const row of ["2024-01-02;80", "b;2024-01-02;80;", "b;2024-01-02;80;90", ";b;2024-01-02;80", "b;2024-01-02"])
+    assert.deepEqual(await daily("sleepScore", header, "a;2024-01-01;70\n", row), only({ "2024-01-01": 70 }, 1), row);
+  assert.deepEqual(await daily("sleepScore", header, "\n;;\n\r\n"), only({}));
+  // Between commas, an unquoted JSON cell splits on its own commas. A list only shifts its row. An object
+  // leaves a broken quote, which refuses the file like in the sleep reader.
+  const between = (json) => `contributors,day,score\n${json},2024-01-01,80\n`;
+  assert.deepEqual(await daily("sleepScore", between("[1,2]")), only({}, 1));
+  await refusesDaily(new Blob([between('{"a":1,"b":2}')]), "sleepScore", /damaged or incomplete/);
+});
+
+test("an unusable daily file is refused without quoting it", async () => {
+  const blob = (text) => new Blob([text]);
+  const good = "day;score\n2024-01-01;80\n";
+  for (const kind of [undefined, null, "", "score", "Steps", "sleepscore", "constructor", ["steps"]])
+    await refusesDaily(blob(good), kind, /^Choose sleepScore, readiness or steps\.$/);
+  for (const value of [undefined, null, {}, good]) await refusesDaily(value, "steps", /^Choose a CSV file/);
+
+  const unexpected = /^This is not the expected daily CSV\./;
+  for (const text of ["", " \n", "2024-01-01;80\n", "day;private\n", "score\n80\n", '"day;score\n', "day|score\n"])
+    await refusesDaily(blob(text), "sleepScore", unexpected);
+  await refusesDaily(blob(good), "steps", unexpected);
+  await refusesDaily(blob("day;steps\n2024-01-01;5\n"), "readiness", unexpected);
+
+  for (const header of ["day;score;day", "score;day; SCORE "])
+    await refusesDaily(blob(header + "\n"), "sleepScore", /repeats a column/);
+  await refusesDaily(blob("day;steps;non_wear_time;non_wear_time\n"), "steps", /repeats a column/);
+
+  for (const end of ['"private', '"private" text\n', ";".repeat(5000)])
+    await refusesDaily(blob(good + "2024-01-02;" + end), "sleepScore", /damaged or incomplete/);
+  await refusesDaily(new Blob([good, new Uint8Array([0xff])]), "sleepScore", /not UTF-8/);
+  await refusesDaily(new Blob([new Uint8Array([0x50, 0x4b, 3, 4, 0])]), "sleepScore", /ZIP archive/);
+});
+
+test("the daily limits apply to the size before reading and to the number of rows", async () => {
+  const never = () => assert.fail("The file was read");
+  await refusesDaily({ size: 64 * 1024 ** 2 + 1, arrayBuffer: never }, "steps", /64 MiB or less/);
+  await refusesDaily({ size: 10, arrayBuffer: never }, "private", /Choose sleepScore/);
+  const failing = { size: 10, arrayBuffer: () => Promise.reject(new Error("private.csv")) };
+  await refusesDaily(failing, "steps", /could not open this file/);
+
+  const row = "2024-01-01;5\n";
+  assert.deepEqual(await daily("steps", "day;steps\n\n", row.repeat(40000)), only({ "2024-01-02": 5 }));
+  await refusesDaily(new Blob(["day;steps\n", row.repeat(40001)]), "steps", /more than 40,000 rows/);
 });
 
 test("a downloaded page reads a chosen file offline", async (t) => {

@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import json
 from base64 import b64encode
-from datetime import date
+from dataclasses import dataclass
+from datetime import date, timedelta
 from math import inf
 from pathlib import Path
 
@@ -31,6 +32,19 @@ _NIGHTS = """
     ORDER BY day
 """
 
+# Only read on request. The page shows these next to the night, so steps are those of the day before it.
+_DAILY_LABELS = {"sleepScore": "Sleep scores", "readiness": "Readiness scores", "steps": "Previous-day steps"}
+_DAILY_COLUMNS = ("day", "sleep_score", "readiness_score", "steps", "non_wear_time")
+_DAILY = """
+    SELECT day, s.score AS sleep_score, r.score AS readiness_score, a.steps, a.non_wear_time
+    FROM daily_sleep s
+    FULL OUTER JOIN daily_readiness r USING (day)
+    FULL OUTER JOIN daily_activity a USING (day)
+    WHERE day >= %(start)s AND day <= %(end)s
+    ORDER BY day
+"""
+_DAY = timedelta(days=1)
+
 
 class YearPageError(RuntimeError):
     """The page that receives the nights is missing or damaged. The readings are not the cause."""
@@ -43,69 +57,197 @@ def recorded_years(provider, today: date) -> list[int]:
     return list(range(today.year, FIRST_RING_YEAR - 1, -1))
 
 
-def load_year(provider, year: int, today: date, timezone: str) -> list[dict]:
-    """Read a year from the source of the page. The API provider answers all four calls from one download."""
-    period = _dates(year, today)
-    return year_nights(
-        provider.sleep_duration_breakdown(*period),
-        provider.sleep_hrv_trend(*period),
-        provider.sleep_resting_hr_trend(*period),
-        provider.sleep_schedule(*period),
-        *period,
-        timezone,
-    )
+@dataclass
+class YearNotes:
+    """Only counts and flags may leave the dashboard with the report."""
+
+    skipped: int = 0
+    assumed: bool = False
+
+    def messages(self) -> list[str]:
+        result = []
+        if self.skipped:
+            result.append(f"Main nights excluded because the duration exceeded 24 hours: {self.skipped}.")
+        if self.assumed:
+            result.append("Some clock times use the dashboard time zone. Travel may shift the hours shown.")
+        return result
 
 
-def query_year(cursor, year: int | None, today: date, timezone: str) -> tuple[int | None, list[dict]]:
-    """Read a year for the terminal, by default the latest one with a measured main night."""
+def load_year(
+    provider,
+    year: int,
+    today: date,
+    timezone: str,
+    *,
+    daily: bool = False,
+    previous: bool = False,
+    notes: YearNotes | None = None,
+) -> list[dict]:
+    """Each year's four sleep views use one cached API download. Other collections are opt-in."""
+
+    def read_sleep(start, end):
+        return (
+            provider.sleep_duration_breakdown(start, end),
+            provider.sleep_hrv_trend(start, end),
+            provider.sleep_resting_hr_trend(start, end),
+            provider.sleep_schedule(start, end),
+        )
+
+    def read_daily(start, end):
+        return provider.scores_trend(start, end), provider.activity_trend(start, end)
+
+    return _report(year, today, timezone, read_sleep, read_daily if daily else None, previous, notes)
+
+
+def query_year(
+    cursor,
+    year: int | None,
+    today: date,
+    timezone: str,
+    *,
+    daily: bool = False,
+    previous: bool = False,
+    notes: YearNotes | None = None,
+) -> tuple[int | None, list[dict]]:
+    """Read the same report in one transaction, starting with the latest measured year by default."""
     if year is None:
-        cursor.execute("SELECT max(day) FROM sleep_primary WHERE day <= %s AND total_sleep > 0", (today,))
+        cursor.execute(
+            "SELECT max(day) FROM sleep_primary WHERE day <= %s AND total_sleep BETWEEN 1 AND 86400", (today,)
+        )
         latest = cursor.fetchone()[0]
         if latest is None:
             return None, []
         year = latest.year
-    period = _dates(year, today)
-    frame = _read_frame(cursor, _NIGHTS, _COLUMNS, *period)
-    return year, year_nights(frame, frame, frame, frame, *period, timezone)
+
+    def read_sleep(start, end):
+        frame = _read_frame(cursor, _NIGHTS, _COLUMNS, start, end)
+        return frame, frame, frame, frame
+
+    def read_daily(start, end):
+        frame = _read_frame(cursor, _DAILY, _DAILY_COLUMNS, start, end)
+        return frame, frame
+
+    return year, _report(year, today, timezone, read_sleep, read_daily if daily else None, previous, notes)
 
 
-def _dates(year: int, today: date) -> tuple[date, date]:
-    return date(year, 1, 1), min(date(year, 12, 31), today)
+def _report(year, today, timezone, read_sleep, read_daily, previous, notes):
+    notes = notes if notes is not None else YearNotes()
+    periods = []
+    schedules = []
+    # Read the selected year first. A missing year never silently becomes the preceding one.
+    for selected in (year, year - 1) if previous and year > _HISTORY_START.year else (year,):
+        start, end = date(selected, 1, 1), min(date(selected, 12, 31), today)
+        sleep, variability, heart_rate, schedule = read_sleep(start, end)
+        frame = _measurements(sleep, variability, heart_rate, start, end, notes)
+        if frame.empty:
+            break
+        # Steps on December 31 belong beside the night of January 1.
+        daily = read_daily(start - _DAY, end) if read_daily else None
+        periods.append((frame, daily))
+        if not schedule.empty:
+            schedules.append(schedule.loc[pd.to_datetime(schedule["day"]).isin(frame.index)])
+
+    if not periods:
+        return []
+    # Choose how to interpret UTC offsets once across all measured nights. A trip to London
+    # must not change time zone on January 1 just because one year contains only UTC offsets.
+    schedule = pd.concat(schedules, ignore_index=True) if schedules else pd.DataFrame()
+    clocks = nightly_schedule(schedule, timezone).set_index("day")
+    result = []
+    for frame, daily in reversed(periods):
+        times = clocks.reindex(frame.index)
+        # Use the recorded minute, as the CSV reader does. A duration cannot outlast its
+        # own window. Allow one second of rounding in the timestamps.
+        plausible = times["in_bed"] * 60 + 1 >= frame["sleep"]
+        notes.assumed |= bool((times["assumed"].eq(True) & plausible).any())
+        minutes = ((times[["bedtime", "wake"]].astype(float) // 1) % DAY_MINUTES).where(plausible)
+        nights = frame.join(minutes.rename(columns={"bedtime": "bed"}))
+        rows = [
+            {"day": day.date().isoformat(), **{name: _number(value) for name, value in zip(nights.columns, values)}}
+            for day, *values in nights.itertuples(name=None)
+        ]
+        result.extend(add_daily(rows, *daily) if daily else rows)
+    return result
 
 
-def year_nights(
-    sleep: pd.DataFrame,
-    variability: pd.DataFrame,
-    heart_rate: pd.DataFrame,
-    schedule: pd.DataFrame,
-    start: date,
-    end: date,
-    timezone: str,
-) -> list[dict]:
-    """One entry per Oura date with measured main sleep, holding only its date and numbers.
-
-    Readings follow the home page and clock times follow the sleep schedule, so a missing or
-    impossible value is None. A night without a sleep duration has nothing to draw and is left out.
-    """
+def _measurements(sleep, variability, heart_rate, start, end, notes):
+    """A damaged duration must not make the other nights unreadable in the offline viewer."""
     history = night_readings(sleep, variability, start, end)
-    clock = nightly_schedule(schedule, timezone).set_index("day")[["bedtime", "wake"]]
+    seconds = (history["sleep_minutes"] * 60).round()
+    deep = (history["deep_minutes"] * 60).round()
+    low = extra_readings(history, heart_rate, "Lowest heart rate")
     nights = pd.DataFrame(
         {
-            "sleep": (history["sleep_minutes"] * 60).round(),
-            "deep": (history["deep_minutes"] * 60).round(),
-            "hrv": history["hrv_ms"],
-            "low": extra_readings(history, heart_rate, "Lowest heart rate"),
+            "sleep": seconds,
+            "deep": deep.where(deep <= seconds),
+            "hrv": history["hrv_ms"].where(history["hrv_ms"] <= 1000),
+            "low": low.where(low <= 300),
         }
-    ).join((clock.round() % DAY_MINUTES).rename(columns={"bedtime": "bed"}))
-    nights = nights.where(nights < inf)
-    nights = nights[nights["sleep"] > 0]
+    )
+    notes.skipped += int((seconds > 86400).sum())
+    return nights.loc[seconds.between(1, 86400)]
+
+
+def add_daily(nights: list[dict], scores: pd.DataFrame, activity: pd.DataFrame) -> list[dict]:
+    """Add both scores of each night's Oura date and the steps of the calendar day before it.
+
+    A value that is missing, impossible or doubtful is None, and a day without a night adds nothing.
+    """
+    scores = _daily_index(scores)
+    activity = _daily_index(activity)
+    steps = _whole(activity, "steps", 0)
+    unworn = _numbers(activity, "non_wear_time")
+    # A whole day without the ring has no steps to count. A zero can also mean that the ring stayed off,
+    # so it is only a measurement when the time without the ring is known.
+    whole_day = DAY_MINUTES * 60
+    steps = steps.where(unworn.between(0, whole_day, inclusive="left") | (steps.gt(0) & ~unworn.ge(whole_day)))
+    steps.index += _DAY
+    values = pd.DataFrame(
+        {
+            # Treat a zero score as missing, as in the ZIP viewer.
+            "sleepScore": _undisputed(_whole(scores, "sleep_score", 1, 100)),
+            "readiness": _undisputed(_whole(scores, "readiness_score", 1, 100)),
+            "steps": _undisputed(steps),
+        }
+    ).reindex(pd.to_datetime([night["day"] for night in nights]))
     return [
-        {"day": day.date().isoformat(), **{name: _number(value) for name, value in zip(nights.columns, values)}}
-        for day, *values in nights.itertuples(name=None)
+        {**night, **{name: _number(value) for name, value in zip(values.columns, row)}}
+        for night, row in zip(nights, values.itertuples(index=False, name=None))
     ]
 
 
-def render_year(nights: list[dict], *, demo: bool) -> str:
+def _daily_index(frame: pd.DataFrame) -> pd.DataFrame:
+    if "day" not in frame:
+        return pd.DataFrame(index=pd.DatetimeIndex([], name="day"))
+    days = pd.to_datetime(frame["day"], errors="coerce").dt.normalize()
+    return frame.assign(day=days).dropna(subset=["day"]).set_index("day")
+
+
+def _undisputed(values: pd.Series) -> pd.Series:
+    """Count each valid value once and leave conflicting readings blank, as in the browser."""
+    if values.index.is_unique:
+        return values
+    by_date = values.groupby(level=0)
+    return by_date.first().where(by_date.nunique() == 1)
+
+
+def _numbers(frame: pd.DataFrame, name: str) -> pd.Series:
+    """A source without this column has no value for any day."""
+    return pd.to_numeric(frame.reindex(columns=[name])[name], errors="coerce").astype(float)
+
+
+def _whole(frame: pd.DataFrame, name: str, low: int, high: float = inf) -> pd.Series:
+    values = _numbers(frame, name)
+    return values.where(values.between(low, high) & (values % 1 == 0))
+
+
+def daily_coverage(nights: list[dict]) -> str:
+    """Count the nights that have each daily value, so an absent collection is visible before sharing."""
+    counts = {name: sum(night.get(name) is not None for night in nights) for name in _DAILY_LABELS}
+    return " · ".join(f"{label}: {counts[name]}" for name, label in _DAILY_LABELS.items())
+
+
+def render_year(nights: list[dict], *, demo: bool, notes: YearNotes | None = None) -> str:
     """Return the whole page. Base64 keeps the data inert, whatever the page does with it."""
     try:
         page = TEMPLATE.read_text(encoding="utf-8")
@@ -113,6 +255,8 @@ def render_year(nights: list[dict], *, demo: bool) -> str:
         raise YearPageError("The sleep year page is missing or unreadable.") from error
     if page.count(MARKER) != 1:
         raise YearPageError(f"The sleep year page must contain {MARKER} exactly once.")
-    payload = {"source": "demo" if demo else "dashboard", "skipped": 0, "nights": nights}
+    payload = {"source": "demo" if demo else "dashboard", "skipped": notes.skipped if notes else 0, "nights": nights}
+    if notes and notes.assumed:
+        payload["assumedClocks"] = True
     data = b64encode(json.dumps(payload, allow_nan=False, separators=(",", ":")).encode("utf-8")).decode("ascii")
     return page.replace(MARKER, f'<template id="oura-year-data">{data}</template>')

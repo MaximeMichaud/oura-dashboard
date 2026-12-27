@@ -4,13 +4,14 @@ from datetime import date, timedelta
 
 from components.charts import line_chart, local_sample_axis, pie_chart
 from components.exports import download_daily_csv
+from components.icons import page_icon
 from components.metrics import stat_card
 from components.theme import BLUE, GREEN, ORANGE, PURPLE, RED
 from data.providers import get_provider
 
 import streamlit as st
 
-st.set_page_config(page_title="Oura - Heart Rate", layout="wide", page_icon=":material/favorite:")
+st.set_page_config(page_title="Oura - Heart Rate", layout="wide", page_icon=page_icon("favorite"))
 
 from components.sidebar import render_sidebar, require_collection  # noqa: E402
 

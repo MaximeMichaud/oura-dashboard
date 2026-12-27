@@ -486,3 +486,188 @@ test("the reader stops streaming as soon as the owner cancels or the XML parser 
     { code: "FORMAT" },
   );
 });
+
+const daily = {
+  sleepScore: { name: "App Data/dailysleep.csv", data: "day;score\n2031-02-03;81\n" },
+  readiness: { name: "App Data/dailyreadiness.csv", data: "day;score\n2031-02-03;72\n" },
+  steps: { name: "App Data/dailyactivity.csv", data: "day;steps\n2031-02-03;6543\n" },
+};
+const kinds = Object.keys(daily);
+const openDaily = (entries, kind) => OuraArchive.readDaily(new Blob([zip(entries)]), kind);
+const move = (entry, folder) => ({ ...entry, name: entry.name.replace("App Data/", folder) });
+
+test("opens each daily file beside sleepmodel.csv in the layouts people download or make", async () => {
+  const layouts = [
+    ["App Data/", "App Data/"],
+    ["", ""],
+    ["Données Oura 2031/App Data/", "Données Oura 2031/App Data/"],
+    ["./App Data/", "app data/"],
+    ["export\\App Data\\", "export/App Data/"],
+  ];
+  for (const [folder, dailyFolder] of layouts) {
+    for (const [method, flags] of [
+      [0, 0],
+      [0, 8],
+      [8, 0],
+      [8, 8],
+    ]) {
+      const files = Object.values(daily).map((entry) => ({ ...move(entry, dailyFolder), method, flags }));
+      // The daily files may come before or after sleepmodel.csv.
+      const entries = [files[0], other, move(sleep, folder), files[1], health, files[2]];
+      for (const kind of kinds) {
+        const result = await openDaily(entries, kind);
+        assert.ok(result instanceof Blob);
+        assert.equal(result.type, "text/csv");
+        assert.equal(await result.text(), daily[kind].data, `${dailyFolder} ${kind} ${method} ${flags}`);
+      }
+      assert.equal(await text(zip(entries)), CSV);
+    }
+  }
+  const upper = { ...daily.steps, name: "App Data/DailyActivity.CSV" };
+  assert.equal(await (await openDaily([sleep, upper], "steps")).text(), daily.steps.data);
+});
+
+test("a missing daily file is null, whatever has a similar name", async () => {
+  const noise = [
+    "__MACOSX/App Data/dailysleep.csv",
+    "App Data/._dailysleep.csv",
+    ".cache/dailysleep.csv",
+    "App Data/dailysleep.csv.bak",
+    "App Data/dailysleep.csv/",
+    "App Data/dailysleep.xml",
+    "App Data/mydailysleep.csv",
+  ].map((name) => ({ name, data: "not a score" }));
+  const others = [sleep, daily.readiness, daily.steps, health];
+  assert.equal(await openDaily([...noise, ...others], "sleepScore"), null);
+  assert.equal(
+    await (await openDaily([...noise, daily.sleepScore, ...others], "sleepScore")).text(),
+    daily.sleepScore.data,
+  );
+});
+
+test("a daily file never comes from another folder than sleepmodel.csv", async () => {
+  const elsewhere = ["", "Jane/App Data/", "App Data/older/", "App Data 2/", "App Data/../Jane/"];
+  for (const kind of kinds) {
+    for (const folder of elsewhere) {
+      const stranger = { ...move(daily[kind], folder), data: "day;score\n2031-02-03;11\n" };
+      assert.equal(await openDaily([stranger, sleep], kind), null, folder);
+      assert.equal(await openDaily([sleep, stranger], kind), null, folder);
+      // The right file still opens, and the other one doesn't count as a duplicate.
+      const both = await openDaily([stranger, daily[kind], sleep, stranger], kind);
+      assert.equal(await both.text(), daily[kind].data, folder);
+    }
+  }
+  assert.equal(await openDaily([move(sleep, ""), daily.steps], "steps"), null);
+});
+
+test("opening a daily file reads only the ZIP directory and that entry", async () => {
+  const entries = [other, daily.sleepScore, sleep, daily.readiness, health, daily.steps, other];
+  const archive = zip(entries);
+  const directory = archive.indexOf("PK\x01\x02");
+  let reads = [];
+  class Recorder extends Blob {
+    slice(start, end) {
+      reads.push([start, end]);
+      return super.slice(start, end);
+    }
+  }
+  const file = new Recorder([archive]);
+  const readsOutside = (start, end) =>
+    reads.filter(([from, to]) => !(from === 0 && to === 2) && from < directory && (from < start || to > end));
+  for (const kind of kinds) {
+    const at = entries.indexOf(daily[kind]);
+    const start = zip(entries.slice(0, at)).indexOf("PK\x01\x02");
+    const end = zip(entries.slice(0, at + 1)).indexOf("PK\x01\x02");
+    reads = [];
+    assert.equal(await (await OuraArchive.readDaily(file, kind)).text(), daily[kind].data);
+    assert.deepEqual(readsOutside(start, end), []);
+    assert.ok(reads.some(([from]) => from >= start && from < end));
+  }
+  // Without the option, no daily file is touched.
+  const at = entries.indexOf(sleep);
+  reads = [];
+  await OuraArchive.read(file);
+  assert.deepEqual(
+    readsOutside(
+      zip(entries.slice(0, at)).indexOf("PK\x01\x02"),
+      zip(entries.slice(0, at + 1)).indexOf("PK\x01\x02"),
+    ),
+    [],
+  );
+});
+
+test("explains a daily file it cannot open without quoting the archive", async () => {
+  const folder = "Jane Placeholder/App Data/";
+  const mine = move(sleep, folder);
+  for (const kind of kinds) {
+    const entry = move(daily[kind], folder);
+    const name = entry.name.slice(folder.length);
+    const packed = deflateRawSync(Buffer.from(entry.data));
+    const cases = {
+      "could not be read from this ZIP.": [
+        [mine, { ...entry, crc: 1 }],
+        [mine, { ...entry, method: 0, crc: 1 }],
+        [mine, { ...entry, size: 5 }],
+        [mine, { ...entry, size: 64 * MIB }],
+        [mine, { ...entry, data: Buffer.alloc(8 * MIB), size: 1000 }],
+        [mine, { ...entry, method: 0, size: 5 }],
+        [mine, { ...entry, packed: packed.subarray(0, -4) }],
+        [mine, { ...entry, packedSize: 100_000 }],
+        [mine, { ...entry, offset: 0 }],
+        [mine, { ...entry, localName: `${folder}${"x".repeat(name.length)}` }],
+        [mine, { ...entry, flags: 1 }],
+        [mine, { ...entry, method: 12 }],
+        [entry],
+        [mine, mine, entry],
+      ],
+      "is over 64 MiB, the most this page can open.": [[mine, { ...entry, size: 64 * MIB + 1 }]],
+      "appears more than once in this ZIP.": [
+        [entry, mine, entry],
+        [mine, entry, { ...entry, name: entry.name.toUpperCase() }],
+        [mine, entry, { ...entry, name: `./${entry.name.replaceAll("/", "\\")}` }],
+      ],
+    };
+    for (const [reason, archives] of Object.entries(cases)) {
+      for (const [i, entries] of archives.entries()) {
+        await assert.rejects(openDaily(entries, kind), (error) => {
+          assert.equal(error.message, `${name} ${reason}`, `${kind} ${reason} ${i}`);
+          assert.equal(error.cause, undefined);
+          return true;
+        });
+      }
+    }
+    const message = `${name} could not be read from this ZIP.`;
+    const incomplete = zip([mine, entry]).subarray(0, -30);
+    for (const value of [undefined, null, {}, new Blob([]), new Blob([CSV]), new Blob([incomplete])]) {
+      await assert.rejects(OuraArchive.readDaily(value, kind), { message });
+    }
+  }
+  // A damaged daily file doesn't prevent the others or the nights from opening.
+  const mixed = [sleep, { ...daily.steps, crc: 1 }, daily.readiness];
+  assert.equal(await text(zip(mixed)), CSV);
+  assert.equal(await (await openDaily(mixed, "readiness")).text(), daily.readiness.data);
+});
+
+test("refuses any other type of daily file before reading the ZIP", async () => {
+  const file = { size: 1000, slice: () => assert.fail("the ZIP was read") };
+  const names = ["", "sleep", "Steps", "steps ", "dailysleep.csv", "oura", "constructor"];
+  for (const kind of [undefined, null, 0, ["steps"], ...names]) {
+    await assert.rejects(OuraArchive.readDaily(file, kind), { message: "Unknown type of daily file." });
+  }
+});
+
+test("asks for the file again when it disappears before a daily file is read", async () => {
+  const arrayBuffer = () => Promise.reject(new Error("/home/jane/export.zip"));
+  const gone = { size: 1000, slice: () => ({ arrayBuffer }) };
+  await assert.rejects(OuraArchive.readDaily(gone, "steps"), (error) => {
+    assert.match(error.message, /^The browser could not read this file\./);
+    assert.doesNotMatch(error.message, /jane/);
+    return true;
+  });
+});
+
+test("opens a daily file from the classic script too", async () => {
+  const { readDaily } = new Function(`${classic}\nreturn OuraArchive;`)();
+  const result = await readDaily(new Blob([zip([sleep, daily.steps])]), "steps");
+  assert.equal(await result.text(), daily.steps.data);
+});

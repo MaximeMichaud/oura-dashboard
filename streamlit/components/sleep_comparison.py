@@ -61,6 +61,8 @@ def read_minutes(data: bytes) -> dict[date, float]:
         raise CsvError(f"This file has more than {MAX_ROWS:,} rows. Keep one row per day.")
 
     lines, days, minutes = [], [], []
+    viewer = header.count("viewer_source") == 1 and {"start_hh_mm", "end_hh_mm"}.issubset(header)
+    origin = None
     for line, cells in rows[1:]:
         if any(cells[len(header) :]):
             # An unquoted decimal comma would otherwise drop its decimals unnoticed.
@@ -69,14 +71,21 @@ def read_minutes(data: bytes) -> dict[date, float]:
             )
         cells += [""] * (len(header) - len(cells))
         day, duration = (cells[header.index(name)] for name in COLUMNS)
+        if viewer:
+            source = cells[header.index("viewer_source")]
+            if source == "demo":
+                raise CsvError("This CSV contains synthetic nights. Choose a personal sleep export.")
+            if source not in ("apple-health", "oura") or (origin and source != origin):
+                raise CsvError("Choose one original CSV from the sleep year viewer.")
+            origin = source
         lines.append(line)
         days.append(day)
-        minutes.append(_read_duration(duration.replace(",", ".") if semicolons else duration, line))
+        minutes.append(_read_duration(duration.replace(",", ".") if semicolons else duration, line, viewer=viewer))
 
     known = [value for value in minutes if value is not None]
     if not known:
         raise CsvError("This file has no sleep time yet. Fill in sleep_minutes for at least one day.")
-    if max(known) <= 24:
+    if not viewer and max(known) <= 24:
         raise CsvError("These values look like hours. Enter minutes, for example 405 for 6 h 45 min.")
 
     first_line, nights = {}, {}
@@ -89,14 +98,17 @@ def read_minutes(data: bytes) -> dict[date, float]:
     return nights
 
 
-def _read_duration(text: str, line: int) -> float | None:
+def _read_duration(text: str, line: int, *, viewer: bool = False) -> float | None:
     if not text:
         return None
     try:
         value = float(text)
     except ValueError:
         value = nan
-    if not 1 <= value <= 1440:
+    # The viewer writes explicit minutes and can include a single short interval from Health.
+    if viewer and not 0 < value <= 1440:
+        raise CsvError(f"Line {line}: sleep_minutes must be positive and at most 1440.")
+    if not viewer and not 1 <= value <= 1440:
         raise CsvError(
             f"Line {line}: sleep_minutes must be between 1 and 1440. Leave it empty if nothing was recorded."
         )

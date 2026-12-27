@@ -2,34 +2,37 @@
 
 from datetime import date, timedelta
 
+import pandas as pd
 from components.charts import (
     COMPACT_TOOLBAR,
     bar_chart,
     has_readings,
     line_chart,
-    pie_chart,
     seven_day_trend,
     stacked_area,
 )
 from components.exports import download_daily_csv, download_night_json
+from components.icons import page_icon
 from components.metrics import duration_in, stat_card
 from components.sleep import (
     READINGS,
     episode_caption,
     latency_comparison,
     missing_timeline_note,
+    nights_with_phase_shares,
+    phase_breakdown,
     sleep_analysis_details,
     sleep_timeline,
 )
 from components.sleep_comparison import compare_devices
 from components.sleep_schedule import show_schedule
 from components.sleep_totals import show_sleep_totals
-from components.theme import BLUE, CYAN, EFFICIENCY_THRESHOLDS, GREEN, PINK, PURPLE, RED, SLEEP_PHASE_COLORS
+from components.theme import BLUE, CYAN, EFFICIENCY_THRESHOLDS, GREEN, PINK, PURPLE, RED
 from data.providers import get_provider
 
 import streamlit as st
 
-st.set_page_config(page_title="Oura - Sleep", layout="wide", page_icon=":material/bedtime:")
+st.set_page_config(page_title="Oura - Sleep", layout="wide", page_icon=page_icon("bedtime"))
 
 from components.sidebar import render_sidebar  # noqa: E402
 
@@ -141,26 +144,33 @@ st.markdown("---")
 c1, c2 = st.columns([1, 2])
 
 with c1:
-    phases = provider.sleep_phases_pie(selected_night)
-    if phases:
-        labels = ["Deep", "Light", "REM", "Awake"]
-        values = [phases.get(k.lower(), 0) for k in labels]
-        colors = [SLEEP_PHASE_COLORS[k] for k in labels]
-        fig = pie_chart(labels, values, colors=colors, title="Sleep Phases (minutes)")
+    fig, note = phase_breakdown(provider.sleep_phases_pie(selected_night))
+    if fig:
         st.plotly_chart(fig, width="stretch")
+        if note:
+            st.caption(note)
+    else:
+        st.info(note)
 
 with c2:
     stacked_df = provider.sleep_phases_stacked(start, end)
-    if has_readings(stacked_df, "deep", "light", "rem", "awake"):
-        fig = stacked_area(
-            stacked_df,
-            "day",
-            y_cols=["deep", "light", "rem", "awake"],
-            colors=[BLUE, "#7EB2DD", PURPLE, RED],
-            title="Sleep Phases Stacked (%)",
-            percent=True,
-        )
-        st.plotly_chart(fig, width="stretch")
+    if not stacked_df.empty:
+        complete = nights_with_phase_shares(stacked_df)
+        if complete.any():
+            fig = stacked_area(
+                stacked_df,
+                "day",
+                y_cols=["deep", "light", "rem", "awake"],
+                colors=[BLUE, "#7EB2DD", PURPLE, RED],
+                title="Sleep Phases Stacked (%)",
+                percent=True,
+            )
+            st.plotly_chart(fig, width="stretch")
+            if not complete.all():
+                left_out = (~complete).sum()
+                st.caption(f"Nights without the phase durations needed for percentages: {left_out} of {len(complete)}.")
+        else:
+            st.info("No night in this period has the phase durations needed for percentages.")
 
 # -- Row 3: One reading and the sleep phases on the same clock --
 st.subheader("Explore the Night")
@@ -268,29 +278,36 @@ c1, c2, c3 = st.columns(3)
 
 with c1:
     bedtime_data = provider.optimal_bedtime(end)
-    if bedtime_data:
-        bt_start = bedtime_data.get("optimal_bedtime_start")
-        bt_end = bedtime_data.get("optimal_bedtime_end")
-        if bt_start is not None and bt_end is not None:
-            # Convert seconds offset to HH:MM
-            def secs_to_time(s):
-                if s is None:
-                    return "N/A"
-                # Handle negative (before midnight) and positive (after midnight)
-                total_secs = 86400 + s if s < 0 else s
-                hours = (total_secs // 3600) % 24
-                minutes = (total_secs % 3600) // 60
-                return f"{hours:02d}:{minutes:02d}"
+    bt_start = bedtime_data.get("optimal_bedtime_start")
+    bt_end = bedtime_data.get("optimal_bedtime_end")
+    recommendation = (bedtime_data.get("recommendation") or "").replace("_", " ").title()
+    has_window = pd.notna(bt_start) and pd.notna(bt_end)
+    if has_window:
+        # Convert seconds offset to HH:MM
+        def secs_to_time(s):
+            # Handle negative (before midnight) and positive (after midnight)
+            total_secs = int(s) % 86400
+            hours = (total_secs // 3600) % 24
+            minutes = (total_secs % 3600) // 60
+            return f"{hours:02d}:{minutes:02d}"
 
-            display = f"{secs_to_time(bt_start)} - {secs_to_time(bt_end)}"
-            stat_card("Optimal Bedtime", display, color=BLUE)
-        else:
-            rec = bedtime_data.get("recommendation", "")
-            stat_card("Bedtime", rec.replace("_", " ").title() if rec else "N/A", color=BLUE)
+        display = f"{secs_to_time(bt_start)} - {secs_to_time(bt_end)}"
+        stat_card("Optimal Bedtime", display, color=BLUE)
+    elif recommendation:
+        stat_card("Bedtime", recommendation, color=BLUE)
+    elif st.session_state.get("provider_mode") == "export":
+        st.info(
+            "Bedtime recommendations aren't read from export files. "
+            "They need a live Oura connection or a synchronized database."
+        )
+    else:
+        st.info(f"No bedtime recommendation is available up to {end:%Y-%m-%d}.")
+    if (has_window or recommendation) and (recommended_on := bedtime_data.get("day")):
+        st.caption(f"Oura recommendation for {pd.Timestamp(recommended_on):%Y-%m-%d}.")
 
 with c2:
-    rec = bedtime_data.get("recommendation", "") if bedtime_data else ""
-    stat_card("Recommendation", rec.replace("_", " ").title() if rec else "N/A", color=PURPLE)
+    if has_window and recommendation:
+        stat_card("Recommendation", recommendation, color=PURPLE)
 
 with c3:
     show_naps()

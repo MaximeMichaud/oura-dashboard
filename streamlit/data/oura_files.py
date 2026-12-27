@@ -7,8 +7,10 @@ import io
 import json
 import math
 import re
-from datetime import date, datetime
-from typing import Iterable
+from collections import deque
+from datetime import date, datetime, timedelta
+from functools import partial
+from typing import Iterable, NamedTuple
 
 from data.api_provider import ApiProvider
 
@@ -64,10 +66,26 @@ _NUMERIC = {
     ),
     "workout": ("calories", "distance"),
 }
+_PERIOD = {"sleep": ("bedtime_start", "bedtime_end"), "workout": ("start_datetime", "end_datetime")}
+# The Activity page shares the day between these and draws a missing one as zero hours.
+_ACTIVITY_TIMES = {
+    "high_activity_time",
+    "medium_activity_time",
+    "low_activity_time",
+    "sedentary_time",
+    "resting_time",
+}
 
 
 class ExportError(ValueError):
     """A message safe to show without quoting filenames or personal records."""
+
+
+class RowIssues(NamedTuple):
+    """Incomplete rows of one file. Only counts, so they are safe to show."""
+
+    skipped: int = 0  # Left out. Their columns, date or type cannot be trusted.
+    emptied: int = 0  # Kept, but at least one impossible or unreadable value is missing.
 
 
 def _missing(value):
@@ -122,101 +140,193 @@ def _series(value):
     }
 
 
-def _record(endpoint: str, raw: dict[str, str]) -> dict:
+def _measurement(field, value):
+    number = _number(value)
+    if number is not None:
+        if field in ("score", "efficiency") and not 0 <= number <= 100:
+            raise ValueError
+        if (field.endswith(("_duration", "_time")) or field == "latency") and number > 172800:
+            raise ValueError
+        if number < 0 and not field.startswith("temperature_"):
+            raise ValueError
+    return number
+
+
+def _phases(value):
+    if _missing(value):
+        return None
+    if not re.fullmatch("[0-9]{1,5760}", value):
+        raise ValueError
+    return value
+
+
+def _record(endpoint: str, raw: dict[str, str]) -> tuple[dict, set[str]]:
+    """Return the row and the names of the values that had to be left empty.
+
+    Raise ValueError without a readable date, or type for a sleep period. Nothing then tells what the row is.
+    """
     day = date.fromisoformat(raw["day"])
     if not 2000 <= day.year <= 2100:
         raise ValueError
     row = {"day": day.isoformat()}
+    emptied = set()
+
+    def read(field, parse):
+        try:
+            return parse(raw.get(field))
+        except (ValueError, TypeError, OverflowError, RecursionError):
+            emptied.add(field)
+            return None
+
     for field in _NUMERIC[endpoint]:
-        number = _number(raw.get(field))
-        if number is not None:
-            if field in ("score", "efficiency") and not 0 <= number <= 100:
-                raise ValueError
-            if (field.endswith(("_duration", "_time")) or field == "latency") and number > 172800:
-                raise ValueError
-            if number < 0 and not field.startswith("temperature_"):
-                raise ValueError
-        row[field] = number
+        row[field] = read(field, partial(_measurement, field))
+    if endpoint in _PERIOD:
+        start, end = _PERIOD[endpoint]
+        row[start], row[end] = read(start, _instant), read(end, _instant)
+        if row[start] and row[end]:
+            length = datetime.fromisoformat(row[end]) - datetime.fromisoformat(row[start])
+            # A deleted or rest period can have no length, but no sleep fits in it.
+            if length < timedelta(0) or (not length and row.get("total_sleep_duration")):
+                row[start] = row[end] = None
+                emptied.update((start, end))
     if endpoint == "sleep":
-        row["type"] = raw["type"].strip().lower()
-        if not re.fullmatch("[a-z_]{1,50}", row["type"]):
+        row["type"] = raw["type"].lower()
+        if _missing(row["type"]) or not re.fullmatch("[a-z_]{1,50}", row["type"]):
             raise ValueError
-        for field in ("bedtime_start", "bedtime_end"):
-            row[field] = _instant(raw.get(field))
-        if row["bedtime_start"] and row["bedtime_end"]:
-            if datetime.fromisoformat(row["bedtime_start"]) >= datetime.fromisoformat(row["bedtime_end"]):
-                raise ValueError
         for field in ("heart_rate", "hrv"):
-            row[field] = _series(raw.get(field))
+            row[field] = read(field, _series)
         for field in ("sleep_phase_30_sec", "sleep_phase_5_min"):
-            series = raw.get(field)
-            if not _missing(series):
-                if not re.fullmatch("[0-9]{1,5760}", series):
-                    raise ValueError
-                row[field] = series
+            row[field] = read(field, _phases)
     elif endpoint == "workout":
         for field in ("activity", "intensity", "source"):
-            if not _missing(raw.get(field)):
-                row[field] = raw[field][:100]
-        for field in ("start_datetime", "end_datetime"):
-            row[field] = _instant(raw[field])
-        if not (row.get("activity") and row["start_datetime"] and row["end_datetime"]):
-            raise ValueError
-        if datetime.fromisoformat(row["end_datetime"]) < datetime.fromisoformat(row["start_datetime"]):
-            raise ValueError
+            row[field] = None if _missing(raw.get(field)) else raw[field][:100]
     else:
-        row["contributors"] = _numeric_map(raw.get("contributors"))
+        row["contributors"] = read("contributors", _numeric_map) or {}
         if endpoint == "daily_activity":
-            row["timestamp"] = _instant(raw.get("timestamp"))
+            row["timestamp"] = read("timestamp", _instant)
             row["class_5_min"] = raw.get("class_5_min")
-    return row
+    return row, emptied
 
 
-def _read(name: str, data: bytes) -> list[dict]:
-    endpoint = FILES[name]
-    line = 1
-    rows = []
-    seen = set()
+def _take_record(lines: deque[str], delimiter: str) -> tuple[list[str], list[str] | None]:
+    """Remove the next record. Return its lines and its cells, or None if its quotes are not valid CSV."""
+    taken = []
+
+    def take():
+        while lines:
+            taken.append(lines.popleft())
+            yield taken[-1]
+
     try:
-        with io.TextIOWrapper(io.BytesIO(data), encoding="utf-8-sig", newline="") as source:
-            header = source.readline(8193)
-            if len(header) > 8192:
-                raise ValueError
-            reader = csv.reader(source, delimiter=";" if ";" in header else ",", strict=True)
-            source.seek(0)
-            fields = [field.strip().lower() for field in next(reader, [])]
-            if "" in fields or len(set(fields)) != len(fields) or not _REQUIRED[endpoint].issubset(fields):
-                required = ", ".join(sorted(_REQUIRED[endpoint]))
-                raise ExportError(f"Check the header of {name}. Expected unique columns including {required}.")
-            for cells in reader:
-                line = reader.line_num
-                if not cells:
+        return taken, next(csv.reader(take(), delimiter=delimiter, strict=True), [])
+    except csv.Error:
+        return taken, None
+
+
+def _records(lines: deque[str], delimiter: str, width: int, line: int):
+    """Yield the line number and the cells of each record. Skip blank ones. Cells are None if two readings fit."""
+
+    def split(text):
+        return text.rstrip("\r\n").split(delimiter)
+
+    while lines:
+        taken, cells = _take_record(lines, delimiter)
+        if cells is None or (len(taken) > 1 and len(cells) != width):
+            # Original files leave quotes as they are, so a label can start with one. It must not swallow
+            # the rows below. Read this line without quoting and put the others back.
+            lines.extendleft(reversed(taken[1:]))
+            del taken[1:]
+            cells = split(taken[0])
+        elif any(len(split(text)) == width for text in taken[1:]):
+            # A cell with a line break, or stray quotes in two rows. Never join two rows.
+            yield from ((line + i, None) for i in range(len(taken)))
+            cells = []
+        cells = [cell.strip() for cell in cells]
+        if any(cells):
+            yield line, cells
+        line += len(taken)
+
+
+def _repeats_header(text: str, delimiter: str, required: set[str]) -> bool:
+    """Find the header of a second export, even glued to the last row of the first one."""
+    names = {cell.strip('﻿" \t\r\n').lower() for cell in text.split(delimiter)}
+    return len(required - names) <= 1
+
+
+def _identity(endpoint: str, raw: dict[str, str], row: dict | None):
+    if endpoint in _PERIOD and raw.get("id"):
+        return raw["id"]
+    # Multiple sessions on the same date are legitimate.
+    return row and (row["day"], row.get("type"), *(row[field] for field in _PERIOD.get(endpoint, ())))
+
+
+def _read(name: str, data: bytes) -> tuple[list[dict], RowIssues]:
+    """Read a file and count the rows that are not complete.
+
+    A few isolated ones do not close it. When they outnumber the sound rows, the file itself is in doubt.
+    """
+    endpoint = FILES[name]
+    required = _REQUIRED[endpoint]
+    try:
+        lines = deque(io.StringIO(data.decode("utf-8-sig"), newline=""))
+    except UnicodeDecodeError:
+        raise ExportError(f"Could not read {name} as UTF-8 text. Use the original file from Oura.") from None
+
+    header = lines[0] if lines else ""
+    delimiter = ";" if ";" in header else ","
+    taken, cells = _take_record(lines, delimiter)
+    width = len(cells or [])
+    fields = [cell.strip().lower() for cell in cells or []]
+    # A separator at the end of every line adds columns without a name. They have to stay empty.
+    while fields and not fields[-1]:
+        fields.pop()
+    named = "" not in fields and len(set(fields)) == len(fields) and required.issubset(fields)
+    if not named or len(header) > 8192:
+        expected = ", ".join(sorted(required))
+        raise ExportError(f"Check the header of {name}. Expected unique columns including {expected}.")
+    first = len(taken) + 1
+    for line, text in enumerate(lines, first):
+        # The second export can belong to someone else.
+        if _repeats_header(text, delimiter, required):
+            raise ExportError(f"Found a second header in {name} on line {line}. Choose a single unedited export.")
+
+    rows = []
+    seen = {}
+    doubtful = []
+    skipped = 0
+    for count, (line, cells) in enumerate(_records(lines, delimiter, width, first), 1):
+        if count > MAX_ROWS:
+            raise ExportError(f"Limit each file to {MAX_ROWS:,} rows.")
+        row, emptied = None, set()
+        if cells and len(cells) == width and not any(cells[len(fields) :]):
+            raw = dict(zip(fields, cells))
+            try:
+                row, emptied = _record(endpoint, raw)
+            except ValueError:
+                pass
+            if identity := _identity(endpoint, raw, row):
+                # Count an exact copy once. Nothing tells which one of two versions is right.
+                content = hash(tuple(cells))
+                if seen.get(identity) == content:
                     continue
-                if len(rows) >= MAX_ROWS:
-                    raise ExportError(f"Limit each file to {MAX_ROWS:,} rows.")
-                raw = dict(zip(fields, (cell.strip() for cell in cells), strict=True))
-                row = _record(endpoint, raw)
-                # Multiple sessions on the same date are legitimate. Exact duplicates are not.
-                if endpoint in {"sleep", "workout"}:
-                    identity = raw.get("id") or (
-                        row["day"],
-                        row.get("type"),
-                        row.get("bedtime_start") or row.get("start_datetime"),
-                        row.get("bedtime_end") or row.get("end_datetime"),
-                    )
-                    if raw.get("id"):
-                        row["id"] = raw["id"]
-                else:
-                    identity = row["day"]
                 if identity in seen:
-                    raise ExportError(f"Duplicate record in {name} on line {line}. Choose a single unedited export.")
-                seen.add(identity)
-                rows.append(row)
-    except ExportError:
-        raise
-    except (csv.Error, ValueError, TypeError, OverflowError, RecursionError):
-        raise ExportError(f"Could not read {name} near line {line}. Use the original UTF-8 file from Oura.") from None
-    return rows
+                    raise ExportError(
+                        f"Two versions of a record in {name}, one on line {line}. Choose a single unedited export."
+                    )
+                seen[identity] = content
+        if row is None or emptied & _ACTIVITY_TIMES:
+            skipped += 1
+            doubtful.append(line)
+            continue
+        if emptied:
+            doubtful.append(line)
+        if endpoint in _PERIOD and raw.get("id"):
+            row["id"] = raw["id"]
+        rows.append(row)
+    issues = RowIssues(skipped, len(doubtful) - skipped)
+    if len(doubtful) > len(rows) - issues.emptied:
+        raise ExportError(f"Could not read {name} near line {doubtful[0]}. Use the original UTF-8 file from Oura.")
+    return rows, issues
 
 
 class ExportProvider(ApiProvider):
@@ -225,6 +335,8 @@ class ExportProvider(ApiProvider):
     def __init__(self, files: Iterable[tuple[str, bytes]]):
         super().__init__("")
         self._records: dict[str, list[dict]] = {}
+        # Only the files with incomplete rows, under their name in FILES.
+        self.row_issues: dict[str, RowIssues] = {}
         size = 0
         for filename, data in files:
             name = filename.lower()
@@ -235,7 +347,9 @@ class ExportProvider(ApiProvider):
             size += len(data)
             if size > MAX_MIB * 1024**2:
                 raise ExportError(f"Select at most {MAX_MIB} MB in total.")
-            self._records[FILES[name]] = _read(name, data)
+            self._records[FILES[name]], issues = _read(name, data)
+            if any(issues):
+                self.row_issues[name] = issues
         main_days = [date.fromisoformat(r["day"]) for r in self._records.get("sleep", []) if r["type"] == "long_sleep"]
         if not main_days:
             raise ExportError("Include sleepmodel.csv with at least one main sleep (long_sleep).")

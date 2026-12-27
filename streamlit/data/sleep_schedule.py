@@ -43,6 +43,7 @@ class _Sleep(NamedTuple):
     finish: datetime
     local: bool
     offset: timedelta | None
+    wake_offset: timedelta | None
 
 
 def _parse(value) -> datetime | None:
@@ -56,11 +57,11 @@ def _parse(value) -> datetime | None:
     return value.to_pydatetime() if isinstance(value, pd.Timestamp) else value
 
 
-def _recorded_offset(value, begin: datetime) -> timedelta | None:
-    """UTC offset kept in a timestamp's own text, when that text describes the same bedtime."""
+def _recorded_offset(value, instant: datetime) -> timedelta | None:
+    """UTC offset kept in a timestamp's own text, when that text describes the same bedtime or wake-up."""
     stamp = _parse(value)
     # UTC offsets differ by at least 15 minutes, so a mislabeled one moves the instant by that much.
-    if stamp is None or stamp.tzinfo is None or abs(stamp - begin) >= timedelta(minutes=15):
+    if stamp is None or stamp.tzinfo is None or abs(stamp - instant) >= timedelta(minutes=15):
         return None
     return stamp.utcoffset()
 
@@ -68,8 +69,8 @@ def _recorded_offset(value, begin: datetime) -> timedelta | None:
 def _sleeps(records: pd.DataFrame, zone: ZoneInfo) -> list[_Sleep]:
     """Keep the nights that have a plausible start and end, as instants."""
     sleeps = {}
-    fields = records.reindex(columns=["day", "bedtime_start", "bedtime_end", "recorded_start"])
-    for day, start, end, recorded in fields.itertuples(index=False, name=None):
+    fields = records.reindex(columns=["day", "bedtime_start", "bedtime_end", "recorded_start", "recorded_end"])
+    for day, start, end, *recorded in fields.itertuples(index=False, name=None):
         begin, finish = _parse(start), _parse(end)
         if pd.isna(day) or begin is None or finish is None:
             continue
@@ -81,35 +82,49 @@ def _sleeps(records: pd.DataFrame, zone: ZoneInfo) -> list[_Sleep]:
         )
         if timedelta(0) < finish - begin < timedelta(days=1):
             day = pd.Timestamp(day).normalize()
-            sleeps[day] = _Sleep(day, begin, finish, local, _recorded_offset(recorded, begin))
+            sleeps[day] = _Sleep(day, begin, finish, local, *map(_recorded_offset, recorded, (begin, finish)))
     return [sleeps[day] for day in sorted(sleeps)]
 
 
-def nightly_schedule(records: pd.DataFrame, timezone_name: str) -> pd.DataFrame:
+def _local_offset(offset: timedelta | None, selected: timedelta, keeps_offsets: bool) -> timedelta | None:
+    """A source that converts everything to UTC looks like a stay in London.
+
+    Zero only counts as a local offset when the same source also reports others, or in a timezone at zero.
+    """
+    return offset if offset or keeps_offsets or offset == selected else None
+
+
+def nightly_schedule(records: pd.DataFrame, timezone_name: str, *, keeps_offsets: bool = False) -> pd.DataFrame:
     """One row per main sleep. Clock times are minutes on a shared scale, where every multiple of 1440 is midnight.
 
-    A night keeps the UTC offset recorded at bedtime. Without a reliable one it uses the selected timezone.
+    A night keeps the UTC offsets recorded at bedtime and at wake-up, which differ after a flight or a clock
+    change. The optional "recorded_end" column has the second one. Without it the wake-up follows the bedtime,
+    and without a reliable offset at bedtime the whole night uses the selected timezone.
+
+    Set keeps_offsets when other records of the same source already have an offset other than zero.
     """
     zone = ZoneInfo(timezone_name)
     sleeps = _sleeps(records, zone)
-    # A source that converts everything to UTC looks like a stay in London. Zero only counts as a
-    # local offset when the same source also reports others.
-    keeps_offsets = any(sleep.offset for sleep in sleeps)
+    keeps_offsets = keeps_offsets or any(sleep.offset or sleep.wake_offset for sleep in sleeps)
     rows = []
-    for day, begin, finish, local, offset in sleeps:
-        selected = begin.astimezone(zone).utcoffset()
-        if offset == timedelta(0) and not keeps_offsets and selected != offset:
-            offset = None
-        away = offset is not None and offset != selected
-        # The selected timezone also knows about a clock change during the night. A bare offset does not.
-        clock = timezone(offset) if away else zone
+    for day, begin, finish, local, offset, wake_offset in sleeps:
+        selected, wake_selected = (stamp.astimezone(zone).utcoffset() for stamp in (begin, finish))
+        offset = _local_offset(offset, selected, keeps_offsets)
+        wake_offset = _local_offset(wake_offset, wake_selected, keeps_offsets)
+        if wake_offset is None:
+            # The selected timezone also knows about a clock change during the night. A bare offset does not.
+            wake_offset = wake_selected if offset == selected else offset
+        away = offset is not None and (offset, wake_offset) != (selected, wake_selected)
+        clocks = (timezone(offset), timezone(wake_offset)) if away else (zone, zone)
         midnight = datetime.combine(day, time.min)
+        # Two offsets do not tell when the clock changed, so the middle stays on the bedtime clock. It then
+        # remains between the bedtime and the end of the time in bed, even after a flight west.
         bedtime, wake, middle = (
             (stamp.astimezone(clock).replace(tzinfo=None) - midnight).total_seconds() / 60
-            for stamp in (begin, finish, begin + (finish - begin) / 2)
+            for stamp, clock in zip((begin, finish, begin + (finish - begin) / 2), (*clocks, clocks[0]))
         )
         in_bed = (finish - begin).total_seconds() / 60
-        label = str(clock) if away else timezone_name
+        label = " then ".join(dict.fromkeys(map(str, clocks)))
         rows.append((day, bedtime, wake, middle, in_bed, label, away, offset is None and not local))
     nights = pd.DataFrame(rows, columns=COLUMNS)
     if not nights.empty:
@@ -151,9 +166,11 @@ def week_starts(days) -> pd.Series:
 
 
 def weekly_medians(nights: pd.DataFrame) -> pd.DataFrame:
-    """Median bedtime and wake-up for each week that has a night, with the number of nights."""
+    """Median bedtime, wake-up and time in bed for each week that has a night, with the number of nights."""
     weeks = nights.assign(week=week_starts(nights["day"]).to_numpy()).groupby("week", as_index=False)
-    return weeks.agg(bedtime=("bedtime", "median"), wake=("wake", "median"), nights=("day", "count"))
+    return weeks.agg(
+        bedtime=("bedtime", "median"), wake=("wake", "median"), in_bed=("in_bed", "median"), nights=("day", "count")
+    )
 
 
 def missing_days(nights: pd.DataFrame, start: date, end: date) -> pd.DatetimeIndex:

@@ -20,7 +20,9 @@ from components.sleep_schedule import (
 )
 from data.api_provider import ApiProvider
 from data.demo_provider import DemoProvider
+from data.oura_files import ExportProvider
 from data.postgres_provider import PostgresProvider
+from data.sleep_calendar import sleep_events
 from data.sleep_schedule import (
     COLUMNS,
     WeekendShift,
@@ -47,6 +49,10 @@ def _night(day, bedtime, wake, offset="-04:00", recorded=True):
     start = day - timedelta(days=1) if bedtime >= "12:00" else day
     begin, finish = f"{start}T{bedtime}:00{offset}", f"{day}T{wake}:00{offset}"
     return dict(day=day, bedtime_start=begin, bedtime_end=finish, recorded_start=begin if recorded else None)
+
+
+def _session(day, kind, start, end, seconds=27000):
+    return dict(day=str(day), type=kind, bedtime_start=start, bedtime_end=end, total_sleep_duration=seconds)
 
 
 def _nights(times, first=MONDAY, **options):
@@ -158,8 +164,8 @@ def test_night_abroad_keeps_its_own_clock_and_is_reported():
     assert nights["away"].tolist() == [False] * 3 + [True] * 2
     assert not nights["assumed"].any()
     assert clock_note(nights, ZONE) == (
-        "Times are local to America/Toronto, except that 2 nights have another UTC offset at bedtime (UTC+02:00) "
-        "and keep their own local time."
+        "Times are local to America/Toronto, except that 2 nights have another UTC offset at bedtime or wake-up "
+        "(UTC+02:00) and keep their own local time."
     )
 
 
@@ -221,6 +227,135 @@ def test_partly_confirmed_period_counts_the_other_nights():
     assert clock_note(nightly_schedule(records, ZONE), ZONE) == (
         "Times are local to America/Toronto. "
         "The original UTC offset is not confirmed for 1 night, shown in America/Toronto."
+    )
+
+
+# -- Two offsets in one night --
+
+
+def _between(bed_zone, bedtime, wake_zone, wake):
+    """A night as the API and the files write it, with the offset of each place in its own text."""
+    begin = datetime.fromisoformat(bedtime).replace(tzinfo=ZoneInfo(bed_zone)).isoformat()
+    finish = datetime.fromisoformat(wake).replace(tzinfo=ZoneInfo(wake_zone)).isoformat()
+    return _session(date.fromisoformat(wake[:10]), "long_sleep", begin, finish, 18000)
+
+
+CANCUN = _between("America/Cancun", "2026-03-07T23:00", "America/Cancun", "2026-03-08T07:00")
+LA_PAZ = _between("America/La_Paz", "2026-10-31T23:00", "America/La_Paz", "2026-11-01T07:00")
+PARIS = _between("Europe/Paris", "2027-03-27T23:00", "Europe/Paris", "2027-03-28T07:00")
+FLIGHT_EAST = _between(ZONE, "2026-06-01T22:00", "Europe/Paris", "2026-06-02T10:00")
+FLIGHT_WEST = _between("Europe/Paris", "2026-06-02T23:00", ZONE, "2026-06-02T22:00")
+
+
+def _api(*rows):
+    provider = ApiProvider("test-token")
+    provider._fetch_cached = Mock(return_value=list(rows))
+    return provider
+
+
+def _files(*rows):
+    lines = [",".join(rows[0]), *(",".join(map(str, row.values())) for row in rows)]
+    return ExportProvider([("sleepmodel.csv", "\n".join(lines).encode())])
+
+
+def _records(*rows, source=_api):
+    days = [date.fromisoformat(row["day"]) for row in rows]
+    return source(*rows).sleep_schedule(min(days), max(days))
+
+
+@pytest.mark.parametrize("source", [_api, _files])
+@pytest.mark.parametrize(
+    "night,times,hours,clock",
+    [
+        # Toronto changes its clock during these two nights, but Cancún and La Paz do not.
+        pytest.param(CANCUN, ("23:00", "07:00", "03:00"), 8, "UTC-05:00", id="cancun"),
+        pytest.param(LA_PAZ, ("23:00", "07:00", "03:00"), 8, "UTC-04:00", id="la-paz"),
+        # Paris goes forward two weeks after Toronto.
+        pytest.param(PARIS, ("23:00", "07:00", "02:30"), 7, "UTC+01:00 then UTC+02:00", id="paris"),
+        pytest.param(FLIGHT_EAST, ("22:00", "10:00", "01:00"), 6, "UTC-04:00 then UTC+02:00", id="flight"),
+    ],
+)
+def test_wake_up_keeps_its_own_offset(night, times, hours, clock, source):
+    records = _records(night, source=source)
+    nights = nightly_schedule(records, ZONE)
+    assert _clocks(nights, "bedtime", "wake", "middle") == [times]
+    assert nights["in_bed"].item() == hours * 60
+    assert nights["clock"].item() == clock
+    assert nights["away"].item() and not nights["assumed"].item()
+    assert clock_note(nights, ZONE) == (
+        "Times are local to America/Toronto, except that 1 night has another UTC offset at bedtime or wake-up "
+        f"({clock}) and keeps its own local time."
+    )
+    bedtime, wake, middle = times
+    row = schedule_csv(nights, pd.DatetimeIndex([])).decode().splitlines()[1]
+    assert row == f"{night['day']},{bedtime},{wake},{middle},{hours * 60},{clock},False"
+    # The calendar keeps the instants, whatever the clock.
+    event = sleep_events(records, ZONE, demo=False)[0]
+    assert (event.begin, event.finish) == tuple(
+        datetime.fromisoformat(night[end]) for end in ("bedtime_start", "bedtime_end")
+    )
+
+
+@pytest.mark.parametrize(
+    "night,zone", [(CANCUN, "America/Cancun"), (LA_PAZ, "America/La_Paz"), (PARIS, "Europe/Paris")]
+)
+def test_wake_up_does_not_depend_on_the_selected_timezone(night, zone):
+    home, away = (nightly_schedule(_records(night), name) for name in (zone, ZONE))
+    assert _clocks(home, "bedtime", "wake") == _clocks(away, "bedtime", "wake")
+    assert home["in_bed"].item() == away["in_bed"].item()
+    assert not home["away"].item() and home["clock"].item() == zone
+
+
+@pytest.mark.parametrize("end", [None, "", "not a time", "2026-03-08T07:00:00", "2026-03-08T07:00:00Z"])
+@pytest.mark.parametrize("night,wake,away", [(CANCUN, "08:00", False), (PARIS, "06:00", True)])
+def test_unproven_wake_offset_follows_the_bedtime(night, wake, away, end):
+    # PostgreSQL keeps instants and only the text of the first sample, so it never fills "recorded_end".
+    records = _records(night)
+    for name in ("bedtime_start", "bedtime_end"):
+        records[name] = pd.to_datetime(records[name], utc=True)
+    nights = [nightly_schedule(records.assign(recorded_end=end), ZONE)]
+    nights.append(nightly_schedule(records.drop(columns="recorded_end"), ZONE))
+    for schedule in nights:
+        assert _clocks(schedule, "bedtime", "wake") == [("23:00", wake)]
+        assert schedule["away"].item() == away and not schedule["assumed"].item()
+
+
+def test_wake_offset_alone_does_not_confirm_the_night():
+    nights = nightly_schedule(_records(CANCUN).assign(recorded_start=None), ZONE)
+    assert _clocks(nights, "bedtime", "wake") == [("23:00", "08:00")]
+    assert nights["assumed"].item() and not nights["away"].item()
+
+
+def test_zero_wake_offset_follows_the_same_rule_as_the_bedtime():
+    # London goes forward on March 29. Its offset at wake-up shows that the zero at bedtime is a local time.
+    london = _between("Europe/London", "2026-03-28T23:00", "Europe/London", "2026-03-29T07:00")
+    nights = nightly_schedule(_records(london), ZONE)
+    assert _clocks(nights, "bedtime", "wake") == [("23:00", "07:00")]
+    assert nights["clock"].item() == "UTC then UTC+01:00" and not nights["assumed"].item()
+
+    # The same instants converted to UTC prove nothing, even when London is selected and agrees at bedtime.
+    converted = _between("UTC", "2026-03-28T23:00", "UTC", "2026-03-29T06:00")
+    for zone, times, assumed in (("Europe/London", ("23:00", "07:00"), False), (ZONE, ("19:00", "02:00"), True)):
+        nights = nightly_schedule(_records(converted), zone)
+        assert _clocks(nights, "bedtime", "wake") == [times]
+        assert nights["assumed"].item() == assumed and not nights["away"].item()
+
+
+def test_another_set_of_the_same_source_can_confirm_a_zero_offset():
+    records = _records(_between("UTC", "2026-05-31T23:00", "UTC", "2026-06-01T07:00"))
+    alone = nightly_schedule(records, ZONE)
+    assert _clocks(alone, "bedtime", "wake") == [("19:00", "03:00")] and alone["assumed"].item()
+    confirmed = nightly_schedule(records, ZONE, keeps_offsets=True)
+    assert _clocks(confirmed, "bedtime", "wake") == [("23:00", "07:00")]
+    assert confirmed["away"].item() and not confirmed["assumed"].item() and confirmed["clock"].item() == "UTC"
+    # It says nothing about a night whose own text has no offset.
+    unknown = nightly_schedule(records.assign(recorded_start=None, recorded_end=None), ZONE, keeps_offsets=True)
+    assert _clocks(unknown, "bedtime") == [("19:00",)] and unknown["assumed"].item()
+    # False only means that nothing is known yet. The records can still show it themselves.
+    home = _between(ZONE, "2026-06-01T23:00", ZONE, "2026-06-02T07:00")
+    mixed = pd.concat([records, _records(home)])
+    pd.testing.assert_frame_equal(
+        nightly_schedule(mixed, ZONE, keeps_offsets=False), nightly_schedule(mixed, ZONE, keeps_offsets=True)
     )
 
 
@@ -342,11 +477,36 @@ def test_long_period_uses_weekly_medians_and_shows_thin_and_empty_weeks():
     assert weekly_medians(nights)["nights"].tolist()[:4] == [7, 7, 3, 7]
 
 
+def test_chart_ends_at_the_wake_up_clock_after_a_flight_east():
+    nights = nightly_schedule(_records(FLIGHT_EAST), ZONE)
+    fig = _chart(nights, date(2026, 6, 2), date(2026, 6, 2))
+    bar = _trace(fig, "Mon-Fri")
+    assert (bar.base[0], bar.y[0]) == (-120, 720)
+    assert _trace(fig, "Details").hovertext[0] == (
+        "Tue, Jun 02, 2026<br><b>22:00 to 10:00</b><br>6 h 00 min in bed<br>UTC-04:00 then UTC+02:00"
+    )
+
+
+@pytest.mark.parametrize("days,name", [(1, "Mon-Fri"), (150, "Weekly median")])
+def test_chart_never_draws_a_night_backward_after_a_flight_west(days, name):
+    # Five hours from 23:00 in Paris end at 22:00 in Toronto.
+    first = date(2026, 6, 2)
+    later = [
+        _session(day, "long_sleep", f"{day - timedelta(days=1)}T23:00:00-04:00", f"{day}T07:00:00-04:00")
+        for day in (first + timedelta(days=i) for i in range(7, days))
+    ]
+    nights = nightly_schedule(_records(FLIGHT_WEST, *later), ZONE)
+    assert _clocks(nights, "bedtime", "wake", "middle")[0] == ("23:00", "22:00", "01:30")
+    assert nights["in_bed"].iloc[0] == 300
+    fig = _chart(nights, first, first + timedelta(days=days - 1))
+    bar = _trace(fig, name)
+    assert min(bar.y) > 0 and bar.y[0] == 300
+    bottom, top = fig.layout.yaxis.range
+    assert top < bar.base[0] and bar.base[0] + bar.y[0] < bottom <= 24 * 60
+    assert "<b>23:00 to 22:00</b>" in _trace(fig, "Details").hovertext[0]
+
+
 # -- Providers --
-
-
-def _session(day, kind, start, end, seconds=27000):
-    return dict(day=str(day), type=kind, bedtime_start=start, bedtime_end=end, total_sleep_duration=seconds)
 
 
 def _with_naps(day):

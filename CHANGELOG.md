@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+* [Pair each night with the previous day's steps](docs/sleep-year.md#add-scores-and-steps) and its sleep and readiness scores. Opt in when opening an Oura ZIP, in Streamlit or with `./oura year --daily`. The private HTML, nightly CSV and paired CSV keep the selected readings.
+* Require an explicit choice of a second Health source. Identify possible duplicate ring data, mark revised or ambiguous dates and suggest another year when it has more shared nights.
+* Try other years with matching dates before comparing two halves of a history. Identify isolated clock readings that make a correlation ambiguous.
+* Copy the empty viewer's public link from a private report without including any measurements.
+* Keep local times consistent over New Year and use separate bedtime and wake-up offsets in CSV and direct API sessions. Hide ambiguous clock comparisons and skip invalid sleep durations over 24 hours.
+* Use the browser time zone by default in standalone sessions, identify readings that Oura refuses to share and release prepared downloads when you clear your files.
+* Show missing sleep stages explicitly and keep incomplete nights out of phase percentages.
+* Fit Grafana's sleep timeline to the recorded stages so that short nights stay legible on a phone.
 * [Compare a ring and a watch](docs/sleep-year.md#compare-two-sources) on the same dates, from an Oura export and Apple Health or two sources in Health. Export nightly differences without merging the sources.
 * [Explore correlations](docs/sleep-year.md#explore-correlations) between two sleep measures in the browser and save the pairs as CSV.
 * [Save all nights for one year](docs/sleep-year.md#save-your-nights-as-a-spreadsheet) as a spreadsheet from the browser. Reopen the CSV with clock times and source type preserved.

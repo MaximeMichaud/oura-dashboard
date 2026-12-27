@@ -479,7 +479,11 @@ class DemoProvider:
         )
 
     def optimal_bedtime(self, end_date: date) -> dict:
+        day = max((item for item in self._data["days"] if item <= end_date), default=None)
+        if day is None:
+            return {}
         return {
+            "day": day,
             "optimal_bedtime_start": -3600,  # 11 PM
             "optimal_bedtime_end": -1800,  # 11:30 PM
             "recommendation": "on_track",

@@ -1,9 +1,11 @@
+import base64
 import json
 import os
 from datetime import date, timedelta
 from pathlib import Path
 from unittest.mock import Mock
 
+import numpy as np
 import pandas as pd
 import pytest
 from components.activity import following_nights, non_wear_caption, workout_minutes
@@ -240,6 +242,27 @@ def test_workout_minutes_accept_mixed_offsets_and_keep_unknown_totals_unknown():
 
     assert minutes["duration_min"].iloc[:2].tolist() == [30, 20]
     assert pd.isna(minutes["duration_min"].iloc[2])
+
+
+@pytest.mark.parametrize("readings,expected", [([None], None), ([75, None], None), ([0], 0), ([75, 15], 90)])
+def test_workout_calories_require_a_measurement_for_each_workout(activity_page, readings, expected):
+    provider = _api_provider(
+        daily_activity=[{"day": TUESDAY.isoformat(), "steps": 300}],
+        workout=[
+            _workout(TUESDAY.isoformat(), f"2026-07-07T1{i}:00:00Z", f"2026-07-07T1{i}:30:00Z", calories=value)
+            for i, value in enumerate(readings)
+        ],
+    )
+    page = activity_page(provider, TUESDAY, TUESDAY)
+    plots = [json.loads(chart.proto.spec) for chart in page.get("plotly_chart")]
+    calories = [plot for plot in plots if plot["layout"].get("title", {}).get("text") == "Workout Calories"]
+    assert bool(calories) == (expected is not None)
+    assert any("Workout calories are unavailable" in item.value for item in page.caption) == (expected is None)
+    if expected is not None:
+        values = calories[0]["data"][0]["y"]
+        if isinstance(values, dict):
+            values = np.frombuffer(base64.b64decode(values["bdata"]), dtype=values["dtype"])
+        assert list(values) == [expected]
 
 
 def test_api_comparison_costs_nothing_until_enabled_then_one_request(activity_page):

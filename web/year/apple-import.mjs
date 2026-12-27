@@ -29,7 +29,7 @@ export const AppleImport = (() => {
     );
   }
 
-  function setup({ el, t, openReport, compare, ready, clearNotice }) {
+  function setup({ el, t, openReport, compare, ready, clearNotice, primaryIsRing }) {
     const dialog = el("apple-dialog");
     const source = el("apple-source");
     const second = el("apple-second");
@@ -55,6 +55,7 @@ export const AppleImport = (() => {
       fileInput.value = "";
       source.replaceChildren();
       second.replaceChildren();
+      el("apple-same-ring").hidden = true;
       comparing = false;
       options = [];
       skipped = 0;
@@ -73,31 +74,48 @@ export const AppleImport = (() => {
       screen("info");
       dialog.showModal();
     }
+    // A name can identify a person. Only a generic device category leaves the chooser.
+    function device(index) {
+      const name = options[index]?.[0];
+      if (!name) return "unknown";
+      if (AppleWrites.isRing(name)) return "ring";
+      if (/\bApple\s*Watch\b/i.test(name)) return "watch";
+      return "unknown";
+    }
+    function checkPair() {
+      const a = comparing ? primaryIsRing() : device(source.value) === "ring";
+      const b = comparing ? source.value : second.value;
+      el("apple-show").disabled = source.value === "";
+      el("apple-same-ring").hidden = !a || device(b) !== "ring";
+    }
     function listOtherSources() {
       const keep = second.value;
       second.replaceChildren(new Option(t("No second source", "Aucune autre source"), ""));
       el("apple-second-choice").hidden = comparing || options.length < 2;
-      if (comparing) return;
-      for (const [index, [name]] of options.entries()) {
-        if (index !== source.selectedIndex)
-          second.append(new Option(name, String(index), false, keep === String(index)));
+      if (!comparing) {
+        for (const [index, [name]] of options.entries()) {
+          if (index !== Number(source.value))
+            second.append(new Option(name, String(index), false, keep === String(index)));
+        }
       }
+      checkPair();
     }
     function collect(index) {
       const { rows, revisions } = AppleWrites.select(...options[index]);
-      const result = AppleNights.collect(rows);
+      const result = AppleNights.collect(rows, { withFlags: true });
       return {
         ...result,
         source: "apple-health",
+        device: device(index),
         skipped: skipped + result.skipped,
         revisions,
         zoned: rows.every((s) => s.zoned),
       };
     }
     function show() {
-      if (!options[source.selectedIndex]) return;
+      if (source.value === "" || !options[source.value]) return;
       try {
-        const report = collect(source.selectedIndex);
+        const report = collect(Number(source.value));
         const other = !comparing && second.value ? collect(Number(second.value)) : null;
         if (!report.nights.length || (other && !other.nights.length)) {
           screen("choose", errorText("UNUSABLE", t));
@@ -148,6 +166,12 @@ export const AppleImport = (() => {
           return;
         }
         source.replaceChildren(...options.map(([name], index) => new Option(name, String(index))));
+        if (comparing) {
+          const prompt = new Option(t("Choose source B", "Choisissez la source B"), "");
+          prompt.disabled = true;
+          source.prepend(prompt);
+          source.value = "";
+        }
         listOtherSources();
         screen("choose");
         source.focus({ preventScroll: true });
@@ -168,6 +192,7 @@ export const AppleImport = (() => {
     };
     el("apple-show").onclick = show;
     source.onchange = listOtherSources;
+    second.onchange = checkPair;
     fileInput.onchange = () => {
       const file = fileInput.files[0];
       fileInput.value = "";

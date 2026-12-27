@@ -6,13 +6,14 @@ from datetime import date, timedelta
 
 import pandas as pd
 from components.charts import COMPACT_TOOLBAR, bar_chart, line_chart, pie_chart
+from components.icons import page_icon
 from components.theme import BLUE, GREEN, PURPLE
 from data import tag_insights
 from data.providers import get_provider
 
 import streamlit as st
 
-st.set_page_config(page_title="Oura - Context", layout="wide", page_icon=":material/event_note:")
+st.set_page_config(page_title="Oura - Context", layout="wide", page_icon=page_icon("event_note"))
 
 from components.sidebar import _today_in_timezone, render_sidebar, require_collection  # noqa: E402
 

@@ -61,14 +61,25 @@ mkdir -p "$HOME/oura-exports"
 ```
 
 Open the file directly in a browser, even offline. The [interactive report](sleep-year.md)
-includes all measurements for each main night in the chosen years. It is unencrypted.
+includes each measured main night in the chosen years. It is unencrypted.
 Store it privately. Standard output contains the HTML only. Counts and warnings go to stderr.
 
-`./oura year 2025` selects 2025 alone. Without a year, the reader uses the latest Oura
+`./oura year 2026` selects 2026 alone. Without a year, the reader uses the latest Oura
 date with a measured main sleep. `--previous` adds the calendar year immediately before it.
 If that earlier year is empty, the report contains only the requested year and the command
 prints a notice. A year must be four digits from 2000 through the current year.
 Choosing an empty year produces no HTML. Use a new filename to avoid overwriting a previous report.
+
+To compare steps with the following night's sleep, include the daily readings explicitly.
+
+```bash
+./oura year --previous --daily > "$HOME/oura-exports/oura-sleep-year-with-scores.html"
+```
+
+`--daily` adds sleep and readiness scores from the night's Oura date and steps from the
+preceding calendar day. A January 1 night uses December 31 steps, even without `--previous`.
+The terminal prints how many nights have each reading. A missing value leaves a gap.
+[How the viewer handles daily readings](sleep-year.md#add-scores-and-steps).
 
 ## Save a private copy
 

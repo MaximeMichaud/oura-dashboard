@@ -3,22 +3,26 @@ from pathlib import Path
 
 import pytest
 from components import sidebar
+from components.icons import page_icon
 from data.demo_provider import DemoProvider
+from data.oura_files import ExportProvider
 from streamlit.testing.v1 import AppTest
+
+import streamlit as st
 
 STREAMLIT_DIR = Path(__file__).parent.parent / "streamlit"
 VALIDATOR_PATH = Path(__file__).parent.parent / "scripts/validate-streamlit.mjs"
 
 PAGE_ICONS = {
-    "app.py": ":material/health_metrics:",
-    "pages/1_Overview.py": ":material/dashboard:",
-    "pages/2_Sleep.py": ":material/bedtime:",
-    "pages/3_Readiness.py": ":material/bolt:",
-    "pages/4_Activity.py": ":material/directions_run:",
-    "pages/5_Body.py": ":material/monitor_heart:",
-    "pages/6_Heart_Rate.py": ":material/favorite:",
-    "pages/7_Context.py": ":material/event_note:",
-    "pages/8_Ring.py": ":material/circle:",
+    "app.py": "health_metrics",
+    "pages/1_Overview.py": "dashboard",
+    "pages/2_Sleep.py": "bedtime",
+    "pages/3_Readiness.py": "bolt",
+    "pages/4_Activity.py": "directions_run",
+    "pages/5_Body.py": "monitor_heart",
+    "pages/6_Heart_Rate.py": "favorite",
+    "pages/7_Context.py": "event_note",
+    "pages/8_Ring.py": "circle",
 }
 
 
@@ -26,7 +30,10 @@ PAGE_ICONS = {
 def test_streamlit_pages_have_distinct_icons(relative_path, icon):
     source = (STREAMLIT_DIR / relative_path).read_text()
 
-    assert f'page_icon="{icon}"' in source
+    assert f'page_icon=page_icon("{icon}")' in source
+    svg = page_icon(icon)
+    assert "<svg" in svg and "href=" not in svg and "url(" not in svg
+    assert len({page_icon(name) for name in PAGE_ICONS.values()}) == len(PAGE_ICONS)
     assert ":ring:" not in source
 
 
@@ -35,6 +42,59 @@ def test_sleep_contributors_do_not_require_matplotlib():
 
     assert "background_gradient" not in source
     assert "st.column_config.ProgressColumn" in source
+
+
+@pytest.mark.parametrize(
+    ("browser", "server", "query", "zone", "end"),
+    [
+        ("Asia/Tokyo", None, None, "Asia/Tokyo", date(2027, 1, 1)),
+        ("Asia/Tokyo", "America/Toronto", None, "America/Toronto", date(2026, 12, 31)),
+        ("Asia/Tokyo", "America/Toronto", "Pacific/Auckland", "Pacific/Auckland", date(2027, 1, 1)),
+        ("Missing/Zone", None, None, "America/Toronto", date(2026, 12, 31)),
+        (None, None, None, "America/Toronto", date(2026, 12, 31)),
+    ],
+)
+def test_file_session_day_at_new_year(monkeypatch, browser, server, query, zone, end):
+    now = datetime(2026, 12, 31, 23, 30, tzinfo=timezone.utc)
+    calendar = sidebar._today_in_timezone
+    monkeypatch.setattr(sidebar, "_today_in_timezone", lambda tz: calendar(tz, now))
+    monkeypatch.setattr(sidebar, "_DEFAULT_TZ", server or "America/Toronto")
+    monkeypatch.setattr(type(st.context), "timezone", property(lambda _self: browser))
+    if server:
+        monkeypatch.setenv("USER_TIMEZONE", server)
+    else:
+        monkeypatch.delenv("USER_TIMEZONE", raising=False)
+    app = AppTest.from_file(str(STREAMLIT_DIR / "app.py"), default_timeout=15)
+    csv = b"day,type,total_sleep_duration\n2026-12-31,long_sleep,24000\n2027-01-01,long_sleep,27000\n"
+    app.session_state["provider"] = ExportProvider([("sleepmodel.csv", csv)])
+    app.session_state["provider_mode"] = "export"
+    if query:
+        app.query_params["tz"] = query
+    app.run()
+    assert not app.exception
+    assert app.session_state["user_timezone"] == zone
+    assert app.session_state["end_date"] == end
+    assert not any("Partial export" in warning.value for warning in app.warning)
+
+
+def test_partial_export_explains_missing_rows_on_every_view_without_showing_their_contents():
+    csv = (
+        b"day,type,total_sleep_duration,average_hrv\n"
+        b"2025-12-30,long_sleep,26400,40\n2025-12-31,long_sleep,24700,38\n"
+        b"2026-01-01,long_sleep,25200,private-value\nprivate-date,long_sleep,24400,45\n"
+    )
+    app = AppTest.from_file(str(STREAMLIT_DIR / "app.py"), default_timeout=15)
+    app.session_state["provider"] = ExportProvider([("sleepmodel.csv", csv)])
+    app.session_state["provider_mode"] = "export"
+    app.run()
+    for page in [None, "pages/2_Sleep.py", "pages/5_Body.py"]:
+        if page:
+            app.switch_page(page).run()
+        assert not app.exception
+        (message,) = [item.value for item in app.warning if "Partial export" in item.value]
+        assert "sleepmodel.csv" in message and "Rows skipped: 1" in message
+        assert "Rows kept with unreadable values left blank: 1" in message
+        assert "private" not in message
 
 
 @pytest.fixture

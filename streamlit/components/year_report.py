@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from data.year_report import YearPageError, load_year, recorded_years, render_year
+from data.year_report import YearNotes, YearPageError, daily_coverage, load_year, recorded_years, render_year
 
 import streamlit as st
 from components.sidebar import _today_in_timezone
@@ -26,18 +26,19 @@ def show_sleep_year(provider, timezone: str) -> None:
                 return
             year = st.selectbox("Year", years, key="sleep_year_choice", width=160)
             include_previous = st.toggle("Include previous year", key="sleep_year_previous")
+            daily = st.toggle("Include scores and previous-day steps", key="sleep_year_daily")
+            notes = YearNotes()
             with st.spinner(f"Loading your nights from {year}..."):
-                nights = load_year(provider, year, today, timezone)
+                nights = load_year(provider, year, today, timezone, daily=daily, previous=include_previous, notes=notes)
+            for message in notes.messages():
+                st.caption(message)
             if not nights:
                 st.info(f"No measured main night in {year}. Choose another year.")
                 return
-            previous = []
-            if include_previous:
-                with st.spinner(f"Loading your nights from {year - 1}..."):
-                    previous = load_year(provider, year - 1, today, timezone)
-                if not previous:
-                    st.info(f"No measured main night in {year - 1}. The file only includes {year}.")
-            _download(year, nights, previous, so_far=year == today.year)
+            previous = sum(n["day"] < f"{year}-01-01" for n in nights)
+            if include_previous and not previous:
+                st.info(f"No measured main night in {year - 1}. The file only includes {year}.")
+            _download(year, nights, previous, so_far=year == today.year, daily=daily, notes=notes)
         except YearPageError:
             st.warning("This installation is missing a working sleep year page. Update or rebuild the dashboard.")
         except Exception:
@@ -45,15 +46,16 @@ def show_sleep_year(provider, timezone: str) -> None:
             st.button("Try again", key="retry_sleep_year")
 
 
-def _count(nights: list[dict]) -> str:
-    return f"{len(nights)} main night{'' if len(nights) == 1 else 's'}"
+def _count(nights: int) -> str:
+    return f"{nights} main night{'' if nights == 1 else 's'}"
 
 
-def _download(year: int, nights: list[dict], previous: list[dict], *, so_far: bool) -> None:
+def _download(year: int, nights: list[dict], previous: int, *, so_far: bool, daily: bool, notes: YearNotes) -> None:
     # An unknown source counts as synthetic, so test data never passes for a personal year.
     demo = st.session_state.get("provider_mode") not in {"postgresql", "api", "export"}
-    count = f"{_count(nights)} in {year}{' so far' if so_far else ''}"
+    count = f"{_count(len(nights) - previous)} in {year}{' so far' if so_far else ''}"
     plural = scope = included = ""
+    extra = ", plus its sleep score, readiness score and the steps of the day before when available" if daily else ""
     period = str(year)
     if previous:
         count += f" and {_count(previous)} in {year - 1}"
@@ -61,9 +63,11 @@ def _download(year: int, nights: list[dict], previous: list[dict], *, so_far: bo
         # The page saves its own copies with the same oldest and newest year.
         period = f"{year - 1}-{year}"
     st.markdown(f"**{count}** · {included}Naps are not included.")
+    if daily:
+        st.caption(f"Nights with daily values · {daily_coverage(nights)}")
     st.download_button(
         f"Download {'demo' if demo else 'your'} sleep year{plural}",
-        data=render_year(previous + nights, demo=demo),
+        data=render_year(nights, demo=demo, notes=notes),
         file_name=f"{'oura-demo' if demo else 'oura'}-sleep-year-{period}.html",
         mime="text/html",
         icon=":material/download:",
@@ -73,5 +77,5 @@ def _download(year: int, nights: list[dict], previous: list[dict], *, so_far: bo
         f"Synthetic data{scope}. The file is marked as a demo."
         if demo
         else f"Contains private health data{scope}. Each night includes sleep duration, deep sleep, "
-        "HRV, lowest heart rate, bedtime and wake-up time. Keep the file private."
+        f"HRV, lowest heart rate, bedtime and wake-up time{extra}. Keep the file private."
     )

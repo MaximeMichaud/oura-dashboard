@@ -14,6 +14,7 @@ from components.charts import (
 )
 from components.comparisons import correlation, inspect_pairs, readiness_pairs
 from components.exports import download_daily_csv
+from components.icons import page_icon
 from components.metrics import gauge_chart, stat_card, stat_card_mapped
 from components.periods import review_periods
 from components.theme import (
@@ -34,7 +35,7 @@ from data.weekly import average, change, complete_weeks, paired_days
 
 import streamlit as st
 
-st.set_page_config(page_title="Oura - Overview", layout="wide", page_icon=":material/dashboard:")
+st.set_page_config(page_title="Oura - Overview", layout="wide", page_icon=page_icon("dashboard"))
 
 from components.sidebar import render_sidebar  # noqa: E402
 

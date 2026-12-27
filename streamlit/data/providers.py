@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import time
 from contextlib import nullcontext
+from pathlib import Path
 
 import requests
 from streamlit.runtime.scriptrunner import get_script_run_ctx
@@ -33,9 +34,42 @@ _NOT_RENEWED = (
     "Try again or reconnect below."
 )
 
+# Oura does not document which scope opens each collection, so the notice names the readings instead.
+_READINGS = {
+    "sleep": "sleep sessions",
+    "daily_sleep": "sleep scores",
+    "sleep_time": "bedtime recommendations",
+    "daily_readiness": "readiness",
+    "daily_activity": "daily activity",
+    "workout": "workouts",
+    "daily_spo2": "SpO2",
+    "daily_stress": "stress",
+    "daily_resilience": "resilience",
+    "daily_cardiovascular_age": "cardiovascular age",
+    "vO2_max": "VO2 max",
+    "heartrate": "heart rate",
+    "session": "sessions",
+    "tag": "tags",
+    "enhanced_tag": "tags",
+    "rest_mode_period": "rest mode",
+    "ring_battery_level": "ring battery",
+    "ring_configuration": "ring configuration",
+    "personal_info": "profile",
+}
+
+
+class AccessRefused(Exception):
+    """Oura accepted the token but not this collection. Carries nothing from the response."""
+
 
 class _ApiConnection(ApiProvider):
-    """Replace the page with the connection screen when Oura rejects the token."""
+    """Ask to reconnect when Oura rejects the token, and name the collections it refuses to share."""
+
+    def __init__(self, token: str):
+        super().__init__(token)
+        self._refused: dict[str, float] = {}
+        self._answered: set[str] = set()
+        self._start_notice(None)
 
     def _request(self, url, params):
         try:
@@ -46,6 +80,87 @@ class _ApiConnection(ApiProvider):
                 st.session_state["oura_connection_error"] = _REJECTED
                 st.rerun()
             raise
+
+    def _fetch_cached(self, endpoint, *args, **kwargs):
+        """Read a refused collection as empty, below a notice that says so.
+
+        The refusal lasts as long as a cached reading, so reruns repeat the notice without a new request.
+        """
+        refused_at = self._refused.get(endpoint)
+        if refused_at is None or time.monotonic() - refused_at >= self.CACHE_TTL_SECONDS:
+            try:
+                records = super()._fetch_cached(endpoint, *args, **kwargs)
+            except requests.HTTPError as exc:
+                if exc.response is None or exc.response.status_code != 403:
+                    raise
+                self._refused[endpoint] = time.monotonic()
+                self._answered.discard(endpoint)
+            else:
+                self._refused.pop(endpoint, None)
+                self._answered.add(endpoint)
+                self._show_notice()
+                return records
+        self._refused_here.add(endpoint)
+        self._show_notice()
+        # Each section of the home page reports its own failure. An empty answer would be worse there:
+        # without the workouts, every night would count as a night with no workout logged.
+        if self._notice is None or _on_home_page():
+            raise AccessRefused(f"Oura refused access to {_READINGS.get(endpoint, endpoint)}")
+        return []
+
+    def _start_notice(self, notice):
+        """Start a page run with the place reserved for its notice."""
+        self._notice = notice
+        self._notice_text = None
+        self._shown = None
+        self._refused_here: set[str] = set()
+
+    def _show_notice(self):
+        """Keep the notice current while the page loads. The first refusal may precede a successful request."""
+        if self._notice is None or not self._refused_here:
+            return
+        any_access = bool(self._answered)
+        shown = (frozenset(self._refused_here), any_access)
+        if shown == self._shown:
+            return
+        if self._notice_text is None:
+            self._notice_text = self._notice.empty()
+            self._notice.button("Check access again", key="retry_access", on_click=reset_provider)
+        show = self._notice_text.warning if any_access else self._notice_text.error
+        show(_refusal_message(*shown), icon=":material/lock:")
+        self._shown = shown
+
+
+def _refusal_message(endpoints: frozenset[str], any_access: bool) -> str:
+    names = list(dict.fromkeys(name for endpoint, name in _READINGS.items() if endpoint in endpoints))
+    names += sorted(endpoints - _READINGS.keys())
+    listed = " and ".join(filter(None, [", ".join(names[:-1]), names[-1]]))
+    meaning = "N/A, zero or an empty section there means no access, not that nothing was recorded."
+    if any_access:
+        refusal = f"Oura refused access to **{listed}**. {meaning} Other readings are not affected."
+        cause = "This connection is probably missing a permission."
+    else:
+        refusal = f"Oura accepted this connection but refused everything requested so far: **{listed}**. {meaning}"
+        cause = "First check in the Oura app that your membership is active. If it is, a permission is missing."
+
+    scopes = os.environ.get("OURA_OAUTH_SCOPES", DEFAULT_SCOPES)
+    if set(DEFAULT_SCOPES.split()) <= set(scopes.split()):
+        step = f"Allow these scopes in your Oura application: `{scopes}`."
+    else:
+        step = (
+            f"OURA_OAUTH_SCOPES limits this server to `{scopes}`. "
+            "Add the scopes you need to it and to your Oura application."
+        )
+    return (
+        f"{refusal}\n\n{cause} {step} Then authorize it again under **Connect your Oura Ring** in the sidebar. "
+        f"[Scopes and setup]({DOCS_URL}/setup.md#authorize-oura)"
+    )
+
+
+def _on_home_page() -> bool:
+    ctx = get_script_run_ctx()
+    page = ctx.pages_manager.get_pages().get(ctx.page_script_hash, {}) if ctx else {}
+    return Path(page.get("script_path", "")).name == "app.py"
 
 
 def get_provider():
@@ -162,6 +277,10 @@ def _shared_across_pages():
 def show_provider_sidebar():
     """Show the current source and, for the Oura API, a way to change the connection."""
     mode = st.session_state.get("provider_mode")
+    provider = st.session_state.get("provider")
+    if isinstance(provider, _ApiConnection):
+        # Phones collapse the sidebar, so a refusal appears above the page title.
+        provider._start_notice(st.container())
 
     with st.sidebar:
         if mode == "demo":
@@ -169,12 +288,13 @@ def show_provider_sidebar():
         elif mode == "postgresql":
             st.caption("Connected to PostgreSQL")
         elif mode == "export":
-            provider = st.session_state["provider"]
             unit = "main night" if provider.nights == 1 else "main nights"
             st.caption(f"Oura export · {provider.nights} {unit} · {provider.first_night} to {provider.last_night}")
-            st.button(
-                "Clear files", on_click=st.session_state.clear, help="End this file session and remove its readings."
-            )
+            if st.button("Clear files", help="End this file session and remove its readings."):
+                # Streamlit marks orphaned downloads on one run and releases them on the next.
+                # Finish both passes before leaving the user on the connection screen.
+                st.session_state.clear()
+                st.rerun()
         else:
             if mode == "api":
                 st.caption("Connected via Oura API")

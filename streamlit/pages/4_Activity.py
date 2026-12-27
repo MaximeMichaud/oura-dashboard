@@ -7,13 +7,14 @@ from components.activity import following_nights, non_wear_caption, workout_minu
 from components.activity_views import calendar_periods, show_intervals, show_sample_sequences, steps_calendar
 from components.charts import COMPACT_TOOLBAR, bar_chart, has_readings, horizontal_bar, line_chart, pie_chart
 from components.exports import download_daily_csv
+from components.icons import page_icon
 from components.metrics import gauge_chart, stat_card
 from components.theme import LIGHT_BLUE, ORANGE, RED, SCORE_THRESHOLDS
 from data.providers import get_provider
 
 import streamlit as st
 
-st.set_page_config(page_title="Oura - Activity", layout="wide", page_icon=":material/directions_run:")
+st.set_page_config(page_title="Oura - Activity", layout="wide", page_icon=page_icon("directions_run"))
 
 from components.sidebar import _today_in_timezone, render_sidebar, require_collection  # noqa: E402
 
@@ -215,10 +216,14 @@ if not workout_df.empty:
 
     with c1:
         if "calories" in workout_df.columns:
-            cal_by_day = workout_df.groupby("day")["calories"].sum().reset_index()
-            cal_by_day.columns = ["day", "calories"]
-            fig = bar_chart(cal_by_day, "day", "calories", color=ORANGE, title="Workout Calories")
-            st.plotly_chart(fig, width="stretch")
+            # A daily total is only known when every workout that day has a reading.
+            calories = workout_df.assign(calories=pd.to_numeric(workout_df["calories"], errors="coerce"))
+            cal_by_day = calories.groupby("day", as_index=False)["calories"].sum(skipna=False)
+            if has_readings(cal_by_day, "calories"):
+                fig = bar_chart(cal_by_day, "day", "calories", color=ORANGE, title="Workout Calories")
+                st.plotly_chart(fig, width="stretch")
+            if cal_by_day["calories"].isna().any():
+                st.caption("Workout calories are unavailable on days with a missing calorie reading.")
 
     with c2:
         if "activity" in workout_df.columns:

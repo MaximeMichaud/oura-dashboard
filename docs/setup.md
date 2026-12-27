@@ -167,7 +167,12 @@ docker build -t oura-streamlit ./streamlit
 docker run --rm -p 127.0.0.1:8502:8501 oura-streamlit
 ```
 
-For **Live connection**, [register an Oura application](#authorize-oura) with the same redirect URI
+Check **Timezone** in the sidebar after opening your files or connecting. It sets the boundary
+for today. The app starts with the browser's zone when available, unless the server sets
+`USER_TIMEZONE` or you have already selected a zone. You can change it without reconnecting.
+
+For **Live connection**, [Gen3 and newer rings require an active Oura Membership](https://support.ouraring.com/hc/en-us/articles/4415266939155-The-Oura-API).
+[Register an Oura application](#authorize-oura) with the same redirect URI
 and scopes. Open [Streamlit on port 8502](http://127.0.0.1:8502). On **Connect your Oura Ring**, enter your
 client ID and choose **Authorize in Oura**. After approval, copy the **entire callback URL**, including `code` and `state`,
 even if the browser cannot reach localhost. Paste it back in the original Streamlit session. Enter the
@@ -175,6 +180,10 @@ client secret if the server has none configured. A code alone cannot identify th
 Choose **Connect with OAuth**. If you reload the app, start again with the new authorization URL.
 Keep the callback URL private. If a configured database is unavailable, the app offers a retry
 and keeps the database as your source. Sample data is limited to [explicit test setups](../CONTRIBUTING.md#ui-validation).
+
+If Oura refuses access to specific readings, Streamlit lists them above the page.
+Check the app's permissions and your membership, then choose **Check access again**.
+If you changed the permissions, authorize the app again.
 
 ## Open an Oura export
 
@@ -203,14 +212,18 @@ of sleep and HRV or check for missing nights. Only measurements from the files y
 Use original UTF-8 CSVs with unique headers, up to 32 MiB combined and 20,000 rows per file.
 The reader accepts semicolons or commas. It expects durations in seconds, dates as `YYYY-MM-DD`,
 timestamps with an offset, and JSON for contributors and heart rate series. Keep at least one
-`long_sleep` record. Multiple sessions on a day are fine. Duplicate daily scores are rejected.
+`long_sleep` record. Multiple sessions on a day are fine. Conflicting versions of a record are rejected.
+If a few rows are damaged, a **Partial export** warning lists how many were skipped and how many
+were kept with unreadable fields left blank. If more rows have problems than are intact, the reader
+asks for the original file. Check the warning before using a comparison.
 If parsing fails, try the original sleep file alone, then add optional files one by one.
 For a bug report, share column names and a fabricated example only.
 
 Files go to the Streamlit server. Run it on a machine you trust. Select only the listed files,
 never the entire archive. The dashboard keeps selected readings in session memory, makes no Oura
 requests in file mode and writes no rows to PostgreSQL. Choose **Clear files** in the sidebar
-to remove the session's readings. A reload also starts a new session. For updated readings,
+to remove the session's readings and release its prepared downloads. Files you already saved
+stay on your device. A reload also starts a new session. For updated readings,
 open a new export or use a live connection. File mode cannot be combined with a connected account.
 
 ## What the Ring demo covers

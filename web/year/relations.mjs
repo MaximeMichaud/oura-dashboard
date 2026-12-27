@@ -9,11 +9,15 @@ export const NightRelations = (() => {
     ["low", { column: "lowest_hr_bpm", min: 1, max: 1000 }],
     ["bed", { column: "bedtime_hh_mm", min: 0, max: 1439, clock: true }],
     ["wake", { column: "wake_time_hh_mm", min: 0, max: 1439, clock: true }],
+    ["sleepScore", { column: "sleep_score", min: 1, max: 100, integer: true }],
+    ["readiness", { column: "readiness_score", min: 1, max: 100, integer: true }],
+    ["steps", { column: "previous_day_steps", min: 0, max: Number.MAX_SAFE_INTEGER, integer: true }],
   ]);
 
   // One message for every refusal, so that a reading never ends up in an error.
   const invalid = () => new Error("Invalid night data.");
-  const within = ({ min, max }, n, extra = 0) => Number.isFinite(n) && n >= min && n <= max + extra;
+  const within = ({ min, max, integer }, n, extra = 0) =>
+    (integer ? Number.isSafeInteger(n) : Number.isFinite(n)) && n >= min && n <= max + extra;
 
   function check(list, x, y) {
     if (!measures.has(x) || !measures.has(y) || x === y || !Array.isArray(list)) throw invalid();
@@ -95,5 +99,27 @@ export const NightRelations = (() => {
     return [header, ...lines].map((line) => line.join(",") + "\n").join("");
   }
 
-  return { analyze, csv };
+  // Identify isolated times worth checking without excluding any night from the result.
+  // Only an observation whose two adjacent gaps span >= 12 hours can explain a loose clock.
+  function clockExamples(points, x, y) {
+    const examples = [];
+    for (const [axis, key] of [
+      ["x", x],
+      ["y", y],
+    ]) {
+      if (!measures.get(key)?.clock) continue;
+      const sorted = points.map((p) => ({ day: p.day, value: p[axis] % 1440 })).sort((a, b) => a.value - b.value);
+      const times = sorted.map((p) => p.value);
+      if (!unfold(times).loose) continue;
+      for (const [i, point] of sorted.entries()) {
+        const prev = times[i - 1] ?? times.at(-1) - 1440;
+        const next = times[i + 1] ?? times[0] + 1440;
+        if (next - prev < 720 || prev === point.value || next === point.value) continue;
+        if (!unfold(times.filter((_, j) => j !== i)).loose) examples.push({ ...point, key });
+      }
+    }
+    return examples;
+  }
+
+  return { analyze, csv, clockExamples };
 })();

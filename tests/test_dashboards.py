@@ -338,10 +338,10 @@ def test_context_counts_only_the_selected_civil_days(dashboard_connection, loade
 
 @pytest.mark.parametrize("display_timezone", ["UTC", "America/Toronto", "Asia/Tokyo"])
 def test_night_selector_uses_the_dashboard_timezone(dashboard_connection, loaded_dashboards, display_timezone):
-    dashboard_connection.exec_driver_sql("CREATE TEMP TABLE sleep (day date, type text) ON COMMIT DROP")
+    dashboard_connection.exec_driver_sql("CREATE TEMP TABLE sleep (LIKE public.sleep) ON COMMIT DROP")
     dashboard_connection.exec_driver_sql(
-        "INSERT INTO sleep VALUES ('2026-09-30', 'long_sleep'), ('2026-10-01', 'long_sleep'), "
-        "('2026-10-02', 'long_sleep'), ('2026-10-03', 'long_sleep')"
+        "INSERT INTO sleep (id, day, type) SELECT d::text, DATE '2026-09-30' + d, 'long_sleep' "
+        "FROM generate_series(0, 3) AS d"
     )
     dashboard = next(d for d in loaded_dashboards if d["uid"] == "oura-sleep")
     variables = {v["name"]: v["query"] for v in dashboard["templating"]["list"]}
@@ -507,11 +507,12 @@ def _apply_absolute_shift(clock: datetime, shift: timedelta) -> datetime:
     return datetime.fromtimestamp(clock.timestamp() - shift.total_seconds(), clock.tzinfo)
 
 
-def _sleep_phase_window(loaded_dashboards, dashboard_to: datetime, night: date, display_timezone: str):
+def _sleep_phase_window(loaded_dashboards, dashboard_to: datetime, night: date, display_timezone: str, *, span=False):
     dashboard = next(item for item in loaded_dashboards if item["uid"] == "oura-sleep")
     panel = next(item for item in dashboard["panels"] if item["id"] == 9)
-    variable = next(item for item in dashboard["templating"]["list"] if item["name"] == "night_shift")
-    assert panel["timeFrom"] == "2d"
+    key = "night_span" if span else "night_shift"
+    variable = next(item for item in dashboard["templating"]["list"] if item["name"] == key)
+    assert panel["timeFrom"] == "$night_span"
     assert panel["timeShift"] == "$night_shift"
     sql = variable["query"].replace("${__to}", str(int(dashboard_to.timestamp() * 1000)))
     sql = sql.replace("$__timezone", display_timezone).replace("$night", night.isoformat())
@@ -616,11 +617,56 @@ def test_sleep_samples_follow_elapsed_time_across_dst(
     assert rows == [((bedtime.timestamp() + seconds) * 1000, value) for seconds, value in expected]
 
 
-def test_sleep_phase_window_covers_bedtime_and_late_wake(dashboard_connection, loaded_dashboards):
-    """The phase timeline must end at the next local midnight, including across DST.
+@pytest.mark.parametrize("duration", ["deep_sleep", "light_sleep", "rem_sleep", "awake_time"])
+def test_sleep_percentages_require_all_stages_of_the_main_night(dashboard_connection, loaded_dashboards, duration):
+    db = dashboard_connection
+    db.exec_driver_sql("CREATE TEMP TABLE sleep (LIKE public.sleep) ON COMMIT DROP")
+    db.exec_driver_sql(
+        """INSERT INTO sleep (id, day, type, total_sleep, deep_sleep, light_sleep, rem_sleep, awake_time)
+           VALUES ('split', '2026-10-01', 'long_sleep', 600, 120, 360, 120, 60),
+                  ('main', '2026-10-01', 'long_sleep', 21600, 3600, 14400, 3600, 1800),
+                  ('other', '2026-10-02', 'long_sleep', 22200, 3600, 15000, 3600, 1800)"""
+    )
+    pie = dashboard_sql(loaded_dashboards, "oura-sleep", 7).replace("$night", "2026-10-01")
+    trend = dashboard_sql(loaded_dashboards, "oura-sleep", 8)
+    # Never fall back to the smaller session merely because it has a full set of phases.
+    db.exec_driver_sql(f"UPDATE sleep SET {duration} = NULL WHERE id = 'main'")
+    assert not db.exec_driver_sql(pie).all()
+    assert db.exec_driver_sql(trend).one()[0].date() == date(2026, 10, 2)
+    db.exec_driver_sql(f"UPDATE sleep SET {duration} = 0 WHERE id = 'main'")
+    assert list(db.exec_driver_sql(pie).one()).count(0) == 1
+    days = db.exec_driver_sql(trend).all()
+    assert len(days) == 2 and days[0][1:].count(0) == 1
+
+
+def test_phase_window_fits_the_actual_stages(dashboard_connection, loaded_dashboards):
+    """Fit the main night, ignoring a nap, a shorter main sleep and time awake at the ends."""
+    dashboard_connection.exec_driver_sql("CREATE TEMP TABLE sleep (LIKE public.sleep) ON COMMIT DROP")
+    dashboard_connection.exec_driver_sql(
+        """
+        INSERT INTO sleep (id, day, type, bedtime_start, bedtime_end, total_sleep, sleep_phase_30_sec)
+        VALUES ('nap', '2026-11-01', 'sleep', '2026-11-01 13:00-05', '2026-11-01 14:00-05', 3600, repeat('1',120)),
+               ('short', '2026-11-01', 'long_sleep', '2026-11-01 19:00-05', NULL, 600, repeat('2',20)),
+               ('night', '2026-11-01', 'long_sleep', '2026-10-31 23:00-04', '2026-11-01 07:00-05',
+                31830, repeat('4',10) || repeat('2',1061) || repeat('4',9))
+        """
+    )
+    zone = "America/Toronto"
+    night = date(2026, 11, 1)
+    clock = datetime(2026, 11, 13, 7, 30, tzinfo=ZoneInfo(zone))
+    shift_sql = _sleep_phase_window(loaded_dashboards, clock, night, zone)
+    span_sql = _sleep_phase_window(loaded_dashboards, clock, night, zone, span=True)
+    end = _apply_absolute_shift(clock, _grafana_shift(dashboard_connection.exec_driver_sql(shift_sql).scalar_one()))
+    assert end == datetime(2026, 11, 1, 7, 5, 30, tzinfo=ZoneInfo(zone))
+    assert dashboard_connection.exec_driver_sql(span_sql).scalar_one() == "551m"
+
+
+def test_sleep_phase_window_falls_back_without_usable_stages(dashboard_connection, loaded_dashboards):
+    """Without phases the timeline still ends at the next local midnight, including across DST.
 
     Grafana subtracts h/m/s as absolute milliseconds. A calendar day does not.
     """
+    dashboard_connection.exec_driver_sql("CREATE TEMP TABLE sleep (LIKE public.sleep) ON COMMIT DROP")
     dashboard_connection.exec_driver_sql("SET LOCAL TIME ZONE 'Pacific/Kiritimati'")
     zone = ZoneInfo("America/Toronto")
     bedtime = datetime(2026, 10, 31, 18, 0, tzinfo=zone)
@@ -664,6 +710,8 @@ def test_sleep_phase_window_covers_bedtime_and_late_wake(dashboard_connection, l
         ),
     )
     for clock, night, expected, next_midnight in cases:
+        fallback = _sleep_phase_window(loaded_dashboards, clock, night, "America/Toronto", span=True)
+        assert dashboard_connection.exec_driver_sql(fallback).scalar_one() == "2d"
         sql = _sleep_phase_window(loaded_dashboards, clock, night, "America/Toronto")
         raw_shift = dashboard_connection.exec_driver_sql(sql).scalar_one()
         assert raw_shift == expected

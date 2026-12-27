@@ -70,6 +70,11 @@ def build_parser() -> argparse.ArgumentParser:
                 "year", nargs="?", type=calendar_year, metavar="YYYY", help="default: the latest year with a main sleep"
             )
             cmd.add_argument("--previous", action="store_true", help="also include the calendar year before it")
+            cmd.add_argument(
+                "--daily",
+                action="store_true",
+                help="also include sleep scores, readiness scores and the steps of the day before each night",
+            )
             cmd.set_defaults(format="html")
             continue
         formats = ("table", "json")
@@ -176,16 +181,29 @@ def query(cursor, args, today: date, timezone: str) -> dict:
         output, count, comments = export_data(cursor, args.dataset, args.start, args.end, timezone, args.format)
         return {"output": output, "days": count, "comments": comments}
     if args.command == "year":
-        from data.year_report import YearPageError, query_year, render_year
+        from data.year_report import YearNotes, YearPageError, daily_coverage, query_year, render_year
 
-        year, nights = query_year(cursor, args.year, today, timezone)
-        previous = query_year(cursor, year - 1, today, timezone)[1] if args.previous and nights else []
+        notes = YearNotes()
+        year, nights = query_year(
+            cursor, args.year, today, timezone, daily=args.daily, previous=args.previous, notes=notes
+        )
+        previous = sum(n["day"] < f"{year}-01-01" for n in nights)
         demo = os.getenv("OURA_DEMO_ONLY") == "true"
         try:
-            output = render_year(previous + nights, demo=demo) if nights else ""
+            output = render_year(nights, demo=demo, notes=notes) if nights else ""
         except YearPageError as error:
             return {"page_error": str(error)}
-        return {"output": output, "year": year, "nights": len(nights), "previous": len(previous), "demo": demo}
+        result = {
+            "output": output,
+            "year": year,
+            "nights": len(nights) - previous,
+            "previous": previous,
+            "demo": demo,
+            "notes": notes.messages(),
+        }
+        if args.daily:
+            result["daily"] = daily_coverage(nights)
+        return result
 
     if args.command == "compare":
         first, second = read_dates(cursor, *args.first), read_dates(cursor, *args.second)
@@ -289,6 +307,8 @@ def display(args, result, today: date):
         sys.stdout.write(result["output"])
         return
     if args.command == "year":
+        for message in result.get("notes", ()):
+            print(message, file=sys.stderr)
         if not result["nights"]:
             print(f"No measured main sleep {f'in {args.year}' if args.year else 'yet'}.", file=sys.stderr)
             return
@@ -299,6 +319,9 @@ def display(args, result, today: date):
             scope = " from both years"
         elif args.previous:
             print(f"No measured main sleep in {year - 1}. The page only includes {year}.", file=sys.stderr)
+        if args.daily:
+            print(result["daily"], file=sys.stderr)
+            scope += ", with daily scores and previous-day steps"
         if result["demo"]:
             print(f"Synthetic data{scope}. The page is marked as a demo.", file=sys.stderr)
         else:

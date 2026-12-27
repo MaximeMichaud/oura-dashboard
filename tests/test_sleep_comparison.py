@@ -76,6 +76,30 @@ def test_common_spreadsheet_variants_give_the_same_nights(data):
     assert read_minutes(data) == {D1: 405, D3: 430.5}
 
 
+VIEWER = "day,sleep_minutes,deep_minutes,hrv_ms,lowest_hr_bpm,start_hh_mm,end_hh_mm,viewer_source"
+
+
+def test_viewer_nights_keep_an_interval_shorter_than_a_minute():
+    short = "2026-07-01,0.5,,,,07:00,07:00,apple-health"
+    full = "2026-07-03,430.5,80,,,23:00,07:30,apple-health"
+    assert read_minutes(_file(short, full, header=VIEWER)) == {D1: 0.5, D3: 430.5}
+    assert read_minutes(_file(short, header=VIEWER)) == {D1: 0.5}
+    with pytest.raises(CsvError, match="between 1 and 1440"):
+        read_minutes(_file("2026-07-01,0.5", "2026-07-03,430.5"))
+
+
+@pytest.mark.parametrize("value", ["0", "-2", "1441", "nan", "inf"])
+def test_viewer_minutes_still_have_to_be_real_and_positive(value):
+    with pytest.raises(CsvError, match="positive"):
+        read_minutes(_file(f"2026-07-01,{value},,,,,,apple-health", header=VIEWER))
+
+
+@pytest.mark.parametrize("source", ["demo", "unknown", "oura", ""])
+def test_viewer_import_does_not_mix_devices_or_synthetic_readings(source):
+    with pytest.raises(CsvError, match="original CSV|synthetic nights"):
+        read_minutes(_file("2026-07-01,400,,,,,,apple-health", f"2026-07-03,390,,,,,,{source}", header=VIEWER))
+
+
 @pytest.mark.parametrize(
     ("days", "expected"),
     [

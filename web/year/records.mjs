@@ -17,6 +17,11 @@ export const OuraRecords = (() => {
   const MAX_COLUMNS = 2000;
   const DAY_SECONDS = 86400;
   const OTHER_SLEEP = ["sleep", "late_nap", "rest", "deleted"];
+  const dailyColumns = {
+    sleepScore: "sleep_score",
+    readiness: "readiness_score",
+    steps: "previous_day_steps",
+  };
 
   // The columns in "optional" may be absent. Any other column is ignored, private text included.
   const FORMATS = [
@@ -40,6 +45,7 @@ export const OuraRecords = (() => {
         provenance: "viewer_source",
         fromClock: "start_hh_mm",
         toClock: "end_hh_mm",
+        ...dailyColumns,
       },
     },
     {
@@ -243,7 +249,16 @@ export const OuraRecords = (() => {
     const deep = seconds(row.deep);
     const hrv = amount(row.hrv);
     const low = amount(row.low);
+    const daily = {};
+    if (row.provenance === "oura" || row.provenance === "demo") {
+      for (const key of Object.keys(dailyColumns)) {
+        // These columns already belong to the night. In particular, do not shift steps twice.
+        const n = amount(row[key]);
+        if (Number.isSafeInteger(n) && (key === "steps" ? n >= 0 : n >= 1 && n <= 100)) daily[key] = n;
+      }
+    }
     return {
+      daily,
       id: row.id ?? "",
       day: isoDay(row.day),
       sleep,
@@ -329,12 +344,12 @@ export const OuraRecords = (() => {
     };
     const results = nights
       .sort((a, b) => (a.day < b.day ? -1 : 1))
-      .map(({ day, sleep, deep, hrv, low, start, end, bed: localBed, wake: localWake }) => {
+      .map(({ day, sleep, deep, hrv, low, start, end, bed: localBed, wake: localWake, daily }) => {
         const window = start && end ? end.at - start.at : null;
         // A window that is reversed, longer than a day or shorter than the sleep has at least one wrong end.
         const plausible = window === null || (window > 0 && window < DAY_SECONDS && window + 1 >= sleep);
         const [bed, wake] = plausible ? [clock(start), clock(end)] : [null, null];
-        return { day, sleep, deep, hrv, low, bed: localBed ?? bed, wake: localWake ?? wake };
+        return { day, sleep, deep, hrv, low, bed: localBed ?? bed, wake: localWake ?? wake, ...daily };
       });
     return hiddenClocks ? { nights: results, hiddenClocks } : { nights: results };
   }
@@ -352,13 +367,121 @@ export const OuraRecords = (() => {
     const minutes = (s) => (s == null ? "" : Number((s / 60).toFixed(4)));
     const pad = (n) => String(Math.floor(n)).padStart(2, "0");
     const clock = (m) => (m == null ? "" : pad(m / 60) + ":" + pad(m % 60));
-    const header = "day,sleep_minutes,deep_minutes,hrv_ms,lowest_hr_bpm,start_hh_mm,end_hh_mm,viewer_source";
+    const rows = model.byYear.get(year);
+    const extra = Object.keys(dailyColumns).filter((key) => !model.apple && rows.some((row) => row[key] != null));
+    const header = [
+      "day,sleep_minutes,deep_minutes,hrv_ms,lowest_hr_bpm,start_hh_mm,end_hh_mm,viewer_source",
+      ...extra.map((key) => dailyColumns[key]),
+    ].join(",");
     const lines = [];
-    for (const { day, sleep, deep, hrv, low, bed, wake } of model.byYear.get(year)) {
-      lines.push([day, minutes(sleep), minutes(deep), hrv, low, clock(bed), clock(wake), source].join(","));
+    for (const row of rows) {
+      const { day, sleep, deep, hrv, low, bed, wake } = row;
+      lines.push(
+        [
+          day,
+          minutes(sleep),
+          minutes(deep),
+          hrv,
+          low,
+          clock(bed),
+          clock(wake),
+          source,
+          ...extra.map((key) => row[key]),
+        ].join(","),
+      );
     }
     return [header, ...lines.sort()].join("\n") + "\n";
   }
 
-  return { read, csv };
+  // The daily files next to the sleep file: dailysleep.csv, dailyreadiness.csv and dailyactivity.csv.
+  // Only the date and the columns below are read. The time without the ring is in seconds.
+  const MAX_DAILY_ROWS = 40000;
+  const DAILY = new Map([
+    ["sleepScore", { day: "day", value: "score" }],
+    ["readiness", { day: "day", value: "score" }],
+    ["steps", { day: "day", value: "steps", unworn: "non_wear_time" }],
+  ]);
+
+  // One value per night. Both scores already have the date of their night. Steps are those of the day before,
+  // so they move to the next date. "skipped" counts rows, "conflicts" counts nights.
+  async function daily(blob, kind) {
+    const names = DAILY.get(kind);
+    if (!names) throw new Error("Choose sleepScore, readiness or steps.");
+    if (typeof blob?.arrayBuffer !== "function") throw new Error("Choose a CSV file.");
+    if (blob.size > MAX_MIB * 1024 ** 2) throw new Error(`Choose a file of ${MAX_MIB} MiB or less.`);
+    const { columns, width, records, delimiter } = openDaily(decode(await bytes(blob)), names);
+
+    const values = new Map();
+    const disputed = new Set();
+    let rows = 0;
+    let skipped = 0;
+    for (const cells of records) {
+      rows += 1;
+      if (rows > MAX_DAILY_ROWS)
+        throw new Error("This daily CSV has more than 40,000 rows. Choose the original file.");
+      const value = cells.length === width ? dailyValue(cells, columns, delimiter, kind) : NaN;
+      if (value === null) continue;
+      const day = isoDay(cells[columns.day]?.trim());
+      const night = day && kind === "steps" ? nextDay(day) : day;
+      if (Number.isNaN(value) || night === null) {
+        skipped += 1;
+      } else if (values.has(night) && values.get(night) !== value) {
+        // Nothing tells which value is right, so a later copy of either one cannot bring the night back.
+        disputed.add(night);
+      } else {
+        values.set(night, value);
+      }
+    }
+    for (const night of disputed) values.delete(night);
+    return { values, skipped, conflicts: disputed.size };
+  }
+
+  function openDaily(text, names) {
+    for (const delimiter of [";", ",", "\t"]) {
+      const records = split(text, delimiter);
+      let header;
+      try {
+        header = (records.next().value ?? []).map((cell) => cell.trim().toLowerCase());
+      } catch {
+        continue;
+      }
+      if (!header.includes(names.day) || !header.includes(names.value)) continue;
+      const columns = {};
+      for (const [key, name] of Object.entries(names)) {
+        const index = header.indexOf(name);
+        if (index !== header.lastIndexOf(name)) {
+          throw new Error("This CSV repeats a column name. Choose the original file.");
+        }
+        if (index >= 0) columns[key] = index;
+      }
+      return { columns, width: header.length, records, delimiter };
+    }
+    throw new Error("This is not the expected daily CSV. Choose the original file from Oura's App Data folder.");
+  }
+
+  // The measurement, null when there is none, or NaN when the row cannot be trusted.
+  function dailyValue(cells, columns, delimiter, kind) {
+    const text = present(cells[columns.value]);
+    if (text === null) return null;
+    const value = whole(text, delimiter);
+    // Oura scores start at 1, so a zero is a missing measurement.
+    if (kind !== "steps") return value === 0 ? null : value <= 100 ? value : NaN;
+    const unworn = whole(present(cells[columns.unworn] ?? ""), delimiter);
+    if (Number.isNaN(value)) return NaN;
+    if (unworn >= DAY_SECONDS) return null;
+    // Zero steps can also mean that the ring stayed off. Only a readable time without it settles that.
+    return value > 0 || unworn >= 0 ? value : NaN;
+  }
+
+  // Three digits after a separator could be thousands: 12.000 must not become 12 steps.
+  function whole(text, delimiter) {
+    const n = number(text, delimiter);
+    return Number.isInteger(n) && !/[.,]\d{3}$/.test(text) ? n : NaN;
+  }
+
+  function nextDay(day) {
+    return isoDay(new Date(Date.parse(`${day}T00:00:00Z`) + DAY_SECONDS * 1000).toISOString().slice(0, 10));
+  }
+
+  return { read, csv, daily };
 })();

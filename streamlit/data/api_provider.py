@@ -442,11 +442,13 @@ class ApiProvider:
         return self._sleep_trend(start, end, "bedtime_end", "bedtime_end")
 
     def sleep_schedule(self, start: date, end: date) -> pd.DataFrame:
-        """Main sleeps with the original bedtime text, which keeps the UTC offset recorded by Oura."""
+        """Main sleeps with the original text of both times, which keeps the UTC offsets recorded by Oura."""
         primary = _primary_sleep_by_day(self._fetch_cached("sleep", start, end))
         rows = [(day, row.get("bedtime_start"), row.get("bedtime_end")) for day, row in sorted(primary.items())]
         df = pd.DataFrame(rows, columns=["day", "bedtime_start", "bedtime_end"])
-        return df.assign(day=pd.to_datetime(df["day"]), recorded_start=df["bedtime_start"])
+        return df.assign(
+            day=pd.to_datetime(df["day"]), recorded_start=df["bedtime_start"], recorded_end=df["bedtime_end"]
+        )
 
     def spo2_trend(self, start: date, end: date) -> pd.DataFrame:
         data = self._fetch_cached("daily_spo2", start, end)
@@ -560,10 +562,10 @@ class ApiProvider:
         if not s:
             return {}
         return {
-            "deep": (s.get("deep_sleep") or 0) / 60.0,
-            "light": (s.get("light_sleep") or 0) / 60.0,
-            "rem": (s.get("rem_sleep") or 0) / 60.0,
-            "awake": (s.get("awake_time") or 0) / 60.0,
+            "deep": _duration(s.get("deep_sleep"), 60.0),
+            "light": _duration(s.get("light_sleep"), 60.0),
+            "rem": _duration(s.get("rem_sleep"), 60.0),
+            "awake": _duration(s.get("awake_time"), 60.0),
         }
 
     def sleep_phases_stacked(self, start: date, end: date) -> pd.DataFrame:
@@ -619,6 +621,7 @@ class ApiProvider:
             return {}
         bt = last.get("optimal_bedtime", {}) or {}
         return {
+            "day": last["day"],
             "optimal_bedtime_start": bt.get("start_offset"),
             "optimal_bedtime_end": bt.get("end_offset"),
             "recommendation": last.get("recommendation"),

@@ -7,6 +7,9 @@ export const YearFormat = (french, apple = false) => {
     deep: t("Deep sleep", "Sommeil profond"),
     hrv: t("HRV", "VFC"),
     low: t("Lowest heart rate", "Pouls minimum"),
+    sleepScore: t("Sleep score", "Score de sommeil"),
+    readiness: t("Readiness", "Préparation"),
+    steps: t("Previous day’s steps", "Pas de la veille"),
     bed: apple ? t("Sleep start", "Début du sommeil") : t("Bedtime", "Coucher"),
     wake: apple ? t("Sleep end", "Fin du sommeil") : t("Wake-up", "Lever"),
   };
@@ -36,13 +39,16 @@ export const YearFormat = (french, apple = false) => {
       return two(Math.floor(m / 60)) + ":" + two(m % 60);
     }
     if (key === "sleep" || key === "deep") return minutes(Math.round(n / 60));
+    if (key === "steps") return number.format(n) + t(n === 1 ? " step" : " steps", " pas");
+    if (key === "sleepScore" || key === "readiness") return number.format(n) + (n === 1 ? " pt" : " pts");
     return number.format(Math.round(n * 10) / 10) + (key === "low" ? " bpm" : " ms");
   }
   function change(key, n) {
     if (n == null) return "";
     if (n === 0) return t("No change", "Aucun écart");
     const amount = Math.abs(n);
-    if (key === "hrv" || key === "low") return (n > 0 ? "+" : "−") + value(key, amount);
+    if (!OuraYear.isClock(key) && key !== "sleep" && key !== "deep")
+      return (n > 0 ? "+" : "−") + value(key, amount);
     const clock = OuraYear.isClock(key);
     const direction =
       n > 0
@@ -57,6 +63,20 @@ export const YearFormat = (french, apple = false) => {
   return { t, nights, date, span, months, labels, value, change, metricLabels };
 };
 
+export const healthFlags = (meta, t) => {
+  const labels = new Map();
+  for (const [days, label] of [
+    [meta?.revisedDays, t("Revised", "Révisée")],
+    [meta?.overlapDays, t("Check stages", "Vérifier les phases")],
+    [meta?.uncertainDays, t("Check versions", "Vérifier les versions")],
+  ]) {
+    for (const day of days ?? []) {
+      labels.set(day, labels.has(day) ? labels.get(day) + " · " + label : label);
+    }
+  }
+  return labels;
+};
+
 export const healthQuality = (meta, t) => {
   if (meta.fromCsv)
     return t(
@@ -64,6 +84,16 @@ export const healthQuality = (meta, t) => {
       "Ce CSV conserve les heures estimées. Ouvrez l’export Santé d’origine pour vérifier les fuseaux et les chevauchements.",
     );
   const notes = [];
+  if (meta.uncertainDays?.length)
+    notes.push(
+      t(
+        "Possible Oura rewrites on overlapping dates. We kept the intervals from both versions. Check the marked dates",
+        "Des versions Oura semblent se superposer. Les intervalles des deux versions sont conservés. Vérifiez les dates signalées",
+      ) +
+        " · " +
+        meta.uncertainDays.length +
+        ".",
+    );
   if (meta.revisions)
     notes.push(
       t(

@@ -1,7 +1,8 @@
 // Oura assigns a date to each sleep. UTC is just a calendar here, not a timezone conversion.
 export const OuraYear = (() => {
   const DAY = 86400000;
-  const metrics = ["sleep", "deep", "hrv", "low", "bed", "wake"];
+  const dailyKeys = ["sleepScore", "readiness", "steps"];
+  const metrics = ["sleep", "deep", "hrv", "low", "bed", "wake", ...dailyKeys];
   const isClock = (key) => key === "bed" || key === "wake";
   const iso = (stamp) => (Number.isFinite(stamp) ? new Date(stamp).toISOString().slice(0, 10) : null);
   const wrap = (minute) => ((minute % 1440) + 1440) % 1440;
@@ -59,6 +60,13 @@ export const OuraYear = (() => {
         bed: usable(row.bed, 0, 1439),
         wake: usable(row.wake, 0, 1439),
       };
+      if (data.source !== "apple-health") {
+        for (const key of dailyKeys) {
+          const value = row[key];
+          if (Number.isSafeInteger(value) && (key === "steps" ? value >= 0 : value >= 1 && value <= 100))
+            night[key] = value;
+        }
+      }
       days.set(day, night);
       const year = Number(day.slice(0, 4));
       if (!byYear.has(year)) byYear.set(year, []);
@@ -67,13 +75,32 @@ export const OuraYear = (() => {
     if (!days.size) throw new Error("No main sleep with a recorded duration was found.");
     const years = [...byYear.keys()].sort((a, b) => b - a);
     const count = (n) => (Number.isSafeInteger(n) && n > 0 ? n : 0);
+    const daily = {};
+    for (const key of dailyKeys) {
+      const file = data.daily?.[key];
+      if (data.source === "apple-health" || !["ok", "absent", "unreadable"].includes(file?.status)) continue;
+      daily[key] = { status: file.status };
+      if (file.status === "ok") {
+        daily[key].skipped = Math.min(40000, count(file.skipped));
+        daily[key].conflicts = Math.min(40000, count(file.conflicts));
+      }
+    }
+    // A saved report can mark only dates already present in its own night table.
+    const flags = (dates) =>
+      Array.isArray(dates) && dates.length <= 40000
+        ? [...new Set(dates.filter((day) => days.has(day)))].sort()
+        : [];
     return {
       days,
       byYear,
       years,
+      daily: Object.keys(daily).length ? daily : null,
+      needsZip: data.needsZip === true && data.source !== "apple-health",
       demo: data.source === "demo",
+      device: data.source === "apple-health" && ["ring", "watch"].includes(data.device) ? data.device : "unknown",
       skipped: count(data.skipped),
       hiddenClocks: data.hiddenClocks === true,
+      assumedClocks: data.assumedClocks === true,
       apple:
         data.source === "apple-health"
           ? {
@@ -82,6 +109,9 @@ export const OuraYear = (() => {
               zoned: data.zoned === true,
               revisions: count(data.revisions),
               fromCsv: data.fromCsv === true,
+              overlapDays: flags(data.overlapDays),
+              uncertainDays: flags(data.uncertainDays),
+              revisedDays: flags(data.revisedDays),
             }
           : null,
     };
@@ -119,7 +149,7 @@ export const OuraYear = (() => {
     const fraction = (value) => (max === min ? 0.5 : (value - min) / (max - min));
     function stats(list) {
       const numbers = list.map((d) => d.value).filter((n) => n != null);
-      return { count: numbers.length, median: median(numbers) };
+      return { count: numbers.length, median: displayMedian(key, numbers) };
     }
     const months = Array.from({ length: 12 }, (_, month) => {
       const entries = days.filter((d) => d.month === month);
@@ -143,7 +173,7 @@ export const OuraYear = (() => {
       weekend,
       first,
       last,
-      median: median(values),
+      median: displayMedian(key, values),
       total: model.byYear.get(year).reduce((sum, n) => sum + n.sleep, 0),
     };
   }
@@ -154,6 +184,20 @@ export const OuraYear = (() => {
     if (isClock(key)) return wrap(Math.round(a) - Math.round(b) + 720) - 720;
     if (key === "sleep" || key === "deep") return Math.round(a / 60) - Math.round(b / 60);
     return Math.round(Math.round(a * 10) - Math.round(b * 10)) / 10;
+  }
+
+  // With bedtimes split between 22:00 and 10:00, one night or one minute can move the
+  // median by 12 h. Trust it only when more than 60% of the readings are within 3 h of it.
+  function typicalClock(values, center) {
+    const near = values.filter((n) => Math.abs(wrap(n - center + 720) - 720) <= 180);
+    return near.length * 5 > values.length * 3;
+  }
+
+  // Keep each subset on the same unwrapped clock as the chart. An unstable
+  // midpoint should not appear on the poster, in a monthly bar or in a group.
+  function displayMedian(key, values) {
+    const center = median(values);
+    return isClock(key) && values.length && !typicalClock(values, center) ? null : center;
   }
 
   // Calendar comparisons use exactly the visible measurement span. In paired mode
@@ -167,7 +211,9 @@ export const OuraYear = (() => {
         const cut = clockStart(values);
         value = median(values.map((n) => (n < cut ? n + 1440 : n)));
       } else value = median(values);
-      return { from, to, count: values.length, median: value };
+      const result = { from, to, count: values.length, median: value };
+      if (isClock(key)) result.ambiguous = values.length > 0 && !typicalClock(values, value);
+      return result;
     }
     let earlier, selected;
     if (baseYear === null || baseYear === "history") {
@@ -210,18 +256,37 @@ export const OuraYear = (() => {
       selected = group(common(pick(year), baseYear), first, last);
     }
     const enough = earlier.count >= 5 && selected.count >= 5;
-    return { earlier, selected, change: enough ? delta(key, selected.median, earlier.median) : null };
+    // A null change means either too few nights or, when this is true, no typical clock time.
+    const ambiguous = enough && [earlier, selected].some((period) => period.ambiguous);
+    const change = enough && !ambiguous ? delta(key, selected.median, earlier.median) : null;
+    return { earlier, selected, ambiguous, change };
   }
 
   function comparisonOptions(model, data, choice) {
     const years = model.years.filter((year) => year !== data.year && available(model, year).includes(data.key));
     if (!years.length) return { years, selected: null };
     if (choice === "history" || years.includes(choice)) return { years, selected: choice };
-    const other = years.find((year) => year < data.year) ?? years.at(-1);
-    const common = comparison(model, data, other, true);
-    const selected = common.change === null ? "history" : other;
-    return { years, selected };
+    const earlier = years.filter((year) => year < data.year);
+    const later = years.filter((year) => year > data.year).reverse();
+    // An incomplete intervening year can have no dates in common with the chosen one.
+    // Split clock times are a result to explain, not a reason to pick a more distant year.
+    const selected = [...earlier, ...later].find((year) => {
+      const { change, ambiguous } = comparison(model, data, year, true);
+      return change !== null || ambiguous;
+    });
+    return { years, selected: selected ?? "history" };
   }
 
-  return { collection, available, describe, comparison, comparisonOptions, delta, isClock, wrap, median };
+  return {
+    collection,
+    available,
+    describe,
+    comparison,
+    comparisonOptions,
+    delta,
+    isClock,
+    wrap,
+    median,
+    displayMedian,
+  };
 })();

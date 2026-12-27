@@ -92,7 +92,14 @@ def render_sidebar():
     options = [*presets, "Custom dates"]
     if hasattr(provider, "first_recorded_day"):
         options.append("All history")
-    default_tz_index = _TZ_OPTIONS.index(_DEFAULT_TZ) if _DEFAULT_TZ in _TZ_OPTIONS else 0
+    # A standalone session has no server time zone unless the operator sets one.
+    # A deliberate choice in the widget or its bound URL still takes precedence.
+    zone = _DEFAULT_TZ
+    if st.session_state.get("provider_mode") in ("api", "export") and not os.environ.get("USER_TIMEZONE"):
+        browser_zone = st.context.timezone
+        if browser_zone in _TZ_OPTIONS:
+            zone = browser_zone
+    default_tz_index = _TZ_OPTIONS.index(zone) if zone in _TZ_OPTIONS else 0
 
     # With the pages/ router, Streamlit drops page-local bindings on navigation.
     # Scope only the filters to the main script so tz travels with the page URL
@@ -154,6 +161,13 @@ def render_sidebar():
         st.info("Synthetic data for testing. These readings do not come from a ring.", icon=":material/science:")
     elif files:
         st.caption(f"Oura export · Period ending {end_date} · No live sync. Clear files in the sidebar to start over.")
+        # Keep incomplete imports visible even when the sidebar is closed on a phone.
+        for name, issues in provider.row_issues.items():
+            st.warning(
+                f"Partial export · {name} · Rows skipped: {issues.skipped} · "
+                f"Rows kept with unreadable values left blank: {issues.emptied}. "
+                "Counts and comparisons may be incomplete."
+            )
     if preset in ("Custom dates", "All history"):
         st.caption(f"Selected dates · {start_date} to {end_date} · {user_timezone}")
 

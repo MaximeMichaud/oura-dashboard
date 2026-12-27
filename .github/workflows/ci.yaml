@@ -409,22 +409,16 @@ jobs:
           set -euo pipefail
           ./oura status --strict --json | python3 -c 'import sys, json; assert json.load(sys.stdin)["status"] == "ok"'
           ./oura week --hrv-history --json > "$RUNNER_TEMP/week.json"
-          ./oura year --previous > "$RUNNER_TEMP/oura-sleep-year.html"
+          ./oura year --previous --daily > "$RUNNER_TEMP/oura-sleep-year.html"
           docker compose exec -T postgres psql -XqAt -v ON_ERROR_STOP=1 -U oura -d oura \
-            -c 'SELECT day, total_sleep FROM sleep_primary ORDER BY day' > "$RUNNER_TEMP/main-sleeps.txt"
+            < tests/fixtures/year-check.sql > "$RUNNER_TEMP/main-sleeps.json"
           ./oura export overview --last 7 > "$RUNNER_TEMP/overview.csv"
           python3 - "$RUNNER_TEMP" <<'PY'
-          import base64, csv, json, re, sys
+          import csv, json, sys
           from pathlib import Path
           from statistics import mean
 
           folder = Path(sys.argv[1])
-          page = (folder / "oura-sleep-year.html").read_text()
-          (encoded,) = re.findall(r'<template id="oura-year-data">([A-Za-z0-9+/]+=*)</template>', page)
-          nights = json.loads(base64.b64decode(encoded, validate=True))["nights"]
-          assert len(nights) == len({night["day"] for night in nights}) == 90
-          expected = (folder / "main-sleeps.txt").read_text().splitlines()
-          assert [f"{n['day']}|{n['sleep']}" for n in nights] == expected
           week = json.loads((folder / "week.json").read_text())
           assert len(week["rows"]) == 5 and week["hrv_variation"]["status"] == "insufficient"
           steps = next(row for row in week["rows"] if row["metric"] == "steps")
@@ -445,6 +439,7 @@ jobs:
           npm ci --prefix scripts
           ./scripts/node_modules/.bin/playwright install --with-deps chromium
           node --test scripts/year-*.test.mjs
+          node scripts/validate-year-exports.mjs "$RUNNER_TEMP/main-sleeps.json" "$RUNNER_TEMP/oura-sleep-year.html"
           STREAMLIT_URL=http://localhost:8503 node --test scripts/streamlit-first-launch.test.mjs
           STREAMLIT_URL=http://localhost:8502 node scripts/validate-streamlit.mjs
           STREAMLIT_URL=http://localhost:8502 node --test scripts/streamlit-navigation.test.mjs

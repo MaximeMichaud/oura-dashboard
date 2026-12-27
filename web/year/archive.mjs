@@ -1,8 +1,13 @@
 // Read the ZIP directory and just one entry. Opening an Oura export reads only
-// sleepmodel.csv. Streaming the Apple Health XML requires a separate user action.
+// sleepmodel.csv. A daily CSV and the Apple Health XML each require a separate user action.
 // The page also inlines this file as a classic script, so keep a single top-level declaration.
 export const OuraArchive = (() => {
   const TARGET = "sleepmodel.csv";
+  const DAILY = new Map([
+    ["sleepScore", "dailysleep.csv"],
+    ["readiness", "dailyreadiness.csv"],
+    ["steps", "dailyactivity.csv"],
+  ]);
   const MIB = 1024 * 1024;
   const MAX_CSV = 64 * MIB;
   const MAX_XML = 3 * 1024 * MIB;
@@ -68,13 +73,16 @@ export const OuraArchive = (() => {
     }
   }
 
-  function entryType(name) {
-    // Some tools write "./" prefixes or Windows separators. macOS adds __MACOSX/._ copies.
+  // Some tools write "./" prefixes or Windows separators. macOS adds __MACOSX/._ copies.
+  function visiblePath(name) {
     const path = name
       .toLowerCase()
       .split(/[\\/]/)
       .filter((part) => part !== ".");
-    if (path.some((part) => part === "__macosx" || part.startsWith("."))) return null;
+    return path.some((part) => part === "__macosx" || part.startsWith(".")) ? [] : path;
+  }
+
+  function entryType(path) {
     const file = path.at(-1);
     if (file === TARGET) return "oura";
     if (file === "health_connect_export.db") return "android";
@@ -91,12 +99,12 @@ export const OuraArchive = (() => {
     return Object.assign(new Error(message), { code });
   }
 
-  async function findEntry(file, { count, offset, size }, type) {
+  async function* listEntries(file) {
+    check(typeof file?.slice === "function" && file.size >= END_SIZE, NOT_ZIP);
+    check((await bytes(file, 0, 2)).getUint16(0) === 0x504b, NOT_ZIP);
+    const { count, offset, size } = await findDirectory(file);
     const directory = await bytes(file, offset, offset + size);
     const decoder = new TextDecoder();
-    let entry = null;
-    let hasHealth = false;
-    let hasAndroidBackup = false;
     let at = 0;
     for (let i = 0; i < count; i++) {
       check(at + 46 <= size && directory.getUint32(at, true) === 0x02014b50, DAMAGED);
@@ -104,25 +112,35 @@ export const OuraArchive = (() => {
       const next = nameEnd + directory.getUint16(at + 30, true) + directory.getUint16(at + 32, true);
       check(next <= size, DAMAGED);
       const name = new Uint8Array(directory.buffer, at + 46, nameEnd - at - 46);
-      const kind = entryType(decoder.decode(name));
+      yield {
+        path: visiblePath(decoder.decode(name)),
+        name,
+        encrypted: (directory.getUint16(at + 8, true) & 1) === 1,
+        method: directory.getUint16(at + 10, true),
+        crc: directory.getUint32(at + 16, true),
+        packed: directory.getUint32(at + 20, true),
+        size: directory.getUint32(at + 24, true),
+        offset: directory.getUint32(at + 42, true),
+        limit: offset,
+      };
+      at = next;
+    }
+    check(at === size, DAMAGED);
+  }
+
+  async function findEntry(file, type) {
+    let entry = null;
+    let hasHealth = false;
+    let hasAndroidBackup = false;
+    for await (const candidate of listEntries(file)) {
+      const kind = entryType(candidate.path);
       if (kind === "health") hasHealth = true;
       if (kind === "android") hasAndroidBackup = true;
       if (kind === type) {
         check(!entry, DUPLICATE);
-        entry = {
-          name,
-          encrypted: (directory.getUint16(at + 8, true) & 1) === 1,
-          method: directory.getUint16(at + 10, true),
-          crc: directory.getUint32(at + 16, true),
-          packed: directory.getUint32(at + 20, true),
-          size: directory.getUint32(at + 24, true),
-          offset: directory.getUint32(at + 42, true),
-          limit: offset,
-        };
+        entry = candidate;
       }
-      at = next;
     }
-    check(at === size, DAMAGED);
     if (!entry && type === "oura" && hasHealth) throw fileError("ASK_HEALTH", MISSING);
     if (!entry && type === "oura" && hasAndroidBackup)
       throw fileError(
@@ -131,6 +149,22 @@ export const OuraArchive = (() => {
       );
     check(entry, MISSING);
     return entry;
+  }
+
+  // A ZIP may hold files from two people. Only the folder of sleepmodel.csv is the same export.
+  async function findBeside(file, name) {
+    const found = [];
+    let source = null;
+    for await (const entry of listEntries(file)) {
+      const folder = entry.path.slice(0, -1).join("/");
+      if (entry.path.at(-1) === TARGET) {
+        check(source === null, DUPLICATE);
+        source = folder;
+      }
+      if (entry.path.at(-1) === name) found.push({ folder, entry });
+    }
+    check(source !== null, MISSING);
+    return found.filter(({ folder }) => folder === source).map(({ entry }) => entry);
   }
 
   // The local header repeats the name. A mismatch means the directory points at something else.
@@ -207,10 +241,7 @@ export const OuraArchive = (() => {
     }
   }
 
-  async function locate(file, type) {
-    check(typeof file?.slice === "function" && file.size >= END_SIZE, NOT_ZIP);
-    check((await bytes(file, 0, 2)).getUint16(0) === 0x504b, NOT_ZIP);
-    const entry = await findEntry(file, await findDirectory(file), type);
+  function checkEntry(entry) {
     check(!entry.encrypted, ENCRYPTED);
     check(entry.method === 0 || entry.method === 8, UNSUPPORTED);
     check(entry.packed !== 0xffffffff && entry.size !== 0xffffffff && entry.offset !== 0xffffffff, UNSUPPORTED);
@@ -218,12 +249,28 @@ export const OuraArchive = (() => {
     return entry;
   }
 
-  async function read(file) {
-    const entry = await locate(file, "oura");
-    check(entry.size <= MAX_CSV, TOO_LARGE);
+  async function readCsv(file, entry) {
+    check(checkEntry(entry).size <= MAX_CSV, TOO_LARGE);
     const chunks = [];
     await consume(file, entry, (chunk) => chunks.push(chunk));
     return new Blob(chunks, { type: "text/csv" });
+  }
+
+  const read = async (file) => readCsv(file, await findEntry(file, "oura"));
+
+  // Call this after read() has opened the same ZIP. It resolves to null when the file is absent.
+  async function readDaily(file, kind) {
+    const name = DAILY.get(kind);
+    check(name, "Unknown type of daily file.");
+    // The usual advice is to choose sleepmodel.csv alone, which would not bring this file.
+    const explain = (error) => {
+      throw new Error(error?.message === UNREADABLE ? UNREADABLE : `${name} could not be read from this ZIP.`);
+    };
+    const [entry, duplicate] = await findBeside(file, name).catch(explain);
+    if (!entry) return null;
+    check(!duplicate, `${name} appears more than once in this ZIP.`);
+    check(entry.size <= MAX_CSV, `${name} is over 64 MiB, the most this page can open.`);
+    return readCsv(file, entry).catch(explain);
   }
 
   async function readHealth(file, push, signal) {
@@ -232,7 +279,7 @@ export const OuraArchive = (() => {
     let entry = null;
     if (zip) {
       try {
-        entry = await locate(file, "health");
+        entry = checkEntry(await findEntry(file, "health"));
       } catch {
         throw fileError("HEALTH_ZIP", "Choose the XML export from Apple Health.");
       }
@@ -241,5 +288,5 @@ export const OuraArchive = (() => {
     await consume(file, entry, push, signal);
   }
 
-  return { read, readHealth };
+  return { read, readDaily, readHealth };
 })();

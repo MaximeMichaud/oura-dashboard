@@ -5,13 +5,14 @@ from datetime import date, timedelta
 import pandas as pd
 from components.charts import has_readings, horizontal_bar, line_chart, seven_day_trend
 from components.exports import download_daily_csv
+from components.icons import page_icon
 from components.metrics import gauge_chart, reading_date, stat_card
 from components.theme import BLUE, CYAN, DARK_GREEN, GREEN, ORANGE, SCORE_THRESHOLDS
 from data.providers import get_provider
 
 import streamlit as st
 
-st.set_page_config(page_title="Oura - Readiness", layout="wide", page_icon=":material/bolt:")
+st.set_page_config(page_title="Oura - Readiness", layout="wide", page_icon=page_icon("bolt"))
 
 from components.sidebar import render_sidebar, require_collection  # noqa: E402
 

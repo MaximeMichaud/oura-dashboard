@@ -19,7 +19,7 @@ from data.api_provider import ApiProvider
 from data.demo_provider import DemoProvider
 from data.oura_files import ExportProvider
 from data.postgres_provider import PostgresProvider
-from data.year_report import MARKER, TEMPLATE, load_year, query_year, recorded_years, render_year
+from data.year_report import MARKER, TEMPLATE, add_daily, load_year, query_year, recorded_years, render_year
 from sqlalchemy import create_engine, text
 from streamlit.testing.v1 import AppTest
 
@@ -70,11 +70,58 @@ YEAR_2024 = [
     ("2024-02-29", 25200, 3600, 45, 50, 1320, 360),
     ("2024-03-10", 25200, 3600, 45, 50, 1380, 420),
     ("2024-06-01", 24000, None, None, None, None, None),
-    # 23:59:40 rounds to midnight, never to 1440.
-    ("2024-12-31", 25200, 3600, 45, 50, 0, 420),
+    # As in the browser viewer, 23:59:40 belongs to minute 23:59.
+    ("2024-12-31", 25200, 3600, 45, 50, 1439, 420),
 ]
 EXPECTED = [dict(zip(FIELDS, values)) for values in YEAR_2024]
 YEAR_2023 = [dict(zip(FIELDS, ("2023-12-31", 25200, 3600, 45, 50, 1380, 420)))]
+
+# Invented daily values. Steps have the date of their own day, not of the night that follows.
+DAILY_FIELDS = ["sleepScore", "readiness", "steps"]
+DAILY = {
+    "daily_sleep": [
+        {"day": "2023-12-31", "score": 64},
+        {"day": "2024-01-01", "score": 81},
+        {"day": "2024-01-02", "score": 0},
+        {"day": "2024-01-03", "score": 99},  # No main night that day.
+        {"day": "2024-02-29", "score": 1},
+        {"day": "2024-12-31", "score": 100},
+        {"day": "2025-01-01", "score": 72},
+    ],
+    "daily_readiness": [
+        {"day": "2024-01-01", "score": 77},
+        {"day": "2024-01-02", "score": None},
+        {"day": "2024-03-10", "score": 68},
+        {"day": "2025-01-01", "score": 70},
+    ],
+    "daily_activity": [
+        {"day": "2023-12-30", "steps": 4100, "non_wear_time": 900},
+        {"day": "2023-12-31", "steps": 9012, "non_wear_time": 600},
+        {"day": "2024-01-01", "steps": 350, "non_wear_time": 86400},
+        {"day": "2024-02-28", "steps": 0, "non_wear_time": 0},
+        {"day": "2024-03-09", "steps": 5000, "non_wear_time": None},
+        {"day": "2024-05-31", "steps": 0, "non_wear_time": None},
+        {"day": "2024-06-01", "steps": 6400, "non_wear_time": 0},  # The next night has no sleep duration.
+        {"day": "2024-12-30", "steps": 7000, "non_wear_time": 86399},
+        {"day": "2024-12-31", "steps": 8000, "non_wear_time": 0},
+    ],
+}
+DAILY_2024 = [
+    (81, 77, 9012),
+    (None, None, None),
+    (1, None, 0),
+    (None, 68, 5000),
+    (None, None, None),
+    (100, None, 7000),
+]
+
+
+def _with_daily(nights, values):
+    return [{**night, **dict(zip(DAILY_FIELDS, row, strict=True))} for night, row in zip(nights, values, strict=True)]
+
+
+EXPECTED_DAILY = _with_daily(EXPECTED, DAILY_2024)
+YEAR_2023_DAILY = _with_daily(YEAR_2023, [(64, None, 4100)])
 
 
 @pytest.fixture(autouse=True)
@@ -85,32 +132,58 @@ def template(tmp_path, monkeypatch):
     return page
 
 
-def _api(*records):
+def _api(*records, **daily):
     provider = ApiProvider("test-token")
+    collections = {"sleep": records, **daily}
 
     def fetch(endpoint, start=None, end=None, **_):
-        return [row for row in records if endpoint == "sleep" and str(start) <= row["day"] <= str(end)]
+        return [row for row in collections.get(endpoint, ()) if str(start) <= row["day"] <= str(end)]
 
     provider._fetch = Mock(side_effect=fetch)
     return provider
 
 
-def _export(*records):
-    out = io.StringIO()
-    writer = csv.DictWriter(out, fieldnames=list(records[0]))
-    writer.writeheader()
-    writer.writerows(records)
-    return ExportProvider([("sleepmodel.csv", out.getvalue().encode())])
+def _export(*records, **daily):
+    files = []
+    for name, rows in {"sleepmodel": records, **daily}.items():
+        out = io.StringIO()
+        writer = csv.DictWriter(out, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+        files.append((name.replace("_", "") + ".csv", out.getvalue().encode()))
+    return ExportProvider(files)
 
 
 class Cursor:
-    """Main nights as psycopg2 returns them, with instants in UTC."""
+    """Main nights as psycopg2 returns them, with instants in UTC.
 
-    def __init__(self, *nights):
+    Without daily values, a statement on any other table fails the test.
+    """
+
+    def __init__(self, *nights, daily=None):
         self.nights = nights
+        self.daily = daily
         self.periods = []
+        self.daily_periods = []
 
     def execute(self, sql, params):
+        if self.daily is not None and "daily_activity" in sql:
+            start, end = str(params["start"]), str(params["end"])
+            self.daily_periods.append((start, end))
+            tables = [{row["day"]: row for row in self.daily.get(name, ())} for name in DAILY]
+            days = sorted({day for table in tables for day in table if start <= day <= end})
+            sleep, readiness, activity = tables
+            self.rows = [
+                (
+                    date.fromisoformat(day),
+                    sleep.get(day, {}).get("score"),
+                    readiness.get(day, {}).get("score"),
+                    activity.get(day, {}).get("steps"),
+                    activity.get(day, {}).get("non_wear_time"),
+                )
+                for day in days
+            ]
+            return
         assert "FROM sleep_primary" in sql
         if "max(day)" in sql:
             days = [n["day"] for n in self.nights if n["total_sleep_duration"] and n["day"] <= str(params[0])]
@@ -223,6 +296,160 @@ def test_years_only_come_from_main_nights_when_the_history_is_local():
     provider._fetch.assert_not_called()
 
 
+# -- Daily values --
+
+
+@pytest.mark.parametrize("source", ["api", "export", "terminal"])
+def test_every_source_adds_the_same_daily_values_only_when_asked(source):
+    def read(**options):
+        if source == "terminal":
+            return query_year(Cursor(*NIGHTS, daily=DAILY), 2024, TODAY, ZONE, **options)[1]
+        return load_year(
+            (_api if source == "api" else _export)(*NIGHTS, *OTHERS, **DAILY), 2024, TODAY, ZONE, **options
+        )
+
+    assert read() == read(daily=False) == EXPECTED
+    nights = read(daily=True)
+    assert nights == EXPECTED_DAILY
+    assert all(list(night) == FIELDS + DAILY_FIELDS for night in nights)
+    assert all(type(night[name]) is int for night in nights for name in DAILY_FIELDS if night[name] is not None)
+
+
+def test_live_connection_downloads_daily_values_once_and_from_december_31():
+    provider = _api(*NIGHTS, **DAILY)
+    for _ in range(2):
+        load_year(provider, 2024, TODAY, ZONE, daily=True)
+    # The nights keep the request of the page without daily values, so switching it on never reads them again.
+    assert sorted(call.args for call in provider._fetch.call_args_list) == [
+        *(
+            (name, date(2023, 12, 31), date(2024, 12, 31))
+            for name in ("daily_activity", "daily_readiness", "daily_sleep")
+        ),
+        ("sleep", date(2024, 1, 1), date(2024, 12, 31)),
+    ]
+
+
+def test_current_year_never_asks_for_daily_values_after_today():
+    provider = _api(*NIGHTS, **DAILY)
+    (night,) = load_year(provider, 2025, TODAY, ZONE, daily=True)
+    assert (night["day"], *(night[name] for name in DAILY_FIELDS)) == ("2025-01-01", 72, 70, 8000)
+    assert {call.args[2] for call in provider._fetch.call_args_list} == {TODAY}
+    cursor = Cursor(*NIGHTS, daily=DAILY)
+    assert query_year(cursor, None, TODAY, ZONE, daily=True) == (2025, [night])
+    assert cursor.daily_periods == [("2024-12-31", "2025-03-09")]
+
+
+def test_daily_values_never_create_a_night():
+    provider = _api(**DAILY)
+    assert load_year(provider, 2024, TODAY, ZONE, daily=True) == []
+    assert [call.args[0] for call in provider._fetch.call_args_list] == ["sleep"]
+    cursor = Cursor(daily=DAILY)
+    assert query_year(cursor, 2024, TODAY, ZONE, daily=True) == (2024, [])
+    assert query_year(cursor, None, TODAY, ZONE, daily=True) == (None, [])
+    assert not cursor.daily_periods
+
+
+@pytest.mark.parametrize("present", [(), ("daily_sleep",), ("daily_readiness",), ("daily_activity",)])
+@pytest.mark.parametrize("source", ["api", "export", "terminal"])
+def test_a_missing_collection_only_leaves_its_own_values_empty(source, present):
+    daily = {name: DAILY[name] for name in present}
+    if source == "terminal":
+        nights = query_year(Cursor(*NIGHTS, daily=daily), 2024, TODAY, ZONE, daily=True)[1]
+    else:
+        nights = load_year((_api if source == "api" else _export)(*NIGHTS, **daily), 2024, TODAY, ZONE, daily=True)
+    kept = [name in present for name in DAILY]
+    values = [tuple(value if keep else None for value, keep in zip(row, kept)) for row in DAILY_2024]
+    assert nights == _with_daily(EXPECTED, values)
+
+
+def test_activity_file_without_time_off_the_finger_keeps_only_certain_steps():
+    activity = [{"day": row["day"], "steps": row["steps"]} for row in DAILY["daily_activity"]]
+    nights = load_year(_export(*NIGHTS, daily_activity=activity), 2024, TODAY, ZONE, daily=True)
+    assert [night["steps"] for night in nights] == [9012, 350, None, 5000, None, 7000]
+
+
+def test_daily_conflicts_are_local_to_one_measure_and_independent_of_order():
+    nights = [{"day": "2024-01-01"}, {"day": "2024-01-02"}]
+    scores = pd.DataFrame(
+        {
+            "day": ["2024-01-01"] * 3 + ["2024-01-02"] * 2,
+            "sleep_score": [80, 81, 80, 75, None],
+            "readiness_score": [90, 90, 0, 65, 77],
+        }
+    )
+    activity = pd.DataFrame(
+        {
+            "day": ["2023-12-31"] * 2 + ["2024-01-01"] * 2,
+            "steps": [0, 10, 234, 234],
+            "non_wear_time": [3600, 3600, 86400, 30],
+        }
+    )
+    expected = _with_daily(nights, [(None, 90, None), (75, None, 234)])
+    assert add_daily(nights, scores, activity) == expected
+    assert add_daily(nights, scores.iloc[::-1], activity.iloc[::-1]) == expected
+
+
+def _add(score=None, steps=None, unworn=None):
+    scores = pd.DataFrame({"day": ["2024-01-01"], "sleep_score": [score], "readiness_score": [score]})
+    activity = pd.DataFrame({"day": ["2023-12-31"], "steps": [steps], "non_wear_time": [unworn]})
+    (night,) = add_daily([{"day": "2024-01-01"}], scores, activity)
+    return night
+
+
+@pytest.mark.parametrize(
+    ("score", "expected"),
+    [(1, 1), (100, 100), (0, None), (101, None), (-5, None), (70.5, None), (float("inf"), None), (None, None)],
+)
+def test_scores_are_whole_numbers_from_1_to_100(score, expected):
+    assert _add(score=score) == {"day": "2024-01-01", "sleepScore": expected, "readiness": expected, "steps": None}
+
+
+@pytest.mark.parametrize(
+    ("steps", "unworn", "expected"),
+    [
+        (0, 0, 0),
+        (0, 86399, 0),
+        (0, None, None),
+        (0, float("nan"), None),
+        (0, -1, None),
+        (0, 86400, None),
+        (5000, None, 5000),
+        (5000, 86399, 5000),
+        (5000, 86400, None),
+        (5000, 90000, None),
+        (-1, 0, None),
+        (10.5, 0, None),
+        (float("inf"), 0, None),
+        (None, 0, None),
+    ],
+)
+def test_steps_need_a_worn_ring_and_zero_needs_proof(steps, unworn, expected):
+    assert _add(steps=steps, unworn=unworn)["steps"] == expected
+
+
+def test_demo_daily_values_match_the_demo_history():
+    provider = DemoProvider()
+    history = provider._data
+    year = history["days"][-1].year
+    nights = load_year(provider, year, provider._end, ZONE, daily=True)
+    for night in nights:
+        index = history["days"].index(date.fromisoformat(night["day"]))
+        assert (night["sleepScore"], night["readiness"]) == (
+            history["sleep_score"][index],
+            history["readiness_score"][index],
+        )
+        assert night["steps"] == (history["steps"][index - 1] if index else None)
+
+
+def test_daily_page_holds_no_text_or_identifier():
+    private = {
+        name: [{**row, "id": "private-id", "text": "private note"} for row in rows] for name, rows in DAILY.items()
+    }
+    page = render_year(load_year(_export(*NIGHTS, **private), 2024, TODAY, ZONE, daily=True), demo=False)
+    assert _payload(page) == {"source": "dashboard", "skipped": 0, "nights": EXPECTED_DAILY}
+    assert "private" not in json.dumps(_payload(page))
+
+
 # -- Page --
 
 
@@ -264,9 +491,9 @@ def terminal(monkeypatch):
         def now(cls, tz):
             return datetime(2025, 3, 10, 2, 30, tzinfo=timezone.utc).astimezone(tz)
 
-    def start(*nights):
+    def start(*nights, daily=None):
         connection = MagicMock()
-        connection.cursor.return_value.__enter__.return_value = Cursor(*nights)
+        connection.cursor.return_value.__enter__.return_value = Cursor(*nights, daily=daily)
         monkeypatch.setattr(cli, "connect", Mock(return_value=connection))
         return connection
 
@@ -370,6 +597,54 @@ def test_terminal_never_replaces_an_empty_year_with_the_previous_one(terminal, c
     assert cli.main(["year", "2025", "--previous"]) == 6
     assert capsys.readouterr() == ("", "No measured main sleep in 2025.\n")
     assert len(_periods(connection)) == 1
+
+
+def test_terminal_adds_daily_values_to_both_years_in_one_transaction(terminal, capsys):
+    connection = terminal(*NIGHTS, daily=DAILY)
+    assert cli.main(["year", "2024", "--previous"]) == 0
+    assert _payload(capsys.readouterr().out)["nights"] == YEAR_2023 + EXPECTED
+    cursor = connection.cursor.return_value.__enter__.return_value
+    assert not cursor.daily_periods
+
+    connection = terminal(*NIGHTS, daily=DAILY)
+    assert cli.main(["year", "2024", "--previous", "--daily"]) == 0
+    cursor = connection.cursor.return_value.__enter__.return_value
+    assert cursor.periods == [("2024-01-01", "2024-12-31"), ("2023-01-01", "2023-12-31")]
+    assert cursor.daily_periods == [("2023-12-31", "2024-12-31"), ("2022-12-31", "2023-12-31")]
+    connection.set_session.assert_called_once_with(readonly=True, isolation_level="REPEATABLE READ")
+    connection.cursor.assert_called_once()
+    connection.commit.assert_not_called()
+    output = capsys.readouterr()
+    assert output.out == render_year(YEAR_2023_DAILY + EXPECTED_DAILY, demo=False)
+    assert output.err == (
+        "2024 · Main nights: 6\n2023 · Main nights: 1\n"
+        "Sleep scores: 4 · Readiness scores: 2 · Previous-day steps: 5\n"
+        "This page contains private health data for each night from both years, "
+        "with daily scores and previous-day steps. Keep it private.\n"
+    )
+
+
+def test_terminal_daily_values_keep_the_demo_mark_and_show_absent_collections(terminal, monkeypatch, capsys):
+    monkeypatch.setenv("OURA_DEMO_ONLY", "true")
+    terminal(*NIGHTS, daily={})
+    assert cli.main(["year", "2024", "--daily"]) == 0
+    output = capsys.readouterr()
+    assert _payload(output.out) == {
+        "source": "demo",
+        "skipped": 0,
+        "nights": _with_daily(EXPECTED, [(None, None, None)] * 6),
+    }
+    assert output.err == (
+        "2024 · Main nights: 6\nSleep scores: 0 · Readiness scores: 0 · Previous-day steps: 0\n"
+        "Synthetic data, with daily scores and previous-day steps. The page is marked as a demo.\n"
+    )
+
+
+def test_terminal_reads_no_daily_value_for_an_empty_year(terminal, capsys):
+    connection = terminal(*NIGHTS[:-1], daily=DAILY)
+    assert cli.main(["year", "2025", "--previous", "--daily"]) == 6
+    assert capsys.readouterr() == ("", "No measured main sleep in 2025.\n")
+    assert not connection.cursor.return_value.__enter__.return_value.daily_periods
 
 
 @pytest.mark.parametrize("damage", ["missing", "folder", "not text", "empty", "no marker", "two markers"])
@@ -533,6 +808,69 @@ def test_previous_year_is_read_and_included_only_when_asked(home, monkeypatch):
     assert downloads[-1][1] == alone and years_read() == [2025, 2024]
 
 
+def test_daily_values_are_read_and_included_only_when_asked(home, monkeypatch):
+    monkeypatch.setattr("components.year_report._today_in_timezone", lambda zone: TODAY)
+    provider = _api(*NIGHTS, **DAILY)
+
+    def daily_reads():
+        # The home page reads its own daily values for the last 30 days, never from December 31.
+        calls = [call.args for call in provider._fetch.call_args_list if call.args[0] in DAILY]
+        return sorted((name, start.year) for name, start, _ in calls if (start.month, start.day) == (12, 31))
+
+    app, downloads = home(provider, "api")
+    toggle = app.toggle(key="sleep_year_daily")
+    assert toggle.label == "Include scores and previous-day steps" and toggle.value is False
+    assert not daily_reads()
+    alone = downloads[-1]
+    assert [list(night) for night in _payload(alone[1]["data"])["nights"]] == [FIELDS]
+    note = _section(app).caption[-1].value
+    assert "score" not in note and "steps" not in note
+
+    nights_read = len([call for call in provider._fetch.call_args_list if call.args[0] == "sleep"])
+    toggle.set_value(True).run()
+    assert not app.exception and daily_reads() == [(name, 2024) for name in sorted(DAILY)]
+    assert len([call for call in provider._fetch.call_args_list if call.args[0] == "sleep"]) == nights_read
+    label, options = downloads[-1]
+    assert (label, options["file_name"]) == (alone[0], alone[1]["file_name"])
+    latest = _with_daily(_payload(alone[1]["data"])["nights"], [(72, 70, 8000)])
+    assert _payload(options["data"]) == {"source": "dashboard", "skipped": 0, "nights": latest}
+    captions = [item.value for item in _section(app).caption]
+    assert "Nights with daily values · Sleep scores: 1 · Readiness scores: 1 · Previous-day steps: 1" in captions
+    assert "private health data" in captions[-1] and captions[-1].endswith("Keep the file private.")
+    assert "sleep score, readiness score and the steps of the day before" in captions[-1]
+
+    app.toggle(key="sleep_year_previous").set_value(True).run()
+    assert not app.exception and daily_reads() == sorted((name, year) for name in DAILY for year in (2023, 2024))
+    assert _payload(downloads[-1][1]["data"])["nights"] == EXPECTED_DAILY + latest
+
+    app.toggle(key="sleep_year_previous").set_value(False)
+    app.toggle(key="sleep_year_daily").set_value(False).run()
+    assert downloads[-1] == alone and len(daily_reads()) == 6
+
+
+def test_daily_values_from_files_without_the_daily_collections(home):
+    app, downloads = home(_export(*NIGHTS, *OTHERS, daily_readiness=DAILY["daily_readiness"]), "export")
+    app.selectbox(key="sleep_year_choice").select(2024)
+    app.toggle(key="sleep_year_daily").set_value(True).run()
+    assert not app.exception and not _section(app).warning
+    nights = _with_daily(EXPECTED, [(None, readiness, None) for _, readiness, _ in DAILY_2024])
+    assert _payload(downloads[-1][1]["data"]) == {"source": "dashboard", "skipped": 0, "nights": nights}
+    captions = [item.value for item in _section(app).caption]
+    assert "Nights with daily values · Sleep scores: 0 · Readiness scores: 2 · Previous-day steps: 0" in captions
+
+
+def test_failed_daily_values_never_pass_for_absent_ones(home, monkeypatch):
+    monkeypatch.setattr("components.year_report._today_in_timezone", lambda zone: TODAY)
+    provider = _api(*NIGHTS, **DAILY)
+    app, downloads = home(provider, "api")
+    provider._fetch.side_effect = RuntimeError("private account details")
+    app.toggle(key="sleep_year_daily").set_value(True).run()
+    (warning,) = _section(app).warning
+    assert "private" not in warning.value and len(downloads) == 1
+    app.toggle(key="sleep_year_daily").set_value(False).run()
+    assert not _section(app).warning and downloads[-1] == downloads[0]
+
+
 def test_demo_file_names_both_years(home):
     app, downloads = home(_export(*NIGHTS, *OTHERS), "demo")
     app.selectbox(key="sleep_year_choice").select(2024)
@@ -597,6 +935,10 @@ def test_postgres_terminal_and_dashboard_agree_on_the_real_view(monkeypatch):
                     """),
                     night,
                 )
+            for table, rows in DAILY.items():
+                columns = ", ".join(rows[0])
+                values = ", ".join(f":{name}" for name in rows[0])
+                conn.execute(text(f"INSERT INTO {table} ({columns}) VALUES ({values})"), rows)
             conn.execute(text("REFRESH MATERIALIZED VIEW sleep_primary"))
             conn.execute(text("SET LOCAL ROLE oura_grafana"))
             monkeypatch.setattr(
@@ -611,7 +953,11 @@ def test_postgres_terminal_and_dashboard_agree_on_the_real_view(monkeypatch):
                 result = cli.query(cursor, arguments, TODAY, ZONE)
                 assert (result["nights"], result["previous"]) == (6, 1)
                 assert _payload(result["output"])["nights"] == YEAR_2023 + EXPECTED
+                arguments = cli.build_parser().parse_args(["year", "2024", "--previous", "--daily"])
+                result = cli.query(cursor, arguments, TODAY, ZONE)
+                assert _payload(result["output"])["nights"] == YEAR_2023_DAILY + EXPECTED_DAILY
             assert load_year(PostgresProvider(), 2024, TODAY, ZONE) == EXPECTED
+            assert load_year(PostgresProvider(), 2024, TODAY, ZONE, daily=True) == EXPECTED_DAILY
             assert load_year(PostgresProvider(), 2023, TODAY, ZONE) == YEAR_2023
             assert recorded_years(PostgresProvider(), TODAY)[:3] == [2025, 2024, 2023]
             assert load_year(PostgresProvider(), 2001, TODAY, ZONE) == []
@@ -646,3 +992,92 @@ def test_terminal_uses_the_dashboard_default_zone_across_both_clock_changes(term
     assert cli.main(["year", "2024"]) == 0
     explicit = _payload(capsys.readouterr().out)["nights"]
     assert [(n["bed"], n["wake"]) for n in explicit] == [(240, 660), (180, 720)]
+
+
+# Real calendar boundaries are independent of the year when the tests run.
+@pytest.mark.parametrize("year", [2026, 2027, 2028, 2029])
+def test_new_year_begins_at_local_midnight_not_at_midnight_utc(year):
+    from components.sidebar import _today_in_timezone
+
+    midnight = datetime(year, 1, 1, 5, tzinfo=timezone.utc)
+    yesterday, today = date(year - 1, 12, 31), date(year, 1, 1)
+    records = [_night(day.isoformat()) for day in (yesterday, today)]
+    for now, expected in [(midnight - timedelta(seconds=1), yesterday), (midnight, today)]:
+        end = _today_in_timezone(ZONE, now)
+        assert end == expected
+        selected, nights = query_year(Cursor(*records), None, end, ZONE)
+        assert selected == expected.year and [n["day"] for n in nights] == [expected.isoformat()]
+        assert recorded_years(_export(*records), end)[0] == expected.year
+
+
+def _london():
+    return [
+        _night("2026-12-26", "2026-12-25T23:00:00-05:00", "2026-12-26T07:00:00-05:00"),
+        _night("2026-12-31", "2026-12-30T23:00:00+00:00", "2026-12-31T07:00:00+00:00"),
+        _night("2027-01-01", "2026-12-31T23:00:00+00:00", "2027-01-01T07:00:00+00:00"),
+        _night("2027-01-02", "2027-01-01T23:00:00+00:00", "2027-01-02T07:00:00+00:00"),
+    ]
+
+
+@pytest.mark.parametrize("source", ["api", "export", "terminal"])
+@pytest.mark.parametrize("different_year", [2026, 2027])
+def test_two_years_share_the_clock_evidence_without_any_extra_read(source, different_year):
+    from data.year_report import YearNotes
+
+    today = date(2027, 1, 7)
+    rows = _london()
+    if different_year == 2027:
+        rows = rows[1:] + [_night("2027-01-06", "2027-01-05T23:00:00-05:00", "2027-01-06T07:00:00-05:00")]
+    values = {"daily_activity": [{"day": "2026-12-31", "steps": 8765, "non_wear_time": 0}]}
+    notes = YearNotes()
+    if source == "terminal":
+        cursor = Cursor(*rows, daily=values)
+        _, nights = query_year(cursor, 2027, today, ZONE, previous=True, daily=True, notes=notes)
+        assert cursor.periods == [("2027-01-01", "2027-01-07"), ("2026-01-01", "2026-12-31")]
+        assert len(cursor.daily_periods) == 2
+    else:
+        provider = (_api if source == "api" else _export)(*rows, **values)
+        nights = load_year(provider, 2027, today, ZONE, previous=True, daily=True, notes=notes)
+        if source == "api":
+            assert len([c for c in provider._fetch.call_args_list if c.args[0] == "sleep"]) == 2
+    assert [n["day"] for n in nights] == [n["day"] for n in rows]
+    assert all((n["bed"], n["wake"]) == (1380, 420) for n in nights)
+    assert [n["day"] for n in nights if n["steps"] == 8765] == ["2027-01-01"]
+    assert not notes.assumed and not notes.skipped
+
+
+def test_two_years_loaded_from_the_home_page_keep_london_times(home, monkeypatch):
+    monkeypatch.setattr("components.year_report._today_in_timezone", lambda zone: date(2027, 1, 7))
+    app, downloads = home(_export(*_london()), "export")
+    payload = _payload(downloads[-1][1]["data"])
+    assert payload["assumedClocks"] is True
+    assert payload["nights"][0]["bed"] == 1080
+    app.toggle(key="sleep_year_previous").set_value(True).run()
+    payload = _payload(downloads[-1][1]["data"])
+    assert not payload.get("assumedClocks")
+    assert [n["bed"] for n in payload["nights"]] == [1380] * 4
+    assert downloads[-1][1]["file_name"] == "oura-sleep-year-2026-2027.html"
+
+
+@pytest.mark.parametrize("source", ["api", "export", "terminal"])
+def test_one_excessive_duration_does_not_break_the_other_39_nights(source):
+    from data.year_report import YearNotes
+
+    first = date(2026, 11, 1)
+    rows = [_night(str(first + timedelta(days=n)), sleep=86401 if n == 14 else 25200) for n in range(40)]
+    today = date(2026, 12, 26)
+    notes = YearNotes()
+    if source == "terminal":
+        _, nights = query_year(Cursor(*rows), 2026, today, ZONE, notes=notes)
+    else:
+        nights = load_year((_api if source == "api" else _export)(*rows), 2026, today, ZONE, notes=notes)
+    assert len(nights) == 39 and all(n["day"] != "2026-11-15" for n in nights)
+    assert _payload(render_year(nights, demo=False, notes=notes))["skipped"] == 1
+
+
+def test_invalid_times_do_not_destroy_valid_measurements():
+    short = _night("2026-12-25", "2026-12-25T00:00:00-05:00", "2026-12-25T05:00:00-05:00")
+    allowed = _night("2026-12-26", "2026-12-25T23:59:40-05:00", "2026-12-26T06:59:39-05:00")
+    short, allowed = load_year(_api(short, allowed), 2026, date(2026, 12, 26), ZONE)
+    assert (short["sleep"], short["bed"], short["wake"]) == (25200, None, None)
+    assert (allowed["sleep"], allowed["bed"], allowed["wake"]) == (25200, 1439, 419)
