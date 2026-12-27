@@ -42,7 +42,7 @@ def stat_card(title, value, unit="", color=None, thresholds=None, fmt=None):
                 text-align:center; border-left:4px solid {color}; margin-bottom:8px;">
         <div style="font-size:0.8rem; opacity:0.78; margin-bottom:4px;">{title}</div>
         <div style="font-size:clamp(0.95rem, 15cqi, 1.75rem); line-height:2.5rem;
-                    font-weight:bold; color:color-mix(in srgb, {color} 60%, currentColor);">{display}{unit}</div>
+                    font-weight:bold; color:color-mix(in srgb, {color} 45%, currentColor);">{display}{unit}</div>
     </div>
     """,
         unsafe_allow_html=True,
@@ -68,7 +68,7 @@ def gauge_chart(value, min_val=0, max_val=100, title="", thresholds=None, unit="
                     text-align:center; margin-bottom:8px;">
             <div style="font-size:0.8rem; opacity:0.78; margin-bottom:4px;">{title}</div>
             <div style="font-size:clamp(0.95rem, 15cqi, 1.75rem); line-height:2.5rem;
-                    font-weight:bold; color:#888;">N/A</div>
+                    font-weight:bold; opacity:.8;">N/A</div>
         </div>
         """,
             unsafe_allow_html=True,

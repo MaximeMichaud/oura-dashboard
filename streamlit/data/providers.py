@@ -303,7 +303,7 @@ def _stop_unavailable(message: str):
         st.title("Database unavailable")
         st.error(message)
         st.button("Try again", key="retry_connection", on_click=reset_provider)
-        st.caption(f"More help in [docs/operations.md]({DOCS_URL}/operations.md#troubleshooting).")
+        st.markdown(f"[Troubleshoot the database connection]({DOCS_URL}/operations.md#troubleshooting)")
     st.stop()
 
 
@@ -429,9 +429,9 @@ def _show_connection_screen():
                     _show_export_form()
             with live:
                 _show_live_form()
-        st.caption(
-            "Reloading this page ends the session. For automatic sync and permanent storage, "
-            f"follow the guide in [docs/setup.md]({DOCS_URL}/setup.md)."
+        st.markdown(
+            "Reloading this page ends the session. "
+            f"[Set up automatic sync and local storage]({DOCS_URL}/setup.md#guided-setup)."
         )
 
 
@@ -441,7 +441,7 @@ def _show_live_form():
     st.code(os.environ.get("OURA_REDIRECT_URI", DEFAULT_REDIRECT_URI), language="text")
     st.caption(f"Scopes to select: {os.environ.get('OURA_OAUTH_SCOPES', DEFAULT_SCOPES)}")
     st.link_button("Open Oura developer portal", APPLICATIONS_URL, icon=":material/open_in_new:")
-    st.caption(
+    st.markdown(
         "If you registered your application on Oura Cloud, "
         f"[edit it in the previous portal]({PREVIOUS_APPLICATIONS_URL})."
     )

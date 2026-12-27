@@ -188,9 +188,9 @@ def test_every_page_asks_for_a_connection_without_creating_data(monkeypatch, net
     assert not (app.metric or app.dataframe or app.get("plotly_chart") or app.error or app.info)
     assert [code.value for code in app.main.code] == [DEFAULT_REDIRECT_URI]
     assert [link.proto.url for link in app.get("link_button")] == ["https://developer.ouraring.com/"]
-    assert any("https://cloud.ouraring.com/oauth/applications" in caption.value for caption in app.main.caption)
+    assert any("https://cloud.ouraring.com/oauth/applications" in item.value for item in app.main.markdown)
     assert set(_fields(app)) == {"Client ID", "OAuth access token"} and not app.sidebar.text_input
-    assert "docs/setup.md" in app.main.caption[-1].value
+    assert "docs/setup.md#guided-setup" in app.main.markdown[-1].value
     network.assert_not_called()
 
 
@@ -269,6 +269,7 @@ def test_database_outage_never_switches_source_and_recovers(monkeypatch, network
     app.run()
     for _ in range(2):
         assert _titles(app) == ["Database unavailable"]
+        assert "docs/operations.md#troubleshooting" in app.main.markdown[-1].value
         assert "PostgreSQL" in app.error[0].value and "private" not in _content(app)
         assert "provider" not in app.session_state and not app.text_input
         _button(app, "Try again").click().run()

@@ -99,6 +99,8 @@ def render_sidebar():
     st.html(
         """
         <style>
+        /* Keep small captions legible on light backgrounds. */
+        [data-testid="stCaptionContainer"] { opacity: .8; }
         /* The open sidebar can leave just 430px on a tablet. Size rows by the space
            they have and wrap six cards or four charts into balanced rows. */
         [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]

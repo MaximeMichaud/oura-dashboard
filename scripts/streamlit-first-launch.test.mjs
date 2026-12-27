@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { text } from "node:stream/consumers";
 import test from "node:test";
+import axe from "axe-core";
 import { chromium } from "playwright";
 
 const baseUrl = process.env.STREAMLIT_URL || "http://localhost:8503";
@@ -51,6 +52,56 @@ test("an unconfigured installation asks for Oura access and never displays sampl
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2), false);
     await page.close();
   }
+});
+
+test("the setup links stay readable and a keyboard user can open a sleep file", async (t) => {
+  const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1366, height: 950 } });
+  const main = page.getByTestId("stMain");
+  await page.addInitScript({ content: axe.source });
+  await page.goto(baseUrl);
+
+  async function checkContrast() {
+    await page.locator('[data-testid="stApp"][data-test-script-state="notRunning"]').waitFor();
+    const result = await main.evaluate(async (element) => {
+      await document.fonts.ready;
+      const { violations, passes } = await window.axe.run(element, { runOnly: ["color-contrast"] });
+      return { targets: violations.flatMap((v) => v.nodes.map((n) => n.target)), checked: passes.length };
+    });
+    assert.deepEqual(result.targets, []);
+    assert.ok(result.checked > 0);
+  }
+
+  // A locator can press a button that Tab skips. Follow the actual focus order.
+  async function tabTo(control) {
+    await control.waitFor();
+    for (let i = 0; i < 24; i++) {
+      if (await control.evaluate((el) => el === document.activeElement)) return;
+      await page.keyboard.press("Tab");
+    }
+    assert.fail(`Could not reach ${control} with Tab`);
+  }
+
+  await main.getByRole("link", { name: "edit it in the previous portal" }).waitFor();
+  const setup = main.getByRole("link", { name: "Set up automatic sync and local storage" });
+  await setup.waitFor();
+  assert.match(await setup.getAttribute("href"), /\/docs\/setup\.md#guided-setup$/);
+  await checkContrast();
+  await tabTo(main.getByRole("tab", { name: "Live connection" }));
+  await page.keyboard.press("ArrowRight");
+  const upload = main.getByRole("button", { name: /Upload/ });
+  await upload.waitFor();
+  await checkContrast();
+
+  await tabTo(upload);
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.keyboard.press("Enter")]);
+  await chooser.setFiles(file("sleepmodel.csv", "day;type;total_sleep_duration\n2026-10-12;long_sleep;24000"));
+  await main.getByTestId("stFileChipDeleteBtn").waitFor();
+  await tabTo(main.getByRole("button", { name: "Open selected CSVs", disabled: false }));
+  await page.keyboard.press("Enter");
+  await main.getByText(/Latest night · Oct 12, 2026/).waitFor();
+  await checkContrast();
 });
 
 test("a slow font cannot move the import button out from under a click", async (t) => {
