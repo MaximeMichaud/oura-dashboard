@@ -65,7 +65,7 @@ def phase_breakdown(phases: dict) -> tuple[go.Figure | None, str | None]:
     colors = [SLEEP_PHASE_COLORS[name] for name in names]
     missing = [name for name in minutes if name not in known]
     if not missing and sum(values) > 0:
-        return pie_chart(names, values, colors=colors, title="Sleep Phases (minutes)"), None
+        return pie_chart(names, values, colors=colors, title="Sleep Phases (minutes)", unit="min"), None
 
     # A donut would turn a partial total into percentages of the night.
     # Plotly only labels a zero bar on the outside, so leave room for the text.

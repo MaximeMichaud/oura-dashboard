@@ -39,7 +39,7 @@ def show_activity_breakdown(latest: dict) -> None:
     names, hours = list(known), list(known.values())
     colors = [_DURATIONS[label][1] for label in names]
     if not missing and sum(hours) > 0:
-        fig = pie_chart(names, hours, colors=colors, title="Activity Breakdown (hours)")
+        fig = pie_chart(names, hours, colors=colors, title="Activity Breakdown (hours)", unit="h")
     else:
         fig = horizontal_bar(names, hours, max_val=max(hours) * 1.55 or 1, title="Recorded Activity Time (hours)")
         fig.update_yaxes(showgrid=False)

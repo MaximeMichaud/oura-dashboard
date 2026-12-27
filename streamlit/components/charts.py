@@ -375,22 +375,51 @@ def _add_stacked_runs(fig, df, x, y_cols, colors):
 
 
 # -- Pie / donut --
-def pie_chart(labels, values, colors=None, title="", hole=0.4, height=None):
-    """Donut or pie chart."""
+def _pie_ink(background: str) -> str:
+    """Use the higher contrast of black and white on a six-digit sRGB fill."""
+
+    def linear(start: int) -> float:
+        channel = int(background[start : start + 2], 16) / 255
+        return channel / 12.92 if channel <= 0.04045 else ((channel + 0.055) / 1.055) ** 2.4
+
+    light = 0.2126 * linear(1) + 0.7152 * linear(3) + 0.0722 * linear(5)
+    return "#000000" if (light + 0.05) / 0.05 >= 1.05 / (light + 0.05) else "#FFFFFF"
+
+
+def pie_chart(labels, values, colors=None, title="", hole=0.4, height=None, *, unit=""):
+    """Keep amounts in the legend even when the slice is too small for text."""
+    if colors is None:
+        palette = px.colors.qualitative.D3
+        colors = [palette[i % len(palette)] for i in range(len(labels))]
+        # Workout and mood names can be long. Keep them in the legend.
+        inside = dict(textinfo="percent", insidetextorientation="horizontal")
+    else:
+        inside = dict(texttemplate="%{customdata}<br>%{percent}")
+
+    def amount(value):
+        rounded = f"{value:,.1f}".removesuffix(".0")
+        if rounded == "0" and value > 0:
+            rounded = "<0.1"
+        return f"{rounded} {unit}" if unit else rounded
+
     fig = go.Figure(
         go.Pie(
-            labels=labels,
+            labels=[f"{label} · {amount(v)}" for label, v in zip(labels, values, strict=True)],
+            customdata=list(labels),
             values=values,
             hole=hole,
-            marker=dict(colors=colors) if colors else {},
-            textinfo="percent+label",
+            hovertemplate="%{label} (%{percent})<extra></extra>",
+            marker=dict(colors=colors),
+            insidetextfont=dict(color=[_pie_ink(color) for color in colors]),
             textposition="inside",
+            **inside,
         )
     )
     _apply_defaults(fig, title, height or 300)
     fig.update_layout(
-        margin=dict(t=40, b=80, l=20, r=20),
-        legend=dict(yanchor="top", y=-0.1, xanchor="center", x=0.5),
+        uniformtext=dict(mode="hide", minsize=12),
+        margin=dict(t=40, b=95, l=8, r=8),
+        legend=dict(font=dict(size=12), yanchor="top", y=-0.1, xanchor="center", x=0.5),
     )
     return fig
 

@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 import pytest
 import requests
-from components.charts import bar_chart, dual_axis_chart, line_chart, stacked_area
+from components.charts import bar_chart, dual_axis_chart, line_chart, pie_chart, stacked_area
 from components.sidebar import _today_in_timezone
 from data import providers
 from data.api_provider import ApiProvider
@@ -1604,6 +1604,17 @@ def _stacked_points(chart):
     return points
 
 
+def test_pie_legends_keep_small_values_distinct_from_measured_zeros():
+    colors = ["#1F77B4", "#7EB2DD", "#9467BD"]
+    chart = pie_chart(["Deep", "Light", "REM"], [0, 0.025, 113.5], colors=colors, unit="min")
+    (pie,) = chart.data
+    assert pie.labels == ("Deep · 0 min", "Light · <0.1 min", "REM · 113.5 min")
+    assert list(pie.values) == [0, 0.025, 113.5]
+    assert pie.insidetextfont.color == ("#FFFFFF", "#000000", "#000000")
+    assert chart.layout.uniformtext.mode == "hide"
+    assert chart.layout.uniformtext.minsize >= 12
+
+
 def test_one_day_charts_use_a_calendar_label_and_a_visible_bar():
     day = pd.Timestamp("2026-12-25")
     frame = pd.DataFrame({"day": [day], "light": [150], "deep": [50]})
@@ -2249,7 +2260,9 @@ def test_heart_rate_does_not_bridge_a_40_hour_gap_or_reassign_source_colors(monk
         app = _run_page(monkeypatch, "6_Heart_Rate.py", provider, start, end)
         chart = _chart(app, "Heart Rate by Source")
         (pie,) = _chart(app, "Samples by Source")["data"]
-        colors = dict(zip(pie["labels"], pie["marker"]["colors"], strict=True))
+        colors = dict(zip(pie["customdata"], pie["marker"]["colors"], strict=True))
+        for name, label in zip(pie["customdata"], pie["labels"], strict=True):
+            assert label == f"{name} · {sum(s['source'] == name for s in samples)}"
         assert len(set(colors.values())) == len(colors)
         assert set(colors) == {r["source"] for r in samples}
         assert all(colors[source] == color for source, color in palette.items())

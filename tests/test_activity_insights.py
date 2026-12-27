@@ -100,7 +100,9 @@ def _breakdown(page):
     for chart in page.get("plotly_chart"):
         plot = json.loads(chart.proto.spec)
         if plot["layout"].get("title", {}).get("text") == "Activity Breakdown (hours)":
-            return dict(zip(plot["data"][0]["labels"], plot["data"][0]["values"]))
+            (pie,) = plot["data"]
+            assert all(label.endswith(" h") for label in pie["labels"])
+            return dict(zip(pie["customdata"], pie["values"], strict=True))
     return None
 
 

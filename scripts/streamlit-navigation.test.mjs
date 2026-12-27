@@ -576,3 +576,52 @@ test("Ring shows charging and charger presence for each reading on a phone", asy
   assert.equal(await main.getByTestId("stException").count(), 0);
   assert.ok(await main.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
 });
+
+test("small slices keep readable values and contrasting text on a phone", async (t) => {
+  const { page } = await openDashboard(t, "Sleep", 320);
+
+  async function check(title, unit) {
+    const plot = page.locator(".js-plotly-plot").filter({ hasText: title });
+    await plot.locator(".legendtext").first().waitFor();
+    await plot.scrollIntoViewIfNeeded();
+    const { legends, slices } = await plot.evaluate((el) => {
+      function luminance(element) {
+        const [r, g, b] = getComputedStyle(element).fill.match(/[\d.]+/g).map(Number).map((c) => {
+          const v = c / 255;
+          return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      }
+      const legends = [...el.querySelectorAll(".legendtext")].map((node) => node.textContent);
+      const slices = [...el.querySelectorAll(".slice")].map((node) => {
+        const text = node.querySelector("text");
+        const label = node.__data__.label;
+        if (!text || +getComputedStyle(text).opacity === 0 || !text.getBoundingClientRect().width) return { label };
+        const matrix = text.getScreenCTM();
+        const pixels = Math.hypot(matrix.a, matrix.b) * parseFloat(getComputedStyle(text).fontSize);
+        const light = luminance(text);
+        const fill = luminance(node.querySelector("path"));
+        const ratio = (Math.max(light, fill) + 0.05) / (Math.min(light, fill) + 0.05);
+        return { label, pixels, ratio };
+      });
+      return { legends, slices };
+    });
+    assert.ok(slices.length >= 2, title);
+    assert.ok(slices.some(({ pixels }) => pixels), title);
+    for (const { label, pixels, ratio } of slices) {
+      if (pixels !== undefined) {
+        assert.ok(pixels >= 11.99, label + " drawn at " + pixels + " px");
+        assert.ok(ratio >= 4.5, label + " contrast " + ratio);
+      }
+      assert.ok(legends.includes(label), label);
+      assert.match(label, unit);
+    }
+  }
+
+  await check("Sleep Phases (minutes)", / · [\d.]+ min$/);
+  await page.goto(baseUrl + "/Activity");
+  await check("Activity Breakdown (hours)", / · [\d.]+ h$/);
+  await check("Workout Types", / · [\d,]+$/);
+  await page.goto(baseUrl + "/Heart_Rate");
+  await check("Samples by Source", / · [\d,]+$/);
+});

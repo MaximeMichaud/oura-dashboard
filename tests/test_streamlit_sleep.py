@@ -745,7 +745,8 @@ def test_a_missing_phase_keeps_the_known_minutes_without_percentages(monkeypatch
     assert not page.exception
     plots = _plots(page)
     pie = plots["Sleep Phases (minutes)"]["data"][0]
-    assert dict(zip(pie["labels"], _values(pie["values"]), strict=True)) == {
+    assert "REM · 0 min" in pie["labels"]
+    assert dict(zip(pie["customdata"], _values(pie["values"]), strict=True)) == {
         "Deep": 60,
         "Light": 240,
         "REM": 0,
