@@ -40,8 +40,9 @@ on your device. Times can differ from the Oura app.
 
 * Switch between time asleep, deep sleep, heart rate variability (HRV), lowest heart rate, bedtime and wake-up.
   Zoom into a month, inspect a night or [save the year as CSV](docs/sleep-year.md#save-your-nights-as-a-spreadsheet).
-* Compare matching dates across years, or split your history in half, even across New Year's Day.
-  See the median and count for each group.
+* **Just started wearing your ring?** Compare the two halves of your history once you have five nights in each half,
+  even across New Year's Day. The viewer opens the latest year with a measured night. Use the year in the title
+  to switch years or compare the same calendar dates across years.
 * **Do my ring and watch agree?** [Compare two sleep sources](docs/sleep-year.md#compare-two-sources)
   on the same dates. See the gap night by night, including dates only one device recorded.
 * **Do I sleep longer after a more active day?** Before opening the ZIP, choose

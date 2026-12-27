@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TZ6eZIjME7krJv5W9nQTd49EAP1pJ6HFpd9iLIZskgo='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JMrxVLCOlHWBE3INndx7DGKPxGcs1rLCfOhMn5y0tSA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare nights, explore HRV correlations and save a CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -684,6 +684,26 @@ input[type="checkbox"] {
 #coverage {
   margin-top: 8px;
   font-size: 0.955rem;
+}
+#year-context {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 16px;
+  margin-top: 6px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+#other-year {
+  color: var(--mint);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#selected {
+  display: block;
+  margin-top: 8px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 .year-picker {
   position: relative;
@@ -1768,6 +1788,10 @@ th {
      <label class="year-picker"><select id="year" aria-label="Year"></select><svg aria-hidden="true"><use href="#forward"/></svg></label>
     </h1>
     <p id="coverage"></p>
+    <div id="year-context" hidden>
+     <span id="file-count"></span>
+     <button id="other-year"></button>
+    </div>
    </div>
    <div class="actions">
     <button id="poster" class="primary"><svg aria-hidden="true"><use href="#card"/></svg><span data-fr="Créer une affiche">Make a poster</span></button>
@@ -1798,7 +1822,7 @@ th {
      <div class="center"><span id="center-label"></span><strong id="center-value"></strong><span id="center-caption"></span></div>
     </div>
     <div class="scope"><label for="scope" data-fr="Agrandir">Zoom</label><select id="scope"></select></div>
-    <div class="legend"><span id="min"></span><span class="gradient"></span><span id="max"></span><span id="gap" data-fr="Sans relevé">Missing</span></div>
+    <div class="legend"><span id="min"></span><span class="gradient"></span><span id="max"></span><span id="gap" data-fr="Sans relevé">No reading</span></div>
     <p class="hint" id="chart-help"></p>
     <div class="scrub">
      <button class="round" id="back" aria-label="Previous date"><svg aria-hidden="true"><use href="#forward"/></svg></button>
@@ -1806,7 +1830,7 @@ th {
      <button class="round" id="next" aria-label="Next date"><svg aria-hidden="true"><use href="#forward"/></svg></button>
      <button class="simple" id="reset-view" data-fr="Médiane">Median</button>
     </div>
-    <output id="selected" class="sr"></output>
+    <output id="selected" class="hint" for="date"></output>
    </div>
    <div class="insights">
     <section class="change">
@@ -1898,7 +1922,7 @@ th {
    <button class="secondary" id="night-download" data-fr="Enregistrer les nuits en CSV">Save nightly readings CSV</button>
   </details>
   <details id="method"><summary data-fr="D’où viennent ces chiffres ?">How are these numbers calculated?</summary>
-   <p id="oura-method" data-fr="La nuit principale est la plus longue session de sommeil principal pour une date Oura. Les siestes sont exclues. Une durée correspond au temps endormi, les éveils sont exclus.">We use the longest main sleep on each Oura date, excluding naps. Time asleep excludes time awake in bed.</p>
+   <p id="oura-method" data-fr="Nous retenons la plus longue nuit principale de chaque date Oura, généralement celle du réveil. Un coucher le 31 décembre peut donc figurer au 1er janvier. La durée exclut les siestes et les éveils.">We use the longest main sleep on each Oura date, usually the morning you woke up. A December 31 bedtime can appear on January 1. Naps and time awake are excluded.</p>
    <div id="apple-method" hidden>
     <p data-fr="Santé enregistre des intervalles. Nous regroupons les phases de sommeil espacées de 90 minutes ou moins. Les périodes d’éveil et les intervalles sans mesure sont exclus de la durée. Chaque seconde compte une seule fois.">Apple Health records intervals. Sleep intervals up to 90 minutes apart form one period. Time awake and gaps do not add to time asleep. Each second counts only once.</p>
     <p data-fr="Nous retenons la plus longue période de sommeil par date locale de réveil. Une sieste peut donc apparaître seule. Le lecteur utilise le fuseau du relevé quand il est disponible, sinon le décalage écrit dans le fichier. Le sommeil profond exige des phases complètes et cohérentes.">We keep the longest recorded sleep ending on each local date, even if it was a nap. Times use the record’s time zone when available and otherwise use the offsets in the file. Deep sleep requires complete, consistent stages.</p>
@@ -1907,7 +1931,7 @@ th {
    </div>
    <p data-fr="Chaque mesure utilise ses propres nuits disponibles. Le trait le plus long indique la valeur la plus haute de l’année pour cette mesure. La couleur et la longueur sont relatives à cette année.">Each measure uses its own recorded nights. The longest stroke marks the highest reading for the selected measure. Lengths and colors are relative to that year.</p>
    <p data-fr="Les heures sont regroupées autour de minuit ou de midi selon le plus grand intervalle sans mesure sur 24 heures. La comparaison prend le chemin le plus court sur le cadran.">Clock times are grouped by splitting the 24-hour clock at the largest gap between readings. Differences take the shortest way around the clock.</p>
-   <p data-fr="Pour afficher une heure habituelle, il faut que plus de 60 % des horaires du groupe se situent à trois heures ou moins de la médiane. Sinon, le lecteur indique « Variable » et garde toutes les nuits.">We show a typical time only if more than 60% of that group’s readings fall within three hours of the median. Otherwise we show “Varies” and keep all the nights.</p>
+   <p data-fr="Pour afficher une heure habituelle, il faut que plus de 60 % des horaires du groupe se situent à trois heures ou moins de la médiane. Sinon, le lecteur indique « Variable » et garde toutes les nuits.">We show a typical time only if more than 60% of that group’s readings fall within three hours of the median. Otherwise we show “Varies” and keep all the nights.</p>
    <p data-fr="Les valeurs centrales sont des médianes. Les écarts utilisent leurs valeurs arrondies et sont masqués si un groupe a moins de cinq nuits. Les samedis et dimanches du tableau comptent comme jours de fin de semaine.">The central values are medians. Changes use the rounded medians and are hidden with fewer than five readings in either group. Weekend nights are those dated Saturday or Sunday in the table.</p>
    <p data-fr="Les comparaisons sont descriptives. Elles n’établissent aucun lien de cause à effet.">Comparisons describe your records. They cannot tell you what caused a change.</p>
   </details>
@@ -1932,10 +1956,10 @@ th {
  <h2 id="help-title" data-fr="Obtenir mes données Oura">Get your Oura data</h2>
  <ol>
   <li><span data-fr="Connectez-vous au">Sign in to the</span> <a href="https://membership.ouraring.com/" rel="noreferrer" target="_blank">Oura Membership Hub <svg aria-hidden="true"><use href="#external"/></svg></a>. <span data-fr="Vous pouvez demander le fichier même sans abonnement actif.">You can request your file even without an active membership.</span></li>
-  <li data-fr="Dans le menu, sélectionnez « Exporter des données », puis « Demander vos données ». Le courriel d’Oura peut prendre jusqu’à dix jours.">In the menu, choose Export data, then Request your data. Oura will email you when it’s ready. It can take up to 10 days.</li>
+  <li data-fr="Dans le menu, sélectionnez « Exporter des données », puis « Demander vos données ». Le courriel d’Oura peut prendre jusqu’à dix jours.">In the menu, choose Export data, then Request your data. Oura will email you when it’s ready. It can take up to 10 days.</li>
   <li data-fr="Téléchargez l’archive depuis le portail et ouvrez-la ici. Si votre appareil l’a décompressée, choisissez App Data/sleepmodel.csv.">Download the ZIP from the Hub and open it here. If your device unzipped it, choose App Data/sleepmodel.csv.</li>
  </ol>
- <p><a href="https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data" rel="noreferrer" target="_blank"><span data-fr="Guide officiel Oura">Oura’s export guide</span> <svg aria-hidden="true"><use href="#external"/></svg></a></p>
+ <p><a id="oura-guide" href="https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data" rel="noreferrer" target="_blank"><span data-fr="Guide officiel Oura">Oura’s export guide</span> <svg aria-hidden="true"><use href="#external"/></svg></a></p>
  <p data-fr="En attendant, vous pouvez utiliser les nuits que votre bague a déjà envoyées à Santé sur votre iPhone.">While you wait, you can use nights your ring has already sent to Health on your iPhone.</p>
  <button class="apple-link" id="waiting-health"><span data-fr="Ouvrir un export Apple Santé">Use an Apple Health export</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
  <h3 data-fr="Vous avez déjà un fichier ?">Already have a file?</h3>
@@ -1949,7 +1973,7 @@ th {
   <p data-fr="Si votre bague enregistre déjà le sommeil dans Santé, vous pouvez utiliser ces relevés en attendant votre export Oura.">If your ring already saves sleep to Apple Health, you can use those readings while waiting for your Oura export.</p>
   <ol>
    <li data-fr="Sur l’iPhone, ouvrez Santé et touchez votre photo ou vos initiales.">Open Health on your iPhone and tap your picture or initials.</li>
-   <li data-fr="Choisissez « Exporter toutes les données Santé » et enregistrez le ZIP dans Fichiers.">Choose “Export All Health Data” and save the ZIP to Files.</li>
+   <li data-fr="Choisissez « Exporter toutes les données Santé » et enregistrez le ZIP dans Fichiers.">Choose “Export All Health Data” and save the ZIP to Files.</li>
   </ol>
   <p class="apple-warning" data-fr="Ce fichier contient tout votre dossier Santé. Le navigateur parcourt le XML sur votre appareil et ne retient que les relevés de sommeil. Rien n’est envoyé.">This file contains your entire Health history. Your browser scans the XML on this device and keeps only sleep records. Nothing is uploaded.</p>
   <p data-fr="Pour comparer votre bague et votre montre, sélectionnez deux sources après la lecture du fichier. Leurs mesures restent séparées. Les durées estimées peuvent différer des nuits Oura.">To compare your ring and watch, select two sources after opening the file. Their readings stay separate. Estimated durations can differ from Oura nights.</p>
@@ -2427,6 +2451,8 @@ const OuraRecords = (() => {
     }
 
     if (nights.size === 0) {
+      if (!skipped && format.source === "membership")
+        throw new Error("No main sleep in this export. Try a new export after your ring syncs a full night.");
       throw new Error(
         unproven > 0
           ? "The durations in this trends file do not match its bedtimes in seconds, so they cannot be read safely."
@@ -5263,6 +5289,10 @@ const yearFileMessage = (message, french) => {
       "The durations in this trends",
       "Les durées du fichier Trends ne correspondent pas aux horaires. Impossible de confirmer les unités.",
     ],
+    [
+      "No main sleep in this export",
+      "Aucune nuit principale dans cet export. Demandez un nouvel export après la synchronisation d’une nuit complète.",
+    ],
     ["No main sleep", "Aucune nuit principale avec une durée et une date au format AAAA-MM-JJ."],
     [
       "Health Connect backups",
@@ -5326,7 +5356,8 @@ const frenchLabels = {
   Close: "Fermer",
   "Poster preview": "Aperçu de l’affiche",
 };
-let fr = navigator.language?.toLowerCase().startsWith("fr") ?? false;
+let fr =
+  new URLSearchParams(location.search).get("lang") === "fr" || navigator.language?.toLowerCase().startsWith("fr");
 let fmt = YearFormat(fr);
 const t = (a, b) => fmt.t(a, b);
 let model = null,
@@ -5363,6 +5394,10 @@ function translate() {
     entry.setAttribute("aria-label", t(label, frenchLabels[label] ?? label));
   put("language", t("FR", "EN"));
   el("language").lang = t("fr", "en");
+  el("oura-guide").href = t(
+    "https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data",
+    "https://support.ouraring.com/hc/fr/articles/360025441594",
+  );
   el("language").setAttribute("aria-label", t("FR · Afficher en français", "EN · Switch to English"));
   if (model) render();
 }
@@ -5446,19 +5481,23 @@ function compare() {
     return;
   }
   const { earlier, selected, change } = comparison;
+  const noMatches = both && !selected.count;
+  el("periods").hidden = noMatches;
   put(
     "change",
-    comparison.ambiguous
-      ? t(
-          "Times vary too widely for a single typical time.",
-          "Les horaires sont trop dispersés pour donner une heure habituelle.",
-        )
-      : change === null
+    noMatches
+      ? t("No matching dates", "Aucune date commune")
+      : comparison.ambiguous
         ? t(
-            "A difference needs five measured nights in each period.",
-            "L’écart nécessite cinq nuits mesurées dans chaque période.",
+            "Times vary too widely for a single typical time.",
+            "Les horaires sont trop dispersés pour donner une heure habituelle.",
           )
-        : fmt.change(data.key, change),
+        : change === null
+          ? t(
+              "A difference needs five measured nights in each period.",
+              "L’écart nécessite cinq nuits mesurées dans chaque période.",
+            )
+          : fmt.change(data.key, change),
   );
   pair("periods", [
     [yearMode ? String(baseline) : fmt.span(earlier.from, earlier.to, history), earlier],
@@ -5473,17 +5512,22 @@ function compare() {
       );
   put(
     "range-note",
-    yearMode
-      ? interval + " · " + caption + "."
-      : history
-        ? t(
-            "Second half minus first half across all imported years. Choose a year above to compare matching dates.",
-            "Seconde moitié moins première moitié de tout l’historique. Sélectionnez une année ci-dessus pour comparer les dates communes.",
-          )
-        : t(
-            "The second half is compared with the first. Each uses its own median.",
-            "La seconde moitié est comparée à la première, selon la médiane de chacune.",
-          ),
+    noMatches
+      ? t(
+          "Choose History above to compare the first and second halves of your file.",
+          "Choisissez Historique ci-dessus pour comparer les deux moitiés de votre fichier.",
+        )
+      : yearMode
+        ? interval + " · " + caption + "."
+        : history
+          ? t(
+              "Second half minus first half across all imported years. The split uses calendar days, including gaps.",
+              "Seconde moitié moins première moitié de tout l’historique. Le découpage compte aussi les jours sans relevé.",
+            )
+          : t(
+              "The second half is compared with the first. Each uses its own median.",
+              "La seconde moitié est comparée à la première, selon la médiane de chacune.",
+            ),
   );
 }
 function renderInsights() {
@@ -5592,20 +5636,18 @@ function initialDate() {
 }
 function syncDate() {
   const chosen = data.days[pin];
-  const day = (chosen ?? initialDate()).day;
+  const { day, value } = chosen ?? initialDate();
   if (el("date").value !== day) el("date").value = day;
   el("back").disabled = day === data.days[0].day;
   el("next").disabled = day === data.days.at(-1).day;
   el("reset-view").disabled = pin < 0;
   put(
     "selected",
-    chosen
-      ? [
-          fmt.date(day, true),
-          fmt.metricLabels[data.key],
-          chosen.value == null ? t("No reading", "Sans relevé") : fmt.value(data.key, chosen.value),
-        ].join(" · ")
-      : "",
+    [
+      fmt.date(day, true),
+      fmt.metricLabels[data.key],
+      value == null ? t("No reading", "Sans relevé") : fmt.value(data.key, value),
+    ].join(" · "),
   );
 }
 function selectDay(index, event) {
@@ -5699,6 +5741,19 @@ el("night-download").onclick = () => {
   download(file, prefix + "-nights-" + data.year + ".csv");
 };
 
+function renderYearContext() {
+  const other = model.years.filter((year) => year !== data.year);
+  el("year-context").hidden = !other.length;
+  if (!other.length) return;
+  // The first days of January can hide almost the entire file on a phone.
+  // Counts here always describe nights in the file, independently of the metric.
+  const count = (year) => model.byYear.get(year).length;
+  const target = other.reduce((a, b) => (count(b) > count(a) ? b : a));
+  put("file-count", fmt.nights(model.days.size) + t(" in this file", " dans le fichier"));
+  put("other-year", t("View ", "Voir ") + target + " · " + fmt.nights(count(target)));
+  el("other-year").onclick = () => selectYear(target);
+}
+
 function render(focusMetric = false, savedRelation = null) {
   const keys = OuraYear.available(model, data.year);
   el("metrics").replaceChildren(
@@ -5726,6 +5781,7 @@ function render(focusMetric = false, savedRelation = null) {
       ? t("1 recorded night", "1 nuit mesurée")
       : t(valid.length + " of " + daySpan + " nights measured", valid.length + " nuits sur " + daySpan);
   put("coverage", span + " · " + coverage);
+  renderYearContext();
   el("oura-method").hidden = !!model.apple;
   el("apple-method").hidden = el("apple-report").hidden = !model.apple;
   el("hidden-clocks").hidden = !model.hiddenClocks;
@@ -5780,14 +5836,15 @@ function render(focusMetric = false, savedRelation = null) {
   syncDate();
   draw();
 }
-el("year").onchange = () => {
-  const year = Number(el("year").value);
+el("year").onchange = () => selectYear(Number(el("year").value));
+function selectYear(year) {
+  el("year").value = String(year);
   data = OuraYear.describe(model, year, OuraYear.available(model, year).includes(data.key) ? data.key : "sleep");
   pin = hover = -1;
   month = startingMonth();
   chosenBaseline = null;
   render();
-};
+}
 
 // Zoom automatically only when the entire history for the year fits in one
 // month. A single month of HRV should not hide eleven months of sleep.
@@ -5831,6 +5888,8 @@ action("clear", () => {
   sources.clear();
   relations.update(null, null, null);
   model = data = baseline = chosenBaseline = null;
+  el("other-year").onclick = null;
+  el("year-context").hidden = true;
   fmt = YearFormat(fr);
   pin = hover = month = -1;
   for (const name of [
@@ -5839,6 +5898,8 @@ action("clear", () => {
     "scope",
     "metrics",
     "coverage",
+    "file-count",
+    "other-year",
     "center-label",
     "center-value",
     "center-caption",

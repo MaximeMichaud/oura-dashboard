@@ -629,6 +629,122 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.waitForSelector("#stored");
       assert.equal(await page.inputValue("#baseline"), "history");
     });
+    await t.test("a single January night keeps December within reach on a phone", async () => {
+      const rows = ["day,type,total_sleep_duration,bedtime_start,bedtime_end"];
+      for (let i = 0; i < 20; i++) {
+        const at = (d) => new Date(Date.UTC(2026, 11, 13 + d)).toISOString().slice(0, 10);
+        rows.push([at(i), "long_sleep", i < 10 ? 25200 : 27000, at(i - 1) + "T23:10:00-05:00", at(i) + "T07:10:00-05:00"].join(","));
+      }
+      const file = { name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(rows.join("\n")) };
+      for (const width of [320, 390]) {
+        await page.setViewportSize({ width, height: 640 });
+        await page.goto(viewer.href);
+        await read(file);
+        await page.waitForSelector("#results");
+        assert.equal(await page.inputValue("#year"), "2027");
+        assert.equal(await label("#coverage"), "Jan 1 · 1 recorded night");
+        assert.equal(await label("#file-count"), "20 nights in this file");
+        const jump = page.locator("#other-year");
+        assert.equal(await jump.textContent(), "View 2026 · 19 nights");
+        const box = await jump.boundingBox();
+        assert.ok(box && box.y >= 0 && box.y + box.height < 640);
+        assert.equal(await label("#change"), "30 min longer");
+        assert.deepEqual(await groups(), ["10 nights", "10 nights"]);
+        assert.doesNotMatch(await label("#range-note"), /Choose a year/);
+        assert.match(await label("#selected"), /Jan 1, 2027.*7 h 30/);
+        assert.ok(await page.isVisible("#selected"));
+        await page.selectOption("#baseline", "2026");
+        assert.match(await label("#change"), /No matching dates/);
+        assert.match(await label("#range-note"), /History/);
+        assert.ok(await page.isHidden("#periods"));
+        await jump.tap();
+        assert.equal(await page.inputValue("#year"), "2026");
+        assert.equal(await jump.textContent(), "View 2027 · 1 night");
+        assert.match(await label("#selected"), /Dec 13, 2026.*7 h 00/);
+        await page.click("#next");
+        assert.match(await label("#selected"), /Dec 14, 2026.*7 h 00/);
+        await page.click("#night-table summary");
+        await page.locator("#night-table tbody tr").first().waitFor();
+        const csv = await getDownload(page, "#night-download", root);
+        assert.equal(csv.name, "oura-nights-2026.csv");
+        assert.equal(csv.bytes.toString().trim().split("\n").length, 20);
+        assert.doesNotMatch(csv.bytes.toString(), /2027-/);
+        await page.click("#export");
+        assert.match(await label("#file-info"), /20 nights/);
+        const saved = await getDownload(page, "#save-report", root);
+        const reopened = await context.newPage();
+        try {
+          await reopened.goto(pathToFileURL(saved.path).href);
+          await reopened.waitForSelector("#stored");
+          assert.equal(await reopened.inputValue("#year"), "2026");
+          assert.equal(await reopened.inputValue("#date"), "2026-12-14");
+          await reopened.click("#other-year");
+          assert.equal(await reopened.inputValue("#year"), "2027");
+          assert.equal(await reopened.innerText("#file-count"), "20 nights in this file");
+        } finally {
+          await reopened.close();
+        }
+        await page.click("#language");
+        assert.equal(await label("#file-count"), "20 nuits dans le fichier");
+        assert.equal(await jump.textContent(), "Voir 2027 · 1 nuit");
+        await jump.press("Enter");
+        assert.equal(await page.inputValue("#year"), "2027");
+        await fit(width);
+        await page.click("#clear");
+        assert.equal(await label("#file-count"), "");
+        assert.equal(await jump.textContent(), "");
+        await read({ ...file, buffer: Buffer.from(rows[0] + "\n" + rows.at(-1)) });
+        await page.waitForSelector("#results");
+        assert.ok(await page.isHidden("#year-context"));
+      }
+      await fit(1280);
+    });
+
+    await t.test("Apple Health groups the year by wake date and keeps the prior year reachable", async () => {
+      const nights = [
+        ["2026-12-29", "2026-12-30"],
+        ["2026-12-30", "2026-12-31"],
+        ["2026-12-31", "2027-01-01"],
+      ].map(([bed, wake]) => [
+        '<Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="Private watch"',
+        'value="HKCategoryValueSleepAnalysisAsleepCore"',
+        'startDate="' + bed + ' 23:00:00 -0500"',
+        'endDate="' + wake + ' 07:00:00 -0500"/>',
+      ].join(" "));
+      await page.goto(viewer.href);
+      await read({
+        name: "export.xml",
+        mimeType: "application/xml",
+        buffer: Buffer.from("<HealthData>" + nights.join("") + "</HealthData>"),
+      });
+      await page.click("#apple-confirm");
+      await page.waitForSelector("#apple-source");
+      await page.click("#apple-show");
+      await page.waitForSelector("#year-context");
+      assert.equal(await page.inputValue("#year"), "2027");
+      assert.equal(await label("#file-count"), "3 nights in this file");
+      assert.equal(await label("#other-year"), "View 2026 · 2 nights");
+      await page.click("#other-year");
+      assert.equal(await page.inputValue("#year"), "2026");
+      assert.equal(await label("#other-year"), "View 2027 · 1 night");
+      assert.doesNotMatch(await page.content(), /Private watch/);
+    });
+
+    await t.test("the French guide opens the French viewer and Oura instructions on an English device", async () => {
+      await page.goto(viewer.href + "?lang=fr#oura-export");
+      await page.waitForSelector("#help-dialog");
+      assert.equal(await page.getAttribute("html", "lang"), "fr");
+      const help = page.getByRole("link", { name: "Guide officiel Oura" });
+      assert.match(await help.getAttribute("href"), /^https:\/\/support\.ouraring\.com\/hc\/fr\//);
+      await page.keyboard.press("Escape");
+      await read({ name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from("day;type;total_sleep_duration\n") });
+      await page.waitForSelector("#notice");
+      assert.match(await label("#notice"), /synchronisation d’une nuit complète/);
+      await page.click("#language");
+      assert.equal(await page.getAttribute("html", "lang"), "en");
+      assert.match(await page.getAttribute("#oura-guide", "href"), /\/hc\/en-us\//);
+    });
+
     await t.test("New Year falls inside the comparison and UTC offsets are explained", async () => {
       await page.goto(viewer.href);
       const csv = ["day,type,total_sleep_duration,bedtime_start,bedtime_end"];

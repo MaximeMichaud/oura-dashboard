@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* See how many nights your file contains across years and open another year directly from the top of the sleep viewer. Check the reading for the date shown before moving the arrows.
 * Read the value of every slice in the legend, including small slices that cannot fit a label.
 * Keep steps and scores when an activity duration is missing or unreadable. See the measured times and which ones are missing in Activity.
 * Keep the import button in place while fonts load. Check the live connection instructions without losing the CSVs you selected.

@@ -1,6 +1,6 @@
 # Votre année de sommeil
 
-[Ouvrir le bilan](https://maximemichaud.github.io/oura-dashboard/) · [Synchroniser ma bague](#synchroniser-ma-bague) · [English](sleep-year.md)
+[Ouvrir le bilan](https://maximemichaud.github.io/oura-dashboard/?lang=fr) · [Synchroniser ma bague](#synchroniser-ma-bague) · [English](sleep-year.md)
 
 **Avez-vous dormi plus longtemps qu’aux mêmes dates l’an dernier ?** Ouvrez votre export Oura
 et choisissez deux années. Le lecteur conserve par défaut les dates mesurées les deux années.
@@ -12,9 +12,9 @@ Le graphique fonctionne dès la première nuit enregistrée.
 2. Dans le menu, choisissez **Exporter des données**, puis **Demander vos données**.
    [Oura indique](https://support.ouraring.com/hc/fr/articles/360025441594) que la demande est
    possible même sans abonnement actif. Le courriel peut mettre jusqu’à dix jours à arriver.
-3. Téléchargez le ZIP depuis le portail. Dans [le lecteur](https://maximemichaud.github.io/oura-dashboard/),
+3. Téléchargez le ZIP depuis le portail. Dans [le lecteur](https://maximemichaud.github.io/oura-dashboard/?lang=fr),
    choisissez **Ouvrir mon export** ou déposez le ZIP sur la page. S’il est déjà décompressé,
-   ouvrez `App Data/sleepmodel.csv`. Le bouton **FR** en haut de la page permet de passer au français.
+   ouvrez `App Data/sleepmodel.csv`. Le lien de ce guide ouvre le lecteur en français.
 
 Le lecteur utilise les mesures présentes dans votre fichier. Vous n’avez besoin ni de Docker ni de clé API.
 La synchronisation automatique du [tableau de bord complet](setup.md#authorize-oura) demande un compte Oura
@@ -63,7 +63,7 @@ dans le navigateur.
 1. Dans Santé sur l’iPhone, touchez votre photo ou vos initiales, puis
    [Exporter toutes les données Santé](https://support.apple.com/fr-ca/guide/iphone/iph5ede58c3d/ios).
    Enregistrez le ZIP dans un dossier privé. **Il contient l’ensemble de vos données Santé.**
-2. Choisissez [Ouvrir un export Apple Santé](https://maximemichaud.github.io/oura-dashboard/#apple-health).
+2. Choisissez [Ouvrir un export Apple Santé](https://maximemichaud.github.io/oura-dashboard/?lang=fr#apple-health).
    Sélectionnez le ZIP ou le fichier XML principal extrait de l’archive. Le navigateur parcourt le XML
    sur votre appareil et ne retient que les périodes de sommeil. Vous pouvez aussi utiliser
    [le lecteur hors ligne](#garder-le-contrôle-de-vos-données).
@@ -191,6 +191,16 @@ Déconnectez-vous, ouvrez `oura-sleep-viewer.html` dans un navigateur récent, p
 
 ## Lire le bilan
 
+Le lecteur ouvre l’année la plus récente qui contient une nuit mesurée. Si le fichier couvre
+plusieurs années, le premier décompte sous le titre concerne l’année affichée. La ligne suivante
+indique le total du fichier et propose un raccourci vers l’autre année qui compte le plus de nuits.
+Cliquez sur l’année dans le titre pour en choisir une autre. L’affiche et le CSV des nuits couvrent
+l’année affichée. **Enregistrer** conserve toutes les années dans le bilan HTML privé.
+
+La [journée de sommeil d’Oura](https://partnersupport.ouraring.com/hc/en-us/articles/29160913203219-Understanding-the-Different-Types-of-Oura-Days-in-Oura-API-Data)
+va de 18 h à 18 h. La date de la nuit est généralement celle du réveil. Un coucher à 23 h 10
+le 31 décembre peut donc figurer au 1er janvier.
+
 Chaque trait représente une nuit principale à sa date Oura ou, pour Apple Santé, la période retenue à sa date
 de réveil. Un repère gris indique une mesure absente.
 La couleur et la longueur sont relatives aux valeurs de l’année.
@@ -252,7 +262,7 @@ Lors d’un signalement, gardez vos fichiers et vos dates privées.
 Pour retrouver vos nuits, vos pas et vos scores automatiquement dans le tableau de bord, il faut un compte
 Oura et une application OAuth. À partir de la troisième génération de bagues,
 [Oura exige un abonnement actif pour accéder à son API](https://support.ouraring.com/hc/en-us/articles/4415266939155-The-Oura-API).
-Un export déjà téléchargé reste consultable dans le [lecteur](https://maximemichaud.github.io/oura-dashboard/).
+Un export déjà téléchargé reste consultable dans le [lecteur](https://maximemichaud.github.io/oura-dashboard/?lang=fr).
 
 Pour une **première installation** sur Linux ou macOS, utilisez Git, Docker Compose v2, Make et
 Python 3.10 ou une version plus récente. Sur l’ordinateur où vous ouvrirez le lien d’autorisation, lancez

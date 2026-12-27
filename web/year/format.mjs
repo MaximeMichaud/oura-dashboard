@@ -151,6 +151,10 @@ export const yearFileMessage = (message, french) => {
       "The durations in this trends",
       "Les durées du fichier Trends ne correspondent pas aux horaires. Impossible de confirmer les unités.",
     ],
+    [
+      "No main sleep in this export",
+      "Aucune nuit principale dans cet export. Demandez un nouvel export après la synchronisation d’une nuit complète.",
+    ],
     ["No main sleep", "Aucune nuit principale avec une durée et une date au format AAAA-MM-JJ."],
     [
       "Health Connect backups",

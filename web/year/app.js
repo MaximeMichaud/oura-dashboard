@@ -20,7 +20,8 @@ const frenchLabels = {
   Close: "Fermer",
   "Poster preview": "Aperçu de l’affiche",
 };
-let fr = navigator.language?.toLowerCase().startsWith("fr") ?? false;
+let fr =
+  new URLSearchParams(location.search).get("lang") === "fr" || navigator.language?.toLowerCase().startsWith("fr");
 let fmt = YearFormat(fr);
 const t = (a, b) => fmt.t(a, b);
 let model = null,
@@ -57,6 +58,10 @@ function translate() {
     entry.setAttribute("aria-label", t(label, frenchLabels[label] ?? label));
   put("language", t("FR", "EN"));
   el("language").lang = t("fr", "en");
+  el("oura-guide").href = t(
+    "https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data",
+    "https://support.ouraring.com/hc/fr/articles/360025441594",
+  );
   el("language").setAttribute("aria-label", t("FR · Afficher en français", "EN · Switch to English"));
   if (model) render();
 }
@@ -140,19 +145,23 @@ function compare() {
     return;
   }
   const { earlier, selected, change } = comparison;
+  const noMatches = both && !selected.count;
+  el("periods").hidden = noMatches;
   put(
     "change",
-    comparison.ambiguous
-      ? t(
-          "Times vary too widely for a single typical time.",
-          "Les horaires sont trop dispersés pour donner une heure habituelle.",
-        )
-      : change === null
+    noMatches
+      ? t("No matching dates", "Aucune date commune")
+      : comparison.ambiguous
         ? t(
-            "A difference needs five measured nights in each period.",
-            "L’écart nécessite cinq nuits mesurées dans chaque période.",
+            "Times vary too widely for a single typical time.",
+            "Les horaires sont trop dispersés pour donner une heure habituelle.",
           )
-        : fmt.change(data.key, change),
+        : change === null
+          ? t(
+              "A difference needs five measured nights in each period.",
+              "L’écart nécessite cinq nuits mesurées dans chaque période.",
+            )
+          : fmt.change(data.key, change),
   );
   pair("periods", [
     [yearMode ? String(baseline) : fmt.span(earlier.from, earlier.to, history), earlier],
@@ -167,17 +176,22 @@ function compare() {
       );
   put(
     "range-note",
-    yearMode
-      ? interval + " · " + caption + "."
-      : history
-        ? t(
-            "Second half minus first half across all imported years. Choose a year above to compare matching dates.",
-            "Seconde moitié moins première moitié de tout l’historique. Sélectionnez une année ci-dessus pour comparer les dates communes.",
-          )
-        : t(
-            "The second half is compared with the first. Each uses its own median.",
-            "La seconde moitié est comparée à la première, selon la médiane de chacune.",
-          ),
+    noMatches
+      ? t(
+          "Choose History above to compare the first and second halves of your file.",
+          "Choisissez Historique ci-dessus pour comparer les deux moitiés de votre fichier.",
+        )
+      : yearMode
+        ? interval + " · " + caption + "."
+        : history
+          ? t(
+              "Second half minus first half across all imported years. The split uses calendar days, including gaps.",
+              "Seconde moitié moins première moitié de tout l’historique. Le découpage compte aussi les jours sans relevé.",
+            )
+          : t(
+              "The second half is compared with the first. Each uses its own median.",
+              "La seconde moitié est comparée à la première, selon la médiane de chacune.",
+            ),
   );
 }
 function renderInsights() {
@@ -286,20 +300,18 @@ function initialDate() {
 }
 function syncDate() {
   const chosen = data.days[pin];
-  const day = (chosen ?? initialDate()).day;
+  const { day, value } = chosen ?? initialDate();
   if (el("date").value !== day) el("date").value = day;
   el("back").disabled = day === data.days[0].day;
   el("next").disabled = day === data.days.at(-1).day;
   el("reset-view").disabled = pin < 0;
   put(
     "selected",
-    chosen
-      ? [
-          fmt.date(day, true),
-          fmt.metricLabels[data.key],
-          chosen.value == null ? t("No reading", "Sans relevé") : fmt.value(data.key, chosen.value),
-        ].join(" · ")
-      : "",
+    [
+      fmt.date(day, true),
+      fmt.metricLabels[data.key],
+      value == null ? t("No reading", "Sans relevé") : fmt.value(data.key, value),
+    ].join(" · "),
   );
 }
 function selectDay(index, event) {
@@ -393,6 +405,19 @@ el("night-download").onclick = () => {
   download(file, prefix + "-nights-" + data.year + ".csv");
 };
 
+function renderYearContext() {
+  const other = model.years.filter((year) => year !== data.year);
+  el("year-context").hidden = !other.length;
+  if (!other.length) return;
+  // The first days of January can hide almost the entire file on a phone.
+  // Counts here always describe nights in the file, independently of the metric.
+  const count = (year) => model.byYear.get(year).length;
+  const target = other.reduce((a, b) => (count(b) > count(a) ? b : a));
+  put("file-count", fmt.nights(model.days.size) + t(" in this file", " dans le fichier"));
+  put("other-year", t("View ", "Voir ") + target + " · " + fmt.nights(count(target)));
+  el("other-year").onclick = () => selectYear(target);
+}
+
 function render(focusMetric = false, savedRelation = null) {
   const keys = OuraYear.available(model, data.year);
   el("metrics").replaceChildren(
@@ -420,6 +445,7 @@ function render(focusMetric = false, savedRelation = null) {
       ? t("1 recorded night", "1 nuit mesurée")
       : t(valid.length + " of " + daySpan + " nights measured", valid.length + " nuits sur " + daySpan);
   put("coverage", span + " · " + coverage);
+  renderYearContext();
   el("oura-method").hidden = !!model.apple;
   el("apple-method").hidden = el("apple-report").hidden = !model.apple;
   el("hidden-clocks").hidden = !model.hiddenClocks;
@@ -474,14 +500,15 @@ function render(focusMetric = false, savedRelation = null) {
   syncDate();
   draw();
 }
-el("year").onchange = () => {
-  const year = Number(el("year").value);
+el("year").onchange = () => selectYear(Number(el("year").value));
+function selectYear(year) {
+  el("year").value = String(year);
   data = OuraYear.describe(model, year, OuraYear.available(model, year).includes(data.key) ? data.key : "sleep");
   pin = hover = -1;
   month = startingMonth();
   chosenBaseline = null;
   render();
-};
+}
 
 // Zoom automatically only when the entire history for the year fits in one
 // month. A single month of HRV should not hide eleven months of sleep.
@@ -525,6 +552,8 @@ action("clear", () => {
   sources.clear();
   relations.update(null, null, null);
   model = data = baseline = chosenBaseline = null;
+  el("other-year").onclick = null;
+  el("year-context").hidden = true;
   fmt = YearFormat(fr);
   pin = hover = month = -1;
   for (const name of [
@@ -533,6 +562,8 @@ action("clear", () => {
     "scope",
     "metrics",
     "coverage",
+    "file-count",
+    "other-year",
     "center-label",
     "center-value",
     "center-caption",

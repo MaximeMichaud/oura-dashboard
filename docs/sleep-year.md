@@ -186,6 +186,15 @@ directly from disk. No local web server is needed.
 
 ## Read the chart
 
+The viewer opens the most recent year with a measured night. If your file crosses New Year,
+the count below the title covers the selected year. The next line gives the total for the file
+and a shortcut to the other year with the most nights. Use the year in the title to pick any year.
+The poster and nightly CSV cover the selected year. **Save** keeps all years in the private HTML report.
+
+Oura’s [sleep day](https://partnersupport.ouraring.com/hc/en-us/articles/29160913203219-Understanding-the-Different-Types-of-Oura-Days-in-Oura-API-Data)
+runs from 6 pm to 6 pm. The file usually dates a main night by the morning you woke up.
+For example, a bedtime of 11:10 pm on December 31 can appear under January 1.
+
 Each stroke represents one main sleep on its Oura date, or one estimated period on its wake date
 for an Apple Health export. A short gray mark means the selected
 measure is absent. Longer strokes show higher values within that year. Colors use the year's

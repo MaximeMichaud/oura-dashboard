@@ -9,7 +9,7 @@ const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto" }).
 const through = process.argv[2] ?? today;
 if (through > today || process.argv.length > 3)
   throw new Error("Use node scripts/capture-year.mjs [YYYY-MM-DD] with a date no later than today.");
-const { year, count, paired, buffer } = sleepYearExample(through);
+const { year, count, previousCount, paired, buffer } = sleepYearExample(through);
 
 const path = (name) => fileURLToPath(new URL("../" + name, import.meta.url));
 const browser = await chromium.launch({ headless: true });
@@ -46,6 +46,8 @@ try {
   await page.locator("#picker").setInputFiles({ name: "test.csv", mimeType: "text/csv", buffer });
   await page.locator("#results").waitFor();
   assert.equal(await page.inputValue("#year"), String(year));
+  assert.equal(await page.textContent("#file-count"), (previousCount + count) + " nights in this file");
+  assert.equal(await page.textContent("#other-year"), "View " + (year - 1) + " · " + previousCount + " nights");
   if (paired >= 5) {
     assert.equal(await page.inputValue("#baseline"), String(year - 1));
     assert.ok(await page.isChecked("#matched"));
@@ -55,9 +57,13 @@ try {
   await page.mouse.move(0, 0);
   const clip = await page.evaluate(() => {
     const start = document.querySelector("#results").getBoundingClientRect().top;
-    const end = document.querySelector(".months-section").getBoundingClientRect().bottom;
+    const end = Math.max(
+      document.querySelector(".months-section").getBoundingClientRect().bottom,
+      document.querySelector("#selected").getBoundingClientRect().bottom,
+    );
     return { x: 0, y: start, width: window.innerWidth, height: Math.ceil(end - start) + 32 };
   });
+  assert.ok(clip.y >= 0 && clip.y + clip.height <= page.viewportSize().height);
   await page.screenshot({ path: path("docs/images/sleep-year.png"), clip });
   await page.locator("#relations summary").click();
   await page.selectOption("#relation-x", "wake");

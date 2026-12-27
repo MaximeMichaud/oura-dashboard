@@ -69,6 +69,7 @@ export function sleepYearExample(through) {
   }
   return {
     year,
+    previousCount: dates[0].size,
     count: dates[1].size,
     paired: [...dates[1]].filter((day) => dates[0].has(day)).length,
     buffer: Buffer.from(rows.join("\n")),

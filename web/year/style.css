@@ -662,6 +662,26 @@ input[type="checkbox"] {
   margin-top: 8px;
   font-size: 0.955rem;
 }
+#year-context {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 16px;
+  margin-top: 6px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+#other-year {
+  color: var(--mint);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#selected {
+  display: block;
+  margin-top: 8px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
 .year-picker {
   position: relative;
   color: var(--mint);

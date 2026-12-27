@@ -70,7 +70,8 @@ async function rejects(input, pattern) {
 
 test("the page can inline the module as a plain script", async () => {
   const source = await readFile(SOURCE, "utf8");
-  assert.equal(source.match(/\bexport\s/g).length, 1);
+  // Count declarations, leaving the word “export” in reader messages alone.
+  assert.equal(source.match(/^\s*export\s/gm)?.length, 1);
   assert.doesNotMatch(source, /^\s*import\b|import\s*\(|<\/script|<!--/m);
   const code = source.replace(/^export /m, "");
   const names = code.split("\n").filter((line) => /^(const|let|var|function|class|async)\b/.test(line));
@@ -447,9 +448,9 @@ test("other files are refused in plain words without quoting them", async () => 
   await rejects("day,sleep_minutes\n2023-11-05,420\n", /not a supported sleep CSV/);
   await rejects('[{"day":"2023-11-05","sleep_minutes":420}]', /not a supported sleep CSV/);
   await rejects("day;day;type;total_sleep_duration\n", /repeats a column/);
-  await rejects("day;type;total_sleep_duration\n", /No main sleep/);
-  await rejects("day;type;total_sleep_duration\nprivate;long_sleep;25200\n", /No main sleep/);
-  await rejects("day;type;total_sleep_duration\n2023-11-05;late_nap;3600\n", /No main sleep/);
+  await rejects("day;type;total_sleep_duration\n", /No main sleep.*syncs a full night/);
+  await rejects("day;type;total_sleep_duration\nprivate;long_sleep;25200\n", /No main sleep.*YYYY-MM-DD/);
+  await rejects("day;type;total_sleep_duration\n2023-11-05;late_nap;3600\n", /No main sleep.*syncs a full night/);
   const start = "day;type;total_sleep_duration;note\n2023-11-05;long_sleep;25200;";
   await rejects(`${start}"private`, /damaged or incomplete/);
   await rejects(`${start}"private" text\n`, /damaged or incomplete/);

@@ -113,6 +113,8 @@ export const OuraRecords = (() => {
     }
 
     if (nights.size === 0) {
+      if (!skipped && format.source === "membership")
+        throw new Error("No main sleep in this export. Try a new export after your ring syncs a full night.");
       throw new Error(
         unproven > 0
           ? "The durations in this trends file do not match its bedtimes in seconds, so they cannot be read safely."
