@@ -3,17 +3,21 @@
   "editable": true,
   "graphTooltip": 1,
   "id": null,
-  "links": [{"title": "Overview", "type": "link", "url": "/d/oura-overview", "icon": "dashboard"}, {"title": "Context", "type": "link", "url": "/d/oura-context", "icon": "dashboard"}, {"title": "Ring", "type": "link", "url": "/d/oura-ring", "icon": "dashboard"}],
+  "links": [
+    {"title": "Overview", "type": "link", "url": "/d/oura-overview", "icon": "dashboard"},
+    {"title": "Sleep", "type": "link", "url": "/d/oura-sleep", "icon": "dashboard"},
+    {"type": "dashboards", "title": "All dashboards", "tags": ["oura"], "asDropdown": true}
+  ],
   "panels": [
     {
-      "id": 1, "title": "Latest Heart Rate", "type": "stat", "gridPos": {"x": 0, "y": 0, "w": 6, "h": 4},
+      "id": 1, "title": "Latest HR", "type": "stat", "gridPos": {"x": 0, "y": 0, "w": 6, "h": 4},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "oura-pg"},
       "targets": [{"refId": "A", "format": "table", "rawSql": "SELECT bpm FROM heartrate WHERE $__timeFilter(timestamp) ORDER BY timestamp DESC LIMIT 1"}],
       "fieldConfig": {"defaults": {"unit": "bpm", "color": {"mode": "fixed", "fixedColor": "red"}}, "overrides": []},
       "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}}
     },
     {
-      "id": 2, "title": "Average Heart Rate", "type": "stat", "gridPos": {"x": 6, "y": 0, "w": 6, "h": 4},
+      "id": 2, "title": "Average HR", "type": "stat", "gridPos": {"x": 6, "y": 0, "w": 6, "h": 4},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "oura-pg"},
       "targets": [{"refId": "A", "format": "table", "rawSql": "SELECT AVG(bpm)::numeric(5,1) AS bpm FROM heartrate WHERE $__timeFilter(timestamp)"}],
       "fieldConfig": {"defaults": {"unit": "bpm", "color": {"mode": "fixed", "fixedColor": "blue"}}, "overrides": []},
@@ -52,12 +56,12 @@
       "options": {"legend": {"displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "multi"}}
     },
     {
-      "id": 6, "title": "Samples by Source", "type": "piechart", "gridPos": {"x": 18, "y": 4, "w": 6, "h": 9},
+      "id": 6, "title": "Sample Counts", "type": "piechart", "gridPos": {"x": 18, "y": 4, "w": 6, "h": 9},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "oura-pg"},
       "targets": [{"refId": "A", "format": "table", "rawSql": "SELECT source, COUNT(*) AS samples FROM heartrate WHERE $__timeFilter(timestamp) GROUP BY source ORDER BY samples DESC"}],
       "transformations": [{"id": "rowsToFields", "options": {}}],
       "fieldConfig": {
-        "defaults": {"unit": "short"},
+        "defaults": {"unit": "none", "decimals": 0},
         "overrides": [
           {"matcher": {"id": "byName", "options": "awake"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#7EB2DD"}}]},
           {"matcher": {"id": "byName", "options": "live"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#17BECF"}}]},
@@ -67,7 +71,7 @@
           {"matcher": {"id": "byName", "options": "workout"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#FF7F0E"}}]}
         ]
       },
-      "options": {"displayLabels": ["name", "percent"], "legend": {"displayMode": "list", "placement": "bottom"}, "pieType": "donut", "reduceOptions": {"calcs": ["lastNotNull"], "values": false}}
+      "options": {"displayLabels": [], "legend": {"displayMode": "table", "placement": "bottom", "values": ["value", "percent"]}, "pieType": "donut", "reduceOptions": {"calcs": ["lastNotNull"], "values": false}}
     },
     {
       "id": 7, "title": "Daily Heart Rate Range", "type": "timeseries", "gridPos": {"x": 0, "y": 13, "w": 24, "h": 8},

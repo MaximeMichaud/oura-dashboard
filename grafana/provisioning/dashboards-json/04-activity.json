@@ -271,7 +271,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, steps as \"Steps\" FROM daily_activity WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, steps as \"Steps\" FROM daily_activity WHERE day BETWEEN GREATEST(($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date, ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date - 29) AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
           "format": "time_series"
         }
       ],
@@ -301,7 +301,8 @@
         "overrides": []
       },
       "options": {
-        "xTickLabelRotation": -45,
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 44,
         "showValue": "never",
         "barWidth": 0.8,
         "groupWidth": 0.7,
@@ -319,7 +320,7 @@
     },
     {
       "id": 6,
-      "title": "Activity Breakdown",
+      "title": "Activity Mix",
       "type": "piechart",
       "gridPos": {
         "x": 12,
@@ -1010,7 +1011,7 @@
     },
     {
       "id": 14,
-      "title": "Activity Score Trend",
+      "title": "Score Trend",
       "type": "timeseries",
       "gridPos": {
         "x": 18,
@@ -1198,7 +1199,7 @@
     },
     {
       "id": 17,
-      "title": "Workout Activity Types",
+      "title": "Workout Types",
       "type": "piechart",
       "gridPos": {
         "x": 12,
@@ -1217,36 +1218,24 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT initcap(replace(activity, '_', ' ')) as \"Activity\", count(*) as \"Count\" FROM workout WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date GROUP BY activity ORDER BY count(*) DESC",
+          "rawSql": "SELECT COALESCE(NULLIF(initcap(replace(activity, '_', ' ')), ''), 'Unknown') as \"Activity\", count(*) as \"Count\" FROM workout WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date GROUP BY 1 ORDER BY count(*) DESC, 1",
           "format": "table"
         }
       ],
+      "transformations": [{"id": "rowsToFields", "options": {}}],
       "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          }
-        },
+        "defaults": {"color": {"mode": "palette-classic"}},
         "overrides": []
       },
       "options": {
-        "reduceOptions": {
-          "values": true,
-          "calcs": [],
-          "fields": "/^Count$/"
-        },
+        "reduceOptions": {"values": false, "calcs": ["lastNotNull"]},
         "pieType": "donut",
-        "tooltip": { "mode": "single", "sort": "none" },
-        "legend": {
-          "displayMode": "list",
-          "placement": "right",
-          "values": ["value", "percent"]
-        }
+        "legend": {"displayMode": "table", "placement": "bottom", "values": ["value", "percent"]}
       }
     },
     {
       "id": 18,
-      "title": "Workout Duration Trend",
+      "title": "Workout Time",
       "type": "timeseries",
       "gridPos": {
         "x": 18,
@@ -1477,41 +1466,9 @@
     "list": []
   },
   "links": [
-    {
-      "title": "Overview",
-      "type": "link",
-      "url": "/d/oura-overview",
-      "icon": "dashboard",
-      "tooltip": "Overview"
-    },
-    {
-      "title": "Sleep",
-      "type": "link",
-      "url": "/d/oura-sleep",
-      "icon": "dashboard",
-      "tooltip": "Sleep"
-    },
-    {
-      "title": "Readiness",
-      "type": "link",
-      "url": "/d/oura-readiness",
-      "icon": "dashboard",
-      "tooltip": "Readiness"
-    },
-    {
-      "title": "Activity",
-      "type": "link",
-      "url": "/d/oura-activity",
-      "icon": "dashboard",
-      "tooltip": "Activity"
-    },
-    {
-      "title": "Body",
-      "type": "link",
-      "url": "/d/oura-body",
-      "icon": "dashboard",
-      "tooltip": "Body"
-    }
+    {"title": "Overview", "type": "link", "url": "/d/oura-overview", "icon": "dashboard"},
+    {"title": "Sleep", "type": "link", "url": "/d/oura-sleep", "icon": "dashboard"},
+    {"type": "dashboards", "title": "All dashboards", "tags": ["oura"], "asDropdown": true}
   ],
   "liveNow": false,
   "version": 1

@@ -73,6 +73,30 @@ class TestDatasourceRefs:
 
 
 class TestPanelIntegrity:
+    def test_slice_values_are_readable_without_hover(self, loaded_dashboards):
+        for dash in loaded_dashboards:
+            for panel in dash["panels"]:
+                if panel["type"] != "piechart":
+                    continue
+                legend = panel["options"]["legend"]
+                assert legend["displayMode"] == "table"
+                assert legend["placement"] == "bottom"
+                assert {"value", "percent"} <= set(legend["values"])
+
+    def test_panels_fit_the_grid_without_overlap(self, loaded_dashboards):
+        for dash in loaded_dashboards:
+            occupied = {}
+            for panel in dash["panels"]:
+                box = panel["gridPos"]
+                x, y, width, height = (box[key] for key in ("x", "y", "w", "h"))
+                label = f"{dash['uid']} panel {panel['id']}"
+                assert 0 <= x < x + width <= 24 and y >= 0 and height > 0, label
+                for column in range(x, x + width):
+                    for row in range(y, y + height):
+                        cell = (column, row)
+                        assert cell not in occupied, f"{label} overlaps {occupied[cell]}"
+                        occupied[cell] = label
+
     def test_all_panels_have_titles(self, loaded_dashboards, dashboard_files):
         for dash, f in zip(loaded_dashboards, dashboard_files):
             for panel in dash["panels"]:
@@ -141,6 +165,46 @@ def interpolate_dashboard_sql(sql, start, end, display_timezone):
         lambda match: f"{match[1]} BETWEEN '{start_instant.isoformat()}' AND '{end_instant.isoformat()}'",
         sql,
     )
+
+
+@pytest.mark.parametrize(
+    ("uid", "number", "table", "metric", "days"),
+    [
+        ("oura-overview", 10, "daily_activity", "steps", 30),
+        ("oura-activity", 5, "daily_activity", "steps", 30),
+        ("oura-readiness", 3, "daily_readiness", "score", 7),
+    ],
+)
+@pytest.mark.parametrize(
+    ("end", "zone"),
+    [
+        (date(2026, 3, 10), "America/Toronto"),
+        (date(2026, 11, 3), "America/Toronto"),
+        (date(2027, 1, 1), "Pacific/Kiritimati"),
+    ],
+)
+def test_fixed_windows_count_local_dates_including_the_end_date(
+    dashboard_connection, loaded_dashboards, uid, number, table, metric, days, end, zone
+):
+    # Grafana's relative range starts N days ago. Including both endpoints
+    # unchanged would return N + 1 calendar dates when today has a reading.
+    start = end - timedelta(days=days)
+    dashboard_connection.exec_driver_sql(f"CREATE TEMP TABLE {table} (day date, {metric} int) ON COMMIT DROP")
+    dashboard_connection.exec_driver_sql(
+        f"INSERT INTO {table} SELECT DATE '{start}' + i, i FROM generate_series(0, {days + 1}) AS i"
+    )
+    sql = dashboard_sql(loaded_dashboards, uid, number, start.isoformat(), end.isoformat(), zone)
+    rows = dashboard_connection.exec_driver_sql(sql).all()
+    assert [(when.astimezone(ZoneInfo(zone)).date(), value) for when, value in rows] == [
+        (start + timedelta(days=i), i) for i in range(1, days + 1)
+    ]
+    # A narrower absolute range should stay narrow. If the end date is
+    # missing, do not pull in another date to fill its place.
+    yesterday = end - timedelta(days=1)
+    short = dashboard_sql(loaded_dashboards, uid, number, yesterday.isoformat(), end.isoformat(), zone)
+    assert [row[1] for row in dashboard_connection.exec_driver_sql(short)] == [days - 1, days]
+    dashboard_connection.exec_driver_sql(f"DELETE FROM {table} WHERE day = DATE '{end}'")
+    assert [row[1] for row in dashboard_connection.exec_driver_sql(sql)] == list(range(1, days))
 
 
 SNAPSHOT_TABLES = {
@@ -322,6 +386,44 @@ def test_daily_series_uses_selected_civil_days_and_local_midnight(
     for row, day in zip(rows, ["2026-10-01", "2026-10-02"]):
         expected = datetime.combine(datetime.fromisoformat(day).date(), time.min, ZoneInfo(display_timezone))
         assert row[0] == expected
+
+
+@pytest.mark.parametrize(
+    ("uid", "number", "table", "column", "values", "expected"),
+    [
+        (
+            "oura-activity",
+            17,
+            "workout",
+            "activity",
+            ("brisk_walk", "Brisk Walk", "run", "run"),
+            {"Brisk Walk", "Run", "Unknown"},
+        ),
+        (
+            "oura-context",
+            4,
+            "session",
+            "type",
+            ("meditation", "meditation", "breathing", "breathing"),
+            {"meditation", "breathing", "unknown"},
+        ),
+    ],
+)
+def test_equal_counts_keep_distinct_named_slices(
+    dashboard_connection, loaded_dashboards, uid, number, table, column, values, expected
+):
+    # Give Grafana one field per label. A single numeric field can give
+    # multiple rows with the same count an identical pie slice color.
+    dash = next(d for d in loaded_dashboards if d["uid"] == uid)
+    panel = next(p for p in dash["panels"] if p["id"] == number)
+    assert panel["transformations"][0]["id"] == "rowsToFields"
+    assert panel["options"]["reduceOptions"]["values"] is False
+    dashboard_connection.exec_driver_sql(f"CREATE TEMP TABLE {table} (day date, {column} text) ON COMMIT DROP")
+    dashboard_connection.exec_driver_sql(
+        f"INSERT INTO {table} VALUES ('2026-10-01', %s)", [(value,) for value in (*values, None, "")]
+    )
+    rows = dashboard_connection.exec_driver_sql(dashboard_sql(loaded_dashboards, uid, number)).all()
+    assert sorted(rows) == sorted((label, 2) for label in expected)
 
 
 def test_cardio_algorithm_covers_only_reported_days_in_local_time(dashboard_connection, loaded_dashboards):

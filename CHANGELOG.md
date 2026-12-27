@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* Reach all eight Grafana dashboards from any view. Read the full card titles and follow the dates on the steps charts.
+* Read counts and percentages under the workout, session and heart rate charts in Grafana. Categories with equal counts now have distinct slices.
+* Count the end date as part of the 30 days of steps and seven days of readiness in Grafana.
+* Skip Grafana's suggested plugin downloads on fresh installations. Existing plugins stay in place.
 * Compare HRV using unrounded averages and check up to a year of earlier nights when a short comparison has gaps.
 * Round average sleep directly to minutes in Overview, terminal tables and printable reports. Keep the average marker inside the measured range.
 * See how many nights your file contains across years and open another year directly from the top of the sleep viewer. Check the reading for the date shown before moving the arrows.

@@ -294,6 +294,11 @@ read endpoint in the [Oura V2 OpenAPI 1.44 schema](https://cloud.ouraring.com/v2
 
 ## How to read the dashboards
 
+In Grafana, **All dashboards** lists the other seven views. The steps charts in Overview and
+Activity show up to 30 calendar dates. The short readiness trend shows up to seven. Both windows
+include the end date in the dashboard's time zone. Today's reading can still change. A shorter
+absolute date range limits these charts to the dates you select.
+
 Sleep uses the longest measured `long_sleep` session on each Oura day. The session ID breaks ties.
 The timeline includes awake stages at both ends of the night. HR and HRV keep their own sampling
 intervals. [Check a reading in Streamlit](exports.md#check-a-nighttime-reading) for its exact time and stage.

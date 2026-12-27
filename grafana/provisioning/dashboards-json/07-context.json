@@ -1,6 +1,10 @@
 {
   "annotations": {"list": []}, "editable": true, "graphTooltip": 1, "id": null,
-  "links": [{"title": "Overview", "type": "link", "url": "/d/oura-overview", "icon": "dashboard"}, {"title": "Heart Rate", "type": "link", "url": "/d/oura-heart-rate", "icon": "dashboard"}, {"title": "Ring", "type": "link", "url": "/d/oura-ring", "icon": "dashboard"}],
+  "links": [
+    {"title": "Overview", "type": "link", "url": "/d/oura-overview", "icon": "dashboard"},
+    {"title": "Sleep", "type": "link", "url": "/d/oura-sleep", "icon": "dashboard"},
+    {"type": "dashboards", "title": "All dashboards", "tags": ["oura"], "asDropdown": true}
+  ],
   "panels": [
     {
       "id": 1, "title": "Sessions", "type": "stat", "gridPos": {"x": 0, "y": 0, "w": 8, "h": 4},
@@ -23,8 +27,10 @@
     {
       "id": 4, "title": "Sessions by Type", "type": "piechart", "gridPos": {"x": 0, "y": 4, "w": 8, "h": 8},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "oura-pg"},
-      "targets": [{"refId": "A", "format": "table", "rawSql": "SELECT COALESCE(type, 'unknown') AS type, COUNT(*) AS sessions FROM session WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date GROUP BY type"}],
-      "fieldConfig": {"defaults": {}, "overrides": []}, "options": {"displayLabels": ["name", "percent"], "pieType": "donut", "legend": {"displayMode": "list", "placement": "bottom"}, "reduceOptions": {"calcs": ["lastNotNull"], "values": true}}
+      "targets": [{"refId": "A", "format": "table", "rawSql": "SELECT COALESCE(NULLIF(type, ''), 'unknown') AS type, COUNT(*) AS sessions FROM session WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date GROUP BY 1 ORDER BY 1"}],
+      "transformations": [{"id": "rowsToFields", "options": {}}],
+      "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}}, "overrides": []},
+      "options": {"displayLabels": [], "pieType": "donut", "legend": {"displayMode": "table", "placement": "bottom", "values": ["value", "percent"]}, "reduceOptions": {"calcs": ["lastNotNull"], "values": false}}
     },
     {
       "id": 5, "title": "Recent Sessions", "type": "table", "gridPos": {"x": 8, "y": 4, "w": 16, "h": 8},

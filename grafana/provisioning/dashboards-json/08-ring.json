@@ -1,6 +1,10 @@
 {
   "annotations": {"list": []}, "editable": true, "graphTooltip": 1, "id": null,
-  "links": [{"title": "Overview", "type": "link", "url": "/d/oura-overview", "icon": "dashboard"}, {"title": "Heart Rate", "type": "link", "url": "/d/oura-heart-rate", "icon": "dashboard"}, {"title": "Context", "type": "link", "url": "/d/oura-context", "icon": "dashboard"}],
+  "links": [
+    {"title": "Overview", "type": "link", "url": "/d/oura-overview", "icon": "dashboard"},
+    {"title": "Sleep", "type": "link", "url": "/d/oura-sleep", "icon": "dashboard"},
+    {"type": "dashboards", "title": "All dashboards", "tags": ["oura"], "asDropdown": true}
+  ],
   "panels": [
     {
       "id": 1, "title": "Latest Battery", "type": "stat", "gridPos": {"x": 0, "y": 0, "w": 6, "h": 4},

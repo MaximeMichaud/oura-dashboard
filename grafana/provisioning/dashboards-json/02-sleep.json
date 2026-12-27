@@ -22,8 +22,8 @@
       "title": "Total Sleep",
       "type": "stat",
       "gridPos": {
-        "h": 4,
-        "w": 4,
+        "h": 3,
+        "w": 8,
         "x": 0,
         "y": 0
       },
@@ -83,9 +83,9 @@
       "title": "Efficiency",
       "type": "stat",
       "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 4,
+        "h": 3,
+        "w": 8,
+        "x": 8,
         "y": 0
       },
       "datasource": {
@@ -151,9 +151,9 @@
       "title": "Avg HRV",
       "type": "stat",
       "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 8,
+        "h": 3,
+        "w": 8,
+        "x": 16,
         "y": 0
       },
       "datasource": {
@@ -212,10 +212,10 @@
       "title": "Lowest HR",
       "type": "stat",
       "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 12,
-        "y": 0
+        "h": 3,
+        "w": 8,
+        "x": 0,
+        "y": 3
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -273,10 +273,10 @@
       "title": "Latency",
       "type": "stat",
       "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 16,
-        "y": 0
+        "h": 3,
+        "w": 8,
+        "x": 8,
+        "y": 3
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -331,13 +331,13 @@
     },
     {
       "id": 6,
-      "title": "Avg Breathing (br/min)",
+      "title": "Avg Breathing Rate",
       "type": "stat",
       "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 20,
-        "y": 0
+        "h": 3,
+        "w": 8,
+        "x": 16,
+        "y": 3
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -356,7 +356,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "suffix: br/min",
           "color": {
             "fixedColor": "#17BECF",
             "mode": "fixed"
@@ -399,7 +399,7 @@
         "h": 10,
         "w": 8,
         "x": 0,
-        "y": 4
+        "y": 6
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -522,7 +522,7 @@
         "h": 10,
         "w": 16,
         "x": 8,
-        "y": 4
+        "y": 6
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -676,7 +676,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 14
+        "y": 16
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -766,7 +766,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 22
+        "y": 24
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -866,7 +866,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 22
+        "y": 24
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -965,7 +965,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 30
+        "y": 32
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -1101,7 +1101,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 30
+        "y": 32
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -1195,7 +1195,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 30
+        "y": 32
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -1299,7 +1299,7 @@
         "h": 6,
         "w": 24,
         "x": 0,
-        "y": 38
+        "y": 40
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -1407,7 +1407,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 44
+        "y": 46
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -1536,7 +1536,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 44
+        "y": 46
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -1621,7 +1621,7 @@
         "h": 4,
         "w": 6,
         "x": 0,
-        "y": 52
+        "y": 54
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -1663,13 +1663,13 @@
     },
     {
       "id": 19,
-      "title": "Bedtime Recommendation",
+      "title": "Bedtime Advice",
       "type": "stat",
       "gridPos": {
         "h": 4,
         "w": 6,
         "x": 6,
-        "y": 52
+        "y": 54
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -1717,7 +1717,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 52
+        "y": 54
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -1830,41 +1830,9 @@
     ]
   },
   "links": [
-    {
-      "title": "Overview",
-      "type": "link",
-      "url": "/d/oura-overview",
-      "icon": "dashboard",
-      "tooltip": "Overview"
-    },
-    {
-      "title": "Sleep",
-      "type": "link",
-      "url": "/d/oura-sleep",
-      "icon": "dashboard",
-      "tooltip": "Sleep"
-    },
-    {
-      "title": "Readiness",
-      "type": "link",
-      "url": "/d/oura-readiness",
-      "icon": "dashboard",
-      "tooltip": "Readiness"
-    },
-    {
-      "title": "Activity",
-      "type": "link",
-      "url": "/d/oura-activity",
-      "icon": "dashboard",
-      "tooltip": "Activity"
-    },
-    {
-      "title": "Body",
-      "type": "link",
-      "url": "/d/oura-body",
-      "icon": "dashboard",
-      "tooltip": "Body"
-    }
+    {"title": "Overview", "type": "link", "url": "/d/oura-overview", "icon": "dashboard"},
+    {"title": "Sleep", "type": "link", "url": "/d/oura-sleep", "icon": "dashboard"},
+    {"type": "dashboards", "title": "All dashboards", "tags": ["oura"], "asDropdown": true}
   ],
   "liveNow": false
 }

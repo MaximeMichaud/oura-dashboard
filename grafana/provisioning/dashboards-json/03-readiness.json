@@ -57,7 +57,7 @@
     },
     {
       "id": 2,
-      "title": "Temperature Deviation",
+      "title": "Temp. Deviation",
       "type": "stat",
       "gridPos": { "h": 5, "w": 6, "x": 6, "y": 0 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
@@ -109,7 +109,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, score as \"Readiness\" FROM daily_readiness WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, score as \"Readiness\" FROM daily_readiness WHERE day BETWEEN GREATEST(($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date, ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date - 6) AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
           "format": "time_series"
         }
       ],
@@ -470,11 +470,9 @@
   "refresh": "",
   "timepicker": {},
   "links": [
-    {"title": "Overview", "type": "link", "url": "/d/oura-overview", "icon": "dashboard", "tooltip": "Overview"},
-    {"title": "Sleep", "type": "link", "url": "/d/oura-sleep", "icon": "dashboard", "tooltip": "Sleep"},
-    {"title": "Readiness", "type": "link", "url": "/d/oura-readiness", "icon": "dashboard", "tooltip": "Readiness"},
-    {"title": "Activity", "type": "link", "url": "/d/oura-activity", "icon": "dashboard", "tooltip": "Activity"},
-    {"title": "Body", "type": "link", "url": "/d/oura-body", "icon": "dashboard", "tooltip": "Body"}
+    {"title": "Overview", "type": "link", "url": "/d/oura-overview", "icon": "dashboard"},
+    {"title": "Sleep", "type": "link", "url": "/d/oura-sleep", "icon": "dashboard"},
+    {"type": "dashboards", "title": "All dashboards", "tags": ["oura"], "asDropdown": true}
   ],
   "liveNow": false,
   "version": 1

@@ -12,9 +12,9 @@
   "panels": [
     {
       "id": 1,
-      "title": "SpO2 Average",
+      "title": "Avg SpO₂",
       "type": "stat",
-      "gridPos": { "x": 0, "y": 0, "w": 4, "h": 4 },
+      "gridPos": { "x": 0, "y": 0, "w": 5, "h": 4 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
       "targets": [
         {
@@ -53,7 +53,7 @@
       "id": 2,
       "title": "Breathing Disturbance Index",
       "type": "stat",
-      "gridPos": { "x": 4, "y": 0, "w": 6, "h": 4 },
+      "gridPos": { "x": 5, "y": 0, "w": 9, "h": 4 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
       "targets": [
         {
@@ -85,7 +85,7 @@
       "id": 3,
       "title": "SpO2 Trend",
       "type": "timeseries",
-      "gridPos": { "x": 10, "y": 0, "w": 14, "h": 4 },
+      "gridPos": { "x": 14, "y": 0, "w": 10, "h": 4 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
       "targets": [
         {
@@ -126,7 +126,7 @@
     },
     {
       "id": 4,
-      "title": "Stress Summary",
+      "title": "Stress",
       "type": "stat",
       "gridPos": { "x": 0, "y": 4, "w": 5, "h": 4 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
@@ -171,7 +171,7 @@
     },
     {
       "id": 5,
-      "title": "Stress Duration",
+      "title": "Stress Time",
       "type": "stat",
       "gridPos": { "x": 5, "y": 4, "w": 5, "h": 4 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
@@ -272,7 +272,7 @@
     },
     {
       "id": 7,
-      "title": "Stress / Recovery Trend",
+      "title": "Stress & Recovery",
       "type": "timeseries",
       "gridPos": { "x": 17, "y": 4, "w": 7, "h": 4 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
@@ -339,7 +339,7 @@
     },
     {
       "id": 8,
-      "title": "Resilience Level",
+      "title": "Resilience",
       "type": "stat",
       "gridPos": { "x": 0, "y": 8, "w": 5, "h": 4 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
@@ -508,7 +508,7 @@
     },
     {
       "id": 11,
-      "title": "Cardiovascular Age",
+      "title": "Vascular Age",
       "type": "gauge",
       "gridPos": { "x": 0, "y": 12, "w": 6, "h": 6 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
@@ -721,7 +721,7 @@
     {
       "id": 15,
       "type": "stat",
-      "title": "VO2 Max Personal Best",
+      "title": "Best VO₂ Max",
       "description": "All-time personal best",
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "oura-pg"},
       "gridPos": {"x": 18, "y": 22, "w": 6, "h": 4},
@@ -763,11 +763,9 @@
     ]
   },
   "links": [
-    {"title": "Overview", "type": "link", "url": "/d/oura-overview", "icon": "dashboard", "tooltip": "Overview"},
-    {"title": "Sleep", "type": "link", "url": "/d/oura-sleep", "icon": "dashboard", "tooltip": "Sleep"},
-    {"title": "Readiness", "type": "link", "url": "/d/oura-readiness", "icon": "dashboard", "tooltip": "Readiness"},
-    {"title": "Activity", "type": "link", "url": "/d/oura-activity", "icon": "dashboard", "tooltip": "Activity"},
-    {"title": "Body", "type": "link", "url": "/d/oura-body", "icon": "dashboard", "tooltip": "Body"}
+    {"title": "Overview", "type": "link", "url": "/d/oura-overview", "icon": "dashboard"},
+    {"title": "Sleep", "type": "link", "url": "/d/oura-sleep", "icon": "dashboard"},
+    {"type": "dashboards", "title": "All dashboards", "tags": ["oura"], "asDropdown": true}
   ],
   "graphTooltip": 1,
   "version": 1,

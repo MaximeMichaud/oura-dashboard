@@ -452,6 +452,17 @@ jobs:
       - name: Validate every Grafana dashboard and panel
         run: node scripts/validate-dashboards.mjs
 
+      - name: Check that a fresh Grafana volume needs no plugin downloads
+        run: |
+          docker compose exec -T grafana sh -ec '
+            cd "$GF_PATHS_PLUGINS"
+            if [ -n "$(ls -A)" ]; then
+              echo "Unexpected plugins installed on a fresh volume"
+              ls -A
+              exit 1
+            fi
+          '
+
       - name: Validate historical sleep windows across DST changes
         run: |
           docker compose exec -T postgres \

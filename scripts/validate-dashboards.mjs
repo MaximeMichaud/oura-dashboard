@@ -145,6 +145,19 @@ async function resolveScroller(page) {
   return handle.asElement();
 }
 
+async function verifyDashboardMenu(page, uid) {
+  await page.getByText("All dashboards", { exact: true }).click({ timeout: 10000 });
+  try {
+    // Grafana omits the open dashboard from its tag-based menu.
+    await Promise.all(defaultUids.filter((other) => other !== uid).map((other) =>
+      page.locator(`a[role="menuitem"][href^="/d/${other}/"]`).waitFor({ state: "visible", timeout: 10000 }),
+    ));
+  } finally {
+    await page.keyboard.press("Escape");
+  }
+  await page.locator('a[role="menuitem"][href^="/d/oura-"]').first().waitFor({ state: "hidden", timeout: 5000 });
+}
+
 async function captureScrollableDashboard(page, screenshotPath) {
   const scroller = await resolveScroller(page);
   const containerDimensions = scroller
@@ -171,6 +184,7 @@ async function captureScrollableDashboard(page, screenshotPath) {
   positions.push(maxScrollTop);
 
   const parsedPath = path.parse(screenshotPath);
+  const clippedTitles = new Set();
   for (const [index, scrollTop] of [...new Set(positions)].entries()) {
     let actualScrollTop;
     if (useWindow) {
@@ -189,6 +203,11 @@ async function captureScrollableDashboard(page, screenshotPath) {
     }
     await page.waitForTimeout(750);
     await page.waitForLoadState("networkidle", { timeout: 30000 });
+    // Grafana mounts panels as they enter the viewport.
+    const clipped = await page.getByRole("heading", { level: 2 }).evaluateAll((headings) =>
+      headings.filter((h) => h.clientWidth && h.scrollWidth > h.clientWidth + 1).map((h) => h.textContent),
+    );
+    for (const title of clipped) clippedTitles.add(title);
     await page.screenshot({
       path: path.join(parsedPath.dir, `${parsedPath.name}-scroll-${String(index + 1).padStart(2, "0")}${parsedPath.ext}`),
     });
@@ -201,6 +220,7 @@ async function captureScrollableDashboard(page, screenshotPath) {
   }
   await page.waitForTimeout(250);
   await page.screenshot({ path: screenshotPath });
+  return [...clippedTitles];
 }
 
 try {
@@ -233,15 +253,16 @@ try {
       await page.goto(dashboardUrl, { waitUntil: "networkidle", timeout: 30000 });
       await page.getByRole("heading").first().waitFor({ state: "visible", timeout: 30000 });
       await page.waitForTimeout(1000);
-      await captureScrollableDashboard(page, path.join(outputDir, `dashboard-${viewportName}.png`));
+      await verifyDashboardMenu(page, uid);
+      const clippedTitles = await captureScrollableDashboard(page, path.join(outputDir, `dashboard-${viewportName}.png`));
       const dashboardText = await page.locator("body").innerText();
       const dashboardIssues = await consumeIssues(page, state);
       const dashboardHasError = panelError.test(dashboardText);
-      if (dashboardHasError || hasIssues(dashboardIssues)) {
+      if (dashboardHasError || clippedTitles.length || hasIssues(dashboardIssues)) {
         failures += 1;
         console.error(
           `${uid} dashboard (${viewportName}) failed: ` +
-            JSON.stringify({ dashboardHasError, ...dashboardIssues }),
+            JSON.stringify({ dashboardHasError, clippedTitles, ...dashboardIssues }),
         );
       }
 

@@ -220,6 +220,9 @@ With CSV files, you can explore the home page, Overview, Sleep, Readiness and Ac
 depending on [which files you open](docs/setup.md#open-an-oura-export). Body, Heart Rate,
 Context and Ring use the API or a synced database.
 
+In Grafana, open **All dashboards** to switch between the eight views. **Overview** and **Sleep**
+also have shortcuts at the top.
+
 ![Grafana Overview with sleep and readiness scores, steps and sleep phases in the Last 30 days view](docs/images/grafana.png)
 
 | Page | In Streamlit |
