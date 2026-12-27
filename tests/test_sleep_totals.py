@@ -359,6 +359,7 @@ def test_notes_only_name_the_days_that_differ():
         "Totals use the minimum distinct sleep that fits the measurements."
     )
     unchecked = _totals(_night(), _episode(bedtime_end=None))
+    assert totals_chart(unchecked).data[-1].hovertext[0].endswith("<br>Overlap unknown")
     assert (
         day_notes(unchecked)
         == "1 day with missing or inconsistent times. Overlap cannot be checked, so totals may be too high."

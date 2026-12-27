@@ -264,6 +264,69 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.equal(opened, 0);
       page.off("filechooser", onChooser);
     });
+    async function chooseFile(button, input, file) {
+      const opened = page.waitForEvent("filechooser");
+      await page.locator(button).press("Enter");
+      const chooser = await opened;
+      assert.equal(await chooser.element().getAttribute("id"), input);
+      assert.equal(chooser.isMultiple(), false);
+      await chooser.setFiles(file);
+    }
+
+    await t.test("the main and help buttons open a single-file picker and accept the same ZIP again", async () => {
+      await page.goto(viewer.href);
+      const file = zippedNights();
+      for (const button of ["#choose", "#help-dialog .pick"]) {
+        if (button !== "#choose") await page.click("#instructions");
+        await chooseFile(button, "picker", file);
+        await page.waitForSelector("#results");
+        assert.ok(await page.isHidden("#help-dialog"));
+        assert.equal(await label("#center-value"), "7 h 00");
+        assert.equal(await page.inputValue("#picker"), "");
+        await page.click("#clear");
+      }
+    });
+
+    await t.test("dropping an export shows the latest year and links to the fullest earlier year", async () => {
+      await page.goto(viewer.href);
+      const csv = {
+        name: "private.csv",
+        mimeType: "text/csv",
+        buffer: Buffer.from([
+          "day,type,total_sleep_duration",
+          "2025-01-01,long_sleep,21600",
+          "2025-01-02,long_sleep,28800",
+          "2025-01-03,long_sleep,25200",
+          "2026-12-30,long_sleep,23400",
+          "2026-12-31,long_sleep,23400",
+          "2027-01-01,long_sleep,27000",
+        ].join("\n")),
+      };
+      const welcome = page.locator("#welcome");
+      await welcome.drop({ files: [csv, zippedNights()] });
+      assert.match(await label("#notice"), /one ZIP or sleep CSV at a time/);
+      assert.ok(await page.isHidden("#drop"));
+      assert.ok(await page.isHidden("#results"));
+      await welcome.drop({ files: csv });
+      await page.waitForSelector("#results");
+      assert.ok(await page.isHidden("#drop"));
+      assert.equal(await page.inputValue("#year"), "2027");
+      assert.equal(await label("#file-count"), "6 nights in this file");
+      assert.equal(await label("#other-year"), "View 2025 · 3 nights");
+      await page.click("#other-year");
+      await page.selectOption("#scope", "0");
+      assert.equal(await label("#center-value"), "7 h 00");
+      const wheel = page.locator("#wheel");
+      const box = await wheel.boundingBox();
+      // Hover over January 2, then leave the dial. The preview must not change the selected date.
+      await wheel.hover({ position: { x: box.width * 0.61, y: box.height * 0.16 } });
+      await page.locator("#center-value").filter({ hasText: "8 h 00" }).waitFor();
+      assert.equal(await page.inputValue("#date"), "2025-01-01");
+      await page.mouse.move(0, 0);
+      await page.locator("#center-value").filter({ hasText: "7 h 00" }).waitFor();
+      await page.click("#clear");
+    });
+
     await t.test("starts with the owner's file, no sample data or account form", async () => {
       await page.goto(viewer.href);
       assert.equal(await page.isVisible("#welcome"), true);
@@ -899,7 +962,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.goto(viewer.href);
       await page.click("#apple-start");
       await page.waitForSelector("#apple-open");
-      await page.locator("#apple-file").setInputFiles({
+      await chooseFile("#apple-open", "apple-file", {
         name: "private-revision.xml",
         mimeType: "application/xml",
         buffer: Buffer.from(revisedNightXml(true)),
@@ -1131,6 +1194,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.match(await label("#source-plot output"), /Mar 1A 7 h 00B 7 h 15\+15 min/);
       await plot.press("ArrowRight");
       assert.match(await label("#source-plot output"), /Mar 2/);
+      await plot.hover({ position: { x: (await plot.boundingBox()).width - 8, y: 100 } });
+      assert.match(await label("#source-plot output"), /Mar 8/);
       await plot.tap({ position: { x: 2, y: 100 } });
       assert.equal(await plot.getAttribute("aria-valuenow"), "1");
       const csv = (await getDownload(page, "#source-download", root)).bytes.toString();

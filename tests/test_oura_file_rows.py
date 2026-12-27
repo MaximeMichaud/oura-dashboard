@@ -261,6 +261,24 @@ def test_an_unreadable_duration_preserves_steps_and_scores(invalid):
     assert p.row_issues == {"dailyactivity.csv": (0, 2)}
 
 
+@pytest.mark.parametrize("contributors", ['{"total_sleep":101}', '{"total_sleep":-1}', "[90,80]"])
+def test_invalid_contributors_leave_the_score_on_its_original_day(contributors):
+    daily = f'day;score;contributors\n2026-05-02;92;{{"total_sleep":89}}\n2026-05-03;83;{contributors}\n'
+    p = _open(_text(_night(), _night(SECOND)), dailysleep=daily)
+    first, second = p._fetch("daily_sleep")
+    assert first["contributors"] == {"total_sleep": 89}
+    assert (second["day"], second["score"], second["contributors"]) == ("2026-05-03", 83, {})
+    assert p.row_issues == {"dailysleep.csv": (0, 1)}
+
+
+@pytest.mark.parametrize("outside", ["1999-12-31", "2101-01-01"])
+def test_an_out_of_range_date_cannot_move_the_first_or_last_night(outside):
+    p = _open(_text(_night(), _night(outside), _night(SECOND)))
+    assert _sleep_days(p) == [str(FIRST), str(SECOND)]
+    assert p.last_night == SECOND
+    assert p.row_issues == {"sleepmodel.csv": (1, 0)}
+
+
 def test_a_file_with_more_doubtful_rows_than_sound_ones_is_refused():
     milliseconds = [_night(day, total_sleep_duration=25_200_000) for day in (SECOND, THIRD)]
     with pytest.raises(ExportError, match="sleepmodel.csv near line 3"):

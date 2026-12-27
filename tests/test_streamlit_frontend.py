@@ -510,6 +510,29 @@ def test_api_latest_scores_keep_the_newest_record_outside_the_last_week():
     assert provider.latest_scores(date(2026, 7, 1))["sleep_score"] == 61
 
 
+def test_an_unavailable_collection_never_zeroes_out_another_overview_reading():
+    provider = ApiProvider("test-token")
+    responses = {
+        "daily_sleep": [{"day": "2026-12-31", "score": 88}],
+        "daily_readiness": [{"day": "2027-01-01", "score": 75}],
+        "daily_stress": [{"day": "2026-12-30", "day_summary": "normal"}],
+    }
+
+    def fetch(endpoint, *_args):
+        if endpoint in responses:
+            return responses[endpoint]
+        raise requests.Timeout()
+
+    provider._fetch_cached = fetch
+    latest = provider.latest_scores(date(2027, 1, 1))
+    assert (latest["sleep_score"], latest["sleep_score_day"]) == (88, "2026-12-31")
+    assert (latest["readiness_score"], latest["readiness_score_day"]) == (75, "2027-01-01")
+    assert (latest["stress_summary"], latest["stress_summary_day"]) == ("normal", "2026-12-30")
+    for field in ("spo2", "resilience_level", "cardio_age", "pulse_wave_velocity", "steps", "active_cal", "vo2_max"):
+        assert latest.get(field) is None
+        assert latest.get(f"{field}_day") is None
+
+
 def test_api_latest_score_uses_the_newest_day_when_the_payload_is_unsorted():
     provider = ApiProvider("test-token")
     provider._fetch_cached = lambda endpoint, start=None, end=None, **_kwargs: (
@@ -1877,6 +1900,7 @@ def test_ring_summary_uses_setup_instants_instead_of_string_order():
 @pytest.mark.parametrize(
     ("header", "expected"),
     [
+        (None, 60),
         ("unavailable", 60),
         ("-5", 60),
         ("90.7", 90),
@@ -1890,7 +1914,7 @@ def test_ring_summary_uses_setup_instants_instead_of_string_order():
 def test_api_retries_bad_or_dated_rate_limits_without_negative_sleep(monkeypatch, header, expected):
     provider = ApiProvider("test-token")
     response = _api_response(data=[])
-    limited = Mock(status_code=429, headers={"Retry-After": header})
+    limited = Mock(status_code=429, headers={} if header is None else {"Retry-After": header})
     delays = []
     clock = Mock()
     clock.now.return_value = datetime(2015, 10, 21, 7, 28, 30, tzinfo=timezone.utc)
