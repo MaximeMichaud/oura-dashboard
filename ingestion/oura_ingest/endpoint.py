@@ -20,3 +20,13 @@ class Endpoint:
 def simple_endpoint(name: str, pk: str, transform: Callable[[dict], dict]) -> Endpoint:
     """Factory for endpoints where name == api_path == table."""
     return Endpoint(name=name, api_path=name, table=name, pk=pk, transform=transform)
+
+
+def daily_contributors(record: dict) -> dict:
+    """A score or level can be present even when the breakdown is missing."""
+    contributors = record.get("contributors")
+    if contributors is None:
+        return {}
+    if not isinstance(contributors, dict):
+        raise ValueError("Expected a contributors object or null")
+    return contributors

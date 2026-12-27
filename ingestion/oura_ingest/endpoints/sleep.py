@@ -1,6 +1,6 @@
 import json
 
-from ..endpoint import Endpoint, simple_endpoint
+from ..endpoint import Endpoint, daily_contributors, simple_endpoint
 
 
 def _transform_sleep(rec: dict) -> dict:
@@ -40,7 +40,7 @@ def _transform_sleep(rec: dict) -> dict:
 
 
 def _transform_daily_sleep(rec: dict) -> dict:
-    c = rec.get("contributors", {})
+    c = daily_contributors(rec)
     return {
         "day": rec["day"],
         "score": rec.get("score"),

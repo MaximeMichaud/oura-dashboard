@@ -1,8 +1,8 @@
-from ..endpoint import simple_endpoint
+from ..endpoint import daily_contributors, simple_endpoint
 
 
 def _transform(rec: dict) -> dict:
-    c = rec.get("contributors", {})
+    c = daily_contributors(rec)
     return {
         "day": rec["day"],
         "score": rec.get("score"),
