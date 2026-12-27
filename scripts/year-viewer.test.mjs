@@ -219,6 +219,37 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
 
     await read(zippedNights());
     await page.waitForSelector("#results");
+    await t.test("accessible names start with the visible language and month labels", async () => {
+      const button = page.locator("#language");
+      try {
+        for (const language of ["fr", "en"]) {
+          assert.equal(await button.getAttribute("lang"), language);
+          assert.equal(await button.textContent(), language.toUpperCase());
+          assert.ok((await button.getAttribute("aria-label")).startsWith((await button.textContent()) + " "));
+          const months = await page
+            .locator("#months button")
+            .evaluateAll((buttons) => buttons.map((b) => [b.textContent, b.getAttribute("aria-label"), b.title]));
+          assert.equal(months.length, 12);
+          for (const [short, spoken, full] of months) {
+            assert.ok(spoken.startsWith(short + " "), short);
+            assert.deepEqual(spoken.split(" · ").slice(1), full.split(" · ").slice(1));
+          }
+          await button.press("Enter");
+        }
+      } finally {
+        if ((await page.locator("html").getAttribute("lang")) !== "en") await button.press("Enter");
+      }
+    });
+    await t.test("closing dialogs with Escape returns focus to the initiating button", async () => {
+      for (const id of ["privacy", "poster", "export"]) {
+        const trigger = page.locator("#" + id);
+        await trigger.press("Enter");
+        await page.locator("dialog[open]").waitFor();
+        await page.keyboard.press("Escape");
+        await page.locator("dialog[open]").waitFor({ state: "detached" });
+        assert.equal(await page.evaluate(() => document.activeElement.id), id);
+      }
+    });
     await t.test("one night per day, visible gaps, matching dates, metrics and a month zoom", async () => {
       assert.equal(await label("#coverage"), "Mar 1 – Mar 12 · 11 of 12 nights measured");
       assert.equal(await label("#center-value"), "7 h 00");
@@ -1005,6 +1036,51 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       });
       await page.waitForSelector("#results");
       assert.ok(!(await page.isVisible("#relations")));
+    });
+
+    await t.test("a variable schedule in one correlation group is distinct from missing readings", async () => {
+      await page.goto(viewer.href);
+      const rows = [
+        "day,sleep_minutes,deep_minutes,hrv_ms,start_hh_mm,end_hh_mm,previous_day_steps,viewer_source",
+      ];
+      for (let i = 1; i <= 30; i++) {
+        const day = "2027-01-" + String(i).padStart(2, "0");
+        const hours = i <= 15 ? "23:05,07:05" : i % 2 ? "20:15,04:15" : "03:45,11:45";
+        rows.push([day, 420, 65, 45, hours, i <= 15 ? 1000 : 9000, "oura"].join(","));
+      }
+      await read({ name: "work-schedule.csv", mimeType: "text/csv", buffer: Buffer.from(rows.join("\n")) });
+      await page.click("#relations summary");
+      await page.selectOption("#relation-x", "steps");
+      await page.selectOption("#relation-y", "bed");
+      const split = page.locator("#relation-split");
+      assert.deepEqual(await split.locator("small").allTextContents(), ["15 nights", "15 nights"]);
+      assert.deepEqual(await split.locator("b").allTextContents(), ["23:05", "Varies"]);
+      await page.click("#language");
+      assert.deepEqual(await split.locator("b").allTextContents(), ["23:05", "Variable"]);
+      assert.deepEqual(await split.locator("small").allTextContents(), ["15 nuits", "15 nuits"]);
+    });
+
+    await t.test("a single night and a single matched file use the singular in both languages", async () => {
+      await page.goto(viewer.href);
+      const script = [
+        "import sys, zipfile",
+        "with zipfile.ZipFile(sys.stdout.buffer,'w') as z:",
+        "    z.writestr('sleepmodel.csv','day;type;total_sleep_duration\\n2026-12-31;long_sleep;23000\\n2027-01-01;long_sleep;25000\\n2027-01-02;long_sleep;24000')",
+        "    z.writestr('dailysleep.csv','day;score\\n2026-12-31;83\\n2027-01-01;92')",
+      ].join("\n");
+      await page.check("#include-daily");
+      await read({
+        name: "new-year.zip",
+        mimeType: "application/zip",
+        buffer: execFileSync("python3", ["-c", script]),
+      });
+      await page.waitForSelector("#daily-title");
+      await page.click("#language");
+      assert.match(await label("#daily-title"), /1 fichier sur 3/);
+      assert.match(await label("#daily-files"), /1 nuit sur 2/);
+      await page.selectOption("#year", "2026");
+      await page.click("#language");
+      assert.equal(await label("#daily-files li:first-child"), "dailysleep.csv · 1 of 1 night");
     });
 
     await t.test("the Oura ZIP option adds only matching days and leaves the original file private", async () => {

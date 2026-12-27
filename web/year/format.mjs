@@ -43,6 +43,10 @@ export const YearFormat = (french, apple = false) => {
     if (key === "sleepScore" || key === "readiness") return number.format(n) + (n === 1 ? " pt" : " pts");
     return number.format(Math.round(n * 10) / 10) + (key === "low" ? " bpm" : " ms");
   }
+  function groupValue(key, stats) {
+    if (stats.ambiguous || (stats.count && stats.median == null)) return t("Varies", "Variable");
+    return value(key, stats.median);
+  }
   function change(key, n) {
     if (n == null) return "";
     if (n === 0) return t("No change", "Aucun écart");
@@ -60,7 +64,7 @@ export const YearFormat = (french, apple = false) => {
           : t("less", "de moins");
     return minutes(amount) + " " + direction;
   }
-  return { t, nights, date, span, months, labels, value, change, metricLabels };
+  return { t, nights, date, span, months, labels, value, groupValue, change, metricLabels };
 };
 
 export const healthFlags = (meta, t) => {

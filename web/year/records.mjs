@@ -66,6 +66,10 @@ export const OuraRecords = (() => {
     "This is not a supported sleep CSV. Choose the sleep file from Oura's App Data folder, " +
     "the nightly readings from this dashboard or a daily trends file from Oura.";
 
+  function trimPadding(cells, width = 0) {
+    while (cells.length > width && cells.at(-1).trim() === "") cells.pop();
+  }
+
   async function read(blob) {
     if (typeof blob?.arrayBuffer !== "function") throw new Error("Choose a CSV file.");
     if (blob.size > MAX_MIB * 1024 ** 2) throw new Error(`Choose a file of ${MAX_MIB} MiB or less.`);
@@ -79,7 +83,7 @@ export const OuraRecords = (() => {
     let skipped = 0;
     let unproven = 0;
     for (const cells of records) {
-      while (cells.length > width && cells.at(-1).trim() === "") cells.pop();
+      trimPadding(cells, width);
       if (cells.length !== width) {
         // The columns are shifted. Only leave the row out of the count when it is surely not a main sleep.
         const words = cells.map((cell) => cell.trim().toLowerCase());
@@ -153,7 +157,7 @@ export const OuraRecords = (() => {
       } catch {
         continue;
       }
-      while (header.at(-1) === "") header.pop();
+      trimPadding(header);
       // Older Trends exports used "Time" instead of "Duration". Resolve the aliases
       // before duplicate detection, and still require each row to prove its units.
       if (header.includes("date")) {
@@ -419,6 +423,9 @@ export const OuraRecords = (() => {
       rows += 1;
       if (rows > MAX_DAILY_ROWS)
         throw new Error("This daily CSV has more than 40,000 rows. Choose the original file.");
+      // Extra trailing separators are common in spreadsheet exports. In a comma-separated file,
+      // a split number such as 12,000 could instead have shifted every field after the reading.
+      if (delimiter !== "," || columns.value === width - 1) trimPadding(cells, width);
       const value = cells.length === width ? dailyValue(cells, columns, delimiter, kind) : NaN;
       if (value === null) continue;
       const day = isoDay(cells[columns.day]?.trim());
@@ -445,6 +452,7 @@ export const OuraRecords = (() => {
       } catch {
         continue;
       }
+      trimPadding(header);
       if (!header.includes(names.day) || !header.includes(names.value)) continue;
       const columns = {};
       for (const [key, name] of Object.entries(names)) {

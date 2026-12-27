@@ -600,10 +600,42 @@ test("daily columns are found by name with any separator and nothing else is ret
   assert.deepEqual(await daily("steps", "note;day;note;;steps\n;2024-01-01;;;5\n"), only({ "2024-01-02": 5 }));
 });
 
-test("a daily row of another width is counted and never realigned", async () => {
+test("trailing separators on Oura rows and headers do not hide valid daily readings", async () => {
+  for (const sep of [";", "\t", ","]) {
+    const row = (...values) => values.join(sep) + "\n";
+    for (const kind of ["sleepScore", "readiness"]) {
+      const header = row("id", "day", "score");
+      const cells = row("b", "2027-01-02", "80", "");
+      assert.deepEqual(await daily(kind, header, cells), only({ "2027-01-02": 80 }));
+      assert.deepEqual(
+        await daily(kind, row("day", "score", ""), row("2027-01-01", "90")),
+        only({ "2027-01-01": 90 }),
+      );
+    }
+    const header = row("day", "non_wear_time", "steps");
+    assert.deepEqual(
+      await daily("steps", header, row("2026-12-31", "100", "0", "", "")),
+      only({ "2027-01-01": 0 }),
+    );
+  }
+  // Ambiguous comma grouping must not turn 12,000 steps into 12 and a zero non-wear time.
+  assert.deepEqual(await daily("steps", "day,steps,non_wear_time\n2026-12-31,12,000,\n"), only({}, 1));
+});
+
+test("a daily row with shifted or extra non-empty fields is counted and never realigned", async () => {
   const header = "id;day;score\n";
-  for (const row of ["2024-01-02;80", "b;2024-01-02;80;", "b;2024-01-02;80;90", ";b;2024-01-02;80", "b;2024-01-02"])
-    assert.deepEqual(await daily("sleepScore", header, "a;2024-01-01;70\n", row), only({ "2024-01-01": 70 }, 1), row);
+  for (const row of [
+    "2024-01-02;80",
+    "b;2024-01-02;80;90;",
+    "b;2024-01-02;80;90",
+    ";b;2024-01-02;80",
+    "b;2024-01-02",
+  ])
+    assert.deepEqual(
+      await daily("sleepScore", header, "a;2024-01-01;70\n", row),
+      only({ "2024-01-01": 70 }, 1),
+      row,
+    );
   assert.deepEqual(await daily("sleepScore", header, "\n;;\n\r\n"), only({}));
   // Between commas, an unquoted JSON cell splits on its own commas. A list only shifts its row. An object
   // leaves a broken quote, which refuses the file like in the sleep reader.

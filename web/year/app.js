@@ -56,7 +56,8 @@ function translate() {
   for (const [entry, label] of originalLabels)
     entry.setAttribute("aria-label", t(label, frenchLabels[label] ?? label));
   put("language", t("FR", "EN"));
-  el("language").setAttribute("aria-label", t("Afficher en français", "Switch to English"));
+  el("language").lang = t("fr", "en");
+  el("language").setAttribute("aria-label", t("FR · Afficher en français", "EN · Switch to English"));
   if (model) render();
 }
 action("language", () => {
@@ -98,8 +99,7 @@ action("copy-public", async () => {
 });
 
 function groupValue(stats) {
-  if (stats.ambiguous || (stats.count && stats.median == null)) return t("Varies", "Variable");
-  return fmt.value(data.key, stats.median);
+  return fmt.groupValue(data.key, stats);
 }
 function pair(id, rows) {
   el(id).replaceChildren(
@@ -215,8 +215,9 @@ function renderInsights() {
         bar.style.setProperty("--bar", YearArt.tone(fraction));
         bar.style.setProperty("--amount", Math.round(15 + 76 * fraction) + "px");
       }
-      button.append(bar, node("span", fmt.labels[index].slice(0, 1) + fmt.labels[index].slice(1).toLowerCase()));
-      button.setAttribute("aria-label", monthLabel(m));
+      const short = fmt.labels[index].slice(0, 1) + fmt.labels[index].slice(1).toLowerCase();
+      button.append(bar, node("span", short));
+      button.setAttribute("aria-label", monthLabel(m, short));
       button.title = monthLabel(m);
       button.onclick = () => {
         setMonth(month === index ? -1 : index);
@@ -227,8 +228,8 @@ function renderInsights() {
   );
   updateMonth();
 }
-function monthLabel(m) {
-  return [fmt.months[m.month], groupValue(m), fmt.nights(m.count)].join(" · ");
+function monthLabel(m, name = fmt.months[m.month]) {
+  return [name, groupValue(m), fmt.nights(m.count)].join(" · ");
 }
 function setMonth(index) {
   month = index;

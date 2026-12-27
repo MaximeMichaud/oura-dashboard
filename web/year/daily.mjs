@@ -52,7 +52,12 @@ export const DailyReadings = (() => {
       if (info?.status === "ok") {
         const count = nights.filter((night) => night[key] != null).length;
         if (count) used++;
-        parts.push(t(count + " of " + nights.length + " nights", count + " nuits sur " + nights.length));
+        parts.push(
+          t(
+            count + " of " + nights.length + (nights.length === 1 ? " night" : " nights"),
+            count + (count > 1 ? " nuits sur " : " nuit sur ") + nights.length,
+          ),
+        );
         if (info.skipped) parts.push(t("Skipped rows", "Lignes ignorées") + " · " + info.skipped);
         if (info.conflicts) parts.push(t("Conflicting dates", "Dates en conflit") + " · " + info.conflicts);
       } else if (info?.status === "unreadable")
@@ -64,7 +69,12 @@ export const DailyReadings = (() => {
       "daily-title",
       t(
         "Daily readings in " + year + " · " + used + " of 3 files matched",
-        "Relevés quotidiens de " + year + " · " + used + " fichiers sur 3 avec des mesures",
+        "Relevés quotidiens de " +
+          year +
+          " · " +
+          used +
+          (used > 1 ? " fichiers" : " fichier") +
+          " sur 3 avec des mesures",
       ),
     );
   }

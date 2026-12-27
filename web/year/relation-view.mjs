@@ -30,18 +30,13 @@ export const RelationView = ({ el, put, node, t, download }) => {
       const lower = value(rows[0]),
         upper = value(rows.at(-1));
       const boundary = lower === upper ? lower : lower + " – " + upper;
+      const median = OuraYear.displayMedian(
+        y.value,
+        rows.map((p) => p.y),
+      );
       item.append(
         node("span", fmt.metricLabels[x.value] + " · " + boundary),
-        node(
-          "b",
-          fmt.value(
-            y.value,
-            OuraYear.displayMedian(
-              y.value,
-              rows.map((p) => p.y),
-            ),
-          ),
-        ),
+        node("b", fmt.groupValue(y.value, { median, count: rows.length })),
         node("small", fmt.nights(rows.length)),
       );
       el("relation-split").append(item);
