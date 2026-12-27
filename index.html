@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LHiKMMDhIQ38eVgPlpbNvSMdWLdGPD1aubad7lGBsjU='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PXKHKo4XuJj7b2m90/qrAKgDj4uCMMxLelSUSN1PwZo='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare nights, explore HRV correlations and save a CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -588,13 +588,44 @@ dialog .secondary {
 #poster-dialog {
   width: 490px;
 }
-#print {
-  display: block;
+.poster-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 40px;
+  flex-wrap: wrap;
+}
+#poster-title {
+  padding-right: 0;
+}
+#zoom-poster {
+  color: var(--mint);
+  gap: 5px;
+  font-size: 0.9rem;
+}
+#zoom-poster[aria-pressed="true"] .plus {
+  display: none;
+}
+#print-frame {
   width: min(100%, 40dvh);
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
   margin: 15px auto 20px;
   background: #0a141d;
   border-radius: 8px;
   border: 1px solid var(--line);
+}
+#print {
+  display: block;
+  width: 100%;
+}
+#print-frame.zoomed {
+  width: 100%;
+  height: clamp(216px, 43dvh, 490px);
+  overflow: auto;
+}
+#print-frame.zoomed #print {
+  width: 800px;
 }
 #poster-dialog label,
 #matched-box {
@@ -617,7 +648,7 @@ dialog .secondary {
   margin: 0;
 }
 @media (max-height: 800px) {
-  #print {
+  #print-frame {
     width: min(100%, 40dvh, max(176px, 74dvh - 282px));
     margin-block: 10px 12px;
   }
@@ -1965,8 +1996,16 @@ th {
 </dialog>
 <dialog id="poster-dialog" aria-labelledby="poster-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
- <h2 id="poster-title" data-fr="Votre affiche">Your poster</h2>
- <canvas id="print" width="1600" height="2000" role="img" aria-label="Poster preview"></canvas>
+ <div class="poster-heading">
+  <h2 id="poster-title" data-fr="Votre affiche">Your poster</h2>
+  <button id="zoom-poster" aria-pressed="false" aria-controls="print-frame">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6"/><path class="plus" d="M10 7v6"/></svg>
+   Zoom
+  </button>
+ </div>
+ <div id="print-frame" role="group" aria-label="Poster preview">
+  <canvas id="print" width="1600" height="2000" role="img" aria-label="Poster preview"></canvas>
+ </div>
  <label><input id="detailed" type="checkbox"><span data-fr="Inclure l’année, le calendrier et les chiffres">Include year, calendar and numbers</span></label>
  <p class="hint" id="poster-warning"></p>
  <div class="poster-actions">
@@ -4497,7 +4536,8 @@ const RelationView = ({ el, put, node, t, download }) => {
   }
 
   function state() {
-    return panel.open && !panel.hidden ? { x: x.value, y: y.value, month: Number(month.value) } : undefined;
+    if (panel.hidden) return undefined;
+    return { x: x.value, y: y.value, month: Number(month.value), open: panel.open };
   }
   function update(model, selected, format, restore) {
     const previous = restore ?? state();
@@ -4525,7 +4565,8 @@ const RelationView = ({ el, put, node, t, download }) => {
       ...fmt.months.map((label, i) => new Option(label, String(i))),
     );
     month.value = String(Number.isInteger(m) && m >= 0 && m < 12 ? m : -1);
-    if (restore && valid) panel.open = true;
+    // Older reports saved the selections only when the panel was open.
+    if (restore && valid) panel.open = restore.open !== false;
     paint();
   }
   for (const [field, other] of [
@@ -4925,7 +4966,7 @@ const YearArt = (() => {
   }
 
   // A fixed radius for missing data keeps February in the right place in leap years.
-  function wheel(ctx, data, labels, selected = -1, month = -1) {
+  function wheel(ctx, data, labels, selected = -1, month = -1, labelSize = 15) {
     const zoom = month >= 0;
     const dates = zoom ? data.months[month].days : data.days;
     const offset = dates[0].index;
@@ -4963,7 +5004,7 @@ const YearArt = (() => {
       if (cos(middle) < 0) ctx.rotate(Math.PI);
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.font = "600 15px system-ui,sans-serif";
+      ctx.font = "600 " + labelSize + "px system-ui,sans-serif";
       ctx.fillStyle = group.count ? "#d0e1e7" : "#758995";
       ctx.fillText(zoom ? String(group.start + 1) : labels[group.month], 0, 0);
       ctx.restore();
@@ -5028,31 +5069,40 @@ const YearArt = (() => {
     function text(str, y, size, color = "#eff7f7", serif = false, max = 710) {
       ctx.textAlign = "center";
       ctx.fillStyle = color;
-      ctx.font = serif ? "italic " + size + "px Georgia, serif" : "500 " + size + "px system-ui, sans-serif";
-      ctx.fillText(str, 400, y, max);
+      // Canvas compresses letters horizontally when fillText gets a maximum
+      // width. Fit the actual browser font while keeping its proportions.
+      const font = (px) => serif ? "italic " + px + "px Georgia, serif" : "500 " + px + "px system-ui, sans-serif";
+      ctx.font = font(size);
+      const width = ctx.measureText(str).width;
+      if (width > max) ctx.font = font(Math.floor((size * max) / width));
+      ctx.fillText(str, 400, y);
     }
     text(content.top, 76, 19, "#a8ddda");
     text(content.title, 149, 65, "#ffffff", true);
     ctx.save();
     ctx.translate(400, 505);
-    if (detailed) wheel(ctx, data, labels);
+    if (detailed) wheel(ctx, data, labels, -1, -1, 26);
     else {
       ctx.scale(1.1, 1.1);
       imprint(ctx, data);
     }
     ctx.restore();
     if (detailed) {
-      text(content.label, 468, 17, "#c0cfd9", false, 202);
+      text(content.label, 464, 23, "#c0cfd9", false, 220);
       text(content.value, 530, 53, "#fff", false, 228);
-      text(content.count, 568, 20, "#94e6d5", false, 210);
-      text(content.detail, 869, 24);
+      text(content.count, 568, 22, "#94e6d5", false, 218);
+      const [caption, ...numbers] = content.detail.split(" · ");
+      if (numbers.length > 1) {
+        text(caption, 852, 23, "#bbced1");
+        text(numbers.join(" · "), 889, 27);
+      } else text(content.detail, 869, 26);
     } else {
       text(content.label, 515, 28, "#e0eeee", false, 244);
       text(content.distribution, 869, 21, "#bbced1");
     }
     ctx.fillStyle = "#35505e";
     ctx.fillRect(54, 916, 692, 1);
-    text(content.credit, 959, 17, "#adbec7");
+    text(content.credit, 959, 20, "#adbec7");
   }
 
   return { hero, chart, poster, dayAt, tone };
@@ -5088,7 +5138,7 @@ const YearFormat = (french, apple = false) => {
     labels[6] = "JUIL";
   }
   const date = (day, year = false) => (year ? full : short).format(new Date(day));
-  const nights = (n) => number.format(n) + " " + (n === 1 ? t("night", "nuit") : t("nights", "nuits"));
+  const nights = (n) => number.format(n) + " " + t(n === 1 ? "night" : "nights", n < 2 ? "nuit" : "nuits");
   const span = (first, last, year = false) =>
     first === last ? date(first, year) : date(first, year) + " – " + date(last, year);
   const minutes = (n) => (n < 60 ? n + " min" : Math.floor(n / 60) + " h " + two(n % 60));
@@ -5736,9 +5786,11 @@ el("year").onchange = () => {
   render();
 };
 
-// A new ring may only have a few days. Make the first nights easy to select.
+// Zoom automatically only when the entire history for the year fits in one
+// month. A single month of HRV should not hide eleven months of sleep.
 function startingMonth() {
-  return data.valid[0].month === data.valid.at(-1).month ? data.valid[0].month : -1;
+  const first = data.valid[0].month;
+  return data.days.every((d) => !d.row || d.month === first) ? first : -1;
 }
 function openReport(payload, saved) {
   const next = OuraYear.collection(payload);
@@ -6018,12 +6070,22 @@ function posterFile() {
   const bytes = decodeBytes(png.slice(png.indexOf(",") + 1));
   return new File([bytes], name, { type: "image/png" });
 }
+function zoomPoster(zoom) {
+  const frame = el("print-frame");
+  el("zoom-poster").setAttribute("aria-pressed", String(zoom));
+  frame.classList.toggle("zoomed", zoom);
+  frame.tabIndex = zoom ? 0 : -1;
+  frame.scrollLeft = (frame.scrollWidth - frame.clientWidth) / 2;
+  frame.scrollTop = (frame.scrollHeight - frame.clientHeight) / 2;
+}
+action("zoom-poster", () => zoomPoster(!el("print-frame").classList.contains("zoomed")));
 action("poster", () => {
   el("detailed").checked = false;
   el("share-poster").hidden = !canSharePoster();
   put("poster-status", "");
   drawPoster();
   el("poster-dialog").showModal();
+  zoomPoster(false);
 });
 el("detailed").onchange = () => {
   put("poster-status", "");
