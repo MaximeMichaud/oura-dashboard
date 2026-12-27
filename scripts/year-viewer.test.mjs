@@ -15,6 +15,34 @@ const html = await readFile(viewer, "utf8");
 const marker = "<!--OURA_YEAR_DATA-->";
 const privateTemplate = /<template id="oura-year-data">([A-Za-z0-9+/]+=*)<\/template>/;
 
+// Check the figures next to the screenshots without pinning the surrounding prose.
+async function checkCaptions(page, { through, year, count, paired }) {
+  const read = (file) => readFile(new URL("../" + file, import.meta.url), "utf8");
+  const paragraphs = async (file) => (await read(file)).split(/\r?\n\s*\r?\n/);
+  const figures = (text) => text.match(/\d+ h \d+|\d+/g) ?? [];
+  const check = (text, expected, where) => {
+    assert.ok(text, "Missing caption in " + where);
+    assert.deepEqual(figures(text), expected.map(String), "Check the screenshot figures in " + where);
+  };
+  assert.ok((await read("CONTRIBUTING.md")).includes("node scripts/capture-year.mjs " + through));
+  const readme = await paragraphs("README.md");
+  const cover = readme.findIndex((p) => p.includes("(docs/images/sleep-year.png)"));
+  const plot = readme.findIndex((p) => p.includes("(docs/images/sleep-correlations.png)"));
+  const medians = await page.locator("#periods b").allTextContents();
+  const [early, late] = await page.locator("#relation-split b").allTextContents();
+  const [earlyCount, lateCount] = await page.locator("#relation-split small").allTextContents();
+  check(readme[cover], [count, year, paired, year - 1, year], "README.md (cover)");
+  check(readme[cover + 1], [paired, ...medians], "README.md (matching dates)");
+  check(readme[plot - 2], [count], "README.md (plot heading)");
+  check(readme[plot - 1], [count, year, parseInt(earlyCount), early, parseInt(lateCount), late], "README.md (plot)");
+  for (const file of ["docs/sleep-year.md", "docs/sleep-year.fr.md"]) {
+    const guide = await paragraphs(file);
+    const index = guide.findIndex((p) => p.includes("(images/sleep-correlations.png)"));
+    check(guide[index], [count, year], file);
+    check(guide[index + 1].split("**")[0], [count, year, paired, year - 1, count], file);
+  }
+}
+
 test("the published copy is empty and a single inline script matches the policy", () => {
   assert.equal(html.split(marker).length, 2);
   assert.doesNotMatch(html, privateTemplate);
@@ -1407,6 +1435,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
           assert.match(await label("#relation-score"), /\+0\.73/);
           assert.deepEqual(await page.locator("#relation-split b").allTextContents(), ["6 h 53", "7 h 39"]);
           assert.deepEqual(await page.locator("#relation-split small").allTextContents(), ["158 nights", "160 nights"]);
+          await checkCaptions(page, { through, year, count, paired });
           await page.click("#relations summary");
         }
         await page.click("#night-table summary");
