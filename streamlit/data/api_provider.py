@@ -247,11 +247,15 @@ class ApiProvider:
         # These endpoints exclude end_date. Workouts may also cross UTC midnight.
         # The ingestion client has the same contract (test_oura_date_ranges.py).
         clip_days = query_mode == "date" and endpoint in {"sleep", "daily_activity", "workout"}
+        # A multi-day tag can begin long before the selection. Request its history even if
+        # the API filters on start_day, then discard unrelated entries before caching.
+        tag_periods = query_mode == "date" and endpoint == "enhanced_tag"
         if query_mode == "date":
             if start:
-                params["start_date"] = (start - timedelta(days=1) if endpoint == "workout" else start).isoformat()
+                first = min(start, _HISTORY_START) if tag_periods else start
+                params["start_date"] = (first - timedelta(days=1) if endpoint == "workout" else first).isoformat()
             if end:
-                padding = 2 if endpoint == "workout" else int(clip_days)
+                padding = 2 if endpoint == "workout" else int(clip_days or tag_periods)
                 params["end_date"] = (end + timedelta(days=padding)).isoformat()
         elif query_mode == "datetime":
             params = self._datetime_range_params(start, end)
@@ -296,6 +300,14 @@ class ApiProvider:
             if next_token is not None and not isinstance(next_token, str):
                 raise InvalidResponse(f"Invalid next_token for {endpoint}")
             for row in data:
+                if tag_periods:
+                    try:
+                        first = date.fromisoformat(row.get("start_day"))
+                        last = date.fromisoformat(row["end_day"]) if row.get("end_day") else first
+                    except (TypeError, ValueError):
+                        raise InvalidResponse("Invalid date for enhanced_tag") from None
+                    if (start and max(first, last) < start) or (end and first > end):
+                        continue
                 if clip_days and isinstance(row.get("day"), str):
                     try:
                         day = date.fromisoformat(row["day"])
@@ -400,16 +412,16 @@ class ApiProvider:
     # ------------------------------------------------------------------
     # Trends
     # ------------------------------------------------------------------
-    def scores_trend(self, start: date, end: date) -> pd.DataFrame:
+    def scores_trend(self, start: date, end: date, *, include_steps: bool = True) -> pd.DataFrame:
         sleep = self._fetch_cached("daily_sleep", start, end)
         readiness = self._fetch_cached("daily_readiness", start, end)
-        activity = self._fetch_cached("daily_activity", start, end)
 
         sleep_df = pd.DataFrame(sleep, columns=["day", "score"]).rename(columns={"score": "sleep_score"})
         read_df = pd.DataFrame(readiness, columns=["day", "score"]).rename(columns={"score": "readiness_score"})
-        act_df = pd.DataFrame(activity, columns=["day", "steps"])
-
-        df = sleep_df.merge(read_df, on="day", how="outer").merge(act_df, on="day", how="outer")
+        df = sleep_df.merge(read_df, on="day", how="outer")
+        if include_steps:
+            activity = self._fetch_cached("daily_activity", start, end)
+            df = df.merge(pd.DataFrame(activity, columns=["day", "steps"]), on="day", how="outer")
         df["day"] = pd.to_datetime(df["day"])
         return df.sort_values("day").reset_index(drop=True)
 

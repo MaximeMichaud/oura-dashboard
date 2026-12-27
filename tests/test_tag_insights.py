@@ -7,7 +7,7 @@ from unittest.mock import Mock
 import pandas as pd
 import pytest
 from data import providers, tag_insights
-from data.api_provider import ApiProvider
+from data.api_provider import ApiProvider, InvalidResponse
 from data.demo_provider import DemoProvider
 from data.postgres_provider import PostgresProvider
 from data.tag_insights import Entry, Measure
@@ -548,7 +548,7 @@ def test_readings_are_not_requested_until_the_view_is_open(open_context, account
     if "other" in closed:
         needed = ["mentions", *["nights"] * 4, "scores"]
     else:
-        needed = ["daily_activity", "daily_readiness", "daily_sleep", "sleep"]
+        needed = ["daily_readiness", "daily_sleep", "sleep"]
     assert not app.selectbox and not app.table
 
     app.toggle(key="explore_tags").set_value(True).run()
@@ -563,6 +563,98 @@ def test_readings_are_not_requested_until_the_view_is_open(open_context, account
     app.radio(key="tag_score_day").set_value("Next day").run()
     assert not app.exception
     assert account.reads() == opened
+
+
+@pytest.mark.parametrize("select_by_start", [True, False])
+@pytest.mark.parametrize("exclusive_end", [True, False])
+def test_context_retains_tags_crossing_new_year(open_context, select_by_start, exclusive_end):
+    """Exercise the HTTP date filters, pagination and the two groups on the rendered page."""
+    first, last = date(2026, 1, 1), date(2026, 1, 20)
+    calls = []
+    periods = [
+        ("2025-12-01", "2025-12-31", "old"),
+        ("2025-12-28", "2026-01-04", "travel"),
+        ("2026-01-10", "2026-01-11", "travel"),
+        ("2026-01-20", None, "last day"),
+        ("2026-01-21", "2026-01-23", "future"),
+    ]
+
+    def respond(url, params):
+        endpoint = url.rsplit("/", 1)[-1]
+        calls.append(endpoint)
+        data, cursor = [], None
+        if endpoint == "enhanced_tag":
+            if "next_token" in params:
+                data = json.loads(params["next_token"])
+            else:
+                for start, end, name in periods:
+                    reference = start if select_by_start else end or start
+                    if reference < params["start_date"] or start > params["end_date"]:
+                        continue
+                    if exclusive_end and start == params["end_date"]:
+                        continue
+                    data.append(dict(start_day=start, end_day=end, custom_name=name, start_time=start + "T10:00:00Z"))
+                cursor, data = json.dumps(data[1:]), data[:1]
+        elif endpoint == "daily_sleep":
+            data = [dict(day=str(first + timedelta(days=i)), score=60 if i < 4 else 90) for i in range(20)]
+        elif endpoint == "daily_activity":
+            raise AssertionError("A tag comparison should not need access to steps")
+        response = Mock()
+        response.json.return_value = {"data": data, "next_token": cursor}
+        return response
+
+    provider = ApiProvider("test-token")
+    provider._request = respond
+    app = open_context(provider, first, last)
+    assert app.dataframe[0].value["label"].tolist() == ["last day", "travel", "travel"]
+    app.toggle(key="explore_tags").set_value(True).run()
+    assert not app.exception and not app.warning
+    assert app.selectbox(key="tag_entry").options == ["2026-01-10 to 2026-01-11", "2025-12-28 to 2026-01-04"]
+    assert _table(app)["Sleep score"][:2] == ["70.0 (6 days)", "90.0 (14 days)"]
+    assert calls.count("enhanced_tag") == 2 and "daily_activity" not in calls
+    cached = next(page.records for key, page in provider._cache.items() if key[0] == "enhanced_tag")
+    assert [tag["custom_name"] for tag in cached] == ["travel", "travel", "last day"]
+
+
+@pytest.mark.parametrize("bad_date", [{"start_day": None}, {"start_day": "2025-12-28", "end_day": "unknown"}])
+def test_invalid_period_on_later_page_never_leaves_a_partial_history_in_cache(bad_date):
+    provider = ApiProvider("test-token")
+    first, last = Mock(), Mock()
+    first.json.return_value = {"data": ENHANCED_TAGS, "next_token": "another"}
+    last.json.return_value = {"data": [bad_date]}
+    provider._request = Mock(side_effect=[first, last])
+    with pytest.raises(InvalidResponse, match="Invalid date for enhanced_tag"):
+        provider._fetch_cached("enhanced_tag", START, END)
+    assert not provider._cache
+
+
+def test_context_one_day_never_pairs_with_a_date_outside_the_selection(open_context, api_provider):
+    day = date(2026, 3, 10)
+    app = open_context(api_provider, day, day)
+    app.toggle(key="explore_tags").set_value(True).run()
+    assert _table(app)["Readiness score"][0] == "70.0 (1 day)"
+    app.radio(key="tag_score_day").set_value("Next day").run()
+    assert not app.exception and not app.table
+    assert "Select at least two days" in " ".join(info.value for info in app.info)
+    assert "to 2026-03-09" not in _captions(app)
+    app.radio(key="tag_score_day").set_value("Same day").run()
+    assert _table(app)["Readiness score"][0] == "70.0 (1 day)"
+
+
+def test_activity_failure_does_not_hide_tag_comparisons(open_context, api_provider):
+    fetch = api_provider._fetch.side_effect
+
+    def respond(endpoint, *args, **kwargs):
+        if endpoint == "daily_activity":
+            raise RuntimeError("unavailable")
+        return fetch(endpoint, *args, **kwargs)
+
+    api_provider._fetch.side_effect = respond
+    app = open_context(api_provider)
+    app.toggle(key="explore_tags").set_value(True).run()
+    assert not app.exception and not app.warning
+    assert "daily_activity" not in api_provider.reads()
+    assert len(_table(app)) == 6
 
 
 def test_selectors_offer_tag_names_without_comments(open_context, account):

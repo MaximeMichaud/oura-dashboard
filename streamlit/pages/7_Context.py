@@ -103,6 +103,9 @@ def _tagged_and_other_days(readings: pd.DataFrame, entries: list[tag_insights.En
         help="A night and its scores carry the date you wake up, so the night after a tag has the next day's date.",
     )
     lag = 1 if choice == "Next day" else 0
+    if lag and start == end:
+        st.info("Select at least two days to compare a tag with the following night, or choose Same day.")
+        return
     # An untagged, unfinished day can still change groups before midnight.
     today = _today_in_timezone(st.session_state.get("user_timezone", "UTC"))
     awaiting_tag = lag == 0 and end == today and not any(e.start <= today <= e.end for e in entries)
@@ -163,7 +166,7 @@ def _explore_tags(provider, start: date, end: date) -> None:
         entries, unnamed = tag_insights.named_entries(provider.tag_mentions(start, end), start, end)
         if entries:
             scores = tag_insights.daily_scores(
-                provider.scores_trend(*tag_insights.score_range(entries, start, end)),
+                provider.scores_trend(*tag_insights.score_range(entries, start, end), include_steps=False),
             )
     except Exception:
         # An optional view must not take the tag table down with it.

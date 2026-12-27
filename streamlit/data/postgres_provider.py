@@ -157,13 +157,15 @@ class PostgresProvider:
             return read_dates(cursor, start, end)
 
     @st.cache_data(ttl=300, show_spinner=False)
-    def scores_trend(_self, start: date, end: date) -> pd.DataFrame:
+    def scores_trend(_self, start: date, end: date, *, include_steps: bool = True) -> pd.DataFrame:
+        steps = ", a.steps" if include_steps else ""
+        activity = "FULL OUTER JOIN daily_activity a USING (day)" if include_steps else ""
         return query_df(
-            """
-            SELECT day, s.score AS sleep_score, r.score AS readiness_score, a.steps
+            f"""
+            SELECT day, s.score AS sleep_score, r.score AS readiness_score{steps}
             FROM daily_sleep s
             FULL OUTER JOIN daily_readiness r USING (day)
-            FULL OUTER JOIN daily_activity a USING (day)
+            {activity}
             WHERE day >= :start AND day <= :end
             ORDER BY day
         """,

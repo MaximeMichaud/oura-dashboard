@@ -190,6 +190,11 @@ browser would end a connection you made in the page. If Oura limits requests, wa
 number of seconds shown. Switching pages or trying early will not shorten that wait.
 An interrupted download from Oura is discarded and read again from the first page.
 
+In **Context**, a tag can start before the selected dates and still cover part of them.
+The live connection checks earlier enhanced tags and keeps only overlapping entries in the
+session cache. **Next day** needs at least two selected days. Both the tagged day and the
+following day must fall inside the selection. Comparing tags never requests step counts.
+
 ## Open an Oura export
 
 This beta reads selected CSV files in a standalone session. You need access to your Oura account

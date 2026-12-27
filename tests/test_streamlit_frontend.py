@@ -448,6 +448,13 @@ def test_postgres_scores_preserve_days_without_activity(frontend_pg_connection):
     assert frame.iloc[2]["readiness_score"] == 84
     assert frame.iloc[2]["steps"] == 5000
 
+    # Context must keep working without any usable activity data.
+    conn.exec_driver_sql("ALTER TABLE pg_temp.daily_activity RENAME COLUMN day TO unavailable")
+    scores = PostgresProvider.scores_trend.__wrapped__(
+        PostgresProvider(), date(2026, 7, 1), date(2026, 7, 3), include_steps=False
+    )
+    pd.testing.assert_frame_equal(scores, frame.drop(columns="steps"))
+
 
 def test_api_latest_scores_keep_the_newest_record_outside_the_last_week():
     """Latest cards must follow the newest day on or before the selected end.

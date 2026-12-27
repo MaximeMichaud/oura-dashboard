@@ -396,7 +396,7 @@ def test_missing_sleep_permission_never_produces_a_scores_only_year(oura):
             "7_Context",
             {"explore_tags": True},
             {"daily_sleep", "daily_readiness", "daily_activity"},
-            "sleep scores, readiness and daily activity",
+            "sleep scores and readiness",
         ),
     ],
 )
@@ -404,6 +404,8 @@ def test_optional_views_open_with_a_refused_collection(oura, page, state, refuse
     oura.refused = frozenset(refused)
     app = _open(f"pages/{page}.py", **state)
     assert f"**{expected}**" in _notices(app, "warning")[0]
+    if page == "7_Context":
+        assert "daily_activity" not in oura.calls
 
 
 def test_comparing_workouts_with_refused_nights_leaves_them_unavailable(oura):

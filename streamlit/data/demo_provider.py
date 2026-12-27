@@ -230,17 +230,13 @@ class DemoProvider:
         e = min(self._days, (end - self._start).days + 1)
         return range(s, max(0, e))
 
-    def scores_trend(self, start: date, end: date) -> pd.DataFrame:
+    def scores_trend(self, start: date, end: date, *, include_steps: bool = True) -> pd.DataFrame:
         rng = self._range_indices(start, end)
-        d = self._data
-        return pd.DataFrame(
-            {
-                "day": [d["days"][i] for i in rng],
-                "sleep_score": [d["sleep_score"][i] for i in rng],
-                "readiness_score": [d["readiness_score"][i] for i in rng],
-                "steps": [d["steps"][i] for i in rng],
-            }
-        )
+        columns = ["days", "sleep_score", "readiness_score"]
+        if include_steps:
+            columns.append("steps")
+        result = {name: [self._data[name][i] for i in rng] for name in columns}
+        return pd.DataFrame(result).rename(columns={"days": "day"})
 
     def sleep_duration_breakdown(self, start: date, end: date) -> pd.DataFrame:
         rng = self._range_indices(start, end)
