@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import UTC, date, datetime
 from math import ceil, floor
 
 import pandas as pd
 import plotly.graph_objects as go
 from data.personal import MIN_NIGHTS
+from data.sleep_calendar import sleep_calendar, sleep_events
 from data.sleep_schedule import (
     MIN_GROUP,
     Usual,
@@ -25,7 +26,7 @@ from data.sleep_schedule import (
 
 import streamlit as st
 from components.charts import COMPACT_TOOLBAR
-from components.exports import download_csv
+from components.exports import _prefix, download_csv
 
 # Distinct for color-blind readers on the light and dark themes.
 _COLORS = {"Mon-Fri": "#3987e5", "Sat-Sun": "#d95926"}
@@ -54,7 +55,8 @@ dl.sleep-schedule {
 def show_schedule(provider, start: date, end: date, timezone: str) -> None:
     """Describe when main sleeps start and end over the selected period."""
     st.subheader("Sleep Schedule")
-    nights = nightly_schedule(provider.sleep_schedule(start, end), timezone)
+    records = provider.sleep_schedule(start, end)
+    nights = nightly_schedule(records, timezone)
     if nights.empty:
         st.info("No main sleep in this period has both a bedtime and a wake-up time.")
         return
@@ -79,11 +81,12 @@ def show_schedule(provider, start: date, end: date, timezone: str) -> None:
     )
     st.caption(coverage_note(nights, missing))
     st.caption(clock_note(nights, timezone))
-    # Keep the daily rows and their download out of the initial page load.
+    # Keep the daily rows and their downloads out of the initial page load.
     section = st.expander("See every bedtime and wake-up", key="sleep_schedule_nights", on_change="rerun")
     if section.open:
         with section:
             _show_table(nights, missing)
+            _download_calendar(records, len(nights), timezone)
 
 
 def _count(number: int, noun: str) -> str:
@@ -333,3 +336,30 @@ def _show_table(nights: pd.DataFrame, missing: pd.DatetimeIndex) -> None:
     )
     st.caption("An empty row is a day without main sleep times. Clock is the timezone or UTC offset behind each time.")
     download_csv("sleep-schedule", schedule_csv(nights, missing))
+
+
+def _download_calendar(records: pd.DataFrame, nights: int, timezone: str) -> None:
+    """Offer the nights of the table as calendar events, from the records already on the page."""
+    demo = st.session_state.get("provider_mode") == "demo"
+    events = sleep_events(records, timezone, demo=demo)
+    if left_out := nights - len(events):
+        st.caption(f"The calendar file leaves out {_count(left_out, 'night')} recorded without a UTC offset.")
+    if not events:
+        return
+    st.download_button(
+        "Download sleep calendar ICS",
+        data=sleep_calendar(events, demo=demo, exported_at=datetime.now(UTC)),
+        file_name=f"{_prefix()}-sleep-calendar.ics",
+        mime="text/calendar",
+        icon=":material/download:",
+        help="Created here from the nights above. Nothing is sent to a calendar service.",
+        on_click="ignore",
+    )
+    st.caption(
+        "The calendar file has one event per main sleep, from bedtime to wake-up, without naps, scores or comments. "
+        "Calendar apps use their own timezone, so a night abroad can appear shifted."
+    )
+    st.caption(
+        "Try it in a separate calendar first. Each date keeps the same event ID, but your app decides whether a "
+        "second import updates the event or adds another. An online calendar stores your sleep times."
+    )

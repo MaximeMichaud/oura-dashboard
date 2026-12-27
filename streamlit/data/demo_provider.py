@@ -490,6 +490,19 @@ class DemoProvider:
         naps = [day for day in self._data["days"] if rng.random() < 0.15 and start <= day <= end]
         return pd.DataFrame({"day": naps, "naps": 1})
 
+    def sleep_episodes(self, start: date, end: date) -> pd.DataFrame:
+        """Main sleeps and the naps of nap_frequency, each with 30 of its 35 minutes asleep."""
+        fields = ["bedtime_start", "bedtime_end", "total_sleep"]
+        rows = []
+        for day in self.available_nights(start, end):
+            night = self.sleep_session(day)
+            rows.append((f"night-{day}", day, "long_sleep", *(night[field] for field in fields)))
+        for day in self.nap_frequency(start, end)["day"]:
+            bedtime = pd.Timestamp(day) + pd.Timedelta(hours=14)
+            wake = bedtime + pd.Timedelta(minutes=35)
+            rows.append((f"nap-{day}", day, "late_nap", bedtime.isoformat(), wake.isoformat(), 1800))
+        return pd.DataFrame(rows, columns=["id", "day", "type", *fields]).sort_values("day", kind="stable")
+
     # ------------------------------------------------------------------
     # Readiness page
     # ------------------------------------------------------------------

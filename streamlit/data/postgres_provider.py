@@ -12,6 +12,7 @@ from components.db import get_engine, query_df
 import streamlit as st
 from data import ring
 from data.heart_rate import HeartRateData
+from data.periods import read_dates
 
 
 def _display_timezone() -> str:
@@ -150,6 +151,11 @@ class PostgresProvider:
     # ------------------------------------------------------------------
     # Time-filtered trends
     # ------------------------------------------------------------------
+    @st.cache_data(ttl=300, show_spinner=False)
+    def period_readings(_self, start: date, end: date) -> list[dict]:
+        with get_engine().connect() as connection, connection.connection.cursor() as cursor:
+            return read_dates(cursor, start, end)
+
     @st.cache_data(ttl=300, show_spinner=False)
     def scores_trend(_self, start: date, end: date) -> pd.DataFrame:
         return query_df(
@@ -465,6 +471,18 @@ class PostgresProvider:
             FROM sleep WHERE type IN ('late_nap', 'sleep')
             AND day >= :start AND day <= :end
             GROUP BY day ORDER BY day
+        """,
+            {"start": start, "end": end},
+        )
+
+    @st.cache_data(ttl=300, show_spinner=False)
+    def sleep_episodes(_self, start: date, end: date) -> pd.DataFrame:
+        """Every stored episode with its type, rest and deleted ones included. data.sleep_totals decides what counts."""
+        return query_df(
+            """
+            SELECT id, day, type, bedtime_start, bedtime_end, total_sleep
+            FROM sleep
+            WHERE day BETWEEN :start AND :end ORDER BY day, bedtime_start, id
         """,
             {"start": start, "end": end},
         )

@@ -5,6 +5,8 @@ from typing import NamedTuple
 
 import pandas as pd
 
+from data.periods import difference
+
 
 class Week(NamedTuple):
     start: date
@@ -33,11 +35,10 @@ def average(frame: pd.DataFrame, column: str, week: Week) -> Average:
 
 def change(recent: Average, previous: Average, decimals: int) -> str | None:
     """Describe the difference between two averages, or return None if either is missing."""
-    if recent.value is None or previous.value is None:
+    delta = difference(recent.value, previous.value, decimals)
+    if delta is None:
         return None
-    # Subtract the displayed values so the change always matches the two averages on screen.
-    difference = round(round(recent.value, decimals) - round(previous.value, decimals), decimals)
-    return f"{difference:+,.{decimals}f}" if difference else "No change"
+    return f"{delta:+,.{decimals}f}" if delta else "No change"
 
 
 def paired_days(frame: pd.DataFrame, columns: list[str]) -> int:

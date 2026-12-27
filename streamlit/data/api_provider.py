@@ -637,6 +637,12 @@ class ApiProvider:
             df = df.sort_values("day")
         return df
 
+    def sleep_episodes(self, start: date, end: date) -> pd.DataFrame:
+        """Every episode with its type, rest and deleted ones included. data.sleep_totals decides what counts."""
+        fields = ("id", "day", "type", "bedtime_start", "bedtime_end", "total_sleep_duration")
+        rows = [tuple(row.get(field) for field in fields) for row in self._fetch_cached("sleep", start, end)]
+        return pd.DataFrame(rows, columns=[*fields[:-1], "total_sleep"])
+
     # ------------------------------------------------------------------
     # Readiness page
     # ------------------------------------------------------------------

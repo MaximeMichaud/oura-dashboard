@@ -79,9 +79,10 @@ if mode == "export":
 
     files = get_provider().collections
     st.caption("Open in this session: " + ", ".join(name for name, collection in FILES.items() if collection in files))
+    page_link("1_Overview", "Overview", "dashboard")
+    st.caption("Find missing nights or compare two periods from your files.")
     if files.intersection({"daily_sleep", "daily_readiness", "daily_activity"}):
         show_scores()
-        page_link("1_Overview", "Overview", "dashboard")
     else:
         st.caption(
             "For daily scores, open dailysleep.csv, dailyreadiness.csv or dailyactivity.csv with sleepmodel.csv."
@@ -99,7 +100,7 @@ if st.toggle(f"Which scores are available {score_day}?", key="check_scores"):
 for column, (path, title, icon, detail) in zip(
     st.columns(3),
     [
-        ("1_Overview", "Overview", "dashboard", "Compare the last two weeks of sleep, readiness and steps."),
+        ("1_Overview", "Overview", "dashboard", "Find missing days, compare two periods and print a report."),
         ("2_Sleep", "Sleep", "bedtime", "Match each heart rate or HRV reading to a sleep phase."),
         ("7_Context", "Context", "event_note", "Open Tags to compare scores with and without a logged habit."),
     ],

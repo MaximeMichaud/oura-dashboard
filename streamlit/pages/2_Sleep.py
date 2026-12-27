@@ -23,6 +23,7 @@ from components.sleep import (
 )
 from components.sleep_comparison import compare_devices
 from components.sleep_schedule import show_schedule
+from components.sleep_totals import show_sleep_totals
 from components.theme import BLUE, CYAN, EFFICIENCY_THRESHOLDS, GREEN, PINK, PURPLE, RED, SLEEP_PHASE_COLORS
 from data.providers import get_provider
 
@@ -101,6 +102,7 @@ if not nights:
         st.info("No sleep data available for this time range.")
     show_contributors(contrib_table)
     show_naps()
+    show_sleep_totals(provider, start, end, timezone)
     compare_devices(provider, start, end)
     st.stop()
 
@@ -111,6 +113,7 @@ if not session:
     st.warning("No sleep data for this night.")
     show_contributors(contrib_table)
     show_naps()
+    show_sleep_totals(provider, start, end, timezone)
     compare_devices(provider, start, end)
     st.stop()
 
@@ -200,6 +203,9 @@ st.markdown("---")
 
 # -- The selected period, starting with when each night began and ended --
 show_schedule(provider, start, end, timezone)
+
+# -- Optional views, each loaded once opened. Naps stay out of the main night above --
+show_sleep_totals(provider, start, end, timezone)
 compare_devices(provider, start, end)
 
 # -- Row 5: HRV Trend + Lowest HR Trend + Efficiency Trend --

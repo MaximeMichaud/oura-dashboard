@@ -95,6 +95,39 @@ test("an older Oura export opens in one session, survives navigation and can be 
   assert.equal(await page.locator(".js-plotly-plot, [data-testid=stMetric], .oura-night").count(), 0);
 });
 
+test("a sleep file alone can compare HRV with earlier nights without an Oura connection", async (t) => {
+  const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const main = page.getByTestId("stMain");
+  const idle = () => page.locator('[data-testid="stApp"][data-test-script-state="notRunning"]').waitFor();
+  const rows = ["day;type;total_sleep_duration;average_hrv"];
+  for (let age = 390; age >= 0; age--) {
+    const day = new Date(Date.UTC(2024, 11, 31 - age)).toISOString().slice(0, 10);
+    const hrv = age > 30 ? 50 + (age % 13) : age > 15 ? 50 : 60;
+    rows.push(`${day};long_sleep;25200;${hrv}`);
+  }
+  await page.goto(baseUrl);
+  await main.getByText("Open an Oura export (beta)", { exact: true }).click();
+  await selectFiles(main, [file("sleepmodel.csv", rows.join("\n"))]);
+  await main.getByText("Overview", { exact: true }).click();
+  await page.waitForURL("**/Overview*");
+  await main.getByText("Check missing days or compare periods", { exact: true }).click();
+  const section = main.locator(".st-key-period_review");
+  await section.getByText("Compare periods", { exact: true }).click();
+  const table = section.getByRole("table").filter({ hasText: "First period" });
+  await table.getByText("+10.0 ms", { exact: true }).waitFor();
+  assert.deepEqual(await table.locator("tbody th").allTextContents(), ["Time asleep", "HRV"]);
+  await section.getByText("Compare HRV with earlier periods", { exact: true }).click();
+  await section.getByText(/\+10.0 ms HRV difference is outside your usual variation/).waitFor();
+  await idle();
+  assert.equal(await page.getByTestId("stException").count(), 0);
+  await page.getByRole("button", { name: "Clear files" }).click();
+  await main.getByRole("heading", { name: "Connect your Oura Ring", exact: true }).waitFor();
+  await idle();
+  assert.doesNotMatch(await main.innerText(), /HRV difference|2024-12-31|Download printable report/);
+});
+
 test("the activity explorer uses the uploaded intervals and distinguishes equal totals", async (t) => {
   const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
   t.after(() => browser.close());

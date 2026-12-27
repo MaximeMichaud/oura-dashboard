@@ -15,6 +15,7 @@ from components.charts import (
 from components.comparisons import correlation, inspect_pairs, readiness_pairs
 from components.exports import download_daily_csv
 from components.metrics import gauge_chart, stat_card, stat_card_mapped
+from components.periods import review_periods
 from components.theme import (
     BLUE,
     CARDIO_AGE_THRESHOLDS,
@@ -35,18 +36,22 @@ import streamlit as st
 
 st.set_page_config(page_title="Oura - Overview", layout="wide", page_icon=":material/dashboard:")
 
-from components.sidebar import render_sidebar, require_collection  # noqa: E402
+from components.sidebar import render_sidebar  # noqa: E402
 
 render_sidebar()
 
 st.title("Overview")
-require_collection("daily_sleep", "daily_readiness", "daily_activity")
 
 provider = get_provider()
 from_files = st.session_state.get("provider_mode") == "export"
 end_complete = st.session_state.get("period_end_complete", False)
 start = st.session_state.get("start_date", date.today() - timedelta(days=30))
 end = st.session_state.get("end_date", date.today())
+
+if from_files and not provider.collections.intersection({"daily_sleep", "daily_readiness", "daily_activity"}):
+    st.caption("Compare time asleep and HRV from sleepmodel.csv. Add daily files to see scores and steps.")
+    review_periods(provider, start, end, end_complete=end_complete)
+    st.stop()
 
 # -- Row 1: Stat cards --
 scores = provider.latest_scores(end)
@@ -125,6 +130,9 @@ if not trend_df.empty and start <= recent.start:
                 delta_description=description,
             )
             st.caption(coverage)
+
+# -- Optional: incomplete days and two periods of the selected range --
+review_periods(provider, start, end, end_complete=end_complete)
 
 # -- Row 2: Scores & Steps Trend + Sleep Duration Breakdown --
 col_left, col_right = st.columns(2)

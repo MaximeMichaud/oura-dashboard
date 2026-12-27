@@ -210,6 +210,20 @@ test("Sleep exports a calendar of local times, actual durations and clock assump
   assert.ok(days.length >= 30);
   assert.equal(new Set(days.map((row) => row.split(",")[0])).size, days.length);
   assert.ok(days.some((day) => /,\d\d:\d\d,\d\d:\d\d,\d\d:\d\d,\d+,.+,(True|False)$/.test(day)));
+
+  const nights = days.filter((row) => /^[\d-]+,\d\d:\d\d,/.test(row));
+  const calendar = await downloadText(page, "Download sleep calendar ICS", /^oura-demo-sleep-calendar\.ics$/);
+  assert.match(calendar, /^BEGIN:VCALENDAR\r\nVERSION:2\.0\r\n[^]*\r\nEND:VCALENDAR\r\n$/);
+  const events = calendar.split("BEGIN:VEVENT\r\n").slice(1).map((event) => event.split("END:VEVENT")[0]);
+  assert.equal(events.length, nights.length);
+  assert.equal(new Set(events.map((event) => event.match(/^UID:(.+)\r$/m)[1])).size, events.length);
+  for (const event of events) {
+    assert.match(
+      event,
+      /^UID:[0-9a-f-]{36}\r\nDTSTAMP:\d{8}T\d{6}Z\r\nDTSTART:\d{8}T\d{6}Z\r\nDTEND:\d{8}T\d{6}Z\r\nSUMMARY:Demo main sleep\r\nCLASS:PRIVATE\r\nTRANSP:TRANSPARENT\r\n$/,
+    );
+  }
+  await page.getByText(/your app decides whether a second import updates the event or adds another/).waitFor();
 });
 
 test("changing score day keeps the tag comparison visible", async (t) => {
@@ -291,5 +305,60 @@ test("the step calendar follows the date range and the demo compares activity bl
   await page.getByRole("cell", { name: "Data unavailable", exact: true }).first().waitFor();
   await page.getByText("Compare with the following night", { exact: true }).click();
   await page.getByText(/Dates are matched/).waitFor();
+  assert.equal(await page.getByTestId("stException").count(), 0);
+});
+
+test("Overview compares completed days and exports the same report offline", async (t) => {
+  const { page } = await openDashboard(t, "Overview");
+  const main = page.getByTestId("stMain");
+  await main.getByText("Check missing days or compare periods", { exact: true }).click();
+  const section = main.locator(".st-key-period_review");
+  await section.getByText(/Days with a reading, out of/).waitFor();
+  await section.getByText("Compare periods", { exact: true }).click();
+  const comparison = section.getByRole("table").filter({ hasText: "First period" });
+  await comparison.getByText("HRV", { exact: true }).waitFor();
+  const counts = await comparison.locator("small").allTextContents();
+  assert.equal(counts.length, 10);
+  for (const count of counts) assert.match(count, /^\d+ of \d+ days$/);
+  await section.getByText("Compare HRV with earlier periods", { exact: true }).click();
+  const variation = section.getByText(/HRV difference cannot be compared with your usual variation/);
+  await variation.waitFor();
+  await page.getByTestId("stApp").and(page.locator('[data-test-script-state="notRunning"]')).waitFor();
+  const report = await downloadText(page, "Download demo report", /^oura-demo-comparison-\d{4}-\d\d-\d\d-to-\d{4}-\d\d-\d\d\.html$/);
+  assert.match(report, /Two periods compared/);
+  assert.match(report, /Synthetic data only/);
+  const offline = await page.context().browser().newPage();
+  const requests = [];
+  await offline.route("**/*", (route) => {
+    requests.push(route.request().url());
+    return route.abort();
+  });
+  await offline.setContent(report);
+  const body = await offline.locator("body").textContent();
+  assert.ok(body.includes(await variation.innerText()));
+  assert.deepEqual(await offline.locator("td.count").allTextContents(), counts);
+  const shown = await comparison.locator("td strong").allTextContents();
+  const saved = await offline.locator("td.average strong").allTextContents();
+  assert.deepEqual(saved, shown.map((value) => value.replace(/ ms$/, "")));
+  for (const measure of ["Sleep score", "Readiness", "Time asleep", "HRV", "Steps"]) assert.ok(body.includes(measure));
+  for (const width of [360, 1200]) {
+    await offline.setViewportSize({ width, height: 850 });
+    assert.equal(await offline.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
+  }
+  assert.deepEqual(requests, []);
+  await offline.close();
+  assert.equal(await page.getByTestId("stException").count(), 0);
+});
+
+test("Sleep exports total sleep and the contribution of naps as separate columns", async (t) => {
+  const { page } = await openDashboard(t, "Sleep");
+  await page.getByText("Total sleep with naps", { exact: true }).click();
+  const csv = await downloadText(page, "Download sleep with naps CSV", /^oura-demo-sleep-with-naps\.csv$/);
+  const [header, ...days] = csv.trim().split("\n");
+  assert.equal(header, "day,main_sleep_minutes,other_sleep_minutes,total_sleep_minutes,episodes,unmeasured_episodes,overlap_minutes");
+  const complete = days.map((line) => line.split(",")).filter((row) => row[1] && row[3]);
+  assert.ok(complete.length > 0);
+  assert.ok(complete.some((row) => Number(row[2]) > 0));
+  for (const [, main, other, total] of complete) assert.equal(Number(total), Number(main) + Number(other));
   assert.equal(await page.getByTestId("stException").count(), 0);
 });
