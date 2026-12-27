@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Keep steps and scores when an activity duration is missing or unreadable. See the measured times and which ones are missing in Activity.
 * Keep the import button in place while fonts load. Check the live connection instructions without losing the CSVs you selected.
 * Keep the selected time zone in the URL when switching pages quickly.
 * Clear a watch comparison in Sleep and load another CSV immediately.

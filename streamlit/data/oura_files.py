@@ -67,14 +67,6 @@ _NUMERIC = {
     "workout": ("calories", "distance"),
 }
 _PERIOD = {"sleep": ("bedtime_start", "bedtime_end"), "workout": ("start_datetime", "end_datetime")}
-# The Activity page shares the day between these and draws a missing one as zero hours.
-_ACTIVITY_TIMES = {
-    "high_activity_time",
-    "medium_activity_time",
-    "low_activity_time",
-    "sedentary_time",
-    "resting_time",
-}
 
 
 class ExportError(ValueError):
@@ -145,7 +137,7 @@ def _measurement(field, value):
     if number is not None:
         # A thousands separator can look like a decimal point. Reading "12.000"
         # as 12 steps or "25.200" as 25 seconds changes the meaning of a night.
-        if field in {"steps", "score", "non_wear_time", "latency"} or field.endswith("_duration"):
+        if field in {"steps", "score", "latency"} or field.endswith(("_duration", "_time")):
             if not re.fullmatch(r"[0-9]+(?:\.0+)?", value) or value.endswith(".000"):
                 raise ValueError
         if field in ("score", "efficiency") and not 0 <= number <= 100:
@@ -328,7 +320,7 @@ def _read(name: str, data: bytes) -> tuple[list[dict], RowIssues]:
                         f"Two versions of a record in {name}, one on line {line}. Choose a single unedited export."
                     )
                 seen[identity] = content
-        if row is None or emptied & _ACTIVITY_TIMES:
+        if row is None:
             skipped += 1
             doubtful.append(line)
             continue

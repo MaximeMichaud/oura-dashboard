@@ -246,16 +246,19 @@ def test_a_line_break_inside_a_quoted_cell_is_still_one_row():
     assert p.nights == 3 and p.row_issues == {}
 
 
-def test_a_day_without_its_activity_times_is_left_out_instead_of_drawn_as_zero():
-    rows = ["01;3000;80;600", "02;4000;80;600", "03;5000;80;-1", "04;6000;101;600"]
+@pytest.mark.parametrize("invalid", ["-1", "NaN", "1.200", "12.000", "unknown"])
+def test_an_unreadable_duration_preserves_steps_and_scores(invalid):
+    rows = ["01;3000;80;600", "02;4000;80;600", f"03;5000;80;{invalid}", "04;6000;101;600"]
     text = "\n2026-05-".join(["day;steps;score;resting_time", *rows])
     p = _open(_text(_night()), dailyactivity=text)
     assert [(row["day"], row["steps"], row["score"]) for row in p._fetch("daily_activity")] == [
         ("2026-05-01", 3000, 80),
         ("2026-05-02", 4000, 80),
+        ("2026-05-03", 5000, 80),
         ("2026-05-04", 6000, None),
     ]
-    assert p.row_issues == {"dailyactivity.csv": (1, 1)}
+    assert p._fetch("daily_activity")[2].get("resting_time") is None
+    assert p.row_issues == {"dailyactivity.csv": (0, 2)}
 
 
 def test_a_file_with_more_doubtful_rows_than_sound_ones_is_refused():

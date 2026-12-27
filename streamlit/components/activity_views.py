@@ -8,10 +8,51 @@ import pandas as pd
 import plotly.graph_objects as go
 
 import streamlit as st
-from components.charts import COMPACT_TOOLBAR, _apply_defaults, daily_grid
+from components.activity import duration_label
+from components.charts import COMPACT_TOOLBAR, _apply_defaults, daily_grid, horizontal_bar, pie_chart
 from components.theme import BLUE, LIGHT_BLUE, ORANGE, ORANGE_LIGHT, RED, hex_to_rgba
 
 _NEUTRAL = "#808080"  # Equally readable on the light and dark backgrounds.
+
+_DURATIONS = {
+    "High": ("high_h", RED),
+    "Medium": ("medium_h", ORANGE),
+    "Low": ("low_h", ORANGE_LIGHT),
+    "Sedentary": ("sedentary_h", "#AEC7E8"),
+    "Rest": ("resting_h", LIGHT_BLUE),
+}
+
+
+def show_activity_breakdown(latest: dict) -> None:
+    """Keep measured times when an incomplete day cannot support percentages."""
+    if pd.isna(latest.get("day")):
+        return
+    known = {label: float(latest[key]) for label, (key, _) in _DURATIONS.items() if pd.notna(latest.get(key))}
+    missing = [label for label in _DURATIONS if label not in known]
+    off = latest.get("non_wear_time")
+    if pd.notna(off) and off >= 86400 and not any(known.values()):
+        return
+    if not known:
+        st.caption("No activity durations were reported for this day.")
+        return
+
+    names, hours = list(known), list(known.values())
+    colors = [_DURATIONS[label][1] for label in names]
+    if not missing and sum(hours) > 0:
+        fig = pie_chart(names, hours, colors=colors, title="Activity Breakdown (hours)")
+    else:
+        fig = horizontal_bar(names, hours, max_val=max(hours) * 1.55 or 1, title="Recorded Activity Time (hours)")
+        fig.update_yaxes(showgrid=False)
+        fig.update_traces(
+            marker_color=colors,
+            text=[duration_label(h * 3600) for h in hours],
+            textposition="outside",
+            hovertemplate="%{y}: %{text}<extra></extra>",
+        )
+    st.plotly_chart(fig, width="stretch")
+    if missing:
+        st.caption(f"Missing durations: {', '.join(missing)}. Percentages need all five durations.")
+
 
 # -- Steps calendar --
 

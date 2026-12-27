@@ -12,6 +12,7 @@ from components.activity import following_nights, non_wear_caption, workout_minu
 from components.exports import daily_csv
 from data.api_provider import ApiProvider
 from data.demo_provider import DemoProvider
+from data.oura_files import ExportProvider
 from data.postgres_provider import PostgresProvider
 from sqlalchemy import create_engine, text
 from streamlit.testing.v1 import AppTest
@@ -122,7 +123,15 @@ def test_non_wear_caption_needs_an_activity_record():
 
 @pytest.mark.parametrize(("seconds", "label"), NON_WEAR)
 def test_api_page_dates_non_wear_time_without_changing_the_breakdown(activity_page, seconds, label):
-    record = {"day": "2026-07-07", "steps": 4000, "resting_time": 28800, "sedentary_time": 36000}
+    record = {
+        "day": "2026-07-07",
+        "steps": 4000,
+        "high_activity_time": 0,
+        "medium_activity_time": 0,
+        "low_activity_time": 0,
+        "resting_time": 28800,
+        "sedentary_time": 36000,
+    }
     page = activity_page(
         _api_provider(daily_activity=[{**record, "non_wear_time": seconds}]),
         TUESDAY,
@@ -133,11 +142,70 @@ def test_api_page_dates_non_wear_time_without_changing_the_breakdown(activity_pa
     assert _breakdown(page) == {"High": 0, "Medium": 0, "Low": 0, "Sedentary": 10, "Rest": 8}
 
 
-def test_a_day_without_the_ring_is_still_explained(activity_page):
+@pytest.mark.parametrize("source", ["api", "file", "postgres"])
+def test_missing_activity_times_keep_the_recorded_hours_without_percentages(activity_page, source, request):
+    row = {
+        "day": "2026-07-07",
+        "steps": 4500,
+        "medium_activity_time": None,
+        "low_activity_time": 0,
+        "sedentary_time": 30,
+        "resting_time": 28800,
+    }
+    if source == "api":
+        provider = _api_provider(daily_activity=[row])
+    elif source == "postgres":
+        conn = request.getfixturevalue("activity_pg_connection")
+        conn.exec_driver_sql(
+            "CREATE TEMP TABLE daily_activity (LIKE public.daily_activity INCLUDING DEFAULTS) ON COMMIT DROP"
+        )
+        conn.execute(
+            text(
+                "INSERT INTO daily_activity (day, steps, low_activity_time, sedentary_time, resting_time) "
+                "VALUES (:day, :steps, :low_activity_time, :sedentary_time, :resting_time)"
+            ),
+            row,
+        )
+        provider = PostgresProvider()
+    else:
+        csv = ";".join(row) + "\n" + ";".join("" if v is None else str(v) for v in row.values())
+        provider = ExportProvider(
+            [
+                ("sleepmodel.csv", b"day;type;total_sleep_duration\n2026-07-07;long_sleep;24000"),
+                ("dailyactivity.csv", csv.encode()),
+            ]
+        )
+    latest = provider.activity_latest(WEDNESDAY)
+    assert pd.isna(latest["high_h"]) and pd.isna(latest["medium_h"])
+    assert latest["low_h"] == 0
+    page = activity_page(provider, TUESDAY, WEDNESDAY)
+    assert _breakdown(page) is None
+    plots = [json.loads(p.proto.spec) for p in page.get("plotly_chart")]
+    bars = next(p for p in plots if p["layout"].get("title", {}).get("text") == "Recorded Activity Time (hours)")
+    data = bars["data"][0]
+    assert data["type"] == "bar"
+    assert data["y"] == ["Low", "Sedentary", "Rest"]
+    assert data["x"] == pytest.approx([0, 30 / 3600, 8])
+    assert data["text"] == ["0 min", "under 1 min", "8 h"]
+    assert "Missing durations: High, Medium. Percentages need all five durations." in _captions(page)
+
+
+def test_activity_with_just_steps_cannot_draw_a_breakdown(activity_page):
+    page = activity_page(_api_provider(daily_activity=[{"day": "2026-07-07", "steps": 5000}]), TUESDAY, WEDNESDAY)
+    assert _breakdown(page) is None
+    assert "No activity durations were reported for this day." in _captions(page)
+
+
+@pytest.mark.parametrize("recorded_zero", [False, True])
+def test_a_day_without_the_ring_is_still_explained(activity_page, recorded_zero):
     record = {"day": "2026-07-08", "steps": 0, "non_wear_time": 86400}
+    if recorded_zero:
+        record["low_activity_time"] = record["resting_time"] = 0
     page = activity_page(_api_provider(daily_activity=[record]), TUESDAY, WEDNESDAY)
 
     assert _breakdown(page) is None
+    assert "No activity durations were reported for this day." not in _captions(page)
+    assert not any("Missing durations:" in entry for entry in _captions(page))
     assert "Activity on 2026-07-08 · Ring not worn: 24 h" in _captions(page)
 
 
@@ -176,6 +244,7 @@ def test_postgres_dates_non_wear_time(activity_pg_connection, seconds, label):
 
     assert non_wear_caption(latest) == f"Activity on 2026-07-07 · Ring not worn: {label}"
     assert (float(latest["resting_h"]), float(latest["sedentary_h"])) == (8, 10)
+    assert all(pd.isna(latest[key]) for key in ("high_h", "medium_h", "low_h"))
 
 
 # -- Workout days and the following night --

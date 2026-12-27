@@ -3,7 +3,7 @@
 import pandas as pd
 
 
-def _duration_label(seconds) -> str:
+def duration_label(seconds) -> str:
     """Keep a missing duration, a recorded zero and a few seconds apart."""
     if pd.isna(seconds):
         return "unavailable"
@@ -21,7 +21,7 @@ def non_wear_caption(activity: dict) -> str | None:
     day = activity.get("day")
     if pd.isna(day):
         return None
-    return f"Activity on {pd.Timestamp(day):%Y-%m-%d} · Ring not worn: {_duration_label(activity.get('non_wear_time'))}"
+    return f"Activity on {pd.Timestamp(day):%Y-%m-%d} · Ring not worn: {duration_label(activity.get('non_wear_time'))}"
 
 
 def workout_minutes(workouts: pd.DataFrame) -> pd.DataFrame:

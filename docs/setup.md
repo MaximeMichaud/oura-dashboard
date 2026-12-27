@@ -238,6 +238,8 @@ were kept with unreadable fields left blank. If more rows have problems than are
 asks for the original file. Check the warning before using a comparison. The sidebar distinguishes
 dates with a main sleep record from dates with a usable duration. Only the latter appear in
 [Your sleep year](sleep-year.md#start-from-an-existing-dashboard).
+An unreadable activity duration leaves that field blank. The other durations, steps and score stay
+available. Activity shows the recorded times as bars when the five durations are incomplete.
 If parsing fails, try the original sleep file alone, then add optional files one by one.
 For a bug report, share column names and a fabricated example only.
 

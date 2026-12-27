@@ -4,12 +4,18 @@ from datetime import date, timedelta
 
 import pandas as pd
 from components.activity import following_nights, non_wear_caption, workout_minutes
-from components.activity_views import calendar_periods, show_intervals, show_sample_sequences, steps_calendar
+from components.activity_views import (
+    calendar_periods,
+    show_activity_breakdown,
+    show_intervals,
+    show_sample_sequences,
+    steps_calendar,
+)
 from components.charts import COMPACT_TOOLBAR, bar_chart, has_readings, horizontal_bar, line_chart, pie_chart
 from components.exports import download_daily_csv
 from components.icons import page_icon
 from components.metrics import gauge_chart, reading_date, stat_card
-from components.theme import LIGHT_BLUE, ORANGE, RED, SCORE_THRESHOLDS
+from components.theme import ORANGE, RED, SCORE_THRESHOLDS
 from data.providers import get_provider
 
 import streamlit as st
@@ -62,14 +68,7 @@ with c1:
         st.plotly_chart(fig, width="stretch")
 
 with c2:
-    labels = ["High", "Medium", "Low", "Sedentary", "Rest"]
-    values = [latest.get(k, 0) or 0 for k in ["high_h", "medium_h", "low_h", "sedentary_h", "resting_h"]]
-    if any(v > 0 for v in values):
-        fig = pie_chart(
-            labels, values, colors=[RED, ORANGE, "#FFBB78", "#AEC7E8", LIGHT_BLUE], title="Activity Breakdown (hours)"
-        )
-        st.plotly_chart(fig, width="stretch")
-    # A day spent without the ring has no breakdown to draw, so the caption stands on its own.
+    show_activity_breakdown(latest)
     if non_wear := non_wear_caption(latest):
         st.caption(non_wear, help="Time without the ring counts as neither rest nor sedentary time.")
 

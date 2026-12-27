@@ -726,3 +726,33 @@ test("Sleep shows the nightly latency beside its average and leaves unmeasured d
   assert.equal(rows[1], "2026-11-15,,");
   assert.equal(rows.at(-1), "2026-12-15,,");
 });
+
+test("a partial activity day keeps its steps and shows only measured durations on a phone", async (t) => {
+  const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 320, height: 844 }, hasTouch: true });
+  const main = page.getByTestId("stMain");
+  await page.goto(baseUrl + "/Activity");
+  await main.getByText("Open an Oura export (beta)", { exact: true }).click();
+  await selectFiles(main, [
+    file("sleepmodel.csv", "day;type;total_sleep_duration\n2026-12-20;long_sleep;25200"),
+    file("dailyactivity.csv", [
+      "day;steps;score;high_activity_time;medium_activity_time;low_activity_time;sedentary_time;resting_time",
+      "2026-12-19;4000;80;600;300;200;7200;12000",
+      "2026-12-20;5000;82;NaN;;0;30;28800",
+    ].join("\n")),
+  ]);
+  await main.getByText("Missing durations: High, Medium. Percentages need all five durations.").waitFor();
+  const graph = main.locator(".js-plotly-plot").filter({ hasText: "Recorded Activity Time (hours)" });
+  const labels = graph.locator(".barlayer .bartext");
+  await labels.first().waitFor();
+  assert.deepEqual((await labels.allTextContents()).sort(), ["0 min", "8 h", "under 1 min"]);
+  assert.equal(await main.getByText("Activity Breakdown (hours)", { exact: true }).count(), 0);
+  const download = page.waitForEvent("download");
+  await main.getByRole("button", { name: "Download activity CSV" }).click();
+  const item = await download;
+  assert.equal(item.suggestedFilename(), "oura-activity.csv");
+  const csv = await text(await item.createReadStream());
+  assert.match(csv, /^2026-12-20,5000,,,,82$/m);
+  assert.equal(await page.getByTestId("stException").count(), 0);
+});
