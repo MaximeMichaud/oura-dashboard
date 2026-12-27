@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Run `./oura` inside a shell loop or a piped script without losing the next input lines.
 * Respect the browser's text size in the sleep year viewer. On narrow screens, larger labels move outside the ring and the download buttons stay in view.
 * Start Streamlit's annual report with the latest year that has a measured main sleep in your files or database.
 * Keep the requested page, date range and time zone when retrying a database connection.

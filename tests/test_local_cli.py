@@ -4,7 +4,9 @@ import csv
 import io
 import json
 import os
+import subprocess
 from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, Mock
 
@@ -39,6 +41,28 @@ def db(monkeypatch):
 
 def test_monitor_tracks_all_and_only_the_real_collections():
     assert sorted(ENDPOINTS) == sorted(field.name for field in ALL_ENDPOINTS)
+
+
+def test_wrapper_leaves_the_following_dates_for_the_callers_loop(tmp_path, monkeypatch):
+    # Compose can forward all of stdin to an exec session even with -T.
+    docker = tmp_path / "docker"
+    docker.write_text('#!/bin/sh\ncat >/dev/null\nprintf "%s\\n" "$*"\n')
+    docker.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
+    wrapper = Path(__file__).resolve().parents[1] / "oura"
+    days = ["2026-12-25", "2027-01-01"]
+    result = subprocess.run(
+        ["/bin/sh", "-ec", 'while IFS= read -r day; do "$1" week --end "$day"; done', "weeks", wrapper],
+        cwd=tmp_path,
+        input="".join(f"{day}\n" for day in days),
+        text=True,
+        capture_output=True,
+        check=True,
+        timeout=10,
+    )
+    assert result.stdout.splitlines() == [
+        f"compose exec -T streamlit python -m oura_local week --end {day}" for day in days
+    ]
 
 
 @pytest.mark.parametrize(

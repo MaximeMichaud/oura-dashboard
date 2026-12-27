@@ -2,4 +2,5 @@
 # Run the local reader in the existing Compose stack. Keep stdout clean for pipes and files.
 set -eu
 CDPATH='' cd -- "$(dirname -- "$0")"
-exec docker compose exec -T streamlit python -m oura_local "$@"
+# Compose forwards stdin even with -T. Leave the caller's loop or piped script intact.
+exec docker compose exec -T streamlit python -m oura_local "$@" </dev/null

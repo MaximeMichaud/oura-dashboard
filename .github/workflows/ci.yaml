@@ -412,7 +412,9 @@ jobs:
           ./oura year --previous --daily > "$RUNNER_TEMP/oura-sleep-year.html"
           docker compose exec -T postgres psql -XqAt -v ON_ERROR_STOP=1 -U oura -d oura \
             < tests/fixtures/year-check.sql > "$RUNNER_TEMP/main-sleeps.json"
-          ./oura export overview --last 7 > "$RUNNER_TEMP/overview.csv"
+          printf '%s\n' overview activity | while IFS= read -r dataset; do
+            ./oura export "$dataset" --last 7 > "$RUNNER_TEMP/$dataset.csv"
+          done
           python3 - "$RUNNER_TEMP" <<'PY'
           import csv, json, sys
           from pathlib import Path
@@ -423,7 +425,9 @@ jobs:
           assert len(week["rows"]) == 5 and week["hrv_variation"]["status"] == "insufficient"
           steps = next(row for row in week["rows"] if row["metric"] == "steps")
           daily = list(csv.DictReader((folder / "overview.csv").read_text().splitlines()))
+          activity = list(csv.DictReader((folder / "activity.csv").read_text().splitlines()))
           assert len(daily) == steps["second_days"] == 7
+          assert [(r["day"], r["steps"]) for r in activity] == [(r["day"], r["steps"]) for r in daily]
           assert round(mean(float(day["steps"]) for day in daily)) == steps["second"]
           PY
 
