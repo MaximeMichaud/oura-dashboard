@@ -10,6 +10,7 @@ import pytest
 from data import demo_provider
 from data.oauth import DEFAULT_REDIRECT_URI, OAuthError, OAuthToken
 from requests import Response
+from streamlit.runtime.memory_uploaded_file_manager import MemoryUploadedFileManager
 from streamlit.testing.v1 import AppTest
 
 ROOT = Path(__file__).parents[1] / "streamlit"
@@ -96,6 +97,69 @@ def _content(app):
 
 def _button(app, label):
     return next(button for button in app.button if button.label == label)
+
+
+@pytest.mark.parametrize("case", ["valid", "unsupported", "too large", "missing sleep"])
+def test_export_form_releases_every_upload_and_only_switches_on_success(monkeypatch, network, case):
+    """Exercise Streamlit's upload manager, including files after the first rejected one."""
+    from data import providers
+
+    removed = []
+    remove = MemoryUploadedFileManager.remove_file
+
+    def track_removal(manager, session_id, file_id):
+        files = manager.get_files(session_id, [file_id])
+        remove(manager, session_id, file_id)
+        assert not manager.get_files(session_id, [file_id])
+        removed.extend(file.name for file in files)
+
+    monkeypatch.setattr(MemoryUploadedFileManager, "remove_file", track_removal)
+    monkeypatch.setattr(providers, "MAX_MIB", 1)
+    page = AppTest.from_string("""
+import streamlit as st
+from data.providers import _show_export_form
+
+if "provider" not in st.session_state:
+    _show_export_form()
+""").run()
+    keys = ("oura_token", "oura_access_token", "oura_refresh_token", "oura_access_token_expires_at", "oauth_pending")
+    for key in keys:
+        page.session_state[key] = "previous"
+    files = {
+        "dailysleep.csv": b"day;score\n2026-11-02;82\n",
+        "sleepmodel.csv": b"day;type;total_sleep_duration\n2026-11-02;long_sleep;25200\n",
+    }
+    if case == "unsupported":
+        files = {"unrecognized.csv": b"private contents", **files}
+    elif case == "missing sleep":
+        files.pop("sleepmodel.csv")
+    elif case == "too large":
+        # Each file fits the widget's individual limit. Together they exceed it.
+        files = {name: data + b"\n" * (512 * 1024) for name, data in files.items()}
+    for name, data in files.items():
+        page.file_uploader[0].upload(name, data, "text/csv")
+    _button(page, "Open selected CSVs").click().run()
+    assert not page.exception
+    assert sorted(removed) == sorted(files)
+    network.assert_not_called()
+    if case == "valid":
+        assert not page.error and not page.file_uploader
+        assert page.session_state["provider_mode"] == "export"
+        provider = page.session_state["provider"]
+        day = date(2026, 11, 2)
+        assert provider.sleep_session(day)["total_sleep"] == 25200
+        assert provider.scores_trend(day, day).sleep_score.tolist() == [82]
+        assert all(key not in page.session_state for key in keys)
+    else:
+        expected = {
+            "unsupported": "supported CSV files",
+            "too large": "at most 1 MB in total",
+            "missing sleep": "Include sleepmodel.csv",
+        }
+        assert expected[case] in page.error[0].value
+        assert "private contents" not in page.error[0].value
+        assert "provider" not in page.session_state and "provider_mode" not in page.session_state
+        assert all(page.session_state[key] == "previous" for key in keys)
 
 
 def _reply(network, status, **body):

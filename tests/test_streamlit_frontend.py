@@ -18,6 +18,7 @@ from data.api_provider import ApiProvider
 from data.demo_provider import DemoProvider
 from data.postgres_provider import PostgresProvider
 from sqlalchemy import create_engine, text
+from sqlalchemy.pool import StaticPool
 from streamlit.testing.v1 import AppTest
 
 import streamlit as st
@@ -391,6 +392,36 @@ def frontend_pg_connection(monkeypatch):
             )
             yield connection
     finally:
+        engine.dispose()
+
+
+def test_postgres_profile_uses_the_streamlit_reader_without_exposing_the_account_id(monkeypatch):
+    """Keep the temporary table on one connection while exercising the real query and cache."""
+    from components import db
+
+    url = os.environ.get("TEST_DATABASE_URL")
+    if not url:
+        pytest.skip("TEST_DATABASE_URL is required for PostgreSQL provider tests")
+    engine = create_engine(url, poolclass=StaticPool)
+    monkeypatch.setattr(db, "get_engine", lambda: engine)
+    monkeypatch.setattr("data.postgres_provider.get_engine", lambda: engine)
+    provider = PostgresProvider()
+    provider.personal_profile.clear()
+    try:
+        with engine.begin() as conn:
+            conn.exec_driver_sql("CREATE TEMP TABLE personal_info (LIKE public.personal_info)")
+        provider.test_connection()
+        assert provider.personal_profile() == {}
+        with engine.begin() as conn:
+            conn.exec_driver_sql(
+                "INSERT INTO pg_temp.personal_info (id, age, weight, height, biological_sex) "
+                "VALUES ('synthetic-id', 37, NULL, 1.75, 'female')"
+            )
+        assert db.query_df("SELECT age FROM personal_info WHERE id = :id", {"id": "synthetic-id"}).age.tolist() == [37]
+        provider.personal_profile.clear()
+        assert provider.personal_profile() == {"age": 37, "weight": None, "height": 1.75, "biological_sex": "female"}
+    finally:
+        provider.personal_profile.clear()
         engine.dispose()
 
 

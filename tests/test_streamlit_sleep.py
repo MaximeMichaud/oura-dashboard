@@ -272,6 +272,16 @@ def _postgres_night(monkeypatch, record):
     return PostgresProvider()
 
 
+def test_night_removed_between_the_picker_and_detail_read_does_not_show_another_night(monkeypatch):
+    provider = _api_night(NIGHT_RECORD)
+    monkeypatch.setattr(provider, "sleep_session", lambda _day: {})
+    page = _open_page(monkeypatch, provider, NIGHT, NIGHT)
+    assert "No sleep data for this night." in [warning.value for warning in page.warning]
+    assert "Total Sleep" not in [metric.label for metric in page.metric]
+    assert "Compare with another device" in [section.label for section in page.expander]
+    assert not any("JSON" in button.label for button in page.get("download_button"))
+
+
 @pytest.fixture(params=["api", "postgres"])
 def open_night(request, monkeypatch):
     def start(**changes):

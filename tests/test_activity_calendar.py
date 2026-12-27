@@ -240,6 +240,36 @@ def test_calendar_reuses_the_trend_already_loaded(monkeypatch, activity_page):
     assert provider._fetch.call_count == requests
 
 
+def test_browsing_a_long_calendar_keeps_the_full_csv_and_date_filter(monkeypatch, activity_page):
+    first, last = date(2026, 1, 1), date(2026, 8, 2)  # Sunday ends a complete 13-week page.
+    steps = {first + timedelta(days=i): i for i in range((last - first).days + 1)}
+    provider = _api_provider(steps)
+    download = Mock()
+    monkeypatch.setattr("components.exports.download_csv", download)
+    page = activity_page(provider, first, last, "api")
+    requests = provider._fetch.call_count
+    _, original_csv = download.call_args.args
+    assert len(original_csv.splitlines()) == len(steps) + 1
+
+    recent = _cells(_show_calendar(page))
+    assert len(recent) == 91 and max(recent) == last
+    picker = next(box for box in page.selectbox if box.label == "Calendar period")
+    picker.select(picker.options[-1]).run()
+    assert not page.exception
+    oldest = _cells(_charts(page)["Steps Calendar"])
+    assert min(oldest) == first and max(oldest) < min(recent)
+    assert oldest[first][0] == "0 steps"
+    assert not any("last day may be incomplete" in label.value for label in page.caption)
+    assert download.call_args.args == ("activity", original_csv)
+
+    next(box for box in page.selectbox if box.label == "Calendar period").select("Entire range").run()
+    assert not page.exception
+    assert set(_cells(_charts(page)["Steps Calendar"])) == set(steps)
+    assert download.call_args.args == ("activity", original_csv)
+    assert (page.session_state["start_date"], page.session_state["end_date"]) == (first, last)
+    assert provider._fetch.call_count == requests
+
+
 def test_demo_calendar_matches_the_demo_history(activity_page):
     provider = DemoProvider()
     first, last = provider._end - timedelta(days=30), provider._end

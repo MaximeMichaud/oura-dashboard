@@ -1075,6 +1075,16 @@ def test_one_excessive_duration_does_not_break_the_other_39_nights(source):
     assert _payload(render_year(nights, demo=False, notes=notes))["skipped"] == 1
 
 
+def test_home_discloses_skipped_nights_before_the_html_is_downloaded(home, monkeypatch):
+    monkeypatch.setattr("components.year_report._today_in_timezone", lambda zone: date(2026, 12, 27))
+    provider = _export(_night("2026-12-25", sleep=86401), _night("2026-12-26"))
+    app, downloads = home(provider, "export")
+    assert "Main nights excluded because the duration exceeded 24 hours: 1." in [note.value for note in app.caption]
+    payload = _payload(downloads[-1][1]["data"])
+    assert payload["skipped"] == 1
+    assert [night["day"] for night in payload["nights"]] == ["2026-12-26"]
+
+
 def test_invalid_times_do_not_destroy_valid_measurements():
     short = _night("2026-12-25", "2026-12-25T00:00:00-05:00", "2026-12-25T05:00:00-05:00")
     allowed = _night("2026-12-26", "2026-12-25T23:59:40-05:00", "2026-12-26T06:59:39-05:00")

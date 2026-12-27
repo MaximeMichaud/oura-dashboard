@@ -172,6 +172,12 @@ def test_nights_and_today_respect_local_day_and_csv_nulls(db, capsys):
     assert len(today["rows"]) == 1 and today["rows"][0]["day"] == TODAY.isoformat()
     assert cli.main(["today"]) == 0
     assert "provisional" in capsys.readouterr().out
+    assert cli.main(["today", "--format", "csv"]) == 0
+    output = capsys.readouterr()
+    assert "provisional" in output.err
+    rows = list(csv.DictReader(io.StringIO(output.out)))
+    assert len(rows) == 1 and list(rows[0]) == list(DAY_COLUMNS)
+    assert rows[0]["day"] == TODAY.isoformat() and rows[0]["steps"] == "0"
 
 
 def test_gaps_optional_failure_and_empty_csv(db, capsys):
@@ -184,6 +190,8 @@ def test_gaps_optional_failure_and_empty_csv(db, capsys):
     db.__iter__.side_effect = lambda: iter([(TODAY - timedelta(days=1), 80, 73, 0, 23450, 35, True, 0)])
     assert cli.main(["gaps", "--days", "1", "--format", "csv", "--fail-on-gaps"]) == 0
     assert capsys.readouterr().out == "day,missing,off_all_day\n"
+    assert cli.main(["gaps", "--days", "1", "--fail-on-gaps"]) == 0
+    assert "No gaps in the five selected readings." in capsys.readouterr().out
 
 
 def test_week_and_explicit_comparison_match_including_printable_output(db, capsys):
