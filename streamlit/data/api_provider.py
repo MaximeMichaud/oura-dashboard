@@ -899,7 +899,7 @@ class ApiProvider:
         data = self._daily_rows("daily_resilience", start, end)
         if not data:
             return pd.DataFrame(columns=["day", "level"])
-        df = pd.DataFrame(data)[["day", "level"]]
+        df = pd.DataFrame(data).reindex(columns=["day", "level"])
         df["day"] = pd.to_datetime(df["day"])
         return df.sort_values("day")
 

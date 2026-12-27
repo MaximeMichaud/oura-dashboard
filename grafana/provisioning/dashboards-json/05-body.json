@@ -51,7 +51,7 @@
     },
     {
       "id": 2,
-      "title": "Breathing Disturbance",
+      "title": "Breathing Disturbance Index",
       "type": "stat",
       "gridPos": { "x": 4, "y": 0, "w": 6, "h": 4 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
@@ -64,18 +64,10 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "decimals": 1,
-          "unit": "suffix: events/hr",
+          "unit": "suffix: /100",
           "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              { "value": null, "color": "#2CA02C" },
-              { "value": 5, "color": "#FF9830" },
-              { "value": 15, "color": "#D62728" }
-            ]
+            "mode": "fixed",
+            "fixedColor": "#17BECF"
           }
         },
         "overrides": []
@@ -446,8 +438,8 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, level as \"Resilience\" FROM daily_resilience WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
-          "format": "time_series"
+          "rawSql": "SELECT day::timestamp AT TIME ZONE '$__timezone' AS time,\n       (day + 1)::timestamp AT TIME ZONE '$__timezone' AS \"timeEnd\",\n       level AS \"Resilience\"\nFROM daily_resilience\nWHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n  AND level IS NOT NULL\nORDER BY day",
+          "format": "table"
         }
       ],
       "fieldConfig": {
@@ -529,8 +521,8 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "min": 15,
-          "max": 80,
+          "min": 18,
+          "max": 100,
           "unit": "suffix: yrs",
           "color": {
             "mode": "thresholds"
@@ -679,7 +671,7 @@
       "gridPos": {"x": 0, "y": 22, "w": 6, "h": 4},
       "fieldConfig": {
         "defaults": {
-          "unit": "none",
+          "unit": "suffix: mL/kg/min",
           "decimals": 1,
           "thresholds": {
             "mode": "absolute",
@@ -710,7 +702,7 @@
       "gridPos": {"x": 6, "y": 22, "w": 12, "h": 8},
       "fieldConfig": {
         "defaults": {
-          "unit": "none",
+          "unit": "suffix: mL/kg/min",
           "custom": {"insertNulls": 129600000, "spanNulls": false, "drawStyle": "line", "lineWidth": 2, "fillOpacity": 10, "pointSize": 5, "showPoints": "auto"},
           "displayName": "VO2 Max"
         },
@@ -735,7 +727,7 @@
       "gridPos": {"x": 18, "y": 22, "w": 6, "h": 4},
       "fieldConfig": {
         "defaults": {
-          "unit": "none",
+          "unit": "suffix: mL/kg/min",
           "decimals": 1,
           "noValue": "N/A",
           "color": {"mode": "fixed", "fixedColor": "orange"},

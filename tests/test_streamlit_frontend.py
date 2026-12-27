@@ -1460,6 +1460,7 @@ def test_body_only_draws_the_measurement_present_in_the_window(monkeypatch, card
         "Latest measurement: 2026-06-05",
         "Algorithm version: v1",
         "Algorithm version: v2",
+        "◆ Observed algorithm version changes · 2026-06-06 (v1 → v2)",
     ]
     assert [item.value for item in app.info] == ["No cardiovascular age recorded in this period."]
     (chart,) = _cardio_trends(app)
@@ -1468,7 +1469,7 @@ def test_body_only_draws_the_measurement_present_in_the_window(monkeypatch, card
     assert _plot_values(trace["y"]) == pytest.approx([7.2])
     assert trace["customdata"] == ["v2"]
     assert trace["mode"] == "lines+markers"
-    assert "diamond" not in trace.get("marker", {}).get("symbol", [])
+    assert trace["marker"]["symbol"] == ["diamond"]
 
 
 def test_body_keeps_card_versions_outside_an_empty_period_without_drawing_them(monkeypatch, cardio_provider):
@@ -2029,3 +2030,85 @@ def test_overview_pairs_match_the_plotted_nights_and_dates_in_a_shuffled_export(
     assert _plot_values(points["x"]) == [row[1] for row in expected]
     assert _plot_values(points["y"]) == [row[3] for row in expected]
     assert any("5 complete pairs." in item.value and "Pearson r = -1.00" in item.value for item in app.caption)
+
+
+def test_body_preserves_change_markers_across_a_gap_at_the_window_edge(monkeypatch):
+    provider = DemoProvider()
+    history = pd.DataFrame(
+        [
+            ("2026-11-01", 41, 7.25, "v2"),
+            ("2026-11-06", None, 7.25, "v1"),
+            ("2026-11-12", 42, 7.25, None),
+            ("2026-11-15", 43, 7.25, "v1"),
+            ("2026-11-16", 44, 7.25, "v2"),
+        ],
+        columns=["day", "vascular_age", "pulse_wave_velocity", "algorithm_version"],
+    )
+    history["day"] = pd.to_datetime(history.day)
+    provider.cardio_age_trend = lambda start, end: history[history.day.between(pd.Timestamp(start), pd.Timestamp(end))]
+    app = _run_page(monkeypatch, "5_Body.py", provider, date(2026, 11, 10), date(2026, 11, 15))
+    age, velocity = _cardio_trends(app)
+    assert age["data"][0]["marker"]["symbol"] == ["circle", "circle", "circle", "diamond"]
+    assert "diamond" not in velocity["data"][0].get("marker", {}).get("symbol", [])
+    assert [item.value for item in app.caption if "→" in item.value] == [
+        "◆ Observed algorithm version changes · 2026-11-15 (v2 → v1)"
+    ]
+
+
+@pytest.mark.parametrize("page", ["1_Overview.py", "5_Body.py"])
+def test_the_age_gauge_covers_all_reported_ages(monkeypatch, page):
+    provider = DemoProvider()
+    provider.latest_scores = lambda end: {"cardio_age": 92, "cardio_age_day": end}
+    app = _run_page(monkeypatch, page, provider, date(2026, 12, 1), date(2026, 12, 15))
+    (gauge,) = [
+        trace["gauge"]
+        for chart in app.get("plotly_chart")
+        for trace in json.loads(chart.proto.spec)["data"]
+        if trace["type"] == "indicator" and trace["value"] == 92
+    ]
+    assert gauge["axis"]["range"] == [18, 100]
+    assert gauge["steps"][0]["range"][0] == 18 and gauge["steps"][-1]["range"][1] == 100
+
+
+def test_body_keeps_velocity_rounding_units_and_running_stress_clear(monkeypatch):
+    provider = DemoProvider()
+    provider.latest_scores = lambda end: {"pulse_wave_velocity": 7.25, "vo2_max": 42}
+    provider.vo2_max_trend = lambda start, end: pd.DataFrame({"day": [end], "vo2_max": [42]})
+    provider.stress_latest = lambda end: {"stress_high": 120, "stress_high_day": end}
+    app = _run_page(monkeypatch, "5_Body.py", provider, date(2026, 12, 1), date(2026, 12, 15))
+    assert _card_text(app, "Pulse Wave Velocity") == "7.3 m/s"
+    assert _card_text(app, "VO2 Max") == "42.0 mL/kg/min"
+    trend = _chart(app, "VO2 Max Trend")
+    assert trend["layout"]["yaxis"]["title"]["text"] == "mL/kg/min"
+    assert "mL/kg/min" in trend["data"][0]["hovertemplate"]
+    for complete in [False, True]:
+        app.session_state["period_end_complete"] = complete
+        app.run(timeout=20)
+        assert not app.exception
+        assert sum(item.value == "So far today" for item in app.caption) == (0 if complete else 2)
+
+
+def test_resilience_timeline_has_full_days_with_gaps_even_between_identical_levels(monkeypatch):
+    provider = DemoProvider()
+    provider.resilience_timeline = lambda start, end: pd.DataFrame(
+        {
+            "day": [date(2026, 12, day) for day in (14, 15, 23, 24, 25, 26)],
+            "level": ["solid", "solid", "solid", "strong", None, "strong"],
+        }
+    )
+    page = _run_page(monkeypatch, "5_Body.py", provider, date(2026, 12, 12), date(2026, 12, 27))
+    chart = _chart(page, "Resilience Level Timeline")
+    assert [pd.Timestamp(x).day for x in chart["layout"]["xaxis"]["range"]] == [12, 28]
+    spans = {
+        (trace["name"], pd.Timestamp(begin).day): ms / 86_400_000
+        for trace in chart["data"]
+        for begin, ms in zip(trace["base"], _plot_values(trace["x"]), strict=True)
+    }
+    assert spans == {("solid", 14): 2, ("solid", 23): 1, ("strong", 24): 1, ("strong", 26): 1}
+
+
+def test_api_resilience_omitted_level_does_not_fill_or_hide_missing_days():
+    provider = ApiProvider("test-token")
+    provider._request = lambda *_args, **_kwargs: _api_response(data=[{"day": "2026-12-14"}])
+    result = provider.resilience_timeline(date(2026, 12, 12), date(2026, 12, 27))
+    assert len(result) == 1 and result.level.isna().all()

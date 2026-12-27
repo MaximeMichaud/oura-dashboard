@@ -276,9 +276,13 @@ Sleep stage percentages require durations for deep, light, REM and awake. If one
 Grafana leaves the chart empty for that night. Streamlit can still show individual durations.
 Streamlit also shows the analysis version, reason, and low-battery alert when available.
 
-On Body, Streamlit pairs each latest cardiovascular age and pulse wave velocity reading with its own
-measurement date and Oura algorithm version. Diamonds mark the first observation of a different known
-version in each trend. In Grafana, the timeline below those charts shows the version by day.
+On Body, the breathing disturbance index uses Oura's 0 to 100 scale. [VO₂ max](https://support.ouraring.com/hc/en-us/articles/28336620578835-Cardio-Capacity-VO2-Max)
+is measured in mL/kg/min. A blank day in the resilience timeline means there is no level for that day.
+
+Streamlit pairs each latest cardiovascular age and pulse wave velocity reading with its own
+measurement date and Oura algorithm version. A diamond marks the first reading with a different known
+version for that measurement. The previous known version can predate the chart. Missing readings
+make the exact change date uncertain. In Grafana, the timeline below those charts shows the version by day.
 Gray marks a reading with an unknown version. Gaps indicate days with neither measurement.
 If multiple documents for the same day disagree on a measurement, both import and direct API mode
 leave that measurement blank. Other unambiguous readings are kept. The version is shown only when

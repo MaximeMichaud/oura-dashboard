@@ -218,9 +218,9 @@ Context and Ring use the API or a synced database.
 | --- | --- |
 | Overview | Sleep, readiness, steps, stress and resilience. Check missing days, compare periods and download a printable report. |
 | Sleep | Nightly phases, heart rate, HRV, naps, [bedtimes and regularity](docs/exports.md#read-your-sleep-schedule) and a [second device comparison](docs/exports.md#compare-two-devices). |
-| Readiness | Temperature deviation and the nine score contributors, with missing factors identified. |
+| Readiness | Temperature deviation and all nine score contributors. Choose Body, Sleep or Activity to see the factors in each group and which ones are missing. |
 | Activity | Step calendar, [five-minute activity blocks](docs/operations.md#five-minute-activity), time without the ring and sleep after each workout day. |
-| Body | SpO₂, stress, recovery, cardiovascular age, pulse wave velocity and VO₂ max. Diamonds flag changes in Oura's reported algorithm version. |
+| Body | SpO₂, stress, recovery, cardiovascular age, pulse wave velocity and VO₂ max. A diamond marks the first reading whose [algorithm version](docs/operations.md#how-to-read-the-dashboards) differs from the last known one. |
 | Heart Rate | Daytime samples, their sources and the daily minimum, average and maximum. |
 | Context | Tags, sessions and rest mode. Inspect scores up to seven days either side of an event and compare the nights around a habit. |
 | Ring | Battery and charging history, hardware, firmware and a profile without email. |

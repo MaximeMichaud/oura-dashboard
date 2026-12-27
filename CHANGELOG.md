@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Leave gaps in resilience for unmeasured days. Show the breathing disturbance index out of 100, VO₂ max in mL/kg/min and cardiovascular age up to 100 years in Streamlit and Grafana.
+* Mark an observed change in Oura's algorithm even when the previous known version predates the selected period. Identify today's stress and recovery durations as partial.
 * Keep cards and daily charts in sync after an import. **Refresh readings** reloads the source in the current session.
 * Keep daily scores and resilience levels when the contributors are null, and stress durations when the summary is blank.
 * Explore all nine readiness contributors by group. The temperature baseline now crosses missing days while readings stay blank.

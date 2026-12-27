@@ -359,13 +359,13 @@ def test_body_keeps_yesterdays_readings_next_to_todays_indicators(monkeypatch, l
     app = _run(monkeypatch, "5_Body.py", provider)
 
     assert _card(app, "SpO2 Average")[0].startswith("97") and _card(app, "SpO2 Average")[1:] == (str(YESTERDAY),)
-    assert _card(app, "Breathing Disturbance") == ("2.0 events/hr",)
+    assert _card(app, "Breathing Disturbance Index") == ("2 /100",)
     assert _card(app, "Stress Summary") == ("Restored", str(YESTERDAY))
     assert _card(app, "Stress Duration") == ("0 min",)
     assert _bars(app, "Stress vs Recovery (hours)") == (["Stress", "Recovery"], [])
     assert _card(app, "Resilience Level") == ("Solid", str(YESTERDAY))
-    assert _card(app, "VO2 Max") == ("44.0", str(BEFORE))
-    assert _card(app, "Personal Best") == ("44.0",)
+    assert _card(app, "VO2 Max") == ("44.0 mL/kg/min", str(BEFORE))
+    assert _card(app, "Personal Best") == ("44.0 mL/kg/min",)
 
 
 def test_body_compares_stress_and_recovery_from_one_day_only(monkeypatch, load):

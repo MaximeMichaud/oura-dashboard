@@ -1,6 +1,7 @@
 """Body dashboard - SpO2, stress, resilience, cardiovascular age, pulse wave velocity, VO2 Max."""
 
 from datetime import date, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 
 import pandas as pd
 from components.charts import daily_grid, horizontal_bar, line_chart, stacked_area, state_timeline
@@ -8,7 +9,6 @@ from components.icons import page_icon
 from components.metrics import duration_in, gauge_chart, reading_date, stat_card, stat_card_mapped
 from components.spo2_export import review_spo2
 from components.theme import (
-    BREATHING_THRESHOLDS,
     CARDIO_AGE_THRESHOLDS,
     CYAN,
     GREEN,
@@ -46,15 +46,29 @@ def _cardio_details(scores: dict, key: str, end: date) -> None:
     st.caption(f"Algorithm version: {version}")
 
 
-def _cardio_trend(frame: pd.DataFrame, column: str, name: str, color: str, start: date, end: date) -> None:
+def _stress_date(day, end: date) -> None:
+    if pd.notna(day) and pd.Timestamp(day).date() == end and not st.session_state.get("period_end_complete", True):
+        st.caption("So far today")
+    else:
+        reading_date(day, end)
+
+
+def _cardio_trend(history: pd.DataFrame, column: str, name: str, color: str, start: date, end: date) -> None:
+    frame = daily_grid(history[history["day"].between(pd.Timestamp(start), pd.Timestamp(end))])
     if column not in frame or frame[column].isna().all():
         st.info(f"No {name.lower()} recorded in this period.")
         return
 
-    # Compare known versions only on days this particular measurement was reported.
+    # Use the last known version of this measurement before the window as a
+    # reference. Never draw that earlier point or use the other metric's version.
+    previous = None
+    if "algorithm_version" in history:
+        prior = history.loc[(history.day < pd.Timestamp(start)) & history[column].notna(), "algorithm_version"]
+        known = prior[prior.isin(["v1", "v2"])]
+        if not known.empty:
+            previous = known.iloc[-1]
     versions = []
     changes = {}
-    previous = None
     for index, row in frame.iterrows():
         version = _algorithm_version(row.get("algorithm_version")) if pd.notna(row[column]) else None
         versions.append(version)
@@ -113,9 +127,7 @@ with c1:
     stat_card("SpO2 Average", scores.get("spo2"), unit="%", thresholds=SPO2_THRESHOLDS)
     reading_date(scores.get("spo2_day"), end)
 with c2:
-    stat_card(
-        "Breathing Disturbance", spo2_data.get("bdi"), unit=" events/hr", thresholds=BREATHING_THRESHOLDS, fmt=".1f"
-    )
+    stat_card("Breathing Disturbance Index", spo2_data.get("bdi"), unit=" /100", color=CYAN, fmt="g")
     reading_date(spo2_data.get("bdi_day"), end)
 with c3:
     spo2_df = provider.spo2_trend(start, end)
@@ -140,7 +152,7 @@ with c1:
 with c2:
     stress_min = duration_in(stress_data.get("stress_high"), 60)
     stat_card("Stress Duration", stress_min, unit=" min", color=RED, fmt=".0f")
-    reading_date(stress_data.get("stress_high_day"), end)
+    _stress_date(stress_data.get("stress_high_day"), end)
 
 with c3:
     # Stress vs Recovery bargauge, from one day only. A missing duration gets no bar; a zero keeps its row.
@@ -162,7 +174,7 @@ with c3:
         # Override colors manually
         fig.data[0].marker.color = list(colors)
         st.plotly_chart(fig, width="stretch")
-        reading_date(compared_day, end)
+        _stress_date(compared_day, end)
 
 # Stress/Recovery trend
 stress_trend_df = provider.stress_trend(start, end)
@@ -196,48 +208,36 @@ with c1:
         reading_date(res_data.get("contributors_day"), end)
 
 with c2:
-    # Resilience level timeline
-    res_timeline_df = provider.resilience_timeline(start, end)
-    if not res_timeline_df.empty:
-        # Convert to segments
-        segments = []
-        current_level = None
-        seg_start = None
-        for _, row in res_timeline_df.iterrows():
-            day = pd.Timestamp(row["day"])
-            level = row["level"]
-            if level != current_level:
-                if current_level is not None:
-                    segments.append({"start": seg_start, "end": day, "state": current_level})
-                current_level = level
-                seg_start = day
-        if current_level is not None:
-            segments.append(
-                {
-                    "start": seg_start,
-                    "end": day + pd.Timedelta(days=1),
-                    "state": current_level,
-                }
-            )
-        if segments:
-            seg_df = pd.DataFrame(segments)
-            fig = state_timeline(seg_df, RESILIENCE_TIMELINE_COLORS, title="Resilience Level Timeline")
-            if fig:
-                st.plotly_chart(fig, width="stretch")
+    # A level describes one civil day. Only merge consecutive measured dates.
+    timeline = provider.resilience_timeline(start, end)
+    segments = []
+    for row in timeline.sort_values("day").dropna(subset=["level"]).itertuples(index=False):
+        day = pd.Timestamp(row.day)
+        tomorrow = day + pd.Timedelta(days=1)
+        if segments and segments[-1]["state"] == row.level and segments[-1]["end"] == day:
+            segments[-1]["end"] = tomorrow
+        else:
+            segments.append({"start": day, "end": tomorrow, "state": row.level})
+    if segments:
+        fig = state_timeline(pd.DataFrame(segments), RESILIENCE_TIMELINE_COLORS, title="Resilience Level Timeline")
+        fig.update_xaxes(range=[pd.Timestamp(start), pd.Timestamp(end + timedelta(days=1))])
+        st.plotly_chart(fig, width="stretch")
+
 
 st.markdown("---")
 
 # ======== Cardiovascular Age Section ========
 st.subheader("Cardiovascular Age")
 # One query serves both the vascular age and the pulse wave velocity charts.
-cardio_df = daily_grid(provider.cardio_age_trend(start, end))
+cardio_df = provider.cardio_age_trend(date(2000, 1, 1), end)
+cardio_df = cardio_df.assign(day=pd.to_datetime(cardio_df["day"])).sort_values("day")
 c1, c2 = st.columns([1, 3])
 
 with c1:
     gauge_chart(
         scores.get("cardio_age"),
-        min_val=15,
-        max_val=80,
+        min_val=18,
+        max_val=100,
         title="Cardiovascular Age",
         thresholds=CARDIO_AGE_THRESHOLDS,
         unit=" yrs",
@@ -250,7 +250,11 @@ with c2:
 c1, c2 = st.columns([1, 3])
 
 with c1:
-    stat_card("Pulse Wave Velocity", scores.get("pulse_wave_velocity"), unit=" m/s", color=PINK, fmt=".1f")
+    velocity = scores.get("pulse_wave_velocity")
+    if pd.notna(velocity):
+        # Match the one-decimal Plotly tooltip for half steps such as 7.25.
+        velocity = Decimal(str(velocity)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+    stat_card("Pulse Wave Velocity", velocity, unit=" m/s", color=PINK, fmt=".1f")
     _cardio_details(scores, "pulse_wave_velocity", end)
 
 with c2:
@@ -263,12 +267,13 @@ st.subheader("VO2 Max")
 c1, c2, c3 = st.columns([1, 1, 3])
 
 with c1:
-    stat_card("VO2 Max", scores.get("vo2_max"), thresholds=VO2_THRESHOLDS, fmt=".1f")
+    stat_card("VO2 Max", scores.get("vo2_max"), thresholds=VO2_THRESHOLDS, unit=" mL/kg/min", fmt=".1f")
     reading_date(scores.get("vo2_max_day"), end)
 with c2:
-    stat_card("Personal Best", scores.get("vo2_max_pb"), color=ORANGE, fmt=".1f")
+    stat_card("Personal Best", scores.get("vo2_max_pb"), color=ORANGE, unit=" mL/kg/min", fmt=".1f")
 with c3:
     vo2_df = provider.vo2_max_trend(start, end)
     if not vo2_df.empty:
-        fig = line_chart(vo2_df, "day", "vo2_max", title="VO2 Max Trend", fill=True)
+        fig = line_chart(vo2_df, "day", "vo2_max", title="VO2 Max Trend", y_label="mL/kg/min", fill=True)
+        fig.update_traces(hovertemplate="%{x|%Y-%m-%d}<br>%{y:.1f} mL/kg/min<extra></extra>")
         st.plotly_chart(fig, width="stretch")

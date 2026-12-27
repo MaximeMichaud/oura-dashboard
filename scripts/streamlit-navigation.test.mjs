@@ -248,6 +248,32 @@ test("changing score day keeps the tag comparison visible", async (t) => {
   assert.equal(await page.getByTestId("stException").count(), 0);
 });
 
+test("Readiness shows all nine contributors in three groups on a phone", async (t) => {
+  const { page, ready } = await openDashboard(t, "Readiness");
+  await page.setViewportSize({ width: 390, height: 844 });
+  const main = page.getByTestId("stMain");
+  const plot = main.locator(".js-plotly-plot").filter({ hasText: "Readiness Contributor Trends" });
+  const groups = {
+    Body: ["HRV Balance", "Resting HR", "Recovery Index", "Body Temp"],
+    Sleep: ["Previous Night", "Sleep Balance", "Sleep Regularity"],
+    Activity: ["Prev Day Activity", "Activity Balance"],
+  };
+  for (const [group, factors] of Object.entries(groups)) {
+    await main.getByText(group, { exact: true }).click();
+    const legend = plot.locator(".legendtext");
+    await legend.filter({ hasText: factors[0] }).waitFor();
+    await ready("Readiness");
+    assert.deepEqual(await legend.allTextContents(), factors);
+    assert.ok(await plot.evaluate((chart) => {
+      const bounds = chart.getBoundingClientRect();
+      return [...chart.querySelectorAll(".legendtext")].every((label) => {
+        const box = label.getBoundingClientRect();
+        return box.left >= bounds.left - 1 && box.right <= bounds.right + 1;
+      });
+    }));
+  }
+});
+
 test("home separates today's scores and opens Body with the selected time zone", async (t) => {
   const { page, ready, picker } = await openDashboard(t, "Overview");
   await page.goto(`${baseUrl}/?tz=America%2FToronto`);
@@ -259,6 +285,10 @@ test("home separates today's scores and opens Body with the selected time zone",
   await ready("Body");
   assert.equal(await picker("Timezone").inputValue(), "America/Toronto");
   await page.getByText(/Observed algorithm version changes/).first().waitFor();
+  const main = page.getByTestId("stMain");
+  await main.getByText("Breathing Disturbance Index", { exact: true }).waitFor();
+  await main.getByText(/^\d+(?:\.\d+)? \/100$/).waitFor();
+  await main.getByText(/^\d+\.\d mL\/kg\/min$/).first().waitFor();
   await page.getByText("Export nightly SpO₂", { exact: true }).click();
   const file = JSON.parse(await downloadText(page, "Download demo SpO₂ JSON", /^oura-demo-spo2\.json$/));
   assert.equal(file.source, "demo");

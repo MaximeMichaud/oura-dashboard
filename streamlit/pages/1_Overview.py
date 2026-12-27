@@ -193,8 +193,8 @@ if cardio_cards:
         _reading_day("spo2")
         gauge_chart(
             scores.get("cardio_age"),
-            min_val=15,
-            max_val=80,
+            min_val=18,
+            max_val=100,
             title="Cardiovascular Age",
             thresholds=CARDIO_AGE_THRESHOLDS,
             unit=" yrs",

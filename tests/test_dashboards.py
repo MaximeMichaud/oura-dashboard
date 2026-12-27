@@ -887,3 +887,40 @@ def test_grafana_falls_back_when_latest_value_is_missing(
     )
     sql = dashboard_sql(loaded_dashboards, uid, number, display_timezone="America/Toronto")
     assert dashboard_connection.exec_driver_sql(sql).scalar_one() == value
+
+
+def test_body_and_overview_show_the_full_age_range_and_correct_units(loaded_dashboards):
+    panels = {(d["uid"], p["id"]): p for d in loaded_dashboards for p in d["panels"]}
+    for key in [("oura-overview", 12), ("oura-body", 11)]:
+        gauge = panels[key]["fieldConfig"]["defaults"]
+        assert (gauge["min"], gauge["max"]) == (18, 100)
+
+    bdi = panels["oura-body", 2]
+    assert bdi["title"] == "Breathing Disturbance Index"
+    assert bdi["fieldConfig"]["defaults"]["unit"].strip() == "suffix: /100"
+    assert bdi["fieldConfig"]["defaults"]["color"]["mode"] == "fixed"
+    for number in (13, 14, 15):
+        assert panels["oura-body", number]["fieldConfig"]["defaults"]["unit"] == "suffix: mL/kg/min"
+
+
+@pytest.mark.parametrize(
+    ("weekend", "hours"),
+    [(date(2026, 3, 8), 23), (date(2026, 11, 1), 25)],
+)
+def test_resilience_stops_at_the_next_local_midnight_even_across_gaps(
+    dashboard_connection, loaded_dashboards, weekend, hours
+):
+    zone = ZoneInfo("America/Toronto")
+    start, end = weekend - timedelta(days=1), weekend + timedelta(days=3)
+    dashboard_connection.exec_driver_sql("CREATE TEMP TABLE daily_resilience (day date, level text) ON COMMIT DROP")
+    dashboard_connection.exec_driver_sql(
+        "INSERT INTO daily_resilience VALUES (%s,'solid'), (%s,NULL), (%s,'solid'), (%s,'strong')",
+        (weekend, weekend + timedelta(days=1), end, end + timedelta(days=1)),
+    )
+    sql = dashboard_sql(loaded_dashboards, "oura-body", 10, str(start), str(end), zone.key)
+    rows = dashboard_connection.exec_driver_sql(sql).mappings().all()
+    assert [row["Resilience"] for row in rows] == ["solid", "solid"]
+    for day, row in zip([weekend, end], rows, strict=True):
+        assert row["time"] == datetime.combine(day, time.min, zone)
+        assert row["timeEnd"] == datetime.combine(day + timedelta(days=1), time.min, zone)
+    assert rows[0]["timeEnd"] - rows[0]["time"] == timedelta(hours=hours)
