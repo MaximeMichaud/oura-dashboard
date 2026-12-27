@@ -77,8 +77,8 @@ jobs:
         with:
           dockerfile: postgres/upgrade/Dockerfile
 
-      - name: Lint PostgreSQL upgrade and backup scripts
-        run: shellcheck postgres/upgrade/upgrade.sh scripts/validate-postgres-upgrade.sh scripts/backup.sh
+      - name: Lint the local reader, PostgreSQL upgrade and backup scripts
+        run: shellcheck oura postgres/upgrade/upgrade.sh scripts/validate-postgres-upgrade.sh scripts/backup.sh
 
       - name: Validate Grafana dashboard JSONs
         run: |
@@ -200,7 +200,7 @@ jobs:
           sudo apt-get install -y postgresql-client libjpeg-dev zlib1g-dev
           pip install -r ingestion/requirements.txt
           pip install -r streamlit/requirements.txt
-          pip install pytest pytest-cov
+          pip install pytest pytest-cov icalendar==7.3.3
 
       - name: Apply PostgreSQL schema
         env:
@@ -249,6 +249,15 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - name: Check delivery, recovery and removal on a private Docker network
         run: python3 scripts/validate-alerts.py
+
+  home-assistant:
+    name: Home Assistant
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Check the optional reader, stale data, upgrades and removal in isolation
+        run: python3 scripts/validate-home-assistant.py
 
   build:
     name: Build
@@ -392,9 +401,29 @@ jobs:
               assert not conn.scalar(text("SELECT has_table_privilege('oauth_token_state', 'SELECT')"))
           PY
 
+      - name: Read the seeded database through the local CLI
+        run: |
+          set -euo pipefail
+          ./oura status --strict --json | python3 -c 'import sys, json; assert json.load(sys.stdin)["status"] == "ok"'
+          ./oura week --hrv-history --json > "$RUNNER_TEMP/week.json"
+          ./oura export overview --last 7 > "$RUNNER_TEMP/overview.csv"
+          python3 - "$RUNNER_TEMP" <<'PY'
+          import csv, json, sys
+          from pathlib import Path
+          from statistics import mean
+
+          folder = Path(sys.argv[1])
+          week = json.loads((folder / "week.json").read_text())
+          assert len(week["rows"]) == 5 and week["hrv_variation"]["status"] == "insufficient"
+          steps = next(row for row in week["rows"] if row["metric"] == "steps")
+          daily = list(csv.DictReader((folder / "overview.csv").read_text().splitlines()))
+          assert len(daily) == steps["second_days"] == 7
+          assert round(mean(float(day["steps"]) for day in daily)) == steps["second"]
+          PY
+
       - name: Check first launch and every Streamlit page with isolated test data
         run: |
-          STREAMLIT_IMAGE=$(docker compose images -q streamlit)
+          STREAMLIT_IMAGE=$(docker inspect --format '{{.Image}}' "$(docker compose ps -q streamlit)")
           docker run -d --name oura-first-launch -p 127.0.0.1:8503:8501 "$STREAMLIT_IMAGE"
           docker run -d --name oura-streamlit-demo -e OURA_SAMPLE_DATA=true -p 127.0.0.1:8502:8501 "$STREAMLIT_IMAGE"
           for port in 8503 8502; do
