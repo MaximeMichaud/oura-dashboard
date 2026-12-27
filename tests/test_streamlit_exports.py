@@ -215,7 +215,7 @@ def test_contributor_csv_labels_identify_scores_not_units(monkeypatch, page, nam
     monkeypatch.setattr("components.exports.download_daily_csv", export)
     app = AppTest.from_file(str(ROOT / f"pages/{page}.py")).run(timeout=15)
     assert not app.exception
-    frame, filename, fields = export.call_args.args
+    [(frame, filename, fields)] = [call.args for call in export.call_args_list if call.args[1] == name]
     assert filename == name
     assert fields == ("day", "score", *(f"{key}_score" for key in expected.split(",")))
     assert frame[list(fields)].notna().all().all()

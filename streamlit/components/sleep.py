@@ -11,7 +11,7 @@ from typing import NamedTuple
 import pandas as pd
 import plotly.graph_objects as go
 
-from components.charts import horizontal_bar, intranight_chart, pie_chart, state_timeline
+from components.charts import horizontal_bar, intranight_chart, line_chart, pie_chart, state_timeline
 from components.theme import PURPLE, RED, SLEEP_PHASE_COLORS
 
 _PHASES = {"1": "Deep", "2": "Light", "3": "REM", "4": "Awake"}
@@ -97,6 +97,38 @@ def missing_timeline_note(session: dict) -> str:
     return note
 
 
+def latency_chart(days: pd.DataFrame) -> go.Figure:
+    """Make a measured night selectable even when its rolling average is identical."""
+    fig = line_chart(
+        days,
+        "day",
+        ["latency_min", "7d_avg"],
+        colors=["#7EB2DD", PURPLE],
+        title="Sleep Latency Trend",
+        y_label="min",
+        smooth=False,
+        dashed=["7d_avg"],
+    )
+    nightly, average = fig.data
+    nightly.update(name="Time to sleep", zorder=1, cliponaxis=False)
+    average.update(name="7-day average", marker_size=4)
+    if len(days) <= 90:
+        nightly.update(mode="lines+markers", marker_size=6)
+    else:
+        nightly.update(marker_size=3)
+    fig.update_traces(hovertemplate="%{fullData.name} · %{y:.2~f} min<extra></extra>")
+    fig.update_layout(hovermode="x unified")
+    # Keep the full date when Plotly switches to monthly or yearly ticks.
+    fig.update_xaxes(hoverformat="%Y-%m-%d", unifiedhovertitle_text="%{x|%Y-%m-%d}")
+    if len(days) > 1:
+        pad = pd.Timedelta(hours=12)
+        fig.update_xaxes(range=[days["day"].iloc[0] - pad, days["day"].iloc[-1] + pad])
+    fig.update_yaxes(rangemode="tozero")
+    if days[["latency_min", "7d_avg"]].max().max() == 0:
+        fig.update_yaxes(range=[0, 1])
+    return fig
+
+
 def latency_comparison(latency: pd.DataFrame) -> str | None:
     """Compare the median latency of weekend and weekday dates. Zero is a reading, a missing night is not."""
     minutes = pd.to_numeric(latency["latency_min"], errors="coerce")
@@ -106,13 +138,15 @@ def latency_comparison(latency: pd.DataFrame) -> str | None:
         if group.empty:
             parts.append(f"{label} no reading")
             continue
-        medians.append(round(float(group.median()), 1))
+        median = float(group.median())
+        # A half-second median is possible when one night is zero and the next is one second.
+        medians.append(round(median, 2 if median < 1 else 1))
         parts.append(f"{label} **{medians[-1]:g} min** ({len(group)} night{'s' if len(group) > 1 else ''})")
     if not medians:
         return None
     if len(medians) == 2:
         # Subtract the displayed medians so the difference always matches them.
-        difference = round(medians[1] - medians[0], 1)
+        difference = round(medians[1] - medians[0], 2)
         direction = "longer" if difference > 0 else "shorter"
         parts.append(f"**{abs(difference):g} min {direction}** on Sat-Sun" if difference else "No difference")
     return "Median latency: " + " · ".join(parts)

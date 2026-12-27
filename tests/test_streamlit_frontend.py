@@ -1721,6 +1721,8 @@ def test_body_stress_keeps_missing_durations_apart_from_zero(
     [
         pytest.param([1800, None, 1800], [30.0, 30.0, 30.0], "N/A", id="missing-latency"),
         pytest.param([1800, 0, 1800], [30.0, 15.0, 20.0], "0 min", id="zero-latency"),
+        pytest.param([1800, 30, 1800], [30.0, 15.25, 121 / 6], "30 s", id="half-a-minute"),
+        pytest.param([1800, 90, 1800], [30.0, 15.75, 20.5], "1.5 min", id="ninety-seconds"),
         pytest.param([None] * 3, [None] * 3, "N/A", id="all-missing"),
     ],
 )

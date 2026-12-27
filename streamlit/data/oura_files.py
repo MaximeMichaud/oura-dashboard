@@ -145,7 +145,7 @@ def _measurement(field, value):
     if number is not None:
         # A thousands separator can look like a decimal point. Reading "12.000"
         # as 12 steps or "25.200" as 25 seconds changes the meaning of a night.
-        if field in {"steps", "score", "non_wear_time"} or field.endswith("_duration"):
+        if field in {"steps", "score", "non_wear_time", "latency"} or field.endswith("_duration"):
             if not re.fullmatch(r"[0-9]+(?:\.0+)?", value) or value.endswith(".000"):
                 raise ValueError
         if field in ("score", "efficiency") and not 0 <= number <= 100:

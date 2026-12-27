@@ -17,6 +17,7 @@ from components.metrics import duration_in, stat_card
 from components.sleep import (
     READINGS,
     episode_caption,
+    latency_chart,
     latency_comparison,
     missing_timeline_note,
     nights_with_phase_shares,
@@ -129,8 +130,12 @@ with c3:
 with c4:
     stat_card("Lowest HR", session.get("lowest_heart_rate"), unit=" bpm", color=RED, fmt=".0f")
 with c5:
-    latency_min = duration_in(session.get("latency"), 60)
-    stat_card("Latency", latency_min, unit=" min", color="#7EB2DD", fmt=".0f")
+    latency = session.get("latency")
+    if pd.notna(latency) and 0 < latency < 60:
+        stat_card("Latency", latency, unit=" s", color="#7EB2DD", fmt="g")
+    else:
+        minutes = round(float(latency) / 60, 2) if pd.notna(latency) else None
+        stat_card("Latency", minutes, unit=" min", color="#7EB2DD", fmt="g")
 with c6:
     stat_card("Avg Breathing", session.get("average_breath"), unit=" br/min", color=CYAN, fmt=".1f")
 
@@ -263,20 +268,24 @@ c1, c2 = st.columns(2)
 with c1:
     lat_df = seven_day_trend(provider.sleep_latency_trend, start, end, "latency_min")
     if has_readings(lat_df, "latency_min"):
-        fig = line_chart(
-            lat_df,
-            "day",
-            ["latency_min", "7d_avg"],
-            colors=["#7EB2DD", BLUE],
-            title="Sleep Latency Trend",
-            y_label="min",
-            smooth=False,
+        days = pd.date_range(start, end, name="day")
+        lat_df = lat_df.drop_duplicates("day", keep="last").set_index("day").reindex(days).reset_index()
+        st.plotly_chart(latency_chart(lat_df), width="stretch", config=COMPACT_TOOLBAR)
+        measured = lat_df["latency_min"].count()
+        st.caption(
+            f"Time to sleep recorded on {measured} of {len(days)} {'days' if len(days) != 1 else 'day'}"
+            f" · {len(days) - measured} without a reading."
         )
-        fig.data[0].name, fig.data[1].name = "Time to sleep", "7-day average"
-        st.plotly_chart(fig, width="stretch")
         if comparison := latency_comparison(lat_df):
             st.markdown(comparison)
             st.caption("Nights are grouped by their Oura date, as in the Night picker.")
+        download_daily_csv(
+            lat_df.assign(
+                latency_seconds=(lat_df["latency_min"] * 60).round(), latency_minutes=lat_df["latency_min"].round(4)
+            ),
+            "sleep-latency",
+            ("day", "latency_seconds", "latency_minutes"),
+        )
     elif not lat_df.empty:
         st.caption("No time to fall asleep was recorded for these nights.")
 

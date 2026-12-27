@@ -548,6 +548,12 @@ WEEK = pd.date_range("2026-11-09", periods=7)  # Monday to Sunday.
             id="single-nights",
         ),
         pytest.param(
+            [0, 1 / 60, None, None, None, 0.5, 0.5],
+            "Median latency: Mon-Fri **0.01 min** (2 nights) · Sat-Sun **0.5 min** (2 nights)"
+            " · **0.49 min longer** on Sat-Sun",
+            id="positive-median-under-one-second",
+        ),
+        pytest.param(
             [8, 8, 8, 8, 8, 8, 8],
             "Median latency: Mon-Fri **8 min** (5 nights) · Sat-Sun **8 min** (2 nights) · No difference",
             id="equal",
@@ -576,6 +582,58 @@ def test_latency_comparison_only_counts_the_selected_dates(monkeypatch):
     comparison = latency_comparison(provider.sleep_latency_trend(start, end))
     assert "(10 nights)" in comparison and "(4 nights)" in comparison
     assert comparison in [element.value for element in page.markdown]
+
+
+def test_latency_chart_places_a_single_zero_in_the_selected_period_and_exports_the_missing_days(monkeypatch):
+    source = (
+        "day;type;total_sleep_duration;latency\n"
+        "2025-12-30;long_sleep;25200;\n"
+        "2026-01-01;long_sleep;25200;0\n"
+        "2026-01-01;sleep;1800;600\n"
+    )
+    provider = ExportProvider([("sleepmodel.csv", source.encode())])
+    published = {}
+    monkeypatch.setattr("components.exports.download_csv", lambda name, content: published.update({name: content}))
+    page = _open_page(monkeypatch, provider, date(2025, 12, 29), date(2026, 1, 2))
+    plot = _plots(page)["Sleep Latency Trend"]
+    dates = pd.date_range("2025-12-29", "2026-01-02")
+    measured, average = plot["data"]
+    assert [pd.Timestamp(x) for x in measured["x"]] == list(dates)
+    assert _values(measured["y"]) == [None, None, None, 0, None]
+    assert "markers" in measured["mode"] and measured["cliponaxis"] is False
+    assert measured["zorder"] > average.get("zorder", 0)
+    assert plot["layout"]["yaxis"]["range"][0] == 0
+    assert plot["layout"]["hovermode"] == "x unified"
+    assert plot["layout"]["xaxis"]["hoverformat"] == "%Y-%m-%d"
+    assert all(" min" in trace["hovertemplate"] for trace in (measured, average))
+    assert any("1 of 5 days" in c.value and "4 without a reading" in c.value for c in page.caption)
+    assert published["sleep-latency"] == (
+        b"day,latency_seconds,latency_minutes\n2025-12-29,,\n2025-12-30,,\n2025-12-31,,\n2026-01-01,0,0\n2026-01-02,,\n"
+    )
+
+
+def test_latency_csv_distinguishes_seconds_from_contributor_points_and_drops_prior_dates(monkeypatch):
+    nights = (
+        "day;type;total_sleep_duration;latency\n"
+        "2026-12-13;long_sleep;25200;600\n"
+        "2026-12-14;long_sleep;25200;30\n"
+        "2026-12-15;long_sleep;25200;61\n"
+    )
+    provider = ExportProvider(
+        [
+            ("sleepmodel.csv", nights.encode()),
+            ("dailysleep.csv", b'day;score;contributors\n2026-12-14;80;{"latency":92}\n'),
+        ]
+    )
+    published = {}
+    monkeypatch.setattr("components.exports.download_csv", lambda name, content: published.update({name: content}))
+    page = _open_page(monkeypatch, provider, date(2026, 12, 14), date(2026, 12, 15))
+    assert "latency_score" in published["sleep"].decode().splitlines()[0]
+    assert "92" in published["sleep"].decode().splitlines()[1]
+    assert published["sleep-latency"] == (
+        b"day,latency_seconds,latency_minutes\n2026-12-14,30,0.5\n2026-12-15,61,1.0167\n"
+    )
+    assert _values(_plots(page)["Sleep Latency Trend"]["data"][1]["y"])[0] == 5.25
 
 
 def test_contributors_table_shows_the_overall_score_beside_a_pinned_date(monkeypatch):

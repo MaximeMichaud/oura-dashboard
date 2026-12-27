@@ -581,3 +581,41 @@ test("Sleep keeps awake samples through the repeated hour and scopes the chart w
   assert.equal((await samples()).length, 10);
   assert.equal(await page.getByTestId("stException").count(), 0);
 });
+
+test("Sleep shows the nightly latency beside its average and leaves unmeasured dates blank in the CSV", async (t) => {
+  const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  const main = page.getByTestId("stMain");
+  await page.goto(baseUrl + "/Sleep");
+  await main.getByText("Open an Oura export (beta)", { exact: true }).click();
+  await selectFiles(main, [file("sleepmodel.csv", [
+    "day;type;total_sleep_duration;latency",
+    "2026-11-15;long_sleep;23460;1.200",
+    "2026-12-01;long_sleep;25800;30",
+    "2026-12-15;long_sleep;24000;",
+  ].join("\n"))]);
+  const graph = main.locator(".js-plotly-plot").filter({ hasText: "Sleep Latency Trend" });
+  const coverage = main.getByText(/1 of 31 days · 30 without a reading/);
+  await coverage.waitFor();
+  await graph.locator("path.point").first().waitFor();
+  await page.locator('[data-testid="stApp"][data-test-script-state="notRunning"]').waitFor();
+  await graph.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  const point = await graph.locator("path.point").last().boundingBox();
+  assert.ok(point?.width > 0);
+  await page.touchscreen.tap(point.x + point.width / 2, point.y + point.height / 2);
+  const tooltip = graph.locator(".hoverlayer");
+  await tooltip.getByText("2026-12-01", { exact: true }).waitFor();
+  assert.match(await tooltip.textContent(), /Time to sleep · 0\.5 min/);
+  assert.match(await tooltip.textContent(), /7-day average · 0\.5 min/);
+  const download = page.waitForEvent("download");
+  await main.getByRole("button", { name: "Download sleep latency CSV" }).click();
+  const item = await download;
+  assert.equal(item.suggestedFilename(), "oura-sleep-latency.csv");
+  const rows = (await text(await item.createReadStream())).trim().split("\n");
+  assert.equal(rows.length, 32);
+  assert.equal(rows[0], "day,latency_seconds,latency_minutes");
+  assert.deepEqual(rows.slice(1).filter(row => !row.endsWith(",,")), ["2026-12-01,30,0.5"]);
+  assert.equal(rows[1], "2026-11-15,,");
+  assert.equal(rows.at(-1), "2026-12-15,,");
+});

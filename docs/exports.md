@@ -142,6 +142,30 @@ recorded at that instant. It may change between consecutive readings.
   The minimum, mean and maximum use the visible readings. Oura's summary cards and the downloaded
   JSON still describe the main session.
 
+## Compare time to fall asleep
+
+In **Sleep**, scroll to **Sleep Latency Trend**. Select a point to see the date, time to fall asleep
+in minutes and the trailing seven-day average. The average can use readings from the six days before
+the selected range. The weekday and weekend medians below it use only the dates you selected.
+
+**Download sleep latency CSV** gives one row per selected date. `latency_seconds` is the duration for
+the main night. `latency_minutes` is the same duration in minutes, rounded to four decimal places.
+Zero counts as a reading. Missing times stay blank. The separate **Download sleep CSV** button
+exports `latency_score` in points.
+
+The Oura date decides the group. A night dated Saturday counts as a weekend night even if you went
+to bed on Friday. To check the two medians, save the download as `oura-sleep-latency.csv` and run
+the following in the same folder.
+
+```python
+import pandas as pd
+
+nights = pd.read_csv("oura-sleep-latency.csv", parse_dates=["day"])
+group = (nights["day"].dt.dayofweek >= 5).map({False: "Mon-Fri", True: "Sat-Sun"})
+minutes = nights["latency_seconds"] / 60
+print(minutes.groupby(group).agg(["count", "median"]))
+```
+
 ## Count naps and other sleep
 
 In **Sleep**, open **Total sleep with naps**. Each [bar](images/sleep-with-naps.png) shows a day
@@ -287,7 +311,7 @@ Keep the original CSV if you want to reopen it in the dashboard.
 | --- | --- |
 | Home | Day, time asleep and deep sleep in minutes, HRV in milliseconds and the selected group flag when applicable. |
 | Overview | Day, sleep score, readiness score and steps. A [printable comparison](#compare-two-periods) is available separately. |
-| Sleep | Daily score and seven contributor scores in points, [sleep with naps](#count-naps-and-other-sleep), [schedule CSV](#read-your-sleep-schedule) and [calendar ICS](#add-your-nights-to-a-calendar). The JSON file includes the selected Oura day, its score and the main session summary, with duration fields in seconds. |
+| Sleep | Daily score and seven contributor scores in points, [latency in seconds and minutes](#compare-time-to-fall-asleep), [sleep with naps](#count-naps-and-other-sleep), [schedule CSV](#read-your-sleep-schedule) and [calendar ICS](#add-your-nights-to-a-calendar). The JSON file includes the selected Oura day, its score and the main session summary, with duration fields in seconds. |
 | Readiness | Score and nine contributors in points, including fields absent on some days. |
 | Activity | Steps, active and total calories in kcal, equivalent walking distance in km and activity score. |
 | Heart Rate | Minimum, average and maximum heart rate in bpm per local day. |

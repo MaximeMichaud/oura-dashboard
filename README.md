@@ -199,7 +199,7 @@ with the actual hours of deep sleep.
 | Time to fall asleep | Steps by day of the week |
 | --- | --- |
 | [![Median sleep latency of 20 minutes on weekdays and 5 minutes on weekends](docs/images/latency.png)](docs/images/latency.png) | [![Steps calendar with 13,661 steps on the busiest day](docs/images/calendar.png)](docs/images/calendar.png) |
-| In **Sleep**, the median was 15 minutes shorter on weekends in this sample. The comparison includes 22 weekday nights and 9 weekend nights. | In [Activity](http://127.0.0.1:8501/Activity), switch **Trend** to **Calendar**. Each column is a week. Blue means zero steps and gray means no reading. |
+| In **Sleep**, it took 15 minutes less to fall asleep on weekends in this sample of 21 weekday and 9 weekend nights. [Check your medians from the CSV](docs/exports.md#compare-time-to-fall-asleep). | In [Activity](http://127.0.0.1:8501/Activity), switch **Trend** to **Calendar**. Each column is a week. Blue means zero steps and gray means no reading. |
 
 </details>
 

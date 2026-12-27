@@ -70,6 +70,8 @@ def test_an_empty_period_is_a_normal_row(extra):
     ("field", "value", "reading"),
     [
         ("latency", -30, "latency"),
+        ("latency", "1.200", "latency"),
+        ("latency", "1,200", "latency"),
         ("efficiency", 101, "efficiency"),
         ("average_hrv", "private", "average_hrv"),
         ("deep_sleep_duration", 200000, "deep_sleep"),
