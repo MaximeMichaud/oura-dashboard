@@ -18,7 +18,7 @@ from data.personal import (
 )
 
 import streamlit as st
-from components.charts import COMPACT_TOOLBAR
+from components.charts import COMPACT_TOOLBAR, calendar_ticks
 from components.exports import download_daily_csv
 
 _UNITS = {"HRV": "ms", "Lowest heart rate": "bpm", "Breathing rate": "br/min", "Temperature deviation": "°C"}
@@ -105,6 +105,12 @@ def _history_chart(
     reference: pd.DataFrame | None = None,
 ) -> go.Figure:
     """Keep calendar gaps and use marker shape as well as color for the two groups."""
+    # A first export may contain only one night in the entire preset. Label that night
+    # itself unless a rolling reference from earlier days needs the rest of the axis.
+    if values.count() == 1 and (reference is None or reference["median"].reindex(values.index).isna().all()):
+        values = values.dropna()
+        if group is not None:
+            group = group.reindex(values.index)
     fig = go.Figure()
     scale = 60 if measure == "Time asleep" else 1
     y = values / scale
@@ -171,7 +177,7 @@ def _history_chart(
         dragmode=False,
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        xaxis=dict(type="date", tickformat="%b %d", nticks=5, fixedrange=True, automargin=True),
+        xaxis=dict(type="date", fixedrange=True, **calendar_ticks(values.index)),
         yaxis=dict(
             ticksuffix=" h" if scale == 60 else f" {_unit(measure)}", nticks=5, fixedrange=True, automargin=True
         ),

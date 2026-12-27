@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Label the recorded date on single-night sleep charts and include years when sleep patterns or nap totals cross New Year.
 * Keep the most recent activity readings and the last group of contributors visible when a newer day is incomplete. Label older values with their dates.
 
 * Keep valid nights when an Oura CSV also contains an impossible duration. Show missing times, daily file coverage and incomplete import warnings in saved sleep years.

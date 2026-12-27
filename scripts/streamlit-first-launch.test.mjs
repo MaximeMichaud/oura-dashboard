@@ -80,6 +80,9 @@ test("an older Oura export opens in one session, survives navigation and can be 
   await idle();
   assert.match(await main.innerText(), /43 ms/);
   assert.match(await main.innerText(), /Scores for 2023-10-31/);
+  const history = main.locator(".js-plotly-plot").first();
+  await history.locator(".xtick").first().waitFor();
+  assert.deepEqual(await history.locator(".xtick text").allTextContents(), ["2023-10-31"]);
   assert.doesNotMatch(await main.innerText(), /Pending|So far today|Connected to the Oura API/);
   assert.equal(await page.getByTestId("stException").count(), 0);
 
@@ -331,6 +334,10 @@ test("a phone shows one measured night as a stack under its date, even with a da
   const widths = await plot.locator(".barlayer .point path").evaluateAll((paths) => paths.map((el) => el.getBoundingClientRect().width));
   assert.equal(widths.length, 4);
   assert.ok(widths.every((width) => width >= 50), "The bands must be visible on a phone");
+  await main.getByText("Total sleep with naps", { exact: true }).click();
+  const daily = main.locator(".js-plotly-plot").filter({ hasText: "Daily Sleep With Naps" });
+  await daily.locator(".xtick").first().waitFor();
+  assert.deepEqual(await daily.locator(".xtick text").allTextContents(), ["2026-10-07"]);
   assert.doesNotMatch(await main.innerText(), /private-date/);
   assert.equal(await page.getByTestId("stException").count(), 0);
   assert.deepEqual(external, []);

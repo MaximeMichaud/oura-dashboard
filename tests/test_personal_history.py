@@ -76,6 +76,35 @@ def test_rolling_reference_never_uses_the_current_night_or_a_future_night():
     assert list(median.y) == list(ref["median"].tail(7))
 
 
+@pytest.mark.parametrize("size", [1, 2, 3, 30, 2192])
+def test_history_chart_labels_only_dates_in_the_window_and_disambiguates_years(size):
+    days = pd.date_range(end="2026-12-24", periods=size)
+    values = pd.Series(43.0, index=days)
+    axis = _history_chart(values, "HRV", None, ("", "")).layout.xaxis
+    assert axis.tickmode == "array"
+    assert min(size, 2) <= len(axis.tickvals) <= min(size, 4)
+    assert len(set(axis.ticktext)) == len(axis.tickvals)
+    if size == 1:
+        assert axis.ticktext == ("2026-12-24",)
+    for tick, label in zip(pd.to_datetime(axis.tickvals), axis.ticktext, strict=True):
+        assert tick in days
+        if days[0].year != days[-1].year:
+            assert str(tick.year) in label
+
+
+def test_one_measured_night_in_a_preset_is_labelled_without_discarding_an_available_reference():
+    dates = pd.date_range(end="2026-12-24", periods=31)
+    values = pd.Series([None] * 30 + [47.0], index=dates)
+    reference = rolling_reference(values)
+    fig = _history_chart(values, "HRV", None, ("", ""), reference)
+    assert fig.layout.xaxis.ticktext == ("2026-12-24",)
+    # A single measurement in a short selection can still have a history preceding it.
+    reference = rolling_reference(values.fillna(50))
+    fig = _history_chart(values.tail(7), "HRV", None, ("", ""), reference)
+    assert len(fig.layout.xaxis.ticktext) > 1
+    assert len(next(t for t in fig.data if t.name == "Prior median").x) == 7
+
+
 def test_readiness_can_have_negative_or_zero_deviation_but_needs_a_matching_night():
     history = pd.DataFrame({"sleep_minutes": [401, 400, None, 399]}, index=DAYS[:4])
     readings = pd.DataFrame({"day": DAYS[:4], "temp": [0, -0.15, 0.45, None]})

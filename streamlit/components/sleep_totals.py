@@ -10,7 +10,7 @@ from data.sleep_schedule import duration_text
 from data.sleep_totals import daily_totals
 
 import streamlit as st
-from components.charts import COMPACT_TOOLBAR, daily_grid
+from components.charts import COMPACT_TOOLBAR, calendar_ticks, daily_grid
 from components.exports import download_csv
 from components.theme import BLUE
 
@@ -130,6 +130,8 @@ def _details(day) -> str:
 def totals_chart(totals: pd.DataFrame) -> go.Figure:
     """Naps and other sleep above the main sleep of the same day. A day without a record keeps its place."""
     days = daily_grid(totals)
+    dates = pd.DatetimeIndex(days["day"])
+    show_years = dates[0].year != dates[-1].year
     hours = days[list(_PARTS)].astype("Float64") / 60
     top = float(hours.sum(axis=1).max()) * 1.05
     wide = len(days) <= 45
@@ -162,13 +164,15 @@ def totals_chart(totals: pd.DataFrame) -> go.Figure:
     fig.update_layout(
         # Colors come from the active Streamlit theme, light or dark.
         title=dict(text="Daily Sleep With Naps", font=dict(size=14)),
-        height=320,
+        height=340 if show_years else 320,
         margin=dict(t=40, b=30, l=5, r=10),
         barmode="overlay",
         hovermode="closest",
         dragmode=False,
-        legend=dict(orientation="h", yanchor="top", y=-0.12, xanchor="left", x=0, itemclick=False),
-        xaxis=dict(type="date", tickformat="%b %d", nticks=5, fixedrange=True, showgrid=False),
+        legend=dict(
+            orientation="h", yanchor="top", y=-0.24 if show_years else -0.12, xanchor="left", x=0, itemclick=False
+        ),
+        xaxis=dict(type="date", fixedrange=True, showgrid=False, **calendar_ticks(dates)),
         yaxis=dict(range=[0, top], ticksuffix=" h", nticks=6, fixedrange=True, automargin=True),
     )
     return fig

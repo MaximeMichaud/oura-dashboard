@@ -365,6 +365,21 @@ def test_notes_only_name_the_days_that_differ():
     )
 
 
+def test_daily_totals_do_not_label_the_previous_day_for_one_night():
+    axis = totals_chart(_totals(_night(), _episode())).layout.xaxis
+    assert list(pd.to_datetime(axis.tickvals)) == [pd.Timestamp(DAY)]
+    assert axis.ticktext == (DAY.isoformat(),)
+
+
+def test_daily_totals_label_years_across_new_year():
+    first, last = date(2026, 12, 30), date(2027, 1, 2)
+    axis = totals_chart(_totals(_night(day=first), _night(day=last))).layout.xaxis
+    assert list(pd.to_datetime(axis.tickvals)) == list(pd.date_range(first, last))
+    assert len(set(axis.ticktext)) == 4
+    for tick, label in zip(pd.to_datetime(axis.tickvals), axis.ticktext, strict=True):
+        assert str(tick.year) in label
+
+
 def test_chart_stacks_naps_on_the_main_sleep_and_keeps_empty_days():
     fig = totals_chart(_sample())
     main, other, details = fig.data

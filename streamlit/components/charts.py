@@ -121,8 +121,10 @@ def daily_grid(frame: pd.DataFrame) -> pd.DataFrame:
     return daily.set_index("day").sort_index().asfreq("D").reset_index()
 
 
-def calendar_ticks(dates: pd.DatetimeIndex, centers: pd.DatetimeIndex) -> dict:
+def calendar_ticks(dates: pd.DatetimeIndex, centers: pd.DatetimeIndex | None = None) -> dict:
     """Label a few whole days or weeks at their centers, including the year across New Year."""
+    if centers is None:
+        centers = dates
     step = ceil(len(dates) / 4)
     visible = slice(step // 2, None, step)
     label = "%b %d" if dates[0].year == dates[-1].year else "%b %d<br>%Y"
