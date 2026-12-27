@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from components.sleep_comparison import (
-    MAX_MEGABYTES,
+    MAX_MIB,
     MAX_ROWS,
     CsvError,
     compare_nights,
@@ -161,10 +161,10 @@ def test_size_limits_are_inclusive():
     with pytest.raises(CsvError, match="more than 20,000 rows"):
         read_minutes(rows(MAX_ROWS + 1))
 
-    limit = MAX_MEGABYTES * 1024 * 1024
+    limit = MAX_MIB * 1024**2
     largest = _file("2026-07-01,405").ljust(limit, b"\n")
     assert read_minutes(largest) == {D1: 405}
-    with pytest.raises(CsvError, match="larger than 1 MB"):
+    with pytest.raises(CsvError, match="larger than 1 MiB"):
         read_minutes(largest + b"\n")
 
 
@@ -400,7 +400,7 @@ def test_invalid_years_do_not_load_a_partial_comparison(open_page, other, messag
 def test_multiple_viewer_files_share_upload_limits(open_page, monkeypatch):
     pair = (_annual("2025-07-01"), _annual("2026-07-01"))
     page = _select_years(open_page(), *(data + b" " * (530 * 1024) for data in pair))
-    assert "1 MB" in page.error[0].value
+    assert "1 MiB" in page.error[0].value
     monkeypatch.setattr("components.sleep_comparison.MAX_ROWS", 1)
     _select_years(page, *pair)
     assert "rows" in page.error[0].value
@@ -439,7 +439,8 @@ def test_uploaded_nights_are_compared_then_cleared(open_page):
     end = provider._end
     page = open_page(provider)
     uploader = page.file_uploader[0]
-    assert uploader.allowed_type == [".csv"] and uploader.proto.max_upload_size_mb == MAX_MEGABYTES
+    assert uploader.allowed_type == [".csv"]
+    assert uploader.proto.max_upload_size_mb == 2  # The picker counts decimal MB, the reader accepts 1 MiB.
 
     night = end - timedelta(days=4)
     oura = provider.sleep_session(night)["total_sleep"] / 60

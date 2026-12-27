@@ -153,7 +153,7 @@ if "provider" not in st.session_state:
     else:
         expected = {
             "unsupported": "supported CSV files",
-            "too large": "at most 1 MB in total",
+            "too large": "at most 1 MiB in total",
             "missing sleep": "Include sleepmodel.csv",
         }
         assert expected[case] in page.error[0].value

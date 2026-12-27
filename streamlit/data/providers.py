@@ -24,7 +24,7 @@ from data.oauth import (
     extract_authorization_code,
     get_env_oauth_access_token,
 )
-from data.oura_files import MAX_MIB, ExportError, ExportProvider
+from data.oura_files import MAX_MIB, ExportError, ExportProvider, picker_limit_mb
 
 APPLICATIONS_URL = "https://developer.ouraring.com/"
 PREVIOUS_APPLICATIONS_URL = "https://cloud.ouraring.com/oauth/applications"
@@ -465,19 +465,24 @@ def _show_export_form():
     )
     st.caption(
         "Optional files: dailysleep.csv, dailyreadiness.csv, dailyactivity.csv and workout.csv. "
-        f"Select up to {MAX_MIB} MB in total. Your files go to this Streamlit server. "
+        f"Select up to {MAX_MIB} MiB ({MAX_MIB * 1024**2:,} bytes) in total. The picker rounds up per file. "
+        "Your files go to this Streamlit server. "
         "Only use a server you trust. Readings stay in memory for this session and do not sync."
     )
     with st.form("personal_export", clear_on_submit=True, border=False):
         uploads = st.file_uploader(
-            "Oura CSV files", type="csv", accept_multiple_files=True, max_upload_size=MAX_MIB, key="oura_files"
+            "Oura CSV files",
+            type="csv",
+            accept_multiple_files=True,
+            max_upload_size=picker_limit_mb(MAX_MIB),
+            key="oura_files",
         )
         if not st.form_submit_button("Open selected CSVs"):
             return
     ctx = get_script_run_ctx()
     try:
         if sum(upload.size for upload in uploads) > MAX_MIB * 1024**2:
-            raise ExportError(f"Select at most {MAX_MIB} MB in total.")
+            raise ExportError(f"Select at most {MAX_MIB} MiB in total.")
         provider = ExportProvider((upload.name, upload.getvalue()) for upload in uploads)
     except ExportError as error:
         st.error(str(error))

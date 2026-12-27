@@ -276,7 +276,9 @@ The file reader needs no API application, database or access token.
 With just `sleepmodel.csv`, open **Overview** to [compare two periods](exports.md#compare-two-periods)
 of sleep and HRV or check for missing nights. Only measurements from the files you opened are counted.
 
-Use original UTF-8 CSVs with unique headers, up to 32 MiB combined and 20,000 rows per file.
+Use original UTF-8 CSVs with unique headers, up to **32 MiB combined** (33,554,432 bytes) and
+20,000 rows per file. The file picker rounds up to 34 MB per file. Check that it accepted
+every file you selected before opening them.
 The reader accepts semicolons or commas. It expects durations in seconds, dates as `YYYY-MM-DD`,
 timestamps with an offset, and JSON for contributors and heart rate series. Keep at least one
 `long_sleep` record. Multiple sleep sessions on a day are fine. An identical row counts once.

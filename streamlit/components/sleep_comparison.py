@@ -8,6 +8,7 @@ from itertools import islice
 from math import nan
 
 import pandas as pd
+from data.oura_files import picker_limit_mb
 from streamlit.runtime.scriptrunner import get_script_run_ctx
 from streamlit.typing import UploadedFile
 
@@ -15,7 +16,7 @@ import streamlit as st
 from components.charts import COMPACT_TOOLBAR, daily_grid, line_chart
 from components.theme import BLUE
 
-MAX_MEGABYTES = 1
+MAX_MIB = 1
 MAX_ROWS = 20_000  # Allow a full calendar even when a ring has more than ten years of history.
 COLUMNS = ("day", "sleep_minutes")
 
@@ -44,8 +45,8 @@ def read_minutes(data: bytes) -> dict[date, float]:
 
 def _read_csv(data: bytes) -> tuple[dict[date, float], str | None, int]:
     """Return the days with measurements, viewer source and number of input rows."""
-    if len(data) > MAX_MEGABYTES * 1024 * 1024:
-        raise CsvError(f"This file is larger than {MAX_MEGABYTES} MB. Keep one row per day.")
+    if len(data) > MAX_MIB * 1024**2:
+        raise CsvError(f"This file is larger than {MAX_MIB} MiB. Keep one row per day.")
     try:
         text = data.decode("utf-8-sig")
     except UnicodeDecodeError:
@@ -110,8 +111,8 @@ def _read_csv(data: bytes) -> tuple[dict[date, float], str | None, int]:
 
 def _read_uploads(uploads: list[UploadedFile]) -> tuple[dict[date, float], str | None]:
     """Combine annual viewer files, never silently substituting one for another."""
-    if sum(file.size for file in uploads) > MAX_MEGABYTES * 1024 * 1024:
-        raise CsvError(f"Select at most {MAX_MEGABYTES} MB in total.")
+    if sum(file.size for file in uploads) > MAX_MIB * 1024**2:
+        raise CsvError(f"Select at most {MAX_MIB} MiB in total.")
     nights = {}
     years = set()
     source = None
@@ -310,13 +311,14 @@ def _show_file_picker(provider, state: dict, start: date, end: date, demo: bool)
             type="csv",
             accept_multiple_files=True,
             key=key,
-            max_upload_size=MAX_MEGABYTES,
+            max_upload_size=picker_limit_mb(MAX_MIB),
         )
         st.form_submit_button("Compare selected CSVs", on_click=_load_file, args=(key,))
     if "error" in state:
         st.error(state["error"])
     st.caption(
-        f"Up to {MAX_MEGABYTES} MB and {MAX_ROWS:,} rows in total. Your Streamlit server keeps these values in memory "
+        f"Up to {MAX_MIB} MiB ({MAX_MIB * 1024**2:,} bytes) and {MAX_ROWS:,} rows in total. "
+        "The picker rounds up per file. Your Streamlit server keeps these values in memory "
         "until you clear them or end the session."
     )
 

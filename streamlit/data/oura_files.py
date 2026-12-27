@@ -80,6 +80,11 @@ class RowIssues(NamedTuple):
     emptied: int = 0  # Kept, but at least one impossible or unreadable value is missing.
 
 
+def picker_limit_mb(limit_mib: int) -> int:
+    """Streamlit's picker accepts only whole decimal MB. Check the exact total after upload."""
+    return math.ceil(limit_mib * 1024**2 / 1_000_000)
+
+
 def _missing(value):
     return value is None or (isinstance(value, str) and value.strip().lower() in ("", "null", "none"))
 
@@ -352,7 +357,7 @@ class ExportProvider(ApiProvider):
                 raise ExportError(f"Select only one copy of {name}.")
             size += len(data)
             if size > MAX_MIB * 1024**2:
-                raise ExportError(f"Select at most {MAX_MIB} MB in total.")
+                raise ExportError(f"Select at most {MAX_MIB} MiB in total.")
             self._records[FILES[name]], issues = _read(name, data)
             if any(issues):
                 self.row_issues[name] = issues

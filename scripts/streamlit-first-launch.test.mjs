@@ -627,6 +627,38 @@ test("a downloaded sleep year preserves usable nights and explains incomplete CS
   assert.match(await offline.locator("#daily-files").innerText(), /dailyreadiness.csv.*Not included/);
 });
 
+test("both CSV pickers accept the full binary limit and reject one extra byte", async (t) => {
+  const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const main = page.getByTestId("stMain");
+  const submit = async (name, data, bytes, button) => {
+    // Blank rows keep fields short, even at the 32 MiB boundary.
+    const csv = file(name, data.padEnd(bytes, " ".repeat(16383) + "\n"));
+    assert.equal(csv.buffer.length, bytes);
+    await page.locator('[data-testid="stApp"][data-test-script-state="notRunning"]').waitFor();
+    await main.locator("input[type=file]").setInputFiles(csv);
+    await main.getByTestId("stFileChipName").filter({ hasText: name }).waitFor();
+    assert.doesNotMatch(await main.getByTestId("stFileUploader").innerText(), /File must be/);
+    await main.getByRole("button", { name: button }).click();
+  };
+
+  await page.goto(baseUrl + "/Sleep");
+  await main.getByText("Open an Oura export (beta)", { exact: true }).click();
+  const sleep = "day;type;total_sleep_duration\n2026-01-02;long_sleep;25200\n";
+  await submit("sleepmodel.csv", sleep, 32 * 1024 ** 2 + 1, "Open selected CSVs");
+  await main.getByText(/at most 32 MiB in total/).waitFor();
+  await submit("sleepmodel.csv", sleep, 32 * 1024 ** 2, "Open selected CSVs");
+  await main.getByText("Compare with another device", { exact: true }).click();
+
+  const watch = "day,sleep_minutes\n2026-01-02,405\n";
+  await submit("watch.csv", watch, 1024 ** 2 + 1, "Compare selected CSVs");
+  await main.getByText(/at most 1 MiB in total/).waitFor();
+  await submit("watch.csv", watch, 1024 ** 2, "Compare selected CSVs");
+  await main.getByText(/1 night on both devices · Median difference \+15 min/).waitFor();
+  assert.equal(await page.getByTestId("stException").count(), 0);
+});
+
 test("two watch exports cover both sides of New Year and clear together", async (t) => {
   const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
   t.after(() => browser.close());

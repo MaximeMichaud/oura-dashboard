@@ -256,7 +256,8 @@ leaves the difference blank. Each device keeps its own scores.
   For quoted decimal commas, use one or two decimal places. Leave out thousands separators.
 * In a template, values must be between 1 and 1,440 minutes. At least one must exceed 24
   to prevent accidentally importing a column of hours.
-* The limit is 1 MiB and 20,000 rows for the whole selection.
+* The whole selection must fit within **1 MiB** (1,048,576 bytes) and 20,000 rows.
+  The file picker rounds up to 2 MB per file. Check that it accepted every year before comparing.
 * The CSV goes to your Streamlit server. Only upload to an installation you trust. The parsed data stays
   in session memory until you choose **Clear comparison** or the session expires. It never enters PostgreSQL.
 

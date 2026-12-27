@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Open CSVs up to the full 32 MiB limit for Oura exports and 1 MiB for watch comparisons in Streamlit.
 * Let `make setup` reuse the callback port after an Oura connection closes. A program still listening on the port blocks setup.
 * Run `./oura` inside a shell loop or a piped script without losing the next input lines.
 * Respect the browser's text size in the sleep year viewer. On narrow screens, larger labels move outside the ring and the download buttons stay in view.
