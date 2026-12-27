@@ -487,10 +487,11 @@ def _use_legacy_token():
 
 
 def _show_oauth_setup():
+    # WebKit can remount this field on a page change. Its default must match
+    # the client in the authorization link even when Streamlit sends no update.
+    default_client = st.session_state.get("oauth_client_id", os.environ.get("OURA_CLIENT_ID", ""))
     with _shared_across_pages():
-        client_id = st.text_input(
-            "Client ID", value=os.environ.get("OURA_CLIENT_ID", ""), key="oauth_client_id"
-        ).strip()
+        client_id = st.text_input("Client ID", value=default_client, key="oauth_client_id").strip()
     if not client_id:
         st.session_state.pop("oauth_pending", None)
         st.caption("Enter your Oura application's client ID to generate an authorization URL.")

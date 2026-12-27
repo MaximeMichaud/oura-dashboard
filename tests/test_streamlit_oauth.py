@@ -211,6 +211,9 @@ def test_manual_oauth_isolated_by_session_and_bound_to_settings(token_http, monk
         assert _authorization(other) == second
 
     _input(app, "Client ID").input("new-client").run()
+    # A remounted input starts with the default sent to the browser, even if
+    # the server already has a value and leaves the one-shot set flag off.
+    assert _input(app, "Client ID").proto.default == "new-client"
     changed = _authorization(app)
     _submit(app, callback)
     assert app.error
