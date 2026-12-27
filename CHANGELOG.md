@@ -280,7 +280,7 @@ Thanks to [@volcs0](https://github.com/volcs0) for reporting the OAuth endpoint 
 
 **Full Changelog:** https://github.com/MaximeMichaud/oura-dashboard/compare/v0.2.0...v0.3.0
 
-## [0.2.0](https://github.com/MaximeMichaud/oura-dashboard/compare/v0.1.0...v0.2.0) (2026-03-27)
+## [0.2.0](https://github.com/MaximeMichaud/oura-dashboard/releases/tag/v0.2.0) (2026-03-27)
 
 
 ### Features
