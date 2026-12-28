@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YA8SspRivY5+jjSti+OZ23I0VUagRdQysf71VxMa4l0='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AIcCOXmDfcCkGbtKVqf3qKRNk1xIPx/V3CHqTjTQr9g='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare nights, explore HRV correlations and save a CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -5212,6 +5212,21 @@ const NightRelations = (() => {
 
   const product = (a, b) => a.reduce((sum, n, i) => sum + n * b[i], 0);
 
+  // Unfolding each clock separately can put the end of a night on opposite
+  // sides of its start for two schedules. One offset of a whole day must
+  // suffice to put *every* end after its start, within a single turn of the
+  // clock. This checks the ordering, not the actual duration (e.g. DST).
+  function inconsistentOrder(pairs) {
+    const timed = pairs.filter((row) => within(measures.get("bed"), row.bed) && within(measures.get("wake"), row.wake));
+    if (timed.length < 2) return false;
+    const bed = unfold(timed.map((row) => row.bed));
+    const wake = unfold(timed.map((row) => row.wake));
+    // A missing or ambiguous *other* clock cannot establish an inversion.
+    if (bed.loose || wake.loose) return false;
+    const turns = wake.values.map((end, i) => Math.floor((end - bed.values[i]) / 1440));
+    return turns.some((n) => n !== turns[0]);
+  }
+
   function analyze(rows, x, y) {
     check(rows, x, y);
     for (const row of rows)
@@ -5230,6 +5245,7 @@ const NightRelations = (() => {
     if (points.length < MIN_PAIRS) reason = "few";
     else if (spread === 0) reason = "constant";
     else if (a.loose || b.loose) reason = "clock";
+    else if ((measures.get(x).clock || measures.get(y).clock) && inconsistentOrder(pairs)) reason = "schedule";
     return { points, rho: reason ? null : product(u, v) / Math.sqrt(spread), reason };
   }
 
@@ -5348,6 +5364,10 @@ const RelationView = ({ el, put, node, t, download }) => {
     const missing = {
       few: t("At least 14 paired nights are needed.", "Il faut au moins 14 nuits avec les deux mesures."),
       constant: t("One measure has the same value every night.", "Une mesure est identique chaque nuit."),
+      schedule: t(
+        "The start and end times suggest different sleep schedules. Their order on a clock could reverse the sign of the correlation.",
+        "Les heures de début et de fin indiquent plusieurs horaires de sommeil. Leur ordre sur le cadran pourrait inverser le signe de la corrélation.",
+      ),
       clock: t(
         "Clock times are too spread out to order reliably.",
         "Les horaires sont trop dispersés pour les classer de façon fiable.",
@@ -5368,9 +5388,9 @@ const RelationView = ({ el, put, node, t, download }) => {
       }
       put("relation-description", explanation);
     } else {
-      const score = Number(rho.toFixed(2));
-      const shown = score.toLocaleString(t("en-US", "fr-CA"), {
+      const shown = rho.toLocaleString(t("en-US", "fr-CA"), {
         minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
         signDisplay: "exceptZero",
       });
       put("relation-score", "Spearman ρ " + shown);
