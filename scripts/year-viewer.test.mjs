@@ -2651,6 +2651,42 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.equal(await page.locator("#apple-file").evaluate((e) => e.files.length), 0);
     });
 
+    await t.test("resizing a paired plot preserves the selected night and its live readout", async () => {
+      await page.goto(viewer.href);
+      await page.setInputFiles("#picker", {
+        name: "sleepmodel.csv",
+        mimeType: "text/csv",
+        buffer: sleepYearExample("2026-12-26").buffer,
+      });
+      await page.locator("#relations summary").press("Enter");
+      const chart = page.locator("#relation-plot canvas");
+      await chart.waitFor({ state: "visible" });
+      await chart.press("Home");
+      const size = page.viewportSize();
+      const original = await chart.getAttribute("aria-valuetext");
+      assert.ok(original);
+      const readout = await page.locator("#relation-plot output span").first().elementHandle();
+      try {
+        for (const width of [320, 900, 390]) {
+          await page.setViewportSize({ width, height: 700 });
+          await page.waitForFunction(
+            (width) => {
+              const canvas = document.querySelector("#relation-plot canvas");
+              return window.innerWidth === width && canvas.width === Math.round(canvas.clientWidth * Math.min(devicePixelRatio, 2));
+            },
+            width,
+          );
+          assert.equal(await chart.getAttribute("aria-valuetext"), original);
+          assert.ok(await readout.evaluate((node) => node.isConnected), "resizing should leave the current readout intact");
+        }
+        await chart.press("ArrowRight");
+        assert.notEqual(await chart.getAttribute("aria-valuetext"), original);
+      } finally {
+        await readout.dispose();
+        await page.setViewportSize(size);
+      }
+    });
+
     await t.test("a correlation shows only paired dates and restores its axes but no extra records", async () => {
       await page.goto(viewer.href);
       const records = ["day,type,total_sleep_duration,average_hrv,lowest_heart_rate,deep_sleep_duration"];

@@ -16,7 +16,7 @@ export const PairedPlot = (container) => {
     canvas.height = Math.round(height * ratio);
     ctx.scale(ratio, ratio);
     ctx.font = "12px system-ui, sans-serif";
-    const { points, difference, labelX, labelY, describe } = plot;
+    const { points, difference, labelX, labelY } = plot;
     const xs = points.map((p) => p.x),
       ys = points.map((p) => p.y);
     let lo = Math.min(...ys),
@@ -88,7 +88,11 @@ export const PairedPlot = (container) => {
     ctx.beginPath();
     ctx.arc(u, v, 7, 0, 2 * Math.PI);
     ctx.stroke();
-    const label = describe(points[selected]);
+  }
+
+  function showSelection() {
+    draw();
+    const label = plot.describe(plot.points[selected]);
     canvas.setAttribute("aria-valuenow", String(selected + 1));
     canvas.setAttribute("aria-valuetext", label);
     readout.replaceChildren(
@@ -113,7 +117,7 @@ export const PairedPlot = (container) => {
   function move(index) {
     if (index === selected) return;
     selected = index;
-    draw();
+    showSelection();
   }
   canvas.onkeydown = (event) => {
     const end = positions.length - 1;
@@ -137,7 +141,17 @@ export const PairedPlot = (container) => {
   canvas.onpointermove = (event) => {
     if (event.pointerType === "mouse") pick(event);
   };
-  new ResizeObserver(draw).observe(canvas);
+  // Resizing changes the bitmap, not the selected night. Keep layout writes
+  // out of ResizeObserver delivery and leave the live readout alone.
+  let resizeFrame;
+  new ResizeObserver(() => {
+    if (plot && !resizeFrame) {
+      resizeFrame = requestAnimationFrame(() => {
+        resizeFrame = null;
+        draw();
+      });
+    }
+  }).observe(canvas);
   return (next) => {
     plot = next?.points.length ? next : null;
     container.hidden = !plot;
@@ -149,6 +163,6 @@ export const PairedPlot = (container) => {
     if (!plot) return;
     canvas.setAttribute("aria-valuemax", String(plot.points.length));
     selected = plot.points.length - 1;
-    draw();
+    showSelection();
   };
 };
