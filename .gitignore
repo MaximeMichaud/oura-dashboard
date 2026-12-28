@@ -43,6 +43,7 @@ htmlcov/
 sleep_data.json
 oura-*.ics
 oura-*.html
+manual-sleep-*.html
 oura-*.png
 App Data/
 apple_health_export/

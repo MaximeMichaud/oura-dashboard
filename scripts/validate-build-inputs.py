@@ -23,6 +23,8 @@ PERSONAL = (
     "apple_health_export/exportar.xml",
     "oura-sleep-details (1).png",
     "oura-sleep-2026.html",
+    "manual-sleep-2026-20261228T184105132Z.html",
+    "manual-sleep-2026-2027-20270103T123456789Z (1).html",
     "oura-spo2 (1).json",
 )
 APP_FILES = {
