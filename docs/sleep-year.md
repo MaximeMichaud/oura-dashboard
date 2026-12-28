@@ -215,6 +215,27 @@ than 12 hours. Check the dates of the points when your schedule changes.
 
 ## Save your nights as a spreadsheet
 
+### Choose dates and columns (XLSX)
+
+To open an Oura ZIP in a spreadsheet, [open the viewer](https://maximemichaud.github.io/oura-dashboard/)
+and choose your ZIP. If you want scores and previous-day steps, enable them before opening the file.
+
+1. Choose **Save** → **Choose dates and columns (XLSX)**.
+2. Keep the selected year, choose **All years** or set both dates. For example, enter
+   December 15 and January 15 to put both sides of New Year on one sheet.
+3. Select the measures you want. The count beside each measure tells you how many nights
+   have a reading in that range. Choose **Download XLSX**.
+
+The workbook opens directly in LibreOffice Calc. Dates and durations are numeric, so you can
+sort or average them without choosing a decimal separator. Each recorded night from source A
+gets a row, even if only the date is available for your selection. Missing readings stay blank
+and measured zeros stay zero. There are no rows for unrecorded nights.
+
+Keep the workbook private. To return to this viewer, save the HTML report or the CSV below.
+The viewer does not read XLSX files.
+
+### Save a year as CSV
+
 Under **See the nightly readings**, choose **Save nightly readings CSV**. The file includes
 all measured nights in the selected year from source A, even if the chart is zoomed to one
 month. Each row has a date, minutes asleep, deep sleep in minutes, HRV in ms, lowest heart

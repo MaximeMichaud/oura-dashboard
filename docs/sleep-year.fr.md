@@ -224,6 +224,28 @@ des points si vos horaires changent.
 
 ## Ouvrir les nuits dans un tableur
 
+### Choisir les dates et les colonnes (XLSX)
+
+Pour ouvrir vos nuits Oura dans un tableur, [ouvrez le lecteur](https://maximemichaud.github.io/oura-dashboard/?lang=fr)
+et choisissez votre ZIP. Si vous voulez les scores et les pas de la veille, cochez cette option
+avant d’ouvrir le fichier.
+
+1. Choisissez **Enregistrer** → **Choisir les dates et les colonnes (XLSX)**.
+2. Gardez l’année du bilan, choisissez **Toutes les années** ou saisissez deux dates.
+   Par exemple, du 15 décembre au 15 janvier, les nuits des deux années figurent sur la même feuille.
+3. Cochez les mesures voulues. Le nombre à côté de chacune indique combien de nuits ont un relevé
+   sur cette période. Choisissez **Télécharger le XLSX**.
+
+Le classeur s’ouvre directement dans LibreOffice Calc. Vous pouvez trier les dates et calculer
+la moyenne des durées sans régler le séparateur décimal. Chaque nuit enregistrée par la source A
+occupe une ligne, même si seule la date est disponible pour votre sélection. Une mesure absente
+laisse une case vide et un zéro mesuré reste un zéro. Les nuits sans enregistrement sont omises.
+
+Gardez ce classeur privé. Pour revenir au bilan, enregistrez le rapport HTML ou le CSV ci-dessous.
+Le lecteur ne lit pas les fichiers XLSX.
+
+### Enregistrer une année en CSV
+
 Sous **Consulter les relevés par nuit**, choisissez **Enregistrer les nuits en CSV**. Le fichier
 regroupe toutes les nuits mesurées de l’année sélectionnée pour la source A, même si vous
 avez agrandi un seul mois. Chaque ligne donne la date, les durées de sommeil total et profond

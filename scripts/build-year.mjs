@@ -17,6 +17,7 @@ const modules = [
   "apple-import.mjs",
   "summary.mjs",
   "quick.mjs",
+  "workbook.mjs",
   "paired-plot.mjs",
   "relations.mjs",
   "relation-view.mjs",

@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7OyoFiYtwlycnoeZw5Vkt5AiSapTnc9I2NUrzD2tFwI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Yoj4pbuj/T5cLt1OAuxV6vZU8vWlV43B8m0XlIGgvRE='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare nights, explore HRV correlations and save a CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -767,6 +767,104 @@ dialog .primary,
 dialog .secondary {
   margin-top: 9px;
   padding-inline: min(1.42em, 6vw);
+}
+#sheet-dialog {
+  width: min(94vw, 590px);
+  max-width: 94vw;
+}
+#sheet-period,
+.sheet-dates {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+#sheet-period button {
+  color: var(--mint);
+  min-height: 36px;
+}
+#sheet-period button[aria-pressed="true"] {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.sheet-dates label {
+  flex: 1 1 9em;
+  min-width: 0;
+  font-size: 0.9rem;
+}
+.sheet-dates input[type="date"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-top: 4px;
+  font-size: 1rem;
+}
+@media (max-width: 340px) {
+  .sheet-dates input[type="date"] {
+    padding-inline: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+#sheet-dialog fieldset {
+  min-inline-size: 0;
+  border: 0;
+  padding: 0;
+  margin: 1rem 0 0;
+}
+#sheet-dialog legend {
+  font-weight: 650;
+  padding: 0 0 0.55rem;
+}
+#sheet-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 7px;
+}
+#sheet-columns label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 11px;
+  min-height: 44px;
+  border: 1px solid #435664;
+  border-radius: 11px;
+  font-size: 0.9rem;
+  line-height: 1.33;
+  cursor: pointer;
+}
+#sheet-columns label:has(:checked) {
+  background: #123038;
+  border-color: #39716f;
+}
+#sheet-columns label:has(:disabled) {
+  color: var(--muted);
+  cursor: default;
+}
+#sheet-columns small {
+  margin-inline-start: auto;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+}
+#sheet-dialog #sheet-summary {
+  font-weight: 650;
+  margin: 16px 0 2px;
+  color: var(--mint);
+}
+#sheet-dialog #sheet-summary.error {
+  color: #ffd390;
+}
+#sheet-download:disabled {
+  background: var(--line);
+  color: var(--sub);
+  cursor: default;
+}
+#save-sheet,
+#night-sheet {
+  max-width: 100%;
+  text-wrap: balance;
+}
+#night-sheet {
+  margin-top: 10px;
 }
 #apple-dialog {
   width: min(92vw, 510px);
@@ -2369,6 +2467,7 @@ th {
    <div class="table-wrap" tabindex="0"><table><thead></thead><tbody></tbody></table></div>
    <p class="hint" data-fr="Ce CSV privé contient toutes les nuits mesurées de l’année sélectionnée pour la source principale. Les durées sont en minutes.">This private CSV includes every measured night in the selected year from the main source. Durations are in minutes.</p>
    <button class="secondary" id="night-download" data-fr="Enregistrer les nuits en CSV">Save nightly readings CSV</button>
+   <button class="secondary" id="night-sheet" data-fr="Choisir les dates et les colonnes (XLSX)">Choose dates and columns (XLSX)</button>
   </details>
   <details id="method"><summary data-fr="D’où viennent ces chiffres ?">How are these numbers calculated?</summary>
    <p id="manual-method" hidden data-fr="Les durées sont celles que vous avez saisies, à la date du réveil. Les nuits laissées vides sont exclues des calculs.">Sleep durations come from your entries, dated by wake-up. Blank nights are excluded from calculations.</p>
@@ -2513,6 +2612,28 @@ th {
  <p data-fr="Toutes les nuits du bilan sont incluses. Le fichier n’est pas chiffré. Gardez-le dans un dossier privé.">This includes all nights in the report. The file is not encrypted. Keep it in a private folder.</p>
  <button class="primary" id="save-report"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Télécharger le bilan HTML">Download private HTML</span></button>
  <p class="hint" data-fr="Pour retrouver vos graphiques, ouvrez le fichier dans votre navigateur, même sans connexion.">Open the saved file in your browser to revisit the charts, even offline.</p>
+ <button class="secondary" id="save-sheet"><span data-fr="Choisir les dates et les colonnes (XLSX)">Choose dates and columns (XLSX)</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
+</dialog>
+<dialog id="sheet-dialog" aria-labelledby="sheet-title">
+ <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ <h2 id="sheet-title" tabindex="-1" autofocus data-fr="Exporter vers un tableur">Export a spreadsheet</h2>
+ <p id="sheet-intro" data-fr="Une ligne par nuit, avec la date et les mesures choisies. Les valeurs absentes restent vides.">One row per night with the date and your chosen readings. Missing values stay blank.</p>
+ <p id="sheet-primary" class="banner" hidden data-fr="Seules les nuits de la source A sont incluses.">Only nights from source A are included.</p>
+ <div id="sheet-period">
+  <button class="learn" id="sheet-year"></button>
+  <button class="learn" id="sheet-all" data-fr="Toutes les années">All years</button>
+ </div>
+ <div class="sheet-dates">
+  <label><span data-fr="Du">From</span><input type="date" id="sheet-first" autocomplete="off"></label>
+  <label><span data-fr="Au">Through</span><input type="date" id="sheet-last" autocomplete="off"></label>
+ </div>
+ <fieldset>
+  <legend data-fr="Mesures">Measures</legend>
+  <div id="sheet-columns"></div>
+ </fieldset>
+ <p id="sheet-summary" role="status"></p>
+ <button class="primary" id="sheet-download" disabled><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Télécharger le XLSX">Download XLSX</span></button>
+ <p class="hint" data-fr="Gardez ce fichier privé. Ouvrez-le dans Excel ou LibreOffice Calc. Pour reprendre le bilan ici, enregistrez le HTML.">Keep this file private. Open it in Excel or LibreOffice Calc. Save the HTML to revisit the report here.</p>
 </dialog>
 <dialog id="poster-dialog" aria-labelledby="poster-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
@@ -2575,6 +2696,14 @@ const OuraArchive = (() => {
     for (let bit = 0; bit < 8; bit++) n = n & 1 ? (n >>> 1) ^ 0xedb88320 : n >>> 1;
     return n;
   });
+
+  // Accept a previous checksum so the streaming reader and the spreadsheet
+  // writer use the same ZIP checksum without buffering a whole input file.
+  function crc32(bytes, previous = 0) {
+    let value = previous ^ -1;
+    for (let i = 0; i < bytes.length; i++) value = CRC_TABLE[(value ^ bytes[i]) & 0xff] ^ (value >>> 8);
+    return (value ^ -1) >>> 0;
+  }
 
   function check(condition, message) {
     if (!condition) throw new Error(message);
@@ -2746,7 +2875,7 @@ const OuraArchive = (() => {
     const cancel = () => reader.cancel().catch(() => {});
     signal?.addEventListener("abort", cancel, { once: true });
     let size = 0;
-    let crc = -1;
+    let crc = 0;
     let start = Date.now();
     try {
       for (;;) {
@@ -2759,9 +2888,7 @@ const OuraArchive = (() => {
         if (done) break;
         size += value.length;
         if (size > total) break;
-        if (entry) {
-          for (let i = 0; i < value.length; i++) crc = CRC_TABLE[(crc ^ value[i]) & 0xff] ^ (crc >>> 8);
-        }
+        if (entry) crc = crc32(value, crc);
         push(value, size, total);
         // A local stream may resolve every read synchronously. Let the user cancel long imports.
         if (signal && Date.now() - start >= 48) {
@@ -2773,7 +2900,7 @@ const OuraArchive = (() => {
       signal?.removeEventListener("abort", cancel);
       cancel();
     }
-    if (size !== total || (entry && (crc ^ -1) >>> 0 !== entry.crc)) {
+    if (size !== total || (entry && crc !== entry.crc)) {
       // A plain XML stream has no decompression or ZIP integrity check to fail.
       if (!entry) throw fileError("UNREADABLE", UNREADABLE);
       // Browsers report bad data and a file removed midway with the same error. Reading the
@@ -2831,7 +2958,7 @@ const OuraArchive = (() => {
     await consume(file, entry, push, signal);
   }
 
-  return { read, readDaily, readHealth };
+  return { read, readDaily, readHealth, crc32 };
 })();
 
 // Reads the main nights of one CSV, in memory. Nothing is stored, logged or sent.
@@ -5145,6 +5272,293 @@ const QuickNights = (() => {
   return { duration, weeks, compare, difference, time, report, otherWindow, setup };
 })();
 
+// A single worksheet of measured nights. Only fixed labels, dates and numbers
+// from the normalized primary source can reach a cell. Never embed the import.
+const NightWorkbook = (() => {
+  const keys = ["sleep", "deep", "hrv", "low", "bed", "wake", "sleepScore", "readiness", "steps"];
+  const mime = "application/vnd.openxmlformats-officedocument.spreadsheetml";
+  const type = mime + ".sheet";
+  const main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+  const rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  const xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+
+  function select(model, first, last, wanted = keys) {
+    const source = model.demo ? "demo" : model.apple ? "apple-health" : model.manual ? "manual" : "oura";
+    const rows = first && last
+      ? [...model.days.values()].filter(({ day }) => day >= first && day <= last).sort((a, b) => (a.day < b.day ? -1 : 1))
+      : [];
+    const counts = Object.fromEntries(keys.map((key) => [key, 0]));
+    for (const row of rows) for (const key of keys) if (row[key] != null) counts[key]++;
+    return { source, rows, counts, keys: keys.filter((key) => counts[key] && wanted.includes(key)) };
+  }
+
+  // All six parts have fixed ASCII names. Store them uncompressed so writing
+  // works offline even in browsers without CompressionStream("deflate-raw").
+  function zip(parts, archive) {
+    const encoder = new TextEncoder();
+    const files = [];
+    const central = [];
+    let size = 0;
+    let directory = 0;
+    for (const [path, content] of parts) {
+      const name = encoder.encode(path);
+      const data = encoder.encode(xml + content);
+      const header = new DataView(new ArrayBuffer(30));
+      header.setUint32(0, 0x04034b50, true);
+      header.setUint16(4, 20, true);
+      header.setUint16(12, 33, true); // 1980-01-01, no device time in the archive
+      header.setUint32(14, archive.crc32(data), true);
+      header.setUint32(18, data.length, true);
+      header.setUint32(22, data.length, true);
+      header.setUint16(26, name.length, true);
+      files.push(header, name, data);
+      const record = new DataView(new ArrayBuffer(46));
+      record.setUint32(0, 0x02014b50, true);
+      record.setUint16(4, 20, true);
+      new Uint8Array(record.buffer, 6).set(new Uint8Array(header.buffer, 4));
+      record.setUint32(42, size, true);
+      central.push(record, name);
+      directory += record.byteLength + name.length;
+      size += header.byteLength + name.length + data.length;
+    }
+    const end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true);
+    end.setUint16(8, parts.length, true);
+    end.setUint16(10, parts.length, true);
+    end.setUint32(12, directory, true);
+    end.setUint32(16, size, true);
+    return new Blob([...files, ...central, end], { type });
+  }
+
+  function links(targets) {
+    return (
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      targets.map(([kind, path], i) =>
+        `<Relationship Id="rId${i + 1}" Type="${rel}/${kind}" Target="${path}"/>`).join("") +
+      "</Relationships>"
+    );
+  }
+
+  const types = `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+    <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+    <Default Extension="xml" ContentType="application/xml"/>
+    <Override PartName="/xl/workbook.xml" ContentType="${type}.main+xml"/>
+    <Override PartName="/xl/worksheets/sheet1.xml" ContentType="${mime}.worksheet+xml"/>
+    <Override PartName="/xl/styles.xml" ContentType="${mime}.styles+xml"/>
+  </Types>`;
+
+  const styles = `<styleSheet xmlns="${main}">
+    <numFmts count="3">
+      <numFmt numFmtId="164" formatCode="yyyy-mm-dd"/>
+      <numFmt numFmtId="165" formatCode="[h]:mm:ss"/>
+      <numFmt numFmtId="166" formatCode="hh:mm"/>
+    </numFmts>
+    <fonts count="2">
+      <font><sz val="11"/><name val="Calibri"/></font>
+      <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+    </fonts>
+    <fills count="3">
+      <fill><patternFill patternType="none"/></fill>
+      <fill><patternFill patternType="gray125"/></fill>
+      <fill><patternFill patternType="solid"><fgColor rgb="FF15554F"/></patternFill></fill>
+    </fills>
+    <borders count="1"><border/></borders>
+    <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+    <cellXfs count="5">
+      <xf xfId="0"/>
+      <xf xfId="0" fontId="1" fillId="2" applyFont="1" applyFill="1" applyAlignment="1">
+        <alignment vertical="center"/>
+      </xf>
+      <xf xfId="0" numFmtId="164" applyNumberFormat="1"/>
+      <xf xfId="0" numFmtId="165" applyNumberFormat="1"/>
+      <xf xfId="0" numFmtId="166" applyNumberFormat="1"/>
+    </cellXfs>
+    <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+  </styleSheet>`;
+
+  const text = (s) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  const column = (i) => String.fromCharCode(65 + i);
+
+  function label(key, fmt) {
+    if (key === "day") return "Date";
+    return fmt.metricLabels[key] + (key === "hrv" ? " (ms)" : key === "low" ? " (bpm)" : "");
+  }
+
+  function cell(row, key, ref) {
+    let value = row[key];
+    if (value == null) return "";
+    // The 1900 date system counts calendar days from 1899-12-30 for all
+    // supported dates (2000 onwards). Native time cells store fractions of a day.
+    let style = 0;
+    if (key === "day") {
+      value = (Date.parse(row.day) - Date.UTC(1899, 11, 30)) / 86400000;
+      style = 2;
+    } else if (key === "sleep" || key === "deep") {
+      value /= 86400;
+      style = 3;
+    } else if (key === "bed" || key === "wake") {
+      value = Math.round(value) / 1440;
+      style = 4;
+    }
+    if (!Number.isFinite(value)) throw new Error("Invalid spreadsheet reading.");
+    return `<c r="${ref}" s="${style}"><v>${value}</v></c>`;
+  }
+
+  function file(plan, fmt, archive) {
+    if (!plan.keys.length || !plan.rows.length) throw new Error("Choose a measure with readings.");
+    const names = {
+      oura: "Oura",
+      manual: fmt.t("Manual", "Saisie manuelle"),
+      demo: fmt.t("Demo", "Démo"),
+      "apple-health": "Apple Health",
+    };
+    const workbook = `<workbook xmlns="${main}" xmlns:r="${rel}">
+      <sheets><sheet name="${names[plan.source]}" sheetId="1" r:id="rId1"/></sheets>
+    </workbook>`;
+    const fields = ["day", ...plan.keys];
+    const area = "A1:" + column(fields.length - 1) + (plan.rows.length + 1);
+    const titles = fields.map((key) => label(key, fmt));
+    const widths = titles.map((title, i) =>
+      `<col min="${i + 1}" max="${i + 1}" width="${Math.max(16, title.length + 7)}" customWidth="1"/>`);
+    const header = titles.map((title, i) =>
+      `<c r="${column(i)}1" s="1" t="inlineStr"><is><t>${text(title)}</t></is></c>`);
+    const lines = plan.rows.map((row, i) => {
+      const n = i + 2;
+      const cells = fields.map((key, j) => cell(row, key, column(j) + n));
+      return `<row r="${n}">${cells.join("")}</row>`;
+    });
+    const worksheet = `<worksheet xmlns="${main}">
+      <dimension ref="${area}"/>
+      <sheetViews><sheetView workbookViewId="0">
+        <pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>
+      </sheetView></sheetViews>
+      <cols>${widths.join("")}</cols>
+      <sheetData><row r="1" ht="24" customHeight="1">${header.join("")}</row>${lines.join("")}</sheetData>
+      <autoFilter ref="${area}"/>
+    </worksheet>`;
+    return zip([
+      ["[Content_Types].xml", types],
+      ["_rels/.rels", links([["officeDocument", "xl/workbook.xml"]])],
+      ["xl/workbook.xml", workbook],
+      ["xl/_rels/workbook.xml.rels", links([["worksheet", "worksheets/sheet1.xml"], ["styles", "styles.xml"]])],
+      ["xl/styles.xml", styles],
+      ["xl/worksheets/sheet1.xml", worksheet],
+    ], archive);
+  }
+
+  return { keys, label, select, file };
+})();
+
+// Forget the selection on close. A private HTML report stores nights, not
+// the dates or choices from a spreadsheet export.
+const workbookPicker = ({ el, node, put, download, format }) => {
+  const dialog = el("sheet-dialog");
+  const first = el("sheet-first");
+  const last = el("sheet-last");
+  const fields = el("sheet-columns");
+  const save = el("sheet-download");
+  const current = el("sheet-year");
+  const all = el("sheet-all");
+
+  dialog.onclose = () => {
+    if (dialog.open) return;
+    for (const box of [first, last]) {
+      box.value = "";
+      box.removeAttribute("min");
+      box.removeAttribute("max");
+    }
+    current.textContent = "";
+    fields.replaceChildren();
+    put("sheet-summary", "");
+    save.disabled = true;
+    fields.onchange = first.oninput = last.oninput = current.onclick = all.onclick = save.onclick = null;
+  };
+
+  return (model, year, twoSources) => {
+    const fmt = format();
+    const { t } = fmt;
+    const dates = [...model.days.keys()].sort();
+    const visible = dates.filter((day) => day.startsWith(year + "-"));
+    const boxes = new Map();
+    for (const key of NightWorkbook.keys) {
+      if (!dates.some((d) => model.days.get(d)[key] != null)) continue;
+      const label = node("label", "");
+      const box = node("input", "");
+      box.type = "checkbox";
+      box.id = "sheet-" + key;
+      box.autocomplete = "off";
+      box.checked = true;
+      const count = node("small", "");
+      label.append(box, node("span", NightWorkbook.label(key, fmt)), count);
+      fields.append(label);
+      boxes.set(key, { box, count });
+    }
+
+    function update() {
+      const a = first.value;
+      const b = last.value;
+      const valid = a && b && first.validity.valid && last.validity.valid;
+      const wanted = [...boxes].filter(([, { box }]) => box.checked).map(([key]) => key);
+      const plan = NightWorkbook.select(model, valid ? a : "", b, wanted);
+      for (const [button, range] of [[current, visible], [all, dates]])
+        button.setAttribute("aria-pressed", String(a === range[0] && b === range.at(-1)));
+      for (const [key, { box, count }] of boxes) {
+        const n = plan.counts[key];
+        count.textContent = String(n);
+        count.setAttribute("aria-label", fmt.nights(n));
+        box.disabled = !n;
+      }
+      const columns = plan.keys.length + 1;
+      const message = !valid
+        ? t("Enter two valid dates.", "Indiquez deux dates valides.")
+        : a > b
+          ? t("Start with the earlier date.", "Commencez par la date la plus ancienne.")
+          : !plan.rows.length
+            ? t("No nights in these dates.", "Aucune nuit dans cette période.")
+            : !plan.keys.length
+              ? t("Choose a measure with readings.", "Cochez une mesure disponible.")
+              : "";
+      save.disabled = !!message;
+      el("sheet-summary").classList.toggle("error", !!message);
+      put("sheet-summary", message || fmt.nights(plan.rows.length) + " · " + columns + t(" columns", " colonnes"));
+      return plan;
+    }
+
+    function range(days) {
+      first.value = days[0];
+      last.value = days.at(-1);
+      update();
+    }
+
+    for (const box of [first, last]) {
+      box.min = "2000-01-01";
+      box.max = "2100-12-31";
+      box.oninput = update;
+    }
+    fields.onchange = update;
+    el("sheet-primary").hidden = !twoSources;
+    all.hidden = model.years.length === 1;
+    current.textContent = all.hidden ? t("Reset dates", "Rétablir les dates") : String(year);
+    current.onclick = () => range(visible);
+    all.onclick = () => range(dates);
+    save.onclick = () => {
+      const plan = update();
+      if (save.disabled) return;
+      try {
+        const file = NightWorkbook.file(plan, fmt, OuraArchive);
+        const name = plan.source === "demo" ? "oura-demo" : plan.source;
+        download(file, name + "-nights-" + first.value + "-" + last.value + ".xlsx");
+        dialog.close();
+      } catch {
+        put("sheet-summary", t("Try a shorter period or use the CSV.", "Essayez une période plus courte ou le CSV."));
+      }
+    };
+    range(visible);
+    dialog.showModal();
+    dialog.scrollTop = 0;
+  };
+};
+
 // Each point keeps the original date. Arrow keys move in date order, even in a scatter plot.
 const PairedPlot = (container) => {
   const canvas = container.querySelector("canvas");
@@ -7410,6 +7824,13 @@ for (const id of ["save-tool", "offline-copy"])
     el("privacy-dialog").close();
   });
 action("quick-save", () => el("export").click());
+const workbook = workbookPicker({ el, node, put, download, format: () => fmt });
+for (const id of ["save-sheet", "night-sheet"])
+  action(id, () => {
+    if (!model || !data) return;
+    el("save-dialog").close();
+    workbook(model, data.year, !el("source-result").hidden);
+  });
 action("export", () => {
   put("file-info", fmt.nights(model.days.size) + " · " + model.years.join(", "));
   el("save-dialog").showModal();

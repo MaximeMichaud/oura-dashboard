@@ -842,6 +842,13 @@ for (const id of ["save-tool", "offline-copy"])
     el("privacy-dialog").close();
   });
 action("quick-save", () => el("export").click());
+const workbook = workbookPicker({ el, node, put, download, format: () => fmt });
+for (const id of ["save-sheet", "night-sheet"])
+  action(id, () => {
+    if (!model || !data) return;
+    el("save-dialog").close();
+    workbook(model, data.year, !el("source-result").hidden);
+  });
 action("export", () => {
   put("file-info", fmt.nights(model.days.size) + " · " + model.years.join(", "));
   el("save-dialog").showModal();

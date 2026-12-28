@@ -36,6 +36,14 @@ export const OuraArchive = (() => {
     return n;
   });
 
+  // Accept a previous checksum so the streaming reader and the spreadsheet
+  // writer use the same ZIP checksum without buffering a whole input file.
+  function crc32(bytes, previous = 0) {
+    let value = previous ^ -1;
+    for (let i = 0; i < bytes.length; i++) value = CRC_TABLE[(value ^ bytes[i]) & 0xff] ^ (value >>> 8);
+    return (value ^ -1) >>> 0;
+  }
+
   function check(condition, message) {
     if (!condition) throw new Error(message);
   }
@@ -206,7 +214,7 @@ export const OuraArchive = (() => {
     const cancel = () => reader.cancel().catch(() => {});
     signal?.addEventListener("abort", cancel, { once: true });
     let size = 0;
-    let crc = -1;
+    let crc = 0;
     let start = Date.now();
     try {
       for (;;) {
@@ -219,9 +227,7 @@ export const OuraArchive = (() => {
         if (done) break;
         size += value.length;
         if (size > total) break;
-        if (entry) {
-          for (let i = 0; i < value.length; i++) crc = CRC_TABLE[(crc ^ value[i]) & 0xff] ^ (crc >>> 8);
-        }
+        if (entry) crc = crc32(value, crc);
         push(value, size, total);
         // A local stream may resolve every read synchronously. Let the user cancel long imports.
         if (signal && Date.now() - start >= 48) {
@@ -233,7 +239,7 @@ export const OuraArchive = (() => {
       signal?.removeEventListener("abort", cancel);
       cancel();
     }
-    if (size !== total || (entry && (crc ^ -1) >>> 0 !== entry.crc)) {
+    if (size !== total || (entry && crc !== entry.crc)) {
       // A plain XML stream has no decompression or ZIP integrity check to fail.
       if (!entry) throw fileError("UNREADABLE", UNREADABLE);
       // Browsers report bad data and a file removed midway with the same error. Reading the
@@ -291,5 +297,5 @@ export const OuraArchive = (() => {
     await consume(file, entry, push, signal);
   }
 
-  return { read, readDaily, readHealth };
+  return { read, readDaily, readHealth, crc32 };
 })();

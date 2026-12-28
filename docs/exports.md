@@ -3,6 +3,8 @@
 [Back to the dashboard](../README.md) · [Connect your ring](setup.md)
 
 Open a [Membership Hub ZIP in your browser](sleep-year.md) for a sleep calendar or
+[download an XLSX workbook](sleep-year.md#choose-dates-and-columns-xlsx) with the dates and columns
+you choose, including nights from several years. You can also
 [open the extracted files in Streamlit](setup.md#open-an-oura-export) for more measures.
 Streamlit can also save [one or two years as an interactive HTML report](sleep-year.md#start-from-an-existing-dashboard).
 The examples below use the smaller analysis files you can download from Streamlit.

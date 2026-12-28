@@ -37,6 +37,7 @@ htmlcov/
 
 # Oura and Apple Health exports can be renamed, localized or numbered on download.
 *.[cC][sS][vV]
+*.[xX][lL][sS][xX]
 *.[zZ][iI][pP]
 *.[xX][mM][lL]
 sleep_data.json

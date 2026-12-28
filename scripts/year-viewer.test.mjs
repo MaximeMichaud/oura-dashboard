@@ -244,6 +244,96 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
 
     // Keep navigation, file selection and final checks in the same queue.
     // Node 24.0-24.2 can return from t.test() before its callback has finished.
+    await t.test("a private spreadsheet uses the selected columns across New Year and leaves no dates behind", async () => {
+      const tab = await context.newPage();
+      tab.setDefaultTimeout(4500);
+      try {
+        await tab.setViewportSize({ width: 320, height: 568 });
+        await tab.goto(viewer.href + "?lang=fr");
+        await tab.locator("#picker").setInputFiles({
+          name: "SECRET.csv",
+          mimeType: "text/csv",
+          buffer: Buffer.from([
+            "day,sleep_minutes,deep_minutes,hrv_ms",
+            "2026-12-28,391,,65",
+            "2026-12-31,420.5,0,47.25",
+            "2027-01-01,430,,",
+            "2027-01-03,447,61,72",
+          ].join("\n")),
+        });
+        await tab.click("#export");
+        await tab.click("#save-sheet");
+        const first = tab.locator("#sheet-first");
+        const last = tab.locator("#sheet-last");
+        const button = tab.locator("#sheet-download");
+        assert.equal(await first.inputValue(), "2027-01-01");
+        assert.equal(await last.inputValue(), "2027-01-03");
+        assert.match(await tab.textContent("#sheet-summary"), /2 nuits/);
+        const fit = async () => {
+          assert.equal(await tab.locator("#sheet-dialog").evaluate((el) => el.scrollWidth <= el.clientWidth), true);
+        };
+        await fit();
+        await tab.setViewportSize({ width: 280, height: 568 });
+        await tab.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+        await fit();
+        await tab.evaluate(() => (document.documentElement.style.fontSize = ""));
+        await tab.setViewportSize({ width: 320, height: 568 });
+        await tab.click("#sheet-all");
+        assert.equal(await first.inputValue(), "2026-12-28");
+        assert.match(await tab.textContent("#sheet-summary"), /4 nuits/);
+        await first.fill("2026-12-31");
+        await last.fill("2026-12-29");
+        assert.equal(await button.isDisabled(), true);
+        await first.fill("2026-12-29");
+        assert.equal(await button.isDisabled(), true);
+        await first.fill("");
+        assert.equal(await button.isDisabled(), true);
+        await first.fill("2026-12-31");
+        await last.fill("2027-01-01");
+        for (const key of ["sleep", "deep", "hrv"]) await tab.uncheck("#sheet-" + key);
+        assert.equal(await button.isDisabled(), true);
+        await tab.check("#sheet-deep");
+        await tab.check("#sheet-hrv");
+        assert.match(await tab.textContent("#sheet-summary"), /2 nuits .* 3 colonnes/);
+        await fit();
+        const download = await getDownload(tab, "#sheet-download", root);
+        assert.equal(download.name, "oura-nights-2026-12-31-2027-01-01.xlsx");
+        const cells = JSON.parse(execFileSync("python3", ["-c", [
+          "import json,sys,zipfile,xml.etree.ElementTree as E",
+          "z=zipfile.ZipFile(sys.argv[1])",
+          "assert z.testzip() is None and all(b'SECRET' not in z.read(p) for p in z.namelist())",
+          "rows=E.fromstring(z.read('xl/worksheets/sheet1.xml')).findall('.//{*}row')",
+          "print(json.dumps([[c.get('r'), ''.join(c.itertext())] for row in rows for c in row]))",
+        ].join("\n"), download.path], { encoding: "utf8" }));
+        assert.deepEqual(cells, [
+          ["A1", "Date"], ["B1", "Sommeil profond"], ["C1", "VFC (ms)"],
+          ["A2", "46387"], ["B2", "0"], ["C2", "47.25"], ["A3", "46388"],
+        ]);
+        await tab.locator("#sheet-dialog").waitFor({ state: "hidden" });
+        assert.equal(await first.inputValue(), "");
+        assert.equal(await last.inputValue(), "");
+        assert.equal(await first.getAttribute("min"), null);
+        assert.equal(await tab.locator("#sheet-columns input").count(), 0);
+        await tab.click("#language");
+        await tab.click("#night-table summary");
+        await tab.click("#night-sheet");
+        assert.equal(await first.inputValue(), "2027-01-01");
+        assert.equal(await tab.isChecked("#sheet-sleep"), true);
+        await tab.click("#sheet-all");
+        await first.fill("2027-01-01");
+        await last.fill("2027-01-01");
+        assert.equal(await tab.isDisabled("#sheet-hrv"), true);
+        assert.match(await tab.textContent("#sheet-summary"), /1 night .* 2 columns/);
+        await tab.keyboard.press("Escape");
+        await tab.waitForFunction(() => document.activeElement.id === "night-sheet");
+        await tab.click("#clear");
+        assert.equal(await tab.textContent("#sheet-summary"), "");
+        assert.equal(await last.getAttribute("max"), null);
+      } finally {
+        await tab.close();
+      }
+    });
+
     await t.test("typing a date cannot move the cursor into a duration or silently accept a future day", async () => {
       const tab = await context.newPage();
       tab.setDefaultTimeout(4000);

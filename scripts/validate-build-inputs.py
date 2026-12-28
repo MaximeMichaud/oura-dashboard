@@ -16,6 +16,8 @@ PERSONAL = (
     "workout.csv",
     "App Data/SLEEPMODEL.CSV",
     "sleepmodel (1).csv",
+    "oura-nights (1).xlsx",
+    "My nights.XLSX",
     "Export (1).ZIP",
     "export (2).xml",
     "apple_health_export/exportar.xml",
