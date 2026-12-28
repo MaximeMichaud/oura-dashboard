@@ -1880,6 +1880,49 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.ok(!(await page.isVisible("#relations")));
     });
 
+    await t.test("alternating shifts keep every point and CSV time without a misleading correlation", async () => {
+      await page.goto(viewer.href);
+      const rows = ["day,sleep_minutes,deep_minutes,hrv_ms,start_hh_mm,end_hh_mm,viewer_source"];
+      for (let i = 1; i <= 14; i++) {
+        const day = "2027-01-" + String(i).padStart(2, "0");
+        rows.push(day + (i <= 7 ? ",390,,,22:00,05:00,oura" : ",495,,,09:00,17:30,oura"));
+      }
+      await read({ name: "shifts.csv", mimeType: "text/csv", buffer: Buffer.from(rows.join("\n")) });
+      await page.click("#relations summary");
+      await page.selectOption("#relation-x", "wake");
+      await page.selectOption("#relation-y", "sleep");
+      assert.match(await label("#relation-count"), /14 of 14/);
+      assert.match(await label("#relation-score"), /No correlation/);
+      assert.match(await label("#relation-description"), /start and end times/);
+      assert.ok(!(await page.isVisible("#relation-groups")));
+      assert.ok(await page.isVisible("#relation-plot canvas"));
+      const pairs = (await getDownload(page, "#relation-download", root)).bytes.toString().trimEnd().split("\n");
+      assert.equal(pairs.length, 15);
+      assert.equal(pairs.at(-1), "2027-01-14,17:30,29700");
+      await page.click("#language");
+      assert.match(await label("#relation-score"), /Corrélation non calculée/);
+      assert.match(await label("#relation-description"), /début et de fin/);
+    });
+
+    await t.test("a correlation exactly halfway between two hundredths rounds consistently in both languages", async () => {
+      await page.goto(viewer.href);
+      const ranks = Array.from({ length: 31 }, (_, i) => i + 1);
+      // The three swaps give sum(d²) = 124. Spearman = 1 - 6 * 124 / (31 * 960) = 0.975.
+      for (const [i, j] of [[0, 7], [8, 11], [12, 14]]) [ranks[i], ranks[j]] = [ranks[j], ranks[i]];
+      const rows = ["day,sleep_minutes,deep_minutes,hrv_ms"];
+      for (const [i, rank] of ranks.entries())
+        rows.push(["2026-12-" + String(i + 1).padStart(2, "0"), 390 + i, 200 - i, 40 + rank].join(","));
+      await read({ name: "paired.csv", mimeType: "text/csv", buffer: Buffer.from(rows.join("\n")) });
+      await page.click("#relations summary");
+      await page.selectOption("#relation-x", "hrv");
+      await page.selectOption("#relation-y", "sleep");
+      assert.match(await label("#relation-score"), /\+0\.98/);
+      await page.selectOption("#relation-y", "deep");
+      assert.match(await label("#relation-score"), /[-−]0\.98/);
+      await page.click("#language");
+      assert.match(await label("#relation-score"), /[-−]0,98/);
+    });
+
     await t.test("a variable schedule in one correlation group is distinct from missing readings", async () => {
       await page.goto(viewer.href);
       const rows = [

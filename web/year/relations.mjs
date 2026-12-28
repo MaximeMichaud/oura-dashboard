@@ -63,6 +63,21 @@ export const NightRelations = (() => {
 
   const product = (a, b) => a.reduce((sum, n, i) => sum + n * b[i], 0);
 
+  // Unfolding each clock separately can put the end of a night on opposite
+  // sides of its start for two schedules. One offset of a whole day must
+  // suffice to put *every* end after its start, within a single turn of the
+  // clock. This checks the ordering, not the actual duration (e.g. DST).
+  function inconsistentOrder(pairs) {
+    const timed = pairs.filter((row) => within(measures.get("bed"), row.bed) && within(measures.get("wake"), row.wake));
+    if (timed.length < 2) return false;
+    const bed = unfold(timed.map((row) => row.bed));
+    const wake = unfold(timed.map((row) => row.wake));
+    // A missing or ambiguous *other* clock cannot establish an inversion.
+    if (bed.loose || wake.loose) return false;
+    const turns = wake.values.map((end, i) => Math.floor((end - bed.values[i]) / 1440));
+    return turns.some((n) => n !== turns[0]);
+  }
+
   function analyze(rows, x, y) {
     check(rows, x, y);
     for (const row of rows)
@@ -81,6 +96,7 @@ export const NightRelations = (() => {
     if (points.length < MIN_PAIRS) reason = "few";
     else if (spread === 0) reason = "constant";
     else if (a.loose || b.loose) reason = "clock";
+    else if ((measures.get(x).clock || measures.get(y).clock) && inconsistentOrder(pairs)) reason = "schedule";
     return { points, rho: reason ? null : product(u, v) / Math.sqrt(spread), reason };
   }
 

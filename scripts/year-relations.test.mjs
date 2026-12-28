@@ -301,3 +301,62 @@ test("invalid measures, rows, dates and readings are refused with one message th
   for (const wrong of [{ x: null }, { x: "=1+1" }, { x: -4 }, { y: null }, { y: "1500" }, { y: -1 }, { y: 2880 }])
     refused(() => csv({ points: [{ ...point, ...wrong }] }, "hrv", "bed"));
 });
+
+// A bedtime of 09:00 follows 22:00 by eleven hours on the unfolded clock.
+// A 17:30 wake-up can fall *before* 05:00 on the independently unfolded wake clock.
+function shifts(wake, offset = 0) {
+  const move = (minute) => (minute + offset) % 1440;
+  return Array.from({ length: 14 }, (_, i) => ({
+    day: "2027-01-" + String(i + 1).padStart(2, "0"),
+    bed: move(i < 7 ? 1320 : 540),
+    wake: move(i < 7 ? 300 : wake),
+    sleep: i < 7 ? 23400 : (wake - 555) * 60,
+    hrv: i < 7 ? 40 : 50,
+  }));
+}
+
+test("alternating shifts cannot flip the sign of a clock correlation one minute past the half turn", () => {
+  for (const [x, y] of [["bed", "wake"], ["wake", "bed"], ["wake", "sleep"], ["sleep", "wake"]]) {
+    for (let offset = 0; offset < 1440; offset += 23) {
+      assert.equal(analyze(shifts(1019, offset), x, y).rho, 1);
+      assert.equal(analyze(shifts(1020, offset), x, y).reason, "clock");
+      for (const end of [1021, 1050, 1080]) {
+        const result = analyze(shifts(end, offset), x, y);
+        assert.equal(result.rho, null);
+        assert.equal(result.reason, "schedule");
+        assert.equal(result.points.length, 14);
+      }
+    }
+  }
+  const rows = shifts(1050);
+  assert.equal(analyze(rows, "hrv", "sleep").rho, 1);
+  const raw = csv(analyze(rows, "bed", "wake"), "bed", "wake").split("\n");
+  assert.equal(raw[1], "2027-01-01,22:00,05:00");
+  assert.equal(raw[14], "2027-01-14,09:00,17:30");
+});
+
+test("a later bedtime and an earlier wake-up can genuinely give a negative coefficient", () => {
+  for (let offset = 0; offset < 1440; offset += 29) {
+    const rows = shifts(1000).map((row, i) => ({
+      ...row,
+      bed: ((i < 7 ? 1320 : 60) + offset) % 1440,
+      wake: ((i < 7 ? 480 : 300) + offset) % 1440,
+      sleep: (i < 7 ? 9 : 3) * 3600,
+    }));
+    assert.equal(analyze(rows, "bed", "wake").rho, -1);
+    assert.equal(analyze(rows, "wake", "sleep").rho, 1);
+    assert.equal(analyze(rows, "sleep", "bed").rho, -1);
+  }
+});
+
+test("only paired dates can supply evidence about the order of a night", () => {
+  const rows = shifts(1050);
+  rows[3].bed = null;
+  assert.equal(analyze(rows, "wake", "sleep").reason, "schedule");
+  const sparse = rows.map((r, i) => i < 7 ? r : { ...r, bed: null });
+  assert.equal(analyze(sparse, "wake", "sleep").reason, null);
+  const incomplete = { ...rows[11], day: "2027-01-15", sleep: null };
+  assert.equal(analyze([...shifts(990), incomplete], "wake", "sleep").rho, 1);
+  assert.equal(analyze(rows.slice(0, 13), "wake", "sleep").reason, "few");
+  assert.equal(analyze(rows.map((r) => ({ ...r, hrv: 48 })), "wake", "hrv").reason, "constant");
+});

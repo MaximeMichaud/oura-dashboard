@@ -200,6 +200,13 @@ the headers and clock times in 24-hour format.
   measure. Matching displayed values stay together, so group sizes can differ. Each
   group needs five readings. The group medians do not enter the calculation of ρ.
 
+For example, compare seven nights from 22:00 to 05:00 with seven from 09:00 to 17:30.
+On a clock, 09:00 is 11 hours after 22:00, but 17:30 is closer to 05:00 in the
+opposite direction. The viewer checks nights with both times recorded. If these
+two orders conflict, it keeps the points and CSV but hides ρ and the group comparison.
+Clock times alone cannot tell which way a shift moved if both times moved by more
+than 12 hours. Check the dates of the points when your schedule changes.
+
 ## Save your nights as a spreadsheet
 
 Under **See the nightly readings**, choose **Save nightly readings CSV**. The file includes

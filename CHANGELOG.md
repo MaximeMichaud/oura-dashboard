@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Withhold the correlation when alternating shifts put bedtimes and wake times in conflicting orders. Keep each paired reading available on the chart and in the CSV.
+
 * [Enter time asleep](https://maximemichaud.github.io/oura-dashboard/#enter-nights) while you wait for your Oura export. Compare two weeks, save a private report and reopen it to add nights.
 
 * Keep the Oura date in Grafana's daily tooltips even when the browser and PostgreSQL disagree about a local clock change.

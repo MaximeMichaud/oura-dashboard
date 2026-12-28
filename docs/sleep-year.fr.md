@@ -208,6 +208,14 @@ dans les en-têtes et les heures au format 24 heures.
   Les valeurs affichées identiques restent ensemble, ce qui peut donner des groupes de tailles
   différentes. Il faut cinq nuits par groupe. Les médianes des groupes n’entrent pas dans le calcul de ρ.
 
+Par exemple, comparez sept nuits de 22 h à 5 h et sept périodes de sommeil de 9 h
+à 17 h 30. Sur le cadran, 9 h arrive 11 h après 22 h. Entre 5 h et 17 h 30, le trajet
+le plus court va dans l’autre sens. Le lecteur vérifie les nuits où les deux heures
+sont connues. Si ces classements se contredisent, il conserve les points et le CSV
+mais masque ρ et la comparaison des groupes. Quand les deux horaires se décalent de
+plus de 12 h, les heures seules ne donnent pas le sens du décalage. Vérifiez la date
+des points si vos horaires changent.
+
 ## Ouvrir les nuits dans un tableur
 
 Sous **Consulter les relevés par nuit**, choisissez **Enregistrer les nuits en CSV**. Le fichier

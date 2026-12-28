@@ -73,6 +73,10 @@ export const RelationView = ({ el, put, node, t, download }) => {
     const missing = {
       few: t("At least 14 paired nights are needed.", "Il faut au moins 14 nuits avec les deux mesures."),
       constant: t("One measure has the same value every night.", "Une mesure est identique chaque nuit."),
+      schedule: t(
+        "The start and end times suggest different sleep schedules. Their order on a clock could reverse the sign of the correlation.",
+        "Les heures de début et de fin indiquent plusieurs horaires de sommeil. Leur ordre sur le cadran pourrait inverser le signe de la corrélation.",
+      ),
       clock: t(
         "Clock times are too spread out to order reliably.",
         "Les horaires sont trop dispersés pour les classer de façon fiable.",
@@ -93,9 +97,9 @@ export const RelationView = ({ el, put, node, t, download }) => {
       }
       put("relation-description", explanation);
     } else {
-      const score = Number(rho.toFixed(2));
-      const shown = score.toLocaleString(t("en-US", "fr-CA"), {
+      const shown = rho.toLocaleString(t("en-US", "fr-CA"), {
         minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
         signDisplay: "exceptZero",
       });
       put("relation-score", "Spearman ρ " + shown);
