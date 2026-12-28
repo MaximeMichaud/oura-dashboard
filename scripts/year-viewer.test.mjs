@@ -1368,6 +1368,113 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await fit(1280);
     });
 
+    for (const lang of ["en", "fr"]) {
+      await t.test("guide the next file choice after a failed import in " + lang, async (t) => {
+        // Keep interception active between consecutive presses of Enter.
+        const multiple = [];
+        const record = (picker) => multiple.push(picker.isMultiple());
+        page.on("filechooser", record);
+        t.after(() => page.off("filechooser", record));
+        await page.goto(viewer.href + "?lang=" + lang);
+        const day = "2026-12-31";
+        const file = (name, text) => ({ name, mimeType: "text/csv", buffer: Buffer.from(text) });
+        const night = file("sleepmodel.csv", "day;type;total_sleep_duration\n" + day + ";long_sleep;25200");
+        const score = file("dailysleep.csv", "day;score\n" + day + ";90");
+        const steps = file("dailyactivity.csv", "day;steps\n2026-12-30;10101");
+        const encrypted = zippedNights();
+        // Simulate an encrypted member by setting its flag in the ZIP directory.
+        const index = encrypted.buffer.lastIndexOf(Buffer.from("PK\x01\x02"));
+        assert.ok(index > 0);
+        encrypted.buffer[index + 8] |= 1;
+        const broken = { ...encrypted, buffer: encrypted.buffer.subarray(0, 64) };
+        const choose = page.locator("#choose");
+        async function retry(files, expected) {
+          const picker = page.waitForEvent("filechooser");
+          await page.keyboard.press("Enter");
+          await (await picker).setFiles(files);
+          await page.waitForSelector("#notice");
+          const message = await label("#notice");
+          assert.match(message, expected);
+          assert.match(message, /sleepmodel\.csv/);
+          assert.doesNotMatch(message, /personal-download|private/);
+          assert.equal(await page.evaluate(() => document.activeElement.id), "choose");
+          return message;
+        }
+        await fit(320);
+        await choose.focus();
+        const password = lang === "fr" ? /mot de passe/ : /password/;
+        assert.doesNotMatch(await retry(encrypted, password), /dailysleep\.csv/);
+        await page.focus("#include-daily");
+        await page.keyboard.press("Space");
+        await page.keyboard.press("Tab");
+        assert.equal(await page.evaluate(() => document.activeElement.id), "choose");
+        for (const [files, expected] of [
+          [encrypted, password],
+          [broken, /incomplete|incomplet/],
+          [score, /sleepmodel\.csv/],
+          [[score, steps], /sleep file is missing|manque le fichier/],
+          [[night, { ...score, name: "dailysleep (1).csv" }], /original names|noms d’origine/],
+          [[night, night], /one copy|un seul exemplaire/i],
+          [[night, night, score, score, steps], /four|quatre/i],
+        ]) {
+          const message = await retry(files, expected);
+          assert.doesNotMatch(message, /only sleepmodel|\(1\)/);
+          assert.match(message, /dailysleep\.csv.*dailyreadiness\.csv.*dailyactivity\.csv/);
+          assert.ok(await page.isChecked("#include-daily"));
+          await fit(320);
+        }
+        const opened = page.waitForEvent("filechooser");
+        await page.keyboard.press("Enter");
+        await (await opened).setFiles([night, score, steps]);
+        await page.waitForSelector("#results");
+        assert.ok(await page.isHidden("#notice"));
+        assert.deepEqual(multiple, [false, ...Array(8).fill(true)]);
+        assert.match(await label("#daily-title"), /2 of 3|2 fichiers sur 3/);
+        await page.click("#clear");
+        await fit(1280);
+      });
+    }
+
+    await t.test("the Oura guide accepts the same file selection by keyboard or drop", async () => {
+      const file = (name, text) => ({ name, mimeType: "text/csv", buffer: Buffer.from(text) });
+      const night = file("sleepmodel.csv", "day;type;total_sleep_duration\n2026-12-31;long_sleep;25200");
+      const score = file("dailyreadiness.csv", "day;score\n2026-12-31;84");
+      const files = [score, night];
+      const dialog = page.locator("#help-dialog");
+      await page.goto(viewer.href + "?lang=fr#oura-export");
+      await dialog.waitFor();
+      assert.equal(await dialog.locator("input[type=checkbox]").count(), 1);
+      await page.focus("#help-daily");
+      await page.keyboard.press("Space");
+      assert.match(await dialog.innerText(), /sleepmodel\.csv.*dailyreadiness\.csv/s);
+      await fit(320);
+      await page.keyboard.press("Tab");
+      assert.ok(await dialog.locator(".pick").evaluate((button) => document.activeElement === button));
+      const opened = page.waitForEvent("filechooser");
+      await page.keyboard.press("Enter");
+      const picker = await opened;
+      assert.ok(picker.isMultiple());
+      await picker.setFiles(files);
+      await page.waitForSelector("#results");
+      assert.match(await label("#daily-files"), /dailyreadiness\.csv · 1 nuit sur 1/);
+      await page.click("#clear");
+      await page.click("#instructions");
+      assert.equal(await page.isChecked("#help-daily"), false);
+      await page.check("#help-daily");
+      await page.keyboard.press("Escape");
+      assert.ok(await page.isChecked("#include-daily"));
+      await page.uncheck("#include-daily");
+      await page.click("#instructions");
+      assert.equal(await page.isChecked("#help-daily"), false);
+      await page.check("#help-daily");
+      await dialog.drop({ files });
+      await page.waitForSelector("#results");
+      assert.ok(await dialog.isHidden());
+      assert.match(await label("#daily-files"), /dailyreadiness\.csv · 1 nuit sur 1/);
+      await page.click("#clear");
+      await fit(1280);
+    });
+
     await t.test("unpacked CSVs reject mixed selections and keep usable files when a supplement fails", async () => {
       await page.goto(viewer.href + "?lang=fr");
       const csv = (name, body) => ({ name, mimeType: "text/csv", buffer: Buffer.from(body) });

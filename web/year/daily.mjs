@@ -76,7 +76,7 @@ export const DailyReadings = (() => {
         if (info.skipped) parts.push(t("Skipped rows", "Lignes ignorées") + " · " + info.skipped);
         if (info.conflicts) parts.push(t("Conflicting dates", "Dates en conflit") + " · " + info.conflicts);
       } else if (info?.status === "unreadable")
-        parts.push(t("Could not read a unique file", "Impossible de lire un fichier unique"));
+        parts.push(t("Could not read this file", "Impossible de lire ce fichier"));
       else parts.push(t("Not included in the import", "Absent des fichiers importés"));
       list.append(node("li", parts.join(" · ")));
     }

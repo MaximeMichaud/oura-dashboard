@@ -27,13 +27,15 @@ sert au transfert des données entre appareils Android. Le lecteur laisse cette 
 ## Ajouter les scores et les pas
 
 **Est-ce que je dors plus après avoir beaucoup marché ?** Cochez **Lire aussi les scores et les pas**
-avant de choisir **Ouvrir mon export**.
+avant de choisir **Ouvrir mon export**. Vous pouvez le faire sur la page d’accueil
+ou dans [Obtenir mon fichier](https://maximemichaud.github.io/oura-dashboard/?lang=fr#oura-export).
 
 * **Vous avez encore le ZIP ?** Ouvrez-le tel quel. Le lecteur cherche trois CSV facultatifs
   dans le même dossier que `sleepmodel.csv`.
 * **Le ZIP est déjà décompressé ?** Dans `App Data`, sélectionnez en même temps `sleepmodel.csv`
   et un ou plusieurs des fichiers ci-dessous. Pour les pas seuls, choisissez `sleepmodel.csv`
-  et `dailyactivity.csv`. Vous pouvez aussi les déposer ensemble sur la page.
+  et `dailyactivity.csv`. Maintenez Ctrl (⌘ sur Mac) pendant la sélection ou déposez
+  les fichiers ensemble sur la page.
 
 Gardez les noms d’origine et utilisez **un seul export**. Le lecteur fait correspondre les dates
 sans pouvoir vérifier à qui appartiennent les fichiers. Chaque CSV peut peser jusqu’à 64 Mio.

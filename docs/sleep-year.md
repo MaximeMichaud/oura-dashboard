@@ -32,13 +32,14 @@ is a different format used to transfer records between Android devices. The view
 ## Add scores and steps
 
 **Did you sleep longer on nights after more walking?** Check **Include scores and steps**
-before choosing **Open my export**.
+before choosing **Open my export**. You can do this on the start page or in
+[Get my Oura file](https://maximemichaud.github.io/oura-dashboard/#oura-export).
 
 * **Still have the ZIP?** Open it as is. The reader looks for three optional CSVs in the
   same folder as `sleepmodel.csv`.
 * **Already unzipped it?** In `App Data`, select `sleepmodel.csv` and one or more of the files
   below in a single selection. For steps alone, select `sleepmodel.csv` and `dailyactivity.csv`.
-  You can also drop the files on the page together.
+  Hold Ctrl (⌘ on a Mac) while selecting files, or drop them together on the page.
 
 Use the original file names from **one export**. The reader matches by date and cannot
 verify who the files belong to. Each CSV can be up to 64 MiB. Dates without a measured

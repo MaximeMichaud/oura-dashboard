@@ -128,10 +128,15 @@ export const healthQuality = (meta, t) => {
 };
 
 // The reader messages use fixed phrases. Do not display filenames or raw exceptions.
-export const yearFileMessage = (message, french) => {
+export const yearFileMessage = (message, french, selection = "") => {
+  // An extracted ZIP can supply scores and steps too. Reuse the visible list of
+  // original names so a retry never silently drops the optional files.
+  const files = selection || (french ? "Choisissez App Data/sleepmodel.csv." : "Choose App Data/sleepmodel.csv.");
   const failure = french
-    ? "Fichier illisible. Choisissez le ZIP d’Oura ou le fichier App Data/sleepmodel.csv."
-    : "Could not read this file. Choose the Oura ZIP or App Data/sleepmodel.csv.";
+    ? "Fichier illisible. Réessayez avec le ZIP Oura ou ses fichiers décompressés. " + files
+    : "Could not read this file. Try the Oura ZIP or the extracted files. " + files;
+  if (selection && message?.startsWith("This is not a supported sleep CSV"))
+    return (french ? "Il faut le fichier des nuits. " : "Include the sleep file. ") + selection;
   const errors = [
     ["This file is empty", "Le fichier est vide."],
     ["This file is not UTF-8", "Ouvrez le CSV d’origine en UTF-8, sans le réenregistrer dans un tableur."],
@@ -164,7 +169,8 @@ export const yearFileMessage = (message, french) => {
     ],
     [
       "This ZIP has more",
-      "Le ZIP contient plusieurs fichiers sleepmodel.csv. Décompressez-le et choisissez le bon fichier.",
+      "Ce ZIP contient plusieurs fichiers sleepmodel.csv. Décompressez-le.",
+      "This ZIP has more than one sleepmodel.csv. Unzip it first.",
     ],
     [
       "This ZIP has no",
@@ -172,28 +178,35 @@ export const yearFileMessage = (message, french) => {
     ],
     [
       "This ZIP is incomplete",
-      "ZIP incomplet ou endommagé. Téléchargez à nouveau l’archive ou ouvrez App Data/sleepmodel.csv.",
+      "ZIP incomplet ou endommagé. Téléchargez-le à nouveau ou utilisez les fichiers déjà extraits.",
+      "This ZIP is incomplete or damaged. Download it again or use the files you already extracted.",
     ],
     [
       "This file is not a ZIP",
-      "Ce fichier n’est pas un ZIP. Choisissez l’archive d’origine ou App Data/sleepmodel.csv.",
+      "Ce fichier n’est pas un ZIP. Ouvrez le ZIP d’origine ou utilisez les fichiers extraits.",
+      "This file is not a ZIP. Open the original ZIP or use the extracted files.",
     ],
     [
       "This browser cannot open compressed",
-      "Mettez votre navigateur à jour ou décompressez le ZIP et ouvrez App Data/sleepmodel.csv.",
+      "Mettez votre navigateur à jour ou décompressez le ZIP.",
+      "This browser cannot open compressed ZIP files. Update the browser or unzip the download.",
     ],
     [
       "This ZIP is protected",
-      "Le ZIP est protégé par un mot de passe. Décompressez-le et ouvrez App Data/sleepmodel.csv.",
+      "Le ZIP est protégé par un mot de passe. Décompressez-le.",
+      "This ZIP is protected by a password. Unzip it first.",
     ],
     [
       "This page cannot open this type",
-      "Ce format ZIP n’est pas pris en charge. Décompressez-le et ouvrez App Data/sleepmodel.csv.",
+      "Ce format ZIP n’est pas pris en charge. Décompressez le ZIP.",
+      "This page cannot open this type of ZIP. Unzip it first.",
     ],
     ["sleepmodel.csv is over", "Le fichier sleepmodel.csv dépasse la limite de 64 Mio."],
     ["Choose a file of 64", "Le CSV dépasse la limite de 64 Mio."],
     ["The browser could not", "Impossible de lire ce fichier. Vérifiez sa disponibilité et réessayez."],
   ];
   const entry = errors.find(([start]) => message?.startsWith(start));
-  return entry ? (french ? entry[1] : message) : failure;
+  if (!entry) return failure;
+  if (entry[2]) return (french ? entry[1] : entry[2]) + " " + files;
+  return french ? entry[1] : message;
 };

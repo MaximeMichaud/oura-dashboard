@@ -63,7 +63,7 @@ export const OuraRecords = (() => {
 
   const MALFORMED = "This CSV is damaged or incomplete. Download it again and choose the original file.";
   const UNSUPPORTED =
-    "This is not a supported sleep CSV. Choose the sleep file from Oura's App Data folder, " +
+    "This is not a supported sleep CSV. Choose sleepmodel.csv from Oura's App Data folder, " +
     "the nightly readings from this dashboard or a daily trends file from Oura.";
 
   function trimPadding(cells, width = 0) {

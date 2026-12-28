@@ -103,13 +103,14 @@
       "title": "Score Trend 7d",
       "type": "timeseries",
       "timeFrom": "7d",
+      "timeShift": "$calendar_shift",
       "hideTimeOverride": true,
       "gridPos": { "h": 5, "w": 12, "x": 12, "y": 0 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, score as \"Readiness\" FROM daily_readiness WHERE day BETWEEN GREATEST(($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date, ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date - 6) AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, score as \"Readiness\" FROM daily_readiness WHERE day BETWEEN GREATEST(($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date, ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date - 6) AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
           "format": "time_series"
         }
       ],
@@ -213,7 +214,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, contributors_hrv_balance as \"HRV Balance\", contributors_sleep_balance as \"Sleep Balance\", contributors_recovery_index as \"Recovery Index\", contributors_resting_heart_rate as \"Resting HR\", contributors_sleep_regularity as \"Sleep Regularity\" FROM daily_readiness WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, contributors_hrv_balance as \"HRV Balance\", contributors_sleep_balance as \"Sleep Balance\", contributors_recovery_index as \"Recovery Index\", contributors_resting_heart_rate as \"Resting HR\", contributors_sleep_regularity as \"Sleep Regularity\" FROM daily_readiness WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
           "format": "table"
         }
       ],
@@ -307,7 +308,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "WITH daily AS (\n  SELECT day, score FROM daily_readiness WHERE day >= ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date - 6 AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n), rolling AS (\n  SELECT day, score AS \"Readiness\",\n    AVG(score) OVER (ORDER BY day::timestamp RANGE BETWEEN INTERVAL '6 days' PRECEDING AND CURRENT ROW) AS \"7d Moving Avg\"\n  FROM daily\n)\nSELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, \"Readiness\", \"7d Moving Avg\" FROM rolling WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "WITH daily AS (\n  SELECT day, score FROM daily_readiness WHERE day >= ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date - 6 AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n), rolling AS (\n  SELECT day, score AS \"Readiness\",\n    AVG(score) OVER (ORDER BY day::timestamp RANGE BETWEEN INTERVAL '6 days' PRECEDING AND CURRENT ROW) AS \"7d Moving Avg\"\n  FROM daily\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, \"Readiness\", \"7d Moving Avg\" FROM rolling WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
           "format": "time_series"
         }
       ],
@@ -333,7 +334,7 @@
             },
             "lineInterpolation": "smooth",
             "lineWidth": 1,
-            "pointSize": 4,
+            "pointSize": 6,
             "scaleDistribution": { "type": "linear" },
             "showPoints": "auto",
             "spanNulls": false,
@@ -354,16 +355,16 @@
               { "id": "color", "value": { "mode": "fixed", "fixedColor": "#2CA02C" } },
               { "id": "custom.fillOpacity", "value": 15 },
               { "id": "custom.lineWidth", "value": 1 },
-              { "id": "custom.pointSize", "value": 3 }
+              { "id": "custom.pointSize", "value": 5 }
             ]
           },
           {
             "matcher": { "id": "byName", "options": "7d Moving Avg" },
             "properties": [
-              { "id": "color", "value": { "mode": "fixed", "fixedColor": "#145A32" } },
+              { "id": "color", "value": { "mode": "fixed", "fixedColor": "#70B8FF" } },
               { "id": "custom.fillOpacity", "value": 0 },
               { "id": "custom.lineWidth", "value": 3 },
-              { "id": "custom.showPoints", "value": "never" }
+              { "id": "custom.showPoints", "value": "auto" }
             ]
           }
         ]
@@ -389,7 +390,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, temperature_deviation as \"Temp Deviation\", 0 as \"Baseline\" FROM daily_readiness WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, temperature_deviation as \"Temp Deviation\", 0 as \"Baseline\" FROM daily_readiness WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
           "format": "time_series"
         }
       ],
@@ -465,7 +466,20 @@
       }
     }
   ],
-  "templating": { "list": [] },
+  "templating": {
+    "list": [
+      {
+        "name": "calendar_shift",
+        "type": "query",
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
+        "query": "WITH span AS (SELECT (statement_timestamp() AT TIME ZONE '$__timezone')::date - (to_timestamp(${__to} / 1000.0) AT TIME ZONE '$__timezone')::date AS days)\nSELECT CASE WHEN '$__url_time_range' !~ '(^|&)(from|to)=now' THEN '0d' WHEN days < 0 THEN '0d+' || abs(days) || 'd' ELSE days || 'd' END FROM span",
+        "refresh": 2,
+        "hide": 2,
+        "skipUrlSync": true,
+        "current": {}
+      }
+    ]
+  },
   "annotations": { "list": [] },
   "refresh": "",
   "timepicker": {},

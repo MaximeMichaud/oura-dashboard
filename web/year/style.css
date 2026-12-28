@@ -260,8 +260,8 @@ footer svg {
   gap: 24px;
   flex-wrap: wrap;
 }
-.intro .actions {
-  margin-top: 32px;
+.intro .daily-option {
+  margin-top: 20px;
 }
 .primary,
 .secondary {
@@ -316,6 +316,7 @@ footer svg {
   color: #d8e8ee;
   cursor: pointer;
 }
+#help-selection,
 #format-daily {
   margin: 0 0 14px;
   overflow-wrap: anywhere;
@@ -454,6 +455,7 @@ main {
 #notice,
 #activity,
 .banner {
+  overflow-wrap: anywhere;
   font-size: 0.94rem;
   margin: 15px 0;
   padding: 13px 16px;
@@ -478,6 +480,11 @@ dialog {
   max-height: 93dvh;
   padding: 28px 30px;
   overflow: auto;
+}
+body:has(#drop:not([hidden])) #help-dialog {
+  border-color: var(--mint);
+  outline: 2px dashed var(--mint);
+  outline-offset: 3px;
 }
 dialog::backdrop {
   background: rgba(2, 8, 14, 0.8);
@@ -1461,8 +1468,10 @@ th {
     font-size: 1rem;
     max-width: none;
   }
+  .intro .daily-option {
+    margin-top: 13px;
+  }
   .intro .actions {
-    margin-top: 23px;
     gap: 8px 13px;
     justify-content: space-between;
   }

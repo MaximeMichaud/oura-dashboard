@@ -261,6 +261,43 @@ async function captureScrollableDashboard(page, screenshotPath) {
   return [...clippedTitles];
 }
 
+// A panel override can return plausible, recent readings for a historical range.
+// Inspect the final data frame after Grafana resolves the hidden shift variable.
+async function validatePastWindow(browser, uid, slug) {
+  const spec = {
+    "oura-overview": [10, 30],
+    "oura-activity": [5, 30],
+    "oura-readiness": [3, 7],
+  }[uid];
+  if (!spec) return;
+  const [panelId, days] = spec;
+  const context = await browser.newContext({ timezoneId: "UTC" });
+  try {
+    const page = await context.newPage();
+    let latest;
+    page.on("response", (response) => {
+      if (!response.url().includes("/api/ds/query")) return;
+      const queries = response.request().postDataJSON()?.queries ?? [];
+      if (queries.some((query) => query.rawSql?.includes("GREATEST("))) latest = response;
+    });
+    const range = new URLSearchParams({ panelId: String(panelId), from: "now-14d", to: "now-7d", timezone: "UTC" });
+    const start = Date.now();
+    await page.goto(`${baseUrl}/d-solo/${uid}/${slug}?orgId=1&${range}`, { waitUntil: "networkidle" });
+    await page.waitForTimeout(750);
+    const frame = (await latest?.json())?.results?.A?.frames?.[0];
+    const timeField = frame?.schema.fields.findIndex((field) => field.type === "time");
+    const times = frame?.data.values[timeField];
+    const day = 86400000;
+    const correct = [start, Date.now()].some((clock) => {
+      const last = Math.floor(clock / day) - 7;
+      return times?.length === days && times.every((t, index) => t / day === last - days + 1 + index);
+    });
+    if (!correct) throw new Error(`${uid} panel ${panelId}: expected ${days} days ending a week ago in UTC`);
+  } finally {
+    await context.close();
+  }
+}
+
 async function validateDashboard(uid) {
   let browser;
   try {
@@ -337,6 +374,7 @@ async function validateDashboard(uid) {
       }
       await context.close();
     }
+    if (seeded) await validatePastWindow(browser, uid, slug);
     console.log(`${uid}: captured ${panels.length} panels and full dashboards at desktop and mobile sizes`);
   } finally {
     await browser?.close();

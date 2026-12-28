@@ -160,6 +160,7 @@ def interpolate_dashboard_sql(sql, start, end, display_timezone):
     sql = sql.replace("${__from}", str(int(start_instant.timestamp() * 1000)))
     sql = sql.replace("${__to}", str(int(end_instant.timestamp() * 1000)))
     sql = sql.replace("$__timezone", display_timezone)
+    sql = sql.replace("$__url_time_range", "from=now-7d&to=now")
     return re.sub(
         r"\$__timeFilter\(([^)]+)\)",
         lambda match: f"{match[1]} BETWEEN '{start_instant.isoformat()}' AND '{end_instant.isoformat()}'",
@@ -205,6 +206,113 @@ def test_fixed_windows_count_local_dates_including_the_end_date(
     assert [row[1] for row in dashboard_connection.exec_driver_sql(short)] == [days - 1, days]
     dashboard_connection.exec_driver_sql(f"DELETE FROM {table} WHERE day = DATE '{end}'")
     assert [row[1] for row in dashboard_connection.exec_driver_sql(sql)] == list(range(1, days))
+
+
+@pytest.mark.parametrize(("uid", "number"), [("oura-overview", 10), ("oura-activity", 5), ("oura-readiness", 3)])
+@pytest.mark.parametrize(
+    ("zone", "today", "end", "expected"),
+    [
+        # Same instant on the server, a different day at each end of the Pacific.
+        ("Pacific/Kiritimati", "2027-01-01 02:00+00", "2026-12-31", "1d"),
+        ("America/Toronto", "2027-01-01 02:00+00", "2026-12-31", "0d"),
+        ("America/Toronto", "2027-01-20 12:00+00", "2026-12-31", "20d"),
+        ("America/Toronto", "2026-03-09 04:30+00", "2026-03-07", "2d"),
+        ("America/Toronto", "2026-11-02 04:30+00", "2026-10-31", "1d"),
+        ("Europe/Paris", "2027-01-20 12:00+00", "2027-01-31", "0d+11d"),
+    ],
+)
+def test_relative_windows_end_on_the_selected_local_date(
+    dashboard_connection, loaded_dashboards, uid, number, zone, today, end, expected
+):
+    board = next(d for d in loaded_dashboards if d["uid"] == uid)
+    panel = next(p for p in board["panels"] if p["id"] == number)
+    assert panel["timeShift"] == "$calendar_shift"
+    variable = next(v for v in board["templating"]["list"] if v["name"] == "calendar_shift")
+    assert variable["refresh"] == 2 and variable["skipUrlSync"] is True
+    query = variable["query"].replace("statement_timestamp()", f"'{today}'::timestamptz")
+    for selection, shift in (("from=now-1M/M&to=now-1M/M", expected), ("from=123&to=456", "0d")):
+        sql = interpolate_dashboard_sql(query.replace("$__url_time_range", selection), end, end, zone)
+        assert dashboard_connection.exec_driver_sql(sql).scalar_one() == shift
+
+
+@pytest.mark.parametrize(
+    ("number", "table", "field", "values", "average", "count"),
+    [
+        (17, "daily_sleep", "score", (65, 85), 75, 2),
+        (18, "daily_readiness", "score", (70, None), 70, 1),
+        (19, "daily_activity", "steps", (0, 6000), 3000, 2),
+        (20, "sleep_primary", "average_hrv", (0, 37), 37, 1),
+    ],
+)
+@pytest.mark.parametrize("zone", ["Pacific/Kiritimati", "America/Toronto", "UTC"])
+def test_grafana_weeks_show_the_monday_and_actual_coverage_across_new_year(
+    dashboard_connection, loaded_dashboards, number, table, field, values, average, count, zone
+):
+    conn = dashboard_connection
+    conn.exec_driver_sql(f"CREATE TEMP TABLE {table} (day date, {field} int) ON COMMIT DROP")
+    first, second = ("NULL" if v is None else str(v) for v in values)
+    conn.exec_driver_sql(
+        f"INSERT INTO {table} VALUES ('2026-12-30', 98), ('2026-12-31', {first}), ('2027-01-01', {second}), "
+        "('2027-01-11', 45), ('2027-01-12', 68)"
+    )
+
+    def weeks(start, end):
+        sql = dashboard_sql(loaded_dashboards, "oura-overview", number, start, end, zone)
+        sql = sql.replace("now()", "'2027-02-28 00:00+00'::timestamptz")
+        return conn.exec_driver_sql(sql).all()
+
+    assert weeks("2026-12-31", "2027-01-11") == [
+        (f"2026-12-28 · {count}/7", average),
+        ("2027-01-04 · 0/7", None),
+        ("2027-01-11 · 1/7", 45),
+    ]
+    assert weeks("2027-01-01", "2027-01-01") == ([("2026-12-28 · 1/7", values[1])] if values[1] is not None else [])
+    assert weeks("2027-01-04", "2027-01-10") == []
+
+
+def test_grafana_distinguishes_absent_measurements_from_zeros(loaded_dashboards):
+    boards = {d["uid"]: {p["id"]: p for p in d["panels"]} for d in loaded_dashboards}
+    overview, body = boards["oura-overview"], boards["oura-body"]
+    for panel in (overview[8], body[7]):
+        defaults = panel["fieldConfig"]["defaults"]
+        assert defaults["min"] == 0
+        assert defaults["custom"]["stacking"]["mode"] == "none"
+        assert defaults["custom"]["spanNulls"] is False
+    for panel in (overview[13], body[3]):
+        defaults = panel["fieldConfig"]["defaults"]
+        assert defaults.get("min", 0) == 0 and defaults["max"] == 100
+        assert defaults["custom"]["showPoints"] == "always"
+    for panel in (body[10], body[17]):
+        assert any(t["id"] == "filterFieldsByName" for t in panel["transformations"])
+    overrides = boards["oura-readiness"][6]["fieldConfig"]["overrides"]
+    moving = next(o for o in overrides if "Moving" in o["matcher"]["options"])
+    assert {"id": "custom.showPoints", "value": "auto"} in moving["properties"]
+    for panel in (overview[10], boards["oura-activity"][5]):
+        assert any(
+            rule["matcher"] == {"id": "byType", "options": "time"}
+            and {"id": "unit", "value": "time:YYYY-MM-DD"} in rule["properties"]
+            for rule in panel["fieldConfig"]["overrides"]
+        )
+    scores = overview[7]["fieldConfig"]["defaults"]["thresholds"]["steps"]
+    assert [s["value"] for s in scores] == [None, 60, 80]
+
+
+def test_grafana_stress_cards_identify_their_own_dates(dashboard_connection, loaded_dashboards):
+    conn = dashboard_connection
+    conn.exec_driver_sql("""
+        CREATE TEMP TABLE daily_stress (day date, day_summary text, stress_high int, recovery_high int) ON COMMIT DROP;
+        INSERT INTO daily_stress VALUES
+            ('2026-12-30', 'restored', NULL, NULL), ('2026-12-31', NULL, 0, NULL),
+            ('2027-01-01', '', NULL, 3600), ('2027-01-02', 'normal', 5400, 1800);
+    """)
+
+    def read(board, number):
+        sql = dashboard_sql(loaded_dashboards, board, number, "2027-01-01", "2027-01-01", "America/Toronto")
+        return conn.exec_driver_sql(sql).all()
+
+    assert read("oura-body", 4) == read("oura-overview", 5) == [(1, "2026-12-30")]
+    assert read("oura-body", 5) == [(0, "2026-12-31")]
+    assert read("oura-body", 6) == [("Stress · 2027-01-01", None), ("Recovery · 2027-01-01", 3600)]
 
 
 SNAPSHOT_TABLES = {
@@ -332,6 +440,7 @@ def test_primary_sleep_panels_ignore_missing_duration_when_measured(dashboard_co
 
     expected = {key: dashboard_connection.exec_driver_sql(sql).all() for key, sql in queries.items()}
     assert len(expected) == 20 and all(expected.values())
+    assert expected["Total Sleep", "A"] == [(25000,)]
     dashboard_connection.exec_driver_sql("INSERT INTO sleep (day, type) VALUES ('2026-10-01', 'long_sleep')")
     # Put an equally long session before the selected one in physical order.
     dashboard_connection.exec_driver_sql("""
@@ -495,8 +604,9 @@ def test_night_selector_uses_the_dashboard_timezone(dashboard_connection, loaded
     sql = interpolate_dashboard_sql(variables["night"], "2026-10-01", "2026-10-02", display_timezone)
     assert dashboard_connection.exec_driver_sql(sql).scalars().all() == ["2026-10-02", "2026-10-01"]
     shift_sql = interpolate_dashboard_sql(variables["night_shift"], "2026-10-01", "2026-10-02", display_timezone)
-    # Helper ${__to} is time.max on the end day: 23:59:59.999999 local, same civil day as the
-    # next midnight, so the shift is the clock only. Grafana parseDateMath keeps each token.
+    # Freeze the server clock at 23:59:59 local, just before the next midnight.
+    end = datetime(2026, 10, 2, 23, 59, 59, tzinfo=ZoneInfo(display_timezone))
+    shift_sql = shift_sql.replace("statement_timestamp()", f"'{end.isoformat()}'::timestamptz")
     assert dashboard_connection.exec_driver_sql(shift_sql.replace("$night", "2026-10-01")).scalar_one() == "23h-59m-59s"
 
 
@@ -504,6 +614,133 @@ def _local_date(value, display_timezone):
     if value.tzinfo is None:
         value = value.replace(tzinfo=timezone.utc)
     return value.astimezone(ZoneInfo(display_timezone)).date()
+
+
+@pytest.mark.parametrize("item", [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, "night_span", "night_shift"])
+def test_no_main_night_is_an_empty_selection(dashboard_connection, loaded_dashboards, item):
+    db = dashboard_connection
+    db.exec_driver_sql("CREATE TEMP TABLE sleep (LIKE public.sleep) ON COMMIT DROP")
+    db.exec_driver_sql("INSERT INTO sleep (id, day, type) VALUES ('nap', '2026-10-01', 'late_nap')")
+    if isinstance(item, str):
+        dashboard = next(d for d in loaded_dashboards if d["uid"] == "oura-sleep")
+        query = next(v["query"] for v in dashboard["templating"]["list"] if v["name"] == item)
+        sql = interpolate_dashboard_sql(query, "2026-10-01", "2026-10-01", "UTC")
+        expected = [("2d" if item == "night_span" else "0s",)]
+    else:
+        sql = dashboard_sql(loaded_dashboards, "oura-sleep", item)
+        expected = []
+    assert db.exec_driver_sql(sql.replace("$night", "")).all() == expected
+
+
+@pytest.mark.parametrize(("panel", "field"), [(10, "heart_rate"), (11, "hrv")])
+@pytest.mark.parametrize("stages", [None, "444", "zzz"])
+def test_bounded_samples_without_usable_stages(dashboard_connection, loaded_dashboards, panel, field, stages):
+    db = dashboard_connection
+    db.exec_driver_sql("CREATE TEMP TABLE sleep (LIKE public.sleep) ON COMMIT DROP")
+    bed = datetime(2027, 1, 1, 3, 10, tzinfo=timezone.utc)
+    wake = bed + timedelta(hours=8)
+    series = {"timestamp": (bed - timedelta(minutes=5)).isoformat(), "interval": 300, "items": [60] * 98}
+    db.exec_driver_sql(
+        f"INSERT INTO sleep (id, day, type, bedtime_start, bedtime_end, sleep_phase_30_sec, {field})"
+        " VALUES ('a', '2027-01-01', 'long_sleep', %s, %s, %s, %s)",
+        (bed, wake, stages, json.dumps(series)),
+    )
+    sql = dashboard_sql(loaded_dashboards, "oura-sleep", panel).replace("$night", "2027-01-01")
+    assert db.exec_driver_sql(sql).all() == [((bed.timestamp() + i * 300) * 1000, 60) for i in range(96)]
+    db.exec_driver_sql("UPDATE sleep SET bedtime_end = NULL")
+    assert not db.exec_driver_sql(sql).all()
+
+
+def test_relative_stage_zoom_is_independent_of_the_range_end(dashboard_connection, loaded_dashboards):
+    db = dashboard_connection
+    db.exec_driver_sql("CREATE TEMP TABLE sleep (LIKE public.sleep) ON COMMIT DROP")
+    db.exec_driver_sql("""
+        INSERT INTO sleep (id, day, type, bedtime_start, bedtime_end, sleep_phase_5_min)
+        VALUES ('last', '2026-12-31', 'long_sleep', '2026-12-30 23:30+00', '2026-12-31 07:30+00', repeat('2', 96))
+    """)
+    dashboard = next(d for d in loaded_dashboards if d["uid"] == "oura-sleep")
+    shift = next(v["query"] for v in dashboard["templating"]["list"] if v["name"] == "night_shift")
+    clock = datetime(2027, 1, 3, 7, 55, tzinfo=timezone.utc)
+    # Grafana applies the relative panel shift from now, even for 'Previous month'.
+    for end in ("2026-12-31", "2027-01-02", "2027-01-03"):
+        sql = interpolate_dashboard_sql(shift, "2026-12-01", end, "UTC").replace("$night", "2026-12-31")
+        sql = sql.replace("statement_timestamp()", f"'{clock.isoformat()}'::timestamptz")
+        actual = db.exec_driver_sql(sql).scalar_one()
+        assert clock - _grafana_shift(actual) == datetime(2026, 12, 31, 7, 40, tzinfo=timezone.utc)
+
+
+def test_fixed_dashboard_range_is_never_shifted_again(dashboard_connection, loaded_dashboards):
+    db = dashboard_connection
+    db.exec_driver_sql("CREATE TEMP TABLE sleep (LIKE public.sleep) ON COMMIT DROP")
+    db.exec_driver_sql("""
+        INSERT INTO sleep (id, day, type, bedtime_start, sleep_phase_5_min)
+        VALUES ('a', '2026-12-31', 'long_sleep', '2026-12-30 23:30+00', repeat('1', 96))
+    """)
+    dashboard = next(d for d in loaded_dashboards if d["uid"] == "oura-sleep")
+    shift = next(v["query"] for v in dashboard["templating"]["list"] if v["name"] == "night_shift")
+    full = "from=2026-12-30T23:00:00Z&to=2026-12-31T11:00:00Z&timezone=UTC"
+    sql = interpolate_dashboard_sql(shift.replace("$__url_time_range", full), "2026-12-30", "2026-12-31", "UTC")
+    sql = sql.replace("statement_timestamp()", "'2027-01-03 07:55+00'::timestamptz")
+    assert db.exec_driver_sql(sql.replace("$night", "2026-12-31")).scalar_one() == "0s"
+
+
+def test_sparse_naps_keep_daily_spacing_without_filling_in_counts(dashboard_connection, loaded_dashboards):
+    db = dashboard_connection
+    db.exec_driver_sql("CREATE TEMP TABLE sleep (day date, type text) ON COMMIT DROP")
+    sql = dashboard_sql(loaded_dashboards, "oura-sleep", 20, "2026-12-18", "2027-01-03", "America/Toronto")
+    db.exec_driver_sql("INSERT INTO sleep VALUES ('2026-12-26', 'rest')")
+    assert db.exec_driver_sql(sql).all() == []
+    db.exec_driver_sql(
+        "INSERT INTO sleep VALUES ('2026-12-18', 'late_nap'), ('2026-12-31', 'sleep'), ('2026-12-31', 'late_nap')"
+    )
+    rows = db.exec_driver_sql(sql).all()
+    assert [_local_date(row[0], "America/Toronto") for row in rows] == [
+        date(2026, 12, 18) + timedelta(days=i) for i in range(17)
+    ]
+    assert [value for _, value in rows] == [1, *([None] * 12), 2, None, None, None]
+
+
+@pytest.mark.parametrize(
+    ("end", "stamp", "bedtime", "advice"),
+    [
+        ("2026-12-30", "2025-06-03", "23:00 - 00:15", "Earlier Bedtime"),
+        ("2026-12-31", "2026-12-31", "Improve Efficiency", "Improve Efficiency"),
+        ("2027-01-01", "2027-01-01", "00:00 - 00:30", "Later Bedtime"),
+    ],
+)
+def test_grafana_bedtime_advice_has_an_issue_date_and_needs_both_times_for_a_range(
+    dashboard_connection, loaded_dashboards, end, stamp, bedtime, advice
+):
+    db = dashboard_connection
+    db.exec_driver_sql("CREATE TEMP TABLE sleep_time (LIKE public.sleep_time) ON COMMIT DROP")
+    db.exec_driver_sql("""
+        INSERT INTO sleep_time (id, day, optimal_bedtime_start, optimal_bedtime_end, recommendation) VALUES
+        ('a', '2025-06-03', -3600, 900, 'earlier_bedtime'),
+        ('b', '2026-12-31', -4500, NULL, 'improve_efficiency'),
+        ('c', '2027-01-01', 0, 1800, 'later_bedtime')
+    """)
+    for i, value in [(18, bedtime), (19, advice)]:
+        sql = dashboard_sql(loaded_dashboards, "oura-sleep", i, "2026-12-28", end, "Pacific/Kiritimati")
+        assert db.exec_driver_sql(sql).all() == [(stamp, value)]
+
+
+def test_sleep_panels_distinguish_absences_and_show_the_whole_scale(loaded_dashboards):
+    sleep = next(d for d in loaded_dashboards if d["uid"] == "oura-sleep")
+    panels = {p["id"]: p for p in sleep["panels"]}
+    assert panels[1]["fieldConfig"]["defaults"]["unit"] == "dthms"
+    for number in (12, 16):
+        overrides = panels[number]["fieldConfig"]["overrides"]
+        avg = next(o["properties"] for o in overrides if o["matcher"]["options"] == "7d Avg")
+        assert not any(p["id"] == "custom.showPoints" and p["value"] == "never" for p in avg)
+    for number in (14, 20):
+        assert panels[number]["fieldConfig"]["defaults"]["min"] == 0
+    fields = panels[15]["fieldConfig"]["defaults"]
+    missing = next(m["options"]["result"] for m in fields["mappings"] if m["options"].get("match") == "null")
+    assert missing["text"] == "N/A"
+    assert missing["color"] != fields["thresholds"]["steps"][0]["color"]
+    for number in (18, 19):
+        assert panels[number]["options"]["textMode"] == "value_and_name"
+        assert panels[number]["transformations"][0]["id"] == "rowsToFields"
 
 
 def test_nap_panel_counts_confirmed_naps_not_rejected_rest(dashboard_connection, loaded_dashboards):
@@ -518,6 +755,73 @@ def test_nap_panel_counts_confirmed_naps_not_rejected_rest(dashboard_connection,
 
     assert sorted(_local_date(row[0], "America/Toronto") for row in rows) == [date(2026, 10, 1), date(2026, 10, 2)]
     assert sorted(int(row[1]) for row in rows) == [1, 1]
+
+
+@pytest.mark.parametrize(
+    ("zone", "first", "last"),
+    [
+        ("America/Toronto", "2026-12-31T12:17:00.123-05:00", "2026-12-31T16:17:00-05:00"),
+        ("Pacific/Kiritimati", "2027-01-01T03:12:00+14:00", "2027-01-01T03:55:00+14:00"),
+        # Havana repeats midnight. A date cast alone puts a point in the second hour.
+        ("America/Havana", "2027-11-07T00:00:00-04:00", "2027-11-07T00:25:00-04:00"),
+    ],
+)
+def test_daily_series_have_a_visible_time_inside_a_partial_day(
+    dashboard_connection, loaded_dashboards, zone, first, last
+):
+    db = dashboard_connection
+    db.exec_driver_sql("SET LOCAL TIME ZONE 'Pacific/Pago_Pago'")
+    start = datetime.fromisoformat(first)
+    end = datetime.fromisoformat(last)
+    day = start.date()
+    # Real column types, with only enough data to return a point from each series.
+    for table in (
+        "sleep",
+        "sleep_primary",
+        "heartrate",
+        "workout",
+        "daily_activity",
+        "daily_sleep",
+        "daily_readiness",
+        "daily_spo2",
+        "daily_cardiovascular_age",
+        "daily_vo2_max",
+        "daily_resilience",
+        "daily_stress",
+    ):
+        db.exec_driver_sql(f"CREATE TEMP TABLE {table} ON COMMIT DROP AS TABLE public.{table} WITH NO DATA")
+    for table in ("daily_activity", "daily_sleep", "daily_readiness", "daily_spo2", "daily_vo2_max", "daily_stress"):
+        db.exec_driver_sql(f"INSERT INTO {table} (day) VALUES (%s)", (day,))
+    db.exec_driver_sql("INSERT INTO daily_resilience (day, level) VALUES (%s, 'solid')", (day,))
+    db.exec_driver_sql("INSERT INTO daily_cardiovascular_age (day, vascular_age) VALUES (%s, 40)", (day,))
+    db.exec_driver_sql("INSERT INTO heartrate (timestamp, bpm) VALUES (%s, 70)", (start + timedelta(minutes=1),))
+    db.exec_driver_sql("INSERT INTO workout (day, calories) VALUES (%s, 150)", (day,))
+    db.exec_driver_sql("INSERT INTO sleep_primary (day, average_hrv) VALUES (%s, 48)", (day - timedelta(days=1),))
+    db.exec_driver_sql(
+        """
+        INSERT INTO sleep (day, type, total_sleep, deep_sleep, light_sleep, rem_sleep, awake_time) VALUES
+        (%s, 'long_sleep', 25200, 3600, 16900, 4700, 300), (%s, 'sleep', 1200, NULL, NULL, NULL, NULL)
+    """,
+        (day, day),
+    )
+    checked = 0
+    for dashboard in loaded_dashboards:
+        for panel in dashboard["panels"]:
+            if panel["type"] not in {"timeseries", "state-timeline"}:
+                continue
+            for query in panel["targets"]:
+                sql = query["rawSql"]
+                if "AT TIME ZONE" not in sql or "$night" in sql:
+                    continue
+                sql = sql.replace("$__timezone", zone)
+                sql = sql.replace("$__timeFrom()", f"'{first}'").replace("$__timeTo()", f"'{last}'")
+                sql = sql.replace("$__timeFilter(timestamp)", f"timestamp BETWEEN '{first}' AND '{last}'")
+                label = (dashboard["uid"], panel["title"], query["refId"])
+                times = db.exec_driver_sql(sql, execution_options={"no_parameters": True}).scalars().all()
+                assert len(times) == 1, label
+                assert start <= times[0] <= end, label
+                checked += 1
+    assert checked == 37
 
 
 def test_daily_heart_rate_uses_the_dashboard_timezone(dashboard_connection, loaded_dashboards):
@@ -753,14 +1057,15 @@ def _apply_absolute_shift(clock: datetime, shift: timedelta) -> datetime:
     return datetime.fromtimestamp(clock.timestamp() - shift.total_seconds(), clock.tzinfo)
 
 
-def _sleep_phase_window(loaded_dashboards, dashboard_to: datetime, night: date, display_timezone: str, *, span=False):
+def _sleep_phase_window(loaded_dashboards, clock: datetime, night: date, display_timezone: str, *, span=False):
     dashboard = next(item for item in loaded_dashboards if item["uid"] == "oura-sleep")
     panel = next(item for item in dashboard["panels"] if item["id"] == 9)
     key = "night_span" if span else "night_shift"
     variable = next(item for item in dashboard["templating"]["list"] if item["name"] == key)
     assert panel["timeFrom"] == "$night_span"
     assert panel["timeShift"] == "$night_shift"
-    sql = variable["query"].replace("${__to}", str(int(dashboard_to.timestamp() * 1000)))
+    sql = variable["query"].replace("$__url_time_range", "from=now-30d&to=now")
+    sql = sql.replace("statement_timestamp()", f"'{clock.isoformat()}'::timestamptz")
     sql = sql.replace("$__timezone", display_timezone).replace("$night", night.isoformat())
     return sql
 

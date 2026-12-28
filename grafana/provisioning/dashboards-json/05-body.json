@@ -90,7 +90,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "WITH readings AS (\n  SELECT day, NULLIF(spo2_percentage_average, 0) AS reading FROM daily_spo2 WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n), calendar AS (\n  SELECT generate_series(min(day)::timestamp, max(day)::timestamp, interval '1 day')::date AS day FROM readings\n)\nSELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, reading AS \"SpO2 %\"\nFROM calendar LEFT JOIN readings USING (day) ORDER BY day",
+          "rawSql": "WITH readings AS (\n  SELECT day, NULLIF(spo2_percentage_average, 0) AS reading FROM daily_spo2 WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n), calendar AS (\n  SELECT generate_series(min(day)::timestamp, max(day)::timestamp, interval '1 day')::date AS day FROM readings\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, reading AS \"SpO2 %\"\nFROM calendar LEFT JOIN readings USING (day) ORDER BY day",
           "format": "time_series"
         }
       ],
@@ -109,7 +109,6 @@
             "showPoints": "always",
             "spanNulls": false
           },
-          "min": 85,
           "max": 100
         },
         "overrides": []
@@ -133,8 +132,19 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT CASE day_summary WHEN 'restored' THEN 1 WHEN 'normal' THEN 2 WHEN 'stressful' THEN 3 ELSE 0 END as stress_level FROM daily_stress WHERE day_summary IS NOT NULL AND day_summary <> '' AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT CASE day_summary WHEN 'restored' THEN 1 WHEN 'normal' THEN 2 WHEN 'stressful' THEN 3 ELSE 0 END as stress_level, day::text AS \"Date\" FROM daily_stress WHERE day_summary IS NOT NULL AND day_summary <> '' AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
           "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "rowsToFields",
+          "options": {
+            "mappings": [
+              { "fieldName": "Date", "handlerKey": "field.name" },
+              { "fieldName": "stress_level", "handlerKey": "field.value" }
+            ]
+          }
         }
       ],
       "fieldConfig": {
@@ -161,12 +171,15 @@
       "options": {
         "colorMode": "value",
         "graphMode": "none",
+        "orientation": "vertical",
+        "wideLayout": false,
+        "justifyMode": "center",
         "reduceOptions": {
           "calcs": ["lastNotNull"],
           "fields": "",
           "values": false
         },
-        "textMode": "value"
+        "textMode": "value_and_name"
       }
     },
     {
@@ -178,8 +191,19 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT stress_high/60.0 as \"Stress (min)\" FROM daily_stress WHERE stress_high IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT stress_high/60.0 as \"Stress (min)\", day::text AS \"Date\" FROM daily_stress WHERE stress_high IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
           "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "rowsToFields",
+          "options": {
+            "mappings": [
+              { "fieldName": "Date", "handlerKey": "field.name" },
+              { "fieldName": "Stress (min)", "handlerKey": "field.value" }
+            ]
+          }
         }
       ],
       "fieldConfig": {
@@ -201,30 +225,48 @@
       "options": {
         "colorMode": "value",
         "graphMode": "none",
+        "orientation": "vertical",
+        "wideLayout": false,
+        "justifyMode": "center",
         "reduceOptions": {
           "calcs": ["lastNotNull"]
         },
-        "textMode": "auto"
+        "textMode": "value_and_name"
       }
     },
     {
       "id": 6,
       "title": "Stress vs Recovery",
+      "description": "Hours, minutes and seconds on the last date with either reading. The longer bar sets the scale.",
       "type": "bargauge",
       "gridPos": { "x": 10, "y": 4, "w": 7, "h": 4 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT stress_high/3600.0 as \"Stress (h)\", recovery_high/3600.0 as \"Recovery (h)\" FROM daily_stress WHERE COALESCE(stress_high, recovery_high) IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "WITH latest AS (\n  SELECT day, stress_high, recovery_high FROM daily_stress\n  WHERE COALESCE(stress_high, recovery_high) IS NOT NULL\n    AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n  ORDER BY day DESC LIMIT 1\n)\nSELECT label || ' · ' || day::text AS \"Reading\", seconds AS \"Duration\"\nFROM latest CROSS JOIN LATERAL (\n  VALUES (1, 'Stress', stress_high), (2, 'Recovery', recovery_high)\n) AS readings(position, label, seconds)\nORDER BY position",
           "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "rowsToFields",
+          "options": {
+            "mappings": [
+              { "fieldName": "Reading", "handlerKey": "field.name" },
+              { "fieldName": "Duration", "handlerKey": "field.value" }
+            ]
+          }
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "h",
+          "unit": "dthms",
           "min": 0,
-          "max": 16,
+          "noValue": "N/A",
+          "mappings": [
+            { "type": "special", "options": { "match": "null", "result": { "text": "N/A", "color": "#9CA3AF" } } }
+          ],
           "color": {
             "mode": "fixed",
             "fixedColor": "#D62728"
@@ -238,7 +280,7 @@
         },
         "overrides": [
           {
-            "matcher": { "id": "byName", "options": "Stress (h)" },
+            "matcher": { "id": "byRegexp", "options": "/^Stress · /" },
             "properties": [
               {
                 "id": "color",
@@ -247,7 +289,7 @@
             ]
           },
           {
-            "matcher": { "id": "byName", "options": "Recovery (h)" },
+            "matcher": { "id": "byRegexp", "options": "/^Recovery · /" },
             "properties": [
               {
                 "id": "color",
@@ -259,6 +301,7 @@
       },
       "options": {
         "orientation": "horizontal",
+        "text": { "titleSize": 14, "valueSize": 18 },
         "displayMode": "gradient",
         "reduceOptions": {
           "calcs": ["lastNotNull"]
@@ -279,22 +322,23 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, stress_high/3600.0 as \"Stress (h)\", recovery_high/3600.0 as \"Recovery (h)\" FROM daily_stress WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, stress_high/3600.0 as \"Stress (h)\", recovery_high/3600.0 as \"Recovery (h)\" FROM daily_stress WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
           "format": "time_series"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "h",
+          "unit": "suffix:h",
+          "min": 0,
           "custom": {
             "insertNulls": 129600000,
-            "fillOpacity": 40,
+            "fillOpacity": 5,
             "gradientMode": "none",
             "lineWidth": 1,
             "pointSize": 5,
             "showPoints": "auto",
             "stacking": {
-              "mode": "normal",
+              "mode": "none",
               "group": "A"
             },
             "drawStyle": "line",
@@ -438,9 +482,12 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT day::timestamp AT TIME ZONE '$__timezone' AS time,\n       (day + 1)::timestamp AT TIME ZONE '$__timezone' AS \"timeEnd\",\n       level AS \"Resilience\"\nFROM daily_resilience\nWHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n  AND level IS NOT NULL\nORDER BY day",
+          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       (day + 1)::timestamp AT TIME ZONE '$__timezone' AS \"timeEnd\",\n       level AS \"Resilience\"\nFROM daily_resilience\nWHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n  AND level IS NOT NULL\nORDER BY day",
           "format": "table"
         }
+      ],
+      "transformations": [
+        { "id": "filterFieldsByName", "options": { "include": { "pattern": ".+" } } }
       ],
       "fieldConfig": {
         "defaults": {
@@ -557,7 +604,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "WITH readings AS (\n  SELECT day, vascular_age AS reading FROM daily_cardiovascular_age WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n), calendar AS (\n  SELECT generate_series(min(day)::timestamp, max(day)::timestamp, interval '1 day')::date AS day FROM readings\n)\nSELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, reading AS \"Vascular Age\"\nFROM calendar LEFT JOIN readings USING (day) ORDER BY day",
+          "rawSql": "WITH readings AS (\n  SELECT day, vascular_age AS reading FROM daily_cardiovascular_age WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n), calendar AS (\n  SELECT generate_series(min(day)::timestamp, max(day)::timestamp, interval '1 day')::date AS day FROM readings\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, reading AS \"Vascular Age\"\nFROM calendar LEFT JOIN readings USING (day) ORDER BY day",
           "format": "time_series"
         }
       ],
@@ -598,7 +645,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "WITH readings AS (\n  SELECT day, pulse_wave_velocity AS reading FROM daily_cardiovascular_age WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n), calendar AS (\n  SELECT generate_series(min(day)::timestamp, max(day)::timestamp, interval '1 day')::date AS day FROM readings\n)\nSELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, reading AS \"PWV\"\nFROM calendar LEFT JOIN readings USING (day) ORDER BY day",
+          "rawSql": "WITH readings AS (\n  SELECT day, pulse_wave_velocity AS reading FROM daily_cardiovascular_age WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n), calendar AS (\n  SELECT generate_series(min(day)::timestamp, max(day)::timestamp, interval '1 day')::date AS day FROM readings\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, reading AS \"PWV\"\nFROM calendar LEFT JOIN readings USING (day) ORDER BY day",
           "format": "time_series"
         }
       ],
@@ -633,9 +680,12 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT day::timestamp AT TIME ZONE '$__timezone' AS time,\n       (day + 1)::timestamp AT TIME ZONE '$__timezone' AS \"timeEnd\",\n       CASE WHEN algorithm_version IN ('v1', 'v2') THEN algorithm_version ELSE 'unknown' END AS \"Algorithm\"\nFROM daily_cardiovascular_age\nWHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n  AND (vascular_age IS NOT NULL OR pulse_wave_velocity IS NOT NULL)\nORDER BY day",
+          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       (day + 1)::timestamp AT TIME ZONE '$__timezone' AS \"timeEnd\",\n       CASE WHEN algorithm_version IN ('v1', 'v2') THEN algorithm_version ELSE 'unknown' END AS \"Algorithm\"\nFROM daily_cardiovascular_age\nWHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n  AND (vascular_age IS NOT NULL OR pulse_wave_velocity IS NOT NULL)\nORDER BY day",
           "format": "table"
         }
+      ],
+      "transformations": [
+        { "id": "filterFieldsByName", "options": { "include": { "pattern": ".+" } } }
       ],
       "fieldConfig": {
         "defaults": {
@@ -713,7 +763,7 @@
         {
           "refId": "A",
           "datasource": {"type": "grafana-postgresql-datasource", "uid": "oura-pg"},
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, vo2_max FROM daily_vo2_max WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, vo2_max FROM daily_vo2_max WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
           "format": "time_series"
         }
       ]

@@ -206,9 +206,20 @@
       "targets": [
         {
           "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT CASE day_summary WHEN 'restored' THEN 1 WHEN 'normal' THEN 2 WHEN 'stressful' THEN 3 ELSE 0 END as stress_level FROM daily_stress WHERE day_summary IS NOT NULL AND day_summary <> '' AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT CASE day_summary WHEN 'restored' THEN 1 WHEN 'normal' THEN 2 WHEN 'stressful' THEN 3 ELSE 0 END as stress_level, day::text AS \"Date\" FROM daily_stress WHERE day_summary IS NOT NULL AND day_summary <> '' AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
           "format": "table",
           "refId": "A"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "rowsToFields",
+          "options": {
+            "mappings": [
+              { "fieldName": "Date", "handlerKey": "field.name" },
+              { "fieldName": "stress_level", "handlerKey": "field.value" }
+            ]
+          }
         }
       ],
       "fieldConfig": {
@@ -239,8 +250,8 @@
           "values": false
         },
         "orientation": "auto",
-        "textMode": "value",
-        "wideLayout": true,
+        "textMode": "value_and_name",
+        "wideLayout": false,
         "colorMode": "value",
         "graphMode": "none",
         "justifyMode": "auto"
@@ -308,19 +319,19 @@
       "targets": [
         {
           "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, score as \"Sleep\" FROM daily_sleep WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, score as \"Sleep\" FROM daily_sleep WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
           "format": "time_series",
           "refId": "A"
         },
         {
           "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, score as \"Readiness\" FROM daily_readiness WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, score as \"Readiness\" FROM daily_readiness WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
           "format": "time_series",
           "refId": "B"
         },
         {
           "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, steps as \"Steps\" FROM daily_activity WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, steps as \"Steps\" FROM daily_activity WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
           "format": "time_series",
           "refId": "C"
         }
@@ -360,8 +371,8 @@
             "mode": "absolute",
             "steps": [
               { "color": "red", "value": null },
-              { "color": "yellow", "value": 70 },
-              { "color": "green", "value": 85 }
+              { "color": "yellow", "value": 60 },
+              { "color": "green", "value": 80 }
             ]
           },
           "mappings": [],
@@ -411,25 +422,25 @@
       "targets": [
         {
           "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, deep_sleep / 3600.0 as \"Deep Sleep\" FROM (SELECT DISTINCT ON (day) day, deep_sleep FROM sleep WHERE type = 'long_sleep' AND day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day, total_sleep DESC NULLS LAST, id) sub ORDER BY day",
+          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, deep_sleep / 3600.0 as \"Deep Sleep\" FROM (SELECT DISTINCT ON (day) day, deep_sleep FROM sleep WHERE type = 'long_sleep' AND day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day, total_sleep DESC NULLS LAST, id) sub ORDER BY day",
           "format": "time_series",
           "refId": "A"
         },
         {
           "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, light_sleep / 3600.0 as \"Light Sleep\" FROM (SELECT DISTINCT ON (day) day, light_sleep FROM sleep WHERE type = 'long_sleep' AND day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day, total_sleep DESC NULLS LAST, id) sub ORDER BY day",
+          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, light_sleep / 3600.0 as \"Light Sleep\" FROM (SELECT DISTINCT ON (day) day, light_sleep FROM sleep WHERE type = 'long_sleep' AND day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day, total_sleep DESC NULLS LAST, id) sub ORDER BY day",
           "format": "time_series",
           "refId": "B"
         },
         {
           "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, rem_sleep / 3600.0 as \"REM Sleep\" FROM (SELECT DISTINCT ON (day) day, rem_sleep FROM sleep WHERE type = 'long_sleep' AND day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day, total_sleep DESC NULLS LAST, id) sub ORDER BY day",
+          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, rem_sleep / 3600.0 as \"REM Sleep\" FROM (SELECT DISTINCT ON (day) day, rem_sleep FROM sleep WHERE type = 'long_sleep' AND day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day, total_sleep DESC NULLS LAST, id) sub ORDER BY day",
           "format": "time_series",
           "refId": "C"
         },
         {
           "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, awake_time / 3600.0 as \"Awake\" FROM (SELECT DISTINCT ON (day) day, awake_time FROM sleep WHERE type = 'long_sleep' AND day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day, total_sleep DESC NULLS LAST, id) sub ORDER BY day",
+          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, awake_time / 3600.0 as \"Awake\" FROM (SELECT DISTINCT ON (day) day, awake_time FROM sleep WHERE type = 'long_sleep' AND day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day, total_sleep DESC NULLS LAST, id) sub ORDER BY day",
           "format": "time_series",
           "refId": "D"
         }
@@ -448,7 +459,7 @@
             "barAlignment": 0,
             "barWidthFactor": 0.6,
             "drawStyle": "line",
-            "fillOpacity": 30,
+            "fillOpacity": 5,
             "gradientMode": "none",
             "hideFrom": {
               "legend": false,
@@ -462,10 +473,10 @@
             "scaleDistribution": { "type": "linear" },
             "showPoints": "auto",
             "spanNulls": false,
-            "stacking": { "group": "A", "mode": "normal" },
+            "stacking": { "group": "A", "mode": "none" },
             "thresholdsStyle": { "mode": "off" }
           },
-          "unit": "h",
+          "unit": "suffix:h",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -566,6 +577,7 @@
       "title": "Steps (30 days)",
       "type": "barchart",
       "timeFrom": "30d",
+      "timeShift": "$calendar_shift",
       "hideTimeOverride": true,
       "gridPos": { "h": 8, "w": 7, "x": 8, "y": 14 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
@@ -612,7 +624,12 @@
           },
           "mappings": []
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": { "id": "byType", "options": "time" },
+            "properties": [{ "id": "unit", "value": "time:YYYY-MM-DD" }]
+          }
+        ]
       },
       "options": {
         "tooltip": { "mode": "single", "sort": "none" },
@@ -623,8 +640,8 @@
         },
         "barWidth": 0.7,
         "groupWidth": 0.7,
-        "xTickLabelRotation": 0,
-        "xTickLabelSpacing": 44,
+        "xTickLabelRotation": -75,
+        "xTickLabelSpacing": 30,
         "showValue": "never",
         "stacking": "none",
         "orientation": "vertical",
@@ -736,7 +753,7 @@
       "targets": [
         {
           "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "WITH readings AS (\n  SELECT day, NULLIF(spo2_percentage_average, 0) AS reading FROM daily_spo2 WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n), calendar AS (\n  SELECT generate_series(min(day)::timestamp, max(day)::timestamp, interval '1 day')::date AS day FROM readings\n)\nSELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, reading AS \"SpO2 %\"\nFROM calendar LEFT JOIN readings USING (day) ORDER BY day",
+          "rawSql": "WITH readings AS (\n  SELECT day, NULLIF(spo2_percentage_average, 0) AS reading FROM daily_spo2 WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n), calendar AS (\n  SELECT generate_series(min(day)::timestamp, max(day)::timestamp, interval '1 day')::date AS day FROM readings\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, reading AS \"SpO2 %\"\nFROM calendar LEFT JOIN readings USING (day) ORDER BY day",
           "format": "time_series",
           "refId": "A"
         }
@@ -774,6 +791,7 @@
             "thresholdsStyle": { "mode": "off" }
           },
           "unit": "percent",
+          "max": 100,
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -893,7 +911,7 @@
       "targets": [
         {
           "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT (dr.day::timestamp AT TIME ZONE '$__timezone') AS time, CASE WHEN sp.average_hrv > 0 THEN sp.average_hrv END AS \"HRV (ms)\", dr.score AS \"Readiness Score\" FROM daily_readiness dr JOIN sleep_primary sp ON sp.day = dr.day - 1 WHERE dr.day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY dr.day",
+          "rawSql": "SELECT CASE WHEN dr.day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(dr.day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, CASE WHEN sp.average_hrv > 0 THEN sp.average_hrv END AS \"HRV (ms)\", dr.score AS \"Readiness Score\" FROM daily_readiness dr JOIN sleep_primary sp ON sp.day = dr.day - 1 WHERE dr.day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY dr.day",
           "format": "table",
           "refId": "A"
         }
@@ -979,12 +997,13 @@
       "id": 17,
       "title": "Avg Sleep Score",
       "type": "barchart",
-      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 37 },
+      "description": "Each label gives the Monday and the number of measured days out of seven. Only dates within the selected range count.",
+      "gridPos": { "h": 8, "w": 6, "x": 0, "y": 37 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
       "targets": [
         {
           "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT (date_trunc('week', day::timestamp) AT TIME ZONE '$__timezone') AS time, AVG(score)::int AS \"Avg Sleep Score\" FROM daily_sleep WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date GROUP BY 1 ORDER BY 1",
+          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), weekly AS (\n  SELECT date_trunc('week', day::timestamp) AS monday, count(*) AS n, AVG(score)::int AS average\n  FROM daily_sleep, bounds\n  WHERE day BETWEEN first_day AND last_day\n    AND score IS NOT NULL\n  GROUP BY 1\n), calendar AS (\n  SELECT generate_series(date_trunc('week', first_day::timestamp),\n                         date_trunc('week', last_day::timestamp), interval '7 days') AS monday\n  FROM bounds WHERE EXISTS (SELECT 1 FROM weekly)\n)\nSELECT to_char(monday, 'YYYY-MM-DD') || ' · ' || COALESCE(n, 0) || '/7' AS \"Week of\",\n       average AS \"Avg Sleep Score\"\nFROM calendar LEFT JOIN weekly USING (monday)\nORDER BY monday",
           "format": "table",
           "refId": "A"
         }
@@ -1033,8 +1052,8 @@
         },
         "barWidth": 0.7,
         "groupWidth": 0.7,
-        "xTickLabelRotation": -45,
-        "xTickLabelSpacing": 0,
+        "xTickLabelRotation": -78,
+        "xTickLabelSpacing": 37,
         "showValue": "never",
         "stacking": "none",
         "orientation": "vertical",
@@ -1046,12 +1065,13 @@
       "id": 18,
       "title": "Avg Readiness",
       "type": "barchart",
-      "gridPos": { "h": 6, "w": 6, "x": 6, "y": 37 },
+      "description": "Each label gives the Monday and the number of measured days out of seven. Only dates within the selected range count.",
+      "gridPos": { "h": 8, "w": 6, "x": 6, "y": 37 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
       "targets": [
         {
           "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT (date_trunc('week', day::timestamp) AT TIME ZONE '$__timezone') AS time, AVG(score)::int AS \"Avg Readiness\" FROM daily_readiness WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date GROUP BY 1 ORDER BY 1",
+          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), weekly AS (\n  SELECT date_trunc('week', day::timestamp) AS monday, count(*) AS n, AVG(score)::int AS average\n  FROM daily_readiness, bounds\n  WHERE day BETWEEN first_day AND last_day\n    AND score IS NOT NULL\n  GROUP BY 1\n), calendar AS (\n  SELECT generate_series(date_trunc('week', first_day::timestamp),\n                         date_trunc('week', last_day::timestamp), interval '7 days') AS monday\n  FROM bounds WHERE EXISTS (SELECT 1 FROM weekly)\n)\nSELECT to_char(monday, 'YYYY-MM-DD') || ' · ' || COALESCE(n, 0) || '/7' AS \"Week of\",\n       average AS \"Avg Readiness\"\nFROM calendar LEFT JOIN weekly USING (monday)\nORDER BY monday",
           "format": "table",
           "refId": "A"
         }
@@ -1100,8 +1120,8 @@
         },
         "barWidth": 0.7,
         "groupWidth": 0.7,
-        "xTickLabelRotation": -45,
-        "xTickLabelSpacing": 0,
+        "xTickLabelRotation": -78,
+        "xTickLabelSpacing": 37,
         "showValue": "never",
         "stacking": "none",
         "orientation": "vertical",
@@ -1112,14 +1132,14 @@
     {
       "id": 19,
       "title": "Steps per Day",
-      "description": "Average steps per completed day in each week.",
+      "description": "Each label gives the Monday and the number of measured days out of seven. Only dates within the selected range count. Today is excluded.",
       "type": "barchart",
-      "gridPos": { "h": 6, "w": 6, "x": 12, "y": 37 },
+      "gridPos": { "h": 8, "w": 6, "x": 12, "y": 37 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
       "targets": [
         {
           "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT (date_trunc('week', day::timestamp) AT TIME ZONE '$__timezone') AS time, AVG(steps)::int AS \"Avg Steps\" FROM daily_activity WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AND day < (now() AT TIME ZONE '$__timezone')::date GROUP BY 1 ORDER BY 1",
+          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), weekly AS (\n  SELECT date_trunc('week', day::timestamp) AS monday, count(*) AS n, AVG(steps)::int AS average\n  FROM daily_activity, bounds\n  WHERE day BETWEEN first_day AND last_day AND day < (now() AT TIME ZONE '$__timezone')::date\n    AND steps IS NOT NULL\n  GROUP BY 1\n), calendar AS (\n  SELECT generate_series(date_trunc('week', first_day::timestamp),\n                         date_trunc('week', last_day::timestamp), interval '7 days') AS monday\n  FROM bounds WHERE EXISTS (SELECT 1 FROM weekly)\n)\nSELECT to_char(monday, 'YYYY-MM-DD') || ' · ' || COALESCE(n, 0) || '/7' AS \"Week of\",\n       average AS \"Avg Steps\"\nFROM calendar LEFT JOIN weekly USING (monday)\nORDER BY monday",
           "format": "table",
           "refId": "A"
         }
@@ -1168,8 +1188,8 @@
         },
         "barWidth": 0.7,
         "groupWidth": 0.7,
-        "xTickLabelRotation": -45,
-        "xTickLabelSpacing": 0,
+        "xTickLabelRotation": -78,
+        "xTickLabelSpacing": 37,
         "showValue": "never",
         "stacking": "none",
         "orientation": "vertical",
@@ -1181,12 +1201,13 @@
       "id": 20,
       "title": "Weekly HRV",
       "type": "barchart",
-      "gridPos": { "h": 6, "w": 6, "x": 18, "y": 37 },
+      "description": "Each label gives the Monday and the number of measured days out of seven. Only dates within the selected range count. Only positive HRV readings count.",
+      "gridPos": { "h": 8, "w": 6, "x": 18, "y": 37 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
       "targets": [
         {
           "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT (date_trunc('week', day::timestamp) AT TIME ZONE '$__timezone') AS time, (AVG(average_hrv) FILTER (WHERE average_hrv > 0))::numeric(5,1) AS \"Avg HRV\" FROM sleep_primary WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date GROUP BY 1 ORDER BY 1",
+          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), weekly AS (\n  SELECT date_trunc('week', day::timestamp) AS monday, count(*) AS n, AVG(average_hrv)::numeric(5,1) AS average\n  FROM sleep_primary, bounds\n  WHERE day BETWEEN first_day AND last_day\n    AND average_hrv > 0\n  GROUP BY 1\n), calendar AS (\n  SELECT generate_series(date_trunc('week', first_day::timestamp),\n                         date_trunc('week', last_day::timestamp), interval '7 days') AS monday\n  FROM bounds WHERE EXISTS (SELECT 1 FROM weekly)\n)\nSELECT to_char(monday, 'YYYY-MM-DD') || ' · ' || COALESCE(n, 0) || '/7' AS \"Week of\",\n       average AS \"Avg HRV\"\nFROM calendar LEFT JOIN weekly USING (monday)\nORDER BY monday",
           "format": "table",
           "refId": "A"
         }
@@ -1235,8 +1256,8 @@
         },
         "barWidth": 0.7,
         "groupWidth": 0.7,
-        "xTickLabelRotation": -45,
-        "xTickLabelSpacing": 0,
+        "xTickLabelRotation": -78,
+        "xTickLabelSpacing": 37,
         "showValue": "never",
         "stacking": "none",
         "orientation": "vertical",
@@ -1245,7 +1266,20 @@
       }
     }
   ],
-  "templating": { "list": [] },
+  "templating": {
+    "list": [
+      {
+        "name": "calendar_shift",
+        "type": "query",
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
+        "query": "WITH span AS (SELECT (statement_timestamp() AT TIME ZONE '$__timezone')::date - (to_timestamp(${__to} / 1000.0) AT TIME ZONE '$__timezone')::date AS days)\nSELECT CASE WHEN '$__url_time_range' !~ '(^|&)(from|to)=now' THEN '0d' WHEN days < 0 THEN '0d+' || abs(days) || 'd' ELSE days || 'd' END FROM span",
+        "refresh": 2,
+        "hide": 2,
+        "skipUrlSync": true,
+        "current": {}
+      }
+    ]
+  },
   "annotations": {
     "list": [
       {

@@ -253,6 +253,7 @@
       "title": "Steps (30d)",
       "type": "barchart",
       "timeFrom": "30d",
+      "timeShift": "$calendar_shift",
       "hideTimeOverride": true,
       "gridPos": {
         "x": 0,
@@ -298,11 +299,16 @@
             ]
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": { "id": "byType", "options": "time" },
+            "properties": [{ "id": "unit", "value": "time:YYYY-MM-DD" }]
+          }
+        ]
       },
       "options": {
-        "xTickLabelRotation": 0,
-        "xTickLabelSpacing": 44,
+        "xTickLabelRotation": -45,
+        "xTickLabelSpacing": 20,
         "showValue": "never",
         "barWidth": 0.8,
         "groupWidth": 0.7,
@@ -482,7 +488,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, average_met_minutes as \"Avg MET\" FROM daily_activity WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, average_met_minutes as \"Avg MET\" FROM daily_activity WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
           "format": "time_series"
         }
       ],
@@ -614,7 +620,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, active_calories as \"Active Cal\", steps as \"Steps\" FROM daily_activity WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, active_calories as \"Active Cal\", steps as \"Steps\" FROM daily_activity WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
           "format": "time_series"
         }
       ],
@@ -727,7 +733,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, total_calories as \"Total Calories\", active_calories as \"Active Calories\" FROM daily_activity WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, total_calories as \"Total Calories\", active_calories as \"Active Calories\" FROM daily_activity WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
           "format": "time_series"
         }
       ],
@@ -824,7 +830,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, equivalent_walking_distance/1000.0 as \"Distance (km)\" FROM daily_activity WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, equivalent_walking_distance/1000.0 as \"Distance (km)\" FROM daily_activity WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
           "format": "time_series"
         }
       ],
@@ -1031,7 +1037,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, NULLIF(score, 0) as \"Activity Score\" FROM daily_activity WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, NULLIF(score, 0) as \"Activity Score\" FROM daily_activity WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
           "format": "time_series"
         }
       ],
@@ -1176,7 +1182,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, CASE WHEN count(calories) = count(*) THEN sum(calories::double precision) END as \"Workout Calories\" FROM workout WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date GROUP BY day ORDER BY day",
+          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, CASE WHEN count(calories) = count(*) THEN sum(calories::double precision) END as \"Workout Calories\" FROM workout WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date GROUP BY day ORDER BY day",
           "format": "time_series"
         }
       ],
@@ -1270,7 +1276,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "WITH workouts AS (\n  SELECT day, bool_and(coalesce(end_datetime >= start_datetime, false)) AS complete,\n         range_agg(tstzrange(start_datetime, end_datetime, '[)')) FILTER (WHERE end_datetime > start_datetime) AS periods\n  FROM workout WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n  GROUP BY day\n)\nSELECT (day::timestamp AT TIME ZONE '$__timezone') AS time,\n       CASE WHEN complete THEN coalesce((\n         SELECT sum(extract(epoch FROM (upper(span) - lower(span)))) / 60.0\n         FROM unnest(periods) AS span\n       ), 0) END AS \"Duration\"\nFROM workouts ORDER BY day",
+          "rawSql": "WITH workouts AS (\n  SELECT day, bool_and(coalesce(end_datetime >= start_datetime, false)) AS complete,\n         range_agg(tstzrange(start_datetime, end_datetime, '[)')) FILTER (WHERE end_datetime > start_datetime) AS periods\n  FROM workout WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n  GROUP BY day\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       CASE WHEN complete THEN coalesce((\n         SELECT sum(extract(epoch FROM (upper(span) - lower(span)))) / 60.0\n         FROM unnest(periods) AS span\n       ), 0) END AS \"Duration\"\nFROM workouts ORDER BY day",
           "format": "time_series"
         }
       ],
@@ -1326,7 +1332,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, active_calories AS \"Active Calories\", target_calories AS \"Target\" FROM daily_activity WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, active_calories AS \"Active Calories\", target_calories AS \"Target\" FROM daily_activity WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
           "format": "time_series"
         }
       ],
@@ -1414,7 +1420,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, steps AS \"Steps\", equivalent_walking_distance AS \"Distance\", target_meters AS \"Distance target\" FROM daily_activity WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, steps AS \"Steps\", equivalent_walking_distance AS \"Distance\", target_meters AS \"Distance target\" FROM daily_activity WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
           "format": "time_series"
         }
       ],
@@ -1494,7 +1500,18 @@
     }
   ],
   "templating": {
-    "list": []
+    "list": [
+      {
+        "name": "calendar_shift",
+        "type": "query",
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
+        "query": "WITH span AS (SELECT (statement_timestamp() AT TIME ZONE '$__timezone')::date - (to_timestamp(${__to} / 1000.0) AT TIME ZONE '$__timezone')::date AS days)\nSELECT CASE WHEN '$__url_time_range' !~ '(^|&)(from|to)=now' THEN '0d' WHEN days < 0 THEN '0d+' || abs(days) || 'd' ELSE days || 'd' END FROM span",
+        "refresh": 2,
+        "hide": 2,
+        "skipUrlSync": true,
+        "current": {}
+      }
+    ]
   },
   "annotations": {
     "list": []

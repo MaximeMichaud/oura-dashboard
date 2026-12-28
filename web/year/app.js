@@ -56,6 +56,7 @@ function translate() {
   for (const [entry, english] of strings) entry.textContent = t(english, entry.dataset.fr);
   for (const [entry, label] of originalLabels)
     entry.setAttribute("aria-label", t(label, frenchLabels[label] ?? label));
+  put("help-names", el("csv-set").textContent);
   put("language", t("FR", "EN"));
   el("language").lang = t("fr", "en");
   el("oura-guide").href = t(
@@ -79,7 +80,10 @@ for (const dialog of all("dialog"))
     if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom)
       dialog.close();
   });
-for (const id of ["instructions", "export-help"]) action(id, () => el("help-dialog").showModal());
+for (const id of ["instructions", "export-help"])
+  action(id, () => {
+    if (!model && !busy) el("help-dialog").showModal();
+  });
 for (const id of ["compare-help", "waiting-health"])
   action(id, () => {
     if (model || busy) return;
@@ -605,14 +609,19 @@ function updatePicker() {
   el("picker").multiple = daily;
   el("choose").setAttribute("aria-describedby", daily ? "format-oura format-daily" : "format-oura");
   el("format-daily").hidden = !daily;
+  el("help-daily").checked = daily;
+  el("help-selection").hidden = !daily;
 }
-el("include-daily").onchange = () => {
-  alertUser("");
-  updatePicker();
-};
+for (const id of ["include-daily", "help-daily"])
+  el(id).onchange = () => {
+    alertUser("");
+    el("include-daily").checked = el(id).checked;
+    updatePicker();
+  };
 updatePicker();
 function choose() {
   el("help-dialog").close();
+  el("choose").focus({ preventScroll: true });
   el("picker").click();
 }
 action("choose", choose);
@@ -632,13 +641,23 @@ async function loadFiles(files) {
   if (model || busy || document.querySelector("dialog[open]")) return;
   const daily = el("include-daily").checked;
   const group = daily && files.length > 1 ? DailyReadings.selectCSVs(files) : null;
-  const selectionError = () =>
-    alertUser(
-      t(
-        "Choose one Oura ZIP or the original sleepmodel.csv with the daily CSVs listed below. Use one copy of each file from the same export.",
-        "Choisissez un ZIP Oura ou le fichier sleepmodel.csv d’origine avec les CSV indiqués ci-dessous. Utilisez un seul exemplaire de chaque fichier du même export.",
-      ),
+  const selection = daily ? el("csv-set").textContent : "";
+  function selectionError() {
+    let reason = t(
+      "Choose one Oura ZIP or keep the original names of the CSVs.",
+      "Choisissez un ZIP Oura ou gardez les noms d’origine des CSV.",
     );
+    if (files.length > 4)
+      reason = t("Choose up to four CSVs at once.", "Choisissez au plus quatre CSV à la fois.");
+    else {
+      const names = new Set(files.map((file) => file.name.toLowerCase()));
+      if (names.size < files.length)
+        reason = t("Use one copy of each file.", "Utilisez un seul exemplaire de chaque fichier.");
+      else if (!names.has("sleepmodel.csv") && [...names].every((name) => name.startsWith("daily")))
+        reason = t("The sleep file is missing.", "Il manque le fichier des nuits.");
+    }
+    alertUser(reason + " " + selection);
+  }
   if (files.length !== 1 && !group) {
     if (daily) return selectionError();
     alertUser(
@@ -671,12 +690,16 @@ async function loadFiles(files) {
     openReport(payload, false);
   } catch (error) {
     if (error.code === "ASK_HEALTH") return offerHealth(file);
-    alertUser(yearFileMessage(error.message, fr));
+    alertUser(yearFileMessage(error.message, fr, selection));
   } finally {
     busy = false;
     el("choose").disabled = false;
     el("include-daily").disabled = false;
     el("activity").hidden = true;
+    // Disabling the opener during a read can leave keyboard focus on the page.
+    if (!el("notice").hidden && document.activeElement === document.body) {
+      el("choose").focus({ preventScroll: true });
+    }
   }
 }
 el("picker").onchange = () => {
@@ -687,7 +710,7 @@ el("picker").onchange = () => {
 window.addEventListener("dragover", (e) => {
   if (!e.dataTransfer.types.includes("Files")) return;
   e.preventDefault();
-  const blocked = !!model || busy || !!document.querySelector("dialog[open]");
+  const blocked = !!model || busy || !!document.querySelector("dialog[open]:not(#help-dialog)");
   e.dataTransfer.dropEffect = blocked ? "none" : "copy";
   el("drop").hidden = blocked;
 });
@@ -697,6 +720,8 @@ window.addEventListener("dragleave", (e) => {
 window.addEventListener("drop", (e) => {
   e.preventDefault();
   el("drop").hidden = true;
+  if (!e.dataTransfer.files.length) return;
+  el("help-dialog").close();
   loadFiles(Array.from(e.dataTransfer.files));
 });
 

@@ -21,6 +21,12 @@ const cases = [
   ["long-history", "2026-11-13T07:30:00-05:00", "2015-06-16", "2015-06-16T08:10:00-04:00"],
   ["today", "2026-11-13T07:30:00-05:00", "2026-11-13", "2026-11-13T07:10:00-05:00"],
   ["just-awake", "2026-11-13T07:02:00-05:00", "2026-11-13", "2026-11-13T07:02:00-05:00"],
+  // Exercise the unmodified queries against the real clock and UTC demo nights.
+  ["yesterday", null, null, null, "UTC", "now-1d/d", "now-1d/d"],
+  ["previous-month", null, null, null, "UTC", "now-1M/M", "now-1M/M"],
+  ["past-week", null, null, null, "UTC", "now-14d", "now-7d"],
+  ["absolute", null, "2026-11-01", null, "UTC",
+    String(Date.parse("2026-10-31T21:00:00Z")), String(Date.parse("2026-11-01T18:00:00Z"))],
 ];
 const browser = await chromium.launch({
   headless: true,
@@ -29,14 +35,26 @@ const browser = await chromium.launch({
 let failures = 0;
 try {
   await fs.mkdir(outputRoot, { recursive: true });
-  for (const [name, clock, night, expectedEnd, timezone = "America/Toronto"] of cases) {
+  for (const [name, clock, night, expectedEnd, timezone = "America/Toronto", from = "now-20y", to = "now"] of cases) {
     const context = await browser.newContext({
       viewport: name === "early-utc" || name === "evening" ? { width: 390, height: 350 } : { width: 1440, height: 700 },
       timezoneId: timezone,
     });
     try {
       const page = await context.newPage();
-      await page.clock.setFixedTime(new Date(clock));
+      if (clock) {
+        // Keep Grafana and PostgreSQL on the same simulated date for the historical cases.
+        const now = Date.parse(clock);
+        await page.clock.setFixedTime(new Date(now));
+        await page.route("**/api/ds/query*", async (route) => {
+          const data = route.request().postDataJSON();
+          for (const query of data.queries) {
+            if (!query.rawSql?.includes("statement_timestamp()")) continue;
+            query.rawSql = query.rawSql.replace("statement_timestamp()", `to_timestamp(${now} / 1000.0)`);
+          }
+          await route.continue({ postData: JSON.stringify(data) });
+        });
+      }
       let timeline;
       const errors = [];
       page.on("pageerror", (error) => errors.push(error.message));
@@ -46,7 +64,7 @@ try {
         if (body.queries?.some((query) => query.rawSql?.includes('AS "Phase"'))) timeline = request;
       });
       const params = new URLSearchParams({
-        orgId: "1", panelId: "9", from: "now-20y", to: "now",
+        orgId: "1", panelId: "9", from, to,
         timezone,
       });
       if (night) params.set("var-night", night);
@@ -65,13 +83,19 @@ try {
       assert.ok(timestamps.length >= 2, "Missing first or last sleep phase");
       const before = timestamps[0] - Number(lastQuery.from);
       const after = Number(lastQuery.to) - timestamps.at(-1);
-      // Fit the actual first and last phases. The length rounds up to whole minutes.
-      const padding = 10 * 60 * 1000;
-      assert.ok(before >= padding && before < 2 * padding + 60_000, `Unexpected leading margin: ${before} ms`);
-      assert.ok(after >= 0 && after <= padding, `Unexpected trailing margin: ${after} ms`);
       const selected = night ?? (await heading.innerText()).match(/\d{4}-\d{2}-\d{2}/)[0];
-      const end = expectedEnd ? Date.parse(expectedEnd) : timestamps.at(-1) + padding;
-      assert.equal(Number(lastQuery.to), end, "Incorrect timeline end");
+      if (name === "absolute") {
+        assert.equal(Number(lastQuery.from), Number(from), "A fixed start cannot be shifted");
+        assert.equal(Number(lastQuery.to), Number(to), "A fixed end cannot be shifted");
+      } else {
+        // The span rounds up to whole minutes. Live requests also include network latency.
+        const padding = 10 * 60 * 1000;
+        const tolerance = clock ? 0 : 15_000;
+        assert.ok(before >= padding - tolerance && before < 2 * padding + 60_000, `Unexpected leading margin: ${before} ms`);
+        assert.ok(after >= 0 && after <= padding + tolerance, `Unexpected trailing margin: ${after} ms`);
+        const end = expectedEnd ? Date.parse(expectedEnd) : timestamps.at(-1) + padding;
+        assert.ok(Math.abs(Number(lastQuery.to) - end) <= tolerance, "Incorrect timeline end");
+      }
       if (night === "2026-11-01") {
         assert.ok(Number(lastQuery.from) <= Date.parse("2026-10-31T18:00:00-04:00"), "Bedtime is clipped");
         assert.ok(Number(lastQuery.to) >= Date.parse("2026-11-01T12:00:00-05:00"), "Late wake is clipped");

@@ -373,6 +373,14 @@ Activity show up to 30 calendar dates. The short readiness trend shows up to sev
 include the end date in the dashboard's time zone. Today's reading can still change. A shorter
 absolute date range limits these charts to the dates you select.
 
+Daily trends include the first day even if the range starts at noon. A point at the start of
+the range represents that whole day's reading. Its position does not give the time of a measurement.
+
+In **Overview**, **Weekly Trends** labels each week with its Monday and the number of days
+that contributed to the average. If you select only January 1, 2027, a measured day appears
+under `2026-12-28 · 1/7`. A week without readings leaves a gap. **Steps per Day** excludes
+today, and **Weekly HRV** counts only positive readings.
+
 In **Activity**, **Recent Workouts** keeps the Oura day and shows the local date beside any
 start or end time that falls on a different date. Unnamed workouts count as **Unknown**.
 **Workout Time** counts overlapping minutes once per Oura day, just like Streamlit. A missing
@@ -395,14 +403,23 @@ five minutes for rounding. When both sequences qualify, the finer one wins. Neit
 stages past the recorded end of the session. On an existing PostgreSQL 19 installation, run
 `make migrate` after updating to apply the same rules to Grafana.
 
-With the default relative date range, the Grafana timeline fits the recorded stages of the selected
-night, with ten minutes of padding at either end when possible. An absolute dashboard range can
-override that zoom. Return to a relative range to see the whole night.
+Choose a **Night** to see its stages. Relative ranges such as **Yesterday** and **Previous month**
+fit the timeline to that night's stages, with ten minutes of padding at either end when possible.
+Dragging across the timeline changes the time range for the entire dashboard and can change
+the selected night. To restore the full night, choose a relative range and select the night again.
+If stages are unavailable, the heart rate and HRV charts can still show samples between
+the recorded bedtime and wake-up. The bedtime advice cards show the latest recommendation
+through the end of the dashboard range and the date Oura issued it.
+
 Sleep stage percentages require durations for deep, light, REM and awake. If one is missing,
 Grafana leaves the chart empty for that night. Streamlit can still show individual durations.
 Streamlit also shows the analysis version, reason, and low-battery alert when available.
 
-On Body, the breathing disturbance index uses Oura's 0 to 100 scale. [VO₂ max](https://support.ouraring.com/hc/en-us/articles/28336620578835-Cardio-Capacity-VO2-Max)
+In **Body**, check the dates on the stress cards. The latest summary, stress duration
+and recovery duration can come from three different days. An unavailable duration in
+**Stress vs Recovery** appears as `N/A`. A recorded zero appears as `00:00:00`.
+
+The breathing disturbance index uses Oura's 0 to 100 scale. [VO₂ max](https://support.ouraring.com/hc/en-us/articles/28336620578835-Cardio-Capacity-VO2-Max)
 is measured in mL/kg/min. A blank day in the resilience timeline means there is no level for that day.
 
 Streamlit pairs each latest cardiovascular age and pulse wave velocity reading with its own

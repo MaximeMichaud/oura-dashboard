@@ -10,6 +10,7 @@ import test from "node:test";
 import { pathToFileURL } from "node:url";
 import { crc32, deflateRawSync } from "node:zlib";
 import { OuraArchive } from "../web/year/archive.mjs";
+import { yearFileMessage } from "../web/year/format.mjs";
 
 const MIB = 1024 * 1024;
 const CSV = "day;type;total_sleep_duration\n2031-02-03;long_sleep;27000\n2031-02-04;long_sleep;25200\n";
@@ -137,6 +138,33 @@ test("reads only the ZIP directory and the requested entry", async () => {
 test("refuses more than one possible sleepmodel.csv", async () => {
   for (const name of [sleep.name, "App Data/SLEEPMODEL.CSV", "older/App Data/sleepmodel.csv"]) {
     await assert.rejects(open(zip([sleep, { ...sleep, name }])), /more than one sleepmodel\.csv/);
+  }
+});
+
+test("ZIP recovery keeps the chosen set of CSVs in both languages", async (t) => {
+  const Native = globalThis.DecompressionStream;
+  t.after(() => (globalThis.DecompressionStream = Native));
+  delete globalThis.DecompressionStream;
+  const set = "sleepmodel.csv + dailyactivity.csv";
+  for (const archive of [
+    "not a zip",
+    zip([sleep]).subarray(0, 60),
+    zip([sleep, sleep]),
+    zip([{ ...sleep, method: 12 }]),
+    zip([{ ...sleep, flags: 1 }]),
+    zip([sleep]),
+  ]) {
+    await assert.rejects(open(archive), (error) => {
+      for (const french of [true, false]) {
+        const single = yearFileMessage(error.message, french);
+        assert.match(single, /App Data\/sleepmodel\.csv/);
+        assert.doesNotMatch(single, /dailyactivity/);
+        const retry = yearFileMessage(error.message, french, set);
+        assert.ok(retry.endsWith(set));
+        assert.doesNotMatch(retry, /only sleepmodel|Could not read this file|Fichier illisible/i);
+      }
+      return true;
+    });
   }
 });
 

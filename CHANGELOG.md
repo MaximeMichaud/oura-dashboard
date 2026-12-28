@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+* Keep Grafana's sleep stages, steps and readiness trend on the dates you select, including **Yesterday** and **Previous month**.
+* Show the number of measured days in each week, date the stress and bedtime cards, and keep missing readings separate from zeros in [Grafana](docs/operations.md#how-to-read-the-dashboards).
+* Choose scores and steps directly in the Oura export guide. If a file fails to open, retry from the keyboard with instructions for the files you chose.
 * Read sleep and readiness scores and previous-day steps from an unpacked Oura export. [Select the CSVs together](docs/sleep-year.md#add-scores-and-steps) in the offline viewer.
 * Count overlapping workout minutes once per Oura day in Grafana. Show local dates across midnight and keep incomplete totals blank. Give steps and walking distance separate axes.
 * Include unnamed workouts in the activity table and type breakdown in both dashboards.
