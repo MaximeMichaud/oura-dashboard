@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* Stop an import if it loses its PostgreSQL lock. Retry saving a rotated OAuth token after a database outage without overwriting a newer authorization.
+* Send import values separately from SQL and limit the details PostgreSQL logs when it rejects a row.
+* Skip the public IP lookup that Streamlit used to display a server address at startup.
+* In Overview, count only days with missing readings as incomplete. List dates with at least 24 hours of reported non-wear separately, even when all readings are present.
 * Keep days without readings visible through the end of the selected period on Home. Show a one-day personal range and keep main nights with only heart or breathing rate when that measure is selected.
 * Leave gaps for negative heart rate and HRV samples in Sleep. Explain why the nightly low can differ from the chart.
 * Pick up end dates added to older multi-day tags by checking the configured tag history once a day.

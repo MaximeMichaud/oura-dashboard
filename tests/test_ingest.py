@@ -631,6 +631,14 @@ class TestUpsertBatching:
 
 class TestSyncAll:
     @staticmethod
+    def _engine():
+        from sqlalchemy.engine import Connection
+
+        engine = MagicMock()
+        engine.connect.return_value.__enter__.return_value = MagicMock(spec=Connection, invalidated=False, closed=False)
+        return engine
+
+    @staticmethod
     def _endpoint(name="ep_a"):
         from oura_ingest.endpoint import simple_endpoint
 
@@ -639,7 +647,7 @@ class TestSyncAll:
     def test_unknown_endpoint_logs_and_returns(self, caplog):
         from oura_ingest import ingest
 
-        engine, client = MagicMock(), MagicMock()
+        engine, client = self._engine(), MagicMock()
         with (
             patch.object(ingest, "ALL_ENDPOINTS", [self._endpoint("ep_a")]),
             patch.object(ingest, "sync_endpoint") as mock_sync,
@@ -654,7 +662,7 @@ class TestSyncAll:
     def test_happy_path_filters_endpoint_refreshes_view_and_touches_sentinel(self):
         from oura_ingest import ingest
 
-        engine, client = MagicMock(), MagicMock()
+        engine, client = self._engine(), MagicMock()
         ep_a, ep_b = self._endpoint("ep_a"), self._endpoint("ep_b")
         with (
             patch.object(ingest, "ALL_ENDPOINTS", [ep_a, ep_b]),
@@ -668,7 +676,7 @@ class TestSyncAll:
         assert mock_sync.call_args[0][2] is ep_b
 
         # The materialized view is refreshed concurrently after the sync.
-        refresh_conn = engine.connect.return_value.execution_options.return_value.__enter__.return_value
+        refresh_conn = engine.connect.return_value.__enter__.return_value
         sql_texts = [str(c.args[0]) for c in refresh_conn.execute.call_args_list]
         assert any("REFRESH MATERIALIZED VIEW CONCURRENTLY sleep_primary" in s for s in sql_texts)
 
@@ -684,7 +692,7 @@ class TestSyncAll:
         from oura_ingest import ingest
         from oura_ingest.ingest import TokenExpiredError
 
-        engine, client = MagicMock(), MagicMock()
+        engine, client = self._engine(), MagicMock()
         first, second = self._endpoint("ep_a"), self._endpoint("ep_b")
         with (
             patch.object(ingest, "ALL_ENDPOINTS", [first, second]),
@@ -696,11 +704,10 @@ class TestSyncAll:
             with pytest.raises(TokenExpiredError) as exc:
                 ingest.sync_all(engine, client)
 
-        sync.assert_called_once_with(engine, client, first, progress=ANY, backfill_from=None)
-        record_failure.assert_called_once_with(engine, first.name, str(exc.value), 0)
-        history.assert_called_once_with(
-            engine.begin.return_value.__enter__.return_value, first.name, 0, ANY, "error", str(exc.value)
-        )
+        session = engine.connect.return_value.__enter__.return_value
+        sync.assert_called_once_with(session, client, first, progress=ANY, backfill_from=None)
+        record_failure.assert_called_once_with(session, first.name, str(exc.value), 0)
+        history.assert_called_once_with(session, first.name, 0, ANY, "error", str(exc.value))
         sentinel.touch.assert_not_called()
         if isinstance(failure, OAuthError):
             assert "invalid_grant" in caplog.text
@@ -736,7 +743,7 @@ class TestSyncAll:
             yield {"day": None, "score": 82}
             raise rejected
 
-        engine, client = MagicMock(), MagicMock()
+        engine, client = self._engine(), MagicMock()
         client.fetch_all.return_value = interrupted()
         failed_write = IntegrityError(None, None, Exception("missing day"))
         with (
@@ -753,14 +760,14 @@ class TestSyncAll:
         assert rejected.__cause__ is failed_write
         client.fetch_all.assert_called_once()
         history.assert_called_once_with(
-            engine.begin.return_value.__enter__.return_value, "ep_a", 2, ANY, "error", str(exc.value)
+            engine.connect.return_value.__enter__.return_value, "ep_a", 2, ANY, "error", str(exc.value)
         )
         sentinel.touch.assert_not_called()
 
     def test_non_401_http_error_records_failure_then_continues_to_next_endpoint(self, caplog):
         from oura_ingest import ingest
 
-        engine, client = MagicMock(), MagicMock()
+        engine, client = self._engine(), MagicMock()
         ep_a, ep_b = self._endpoint("ep_a"), self._endpoint("ep_b")
         http_500 = requests.HTTPError("500 at /sleep?next_token=private-page", response=Mock(status_code=500))
         with (
@@ -783,7 +790,7 @@ class TestSyncAll:
     def test_http_error_without_response_is_not_token_expiry(self):
         from oura_ingest import ingest
 
-        engine, client = MagicMock(), MagicMock()
+        engine, client = self._engine(), MagicMock()
         http_none = requests.HTTPError(response=None)
         with (
             patch.object(ingest, "ALL_ENDPOINTS", [self._endpoint("ep_a")]),
@@ -799,7 +806,7 @@ class TestSyncAll:
     def test_generic_exception_records_failure_then_continues_to_next_endpoint(self):
         from oura_ingest import ingest
 
-        engine, client = MagicMock(), MagicMock()
+        engine, client = self._engine(), MagicMock()
         ep_a, ep_b = self._endpoint("ep_a"), self._endpoint("ep_b")
         with (
             patch.object(ingest, "ALL_ENDPOINTS", [ep_a, ep_b]),
@@ -823,7 +830,7 @@ class TestSyncAll:
         from oura_ingest import ingest
         from oura_ingest.endpoint import simple_endpoint
 
-        engine, client = MagicMock(), MagicMock()
+        engine, client = self._engine(), MagicMock()
         ep = simple_endpoint("ep_a", "day", lambda row: {"day": row["day"]})
         client.fetch_all.return_value = iter([{"day": "2025-01-01"}, {"day": "2025-01-02"}, {}])
         with (
@@ -844,8 +851,8 @@ class TestSyncAll:
     def test_view_refresh_failure_only_blocks_sleep_import_success(self, caplog, endpoint, complete):
         from oura_ingest import ingest
 
-        engine, client = MagicMock(), MagicMock()
-        engine.connect.return_value.execution_options.side_effect = Exception("private database details")
+        engine, client = self._engine(), MagicMock()
+        engine.connect.return_value.__enter__.return_value.execute.side_effect = Exception("private database details")
         with (
             patch.object(ingest, "ALL_ENDPOINTS", [self._endpoint(endpoint)]),
             patch.object(ingest, "sync_endpoint", return_value=1),
@@ -862,7 +869,7 @@ class TestSyncAll:
     def test_sentinel_write_failure_is_swallowed(self):
         from oura_ingest import ingest
 
-        engine, client = MagicMock(), MagicMock()
+        engine, client = self._engine(), MagicMock()
         with (
             patch.object(ingest, "ALL_ENDPOINTS", [self._endpoint("ep_a")]),
             patch.object(ingest, "sync_endpoint", return_value=1),
@@ -870,3 +877,30 @@ class TestSyncAll:
         ):
             sentinel.touch.side_effect = OSError("read-only fs")
             ingest.sync_all(engine, client)  # must not raise
+
+
+def test_missing_oauth_storage_stops_only_the_current_run(caplog):
+    from oura_ingest import ingest
+    from oura_ingest.auth import OAuthStoreUnavailable
+    from sqlalchemy.engine import Connection
+
+    engine = MagicMock()
+    session = MagicMock(spec=Connection, invalidated=False, closed=False)
+    engine.connect.return_value.__enter__.return_value = session
+    with (
+        patch.object(ingest, "ALL_ENDPOINTS", [Mock(name="first"), Mock(name="second")]),
+        patch.object(
+            ingest, "sync_endpoint", side_effect=OAuthStoreUnavailable("Could not persist OAuth state")
+        ) as sync,
+        patch.object(ingest, "_record_sync_failure") as failure,
+        patch.object(ingest, "_record_sync_history") as history,
+        patch.object(ingest, "_SENTINEL_PATH") as sentinel,
+    ):
+        assert ingest.sync_all(engine, MagicMock(), scheduled=True) is False
+    sync.assert_called_once()
+    failure.assert_called_once()
+    history.assert_called_once()
+    sentinel.touch.assert_not_called()
+    assert "oauth-setup" not in caplog.text
+    assert "OAuth" in caplog.text
+    assert "Traceback" not in caplog.text

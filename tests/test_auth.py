@@ -439,7 +439,7 @@ def test_env_token_provider_stops_if_rotated_token_cannot_be_persisted(monkeypat
 
     with pytest.raises(OAuthError, match="persist"):
         provider.get_token()
-    assert store.save_calls == 3
+    assert store.save_calls == 10
 
 
 def test_env_token_provider_requires_rotated_refresh_token_when_persisting(monkeypatch):
@@ -586,3 +586,97 @@ def test_update_env_file_keeps_written_state_when_permissions_cannot_be_changed(
     update_env_file(env_file, {"OURA_CLIENT_ID": "client-id"})
 
     assert env_file.read_text() == "# Oura OAuth\nOURA_CLIENT_ID=client-id\n"
+
+
+def _expiring_connection(monkeypatch):
+    monkeypatch.delenv("OURA_TOKEN", raising=False)
+    monkeypatch.setenv("OURA_CLIENT_ID", "client-id")
+    monkeypatch.setenv("OURA_CLIENT_SECRET", "client-secret")
+    monkeypatch.setenv("OURA_REFRESH_TOKEN", "single-use-refresh")
+    monkeypatch.setenv("OURA_ACCESS_TOKEN", "expired")
+    monkeypatch.setenv("OURA_ACCESS_TOKEN_EXPIRES_AT", "1")
+    return _JsonSession({"access_token": "replacement", "refresh_token": "rotated", "expires_in": 3600})
+
+
+def test_a_postgres_restart_must_not_require_a_second_refresh(monkeypatch):
+    delays = []
+    monkeypatch.setattr("oura_ingest.auth.time.sleep", delays.append)
+
+    class Restarting(_TokenStore):
+        def save(self, payload):
+            self.save_calls += 1
+            if sum(delays) < 12:
+                raise ConnectionError("still down")
+            self.saved = payload.copy()
+
+    session = _expiring_connection(monkeypatch)
+    store = Restarting()
+    provider = EnvTokenProvider(config=Config(), session=session, token_store=store)
+    assert provider.get_token() == "replacement"
+    assert store.saved["refresh_token"] == "rotated"
+    assert 12 <= sum(delays) < 30
+    assert session.posts == 1
+
+
+@pytest.mark.parametrize("force", [False, True])
+def test_pending_rotation_is_saved_first_when_a_database_returns(monkeypatch, force, caplog):
+    delays = []
+    monkeypatch.setattr("oura_ingest.auth.time.sleep", delays.append)
+    session = _expiring_connection(monkeypatch)
+    store = _TokenStore(save_error=ConnectionError("private-host"))
+    provider = EnvTokenProvider(config=Config(), session=session, token_store=store)
+    with pytest.raises(OAuthError, match="persist"):
+        provider.get_token()
+    assert 15 <= sum(delays) <= 30
+    assert provider.config.OURA_ACCESS_TOKEN == "expired"
+    store.save_error = None
+    assert provider.get_token(force_refresh=force) == "replacement"
+    assert session.posts == 1
+    assert store.saved["refresh_token"] == "rotated"
+    assert provider.config.OURA_REFRESH_TOKEN == "rotated"
+    for value in ("private-host", "single-use-refresh", "replacement"):
+        assert value not in caplog.text
+
+
+def test_no_refresh_with_unreadable_database_state(monkeypatch, caplog):
+    session = _expiring_connection(monkeypatch)
+    store = _TokenStore()
+    provider = EnvTokenProvider(config=Config(), session=session, token_store=store)
+    store.load_error = ConnectionError("internal-service-name")
+    with pytest.raises(OAuthError, match="read"):
+        provider.get_token()
+    assert session.posts == 0
+    assert "internal-service-name" not in caplog.text
+
+
+def test_a_new_authorization_supersedes_a_pending_write(monkeypatch):
+    from oura_ingest.auth import OAuthStateChanged
+
+    session = _expiring_connection(monkeypatch)
+    store = _TokenStore(save_error=OAuthStateChanged("state changed"))
+    provider = EnvTokenProvider(config=Config(), session=session, token_store=store)
+    with pytest.raises(OAuthStateChanged):
+        provider.get_token()
+    assert store.save_calls == 1
+    store.state = {"access_token": "later", "refresh_token": "newest", "expires_at": int(time.time()) + 7200}
+    assert provider.get_token() == "later"
+    assert provider.config.OURA_REFRESH_TOKEN == "newest"
+    assert store.save_calls == session.posts == 1
+
+
+def test_expired_pending_token_is_saved_before_refresh(monkeypatch):
+    from oura_ingest.auth import OAuthStoreUnavailable
+
+    session = _expiring_connection(monkeypatch)
+    monkeypatch.setattr("oura_ingest.auth.time.sleep", lambda _: None)
+    store = _TokenStore(save_error=ConnectionError("try again"))
+    provider = EnvTokenProvider(config=Config(), session=session, token_store=store)
+    with pytest.raises(OAuthStoreUnavailable):
+        provider.get_token()
+    store.save_error = None
+    future = int(time.time()) + 7200
+    monkeypatch.setattr("oura_ingest.auth.time.time", lambda: future)
+    session._body = {"access_token": "fresh", "refresh_token": "newest", "expires_in": 3600}
+    assert provider.get_token() == "fresh"
+    assert [post["data"]["refresh_token"] for post in session.requests] == ["single-use-refresh", "rotated"]
+    assert store.saved["refresh_token"] == "newest"

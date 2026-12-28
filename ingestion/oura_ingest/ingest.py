@@ -9,13 +9,12 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import requests
-from psycopg2.errors import CardinalityViolation
 from sqlalchemy import text
 from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.exc import DBAPIError, SQLAlchemyError, StatementError
 
 from .api_client import OuraClient, request_failure
-from .auth import OAuthError
+from .auth import OAuthError, OAuthStoreUnavailable
 from .config import cfg
 from .db import ingestion_guard
 from .endpoints import ALL_ENDPOINTS
@@ -65,8 +64,32 @@ def _validate_ident(name: str) -> str:
     return name
 
 
+class _LockLost(Exception):
+    """The PostgreSQL session that held the ingestion lock has ended."""
+
+
+@contextmanager
+def _transaction(engine: Engine | Connection, *, read_only: bool = False):
+    """Use a short transaction on the lock holder, or an independent engine for a standalone call."""
+    if not isinstance(engine, Connection):
+        with engine.connect() if read_only else engine.begin() as conn:
+            yield conn
+        return
+    # SQLAlchemy can reconnect an invalidated Connection between transactions.
+    # A new session would no longer own this run's advisory lock.
+    if engine.invalidated or engine.closed:
+        raise _LockLost
+    try:
+        with engine.begin():
+            yield engine
+    except SQLAlchemyError as exc:
+        if engine.invalidated or engine.closed:
+            raise _LockLost from exc
+        raise
+
+
 def _get_start_date(
-    engine: Engine,
+    engine: Engine | Connection,
     endpoint_name: str,
     initial_history_days: int | None = None,
     always_full_sync: bool = False,
@@ -75,7 +98,7 @@ def _get_start_date(
     """Get the start date for an endpoint: last sync date minus overlap, or HISTORY_START_DATE."""
     if always_full_sync:
         return cfg.HISTORY_START_DATE
-    with engine.connect() as conn:
+    with _transaction(engine, read_only=True) as conn:
         row = conn.execute(
             text("SELECT last_sync_date FROM sync_log WHERE endpoint = :ep"),
             {"ep": endpoint_name},
@@ -117,7 +140,12 @@ def _has_repeated_key(rows: list[dict], pk: str) -> bool:
     return False
 
 
-def _upsert_batch(engine: Engine, table: str, pk: str, rows: list[dict]) -> int:
+def _sqlstate(error: StatementError) -> str | None:
+    # Ingestion uses psycopg 3. Shared SQL integration fixtures may still use psycopg 2.
+    return getattr(error.orig, "sqlstate", None) or getattr(error.orig, "pgcode", None)
+
+
+def _upsert_batch(engine: Engine | Connection, table: str, pk: str, rows: list[dict]) -> int:
     """UPSERT a batch of rows using ON CONFLICT DO UPDATE."""
     if not rows:
         return 0
@@ -140,7 +168,7 @@ def _upsert_batch(engine: Engine, table: str, pk: str, rows: list[dict]) -> int:
     placeholders = "(" + ", ".join(["%s"] * len(cols)) + ")"
     update_list = ", ".join(f"{c} = EXCLUDED.{c}" for c in non_pk_cols)
     conflict = f" ON CONFLICT ({pk}) DO UPDATE SET {update_list}, updated_at = now()"
-    with engine.begin() as conn:
+    with _transaction(engine) as conn:
         # If the same key occurs twice, PostgreSQL rejects the bulk statement and can
         # log its full contents. Execute the rows in order in the same transaction.
         if _has_repeated_key(rows, pk):
@@ -151,14 +179,14 @@ def _upsert_batch(engine: Engine, table: str, pk: str, rows: list[dict]) -> int:
             with conn.begin_nested():
                 conn.exec_driver_sql(sql, tuple(itertools.chain.from_iterable(params)))
         except DBAPIError as exc:
-            if not isinstance(exc.orig, CardinalityViolation):
+            if _sqlstate(exc) != "21000":  # cardinality_violation
                 raise
             # PostgreSQL can also equate keys in formats outside the normal API forms.
             conn.exec_driver_sql(insert + placeholders + conflict, params)
     return len(rows)
 
 
-def _upsert(engine: Engine, table: str, pk: str, rows: list[dict]) -> int:
+def _upsert(engine: Engine | Connection, table: str, pk: str, rows: list[dict]) -> int:
     """UPSERT rows in batches."""
     if not rows:
         return 0
@@ -186,7 +214,7 @@ def _update_sync_log(conn: Connection, endpoint_name: str, count: int, sync_date
     conn.execute(text(sql), {"ep": endpoint_name, "d": cursor_date.isoformat(), "c": count})
 
 
-def _record_sync_failure(engine: Engine, endpoint_name: str, error_msg: str, count: int):
+def _record_sync_failure(engine: Engine | Connection, endpoint_name: str, error_msg: str, count: int):
     sql = (
         "INSERT INTO sync_log (endpoint, updated_at, last_error, consecutive_failures, record_count) "
         "VALUES (:ep, now(), :err, 1, :cnt) "
@@ -195,7 +223,7 @@ def _record_sync_failure(engine: Engine, endpoint_name: str, error_msg: str, cou
         "record_count = CASE WHEN sync_log.last_sync_date IS NULL THEN EXCLUDED.record_count "
         "ELSE sync_log.record_count END, updated_at = now()"
     )
-    with engine.begin() as conn:
+    with _transaction(engine) as conn:
         conn.execute(text(sql), {"ep": endpoint_name, "err": error_msg, "cnt": count})
 
 
@@ -251,10 +279,10 @@ def _transform_stream(ep, records):
         raise TransformError(ep.name, failed_count)
 
 
-def _read_days(engine: Engine, ep) -> dict[date, tuple] | None:
+def _read_days(engine: Engine | Connection, ep) -> dict[date, tuple] | None:
     """Map each stored day to its write time and measurements, or return None if the read fails."""
     try:
-        with engine.connect() as conn:
+        with _transaction(engine, read_only=True) as conn:
             rows = conn.execute(text(f"SELECT * FROM {_validate_ident(ep.table)}")).mappings().all()
     except SQLAlchemyError:
         # The summary is informative. It must never fail an import.
@@ -288,7 +316,7 @@ def _count_days(before: dict[date, tuple], after: dict[date, tuple]) -> tuple[in
 
 
 @contextmanager
-def _day_summary(engine: Engine, ep):
+def _day_summary(engine: Engine | Connection, ep):
     """Log what the enclosed sync changed, including the batches committed before a failure."""
     before = _read_days(engine, ep)
     outcome = "Incomplete import, days saved"
@@ -303,7 +331,7 @@ def _day_summary(engine: Engine, ep):
 
 
 def sync_endpoint(
-    engine: Engine,
+    engine: Engine | Connection,
     client: OuraClient,
     ep,
     *,
@@ -358,20 +386,22 @@ def sync_endpoint(
 
     # Batches commit independently, but a cursor and its successful attempt
     # must become visible together. A failed history write leaves a safe retry point.
-    with engine.begin() as conn:
+    with _transaction(engine) as conn:
         _update_sync_log(conn, ep.name, count, today)
         _record_sync_history(conn, ep.name, count, duration, "success")
     log.info("[%s] Upserted %d records in %.1fs", ep.name, count, duration)
     return count
 
 
-def _refresh_main_nights(engine: Engine) -> bool:
+def _refresh_main_nights(engine: Engine | Connection) -> bool:
     """Publish committed nights even if a subsequent request failed."""
     try:
-        with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
+        with _transaction(engine) as conn:
             conn.execute(text("REFRESH MATERIALIZED VIEW CONCURRENTLY sleep_primary"))
         log.info("Refreshed materialized view sleep_primary")
         return True
+    except _LockLost:
+        raise
     except Exception as exc:
         log.warning("Could not refresh sleep_primary view (%s)", type(exc).__name__)
         return False
@@ -404,74 +434,94 @@ def sync_all(
                 return False
 
         # The scheduler and a one-off backfill can run in separate containers.
-        if stack.enter_context(ingestion_guard(engine)) is None:
+        session = stack.enter_context(ingestion_guard(engine))
+        if session is None:
             log.warning("Another ingestion process is syncing this database, skipping this run")
             return False
 
-        total = 0
-        includes_sleep = any(ep.name == "sleep" for ep in endpoints)
-        successful_endpoints = 0
-        for ep in endpoints:
-            if stop_requested.is_set():
-                break
-            progress = _SyncProgress()
-            summarize = ep.name == _DAY_SUMMARY_ENDPOINT and not scheduled
+        try:
+            return _sync_locked(session, client, endpoints, backfill_from, scheduled)
+        except _LockLost:
+            log.error("PostgreSQL ingestion lock lost. Stopping this import. Retry after the database recovers.")
+            return False
+
+
+def _sync_locked(
+    engine: Connection, client: OuraClient, endpoints, backfill_from: date | None, scheduled: bool
+) -> bool:
+    total = 0
+    includes_sleep = any(ep.name == "sleep" for ep in endpoints)
+    successful_endpoints = 0
+    for ep in endpoints:
+        if stop_requested.is_set():
+            if includes_sleep and successful_endpoints:
+                _refresh_main_nights(engine)
+            log.info("Stopped before %s after %d completed collections", ep.name, successful_endpoints)
+            return False
+        progress = _SyncProgress()
+        summarize = ep.name == _DAY_SUMMARY_ENDPOINT and not scheduled
+        try:
+            with _day_summary(engine, ep) if summarize else nullcontext():
+                total += sync_endpoint(engine, client, ep, progress=progress, backfill_from=backfill_from)
+            successful_endpoints += 1
+        except _LockLost:
+            raise
+        except Exception as e:
+            auth_error = None
+            if isinstance(e, OAuthStoreUnavailable):
+                log.error("[%s] %s. Stopping this import.", ep.name, e)
+            elif isinstance(e, OAuthError):
+                auth_error = "Oura OAuth token refresh failed"
+                log.critical("%s (%s). Stopping all syncs; re-run 'make oauth-setup'.", auth_error, e)
+            elif isinstance(e, requests.HTTPError) and e.response is not None and e.response.status_code == 401:
+                auth_error = "Oura API token is invalid or expired (401)"
+                log.critical("%s. Stopping all syncs.", auth_error)
+
+            # A database exception can include every parameter in the batch and the rejected health record.
+            if isinstance(e, StatementError):
+                state = _sqlstate(e)
+                code = f", SQLSTATE {state}" if state else ""
+                message = f"Database write failed ({type(e).__name__}{code})"
+            elif isinstance(e, requests.RequestException):
+                message = auth_error or request_failure(e)
+            else:
+                message = auth_error or str(e)
+            count = progress.committed_rows
+            total += count
+            duration = progress.elapsed()
             try:
-                with _day_summary(engine, ep) if summarize else nullcontext():
-                    total += sync_endpoint(engine, client, ep, progress=progress, backfill_from=backfill_from)
-                successful_endpoints += 1
-            except Exception as e:
-                auth_error = None
-                if isinstance(e, OAuthError):
-                    auth_error = "Oura OAuth token refresh failed"
-                    log.critical("%s (%s). Stopping all syncs; re-run 'make oauth-setup'.", auth_error, e)
-                elif isinstance(e, requests.HTTPError) and e.response is not None and e.response.status_code == 401:
-                    auth_error = "Oura API token is invalid or expired (401)"
-                    log.critical("%s. Stopping all syncs.", auth_error)
+                _record_sync_failure(engine, ep.name, message, count)
+                with _transaction(engine) as conn:
+                    _record_sync_history(conn, ep.name, count, duration, "error", message)
+            except SQLAlchemyError:
+                if not auth_error:
+                    raise
+                log.error("[%s] Could not record the authentication failure (database unavailable)", ep.name)
+            if auth_error or isinstance(e, (StopRequested, OAuthStoreUnavailable)):
+                if total and includes_sleep:
+                    _refresh_main_nights(engine)
+                if isinstance(e, OAuthStoreUnavailable):
+                    return False
+                if isinstance(e, StopRequested):
+                    log.info("[%s] Stopped after saving %d records", ep.name, count)
+                    return False
+                raise TokenExpiredError(auth_error) from e
+            if isinstance(e, (TransformError, StatementError, requests.RequestException)) or isinstance(
+                e.__cause__, StatementError
+            ):
+                log.error("[%s] Sync failed: %s", ep.name, message)
+            else:
+                log.error("[%s] Sync failed", ep.name, exc_info=True)
 
-                # A database exception can include every parameter in the batch and the rejected health record.
-                if isinstance(e, StatementError):
-                    state = getattr(e.orig, "pgcode", None)
-                    code = f", SQLSTATE {state}" if state else ""
-                    message = f"Database write failed ({type(e).__name__}{code})"
-                elif isinstance(e, requests.RequestException):
-                    message = auth_error or request_failure(e)
-                else:
-                    message = auth_error or str(e)
-                count = progress.committed_rows
-                total += count
-                duration = progress.elapsed()
-                try:
-                    _record_sync_failure(engine, ep.name, message, count)
-                    with engine.begin() as conn:
-                        _record_sync_history(conn, ep.name, count, duration, "error", message)
-                except SQLAlchemyError:
-                    if not auth_error:
-                        raise
-                    log.exception("[%s] Could not record the authentication failure", ep.name)
-                if auth_error or isinstance(e, StopRequested):
-                    if total and includes_sleep:
-                        _refresh_main_nights(engine)
-                    if isinstance(e, StopRequested):
-                        log.info("[%s] Stopped after saving %d records", ep.name, count)
-                        return False
-                    raise TokenExpiredError(auth_error) from e
-                if isinstance(e, (TransformError, StatementError, requests.RequestException)) or isinstance(
-                    e.__cause__, StatementError
-                ):
-                    log.error("[%s] Sync failed: %s", ep.name, message)
-                else:
-                    log.error("[%s] Sync failed", ep.name, exc_info=True)
+    # Keep refreshing on every run so even a targeted sync can repair an earlier failure.
+    view_ready = _refresh_main_nights(engine) or not includes_sleep
 
-        # Keep refreshing on every run so even a targeted sync can repair an earlier failure.
-        view_ready = _refresh_main_nights(engine) or not includes_sleep
+    # A failed run must not make the ingestion healthcheck look fresh.
+    if successful_endpoints:
+        try:
+            _SENTINEL_PATH.touch()
+        except OSError:
+            log.debug("Could not write sentinel file %s", _SENTINEL_PATH)
 
-        # A failed run must not make the ingestion healthcheck look fresh.
-        if successful_endpoints:
-            try:
-                _SENTINEL_PATH.touch()
-            except OSError:
-                log.debug("Could not write sentinel file %s", _SENTINEL_PATH)
-
-        log.info("Sync complete - endpoints=%d/%d, committed_rows=%d", successful_endpoints, len(endpoints), total)
-        return successful_endpoints == len(endpoints) and view_ready
+    log.info("Sync complete - endpoints=%d/%d, committed_rows=%d", successful_endpoints, len(endpoints), total)
+    return successful_endpoints == len(endpoints) and view_ready

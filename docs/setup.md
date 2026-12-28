@@ -201,6 +201,13 @@ Rotated tokens are never written back to the repository or stored as plaintext i
 ingestion is the only process allowed to rotate this token, preventing Streamlit from consuming the same token during a
 temporary database outage.
 
+If PostgreSQL goes offline during a refresh, **leave the scheduled importer running**
+while you bring the database back. It retries the save for about 24 seconds when connection
+attempts fail immediately. If the outage lasts longer, it keeps the replacement in memory
+and tries to save it before its next request to Oura. A newer authorization takes precedence.
+An interrupted process or a failed one-off command can lose an unsaved token. If Oura
+rejects the token on the next run, repeat `make oauth-setup` and recreate the importer.
+
 If you are not using Docker for setup, install the ingestion dependencies first, then run the helper.
 
 ```bash
@@ -240,13 +247,17 @@ docker build -t oura-streamlit ./streamlit
 docker run --rm -p 127.0.0.1:8502:8501 oura-streamlit
 ```
 
+Open [Streamlit on port 8502](http://127.0.0.1:8502). The app skips Streamlit's startup
+banner because generating its external URL would contact a public IP lookup service.
+Usage statistics are disabled.
+
 Check **Timezone** in the sidebar after opening your files or connecting. It sets the boundary
 for today. The app starts with the browser's zone when available, unless the server sets
 `USER_TIMEZONE` or you have already selected a zone. You can change it without reconnecting.
 
 For **Live connection**, [Gen3 and newer rings require an active Oura Membership](https://support.ouraring.com/hc/en-us/articles/4415266939155-The-Oura-API).
 [Register an Oura application](#authorize-oura) with the same redirect URI
-and scopes. Open [Streamlit on port 8502](http://127.0.0.1:8502). On **Connect your Oura Ring**, enter your
+and scopes. On **Connect your Oura Ring**, enter your
 client ID and choose **Authorize in Oura**. After approval, copy the **entire callback URL**, including `code` and `state`,
 even if the browser cannot reach localhost. Paste it back in the original Streamlit session. Enter the
 client secret if the server has none configured. A code alone cannot identify the originating session.

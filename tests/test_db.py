@@ -43,7 +43,7 @@ class TestInstalledPostgresDriver:
 
         engine = create_engine(Config().database_url)
         try:
-            assert engine.dialect.dbapi.__name__ == "psycopg2"
+            assert engine.dialect.dbapi.__name__ == "psycopg"
         finally:
             engine.dispose()
 
@@ -67,7 +67,7 @@ class TestWaitForDb:
         mock_engine.connect.return_value.__enter__ = Mock(return_value=mock_conn)
         mock_engine.connect.return_value.__exit__ = Mock(return_value=False)
 
-        with patch("oura_ingest.db.create_engine", return_value=mock_engine):
+        with patch("oura_ingest.db._engine", return_value=mock_engine):
             from oura_ingest.db import wait_for_db
 
             result = wait_for_db(retries=3, delay=0)
@@ -90,7 +90,7 @@ class TestWaitForDb:
             good_ctx,
         ]
 
-        with patch("oura_ingest.db.create_engine", return_value=mock_engine):
+        with patch("oura_ingest.db._engine", return_value=mock_engine):
             from oura_ingest.db import wait_for_db
 
             result = wait_for_db(retries=3, delay=0)
@@ -103,7 +103,7 @@ class TestWaitForDb:
         mock_engine.connect.side_effect = Exception("db down")
 
         with (
-            patch("oura_ingest.db.create_engine", return_value=mock_engine),
+            patch("oura_ingest.db._engine", return_value=mock_engine),
             pytest.raises(RuntimeError, match="not available"),
         ):
             from oura_ingest.db import wait_for_db
@@ -118,7 +118,7 @@ class TestWaitForDb:
             stop_requested.set()
             raise ConnectionError("server not ready")
 
-        with patch("oura_ingest.db.create_engine") as factory:
+        with patch("oura_ingest.db._engine") as factory:
             factory.return_value.connect.side_effect = unavailable
             try:
                 with pytest.raises(StopRequested):

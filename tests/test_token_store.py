@@ -9,6 +9,9 @@ class _Result:
     def __init__(self, scalar):
         self.scalar = scalar
 
+    def scalar_one(self):
+        return self.scalar
+
     def scalar_one_or_none(self):
         return self.scalar
 
@@ -20,6 +23,10 @@ class _Connection:
 
     def execute(self, statement, parameters):
         self.executions.append((str(statement), parameters))
+        if "RETURNING encrypted_payload" in str(statement):
+            return _Result(b"new cipher")
+        if "SELECT encrypted_payload" in str(statement) and self.scalar is not None:
+            return _Result(b"stored cipher")
         return _Result(self.scalar)
 
 
@@ -52,9 +59,9 @@ def test_load_returns_none_when_provider_has_no_state():
     assert engine.connect_calls == 1
     assert engine.begin_calls == 0
     statement, parameters = engine.connection.executions[0]
-    assert "pgp_sym_decrypt(encrypted_payload, :key)" in statement
+    assert "SELECT encrypted_payload" in statement
     assert "WHERE provider = :provider" in statement
-    assert parameters == {"key": "encryption-key", "provider": "test-provider"}
+    assert parameters == {"provider": "test-provider"}
 
 
 def test_load_returns_decrypted_object_state():
@@ -67,6 +74,9 @@ def test_load_returns_decrypted_object_state():
     engine = _Engine(json.dumps(state))
 
     assert PostgresOAuthTokenStore(engine, "encryption-key").load() == state
+    statement, parameters = engine.connection.executions[1]
+    assert "pgp_sym_decrypt(:encrypted, :key)" in statement
+    assert parameters == {"key": "encryption-key", "encrypted": b"stored cipher"}
 
 
 @pytest.mark.parametrize("persisted_value", ["[]", '"access-token"', "null"])
@@ -84,7 +94,7 @@ def test_load_surfaces_corrupted_json():
         store.load()
 
 
-def test_save_upserts_parameterized_encrypted_state_in_a_transaction():
+def test_save_inserts_parameterized_encrypted_state_in_a_transaction():
     engine = _Engine()
     store = PostgresOAuthTokenStore(engine, "encryption-key", provider="test-provider")
     state = {
@@ -100,7 +110,7 @@ def test_save_upserts_parameterized_encrypted_state_in_a_transaction():
     assert engine.begin_calls == 1
     statement, parameters = engine.connection.executions[0]
     assert "pgp_sym_encrypt(:payload, :key, 'cipher-algo=aes256')" in statement
-    assert "ON CONFLICT (provider) DO UPDATE" in statement
+    assert "ON CONFLICT (provider) DO NOTHING" in statement
     assert parameters == {
         "provider": "test-provider",
         "payload": json.dumps(state, separators=(",", ":")),

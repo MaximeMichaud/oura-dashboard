@@ -17,14 +17,22 @@ from .config import Config, cfg
 
 AUTHORIZE_URL = "https://cloud.ouraring.com/oauth/authorize"
 TOKEN_URL = "https://api.ouraring.com/oauth/token"
-TOKEN_STORE_SAVE_ATTEMPTS = 3
-TOKEN_STORE_SAVE_RETRY_DELAY_SECONDS = 0.25
+TOKEN_STORE_RETRY_DELAYS = (0.25, 0.5, 1, 2, 4, 4, 4, 4, 4)
+TOKEN_STORE_RETRY_WINDOW = 25
 
 log = logging.getLogger(__name__)
 
 
 class OAuthError(Exception):
     """Raised when an OAuth token exchange or refresh fails."""
+
+
+class OAuthStoreUnavailable(OAuthError):
+    """The current import cannot use or persist the OAuth state safely."""
+
+
+class OAuthStateChanged(OAuthStoreUnavailable):
+    """Another importer has already committed a different authorization."""
 
 
 class OAuthTokenStore(Protocol):
@@ -66,6 +74,7 @@ class EnvTokenProvider:
         self.session = session or requests.Session()
         self.token_store = token_store
         self._legacy_token_rejected = False
+        self._pending_token: OAuthToken | None = None
         if self.token_store is not None:
             self._restore_persisted_token()
 
@@ -74,6 +83,16 @@ class EnvTokenProvider:
         return self.config.has_oauth_refresh
 
     def get_token(self, force_refresh: bool = False) -> str:
+        # A refresh token can be spent only once. A failed write must be retried
+        # before another outbound request, even after an entire scheduled cycle.
+        if self._pending_token is not None:
+            token = self._pending_token
+            self._persist_rotated_token(token)
+            self._store_in_process(token)
+            if self._cached_access_token_is_valid():
+                return token.access_token
+            force_refresh = False
+
         # A forced refresh means the token we last handed out was rejected (401).
         # When a legacy token is configured it is always served first, so it is
         # the one that just failed; demote it (only when OAuth can take over) so
@@ -121,19 +140,22 @@ class EnvTokenProvider:
             "expires_at": token.expires_at,
             "scope": token.scope,
         }
-        for attempt in range(1, TOKEN_STORE_SAVE_ATTEMPTS + 1):
+        self._pending_token = token
+        deadline = time.monotonic() + TOKEN_STORE_RETRY_WINDOW
+        for delay in (*TOKEN_STORE_RETRY_DELAYS, 0):
             try:
                 self.token_store.save(payload)
+            except OAuthStateChanged:
+                self._pending_token = None
+                raise
+            except Exception:
+                if not delay or time.monotonic() + delay > deadline:
+                    raise OAuthStoreUnavailable("Could not persist the rotated OAuth token") from None
+                log.warning("Could not persist the rotated OAuth token. Retrying in %g seconds.", delay)
+                time.sleep(delay)
+            else:
+                self._pending_token = None
                 return
-            except Exception as exc:
-                if attempt == TOKEN_STORE_SAVE_ATTEMPTS:
-                    raise OAuthError("Could not persist the rotated OAuth token") from exc
-                log.warning(
-                    "Could not persist the rotated OAuth token; retrying (%d/%d)",
-                    attempt,
-                    TOKEN_STORE_SAVE_ATTEMPTS,
-                )
-                time.sleep(TOKEN_STORE_SAVE_RETRY_DELAY_SECONDS * attempt)
 
     def _cached_access_token_is_valid(self) -> bool:
         return self.config.has_valid_access_token
@@ -141,9 +163,11 @@ class EnvTokenProvider:
     def _restore_persisted_token(self) -> None:
         try:
             state = self.token_store.load()
-        except Exception as exc:
-            log.warning("Could not decrypt persisted OAuth state; using configured OAuth bootstrap", exc_info=exc)
+        except ValueError:
+            log.warning("Could not decrypt persisted OAuth state. Using configured OAuth bootstrap.")
             return
+        except Exception:
+            raise OAuthStoreUnavailable("Could not read persisted OAuth state") from None
         if not state:
             return
 

@@ -250,7 +250,7 @@ skips that session and saves the valid ones. The run still reports an error and 
 the previous sync date so the next attempt can pick up the corrected session.
 
 An interrupted run can report `Incomplete import, days saved` for the batches that reached the database.
-Check the preceding error before retrying. The scheduled service and runs skipped because another import
+Check the errors around that line before retrying. The scheduled service and runs skipped because another import
 holds the lock omit this summary. With `LOG_LEVEL=WARNING`, the normal summary is hidden.
 
 ### Historical backfills
@@ -275,6 +275,25 @@ Only one ingestion process can sync a database at a time. Wait for an active syn
 Backfills use the same exit codes as any other `--once` run. An empty response can still be successful.
 Use at most one `--endpoint` per command. Committed batches survive an interruption. Repeat the same command to update those rows and
 finish the range. The cursor advances only after a successful import.
+
+### If PostgreSQL disconnects during an import
+
+The importer writes each batch on the PostgreSQL session that holds the import lock.
+If that session disappears, the run stops. The old process cannot resume writing
+measurements on a new connection after another importer takes over. Already committed
+batches stay in the database. The next successful import also refreshes the main nights.
+
+The importer allows five seconds to connect and up to 20 seconds per database operation
+on an established connection. These limits apply separately to each attempt. After
+a database failure the service tries again at its next scheduled run. For a manual
+import, restore PostgreSQL and repeat the command. Check [OAuth recovery](setup.md#authorize-oura)
+if a refresh was in progress.
+
+Keep container logs private. The importer sends SQL and its values separately and
+disables logging of error parameters on its connections. With the default Compose role
+it also suppresses rejected row details in the PostgreSQL log. A restricted database
+role may lack permission to change those settings. Older logs, other clients and
+custom database logging can still contain private data.
 
 ### Five-minute activity
 

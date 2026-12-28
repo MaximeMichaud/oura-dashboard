@@ -24,7 +24,7 @@ Run `./oura --help` or `./oura export --help` for the installed version.
 | --- | --- | --- |
 | Did the imports finish and is the ring sending data? | `./oura status --strict` | Issues by collection and the latest sensor and main sleep dates |
 | What has arrived so far today? | `./oura today` | One provisional row. Missing values stay blank even if yesterday has a score |
-| Which dates need a closer look? | `./oura gaps --days 90` | Missing readings, dates without a main sleep and days with 24 hours of reported non-wear |
+| Which dates need a closer look? | `./oura gaps --days 90` | Missing readings, dates without a main sleep and days with at least 24 hours of reported non-wear |
 | What did the dashboard record each day? | `./oura nights --days 14 --format csv` | All 14 dates, including empty ones, with scores, steps, sleep seconds and HRV in ms |
 | What changed this week? | `./oura week --hrv-history` | Last seven completed days against the previous seven, with counts per measure |
 | Can I choose two trips of different lengths? | `./oura compare --first 2026-02-01 2026-02-08 --second 2026-04-12 2026-04-21` | Two averages and their difference for each measure |
@@ -41,9 +41,15 @@ Each period can cover 1 to 366 days.
 ## Read the numbers
 
 * Each day has at most one primary night. A sleep score can arrive before its detailed night.
-  `main_session` records whether a main night exists. `off_all_day` can be unknown.
-* Missing data stays empty in CSV and `null` in JSON. A recorded zero steps counts.
-  Sleep duration and HRV must be positive to count. Each average has its own denominator.
+  `main_session` records whether a main night exists. `off_all_day` is true when Oura reports
+  at least 86,400 seconds of non-wear and unknown when the duration is missing. The threshold
+  stays at 24 hours even on a 23- or 25-hour day. A date with all readings and
+  `off_all_day` set to true appears in `gaps` with an empty `missing` list. It still
+  triggers exit code 5 with `--fail-on-gaps`.
+* Missing data stays empty in CSV and `null` in JSON. For `today`, `nights` and `gaps`, a recorded
+  zero for steps, sleep score or readiness score counts as a reading. Sleep duration and HRV
+  must be positive. The [annual report](sleep-year.md) accepts scores from 1 to 100.
+  Each average in `week` and `compare` uses the number of days with that reading.
 * `week` and `compare` show the second average minus the first. Tables and HTML round sleep averages
   directly to minutes and compare those minutes. JSON reports `sleep_seconds` at whole-second precision.
   For HRV, each format subtracts the unrounded averages and rounds the change to 0.1 ms.
@@ -51,7 +57,8 @@ Each period can cover 1 to 366 days.
   When nights are too sparse the difference is still shown. JSON adds `hrv_variation` with the
   status, the number of earlier comparisons and the reference in milliseconds, if available.
 * Use `--json` on any command except `year`, which writes HTML only. Comparisons give an object with `first`, `second` and `rows`.
-  `today`, `nights` and `gaps` give `start`, `end` and `rows`. `export` gives an array of records.
+  `today`, `nights` and `gaps` give `start`, `end` and `rows`. The `today` response also includes
+  `"provisional": true`. `export` gives an array of records.
 
 ## Save your sleep year
 
@@ -159,7 +166,9 @@ for a partial result, including `waiting` during the first 48 hours without a se
 | `sleep_view_pending` | At least one main sleep date, session ID or duration differs between imported and displayed nights through today. |
 
 While the importer is running, `sleep_view_pending` can briefly be true. If it stays true after a sync,
-look for `sleep_primary` in `docker compose logs ingestion`. The [next import](operations.md#cli-flags)
+check `docker compose logs ingestion` for a `sleep_primary` error or a lost database connection.
+A disconnected importer may have been unable to record its failure in `sync_log`.
+The [next import](operations.md#cli-flags)
 tries to refresh the view. This check does not compare every reading within a night.
 
 The ring state is `unknown` if either sensor import is missing, late, dated in the future or failing.

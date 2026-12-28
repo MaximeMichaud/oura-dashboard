@@ -383,8 +383,10 @@ class TestBackfill:
     @pytest.fixture
     def run_cli(self, monkeypatch):
         from oura_ingest import cli, ingest
+        from sqlalchemy.engine import Connection
 
         engine, client = MagicMock(), MagicMock()
+        engine.connect.return_value.__enter__.return_value = MagicMock(spec=Connection, invalidated=False, closed=False)
         monkeypatch.setattr(cli.cfg, "local_date", lambda: date(2025, 4, 1))
         monkeypatch.setattr(cli.cfg, "validate", MagicMock())
         monkeypatch.setattr(cli, "wait_for_db", MagicMock(return_value=engine))
@@ -697,3 +699,57 @@ class TestScheduler:
             mock_sync.side_effect = TokenExpiredError("expired mid-run")
             job()
             fake_stop.set.assert_called_once()
+
+
+@pytest.mark.parametrize("mode", ["once", "check", "service"])
+@pytest.mark.parametrize("stage", ["read", "startup", "write"])
+def test_a_database_failure_does_not_print_query_values_or_cancel_later_imports(
+    mode, stage, monkeypatch, caplog, capsys
+):
+    from oura_ingest import cli, reconcile
+    from oura_ingest.auth import OAuthStoreUnavailable
+    from oura_ingest.db import DatabaseNotReady
+    from sqlalchemy.exc import OperationalError
+
+    args = {"once": ["--once"], "check": ["--endpoint", "workout", "--check-missing-from", "2025-01-01"], "service": []}
+    monkeypatch.setattr("sys.argv", ["cli", *args[mode]])
+    engine, client = MagicMock(), MagicMock()
+    stop = MagicMock()
+    stop.is_set.return_value = True
+    monkeypatch.setattr(cli.signal, "signal", MagicMock())
+    monkeypatch.setattr(cli, "_stop", stop)
+    monkeypatch.setattr(cli, "cfg", MagicMock(SYNC_INTERVAL_MINUTES=30))
+    monkeypatch.setattr(cli.cfg, "local_date", lambda: date(2026, 12, 28))
+    monkeypatch.setattr(cli, "wait_for_db", MagicMock(return_value=engine))
+    monkeypatch.setattr(cli, "OuraClient", MagicMock(return_value=client))
+    monkeypatch.setattr(cli, "EnvTokenProvider", MagicMock())
+    monkeypatch.setattr(cli, "schedule", MagicMock())
+    sync = MagicMock(return_value=True)
+    monkeypatch.setattr(cli, "sync_all", sync)
+    monkeypatch.setattr(reconcile, "check_missing", sync)
+    private = "private diagnostic"
+    if stage == "startup":
+        cli.wait_for_db.side_effect = [DatabaseNotReady(private), engine]
+    elif stage == "read":
+        cli.EnvTokenProvider.side_effect = [OAuthStoreUnavailable("Could not read persisted OAuth state"), MagicMock()]
+    else:
+        sync.side_effect = [OperationalError("private statement", {}, Exception(private)), True]
+
+    if mode == "service":
+        cli.main()
+        job = cli.schedule.every.return_value.minutes.do.call_args.args[0]
+        job()
+        assert sync.call_count == (2 if stage == "write" else 1)
+        stop.set.assert_not_called()
+        assert "next scheduled sync" in caplog.text
+    else:
+        with pytest.raises(SystemExit) as stopped:
+            cli.main()
+        assert stopped.value.code == 1
+        cli.schedule.every.assert_not_called()
+    assert any(record.levelname == "ERROR" for record in caplog.records)
+    assert "oauth-setup" not in caplog.text
+    assert private not in caplog.text
+    assert "private statement" not in caplog.text
+    assert "Traceback" not in caplog.text
+    assert not capsys.readouterr().out

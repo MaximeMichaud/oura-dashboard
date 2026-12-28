@@ -8,7 +8,6 @@ import signal
 import sys
 import time
 from datetime import date, timedelta
-from functools import partial
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -16,6 +15,7 @@ from urllib.parse import urlsplit
 from .auth import (
     EnvTokenProvider,
     OAuthError,
+    OAuthStoreUnavailable,
     build_authorization_url,
     exchange_authorization_code,
     extract_authorization_code,
@@ -293,68 +293,71 @@ def main():
     cfg.validate()
 
     log.info("Oura ingestion starting")
-    try:
-        engine = wait_for_db()
-    except StopRequested:
-        log.info("Stopped while waiting for PostgreSQL")
-        if args.once or check_from is not None:
-            raise SystemExit(1) from None
-        return
-    token_store = None
-    oauth_client = (cfg.OURA_CLIENT_ID, cfg.OURA_CLIENT_SECRET)
-    if all(isinstance(value, str) and value for value in oauth_client):
-        from .token_store import PostgresOAuthTokenStore
+    # Keep database imports out of the standalone OAuth setup path.
+    from sqlalchemy.exc import SQLAlchemyError
 
-        token_store = PostgresOAuthTokenStore(engine, cfg.OURA_CLIENT_SECRET)
-    try:
-        client = OuraClient(token_provider=EnvTokenProvider(config=cfg, token_store=token_store))
-    except OAuthError as exc:
-        log.critical("Could not initialize persisted OAuth state: %s", exc)
-        if args.once or check_from is not None:
-            raise SystemExit(1) from exc
-        return
+    from .db import DatabaseNotReady
 
-    if check_from is not None:
-        from .reconcile import check_missing
+    manual = args.once or check_from is not None
+    engine = client = None
 
-        raise SystemExit(0 if check_missing(engine, client, endpoint, check_from) else 1)
+    def run():
+        nonlocal engine, client
+        if engine is None:
+            engine = wait_for_db()
+        if client is None:
+            token_store = None
+            oauth_client = (cfg.OURA_CLIENT_ID, cfg.OURA_CLIENT_SECRET)
+            if all(isinstance(value, str) and value for value in oauth_client):
+                from .token_store import PostgresOAuthTokenStore
 
-    # Only an on-demand run summarizes the days it changed.
-    sync = sync_all if args.once else partial(sync_all, scheduled=True)
+                token_store = PostgresOAuthTokenStore(engine, cfg.OURA_CLIENT_SECRET)
+            client = OuraClient(token_provider=EnvTokenProvider(config=cfg, token_store=token_store))
 
-    # Initial sync
-    log.info("Running initial sync...")
-    try:
-        success = sync(engine, client, only_endpoint=endpoint, backfill_from=backfill_from)
-    except TokenExpiredError:
-        log.critical("Exiting due to invalid Oura token. Refresh your OURA_TOKEN and restart.")
+        if check_from is not None:
+            from .reconcile import check_missing
+
+            return check_missing(engine, client, endpoint, check_from)
         if args.once:
-            raise SystemExit(1)
-        return
+            return sync_all(engine, client, only_endpoint=endpoint, backfill_from=backfill_from)
+        return sync_all(engine, client, only_endpoint=endpoint, scheduled=True)
 
+    def try_run():
+        try:
+            return run()
+        except StopRequested:
+            log.info("Stopped while waiting for PostgreSQL")
+        except (SQLAlchemyError, OAuthStoreUnavailable, DatabaseNotReady) as exc:
+            # Keep the client, including a pending OAuth save, for the next run.
+            # Never print the statement, arguments or connection details.
+            retry = "" if manual else " Will retry at the next scheduled sync."
+            log.error("Database unavailable (%s).%s", type(exc).__name__, retry)
+            return False
+        except OAuthError as exc:
+            log.critical("Could not initialize persisted OAuth state: %s", exc)
+        except TokenExpiredError:
+            log.critical("Oura token expired. Stopping ingestion.")
+        return None
+
+    log.info("Running initial sync...")
+    success = try_run()
+    if check_from is not None:
+        raise SystemExit(0 if success else 1)
     if args.once:
         if not success:
             raise SystemExit(1)
-        log.info("--once flag set, exiting after initial sync")
         return
-
-    # Keep database imports out of the standalone OAuth setup path.
-    from sqlalchemy.exc import InterfaceError, OperationalError
-    from sqlalchemy.exc import TimeoutError as PoolTimeout
+    if success is None:
+        return
 
     interval = cfg.SYNC_INTERVAL_MINUTES
     log.info("Scheduling sync every %d minutes", interval)
 
-    def _safe_sync():
-        try:
-            sync(engine, client, only_endpoint=endpoint)
-        except TokenExpiredError:
-            log.critical("Oura token expired during scheduled sync. Stopping scheduler.")
+    def scheduled_sync():
+        if try_run() is None:
             _stop.set()
-        except (InterfaceError, OperationalError, PoolTimeout) as exc:
-            log.error("Database unavailable (%s). Will retry at the next scheduled sync.", type(exc).__name__)
 
-    schedule.every(interval).minutes.do(_safe_sync)
+    schedule.every(interval).minutes.do(scheduled_sync)
 
     while not _stop.is_set():
         schedule.run_pending()

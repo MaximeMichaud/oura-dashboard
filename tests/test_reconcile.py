@@ -316,7 +316,10 @@ class TestRealDb:
                         ],
                     )
                     conn.execute(
-                        text("INSERT INTO sync_log (endpoint, last_sync_date, updated_at) VALUES (:ep, :day, :day)"),
+                        text(
+                            "INSERT INTO sync_log (endpoint, last_sync_date, updated_at) "
+                            "VALUES (:ep, :day, CAST(:day AS date))"
+                        ),
                         {"ep": endpoint, "day": "2026-11-02"},
                     )
             yield engine

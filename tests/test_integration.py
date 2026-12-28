@@ -533,7 +533,7 @@ class TestSleepPrimaryView:
             conn.exec_driver_sql("CREATE VIEW custom_report AS SELECT id FROM sleep_primary")
             with pytest.raises(DBAPIError) as blocked, conn.begin_nested():
                 conn.execute(migration)
-            assert blocked.value.orig.pgcode == "2BP01"
+            assert (getattr(blocked.value.orig, "sqlstate", None) or blocked.value.orig.pgcode) == "2BP01"
             assert "custom_report" in blocked.value.orig.diag.message_detail
             assert "recreate" in blocked.value.orig.diag.message_hint
             assert conn.exec_driver_sql("SELECT id FROM custom_report").scalar_one() == prior
@@ -867,7 +867,7 @@ class TestUpsertBatchRealDb:
         rows.append({"day": None, "score": 90})
         with pytest.raises(DBAPIError) as error:
             _upsert_batch(pg_engine, upsert_table, "day", rows)
-        assert error.value.orig.pgcode == "23502"  # NOT NULL violation
+        assert (getattr(error.value.orig, "sqlstate", None) or error.value.orig.pgcode) == "23502"  # NOT NULL violation
         with pg_engine.connect() as conn:
             assert conn.scalar(text(f"SELECT count(*) FROM {upsert_table}")) == 0
 
@@ -1105,3 +1105,94 @@ class TestUpsertBatchRealDb:
         # to distinguish an absent field from an explicit NULL.
         assert after.heart_rate is None
         assert after.hrv is None
+
+
+@pytest.mark.parametrize("phase", ["first_response", "second_batch", "empty_response"])
+def test_lost_import_session_never_overwrites_a_newer_import(sleep_import, monkeypatch, caplog, phase):
+    """While the first API call waits, another importer can take over after a restart."""
+    import threading
+    from unittest.mock import Mock
+
+    from oura_ingest import db, ingest
+
+    engine, client = sleep_import
+    acquired = []
+    requests = []
+    handover = []
+    day = "2026-12-31"
+    current = {"id": "latest", "day": day, "type": "long_sleep", "total_sleep_duration": 27000}
+    older = dict(current, total_sleep_duration=20000)
+
+    def locked(conn, cursor, statement, *args):
+        if statement == str(db.SYNC_LOCK):
+            acquired.append(cursor.connection.info.backend_pid)
+
+    def fetch(collection, *args, **kwargs):
+        requests.append(collection)
+        if collection != "sleep":
+            return
+        if phase == "second_batch":
+            yield dict(current, id="committed", day="2026-12-30")
+        # Disconnect only this test's session. No dangling transaction may wait on the HTTP response.
+        with engine.connect() as control:
+            pid = acquired[0]
+            assert control.scalar(text("SELECT state FROM pg_stat_activity WHERE pid=:pid"), {"pid": pid}) == "idle"
+            assert control.scalar(text("SELECT pg_terminate_backend(:pid, 5000)"), {"pid": pid})
+        other = Mock()
+        other.fetch_all.return_value = iter([current])
+        with monkeypatch.context() as replacement:
+            replacement.setattr(ingest, "_sync_lock", threading.Lock())
+            assert ingest.sync_all(engine, other, only_endpoint="sleep")
+        handover.append(True)
+        if phase != "empty_response":
+            yield older
+
+    monkeypatch.setattr(ingest, "BATCH_SIZE", 1)
+    monkeypatch.setattr(client, "fetch_all", fetch)
+    event.listen(engine, "after_cursor_execute", locked)
+    try:
+        restarted = ingest.sync_all(engine, client)
+    finally:
+        event.remove(engine, "after_cursor_execute", locked)
+    assert handover == [True]
+    assert not restarted
+    assert requests == ["sleep"]
+    assert "lock" in caplog.text.lower()
+    with engine.connect() as conn:
+        assert conn.scalar(text("SELECT total_sleep FROM sleep WHERE id='latest'")) == 27000
+        assert conn.scalar(text("SELECT count(*) FROM sleep")) == 1 + (phase == "second_batch")
+        assert conn.scalar(text("SELECT count(*) FROM sync_history")) == 1
+        assert conn.scalar(text("SELECT consecutive_failures FROM sync_log WHERE endpoint='sleep'")) == 0
+    monkeypatch.setattr(client, "fetch_all", Mock(return_value=[]))
+    assert ingest.sync_all(engine, client)
+
+
+def test_stop_between_collections_does_not_claim_a_complete_sync(sleep_import, monkeypatch, caplog):
+    from oura_ingest import ingest
+
+    engine, client = sleep_import
+    calls = []
+    real_sync = ingest.sync_endpoint
+
+    def stop_after_commit(*args, **kwargs):
+        result = real_sync(*args, **kwargs)
+        ingest.stop_requested.set()
+        return result
+
+    def fetch(endpoint, *args, **kwargs):
+        calls.append(endpoint)
+        return [{"day": "2026-12-30", "id": "n", "type": "long_sleep", "total_sleep_duration": 24000}]
+
+    monkeypatch.setattr(client, "fetch_all", fetch)
+    monkeypatch.setattr(ingest, "sync_endpoint", stop_after_commit)
+    try:
+        with caplog.at_level("INFO"):
+            assert not ingest.sync_all(engine, client)
+    finally:
+        ingest.stop_requested.clear()
+    assert calls == ["sleep"]
+    with engine.connect() as conn:
+        assert conn.scalar(text("SELECT total_sleep FROM sleep_primary")) == 24000
+    assert "Stopped" in caplog.text
+    assert "Sync complete" not in caplog.text
+    assert not ingest._SENTINEL_PATH.exists()
