@@ -81,15 +81,20 @@ async function verify(page, folder) {
     assert.match(await page.textContent("#notice"), /64 MiB/);
     assert.equal(await page.isVisible("#results"), false);
   }
-  for (const file of ["sleepmodel.csv", "daily.zip", "partial.zip"]) {
-    const daily = file.endsWith(".zip");
+  const unpacked = ["dailyactivity.csv", "sleepmodel.csv", "dailysleep.csv", "dailyreadiness.csv"];
+  for (const [selection, matched] of [
+    [["sleepmodel.csv"], 0],
+    [["daily.zip"], 3],
+    [["partial.zip"], 2],
+    [unpacked, 3],
+  ]) {
+    const daily = matched > 0;
     if (daily) await page.check("#include-daily");
-    await pick("#picker", file);
+    await page.locator("#picker").setInputFiles(selection.map((name) => join(folder, name)));
     await result("7 h 30", 360);
     assert.equal(await page.locator("#year option").count(), 11);
     if (daily) {
-      const files = file === "daily.zip" ? 3 : 2;
-      assert.ok((await page.textContent("#daily-title")).includes(files + " of 3 files matched"));
+      assert.ok((await page.textContent("#daily-title")).includes(matched + " of 3 files matched"));
     }
     const [download] = await Promise.all([page.waitForEvent("download"), page.click("#night-download")]);
     const parts = [];
@@ -107,7 +112,7 @@ async function verify(page, folder) {
       assert.equal(row.deep_minutes, "90");
       assert.equal(row.hrv_ms, "55");
       assert.equal(row.sleep_score, daily ? String(82 + (index % 10)) : undefined);
-      assert.equal(row.readiness_score, file === "daily.zip" ? String(70 + (index % 5)) : undefined);
+      assert.equal(row.readiness_score, matched === 3 ? String(70 + (index % 5)) : undefined);
       assert.equal(row.previous_day_steps, daily ? String(5000 + index) : undefined);
     }
     await clear();

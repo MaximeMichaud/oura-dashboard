@@ -13,7 +13,7 @@ const primary = () => ({
   nights: days.map((day, i) => ({ day, sleep: 25000 + i })),
 });
 const attach = (payload, files) =>
-  DailyReadings.attach(payload, {}, { readDaily: (_, key) => files[key] }, OuraRecords);
+  DailyReadings.attach(payload, (key) => files[key], OuraRecords);
 
 test("join daily files before the year filter, with no forward fill or invented main sleep", async () => {
   const payload = primary();
@@ -46,15 +46,13 @@ test("join daily files before the year filter, with no forward fill or invented 
 test("one file that is absent or corrupt never swallows a valid reading or leaks a private path", async () => {
   const payload = primary();
   const calls = [];
-  const archive = {
-    async readDaily(_, key) {
-      calls.push(key);
-      if (key === "sleepScore") throw new Error("private path");
-      if (key === "steps") return blob("day,steps\n2023-12-31,1702\n");
-      return null;
-    },
-  };
-  await DailyReadings.attach(payload, {}, archive, OuraRecords);
+  async function open(key) {
+    calls.push(key);
+    if (key === "sleepScore") throw new Error("private path");
+    if (key === "steps") return blob("day,steps\n2023-12-31,1702\n");
+    return null;
+  }
+  await DailyReadings.attach(payload, open, OuraRecords);
   assert.deepEqual(calls, ["sleepScore", "readiness", "steps"]);
   assert.doesNotMatch(JSON.stringify(payload), /private path/);
   assert.deepEqual(payload.daily, {
@@ -125,4 +123,31 @@ test("pairwise ranks include a measured zero and use only nights with both readi
   );
   assert.equal(NightRelations.analyze(nights, "sleepScore", "sleep").rho, -1);
   assert.throws(() => NightRelations.analyze([{ ...nights[0], steps: 12.5 }], "steps", "sleep"));
+});
+
+test("an unpacked Oura export accepts only one original file of each kind", () => {
+  const files = ["SLEEPMODEL.csv", "dailyReadiness.CSV", "dailyactivity.csv", "dailysleep.csv"].map((name) => ({
+    name,
+    arrayBuffer: () => assert.fail("Validating names must not read any files"),
+  }));
+  const [night, ready, steps, sleep] = files;
+  const bundle = DailyReadings.selectCSVs([ready, sleep, steps, night]);
+  assert.equal(bundle.sleep, night);
+  assert.equal(bundle.open("sleepScore"), sleep);
+  assert.equal(bundle.open("readiness"), ready);
+  assert.equal(bundle.open("steps"), steps);
+  assert.equal(DailyReadings.selectCSVs([night, steps]).open("readiness"), undefined);
+  for (const invalid of [
+    [],
+    [night],
+    [ready, steps],
+    [night, { name: "sleepmodel.CSV" }],
+    [night, sleep, { name: "DailySleep.csv" }],
+    [night, { name: "dailysleep (1).csv" }],
+    [night, { name: "unrelated.csv" }],
+    [night, { name: "Oura.zip" }],
+    [...files, { name: "address.csv" }],
+  ]) {
+    assert.equal(DailyReadings.selectCSVs(invalid), null);
+  }
 });

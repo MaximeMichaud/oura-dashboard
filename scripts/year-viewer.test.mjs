@@ -269,7 +269,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.locator(button).press("Enter");
       const chooser = await opened;
       assert.equal(await chooser.element().getAttribute("id"), input);
-      assert.equal(chooser.isMultiple(), false);
+      assert.equal(chooser.isMultiple(), Array.isArray(file));
       await chooser.setFiles(file);
     }
 
@@ -1314,6 +1314,96 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.click("#language");
       assert.deepEqual(await split.locator("b").allTextContents(), ["23:05", "Variable"]);
       assert.deepEqual(await split.locator("small").allTextContents(), ["15 nuits", "15 nuits"]);
+    });
+
+    await t.test("the same four Oura CSVs give identical nights inside or outside the ZIP", async () => {
+      await page.goto(viewer.href);
+      await fit(320);
+      const file = (name, csv) => ({ name, mimeType: "text/csv", buffer: Buffer.from(csv) });
+      const files = [
+        file("DailyActivity.CSV", "day;steps;non_wear_time\n2026-12-31;12345;0\n2027-01-01;0;3600"),
+        file("dailyreadiness.csv", "day;score\n2027-01-01;83\n2027-01-02;97"),
+        file("SLEEPMODEL.csv", "day;type;total_sleep_duration\n2027-01-01;long_sleep;25200\n2027-01-02;long_sleep;24100"),
+        file("dailysleep.csv", "day;score\n2027-01-01;92"),
+      ];
+      const zip = execFileSync("python3", ["-c", [
+        "import sys, zipfile, json",
+        "with zipfile.ZipFile(sys.stdout.buffer, 'w', zipfile.ZIP_DEFLATED) as z:",
+        "    for name, data in json.load(sys.stdin): z.writestr('App Data/'+name, data)",
+      ].join("\n")], { input: JSON.stringify(files.map((f) => [f.name, f.buffer.toString()])) });
+      const welcome = page.locator("#welcome");
+      await welcome.drop({ files });
+      assert.match(await label("#notice"), /Include scores and steps/);
+      assert.ok(await page.isHidden("#results"));
+      const choose = page.locator("#choose");
+      assert.equal(await choose.getAttribute("aria-describedby"), "format-oura");
+      await page.focus("#include-daily");
+      await page.keyboard.press("Space");
+      assert.ok(await page.isVisible("#format-daily"));
+      assert.equal(await choose.getAttribute("aria-describedby"), "format-oura format-daily");
+      assert.match(await label("#format-daily"), /sleepmodel\.csv.*dailyactivity\.csv/);
+      await fit(320);
+      const pending = page.waitForEvent("filechooser");
+      await choose.press("Enter");
+      const picker = await pending;
+      assert.ok(picker.isMultiple());
+      await picker.setFiles(files);
+      await page.waitForSelector("#results");
+      assert.match(await label("#daily-title"), /3 of 3 files matched/);
+      assert.match(await label("#daily-files"), /dailysleep\.csv · 1 of 2 nights/);
+      await page.click("#night-table summary");
+      const csv = (await getDownload(page, "#night-download", root)).bytes;
+      assert.match(csv.toString(), /2027-01-01,.*,oura,92,83,12345\n2027-01-02,.*,oura,,97,0\n/);
+      await page.click("#clear");
+      assert.equal(await page.isChecked("#include-daily"), false);
+      assert.equal(await page.locator("#picker").evaluate((input) => input.multiple), false);
+      assert.ok(await page.isHidden("#format-daily"));
+      assert.equal(await choose.getAttribute("aria-describedby"), "format-oura");
+      await page.check("#include-daily");
+      await read({ name: "export.zip", mimeType: "application/zip", buffer: zip });
+      await page.waitForSelector("#results");
+      await page.click("#night-table summary");
+      assert.deepEqual((await getDownload(page, "#night-download", root)).bytes, csv);
+      await page.click("#clear");
+      await fit(1280);
+    });
+
+    await t.test("unpacked CSVs reject mixed selections and keep usable files when a supplement fails", async () => {
+      await page.goto(viewer.href + "?lang=fr");
+      const csv = (name, body) => ({ name, mimeType: "text/csv", buffer: Buffer.from(body) });
+      const data = csv("sleepmodel.csv", "day;type;total_sleep_duration\n2026-12-31;long_sleep;25200");
+      const score = csv("dailysleep.csv", "day;score\n2026-12-31;94");
+      const bad = csv("dailyactivity.csv", "private-header\nprivate-value");
+      const secret = csv("do-not-echo-this-name.csv", "private-name");
+      const other = csv("sleepmodel.csv", "day,sleep_minutes,deep_minutes,hrv_ms\n2026-12-31,420,75,42");
+      await page.check("#include-daily");
+      await fit(320);
+      const welcome = page.locator("#welcome");
+      for (const files of [[data, score, secret], [data, score, score], [score, bad], [other, score]]) {
+        await welcome.drop({ files });
+        await page.waitForSelector("#notice");
+        assert.match(await label("#notice"), /sleepmodel\.csv/);
+        assert.doesNotMatch(await label("#notice"), /do-not-echo|private/);
+        assert.ok(await page.isHidden("#results"));
+      }
+      await welcome.drop({ files: [bad, data, score] });
+      await page.waitForSelector("#results");
+      assert.ok(await page.isHidden("#notice"));
+      assert.match(await label("#daily-files"), /dailysleep\.csv · 1 nuit sur 1/);
+      assert.match(await label("#daily-files"), /dailyactivity\.csv · Impossible de lire/);
+      assert.match(await label("#daily-files"), /dailyreadiness\.csv · Absent/);
+      await page.click("#export");
+      const report = await getDownload(page, "#save-report", root);
+      assert.doesNotMatch(report.bytes.toString(), /private-header|private-value|do-not-echo|private-name/);
+      await page.goto(pathToFileURL(report.path).href);
+      await page.waitForSelector("#stored");
+      assert.match(await label("#daily-files"), /dailysleep\.csv · 1 nuit sur 1/);
+      await page.click("#clear");
+      await read(data);
+      await page.waitForSelector("#results");
+      assert.equal(await page.locator("#metrics button").count(), 1);
+      assert.ok(await page.isHidden("#daily-files-box"));
+      await fit(1280);
     });
 
     await t.test("a single night and a single matched file use the singular in both languages", async () => {

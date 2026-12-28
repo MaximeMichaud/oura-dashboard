@@ -316,6 +316,10 @@ footer svg {
   color: #d8e8ee;
   cursor: pointer;
 }
+#format-daily {
+  margin: 0 0 14px;
+  overflow-wrap: anywhere;
+}
 .daily-option:hover {
   color: var(--mint);
 }

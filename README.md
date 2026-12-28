@@ -33,7 +33,8 @@ You can still download your export and open it in either file reader without an 
 Sign in to [Oura Membership Hub](https://membership.ouraring.com/) and choose **Export data** →
 **Request your data**. [Oura offers this export even without an active membership](https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data).
 When it's ready, open the ZIP in the [viewer](https://maximemichaud.github.io/oura-dashboard/).
-If you already have `App Data/sleepmodel.csv`, choose that file directly.
+Already unzipped it? Open `App Data/sleepmodel.csv` for sleep alone, or
+[select the score and step files with it](docs/sleep-year.md#add-scores-and-steps).
 
 **Waiting for your export?** If Oura already writes sleep to Apple Health,
 [open your Health export](https://maximemichaud.github.io/oura-dashboard/#apple-health).
@@ -48,7 +49,7 @@ on your device. Times can differ from the Oura app.
   to switch years or compare the same calendar dates across years.
 * **Do my ring and watch agree?** [Compare two sleep sources](docs/sleep-year.md#compare-two-sources)
   on the same dates. See the gap night by night, including dates only one device recorded.
-* **Do I sleep longer after a more active day?** Before opening the ZIP, choose
+* **Do I sleep longer after a more active day?** Before opening your export, choose
   [Include scores and steps](docs/sleep-year.md#add-scores-and-steps). Plot the previous day’s steps
   against time asleep. See which dates have both readings and save the pairs as CSV.
 * **When I wake up later, do I sleep longer?** [Plot two measures together](docs/sleep-year.md#explore-correlations)

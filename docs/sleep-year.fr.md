@@ -26,20 +26,28 @@ sert au transfert des données entre appareils Android. Le lecteur laisse cette 
 
 ## Ajouter les scores et les pas
 
-**Est-ce que je dors plus après avoir beaucoup marché ?** Cochez **Lire aussi les scores et les
-pas du ZIP Oura** avant d’ouvrir le ZIP d’origine. Dans **Explorer les corrélations entre deux
-mesures**, choisissez **Pas de la veille** et **Sommeil**. Vérifiez le nombre de paires de
-mesures, puis comparez les durées médianes des nuits qui suivent les journées où vous avez
-marché le plus et le moins.
+**Est-ce que je dors plus après avoir beaucoup marché ?** Cochez **Lire aussi les scores et les pas**
+avant de choisir **Ouvrir mon export**.
 
-Le lecteur cherche trois fichiers facultatifs dans le même dossier que `sleepmodel.csv`.
-Chaque CSV peut peser jusqu’à 64 Mio. Une date sans nuit principale mesurée reste absente.
+* **Vous avez encore le ZIP ?** Ouvrez-le tel quel. Le lecteur cherche trois CSV facultatifs
+  dans le même dossier que `sleepmodel.csv`.
+* **Le ZIP est déjà décompressé ?** Dans `App Data`, sélectionnez en même temps `sleepmodel.csv`
+  et un ou plusieurs des fichiers ci-dessous. Pour les pas seuls, choisissez `sleepmodel.csv`
+  et `dailyactivity.csv`. Vous pouvez aussi les déposer ensemble sur la page.
+
+Gardez les noms d’origine et utilisez **un seul export**. Le lecteur fait correspondre les dates
+sans pouvoir vérifier à qui appartiennent les fichiers. Chaque CSV peut peser jusqu’à 64 Mio.
+Une date sans nuit principale mesurée reste absente.
 
 | Fichier | Mesure associée à la nuit du 1er janvier |
 | --- | --- |
 | `dailysleep.csv` | Score de sommeil du 1er janvier |
 | `dailyreadiness.csv` | Score de préparation du 1er janvier |
 | `dailyactivity.csv` | Pas du 31 décembre, même si le bilan commence en janvier |
+
+Dans **Explorer les corrélations entre deux mesures**, choisissez **Pas de la veille** et **Sommeil**.
+Vérifiez le nombre de paires de mesures, puis comparez les durées médianes des nuits qui suivent
+les journées où vous avez marché le plus et le moins.
 
 * **Relevés quotidiens** indique la couverture de l’année sélectionnée. Un fichier absent ou
   illisible laisse les autres mesures accessibles. Les lignes ignorées et les dates en conflit
@@ -240,8 +248,9 @@ utiliser les flèches pour avancer jour par jour ou ouvrir le tableau **Consulte
 
 ## Formats et dépannage
 
-Un CSV de sommeil peut peser jusqu’à 64 Mio. En cas de ZIP protégé, de ZIP64 ou de format non pris en
-charge, décompressez le ZIP et choisissez le CSV d’origine. Un tableur peut modifier les dates ou les unités.
+Chaque CSV peut peser jusqu’à 64 Mio. En cas de ZIP protégé, de ZIP64 ou de format non pris en
+charge, décompressez le ZIP et [choisissez les CSV d’origine](#ajouter-les-scores-et-les-pas).
+Un tableur peut modifier les dates ou les unités.
 Les [formats acceptés](sleep-year.md#other-formats-and-troubleshooting) incluent aussi le CSV des nuits du
 tableau de bord et certains anciens fichiers Trends. Les colonnes `Total Sleep Time` et
 `Deep Sleep Time` sont acceptées si les heures confirment que les durées sont en secondes.

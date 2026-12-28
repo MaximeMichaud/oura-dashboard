@@ -594,11 +594,23 @@ action("clear", () => {
   renderTable();
   el("date").value = el("date").min = el("date").max = "";
   el("matched").checked = el("detailed").checked = el("include-daily").checked = false;
+  updatePicker();
   el("results").hidden = true;
   el("welcome").hidden = false;
   window.scrollTo(0, 0);
   el("choose").focus();
 });
+function updatePicker() {
+  const daily = el("include-daily").checked;
+  el("picker").multiple = daily;
+  el("choose").setAttribute("aria-describedby", daily ? "format-oura format-daily" : "format-oura");
+  el("format-daily").hidden = !daily;
+}
+el("include-daily").onchange = () => {
+  alertUser("");
+  updatePicker();
+};
+updatePicker();
 function choose() {
   el("help-dialog").close();
   el("picker").click();
@@ -618,25 +630,44 @@ const offerHealth = AppleImport.setup({
 });
 async function loadFiles(files) {
   if (model || busy || document.querySelector("dialog[open]")) return;
-  if (files.length !== 1) {
-    alertUser(t("Choose one ZIP or sleep CSV at a time.", "Choisissez un seul fichier ZIP ou CSV à la fois."));
+  const daily = el("include-daily").checked;
+  const group = daily && files.length > 1 ? DailyReadings.selectCSVs(files) : null;
+  const selectionError = () =>
+    alertUser(
+      t(
+        "Choose one Oura ZIP or the original sleepmodel.csv with the daily CSVs listed below. Use one copy of each file from the same export.",
+        "Choisissez un ZIP Oura ou le fichier sleepmodel.csv d’origine avec les CSV indiqués ci-dessous. Utilisez un seul exemplaire de chaque fichier du même export.",
+      ),
+    );
+  if (files.length !== 1 && !group) {
+    if (daily) return selectionError();
+    alertUser(
+      t(
+        "Choose one ZIP or sleep CSV at a time. For several Oura CSVs, check “Include scores and steps” first.",
+        "Choisissez un seul fichier ZIP ou CSV à la fois. Pour plusieurs CSV Oura, cochez d’abord « Lire aussi les scores et les pas ».",
+      ),
+    );
     return;
   }
-  const [file] = files;
+  const file = group ? group.sleep : files[0];
   if (/\.xml$/i.test(file.name)) return offerHealth(file);
   busy = true;
   alertUser("");
   el("choose").disabled = true;
-  const daily = el("include-daily").checked;
   el("include-daily").disabled = true;
   el("activity").hidden = false;
   put("activity", t("Reading on your device…", "Lecture sur votre appareil…"));
   try {
     const magic = new Uint8Array(await file.slice(0, 2).arrayBuffer());
     const isZip = /\.zip$/i.test(file.name) || (magic[0] === 80 && magic[1] === 75);
+    if (group && isZip) return selectionError();
     const csv = isZip ? await OuraArchive.read(file) : file;
     const payload = await OuraRecords.read(csv);
-    if (daily) await DailyReadings.attach(payload, isZip ? file : null, OuraArchive, OuraRecords);
+    if (group && payload.source !== "membership") return selectionError();
+    if (daily) {
+      const open = isZip ? (key) => OuraArchive.readDaily(file, key) : group?.open;
+      await DailyReadings.attach(payload, open, OuraRecords);
+    }
     openReport(payload, false);
   } catch (error) {
     if (error.code === "ASK_HEALTH") return offerHealth(file);

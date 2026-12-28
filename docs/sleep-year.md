@@ -31,19 +31,28 @@ is a different format used to transfer records between Android devices. The view
 
 ## Add scores and steps
 
-**Did you sleep longer on nights after more walking?** Check **Include scores and steps
-from my Oura ZIP** before opening the original ZIP. In **Explore correlations between
-two measures**, choose **Previous day’s steps** and **Time asleep**. Check the number of
-paired nights. The two groups show how your median sleep differed on lower and higher step days.
+**Did you sleep longer on nights after more walking?** Check **Include scores and steps**
+before choosing **Open my export**.
 
-The reader looks next to `sleepmodel.csv` for three optional files. Each CSV can be up to
-64 MiB. Nothing is added for a date without a measured main sleep.
+* **Still have the ZIP?** Open it as is. The reader looks for three optional CSVs in the
+  same folder as `sleepmodel.csv`.
+* **Already unzipped it?** In `App Data`, select `sleepmodel.csv` and one or more of the files
+  below in a single selection. For steps alone, select `sleepmodel.csv` and `dailyactivity.csv`.
+  You can also drop the files on the page together.
+
+Use the original file names from **one export**. The reader matches by date and cannot
+verify who the files belong to. Each CSV can be up to 64 MiB. Dates without a measured
+main sleep stay empty.
 
 | File | What appears for a night dated January 1 |
 | --- | --- |
 | `dailysleep.csv` | January 1 sleep score |
 | `dailyreadiness.csv` | January 1 readiness score |
 | `dailyactivity.csv` | December 31 steps, even if the report starts in January |
+
+In **Explore correlations between two measures**, choose **Previous day’s steps** and
+**Time asleep**. Check the number of paired nights. The two groups show how your median
+sleep differed on lower and higher step days.
 
 * **Daily readings** shows coverage in the selected year. An absent or unreadable file
   leaves the other measures available. Skipped rows and conflicting dates cover the entire
@@ -262,14 +271,14 @@ A report from a test installation is marked as synthetic.
 
 | File | What to choose |
 | --- | --- |
-| Membership Hub | One ZIP or the original `sleepmodel.csv`. It needs `day`, `type` and `total_sleep_duration` in seconds. |
+| Membership Hub | One ZIP or the original `sleepmodel.csv` with [optional daily CSVs](#add-scores-and-steps). The sleep file needs `day`, `type` and `total_sleep_duration` in seconds. |
 | Oura Dashboard | **See dates and download readings** → **Download nightly readings CSV** on the home page or `./oura export nights`. The CSV needs `day`, `sleep_minutes`, `deep_minutes` and `hrv_ms`. |
 | Legacy Oura Trends | A daily CSV with `Date`, `Total Sleep Duration`, `Total Bedtime`, `Bedtime Start` and `Bedtime End`. Older `Total Sleep Time` and `Deep Sleep Time` headers also work. Times must confirm durations in seconds. |
 
-Choose one original UTF-8 file. The sleep CSV may be up to 64 MiB. For ZIP64, encrypted,
-multipart or unsupported archives, extract the ZIP yourself and choose the sleep file.
-Two conflicting versions of a night cause an error. Choose one original export and avoid
-combining files. If some rows are unusable, the viewer displays a count.
+Use the original UTF-8 files. Each CSV can be up to 64 MiB. For ZIP64, encrypted,
+multipart or unsupported archives, extract the ZIP first. Select one copy of each file
+from the same export. Two conflicting versions of a night cause an error. If some rows
+are unusable, the viewer displays a count.
 
 A spreadsheet may change dates, encoding or column names. Retry with the original file.
 If you [report a problem](https://github.com/MaximeMichaud/oura-dashboard/issues/new/choose),

@@ -58,9 +58,10 @@
      <button class="primary" id="choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir mon export">Open my export</span></button>
      <button class="learn" id="instructions"><span data-fr="Obtenir mon fichier">Get my Oura file</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
     </div>
-    <p class="formats" data-fr="Choisissez ou déposez votre ZIP Oura ou votre CSV de sommeil.">Choose or drop your Oura ZIP or sleep CSV here.</p>
-    <label class="daily-option"><input type="checkbox" id="include-daily" autocomplete="off"><span data-fr="Lire aussi les scores et les pas du ZIP Oura">Include scores and steps from my Oura ZIP</span></label>
-    <button id="privacy-note" class="private"><svg aria-hidden="true"><use href="#lock"/></svg><span data-fr="Le fichier reste sur votre appareil.">Your file stays on this device.</span></button>
+    <p class="formats" id="format-oura" data-fr="Choisissez ou déposez votre ZIP Oura ou votre CSV de sommeil.">Choose or drop your Oura ZIP or sleep CSV here.</p>
+    <label class="daily-option"><input type="checkbox" id="include-daily" autocomplete="off" aria-controls="format-daily"><span data-fr="Lire aussi les scores et les pas">Include scores and steps</span></label>
+    <p class="formats" id="format-daily" hidden data-fr="ZIP décompressé ? Dans un seul dossier App Data, choisissez sleepmodel.csv avec un ou plusieurs des fichiers dailysleep.csv, dailyreadiness.csv et dailyactivity.csv.">Already unzipped it? From one App Data folder, select sleepmodel.csv with any of dailysleep.csv, dailyreadiness.csv and dailyactivity.csv.</p>
+    <button id="privacy-note" class="private"><svg aria-hidden="true"><use href="#lock"/></svg><span data-fr="Vos données restent sur cet appareil.">Your data stays on this device.</span></button>
     <button class="apple-link" id="apple-start"><span data-fr="Ouvrir un export Apple Santé">Use an Apple Health export</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
    </div>
    <div class="cover" aria-hidden="true"><canvas id="art" width="640" height="640"></canvas></div>
@@ -109,7 +110,7 @@
   <p class="banner" id="assumed-clocks" hidden data-fr="Le décalage local de certaines nuits est inconnu. Les heures utilisent alors le fuseau choisi dans le tableau de bord et peuvent être décalées en voyage.">Some nights lack a confirmed local offset. Their times use the dashboard time zone and may be shifted during travel.</p>
   <p class="banner" id="skipped" hidden></p>
   <p class="banner" id="partial-import" hidden data-fr="Certaines lignes des CSV importés ont été ignorées ou contenaient des valeurs illisibles. Vérifiez les avertissements dans Streamlit avant de comparer vos nuits.">Some rows in the CSV import were skipped or contained unreadable values. Check the warnings in Streamlit before comparing nights.</p>
-  <p class="banner" id="daily-zip" hidden data-fr="Les nuits sont prêtes. Pour ajouter les scores et les pas, ouvrez le ZIP complet d’Oura avec l’option cochée.">Your nights are ready. To add scores and steps, open the full Oura ZIP with the option checked.</p>
+  <p class="banner" id="daily-zip" hidden data-fr="Les nuits sont prêtes. Pour ajouter des scores ou des pas, effacez cette vue, cochez de nouveau l’option et ouvrez le ZIP Oura ou sélectionnez sleepmodel.csv avec les CSV quotidiens du même export.">Your nights are ready. To add scores or steps, clear this view, check the option again and open the Oura ZIP or select sleepmodel.csv together with daily CSVs from the same export.</p>
   <details id="daily-files-box" hidden>
    <summary id="daily-title"></summary>
    <ul class="hint" id="daily-files"></ul>
@@ -261,6 +262,7 @@
   <li data-fr="Dans le menu, sélectionnez « Exporter des données », puis « Demander vos données ». Le courriel d’Oura peut prendre jusqu’à dix jours.">In the menu, choose Export data, then Request your data. Oura will email you when it’s ready. It can take up to 10 days.</li>
   <li data-fr="Téléchargez l’archive depuis le portail et ouvrez-la ici. Si votre appareil l’a décompressée, choisissez App Data/sleepmodel.csv.">Download the ZIP from the Hub and open it here. If your device unzipped it, choose App Data/sleepmodel.csv.</li>
  </ol>
+ <p data-fr="Pour ajouter les scores ou les pas, cochez « Lire aussi les scores et les pas » avant l’ouverture. Si le ZIP est décompressé, sélectionnez les CSV indiqués sous la case dans un seul dossier App Data.">For scores or steps, check “Include scores and steps” before opening your export. If the ZIP is already unpacked, choose the CSVs listed under the checkbox from a single App Data folder.</p>
  <p><a id="oura-guide" href="https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data" rel="noreferrer" target="_blank"><span data-fr="Guide officiel Oura">Oura’s export guide</span> <svg aria-hidden="true"><use href="#external"/></svg></a></p>
  <p data-fr="En attendant, vous pouvez utiliser les nuits que votre bague a déjà envoyées à Santé sur votre iPhone.">While you wait, you can use nights your ring has already sent to Health on your iPhone.</p>
  <button class="apple-link" id="waiting-health"><span data-fr="Ouvrir un export Apple Santé">Use an Apple Health export</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
@@ -304,8 +306,8 @@
 </dialog>
 <dialog id="privacy-dialog" aria-labelledby="privacy-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
- <h2 id="privacy-title" data-fr="Votre fichier reste ici">Your file stays here</h2>
- <p data-fr="Par défaut, le navigateur extrait seulement sleepmodel.csv du ZIP Oura. Si vous cochez l’option des scores et des pas, il lit aussi dailysleep.csv, dailyreadiness.csv et dailyactivity.csv dans le même dossier.">By default your browser extracts only sleepmodel.csv from an Oura ZIP. If you opt into scores and steps, it also reads dailysleep.csv, dailyreadiness.csv and dailyactivity.csv in the same folder.</p>
+ <h2 id="privacy-title" data-fr="Vos données restent ici">Your data stays here</h2>
+ <p data-fr="Par défaut, le navigateur extrait seulement sleepmodel.csv du ZIP Oura. Si vous cochez l’option des scores et des pas, il lit aussi dailysleep.csv, dailyreadiness.csv et dailyactivity.csv dans le même dossier. Pour des CSV décompressés, sélectionnez les fichiers d’un seul export. Le lecteur ne vérifie pas à qui ils appartiennent.">By default your browser extracts only sleepmodel.csv from an Oura ZIP. If you opt into scores and steps, it also reads dailysleep.csv, dailyreadiness.csv and dailyactivity.csv in the same folder. When selecting extracted CSVs, use one export. The viewer cannot verify who they belong to.</p>
  <p data-fr="Avec Apple Santé, le navigateur parcourt le XML pour repérer les périodes de sommeil. L’outil traite votre fichier sur votre appareil, sans téléversement ni stockage dans le navigateur.">If you choose Apple Health, your browser scans the XML for sleep periods. The viewer processes your file on your device without uploads or browser storage.</p>
  <p data-fr="Lors du chargement de la page publique, GitHub Pages reçoit votre adresse IP. Pour une utilisation hors ligne, enregistrez l’outil vide et déconnectez-vous avant d’ouvrir votre export.">Opening the public page sends your IP address to GitHub Pages. To work offline, save an empty copy and disconnect before opening your export.</p>
  <p data-fr="Effacez la vue ou fermez l’onglet pour libérer vos données. Vos fichiers et téléchargements restent sur votre appareil. Si vous choisissez de partager une affiche, seule l’image affichée est transmise au menu de partage. Elle peut révéler des habitudes de sommeil.">Clear the view or close this tab to release your readings. Your original files and saved reports stay on your device. If you share a poster, only the image you see goes to the share menu. It can reveal sleep patterns.</p>

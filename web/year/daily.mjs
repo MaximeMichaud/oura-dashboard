@@ -9,16 +9,31 @@ export const DailyReadings = (() => {
   const keys = Object.keys(files);
   const any = (nights) => keys.some((key) => nights.some((night) => night[key] != null));
 
-  async function attach(payload, file, archive, records) {
+  // Both scores use the column "score". Check the original names before opening any
+  // file, and never infer the metric from column order or the order of selection.
+  function selectCSVs(selection) {
+    if (selection.length < 2 || selection.length > keys.length + 1) return null;
+    const allowed = ["sleepmodel.csv", ...Object.values(files)];
+    const byName = new Map();
+    for (const file of selection) {
+      const name = file.name.toLowerCase();
+      if (!allowed.includes(name) || byName.has(name)) return null;
+      byName.set(name, file);
+    }
+    const sleep = byName.get("sleepmodel.csv");
+    return sleep ? { sleep, open: (key) => byName.get(files[key]) } : null;
+  }
+
+  async function attach(payload, open, records) {
     if (payload.source === "apple-health" || payload.source === "demo") return;
-    if (!file || payload.source !== "membership") {
+    if (!open || payload.source !== "membership") {
       if (!any(payload.nights)) payload.needsZip = true;
       return;
     }
     const daily = {};
     for (const key of keys) {
       try {
-        const blob = await archive.readDaily(file, key);
+        const blob = await open(key);
         if (!blob) {
           daily[key] = { status: "absent" };
           continue;
@@ -79,5 +94,5 @@ export const DailyReadings = (() => {
     );
   }
 
-  return { attach, render };
+  return { selectCSVs, attach, render };
 })();

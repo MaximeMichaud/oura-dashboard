@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Read sleep and readiness scores and previous-day steps from an unpacked Oura export. [Select the CSVs together](docs/sleep-year.md#add-scores-and-steps) in the offline viewer.
 * Count overlapping workout minutes once per Oura day in Grafana. Show local dates across midnight and keep incomplete totals blank. Give steps and walking distance separate axes.
 * Include unnamed workouts in the activity table and type breakdown in both dashboards.
 * Make Home Assistant wait for a successful import before acting on new sleep or readiness readings. [Update the view](docs/home-assistant.md#update-change-the-password-or-restore) to apply the change without rotating the password.
