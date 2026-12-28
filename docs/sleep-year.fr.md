@@ -124,6 +124,11 @@ Ce bilan est la source A. Choisissez comment ajouter la source B.
   seulement la date de réveil et les minutes de sommeil dans le modèle. Ce modèle fonctionne aussi
   dans [Streamlit](exports.md#compare-two-devices).
 
+Votre tableur doit afficher `day` et `sleep_minutes` dans deux cellules distinctes. Si les
+deux en-têtes apparaissent dans la même cellule, importez à nouveau le modèle en choisissant
+la virgule comme séparateur. Pour 7 h 30, indiquez **450**. Vérifiez les unités si une durée
+ne dépasse pas 24 minutes. Le lecteur conserve cette mesure si une autre nuit dépasse 24 minutes.
+
 Si les deux appareils enregistrent le sommeil dans Santé, vous pouvez partir du seul export Santé.
 Choisissez deux sources différentes avant de sélectionner **Voir mes nuits**. La première est A.
 
@@ -144,15 +149,21 @@ virgule, utilisez `2027-01-02,"430,5"` ou `2027-01-02,430.5`. Le lecteur arrondi
 la seconde près. Un même fichier peut couvrir plusieurs années, dans la limite de 20 000 dates
 et de 1 Mio. Pour une période plus longue, le modèle se limite à l’année choisie.
 
-Choisissez une année et, au besoin, un mois. Si les dates communes sont trop rares, le lecteur
-propose une année qui en a davantage quand il en trouve une. Pour chaque date commune, **B − A** est positif si
+La comparaison reprend d’abord l’année choisie en haut du bilan. Sélectionnez un mois pour
+limiter la période ou **Toutes les années** pour inclure toutes les dates des deux appareils. Quatre dates communes
+en décembre et quatre en janvier donnent alors une médiane sur huit paires. Si la montre couvre
+une année absente de l’historique de la bague, ses nuits figurent dans **B seulement**.
+Le cercle reste sur l’année choisie en haut du bilan.
+
+Pour chaque date commune, **B − A** est positif si
 B a enregistré plus de sommeil. Par exemple, 7 h 20 sur A et 7 h 35 sur B donnent +15 min.
 À partir de cinq paires, le lecteur indique la médiane des écarts et la médiane de leurs valeurs
 absolues. La seconde montre l’ampleur des écarts même si leur signe change. Aucune des deux
 ne permet de déterminer quel appareil est le plus précis.
 
 Vérifiez dans le tableau les dates manquantes et les périodes de sommeil qui pourraient différer.
-**Enregistrer les écarts CSV** conserve les durées en secondes et laisse les valeurs manquantes
+**Enregistrer les écarts CSV** couvre toute la période comparée, même si le tableau occupe
+plusieurs pages. Le fichier conserve les durées en secondes et laisse les valeurs manquantes
 vides, y compris lorsqu’une seule source a mesuré une nuit. Gardez ce fichier privé.
 Le bilan HTML, le CSV des nuits et l’affiche utilisent uniquement A. **Effacer la source B** retire la comparaison.
 

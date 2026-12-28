@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Compare two devices across New Year with **All years**. The offline viewer flags nights outside the selected year and includes the full comparison in the CSV.
+* Explain how to split the template headings in a spreadsheet and warn about short values that could be hours entered as minutes.
 * Compare your ring with a [watch CSV](docs/sleep-year.md#compare-two-sources) in the offline viewer. The two-column template also works in Streamlit. Both readers flag ambiguous decimal and thousands separators in filled templates.
 * Keep the Apple Health error and retry button visible on small screens. Explain when the browser cannot access the original file.
 * Show the measurement date on Grafana summary cards and tie daily trend tooltips to the date of each reading. Missing readings leave gaps, including on narrow screens.

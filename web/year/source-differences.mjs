@@ -31,14 +31,14 @@ export const SourceDifferences = (() => {
     return (ordered[middle] + ordered[ordered.length - middle - 1]) / 2;
   }
 
-  // The month runs from 0 to 11, or -1 for the whole year. A positive difference means that the
-  // second source is longer.
+  // "all" compares both complete histories. A month (0 to 11) always belongs to one year.
   function compare(first, second, year, month = -1) {
-    if (!Number.isInteger(year) || year < 2000 || year > 2100) throw new Error(INVALID);
+    if (year === "all" ? month !== -1 : !Number.isInteger(year) || year < 2000 || year > 2100)
+      throw new Error(INVALID);
     if (!Number.isInteger(month) || month < -1 || month > 11) throw new Error(INVALID);
     const left = durations(first);
     const right = durations(second);
-    const period = year + "-" + (month < 0 ? "" : String(month + 1).padStart(2, "0") + "-");
+    const period = year === "all" ? "" : year + "-" + (month < 0 ? "" : String(month + 1).padStart(2, "0") + "-");
     const rows = [...new Set([...left.keys(), ...right.keys()])]
       .filter((day) => day.startsWith(period))
       .sort()

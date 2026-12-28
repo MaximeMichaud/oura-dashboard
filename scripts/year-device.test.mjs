@@ -145,3 +145,30 @@ test("one MiB and 20,000 data rows are allowed, larger files stop early", async 
     },
   );
 });
+
+test("all years keeps watch-only dates and computes one median across New Year", () => {
+  const days = ["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31",
+    "2027-01-01", "2027-01-02", "2027-01-03", "2027-01-04"];
+  const a = days.map((day) => ({ day, sleep: 25200 }));
+  const b = [9, -6, 2, 1, -4, -3, 4, -8].map((delta, i) => ({
+    day: days[i], sleep: 25200 + delta * 60,
+  }));
+  a.unshift({ day: "2025-02-14", sleep: 26700 });
+  b.unshift({ day: "2028-02-29", sleep: 27000 });
+  for (const year of [2026, 2027]) assert.equal(SourceDifferences.compare(a, b, year).median, null);
+  const all = SourceDifferences.compare(a, b, "all");
+  assert.deepEqual([all.paired, all.onlyA, all.onlyB, all.median, all.absolute], [8, 1, 1, -60, 240]);
+  assert.deepEqual(all.rows.map((r) => r.day), ["2025-02-14", ...days, "2028-02-29"]);
+  assert.match(SourceDifferences.csv(all), /\n2025-02-14,26700,,\n/);
+  assert.match(SourceDifferences.csv(all), /\n2028-02-29,,27000,\n$/);
+  assert.throws(() => SourceDifferences.compare(a, b, "all", 0));
+  assert.throws(() => SourceDifferences.compare([...a, a[0]], b, "all"));
+});
+
+test("warn when a spreadsheet opened both template headings in one cell", async () => {
+  for (const row of ["day,sleep_minutes;", '"day,sleep_minutes",', "day,sleep_minutes", "day;sleep_minutes"]) {
+    const good = row === "day,sleep_minutes" || row === "day;sleep_minutes";
+    if (good) assert.equal((await parse(row + "\n2027-01-01" + row[3] + "405"))[0].sleep, 24300);
+    else await assert.rejects(parse(row + "\n2027-01-01,;405"), { code: "ONE_COLUMN" });
+  }
+});

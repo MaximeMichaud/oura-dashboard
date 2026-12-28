@@ -120,6 +120,11 @@ then expand **Compare with another device**. Your report is A. Choose how to add
   A watch’s original export may have different columns. Copy only the wake date and minutes
   asleep into the template. You can use the same template in [Streamlit](exports.md#compare-two-devices).
 
+Your spreadsheet should show `day` and `sleep_minutes` in separate cells. If they appear
+together, import the template again with a comma as the separator. Enter **450** for 7 h 30.
+If one value looks like hours (24 minutes or less), check the units. The viewer keeps that
+short reading when other nights exceed 24 minutes.
+
 If both devices already write to Apple Health, you can start with the Health export alone.
 Choose two different sources before selecting **See my nights**. The first is A.
 
@@ -139,15 +144,20 @@ With a decimal comma, use `2027-01-02;430,5` with a semicolon header or `2027-01
 with a comma header. The viewer rounds minutes to the nearest second. The file can hold several
 years, up to 20,000 dates and 1 MiB. For a longer span the template lists just the selected year.
 
-Choose a year and optionally a month. When there are too few shared dates, the viewer
-points to a year with more matches if available. On each shared date, **B − A** is positive if B
+The comparison starts with the year above. Choose a month to narrow it down or **All years**
+to include every date from either device. Four shared dates in December and four in January
+then give you one median across eight pairs. If the watch has dates in a year missing from
+the ring, they appear under **B only**. The circle stays on the year you chose above.
+
+On each shared date, **B − A** is positive if B
 recorded more sleep. For instance, 7 h 20 from A and 7 h 35 from B gives +15 min.
 With at least five pairs the viewer shows the median of those differences and the median
 of their absolute values. The second figure shows how far apart the devices are even when
 positive and negative differences cancel. Neither tells you which device is more accurate.
 
 Check the table for missing dates and mismatched sleep periods. **Save differences CSV**
-includes dates recorded by only one source, with blanks for missing values. All durations
+covers the entire comparison period, even when the table spans several pages. It includes
+dates recorded by only one source, with blanks for missing values. All durations
 are in seconds. Keep this file private. The HTML report, nightly CSV and poster include only A.
 **Clear source B** removes the comparison from the tab.
 

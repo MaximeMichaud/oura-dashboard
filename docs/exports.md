@@ -263,7 +263,8 @@ Other parts of a split night, naps, scores, comments and Oura identifiers stay o
 ## Compare two devices
 
 You can also fill in the same two columns and [compare the devices in your browser](sleep-year.md#compare-two-sources)
-without installing anything. The viewer shows B minus A. If your ring is A and your watch is B,
+without installing anything. Choose **All years** in the viewer to compare dates on both sides of
+January 1. The viewer shows B minus A. If your ring is A and your watch is B,
 the sign is the opposite of the comparison below.
 
 In **Sleep**, expand **Compare with another device**. In demo mode, choose **Try a sample watch** to
@@ -277,7 +278,10 @@ day,sleep_minutes
 2026-12-03,430.5
 ```
 
+If both headings appear in one cell, import the template again using a comma as the separator.
 Use the Oura day, usually the wake-up date. Enter minutes asleep, excluding time awake in bed.
+For 7 h 30, enter `450`. If the file mixes long nights with durations of 24 minutes or less,
+Streamlit asks you to check the units and keeps the short readings.
 Each date must be unique. Leave missing measurements empty. The difference is Oura's main sleep
 minus the other device, so 420 minutes against 405 gives **+15**. A missing value on either side
 leaves the difference blank. Each device keeps its own scores.

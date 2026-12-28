@@ -465,6 +465,36 @@ def test_closed_section_is_optional_and_requests_nothing(open_page, monkeypatch)
     assert not page.file_uploader and _button(page, "Try a sample watch") is None
 
 
+@pytest.mark.parametrize("header", ["day,sleep_minutes;", '"day,sleep_minutes",', "DAY,SLEEP_MINUTES;;"])
+def test_single_cell_heading_explains_how_to_import_the_template(header):
+    with pytest.raises(CsvError, match="same cell.*comma") as error:
+        read_minutes(_file("private-notes,;405", header=header))
+    assert "private-notes" not in str(error.value)
+
+
+@pytest.mark.parametrize(("short", "warn"), [(24, True), (7.5, True), (24.01, False)])
+def test_short_values_in_a_minutes_template_are_flagged_but_kept(open_page, short, warn):
+    page = open_page()
+    end = page.session_state["end_date"]
+    _upload(page, _file(f"{end},{short}", f"{end - timedelta(days=1)},430"))
+    assert not page.error
+    assert any("24 min" in w.value and "450" in w.value for w in page.warning) == warn
+    assert page.session_state["sleep_comparison"]["nights"][end] == short
+    assert _table(page).set_index("Date").loc[str(end), "Other device"] == round(short, 1)
+    _button(page, "Clear comparison").click()
+    _run(page)
+    assert not any("450" in w.value for w in page.warning)
+
+
+def test_short_values_in_the_viewers_annual_csv_are_already_in_minutes(open_page):
+    page = open_page()
+    end = page.session_state["end_date"]
+    _upload(page, _file(f"{end},7.5,,,,,,apple-health", header=VIEWER))
+    assert not page.error
+    assert _table(page).set_index("Date").loc[str(end), "Other device"] == 7.5
+    assert not any("450" in w.value for w in page.warning)
+
+
 def test_uploaded_nights_are_compared_then_cleared(open_page):
     provider = DemoProvider()
     end = provider._end

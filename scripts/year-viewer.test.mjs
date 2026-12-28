@@ -999,6 +999,132 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.doesNotMatch(await label("#apple-report"), /sans fuseau/);
       await fit(320);
     });
+    await t.test("only the table is paged across years, even if only B has other years", async () => {
+      await page.goto(viewer.href);
+      await fit(320);
+      const csv = (name, rows) => ({ name, mimeType: "text/csv", buffer: Buffer.from(rows.join("\n")) });
+      const dates = Array.from({ length: 750 }, (_, i) =>
+        new Date(Date.UTC(2025, 0, 1 + i)).toISOString().slice(0, 10),
+      );
+      await read(csv("sleepmodel.csv", [
+        "day,type,total_sleep_duration",
+        ...dates.slice(726, 730).map((d) => d + ",long_sleep,25200"),
+      ]));
+      await page.click("#source-title");
+      await chooseFile("#device-open", "device-file", csv("watch.csv", [
+        "day,sleep_minutes",
+        ...dates.map((d) => d + ",430"),
+      ]));
+      assert.equal(await page.inputValue("#year"), "2026");
+      await page.waitForSelector("#source-all");
+      assert.match(await label("#source-outside"), /385 nights.*2026.*2027/);
+      await page.click("#source-all");
+      assert.equal(await page.evaluate(() => document.activeElement.id), "source-period");
+      assert.equal(await label("#source-range"), "1–366 of 750");
+      assert.equal(await page.locator("#source-rows tr").count(), 366);
+      assert.ok(await page.isDisabled("#source-prev"));
+      await page.focus("#source-next");
+      await page.keyboard.press("Enter");
+      assert.equal(await label("#source-range"), "367–732 of 750");
+      await page.keyboard.press("Enter");
+      assert.equal(await label("#source-range"), "733–750 of 750");
+      assert.equal(await page.locator("#source-rows tr").count(), 18);
+      assert.ok(await page.isDisabled("#source-next"));
+      assert.equal(await page.evaluate(() => document.activeElement.id), "source-prev");
+      await fit(320);
+      await page.keyboard.press("Enter");
+      assert.equal(await label("#source-range"), "367–732 of 750");
+      assert.equal((await getDownload(page, "#source-download", root)).bytes.toString().trim().split("\n").length, 751);
+      await page.click("#export");
+      const save = await getDownload(page, "#save-report", root);
+      assert.doesNotMatch(save.bytes.toString(), /2027-01-20|2025-01-01|watch\.csv/);
+      await page.goto(pathToFileURL(save.path).href);
+      assert.equal(await page.inputValue("#year"), "2026");
+      assert.ok(!(await page.isVisible("#source-jump")));
+      assert.equal(await label("#source-range"), "");
+      assert.equal(await label("#source-rows"), "");
+      await page.click("#clear");
+      await fit(1024);
+    });
+
+    await t.test("refreshing the blank viewer leaves no hidden date", async () => {
+      await page.goto(viewer.href);
+      await read({
+        name: "sleepmodel.csv",
+        mimeType: "text/csv",
+        buffer: Buffer.from("day,type,total_sleep_duration\n2026-12-30,long_sleep,25200"),
+      });
+      await page.waitForSelector("#date");
+      await page.fill("#date", "2026-12-30");
+      assert.equal(await page.inputValue("#date"), "2026-12-30");
+      await page.reload();
+      assert.equal(await page.isVisible("#results"), false);
+      assert.equal(await page.inputValue("#date"), "");
+    });
+
+    await t.test("all years includes a watch-only year and a median across January 1", async () => {
+      await page.goto(viewer.href + "?lang=fr");
+      await fit(320);
+      const csv = (name, contents) => ({ name, mimeType: "text/csv", buffer: Buffer.from(contents) });
+      const date = (n) => new Date(Date.UTC(2026, 11, 28 + n)).toISOString().slice(0, 10);
+      const days = Array.from({ length: 8 }, (_, i) => date(i));
+      await read(csv("sleepmodel.csv", "day,type,total_sleep_duration\n" +
+        days.map((d) => d + ",long_sleep,25200").join("\n")));
+      await page.click("#source-title");
+      const watch = (contents) => chooseFile("#device-open", "device-file", csv("watch.csv", contents));
+      await watch("day,sleep_minutes;\n2026-12-28,;405");
+      await page.waitForSelector("#device-error");
+      assert.match(await label("#device-error"), /même cellule.*virgule/i);
+      await watch("day;sleep_minutes\n2028-02-29;430\n" + days.map((d, i) => d + ";" + (410 + i)).join("\n"));
+      await page.waitForSelector("#source-all");
+      assert.match(await label("#source-outside"), /5 nuits.*2027.*2028/);
+      assert.match(await label("#source-counts"), /Dates communes · 4.*cinq/);
+      // Date labels must fit even when the two years take up most of a narrow chart.
+      await page.locator("#source-plot canvas").evaluate((canvas) => {
+        canvas.style.width = "200px";
+        const ctx = canvas.getContext("2d");
+        const draw = ctx.fillText.bind(ctx);
+        ctx.fillText = (label, x, y) => {
+          if (/^\d{4}-/.test(label)) {
+            const width = ctx.measureText(label).width;
+            const left = x - ({ left: 0, center: width / 2, right: width }[ctx.textAlign] || 0);
+            if (label === "2026-12-28") window.bounds = [];
+            window.bounds?.push([label, left, left + width]);
+          }
+          draw(label, x, y);
+        };
+      });
+      await page.click("#source-all");
+      const bounds = await page.evaluate(() => window.bounds);
+      assert.deepEqual(bounds.map(([date]) => date), ["2026-12-28", "2027-01-04"]);
+      assert.ok(bounds[0][1] >= 0 && bounds[0][2] + 5 <= bounds[1][1] && bounds[1][2] <= 200, JSON.stringify(bounds));
+      await page.locator("#source-plot canvas").evaluate((canvas) => canvas.style.removeProperty("width"));
+      assert.equal(await page.inputValue("#year"), "2027");
+      assert.equal(await page.inputValue("#source-period"), "all");
+      assert.match(await label("#source-counts"), /Dates communes · 8.*B seulement · 1/);
+      assert.match(await label("#source-stats"), /−6 min 30 s/);
+      assert.equal(await page.locator("#source-rows tr").count(), 9);
+      assert.match(await page.locator("#source-rows tr").last().innerText(), /2028/);
+      await page.click("#language");
+      assert.equal(await page.inputValue("#source-period"), "all");
+      assert.match(await label("#source-subtitle"), /All years/);
+      const all = await getDownload(page, "#source-download", root);
+      assert.equal(all.name, "oura-sleep-differences-all.csv");
+      assert.match(all.bytes.toString(), /\n2028-02-29,,25800,\n$/);
+      assert.equal(all.bytes.toString().trimEnd().split("\n").length, 10);
+      await page.selectOption("#year", "2026");
+      assert.equal(await page.inputValue("#source-period"), "-1");
+      assert.match(await label("#source-outside"), /5 nights.*2026.*2028/);
+      await page.click("#source-remove");
+      assert.equal(await label("#source-outside"), "");
+      assert.equal(await page.isVisible("#source-all"), false);
+      await watch("day,sleep_minutes\n2026-12-28,420\n2026-12-29,7.5");
+      await page.waitForSelector("#source-check");
+      assert.match(await label("#source-check"), /24 min.*450/);
+      await page.click("#clear");
+      await fit(1024);
+    });
+
     await t.test(
       "compare a watch template across New Year without saving it into the primary report",
       async () => {

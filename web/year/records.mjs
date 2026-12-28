@@ -549,6 +549,7 @@ export const OuraRecords = (() => {
       if (!cells) continue;
       if (dateColumn == null) {
         const names = cells.map((value) => value.toLowerCase());
+        if (names[0] === "day,sleep_minutes" && names.slice(1).every((v) => !v)) fail("ONE_COLUMN");
         if (names.length !== 2 || !names.includes("day") || !names.includes("sleep_minutes")) fail("HEADER");
         dateColumn = names.indexOf("day");
         continue;

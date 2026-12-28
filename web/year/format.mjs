@@ -139,6 +139,10 @@ export const deviceMessage = ({ code, line }, t) => {
       "Vérifiez que le fichier est disponible et sélectionnez-le à nouveau.",
     ),
     ENCODING: t("Save the template as a UTF-8 CSV.", "Enregistrez le modèle en CSV UTF-8."),
+    ONE_COLUMN: t(
+      "Both headings are in the same cell. Import the template using a comma as the separator. Enter minutes in the second column.",
+      "Les deux en-têtes sont dans la même cellule. Importez le modèle en choisissant la virgule comme séparateur. Saisissez les minutes dans la deuxième colonne.",
+    ),
     COLUMNS: t(
       "Keep two columns. Use 405.5 or put a decimal comma in quotes.",
       "Gardez deux colonnes. Écrivez 405,5 entre guillemets ou séparez les colonnes par un point-virgule.",

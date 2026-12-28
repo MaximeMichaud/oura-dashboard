@@ -3,6 +3,10 @@ export const SourceView = ({ el, put, node, t, download, choose }) => {
   const panel = el("source-comparison");
   const period = el("source-period");
   const available = el("source-available");
+  const together = el("source-all");
+  const outside = el("source-outside");
+  const previous = el("source-prev");
+  const next = el("source-next");
   const input = el("device-file");
   const pick = el("device-open");
   const error = el("device-error");
@@ -71,6 +75,21 @@ export const SourceView = ({ el, put, node, t, download, choose }) => {
     return "";
   }
 
+  function otherYears() {
+    const dates = second.nights.map((n) => n.day).filter((day) => !day.startsWith(year + "-")).sort();
+    if (!dates.length) return;
+    const n = fmt.nights(dates.length);
+    outside.textContent =
+      "B · " + n + t(" outside ", " hors de ") + year + " (" + fmt.span(dates[0], dates.at(-1), true) + ")";
+    outside.hidden = false;
+    const count = second.shared;
+    together.textContent = t(
+      "Compare all years · " + count + (count === 1 ? " shared date" : " shared dates"),
+      "Comparer toutes les années · " + count + (count < 2 ? " date commune" : " dates communes"),
+    );
+    together.hidden = false;
+  }
+
   function paint() {
     const list = el("source-rows");
     list.replaceChildren();
@@ -80,6 +99,11 @@ export const SourceView = ({ el, put, node, t, download, choose }) => {
     put("source-quality", "");
     put("source-check", "");
     el("source-check").hidden = true;
+    outside.textContent = together.textContent = "";
+    outside.hidden = together.hidden = el("source-pages").hidden = true;
+    put("source-range", "");
+    previous.onclick = next.onclick = null;
+    previous.disabled = next.disabled = false;
     available.hidden = true;
     available.textContent = "";
     available.onclick = null;
@@ -88,8 +112,9 @@ export const SourceView = ({ el, put, node, t, download, choose }) => {
     result = null;
     if (!second || !panel.open) return;
 
-    const first = current.byYear.get(year);
-    result = SourceDifferences.compare(first, second.nights, year, Number(period.value));
+    const all = period.value === "all";
+    const first = all ? [...current.days.values()] : current.byYear.get(year);
+    result = SourceDifferences.compare(first, second.nights, all ? "all" : year, all ? -1 : Number(period.value));
     const notes = [current.apple, second].map((meta, i) => {
       if (!meta || meta.device === "csv") return "";
       const note = healthQuality(meta, t);
@@ -97,13 +122,22 @@ export const SourceView = ({ el, put, node, t, download, choose }) => {
     });
     put("source-quality", notes.filter(Boolean).join(" "));
     const { rows, paired, onlyA, onlyB, median, absolute } = result;
-    const check = checkDates(rows, paired);
+    const notesB = [checkDates(rows, paired)];
+    if (second.device === "csv" && second.nights.some((n) => n.sleep <= 24 * 60))
+      notesB.push(
+        t(
+          "B includes a night of 24 min or less. Check the units. For 7 h 30, enter 450 minutes.",
+          "B contient une nuit de 24 min ou moins. Vérifiez les unités. Pour 7 h 30, indiquez 450 minutes.",
+        ),
+      );
+    const check = notesB.filter(Boolean).join(" ");
     put("source-check", check);
     el("source-check").hidden = !check;
     const precise = rows.some(({ a, b }) => a % 60 || b % 60);
     put(
       "source-subtitle",
-      t("Time asleep", "Temps de sommeil") + " · " + year + (precise ? " · h:mm:ss" : ""),
+      t("Time asleep", "Temps de sommeil") + " · " +
+        (all ? t("All years", "Toutes les années") : year) + (precise ? " · h:mm:ss" : ""),
     );
     const duration = (n) => {
       if (!precise || n == null) return fmt.value("sleep", n);
@@ -146,17 +180,22 @@ export const SourceView = ({ el, put, node, t, download, choose }) => {
               ". Un écart positif indique plus de sommeil selon B.",
             )),
     );
-    suggestYear(paired);
+    if (!all) {
+      otherYears();
+      suggestYear(paired);
+    }
     const points = rows.filter((r) => r.diff != null).map((r) => ({ ...r, x: Date.parse(r.day), y: r.diff }));
     plot({
       points,
       difference: true,
-      labelX: (stamp) => fmt.date(Math.round(stamp / 86400000) * 86400000),
+      labelX: (stamp) => {
+        const day = Math.round(stamp / 86400000) * 86400000;
+        return all ? new Date(day).toISOString().slice(0, 10) : fmt.date(day);
+      },
       labelY: (n) => unit(n, true),
       describe: (r) =>
-        [fmt.date(r.day), "A " + duration(r.a), "B " + duration(r.b), unit(r.y, true)].join(" · "),
+        [fmt.date(r.day, all), "A " + duration(r.a), "B " + duration(r.b), unit(r.y, true)].join(" · "),
     });
-    const fragment = document.createDocumentFragment();
     const flagsA = healthFlags(current.apple, t);
     const flagsB = healthFlags(second, t);
     const cell = (day, value, flags) => {
@@ -164,22 +203,39 @@ export const SourceView = ({ el, put, node, t, download, choose }) => {
       if (value != null && flags.has(day)) item.append(node("small", flags.get(day)));
       return item;
     };
-    for (const { day, a, b, diff } of rows) {
-      const tr = node("tr", "");
-      const date = node("th", fmt.date(day));
-      date.scope = "row";
-      const delta = node("td", unit(diff, true));
-      if (diff) delta.className = diff > 0 ? "more-sleep" : "less-sleep";
-      tr.append(date, cell(day, a, flagsA), cell(day, b, flagsB), delta);
-      fragment.append(tr);
+    // Only the table is paged. The counts, chart and download use every date.
+    const size = 366;
+    const wrap = list.closest(".table-wrap");
+    wrap.hidden = el("source-download").hidden = !rows.length;
+    function page(start) {
+      const end = Math.min(start + size, rows.length);
+      const fragment = document.createDocumentFragment();
+      for (const { day, a, b, diff } of rows.slice(start, end)) {
+        const tr = node("tr", "");
+        const date = node("th", fmt.date(day, all));
+        date.scope = "row";
+        const delta = node("td", unit(diff, true));
+        if (diff) delta.className = diff > 0 ? "more-sleep" : "less-sleep";
+        tr.append(date, cell(day, a, flagsA), cell(day, b, flagsB), delta);
+        fragment.append(tr);
+      }
+      list.replaceChildren(fragment);
+      wrap.scrollTop = 0;
+      if (rows.length <= size) return;
+      el("source-pages").hidden = false;
+      put("source-range", (start + 1) + "–" + end + t(" of ", " sur ") + rows.length);
+      const moving = previous === document.activeElement || next === document.activeElement;
+      previous.disabled = start === 0;
+      next.disabled = end === rows.length;
+      previous.onclick = () => page(start - size);
+      next.onclick = () => page(end);
+      if (moving && (previous.disabled || next.disabled)) (next.disabled ? previous : next).focus();
     }
-    list.append(fragment);
-    list.closest(".table-wrap").hidden = el("source-download").hidden = !rows.length;
-    list.closest(".table-wrap").scrollTop = 0;
+    page(0);
   }
 
   function update(primary, selected, format) {
-    const month = year === selected ? period.value : "-1";
+    const selection = year === selected ? period.value : "-1";
     current = primary;
     year = selected;
     fmt = format;
@@ -196,10 +252,12 @@ export const SourceView = ({ el, put, node, t, download, choose }) => {
     period.replaceChildren();
     if (second) {
       period.replaceChildren(
-        new Option(t("All months", "Tous les mois"), "-1"),
-        ...fmt.months.map((name, i) => new Option(name, String(i))),
+        new Option(t("All of ", "Année ") + year, "-1"),
+        ...fmt.months.map((name, i) => new Option(name + " " + year, String(i))),
       );
-      period.value = month || "-1";
+      if (current.years.length > 1 || second.nights.some((n) => !n.day.startsWith(year + "-")))
+        period.add(new Option(t("All years", "Toutes les années"), "all"));
+      period.value = selection || "-1";
     } else put("source-labels", "");
     paint();
   }
@@ -216,7 +274,8 @@ export const SourceView = ({ el, put, node, t, download, choose }) => {
       counts.set(y, counts.get(y) + 1);
     }
     const best = [...counts].sort((a, b) => b[1] - a[1])[0];
-    second = { zoned, revisions, overlaps, overlapDays, revisedDays, uncertainDays, device, nights, best };
+    const shared = [...counts.values()].reduce((total, value) => total + value, 0);
+    second = { zoned, revisions, overlaps, overlapDays, revisedDays, uncertainDays, device, nights, best, shared };
     update(current, year, fmt);
     show();
     paint();
@@ -268,6 +327,11 @@ export const SourceView = ({ el, put, node, t, download, choose }) => {
   };
   panel.ontoggle = paint;
   period.onchange = paint;
+  together.onclick = () => {
+    period.value = "all";
+    paint();
+    period.focus();
+  };
   el("source-add").onclick = () => {
     resetInput();
     choose();
@@ -276,8 +340,10 @@ export const SourceView = ({ el, put, node, t, download, choose }) => {
   el("source-download").onclick = () => {
     if (!result?.rows.length) return;
     const file = new Blob([SourceDifferences.csv(result)], { type: "text/csv;charset=utf-8" });
-    const suffix = Number(period.value) < 0 ? "" : "-" + String(Number(period.value) + 1).padStart(2, "0");
-    download(file, "oura-sleep-differences-" + year + suffix + ".csv");
+    const month = Number(period.value);
+    const suffix = month >= 0 ? "-" + String(month + 1).padStart(2, "0") : "";
+    const scope = period.value === "all" ? "all" : year + suffix;
+    download(file, "oura-sleep-differences-" + scope + ".csv");
   };
   el("source-remove").onclick = () => {
     const retry = second?.device === "csv" ? "device-open" : "source-add";

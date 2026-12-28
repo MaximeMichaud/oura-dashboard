@@ -49,9 +49,14 @@ export const PairedPlot = (container) => {
       line(left, y(n), right, y(n), difference && n === 0 ? "#72919e" : "#2b404e");
     }
     const count = Math.max(2, Math.min(6, Math.floor((right - left) / 86)));
-    for (const [n, label] of ticks(x0, x1, count, labelX)) {
+    const labels = ticks(x0, x1, count, labelX);
+    // On a narrow screen two full dates can extend into each other.
+    // Use the space below the y-axis for the first label when needed.
+    const needed = labels.reduce((w, [, label]) => w + ctx.measureText(label).width, 8);
+    const start = labels.length === 2 ? Math.max(4, Math.min(left, right - needed)) : left;
+    for (const [n, label] of labels) {
       ctx.textAlign = x0 === x1 ? "center" : n === x0 ? "left" : n === x1 ? "right" : "center";
-      ctx.fillText(label, x(n), bottom + 21);
+      ctx.fillText(label, ctx.textAlign === "left" ? start : x(n), bottom + 21);
     }
     positions = points.map((point) => [x(point.x), y(point.y)]);
     for (const [i, [u, v]] of positions.entries()) {

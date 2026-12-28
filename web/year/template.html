@@ -129,7 +129,7 @@
     <p class="hint" id="chart-help"></p>
     <div class="scrub">
      <button class="round" id="back" aria-label="Previous date"><svg aria-hidden="true"><use href="#forward"/></svg></button>
-     <label class="date-wrap"><input id="date" type="date" aria-label="Inspect a date"></label>
+     <label class="date-wrap"><input id="date" type="date" autocomplete="off" aria-label="Inspect a date"></label>
      <button class="round" id="next" aria-label="Next date"><svg aria-hidden="true"><use href="#forward"/></svg></button>
      <button class="simple" id="reset-view" data-fr="Médiane">Median</button>
     </div>
@@ -204,13 +204,15 @@
    <div id="source-result" hidden>
     <div class="section-head">
      <h2 id="source-subtitle"></h2>
-     <select id="source-period" aria-label="Comparison month"></select>
+     <select id="source-period" aria-label="Comparison period"></select>
     </div>
     <p id="source-labels"></p>
     <p class="hint" id="source-same-ring" hidden data-fr="Les deux sources semblent provenir d’Oura. Pour comparer avec votre montre, effacez la source B et choisissez la montre dans Santé.">Both sources appear to be from Oura. To compare with your watch, clear source B and select the watch in Health.</p>
     <p class="hint" id="source-check" hidden></p>
     <div class="pair" id="source-stats" aria-live="polite"></div>
     <p id="source-counts"></p>
+    <p class="hint" id="source-outside" hidden></p>
+    <button class="learn" id="source-all" hidden></button>
     <button class="learn" id="source-available" hidden></button>
     <div class="plot" id="source-plot" hidden>
      <canvas tabindex="0" role="slider" aria-label="Difference by date" aria-valuemin="1" aria-describedby="source-controls"></canvas>
@@ -220,6 +222,11 @@
     <p class="hint" id="source-caveat" data-fr="Une date peut désigner des épisodes différents. Pour Santé, le lecteur retient la plus longue période par date de réveil, parfois une sieste. L’écart ne dit pas quelle source est la plus précise.">The same date can refer to different sleep periods. For Health the viewer keeps the longest sleep per wake date, sometimes a nap. A difference cannot tell you which source is more accurate.</p>
     <p class="hint" id="device-caveat" hidden data-fr="Comparez les mêmes nuits. Une montre qui inclut les siestes ou le temps éveillé au lit peut donner un total différent. L’écart ne dit pas quel appareil est le plus précis.">Check that both devices cover the same night. A watch that includes naps or time awake in bed can give a different total. The gap cannot tell you which device is more accurate.</p>
     <p class="hint" id="source-quality"></p>
+    <div id="source-pages" hidden>
+     <button class="simple" id="source-prev" data-fr="Précédent">Previous</button>
+     <span id="source-range" aria-live="polite"></span>
+     <button class="simple" id="source-next" data-fr="Suivant">Next</button>
+    </div>
     <div class="table-wrap" tabindex="0"><table aria-labelledby="source-subtitle">
      <thead><tr><th scope="col">Date</th><th scope="col">A</th><th scope="col">B</th><th scope="col">B − A</th></tr></thead>
      <tbody id="source-rows"></tbody>

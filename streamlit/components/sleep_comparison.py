@@ -62,6 +62,11 @@ def _read_csv(data: bytes) -> tuple[dict[date, float], str | None, int]:
         raise CsvError("This file isn't a valid CSV. Start again from the template.") from None
 
     header = [cell.lower() for cell in rows[0][1]] if rows else []
+    if header and header[0] == "day,sleep_minutes" and not any(header[1:]):
+        raise CsvError(
+            "Both headings are in the same cell. Import the template using a comma as the separator. "
+            "Enter minutes in the second column."
+        )
     if any(header.count(name) != 1 for name in COLUMNS):
         raise CsvError("The first line must name the day and sleep_minutes columns. Start from the template.")
     if len(rows) > MAX_ROWS + 1:
@@ -348,6 +353,8 @@ def _show_comparison(provider, state: dict, start: date, end: date, demo: bool) 
             st.caption("Apple Health CSVs omit device names. Check that source A was the same watch in every file.")
         if any(year not in years for year in range(start.year, end.year + 1)):
             st.info("Some years in this period are missing. Clear the comparison to select the annual CSVs together.")
+    elif not state.get("sample") and any(value <= 24 for value in state["nights"].values()):
+        st.warning("Your CSV includes a night of 24 min or less. Check the units. For 7 h 30, enter 450 minutes.")
     st.button("Clear comparison", icon=":material/delete:", on_click=_remember)
     if nights.empty:
         st.info("No sleep time from either device in this period.")

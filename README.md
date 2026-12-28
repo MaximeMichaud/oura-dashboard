@@ -49,7 +49,8 @@ on your device. Times can differ from the Oura app.
   to switch years or compare the same calendar dates across years.
 * **Do my ring and watch agree?** [Compare your Oura nights with Apple Health or a watch CSV](docs/sleep-year.md#compare-two-sources).
   No Apple Health? Fill in the viewer’s two-column template with wake dates and minutes asleep.
-  See the gap for each night and the median difference across dates both devices recorded.
+  Choose **All years** to compare December and January together. See the difference on each
+  shared date and the median across at least five pairs.
 * **Do I sleep longer after a more active day?** Before opening your export, choose
   [Include scores and steps](docs/sleep-year.md#add-scores-and-steps). Plot the previous day’s steps
   against time asleep. See which dates have both readings and save the pairs as CSV.

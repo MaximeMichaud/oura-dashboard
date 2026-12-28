@@ -1066,7 +1066,24 @@ details p {
   white-space: normal;
   color: #ffd09a;
 }
+#source-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: 0.92rem;
+}
+#source-pages button {
+  min-height: 44px;
+  color: var(--mint);
+}
+#source-pages button:disabled {
+  color: inherit;
+  opacity: 0.65;
+}
+#source-all,
 #source-available {
+  display: block;
   margin-bottom: 16px;
   color: var(--mint);
   text-align: left;
