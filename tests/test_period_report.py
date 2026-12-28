@@ -146,7 +146,7 @@ def test_ring_off_days_and_nights_without_hrv_are_explained():
     first = _period("2026-10-01", 7, steps=[0, None] + [8000] * 5, off_all_day=[True, True] + [None] * 5)
     second = _period("2026-10-08", 7, hrv_ms=[None, None] + [40] * 5, main_session=[False] + [True] * 6)
     text = _text(render_report(first, second))
-    assert "Counted days with the ring off all day: 1 first, 0 second." in text
+    assert "Days counted with at least 24 hours of reported non-wear: 1 first, 0 second." in text
     assert "Main sleeps without an HRV value: 0 first, 1 second." in text
     unchanged = _text(render_report(_period("2026-10-01", 7), _period("2026-10-08", 7)))
     assert "ring off" not in unchanged and "without an HRV" not in unchanged

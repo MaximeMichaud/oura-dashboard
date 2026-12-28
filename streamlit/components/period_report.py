@@ -80,7 +80,7 @@ def _days(count: int) -> str:
 def _limits(metric: str, periods: tuple[list[dict], list[dict]]) -> str:
     """Explain readings that the counts alone would hide."""
     if metric == "steps":
-        label = "Counted days with the ring off all day"
+        label = "Days counted with at least 24 hours of reported non-wear"
         counts = [sum(day["steps"] is not None and bool(day["off_all_day"]) for day in days) for days in periods]
     elif metric == "hrv_ms":
         label = "Main sleeps without an HRV value"

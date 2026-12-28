@@ -493,3 +493,29 @@ def test_viewer_handles_empty_logs_future_samples_and_stale_sensors():
             assert status(cursor, TODAY)["sleep_view_pending"]
     finally:
         engine.dispose()
+
+
+@pytest.mark.parametrize(
+    ("day", "seconds", "flag"),
+    [
+        (date(2026, 3, 8), 82800, False),
+        (date(2026, 11, 1), 86400, True),
+        (date(2026, 11, 1), 90000, True),
+    ],
+)
+def test_gaps_use_reported_seconds_across_clock_changes(db, capsys, monkeypatch, day, seconds, flag):
+    class AfterBothChanges(datetime):
+        @classmethod
+        def now(cls, tz):
+            return datetime(2026, 11, 3, tzinfo=tz)
+
+    monkeypatch.setattr(cli, "datetime", AfterBothChanges)
+    db.__iter__.side_effect = lambda: iter([(day, 0, 0, 0, 25200, 58, True, seconds)])
+    options = ["--days", "1", "--end", day.isoformat(), "--json"]
+    assert cli.main(["nights", *options]) == 0
+    row = json.loads(capsys.readouterr().out)["rows"][0]
+    assert row["sleep_score"] == row["readiness_score"] == row["steps"] == 0
+    assert row["off_all_day"] is flag
+    assert cli.main(["gaps", *options, "--fail-on-gaps"]) == (5 if flag else 0)
+    expected = [{"day": day.isoformat(), "missing": [], "off_all_day": True}] if flag else []
+    assert json.loads(capsys.readouterr().out)["rows"] == expected

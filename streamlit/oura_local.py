@@ -57,7 +57,7 @@ def build_parser() -> argparse.ArgumentParser:
     for name, label in [
         ("status", "Check imports and ring freshness without printing measurements"),
         ("today", "Show today's readings so far, without filling gaps from yesterday"),
-        ("gaps", "Find missing dates, incomplete nights and days without the ring"),
+        ("gaps", "Find missing readings and dates with at least 24 hours of reported non-wear"),
         ("nights", "Read daily scores, steps and primary sleep including dates without data"),
         ("week", "Compare the last 7 completed days with the previous 7"),
         ("compare", "Compare two completed periods with counts for each measure"),

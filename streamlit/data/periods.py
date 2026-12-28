@@ -89,7 +89,7 @@ def read_days(provider, start: date, end: date) -> list[dict]:
 
 
 def gaps(days: list[dict]) -> list[dict]:
-    """Keep a full day of reported non-wear separate from an absent steps value."""
+    """Flag 24 hours or more of reported non-wear independently of missing steps."""
     rows = []
     for entry in days:
         missing = [key for key in FIELDS if entry[key] is None]

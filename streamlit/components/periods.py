@@ -104,7 +104,7 @@ def incomplete_days(days: list[dict], fields: tuple[str, ...]) -> list[tuple[str
             continue
         notes = ["No main sleep"] if "main_session" in gap["missing"] else []
         if gap["off_all_day"]:
-            notes.append("Ring off all day")
+            notes.append("Ring off for 24+ hours")
         text = "All readings" if len(missing) == len(fields) else ", ".join(missing) or "Nothing"
         rows.append((f"<time>{gap['day']}</time>", text + (f"<small>{' · '.join(notes)}</small>" if notes else "")))
     return rows[::-1]
@@ -229,8 +229,10 @@ def _show_missing_days(provider, start: date, end: date, last: date, fields: tup
         return
     rows = incomplete_days(days, fields)
     total = f"{len(days)} {'day' if len(days) == 1 else 'days'}"
-    if rows:
-        st.markdown(f"**{len(rows)} of {total} {'is' if len(rows) == 1 else 'are'} incomplete**")
+    missing = sum(any(day[field] is None for field in fields) for day in days)
+    non_wear = sum(bool(day["off_all_day"]) for day in days)
+    if missing:
+        st.markdown(f"**{missing} of {total} {'is' if missing == 1 else 'are'} incomplete**")
     else:
         st.markdown(f"**No missing readings in {total}**")
     st.caption(f"{_range_note(provider, start, end, last)}.")
@@ -243,7 +245,11 @@ def _show_missing_days(provider, start: date, end: date, last: date, fields: tup
     if not rows:
         return
     more = ". Scroll to see them all" if len(rows) > _LONG_LIST else ""
-    _table(f"Incomplete days, newest first{more}", ("Date", "Missing"), rows)
+    if non_wear:
+        count = "1 day" if non_wear == 1 else f"{non_wear} days"
+        st.caption(f"Oura reports at least 24 hours of non-wear on {count}. These dates appear even with all readings.")
+    title = "Days to check" if non_wear else "Incomplete days"
+    _table(f"{title}, newest first{more}", ("Date", "Missing"), rows)
     recorded = [day["day"] for day in days if any(day[field] is not None for field in fields)]
     if recorded and recorded[0] > start.isoformat():
         st.caption(f"The first reading in this range is on {recorded[0]}. Earlier days are listed too.")

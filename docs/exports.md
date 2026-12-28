@@ -113,8 +113,10 @@ The table shows both dates in chronological order. A missing day breaks the pair
 ## Compare two periods
 
 In **Overview**, expand **Check missing days or compare periods**. Start with **Missing days** to
-see how many dates have each reading. A missing main night and a day with 24 hours of reported
-non-wear are called out separately. A missing score alone cannot tell you why it is absent.
+see how many dates have each reading. The table flags missing main nights separately
+from days with at least 24 hours of reported non-wear. The threshold stays at 24 hours
+even when the clocks change. A date with all readings can appear for non-wear alone.
+It stays out of the incomplete day count. A missing score alone cannot tell you why it is absent.
 
 Select **Compare periods**. Both date ranges must fit in the sidebar selection, with the first
 ending before the second starts. Pick up to 366 completed days in each. Change **Time Range**

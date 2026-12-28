@@ -110,10 +110,10 @@ def test_each_incomplete_day_names_what_is_absent():
         },
     )
     assert incomplete_days(days, FIELDS) == [
-        (f"<time>{_ago(2)}</time>", "Nothing<small>Ring off all day</small>"),
+        (f"<time>{_ago(2)}</time>", "Nothing<small>Ring off for 24+ hours</small>"),
         (
             f"<time>{_ago(4)}</time>",
-            "Sleep score, Readiness, Time asleep, HRV<small>No main sleep · Ring off all day</small>",
+            "Sleep score, Readiness, Time asleep, HRV<small>No main sleep · Ring off for 24+ hours</small>",
         ),
         (f"<time>{_ago(5)}</time>", "All readings<small>No main sleep</small>"),
         (f"<time>{_ago(6)}</time>", "Sleep score, HRV"),
@@ -663,3 +663,24 @@ def test_the_real_report_receives_the_compared_periods(monkeypatch):
     assert _comparison(page)["Steps"][0].endswith("|15 of 15 days")
     (button,) = _section(page).get("download_button")
     assert "report" in button.proto.label.lower()
+
+
+def test_reported_non_wear_alone_does_not_inflate_missing_count(open_page):
+    page, _ = open_page({_ago(1): {"steps": 0, "off_all_day": True}})
+    assert _texts(page, "markdown") == ["**No missing readings in 30 days**"]
+    assert any("at least 24 hours of non-wear on 1 day." in note for note in _texts(page))
+    assert _tables(page)["Days to check, newest first"] == [
+        ["Date", "Missing"],
+        [str(_ago(1)), "Nothing|Ring off for 24+ hours"],
+    ]
+
+
+def test_day_missing_a_reading_and_reporting_non_wear_is_listed_once(open_page):
+    page, _ = open_page({_ago(1): {"steps": 0, "off_all_day": True}, _ago(2): {"off_all_day": True, "steps": None}})
+    assert _texts(page, "markdown") == ["**1 of 30 days is incomplete**"]
+    assert any("at least 24 hours of non-wear on 2 days." in note for note in _texts(page))
+    assert _tables(page)["Days to check, newest first"] == [
+        ["Date", "Missing"],
+        [str(_ago(1)), "Nothing|Ring off for 24+ hours"],
+        [str(_ago(2)), "Steps|Ring off for 24+ hours"],
+    ]
