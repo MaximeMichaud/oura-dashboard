@@ -145,6 +145,29 @@ def test_step_pairs_skip_holes_and_preserve_zero():
     assert "hidden" in correlation(pairs, "steps", "sleep_score")
 
 
+def test_a_missing_date_breaks_step_pairs_even_when_rows_are_adjacent():
+    trend = pd.DataFrame(
+        {
+            "day": ["2027-01-03", "2026-12-31", "2027-01-01"],
+            "steps": [300, 0, 12000],
+            "sleep_score": [72, 66, 84],
+        }
+    )
+    pairs = steps_and_sleep(trend)
+    assert pairs["day"].dt.date.tolist() == [date(2027, 1, 1)]
+    assert pairs["steps"].tolist() == [0]
+    assert pairs["sleep_score"].tolist() == [84]
+
+
+def test_pearson_needs_five_pairs_and_uses_the_actual_values_instead_of_ranks():
+    pairs = pd.DataFrame({"steps": range(5), "score": [50, 51, 52, 53, 70]})
+    assert "hidden" in correlation(pairs.iloc[:4], "steps", "score")
+    # The ranks are identical, but the last score is much further from its neighbours.
+    assert "Pearson r = +0.80" in correlation(pairs, "steps", "score")
+    pairs["score"] = [50, 51, 52, 51, 49.999]
+    assert correlation(pairs, "steps", "score") == "Pearson r = 0.00."
+
+
 def test_correlation_requires_variation():
     pairs = pd.DataFrame({"hrv": range(25, 31)})
     pairs["readiness"] = 2 * pairs["hrv"]

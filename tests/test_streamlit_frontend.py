@@ -2084,6 +2084,68 @@ def test_overview_keeps_a_missing_calendar_day_out_of_both_score_lines(monkeypat
     assert any("6 of 7" in item.value and "Pearson r = +1.00" in item.value for item in app.caption)
 
 
+def test_first_demo_score_has_no_previous_night():
+    provider = DemoProvider()
+    first = provider.first_recorded_day("UTC")
+    day = provider.hrv_vs_readiness(first, first)
+    assert day.readiness.tolist() == [provider.latest_scores(first)["readiness_score"]]
+    assert day.hrv.isna().tolist() == [True]
+
+
+def test_single_score_day_needs_another_date_for_steps_and_the_right_file_for_hrv(monkeypatch):
+    from data.oura_files import ExportProvider
+
+    provider = ExportProvider(
+        [
+            ("sleepmodel.csv", b"day;type;total_sleep_duration;average_hrv\n2027-01-01;long_sleep;25200;40"),
+            ("dailysleep.csv", b"day;score\n2027-01-01;80"),
+            ("dailyactivity.csv", b"day;steps\n2027-01-01;12000"),
+        ]
+    )
+    day = date(2027, 1, 1)
+    app = _run_page(monkeypatch, "1_Overview.py", provider, day, day)
+    app.session_state["provider_mode"] = "export"
+    app.session_state["next_day_scores"] = True
+    app.run()
+    assert any("at least two consecutive days" in item.value for item in app.info)
+    next(item for item in app.radio if item.label == "Compare").set_value("HRV and next-day readiness").run()
+    assert not app.exception
+    assert any("dailyreadiness.csv" in item.value and "sleepmodel.csv" in item.value for item in app.info)
+
+
+def test_next_day_tooltips_distinguish_both_dates_and_the_plot_toolbar_clears_high_values(monkeypatch):
+    from data.oura_files import ExportProvider
+
+    provider = ExportProvider(
+        [
+            (
+                "sleepmodel.csv",
+                b"day;type;total_sleep_duration;average_hrv\n2026-12-30;long_sleep;25200;50\n"
+                b"2027-01-01;long_sleep;25200;38",
+            ),
+            ("dailyreadiness.csv", b"day;score\n2026-12-31;72\n2027-01-01;80\n2027-01-03;85"),
+            ("dailysleep.csv", b"day;score\n2027-01-01;80\n2027-01-02;60"),
+            ("dailyactivity.csv", b"day;steps\n2026-12-31;12000\n2027-01-01;1000"),
+        ]
+    )
+    app = _run_page(monkeypatch, "1_Overview.py", provider, date(2026, 12, 31), date(2027, 1, 3))
+    chart = _chart(app, "HRV vs Next-Day Readiness")
+    hrv, scores = chart["data"]
+    assert _plot_values(scores["y"]) == [72, 80, None, 85]
+    assert _plot_values(hrv["y"]) == [50, None, None, None]
+    assert hrv["customdata"] == ["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02"]
+    assert "%{customdata}" in hrv["hovertemplate"] and "ms" in hrv["hovertemplate"]
+    assert "%{x|%Y-%m-%d}" in scores["hovertemplate"]
+    assert chart["layout"]["xaxis"]["title"]["text"] == "Readiness date"
+    app.session_state["next_day_scores"] = True
+    app.run()
+    plots = [json.loads(element.proto.spec) for element in app.get("plotly_chart")]
+    scatter = next(p for p in plots if p["layout"].get("xaxis", {}).get("title", {}).get("text") == "Steps")
+    assert scatter["layout"]["margin"]["t"] >= 40
+    assert "%{x:.0f}" in scatter["data"][0]["hovertemplate"]
+    assert scatter["data"][0]["customdata"][0] == ["2026-12-31", "2027-01-01"]
+
+
 def test_overview_pairs_match_the_plotted_nights_and_dates_in_a_shuffled_export(monkeypatch):
     from data.oura_files import ExportProvider
 
@@ -2102,6 +2164,7 @@ def test_overview_pairs_match_the_plotted_nights_and_dates_in_a_shuffled_export(
         ]
     )
     app = _run_page(monkeypatch, "1_Overview.py", provider, days[1], days[-1])
+    app.session_state["provider_mode"] = "export"
     lines = _chart(app, "HRV vs Next-Day Readiness")["data"]
     assert _plot_values(lines[0]["y"]) == [40, None, 30, None, 50, 60, 70]
     assert _plot_values(lines[1]["y"]) == [70, 40, 75, 86, 65, 60, 55]
@@ -2109,7 +2172,7 @@ def test_overview_pairs_match_the_plotted_nights_and_dates_in_a_shuffled_export(
 
     app.session_state["next_day_scores"] = True
     app.run()
-    assert any("No consecutive days" in item.value for item in app.info)
+    assert any("dailyactivity.csv" in item.value and "dailysleep.csv" in item.value for item in app.info)
     next(item for item in app.radio if item.label == "Compare").set_value("HRV and next-day readiness").run()
     assert not app.exception
     dates = next(table.value for table in app.dataframe if "Score date" in table.value)

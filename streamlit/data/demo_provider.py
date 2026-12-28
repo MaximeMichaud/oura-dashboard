@@ -309,8 +309,8 @@ class DemoProvider:
         d = self._data
         records = []
         for i in rng:
-            if i > 0:
-                records.append({"day": d["days"][i], "hrv": d["avg_hrv"][i - 1], "readiness": d["readiness_score"][i]})
+            hrv = d["avg_hrv"][i - 1] if i > 0 else None
+            records.append({"day": d["days"][i], "hrv": hrv, "readiness": d["readiness_score"][i]})
         return pd.DataFrame(records)
 
     def weekly_trends(self, start: date, end: date, *, end_complete: bool = False) -> dict[str, pd.DataFrame]:

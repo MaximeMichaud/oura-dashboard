@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Show the HRV reading date alongside its next-day readiness date in Overview. Keep scores visible across missing nights and make points near the plot toolbar easier to inspect.
+
 * Align date labels with the matching nights on the two-device chart, including short periods across New Year.
 
 * [Save nights as an XLSX workbook](docs/sleep-year.md#choose-dates-and-columns-xlsx) in the offline viewer. Choose the dates and readings to include, with one row per recorded night.

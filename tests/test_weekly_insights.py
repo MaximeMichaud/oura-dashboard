@@ -301,6 +301,26 @@ def test_hrv_pairs_use_the_calendar_day_before_and_need_both_readings(load):
     assert paired_days(frame, ["hrv", "readiness"]) == 5
 
 
+def test_readiness_line_retains_a_score_when_the_previous_night_is_absent(load):
+    dec30, dec31, jan1, jan2 = _days(date(2026, 12, 30), date(2027, 1, 2))
+    provider = load(
+        {
+            "sleep_primary": [{"day": dec30, "average_hrv": 50}, {"day": jan1, "average_hrv": 45}],
+            "daily_readiness": [
+                {"day": dec31, "score": 70},
+                {"day": jan1, "score": 81},
+                {"day": jan2, "score": 73},
+            ],
+        }
+    )
+    readings = provider.hrv_vs_readiness(dec31, jan2)
+    assert [pd.Timestamp(day).date() for day in readings.day] == [dec31, jan1, jan2]
+    assert readings.readiness.tolist() == [70, 81, 73]
+    assert readings.hrv.isna().tolist() == [False, True, False]
+    assert readings.hrv.dropna().tolist() == [50, 45]
+    assert paired_days(readings, ["hrv", "readiness"]) == 2
+
+
 def test_nonpositive_nightly_hrv_leaves_a_gap_and_never_pulls_down_the_week(load):
     days = _days(date(2026, 12, 28), date(2027, 1, 1))
     values = [42, 0, None, -1, 58]

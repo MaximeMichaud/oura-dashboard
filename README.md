@@ -191,6 +191,9 @@ For events missing from Oura, the importer has a separate [read-only comparison]
   Switch **Measure** to lowest heart rate, breathing rate or temperature deviation.
   Choose **Workouts** to compare the night after a logged workout with other nights, or
   **Weekends** to compare Saturday and Sunday with weekdays.
+* **Did I sleep better after walking more?** In **Overview**, open [Compare next-day scores](docs/exports.md#check-the-dates-behind-a-correlation).
+  See each day’s step count beside the following morning’s sleep score. You can also compare
+  HRV with the next day’s readiness. The table gives both dates for every pair.
 * **Was I awake when my heart rate climbed?** Open **Sleep** → [Explore the Night](docs/exports.md#check-a-nighttime-reading).
   Tap a point to see the stage Oura recorded at that time, including awake time before and after sleep.
   Switch to HRV on the same clock, or look up the exact reading in the table.

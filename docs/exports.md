@@ -111,8 +111,12 @@ In **Overview**, open **Compare next-day scores**. Each dot corresponds to one t
 Compare steps with the next day's sleep score, or nightly HRV with the next day's readiness.
 The table shows both dates in chronological order. A missing day breaks the pair.
 
-* Both dates must be in the selection for steps. For HRV the first readiness score can
-  use the previous night's reading, even if it falls just before the selection.
+* Both dates must be in the selection for steps. In file mode, pair `dailyactivity.csv`
+  with `dailysleep.csv`. Keep `sleepmodel.csv` in the selection.
+* For HRV, include `dailyreadiness.csv` with `sleepmodel.csv`. The line chart uses
+  the readiness date on its horizontal axis. For example, the January 1 score lines up
+  with HRV dated December 31, even if the selection starts on January 1. Hover over HRV
+  to see both dates. A score without HRV stays on the line chart and counts as no pair.
 * Zero steps count. A nightly HRV average of zero or less is treated as missing in the
   dashboard, weekly averages and comparisons. The readiness score stays visible.
 * Pearson's correlation needs at least five complete pairs and two values that vary.

@@ -533,8 +533,7 @@ class ApiProvider:
         for r in readiness:
             day = r["day"]
             prev_day = (pd.Timestamp(day) - timedelta(days=1)).strftime("%Y-%m-%d")
-            if prev_day in hrv_by_day:
-                records.append({"day": day, "hrv": hrv_by_day[prev_day], "readiness": r.get("score")})
+            records.append({"day": day, "hrv": hrv_by_day.get(prev_day), "readiness": r.get("score")})
 
         df = pd.DataFrame(records, columns=["day", "hrv", "readiness"])
         df["day"] = pd.to_datetime(df["day"])

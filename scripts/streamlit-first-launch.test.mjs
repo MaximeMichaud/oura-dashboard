@@ -340,6 +340,53 @@ test("a sparse HRV reference and a narrow sleep range survive the printable down
   assert.equal(await page.getByTestId("stException").count(), 0);
 });
 
+test("Overview keeps the actual dates and the high point accessible on a phone", async (t) => {
+  const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const main = page.getByTestId("stMain");
+  await page.goto(baseUrl + "/Overview");
+  await main.getByText("Open an Oura export (beta)", { exact: true }).click();
+  await selectFiles(main, [
+    file("sleepmodel.csv", [
+      "day;type;total_sleep_duration;average_hrv",
+      "2025-12-30;long_sleep;25200;50",
+      "2025-12-31;long_sleep;24000;30",
+      "2026-01-02;long_sleep;24400;40",
+      "2026-01-03;long_sleep;25000;",
+    ].join("\n")),
+    file("dailyreadiness.csv", "day;score\n2025-12-31;65\n2026-01-01;70\n2026-01-02;82\n2026-01-03;73"),
+    file("dailysleep.csv", "day;score\n2025-12-31;60\n2026-01-01;80"),
+    file("dailyactivity.csv", "day;steps\n2025-12-30;1000\n2025-12-31;12000"),
+  ]);
+  const line = main.locator(".js-plotly-plot").filter({ hasText: "HRV vs Next-Day Readiness" });
+  await line.waitFor();
+  await page.locator('[data-testid="stApp"][data-test-script-state="notRunning"]').waitFor();
+  await page.evaluate(() => document.fonts.ready);
+
+  async function hover(chart, series, index, text) {
+    await chart.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    const position = await chart.evaluate((plot, [series, index]) => {
+      const point = plot.calcdata[series][index];
+      const { xaxis, yaxis, yaxis2 } = plot._fullLayout;
+      const axis = plot._fullData[series].yaxis === "y2" ? yaxis2 : yaxis;
+      return { x: xaxis.l2p(point.x), y: axis.l2p(point.y) };
+    }, [series, index]);
+    // If the toolbar covers a point the drag layer won't receive the pointer.
+    await chart.locator(".nsewdrag").hover({ position, timeout: 5000 });
+    const tooltip = chart.locator(".hoverlayer");
+    for (const value of text) await tooltip.getByText(value, { exact: true }).waitFor({ timeout: 5000 });
+  }
+
+  await hover(line, 0, 0, ["2025-12-30 · HRV 50 ms", "Readiness date 2025-12-31"]);
+  await hover(line, 1, 2, ["2026-01-02 · Readiness 82"]);
+  await main.getByText("Compare next-day scores", { exact: true }).click();
+  const scatter = main.locator(".st-key-next_day_scores .js-plotly-plot");
+  await waitForExpandedContent(scatter);
+  await hover(scatter, 0, 1, ["2025-12-31 · Steps 12000", "2026-01-01 · Sleep score 80"]);
+  assert.equal(await page.getByTestId("stException").count(), 0);
+});
+
 test("weekly axes label Mondays and a single bar agrees with its seven-day card", async (t) => {
   const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
   t.after(() => browser.close());

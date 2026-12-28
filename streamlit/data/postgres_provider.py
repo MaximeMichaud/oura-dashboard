@@ -287,7 +287,7 @@ class PostgresProvider:
             """
             SELECT dr.day, CASE WHEN sp.average_hrv > 0 THEN sp.average_hrv END AS hrv, dr.score AS readiness
             FROM daily_readiness dr
-            JOIN sleep_primary sp ON sp.day = dr.day - 1
+            LEFT JOIN sleep_primary sp ON sp.day = dr.day - 1
             WHERE dr.day >= :start AND dr.day <= :end
             ORDER BY dr.day
         """,

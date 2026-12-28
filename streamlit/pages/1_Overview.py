@@ -229,6 +229,14 @@ with col_right:
             right_label="Readiness Score",
             title="HRV vs Next-Day Readiness",
         )
+        # Both lines sit on the score date. The chart also inserts missing days.
+        hrv_line, score_line = fig.data
+        hrv_line.name = "Previous day’s HRV"
+        hrv_line.customdata = (pd.DatetimeIndex(hrv_line.x) - timedelta(days=1)).strftime("%Y-%m-%d")
+        hrv_line.hovertemplate = "%{customdata} · HRV %{y} ms<br>Readiness date %{x|%Y-%m-%d}<extra></extra>"
+        score_line.name = "Readiness"
+        score_line.hovertemplate = "%{x|%Y-%m-%d} · Readiness %{y}<extra></extra>"
+        fig.update_xaxes(title_text="Readiness date")
         st.plotly_chart(fig, width="stretch")
         st.caption(
             f"{paired_days(hrv_read_df, ['hrv', 'readiness'])} of {(end - start).days + 1} days have a readiness score "
@@ -237,7 +245,7 @@ with col_right:
             "Similar curves do not show that one causes the other."
         )
 
-inspect_pairs(trend_df, hrv_read_df, (end - start).days + 1)
+inspect_pairs(trend_df, hrv_read_df, (end - start).days + 1, filenames=provider.filenames if from_files else None)
 
 # -- Row 5: Sync Status --
 sync_df = provider.sync_status()
