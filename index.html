@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lznM+MP1vCmuCKKXhNxJi+ol82M01z0Q9MdUV6b2RxQ='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WvjJkR+Q6QIhE5JzaTERBw4EpXps1WgAAPYqJu5sU48='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -5564,6 +5564,7 @@ const AppleNights = (() => {
   const OVERLAP = 1;
   const UNCERTAIN = 2;
   const REVISED = 4;
+  const EXTRA = 8;
 
   function collect(samples, { withFlags = false, withStages = false } = {}) {
     const edges = [];
@@ -5596,7 +5597,10 @@ const AppleNights = (() => {
       const day = new Date(wake * 1000).toISOString().slice(0, 10);
       flags.set(day, (flags.get(day) ?? 0) | period.flags);
       const other = kept.get(day);
-      if (other) extra += 1;
+      if (other) {
+        extra += 1;
+        flags.set(day, flags.get(day) | EXTRA);
+      }
       // Periods come in order of time, so the earliest one stays when two are equally long.
       if (!other || period.sleep > other.sleep) kept.set(day, period);
     }
@@ -5618,7 +5622,7 @@ const AppleNights = (() => {
     const result = { nights, skipped, overlaps: overlapDays.length, extra };
     if (!withFlags) return result;
     if (periods.some((period) => period.end - period.start > DAY)) result.overlong = true;
-    return { ...result, overlapDays, uncertainDays: days(UNCERTAIN), revisedDays: days(REVISED) };
+    return { ...result, overlapDays, uncertainDays: days(UNCERTAIN), revisedDays: days(REVISED), extraDays: days(EXTRA) };
   }
 
   function readable(sample) {
@@ -6088,6 +6092,7 @@ const OuraYear = (() => {
               revisions: count(data.revisions),
               fromCsv: data.fromCsv === true,
               overlapDays: flags(data.overlapDays),
+              extraDays: flags(data.extraDays),
               uncertainDays: flags(data.uncertainDays),
               revisedDays: flags(data.revisedDays),
             }
@@ -7215,7 +7220,7 @@ const sleepLogPicker = ({ el, node, put }) => {
           notes.push(t("Check the time zone of these times.", "Vérifiez le fuseau des horaires."));
         else notes.push(t("Local times.", "Heures locales."));
       }
-      if (marked) notes.push(t("* Check stages or versions in the viewer.", "* Vérifiez les phases ou versions dans le lecteur."));
+      if (marked) notes.push(t("* Check the sleep periods, stages or versions in the viewer.", "* Vérifiez les périodes, phases ou versions dans le lecteur."));
       if (model.partialImport || model.unread || model.skipped || model.checkMinutes)
         notes.push(t("Check the import warnings in the viewer.", "Consultez les avertissements du lecteur."));
       const hint = node("p", t("Scroll the table sideways to review all columns.",
@@ -7368,6 +7373,7 @@ const PairedPlot = (container) => {
   function move(index) {
     if (index === selected) return;
     selected = index;
+    plot.onSelect?.(plot.points[index]);
     showSelection();
   }
   canvas.onkeydown = (event) => {
@@ -7413,7 +7419,8 @@ const PairedPlot = (container) => {
     for (const name of ["aria-valuemax", "aria-valuenow", "aria-valuetext"]) canvas.removeAttribute(name);
     if (!plot) return;
     canvas.setAttribute("aria-valuemax", String(plot.points.length));
-    selected = plot.points.length - 1;
+    const previous = plot.selectedDay ? plot.points.findIndex((p) => p.day === plot.selectedDay) : -1;
+    selected = previous >= 0 ? previous : plot.points.length - 1;
     showSelection();
   };
 };
@@ -7990,6 +7997,14 @@ const SourceView = ({ el, put, node, t, download, choose }) => {
       const note = healthQuality(meta, t);
       return note ? (i ? "B · " : "A · ") + note : "";
     });
+    if (metric.hidden && second.device !== "csv" && !current.manual) {
+      const hasStages = (n) => ["deep", "rem", "core", "light"].some((field) => n[field] != null);
+      for (const [name, rows] of [["A", [...current.days.values()]], ["B", second.nights]]) {
+        if (!rows.some(hasStages)) notes.push(name + t(
+          " has no sleep stages to compare.", " ne fournit aucune phase de sommeil à comparer.",
+        ));
+      }
+    }
     put("source-quality", notes.filter(Boolean).join(" "));
     const { rows, paired, onlyA, onlyB, median, absolute } = result;
     const notesB = [checkDates(rows, paired)];
@@ -8048,11 +8063,10 @@ const SourceView = ({ el, put, node, t, download, choose }) => {
     put(
       "source-counts",
       counts.join("   /   ") +
-        (median == null
-          ? t(". Medians need five shared dates.", ". Les médianes nécessitent cinq dates communes.")
-          : key === "sleep"
-            ? t(". Positive means B recorded more sleep.", ". Un écart positif indique plus de sommeil selon B.")
-            : t(". Positive means B recorded more time in this stage.", ". Un écart positif indique plus de temps dans cette phase selon B.")),
+        (median == null ? t(". Medians need five shared dates.", ". Les médianes nécessitent cinq dates communes.") : ".") +
+        (!paired ? "" : key === "sleep"
+          ? t(" Positive means B recorded more sleep.", " Un écart positif indique plus de sommeil selon B.")
+          : t(" Positive means B recorded more time in this stage.", " Un écart positif indique plus de temps dans cette phase selon B.")),
     );
     if (!all) {
       otherYears();
@@ -8063,6 +8077,8 @@ const SourceView = ({ el, put, node, t, download, choose }) => {
     plot({
       points,
       difference: true,
+      selectedDay: second.selectedDay,
+      onSelect: ({ day }) => { second.selectedDay = day; },
       // Place the tick and its label on the same whole UTC day.
       snapX: (stamp) => Math.round(stamp / 86400000) * 86400000,
       labelX: (day) => all ? new Date(day).toISOString().slice(0, 10) : fmt.date(day),
@@ -8074,7 +8090,7 @@ const SourceView = ({ el, put, node, t, download, choose }) => {
     const flagsB = healthFlags(second, t);
     const cell = (day, value, flags) => {
       const item = node("td", duration(value));
-      if (value != null && flags.has(day)) item.append(node("small", flags.get(day)));
+      if (flags.has(day)) item.append(node("small", flags.get(day)));
       return item;
     };
     // Only the table is paged. The counts, chart and download use every date.
@@ -8163,10 +8179,10 @@ const SourceView = ({ el, put, node, t, download, choose }) => {
   function add(report) {
     if (!current || current.demo) return;
     resetInput();
-    const { zoned, revisions, overlaps, overlong, overlapDays, revisedDays, uncertainDays, device } = report;
+    const { zoned, revisions, overlaps, overlong, overlapDays, revisedDays, uncertainDays, extraDays, device } = report;
     const nights = report.nights.map(({ day, sleep, deep, core, rem }) => ({ day, sleep, deep, core, rem }));
     second = {
-      zoned, revisions, overlaps, overlong, overlapDays, revisedDays, uncertainDays, device, nights,
+      zoned, revisions, overlaps, overlong, overlapDays, revisedDays, uncertainDays, extraDays, device, nights,
     };
     update(current, year, fmt);
     show();
@@ -8579,6 +8595,7 @@ const healthFlags = (meta, t) => {
   for (const [days, label] of [
     [meta?.revisedDays, t("Revised", "Révisée")],
     [meta?.overlapDays, t("Check stages", "Vérifier les phases")],
+    [meta?.extraDays, t("Other sleep excluded", "Autre période écartée")],
     [meta?.uncertainDays, t("Check versions", "Vérifier les versions")],
   ]) {
     for (const day of days ?? []) {
@@ -9811,6 +9828,8 @@ action("save-report", () => {
   const payload = {
     source: model.demo ? "demo" : model.apple ? "apple-health" : model.manual ? "manual" : "dashboard",
     ...model.apple,
+    // Keep the generic category of A so a second Oura copy can still be flagged.
+    ...(model.apple && model.device !== "unknown" ? { device: model.device } : {}),
     ...(model.daily ? { daily: model.daily } : {}),
     hiddenClocks: model.hiddenClocks,
     ...(model.checkMinutes ? { checkMinutes: true } : {}),
