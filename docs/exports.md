@@ -3,7 +3,7 @@
 [Back to the dashboard](../README.md) · [Connect your ring](setup.md)
 
 Open a [Membership Hub ZIP in your browser](sleep-year.md) for a sleep calendar or
-[download an XLSX workbook](sleep-year.md#choose-dates-and-columns-xlsx) with the dates and columns
+[download an XLSX or CSV file](sleep-year.md#choose-dates-and-columns-xlsx-or-csv) with the dates and columns
 you choose, including nights from several years. You can also
 [open the extracted files in Streamlit](setup.md#open-an-oura-export) for more measures.
 Streamlit can also save [one or two years as an interactive HTML report](sleep-year.md#start-from-an-existing-dashboard).
@@ -307,9 +307,12 @@ leaves the difference blank. Each device keeps its own scores.
 ### Compare a watch across New Year
 
 In the [sleep year viewer](sleep-year.md#save-your-nights-as-a-spreadsheet), choose the watch
-as **source A**. Save its nights as CSV for each year you need. For December and January,
-select the original CSVs for both years in Streamlit, then choose **Compare selected CSVs**.
-Use one viewer file per year. For a filled-in template, use a single file covering the whole period.
+as **source A**. Choose **Save** → **Choose dates and columns (XLSX or CSV)**, set the dates
+across December and January, keep **Time asleep** checked, then download one CSV. Open that
+file in Streamlit and choose **Compare selected CSVs**.
+
+You can also select several original annual CSVs from the viewer together, one per year.
+For a filled-in template, use a single file covering the whole period.
 
 Check that you used the same watch throughout. The viewer omits device names. Streamlit
 shows the source type and years it received. All years must come from the same type of

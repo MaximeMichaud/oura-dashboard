@@ -260,7 +260,7 @@
    <div class="table-wrap" tabindex="0"><table><thead></thead><tbody></tbody></table></div>
    <p class="hint" data-fr="Ce CSV privé contient toutes les nuits mesurées de l’année sélectionnée pour la source principale. Les durées sont en minutes.">This private CSV includes every measured night in the selected year from the main source. Durations are in minutes.</p>
    <button class="secondary" id="night-download" data-fr="Enregistrer les nuits en CSV">Save nightly readings CSV</button>
-   <button class="secondary" id="night-sheet" data-fr="Choisir les dates et les colonnes (XLSX)">Choose dates and columns (XLSX)</button>
+   <button class="secondary" id="night-sheet" data-fr="Choisir les dates et les colonnes (XLSX ou CSV)">Choose dates and columns (XLSX or CSV)</button>
   </details>
   <details id="method"><summary data-fr="D’où viennent ces chiffres ?">How are these numbers calculated?</summary>
    <p id="manual-method" hidden data-fr="Les durées sont celles que vous avez saisies, à la date du réveil. Les nuits laissées vides sont exclues des calculs.">Sleep durations come from your entries, dated by wake-up. Blank nights are excluded from calculations.</p>
@@ -410,12 +410,12 @@
  <p data-fr="Toutes les nuits du bilan sont incluses. Le fichier n’est pas chiffré. Gardez-le dans un dossier privé.">This includes all nights in the report. The file is not encrypted. Keep it in a private folder.</p>
  <button class="primary" id="save-report"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Télécharger le bilan HTML">Download private HTML</span></button>
  <p class="hint" data-fr="Pour retrouver vos graphiques, ouvrez le fichier dans votre navigateur, même sans connexion.">Open the saved file in your browser to revisit the charts, even offline.</p>
- <button class="secondary" id="save-sheet"><span data-fr="Choisir les dates et les colonnes (XLSX)">Choose dates and columns (XLSX)</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
+ <button class="secondary" id="save-sheet"><span data-fr="Choisir les dates et les colonnes (XLSX ou CSV)">Choose dates and columns (XLSX or CSV)</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
 </dialog>
 <dialog id="sheet-dialog" aria-labelledby="sheet-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <h2 id="sheet-title" tabindex="-1" autofocus data-fr="Exporter vers un tableur">Export a spreadsheet</h2>
- <p id="sheet-intro" data-fr="Une ligne par nuit, avec la date et les mesures choisies. Les valeurs absentes restent vides.">One row per night with the date and your chosen readings. Missing values stay blank.</p>
+ <p id="sheet-intro" data-fr="Une ligne par nuit dont la durée de sommeil est connue. Les mesures absentes restent vides.">One row per night with a known sleep duration. Missing readings stay blank.</p>
  <p id="sheet-primary" class="banner" hidden data-fr="Seules les nuits de la source A sont incluses.">Only nights from source A are included.</p>
  <div id="sheet-period">
   <button class="learn" id="sheet-year"></button>
@@ -429,8 +429,16 @@
   <legend data-fr="Mesures">Measures</legend>
   <div id="sheet-columns"></div>
  </fieldset>
+ <label for="sheet-format" data-fr="Format du fichier">File format</label>
+ <select id="sheet-format" autocomplete="off" aria-describedby="sheet-csv sheet-xlsx">
+  <option value="xlsx">XLSX</option>
+  <option value="csv">CSV · 420.5 min</option>
+  <option value="csv-comma">CSV · 420,5 min</option>
+ </select>
+ <p id="sheet-csv" class="hint" hidden></p>
+ <p id="sheet-xlsx" class="hint" hidden></p>
  <p id="sheet-summary" role="status"></p>
- <button class="primary" id="sheet-download" disabled><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Télécharger le XLSX">Download XLSX</span></button>
+ <button class="primary" id="sheet-download" disabled><svg aria-hidden="true"><use href="#save"/></svg><span id="sheet-action" data-fr="Télécharger le XLSX">Download XLSX</span></button>
  <p class="hint" data-fr="Gardez ce fichier privé. Ouvrez-le dans Excel ou LibreOffice Calc. Pour reprendre le bilan ici, enregistrez le HTML.">Keep this file private. Open it in Excel or LibreOffice Calc. Save the HTML to revisit the report here.</p>
 </dialog>
 <dialog id="poster-dialog" aria-labelledby="poster-title">

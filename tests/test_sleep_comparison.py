@@ -112,6 +112,27 @@ def test_viewer_guide_example_is_a_streamlit_template(guide):
     assert differences[0] == 15 and pd.isna(differences[1]) and differences[2] == -10.5
 
 
+@pytest.mark.parametrize(("delimiter", "minutes"), [(",", "420.0167"), (";", "420,0167")])
+def test_selected_csv_preserves_every_second_without_the_clock_columns(delimiter, minutes):
+    header = delimiter.join(["day", "sleep_minutes", "viewer_source"])
+    lines = [header, f"2026-12-31{delimiter}{minutes}{delimiter}oura", f"2027-01-01{delimiter}411{delimiter}oura"]
+    data = "\n".join(lines)
+    assert read_minutes(data.encode()) == {date(2026, 12, 31): 420.0167, date(2027, 1, 1): 411}
+    with pytest.raises(CsvError, match="synthetic nights"):
+        read_minutes(data.replace("oura", "demo").encode())
+    with pytest.raises(CsvError, match="one original CSV"):
+        read_minutes(data.replace("oura", "apple-health", 1).encode())
+    with pytest.raises(CsvError, match="whole minutes"):
+        read_minutes(data.replace("oura", "manual").encode())
+
+
+def test_a_selected_csv_without_time_asleep_suggests_the_missing_measure():
+    with pytest.raises(CsvError, match="Time asleep"):
+        read_minutes(b"day,hrv_ms,viewer_source\n2026-12-31,48,oura\n")
+    with pytest.raises(CsvError, match="one original CSV"):
+        read_minutes(b"day,sleep_minutes,viewer_source,viewer_source\n2026-12-31,420,oura,demo\n")
+
+
 def test_viewer_nights_keep_an_interval_shorter_than_a_minute():
     short = "2026-07-01,0.5,,,,07:00,07:00,apple-health"
     full = "2026-07-03,430.5,80,,,23:00,07:30,apple-health"

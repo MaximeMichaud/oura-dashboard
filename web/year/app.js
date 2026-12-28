@@ -781,6 +781,14 @@ async function loadFiles(files) {
     return;
   }
   const file = group ? group.sleep : files[0];
+  if (/\.xlsx$/i.test(file.name)) return alertUser(t(
+    "Open the XLSX in Excel or LibreOffice Calc. To read nights here, choose your original export or a CSV with time asleep.",
+    "Ouvrez le XLSX dans Excel ou LibreOffice Calc. Ici, choisissez votre export d’origine ou un CSV avec la durée du sommeil.",
+  ));
+  if (/\.html?$/i.test(file.name)) return alertUser(t(
+    "Open your saved HTML report directly in your browser. It already includes the viewer.",
+    "Ouvrez votre bilan HTML directement dans votre navigateur. Il contient déjà le lecteur.",
+  ));
   if (/\.xml$/i.test(file.name)) return offerHealth(file);
   busy = true;
   alertUser("");

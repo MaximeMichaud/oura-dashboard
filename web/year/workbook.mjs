@@ -183,6 +183,7 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
   const last = el("sheet-last");
   const fields = el("sheet-columns");
   const save = el("sheet-download");
+  const type = el("sheet-format");
   const current = el("sheet-year");
   const all = el("sheet-all");
 
@@ -195,6 +196,12 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
     }
     current.textContent = "";
     fields.replaceChildren();
+    type.value = "xlsx";
+    type.onchange = null;
+    el("sheet-csv").hidden = true;
+    put("sheet-csv", "");
+    put("sheet-xlsx", "");
+    el("sheet-xlsx").hidden = true;
     put("sheet-summary", "");
     save.disabled = true;
     fields.onchange = first.oninput = last.oninput = current.onclick = all.onclick = save.onclick = null;
@@ -234,7 +241,34 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
         count.setAttribute("aria-label", fmt.nights(n));
         box.disabled = !n;
       }
-      const columns = plan.keys.length + 1;
+      const csv = type.value !== "xlsx";
+      const columns = plan.keys.length + (csv ? 2 : 1);
+      const duration = plan.keys.some((key) => key === "sleep" || key === "deep");
+      const clock = plan.keys.some((key) => key === "bed" || key === "wake");
+      el("sheet-csv").hidden = !csv;
+      el("sheet-xlsx").hidden = csv || !(duration || clock);
+      const midnight = clock ? t(
+        " A spreadsheet average of 23:50 and 00:10 gives noon. Use the viewer for typical times.",
+        " Dans un tableur, la moyenne de 23 h 50 et 0 h 10 donne midi. Consultez les heures habituelles dans le bilan.",
+      ) : "";
+      put("sheet-xlsx", csv ? "" : (duration ? t(
+        "Sleep durations use h:mm:ss.",
+        "Les durées de sommeil sont au format h:mm:ss.",
+      ) : "") + midnight);
+      if (csv) {
+        const separator = type.value === "csv-comma"
+          ? t("Semicolon between columns.", "Colonnes séparées par un point-virgule.")
+          : t("Comma between columns.", "Colonnes séparées par une virgule.");
+        const reopen = plan.keys.includes("sleep") ? "" : t(
+          " Include Time asleep to reopen this CSV here.",
+          " Cochez « Sommeil » pour rouvrir ce CSV ici.",
+        );
+        put("sheet-csv", separator + t(
+          " Durations in minutes. Includes the source type.",
+          " Durées en minutes. Le type de source est inclus.",
+        ) + reopen + midnight);
+      } else put("sheet-csv", "");
+      put("sheet-action", csv ? t("Download CSV", "Télécharger le CSV") : t("Download XLSX", "Télécharger le XLSX"));
       const message = !valid
         ? t("Enter two valid dates.", "Indiquez deux dates valides.")
         : a > b
@@ -261,7 +295,7 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
       box.max = "2100-12-31";
       box.oninput = update;
     }
-    fields.onchange = update;
+    fields.onchange = type.onchange = update;
     el("sheet-primary").hidden = !twoSources;
     all.hidden = model.years.length === 1;
     current.textContent = all.hidden ? t("Reset dates", "Rétablir les dates") : String(year);
@@ -271,12 +305,15 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
       const plan = update();
       if (save.disabled) return;
       try {
-        const file = NightWorkbook.file(plan, fmt, OuraArchive);
+        const xlsx = type.value === "xlsx";
+        const file = xlsx
+          ? NightWorkbook.file(plan, fmt, OuraArchive)
+          : new Blob([OuraRecords.selectionCSV(plan, type.value === "csv-comma")], { type: "text/csv;charset=utf-8" });
         const name = plan.source === "demo" ? "oura-demo" : plan.source;
-        download(file, name + "-nights-" + first.value + "-" + last.value + ".xlsx");
+        download(file, name + "-nights-" + first.value + "-" + last.value + (xlsx ? ".xlsx" : ".csv"));
         dialog.close();
       } catch {
-        put("sheet-summary", t("Try a shorter period or use the CSV.", "Essayez une période plus courte ou le CSV."));
+        put("sheet-summary", t("Try a shorter period or another format.", "Essayez une période plus courte ou un autre format."));
       }
     };
     range(visible);

@@ -68,13 +68,19 @@ def _read_csv(data: bytes) -> tuple[dict[date, float], str | None, int]:
             "Both headings are in the same cell. Import the template using a comma as the separator. "
             "Enter minutes in the second column."
         )
+    # Custom viewer exports can leave out both clock columns. Keep checking
+    # their source and preserving seconds even with just the duration selected.
+    viewer = "viewer_source" in header
+    if header.count("viewer_source") > 1:
+        raise CsvError("Choose one original CSV from the sleep year viewer.")
+    if viewer and "sleep_minutes" not in header:
+        raise CsvError("Export the CSV again with Time asleep selected in the sleep year viewer.")
     if any(header.count(name) != 1 for name in COLUMNS):
         raise CsvError("The first line must name the day and sleep_minutes columns. Start from the template.")
     if len(rows) > MAX_ROWS + 1:
         raise CsvError(f"This file has more than {MAX_ROWS:,} rows. Keep one row per day.")
 
     lines, days, minutes = [], [], []
-    viewer = header.count("viewer_source") == 1 and {"start_hh_mm", "end_hh_mm"}.issubset(header)
     origin = None
     for line, cells in rows[1:]:
         if any(cells[len(header) :]):
@@ -317,8 +323,8 @@ def _show_file_picker(provider, state: dict, start: date, end: date, demo: bool)
             st.button("Try a sample watch", icon=":material/watch:", on_click=_load_sample, args=(provider, end))
     key = f"sleep_comparison_file_{state.get('upload', 0)}"
     st.caption(
-        "Using the sleep year viewer? Select the annual CSVs for the same device together, "
-        "one per year. The viewer exports source A."
+        "Using the sleep year viewer? Choose one CSV for the whole period with Time asleep selected, "
+        "or select annual CSVs from the same device together, one per year. The viewer exports source A."
     )
     # Uploads can finish in separate reruns. Process the user's whole selection once.
     with st.form("sleep_comparison_files", clear_on_submit=True, border=False):

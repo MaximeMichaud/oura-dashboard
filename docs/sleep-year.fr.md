@@ -230,25 +230,36 @@ des points si vos horaires changent.
 
 ## Ouvrir les nuits dans un tableur
 
-### Choisir les dates et les colonnes (XLSX)
+<a id="choisir-les-dates-et-les-colonnes-xlsx"></a>
 
-Pour ouvrir vos nuits Oura dans un tableur, [ouvrez le lecteur](https://maximemichaud.github.io/oura-dashboard/?lang=fr)
-et choisissez votre ZIP. Si vous voulez les scores et les pas de la veille, cochez cette option
-avant d’ouvrir le fichier.
+### Choisir les dates et les colonnes (XLSX ou CSV)
 
-1. Choisissez **Enregistrer** → **Choisir les dates et les colonnes (XLSX)**.
+[Ouvrez le lecteur](https://maximemichaud.github.io/oura-dashboard/?lang=fr) et choisissez votre
+ZIP Oura. Pour inclure les scores et les pas de la veille, cochez cette option avant l’ouverture.
+
+1. Choisissez **Enregistrer** → **Choisir les dates et les colonnes (XLSX ou CSV)**.
 2. Gardez l’année du bilan, choisissez **Toutes les années** ou saisissez deux dates.
-   Par exemple, du 15 décembre au 15 janvier, les nuits des deux années figurent sur la même feuille.
-3. Cochez les mesures voulues. Le nombre à côté de chacune indique combien de nuits ont un relevé
-   sur cette période. Choisissez **Télécharger le XLSX**.
+   Par exemple, du 15 décembre au 15 janvier, les nuits des deux années figurent dans le même fichier.
+3. Cochez les mesures voulues. Le nombre à côté de chacune indique combien de nuits ont un relevé.
+4. Choisissez le format et téléchargez le fichier. Gardez-le dans un dossier privé.
 
-Le classeur s’ouvre directement dans LibreOffice Calc. Vous pouvez trier les dates et calculer
-la moyenne des durées sans régler le séparateur décimal. Chaque nuit enregistrée par la source A
-occupe une ligne, même si seule la date est disponible pour votre sélection. Une mesure absente
-laisse une case vide et un zéro mesuré reste un zéro. Les nuits sans enregistrement sont omises.
+| Format | Contenu |
+| --- | --- |
+| **XLSX** | Classeur pour Excel ou LibreOffice Calc. Les dates et les durées sont numériques. Les durées s’affichent en heures, minutes et secondes. |
+| **CSV · 420,5 min** | Texte UTF-8 avec un point-virgule entre les colonnes et une virgule décimale. |
+| **CSV · 420.5 min** | Texte UTF-8 avec une virgule entre les colonnes et un point décimal. |
 
-Gardez ce classeur privé. Pour revenir au bilan, enregistrez le rapport HTML ou le CSV ci-dessous.
-Le lecteur ne lit pas les fichiers XLSX.
+Chaque nuit de la source A dont la durée de sommeil est connue occupe une ligne. Une mesure
+absente laisse une case vide et un zéro mesuré reste un zéro. Si toutes les mesures choisies
+manquent une nuit, il reste la date et, dans le CSV, le type de source.
+
+Vous pouvez calculer la moyenne des durées dans un tableur. Pour connaître votre heure
+habituelle de coucher, consultez le bilan. Dans un tableur, la moyenne de 23 h 50 et 0 h 10
+donne midi.
+
+Pour **rouvrir la sélection** ici, cochez **Sommeil** et téléchargez le CSV. Gardez
+la colonne `viewer_source` et les en-têtes d’origine. Le lecteur ne lit pas les fichiers XLSX.
+Le bilan HTML privé conserve toutes vos nuits et les graphiques.
 
 ### Enregistrer une année en CSV
 
@@ -271,9 +282,9 @@ Il exclut les noms des appareils, les intervalles bruts et les vérifications de
 Le bilan HTML permet de conserver ces vérifications et de regrouper plusieurs années.
 
 Pour comparer la bague à une montre de décembre à janvier, choisissez la montre comme
-**source A**, enregistrez un CSV par année et sélectionnez les deux fichiers ensemble
-dans Streamlit. Vérifiez que vous avez choisi la même montre pour les deux années, puis
-cliquez sur **Compare selected CSVs**.
+**source A**. Enregistrez les deux mois dans un seul CSV avec **Sommeil** ou sélectionnez
+les deux CSV annuels ensemble dans Streamlit. Utilisez la même montre pour les deux années,
+puis cliquez sur **Compare selected CSVs**.
 Streamlit soustrait la durée de la montre à celle d’Oura. Dans le lecteur, l’écart vaut B moins A.
 
 ## Garder le contrôle de vos données
@@ -307,8 +318,9 @@ Déconnectez-vous, ouvrez `oura-sleep-viewer.html` dans un navigateur récent, p
 Le lecteur ouvre l’année la plus récente qui contient une nuit mesurée. Si le fichier couvre
 plusieurs années, le premier décompte sous le titre concerne l’année affichée. La ligne suivante
 indique le total du fichier et propose un raccourci vers l’autre année qui compte le plus de nuits.
-Cliquez sur l’année dans le titre pour en choisir une autre. L’affiche et le CSV des nuits couvrent
-l’année affichée. **Enregistrer** conserve toutes les années dans le bilan HTML privé.
+Cliquez sur l’année dans le titre pour en choisir une autre. L’affiche et le CSV annuel couvrent
+l’année affichée. Sous **Enregistrer**, le bilan HTML privé conserve toutes les années
+et le tableur permet de choisir les dates.
 
 La [journée de sommeil d’Oura](https://partnersupport.ouraring.com/hc/en-us/articles/29160913203219-Understanding-the-Different-Types-of-Oura-Days-in-Oura-API-Data)
 va de 18 h à 18 h. La date de la nuit est généralement celle du réveil. Un coucher à 23 h 10
@@ -327,7 +339,8 @@ utiliser les flèches pour avancer jour par jour ou ouvrir le tableau **Consulte
   Pour chaque date de l’export Oura, la plus longue session `long_sleep` mesurée est retenue.
   Les siestes et les minutes d’éveil sont exclues du temps endormi.
 * Chaque mesure a ses propres dates et son propre effectif. Les nuits absentes sont exclues des médianes.
-  Zéro minute de sommeil profond reste une mesure. Une durée totale, un pouls ou une VFC à zéro restent vides.
+  Si la durée totale de sommeil manque ou vaut zéro, le lecteur écarte la nuit, même si la VFC est
+  disponible. Zéro minute de sommeil profond reste une mesure. Un pouls ou une VFC à zéro restent vides.
 * Pour comparer deux années, le lecteur ne retient par défaut que les dates mesurées les deux années.
   Le 29 février ne peut correspondre qu’à un autre 29 février. Le cercle montre toute l’année sélectionnée.
   Décochez **Garder les dates mesurées les deux années** pour utiliser tous les relevés entre la première

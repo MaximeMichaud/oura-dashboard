@@ -220,24 +220,35 @@ than 12 hours. Check the dates of the points when your schedule changes.
 
 ## Save your nights as a spreadsheet
 
-### Choose dates and columns (XLSX)
+<a id="choose-dates-and-columns-xlsx"></a>
 
-To open an Oura ZIP in a spreadsheet, [open the viewer](https://maximemichaud.github.io/oura-dashboard/)
-and choose your ZIP. If you want scores and previous-day steps, enable them before opening the file.
+### Choose dates and columns (XLSX or CSV)
 
-1. Choose **Save** → **Choose dates and columns (XLSX)**.
-2. Keep the selected year, choose **All years** or set both dates. For example, enter
-   December 15 and January 15 to put both sides of New Year on one sheet.
-3. Select the measures you want. The count beside each measure tells you how many nights
-   have a reading in that range. Choose **Download XLSX**.
+[Open the viewer](https://maximemichaud.github.io/oura-dashboard/) and select your Oura ZIP.
+To include scores and previous-day steps, enable them before opening the file.
 
-The workbook opens directly in LibreOffice Calc. Dates and durations are numeric, so you can
-sort or average them without choosing a decimal separator. Each recorded night from source A
-gets a row, even if only the date is available for your selection. Missing readings stay blank
-and measured zeros stay zero. There are no rows for unrecorded nights.
+1. Choose **Save** → **Choose dates and columns (XLSX or CSV)**.
+2. Keep the selected year, choose **All years** or enter two dates. For example,
+   December 15 through January 15 puts both sides of New Year in one file.
+3. Select the measures you want. The number beside each one counts nights with a reading.
+4. Pick a file format, then download it. Keep the file private.
 
-Keep the workbook private. To return to this viewer, save the HTML report or the CSV below.
-The viewer does not read XLSX files.
+| Format | What you get |
+| --- | --- |
+| **XLSX** | A workbook with numeric dates and durations. Open it in Excel or LibreOffice Calc. Sleep durations appear as hours, minutes and seconds. |
+| **CSV · 420.5 min** | UTF-8 text with commas between columns and a decimal point. |
+| **CSV · 420,5 min** | UTF-8 text with semicolons between columns and a decimal comma. |
+
+Each row represents a night from source A with a known sleep duration. Missing readings
+stay blank and measured zeros stay zero. You may get a row with only the date and, for CSV,
+the source type if none of the selected measures were recorded that night.
+
+You can average sleep durations in a spreadsheet. For typical bedtimes, use the viewer.
+A spreadsheet average of 23:50 and 00:10 gives noon.
+
+To **reopen a selection** here, keep **Time asleep** in the CSV. Preserve the
+`viewer_source` column and the original headers. The viewer does not read XLSX files.
+Save the private HTML to keep all your nights and the charts.
 
 ### Save a year as CSV
 
@@ -256,9 +267,9 @@ device names, raw intervals and the checks on the original Health file. Save the
 report if you want to keep the checks or several years together.
 
 For a [watch comparison across New Year](exports.md#compare-a-watch-across-new-year),
-choose the watch as **source A**, save one CSV per year and select both files together
-in Streamlit. Check the watch before saving each file. Streamlit subtracts the watch
-reading from Oura's reading.
+choose the watch as **source A**. Save one CSV with both months and **Time asleep**, or
+select both annual files together in Streamlit. Use the same watch throughout.
+Streamlit subtracts the watch reading from Oura's reading.
 
 ## Work offline
 
@@ -293,7 +304,8 @@ directly from disk. No local web server is needed.
 The viewer opens the most recent year with a measured night. If your file crosses New Year,
 the count below the title covers the selected year. The next line gives the total for the file
 and a shortcut to the other year with the most nights. Use the year in the title to pick any year.
-The poster and nightly CSV cover the selected year. **Save** keeps all years in the private HTML report.
+The poster and the annual CSV cover the selected year. Under **Save**, a private HTML report
+keeps all years and a spreadsheet can cover any dates.
 
 Oura’s [sleep day](https://partnersupport.ouraring.com/hc/en-us/articles/29160913203219-Understanding-the-Different-Types-of-Oura-Days-in-Oura-API-Data)
 runs from 6 pm to 6 pm. The file usually dates a main night by the morning you woke up.
@@ -313,8 +325,9 @@ use the arrows to move one day at a time or open **See the nightly readings** fo
   longest measured `long_sleep` per date in a Membership Hub file. Time asleep excludes
   time awake in bed. A nap is separate from a main night.
 * **Coverage.** Each measure has its own start and end dates and count. A missing night never
-  enters a median as zero. Zero deep sleep is a reading. Zero total sleep, heart rate or HRV
-  is treated as missing. The year and month views use the same color scale.
+  enters a median as zero. The viewer skips a sleep record if its total duration is missing
+  or zero, even if HRV is present. Zero deep sleep is a reading. Zero heart rate or HRV is
+  treated as missing. The year and month views use the same color scale.
 * **Two years.** The default comparison includes only month and day pairs measured in both
   years for the selected field. February 29 can only match another February 29. The ring still shows all
   readings for the selected year. Uncheck **Only dates measured in both years** to compare all
@@ -368,7 +381,7 @@ A report from a test installation is marked as synthetic.
 | Oura Dashboard | **See dates and download readings** → **Download nightly readings CSV** on the home page or `./oura export nights`. The CSV needs `day`, `sleep_minutes`, `deep_minutes` and `hrv_ms`. |
 | Legacy Oura Trends | A daily CSV with `Date`, `Total Sleep Duration`, `Total Bedtime`, `Bedtime Start` and `Bedtime End`. Older `Total Sleep Time` and `Deep Sleep Time` headers also work. Times must confirm durations in seconds. |
 
-Keep the viewer’s `viewer_source` column when you reopen an annual CSV. It tells the viewer
+Keep the viewer’s `viewer_source` column when you reopen a CSV. It tells the viewer
 how to interpret the clock columns. Without it, `start_hh_mm` and `end_hh_mm` are ignored.
 If a sleep duration looks unusually short, check the units. For example, 7 h 12 is
 `432` in `sleep_minutes`, or `25920` seconds in an original Oura export.

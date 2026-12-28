@@ -193,6 +193,10 @@ export const yearFileMessage = (message, french, selection = "") => {
       "This is a comparison template",
       "Ce modèle sert à comparer deux appareils. Ouvrez d’abord votre export Oura, puis choisissez « Comparer avec un autre appareil » et « Ouvrir le CSV rempli ».",
     ],
+    [
+      "To reopen these nights",
+      "Pour rouvrir ces nuits, exportez à nouveau le CSV en cochant « Sommeil ».",
+    ],
     ["This file is empty", "Le fichier est vide."],
     ["This file is not UTF-8", "Ouvrez le CSV d’origine en UTF-8, sans le réenregistrer dans un tableur."],
     [

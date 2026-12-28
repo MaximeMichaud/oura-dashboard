@@ -39,8 +39,10 @@ export const OuraRecords = (() => {
     },
     {
       source: "dashboard",
-      required: { day: "day", sleep: "sleep_minutes", deep: "deep_minutes", hrv: "hrv_ms" },
+      required: { day: "day", sleep: "sleep_minutes" },
       optional: {
+        deep: "deep_minutes",
+        hrv: "hrv_ms",
         low: "lowest_hr_bpm",
         provenance: "viewer_source",
         fromClock: "start_hh_mm",
@@ -187,8 +189,14 @@ export const OuraRecords = (() => {
           }
           if (index >= 0) columns[key] = index;
         }
+        // Selected viewer CSVs can omit either measure. Other dashboard
+        // exports still need both headers to distinguish them from templates.
+        if (format.source === "dashboard" && columns.provenance == null && (columns.deep == null || columns.hrv == null))
+          continue;
         return { format, columns, width: header.length, records, delimiter };
       }
+      if (header.includes("day") && header.includes("viewer_source") && !header.includes("sleep_minutes"))
+        throw new Error("To reopen these nights, export the CSV again and include Time asleep.");
       if (header.includes("date") && header.includes("total sleep duration")) {
         throw new Error(
           "This trends file has no unit for its sleep durations. " +
@@ -378,37 +386,47 @@ export const OuraRecords = (() => {
     return Number(value.slice(0, 2)) * 60 + Number(value.slice(3));
   }
 
-  // Export the validated primary nights, never dates from the comparison source.
-  // Four decimals of a minute preserve each whole second on reimport.
+  // Omit unchecked readings rather than writing empty columns for them. Keep
+  // the source on every row, even for a single measure from a demo or a watch.
+  const nightlyColumns = {
+    sleep: "sleep_minutes",
+    deep: "deep_minutes",
+    hrv: "hrv_ms",
+    low: "lowest_hr_bpm",
+    bed: "start_hh_mm",
+    wake: "end_hh_mm",
+  };
+
+  function selectionCSV({ source, keys, rows }, decimalComma = false) {
+    const delimiter = decimalComma ? ";" : ",";
+    const pad = (n) => String(Math.floor(n)).padStart(2, "0");
+    const fields = { day: "day", ...nightlyColumns, source: "viewer_source", ...dailyColumns };
+    const columns = Object.keys(fields).filter((key) => key === "day" || key === "source" || keys.includes(key));
+
+    function cell(row, key) {
+      if (key === "source") return source;
+      const value = row[key];
+      if (value == null) return "";
+      if (key === "day") return value;
+      if (key === "bed" || key === "wake") return pad(value / 60) + ":" + pad(value % 60);
+      // Four decimals of a minute preserve each whole second on reimport.
+      const n = key === "sleep" || key === "deep" ? Number((value / 60).toFixed(4)) : value;
+      if (!decimalComma) return String(n);
+      // 47,125 could mean thousands. The fourth digit makes the unit clear.
+      return String(n).replace(/\.\d{3}$/, "$&0").replace(".", ",");
+    }
+
+    const header = columns.map((key) => fields[key]).join(delimiter);
+    const lines = rows.map((row) => columns.map((key) => cell(row, key)).join(delimiter));
+    return [header, ...lines.sort()].join("\n") + "\n";
+  }
+
+  // Keep the original full-year columns even when a measure has no readings.
   function csv(model, year) {
     const source = model.demo ? "demo" : model.apple ? "apple-health" : model.manual ? "manual" : "oura";
-    const minutes = (s) => (s == null ? "" : Number((s / 60).toFixed(4)));
-    const pad = (n) => String(Math.floor(n)).padStart(2, "0");
-    const clock = (m) => (m == null ? "" : pad(m / 60) + ":" + pad(m % 60));
     const rows = model.byYear.get(year);
     const extra = Object.keys(dailyColumns).filter((key) => !model.apple && rows.some((row) => row[key] != null));
-    const header = [
-      "day,sleep_minutes,deep_minutes,hrv_ms,lowest_hr_bpm,start_hh_mm,end_hh_mm,viewer_source",
-      ...extra.map((key) => dailyColumns[key]),
-    ].join(",");
-    const lines = [];
-    for (const row of rows) {
-      const { day, sleep, deep, hrv, low, bed, wake } = row;
-      lines.push(
-        [
-          day,
-          minutes(sleep),
-          minutes(deep),
-          hrv,
-          low,
-          clock(bed),
-          clock(wake),
-          source,
-          ...extra.map((key) => row[key]),
-        ].join(","),
-      );
-    }
-    return [header, ...lines.sort()].join("\n") + "\n";
+    return selectionCSV({ source, rows, keys: [...Object.keys(nightlyColumns), ...extra] });
   }
 
   // The daily files next to the sleep file: dailysleep.csv, dailyreadiness.csv and dailyactivity.csv.
@@ -581,5 +599,5 @@ export const OuraRecords = (() => {
     return nights;
   }
 
-  return { read, csv, daily, device, deviceTemplate };
+  return { read, csv, selectionCSV, daily, device, deviceTemplate };
 })();

@@ -244,6 +244,100 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
 
     // Keep navigation, file selection and final checks in the same queue.
     // Node 24.0-24.2 can return from t.test() before its callback has finished.
+    await t.test("chosen CSVs reopen on both sides of New Year with the source and only the selected readings", async () => {
+      const tab = await context.newPage();
+      tab.setDefaultTimeout(5000);
+      const original = [
+        "day,sleep_minutes,deep_minutes,hrv_ms,lowest_hr_bpm,comment",
+        "2026-12-28,391,,66,58,SECRET",
+        "2026-12-31,420.0167,0,47.125,45,SECRET",
+        "2027-01-01,430,,,46,SECRET",
+        "2027-01-02,,65,48,,SECRET",
+        "2027-01-03,450,45,70,46,SECRET",
+      ].join("\n");
+      try {
+        for (const french of [true, false]) {
+          await tab.setViewportSize({ width: 320, height: 568 });
+          await tab.goto(viewer.href + "?lang=" + (french ? "fr" : "en"));
+          const load = (buffer) => tab.locator("#picker").setInputFiles({
+            name: "SECRET.csv", mimeType: "text/csv", buffer: Buffer.from(buffer),
+          });
+          await load(original);
+          const select = async () => {
+            await tab.click("#export");
+            await tab.click("#save-sheet");
+            assert.equal(await tab.inputValue("#sheet-format"), "xlsx");
+            assert.equal(await tab.isVisible("#sheet-csv"), false);
+            await tab.fill("#sheet-first", "2026-12-31");
+            await tab.fill("#sheet-last", "2027-01-01");
+            await tab.uncheck("#sheet-low");
+            await tab.selectOption("#sheet-format", french ? "csv-comma" : "csv");
+          };
+          await select();
+          assert.match(await tab.innerText("#sheet-summary"), french ? /2 nuits .* 5 colonnes/ : /2 nights .* 5 columns/);
+          assert.match(await tab.innerText("#sheet-csv"), french ? /point-virgule/ : /Comma between/);
+          assert.equal(await tab.innerText("#sheet-download"), french ? "Télécharger le CSV" : "Download CSV");
+          const csv = await getDownload(tab, "#sheet-download", root);
+          assert.equal(csv.name, "oura-nights-2026-12-31-2027-01-01.csv");
+          const expected = french ? [
+            "day;sleep_minutes;deep_minutes;hrv_ms;viewer_source",
+            "2026-12-31;420,0167;0;47,1250;oura",
+            "2027-01-01;430;;;oura",
+          ] : [
+            "day,sleep_minutes,deep_minutes,hrv_ms,viewer_source",
+            "2026-12-31,420.0167,0,47.125,oura",
+            "2027-01-01,430,,,oura",
+          ];
+          assert.equal(csv.bytes.toString(), expected.join("\n") + "\n");
+          await select();
+          await tab.uncheck("#sheet-sleep");
+          assert.match(await tab.innerText("#sheet-csv"), french ? /« Sommeil »/ : /Time asleep/);
+          const partial = await getDownload(tab, "#sheet-download", root);
+          assert.doesNotMatch(partial.bytes.toString(), /sleep_minutes|420|430|SECRET/);
+          await tab.click("#clear");
+          await load(partial.bytes);
+          await tab.waitForSelector("#notice");
+          assert.match(await tab.innerText("#notice"), french ? /« Sommeil »/ : /Time asleep/);
+          await load(csv.bytes);
+          await tab.waitForSelector("#results");
+          assert.deepEqual(await tab.locator("#year option").allTextContents(), ["2027", "2026"]);
+          await tab.click("#export");
+          await tab.click("#save-sheet");
+          await tab.click("#sheet-all");
+          assert.equal(await tab.locator("#sheet-low").count(), 0);
+          await tab.selectOption("#sheet-format", french ? "csv-comma" : "csv");
+          const again = await getDownload(tab, "#sheet-download", root);
+          assert.deepEqual(again.bytes, csv.bytes);
+          await tab.click("#clear");
+          assert.equal(await tab.textContent("#sheet-csv"), "");
+        }
+      } finally {
+        await tab.close();
+      }
+    });
+
+    await t.test("a spreadsheet and a saved report explain where to open them", async () => {
+      const tab = await context.newPage();
+      try {
+        for (const fr of [false, true]) {
+          await tab.goto(viewer.href + "?lang=" + (fr ? "fr" : "en"));
+          for (const [name, expected] of [
+            ["SECRET.XLSX", /XLSX.*LibreOffice/],
+            ["SECRET.html", fr ? /navigateur/ : /browser/],
+          ]) {
+            await tab.locator("#picker").setInputFiles({
+              name, mimeType: "application/octet-stream", buffer: Buffer.from("PK"),
+            });
+            await tab.waitForSelector("#notice");
+            assert.match(await tab.innerText("#notice"), expected);
+            assert.doesNotMatch(await tab.innerText("#notice"), /SECRET/);
+          }
+        }
+      } finally {
+        await tab.close();
+      }
+    });
+
     await t.test("a private spreadsheet uses the selected columns across New Year and leaves no dates behind", async () => {
       const tab = await context.newPage();
       tab.setDefaultTimeout(4500);

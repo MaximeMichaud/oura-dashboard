@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import test from "node:test";
 import { OuraArchive } from "../web/year/archive.mjs";
+import { OuraRecords } from "../web/year/records.mjs";
 import { YearFormat } from "../web/year/format.mjs";
 import { OuraYear } from "../web/year/summary.mjs";
 import { NightWorkbook } from "../web/year/workbook.mjs";
@@ -118,4 +119,54 @@ test("empty, reversed and invalid selections cannot download hidden columns", ()
     assert.equal(plan.keys.length, 0);
     assert.throws(() => save(plan));
   }
+});
+
+test("selected CSVs keep exactly the chosen columns and the source across New Year", async () => {
+  const plan = select("2026-12-30", "2027-01-01", ["steps", "sleep", "deep", "wake"]);
+  const result = OuraRecords.selectionCSV(plan);
+  assert.equal(result, [
+    "day,sleep_minutes,deep_minutes,end_hh_mm,viewer_source,previous_day_steps",
+    "2026-12-30,1440,,,oura,12345",
+    "2027-01-01,420.5,0,06:45,oura,0",
+    "",
+  ].join("\n"));
+  const back = await OuraRecords.read(new Blob([result]));
+  assert.deepEqual(back.nights, [
+    { day: "2026-12-30", sleep: 86400, deep: null, hrv: null, low: null, bed: null, wake: null, steps: 12345 },
+    { day: "2027-01-01", sleep: 25230, deep: 0, hrv: null, low: null, bed: null, wake: 405, steps: 0 },
+  ]);
+  assert.equal(back.skipped, 0);
+  assert.equal(OuraRecords.selectionCSV(select("2026-12-30", "2027-01-01", ["hrv"])),
+    "day,hrv_ms,viewer_source\n2026-12-30,,oura\n2027-01-01,42.4,oura\n");
+  await assert.rejects(OuraRecords.read(new Blob([OuraRecords.selectionCSV({ ...plan, keys: ["deep"] })])),
+    /include Time asleep/i);
+});
+
+test("the decimal comma export preserves seconds and never writes an ambiguous thousands separator", async () => {
+  const nights = [{ day: "2026-12-31", sleep: 25201, deep: 7, hrv: 47.125, low: 49.5, bed: 0, wake: 432 }];
+  const plan = select("2026-12-31", "2026-12-31", undefined, "dashboard", nights);
+  const csv = OuraRecords.selectionCSV(plan, true);
+  assert.equal(csv, "day;sleep_minutes;deep_minutes;hrv_ms;lowest_hr_bpm;start_hh_mm;end_hh_mm;viewer_source\n" +
+    "2026-12-31;420,0167;0,1167;47,1250;49,5;00:00;07:12;oura\n");
+  const back = await OuraRecords.read(new Blob([csv]));
+  assert.deepEqual(back.nights, nights);
+  assert.equal(OuraRecords.selectionCSV(NightWorkbook.select(OuraYear.collection(back),
+    "2026-12-31", "2026-12-31"), true), csv);
+});
+
+test("a single measure still identifies synthetic, Apple Health and entered nights", async () => {
+  for (const source of ["demo", "apple-health", "manual", "dashboard"]) {
+    const day = "2026-12-31";
+    const plan = select(day, day, ["sleep"], source, [{ day, sleep: 25200 }]);
+    const csv = OuraRecords.selectionCSV(plan);
+    assert.equal(csv, "day,sleep_minutes,viewer_source\n2026-12-31,420," +
+      (source === "dashboard" ? "oura" : source) + "\n");
+    const back = await OuraRecords.read(new Blob([csv]));
+    assert.equal(back.source, source);
+    assert.equal(back.nights[0].sleep, 25200);
+    assert.equal(back.nights[0].hrv, null);
+    assert.equal(back.nights[0].deep, null);
+  }
+  for (const header of ["day,sleep_minutes", "day,sleep_minutes,hrv_ms", "day,sleep_minutes,deep_minutes"])
+    await assert.rejects(OuraRecords.read(new Blob([header + "\n2026-12-31,420,43\n"])), /comparison template|supported sleep CSV/);
 });

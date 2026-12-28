@@ -79,6 +79,7 @@ test("the page can inline the module as a plain script", async () => {
   assert.deepEqual(Object.keys(new Function(`${code}\nreturn OuraRecords;`)()), [
     "read",
     "csv",
+    "selectionCSV",
     "daily",
     "device",
     "deviceTemplate",

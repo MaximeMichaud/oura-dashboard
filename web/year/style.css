@@ -826,6 +826,14 @@ dialog .secondary {
   color: var(--sub);
   font-variant-numeric: tabular-nums;
 }
+#sheet-dialog label[for="sheet-format"] {
+  display: block;
+  margin-top: 16px;
+  font-weight: 650;
+}
+#sheet-format {
+  margin-bottom: 4px;
+}
 #sheet-dialog #sheet-summary {
   font-weight: 650;
   margin: 16px 0 2px;
@@ -873,6 +881,7 @@ dialog .secondary {
 }
 #apple-source,
 #apple-second,
+#sheet-format,
 .relation-inputs select {
   display: block;
   width: 100%;
