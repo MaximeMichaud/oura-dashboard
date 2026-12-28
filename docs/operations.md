@@ -18,10 +18,12 @@ data source, including tag comments and profile details. Keep it off public netw
 
 ## Upgrade an existing installation
 
-Before you update the checkout, check the version of the running database.
+Start in the folder you use for `make status`. Check the running PostgreSQL version
+and note the Compose project name printed by the second command.
 
 ```bash
 docker compose exec -T postgres sh -c 'cat "$PGDATA/PG_VERSION"'
+docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' "$(docker compose ps -q postgres)"
 ```
 
 Keep the same Compose project, volume, database name and owner. Stop any external writers.
@@ -30,7 +32,9 @@ a second copy of the cluster during the upgrade.
 
 ### Back up and test the restore
 
-Leave PostgreSQL running on the original checkout. The block below stops the importer.
+Leave PostgreSQL running in the original folder. The block below gives the importer up
+to 90 seconds to finish saving a refreshed authorization, including on older releases.
+If the importer is waiting for the database to come back, [let it recover first](#if-postgresql-disconnects-during-an-import).
 The dump includes health history and encrypted OAuth state. Keep it and your `.env` private,
 outside the repository.
 Run the entire block in Bash. It stops on the first error, including an existing backup directory or scratch database.
@@ -42,7 +46,9 @@ It restores the dump into a new database and prints the number of nights and the
   umask 077
   mkdir -m 700 ../oura-backup
   cp .env ../oura-backup/
-  docker compose --profile ingestion stop ingestion
+  docker compose ps -q postgres > ../oura-backup/postgres.id
+  test -s ../oura-backup/postgres.id
+  docker compose --profile ingestion stop --timeout 90 ingestion
   docker compose exec -T postgres sh -c 'pg_dump -Fc -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > ../oura-backup/oura.dump
   docker compose exec -T postgres sh -c 'createdb -U "$POSTGRES_USER" oura_restore_check'
   docker compose exec -T postgres sh -c 'pg_restore --exit-on-error -U "$POSTGRES_USER" -d oura_restore_check' < ../oura-backup/oura.dump
@@ -60,9 +66,45 @@ It restores the dump into a new database and prints the number of nights and the
 Proceed only if the block succeeds and both summaries match your history. If a step fails, keep the backup
 and inspect any existing `oura_restore_check` database before retrying with a fresh backup directory.
 
-After updating the checkout, keep the original `.env`. If you use
-[published images](setup.md#use-published-images), select the matching tag and pull both images.
-Follow the section for the version you checked above.
+### Update the code and check the database
+
+Keep the importer stopped. Work inside a private parent folder. The commands
+below set permissions only while downloading or extracting the public code so
+[containers can read it](setup.md#checkout-permissions). Keep `.env` and the
+backup readable only by you.
+
+* **Git.** In the original folder, run `git status --short --branch`. On a clean
+  `main` tracking this repository, run `(umask 022 && git pull --ff-only)`.
+  If you installed a release, switch to the desired release tag instead.
+  Keep your `.env` and any local Compose overrides.
+* **Source ZIP.** Download the [application ZIP](https://github.com/MaximeMichaud/oura-dashboard/archive/refs/heads/main.zip).
+  From the parent folder, run `(umask 022 && unzip oura-dashboard-main.zip)`.
+  If the destination already exists, use a fresh directory with `unzip -d` to
+  keep both copies. Copy your private `.env` and any local overrides to the new
+  folder. In the new `.env`, set `COMPOSE_PROJECT_NAME` to the project name you
+  noted above. A different folder name can otherwise select an empty database.
+  Open a terminal in the new folder.
+
+Run this check before starting any services. Both folders should refer to the
+same running PostgreSQL container. Adjust the path if you moved the backup.
+
+```bash
+(
+  set -eu
+  old=$(cat ../oura-backup/postgres.id)
+  current=$(docker compose ps -q postgres)
+  if [ -z "$old" ] || [ "$old" != "$current" ]; then
+    echo "Stop here. Check the Compose project and the original PostgreSQL container." >&2
+    exit 1
+  fi
+  echo "Same PostgreSQL container."
+)
+```
+
+If the check fails, return to the original folder and verify the project name, Docker
+context and running container. Leave the importer off until you find your history.
+If you use [published images](setup.md#use-published-images), select the matching tag
+and pull both images. Follow the section for the PostgreSQL version you checked above.
 
 After restarting, reload any open Grafana and Streamlit tabs. Grafana can keep the previous
 menus until you reload. In Streamlit, check **Time Range** again and recreate any downloads.
@@ -78,9 +120,14 @@ docker compose up -d --build --wait grafana streamlit
 make status
 ```
 
-Check your history in both dashboards. Run `make up-full` to resume automatic imports.
+If `make status` unexpectedly shows `(0 rows)`, check the project name and
+`POSTGRES_DB` before continuing. Check your history in both dashboards.
+Run `make up-full` to resume automatic imports.
 If the code and images are already up to date and only the schema needs to be reapplied,
 use `make migrate`.
+
+To recover the pre-upgrade data, [restore into a second database](backup.md#restore-into-a-new-database)
+using `../oura-backup/oura.dump`. Keep the original database until you have verified the copy.
 
 ### Moving from PostgreSQL 18 to 19
 

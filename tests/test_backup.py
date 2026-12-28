@@ -234,6 +234,12 @@ def test_interruption_removes_the_copy_and_the_archive(backup):
 
 COMPOSE = """
 services:
+  ingestion:
+    image: postgres:{version}-alpine
+    network_mode: none
+    profiles: [ingestion]
+    init: true
+    command: ["sleep", "300"]
   postgres:
     image: postgres:{version}-alpine
     network_mode: none
@@ -282,6 +288,19 @@ class Stack(Backup):
             *("-U", "ring_owner", "-d", database, "-c", query),
         ).strip()
 
+    def restore_as(self, archive: Path, database: str, *options: str):
+        self.docker("compose", "exec", "-T", "postgres", "createdb", "-U", "ring_owner", database)
+        with archive.open("rb") as dump:
+            self.docker(
+                *("compose", "exec", "-T", "postgres", "pg_restore", "--exit-on-error"),
+                *options,
+                "-U",
+                "ring_owner",
+                "-d",
+                database,
+                stdin=dump,
+            )
+
     def restore_containers(self) -> str:
         # The script names the trial with its shell PID. Another concurrent
         # backup can still be using its own isolated copy when ours finishes.
@@ -305,7 +324,45 @@ def stack(request, tmp_path_factory):
         """)
         yield stack
     finally:
-        stack.docker("compose", "down", "--volumes")
+        stack.docker("compose", "--profile", "ingestion", "down", "--volumes")
+
+
+def test_upgrade_instructions_preserve_the_authorization_and_refuse_another_project(stack, tmp_path):
+    guide = (ROOT / "docs/operations.md").read_text()
+
+    def example(section):
+        return guide.split(f"### {section}\n", 1)[1].split("```bash\n", 1)[1].split("\n```", 1)[0]
+
+    backup = example("Back up and test the restore")
+    check = example("Update the code and check the database")
+    assert "stop --timeout 90 ingestion" in backup
+    old, new = tmp_path / "old", tmp_path / "from-zip"
+    old.mkdir()
+    new.mkdir()
+    (old / ".env").write_text("POSTGRES_DB=ring_history\n")
+    stack.docker("compose", "up", "-d", "ingestion")
+    assert stack.docker("compose", "ps", "-q", "ingestion")
+    subprocess.run(["bash", "-c", backup], cwd=old, env=stack.env, check=True)
+    assert not stack.docker("compose", "ps", "-q", "ingestion")
+    saved = tmp_path / "oura-backup"
+    assert (saved / ".env").read_bytes() == (old / ".env").read_bytes()
+    assert (saved / "postgres.id").read_text().strip() == stack.docker("compose", "ps", "-q", "postgres").strip()
+    assert all(path.stat().st_mode & 0o077 == 0 for path in (saved, *saved.iterdir()))
+    assert not stack.sql("SELECT datname FROM pg_database WHERE datname = 'oura_restore_check'")
+    stack.restore_as(saved / "oura.dump", "before_upgrade")
+    assert stack.sql("SELECT count(*) FROM sleep_primary", "before_upgrade") == "90"
+    assert (
+        stack.sql("SELECT pgp_sym_decrypt(encrypted_payload, 'key') FROM oauth_token_state", "before_upgrade")
+        == "synthetic"
+    )
+
+    other = stack.env | {"COMPOSE_PROJECT_NAME": stack.project + "-from-zip"}
+    result = subprocess.run(["bash", "-c", check], cwd=new, env=other, capture_output=True, text=True)
+    assert result.returncode == 1 and "Stop here" in result.stderr
+    subprocess.run(["bash", "-c", check], cwd=new, env=stack.env, check=True)
+    (saved / "postgres.id").write_text("different-container\n")
+    result = subprocess.run(["bash", "-c", check], cwd=new, env=stack.env, capture_output=True, text=True)
+    assert result.returncode == 1 and "Stop here" in result.stderr
 
 
 def test_real_backup_during_an_import_restores_into_a_new_database(stack):
@@ -335,13 +392,7 @@ def test_real_backup_during_an_import_restores_into_a_new_database(stack):
     assert not stack.restore_containers()
 
     # The archive also restores next to the original with the documented options.
-    stack.docker("compose", "exec", "-T", "postgres", "createdb", "-U", "ring_owner", "oura_restored")
-    with (saved / "oura.dump").open("rb") as archive:
-        stack.docker(
-            *("compose", "exec", "-T", "postgres", "pg_restore", "--exit-on-error", "--no-owner", "--no-acl"),
-            *("-U", "ring_owner", "-d", "oura_restored"),
-            stdin=archive,
-        )
+    stack.restore_as(saved / "oura.dump", "oura_restored", "--no-owner", "--no-acl")
     counts = "SELECT (SELECT count(*) FROM sleep_primary), (SELECT count(*) FROM oauth_token_state)"
     assert stack.sql(counts, "oura_restored") == "90|0"
     assert stack.sql(counts) == "90|1"

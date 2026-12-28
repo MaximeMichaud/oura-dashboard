@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Check the original Compose project before upgrading from Git or a ZIP. Allow older importers time to save an authorization in progress before the backup.
 * Keep the Change column inside the margins on A4 and Letter, even with a wide fallback font or few readings over a long period.
 * Limit Docker build inputs to application files. Git now ignores new CSV, ZIP and XML files, including renamed downloads.
 * Give the optional calendar poster a distinct filename, `oura-sleep-details.png`, to help you choose the right image to share.

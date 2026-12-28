@@ -273,7 +273,8 @@ The JSON keeps the daily score separate from the main sleep session.
 ## Upgrade an existing installation
 
 [Check your PostgreSQL version and test a backup](docs/operations.md#upgrade-an-existing-installation)
-before updating the checkout. Follow the steps for [PostgreSQL 19](docs/operations.md#already-on-postgresql-19)
+before updating the checkout. [Check that Git or the new ZIP still points to your database](docs/operations.md#update-the-code-and-check-the-database).
+Follow the steps for [PostgreSQL 19](docs/operations.md#already-on-postgresql-19)
 or [moving from 18 to 19](docs/operations.md#moving-from-postgresql-18-to-19).
 
 Your existing Oura permissions still work. Older days keep their totals and gain five-minute

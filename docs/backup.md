@@ -70,7 +70,7 @@ machine once the repository and `.env` are in place and `docker compose up -d --
 Use the same PostgreSQL major version as the report, or a newer one. Replace the path with your archive.
 
 ```bash
-docker compose --profile ingestion stop ingestion
+docker compose --profile ingestion stop --timeout 90 ingestion
 docker compose exec -T postgres sh -c 'createdb -U "$POSTGRES_USER" oura_restored'
 docker compose exec -T postgres sh -c 'pg_restore --exit-on-error --no-owner --no-acl -U "$POSTGRES_USER" -d oura_restored' \
   < "$HOME/oura-backups/oura-20260102T030405Z/oura.dump"
@@ -87,9 +87,16 @@ make status
 ```
 
 Check your nights in both dashboards. To return to the previous database, put the old `POSTGRES_DB` value back and
-run the same command. Before you resume imports, [authorize Oura](setup.md#authorize-oura) again with `make oauth-setup`.
-The refresh token in an older `.env` has usually been used already. Then run `make up-full`. The importer
-continues from the date saved in the backup.
+run the same command. If you created your own database roles, restore their grants separately.
+
+* With a **routine backup** from `make backup`, [authorize Oura](setup.md#authorize-oura) again with
+  `make oauth-setup`. The refresh token in an older `.env` has usually been used already.
+* With an **[upgrade dump](operations.md#back-up-and-test-the-restore)**, the saved authorization can
+  still work if you kept the same client secret and no importer has used the refresh token since the dump.
+  If the token has rotated, authorize again.
+
+Run `make up-full` only on the installation you intend to keep. The importer continues from the
+date saved in the backup.
 
 ## Moving or upgrading is different
 
@@ -100,7 +107,7 @@ For a move to another machine, stop the importer **before** the final backup and
 A refresh token works once, so two importers cannot share an authorization.
 
 ```bash
-docker compose --profile ingestion stop ingestion
+docker compose --profile ingestion stop --timeout 90 ingestion
 make backup
 ```
 
