@@ -49,9 +49,10 @@ Already unzipped it? Open `App Data/sleepmodel.csv` for sleep alone, or
 
 If Oura already writes sleep to Apple Health,
 [open your Health export](https://maximemichaud.github.io/oura-dashboard/#apple-health).
-Choose Oura alone or [compare it with your Apple Watch](docs/sleep-year.md#compare-two-sources).
-In the current web viewer, switch from time asleep to deep or REM sleep to see
-which device recorded more on each date.
+[Compare Oura Ring and Apple Watch](https://maximemichaud.github.io/oura-dashboard/oura-vs-apple-watch/)
+on one night by entering the two durations or across your history with a single Health ZIP.
+[Check deep and REM sleep](docs/sleep-year.md#compare-sleep-stages-on-oura-ring-and-apple-watch)
+to see which device recorded more on each date.
 The viewer [estimates sleep from recorded intervals](docs/sleep-year.md#use-an-apple-health-export)
 on your device. Times can differ from the Oura app.
 

@@ -1,0 +1,25 @@
+.watch fieldset {
+ margin: 1rem 0 0;
+ padding: 0;
+ min-width: 0;
+ border: none;
+ font-variant-numeric: tabular-nums;
+}
+.watch legend { padding: 0; font-weight: 600; }
+.devices {
+ display: grid;
+ grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.25rem), 1fr));
+ gap: .2rem .85rem;
+}
+.watch label { margin: .18rem 0 .15rem; }
+.watch input {
+ display: block;
+ margin-top: .25rem;
+ min-width: 0;
+ width: 100%;
+ font-size: 1.2rem;
+}
+.watch input::placeholder { color: #91a6b4; opacity: 1; }
+.watch output { color: var(--mint); display: block; font-weight: 600; }
+.watch .issue { color: #ffd794; font-size: .9rem; }
+.watch #reset { margin-top: .5rem; }

@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a141d">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-oCctmNRCQDnWBJxnHSncNh+9t8aF8lGfx3TylULqDN4='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<title>Comparer le sommeil sur Oura Ring et Apple Watch | Oura Dashboard</title>
+<meta name="description" content="Comparez vos durées de sommeil total, profond et paradoxal sur Oura Ring et Apple Watch. Saisissez une nuit ou ouvrez un export Apple Santé hors ligne.">
+<link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/fr/oura-et-apple-watch/">
+<link rel="alternate" hreflang="en" href="https://maximemichaud.github.io/oura-dashboard/oura-vs-apple-watch/">
+<link rel="alternate" hreflang="fr" href="https://maximemichaud.github.io/oura-dashboard/fr/oura-et-apple-watch/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Comparer le sommeil sur Oura Ring et Apple Watch">
+<meta property="og:description" content="Comparez vos durées de sommeil total, profond et paradoxal sur Oura Ring et Apple Watch. Saisissez une nuit ou ouvrez un export Apple Santé hors ligne.">
+<meta property="og:url" content="https://maximemichaud.github.io/oura-dashboard/fr/oura-et-apple-watch/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='14' fill='%230a141d'/%3E%3Ccircle cx='24' cy='24' r='15' fill='none' stroke='%238debd5' stroke-width='4' stroke-dasharray='2 2'/%3E%3C/svg%3E">
+<style>
+* { box-sizing: border-box; }
+:root {
+ color-scheme: dark;
+ --ink: #f6f4ed;
+ --paper: #0a141d;
+ --line: #30434d;
+ --quiet: #b7c6cc;
+ --mint: #8debd5;
+ background: var(--paper);
+ color: var(--ink);
+ font: 100%/1.6 system-ui, sans-serif;
+}
+body {
+ margin: 0;
+ background: radial-gradient(ellipse at 78% 15%, #11313880, transparent 35rem);
+ overflow-wrap: anywhere;
+}
+a { color: var(--mint); text-underline-offset: .22em; }
+a:hover { color: white; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid #ffd794; outline-offset: 4px; }
+header, main, footer { width: min(90%, 70rem); margin-inline: auto; }
+header, footer { display: flex; align-items: center; gap: .5rem 1.75rem; flex-wrap: wrap; }
+header, .steps, .hero, .questions { border-bottom: 1px solid var(--line); }
+header { padding: 1.25rem 0; }
+header a, footer a { display: inline-flex; align-items: center; min-height: 44px; }
+header a { text-decoration: none; color: var(--quiet); }
+header a:hover { text-decoration: underline; }
+.brand { margin-right: auto; font-weight: 660; color: var(--ink); letter-spacing: -.02em; }
+.brand::before {
+ content: ""; width: 1.6rem; height: 1.6rem; margin-right: .7rem;
+ border: 4px dotted var(--mint); border-radius: 50%;
+}
+.hero, .questions { display: grid; gap: 8%; align-items: center; }
+.hero { grid-template-columns: 1.1fr 1fr; padding: clamp(2.5rem, 6vw, 5.75rem) 0; }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { line-height: 1.1; font-weight: 520; letter-spacing: -.04em; }
+h1 { font-size: clamp(2.5rem, 4.75vw, 4rem); }
+h1 em { display: block; color: var(--mint); font-family: Georgia, serif; }
+h2 { font-size: clamp(1.9rem, 3.3vw, 2.75rem); }
+p, footer { color: var(--quiet); }
+.eyebrow {
+ margin-bottom: 1rem; font-size: .8rem; font-weight: 700; text-transform: uppercase;
+ letter-spacing: .13em; color: var(--mint);
+}
+.lead { font-size: 1.14rem; max-width: 31rem; margin: 1.4rem 0 1.8rem; }
+#convert {
+ display: inline-flex; gap: 1.25rem; align-items: center; padding: .75rem 1.4rem;
+ text-decoration: none; border-radius: 2rem; background: var(--mint); color: #0a2323; font-weight: 700;
+}
+#convert:hover { background: #b8ffed; }
+#convert span { font-size: 1.4rem; line-height: 1; }
+.note { margin-top: .9rem; font-size: .88rem; }
+.calculator {
+ min-width: 0; background: #10222d; border: 1px solid #365660; border-radius: 1.5rem;
+ box-shadow: 0 1.5rem 5rem #0002; padding: clamp(1.25rem, 3.25vw, 2.5rem);
+}
+.calculator h2 { font-size: clamp(1.45rem, 2vw, 1.72rem); font-weight: 590; }
+.calculator label { display: block; margin: 1.75rem 0 .5rem; color: var(--quiet); font-size: .92rem; }
+code { font-size: .94em; color: var(--ink); }
+.field { display: flex; align-items: center; gap: .75rem 1.25rem; }
+input {
+ width: 0; min-width: 6rem; flex: 1; padding: .5rem .85rem; border-radius: .65rem;
+ border: 1px solid #749499; font-size: 1.5rem; background: #08171e; font-variant-numeric: tabular-nums;
+}
+button {
+ min-height: 44px; background: none; padding: 0; border: 0;
+ font-size: .92rem; cursor: pointer; color: var(--mint); text-decoration: underline; text-underline-offset: .22em;
+}
+button:hover { color: white; }
+#problem { color: #ffd794; margin-top: .7rem; }
+[aria-invalid="true"] { border-color: #ffd794; }
+.readings {
+ display: grid; gap: 1rem; grid-template-columns: 1fr 1fr; font-variant-numeric: tabular-nums;
+ padding-top: 1.4rem; margin-top: 1.75rem; border-top: 1px solid var(--line);
+}
+.readings span { font-size: .88rem; color: var(--quiet); }
+.readings strong { display: block; color: var(--mint); font-size: clamp(1.46rem, 2.6vw, 2.25rem); font-weight: 540; letter-spacing: -.04em; }
+.steps, .questions { padding: clamp(2.5rem, 5.25vw, 5rem) 0; }
+ol {
+ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 5%;
+ margin: 2.5rem 0 0; padding: 0; list-style: none; counter-reset: steps;
+}
+li { counter-increment: steps; }
+h3 { font-size: 1.29rem; line-height: 1.35; font-weight: 630; letter-spacing: -.025em; }
+h3::before {
+ content: "0" counter(steps); display: block; font-size: .93rem;
+ color: var(--mint); margin-bottom: .6rem; letter-spacing: .06em;
+}
+li p, details p { margin: .85rem 0 0; }
+b { color: var(--ink); font-weight: 580; }
+.questions { grid-template-columns: .95fr 2fr; align-items: start; }
+details { padding: 1.25rem 0; border-bottom: 1px solid var(--line); }
+details:first-child { padding-top: 0; }
+details:last-child { border: 0; padding-bottom: 0; }
+summary { font-size: 1.13rem; font-weight: 620; cursor: pointer; }
+summary::marker { color: var(--mint); }
+.formula { display: block; width: fit-content; padding: .6rem 1rem; margin-top: .9rem; border-radius: .5rem; background: #182d38; }
+footer { padding: 1.65rem 0 2.75rem; font-size: .91rem; }
+footer > span { margin-right: auto; }
+footer a span { margin-left: .5rem; }
+@media (max-width: 62rem) {
+ .hero, .questions { column-gap: 4%; }
+ .readings { gap: .7rem; }
+}
+@media (max-width: 52rem) {
+ header, main, footer { max-width: 37rem; }
+ .hero, ol, .questions { grid-template-columns: 1fr; gap: 2rem; }
+ .hero { padding-top: 2.4rem; }
+ ol { margin-top: 1.75rem; }
+ footer > span { width: 100%; }
+}
+@media (max-width: 31rem) {
+ header { padding: .65rem 0; gap: .3rem .9rem; font-size: .9rem; }
+ .brand::before { width: 1.15rem; height: 1.15rem; border-width: 3px; margin-right: .4rem; }
+ h1 { font-size: clamp(2rem, 9.7vw, 2.8rem); }
+ .lead { margin: 1rem 0 1.35rem; font-size: 1.03rem; }
+ .eyebrow { font-size: .74rem; }
+ .calculator { padding: 1.1rem; }
+ .calculator label { margin-top: 1.25rem; }
+ .field { flex-wrap: wrap; gap: 0 .9rem; }
+ .readings { padding-top: 1rem; margin-top: 1rem; }
+ .readings span { font-size: .81rem; }
+ .readings strong { font-size: clamp(1.25rem, 6.2vw, 1.7rem); }
+}
+@media (max-width: 22rem) {
+ header { gap: 0 .75rem; }
+ .brand::before { display: none; }
+ .calculator { padding: 1rem; }
+ .readings { gap: .5rem; }
+ .readings span { font-size: .76rem; }
+ #convert { padding-inline: 1rem; gap: .75rem; font-size: .95rem; }
+}
+.watch fieldset {
+ margin: 1rem 0 0;
+ padding: 0;
+ min-width: 0;
+ border: none;
+ font-variant-numeric: tabular-nums;
+}
+.watch legend { padding: 0; font-weight: 600; }
+.devices {
+ display: grid;
+ grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.25rem), 1fr));
+ gap: .2rem .85rem;
+}
+.watch label { margin: .18rem 0 .15rem; }
+.watch input {
+ display: block;
+ margin-top: .25rem;
+ min-width: 0;
+ width: 100%;
+ font-size: 1.2rem;
+}
+.watch input::placeholder { color: #91a6b4; opacity: 1; }
+.watch output { color: var(--mint); display: block; font-weight: 600; }
+.watch .issue { color: #ffd794; font-size: .9rem; }
+.watch #reset { margin-top: .5rem; }
+</style>
+<!--
+MIT License
+
+Copyright (c) 2026 Maxime Michaud
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+</head>
+<body>
+<header>
+ <a class="brand" href="../../index.html?lang=fr">Oura Dashboard</a>
+ <a id="alternate" lang="en" hreflang="en" href="../../oura-vs-apple-watch/index.html">English</a>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard">GitHub</a>
+</header>
+<main>
+ <section class="hero">
+  <div>
+   <p class="eyebrow">Oura Ring et Apple Watch</p>
+   <h1>Deux appareils, <em>mêmes chiffres ?</em></h1>
+   <p class="lead">Comparez une nuit ici ou ouvrez votre export Santé pour voir quand vos appareils s’accordent sur le sommeil total, profond et paradoxal.</p>
+   <a id="convert" href="../../index.html?lang=fr#apple-health">Ouvrir un export Santé <span aria-hidden="true">→</span></a>
+   <p class="note">Le fichier reste sur cet appareil. Aucune installation ni clé API.</p>
+  </div>
+  <section class="calculator watch" aria-labelledby="try">
+   <h2 id="try">Comparer une nuit</h2>
+   <p class="note" id="format">Choisissez la même date de réveil dans les deux applis. Saisissez une durée comme 7 h 05 ou 425 min. Laissez les cases vides si vous n’avez pas la mesure.</p>
+   <div id="inputs" hidden>
+   <fieldset id="sleep">
+    <legend>Temps de sommeil</legend>
+    <div class="devices">
+     <label>Oura Ring<input id="sleep-ring" type="text" placeholder="h:mm" autocomplete="off" spellcheck="false" aria-describedby="format sleep-error"></label>
+     <label>Apple Watch<input id="sleep-watch" type="text" placeholder="h:mm" autocomplete="off" spellcheck="false" aria-describedby="format sleep-error"></label>
+    </div>
+    <p id="sleep-error" class="issue" hidden></p>
+    <output for="sleep-ring sleep-watch" id="sleep-gap"></output>
+   </fieldset>
+   <fieldset id="deep">
+    <legend>Sommeil profond</legend>
+    <div class="devices">
+     <label>Oura Ring<input id="deep-ring" type="text" placeholder="h:mm" autocomplete="off" spellcheck="false" aria-describedby="format deep-error"></label>
+     <label>Apple Watch<input id="deep-watch" type="text" placeholder="h:mm" autocomplete="off" spellcheck="false" aria-describedby="format deep-error"></label>
+    </div>
+    <p id="deep-error" class="issue" hidden></p>
+    <output for="deep-ring deep-watch" id="deep-gap"></output>
+   </fieldset>
+   <fieldset id="rem">
+    <legend>Sommeil paradoxal</legend>
+    <div class="devices">
+     <label>Oura Ring<input id="rem-ring" type="text" placeholder="h:mm" autocomplete="off" spellcheck="false" aria-describedby="format rem-error"></label>
+     <label>Apple Watch<input id="rem-watch" type="text" placeholder="h:mm" autocomplete="off" spellcheck="false" aria-describedby="format rem-error"></label>
+    </div>
+    <p id="rem-error" class="issue" hidden></p>
+    <output for="rem-ring rem-watch" id="rem-gap"></output>
+   </fieldset>
+    <p class="issue" id="problem" role="alert" hidden></p>
+    <button type="button" id="reset">Effacer les durées</button>
+   </div>
+   <noscript>Activez JavaScript pour calculer les écarts ici.</noscript>
+  </section>
+ </section>
+ <section class="steps">
+  <h2>Utiliser votre historique Santé</h2>
+  <ol>
+   <li><h3>Enregistrer le ZIP Santé</h3>
+    <p>Si vos deux appareils enregistrent déjà le sommeil dans Santé, un fichier suffit. Sur l’iPhone, ouvrez Santé, touchez votre photo ou vos initiales puis <a href="https://support.apple.com/fr-ca/guide/iphone/iph5ede58c3d/ios">Exporter toutes les données Santé</a>. Enregistrez le ZIP dans Fichiers.</p>
+    <p>Ce fichier contient tout votre historique Santé. Gardez-le privé. Pour travailler hors ligne, choisissez <b>Enregistrer l’outil HTML</b> dans le <a href="../../index.html?lang=fr">lecteur</a> et déconnectez-vous avant d’ouvrir le ZIP.</p></li>
+   <li><h3>Choisir la bague et la montre</h3>
+    <p>Ouvrez le <a href="../../index.html?lang=fr#apple-health">ZIP ou le XML Santé</a>. Choisissez d’abord Oura (A), puis votre Apple Watch (B). Sélectionnez <b>Voir mes nuits</b>. Seule la source A figure dans le bilan HTML enregistré.</p>
+    <p>Si Oura manque, ouvrez d’abord votre <a href="../../index.html?lang=fr#oura-export">ZIP Oura</a>. Dépliez <b>Comparer avec un autre appareil</b> et choisissez votre montre dans l’export Santé.</p></li>
+   <li><h3>Lire les écarts</h3>
+    <p>Choisissez la mesure et la période. Un écart <b>B − A</b> positif indique une durée plus longue sur la montre. Sélectionnez un point pour voir les deux durées. Enregistrez les écarts en secondes dans un CSV privé.</p>
+    <p>Cinq dates communes donnent une médiane. Choisissez <b>Toutes les années</b> pour réunir décembre et janvier. Chaque phase a ses propres dates communes.</p></li>
+  </ol>
+ </section>
+ <section class="questions">
+  <h2>Quand les chiffres diffèrent</h2>
+  <div>
+   <details open><summary>Pourquoi les durées diffèrent-elles ?</summary>
+    <p>Comparez le temps de sommeil pour la même nuit. Vérifiez si un appareil a inclus une sieste, compté plus de temps éveillé ou changé la date de réveil après un voyage. Pour Santé, le lecteur regroupe les périodes séparées de 90 minutes au plus et retient le sommeil le plus long par date de réveil. Pour un ZIP Oura, il retient le sommeil principal le plus long. Un écart seul ne dit pas quel appareil est le plus précis.</p></details>
+   <details><summary>Où est l’autre appareil ?</summary>
+    <p>Vérifiez <a href="https://support.ouraring.com/hc/fr/articles/360025438734">l’intégration Santé d’Oura</a> et <a href="https://support.apple.com/fr-ca/guide/watch/crpxel1lvun9/watchos">le suivi du sommeil sur Apple Watch</a>. Oura indique la Gen2 et, avec un abonnement actif, la Gen3 et les suivantes. Vous pouvez ouvrir un export Oura séparé sans abonnement actif.</p></details>
+   <details><summary>Pourquoi certaines phases restent-elles vides ?</summary>
+    <p>Santé peut indiquer du sommeil sans en préciser la phase. Si des phases manquent ou se contredisent, le sommeil total reste disponible et les phases restent vides. Si chaque seconde a une phase et qu’aucune n’est profonde, le sommeil profond est nul. Le lecteur distingue le sommeil léger d’Oura du sommeil lent ou fondamental d’Apple.</p></details>
+   <details><summary>La médiane peut-elle cacher un grand écart ?</summary>
+    <p>Oui. Si la durée est plus longue tantôt sur la montre, tantôt sur la bague, l’écart médian peut être proche de zéro. L’écart absolu médian mesure l’ampleur des écarts quel que soit leur sens.</p></details>
+  </div>
+ </section>
+</main>
+<footer>
+ <span>Projet indépendant sans affiliation avec Oura.</span>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/sleep-year.fr.md">Guide complet</a>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard">Code source sur GitHub <span aria-hidden="true">→</span></a>
+</footer>
+<script>
+// Compare one wake date in minutes. All fields are optional. Require
+// explicit units so a bare 7 cannot silently turn into seven minutes.
+const field = (id) => document.getElementById(id);
+const t = (en, fr) => document.documentElement.lang === "fr" ? fr : en;
+const inputs = [...document.querySelectorAll("#inputs input")];
+const names = ["sleep", "deep", "rem"];
+
+function minutes(raw, allowZero) {
+  const value = raw.trim();
+  if (!value) return null;
+  const time = /^(\d{1,2})\s*:\s*(\d{2})$/.exec(value)
+    ?? /^(\d{1,2})\s*h(?:\s*(\d{1,2})(?:\s*m(?:in)?)?)?$/i.exec(value);
+  const duration = /^(\d{1,4})\s*m(?:in)?$/i.exec(value);
+  const m = time && Number(time[2] ?? 0) < 60
+    ? Number(time[1]) * 60 + Number(time[2] ?? 0)
+    : duration ? Number(duration[1]) : NaN;
+  return m <= 1440 && (allowZero || m > 0) ? m : NaN;
+}
+
+function difference(a, b) {
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return "";
+  if (a === b) return t("Same duration", "Même durée");
+  const amount = Math.abs(b - a);
+  return amount + (b > a
+    ? t(" min more on Apple Watch", " min de plus sur l’Apple Watch")
+    : t(" min more on Oura", " min de plus sur Oura"));
+}
+
+function read(device) {
+  return names.map((name) => {
+    const box = field(name + "-" + device);
+    const value = minutes(box.value, name !== "sleep");
+    if (Number.isNaN(value)) box.setAttribute("aria-invalid", "true");
+    else box.removeAttribute("aria-invalid");
+    return value;
+  });
+}
+
+function exceeds([total, deep, rem]) {
+  const known = (n) => Number.isFinite(n) ? n : 0;
+  return known(deep) + known(rem) > (Number.isFinite(total) ? total : 1440);
+}
+
+function calculate() {
+  const ring = read("ring");
+  const watch = read("watch");
+  const conflicts = [];
+  if (exceeds(ring)) conflicts.push("Oura");
+  if (exceeds(watch)) conflicts.push("Apple Watch");
+  field("problem").hidden = !conflicts.length;
+  field("problem").textContent = conflicts.length
+    ? t("Check the stages on ", "Vérifiez les phases sur ") + conflicts.join(t(" and ", " et ")) +
+      t(". Deep and REM together exceed the total or 24 hours.", ". Leur somme dépasse le sommeil total ou 24 h.")
+    : "";
+  names.forEach((name, i) => {
+    const bad = Number.isNaN(ring[i]) || Number.isNaN(watch[i]);
+    const issue = field(name + "-error");
+    issue.hidden = !bad;
+    issue.textContent = bad
+      ? i === 0
+        ? t("Use 0:01 to 24:00, or 1 to 1440 min.", "Utilisez 0:01 à 24:00 ou 1 à 1440 min.")
+        : t("Use 0:00 to 24:00, or 0 to 1440 min.", "Utilisez 0:00 à 24:00 ou 0 à 1440 min.")
+      : "";
+    const result = field(name + "-gap");
+    const message = i && conflicts.length ? "" : difference(ring[i], watch[i]);
+    if (result.value !== message) result.value = message;
+  });
+}
+
+function clearDurations() {
+  for (const input of inputs) input.value = "";
+  calculate();
+}
+
+field("inputs").addEventListener("input", calculate);
+field("reset").onclick = () => {
+  clearDurations();
+  field("sleep-ring").focus();
+};
+window.addEventListener("pagehide", clearDurations);
+window.addEventListener("pageshow", clearDurations);
+field("inputs").hidden = false;
+</script>
+</body>
+</html>

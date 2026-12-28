@@ -73,6 +73,7 @@ function translate() {
   fmt = YearFormat(fr, model?.apple);
   document.documentElement.lang = fr ? "fr" : "en";
   showStart(startMode);
+  el("watch-guide").href = "https://maximemichaud.github.io/oura-dashboard/" + t("oura-vs-apple-watch/", "fr/oura-et-apple-watch/");
   el("seconds-guide").href = "https://maximemichaud.github.io/oura-dashboard/" + t("oura-export/", "fr/export-oura/");
   for (const [entry, english] of strings) entry.textContent = t(english, entry.dataset.fr);
   for (const [entry, label] of originalLabels)

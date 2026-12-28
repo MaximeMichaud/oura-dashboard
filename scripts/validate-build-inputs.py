@@ -27,7 +27,12 @@ PERSONAL = (
     "manual-sleep-2026-2027-20270103T123456789Z (1).html",
     "oura-spo2 (1).json",
 )
-WEB_GUIDES = ("year/oura-export/index.html", "year/fr/export-oura/index.html")
+WEB_GUIDES = (
+    "year/oura-export/index.html",
+    "year/fr/export-oura/index.html",
+    "year/oura-vs-apple-watch/index.html",
+    "year/fr/oura-et-apple-watch/index.html",
+)
 APP_FILES = {
     "streamlit": (
         "LICENSE",

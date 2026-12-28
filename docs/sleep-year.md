@@ -146,7 +146,9 @@ CDA summary. If Health has only time in bed, use the Oura export instead.
 
 ## Compare two sources
 
-**How far apart are your ring and watch on nights you wore both?** Open your Oura ZIP or CSV,
+**How far apart are your ring and watch on nights you wore both?**
+[Check a single night](https://maximemichaud.github.io/oura-dashboard/oura-vs-apple-watch/) by
+entering durations from the two apps. For more nights, open your Oura ZIP or CSV,
 then expand **Compare with another device**. Your report is A. Choose how to add B.
 
 * **Choose from Apple Health** lets you pick your watch from the Health ZIP or XML.

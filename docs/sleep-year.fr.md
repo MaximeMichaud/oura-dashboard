@@ -152,7 +152,9 @@ Si Santé indique uniquement le temps au lit, utilisez votre export Oura.
 ## Comparer deux sources
 
 **Votre bague et votre montre mesurent-elles la même durée de sommeil les nuits où vous portez les deux ?**
-Ouvrez le ZIP ou le CSV d’Oura, puis dépliez **Comparer avec un autre appareil**.
+Pour [comparer une nuit](https://maximemichaud.github.io/oura-dashboard/fr/oura-et-apple-watch/),
+saisissez les durées des deux applis. Pour plusieurs nuits, ouvrez le ZIP ou le CSV d’Oura,
+puis dépliez **Comparer avec un autre appareil**.
 Ce bilan est la source A. Choisissez comment ajouter la source B.
 
 * **Choisir dans Apple Santé** permet de sélectionner votre montre dans le ZIP ou le XML Santé.
@@ -208,8 +210,10 @@ Dans le [lecteur web actuel](https://maximemichaud.github.io/oura-dashboard/?lan
 ouvrez l’export Santé, choisissez Oura pour A et Apple Watch pour B, puis **Voir mes nuits**.
 Dans **Comparer le sommeil par source**, passez de **Temps de sommeil** à **Sommeil profond**
 ou **Sommeil paradoxal**. Le menu propose les mesures disponibles sur les deux appareils.
-Vous pouvez comparer le **Sommeil lent** de deux sources Santé. Le lecteur le distingue du
-sommeil léger du fichier Oura. Le modèle CSV de montre et la version téléchargeable v0.5.0
+Vous pouvez comparer le **Sommeil lent** de deux sources Santé. Apple appelle cette phase
+[« sommeil lent » en France](https://support.apple.com/fr-fr/guide/watch/crpxel1lvun9/watchos)
+et [« sommeil fondamental » au Canada](https://support.apple.com/fr-ca/guide/watch/crpxel1lvun9/watchos).
+Le lecteur la distingue du sommeil léger du fichier Oura. Le modèle CSV de montre et la version téléchargeable v0.5.0
 comparent seulement le temps de sommeil.
 
 ![Exemple fictif de décembre 2026. Oura indique plus de sommeil profond sur quatre dates, l’Apple Watch sur sept et les deux durées sont égales une fois.](images/compare-deep-fr.png)

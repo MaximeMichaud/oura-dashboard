@@ -1,14 +1,6 @@
-// The guides explain the export and one duration. Only the shared viewer opens files.
 export const guidePaths = { en: "oura-export/", fr: "fr/export-oura/" };
 
-export function exportGuide(lang, css, js, digest) {
-  const fr = lang === "fr";
-  const t = (en, french) => fr ? french : en;
-  const other = t("fr", "en");
-  const base = "https://maximemichaud.github.io/oura-dashboard/";
-  const root = t("../", "../../");
-  const viewer = root + "index.html?lang=" + lang;
-  const github = "https://github.com/MaximeMichaud/oura-dashboard";
+export function exportGuide({ t, viewer, arrow }) {
   const support = "https://support.ouraring.com/hc/" + t("en-us", "fr") + "/articles/360025441594";
   const excel = "https://support.microsoft.com/" + t("en-gb", "fr-fr") + "/excel/review-guidelines-for-customizing-a-number-format";
   const title = t("Convert your Oura Ring export to Excel or CSV", "Convertir un export Oura Ring en Excel ou CSV");
@@ -16,36 +8,7 @@ export function exportGuide(lang, css, js, digest) {
     "Turn an Oura ZIP into one row per night. Choose dates and measurements, convert seconds to hours and keep the file on your device.",
     "Obtenez une ligne par nuit à partir de votre ZIP Oura. Choisissez vos dates et mesures, convertissez les secondes et gardez le fichier sur votre appareil.",
   );
-  const arrow = '<span aria-hidden="true">→</span>';
-  return `<!doctype html>
-<html lang="${lang}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0a141d">
-<meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${digest}'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
-<title>${title} | Oura Dashboard</title>
-<meta name="description" content="${description}">
-<link rel="canonical" href="${base + guidePaths[lang]}">
-<link rel="alternate" hreflang="en" href="${base + guidePaths.en}">
-<link rel="alternate" hreflang="fr" href="${base + guidePaths.fr}">
-<meta property="og:type" content="website">
-<meta property="og:title" content="${title}">
-<meta property="og:description" content="${description}">
-<meta property="og:url" content="${base + guidePaths[lang]}">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='14' fill='%230a141d'/%3E%3Ccircle cx='24' cy='24' r='15' fill='none' stroke='%238debd5' stroke-width='4' stroke-dasharray='2 2'/%3E%3C/svg%3E">
-<style>
-${css}</style>
-</head>
-<body>
-<header>
- <a class="brand" href="${viewer}">Oura Dashboard</a>
- <a id="alternate" lang="${other}" hreflang="${other}" href="${root + guidePaths[other]}index.html">${t("Français", "English")}</a>
- <a href="${github}">GitHub</a>
-</header>
-<main>
- <section class="hero">
+  const main = ` <section class="hero">
   <div>
    <p class="eyebrow">${t("Oura Ring data export", "Export des données Oura Ring")}</p>
    <h1>${t("Your Oura nights", "Vos nuits Oura")} <em>${t("in Excel or CSV.", "dans Excel ou en CSV.")}</em></h1>
@@ -134,14 +97,6 @@ ${css}</style>
     )}</p></details>
   </div>
  </section>
-</main>
-<footer>
- <span>${t("Independent project, unaffiliated with Oura.", "Projet indépendant sans affiliation avec Oura.")}</span>
- <a href="${github}/blob/main/docs/sleep-year${fr ? ".fr" : ""}.md">${t("Full guide", "Guide complet")}</a>
- <a href="${github}">${t("View the source on GitHub", "Code source sur GitHub")} ${arrow}</a>
-</footer>
-<script>${js}</script>
-</body>
-</html>
 `;
+  return { title, description, main };
 }

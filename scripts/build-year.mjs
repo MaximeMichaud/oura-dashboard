@@ -2,7 +2,9 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { Script } from "node:vm";
+import { buildGuide } from "../web/year/guide-shell.mjs";
 import { exportGuide, guidePaths } from "../web/year/export-guide.mjs";
+import { watchGuide, watchPaths } from "../web/year/watch-guide.mjs";
 
 const output = new URL("../streamlit/year/", import.meta.url);
 const target = new URL("index.html", output);
@@ -54,15 +56,20 @@ if (
   !html.includes(script)
 )
   throw new Error("Check the sleep year template placeholders.");
-const conversion = "\n" + await source("seconds.js");
-new Script(conversion, { filename: "seconds.js" });
-if (/<\/script/i.test(conversion)) throw new Error("A script contains an HTML closing tag.");
-const guideDigest = createHash("sha256").update(conversion).digest("base64");
 const css = await source("export-guide.css");
 const pages = new Map([[target, html]]);
-for (const [lang, folder] of Object.entries(guidePaths)) {
-  const guide = exportGuide(lang, css, conversion, guideDigest);
-  pages.set(new URL(folder + "index.html", output), withNotice(guide));
+for (const [paths, content, filename, styles] of [
+  [guidePaths, exportGuide, "seconds.js", css],
+  [watchPaths, watchGuide, "watch.js", css + await source("watch.css")],
+]) {
+  const js = "\n" + await source(filename);
+  new Script(js, { filename });
+  if (/<\/script/i.test(js)) throw new Error("A script contains an HTML closing tag.");
+  const hash = createHash("sha256").update(js).digest("base64");
+  for (const [lang, folder] of Object.entries(paths)) {
+    const guide = buildGuide(lang, paths, content, styles, js, hash);
+    pages.set(new URL(folder + "index.html", output), withNotice(guide));
+  }
 }
 
 const check = process.argv[2] === "--check";

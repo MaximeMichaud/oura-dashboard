@@ -108,7 +108,7 @@ Regenerate the link preview and README screenshots only from the synthetic fixtu
 `node scripts/capture-year.mjs`. It stops at today's date in Toronto. To reproduce these
 screenshots, use `node scripts/capture-year.mjs 2026-12-26`. Check the displayed years and
 the printed night and pair counts against the README and both language guides. Compress the files losslessly with
-`oxipng -o 3 --strip safe streamlit/year/preview.png docs/images/sleep-year.png docs/images/sleep-correlations.png docs/images/sleep-log*.png`.
+`oxipng -o 3 --strip safe streamlit/year/preview.png docs/images/sleep-year.png docs/images/sleep-correlations.png docs/images/sleep-log*.png docs/images/compare-deep*.png`.
 Do not put a report with personal readings into `streamlit/year/`.
 
 Maintainers can run the existing CI and security checks on a release candidate by pushing
@@ -117,15 +117,17 @@ it to `verify-main`. Check that both workflows pass on the exact commit before a
 
 For a site update, wait for CI on `main`. GitHub Pages serves the root of `gh-pages`, a subtree
 of `streamlit/year`. Inspect the candidate before publishing it. Only `.nojekyll`, `index.html`,
-`preview.png`, `oura-export/index.html` and `fr/export-oura/index.html` belong there.
-The two guides come from `web/year/export-guide.mjs`, `export-guide.css` and `seconds.js`.
+`preview.png` and the four guide pages listed below belong there. The guides share
+`web/year/guide-shell.mjs` and `export-guide.css`. The spreadsheet guide uses `export-guide.mjs`
+and `seconds.js`. The watch guide uses `watch-guide.mjs`, `watch.css` and `watch.js`.
 They run on GitHub Pages and stay out of the Streamlit image.
 
 ```bash
 node scripts/build-year.mjs --check
 site=$(git subtree split --prefix=streamlit/year HEAD)
 git ls-tree -r --name-only "$site"
-for page in index.html oura-export/index.html fr/export-oura/index.html preview.png .nojekyll
+for page in index.html oura-export/index.html fr/export-oura/index.html \
+  oura-vs-apple-watch/index.html fr/oura-et-apple-watch/index.html preview.png .nojekyll
 do
   git show "$site:$page" | cmp - "streamlit/year/$page" || exit 1
 done
