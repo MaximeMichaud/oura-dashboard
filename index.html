@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-beQQQrvDFnrfnp1gp5wjKhiRb88pSyE/m3yu+DTsFfI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7P9lrLw7ZzBln8w6MT2ZldZB7b242v/BH43WgiO3A9I='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare nights, explore HRV correlations and save a CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -2244,9 +2244,9 @@ const OuraArchive = (() => {
     try {
       buffer = await file.slice(start, end).arrayBuffer();
     } catch {
-      throw new Error(UNREADABLE);
+      throw fileError("UNREADABLE", UNREADABLE);
     }
-    check(buffer.byteLength === end - start, UNREADABLE);
+    if (buffer.byteLength !== end - start) throw fileError("UNREADABLE", UNREADABLE);
     return new DataView(buffer);
   }
 
@@ -2433,6 +2433,8 @@ const OuraArchive = (() => {
       cancel();
     }
     if (size !== total || (entry && (crc ^ -1) >>> 0 !== entry.crc)) {
+      // A plain XML stream has no decompression or ZIP integrity check to fail.
+      if (!entry) throw fileError("UNREADABLE", UNREADABLE);
       // Browsers report bad data and a file removed midway with the same error. Reading the
       // signature again tells them apart.
       await bytes(file, 0, 2);
@@ -2479,7 +2481,8 @@ const OuraArchive = (() => {
     if (zip) {
       try {
         entry = checkEntry(await findEntry(file, "health"));
-      } catch {
+      } catch (error) {
+        if (error.code === "UNREADABLE") throw error;
         throw fileError("HEALTH_ZIP", "Choose the XML export from Apple Health.");
       }
     }
@@ -3850,6 +3853,11 @@ const AppleNights = (() => {
 // separate for comparison and discard source names on close.
 const AppleImport = (() => {
   function errorText(code, t) {
+    if (code === "UNREADABLE")
+      return t(
+        "Your browser cannot read this file. Check that it is available on this device and choose it again.",
+        "Le navigateur ne peut pas lire ce fichier. Vérifiez qu’il est disponible sur cet appareil et sélectionnez-le à nouveau.",
+      );
     if (code === "HEALTH_ZIP")
       return t(
         "Choose the original Health ZIP, or unzip it and choose export.xml. The CDA file is a separate summary.",
@@ -3894,7 +3902,12 @@ const AppleImport = (() => {
       el("apple-open").hidden = !!pending;
       error.textContent = msg;
       error.hidden = !msg;
-      dialog.scrollTop = 0;
+      dialog.scrollTop = msg ? dialog.scrollHeight : 0;
+      if (msg) {
+        // The previous control is hidden while reading. Keep the retry and the
+        // alert together even when the instructions fill a small phone screen.
+        (name === "choose" ? source : el("apple-open")).focus({ preventScroll: true });
+      }
     }
     function discard() {
       active?.abort();
