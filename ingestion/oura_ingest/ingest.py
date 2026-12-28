@@ -14,7 +14,7 @@ from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.exc import DBAPIError, SQLAlchemyError, StatementError
 
 from .api_client import OuraClient, request_failure
-from .auth import OAuthError, OAuthStoreUnavailable
+from .auth import OAuthError, OAuthStoreUnavailable, refresh_advice
 from .config import cfg
 from .db import ingestion_guard
 from .endpoints import ALL_ENDPOINTS
@@ -472,7 +472,7 @@ def _sync_locked(
                 log.error("[%s] %s. Stopping this import.", ep.name, e)
             elif isinstance(e, OAuthError):
                 auth_error = "Oura OAuth token refresh failed"
-                log.critical("%s (%s). Stopping all syncs; re-run 'make oauth-setup'.", auth_error, e)
+                log.critical("%s (%s). %s", auth_error, e, refresh_advice(scheduled=scheduled))
             elif isinstance(e, requests.HTTPError) and e.response is not None and e.response.status_code == 401:
                 auth_error = "Oura API token is invalid or expired (401)"
                 log.critical("%s. Stopping all syncs.", auth_error)

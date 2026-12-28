@@ -8,7 +8,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection, Engine
 
 from .api_client import OuraClient, RateLimitError, request_failure
-from .auth import OAuthError
+from .auth import OAuthError, OAuthStoreUnavailable, refresh_advice
 from .config import cfg
 from .db import ingestion_guard
 from .shutdown import check_stop
@@ -84,6 +84,8 @@ def check_missing(engine: Engine, client: OuraClient, endpoint: str, start: date
         check_stop()
     except Exception as exc:
         log.error("[%s] Check incomplete, no result: %s", endpoint, _reason(exc))
+        if isinstance(exc, OAuthError) and not isinstance(exc, OAuthStoreUnavailable):
+            log.error("%s", refresh_advice(scheduled=False))
         return False
     _report(endpoint, start, today, stored, returned)
     return True

@@ -336,7 +336,7 @@ def main():
         except OAuthError as exc:
             log.critical("Could not initialize persisted OAuth state: %s", exc)
         except TokenExpiredError:
-            log.critical("Oura token expired. Stopping ingestion.")
+            log.critical("Oura authorization failed. Stopping ingestion.")
         return None
 
     log.info("Running initial sync...")

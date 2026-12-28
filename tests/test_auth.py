@@ -516,7 +516,7 @@ def test_post_token_requires_access_token():
     [
         (
             {"error": "invalid_grant", "error_description": "Authorization code expired"},
-            "OAuth token request failed with HTTP 400: Authorization code expired",
+            "OAuth token request failed with HTTP 400: invalid_grant",
         ),
         (ValueError("not json"), "OAuth token request failed with HTTP 502"),
         (["unexpected"], "OAuth token request failed with HTTP 503"),
@@ -528,6 +528,23 @@ def test_post_token_formats_http_errors(body, expected):
 
     with pytest.raises(OAuthError, match=f"^{expected}$"):
         _post_token({"grant_type": "refresh_token"}, session=session)
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"error_description": "private-value"},
+        {"detail": {"field": "private-value"}},
+        {"title": "private-value"},
+        {"error": ["private-value"]},
+        {"error": "invalid_grant\nprivate-value"},
+        {"error": "private-value"},
+    ],
+)
+def test_refresh_error_is_safe_to_show_in_both_command_logs(body):
+    with pytest.raises(OAuthError) as failure:
+        _post_token({"grant_type": "refresh_token"}, session=_JsonSession(body, status_code=400))
+    assert str(failure.value) == "OAuth token request failed with HTTP 400"
 
 
 @pytest.mark.parametrize("status", [307, 400])

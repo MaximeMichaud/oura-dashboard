@@ -228,6 +228,12 @@ class TestComparison:
 
 
 class TestIncompleteCheck:
+    def test_rejected_refresh_during_a_manual_check_explains_how_to_wait_for_recovery(self, check, caplog):
+        status, lines, _ = check(_stored(("event-1", START)), [], OAuthError("invalid_grant"))
+        assert (status, lines) == (1, [])
+        assert "invalid_grant" in caplog.text
+        assert caplog.text.index("next scheduled sync") < caplog.text.index("make oauth-setup")
+
     @pytest.mark.parametrize(
         ("failure", "reason"),
         [
@@ -244,7 +250,12 @@ class TestIncompleteCheck:
         # None stands for a malformed collection instead of an exception.
         status, lines, _ = check(engine, [_event("event-1", START)], failure or {"message": "private-note"})
         assert (status, lines) == (1, [])
-        assert caplog.messages[-1] == f"[workout] Check incomplete, no result: {reason}"
+        report = f"[workout] Check incomplete, no result: {reason}"
+        if isinstance(failure, OAuthError):
+            assert caplog.messages[-2] == report
+            assert "next scheduled sync" in caplog.messages[-1]
+        else:
+            assert caplog.messages[-1] == report
         engine.connect.return_value.__enter__.return_value.execute.assert_not_called()
 
     @pytest.mark.parametrize("endpoint", reconcile.DAY_FIELDS)

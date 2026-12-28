@@ -285,9 +285,10 @@ batches stay in the database. The next successful import also refreshes the main
 
 The importer allows five seconds to connect and up to 20 seconds per database operation
 on an established connection. These limits apply separately to each attempt. After
-a database failure the service tries again at its next scheduled run. For a manual
-import, restore PostgreSQL and repeat the command. Check [OAuth recovery](setup.md#authorize-oura)
-if a refresh was in progress.
+a database failure the service tries again at its next scheduled run. If the service
+was refreshing its OAuth token, [let it save the replacement](setup.md#authorize-oura)
+before starting a manual import or checking for missing events. Otherwise, restore
+PostgreSQL and repeat the command.
 
 Keep container logs private. The importer sends SQL and its values separately and
 disables logging of error parameters on its connections. With the default Compose role

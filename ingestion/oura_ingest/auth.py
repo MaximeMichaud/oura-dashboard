@@ -35,6 +35,17 @@ class OAuthStateChanged(OAuthStoreUnavailable):
     """Another importer has already committed a different authorization."""
 
 
+def refresh_advice(*, scheduled: bool) -> str:
+    """A manual run cannot see a replacement still in the scheduler's memory."""
+    setup = "If Oura still rejects your token, run 'make oauth-setup' and recreate the importer."
+    if scheduled:
+        return setup
+    return (
+        "If PostgreSQL went offline during a scheduled refresh, leave that importer running. "
+        "Retry after its next scheduled sync. " + setup
+    )
+
+
 class OAuthTokenStore(Protocol):
     def load(self) -> dict[str, Any] | None: ...
 
@@ -315,15 +326,24 @@ def _post_token(data: dict[str, str], session: requests.Session | None = None) -
 
 
 def _format_oauth_error(resp: requests.Response) -> str:
+    # Both the importer and the read-only check log this message. Free text can
+    # echo credentials or other private fields from the request.
+    message = f"OAuth token request failed with HTTP {resp.status_code}"
     try:
         body: Any = resp.json()
     except ValueError:
-        return f"OAuth token request failed with HTTP {resp.status_code}"
-    if isinstance(body, dict):
-        detail = body.get("error_description") or body.get("detail") or body.get("error") or body.get("title")
-        if detail:
-            return f"OAuth token request failed with HTTP {resp.status_code}: {detail}"
-    return f"OAuth token request failed with HTTP {resp.status_code}"
+        return message
+    code = body.get("error") if isinstance(body, dict) else None
+    if isinstance(code, str) and code in {
+        "invalid_request",
+        "invalid_client",
+        "invalid_grant",
+        "unauthorized_client",
+        "unsupported_grant_type",
+        "invalid_scope",
+    }:
+        return f"{message}: {code}"
+    return message
 
 
 def find_env_file(start: Path | None = None) -> Path:

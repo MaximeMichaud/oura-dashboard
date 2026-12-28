@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Explain how to retry a manual command after an interrupted OAuth refresh. Keep free-form error details out of the importer logs.
 * Stop an import if it loses its PostgreSQL lock. Retry saving a rotated OAuth token after a database outage without overwriting a newer authorization.
 * Send import values separately from SQL and limit the details PostgreSQL logs when it rejects a row.
 * Skip the public IP lookup that Streamlit used to display a server address at startup.

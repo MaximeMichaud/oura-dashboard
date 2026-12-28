@@ -205,8 +205,13 @@ If PostgreSQL goes offline during a refresh, **leave the scheduled importer runn
 while you bring the database back. It retries the save for about 24 seconds when connection
 attempts fail immediately. If the outage lasts longer, it keeps the replacement in memory
 and tries to save it before its next request to Oura. A newer authorization takes precedence.
-An interrupted process or a failed one-off command can lose an unsaved token. If Oura
-rejects the token on the next run, repeat `make oauth-setup` and recreate the importer.
+
+Until that save succeeds, a separate `--once` or `--check-missing-from` command can
+report `invalid_grant` because it only sees the old token in PostgreSQL. Wait for the
+next scheduled sync (30 minutes by default), check `make status`, then retry the command.
+Stopping the importer or losing a replacement in a one-off command can leave no usable
+token. If Oura still rejects it after recovery, repeat `make oauth-setup` and recreate
+the importer with `make up-full`.
 
 If you are not using Docker for setup, install the ingestion dependencies first, then run the helper.
 

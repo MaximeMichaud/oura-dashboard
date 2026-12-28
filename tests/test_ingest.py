@@ -688,7 +688,8 @@ class TestSyncAll:
         [requests.HTTPError(response=Mock(status_code=401)), OAuthError("invalid_grant")],
         ids=["http-401", "oauth-refresh"],
     )
-    def test_auth_failure_records_the_attempt_before_stopping_all_endpoints(self, failure, caplog):
+    @pytest.mark.parametrize("scheduled", [False, True])
+    def test_auth_failure_records_the_attempt_before_stopping_all_endpoints(self, failure, caplog, scheduled):
         from oura_ingest import ingest
         from oura_ingest.ingest import TokenExpiredError
 
@@ -702,7 +703,7 @@ class TestSyncAll:
             patch.object(ingest, "_SENTINEL_PATH") as sentinel,
         ):
             with pytest.raises(TokenExpiredError) as exc:
-                ingest.sync_all(engine, client)
+                ingest.sync_all(engine, client, scheduled=scheduled)
 
         session = engine.connect.return_value.__enter__.return_value
         sync.assert_called_once_with(session, client, first, progress=ANY, backfill_from=None)
@@ -712,6 +713,10 @@ class TestSyncAll:
         if isinstance(failure, OAuthError):
             assert "invalid_grant" in caplog.text
             assert "make oauth-setup" in caplog.text
+            if not scheduled:
+                assert caplog.text.index("next scheduled sync") < caplog.text.index("make oauth-setup")
+        if scheduled or not isinstance(failure, OAuthError):
+            assert "next scheduled sync" not in caplog.text
 
     @pytest.mark.parametrize("writer", ["_record_sync_failure", "_record_sync_history"])
     def test_auth_failure_still_stops_sync_if_recording_fails(self, writer, caplog):
