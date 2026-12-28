@@ -343,8 +343,8 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "WITH recorded AS (\n  SELECT day, steps FROM daily_activity\n  WHERE day BETWEEN GREATEST(($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date, ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date - 29) AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n), calendar AS (\n  SELECT first_day + i AS day\n  FROM (SELECT min(day) AS first_day, max(day) AS last_day FROM recorded) span,\n       generate_series(0, last_day - first_day) AS i\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       steps AS \"Steps\"\nFROM calendar LEFT JOIN recorded USING (day) ORDER BY day",
-          "format": "time_series"
+          "rawSql": "WITH recorded AS (\n  SELECT day, steps FROM daily_activity\n  WHERE day BETWEEN GREATEST(($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date, ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date - 29) AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n), calendar AS (\n  SELECT first_day + i AS day\n  FROM (SELECT min(day) AS first_day, max(day) AS last_day FROM recorded) span,\n       generate_series(0, last_day - first_day) AS i\n)\nSELECT to_char(day, 'YYYY-MM-DD') AS \"Oura day\",\n       steps AS \"Steps\"\nFROM calendar LEFT JOIN recorded USING (day) ORDER BY day",
+          "format": "table"
         }
       ],
       "fieldConfig": {
@@ -373,12 +373,7 @@
           "unit": "locale",
           "decimals": 0
         },
-        "overrides": [
-          {
-            "matcher": { "id": "byType", "options": "time" },
-            "properties": [{ "id": "unit", "value": "time:YYYY-MM-DD" }]
-          }
-        ]
+        "overrides": []
       },
       "options": {
         "xTickLabelRotation": -45,
@@ -396,7 +391,8 @@
           "sort": "none"
         },
         "orientation": "vertical",
-        "fullHighlight": true
+        "fullHighlight": true,
+        "xField": "Oura day"
       }
     },
     {
@@ -563,8 +559,8 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), calendar AS (\n  SELECT first_day + i AS day, first_day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM daily_activity WHERE day BETWEEN first_day AND last_day)\n)\nSELECT CASE WHEN day = first_day THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       average_met_minutes as \"Avg MET\"\nFROM calendar LEFT JOIN daily_activity USING (day)\nORDER BY day",
-          "format": "time_series"
+          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), calendar AS (\n  SELECT first_day + i AS day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM daily_activity WHERE day BETWEEN first_day AND last_day)\n)\nSELECT to_char(day, 'YYYY-MM-DD') AS \"Oura day\",\n       average_met_minutes as \"Avg MET\"\nFROM calendar LEFT JOIN daily_activity USING (day)\nORDER BY day",
+          "format": "table"
         }
       ],
       "fieldConfig": {
@@ -591,20 +587,7 @@
           },
           "min": 0
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byType",
-              "options": "time"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "time:YYYY-MM-DD"
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "options": {
         "xTickLabelRotation": -45,
@@ -623,7 +606,8 @@
           "sort": "none"
         },
         "orientation": "vertical",
-        "fullHighlight": true
+        "fullHighlight": true,
+        "xField": "Oura day"
       }
     },
     {
@@ -709,8 +693,8 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), calendar AS (\n  SELECT first_day + i AS day, first_day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM daily_activity WHERE day BETWEEN first_day AND last_day)\n)\nSELECT CASE WHEN day = first_day THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       active_calories as \"Active Cal\", steps as \"Steps\"\nFROM calendar LEFT JOIN daily_activity USING (day)\nORDER BY day",
-          "format": "time_series"
+          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), calendar AS (\n  SELECT first_day + i AS day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM daily_activity WHERE day BETWEEN first_day AND last_day)\n)\nSELECT to_char(day, 'YYYY-MM-DD') AS \"Oura day\",\n       active_calories as \"Active Cal\", steps as \"Steps\"\nFROM calendar LEFT JOIN daily_activity USING (day)\nORDER BY day",
+          "format": "table"
         }
       ],
       "timeFrom": null,
@@ -790,18 +774,6 @@
                 }
               }
             ]
-          },
-          {
-            "matcher": {
-              "id": "byType",
-              "options": "time"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "time:YYYY-MM-DD"
-              }
-            ]
           }
         ]
       },
@@ -822,7 +794,8 @@
           "sort": "none"
         },
         "orientation": "vertical",
-        "fullHighlight": true
+        "fullHighlight": true,
+        "xField": "Oura day"
       }
     },
     {
@@ -846,8 +819,8 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), calendar AS (\n  SELECT first_day + i AS day, first_day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM daily_activity WHERE day BETWEEN first_day AND last_day)\n)\nSELECT CASE WHEN day = first_day THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       total_calories as \"Total Calories\", active_calories as \"Active Calories\"\nFROM calendar LEFT JOIN daily_activity USING (day)\nORDER BY day",
-          "format": "time_series"
+          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), calendar AS (\n  SELECT first_day + i AS day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM daily_activity WHERE day BETWEEN first_day AND last_day)\n)\nSELECT to_char(day, 'YYYY-MM-DD') AS \"Oura day\",\n       total_calories as \"Total Calories\", active_calories as \"Active Calories\"\nFROM calendar LEFT JOIN daily_activity USING (day)\nORDER BY day",
+          "format": "table"
         }
       ],
       "fieldConfig": {
@@ -905,18 +878,6 @@
                 }
               }
             ]
-          },
-          {
-            "matcher": {
-              "id": "byType",
-              "options": "time"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "time:YYYY-MM-DD"
-              }
-            ]
           }
         ]
       },
@@ -937,7 +898,8 @@
           "sort": "none"
         },
         "orientation": "vertical",
-        "fullHighlight": true
+        "fullHighlight": true,
+        "xField": "Oura day"
       }
     },
     {
@@ -961,8 +923,8 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), calendar AS (\n  SELECT first_day + i AS day, first_day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM daily_activity WHERE day BETWEEN first_day AND last_day)\n)\nSELECT CASE WHEN day = first_day THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       equivalent_walking_distance/1000.0 as \"Distance (km)\"\nFROM calendar LEFT JOIN daily_activity USING (day)\nORDER BY day",
-          "format": "time_series"
+          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), calendar AS (\n  SELECT first_day + i AS day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM daily_activity WHERE day BETWEEN first_day AND last_day)\n)\nSELECT to_char(day, 'YYYY-MM-DD') AS \"Oura day\",\n       equivalent_walking_distance/1000.0 as \"Distance (km)\"\nFROM calendar LEFT JOIN daily_activity USING (day)\nORDER BY day",
+          "format": "table"
         }
       ],
       "fieldConfig": {
@@ -991,20 +953,7 @@
           "min": 0,
           "decimals": 2
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byType",
-              "options": "time"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "time:YYYY-MM-DD"
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "options": {
         "xTickLabelRotation": -45,
@@ -1023,7 +972,8 @@
           "sort": "none"
         },
         "orientation": "vertical",
-        "fullHighlight": true
+        "fullHighlight": true,
+        "xField": "Oura day"
       }
     },
     {
@@ -1201,8 +1151,8 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), calendar AS (\n  SELECT first_day + i AS day, first_day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM daily_activity WHERE day BETWEEN first_day AND last_day)\n)\nSELECT CASE WHEN day = first_day THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       NULLIF(score, 0) as \"Activity Score\"\nFROM calendar LEFT JOIN daily_activity USING (day)\nORDER BY day",
-          "format": "time_series"
+          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), calendar AS (\n  SELECT first_day + i AS day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM daily_activity WHERE day BETWEEN first_day AND last_day)\n)\nSELECT to_char(day, 'YYYY-MM-DD') AS \"Oura day\",\n       NULLIF(score, 0) as \"Activity Score\"\nFROM calendar LEFT JOIN daily_activity USING (day)\nORDER BY day",
+          "format": "table"
         }
       ],
       "fieldConfig": {
@@ -1229,20 +1179,7 @@
           },
           "min": 0
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byType",
-              "options": "time"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "time:YYYY-MM-DD"
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "options": {
         "xTickLabelRotation": -45,
@@ -1261,7 +1198,8 @@
           "sort": "none"
         },
         "orientation": "vertical",
-        "fullHighlight": true
+        "fullHighlight": true,
+        "xField": "Oura day"
       }
     },
     {
@@ -1358,8 +1296,8 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), workouts AS (\n  SELECT day, CASE WHEN count(calories) = count(*) THEN sum(calories::double precision) END AS \"Workout Calories\"\n  FROM workout, bounds WHERE day BETWEEN first_day AND last_day\n  GROUP BY day\n), calendar AS (\n  SELECT first_day + i AS day, first_day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM workouts)\n)\nSELECT CASE WHEN day = first_day THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       \"Workout Calories\"\nFROM calendar LEFT JOIN workouts USING (day)\nORDER BY day",
-          "format": "time_series"
+          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), workouts AS (\n  SELECT day, CASE WHEN count(calories) = count(*) THEN sum(calories::double precision) END AS \"Workout Calories\"\n  FROM workout, bounds WHERE day BETWEEN first_day AND last_day\n  GROUP BY day\n), calendar AS (\n  SELECT first_day + i AS day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM workouts)\n)\nSELECT to_char(day, 'YYYY-MM-DD') AS \"Oura day\",\n       \"Workout Calories\"\nFROM calendar LEFT JOIN workouts USING (day)\nORDER BY day",
+          "format": "table"
         }
       ],
       "fieldConfig": {
@@ -1382,20 +1320,7 @@
             "steps": [{ "value": null, "color": "#FF7F0E" }]
           }
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byType",
-              "options": "time"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "time:YYYY-MM-DD"
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "options": {
         "xTickLabelRotation": -45,
@@ -1414,7 +1339,8 @@
           "sort": "none"
         },
         "orientation": "vertical",
-        "fullHighlight": true
+        "fullHighlight": true,
+        "xField": "Oura day"
       }
     },
     {
@@ -1476,8 +1402,8 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), workouts AS (\n  SELECT day, bool_and(coalesce(end_datetime >= start_datetime, false)) AS complete,\n         range_agg(tstzrange(start_datetime, end_datetime, '[)')) FILTER (WHERE end_datetime > start_datetime) AS periods\n  FROM workout, bounds WHERE day BETWEEN first_day AND last_day\n  GROUP BY day\n), calendar AS (\n  SELECT first_day + i AS day, first_day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM workouts)\n)\nSELECT CASE WHEN day = first_day THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       CASE WHEN complete THEN coalesce((\n         SELECT sum(extract(epoch FROM (upper(span) - lower(span)))) / 60.0\n         FROM unnest(periods) AS span\n       ), 0) END AS \"Duration\"\nFROM calendar LEFT JOIN workouts USING (day)\nORDER BY day",
-          "format": "time_series"
+          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), workouts AS (\n  SELECT day, bool_and(coalesce(end_datetime >= start_datetime, false)) AS complete,\n         range_agg(tstzrange(start_datetime, end_datetime, '[)')) FILTER (WHERE end_datetime > start_datetime) AS periods\n  FROM workout, bounds WHERE day BETWEEN first_day AND last_day\n  GROUP BY day\n), calendar AS (\n  SELECT first_day + i AS day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM workouts)\n)\nSELECT to_char(day, 'YYYY-MM-DD') AS \"Oura day\",\n       CASE WHEN complete THEN coalesce((\n         SELECT sum(extract(epoch FROM (upper(span) - lower(span)))) / 60.0\n         FROM unnest(periods) AS span\n       ), 0) END AS \"Duration\"\nFROM calendar LEFT JOIN workouts USING (day)\nORDER BY day",
+          "format": "table"
         }
       ],
       "fieldConfig": {
@@ -1500,20 +1426,7 @@
             "steps": [{ "value": null, "color": "#FF7F0E" }]
           }
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byType",
-              "options": "time"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "time:YYYY-MM-DD"
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "options": {
         "xTickLabelRotation": -45,
@@ -1532,7 +1445,8 @@
           "sort": "none"
         },
         "orientation": "vertical",
-        "fullHighlight": true
+        "fullHighlight": true,
+        "xField": "Oura day"
       }
     },
     {
@@ -1556,8 +1470,8 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), calendar AS (\n  SELECT first_day + i AS day, first_day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM daily_activity WHERE day BETWEEN first_day AND last_day)\n)\nSELECT CASE WHEN day = first_day THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       active_calories AS \"Active Calories\", target_calories AS \"Target\"\nFROM calendar LEFT JOIN daily_activity USING (day)\nORDER BY day",
-          "format": "time_series"
+          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), calendar AS (\n  SELECT first_day + i AS day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM daily_activity WHERE day BETWEEN first_day AND last_day)\n)\nSELECT to_char(day, 'YYYY-MM-DD') AS \"Oura day\",\n       active_calories AS \"Active Calories\", target_calories AS \"Target\"\nFROM calendar LEFT JOIN daily_activity USING (day)\nORDER BY day",
+          "format": "table"
         }
       ],
       "fieldConfig": {
@@ -1597,18 +1511,6 @@
                 }
               }
             ]
-          },
-          {
-            "matcher": {
-              "id": "byType",
-              "options": "time"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "time:YYYY-MM-DD"
-              }
-            ]
           }
         ]
       },
@@ -1629,7 +1531,8 @@
           "sort": "none"
         },
         "orientation": "vertical",
-        "fullHighlight": true
+        "fullHighlight": true,
+        "xField": "Oura day"
       }
     },
     {
@@ -1654,8 +1557,8 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), calendar AS (\n  SELECT first_day + i AS day, first_day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM daily_activity WHERE day BETWEEN first_day AND last_day)\n)\nSELECT CASE WHEN day = first_day THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       steps AS \"Steps\", equivalent_walking_distance AS \"Distance\", target_meters AS \"Distance target\"\nFROM calendar LEFT JOIN daily_activity USING (day)\nORDER BY day",
-          "format": "time_series"
+          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), calendar AS (\n  SELECT first_day + i AS day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM daily_activity WHERE day BETWEEN first_day AND last_day)\n)\nSELECT to_char(day, 'YYYY-MM-DD') AS \"Oura day\",\n       steps AS \"Steps\", equivalent_walking_distance AS \"Distance\", target_meters AS \"Distance target\"\nFROM calendar LEFT JOIN daily_activity USING (day)\nORDER BY day",
+          "format": "table"
         }
       ],
       "fieldConfig": {
@@ -1730,18 +1633,6 @@
                 }
               }
             ]
-          },
-          {
-            "matcher": {
-              "id": "byType",
-              "options": "time"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "time:YYYY-MM-DD"
-              }
-            ]
           }
         ]
       },
@@ -1762,7 +1653,8 @@
           "sort": "none"
         },
         "orientation": "vertical",
-        "fullHighlight": true
+        "fullHighlight": true,
+        "xField": "Oura day"
       }
     }
   ],

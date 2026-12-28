@@ -196,7 +196,7 @@ def test_fixed_windows_count_local_dates_including_the_end_date(
     )
     sql = dashboard_sql(loaded_dashboards, uid, number, start.isoformat(), end.isoformat(), zone)
     rows = dashboard_connection.exec_driver_sql(sql).all()
-    assert [(when.astimezone(ZoneInfo(zone)).date(), value) for when, value in rows] == [
+    assert [(date.fromisoformat(when), value) for when, value in rows] == [
         (start + timedelta(days=i), i) for i in range(1, days + 1)
     ]
     # A narrower absolute range should stay narrow. If the end date is
@@ -287,11 +287,8 @@ def test_grafana_distinguishes_absent_measurements_from_zeros(loaded_dashboards)
     moving = next(o for o in overrides if o["matcher"]["options"] == "7d Avg")
     assert {"id": "custom.show", "value": "points+lines"} in moving["properties"]
     for panel in (overview[10], boards["oura-activity"][5]):
-        assert any(
-            rule["matcher"] == {"id": "byType", "options": "time"}
-            and {"id": "unit", "value": "time:YYYY-MM-DD"} in rule["properties"]
-            for rule in panel["fieldConfig"]["overrides"]
-        )
+        assert panel["options"]["xField"] == "Oura day"
+        assert panel["targets"][0]["format"] == "table"
     scores = overview[7]["fieldConfig"]["defaults"]["thresholds"]["steps"]
     assert [s["value"] for s in scores] == [None, 60, 80]
 
@@ -408,7 +405,7 @@ def test_nightly_hrv_requires_a_positive_reading_in_both_dashboards(dashboard_co
         return dashboard_connection.exec_driver_sql(sql.replace("$night", "2026-10-01")).all()
 
     assert rows("oura-sleep", 3) == [(None,)]
-    assert [row[1:] for row in rows("oura-sleep", 12)] == [
+    assert [(metric, value, *details) for _, metric, value, day, *details in rows("oura-sleep", 12)] == [
         ("7d Avg", 58, "58.0 ms", "58.0 ms"),
         ("HRV · gaps", 58, "58.0 ms", "58.0 ms"),
         ("7d Avg", 58, "Missing", "58.0 ms"),
@@ -483,7 +480,7 @@ def test_seven_day_average_uses_calendar_days_and_preceding_history(
     # Changing the displayed range must not change the average for the same day.
     for start in ["2026-10-01", "2026-09-01"]:
         rows = dashboard_connection.exec_driver_sql(dashboard_sql(loaded_dashboards, uid, panel_id, start=start)).all()
-        latest = {row[1].split(" ·")[0]: row for row in rows if row[0] == datetime(2026, 10, 1, tzinfo=timezone.utc)}
+        latest = {row[1].split(" ·")[0]: row for row in rows if row[3] == "2026-10-01"}
         assert len(latest) == 2
         assert float(latest["7d Avg"][2]) == pytest.approx((20 + 80 + 100) / 3)
         assert latest["7d Avg"][-1].split()[0] == "66.7"
@@ -492,7 +489,7 @@ def test_seven_day_average_uses_calendar_days_and_preceding_history(
 
 @pytest.mark.parametrize("display_timezone", ["UTC", "America/Toronto", "Asia/Tokyo"])
 @pytest.mark.parametrize("session_timezone", ["UTC", "Pacific/Auckland"])
-def test_daily_series_uses_selected_civil_days_and_local_midnight(
+def test_daily_bars_use_selected_civil_dates_independent_of_session_zone(
     dashboard_connection, loaded_dashboards, display_timezone, session_timezone
 ):
     dashboard_connection.exec_driver_sql(f"SET LOCAL TIME ZONE '{session_timezone}'")
@@ -505,9 +502,7 @@ def test_daily_series_uses_selected_civil_days_and_local_midnight(
     rows = dashboard_connection.exec_driver_sql(sql).all()
 
     assert [row[1] for row in rows] == [60, 80]
-    for row, day in zip(rows, ["2026-10-01", "2026-10-02"]):
-        expected = datetime.combine(datetime.fromisoformat(day).date(), time.min, ZoneInfo(display_timezone))
-        assert row[0] == expected
+    assert [row[0] for row in rows] == ["2026-10-01", "2026-10-02"]
 
 
 @pytest.mark.parametrize(
@@ -590,7 +585,7 @@ def test_pulse_wave_velocity_only_plots_measured_local_dates(dashboard_connectio
     )
     sql = dashboard_sql(loaded_dashboards, "oura-body", 16, display_timezone="Asia/Tokyo")
     assert dashboard_connection.exec_driver_sql(sql).all() == [
-        (datetime(2026, 10, 1, tzinfo=ZoneInfo("Asia/Tokyo")), 6.75, "PWV"),
+        (datetime(2026, 10, 1, 12, tzinfo=ZoneInfo("Asia/Tokyo")), 6.75, "PWV", "2026-10-01"),
     ]
 
 
@@ -620,12 +615,6 @@ def test_night_selector_uses_the_dashboard_timezone(dashboard_connection, loaded
     end = datetime(2026, 10, 2, 23, 59, 59, tzinfo=ZoneInfo(display_timezone))
     shift_sql = shift_sql.replace("statement_timestamp()", f"'{end.isoformat()}'::timestamptz")
     assert dashboard_connection.exec_driver_sql(shift_sql.replace("$night", "2026-10-01")).scalar_one() == "23h-59m-59s"
-
-
-def _local_date(value, display_timezone):
-    if value.tzinfo is None:
-        value = value.replace(tzinfo=timezone.utc)
-    return value.astimezone(ZoneInfo(display_timezone)).date()
 
 
 @pytest.mark.parametrize("item", [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, "night_span", "night_shift"])
@@ -706,9 +695,7 @@ def test_sparse_naps_keep_daily_spacing_without_filling_in_counts(dashboard_conn
         "INSERT INTO sleep VALUES ('2026-12-18', 'late_nap'), ('2026-12-31', 'sleep'), ('2026-12-31', 'late_nap')"
     )
     rows = db.exec_driver_sql(sql).all()
-    assert [_local_date(row[0], "America/Toronto") for row in rows] == [
-        date(2026, 12, 18) + timedelta(days=i) for i in range(17)
-    ]
+    assert [date.fromisoformat(row[0]) for row in rows] == [date(2026, 12, 18) + timedelta(days=i) for i in range(17)]
     assert [value for _, value in rows] == [1, *([None] * 12), 2, None, None, None]
 
 
@@ -765,7 +752,7 @@ def test_nap_panel_counts_confirmed_naps_not_rejected_rest(dashboard_connection,
     sql = dashboard_sql(loaded_dashboards, "oura-sleep", 20, "2026-10-01", "2026-10-02", "America/Toronto")
     rows = dashboard_connection.exec_driver_sql(sql).all()
 
-    assert sorted(_local_date(row[0], "America/Toronto") for row in rows) == [date(2026, 10, 1), date(2026, 10, 2)]
+    assert sorted(date.fromisoformat(row[0]) for row in rows) == [date(2026, 10, 1), date(2026, 10, 2)]
     assert sorted(int(row[1]) for row in rows) == [1, 1]
 
 
@@ -774,11 +761,11 @@ def test_nap_panel_counts_confirmed_naps_not_rejected_rest(dashboard_connection,
     [
         ("America/Toronto", "2026-12-31T12:17:00.123-05:00", "2026-12-31T16:17:00-05:00"),
         ("Pacific/Kiritimati", "2027-01-01T03:12:00+14:00", "2027-01-01T03:55:00+14:00"),
-        # Havana repeats midnight. A date cast alone puts a point in the second hour.
+        # Midnight rules can vary by tzdata release. Even a short window keeps its day.
         ("America/Havana", "2027-11-07T00:00:00-04:00", "2027-11-07T00:25:00-04:00"),
     ],
 )
-def test_daily_series_have_a_visible_time_inside_a_partial_day(
+def test_daily_series_keep_their_date_and_stay_inside_a_partial_day(
     dashboard_connection, loaded_dashboards, zone, first, last
 ):
     db = dashboard_connection
@@ -844,12 +831,18 @@ def test_daily_series_have_a_visible_time_inside_a_partial_day(
                 sql = sql.replace("$__timeFrom()", f"'{first}'").replace("$__timeTo()", f"'{last}'")
                 sql = sql.replace("$__timeFilter(timestamp)", f"timestamp BETWEEN '{first}' AND '{last}'")
                 label = (dashboard["uid"], panel["title"], query["refId"])
-                times = db.exec_driver_sql(sql, execution_options={"no_parameters": True}).scalars().all()
-                if panel["type"] == "xychart":
-                    assert len(set(times)) == 1, label
+                rows = db.exec_driver_sql(sql, execution_options={"no_parameters": True}).mappings().all()
+                assert rows, label
+                if panel["type"] != "xychart":
+                    assert len(rows) == 1, label
+                if panel["type"] != "state-timeline":
+                    # The date shown must come from the measurement, even on a short range.
+                    assert {r["Oura day"] for r in rows} == {day.isoformat()}, label
+                if panel["type"] == "barchart":
+                    assert panel["options"]["xField"] == "Oura day", label
                 else:
-                    assert len(times) == 1, label
-                assert start <= times[0] <= end, label
+                    times = {r["time"] for r in rows}
+                    assert len(times) == 1 and start <= times.pop() <= end, label
                 checked += 1
     assert checked == 34
 
@@ -901,8 +894,8 @@ def test_daily_pulse_keeps_empty_local_dates_after_a_partial_day(
         ),
     )
     rows = conn.exec_driver_sql(sql).all()
-    assert [_local_date(row[0], zone) for row in rows] == days
-    assert rows[0][0] == start
+    assert [date.fromisoformat(row[0]) for row in rows] == days
+    assert rows[0][0] == start.date().isoformat()
     empty = (None, None, None)
     assert [row[1:] for row in rows] == [(57, 57, 57), empty, (73, 78.5, 84), empty, empty]
     assert panel["type"] == "barchart"
@@ -923,7 +916,7 @@ def test_daily_heart_rate_uses_the_dashboard_timezone(dashboard_connection, load
     rows = dashboard_connection.exec_driver_sql(sql).all()
 
     assert len(rows) == 1
-    assert _local_date(rows[0][0], "America/Toronto") == date(2026, 11, 13)
+    assert date.fromisoformat(rows[0][0]) == date(2026, 11, 13)
     assert rows[0][1] == 40
     assert rows[0][3] == 80
 
@@ -959,7 +952,7 @@ def test_workout_totals_keep_gaps_and_count_overlaps_once(
             ('2026-11-07', '2026-11-07 00:00Z', '2026-11-07 00:05Z', 42),
             ('2026-11-08', '2026-11-08 10:00Z', '2026-11-08 11:00Z', 999)
     """)
-    dates = [datetime(2026, 10, 31, tzinfo=ZoneInfo(zone)) + timedelta(days=i) for i in range(8)]
+    dates = [(date(2026, 10, 31) + timedelta(days=i)).isoformat() for i in range(8)]
     sql = dashboard_sql(loaded_dashboards, "oura-activity", panel_id, "2026-10-31", "2026-11-07", zone)
     rows = conn.exec_driver_sql(sql).all()
     assert rows == list(zip(dates, expected, strict=True))
@@ -972,7 +965,7 @@ def test_steps_keep_empty_dates_between_measured_days(dashboard_connection, load
     db.exec_driver_sql("CREATE TEMP TABLE daily_activity (day date, steps int) ON COMMIT DROP")
     db.exec_driver_sql("INSERT INTO daily_activity VALUES ('2026-12-31', 0), ('2027-01-03', 9996), ('2027-01-04', 15)")
     sql = dashboard_sql(loaded_dashboards, uid, panel_id, "2026-12-31", "2027-01-03", zone)
-    assert [(_local_date(t, zone), steps) for t, steps in db.exec_driver_sql(sql)] == [
+    assert [(date.fromisoformat(t), steps) for t, steps in db.exec_driver_sql(sql)] == [
         (date(2026, 12, 31), 0),
         (date(2027, 1, 1), None),
         (date(2027, 1, 2), None),
@@ -1004,7 +997,7 @@ def test_single_workout_has_one_slot_per_local_date(
     )
     # Grafana derives a bar's width from adjacent timestamps, even when just one day has a workout.
     rows = db.exec_driver_sql(query).all()
-    assert [(_local_date(t, zone), v) for t, v in rows] == [(day, value if day == dates[8] else None) for day in dates]
+    assert [(date.fromisoformat(t), v) for t, v in rows] == [(day, value if day == dates[8] else None) for day in dates]
 
 
 @pytest.mark.parametrize(
@@ -1042,7 +1035,7 @@ def test_activity_bars_keep_a_slot_for_each_date_including_gaps(dashboard_connec
     }.items():
         sql = dashboard_sql(loaded_dashboards, "oura-activity", number, str(start), str(days[-1]), zone)
         rows = db.exec_driver_sql(sql).all()
-        assert [_local_date(row[0], zone) for row in rows] == days
+        assert [date.fromisoformat(row[0]) for row in rows] == days
         for i, row in enumerate(rows):
             expected = {1: first, 4: second}.get(i, (None,) * len(first))
             for value, expected_value in zip(row[1:], expected, strict=True):
@@ -1431,13 +1424,12 @@ def test_sleep_percentages_require_all_stages_of_the_main_night(dashboard_connec
     db.exec_driver_sql(f"UPDATE sleep SET {duration} = NULL WHERE id = 'main'")
     assert not db.exec_driver_sql(pie).all()
 
-    # Grafana requests midnight UTC here. A PostgreSQL session west of UTC returns it on the previous date.
     def percentages():
         return db.exec_driver_sql(trend, execution_options={"no_parameters": True}).all()
 
     gap, full = percentages()
-    assert gap[0] == datetime(2026, 10, 1, tzinfo=timezone.utc) and gap[1:] == (None,) * 4 + ("Unavailable",)
-    assert full[0] == datetime(2026, 10, 2, tzinfo=timezone.utc)
+    assert gap[0] == "2026-10-01" and gap[1:] == (None,) * 4 + ("Unavailable",)
+    assert full[0] == "2026-10-02"
     assert [float(v) for v in full[1:5]] == pytest.approx([15, 62.5, 15, 7.5])
     assert full[-1] == "400 min"
     db.exec_driver_sql(f"UPDATE sleep SET {duration} = 0 WHERE id = 'main'")
@@ -1645,7 +1637,7 @@ def test_daily_measurements_leave_gaps_across_dst(dashboard_connection, loaded_d
     db.exec_driver_sql(f"INSERT INTO {table} VALUES ('2026-10-31', 91), ('2026-11-02', 93), ('2026-11-03', 92)")
     zone = "America/Toronto"
     sql = dashboard_sql(loaded_dashboards, uid, panel, "2026-10-31", "2026-11-03", zone)
-    # A truncated first day can put two readings just 25.5 hours apart even with a whole missing date.
+    # The first marker is pinned to the selected start if the range begins after local noon.
     sql = sql.replace("2026-10-31T04:00:00+00:00", "2026-11-01T03:30:00+00:00")
 
     def points():
@@ -1654,9 +1646,10 @@ def test_daily_measurements_leave_gaps_across_dst(dashboard_connection, loaded_d
     sparse = points()
     assert [row[0].astimezone(ZoneInfo(zone)).strftime("%m-%d %H:%M") for row in sparse] == [
         "10-31 23:30",
-        "11-02 00:00",
-        "11-03 00:00",
+        "11-02 12:00",
+        "11-03 12:00",
     ]
+    assert [row[3] for row in sparse] == ["2026-10-31", "2026-11-02", "2026-11-03"]
     assert [row[1] for row in sparse] == [91, 93, 92]
     assert all(row[2].endswith(" · gaps") for row in sparse)
     db.exec_driver_sql(f"INSERT INTO {table} VALUES ('2026-11-01', NULL)")
@@ -1665,7 +1658,12 @@ def test_daily_measurements_leave_gaps_across_dst(dashboard_connection, loaded_d
     dense = points()
     assert [row[1] for row in dense] == [91, 90, 93, 92]
     assert {row[2] for row in dense} == {sparse[0][2].removesuffix(" · gaps")}
-    assert dense[2][0].astimezone(timezone.utc) - dense[1][0].astimezone(timezone.utc) == timedelta(hours=25)
+    assert [row[3] for row in dense] == ["2026-10-31", "2026-11-01", "2026-11-02", "2026-11-03"]
+    assert dense[1][0].astimezone(ZoneInfo(zone)).hour == 12
+    # Compare two complete days. The first date is clipped to 23:30 above.
+    full = dashboard_sql(loaded_dashboards, uid, panel, "2026-10-31", "2026-11-03", zone)
+    days = db.exec_driver_sql(full, execution_options={"no_parameters": True}).all()
+    assert days[1][0].astimezone(timezone.utc) - days[0][0].astimezone(timezone.utc) == timedelta(hours=25)
 
 
 @pytest.mark.parametrize("stamp", ["2026-07-01T23:05:00", "2026-07-01T23:05:00-04:00", "2026-07-02T03:05:00Z"])
@@ -1723,7 +1721,22 @@ def test_daily_panels_do_not_fill_missing_readings(loaded_dashboards):
             defaults = panel["fieldConfig"]["defaults"]["custom"]
             assert "insertNulls" not in defaults
             assert defaults["showPoints"] == "always" and defaults["spanNulls"] is False
-            assert properties(panel, "/gaps$/")["custom.drawStyle"] == "points"
+            gaps = properties(panel, "/gaps$/")
+            assert gaps["custom.drawStyle"] == "points"
+            # The axis uses compact dates. The tooltip must still use the full
+            # date from SQL, even if the browser has different time zone rules.
+            assert properties(panel, "time")["unit"] == "time:MM/DD"
+            assert properties(panel, "value " + gaps["displayName"])["displayName"] == gaps["displayName"]
+            mapping, fields, curves = panel["transformations"]
+            assert mapping["id"] == "configFromData"
+            assert mapping["options"]["configRefId"] == panel["targets"][0]["refId"]
+            assert mapping["options"]["applyTo"] == {"id": "byType", "options": "time"}
+            assert {pair["handlerKey"]: pair["fieldName"] for pair in mapping["options"]["mappings"]} == {
+                "mappings.value": "time",
+                "mappings.text": "Oura day",
+            }
+            assert fields["id"] == "filterFieldsByName" and fields["options"]["exclude"]["names"] == ["Oura day"]
+            assert curves["id"] == "partitionByValues" and curves["options"]["fields"] == ["metric"]
 
     for name, ids in (("overview", [7, 8]), ("sleep", [12, 16]), ("readiness", [5, 6])):
         for number in ids:
@@ -1731,6 +1744,8 @@ def test_daily_panels_do_not_fill_missing_readings(loaded_dashboards):
             assert panel["type"] == "xychart"
             assert properties(panel, "number")["custom.hideFrom"]["tooltip"]
             assert properties(panel, "time")["unit"] == "time:YYYY-MM-DD"
+            assert properties(panel, "time")["custom.hideFrom"]["tooltip"]
+            assert properties(panel, "Oura day")["displayName"] == "Oura day"
             assert properties(panel, "bounds")["custom.hideFrom"]["tooltip"]
             if panel["fieldConfig"]["defaults"]["custom"]["show"] == "points":
                 assert properties(panel, "7d Avg")["custom.show"] == "points+lines"
@@ -1740,7 +1755,7 @@ def test_daily_panels_do_not_fill_missing_readings(loaded_dashboards):
     for name, ids in (("overview", [15]), ("sleep", [8, 20]), ("readiness", [3, 7]), ("body", [7])):
         for number in ids:
             panel = boards["oura-" + name][number]
-            assert panel["type"] == "barchart" and properties(panel, "time")["unit"] == "time:YYYY-MM-DD"
+            assert panel["type"] == "barchart" and panel["options"]["xField"] == "Oura day"
 
 
 def test_daily_tooltips_take_every_value_from_one_oura_date(dashboard_connection, loaded_dashboards):
@@ -1767,8 +1782,9 @@ def test_daily_tooltips_take_every_value_from_one_oura_date(dashboard_connection
         "2027-01-02": ("Missing", "Missing", "9150"),
     }
     labels = ["Sleep", "Readiness · gaps", "Steps · gaps"]
-    for instant, metric, value, *details in rows:
-        assert tuple(details) == expected[instant.astimezone(zone).date().isoformat()]
+    for instant, metric, value, day, *details in rows:
+        assert instant.astimezone(zone).date().isoformat() == day
+        assert tuple(details) == expected[day]
         assert int(details[labels.index(metric)]) == value
 
 

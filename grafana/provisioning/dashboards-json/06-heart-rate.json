@@ -309,8 +309,8 @@
       "targets": [
         {
           "refId": "A",
-          "format": "time_series",
-          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), measured AS (\n  SELECT (timestamp AT TIME ZONE '$__timezone')::date AS day,\n         MIN(bpm) AS minimum, AVG(bpm)::numeric(5,1) AS average, MAX(bpm) AS maximum\n  FROM heartrate\n  WHERE $__timeFilter(timestamp)\n  GROUP BY 1\n), calendar AS (\n  SELECT first_day + i AS day, first_day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM measured)\n)\nSELECT CASE WHEN day = first_day THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       minimum, average, maximum\nFROM calendar LEFT JOIN measured USING (day)\nORDER BY day"
+          "format": "table",
+          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), measured AS (\n  SELECT (timestamp AT TIME ZONE '$__timezone')::date AS day,\n         MIN(bpm) AS minimum, AVG(bpm)::numeric(5,1) AS average, MAX(bpm) AS maximum\n  FROM heartrate\n  WHERE $__timeFilter(timestamp)\n  GROUP BY 1\n), calendar AS (\n  SELECT first_day + i AS day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM measured)\n)\nSELECT to_char(day, 'YYYY-MM-DD') AS \"Oura day\",\n       minimum, average, maximum\nFROM calendar LEFT JOIN measured USING (day)\nORDER BY day"
         }
       ],
       "fieldConfig": {
@@ -327,18 +327,6 @@
           "decimals": 0
         },
         "overrides": [
-          {
-            "matcher": {
-              "id": "byType",
-              "options": "time"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "time:YYYY-MM-DD"
-              }
-            ]
-          },
           {
             "matcher": {
               "id": "byName",
@@ -414,12 +402,20 @@
           "sort": "none"
         },
         "orientation": "vertical",
-        "fullHighlight": true
+        "fullHighlight": true,
+        "xField": "Oura day"
       },
       "description": "Each bar uses the readings inside the selected time range. The first and last days can be partial. A blank date has no samples."
     }
   ],
-  "refresh": "5m", "schemaVersion": 39, "tags": ["oura"], "templating": {"list": []},
-  "time": {"from": "now-30d", "to": "now"}, "timepicker": {}, "timezone": "browser",
-  "title": "Oura - Heart Rate", "uid": "oura-heart-rate", "version": 1
+  "refresh": "5m",
+  "schemaVersion": 39,
+  "tags": ["oura"],
+  "templating": {"list": []},
+  "time": {"from": "now-30d", "to": "now"},
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Oura - Heart Rate",
+  "uid": "oura-heart-rate",
+  "version": 1
 }

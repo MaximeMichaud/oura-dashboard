@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Keep the Oura date in Grafana's daily tooltips even when the browser and PostgreSQL disagree about a local clock change.
+
 * Compare two devices across New Year with **All years**. The offline viewer flags nights outside the selected year and includes the full comparison in the CSV.
 * Explain how to split the template headings in a spreadsheet and warn about short values that could be hours entered as minutes.
 * Compare your ring with a [watch CSV](docs/sleep-year.md#compare-two-sources) in the offline viewer. The two-column template also works in Streamlit. Both readers flag ambiguous decimal and thousands separators in filled templates.

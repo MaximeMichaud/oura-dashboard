@@ -114,8 +114,8 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "WITH daily AS (\n  SELECT day, NULLIF(spo2_percentage_average, 0) AS reading FROM daily_spo2\n  WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       reading AS value,\n       CASE WHEN count(*) OVER () < max(day) OVER () - min(day) OVER () + 1\n            THEN 'SpO2 · gaps' ELSE 'SpO2' END AS metric\nFROM daily\nWHERE reading IS NOT NULL\nORDER BY day",
-          "format": "time_series"
+          "rawSql": "WITH daily AS (\n  SELECT day, NULLIF(spo2_percentage_average, 0) AS reading FROM daily_spo2\n  WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n)\nSELECT LEAST(GREATEST((day + TIME '12:00') AT TIME ZONE '$__timezone',\n                      $__timeFrom()::timestamptz), $__timeTo()::timestamptz) AS time,\n       reading AS value,\n       CASE WHEN count(*) OVER () < max(day) OVER () - min(day) OVER () + 1\n            THEN 'SpO2 · gaps' ELSE 'SpO2' END AS metric,\n       to_char(day, 'YYYY-MM-DD') AS \"Oura day\"\nFROM daily\nWHERE reading IS NOT NULL\nORDER BY day",
+          "format": "table"
         }
       ],
       "fieldConfig": {
@@ -146,6 +146,11 @@
               {"id": "custom.lineWidth", "value": 0},
               {"id": "displayName", "value": "SpO2"}
             ]
+          },
+          {"matcher": {"id": "byType", "options": "time"}, "properties": [{"id": "unit", "value": "time:MM/DD"}]},
+          {
+            "matcher": {"id": "byName", "options": "value SpO2"},
+            "properties": [{"id": "displayName", "value": "SpO2"}]
           }
         ]
       },
@@ -153,7 +158,22 @@
         "legend": {"displayMode": "list", "placement": "bottom", "showLegend": false},
         "tooltip": {"mode": "multi", "sort": "none", "hoverProximity": 12}
       },
-      "description": "Each point represents one Oura date. A gap between readings switches the line to separate points for the selected range."
+      "description": "Each point represents one Oura date. A gap between readings switches the line to separate points for the selected range.",
+      "transformations": [
+        {
+          "id": "configFromData",
+          "options": {
+            "configRefId": "A",
+            "applyTo": {"id": "byType", "options": "time"},
+            "mappings": [
+              {"fieldName": "time", "handlerKey": "mappings.value"},
+              {"fieldName": "Oura day", "handlerKey": "mappings.text"}
+            ]
+          }
+        },
+        {"id": "filterFieldsByName", "options": {"exclude": {"names": ["Oura day"]}}},
+        {"id": "partitionByValues", "options": {"fields": ["metric"], "keepFields": false}}
+      ]
     },
     {
       "id": 4,
@@ -354,8 +374,8 @@
       "targets": [
         {
           "refId": "A",
-          "format": "time_series",
-          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), measured AS (\n  SELECT day, stress_high / 3600.0 AS \"Stress (h)\", recovery_high / 3600.0 AS \"Recovery (h)\"\n  FROM daily_stress, bounds WHERE day BETWEEN first_day AND last_day\n), calendar AS (\n  SELECT first_day + i AS day, first_day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM measured)\n)\nSELECT CASE WHEN day = first_day THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       \"Stress (h)\", \"Recovery (h)\"\nFROM calendar LEFT JOIN measured USING (day)\nORDER BY day"
+          "format": "table",
+          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), measured AS (\n  SELECT day, stress_high / 3600.0 AS \"Stress (h)\", recovery_high / 3600.0 AS \"Recovery (h)\"\n  FROM daily_stress, bounds WHERE day BETWEEN first_day AND last_day\n), calendar AS (\n  SELECT first_day + i AS day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM measured)\n)\nSELECT to_char(day, 'YYYY-MM-DD') AS \"Oura day\",\n       \"Stress (h)\", \"Recovery (h)\"\nFROM calendar LEFT JOIN measured USING (day)\nORDER BY day"
         }
       ],
       "fieldConfig": {
@@ -377,8 +397,7 @@
           {
             "matcher": {"id": "byName", "options": "Recovery (h)"},
             "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#2CA02C"}}]
-          },
-          {"matcher": {"id": "byType", "options": "time"}, "properties": [{"id": "unit", "value": "time:YYYY-MM-DD"}]}
+          }
         ]
       },
       "options": {
@@ -397,7 +416,8 @@
           "sort": "none"
         },
         "orientation": "vertical",
-        "fullHighlight": true
+        "fullHighlight": true,
+        "xField": "Oura day"
       }
     },
     {
@@ -643,8 +663,8 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "WITH daily AS (\n  SELECT day, vascular_age AS reading FROM daily_cardiovascular_age\n  WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       reading AS value,\n       CASE WHEN count(*) OVER () < max(day) OVER () - min(day) OVER () + 1\n            THEN 'Vascular Age · gaps' ELSE 'Vascular Age' END AS metric\nFROM daily\nWHERE reading IS NOT NULL\nORDER BY day",
-          "format": "time_series"
+          "rawSql": "WITH daily AS (\n  SELECT day, vascular_age AS reading FROM daily_cardiovascular_age\n  WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n)\nSELECT LEAST(GREATEST((day + TIME '12:00') AT TIME ZONE '$__timezone',\n                      $__timeFrom()::timestamptz), $__timeTo()::timestamptz) AS time,\n       reading AS value,\n       CASE WHEN count(*) OVER () < max(day) OVER () - min(day) OVER () + 1\n            THEN 'Vascular Age · gaps' ELSE 'Vascular Age' END AS metric,\n       to_char(day, 'YYYY-MM-DD') AS \"Oura day\"\nFROM daily\nWHERE reading IS NOT NULL\nORDER BY day",
+          "format": "table"
         }
       ],
       "fieldConfig": {
@@ -675,6 +695,11 @@
               {"id": "custom.lineWidth", "value": 0},
               {"id": "displayName", "value": "Vascular Age"}
             ]
+          },
+          {"matcher": {"id": "byType", "options": "time"}, "properties": [{"id": "unit", "value": "time:MM/DD"}]},
+          {
+            "matcher": {"id": "byName", "options": "value Vascular Age"},
+            "properties": [{"id": "displayName", "value": "Vascular Age"}]
           }
         ]
       },
@@ -682,7 +707,22 @@
         "legend": {"displayMode": "list", "placement": "bottom", "showLegend": false},
         "tooltip": {"mode": "multi", "sort": "none", "hoverProximity": 12}
       },
-      "description": "Each point represents one Oura date. A gap between readings switches the line to separate points for the selected range."
+      "description": "Each point represents one Oura date. A gap between readings switches the line to separate points for the selected range.",
+      "transformations": [
+        {
+          "id": "configFromData",
+          "options": {
+            "configRefId": "A",
+            "applyTo": {"id": "byType", "options": "time"},
+            "mappings": [
+              {"fieldName": "time", "handlerKey": "mappings.value"},
+              {"fieldName": "Oura day", "handlerKey": "mappings.text"}
+            ]
+          }
+        },
+        {"id": "filterFieldsByName", "options": {"exclude": {"names": ["Oura day"]}}},
+        {"id": "partitionByValues", "options": {"fields": ["metric"], "keepFields": false}}
+      ]
     },
     {
       "id": 16,
@@ -694,8 +734,8 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "WITH daily AS (\n  SELECT day, pulse_wave_velocity AS reading FROM daily_cardiovascular_age\n  WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       reading AS value,\n       CASE WHEN count(*) OVER () < max(day) OVER () - min(day) OVER () + 1\n            THEN 'PWV · gaps' ELSE 'PWV' END AS metric\nFROM daily\nWHERE reading IS NOT NULL\nORDER BY day",
-          "format": "time_series"
+          "rawSql": "WITH daily AS (\n  SELECT day, pulse_wave_velocity AS reading FROM daily_cardiovascular_age\n  WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n)\nSELECT LEAST(GREATEST((day + TIME '12:00') AT TIME ZONE '$__timezone',\n                      $__timeFrom()::timestamptz), $__timeTo()::timestamptz) AS time,\n       reading AS value,\n       CASE WHEN count(*) OVER () < max(day) OVER () - min(day) OVER () + 1\n            THEN 'PWV · gaps' ELSE 'PWV' END AS metric,\n       to_char(day, 'YYYY-MM-DD') AS \"Oura day\"\nFROM daily\nWHERE reading IS NOT NULL\nORDER BY day",
+          "format": "table"
         }
       ],
       "fieldConfig": {
@@ -723,13 +763,33 @@
               {"id": "custom.lineWidth", "value": 0},
               {"id": "displayName", "value": "PWV"}
             ]
+          },
+          {"matcher": {"id": "byType", "options": "time"}, "properties": [{"id": "unit", "value": "time:MM/DD"}]},
+          {
+            "matcher": {"id": "byName", "options": "value PWV"},
+            "properties": [{"id": "displayName", "value": "PWV"}]
           }
         ]
       },
       "options": {
         "legend": {"displayMode": "list", "placement": "bottom", "showLegend": false},
         "tooltip": {"mode": "multi", "sort": "none", "hoverProximity": 12}
-      }
+      },
+      "transformations": [
+        {
+          "id": "configFromData",
+          "options": {
+            "configRefId": "A",
+            "applyTo": {"id": "byType", "options": "time"},
+            "mappings": [
+              {"fieldName": "time", "handlerKey": "mappings.value"},
+              {"fieldName": "Oura day", "handlerKey": "mappings.text"}
+            ]
+          }
+        },
+        {"id": "filterFieldsByName", "options": {"exclude": {"names": ["Oura day"]}}},
+        {"id": "partitionByValues", "options": {"fields": ["metric"], "keepFields": false}}
+      ]
     },
     {
       "id": 17,
@@ -847,6 +907,11 @@
               {"id": "custom.lineWidth", "value": 0},
               {"id": "displayName", "value": "VO2 Max"}
             ]
+          },
+          {"matcher": {"id": "byType", "options": "time"}, "properties": [{"id": "unit", "value": "time:MM/DD"}]},
+          {
+            "matcher": {"id": "byName", "options": "value VO2 Max"},
+            "properties": [{"id": "displayName", "value": "VO2 Max"}]
           }
         ]
       },
@@ -858,11 +923,26 @@
         {
           "refId": "A",
           "datasource": {"type": "grafana-postgresql-datasource", "uid": "oura-pg"},
-          "rawSql": "WITH daily AS (\n  SELECT day, vo2_max AS reading FROM daily_vo2_max\n  WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       reading AS value,\n       CASE WHEN count(*) OVER () < max(day) OVER () - min(day) OVER () + 1\n            THEN 'VO2 Max · gaps' ELSE 'VO2 Max' END AS metric\nFROM daily\nWHERE reading IS NOT NULL\nORDER BY day",
-          "format": "time_series"
+          "rawSql": "WITH daily AS (\n  SELECT day, vo2_max AS reading FROM daily_vo2_max\n  WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n)\nSELECT LEAST(GREATEST((day + TIME '12:00') AT TIME ZONE '$__timezone',\n                      $__timeFrom()::timestamptz), $__timeTo()::timestamptz) AS time,\n       reading AS value,\n       CASE WHEN count(*) OVER () < max(day) OVER () - min(day) OVER () + 1\n            THEN 'VO2 Max · gaps' ELSE 'VO2 Max' END AS metric,\n       to_char(day, 'YYYY-MM-DD') AS \"Oura day\"\nFROM daily\nWHERE reading IS NOT NULL\nORDER BY day",
+          "format": "table"
         }
       ],
-      "description": "Each point represents one Oura date. A gap between readings switches the line to separate points for the selected range."
+      "description": "Each point represents one Oura date. A gap between readings switches the line to separate points for the selected range.",
+      "transformations": [
+        {
+          "id": "configFromData",
+          "options": {
+            "configRefId": "A",
+            "applyTo": {"id": "byType", "options": "time"},
+            "mappings": [
+              {"fieldName": "time", "handlerKey": "mappings.value"},
+              {"fieldName": "Oura day", "handlerKey": "mappings.text"}
+            ]
+          }
+        },
+        {"id": "filterFieldsByName", "options": {"exclude": {"names": ["Oura day"]}}},
+        {"id": "partitionByValues", "options": {"fields": ["metric"], "keepFields": false}}
+      ]
     },
     {
       "id": 15,

@@ -533,7 +533,7 @@
         {
           "refId": "A",
           "format": "table",
-          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), measured AS (\n  SELECT day, 100.0 * deep_sleep / total AS \"Deep\", 100.0 * light_sleep / total AS \"Light\",\n         100.0 * rem_sleep / total AS \"REM\", 100.0 * awake_time / total AS \"Awake\", total\n  FROM (\n    SELECT DISTINCT ON (day) day, deep_sleep, light_sleep, rem_sleep, awake_time,\n           deep_sleep + light_sleep + rem_sleep + awake_time AS total\n    FROM sleep, bounds\n    WHERE type = 'long_sleep' AND day BETWEEN first_day AND last_day\n    ORDER BY day, total_sleep DESC NULLS LAST, id\n  ) AS main WHERE total > 0\n), calendar AS (\n  SELECT first_day + i AS day, first_day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM measured)\n)\nSELECT CASE WHEN day = first_day THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       \"Deep\", \"Light\", \"REM\", \"Awake\",\n       CASE WHEN total > 0 THEN concat_ws(' · ', round(total / 60.0) || ' min',\n           CASE WHEN \"Deep\" = 0 THEN 'Deep 0%' END, CASE WHEN \"Light\" = 0 THEN 'Light 0%' END,\n           CASE WHEN \"REM\" = 0 THEN 'REM 0%' END, CASE WHEN \"Awake\" = 0 THEN 'Awake 0%' END)\n           ELSE 'Unavailable' END AS \"Total\"\nFROM calendar LEFT JOIN measured USING (day)\nORDER BY day"
+          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), measured AS (\n  SELECT day, 100.0 * deep_sleep / total AS \"Deep\", 100.0 * light_sleep / total AS \"Light\",\n         100.0 * rem_sleep / total AS \"REM\", 100.0 * awake_time / total AS \"Awake\", total\n  FROM (\n    SELECT DISTINCT ON (day) day, deep_sleep, light_sleep, rem_sleep, awake_time,\n           deep_sleep + light_sleep + rem_sleep + awake_time AS total\n    FROM sleep, bounds\n    WHERE type = 'long_sleep' AND day BETWEEN first_day AND last_day\n    ORDER BY day, total_sleep DESC NULLS LAST, id\n  ) AS main WHERE total > 0\n), calendar AS (\n  SELECT first_day + i AS day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM measured)\n)\nSELECT to_char(day, 'YYYY-MM-DD') AS \"Oura day\",\n       \"Deep\", \"Light\", \"REM\", \"Awake\",\n       CASE WHEN total > 0 THEN concat_ws(' · ', round(total / 60.0) || ' min',\n           CASE WHEN \"Deep\" = 0 THEN 'Deep 0%' END, CASE WHEN \"Light\" = 0 THEN 'Light 0%' END,\n           CASE WHEN \"REM\" = 0 THEN 'REM 0%' END, CASE WHEN \"Awake\" = 0 THEN 'Awake 0%' END)\n           ELSE 'Unavailable' END AS \"Total\"\nFROM calendar LEFT JOIN measured USING (day)\nORDER BY day"
         }
       ],
       "fieldConfig": {
@@ -574,7 +574,6 @@
             "matcher": {"id": "byName", "options": "Awake"},
             "properties": [{"id": "color", "value": {"fixedColor": "#D62728", "mode": "fixed"}}]
           },
-          {"matcher": {"id": "byType", "options": "time"}, "properties": [{"id": "unit", "value": "time:YYYY-MM-DD"}]},
           {"matcher": {"id": "byName", "options": "Total"}, "properties": [{"id": "unit", "value": "string"}]}
         ]
       },
@@ -596,7 +595,7 @@
         },
         "orientation": "vertical",
         "fullHighlight": true,
-        "xField": "time"
+        "xField": "Oura day"
       }
     },
     {
@@ -927,7 +926,7 @@
         {
           "refId": "A",
           "format": "table",
-          "rawSql": "WITH daily AS (\n  SELECT DISTINCT ON (day) day, CASE WHEN average_hrv > 0 THEN average_hrv END AS reading FROM sleep\n  WHERE type = 'long_sleep' AND day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date - 6 AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n  ORDER BY day, total_sleep DESC NULLS LAST, id\n), rolling AS (\n  SELECT day, reading, avg(reading) OVER (\n    ORDER BY day::timestamp RANGE BETWEEN INTERVAL '6 days' PRECEDING AND CURRENT ROW\n  ) AS average\n  FROM daily\n), readings AS (\n  SELECT day, reading, average FROM rolling\n  WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       label || CASE WHEN count(*) OVER w < max(day) OVER w - min(day) OVER w + 1\n                     THEN ' · gaps' ELSE '' END AS metric, value,\n       COALESCE(round(reading::numeric, 1)::text || ' ms', 'Missing') AS \"HRV reading\",\n       COALESCE(round(average::numeric, 1)::text || ' ms', 'Missing') AS \"7d Avg reading\"\nFROM readings\nCROSS JOIN LATERAL (VALUES\n  ('HRV', reading),\n  ('7d Avg', average)\n) AS points(label, value)\nWHERE value IS NOT NULL\nWINDOW w AS (PARTITION BY label)\nORDER BY day, label"
+          "rawSql": "WITH daily AS (\n  SELECT DISTINCT ON (day) day, CASE WHEN average_hrv > 0 THEN average_hrv END AS reading FROM sleep\n  WHERE type = 'long_sleep' AND day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date - 6 AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n  ORDER BY day, total_sleep DESC NULLS LAST, id\n), rolling AS (\n  SELECT day, reading, avg(reading) OVER (\n    ORDER BY day::timestamp RANGE BETWEEN INTERVAL '6 days' PRECEDING AND CURRENT ROW\n  ) AS average\n  FROM daily\n), readings AS (\n  SELECT day, reading, average FROM rolling\n  WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n)\nSELECT LEAST(GREATEST((day + TIME '12:00') AT TIME ZONE '$__timezone',\n                      $__timeFrom()::timestamptz), $__timeTo()::timestamptz) AS time,\n       label || CASE WHEN count(*) OVER w < max(day) OVER w - min(day) OVER w + 1\n                     THEN ' · gaps' ELSE '' END AS metric, value,\n       to_char(day, 'YYYY-MM-DD') AS \"Oura day\",\n       COALESCE(round(reading::numeric, 1)::text || ' ms', 'Missing') AS \"HRV reading\",\n       COALESCE(round(average::numeric, 1)::text || ' ms', 'Missing') AS \"7d Avg reading\"\nFROM readings\nCROSS JOIN LATERAL (VALUES\n  ('HRV', reading),\n  ('7d Avg', average)\n) AS points(label, value)\nWHERE value IS NOT NULL\nWINDOW w AS (PARTITION BY label)\nORDER BY day, label"
         },
         {
           "refId": "B",
@@ -951,8 +950,8 @@
             "matcher": {"id": "byType", "options": "time"},
             "properties": [
               {"id": "unit", "value": "time:YYYY-MM-DD"},
-              {"id": "displayName", "value": "Oura day"},
-              {"id": "custom.axisLabel", "value": "Day"}
+              {"id": "custom.axisLabel", "value": "Day"},
+              {"id": "custom.hideFrom", "value": {"tooltip": true, "legend": false, "viz": false}}
             ]
           },
           {
@@ -984,6 +983,10 @@
               {"id": "custom.hideFrom", "value": {"viz": false, "tooltip": true, "legend": true}},
               {"id": "custom.show", "value": "points"}
             ]
+          },
+          {
+            "matcher": {"id": "byName", "options": "Oura day"},
+            "properties": [{"id": "displayName", "value": "Oura day"}]
           }
         ]
       },
@@ -1016,8 +1019,8 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "WITH daily AS (\n  SELECT DISTINCT ON (day) day, lowest_heart_rate AS reading\n  FROM sleep\n  WHERE type = 'long_sleep' AND day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n  ORDER BY day, total_sleep DESC NULLS LAST, id\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       reading AS value,\n       CASE WHEN count(*) OVER () < max(day) OVER () - min(day) OVER () + 1\n            THEN 'Low HR · gaps' ELSE 'Low HR' END AS metric\nFROM daily\nWHERE reading IS NOT NULL\nORDER BY day",
-          "format": "time_series",
+          "rawSql": "WITH daily AS (\n  SELECT DISTINCT ON (day) day, lowest_heart_rate AS reading\n  FROM sleep\n  WHERE type = 'long_sleep' AND day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n  ORDER BY day, total_sleep DESC NULLS LAST, id\n)\nSELECT LEAST(GREATEST((day + TIME '12:00') AT TIME ZONE '$__timezone',\n                      $__timeFrom()::timestamptz), $__timeTo()::timestamptz) AS time,\n       reading AS value,\n       CASE WHEN count(*) OVER () < max(day) OVER () - min(day) OVER () + 1\n            THEN 'Low HR · gaps' ELSE 'Low HR' END AS metric,\n       to_char(day, 'YYYY-MM-DD') AS \"Oura day\"\nFROM daily\nWHERE reading IS NOT NULL\nORDER BY day",
+          "format": "table",
           "refId": "A"
         }
       ],
@@ -1081,6 +1084,11 @@
               {"id": "custom.lineWidth", "value": 0},
               {"id": "displayName", "value": "Low HR"}
             ]
+          },
+          {"matcher": {"id": "byType", "options": "time"}, "properties": [{"id": "unit", "value": "time:MM/DD"}]},
+          {
+            "matcher": {"id": "byName", "options": "value Low HR"},
+            "properties": [{"id": "displayName", "value": "Low HR"}]
           }
         ]
       },
@@ -1096,7 +1104,22 @@
           ]
         }
       },
-      "description": "Each point represents one Oura date. A gap between readings switches the line to separate points for the selected range."
+      "description": "Each point represents one Oura date. A gap between readings switches the line to separate points for the selected range.",
+      "transformations": [
+        {
+          "id": "configFromData",
+          "options": {
+            "configRefId": "A",
+            "applyTo": {"id": "byType", "options": "time"},
+            "mappings": [
+              {"fieldName": "time", "handlerKey": "mappings.value"},
+              {"fieldName": "Oura day", "handlerKey": "mappings.text"}
+            ]
+          }
+        },
+        {"id": "filterFieldsByName", "options": {"exclude": {"names": ["Oura day"]}}},
+        {"id": "partitionByValues", "options": {"fields": ["metric"], "keepFields": false}}
+      ]
     },
     {
       "id": 14,
@@ -1118,8 +1141,8 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "WITH daily AS (\n  SELECT DISTINCT ON (day) day, efficiency AS reading\n  FROM sleep\n  WHERE type = 'long_sleep' AND day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n  ORDER BY day, total_sleep DESC NULLS LAST, id\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       reading AS value,\n       CASE WHEN count(*) OVER () < max(day) OVER () - min(day) OVER () + 1\n            THEN 'Efficiency · gaps' ELSE 'Efficiency' END AS metric\nFROM daily\nWHERE reading IS NOT NULL\nORDER BY day",
-          "format": "time_series",
+          "rawSql": "WITH daily AS (\n  SELECT DISTINCT ON (day) day, efficiency AS reading\n  FROM sleep\n  WHERE type = 'long_sleep' AND day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n  ORDER BY day, total_sleep DESC NULLS LAST, id\n)\nSELECT LEAST(GREATEST((day + TIME '12:00') AT TIME ZONE '$__timezone',\n                      $__timeFrom()::timestamptz), $__timeTo()::timestamptz) AS time,\n       reading AS value,\n       CASE WHEN count(*) OVER () < max(day) OVER () - min(day) OVER () + 1\n            THEN 'Efficiency · gaps' ELSE 'Efficiency' END AS metric,\n       to_char(day, 'YYYY-MM-DD') AS \"Oura day\"\nFROM daily\nWHERE reading IS NOT NULL\nORDER BY day",
+          "format": "table",
           "refId": "A"
         }
       ],
@@ -1193,6 +1216,11 @@
               {"id": "custom.lineWidth", "value": 0},
               {"id": "displayName", "value": "Efficiency"}
             ]
+          },
+          {"matcher": {"id": "byType", "options": "time"}, "properties": [{"id": "unit", "value": "time:MM/DD"}]},
+          {
+            "matcher": {"id": "byName", "options": "value Efficiency"},
+            "properties": [{"id": "displayName", "value": "Efficiency"}]
           }
         ]
       },
@@ -1208,7 +1236,22 @@
           ]
         }
       },
-      "description": "Each point represents one Oura date. A gap between readings switches the line to separate points for the selected range."
+      "description": "Each point represents one Oura date. A gap between readings switches the line to separate points for the selected range.",
+      "transformations": [
+        {
+          "id": "configFromData",
+          "options": {
+            "configRefId": "A",
+            "applyTo": {"id": "byType", "options": "time"},
+            "mappings": [
+              {"fieldName": "time", "handlerKey": "mappings.value"},
+              {"fieldName": "Oura day", "handlerKey": "mappings.text"}
+            ]
+          }
+        },
+        {"id": "filterFieldsByName", "options": {"exclude": {"names": ["Oura day"]}}},
+        {"id": "partitionByValues", "options": {"fields": ["metric"], "keepFields": false}}
+      ]
     },
     {
       "id": 15,
@@ -1344,7 +1387,7 @@
         {
           "refId": "A",
           "format": "table",
-          "rawSql": "WITH daily AS (\n  SELECT DISTINCT ON (day) day, latency / 60.0 AS reading FROM sleep\n  WHERE type = 'long_sleep' AND day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date - 6 AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n  ORDER BY day, total_sleep DESC NULLS LAST, id\n), rolling AS (\n  SELECT day, reading, avg(reading) OVER (\n    ORDER BY day::timestamp RANGE BETWEEN INTERVAL '6 days' PRECEDING AND CURRENT ROW\n  ) AS average\n  FROM daily\n), readings AS (\n  SELECT day, reading, average FROM rolling\n  WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       label || CASE WHEN count(*) OVER w < max(day) OVER w - min(day) OVER w + 1\n                     THEN ' · gaps' ELSE '' END AS metric, value,\n       COALESCE(round(reading::numeric, 1)::text || ' min', 'Missing') AS \"Latency reading\",\n       COALESCE(round(average::numeric, 1)::text || ' min', 'Missing') AS \"7d Avg reading\"\nFROM readings\nCROSS JOIN LATERAL (VALUES\n  ('Latency', reading),\n  ('7d Avg', average)\n) AS points(label, value)\nWHERE value IS NOT NULL\nWINDOW w AS (PARTITION BY label)\nORDER BY day, label"
+          "rawSql": "WITH daily AS (\n  SELECT DISTINCT ON (day) day, latency / 60.0 AS reading FROM sleep\n  WHERE type = 'long_sleep' AND day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date - 6 AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n  ORDER BY day, total_sleep DESC NULLS LAST, id\n), rolling AS (\n  SELECT day, reading, avg(reading) OVER (\n    ORDER BY day::timestamp RANGE BETWEEN INTERVAL '6 days' PRECEDING AND CURRENT ROW\n  ) AS average\n  FROM daily\n), readings AS (\n  SELECT day, reading, average FROM rolling\n  WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n)\nSELECT LEAST(GREATEST((day + TIME '12:00') AT TIME ZONE '$__timezone',\n                      $__timeFrom()::timestamptz), $__timeTo()::timestamptz) AS time,\n       label || CASE WHEN count(*) OVER w < max(day) OVER w - min(day) OVER w + 1\n                     THEN ' · gaps' ELSE '' END AS metric, value,\n       to_char(day, 'YYYY-MM-DD') AS \"Oura day\",\n       COALESCE(round(reading::numeric, 1)::text || ' min', 'Missing') AS \"Latency reading\",\n       COALESCE(round(average::numeric, 1)::text || ' min', 'Missing') AS \"7d Avg reading\"\nFROM readings\nCROSS JOIN LATERAL (VALUES\n  ('Latency', reading),\n  ('7d Avg', average)\n) AS points(label, value)\nWHERE value IS NOT NULL\nWINDOW w AS (PARTITION BY label)\nORDER BY day, label"
         },
         {
           "refId": "B",
@@ -1368,8 +1411,8 @@
             "matcher": {"id": "byType", "options": "time"},
             "properties": [
               {"id": "unit", "value": "time:YYYY-MM-DD"},
-              {"id": "displayName", "value": "Oura day"},
-              {"id": "custom.axisLabel", "value": "Day"}
+              {"id": "custom.axisLabel", "value": "Day"},
+              {"id": "custom.hideFrom", "value": {"tooltip": true, "legend": false, "viz": false}}
             ]
           },
           {
@@ -1401,6 +1444,10 @@
               {"id": "custom.hideFrom", "value": {"viz": false, "tooltip": true, "legend": true}},
               {"id": "custom.show", "value": "points"}
             ]
+          },
+          {
+            "matcher": {"id": "byName", "options": "Oura day"},
+            "properties": [{"id": "displayName", "value": "Oura day"}]
           }
         ]
       },
@@ -1439,8 +1486,8 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "WITH daily AS (\n  SELECT DISTINCT ON (day) day, average_breath AS reading\n  FROM sleep\n  WHERE type = 'long_sleep' AND day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n  ORDER BY day, total_sleep DESC NULLS LAST, id\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       reading AS value,\n       CASE WHEN count(*) OVER () < max(day) OVER () - min(day) OVER () + 1\n            THEN 'Rate · gaps' ELSE 'Rate' END AS metric\nFROM daily\nWHERE reading IS NOT NULL\nORDER BY day",
-          "format": "time_series",
+          "rawSql": "WITH daily AS (\n  SELECT DISTINCT ON (day) day, average_breath AS reading\n  FROM sleep\n  WHERE type = 'long_sleep' AND day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n  ORDER BY day, total_sleep DESC NULLS LAST, id\n)\nSELECT LEAST(GREATEST((day + TIME '12:00') AT TIME ZONE '$__timezone',\n                      $__timeFrom()::timestamptz), $__timeTo()::timestamptz) AS time,\n       reading AS value,\n       CASE WHEN count(*) OVER () < max(day) OVER () - min(day) OVER () + 1\n            THEN 'Rate · gaps' ELSE 'Rate' END AS metric,\n       to_char(day, 'YYYY-MM-DD') AS \"Oura day\"\nFROM daily\nWHERE reading IS NOT NULL\nORDER BY day",
+          "format": "table",
           "refId": "A"
         }
       ],
@@ -1496,6 +1543,11 @@
               {"id": "custom.lineWidth", "value": 0},
               {"id": "displayName", "value": "Rate"}
             ]
+          },
+          {"matcher": {"id": "byType", "options": "time"}, "properties": [{"id": "unit", "value": "time:MM/DD"}]},
+          {
+            "matcher": {"id": "byName", "options": "value Rate"},
+            "properties": [{"id": "displayName", "value": "Rate"}]
           }
         ]
       },
@@ -1511,7 +1563,22 @@
           ]
         }
       },
-      "description": "Each point represents one Oura date. A gap between readings switches the line to separate points for the selected range."
+      "description": "Each point represents one Oura date. A gap between readings switches the line to separate points for the selected range.",
+      "transformations": [
+        {
+          "id": "configFromData",
+          "options": {
+            "configRefId": "A",
+            "applyTo": {"id": "byType", "options": "time"},
+            "mappings": [
+              {"fieldName": "time", "handlerKey": "mappings.value"},
+              {"fieldName": "Oura day", "handlerKey": "mappings.text"}
+            ]
+          }
+        },
+        {"id": "filterFieldsByName", "options": {"exclude": {"names": ["Oura day"]}}},
+        {"id": "partitionByValues", "options": {"fields": ["metric"], "keepFields": false}}
+      ]
     },
     {
       "id": 18,
@@ -1655,8 +1722,8 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), naps AS (\n  SELECT day, count(*) AS \"Naps\" FROM sleep, bounds\n  WHERE type IN ('late_nap', 'sleep') AND day BETWEEN first_day AND last_day\n  GROUP BY day\n), calendar AS (\n  SELECT first_day + i AS day, first_day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM naps)\n)\nSELECT CASE WHEN day = first_day THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       \"Naps\"\nFROM calendar LEFT JOIN naps USING (day)\nORDER BY day",
-          "format": "time_series",
+          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), naps AS (\n  SELECT day, count(*) AS \"Naps\" FROM sleep, bounds\n  WHERE type IN ('late_nap', 'sleep') AND day BETWEEN first_day AND last_day\n  GROUP BY day\n), calendar AS (\n  SELECT first_day + i AS day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM naps)\n)\nSELECT to_char(day, 'YYYY-MM-DD') AS \"Oura day\",\n       \"Naps\"\nFROM calendar LEFT JOIN naps USING (day)\nORDER BY day",
+          "format": "table",
           "refId": "A"
         }
       ],
@@ -1674,7 +1741,7 @@
             "steps": [{ "value": null, "color": "#7EB2DD" }]
           }
         },
-        "overrides": [{"matcher": {"id": "byType", "options": "time"}, "properties": [{"id": "unit", "value": "time:YYYY-MM-DD"}]}]
+        "overrides": []
       },
       "options": {
         "xTickLabelRotation": -45,
@@ -1686,7 +1753,8 @@
         "legend": { "displayMode": "list", "placement": "bottom" },
         "tooltip": {"mode": "multi", "sort": "none"},
         "orientation": "vertical",
-        "fullHighlight": true
+        "fullHighlight": true,
+        "xField": "Oura day"
       }
     }
   ],

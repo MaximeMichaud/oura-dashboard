@@ -127,8 +127,8 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "WITH recorded AS (\n  SELECT day, score FROM daily_readiness\n  WHERE day BETWEEN GREATEST(($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date, ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date - 6) AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n), calendar AS (\n  SELECT first_day + i AS day\n  FROM (SELECT min(day) AS first_day, max(day) AS last_day FROM recorded) span,\n       generate_series(0, last_day - first_day) AS i\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       score AS \"Readiness\"\nFROM calendar LEFT JOIN recorded USING (day) ORDER BY day",
-          "format": "time_series"
+          "rawSql": "WITH recorded AS (\n  SELECT day, score FROM daily_readiness\n  WHERE day BETWEEN GREATEST(($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date, ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date - 6) AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n), calendar AS (\n  SELECT first_day + i AS day\n  FROM (SELECT min(day) AS first_day, max(day) AS last_day FROM recorded) span,\n       generate_series(0, last_day - first_day) AS i\n)\nSELECT to_char(day, 'YYYY-MM-DD') AS \"Oura day\",\n       score AS \"Readiness\"\nFROM calendar LEFT JOIN recorded USING (day) ORDER BY day",
+          "format": "table"
         }
       ],
       "fieldConfig": {
@@ -148,7 +148,7 @@
           "max": 100,
           "decimals": 0
         },
-        "overrides": [{"matcher": {"id": "byType", "options": "time"}, "properties": [{"id": "unit", "value": "time:YYYY-MM-DD"}]}]
+        "overrides": []
       },
       "options": {
         "xTickLabelRotation": -45,
@@ -160,7 +160,8 @@
         "legend": { "displayMode": "hidden", "placement": "bottom" },
         "tooltip": {"mode": "multi", "sort": "none"},
         "orientation": "vertical",
-        "fullHighlight": true
+        "fullHighlight": true,
+        "xField": "Oura day"
       }
     },
     {
@@ -220,7 +221,7 @@
         {
           "refId": "A",
           "format": "table",
-          "rawSql": "WITH readings AS (\n  SELECT day, contributors_hrv_balance AS \"HRV Balance\", contributors_sleep_balance AS \"Sleep Balance\",\n         contributors_recovery_index AS \"Recovery Index\", contributors_resting_heart_rate AS \"Resting HR\",\n         contributors_sleep_regularity AS \"Sleep Regularity\"\n  FROM daily_readiness WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       label || CASE WHEN count(*) OVER w < max(day) OVER w - min(day) OVER w + 1\n                     THEN ' · gaps' ELSE '' END AS metric, value,\n       COALESCE(\"HRV Balance\"::text, 'Missing') AS \"HRV balance reading\",\n       COALESCE(\"Sleep Balance\"::text, 'Missing') AS \"Sleep balance reading\",\n       COALESCE(\"Recovery Index\"::text, 'Missing') AS \"Recovery index reading\",\n       COALESCE(\"Resting HR\"::text, 'Missing') AS \"Resting HR reading\",\n       COALESCE(\"Sleep Regularity\"::text, 'Missing') AS \"Regularity reading\"\nFROM readings\nCROSS JOIN LATERAL (VALUES\n  ('HRV Bal', \"HRV Balance\"),\n  ('Sleep Bal', \"Sleep Balance\"),\n  ('Recovery index', \"Recovery Index\"),\n  ('Resting HR', \"Resting HR\"),\n  ('Regularity', \"Sleep Regularity\")\n) AS points(label, value)\nWHERE value IS NOT NULL\nWINDOW w AS (PARTITION BY label)\nORDER BY day, label"
+          "rawSql": "WITH readings AS (\n  SELECT day, contributors_hrv_balance AS \"HRV Balance\", contributors_sleep_balance AS \"Sleep Balance\",\n         contributors_recovery_index AS \"Recovery Index\", contributors_resting_heart_rate AS \"Resting HR\",\n         contributors_sleep_regularity AS \"Sleep Regularity\"\n  FROM daily_readiness WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n)\nSELECT LEAST(GREATEST((day + TIME '12:00') AT TIME ZONE '$__timezone',\n                      $__timeFrom()::timestamptz), $__timeTo()::timestamptz) AS time,\n       label || CASE WHEN count(*) OVER w < max(day) OVER w - min(day) OVER w + 1\n                     THEN ' · gaps' ELSE '' END AS metric, value,\n       to_char(day, 'YYYY-MM-DD') AS \"Oura day\",\n       COALESCE(\"HRV Balance\"::text, 'Missing') AS \"HRV balance reading\",\n       COALESCE(\"Sleep Balance\"::text, 'Missing') AS \"Sleep balance reading\",\n       COALESCE(\"Recovery Index\"::text, 'Missing') AS \"Recovery index reading\",\n       COALESCE(\"Resting HR\"::text, 'Missing') AS \"Resting HR reading\",\n       COALESCE(\"Sleep Regularity\"::text, 'Missing') AS \"Regularity reading\"\nFROM readings\nCROSS JOIN LATERAL (VALUES\n  ('HRV Bal', \"HRV Balance\"),\n  ('Sleep Bal', \"Sleep Balance\"),\n  ('Recovery index', \"Recovery Index\"),\n  ('Resting HR', \"Resting HR\"),\n  ('Regularity', \"Sleep Regularity\")\n) AS points(label, value)\nWHERE value IS NOT NULL\nWINDOW w AS (PARTITION BY label)\nORDER BY day, label"
         },
         {
           "refId": "B",
@@ -252,8 +253,8 @@
             "matcher": {"id": "byType", "options": "time"},
             "properties": [
               {"id": "unit", "value": "time:YYYY-MM-DD"},
-              {"id": "displayName", "value": "Oura day"},
-              {"id": "custom.axisLabel", "value": "Day"}
+              {"id": "custom.axisLabel", "value": "Day"},
+              {"id": "custom.hideFrom", "value": {"tooltip": true, "legend": false, "viz": false}}
             ]
           },
           {"matcher": {"id": "byRegexp", "options": "/gaps$/"}, "properties": [{"id": "custom.show", "value": "points"}]},
@@ -306,6 +307,10 @@
               {"id": "custom.hideFrom", "value": {"viz": false, "tooltip": true, "legend": true}},
               {"id": "custom.show", "value": "points"}
             ]
+          },
+          {
+            "matcher": {"id": "byName", "options": "Oura day"},
+            "properties": [{"id": "displayName", "value": "Oura day"}]
           }
         ]
       },
@@ -328,7 +333,7 @@
         {
           "refId": "A",
           "format": "table",
-          "rawSql": "WITH daily AS (\n  SELECT day, score AS reading FROM daily_readiness\n  WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date - 6 AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n), rolling AS (\n  SELECT day, reading, avg(reading) OVER (\n    ORDER BY day::timestamp RANGE BETWEEN INTERVAL '6 days' PRECEDING AND CURRENT ROW\n  ) AS average\n  FROM daily\n), readings AS (\n  SELECT day, reading, average FROM rolling\n  WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       label || CASE WHEN count(*) OVER w < max(day) OVER w - min(day) OVER w + 1\n                     THEN ' · gaps' ELSE '' END AS metric, value,\n       COALESCE(reading::text, 'Missing') AS \"Readiness reading\",\n       COALESCE(round(average::numeric, 1)::text, 'Missing') AS \"7d Avg reading\"\nFROM readings\nCROSS JOIN LATERAL (VALUES\n  ('Readiness', reading),\n  ('7d Avg', average)\n) AS points(label, value)\nWHERE value IS NOT NULL\nWINDOW w AS (PARTITION BY label)\nORDER BY day, label"
+          "rawSql": "WITH daily AS (\n  SELECT day, score AS reading FROM daily_readiness\n  WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date - 6 AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n), rolling AS (\n  SELECT day, reading, avg(reading) OVER (\n    ORDER BY day::timestamp RANGE BETWEEN INTERVAL '6 days' PRECEDING AND CURRENT ROW\n  ) AS average\n  FROM daily\n), readings AS (\n  SELECT day, reading, average FROM rolling\n  WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n)\nSELECT LEAST(GREATEST((day + TIME '12:00') AT TIME ZONE '$__timezone',\n                      $__timeFrom()::timestamptz), $__timeTo()::timestamptz) AS time,\n       label || CASE WHEN count(*) OVER w < max(day) OVER w - min(day) OVER w + 1\n                     THEN ' · gaps' ELSE '' END AS metric, value,\n       to_char(day, 'YYYY-MM-DD') AS \"Oura day\",\n       COALESCE(reading::text, 'Missing') AS \"Readiness reading\",\n       COALESCE(round(average::numeric, 1)::text, 'Missing') AS \"7d Avg reading\"\nFROM readings\nCROSS JOIN LATERAL (VALUES\n  ('Readiness', reading),\n  ('7d Avg', average)\n) AS points(label, value)\nWHERE value IS NOT NULL\nWINDOW w AS (PARTITION BY label)\nORDER BY day, label"
         },
         {
           "refId": "B",
@@ -353,8 +358,8 @@
             "matcher": {"id": "byType", "options": "time"},
             "properties": [
               {"id": "unit", "value": "time:YYYY-MM-DD"},
-              {"id": "displayName", "value": "Oura day"},
-              {"id": "custom.axisLabel", "value": "Day"}
+              {"id": "custom.axisLabel", "value": "Day"},
+              {"id": "custom.hideFrom", "value": {"tooltip": true, "legend": false, "viz": false}}
             ]
           },
           {
@@ -386,6 +391,10 @@
               {"id": "custom.hideFrom", "value": {"viz": false, "tooltip": true, "legend": true}},
               {"id": "custom.show", "value": "points"}
             ]
+          },
+          {
+            "matcher": {"id": "byName", "options": "Oura day"},
+            "properties": [{"id": "displayName", "value": "Oura day"}]
           }
         ]
       },
@@ -411,8 +420,8 @@
       "targets": [
         {
           "refId": "A",
-          "format": "time_series",
-          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), measured AS (\n  SELECT day, temperature_deviation AS \"Temp Deviation\"\n  FROM daily_readiness, bounds\n  WHERE day BETWEEN first_day AND last_day AND temperature_deviation IS NOT NULL\n), calendar AS (\n  SELECT first_day + i AS day, first_day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM measured)\n)\nSELECT CASE WHEN day = first_day THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       \"Temp Deviation\"\nFROM calendar LEFT JOIN measured USING (day)\nORDER BY day"
+          "format": "table",
+          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), measured AS (\n  SELECT day, temperature_deviation AS \"Temp Deviation\"\n  FROM daily_readiness, bounds\n  WHERE day BETWEEN first_day AND last_day AND temperature_deviation IS NOT NULL\n), calendar AS (\n  SELECT first_day + i AS day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM measured)\n)\nSELECT to_char(day, 'YYYY-MM-DD') AS \"Oura day\",\n       \"Temp Deviation\"\nFROM calendar LEFT JOIN measured USING (day)\nORDER BY day"
         }
       ],
       "fieldConfig": {
@@ -434,10 +443,6 @@
           {
             "matcher": { "id": "byName", "options": "Temp Deviation" },
             "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#FF7F0E"}}]
-          },
-          {
-            "matcher": {"id": "byType", "options": "time"},
-            "properties": [{"id": "unit", "value": "time:YYYY-MM-DD"}]
           }
         ]
       },
@@ -458,7 +463,8 @@
           "sort": "none"
         },
         "orientation": "vertical",
-        "fullHighlight": true
+        "fullHighlight": true,
+        "xField": "Oura day"
       }
     }
   ],

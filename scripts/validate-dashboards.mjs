@@ -40,7 +40,8 @@ let failures = 0;
 function hasReadings(frame) {
   // An empty query can return a time column or a row of null aggregates.
   return frame.schema?.fields?.some(
-    (field, i) => field.type !== "time" && frame.data?.values?.[i]?.some((v) => v != null && v !== ""),
+    (field, i) =>
+      field.type !== "time" && field.name !== "Oura day" && frame.data?.values?.[i]?.some((v) => v != null && v !== ""),
   );
 }
 
@@ -294,11 +295,11 @@ async function validatePastWindow(browser, uid, slug) {
     const frame = await queryFrame(page, `${baseUrl}/d-solo/${uid}/${slug}?orgId=1&${range}`, (sql, to) =>
       sql.includes("GREATEST(") && to < start - 6 * day,
     );
-    const timeField = frame?.schema.fields.findIndex((field) => field.type === "time");
-    const times = frame?.data.values[timeField];
+    const dateField = frame?.schema.fields.findIndex((field) => field.name === "Oura day");
+    const dates = frame?.data.values[dateField];
     const correct = [start, Date.now()].some((clock) => {
       const last = Math.floor(clock / day) - 7;
-      return times?.length === days && times.every((t, index) => t / day === last - days + 1 + index);
+      return dates?.length === days && dates.every((d, i) => d === new Date((last - days + 1 + i) * day).toISOString().slice(0, 10));
     });
     if (!correct) throw new Error(`${uid} panel ${panelId}: expected ${days} days ending a week ago in UTC`);
   } finally {
@@ -372,8 +373,14 @@ async function validateDailyGap(browser, uid, slug) {
     const frame = await queryFrame(page, `${baseUrl}/d-solo/${uid}/${slug}?${params}`, (sql) =>
       sql.includes("pulse_wave_velocity"),
     );
-    const [times, readings] = frame.data.values;
-    const observed = new Map(times.flatMap((t, i) => Number.isFinite(readings[i]) ? [[t, readings[i]]] : []));
+    const [times, readings, , dates] = frame.data.values;
+    const observed = new Map();
+    for (const [i, stamp] of times.entries()) {
+      // The database and Grafana both use UTC here. A clipped end still has a date.
+      if (new Date(stamp).toISOString().slice(0, 10) !== dates[i])
+        throw new Error("Pulse wave velocity point outside its Oura day");
+      if (Number.isFinite(readings[i])) observed.set(stamp, { date: dates[i], value: readings[i] });
+    }
     const before = [...observed.keys()].find((t) => !observed.has(t + day) && observed.has(t + 2 * day));
     if (before == null) throw new Error("Need readings on either side of a missing day");
     const plot = page.locator(".u-over").first();
@@ -385,20 +392,20 @@ async function validateDailyGap(browser, uid, slug) {
       const fraction = (before + offset * day - from) / (to - from);
       await page.mouse.move(box.x + box.width * fraction, box.y + box.height / 2);
       if (offset === 0 || offset === 2) {
-        const expected = new Date(before + offset * day).toISOString().slice(0, 10);
+        const expected = observed.get(before + offset * day).date;
         await page.waitForFunction((day) => document.body.innerText.includes(day), expected, { timeout: 5000 });
       }
       await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       const label = await page.locator("body").innerText();
-      const tip = label.match(/(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d)\s+PWV\s+([\d.]+)\s*m\/s/);
+      const tip = label.match(/(\d{4}-\d\d-\d\d)\s+PWV\s+([\d.]+)\s*m\/s/);
       if (!tip) continue;
-      const instant = Date.parse(tip[1] + "T" + tip[2] + "Z");
-      if (observed.get(instant)?.toFixed(2) !== tip[3]) {
-        throw new Error("Pulse wave velocity tooltip disagrees with its date");
-      }
-      seen.add(instant);
+      const reading = [...observed.values()].find((r) => r.date === tip[1]);
+      if (reading?.value.toFixed(2) !== tip[2]) throw new Error("Pulse wave velocity tooltip disagrees with its date");
+      seen.add(tip[1]);
     }
-    if (!seen.has(before) || !seen.has(before + 2 * day)) throw new Error("Missing pulse wave velocity tooltip");
+    if (!seen.has(observed.get(before).date) || !seen.has(observed.get(before + 2 * day).date)) {
+      throw new Error("Missing pulse wave velocity tooltip");
+    }
   } finally {
     await context.close();
   }

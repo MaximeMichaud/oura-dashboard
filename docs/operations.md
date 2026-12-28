@@ -426,7 +426,14 @@ end of the range. A reading can predate the selected range or come from a differ
 than its neighbor. **Best VO₂ Max** shows the highest value through the end date.
 If several dates tie, it shows the most recent one.
 
-Point to a dot on a daily trend to see its Oura date. When a series has a gap
+Point to a daily reading for its Oura date. The tick marks on the axis are
+guides. Use the dashboard's time picker to zoom in on bars or a scatter plot.
+If a date at either end of the range is missing or unexpected, check that the
+browser and PostgreSQL have current time zone data. Different rules can put the
+same instant on different days. Selecting UTC in Grafana lets you check a range
+without a change of offset.
+
+When a series has a gap
 between readings, the chart shows those readings as separate dots for that range.
 Other series in the same chart can still have a line. The seven-day averages
 for HRV, sleep latency and readiness use available readings on that date and
