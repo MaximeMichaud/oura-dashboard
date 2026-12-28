@@ -16,7 +16,7 @@ OLD = {"set_up_at": "2023-02-01T15:00:00Z", "hardware_type": "gen3", "firmware_v
 NEW = {"set_up_at": "2026-12-20T15:00:00Z", "hardware_type": "or5"}
 
 
-def page(monkeypatch, readings=(), configs=()):
+def page(monkeypatch, readings=(), configs=(), *, span=None):
     provider = ApiProvider("test")
     data = {"ring_battery_level": readings, "ring_configuration": configs, "personal_info": [{"height": 1.745}]}
     provider._fetch_cached = Mock(side_effect=lambda name, *args, **kwargs: data[name])
@@ -24,7 +24,7 @@ def page(monkeypatch, readings=(), configs=()):
     monkeypatch.setattr("components.sidebar.render_sidebar", lambda: None)
     app = AppTest.from_file(str(PAGE))
     app.session_state["user_timezone"] = "America/Toronto"
-    app.session_state["start_date"] = app.session_state["end_date"] = date(2026, 11, 1)
+    app.session_state["start_date"], app.session_state["end_date"] = span or (date(2026, 11, 1),) * 2
     app.run(timeout=15)
     assert not app.exception
     assert sorted(call.args[0] for call in provider._fetch_cached.call_args_list) == sorted(data)
@@ -81,3 +81,20 @@ def test_a_single_battery_reading_has_a_local_axis_label(monkeypatch):
     chart = json.loads(app.get("plotly_chart")[0].proto.spec)
     assert "markers" in chart["data"][0]["mode"]
     assert chart["layout"]["xaxis"]["ticktext"] == ["2026-11-01 01:00 EDT"]
+
+
+def test_battery_points_never_connect_across_unobserved_days(monkeypatch):
+    app = page(
+        monkeypatch,
+        [
+            {"timestamp": "2027-01-02T14:00:00Z", "level": 12, "charging": False, "in_charger": True},
+            {"timestamp": "2026-12-28T04:05:00Z", "level": 67},
+        ],
+        span=(date(2026, 12, 27), date(2027, 1, 2)),
+    )
+    chart = json.loads(app.get("plotly_chart")[0].proto.spec)
+    (trace,) = chart["data"]
+    assert trace["mode"] == "markers"
+    assert trace["hovertext"] == ["2026-12-27 23:05 EST", "2027-01-02 09:00 EST"]
+    assert trace["customdata"] == [["Unknown", "Unknown"], ["No", "Yes"]]
+    assert chart["layout"]["yaxis"]["range"] == [0, 100]

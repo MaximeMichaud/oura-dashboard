@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3LKDyyt7U+2mQ1+WqzvSUChPf0eHMyBKtUIxVF2eW10='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-beQQQrvDFnrfnp1gp5wjKhiRb88pSyE/m3yu+DTsFfI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare nights, explore HRV correlations and save a CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -6368,7 +6368,8 @@ function canSharePoster() {
   }
 }
 function posterFile() {
-  const name = (model.demo ? "oura-demo-" : "oura-") + "sleep-poster.png";
+  const prefix = model.demo ? "oura-demo-" : "oura-";
+  const name = prefix + (el("detailed").checked ? "sleep-details.png" : "sleep-poster.png");
   // Encode at the click to keep the user gesture active, even on a busy browser.
   const png = el("print").toDataURL("image/png");
   if (!png.startsWith("data:image/png;base64,")) throw new Error("PNG unavailable");

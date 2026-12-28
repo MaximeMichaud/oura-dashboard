@@ -373,15 +373,26 @@ Activity show up to 30 calendar dates. The short readiness trend shows up to sev
 include the end date in the dashboard's time zone. Today's reading can still change. A shorter
 absolute date range limits these charts to the dates you select.
 
-Daily trends include the first day even if the range starts at noon. A point at the start of
-the range represents that whole day's reading. Its position does not give the time of a measurement.
+Oura's daily summaries cover whole days. If your range starts at noon, the first bar can
+still include that morning's steps. **Daily Heart Rate Range** uses only samples within the
+selected hours, so its first and last days can be partial.
+
+In **Heart Rate by Source**, each dot is the average for one source in a 15-minute interval.
+Hover over a dot for its first sample time and UTC offset. In **Ring**, battery dots mark
+individual readings. **Charging Samples** gives the full timestamp, including the offset
+when clocks go back. On a small screen, narrow the date range to separate nearby points.
 
 In **Overview**, **Weekly Trends** labels each week with its Monday and the number of days
 that contributed to the average. If you select only January 1, 2027, a measured day appears
 under `2026-12-28 · 1/7`. A week without readings leaves a gap. **Steps per Day** excludes
 today, and **Weekly HRV** counts only positive readings.
 
-In **Activity**, **Recent Workouts** keeps the Oura day and shows the local date beside any
+In **Activity**, the score, steps, calorie and distance cards show the dates of their
+latest readings through the end of your selection. These can predate the selected range.
+If a date has no visible bar, hover over it. A measured zero appears as 0. Missing values
+stay blank. On a phone, shorten the range if several dates share a pixel.
+
+**Recent Workouts** keeps the Oura day and shows the local date beside any
 start or end time that falls on a different date. Unnamed workouts count as **Unknown**.
 **Workout Time** counts overlapping minutes once per Oura day, just like Streamlit. A missing
 or reversed interval leaves that day's duration blank. A missing calorie reading leaves the
@@ -389,8 +400,12 @@ day's workout calories blank. Each workout still has its own row in the table.
 
 **Activity Mix** needs all five durations and a positive total to show percentages. If it
 shows **No data**, check **Latest Activity Breakdown** for the available hours.
-In **Distance and Steps**, compare the walking distance with the dashed distance target on
-the left axis. Read the step count on the right axis.
+Time without the ring is excluded from the mix. In **Distance and Steps**, read walking
+distance and its target on the left axis and steps on the right.
+
+In **Context**, **Sessions in range** lists all sessions. Missing or reversed times leave
+the duration blank. **Rest Mode History** counts the days inside the selected dates. Its
+start and end dates and episode count describe the full rest period.
 
 Sleep uses the longest measured `long_sleep` session on each Oura day. The session ID breaks ties.
 The timeline includes awake stages at both ends of the night. HR and HRV keep their own sampling

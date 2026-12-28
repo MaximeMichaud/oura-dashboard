@@ -19,7 +19,7 @@
     {
       "id": 1,
       "title": "Active Cal",
-      "type": "gauge",
+      "type": "stat",
       "gridPos": {
         "x": 0,
         "y": 0,
@@ -37,14 +37,13 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT active_calories FROM daily_activity WHERE active_calories IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT active_calories AS \"Active calories\", day::text AS \"Date\"\nFROM daily_activity WHERE active_calories IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\nORDER BY day DESC LIMIT 1",
           "format": "table"
         }
       ],
       "fieldConfig": {
         "defaults": {
           "min": 0,
-          "max": 1500,
           "unit": "kcal",
           "color": {
             "mode": "thresholds"
@@ -69,10 +68,28 @@
           ],
           "fields": ""
         },
-        "orientation": "auto",
-        "showThresholdLabels": false,
-        "showThresholdMarkers": true
-      }
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value_and_name"
+      },
+      "transformations": [
+        {
+          "id": "rowsToFields",
+          "options": {
+            "mappings": [
+              {
+                "fieldName": "Date",
+                "handlerKey": "field.name"
+              },
+              {
+                "fieldName": "Active calories",
+                "handlerKey": "field.value"
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "id": 2,
@@ -95,13 +112,13 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT steps FROM daily_activity WHERE steps IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT steps AS \"Steps\", day::text AS \"Date\"\nFROM daily_activity WHERE steps IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\nORDER BY day DESC LIMIT 1",
           "format": "table"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "locale",
           "color": {
             "mode": "fixed",
             "fixedColor": "#FF7F0E"
@@ -114,7 +131,8 @@
                 "color": "#FF7F0E"
               }
             ]
-          }
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -129,8 +147,25 @@
         "colorMode": "value",
         "graphMode": "none",
         "justifyMode": "auto",
-        "textMode": "auto"
-      }
+        "textMode": "value_and_name"
+      },
+      "transformations": [
+        {
+          "id": "rowsToFields",
+          "options": {
+            "mappings": [
+              {
+                "fieldName": "Date",
+                "handlerKey": "field.name"
+              },
+              {
+                "fieldName": "Steps",
+                "handlerKey": "field.value"
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "id": 3,
@@ -153,7 +188,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT total_calories FROM daily_activity WHERE total_calories IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT total_calories AS \"Calories\", day::text AS \"Date\"\nFROM daily_activity WHERE total_calories IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\nORDER BY day DESC LIMIT 1",
           "format": "table"
         }
       ],
@@ -172,7 +207,8 @@
                 "color": "#D62728"
               }
             ]
-          }
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -187,8 +223,25 @@
         "colorMode": "value",
         "graphMode": "none",
         "justifyMode": "auto",
-        "textMode": "auto"
-      }
+        "textMode": "value_and_name"
+      },
+      "transformations": [
+        {
+          "id": "rowsToFields",
+          "options": {
+            "mappings": [
+              {
+                "fieldName": "Date",
+                "handlerKey": "field.name"
+              },
+              {
+                "fieldName": "Calories",
+                "handlerKey": "field.value"
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "id": 4,
@@ -211,7 +264,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT round(equivalent_walking_distance/1000.0, 1) as \"km\" FROM daily_activity WHERE equivalent_walking_distance IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT equivalent_walking_distance/1000.0 AS \"Distance (km)\", day::text AS \"Date\"\nFROM daily_activity WHERE equivalent_walking_distance IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\nORDER BY day DESC LIMIT 1",
           "format": "table"
         }
       ],
@@ -230,7 +283,8 @@
                 "color": "#FF7F0E"
               }
             ]
-          }
+          },
+          "decimals": 2
         },
         "overrides": []
       },
@@ -245,12 +299,29 @@
         "colorMode": "value",
         "graphMode": "none",
         "justifyMode": "auto",
-        "textMode": "auto"
-      }
+        "textMode": "value_and_name"
+      },
+      "transformations": [
+        {
+          "id": "rowsToFields",
+          "options": {
+            "mappings": [
+              {
+                "fieldName": "Date",
+                "handlerKey": "field.name"
+              },
+              {
+                "fieldName": "Distance (km)",
+                "handlerKey": "field.value"
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "id": 5,
-      "title": "Steps (30d)",
+      "title": "Steps (up to 30 days)",
       "type": "barchart",
       "timeFrom": "30d",
       "timeShift": "$calendar_shift",
@@ -272,7 +343,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, steps as \"Steps\" FROM daily_activity WHERE day BETWEEN GREATEST(($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date, ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date - 29) AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "WITH recorded AS (\n  SELECT day, steps FROM daily_activity\n  WHERE day BETWEEN GREATEST(($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date, ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date - 29) AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n), calendar AS (\n  SELECT first_day + i AS day\n  FROM (SELECT min(day) AS first_day, max(day) AS last_day FROM recorded) span,\n       generate_series(0, last_day - first_day) AS i\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       steps AS \"Steps\"\nFROM calendar LEFT JOIN recorded USING (day) ORDER BY day",
           "format": "time_series"
         }
       ],
@@ -280,12 +351,12 @@
         "defaults": {
           "color": {
             "mode": "fixed",
-            "fixedColor": "#FF7F0E"
+            "fixedColor": "#80B6FF"
           },
           "custom": {
             "barWidthFactor": 0.8,
             "lineWidth": 1,
-            "fillOpacity": 100,
+            "fillOpacity": 72,
             "gradientMode": "none",
             "axisBorderShow": false
           },
@@ -297,7 +368,10 @@
                 "color": "#73BF69"
               }
             ]
-          }
+          },
+          "min": 0,
+          "unit": "locale",
+          "decimals": 0
         },
         "overrides": [
           {
@@ -308,26 +382,27 @@
       },
       "options": {
         "xTickLabelRotation": -45,
-        "xTickLabelSpacing": 20,
+        "xTickLabelSpacing": 33,
         "showValue": "never",
-        "barWidth": 0.8,
-        "groupWidth": 0.7,
+        "barWidth": 0.88,
+        "groupWidth": 0.84,
         "stacking": "none",
         "legend": {
           "displayMode": "list",
           "placement": "bottom"
         },
         "tooltip": {
-          "mode": "single",
+          "mode": "multi",
           "sort": "none"
         },
-        "orientation": "auto"
+        "orientation": "vertical",
+        "fullHighlight": true
       }
     },
     {
       "id": 6,
       "title": "Activity Mix",
-      "description": "Percentages require all five durations on the latest Oura day. Latest Activity Breakdown shows the hours available when one is missing.",
+      "description": "Shares of recorded activity and rest only. Time without the ring is excluded.",
       "type": "piechart",
       "gridPos": {
         "x": 12,
@@ -470,7 +545,7 @@
     {
       "id": 7,
       "title": "Avg MET Trend",
-      "type": "timeseries",
+      "type": "barchart",
       "gridPos": {
         "x": 18,
         "y": 5,
@@ -488,7 +563,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, average_met_minutes as \"Avg MET\" FROM daily_activity WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), calendar AS (\n  SELECT first_day + i AS day, first_day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM daily_activity WHERE day BETWEEN first_day AND last_day)\n)\nSELECT CASE WHEN day = first_day THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       average_met_minutes as \"Avg MET\"\nFROM calendar LEFT JOIN daily_activity USING (day)\nORDER BY day",
           "format": "time_series"
         }
       ],
@@ -496,23 +571,14 @@
         "defaults": {
           "color": {
             "mode": "fixed",
-            "fixedColor": "#FF7F0E"
+            "fixedColor": "#BAA5FF"
           },
           "custom": {
-            "insertNulls": 129600000,
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 15,
+            "barWidthFactor": 0.8,
+            "lineWidth": 1,
+            "fillOpacity": 72,
             "gradientMode": "none",
-            "spanNulls": false,
-            "showPoints": "auto",
-            "pointSize": 5,
-            "axisBorderShow": false,
-            "axisLabel": "",
-            "scaleDistribution": {
-              "type": "linear"
-            }
+            "axisBorderShow": false
           },
           "thresholds": {
             "mode": "absolute",
@@ -522,19 +588,42 @@
                 "color": "#73BF69"
               }
             ]
-          }
+          },
+          "min": 0
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD"
+              }
+            ]
+          }
+        ]
       },
       "options": {
-        "tooltip": {
-          "mode": "single",
-          "sort": "none"
-        },
+        "xTickLabelRotation": -45,
+        "xTickLabelSpacing": 33,
+        "showValue": "never",
+        "barWidth": 0.88,
+        "groupWidth": 0.84,
+        "stacking": "none",
         "legend": {
           "displayMode": "list",
-          "placement": "bottom"
-        }
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "orientation": "vertical",
+        "fullHighlight": true
       }
     },
     {
@@ -602,7 +691,7 @@
     {
       "id": 9,
       "title": "Active Cal + Steps Trend",
-      "type": "timeseries",
+      "type": "barchart",
       "gridPos": {
         "x": 10,
         "y": 17,
@@ -620,7 +709,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, active_calories as \"Active Cal\", steps as \"Steps\" FROM daily_activity WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), calendar AS (\n  SELECT first_day + i AS day, first_day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM daily_activity WHERE day BETWEEN first_day AND last_day)\n)\nSELECT CASE WHEN day = first_day THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       active_calories as \"Active Cal\", steps as \"Steps\"\nFROM calendar LEFT JOIN daily_activity USING (day)\nORDER BY day",
           "format": "time_series"
         }
       ],
@@ -628,19 +717,11 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "insertNulls": 129600000,
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 10,
+            "barWidthFactor": 0.8,
+            "lineWidth": 1,
+            "fillOpacity": 72,
             "gradientMode": "none",
-            "spanNulls": false,
-            "showPoints": "auto",
-            "pointSize": 5,
-            "axisBorderShow": false,
-            "scaleDistribution": {
-              "type": "linear"
-            }
+            "axisBorderShow": false
           },
           "thresholds": {
             "mode": "absolute",
@@ -650,7 +731,10 @@
                 "color": "#73BF69"
               }
             ]
-          }
+          },
+          "min": 0,
+          "unit": "kcal",
+          "decimals": 0
         },
         "overrides": [
           {
@@ -660,19 +744,19 @@
             },
             "properties": [
               {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#FF7F0E"
-                }
-              },
-              {
                 "id": "custom.axisPlacement",
                 "value": "left"
               },
               {
                 "id": "custom.axisLabel",
                 "value": "Active Cal"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#F68C41"
+                }
               }
             ]
           },
@@ -683,11 +767,12 @@
             },
             "properties": [
               {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#FFBB78"
-                }
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 0
               },
               {
                 "id": "custom.axisPlacement",
@@ -696,26 +781,54 @@
               {
                 "id": "custom.axisLabel",
                 "value": "Steps"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#80B6FF"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD"
               }
             ]
           }
         ]
       },
       "options": {
+        "xTickLabelRotation": -45,
+        "xTickLabelSpacing": 33,
+        "showValue": "never",
+        "barWidth": 0.88,
+        "groupWidth": 0.84,
+        "stacking": "none",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
         "tooltip": {
           "mode": "multi",
           "sort": "none"
         },
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        }
+        "orientation": "vertical",
+        "fullHighlight": true
       }
     },
     {
       "id": 10,
       "title": "Calories Trend",
-      "type": "timeseries",
+      "type": "barchart",
       "gridPos": {
         "x": 0,
         "y": 25,
@@ -733,26 +846,18 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, total_calories as \"Total Calories\", active_calories as \"Active Calories\" FROM daily_activity WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), calendar AS (\n  SELECT first_day + i AS day, first_day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM daily_activity WHERE day BETWEEN first_day AND last_day)\n)\nSELECT CASE WHEN day = first_day THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       total_calories as \"Total Calories\", active_calories as \"Active Calories\"\nFROM calendar LEFT JOIN daily_activity USING (day)\nORDER BY day",
           "format": "time_series"
         }
       ],
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "insertNulls": 129600000,
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 15,
+            "barWidthFactor": 0.8,
+            "lineWidth": 1,
+            "fillOpacity": 72,
             "gradientMode": "none",
-            "spanNulls": false,
-            "showPoints": "auto",
-            "pointSize": 5,
-            "axisBorderShow": false,
-            "scaleDistribution": {
-              "type": "linear"
-            }
+            "axisBorderShow": false
           },
           "unit": "kcal",
           "thresholds": {
@@ -763,6 +868,11 @@
                 "color": "#73BF69"
               }
             ]
+          },
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#F68C41"
           }
         },
         "overrides": [
@@ -776,7 +886,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#D62728"
+                  "fixedColor": "#BAA5FF"
                 }
               }
             ]
@@ -791,28 +901,49 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#FF7F0E"
+                  "fixedColor": "#F68C41"
                 }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD"
               }
             ]
           }
         ]
       },
       "options": {
+        "xTickLabelRotation": -45,
+        "xTickLabelSpacing": 33,
+        "showValue": "never",
+        "barWidth": 0.88,
+        "groupWidth": 0.84,
+        "stacking": "none",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
         "tooltip": {
           "mode": "multi",
           "sort": "none"
         },
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        }
+        "orientation": "vertical",
+        "fullHighlight": true
       }
     },
     {
       "id": 11,
       "title": "Walking Distance Trend",
-      "type": "timeseries",
+      "type": "barchart",
       "gridPos": {
         "x": 12,
         "y": 25,
@@ -830,7 +961,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, equivalent_walking_distance/1000.0 as \"Distance (km)\" FROM daily_activity WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), calendar AS (\n  SELECT first_day + i AS day, first_day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM daily_activity WHERE day BETWEEN first_day AND last_day)\n)\nSELECT CASE WHEN day = first_day THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       equivalent_walking_distance/1000.0 as \"Distance (km)\"\nFROM calendar LEFT JOIN daily_activity USING (day)\nORDER BY day",
           "format": "time_series"
         }
       ],
@@ -839,22 +970,14 @@
           "unit": "km",
           "color": {
             "mode": "fixed",
-            "fixedColor": "#FF7F0E"
+            "fixedColor": "#5FC9A3"
           },
           "custom": {
-            "insertNulls": 129600000,
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 15,
+            "barWidthFactor": 0.8,
+            "lineWidth": 1,
+            "fillOpacity": 72,
             "gradientMode": "none",
-            "spanNulls": false,
-            "showPoints": "auto",
-            "pointSize": 5,
-            "axisBorderShow": false,
-            "scaleDistribution": {
-              "type": "linear"
-            }
+            "axisBorderShow": false
           },
           "thresholds": {
             "mode": "absolute",
@@ -864,19 +987,43 @@
                 "color": "#FF7F0E"
               }
             ]
-          }
+          },
+          "min": 0,
+          "decimals": 2
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD"
+              }
+            ]
+          }
+        ]
       },
       "options": {
-        "tooltip": {
-          "mode": "single",
-          "sort": "none"
-        },
+        "xTickLabelRotation": -45,
+        "xTickLabelSpacing": 33,
+        "showValue": "never",
+        "barWidth": 0.88,
+        "groupWidth": 0.84,
+        "stacking": "none",
         "legend": {
           "displayMode": "list",
-          "placement": "bottom"
-        }
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "orientation": "vertical",
+        "fullHighlight": true
       }
     },
     {
@@ -952,7 +1099,7 @@
     {
       "id": 13,
       "title": "Activity Score",
-      "type": "gauge",
+      "type": "stat",
       "gridPos": {
         "x": 12,
         "y": 33,
@@ -970,7 +1117,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT score FROM daily_activity WHERE day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AND score IS NOT NULL AND score <> 0 ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT score AS \"Score\", day::text AS \"Date\"\nFROM daily_activity WHERE score > 0 AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\nORDER BY day DESC LIMIT 1",
           "format": "table"
         }
       ],
@@ -1010,16 +1157,33 @@
           ],
           "fields": ""
         },
-        "orientation": "auto",
-        "showThresholdLabels": false,
-        "showThresholdMarkers": true,
-        "sizing": "auto"
-      }
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value_and_name"
+      },
+      "transformations": [
+        {
+          "id": "rowsToFields",
+          "options": {
+            "mappings": [
+              {
+                "fieldName": "Date",
+                "handlerKey": "field.name"
+              },
+              {
+                "fieldName": "Score",
+                "handlerKey": "field.value"
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "id": 14,
       "title": "Score Trend",
-      "type": "timeseries",
+      "type": "barchart",
       "gridPos": {
         "x": 18,
         "y": 33,
@@ -1037,30 +1201,22 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, NULLIF(score, 0) as \"Activity Score\" FROM daily_activity WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), calendar AS (\n  SELECT first_day + i AS day, first_day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM daily_activity WHERE day BETWEEN first_day AND last_day)\n)\nSELECT CASE WHEN day = first_day THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       NULLIF(score, 0) as \"Activity Score\"\nFROM calendar LEFT JOIN daily_activity USING (day)\nORDER BY day",
           "format": "time_series"
         }
       ],
       "fieldConfig": {
         "defaults": {
           "color": {
-            "fixedColor": "#FF7F0E",
-            "mode": "fixed"
+            "mode": "fixed",
+            "fixedColor": "#F8C350"
           },
           "custom": {
-            "insertNulls": 129600000,
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 15,
-            "gradientMode": "scheme",
-            "spanNulls": false,
-            "showPoints": "auto",
-            "pointSize": 5,
-            "axisBorderShow": false,
-            "scaleDistribution": {
-              "type": "linear"
-            }
+            "barWidthFactor": 0.8,
+            "lineWidth": 1,
+            "fillOpacity": 72,
+            "gradientMode": "none",
+            "axisBorderShow": false
           },
           "thresholds": {
             "mode": "absolute",
@@ -1070,22 +1226,42 @@
                 "color": "#FF7F0E"
               }
             ]
-          }
+          },
+          "min": 0
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD"
+              }
+            ]
+          }
+        ]
       },
       "options": {
-        "tooltip": {
-          "mode": "single",
-          "sort": "none"
-        },
+        "xTickLabelRotation": -45,
+        "xTickLabelSpacing": 33,
+        "showValue": "never",
+        "barWidth": 0.88,
+        "groupWidth": 0.84,
+        "stacking": "none",
         "legend": {
           "displayMode": "list",
           "placement": "bottom",
-          "calcs": [
-            "mean"
-          ]
-        }
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "orientation": "vertical",
+        "fullHighlight": true
       }
     },
     {
@@ -1132,7 +1308,7 @@
         "overrides": [
           {
             "matcher": { "id": "byRegexp", "options": "/^(Start|End)$/" },
-            "properties": [{ "id": "custom.width", "value": 156 }]
+            "properties": [{ "id": "custom.width", "value": 166 }]
           },
           {
             "matcher": { "id": "byName", "options": "Oura day" },
@@ -1140,7 +1316,7 @@
           },
           {
             "matcher": { "id": "byRegexp", "options": "/^(Activity|Source)$/" },
-            "properties": [{ "id": "custom.width", "value": 125 }]
+            "properties": [{"id": "custom.width", "value": 203}, {"id": "custom.align", "value": "left"}]
           },
           {
             "matcher": { "id": "byName", "options": "Intensity" },
@@ -1164,7 +1340,7 @@
       "id": 16,
       "title": "Workout Calories Trend",
       "description": "Total energy reported for each Oura day. A missing calorie reading leaves the day's total blank.",
-      "type": "timeseries",
+      "type": "barchart",
       "gridPos": {
         "x": 0,
         "y": 49,
@@ -1182,7 +1358,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, CASE WHEN count(calories) = count(*) THEN sum(calories::double precision) END as \"Workout Calories\" FROM workout WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date GROUP BY day ORDER BY day",
+          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), workouts AS (\n  SELECT day, CASE WHEN count(calories) = count(*) THEN sum(calories::double precision) END AS \"Workout Calories\"\n  FROM workout, bounds WHERE day BETWEEN first_day AND last_day\n  GROUP BY day\n), calendar AS (\n  SELECT first_day + i AS day, first_day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM workouts)\n)\nSELECT CASE WHEN day = first_day THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       \"Workout Calories\"\nFROM calendar LEFT JOIN workouts USING (day)\nORDER BY day",
           "format": "time_series"
         }
       ],
@@ -1191,18 +1367,14 @@
           "min": 0,
           "color": {
             "mode": "fixed",
-            "fixedColor": "#FF7F0E"
+            "fixedColor": "#F68C41"
           },
           "custom": {
-            "drawStyle": "bars",
+            "barWidthFactor": 0.8,
             "lineWidth": 1,
-            "fillOpacity": 80,
-            "gradientMode": "scheme",
-            "spanNulls": false,
-            "showPoints": "auto",
-            "axisBorderShow": false,
-            "scaleDistribution": { "type": "linear" },
-            "barWidthFactor": 0.8
+            "fillOpacity": 72,
+            "gradientMode": "none",
+            "axisBorderShow": false
           },
           "unit": "kcal",
           "thresholds": {
@@ -1210,11 +1382,39 @@
             "steps": [{ "value": null, "color": "#FF7F0E" }]
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD"
+              }
+            ]
+          }
+        ]
       },
       "options": {
-        "tooltip": { "mode": "single", "sort": "none" },
-        "legend": { "displayMode": "list", "placement": "bottom" }
+        "xTickLabelRotation": -45,
+        "xTickLabelSpacing": 33,
+        "showValue": "never",
+        "barWidth": 0.88,
+        "groupWidth": 0.84,
+        "stacking": "none",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "orientation": "vertical",
+        "fullHighlight": true
       }
     },
     {
@@ -1258,7 +1458,7 @@
       "id": 18,
       "title": "Workout Time",
       "description": "Overlapping minutes count once per Oura day. A missing or reversed time leaves the day's duration blank.",
-      "type": "timeseries",
+      "type": "barchart",
       "gridPos": {
         "x": 18,
         "y": 49,
@@ -1276,7 +1476,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "WITH workouts AS (\n  SELECT day, bool_and(coalesce(end_datetime >= start_datetime, false)) AS complete,\n         range_agg(tstzrange(start_datetime, end_datetime, '[)')) FILTER (WHERE end_datetime > start_datetime) AS periods\n  FROM workout WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n  GROUP BY day\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       CASE WHEN complete THEN coalesce((\n         SELECT sum(extract(epoch FROM (upper(span) - lower(span)))) / 60.0\n         FROM unnest(periods) AS span\n       ), 0) END AS \"Duration\"\nFROM workouts ORDER BY day",
+          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), workouts AS (\n  SELECT day, bool_and(coalesce(end_datetime >= start_datetime, false)) AS complete,\n         range_agg(tstzrange(start_datetime, end_datetime, '[)')) FILTER (WHERE end_datetime > start_datetime) AS periods\n  FROM workout, bounds WHERE day BETWEEN first_day AND last_day\n  GROUP BY day\n), calendar AS (\n  SELECT first_day + i AS day, first_day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM workouts)\n)\nSELECT CASE WHEN day = first_day THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       CASE WHEN complete THEN coalesce((\n         SELECT sum(extract(epoch FROM (upper(span) - lower(span)))) / 60.0\n         FROM unnest(periods) AS span\n       ), 0) END AS \"Duration\"\nFROM calendar LEFT JOIN workouts USING (day)\nORDER BY day",
           "format": "time_series"
         }
       ],
@@ -1286,35 +1486,59 @@
           "unit": "min",
           "color": {
             "mode": "fixed",
-            "fixedColor": "#FF7F0E"
+            "fixedColor": "#80B6FF"
           },
           "custom": {
-            "drawStyle": "bars",
+            "barWidthFactor": 0.8,
             "lineWidth": 1,
-            "fillOpacity": 80,
-            "gradientMode": "scheme",
-            "spanNulls": false,
-            "showPoints": "auto",
-            "axisBorderShow": false,
-            "scaleDistribution": { "type": "linear" },
-            "barWidthFactor": 0.8
+            "fillOpacity": 72,
+            "gradientMode": "none",
+            "axisBorderShow": false
           },
           "thresholds": {
             "mode": "absolute",
             "steps": [{ "value": null, "color": "#FF7F0E" }]
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD"
+              }
+            ]
+          }
+        ]
       },
       "options": {
-        "tooltip": { "mode": "single", "sort": "none" },
-        "legend": { "displayMode": "list", "placement": "bottom" }
+        "xTickLabelRotation": -45,
+        "xTickLabelSpacing": 33,
+        "showValue": "never",
+        "barWidth": 0.88,
+        "groupWidth": 0.84,
+        "stacking": "none",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "orientation": "vertical",
+        "fullHighlight": true
       }
     },
     {
       "id": 19,
       "title": "Calories vs Target",
-      "type": "timeseries",
+      "type": "barchart",
       "gridPos": {
         "x": 0,
         "y": 57,
@@ -1332,7 +1556,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, active_calories AS \"Active Calories\", target_calories AS \"Target\" FROM daily_activity WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), calendar AS (\n  SELECT first_day + i AS day, first_day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM daily_activity WHERE day BETWEEN first_day AND last_day)\n)\nSELECT CASE WHEN day = first_day THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       active_calories AS \"Active Calories\", target_calories AS \"Target\"\nFROM calendar LEFT JOIN daily_activity USING (day)\nORDER BY day",
           "format": "time_series"
         }
       ],
@@ -1341,22 +1565,15 @@
           "unit": "kcal",
           "min": 0,
           "color": {
-            "mode": "palette-classic"
+            "mode": "fixed",
+            "fixedColor": "#F68C41"
           },
           "custom": {
-            "insertNulls": 129600000,
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 15,
+            "barWidthFactor": 0.8,
+            "lineWidth": 1,
+            "fillOpacity": 72,
             "gradientMode": "none",
-            "spanNulls": false,
-            "showPoints": "auto",
-            "pointSize": 5,
-            "axisBorderShow": false,
-            "scaleDistribution": {
-              "type": "linear"
-            }
+            "axisBorderShow": false
           },
           "thresholds": {
             "mode": "absolute",
@@ -1373,36 +1590,53 @@
             },
             "properties": [
               {
-                "id": "custom.lineStyle",
+                "id": "color",
                 "value": {
-                  "fill": "dash",
-                  "dash": [10, 10]
+                  "mode": "fixed",
+                  "fixedColor": "#9CA9BB"
                 }
-              },
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "time"
+            },
+            "properties": [
               {
-                "id": "custom.lineWidth",
-                "value": 1
+                "id": "unit",
+                "value": "time:YYYY-MM-DD"
               }
             ]
           }
         ]
       },
       "options": {
+        "xTickLabelRotation": -45,
+        "xTickLabelSpacing": 33,
+        "showValue": "never",
+        "barWidth": 0.88,
+        "groupWidth": 0.84,
+        "stacking": "none",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
         "tooltip": {
           "mode": "multi",
           "sort": "none"
         },
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        }
+        "orientation": "vertical",
+        "fullHighlight": true
       }
     },
     {
       "id": 20,
       "title": "Distance and Steps",
-      "description": "The dashed line is the equivalent walking distance target. Read the step bars on the right axis.",
-      "type": "timeseries",
+      "description": "Read walking distance and its target on the left axis, step count on the right.",
+      "type": "barchart",
       "gridPos": {
         "x": 12,
         "y": 57,
@@ -1420,7 +1654,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, steps AS \"Steps\", equivalent_walking_distance AS \"Distance\", target_meters AS \"Distance target\" FROM daily_activity WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), calendar AS (\n  SELECT first_day + i AS day, first_day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM daily_activity WHERE day BETWEEN first_day AND last_day)\n)\nSELECT CASE WHEN day = first_day THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       steps AS \"Steps\", equivalent_walking_distance AS \"Distance\", target_meters AS \"Distance target\"\nFROM calendar LEFT JOIN daily_activity USING (day)\nORDER BY day",
           "format": "time_series"
         }
       ],
@@ -1428,42 +1662,58 @@
         "defaults": {
           "min": 0,
           "color": {
-            "mode": "palette-classic"
+            "mode": "fixed",
+            "fixedColor": "#5FC9A3"
           },
           "unit": "lengthm",
           "custom": {
-            "insertNulls": 129600000,
-            "drawStyle": "line",
-            "lineInterpolation": "linear",
-            "lineWidth": 2,
-            "fillOpacity": 0,
+            "barWidthFactor": 0.8,
+            "lineWidth": 1,
+            "fillOpacity": 72,
             "gradientMode": "none",
-            "spanNulls": false,
-            "showPoints": "auto",
-            "pointSize": 5,
-            "axisBorderShow": false,
-            "scaleDistribution": {
-              "type": "linear"
-            }
+            "axisBorderShow": false
           },
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "value": null, "color": "#73BF69" }
+              {
+                "value": null,
+                "color": "#73BF69"
+              }
             ]
-          }
+          },
+          "decimals": 2
         },
         "overrides": [
           {
-            "matcher": { "id": "byName", "options": "Steps" },
+            "matcher": {
+              "id": "byName",
+              "options": "Steps"
+            },
             "properties": [
-              { "id": "unit", "value": "short" },
-              { "id": "custom.drawStyle", "value": "bars" },
-              { "id": "custom.fillOpacity", "value": 28 },
-              { "id": "custom.lineWidth", "value": 0 },
-              { "id": "custom.showPoints", "value": "never" },
-              { "id": "custom.axisPlacement", "value": "right" },
-              { "id": "custom.axisLabel", "value": "Steps" }
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Steps"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#80B6FF"
+                }
+              }
             ]
           },
           {
@@ -1473,29 +1723,46 @@
             },
             "properties": [
               {
-                "id": "custom.lineStyle",
+                "id": "color",
                 "value": {
-                  "fill": "dash",
-                  "dash": [10, 10]
+                  "mode": "fixed",
+                  "fixedColor": "#EEC06B"
                 }
-              },
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "time"
+            },
+            "properties": [
               {
-                "id": "custom.lineWidth",
-                "value": 1
+                "id": "unit",
+                "value": "time:YYYY-MM-DD"
               }
             ]
           }
         ]
       },
       "options": {
+        "xTickLabelRotation": -45,
+        "xTickLabelSpacing": 33,
+        "showValue": "never",
+        "barWidth": 0.88,
+        "groupWidth": 0.84,
+        "stacking": "none",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
         "tooltip": {
           "mode": "multi",
           "sort": "none"
         },
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        }
+        "orientation": "vertical",
+        "fullHighlight": true
       }
     }
   ],

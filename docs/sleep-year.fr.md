@@ -198,7 +198,9 @@ Déconnectez-vous, ouvrez `oura-sleep-viewer.html` dans un navigateur récent, p
 * **Créer une affiche** produit une image PNG. Par défaut, les traits sont classés par valeur, sans date
   ni chiffre. Leur répartition peut révéler des habitudes. Une option ajoute le calendrier, l’année et les
   résultats. Choisissez **Zoom** pour agrandir l’aperçu et faites défiler l’affiche pour vérifier les détails.
-  Le PNG contient toujours l’affiche entière. **Partager le PNG** ouvre le menu de
+  Le PNG contient toujours l’affiche entière. L’image sans dates ni chiffres s’appelle
+  `oura-sleep-poster.png`. Le calendrier avec vos mesures s’appelle `oura-sleep-details.png`.
+  **Partager le PNG** ouvre le menu de
   partage de l’appareil avec cette seule image. Choisissez une destination ou annulez. Le destinataire
   peut en conserver une copie. Si votre navigateur ne propose pas ce menu, utilisez **Enregistrer le PNG**
   pour garder l’image ou la joindre vous-même. Gardez le bilan HTML privé.

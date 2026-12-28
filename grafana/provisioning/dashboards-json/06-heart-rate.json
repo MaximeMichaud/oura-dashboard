@@ -13,50 +13,269 @@
       "id": 1, "title": "Latest HR", "type": "stat", "gridPos": {"x": 0, "y": 0, "w": 6, "h": 4},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "oura-pg"},
       "targets": [{"refId": "A", "format": "table", "rawSql": "SELECT bpm FROM heartrate WHERE $__timeFilter(timestamp) ORDER BY timestamp DESC LIMIT 1"}],
-      "fieldConfig": {"defaults": {"unit": "bpm", "color": {"mode": "fixed", "fixedColor": "red"}}, "overrides": []},
+      "fieldConfig": {"defaults": {"unit": "bpm", "color": {"mode": "fixed", "fixedColor": "red"}, "noValue": "No data"}, "overrides": []},
       "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}}
     },
     {
       "id": 2, "title": "Average HR", "type": "stat", "gridPos": {"x": 6, "y": 0, "w": 6, "h": 4},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "oura-pg"},
       "targets": [{"refId": "A", "format": "table", "rawSql": "SELECT AVG(bpm)::numeric(5,1) AS bpm FROM heartrate WHERE $__timeFilter(timestamp)"}],
-      "fieldConfig": {"defaults": {"unit": "bpm", "color": {"mode": "fixed", "fixedColor": "blue"}}, "overrides": []},
+      "fieldConfig": {"defaults": {"unit": "bpm", "color": {"mode": "fixed", "fixedColor": "blue"}, "noValue": "No data", "decimals": 1}, "overrides": []},
       "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}}
     },
     {
       "id": 3, "title": "Minimum", "type": "stat", "gridPos": {"x": 12, "y": 0, "w": 6, "h": 4},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "oura-pg"},
       "targets": [{"refId": "A", "format": "table", "rawSql": "SELECT MIN(bpm) AS bpm FROM heartrate WHERE $__timeFilter(timestamp)"}],
-      "fieldConfig": {"defaults": {"unit": "bpm", "color": {"mode": "fixed", "fixedColor": "green"}}, "overrides": []},
+      "fieldConfig": {"defaults": {"unit": "bpm", "color": {"mode": "fixed", "fixedColor": "green"}, "noValue": "No data"}, "overrides": []},
       "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}}
     },
     {
       "id": 4, "title": "Maximum", "type": "stat", "gridPos": {"x": 18, "y": 0, "w": 6, "h": 4},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "oura-pg"},
       "targets": [{"refId": "A", "format": "table", "rawSql": "SELECT MAX(bpm) AS bpm FROM heartrate WHERE $__timeFilter(timestamp)"}],
-      "fieldConfig": {"defaults": {"unit": "bpm", "color": {"mode": "fixed", "fixedColor": "orange"}}, "overrides": []},
+      "fieldConfig": {"defaults": {"unit": "bpm", "color": {"mode": "fixed", "fixedColor": "orange"}, "noValue": "No data"}, "overrides": []},
       "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}}
     },
     {
-      "id": 5, "title": "Heart Rate by Source", "type": "timeseries", "gridPos": {"x": 0, "y": 4, "w": 18, "h": 9},
-      "datasource": {"type": "grafana-postgresql-datasource", "uid": "oura-pg"},
+      "id": 5,
+      "title": "Heart Rate by Source",
+      "type": "xychart",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 16,
+        "h": 13
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "oura-pg"
+      },
       "description": "Each dot is the average for one source in a 15-minute interval, shown at its first sample. The cards, source totals and daily range use all readings.",
-      "targets": [{"refId": "A", "format": "time_series", "rawSql": "SELECT MIN(timestamp) AS time, source AS metric, AVG(bpm)::numeric(5,1) AS value\nFROM heartrate\nWHERE $__timeFilter(timestamp)\nGROUP BY source, date_bin(interval '15 minutes', timestamp, TIMESTAMPTZ '2000-01-01 00:00+00')\nORDER BY 1"}],
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawSql": "SELECT MIN(timestamp) AS time, source AS metric, AVG(bpm)::numeric(5,1) AS value,\n       (MIN(timestamp) AT TIME ZONE '$__timezone')::date::text AS \"Date\"\nFROM heartrate\nWHERE $__timeFilter(timestamp)\nGROUP BY source, date_bin(interval '15 minutes', timestamp, TIMESTAMPTZ '2000-01-01 00:00+00')\nORDER BY 1"
+        },
+        {
+          "refId": "B",
+          "format": "table",
+          "rawSql": "-- Empty axis bounds keep an isolated dot visible in Grafana's XY panel.\nSELECT edge AS time, NULL::double precision AS bounds\nFROM (VALUES ($__timeFrom()::timestamptz), ($__timeTo()::timestamptz)) AS edges(edge)\nWHERE EXISTS (SELECT 1 FROM heartrate WHERE $__timeFilter(timestamp))\nORDER BY 1"
+        }
+      ],
       "fieldConfig": {
-        "defaults": {"unit": "bpm", "custom": {"drawStyle": "points", "pointSize": 4, "showPoints": "always", "spanNulls": false}},
+        "defaults": {
+          "unit": "bpm",
+          "custom": {
+            "axisLabel": "bpm",
+            "show": "points",
+            "fillOpacity": 90,
+            "pointSize": {
+              "fixed": 5
+            },
+            "pointStrokeWidth": 1
+          },
+          "decimals": 1,
+          "displayName": "${__field.labels.metric}"
+        },
         "overrides": [
-          {"matcher": {"id": "byName", "options": "awake"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#7EB2DD"}}]},
-          {"matcher": {"id": "byName", "options": "live"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#17BECF"}}]},
-          {"matcher": {"id": "byName", "options": "rest"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#73BF69"}}]},
-          {"matcher": {"id": "byName", "options": "session"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#E377C2"}}]},
-          {"matcher": {"id": "byName", "options": "sleep"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#9467BD"}}]},
-          {"matcher": {"id": "byName", "options": "workout"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#FF7F0E"}}]}
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "awake"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#7EB2DD"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "live"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#17BECF"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "rest"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#73BF69"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "session"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#E377C2"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "sleep"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#9467BD"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "workout"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF7F0E"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Date"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Date"
+              },
+              {
+                "id": "unit",
+                "value": "string"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:HH:mm:ss ZZ"
+              },
+              {
+                "id": "displayName",
+                "value": "At"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "First reading"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "bounds"
+            },
+            "properties": [
+              {
+                "id": "custom.pointSize",
+                "value": {
+                  "fixed": 0
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.pointStrokeWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "viz": false,
+                  "tooltip": true,
+                  "legend": true
+                }
+              }
+            ]
+          }
         ]
       },
-      "options": {"legend": {"displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "multi"}}
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "single"
+        },
+        "mapping": "auto",
+        "series": [
+          {
+            "x": {
+              "matcher": {
+                "id": "byType",
+                "options": "time"
+              }
+            }
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "partitionByValues",
+          "filter": {
+            "id": "byRefId",
+            "options": "A"
+          },
+          "options": {
+            "fields": [
+              "metric"
+            ],
+            "keepFields": false
+          }
+        }
+      ]
     },
     {
-      "id": 6, "title": "Sample Counts", "type": "piechart", "gridPos": {"x": 18, "y": 4, "w": 6, "h": 9},
+      "id": 6, "title": "Sample Counts", "type": "piechart", "gridPos": {"x": 16, "y": 4, "w": 8, "h": 13},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "oura-pg"},
       "targets": [{"refId": "A", "format": "table", "rawSql": "SELECT source, COUNT(*) AS samples FROM heartrate WHERE $__timeFilter(timestamp) GROUP BY source ORDER BY samples DESC"}],
       "transformations": [{"id": "rowsToFields", "options": {}}],
@@ -74,11 +293,130 @@
       "options": {"displayLabels": [], "legend": {"displayMode": "table", "placement": "bottom", "values": ["value", "percent"]}, "pieType": "donut", "reduceOptions": {"calcs": ["lastNotNull"], "values": false}}
     },
     {
-      "id": 7, "title": "Daily Heart Rate Range", "type": "timeseries", "gridPos": {"x": 0, "y": 13, "w": 24, "h": 8},
-      "datasource": {"type": "grafana-postgresql-datasource", "uid": "oura-pg"},
-      "targets": [{"refId": "A", "format": "time_series", "rawSql": "SELECT CASE WHEN (timestamp AT TIME ZONE '$__timezone')::date = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST((timestamp AT TIME ZONE '$__timezone')::date::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, MIN(bpm) AS minimum, AVG(bpm)::numeric(5,1) AS average, MAX(bpm) AS maximum FROM heartrate WHERE $__timeFilter(timestamp) GROUP BY 1 ORDER BY 1"}],
-      "fieldConfig": {"defaults": {"unit": "bpm", "custom": {"insertNulls": 129600000, "spanNulls": false, "drawStyle": "line", "lineWidth": 2, "showPoints": "auto"}}, "overrides": []},
-      "options": {"legend": {"displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "multi"}}
+      "id": 7,
+      "title": "Daily Heart Rate Range",
+      "type": "barchart",
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "oura-pg"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), measured AS (\n  SELECT (timestamp AT TIME ZONE '$__timezone')::date AS day,\n         MIN(bpm) AS minimum, AVG(bpm)::numeric(5,1) AS average, MAX(bpm) AS maximum\n  FROM heartrate\n  WHERE $__timeFilter(timestamp)\n  GROUP BY 1\n), calendar AS (\n  SELECT first_day + i AS day, first_day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM measured)\n)\nSELECT CASE WHEN day = first_day THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       minimum, average, maximum\nFROM calendar LEFT JOIN measured USING (day)\nORDER BY day"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bpm",
+          "custom": {
+            "barWidthFactor": 0.8,
+            "lineWidth": 1,
+            "fillOpacity": 72,
+            "gradientMode": "none",
+            "axisBorderShow": false
+          },
+          "min": 0,
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "minimum"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#73BF69"
+                }
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "average"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#7EB2DD"
+                }
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "maximum"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#F68C41"
+                }
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xTickLabelRotation": -45,
+        "xTickLabelSpacing": 33,
+        "showValue": "never",
+        "barWidth": 0.88,
+        "groupWidth": 0.84,
+        "stacking": "none",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "orientation": "vertical",
+        "fullHighlight": true
+      },
+      "description": "Each bar uses the readings inside the selected time range. The first and last days can be partial. A blank date has no samples."
     }
   ],
   "refresh": "5m", "schemaVersion": 39, "tags": ["oura"], "templating": {"list": []},

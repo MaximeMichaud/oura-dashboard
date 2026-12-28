@@ -33,21 +33,26 @@
       "options": {"displayLabels": [], "pieType": "donut", "legend": {"displayMode": "table", "placement": "bottom", "values": ["value", "percent"]}, "reduceOptions": {"calcs": ["lastNotNull"], "values": false}}
     },
     {
-      "id": 5, "title": "Recent Sessions", "type": "table", "gridPos": {"x": 8, "y": 4, "w": 16, "h": 8},
+      "id": 5, "title": "Sessions in range", "type": "table", "gridPos": {"x": 8, "y": 4, "w": 16, "h": 8},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "oura-pg"},
-      "targets": [{"refId": "A", "format": "table", "rawSql": "SELECT day::text AS \"Date\", type AS \"Type\", mood AS \"Mood\", start_datetime AS \"Started\", ROUND((EXTRACT(epoch FROM end_datetime - start_datetime) / 60.0)::numeric, 1) AS \"Minutes\" FROM session WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY start_datetime DESC LIMIT 100"}],
+      "targets": [{"refId": "A", "format": "table", "rawSql": "SELECT day::text AS \"Date\", type AS \"Type\", mood AS \"Mood\", start_datetime AS \"Started\", CASE WHEN end_datetime >= start_datetime THEN ROUND((EXTRACT(epoch FROM end_datetime - start_datetime) / 60.0)::numeric, 1) END AS \"Minutes\" FROM session WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY start_datetime DESC NULLS LAST"}],
       "fieldConfig": {"defaults": {"custom": {"align": "auto"}}, "overrides": []}, "options": {"showHeader": true, "cellHeight": "sm"}
     },
     {
       "id": 6, "title": "Tags and Notes", "type": "table", "gridPos": {"x": 0, "y": 12, "w": 12, "h": 9},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "oura-pg"},
-      "targets": [{"refId": "A", "format": "table", "rawSql": "SELECT timestamp AS \"Time\", 'Tag' AS \"Format\", COALESCE(NULLIF((SELECT string_agg(value, ', ' ORDER BY ordinality) FROM jsonb_array_elements_text(tags) WITH ORDINALITY AS item(value, ordinality)), ''), text) AS \"Label\", text AS \"Comment\" FROM tag WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date UNION ALL SELECT start_time, 'Enhanced', COALESCE(custom_name, tag_type_code), comment FROM enhanced_tag WHERE start_day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AND COALESCE(end_day, start_day) >= ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY \"Time\" DESC"}],
-      "fieldConfig": {"defaults": {"custom": {"align": "auto"}}, "overrides": []}, "options": {"showHeader": true, "cellHeight": "sm"}
+      "targets": [{"refId": "A", "format": "table", "rawSql": "SELECT day::text AS \"Oura day\", COALESCE(NULLIF((SELECT string_agg(value, ', ' ORDER BY ordinality) FROM jsonb_array_elements_text(tags) WITH ORDINALITY AS item(value, ordinality)), ''), text) AS \"Label\", timestamp AS \"Time\", 'Tag' AS \"Format\", text AS \"Comment\" FROM tag WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date UNION ALL SELECT start_day::text, COALESCE(NULLIF(btrim(custom_name), ''), tag_type_code), start_time, 'Enhanced', comment FROM enhanced_tag WHERE start_day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AND COALESCE(end_day, start_day) >= ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY \"Oura day\" DESC, \"Time\" DESC NULLS LAST"}],
+      "fieldConfig": {"defaults": {"custom": {"align": "auto"}}, "overrides": [
+        {"matcher": {"id": "byName", "options": "Oura day"}, "properties": [{"id": "custom.width", "value": 110}]},
+        {"matcher": {"id": "byName", "options": "Label"}, "properties": [{"id": "custom.width", "value": 179}]},
+        {"matcher": {"id": "byName", "options": "Time"}, "properties": [{"id": "custom.width", "value": 168}]},
+        {"matcher": {"id": "byName", "options": "Format"}, "properties": [{"id": "custom.width", "value": 98}]}
+      ]}, "options": {"showHeader": true, "cellHeight": "sm"}
     },
     {
       "id": 7, "title": "Rest Mode History", "type": "table", "gridPos": {"x": 12, "y": 12, "w": 12, "h": 9},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "oura-pg"},
-      "targets": [{"refId": "A", "format": "table", "rawSql": "SELECT start_day::text AS \"Start\", end_day::text AS \"End\", COALESCE(end_day, (CURRENT_TIMESTAMP AT TIME ZONE '$__timezone')::date) - start_day + 1 AS \"Days\", jsonb_array_length(COALESCE(episodes, '[]'::jsonb)) AS \"Episodes\" FROM rest_mode_period WHERE start_day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AND COALESCE(end_day, ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date) >= ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY start_day DESC"}],
+      "targets": [{"refId": "A", "format": "table", "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n)\nSELECT start_day::text AS \"Start\", end_day::text AS \"End\",\n       LEAST(COALESCE(end_day, (CURRENT_TIMESTAMP AT TIME ZONE '$__timezone')::date), last_day) - GREATEST(start_day, first_day) + 1 AS \"Days in range\",\n       jsonb_array_length(COALESCE(episodes, '[]'::jsonb)) AS \"Episodes\"\nFROM rest_mode_period, bounds\nWHERE start_day <= last_day AND COALESCE(end_day, (CURRENT_TIMESTAMP AT TIME ZONE '$__timezone')::date) >= GREATEST(start_day, first_day)\nORDER BY start_day DESC"}],
       "fieldConfig": {"defaults": {"custom": {"align": "auto"}}, "overrides": []}, "options": {"showHeader": true, "cellHeight": "sm"}
     }
   ],

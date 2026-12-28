@@ -459,7 +459,12 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.deepEqual([file.bytes.readUInt32BE(16), file.bytes.readUInt32BE(20)], [1600, 2000]);
       await page.check("#detailed");
       const full = await getDownload(page, "#save-poster", root);
+      assert.equal(full.name, "oura-sleep-details.png");
       assert.equal(full.bytes.equals(file.bytes), false);
+      await page.uncheck("#detailed");
+      const plain = await getDownload(page, "#save-poster", root);
+      assert.equal(plain.name, file.name);
+      assert.ok(plain.bytes.equals(file.bytes));
       await page.click("#poster-dialog .close");
       await page.click("#poster");
       assert.equal(await page.isChecked("#detailed"), false);
@@ -534,7 +539,11 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
           type: "image/png",
           matches: true,
         };
-        assert.deepEqual(await page.evaluate(() => window.offers), [offer, offer, offer]);
+        assert.deepEqual(await page.evaluate(() => window.offers), [
+          offer,
+          offer,
+          { ...offer, name: "oura-sleep-details.png" },
+        ]);
         assert.match(await label("#poster-warning"), /personnelles/);
       } finally {
         await page.evaluate(() => {

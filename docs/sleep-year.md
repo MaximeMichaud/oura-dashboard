@@ -194,6 +194,8 @@ directly from disk. No local web server is needed.
   The optional calendar includes the year, monthly positions, median, count and comparison
   when available. Choose **Zoom** to inspect the details and scroll around the poster.
   Zoom changes only the preview. The PNG always contains the entire poster.
+  Look for `oura-sleep-poster.png` to share the design without dates or numbers.
+  The calendar with your measurements is saved as `oura-sleep-details.png`.
   **Share PNG** opens the device’s share menu with only the preview image. Choose a destination
   or cancel. The destination can keep a copy. If the browser does not support sharing files,
   **Save PNG** lets you keep the image or attach it yourself. Keep the HTML report private.

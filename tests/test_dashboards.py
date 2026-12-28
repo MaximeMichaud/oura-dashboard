@@ -807,10 +807,12 @@ def test_daily_series_have_a_visible_time_inside_a_partial_day(
     checked = 0
     for dashboard in loaded_dashboards:
         for panel in dashboard["panels"]:
-            if panel["type"] not in {"timeseries", "state-timeline"}:
+            if panel["type"] not in {"timeseries", "state-timeline", "barchart"}:
                 continue
             for query in panel["targets"]:
                 sql = query["rawSql"]
+                if panel["type"] == "barchart" and query["format"] == "table":
+                    continue  # Weekly categories are Monday labels, not instants.
                 if "AT TIME ZONE" not in sql or "$night" in sql:
                     continue
                 sql = sql.replace("$__timezone", zone)
@@ -821,7 +823,64 @@ def test_daily_series_have_a_visible_time_inside_a_partial_day(
                 assert len(times) == 1, label
                 assert start <= times[0] <= end, label
                 checked += 1
-    assert checked == 37
+    assert checked == 39
+
+
+def test_pulse_cards_keep_fractional_means_and_label_empty_windows(loaded_dashboards):
+    dashboard = next(d for d in loaded_dashboards if d["uid"] == "oura-heart-rate")
+    fields = {panel["id"]: panel["fieldConfig"]["defaults"] for panel in dashboard["panels"]}
+    for panel in (1, 2, 3, 4):
+        assert fields[panel]["noValue"] == "No data"
+    assert fields[2]["decimals"] == 1
+
+
+@pytest.mark.parametrize("start_time", ["14:00", "23:30"])
+@pytest.mark.parametrize(
+    ("first", "zone"),
+    [
+        (date(2026, 12, 28), "America/Toronto"),
+        (date(2026, 10, 31), "America/Toronto"),
+        (date(2026, 3, 7), "America/Toronto"),
+        (date(2026, 12, 31), "Pacific/Kiritimati"),
+    ],
+)
+def test_daily_pulse_keeps_empty_local_dates_after_a_partial_day(
+    dashboard_connection, loaded_dashboards, start_time, first, zone
+):
+    # A 36-hour break rule can join 23:30 on Monday to 00:00 on Wednesday.
+    # The pulse range uses only the samples between the chosen instants.
+    conn = dashboard_connection
+    conn.exec_driver_sql("SET LOCAL TIME ZONE 'Europe/Paris'")
+    conn.exec_driver_sql("CREATE TEMP TABLE heartrate (timestamp timestamptz, bpm integer) ON COMMIT DROP")
+    clock = ZoneInfo(zone)
+    start = datetime.combine(first, time.fromisoformat(start_time), clock)
+    days = [first + timedelta(days=offset) for offset in range(5)]
+    end = datetime.combine(days[-1], time(9), clock)
+    dash = next(d for d in loaded_dashboards if d["uid"] == "oura-heart-rate")
+    panel = next(p for p in dash["panels"] if p["id"] == 7)
+    sql = panel["targets"][0]["rawSql"].replace("$__timezone", zone)
+    sql = sql.replace("$__timeFrom()", f"'{start.isoformat()}'").replace("$__timeTo()", f"'{end.isoformat()}'")
+    sql = sql.replace("$__timeFilter(timestamp)", f"timestamp BETWEEN '{start.isoformat()}' AND '{end.isoformat()}'")
+    assert not conn.exec_driver_sql(sql).all()
+    conn.exec_driver_sql(
+        "INSERT INTO heartrate VALUES (%s, 120), (%s, 57), (%s, 73), (%s, 84), (%s, 129)",
+        (
+            start - timedelta(seconds=1),
+            start,
+            datetime.combine(days[2], time(8), clock),
+            datetime.combine(days[2], time(9), clock),
+            end + timedelta(seconds=1),
+        ),
+    )
+    rows = conn.exec_driver_sql(sql).all()
+    assert [_local_date(row[0], zone) for row in rows] == days
+    assert rows[0][0] == start
+    empty = (None, None, None)
+    assert [row[1:] for row in rows] == [(57, 57, 57), empty, (73, 78.5, 84), empty, empty]
+    assert panel["type"] == "barchart"
+    assert panel["options"]["fullHighlight"] is True
+    assert panel["options"]["tooltip"]["mode"] == "multi"
+    assert panel["fieldConfig"]["defaults"]["min"] == 0
 
 
 def test_daily_heart_rate_uses_the_dashboard_timezone(dashboard_connection, loaded_dashboards):
@@ -878,6 +937,160 @@ def test_workout_totals_keep_gaps_and_count_overlaps_once(
     assert rows == list(zip(dates, expected, strict=True))
 
 
+@pytest.mark.parametrize(("uid", "panel_id"), [("oura-activity", 5), ("oura-overview", 10)])
+@pytest.mark.parametrize("zone", ["America/Toronto", "Asia/Tokyo"])
+def test_steps_keep_empty_dates_between_measured_days(dashboard_connection, loaded_dashboards, uid, panel_id, zone):
+    db = dashboard_connection
+    db.exec_driver_sql("CREATE TEMP TABLE daily_activity (day date, steps int) ON COMMIT DROP")
+    db.exec_driver_sql("INSERT INTO daily_activity VALUES ('2026-12-31', 0), ('2027-01-03', 9996), ('2027-01-04', 15)")
+    sql = dashboard_sql(loaded_dashboards, uid, panel_id, "2026-12-31", "2027-01-03", zone)
+    assert [(_local_date(t, zone), steps) for t, steps in db.exec_driver_sql(sql)] == [
+        (date(2026, 12, 31), 0),
+        (date(2027, 1, 1), None),
+        (date(2027, 1, 2), None),
+        (date(2027, 1, 3), 9996),
+    ]
+
+
+@pytest.mark.parametrize(("panel_id", "value"), [(16, 428), (18, 45)])
+@pytest.mark.parametrize(
+    ("start", "zone"),
+    [
+        (date(2026, 12, 29), "America/Toronto"),
+        (date(2026, 3, 1), "America/Toronto"),
+        (date(2026, 10, 19), "Europe/Paris"),
+    ],
+)
+def test_single_workout_has_one_slot_per_local_date(
+    dashboard_connection, loaded_dashboards, panel_id, value, start, zone
+):
+    db = dashboard_connection
+    db.exec_driver_sql("CREATE TEMP TABLE workout (LIKE public.workout) ON COMMIT DROP")
+    dates = [start + timedelta(days=i) for i in range(30)]
+    query = dashboard_sql(loaded_dashboards, "oura-activity", panel_id, str(start), str(dates[-1]), zone)
+    assert not db.exec_driver_sql(query).all()
+    instant = datetime.combine(dates[8], time(14, 30), ZoneInfo(zone))
+    db.exec_driver_sql(
+        "INSERT INTO workout (id, day, start_datetime, end_datetime, calories) VALUES ('ski', %s, %s, %s, 428)",
+        (dates[8], instant, instant + timedelta(minutes=45)),
+    )
+    # Grafana derives a bar's width from adjacent timestamps, even when just one day has a workout.
+    rows = db.exec_driver_sql(query).all()
+    assert [(_local_date(t, zone), v) for t, v in rows] == [(day, value if day == dates[8] else None) for day in dates]
+
+
+@pytest.mark.parametrize(
+    ("zone", "start"),
+    [
+        ("America/Toronto", date(2026, 3, 6)),
+        ("America/Toronto", date(2026, 10, 30)),
+        ("Asia/Tokyo", date(2026, 12, 30)),
+    ],
+)
+def test_activity_bars_keep_a_slot_for_each_date_including_gaps(dashboard_connection, loaded_dashboards, zone, start):
+    # In Grafana's time series a missing value can borrow a nearby day's
+    # reading on hover. Category bars take both fields from the same row.
+    panels = next(d for d in loaded_dashboards if d["uid"] == "oura-activity")["panels"]
+    by_id = {p["id"]: p for p in panels}
+    db = dashboard_connection
+    db.exec_driver_sql("CREATE TEMP TABLE daily_activity (LIKE public.daily_activity) ON COMMIT DROP")
+    days = [start + timedelta(days=i) for i in range(6)]
+    db.exec_driver_sql(
+        """
+        INSERT INTO daily_activity (day, steps, average_met_minutes, score, active_calories, total_calories,
+                                    equivalent_walking_distance, target_meters, target_calories)
+        VALUES (%s, 0, 1, 0, 0, 1900, 0, 8000, 500), (%s, 9000, 2, 71, 502, 2530, 8010, NULL, 525)
+        """,
+        (days[1], days[4]),
+    )
+    for number, (first, second) in {
+        7: ((1,), (2,)),
+        9: ((0, 0), (502, 9000)),
+        10: ((1900, 0), (2530, 502)),
+        11: ((0,), (8.01,)),
+        14: ((None,), (71,)),
+        19: ((0, 500), (502, 525)),
+        20: ((0, 0, 8000), (9000, 8010, None)),
+    }.items():
+        sql = dashboard_sql(loaded_dashboards, "oura-activity", number, str(start), str(days[-1]), zone)
+        rows = db.exec_driver_sql(sql).all()
+        assert [_local_date(row[0], zone) for row in rows] == days
+        for i, row in enumerate(rows):
+            expected = {1: first, 4: second}.get(i, (None,) * len(first))
+            for value, expected_value in zip(row[1:], expected, strict=True):
+                if expected_value is None:
+                    assert value is None
+                else:
+                    assert float(value) == pytest.approx(expected_value)
+    for number in (5, 7, 9, 10, 11, 14, 16, 18, 19, 20):
+        panel = by_id[number]
+        assert panel["type"] == "barchart"
+        assert panel["fieldConfig"]["defaults"]["min"] == 0
+        # A recorded zero has no height. Hovering its slot must still work.
+        assert panel["options"]["fullHighlight"] is True
+
+
+def test_activity_snapshot_dates_and_units(dashboard_connection, loaded_dashboards):
+    db = dashboard_connection
+    db.exec_driver_sql("CREATE TEMP TABLE daily_activity (LIKE public.daily_activity) ON COMMIT DROP")
+    db.exec_driver_sql("""
+        INSERT INTO daily_activity (day, steps, score, active_calories, total_calories, equivalent_walking_distance)
+        VALUES ('2026-12-29', NULL, 88, 555, NULL, NULL), ('2026-12-31', 9996, 0, NULL, 2622, 9949),
+               ('2027-01-08', 50, 67, 0, 1001, 10)
+    """)
+    panels = next(d for d in loaded_dashboards if d["uid"] == "oura-activity")["panels"]
+    by_id = {p["id"]: p for p in panels}
+    for number, expected, day in [
+        (1, 555, "2026-12-29"),
+        (2, 9996, "2026-12-31"),
+        (3, 2622, "2026-12-31"),
+        (4, 9.949, "2026-12-31"),
+        (13, 88, "2026-12-29"),
+    ]:
+        sql = dashboard_sql(loaded_dashboards, "oura-activity", number, "2027-01-01", "2027-01-07", "America/Toronto")
+        value, label = db.exec_driver_sql(sql).one()
+        assert float(value) == pytest.approx(expected)
+        assert label == day
+        assert by_id[number]["type"] == "stat"
+        assert by_id[number]["options"]["textMode"] == "value_and_name"
+        assert by_id[number]["transformations"][0]["id"] == "rowsToFields"
+    assert by_id[2]["fieldConfig"]["defaults"]["unit"] == "locale"
+    assert by_id[4]["fieldConfig"]["defaults"]["decimals"] == 2
+    assert by_id[11]["fieldConfig"]["defaults"]["min"] == 0
+
+
+def test_context_tables_keep_dates_labels_and_unknown_durations(dashboard_connection, loaded_dashboards):
+    db = dashboard_connection
+    for name in ("session", "enhanced_tag", "tag", "rest_mode_period"):
+        db.exec_driver_sql(f"CREATE TEMP TABLE {name} (LIKE public.{name}) ON COMMIT DROP")
+    db.exec_driver_sql("""
+        INSERT INTO session (id, day, start_datetime, end_datetime)
+        SELECT i::text, '2027-01-01', t, t + (CASE WHEN i = 120 THEN -5 ELSE 5 END) * INTERVAL '1 minute'
+        FROM generate_series(1, 120) i,
+        LATERAL (SELECT TIMESTAMPTZ '2027-01-01 02:00-05' + i * INTERVAL '7 minutes') s(t);
+        INSERT INTO enhanced_tag (id, start_day, custom_name, tag_type_code) VALUES
+          ('a', '2027-01-01', ' ', 'tag_generic_alcohol'), ('b', '2027-01-02', 'Home', 'coffee');
+        INSERT INTO rest_mode_period (id, start_day, end_day) VALUES ('a', '2026-12-29', '2027-01-05')
+    """)
+
+    def run(number):
+        sql = dashboard_sql(loaded_dashboards, "oura-context", number, "2027-01-01", "2027-01-03", "America/Toronto")
+        return db.exec_driver_sql(sql).mappings().all()
+
+    sessions = run(5)
+    assert len(sessions) == 120
+    assert sessions[0]["Minutes"] is None
+    assert sessions[1]["Minutes"] == 5
+    tags = run(6)
+    # These are the two columns visible before scrolling on a phone.
+    assert list(tags[0].keys())[:2] == ["Oura day", "Label"]
+    assert {(row["Oura day"], row["Label"]) for row in tags} == {
+        ("2027-01-01", "tag_generic_alcohol"),
+        ("2027-01-02", "Home"),
+    }
+    assert run(7)[0]["Days in range"] == 3
+
+
 def test_workout_table_shows_the_local_date_across_new_year(dashboard_connection, loaded_dashboards):
     conn = dashboard_connection
     conn.exec_driver_sql("CREATE TEMP TABLE workout (LIKE public.workout) ON COMMIT DROP")
@@ -923,9 +1136,10 @@ def test_grafana_distance_target_uses_metres_and_steps_have_their_own_axis(dashb
     assert fields["defaults"]["unit"] == "lengthm"
     steps = next(item for item in fields["overrides"] if item["matcher"] == {"id": "byName", "options": "Steps"})
     options = {entry["id"]: entry["value"] for entry in steps["properties"]}
-    assert options["unit"] == "short"
+    assert options["unit"] == "locale"
+    assert options["decimals"] == 0
     assert options["custom.axisPlacement"] == "right"
-    assert options["custom.drawStyle"] == "bars"
+    assert panels[20]["type"] == "barchart"
 
     conn = dashboard_connection
     conn.exec_driver_sql("CREATE TEMP TABLE daily_activity (LIKE public.daily_activity) ON COMMIT DROP")
@@ -995,9 +1209,9 @@ def test_tag_labels_are_plain_names(dashboard_connection, loaded_dashboards):
         "INSERT INTO tag VALUES ('2026-10-01 15:00:00+00', '2026-10-01', '[\"caffeine\", \"alcohol\"]', 'after lunch')"
     )
     sql = dashboard_sql(loaded_dashboards, "oura-context", 6, "2026-10-01", "2026-10-01", "America/Toronto")
-    row = dashboard_connection.exec_driver_sql(sql).one()
+    row = dashboard_connection.exec_driver_sql(sql).mappings().one()
 
-    assert row[2] == "caffeine, alcohol"
+    assert row["Label"] == "caffeine, alcohol"
 
 
 def test_enhanced_tag_duration_overlaps_the_selected_days(dashboard_connection, loaded_dashboards):
@@ -1026,7 +1240,7 @@ def test_enhanced_tag_duration_overlaps_the_selected_days(dashboard_connection, 
         "('2026-10-03 12:00+00', '2026-10-03', '2026-10-04', 'late', NULL, NULL)"
     )
     listed = dashboard_sql(loaded_dashboards, "oura-context", 6, "2026-10-01", "2026-10-02", "America/Toronto")
-    labels = {row[2] for row in dashboard_connection.exec_driver_sql(listed).all()}
+    labels = {row["Label"] for row in dashboard_connection.exec_driver_sql(listed).mappings()}
     assert labels == {"illness", "caffeine", "sauna"}
     counted = dashboard_sql(loaded_dashboards, "oura-context", 2, "2026-10-01", "2026-10-02", "America/Toronto")
     assert int(dashboard_connection.exec_driver_sql(counted).scalar_one()) == 3
@@ -1437,9 +1651,7 @@ def test_daily_lines_break_on_missing_dates_but_allow_clock_changes(loaded_dashb
         "oura-overview": {7, 8, 15},
         "oura-sleep": {8, 12, 13, 14, 16, 17},
         "oura-readiness": {3, 5, 6, 7},
-        "oura-activity": {7, 9, 10, 11, 14, 19, 20},
         "oura-body": {7, 14},
-        "oura-heart-rate": {7},
     }
     hour_ms = 3600 * 1000
     for dashboard in loaded_dashboards:
@@ -1521,6 +1733,35 @@ def test_resilience_stops_at_the_next_local_midnight_even_across_gaps(
     assert elapsed == timedelta(hours=hours)
 
 
+def test_pulse_axis_has_extent_for_a_single_dot(dashboard_connection, loaded_dashboards):
+    conn = dashboard_connection
+    conn.exec_driver_sql("CREATE TEMP TABLE heartrate (timestamp timestamptz, source text, bpm integer) ON COMMIT DROP")
+    dashboard = next(d for d in loaded_dashboards if d["uid"] == "oura-heart-rate")
+    panel = next(p for p in dashboard["panels"] if p["id"] == 5)
+    first = "2026-11-01"
+    queries = {
+        target["refId"]: interpolate_dashboard_sql(target["rawSql"], first, first, "America/Toronto")
+        for target in panel["targets"]
+    }
+    assert not conn.exec_driver_sql(queries["B"]).all()
+    conn.exec_driver_sql(
+        "INSERT INTO heartrate VALUES ('2026-11-01 05:15Z', 'awake', 104), ('2026-11-01 05:16Z', 'awake', 105)"
+    )
+    (sample,) = conn.exec_driver_sql(queries["A"]).all()
+    assert sample[0].astimezone(timezone.utc) == datetime.fromisoformat("2026-11-01T05:15Z")
+    assert sample[1:] == ("awake", 104.5, "2026-11-01")
+    assert conn.exec_driver_sql(queries["B"]).all() == [
+        (datetime.fromisoformat("2026-11-01T04:00Z"), None),
+        (datetime.fromisoformat("2026-11-02T04:59:59.999999Z"), None),
+    ]
+    overrides = next(
+        rule["properties"] for rule in panel["fieldConfig"]["overrides"] if rule["matcher"]["options"] == "bounds"
+    )
+    props = {entry["id"]: entry["value"] for entry in overrides}
+    assert props["custom.hideFrom"]["legend"] and props["custom.hideFrom"]["tooltip"]
+    assert props["custom.fillOpacity"] == props["custom.pointStrokeWidth"] == 0
+
+
 def test_grafana_source_colors_match_the_dot_chart_and_donut(loaded_dashboards):
     from components.theme import HEART_RATE_COLORS
 
@@ -1529,12 +1770,22 @@ def test_grafana_source_colors_match_the_dot_chart_and_donut(loaded_dashboards):
         panel = next(p for p in dashboard["panels"] if p["id"] == panel_id)
         config = panel["fieldConfig"]
         palette = {
-            rule["matcher"]["options"]: rule["properties"][0]["value"]["fixedColor"] for rule in config["overrides"]
+            rule["matcher"]["options"]: prop["value"]["fixedColor"]
+            for rule in config["overrides"]
+            for prop in rule["properties"]
+            if prop["id"] == "color"
         }
         assert palette == HEART_RATE_COLORS
         if panel_id == 5:
-            assert config["defaults"]["custom"]["drawStyle"] == "points"
-            assert config["defaults"]["custom"]["spanNulls"] is False
+            # An XY dot keeps its own time even if another source has a point a pixel away.
+            assert panel["type"] == "xychart"
+            assert config["defaults"]["custom"]["show"] == "points"
+            assert panel["targets"][0]["format"] == "table"
+            assert panel["options"]["tooltip"]["mode"] == "single"
+            (transform,) = panel["transformations"]
+            assert transform["id"] == "partitionByValues"
+            assert transform["options"]["fields"] == ["metric"]
+            assert transform["filter"] == {"id": "byRefId", "options": "A"}
             assert "15-minute" in panel["description"]
         else:
             assert panel["transformations"][0]["id"] == "rowsToFields"
@@ -1558,12 +1809,16 @@ def test_pulse_dots_use_the_first_actual_sample_for_each_source_across_a_repeate
     )
     sql = dashboard_sql(loaded_dashboards, "oura-heart-rate", 5, "2026-11-01", "2026-11-03", "America/Toronto")
     rows = dashboard_connection.exec_driver_sql(sql).all()
-    assert [(t.astimezone(timezone.utc).strftime("%d %H:%M"), source, bpm) for t, source, bpm in rows] == [
+    assert [(t.astimezone(timezone.utc).strftime("%d %H:%M"), source, bpm) for t, source, bpm, _ in rows] == [
         ("01 05:04", "awake", 62),
         ("01 05:06", "workout", 90),
         ("01 06:04", "awake", 66),
         ("03 06:08", "awake", 80),
     ]
+    assert [row[3] for row in rows] == ["2026-11-01"] * 3 + ["2026-11-03"]
+    hawaii = dashboard_sql(loaded_dashboards, "oura-heart-rate", 5, "2026-11-01", "2026-11-03", "Pacific/Honolulu")
+    (later,) = dashboard_connection.exec_driver_sql(hawaii).all()
+    assert later[3] == "2026-11-02"
 
 
 @pytest.mark.parametrize("charging", [True, False, None])
@@ -1592,7 +1847,47 @@ def test_ring_single_and_missing_samples(loaded_dashboards):
     assert panels[2]["fieldConfig"]["defaults"]["noValue"] == "No data"
     status = panels[3]["fieldConfig"]["defaults"]["mappings"][0]["options"]
     assert [status[k]["text"] for k in ("-1", "0", "1")] == ["Unknown", "No", "Yes"]
-    assert panels[5]["fieldConfig"]["defaults"]["custom"]["showPoints"] == "auto"
+    assert panels[4]["fieldConfig"]["defaults"]["noValue"] == "N/A"
+    assert panels[7]["fieldConfig"]["defaults"]["noValue"] == "N/A"
+    dots = panels[5]
+    assert dots["type"] == "xychart"
+    assert dots["fieldConfig"]["defaults"]["custom"]["show"] == "points"
+    assert dots["options"]["tooltip"]["mode"] == "single"
+    for panel, suffix in ((5, " ZZ"), (6, " Z")):
+        time_options = panels[panel]["fieldConfig"]["overrides"][0]["properties"]
+        assert any(prop["id"] == "unit" and prop["value"].endswith(suffix) for prop in time_options)
+
+
+def test_battery_dates_remain_attached_to_their_own_samples_and_do_not_fill_gaps(
+    dashboard_connection, loaded_dashboards
+):
+    conn = dashboard_connection
+    conn.exec_driver_sql("SET LOCAL TIME ZONE 'Pacific/Auckland'")
+    conn.exec_driver_sql("CREATE TEMP TABLE ring_battery_level (timestamp timestamptz, level int) ON COMMIT DROP")
+    panel = next(
+        panel
+        for board in loaded_dashboards
+        if board["uid"] == "oura-ring"
+        for panel in board["panels"]
+        if panel["id"] == 5
+    )
+    queries = {
+        t["refId"]: interpolate_dashboard_sql(t["rawSql"], "2026-12-27", "2027-01-02", "America/Toronto")
+        for t in panel["targets"]
+    }
+    assert all(not conn.exec_driver_sql(sql).all() for sql in queries.values())
+    conn.exec_driver_sql(
+        "INSERT INTO ring_battery_level VALUES ('2026-12-28 04:05Z', 67), ('2027-01-02 14:00Z', 0), "
+        "('2027-01-03 05:00Z', 100)"
+    )
+    assert conn.exec_driver_sql(queries["A"]).all() == [
+        (datetime.fromisoformat("2026-12-28T04:05Z"), 67, "2026-12-27"),
+        (datetime.fromisoformat("2027-01-02T14:00Z"), 0, "2027-01-02"),
+    ]
+    assert conn.exec_driver_sql(queries["B"]).all() == [
+        (datetime.fromisoformat("2026-12-27T05:00Z"), None),
+        (datetime.fromisoformat("2027-01-03T04:59:59.999999Z"), None),
+    ]
 
 
 def test_ring_profile_uses_the_same_units_and_precision_as_streamlit(dashboard_connection, loaded_dashboards):

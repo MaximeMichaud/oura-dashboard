@@ -848,7 +848,8 @@ function canSharePoster() {
   }
 }
 function posterFile() {
-  const name = (model.demo ? "oura-demo-" : "oura-") + "sleep-poster.png";
+  const prefix = model.demo ? "oura-demo-" : "oura-";
+  const name = prefix + (el("detailed").checked ? "sleep-details.png" : "sleep-poster.png");
   // Encode at the click to keep the user gesture active, even on a busy browser.
   const png = el("print").toDataURL("image/png");
   if (!png.startsWith("data:image/png;base64,")) throw new Error("PNG unavailable");

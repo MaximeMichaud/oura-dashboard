@@ -24,22 +24,151 @@
     {
       "id": 4, "title": "Current Ring", "type": "stat", "gridPos": {"x": 18, "y": 0, "w": 6, "h": 4},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "oura-pg"}, "targets": [{"refId": "A", "format": "table", "rawSql": "SELECT CASE hardware_type WHEN 'gen1' THEN 1 WHEN 'gen2' THEN 2 WHEN 'gen2m' THEN 2 WHEN 'gen3' THEN 3 WHEN 'gen4' THEN 4 WHEN 'or5' THEN 5 END AS generation FROM ring_configuration ORDER BY set_up_at DESC NULLS LAST LIMIT 1"}],
-      "fieldConfig": {"defaults": {"mappings": [{"type": "value", "options": {"1": {"text": "Oura Ring 1"}, "2": {"text": "Oura Ring 2"}, "3": {"text": "Oura Ring 3"}, "4": {"text": "Oura Ring 4"}, "5": {"text": "Oura Ring 5"}}}], "color": {"mode": "fixed", "fixedColor": "blue"}}, "overrides": []}, "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}}
+      "fieldConfig": {"defaults": {"mappings": [{"type": "value", "options": {"1": {"text": "Oura Ring 1"}, "2": {"text": "Oura Ring 2"}, "3": {"text": "Oura Ring 3"}, "4": {"text": "Oura Ring 4"}, "5": {"text": "Oura Ring 5"}}}], "color": {"mode": "fixed", "fixedColor": "blue"}, "noValue": "N/A"}, "overrides": []}, "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}}
     },
     {
-      "id": 5, "title": "Battery Level", "type": "timeseries", "gridPos": {"x": 0, "y": 4, "w": 14, "h": 9},
-      "datasource": {"type": "grafana-postgresql-datasource", "uid": "oura-pg"}, "targets": [{"refId": "A", "format": "time_series", "rawSql": "SELECT timestamp AS time, level FROM ring_battery_level WHERE $__timeFilter(timestamp) ORDER BY timestamp"}],
-      "fieldConfig": {"defaults": {"unit": "percent", "min": 0, "max": 100, "color": {"mode": "fixed", "fixedColor": "green"}, "custom": {"drawStyle": "line", "lineWidth": 2, "showPoints": "auto"}}, "overrides": []}, "options": {"legend": {"displayMode": "hidden", "placement": "bottom", "showLegend": false}, "tooltip": {"mode": "single"}}
+      "id": 5,
+      "title": "Battery Level",
+      "type": "xychart",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 14,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "oura-pg"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawSql": "SELECT timestamp AS time, level AS \"Battery\", (timestamp AT TIME ZONE '$__timezone')::date::text AS \"Date\"\nFROM ring_battery_level WHERE $__timeFilter(timestamp) ORDER BY timestamp"
+        },
+        {
+          "refId": "B",
+          "format": "table",
+          "rawSql": "-- Empty axis bounds keep an isolated dot visible in Grafana's XY panel.\nSELECT edge AS time, NULL::double precision AS bounds\nFROM (VALUES ($__timeFrom()::timestamptz), ($__timeTo()::timestamptz)) AS edges(edge)\nWHERE EXISTS (SELECT 1 FROM ring_battery_level WHERE $__timeFilter(timestamp))\nORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "custom": {
+            "show": "points",
+            "fillOpacity": 90,
+            "pointSize": {
+              "fixed": 5
+            },
+            "pointStrokeWidth": 1,
+            "axisLabel": "Battery"
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:HH:mm:ss ZZ"
+              },
+              {
+                "id": "displayName",
+                "value": "At"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Reading time"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "bounds"
+            },
+            "properties": [
+              {
+                "id": "custom.pointSize",
+                "value": {
+                  "fixed": 0
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.pointStrokeWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "viz": false,
+                  "tooltip": true,
+                  "legend": true
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Date"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "string"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "hidden",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        },
+        "mapping": "auto",
+        "series": [
+          {
+            "x": {
+              "matcher": {
+                "id": "byType",
+                "options": "time"
+              }
+            }
+          }
+        ]
+      },
+      "description": "Each dot is a battery reading. No level is estimated between samples."
     },
     {
       "id": 6, "title": "Charging Samples", "type": "table", "gridPos": {"x": 14, "y": 4, "w": 10, "h": 9},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "oura-pg"}, "targets": [{"refId": "A", "format": "table", "rawSql": "SELECT timestamp AS \"Time\", CASE charging WHEN TRUE THEN 'Yes' WHEN FALSE THEN 'No' ELSE 'Unknown' END AS \"Charging\", CASE in_charger WHEN TRUE THEN 'Yes' WHEN FALSE THEN 'No' ELSE 'Unknown' END AS \"In charger\" FROM ring_battery_level WHERE $__timeFilter(timestamp) ORDER BY timestamp DESC"}],
-      "fieldConfig": {"defaults": {"custom": {"align": "auto"}}, "overrides": [{"matcher": {"id": "byName", "options": "Time"}, "properties": [{"id": "custom.width", "value": 159}]}, {"matcher": {"id": "byName", "options": "Charging"}, "properties": [{"id": "custom.width", "value": 79}]}, {"matcher": {"id": "byName", "options": "In charger"}, "properties": [{"id": "custom.width", "value": 86}]}]}, "options": {"showHeader": true, "cellHeight": "sm"}
+      "fieldConfig": {"defaults": {"custom": {"align": "auto"}}, "overrides": [{"matcher": {"id": "byName", "options": "Time"}, "properties": [{"id": "custom.width", "value": 202}, {"id": "unit", "value": "time:YYYY-MM-DD HH:mm:ss Z"}]}, {"matcher": {"id": "byName", "options": "Charging"}, "properties": [{"id": "custom.width", "value": 79}]}, {"matcher": {"id": "byName", "options": "In charger"}, "properties": [{"id": "custom.width", "value": 86}]}]}, "options": {"showHeader": true, "cellHeight": "sm"}
     },
     {
       "id": 7, "title": "Ring Configurations", "type": "table", "gridPos": {"x": 0, "y": 13, "w": 15, "h": 8},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "oura-pg"}, "targets": [{"refId": "A", "format": "table", "rawSql": "SELECT set_up_at AS \"Set Up\", hardware_type AS \"Hardware\", firmware_version AS \"Firmware\", design AS \"Design\", color AS \"Color\", size AS \"Size\" FROM ring_configuration ORDER BY set_up_at DESC NULLS LAST"}],
-      "fieldConfig": {"defaults": {"custom": {"align": "auto"}}, "overrides": [{"matcher": {"id": "byName", "options": "Set Up"}, "properties": [{"id": "custom.width", "value": 160}]}, {"matcher": {"id": "byName", "options": "Hardware"}, "properties": [{"id": "custom.width", "value": 86}]}, {"matcher": {"id": "byName", "options": "Firmware"}, "properties": [{"id": "custom.width", "value": 84}]}, {"matcher": {"id": "byName", "options": "Design"}, "properties": [{"id": "custom.width", "value": 92}]}, {"matcher": {"id": "byName", "options": "Color"}, "properties": [{"id": "custom.width", "value": 87}]}, {"matcher": {"id": "byName", "options": "Size"}, "properties": [{"id": "custom.width", "value": 57}]}]}, "options": {"showHeader": true, "cellHeight": "sm"}
+      "fieldConfig": {"defaults": {"custom": {"align": "auto"}, "noValue": "N/A"}, "overrides": [{"matcher": {"id": "byName", "options": "Set Up"}, "properties": [{"id": "custom.width", "value": 160}]}, {"matcher": {"id": "byName", "options": "Hardware"}, "properties": [{"id": "custom.width", "value": 86}]}, {"matcher": {"id": "byName", "options": "Firmware"}, "properties": [{"id": "custom.width", "value": 84}]}, {"matcher": {"id": "byName", "options": "Design"}, "properties": [{"id": "custom.width", "value": 92}]}, {"matcher": {"id": "byName", "options": "Color"}, "properties": [{"id": "custom.width", "value": 87}]}, {"matcher": {"id": "byName", "options": "Size"}, "properties": [{"id": "custom.width", "value": 57}]}]}, "options": {"showHeader": true, "cellHeight": "sm"}
     },
     {
       "id": 8, "title": "Profile", "type": "table", "gridPos": {"x": 15, "y": 13, "w": 9, "h": 8},

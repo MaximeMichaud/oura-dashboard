@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* Give the optional calendar poster a distinct filename, `oura-sleep-details.png`, to help you choose the right image to share.
+* In Grafana, date the Activity cards, preserve empty days between bars and keep each heart rate dot tied to its own time and source.
+* Show individual battery readings in Streamlit and Grafana. Include UTC offsets in the Grafana charging table when the clock repeats an hour.
+* In Grafana Context, show all sessions in range, flag missing times with a blank duration and count only the selected days of each rest period.
 * Keep Grafana's sleep stages, steps and readiness trend on the dates you select, including **Yesterday** and **Previous month**.
 * Show the number of measured days in each week, date the stress and bedtime cards, and keep missing readings separate from zeros in [Grafana](docs/operations.md#how-to-read-the-dashboards).
 * Choose scores and steps directly in the Oura export guide. If a file fails to open, retry from the keyboard with instructions for the files you chose.

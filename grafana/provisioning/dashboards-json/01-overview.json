@@ -574,7 +574,7 @@
     },
     {
       "id": 10,
-      "title": "Steps (30 days)",
+      "title": "Steps (up to 30 days)",
       "type": "barchart",
       "timeFrom": "30d",
       "timeShift": "$calendar_shift",
@@ -584,7 +584,7 @@
       "targets": [
         {
           "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, steps as \"Steps\" FROM daily_activity WHERE day BETWEEN GREATEST(($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date, ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date - 29) AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "WITH recorded AS (\n  SELECT day, steps FROM daily_activity\n  WHERE day BETWEEN GREATEST(($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date, ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date - 29) AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n), calendar AS (\n  SELECT first_day + i AS day\n  FROM (SELECT min(day) AS first_day, max(day) AS last_day FROM recorded) span,\n       generate_series(0, last_day - first_day) AS i\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       steps AS \"Steps\"\nFROM calendar LEFT JOIN recorded USING (day) ORDER BY day",
           "format": "time_series",
           "refId": "A"
         }
@@ -592,8 +592,8 @@
       "fieldConfig": {
         "defaults": {
           "color": {
-            "fixedColor": "#FF7F0E",
-            "mode": "fixed"
+            "mode": "fixed",
+            "fixedColor": "#80B6FF"
           },
           "custom": {
             "axisBorderShow": false,
@@ -602,7 +602,7 @@
             "axisLabel": "",
             "axisPlacement": "auto",
             "barWidthFactor": 0.7,
-            "fillOpacity": 80,
+            "fillOpacity": 72,
             "gradientMode": "none",
             "hideFrom": {
               "legend": false,
@@ -610,19 +610,34 @@
               "viz": false
             },
             "lineWidth": 1,
-            "scaleDistribution": { "type": "linear" },
-            "thresholdsStyle": { "mode": "line" }
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "thresholdsStyle": {
+              "mode": "line"
+            }
           },
-          "unit": "short",
+          "unit": "locale",
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "red", "value": null },
-              { "color": "yellow", "value": 7500 },
-              { "color": "green", "value": 10000 }
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 7500
+              },
+              {
+                "color": "green",
+                "value": 10000
+              }
             ]
           },
-          "mappings": []
+          "mappings": [],
+          "min": 0,
+          "decimals": 0
         },
         "overrides": [
           {
@@ -632,21 +647,21 @@
         ]
       },
       "options": {
-        "tooltip": { "mode": "single", "sort": "none" },
+        "tooltip": { "mode": "multi", "sort": "none" },
         "legend": {
           "displayMode": "hidden",
           "placement": "bottom",
           "showLegend": false
         },
-        "barWidth": 0.7,
-        "groupWidth": 0.7,
+        "barWidth": 0.88,
+        "groupWidth": 0.84,
         "xTickLabelRotation": -75,
-        "xTickLabelSpacing": 30,
+        "xTickLabelSpacing": 33,
         "showValue": "never",
         "stacking": "none",
         "orientation": "vertical",
         "colorByField": "",
-        "fullHighlight": false
+        "fullHighlight": true
       }
     },
     {

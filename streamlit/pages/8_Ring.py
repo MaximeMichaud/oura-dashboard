@@ -57,6 +57,8 @@ if not battery.empty:
     trace = fig.data[0]
     history = ring.charging_history(battery, trace.hovertext)
     trace.update(
+        mode="markers",
+        marker=dict(color=GREEN, size=4 if len(battery) > 500 else 7, opacity=0.85),
         customdata=history[["Charging", "In charger"]].values.tolist(),
         hovertemplate=(
             "%{hovertext}<br>Battery: %{y}%<br>Charging: %{customdata[0]}"

@@ -261,8 +261,20 @@ async function captureScrollableDashboard(page, screenshotPath) {
   return [...clippedTitles];
 }
 
-// A panel override can return plausible, recent readings for a historical range.
-// Inspect the final data frame after Grafana resolves the hidden shift variable.
+// Grafana may start the query after a quiet stretch during dashboard loading.
+// Listen before navigation and wait for the solo panel's own result.
+async function queryFrame(page, url, matches) {
+  const [response] = await Promise.all([
+    page.waitForResponse((res) => {
+      if (!res.url().includes("/api/ds/query") || res.request().method() !== "POST") return false;
+      const { queries = [], to } = res.request().postDataJSON() ?? {};
+      return queries.some((q) => q.refId === "A" && q.rawSql && matches(q.rawSql, Number(to)));
+    }),
+    page.goto(url, { waitUntil: "domcontentloaded" }),
+  ]);
+  return (await response.json())?.results?.A?.frames?.[0];
+}
+
 async function validatePastWindow(browser, uid, slug) {
   const spec = {
     "oura-overview": [10, 30],
@@ -274,25 +286,73 @@ async function validatePastWindow(browser, uid, slug) {
   const context = await browser.newContext({ timezoneId: "UTC" });
   try {
     const page = await context.newPage();
-    let latest;
-    page.on("response", (response) => {
-      if (!response.url().includes("/api/ds/query")) return;
-      const queries = response.request().postDataJSON()?.queries ?? [];
-      if (queries.some((query) => query.rawSql?.includes("GREATEST("))) latest = response;
-    });
     const range = new URLSearchParams({ panelId: String(panelId), from: "now-14d", to: "now-7d", timezone: "UTC" });
     const start = Date.now();
-    await page.goto(`${baseUrl}/d-solo/${uid}/${slug}?orgId=1&${range}`, { waitUntil: "networkidle" });
-    await page.waitForTimeout(750);
-    const frame = (await latest?.json())?.results?.A?.frames?.[0];
+    const day = 86400000;
+    // The first request can still end today. Wait for Grafana to resolve
+    // $calendar_shift, then check every returned date independently.
+    const frame = await queryFrame(page, `${baseUrl}/d-solo/${uid}/${slug}?orgId=1&${range}`, (sql, to) =>
+      sql.includes("GREATEST(") && to < start - 6 * day,
+    );
     const timeField = frame?.schema.fields.findIndex((field) => field.type === "time");
     const times = frame?.data.values[timeField];
-    const day = 86400000;
     const correct = [start, Date.now()].some((clock) => {
       const last = Math.floor(clock / day) - 7;
       return times?.length === days && times.every((t, index) => t / day === last - days + 1 + index);
     });
     if (!correct) throw new Error(`${uid} panel ${panelId}: expected ${days} days ending a week ago in UTC`);
+  } finally {
+    await context.close();
+  }
+}
+
+// A nonempty query can still produce an empty XY chart when the time axis
+// has just one instant. Isolate one seeded sample and read the rendered dot.
+async function validateSingleSample(browser, uid, slug) {
+  const pulse = uid === "oura-heart-rate";
+  if (!pulse && uid !== "oura-ring") return;
+  const context = await browser.newContext({ timezoneId: "Asia/Tokyo", viewport: viewports.mobile });
+  try {
+    const page = await context.newPage();
+    const open = (from, to) => {
+      const query = new URLSearchParams({ orgId: "1", panelId: "5", from, to, timezone: "UTC" });
+      const table = pulse ? "heartrate" : "ring_battery_level";
+      return queryFrame(page, `${baseUrl}/d-solo/${uid}/${slug}?${query}`, (sql) => sql.includes("FROM " + table));
+    };
+    const frame = await open("now-8d", "now-7d");
+    const columns = frame?.data.values;
+    const instant = columns?.[0]?.[0];
+    if (!Number.isFinite(instant)) throw new Error("Missing seeded sample");
+    // The seed places readings at least 30 minutes apart.
+    await open(String(instant - 300000), String(instant + 300000));
+    const dot = await page.waitForFunction(() => {
+      const canvas = document.querySelector(".uplot canvas");
+      const area = document.querySelector(".u-over")?.getBoundingClientRect();
+      if (!canvas || !area?.width) return;
+      const box = canvas.getBoundingClientRect();
+      const x = Math.round(area.left + area.width / 2);
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      const pixels = ctx.getImageData(x - box.left, 0, 1, canvas.height).data;
+      for (let i = 0; i < pixels.length; i += 4) {
+        const [r, g, b, alpha] = pixels.subarray(i, i + 4);
+        // Axes, text and grid lines are neutral. A source or battery dot has color.
+        if (alpha > 150 && Math.max(r, g, b) - Math.min(r, g, b) > 40) {
+          return { x, y: box.top + i / 4 + 1 };
+        }
+      }
+    }, undefined, { timeout: 10000 });
+    const { x, y } = await dot.jsonValue();
+    await page.mouse.move(x, y);
+    const iso = new Date(instant).toISOString();
+    const value = pulse ? columns[2][0].toFixed(1) + " bpm" : columns[1][0] + "%";
+    const expected = [iso.slice(0, 10), iso.slice(11, 19) + " +0000", value];
+    if (pulse) expected.push(columns[1][0]);
+    await page.waitForFunction(
+      (parts) => parts.every((part) => document.body.innerText.includes(part)),
+      expected,
+      { timeout: 5000 },
+    );
   } finally {
     await context.close();
   }
@@ -374,7 +434,10 @@ async function validateDashboard(uid) {
       }
       await context.close();
     }
-    if (seeded) await validatePastWindow(browser, uid, slug);
+    if (seeded) {
+      await validatePastWindow(browser, uid, slug);
+      await validateSingleSample(browser, uid, slug);
+    }
     console.log(`${uid}: captured ${panels.length} panels and full dashboards at desktop and mobile sizes`);
   } finally {
     await browser?.close();
