@@ -679,6 +679,17 @@ footer a {
 main {
   flex: 1;
 }
+body:has(#browser-help) :is(header nav, #welcome) {
+  display: none;
+}
+#browser-help {
+  max-width: 36rem;
+  margin: 1.5rem auto;
+}
+#browser-help :is(h1, h2) {
+  font-size: 1.3rem;
+  margin: 1.25rem 0 0.5rem;
+}
 #drop {
   position: fixed;
   inset: 16px;

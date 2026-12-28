@@ -125,7 +125,8 @@ Two details can change what you see.
   Otherwise it keeps the offsets in the XML and flags the uncertainty. These can reflect the
   time of export. A clock change or a trip can shift the hour or even the wake date.
 * **Revised nights.** Some Oura records in Health look like [two versions of the same night](https://github.com/tryVital/vital-ios/pull/389).
-  The viewer uses the latest version only when it finds continuous sequences with distinct
+  The viewer skips intervals of zero length or longer than 24 hours before comparing versions.
+  It uses the latest version only when it finds continuous sequences with distinct
   stages, similar start times and substantial overlap. It groups records by sync version or,
   if absent, a shared creation time. This is an estimate. For ambiguous records, it keeps
   the original intervals, counts overlaps once and gives awake intervals priority.
@@ -290,6 +291,10 @@ Download `oura-sleep-viewer.html` from [Releases](https://github.com/MaximeMicha
 or choose **Save offline HTML** before opening any data. Disconnect and open the saved
 `oura-sleep-viewer.html` in your browser. You can also open [the same page in a checkout](../streamlit/year/index.html)
 directly from disk. No local web server is needed.
+
+**On Android**, open the viewer and saved reports from **Downloads** with **Chrome**.
+If a file preview shows the start page instead of your nights, open that same HTML file
+in a browser with JavaScript enabled. You can stay offline.
 
 * **Opening the page** loads a single HTML file. [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)
   receives your IP address when you visit the public site. External links open only when you follow them.

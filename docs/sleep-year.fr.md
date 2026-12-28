@@ -128,7 +128,8 @@ Deux particularités de l’export peuvent modifier le résultat.
   correspondre au moment de l’export. Un changement d’heure ou un voyage peut donc déplacer
   l’heure affichée, voire le jour du réveil.
 * **Nuits corrigées.** Santé contient parfois [deux versions d’une même nuit Oura](https://github.com/tryVital/vital-ios/pull/389).
-  Le lecteur regroupe les phases par version de synchronisation ou, à défaut, par heure de création.
+  Le lecteur écarte les intervalles de durée nulle ou supérieure à 24 heures avant de comparer les versions.
+  Il regroupe les phases par version de synchronisation ou, à défaut, par heure de création.
   Il retient la dernière version uniquement si les séquences sont continues, comportent plusieurs
   phases distinctes, commencent à des heures proches et se recouvrent en grande partie.
   Cette détection reste une estimation. En cas de doute, il garde les intervalles d’origine,
@@ -308,6 +309,10 @@ Pour tout faire hors ligne, téléchargez `oura-sleep-viewer.html` depuis les
 [versions publiées](https://github.com/MaximeMichaud/oura-dashboard/releases) ou choisissez
 **Enregistrer l’outil HTML** avant d’ouvrir votre export.
 Déconnectez-vous, ouvrez `oura-sleep-viewer.html` dans un navigateur récent, puis choisissez votre fichier.
+
+**Sur Android**, ouvrez le lecteur et les bilans enregistrés avec **Chrome** depuis
+**Téléchargements**. Si un aperçu affiche l’accueil au lieu de vos nuits, ouvrez le même
+fichier HTML dans un navigateur où JavaScript est activé. Vous pouvez rester hors ligne.
 
 * La page publique est hébergée par [GitHub Pages](https://docs.github.com/fr/pages/getting-started-with-github-pages/what-is-github-pages),
   qui reçoit votre adresse IP lors de la visite. Votre navigateur traite le fichier sur votre appareil.

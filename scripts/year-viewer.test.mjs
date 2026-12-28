@@ -2008,13 +2008,19 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await chooseFile("#apple-open", "apple-file", {
         name: "private-revision.xml",
         mimeType: "application/xml",
-        buffer: Buffer.from(revisedNightXml(true)),
+        buffer: Buffer.from(revisedNightXml(true).replace("</HealthData>",
+          '<Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="Oura" ' +
+          'startDate="2024-07-10 02:30:00 -0500" endDate="2024-07-10 02:30:00 -0500" ' +
+          'value="HKCategoryValueSleepAnalysisAsleepREM">' +
+          '<MetadataEntry key="HKTimeZone" value="America/Toronto"/>' +
+          '<MetadataEntry key="HKSyncVersion" value="2"/></Record></HealthData>')),
       });
       await page.waitForSelector("#apple-source");
       await page.click("#apple-show");
       await page.waitForSelector("#results");
       assert.equal(await label("#center-value"), "7 h 30");
       assert.match(await label("#apple-report"), /Likely rewrites.*1/);
+      assert.equal(await label("#skipped"), "Rows that could not be used · 1");
       await page.click("#night-table summary");
       await page.waitForSelector("#night-table tbody small");
       assert.equal(await label("#night-table tbody th"), "2024-07-10Revised");
@@ -2031,6 +2037,22 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.waitForSelector("#apple-report");
       assert.match(await label("#apple-report"), /Réécritures probables.*1/);
       assert.doesNotMatch(await label("#apple-report"), /sans fuseau/);
+      assert.equal(await label("#skipped"), "Lignes inutilisables · 1");
+
+      const preview = await browser.newPage({ javaScriptEnabled: false, offline: true, viewport: { width: 320, height: 568 } });
+      try {
+        for (const url of [viewer.href, pathToFileURL(saved.path).href]) {
+          await preview.goto(url);
+          assert.equal(await preview.isVisible("#choose"), false);
+          const help = preview.locator("#browser-help");
+          assert.match(await help.innerText(), /Downloads.*Chrome/s);
+          assert.match(await help.innerText(), /Téléchargements.*Chrome/s);
+          const box = await help.boundingBox();
+          assert.ok(box.x >= 0 && box.x + box.width <= 320 && box.y + box.height <= 568);
+        }
+      } finally {
+        await preview.close();
+      }
       await fit(320);
     });
     await t.test("only the table is paged across years, even if only B has other years", async () => {

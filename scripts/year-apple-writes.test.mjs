@@ -69,6 +69,33 @@ test("a revised Oura night keeps the last sequence with the original local clock
   }
 });
 
+test("unusable stages do not hide complete revisions or join independent nights", () => {
+  for (const withVersion of [true, false]) {
+    const input = records(withVersion);
+    const last = input.at(-1);
+    const empty = { ...last, start: last.start + 60, end: last.start + 60 };
+    const next = input.map((s) => ({
+      ...s, start: s.start + 86400, end: s.end + 86400, created: s.created + 86400,
+    }));
+    const bridge = { ...last, start: last.start, end: last.end + 86400 };
+    for (const skipped of [[empty], [bridge], [empty, bridge]]) {
+      const { rows, revisions } = AppleWrites.select("Oura", [...input, ...skipped, ...next].reverse());
+      const result = AppleNights.collect(rows, { withFlags: true, withStages: true });
+      assert.equal(revisions, 2);
+      assert.equal(result.skipped, skipped.length);
+      assertDays(result, { revised: ["2024-07-10", "2024-07-11"] });
+      assert.deepEqual(result.nights, ["2024-07-10", "2024-07-11"].map((day) => ({
+        day, sleep: 27000, core: 7200, deep: 4500, rem: 15300, bed: 1410, wake: 420, low: null, hrv: null,
+      })));
+    }
+    // A zero-length stage cannot complete a partial correction.
+    const partial = [...input.slice(0, 4), empty];
+    const result = AppleWrites.select("Oura", partial);
+    assert.equal(result.revisions, 0);
+    assert.deepEqual(inOrder(unmarked(result.rows)), inOrder(partial));
+  }
+});
+
 test("a sync version takes precedence over a later creation date", () => {
   const recordsWithVersions = records(true);
   for (const record of recordsWithVersions.slice(0, 3)) record.created += 86400;

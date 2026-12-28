@@ -14,7 +14,7 @@ export const AppleWrites = (() => {
   // Prefer sync versions. Without them, require a common creation second for
   // each complete sequence. Never use a single newer record to erase a night.
   function replacement(group) {
-    if (group.length < 4 || group.some((row) => row.end <= row.start)) return null;
+    if (group.length < 4) return null;
     const key = group.some((s) => s.version != null) ? "version" : "created";
     const batches = new Map();
     for (const record of group) {
@@ -92,19 +92,15 @@ export const AppleWrites = (() => {
   // Copies, writes that only touch and a newer write that only adds time give the same night both ways.
   function doubtful(group) {
     const found = new Set();
-    // AppleNights cannot use the other records, so they must not link two nights or contradict one.
-    const usable = group.filter((s) => s.end > s.start && s.end - s.start <= DAY);
-    for (const rows of stretches(usable)) {
-      const writes = writesOf(rows);
-      if (writes.length < 2) continue;
-      const split = compare(writes);
-      // What a newer write leaves out of an older one, or what they share if that is less. Small steps add up.
-      const partial = ({ time, own }) => Math.min(own, time - own);
-      const left = writes.reduce((sum, write) => sum + partial(write), 0);
-      for (const write of writes) {
-        if ((split > STEP && write.contradicted > 0) || (left > STEP && partial(write) > 0))
-          for (const row of write.rows) found.add(row);
-      }
+    const writes = writesOf(group);
+    if (writes.length < 2) return found;
+    const split = compare(writes);
+    // What a newer write leaves out of an older one, or what they share if that is less. Small steps add up.
+    const partial = ({ time, own }) => Math.min(own, time - own);
+    const left = writes.reduce((sum, write) => sum + partial(write), 0);
+    for (const write of writes) {
+      if ((split > STEP && write.contradicted > 0) || (left > STEP && partial(write) > 0))
+        for (const row of write.rows) found.add(row);
     }
     return found;
   }
@@ -175,8 +171,15 @@ export const AppleWrites = (() => {
   function select(name, samples) {
     if (!isRing(name) || !samples.some((s) => s.version != null || s.created != null))
       return { rows: samples, revisions: 0 };
-    const sorted = [...samples].sort((a, b) => a.start - b.start || a.end - b.end);
+    // Keep unusable records for AppleNights' skipped count. They must not join
+    // distinct nights or prevent a complete replacement of an older sequence.
     const rows = [];
+    const sorted = [];
+    for (const sample of samples) {
+      if (sample.end > sample.start && sample.end - sample.start <= DAY) sorted.push(sample);
+      else rows.push(sample);
+    }
+    sorted.sort((a, b) => a.start - b.start || a.end - b.end);
     let revisions = 0;
     for (const group of stretches(sorted)) {
       const updated = replacement(group);
