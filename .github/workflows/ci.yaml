@@ -221,8 +221,9 @@ jobs:
       - name: Run tests with coverage
         env:
           PGTZ: ${{ matrix.timezone }}
-          # The backup suite starts its own two clusters. Run it once per push.
-          TEST_BACKUP_DOCKER: ${{ matrix.postgres == 19 && '1' || '0' }}
+          # Start a disposable cluster from the image already used by this job.
+          TEST_BACKUP_DOCKER: "1"
+          TEST_BACKUP_POSTGRES: ${{ matrix.postgres }}
         run: |
           pytest tests/ -v \
             --cov=oura_ingest \

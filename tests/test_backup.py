@@ -279,7 +279,8 @@ class Stack(Backup):
         }
 
     def docker(self, *args: str, **kwargs) -> str:
-        options = {"env": self.env, "check": True, "capture_output": True, "text": True} | kwargs
+        # Let pytest show Compose's diagnostic on failure. Only stdout carries query results.
+        options = {"env": self.env, "check": True, "stdout": subprocess.PIPE, "text": True} | kwargs
         return subprocess.run(["docker", *args], **options).stdout
 
     def sql(self, query: str, database: str = "ring_history") -> str:
@@ -307,7 +308,16 @@ class Stack(Backup):
         return self.docker("ps", "-aq", "--filter", f"name=^/oura-restore-check-.*-{self.pid}$")
 
 
-@pytest.fixture(scope="module", params=["18", "19"])
+def backup_versions():
+    version = os.getenv("TEST_BACKUP_POSTGRES")
+    if version is None:
+        return ["18", "19"]
+    if version not in {"18", "19"}:
+        raise ValueError("TEST_BACKUP_POSTGRES must be 18 or 19")
+    return [version]
+
+
+@pytest.fixture(scope="module", params=backup_versions())
 def stack(request, tmp_path_factory):
     if os.getenv("TEST_BACKUP_DOCKER") != "1":
         pytest.skip("Set TEST_BACKUP_DOCKER=1 to test backups with disposable PostgreSQL containers")

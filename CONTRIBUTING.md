@@ -179,7 +179,10 @@ for the isolated Compose database. Neither test mode connects to an Oura account
 ## Operational checks
 
 The following checks create and remove their own Docker stacks. The backup tests exercise
-PostgreSQL 18 and 19, including a damaged archive and a concurrent import. The alert test
+PostgreSQL 18 and 19, including a damaged archive and a concurrent import. To run just
+one version as in CI, set `TEST_BACKUP_POSTGRES=18` or `TEST_BACKUP_POSTGRES=19`
+alongside `TEST_BACKUP_DOCKER=1`. Each CI job reuses its PostgreSQL image for a separate
+test database with no network access. The alert test
 uses a receiver on an isolated network to check delivery, recovery, restart and removal.
 The optional Home Assistant test starts a real instance with synthetic data and checks
 permissions, freshness, a database outage and removal. It requires Linux and Docker Compose.
