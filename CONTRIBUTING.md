@@ -111,6 +111,10 @@ the printed night and pair counts against the README and both language guides. C
 `oxipng -o 3 --strip safe streamlit/year/preview.png docs/images/sleep-year.png docs/images/sleep-correlations.png`.
 Do not put a report with personal readings into `streamlit/year/`.
 
+Maintainers can run the existing CI and security checks on a release candidate by pushing
+it to `verify-main`. Check that both workflows pass on the exact commit before advancing
+`main`. A push to `verify-main` does not publish container images or update the site.
+
 For a site update, wait for CI on `main`. GitHub Pages serves the root of `gh-pages`, a subtree
 of `streamlit/year`. Inspect the candidate before publishing it. Only `.nojekyll`, `index.html`,
 `preview.png`, `oura-export/index.html` and `fr/export-oura/index.html` belong there.
