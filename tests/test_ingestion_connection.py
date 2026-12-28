@@ -300,3 +300,50 @@ def test_failed_batch_does_not_log_private_columns_or_lose_its_lock(importer, mo
         assert ingest._upsert_batch(guard, "sample_record", "day", rows) == 2
         with guard.begin():
             assert guard.scalar(text("SELECT score FROM sample_record")) == 90
+
+
+@pytest.mark.parametrize("repeated_key", [False, True], ids=["bulk", "correction"])
+def test_import_driver_preserves_fractional_readings_and_sample_gaps(importer, repeated_key):
+    from oura_ingest import ingest
+    from oura_ingest.endpoints import DAILY_READINESS_ENDPOINT, SLEEP_ENDPOINT
+
+    engine, _ = importer
+    first_day = "2026-12-31"
+    day = first_day if repeated_key else "2027-01-01"
+    stamp = "2026-12-31T03:30:00Z" if repeated_key else "2027-01-01T03:30:00Z"
+    pulse = {"interval": 300, "timestamp": stamp, "items": [62.25, None, 58.5]}
+    hrv = {"interval": 300, "timestamp": stamp, "items": [None, 34.75, 0]}
+    night = {
+        "day": day,
+        "id": day,
+        "type": "long_sleep",
+        "average_breath": 14.65,
+        "average_heart_rate": 59.375,
+        "heart_rate": pulse,
+        "hrv": hrv,
+    }
+    readiness = {"day": day, "temperature_deviation": -0.27, "temperature_trend_deviation": 0.125}
+    with db.ingestion_guard(engine) as guard:
+        for endpoint, earlier, latest in (
+            (SLEEP_ENDPOINT, dict(night, id=first_day, day=first_day, average_breath=16, heart_rate=None), night),
+            (DAILY_READINESS_ENDPOINT, {"day": first_day, "temperature_deviation": 0}, readiness),
+        ):
+            with guard.begin():
+                guard.exec_driver_sql(
+                    f"CREATE TEMP TABLE {endpoint.table} (LIKE public.{endpoint.table} INCLUDING ALL)"
+                )
+            rows = [endpoint.transform(record) for record in (earlier, latest)]
+            assert ingest._upsert(guard, endpoint.table, endpoint.pk, rows) == 2
+
+        with guard.begin():
+            saved = guard.execute(
+                text(
+                    "SELECT average_breath, average_heart_rate, heart_rate, hrv, temperature_deviation, "
+                    "temperature_trend_deviation FROM sleep JOIN daily_readiness USING (day) WHERE sleep.id = :id"
+                ),
+                {"id": day},
+            ).one()
+        assert (saved.average_breath, saved.average_heart_rate) == pytest.approx((14.65, 59.375))
+        assert (saved.temperature_deviation, saved.temperature_trend_deviation) == pytest.approx((-0.27, 0.125))
+        assert saved.heart_rate == pulse
+        assert saved.hrv == hrv
