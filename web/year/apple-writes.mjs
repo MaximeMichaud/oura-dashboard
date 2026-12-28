@@ -13,7 +13,7 @@ export const AppleWrites = (() => {
 
   // Prefer sync versions. Without them, require a common creation second for
   // each complete sequence. Never use a single newer record to erase a night.
-  function replacement(group, skipped) {
+  function replacement(group, skipped, before) {
     if (group.length < 4) return null;
     const key = group.some((s) => s.version != null) ? "version" : "created";
     const batches = new Map();
@@ -47,11 +47,38 @@ export const AppleWrites = (() => {
     // Only a missing edge that would remove recorded time matters. Ignore a
     // clearly older write. One save can span consecutive creation seconds.
     const cutoff = latest[0][key] - (key === "created" ? 1 : 0);
+    if (trimsStart && before[key](group[0].start, cutoff)) return null;
     for (const record of skipped) {
       if (record[key] != null && record[key] < cutoff) continue;
       if ((trimsStart && record.start < first) || (trimsEnd && record.start >= last)) return null;
     }
     return latest;
+  }
+
+  // Another period (for example a nap) can fall inside the 90 minutes
+  // before a rewrite. A damaged record there may apply to both periods.
+  // Starts only move forward, so keep the newest possible write in a
+  // sliding window instead of rechecking every damaged stage for each nap.
+  function beforeStart(skipped, key) {
+    const rank = (record) => record[key] ?? Infinity;
+    const recent = [];
+    let at = 0, head = 0;
+    return (start, cutoff) => {
+      const from = start - EDGE;
+      while (head < recent.length && recent[head].start < from) head++;
+      if (head && head * 2 >= recent.length) {
+        recent.splice(0, head);
+        head = 0;
+      }
+      while (at < skipped.length && skipped[at].start < start) {
+        const row = skipped[at++];
+        if (row.start < from) continue;
+        // A later start with an equal or newer write also expires later.
+        while (recent.length > head && rank(recent.at(-1)) <= rank(row)) recent.pop();
+        recent.push(row);
+      }
+      return head < recent.length && rank(recent[head]) >= cutoff;
+    };
   }
 
   // Split where nothing was recorded. Only the start of a rejected interval
@@ -63,9 +90,7 @@ export const AppleWrites = (() => {
       let end = sorted[i].end;
       const first = i++;
       while (i < sorted.length && sorted[i].start <= end) end = Math.max(end, sorted[i++].end);
-      // A missing first stage may start a little earlier than the old night.
-      // Consume each rejected start once, even across many short stretches.
-      while (at < skipped.length && skipped[at].start < start - EDGE) at++;
+      while (at < skipped.length && skipped[at].start < start) at++;
       const from = at;
       while (at < skipped.length && skipped[at].start <= end) at++;
       yield { group: sorted.slice(first, i), rejected: skipped.slice(from, at) };
@@ -199,10 +224,11 @@ export const AppleWrites = (() => {
     const rows = [...skipped];
     for (const record of rejected) skipped.push(record);
     skipped.sort((a, b) => a.start - b.start);
+    const before = { version: beforeStart(skipped, "version"), created: beforeStart(skipped, "created") };
     let revisions = 0;
     for (const stretch of stretches(sorted, skipped)) {
       const { group } = stretch;
-      const updated = replacement(group, stretch.rejected);
+      const updated = replacement(group, stretch.rejected, before);
       if (updated) {
         revisions++;
         for (const record of updated) rows.push({ ...record, write: "revised" });

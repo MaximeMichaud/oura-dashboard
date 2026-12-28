@@ -154,6 +154,30 @@ test("an unusable first or last stage can start just outside the earlier version
   assert.equal(read(before, shorter, write(second, ["core", 22.5, 22.5])).revisions, 1);
 });
 
+test("a nap cannot hide damage before the start of a rewritten night", () => {
+  const nap = write(MORNING - 40000, ["core", 20.5, 21.75]);
+  const old = write(MORNING, ["core", 22.5, 25], ["deep", 25, 26], ["rem", 26, 30.5]);
+  const fresh = write(MORNING + 600, ["core", 23.25, 25], ["deep", 25, 26], ["rem", 26, 30.5]);
+  for (const versions of [true, false]) {
+    const annotate = (rows) => versions
+      ? rows.map((s) => ({ ...s, version: s.created === MORNING ? 1 : 2 }))
+      : rows;
+    const night = [...annotate(old), ...annotate(fresh)];
+    for (const hour of [21, 21.5, 21.75, 21.75 + 1 / HOUR]) {
+      const invalid = annotate(write(MORNING + 600, ["core", hour, hour]));
+      const result = read(nap, night, invalid);
+      assert.equal(result.revisions, 0);
+      assert.deepEqual(result.sleep, { [DAY]: 9.25 });
+      assertDays(result, { uncertain: [DAY] });
+      const shorter = read(night, annotate(write(MORNING, ["core", hour, hour])), nap);
+      assert.equal(shorter.revisions, 1);
+      assert.deepEqual(shorter.sleep, { [DAY]: 8.5 });
+    }
+    const tooEarly = 21 - 1 / HOUR;
+    assert.equal(read(annotate(write(MORNING + 600, ["core", tooEarly, tooEarly])), nap, night).revisions, 1);
+  }
+});
+
 test("a damaged XML stage can prevent shortening only the same source's night", () => {
   const stamp = (hour) => "2027-01-01 " + String(hour).padStart(2, "0") + ":00:00 -0500";
   const sample = (v, from, to, stage, source = "Oura") =>
