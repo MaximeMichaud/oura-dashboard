@@ -760,7 +760,7 @@
     {
       "id": 10,
       "title": "Heart rate · $night",
-      "description": "Includes samples during recorded awake stages, even before falling asleep and after the last sleep stage. The last interval stops at the end of the session.",
+      "description": "Includes awake time at both ends of the night. The last interval stops at the end of the session. Missing and negative samples leave gaps. The Lowest HR card uses Oura’s 30-second readings and can show a different minimum.",
       "type": "trend",
       "gridPos": {
         "h": 8,
@@ -778,14 +778,14 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "WITH sr AS (\n  SELECT * FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC NULLS LAST, id LIMIT 1\n)\nSELECT (extract(epoch FROM s.sample_time) * 1000)::bigint AS \"Time\",\n       s.reading AS \"Heart Rate\"\nFROM sr,\n     sleep_phase_window(sr.bedtime_start, sr.bedtime_end, sr.sleep_phase_30_sec, sr.sleep_phase_5_min, sr.total_sleep) AS w,\n     sleep_samples(sr.heart_rate, sr.bedtime_start, '$__timezone') AS s\nWHERE s.sample_time >= w.starts_at AND s.sample_time < w.ends_at\nORDER BY 1",
+          "rawSql": "WITH sr AS (\n  SELECT * FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC NULLS LAST, id LIMIT 1\n)\nSELECT (extract(epoch FROM s.sample_time) * 1000)::bigint AS \"Time\",\n       CASE WHEN s.reading >= 0 THEN s.reading END AS \"Heart Rate\"\nFROM sr,\n     sleep_phase_window(sr.bedtime_start, sr.bedtime_end, sr.sleep_phase_30_sec, sr.sleep_phase_5_min, sr.total_sleep) AS w,\n     sleep_samples(sr.heart_rate, sr.bedtime_start, '$__timezone') AS s\nWHERE s.sample_time >= w.starts_at AND s.sample_time < w.ends_at\nORDER BY 1",
           "format": "table",
           "refId": "A"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "bpm",
+          "unit": "none",
           "color": {
             "fixedColor": "#D62728",
             "mode": "fixed"
@@ -838,6 +838,13 @@
           {
             "matcher": { "id": "byName", "options": "Time" },
             "properties": [{ "id": "unit", "value": "time:HH:mm" }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Heart Rate" },
+            "properties": [
+              { "id": "custom.axisLabel", "value": "bpm" },
+              { "id": "displayName", "value": "bpm" }
+            ]
           }
         ]
       },
@@ -860,7 +867,7 @@
     {
       "id": 11,
       "title": "HRV · $night",
-      "description": "Includes samples during recorded awake stages, even before falling asleep and after the last sleep stage. The last interval stops at the end of the session.",
+      "description": "Includes awake time at both ends of the night. The last interval stops at the end of the session. Missing and negative samples leave gaps.",
       "type": "trend",
       "gridPos": {
         "h": 8,
@@ -878,14 +885,14 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "WITH sr AS (\n  SELECT * FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC NULLS LAST, id LIMIT 1\n)\nSELECT (extract(epoch FROM s.sample_time) * 1000)::bigint AS \"Time\",\n       s.reading AS \"HRV\"\nFROM sr,\n     sleep_phase_window(sr.bedtime_start, sr.bedtime_end, sr.sleep_phase_30_sec, sr.sleep_phase_5_min, sr.total_sleep) AS w,\n     sleep_samples(sr.hrv, sr.bedtime_start, '$__timezone') AS s\nWHERE s.sample_time >= w.starts_at AND s.sample_time < w.ends_at\nORDER BY 1",
+          "rawSql": "WITH sr AS (\n  SELECT * FROM sleep WHERE type='long_sleep' AND day = '$night' ORDER BY total_sleep DESC NULLS LAST, id LIMIT 1\n)\nSELECT (extract(epoch FROM s.sample_time) * 1000)::bigint AS \"Time\",\n       CASE WHEN s.reading >= 0 THEN s.reading END AS \"HRV\"\nFROM sr,\n     sleep_phase_window(sr.bedtime_start, sr.bedtime_end, sr.sleep_phase_30_sec, sr.sleep_phase_5_min, sr.total_sleep) AS w,\n     sleep_samples(sr.hrv, sr.bedtime_start, '$__timezone') AS s\nWHERE s.sample_time >= w.starts_at AND s.sample_time < w.ends_at\nORDER BY 1",
           "format": "table",
           "refId": "A"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "ms",
+          "unit": "none",
           "color": {
             "fixedColor": "#9467BD",
             "mode": "fixed"
@@ -938,6 +945,13 @@
           {
             "matcher": { "id": "byName", "options": "Time" },
             "properties": [{ "id": "unit", "value": "time:HH:mm" }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "HRV" },
+            "properties": [
+              { "id": "custom.axisLabel", "value": "ms" },
+              { "id": "displayName", "value": "ms" }
+            ]
           }
         ]
       },

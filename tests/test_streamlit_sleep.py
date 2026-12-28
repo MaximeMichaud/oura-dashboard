@@ -203,6 +203,58 @@ def test_sleep_samples_preserve_gaps_and_only_use_recorded_values_for_stats():
     assert timeline.sample_chart({"items": [None, None]}, RED, "HR", "bpm") is None
 
 
+@pytest.mark.parametrize("reading", [HEART_RATE, HRV])
+def test_invalid_samples_leave_gaps_without_moving_the_rest_across_the_repeated_hour(reading):
+    series = {"interval": 300, "items": [58, -1, True, "57", None, float("inf"), 68, 62]}
+    session = {
+        "bedtime_start": "2026-11-01T01:55:00-04:00",
+        "sleep_phase_5_min": "41122233",
+        reading.samples: series,
+    }
+    timeline = sleep_timeline(session, "America/Toronto")
+    table = timeline.sample_table(session, reading)
+    assert table["Time"].iloc[[0, 6]].tolist() == ["01:55:00 EDT", "01:25:00 EST"]
+    assert table["Stage"].iloc[6] == "REM"
+    assert table[reading.unit].iloc[1:6].isna().all()
+    for chart in (
+        timeline.night_chart(session, reading),
+        timeline.sample_chart(series, reading.color, reading.title, reading.unit),
+    ):
+        trace = chart.data[0]
+        assert pd.isna(trace.y[1:6]).all()
+        assert list(trace.y[6:]) == [68, 62]
+        assert trace.connectgaps is False
+    summary = timeline.night_summary(session, reading)
+    assert f"Lowest 58 {reading.unit} at 01:55 EDT (Awake)" in summary
+    assert f"Mean 63 {reading.unit}" in summary
+    assert f"Highest 68 {reading.unit} at 01:25 EST (REM)" in summary
+    assert "5 of 8 samples missing" in summary
+    assert series["items"][1] == -1
+
+
+@pytest.mark.parametrize("interval", [0, -1, True, float("nan"), "30"])
+def test_invalid_sampling_intervals_do_not_produce_a_curve(interval):
+    session = {"bedtime_start": "2026-11-12T23:00:00Z", "sleep_phase_5_min": "12"}
+    session["hrv"] = {"interval": interval, "items": [58, 52]}
+    timeline = sleep_timeline(session, "UTC")
+    assert timeline.night_chart(session, HRV) is None
+    assert timeline.night_summary(session, HRV) is None
+
+
+def test_file_samples_keep_their_slots_and_distinguish_a_zero_from_a_negative_value():
+    raw = (
+        b"day;type;total_sleep_duration;bedtime_start;sleep_phase_5_min;hrv\n"
+        b'2027-01-01;long_sleep;1200;2026-12-31T23:55:00-05:00;2211;{"items":[0,-1,54.5,70],"interval":300}\n'
+    )
+    session = ExportProvider([("sleepmodel.csv", raw)]).sleep_session(date(2027, 1, 1))
+    timeline = sleep_timeline(session, "America/Toronto")
+    table = timeline.sample_table(session, HRV)
+    assert table["ms"].iloc[[0, 2, 3]].tolist() == [0, 54.5, 70]
+    assert pd.isna(table["ms"].iloc[1])
+    assert table["Time"].iloc[2] == "00:05:00 EST"
+    assert timeline.night_chart({"hrv": {"items": [-1, -2]}}, HRV) is None
+
+
 def test_analysis_details_only_include_information_reported_by_oura():
     assert not sleep_analysis_details({})
     assert not sleep_analysis_details({"sleep_algorithm_version": None, "low_battery_alert": False})
@@ -297,6 +349,15 @@ def open_night(request, monkeypatch):
         return _open_page(monkeypatch, provider, NIGHT, NIGHT)
 
     return start
+
+
+def test_nightly_low_is_separate_from_the_visible_points(open_night):
+    page = open_night(lowest_heart_rate=42, heart_rate={"interval": 300, "items": [58, -1, 62, 68]})
+    assert not page.exception
+    assert any("Lowest 58 bpm" in c.value and "Mean 63 bpm" in c.value for c in page.caption)
+    assert any("Lowest HR" in c.value and "30-second" in c.value for c in page.caption)
+    page.segmented_control[0].select("HRV").run()
+    assert not any("Lowest HR" in c.value and "30-second" in c.value for c in page.caption)
 
 
 def test_awake_edges_keep_both_peaks_and_can_be_hidden(open_night):

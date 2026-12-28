@@ -128,15 +128,15 @@ function hasIssues(issues) {
     issues.requestFailures.length ||
     issues.responseErrors.length ||
     issues.datasourceErrors.length ||
-    issues.clippedSyncFields?.length ||
+    issues.clippedLabels?.length ||
     issues.overflow
   );
 }
 
-// A scrollable table can fit the viewport and still hide its status column or cut off a name.
-async function clippedSyncFields(page) {
+// Tables and legends can scroll within a panel even if the dashboard fits the screen.
+async function clippedLabels(page, labels) {
   const clipped = [];
-  for (const label of ["daily_cardiovascular_age", "Status", "Fresh"]) {
+  for (const label of labels) {
     const visible = await page.getByText(label, { exact: true }).first().evaluateAll(([cell]) => {
       if (!cell) return false;
       const range = document.createRange();
@@ -150,7 +150,7 @@ async function clippedSyncFields(page) {
       }
       return true;
     });
-    if (!visible) clipped.push(label);
+    if (!visible) clipped.push(String(label));
   }
   return clipped;
 }
@@ -316,7 +316,13 @@ try {
         const hasNoData = bodyText.includes("No data");
         const hasError = panelError.test(bodyText);
         const issues = await consumeIssues(page, state, seeded);
-        if (seeded && key === "oura-overview:14") issues.clippedSyncFields = await clippedSyncFields(page);
+        if (seeded && key === "oura-overview:14") {
+          issues.clippedLabels = await clippedLabels(page, ["daily_cardiovascular_age", "Status", "Fresh"]);
+        }
+        if (seeded && (key === "oura-sleep:10" || key === "oura-sleep:11")) {
+          const unit = panel.id === 10 ? "bpm" : "ms";
+          issues.clippedLabels = await clippedLabels(page, [unit, /^Min: /, /^Mean: /, /^Max: /]);
+        }
 
         if (hasError || hasIssues(issues) || (hasNoData && (seeded || !allowedEmptyPanels.has(key)))) {
           failures += 1;

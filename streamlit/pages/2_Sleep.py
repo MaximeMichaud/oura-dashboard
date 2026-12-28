@@ -209,9 +209,12 @@ else:
         summary = timeline.night_summary(session, reading)
         st.plotly_chart(fig, width="stretch", config=COMPACT_TOOLBAR, alt=f"{fig.layout.title.text}. {summary}")
         st.caption(summary)
-        st.caption(
-            "Tap or hover for details. Statistics use visible samples. Oura reports the nightly summary separately."
-        )
+        note = "Tap or hover for details. Statistics use visible samples."
+        if choice == "Heart rate" and pd.notna(session.get("lowest_heart_rate")):
+            note += " Oura calculates Lowest HR from 30-second readings. The chart can show a different minimum."
+        else:
+            note += " Oura reports the nightly summary separately."
+        st.caption(note)
         with st.expander("Check individual samples", key="sleep_sample_table", on_change="rerun") as details:
             if details.open:
                 st.dataframe(timeline.sample_table(session, reading), hide_index=True, width="stretch")

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Leave gaps for negative heart rate and HRV samples in Sleep. Explain why the nightly low can differ from the chart.
 * Pick up end dates added to older multi-day tags by checking the configured tag history once a day.
 * Keep successful imports current after a time zone change, even if the new local date is earlier.
 * Flag future sync times and show each collection’s status beside its name in Grafana. An import from the future keeps the optional Home Assistant sensor from triggering.

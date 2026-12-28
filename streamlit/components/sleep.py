@@ -254,12 +254,14 @@ class SleepTimeline:
         if not isinstance(series, dict) or not isinstance(series.get("items"), list):
             return pd.DataFrame()
         interval = series.get("interval", 300)
-        if not isinstance(interval, (float, int)) or not isfinite(interval) or interval <= 0:
+        if type(interval) not in (int, float) or not isfinite(interval) or interval <= 0:
             return pd.DataFrame()
         origin = _timestamp(series.get("timestamp"), self.bedtime.tz) or self.bedtime
         items = series["items"]
         times = pd.date_range(origin, periods=len(items), freq=pd.Timedelta(seconds=interval))
-        frame = pd.DataFrame({"time": times, "value": pd.to_numeric(items, errors="coerce")})
+        # A bad sample still occupies its time slot. Never shift the next reading into an earlier stage.
+        values = [x if type(x) in (int, float) and x >= 0 and isfinite(x) else None for x in items]
+        frame = pd.DataFrame({"time": times, "value": values})
         frame = frame.loc[(times >= self.start) & (times < self.end)]
         # Segments follow each other without a gap, so the last one to start holds the sample.
         position = pd.DatetimeIndex(self.segments["start"]).searchsorted(pd.DatetimeIndex(frame["time"]), "right") - 1

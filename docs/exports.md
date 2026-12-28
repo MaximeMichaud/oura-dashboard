@@ -141,8 +141,13 @@ recorded at that instant. It may change between consecutive readings.
 * The chart uses the time zone in the sidebar. After a trip, **Sleep Schedule** may show different
   clock times because it can use the offsets recorded on the trip.
 * The chart starts at bedtime and stops at the end of the recorded stages or at the end of the
-  session, whichever comes first. A sample exactly at that end is outside the chart. A gap means a
-  reading is missing. [How the dashboards choose a stage sequence](operations.md#how-to-read-the-dashboards).
+  session, whichever comes first. A sample exactly at that end is outside the chart. Missing and
+  negative samples leave gaps. The next point keeps its own time and stage.
+  [How the dashboards choose a stage sequence](operations.md#how-to-read-the-dashboards).
+* **Lowest HR** and `lowest_heart_rate_bpm` in the night JSON use Oura’s summary of 30-second
+  readings. A chart of five-minute averages can have a different minimum.
+  [Oura’s API schema](https://cloud.ouraring.com/v2/static/json/openapi-1.44.json) describes this
+  difference under `lowest_heart_rate`.
 * If the recording starts or ends with awake time, **Hide awake time before and after sleep**
   limits the chart and table to the first through last sleep stages. Awakenings in between stay visible.
   The minimum, mean and maximum use the visible readings. Oura's summary cards and the downloaded

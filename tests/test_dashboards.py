@@ -742,6 +742,12 @@ def test_sleep_panels_stop_at_wake_even_with_a_partial_last_stage(dashboard_conn
             [(30, 51), (210, 52), (390, None), (570, 54)],
         ),
         (None, "4224", {"items": [51, 52, 53, 54]}, [(0, 51), (300, 52), (600, 53), (900, 54)]),
+        (
+            None,
+            "422224",
+            {"items": [54.5, -1, True, "57", None, 62]},
+            [(0, 54.5), (300, None), (600, None), (900, None), (1200, None), (1500, 62)],
+        ),
         ("4444", None, {"items": [51]}, []),
         ("2", None, {"items": [51], "interval": 0}, []),
         ("2", None, {"items": None}, []),
