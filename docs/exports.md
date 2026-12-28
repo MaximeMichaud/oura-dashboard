@@ -306,7 +306,9 @@ select the original CSVs for both years in Streamlit, then choose **Compare sele
 Use one viewer file per year. For a filled-in template, use a single file covering the whole period.
 
 Check that you used the same watch throughout. The viewer omits device names. Streamlit
-shows the source type and years it received and rejects a mix of Apple Health and Oura files.
+shows the source type and years it received. All years must come from the same type of
+source. You can also select annual CSVs of [nights entered by hand](sleep-year.md#enter-nights-without-a-file)
+together if you used the same device for each.
 Streamlit rounds each duration to a tenth of a minute before subtracting. The viewer compares
 seconds and needs five shared dates for a median. With a small difference, compare the CSV values
 before drawing conclusions from the rounded display.

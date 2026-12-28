@@ -127,7 +127,7 @@ def test_viewer_minutes_still_have_to_be_real_and_positive(value):
         read_minutes(_file(f"2026-07-01,{value},,,,,,apple-health", header=VIEWER))
 
 
-@pytest.mark.parametrize("source", ["demo", "unknown", "oura", ""])
+@pytest.mark.parametrize("source", ["demo", "manual", "unknown", "oura", ""])
 def test_viewer_import_does_not_mix_devices_or_synthetic_readings(source):
     with pytest.raises(CsvError, match="original CSV|synthetic nights"):
         read_minutes(_file("2026-07-01,400,,,,,,apple-health", f"2026-07-03,390,,,,,,{source}", header=VIEWER))
@@ -384,7 +384,8 @@ def test_a_missing_upload_never_leaves_the_other_year_as_a_partial_comparison(op
     assert not any(files for manager in managers for files in manager.file_storage.values())
 
 
-def test_two_watch_years_cover_one_period_across_new_year(open_page):
+@pytest.mark.parametrize(("source", "label"), [("apple-health", "Apple Health"), ("manual", "Entered by hand")])
+def test_two_watch_years_cover_one_period_across_new_year(open_page, source, label):
     first, last = date(2026, 12, 31), date(2027, 1, 2)
     sleep = _file(
         "2026-12-31,long_sleep,25200",
@@ -394,13 +395,13 @@ def test_two_watch_years_cover_one_period_across_new_year(open_page):
     )
     provider = ExportProvider([("sleepmodel.csv", sleep)])
     page = open_page(provider, mode="api", period=(first, last))
-    _select_years(page, _annual(last, 412), _annual(first, 410))
+    _select_years(page, _annual(last, 412, source), _annual(first, 410, source))
+    assert any(f"{label} · 2026, 2027" in item.value for item in _section(page).caption)
     assert not page.error and not page.file_uploader
     table = _table(page).set_index("Date")
     assert table.loc[str(first), "Difference"] == 10 and table.loc[str(last), "Difference"] == -12
     assert pd.isna(table.loc["2027-01-01", "Difference"])
     assert "2 nights on both devices · Median difference -1 min · 1 only on Oura" in _section(page).markdown[0].value
-    assert any("2026, 2027" in item.value for item in _section(page).caption)
     _button(page, "Clear comparison").click()
     _run(page)
     assert "nights" not in page.session_state["sleep_comparison"]
@@ -415,6 +416,7 @@ def test_two_watch_years_cover_one_period_across_new_year(open_page):
         (_annual("2026-07-01", 415), "one CSV per year"),
         (_annual("2026-08-01", 415), "one CSV per year"),
         (_annual("2025-07-01", source="oura"), "same source"),
+        (_annual("2025-07-01", source="manual"), "same source"),
         (_annual("2025-07-01", source="demo"), "synthetic"),
         (_file("2025-07-01,400"), "viewer"),
         (b"unreadable", "first line"),
@@ -436,6 +438,12 @@ def test_multiple_viewer_files_share_upload_limits(open_page, monkeypatch):
     _select_years(page, *pair)
     assert "rows" in page.error[0].value
     assert "nights" not in page.session_state["sleep_comparison"]
+
+
+@pytest.mark.parametrize("duration", ["0.5", "7.2", "405.5", ""])
+def test_manual_annual_files_only_contain_whole_minutes(duration):
+    with pytest.raises(CsvError, match="whole minutes"):
+        read_minutes(_annual("2026-12-31", duration, source="manual"))
 
 
 def test_viewer_source_is_visible_even_when_the_other_device_is_oura(open_page):

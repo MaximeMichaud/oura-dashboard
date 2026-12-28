@@ -387,6 +387,22 @@ test("a spreadsheet's decimal comma is read only when it cannot mean thousands",
   assert.equal(skipped, 1);
 });
 
+test("short dashboard durations are kept with a check on units, including a mixture of hours and minutes", async () => {
+  const header = "day,sleep_minutes,deep_minutes,hrv_ms,start_hh_mm,end_hh_mm\n";
+  const a = "2026-12-31,7.2,,,23:10,07:00\n";
+  const b = "2027-01-01,425,,,00:15,07:55\n";
+  for (const text of [header + a, header + a + b]) {
+    const result = await read(text);
+    assert.equal(result.checkMinutes, true);
+    assert.equal(result.nights[0].sleep, 432);
+    assert.equal(result.nights[0].bed, null);
+    assert.equal(result.nights[0].wake, null);
+    assert.equal(OuraYear.collection(result).checkMinutes, true);
+  }
+  assert.ok(!(await read(header + b)).checkMinutes);
+  assert.ok(!(await read(header + a.replace("7.2", "24.1"))).checkMinutes);
+});
+
 test("a trends file is read when its bedtimes prove that durations are seconds", async () => {
   const text = csv(
     [
@@ -439,7 +455,9 @@ test("legacy Trends Time columns must prove seconds and cannot shadow Duration c
 test("a trends file in another unit, or without bedtimes, is refused", async () => {
   const minutes = trend({ "Total Sleep Duration": 420, "Total Bedtime ": 480, "Deep Sleep Duration": 90 });
   const hours = trend({ "Total Sleep Duration": 7, "Total Bedtime ": 8, "Deep Sleep Duration": 1.5 });
-  for (const row of [minutes, hours]) {
+  const decimal = trend({ "Total Sleep Duration": 7.2, "Total Bedtime ": 8 });
+  const clock = trend({ "Total Sleep Duration": "7:12", "Total Bedtime ": "8:00" });
+  for (const row of [minutes, hours, decimal, clock]) {
     await rejects(csv([row], { delimiter: "," }), /do not match its bedtimes in seconds/);
   }
   await rejects("date,Total Sleep Duration,Average HRV\n2024-01-10,25200,42\n", /no unit/);

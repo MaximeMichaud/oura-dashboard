@@ -62,7 +62,10 @@
     <p class="formats" id="format-oura" data-fr="Choisissez ou déposez votre ZIP Oura ou votre CSV de sommeil.">Choose or drop your Oura ZIP or sleep CSV here.</p>
     <p class="formats" id="format-daily" hidden><span data-fr="ZIP décompressé ?">Already unzipped?</span> <span id="csv-set" data-fr="Dans un même dossier App Data, sélectionnez sleepmodel.csv avec un ou plusieurs des fichiers dailysleep.csv, dailyreadiness.csv et dailyactivity.csv.">From one App Data folder, select sleepmodel.csv together with any of dailysleep.csv, dailyreadiness.csv and dailyactivity.csv.</span></p>
     <button id="privacy-note" class="private"><svg aria-hidden="true"><use href="#lock"/></svg><span data-fr="Vos données restent sur cet appareil.">Your data stays on this device.</span></button>
-    <button class="apple-link" id="apple-start"><span data-fr="Ouvrir un export Apple Santé">Use an Apple Health export</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
+    <div class="other-inputs">
+     <button class="apple-link" id="quick-start"><span data-fr="Sans fichier ? Saisir mes nuits">No file? Enter my nights</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
+     <button class="apple-link" id="apple-start"><span data-fr="Ouvrir un export Apple Santé">Use an Apple Health export</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
+    </div>
    </div>
    <div class="cover" aria-hidden="true"><canvas id="art" width="640" height="640"></canvas></div>
   </div>
@@ -101,6 +104,11 @@
     <button id="export" class="secondary"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Enregistrer">Save</span></button>
     <button id="clear" class="simple" data-fr="Effacer">Clear</button>
    </div>
+  </div>
+  <p class="banner" id="check-minutes" hidden data-fr="Le CSV contient une nuit de 24 min ou moins. Vérifiez la colonne sleep_minutes. Pour 7 h 30, indiquez 450 minutes.">This CSV includes a night of 24 min or less. Check the sleep_minutes column. For 7 h 30, enter 450 minutes.</p>
+  <div class="banner" id="manual" hidden>
+   <span data-fr="Nuits saisies à la main">Entered by hand</span>
+   <button id="quick-edit" class="learn" data-fr="Modifier mes nuits">Edit my nights</button>
   </div>
   <p class="banner" id="demo" hidden data-fr="Données fictives de test. Ces nuits ne proviennent pas d’une bague.">Synthetic test data. These nights did not come from a ring.</p>
   <p class="banner" id="stored" hidden data-fr="Ce fichier contient des données personnelles. Effacer la vue ne supprime pas le fichier sur votre appareil.">This file contains personal readings. Clearing this view leaves the file on your device.</p>
@@ -245,6 +253,7 @@
    <button class="secondary" id="night-download" data-fr="Enregistrer les nuits en CSV">Save nightly readings CSV</button>
   </details>
   <details id="method"><summary data-fr="D’où viennent ces chiffres ?">How are these numbers calculated?</summary>
+   <p id="manual-method" hidden data-fr="Les durées sont celles que vous avez saisies, à la date du réveil. Les nuits laissées vides sont exclues des calculs.">Sleep durations come from your entries, dated by wake-up. Blank nights are excluded from calculations.</p>
    <p id="oura-method" data-fr="Nous retenons la plus longue nuit principale de chaque date Oura, généralement celle du réveil. Un coucher le 31 décembre peut donc figurer au 1er janvier. La durée exclut les siestes et les éveils.">We use the longest main sleep on each Oura date, usually the morning you woke up. A December 31 bedtime can appear on January 1. Naps and time awake are excluded.</p>
    <div id="apple-method" hidden>
     <p data-fr="Santé enregistre des intervalles. Nous regroupons les phases de sommeil espacées de 90 minutes ou moins. Les périodes d’éveil et les intervalles sans mesure sont exclus de la durée. Chaque seconde compte une seule fois.">Apple Health records intervals. Sleep intervals up to 90 minutes apart form one period. Time awake and gaps do not add to time asleep. Each second counts only once.</p>
@@ -274,6 +283,35 @@
  <p data-fr="Projet indépendant sans affiliation avec Oura.">An independent project, unaffiliated with Oura.</p>
  <a href="https://github.com/MaximeMichaud/oura-dashboard#keep-your-history-on-your-server" target="_blank" rel="noreferrer"><span data-fr="Héberger le tableau et synchroniser">Self-host the dashboard &amp; sync</span> <svg aria-hidden="true"><use href="#external"/></svg></a>
 </footer>
+<dialog id="quick-dialog" aria-labelledby="quick-title">
+ <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ <h2 id="quick-title" tabindex="-1" autofocus data-fr="Vos nuits">Your sleep this week</h2>
+ <p data-fr="Recopiez le temps de sommeil de votre appli à la date du réveil. Laissez les nuits inconnues vides.">Enter time asleep from your app on the day you woke up. Leave missing nights blank.</p>
+ <div class="quick-end">
+  <label for="quick-end" data-fr="Jusqu’au">Through</label>
+  <input type="date" id="quick-end" min="2000-01-14" autocomplete="off">
+ </div>
+ <div class="quick-weeks" role="group" aria-labelledby="quick-prompt">
+  <button id="quick-earlier" aria-controls="quick-rows">
+   <span class="quick-period"></span><span class="quick-bars" aria-hidden="true"></span>
+   <span><small></small><b></b></span>
+  </button>
+  <button id="quick-later" aria-controls="quick-rows">
+   <span class="quick-period"></span><span class="quick-bars" aria-hidden="true"></span>
+   <span><small></small><b></b></span>
+  </button>
+ </div>
+ <p id="quick-change" role="status"></p>
+ <h3 id="quick-prompt" data-fr="Saisissez les durées de la semaine choisie">Enter durations for the selected week</h3>
+ <div id="quick-rows"></div>
+ <p id="quick-error" role="alert" hidden></p>
+ <button id="quick-outside" class="learn" hidden></button>
+ <div class="quick-actions">
+  <button class="primary" id="quick-view"><span data-fr="Voir mon bilan">View my report</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
+  <span id="quick-count" role="status"></span>
+ </div>
+ <p class="hint" data-fr="Vos saisies restent sur cet appareil. Fermer cette fenêtre sans ouvrir le bilan annule vos modifications.">Entries stay on this device. Closing this window without viewing the report discards your edits.</p>
+</dialog>
 <dialog id="help-dialog" aria-labelledby="help-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <h2 id="help-title" data-fr="Obtenir mes données Oura">Get your Oura data</h2>
@@ -284,6 +322,7 @@
  </ol>
  <p><a id="oura-guide" href="https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data" rel="noreferrer" target="_blank"><span data-fr="Guide officiel Oura">Oura’s export guide</span> <svg aria-hidden="true"><use href="#external"/></svg></a></p>
  <p data-fr="En attendant, vous pouvez utiliser les nuits que votre bague a déjà envoyées à Santé sur votre iPhone.">While you wait, you can use nights your ring has already sent to Health on your iPhone.</p>
+ <button class="apple-link" id="quick-wait"><span data-fr="Saisir mes nuits sans fichier">Enter my nights without a file</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
  <button class="apple-link" id="waiting-health"><span data-fr="Ouvrir un export Apple Santé">Use an Apple Health export</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
  <h3 data-fr="Vous avez déjà un fichier ?">Already have a file?</h3>
  <p data-fr="Vous pouvez aussi ouvrir le CSV des nuits d’Oura Dashboard ou un ancien export Trends avec la durée du sommeil, les heures de coucher et de lever et le temps au lit.">You can also open a nightly readings CSV from Oura Dashboard, or a legacy Trends CSV with sleep duration, bedtime, wake-up and total time in bed.</p>

@@ -23,6 +23,7 @@ COLUMNS = ("day", "sleep_minutes")
 _STATE = "sleep_comparison"
 _SECTION = "sleep_comparison_section"
 _DEVICES = {"oura": "Oura", "other": "Other device"}
+_VIEWER_SOURCES = {"oura": "Oura", "apple-health": "Apple Health", "manual": "Entered by hand"}
 
 
 class CsvError(ValueError):
@@ -87,8 +88,10 @@ def _read_csv(data: bytes) -> tuple[dict[date, float], str | None, int]:
             source = cells[header.index("viewer_source")]
             if source == "demo":
                 raise CsvError("This CSV contains synthetic nights. Choose a personal sleep export.")
-            if source not in ("apple-health", "oura") or (origin and source != origin):
+            if source not in _VIEWER_SOURCES or (origin and source != origin):
                 raise CsvError("Choose one original CSV from the sleep year viewer.")
+            if source == "manual" and not re.fullmatch(r"[0-9]{1,4}", duration):
+                raise CsvError(f"Line {line} needs whole minutes from your manual entries.")
             origin = source
         lines.append(line)
         days.append(day)
@@ -131,7 +134,7 @@ def _read_uploads(uploads: list[UploadedFile]) -> tuple[dict[date, float], str |
             if origin is None:
                 raise CsvError("Choose one template, or annual CSVs from the sleep year viewer.")
             if source is not None and source != origin:
-                raise CsvError("Choose years from the same source. Apple Health and Oura cannot be combined.")
+                raise CsvError("Use the same source for all years (Oura, Apple Health or manual entries).")
             file_years = {day.year for day in readings}
             if len(file_years) != 1 or years & file_years:
                 raise CsvError("Choose one CSV per year from the sleep year viewer.")
@@ -345,7 +348,7 @@ def _show_comparison(provider, state: dict, start: date, end: date, demo: bool) 
 
     if source := state.get("source"):
         years = {day.year for day in state["nights"]}
-        label = "Apple Health" if source == "apple-health" else "Oura"
+        label = _VIEWER_SOURCES[source]
         st.caption(f"Other device · {label} · {', '.join(map(str, sorted(years)))}")
         if source == "oura" and not demo:
             st.warning("The other file also comes from Oura. Check that you are comparing two different devices.")

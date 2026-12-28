@@ -24,6 +24,25 @@ Sur Android, utilisez le ZIP du portail Oura. La
 [sauvegarde Health Connect](https://support.google.com/android/answer/15323271?hl=fr)
 sert au transfert des données entre appareils Android. Le lecteur laisse cette base de données fermée.
 
+## Saisir mes nuits sans fichier
+
+[Recopiez vos nuits](https://maximemichaud.github.io/oura-dashboard/?lang=fr#enter-nights)
+en attendant le ZIP. La durée de sommeil indiquée dans votre appli suffit.
+
+1. Sous **Jusqu’au**, choisissez la dernière date de réveil. Chaque bouton couvre sept jours.
+2. Choisissez une semaine. Pour chaque matin mesuré, indiquez les heures et les minutes
+   de sommeil, sans le temps passé au lit à l’état éveillé. Pour sept heures pile, saisissez
+   `7` et `00`. Vous pouvez aussi coller `7 h 05` dans une case. Si la durée est inconnue,
+   laissez les deux cases vides.
+3. Choisissez **Voir mon bilan** pour garder vos saisies dans cet onglet. Une nuit suffit.
+   Dès cinq nuits par semaine, **Deux semaines** compare les médianes, même si une semaine
+   commence en décembre et se termine en janvier.
+
+Choisissez **Modifier mes nuits** pour ajouter ou corriger une durée. Changer la date de fin
+conserve les autres nuits. Enregistrez le bilan HTML privé pour reprendre la saisie plus tard.
+Le CSV ne contient que l’année choisie. Le lecteur distingue vos saisies des relevés importés.
+Enregistrez le bilan avant de l’effacer pour ouvrir le ZIP Oura.
+
 ## Ajouter les scores et les pas
 
 **Est-ce que je dors plus après avoir beaucoup marché ?** Cochez **Lire aussi les scores et les pas**
@@ -292,7 +311,10 @@ utiliser les flèches pour avancer jour par jour ou ouvrir le tableau **Consulte
 
 Chaque CSV peut peser jusqu’à 64 Mio. En cas de ZIP protégé, de ZIP64 ou de format non pris en
 charge, décompressez le ZIP et [choisissez les CSV d’origine](#ajouter-les-scores-et-les-pas).
-Un tableur peut modifier les dates ou les unités.
+Un tableur peut modifier les dates ou les unités. Pour 7 h 12 de sommeil, il faut `432` dans
+`sleep_minutes`, ou `25920` secondes dans l’export Oura d’origine. Conservez `viewer_source`
+dans un CSV annuel du lecteur. Sans cette colonne, les horaires `start_hh_mm` et `end_hh_mm`
+sont ignorés.
 Les [formats acceptés](sleep-year.md#other-formats-and-troubleshooting) incluent aussi le CSV des nuits du
 tableau de bord et certains anciens fichiers Trends. Les colonnes `Total Sleep Time` et
 `Deep Sleep Time` sont acceptées si les heures confirment que les durées sont en secondes.

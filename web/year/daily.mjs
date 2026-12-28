@@ -25,7 +25,7 @@ export const DailyReadings = (() => {
   }
 
   async function attach(payload, open, records) {
-    if (payload.source === "apple-health" || payload.source === "demo") return;
+    if (["apple-health", "demo", "manual"].includes(payload.source)) return;
     if (!open || payload.source !== "membership") {
       if (!any(payload.nights)) payload.needsZip = true;
       return;

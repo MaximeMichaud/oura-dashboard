@@ -67,6 +67,8 @@ export const OuraYear = (() => {
             night[key] = value;
         }
       }
+      if (data.source === "manual" && (sleep % 60 || metrics.slice(1).some((key) => night[key] != null)))
+        throw new Error("Each manual entry needs a date and whole minutes asleep.");
       days.set(day, night);
       const year = Number(day.slice(0, 4));
       if (!byYear.has(year)) byYear.set(year, []);
@@ -74,6 +76,15 @@ export const OuraYear = (() => {
     }
     if (!days.size) throw new Error("No main sleep with a recorded duration was found.");
     const years = [...byYear.keys()].sort((a, b) => b - a);
+    const end = data.view?.weekEnd;
+    const weekEnd =
+      data.source === "manual" &&
+      typeof end === "string" &&
+      /^\d{4}-\d{2}-\d{2}$/.test(end) &&
+      end >= "2000-01-14" && end <= "2100-12-31" &&
+      Number.isFinite(Date.parse(end)) && iso(Date.parse(end)) === end
+        ? end
+        : null;
     const count = (n) => (Number.isSafeInteger(n) && n > 0 ? n : 0);
     const daily = {};
     for (const key of dailyKeys) {
@@ -97,6 +108,9 @@ export const OuraYear = (() => {
       daily: Object.keys(daily).length ? daily : null,
       needsZip: data.needsZip === true && data.source !== "apple-health",
       demo: data.source === "demo",
+      manual: data.source === "manual",
+      weekEnd,
+      checkMinutes: data.source === "dashboard" && data.checkMinutes === true,
       device: data.source === "apple-health" && ["ring", "watch"].includes(data.device) ? data.device : "unknown",
       skipped: count(data.skipped),
       partialImport: data.source === "dashboard" && data.partialImport === true,

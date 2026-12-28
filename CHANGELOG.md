@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* [Enter time asleep](https://maximemichaud.github.io/oura-dashboard/#enter-nights) while you wait for your Oura export. Compare two weeks, save a private report and reopen it to add nights.
+
 * Keep the Oura date in Grafana's daily tooltips even when the browser and PostgreSQL disagree about a local clock change.
 
 * Compare two devices across New Year with **All years**. The offline viewer flags nights outside the selected year and includes the full comparison in the CSV.

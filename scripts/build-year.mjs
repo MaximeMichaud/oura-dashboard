@@ -16,6 +16,7 @@ const modules = [
   "apple-nights.mjs",
   "apple-import.mjs",
   "summary.mjs",
+  "quick.mjs",
   "paired-plot.mjs",
   "relations.mjs",
   "relation-view.mjs",

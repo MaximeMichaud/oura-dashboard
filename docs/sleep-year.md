@@ -29,6 +29,24 @@ On Android, use the ZIP from Oura Membership Hub. The
 [Health Connect backup](https://support.google.com/android/answer/15323271?hl=en)
 is a different format used to transfer records between Android devices. The viewer leaves that database unopened.
 
+## Enter nights without a file
+
+[Enter your nights](https://maximemichaud.github.io/oura-dashboard/#enter-nights) while
+you wait for the ZIP. You only need the time asleep shown in your app.
+
+1. Choose the last wake-up date under **Through**. The two buttons each cover seven days.
+2. Pick a week. Enter hours and minutes for each morning you have a reading for.
+   For exactly seven hours, enter `7` and `00`. You can also paste `7:05` into a field.
+   Leave both boxes blank for a missing night. Use time asleep, excluding time awake in bed.
+3. Select **View my report** to keep your edits in this tab. You can start with one night.
+   With at least five entries in each week, **Two weeks** compares the medians, even if
+   one week starts in December and ends in January.
+
+Use **Edit my nights** to add or correct a reading. Changing the end date keeps earlier
+entries. Save the private HTML report to pick up where you left off. A CSV contains only
+the selected year. The viewer identifies these nights as manual entries and keeps them
+separate from imports. Save your report before clearing it to open your Oura ZIP.
+
 ## Add scores and steps
 
 **Did you sleep longer on nights after more walking?** Check **Include scores and steps**
@@ -310,6 +328,11 @@ A report from a test installation is marked as synthetic.
 | Membership Hub | One ZIP or the original `sleepmodel.csv` with [optional daily CSVs](#add-scores-and-steps). The sleep file needs `day`, `type` and `total_sleep_duration` in seconds. |
 | Oura Dashboard | **See dates and download readings** → **Download nightly readings CSV** on the home page or `./oura export nights`. The CSV needs `day`, `sleep_minutes`, `deep_minutes` and `hrv_ms`. |
 | Legacy Oura Trends | A daily CSV with `Date`, `Total Sleep Duration`, `Total Bedtime`, `Bedtime Start` and `Bedtime End`. Older `Total Sleep Time` and `Deep Sleep Time` headers also work. Times must confirm durations in seconds. |
+
+Keep the viewer’s `viewer_source` column when you reopen an annual CSV. It tells the viewer
+how to interpret the clock columns. Without it, `start_hh_mm` and `end_hh_mm` are ignored.
+If a sleep duration looks unusually short, check the units. For example, 7 h 12 is
+`432` in `sleep_minutes`, or `25920` seconds in an original Oura export.
 
 Use the original UTF-8 files. Each CSV can be up to 64 MiB. For ZIP64, encrypted,
 multipart or unsupported archives, extract the ZIP first. Select one copy of each file

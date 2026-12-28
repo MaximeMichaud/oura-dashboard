@@ -146,9 +146,13 @@ export const SourceView = ({ el, put, node, t, download, choose }) => {
     };
     el("source-caveat").hidden = !(current.apple || second.device !== "csv");
     el("device-caveat").hidden = !el("source-caveat").hidden;
-    const labelA = current.apple ? origin(current.device) : t("Oura file", "Fichier Oura");
+    const labelA = current.manual
+      ? t("Your entries", "Votre saisie")
+      : current.apple
+        ? origin(current.device)
+        : t("Oura file", "Fichier Oura");
     put("source-labels", "A · " + labelA + "    /    B · " + origin(second.device));
-    el("source-same-ring").hidden = second.device !== "ring" || (current.apple && current.device !== "ring");
+    el("source-same-ring").hidden = current.manual || second.device !== "ring" || (current.apple && current.device !== "ring");
     const unit = (n, signed) => {
       if (n == null) return "–";
       const minutes = Math.floor(Math.abs(n) / 60);
@@ -236,6 +240,7 @@ export const SourceView = ({ el, put, node, t, download, choose }) => {
 
   function update(primary, selected, format) {
     const selection = year === selected ? period.value : "-1";
+    if (second && primary !== current) Object.assign(second, sharedDates(primary, second.nights));
     current = primary;
     year = selected;
     fmt = format;
@@ -258,8 +263,21 @@ export const SourceView = ({ el, put, node, t, download, choose }) => {
       if (current.years.length > 1 || second.nights.some((n) => !n.day.startsWith(year + "-")))
         period.add(new Option(t("All years", "Toutes les années"), "all"));
       period.value = selection || "-1";
+      if (!period.value) period.value = "-1";
     } else put("source-labels", "");
     paint();
+  }
+
+  function sharedDates(primary, nights) {
+    const counts = new Map(primary.years.map((y) => [y, 0]));
+    for (const { day } of nights) {
+      if (!primary.days.has(day)) continue;
+      const y = Number(day.slice(0, 4));
+      counts.set(y, counts.get(y) + 1);
+    }
+    const best = [...counts].sort((a, b) => b[1] - a[1])[0];
+    const shared = [...counts.values()].reduce((total, value) => total + value, 0);
+    return { best, shared };
   }
 
   function add(report) {
@@ -267,15 +285,7 @@ export const SourceView = ({ el, put, node, t, download, choose }) => {
     resetInput();
     const { zoned, revisions, overlaps, overlapDays, revisedDays, uncertainDays, device } = report;
     const nights = report.nights.map(({ day, sleep }) => ({ day, sleep }));
-    const counts = new Map(current.years.map((y) => [y, 0]));
-    for (const { day } of nights) {
-      if (!current.days.has(day)) continue;
-      const y = Number(day.slice(0, 4));
-      counts.set(y, counts.get(y) + 1);
-    }
-    const best = [...counts].sort((a, b) => b[1] - a[1])[0];
-    const shared = [...counts.values()].reduce((total, value) => total + value, 0);
-    second = { zoned, revisions, overlaps, overlapDays, revisedDays, uncertainDays, device, nights, best, shared };
+    second = { zoned, revisions, overlaps, overlapDays, revisedDays, uncertainDays, device, nights, ...sharedDates(current, nights) };
     update(current, year, fmt);
     show();
     paint();

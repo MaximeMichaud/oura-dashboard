@@ -94,13 +94,19 @@ export const OuraRecords = (() => {
       for (const [name, index] of Object.entries(columns)) row[name] = present(cells[index]);
       if ("provenance" in row) {
         provenance ??= row.provenance;
-        if (!["oura", "apple-health", "demo"].includes(provenance) || row.provenance !== provenance)
+        if (!["oura", "apple-health", "demo", "manual"].includes(provenance) || row.provenance !== provenance)
           throw new Error(MALFORMED);
       }
 
+      if (provenance === "manual") {
+        // Hand-entered nights have only a date and a duration in whole minutes.
+        const minutes = row.sleep ?? "";
+        const extra = ["deep", "hrv", "low", "fromClock", "toClock", ...Object.keys(dailyColumns)];
+        if (!/^\d{1,4}$/.test(minutes) || extra.some((key) => row[key] != null)) throw new Error(MALFORMED);
+      }
       const night = holdsNight(row, format.source) ? measure(row, format.source, delimiter) : null;
       if (repeated(seen, row, night, format.source) || !night) continue;
-      if (format.source === "trends" && night.sleep !== null && !provesSeconds(night)) {
+      if (format.source === "trends" && row.sleep !== null && (!night.sleep || !provesSeconds(night))) {
         unproven += 1;
         night.sleep = null;
       }
@@ -126,6 +132,8 @@ export const OuraRecords = (() => {
     // Older Streamlit downloads identify synthetic records only in the filename.
     if (!provenance && source === "dashboard" && /^oura-demo-nightly-readings\b/i.test(blob.name))
       result.source = "demo";
+    if (result.source === "dashboard" && result.nights.some((row) => row.sleep <= 24 * 60))
+      result.checkMinutes = true;
     if (source === "apple-health") result.fromCsv = true;
     return result;
   }
@@ -373,7 +381,7 @@ export const OuraRecords = (() => {
   // Export the validated primary nights, never dates from the comparison source.
   // Four decimals of a minute preserve each whole second on reimport.
   function csv(model, year) {
-    const source = model.demo ? "demo" : model.apple ? "apple-health" : "oura";
+    const source = model.demo ? "demo" : model.apple ? "apple-health" : model.manual ? "manual" : "oura";
     const minutes = (s) => (s == null ? "" : Number((s / 60).toFixed(4)));
     const pad = (n) => String(Math.floor(n)).padStart(2, "0");
     const clock = (m) => (m == null ? "" : pad(m / 60) + ":" + pad(m % 60));

@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IAgACeozW0+h0hGrLMcAU7dPIQLhOqyQO/6W54kUL08='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YA8SspRivY5+jjSti+OZ23I0VUagRdQysf71VxMa4l0='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare nights, explore HRV correlations and save a CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -368,6 +368,183 @@ footer svg {
 .apple-link svg {
   width: 1em;
   flex-shrink: 0;
+}
+.other-inputs,
+.quick-actions,
+.quick-end,
+#manual {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 20px;
+}
+.quick-end,
+.quick-actions,
+#manual {
+  justify-content: space-between;
+  gap: 8px;
+}
+#manual {
+  padding-block: 3px;
+}
+#quick-dialog {
+  width: 490px;
+  max-width: 95vw;
+  padding: 20px clamp(14px, 4vw, 25px);
+  font-variant-numeric: tabular-nums;
+}
+#quick-dialog p {
+  font-size: 0.9rem;
+  margin: 6px 0 12px;
+  line-height: 1.45;
+}
+#quick-dialog .hint {
+  color: var(--sub);
+  font-size: 0.81rem;
+  margin: 10px 0 0;
+}
+.quick-end {
+  color: var(--sub);
+  font-size: 0.91rem;
+  margin: 12px 0;
+}
+#quick-end {
+  font-size: 1rem;
+  color: var(--ink);
+  min-width: 0;
+  max-width: 100%;
+}
+.quick-weeks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.9rem), 1fr));
+  gap: 9px;
+}
+.quick-weeks button {
+  --bar: #b9b2ff;
+  border-radius: 14px;
+  border: 1px solid #415866;
+  background: var(--bg);
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 3;
+  align-items: start;
+  padding: 11px;
+  text-align: left;
+  justify-content: stretch;
+  gap: 6px;
+  font-weight: 480;
+}
+#quick-later {
+  --bar: var(--mint);
+}
+.quick-weeks button[aria-pressed="true"] {
+  border-color: var(--bar);
+  box-shadow: inset 0 0 0 1px var(--bar);
+  background: var(--picked);
+}
+.quick-weeks .quick-period {
+  color: var(--sub);
+  font-size: 0.83rem;
+  text-wrap: balance;
+}
+.quick-weeks b {
+  text-wrap: balance;
+  color: var(--bar);
+  font-size: 1.11rem;
+  font-weight: 600;
+}
+.quick-weeks small {
+  display: block;
+  color: var(--sub);
+  font-size: 0.82rem;
+}
+.quick-bars {
+  display: flex;
+  height: 36px;
+  gap: 5px;
+  align-items: end;
+}
+.quick-bars i {
+  flex: 1;
+  background: var(--bar);
+  min-height: 3px;
+  border-radius: 3px 3px 0 0;
+}
+.quick-bars i:not([style]) {
+  background: #49616f;
+  min-height: 1px;
+}
+#quick-dialog #quick-change {
+  font-size: 0.85rem;
+  color: var(--sub);
+  margin: 9px 0;
+}
+#quick-prompt {
+  margin: 15px 0 6px;
+  font-size: 0.94rem;
+  font-weight: 560;
+}
+#quick-rows > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 3px 0;
+  border-top: 1px solid var(--line);
+}
+#quick-rows time {
+  font-size: 0.93rem;
+}
+#quick-rows > div > div {
+  max-width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 3.2em) auto minmax(0, 3.2em) auto;
+  align-items: center;
+  gap: 8px;
+}
+#quick-rows span {
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+#quick-rows input {
+  text-align: center;
+  min-height: 40px;
+  min-width: 0;
+  font-size: 1rem;
+  border-radius: 9px;
+  border: 1px solid #48606d;
+  background: var(--bg);
+}
+#quick-rows [aria-invalid="true"] {
+  border-color: #ffb89b;
+}
+#quick-dialog #quick-error {
+  flex-basis: 100%;
+  color: #ffd0b8;
+}
+.quick-actions {
+  margin-top: 9px;
+}
+.quick-actions .primary {
+  margin-top: 0;
+}
+#quick-count {
+  color: var(--sub);
+}
+@media (max-width: 370px) {
+  #quick-rows > div > div {
+    gap: 5px;
+    grid-template-columns: minmax(0, 2.7em) auto minmax(0, 2.7em) auto;
+  }
+}
+@media (forced-colors: active) {
+  .quick-weeks button[aria-pressed="true"] {
+    border: 3px solid Highlight;
+  }
+  .quick-bars i[style] {
+    border: 2px solid CanvasText;
+  }
 }
 .more {
   border-block: 1px solid var(--line);
@@ -1954,7 +2131,10 @@ th {
     <p class="formats" id="format-oura" data-fr="Choisissez ou déposez votre ZIP Oura ou votre CSV de sommeil.">Choose or drop your Oura ZIP or sleep CSV here.</p>
     <p class="formats" id="format-daily" hidden><span data-fr="ZIP décompressé ?">Already unzipped?</span> <span id="csv-set" data-fr="Dans un même dossier App Data, sélectionnez sleepmodel.csv avec un ou plusieurs des fichiers dailysleep.csv, dailyreadiness.csv et dailyactivity.csv.">From one App Data folder, select sleepmodel.csv together with any of dailysleep.csv, dailyreadiness.csv and dailyactivity.csv.</span></p>
     <button id="privacy-note" class="private"><svg aria-hidden="true"><use href="#lock"/></svg><span data-fr="Vos données restent sur cet appareil.">Your data stays on this device.</span></button>
-    <button class="apple-link" id="apple-start"><span data-fr="Ouvrir un export Apple Santé">Use an Apple Health export</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
+    <div class="other-inputs">
+     <button class="apple-link" id="quick-start"><span data-fr="Sans fichier ? Saisir mes nuits">No file? Enter my nights</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
+     <button class="apple-link" id="apple-start"><span data-fr="Ouvrir un export Apple Santé">Use an Apple Health export</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
+    </div>
    </div>
    <div class="cover" aria-hidden="true"><canvas id="art" width="640" height="640"></canvas></div>
   </div>
@@ -1993,6 +2173,11 @@ th {
     <button id="export" class="secondary"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Enregistrer">Save</span></button>
     <button id="clear" class="simple" data-fr="Effacer">Clear</button>
    </div>
+  </div>
+  <p class="banner" id="check-minutes" hidden data-fr="Le CSV contient une nuit de 24 min ou moins. Vérifiez la colonne sleep_minutes. Pour 7 h 30, indiquez 450 minutes.">This CSV includes a night of 24 min or less. Check the sleep_minutes column. For 7 h 30, enter 450 minutes.</p>
+  <div class="banner" id="manual" hidden>
+   <span data-fr="Nuits saisies à la main">Entered by hand</span>
+   <button id="quick-edit" class="learn" data-fr="Modifier mes nuits">Edit my nights</button>
   </div>
   <p class="banner" id="demo" hidden data-fr="Données fictives de test. Ces nuits ne proviennent pas d’une bague.">Synthetic test data. These nights did not come from a ring.</p>
   <p class="banner" id="stored" hidden data-fr="Ce fichier contient des données personnelles. Effacer la vue ne supprime pas le fichier sur votre appareil.">This file contains personal readings. Clearing this view leaves the file on your device.</p>
@@ -2137,6 +2322,7 @@ th {
    <button class="secondary" id="night-download" data-fr="Enregistrer les nuits en CSV">Save nightly readings CSV</button>
   </details>
   <details id="method"><summary data-fr="D’où viennent ces chiffres ?">How are these numbers calculated?</summary>
+   <p id="manual-method" hidden data-fr="Les durées sont celles que vous avez saisies, à la date du réveil. Les nuits laissées vides sont exclues des calculs.">Sleep durations come from your entries, dated by wake-up. Blank nights are excluded from calculations.</p>
    <p id="oura-method" data-fr="Nous retenons la plus longue nuit principale de chaque date Oura, généralement celle du réveil. Un coucher le 31 décembre peut donc figurer au 1er janvier. La durée exclut les siestes et les éveils.">We use the longest main sleep on each Oura date, usually the morning you woke up. A December 31 bedtime can appear on January 1. Naps and time awake are excluded.</p>
    <div id="apple-method" hidden>
     <p data-fr="Santé enregistre des intervalles. Nous regroupons les phases de sommeil espacées de 90 minutes ou moins. Les périodes d’éveil et les intervalles sans mesure sont exclus de la durée. Chaque seconde compte une seule fois.">Apple Health records intervals. Sleep intervals up to 90 minutes apart form one period. Time awake and gaps do not add to time asleep. Each second counts only once.</p>
@@ -2166,6 +2352,35 @@ th {
  <p data-fr="Projet indépendant sans affiliation avec Oura.">An independent project, unaffiliated with Oura.</p>
  <a href="https://github.com/MaximeMichaud/oura-dashboard#keep-your-history-on-your-server" target="_blank" rel="noreferrer"><span data-fr="Héberger le tableau et synchroniser">Self-host the dashboard &amp; sync</span> <svg aria-hidden="true"><use href="#external"/></svg></a>
 </footer>
+<dialog id="quick-dialog" aria-labelledby="quick-title">
+ <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ <h2 id="quick-title" tabindex="-1" autofocus data-fr="Vos nuits">Your sleep this week</h2>
+ <p data-fr="Recopiez le temps de sommeil de votre appli à la date du réveil. Laissez les nuits inconnues vides.">Enter time asleep from your app on the day you woke up. Leave missing nights blank.</p>
+ <div class="quick-end">
+  <label for="quick-end" data-fr="Jusqu’au">Through</label>
+  <input type="date" id="quick-end" min="2000-01-14" autocomplete="off">
+ </div>
+ <div class="quick-weeks" role="group" aria-labelledby="quick-prompt">
+  <button id="quick-earlier" aria-controls="quick-rows">
+   <span class="quick-period"></span><span class="quick-bars" aria-hidden="true"></span>
+   <span><small></small><b></b></span>
+  </button>
+  <button id="quick-later" aria-controls="quick-rows">
+   <span class="quick-period"></span><span class="quick-bars" aria-hidden="true"></span>
+   <span><small></small><b></b></span>
+  </button>
+ </div>
+ <p id="quick-change" role="status"></p>
+ <h3 id="quick-prompt" data-fr="Saisissez les durées de la semaine choisie">Enter durations for the selected week</h3>
+ <div id="quick-rows"></div>
+ <p id="quick-error" role="alert" hidden></p>
+ <button id="quick-outside" class="learn" hidden></button>
+ <div class="quick-actions">
+  <button class="primary" id="quick-view"><span data-fr="Voir mon bilan">View my report</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
+  <span id="quick-count" role="status"></span>
+ </div>
+ <p class="hint" data-fr="Vos saisies restent sur cet appareil. Fermer cette fenêtre sans ouvrir le bilan annule vos modifications.">Entries stay on this device. Closing this window without viewing the report discards your edits.</p>
+</dialog>
 <dialog id="help-dialog" aria-labelledby="help-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <h2 id="help-title" data-fr="Obtenir mes données Oura">Get your Oura data</h2>
@@ -2176,6 +2391,7 @@ th {
  </ol>
  <p><a id="oura-guide" href="https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data" rel="noreferrer" target="_blank"><span data-fr="Guide officiel Oura">Oura’s export guide</span> <svg aria-hidden="true"><use href="#external"/></svg></a></p>
  <p data-fr="En attendant, vous pouvez utiliser les nuits que votre bague a déjà envoyées à Santé sur votre iPhone.">While you wait, you can use nights your ring has already sent to Health on your iPhone.</p>
+ <button class="apple-link" id="quick-wait"><span data-fr="Saisir mes nuits sans fichier">Enter my nights without a file</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
  <button class="apple-link" id="waiting-health"><span data-fr="Ouvrir un export Apple Santé">Use an Apple Health export</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
  <h3 data-fr="Vous avez déjà un fichier ?">Already have a file?</h3>
  <p data-fr="Vous pouvez aussi ouvrir le CSV des nuits d’Oura Dashboard ou un ancien export Trends avec la durée du sommeil, les heures de coucher et de lever et le temps au lit.">You can also open a nightly readings CSV from Oura Dashboard, or a legacy Trends CSV with sleep duration, bedtime, wake-up and total time in bed.</p>
@@ -2652,13 +2868,19 @@ const OuraRecords = (() => {
       for (const [name, index] of Object.entries(columns)) row[name] = present(cells[index]);
       if ("provenance" in row) {
         provenance ??= row.provenance;
-        if (!["oura", "apple-health", "demo"].includes(provenance) || row.provenance !== provenance)
+        if (!["oura", "apple-health", "demo", "manual"].includes(provenance) || row.provenance !== provenance)
           throw new Error(MALFORMED);
       }
 
+      if (provenance === "manual") {
+        // Hand-entered nights have only a date and a duration in whole minutes.
+        const minutes = row.sleep ?? "";
+        const extra = ["deep", "hrv", "low", "fromClock", "toClock", ...Object.keys(dailyColumns)];
+        if (!/^\d{1,4}$/.test(minutes) || extra.some((key) => row[key] != null)) throw new Error(MALFORMED);
+      }
       const night = holdsNight(row, format.source) ? measure(row, format.source, delimiter) : null;
       if (repeated(seen, row, night, format.source) || !night) continue;
-      if (format.source === "trends" && night.sleep !== null && !provesSeconds(night)) {
+      if (format.source === "trends" && row.sleep !== null && (!night.sleep || !provesSeconds(night))) {
         unproven += 1;
         night.sleep = null;
       }
@@ -2684,6 +2906,8 @@ const OuraRecords = (() => {
     // Older Streamlit downloads identify synthetic records only in the filename.
     if (!provenance && source === "dashboard" && /^oura-demo-nightly-readings\b/i.test(blob.name))
       result.source = "demo";
+    if (result.source === "dashboard" && result.nights.some((row) => row.sleep <= 24 * 60))
+      result.checkMinutes = true;
     if (source === "apple-health") result.fromCsv = true;
     return result;
   }
@@ -2931,7 +3155,7 @@ const OuraRecords = (() => {
   // Export the validated primary nights, never dates from the comparison source.
   // Four decimals of a minute preserve each whole second on reimport.
   function csv(model, year) {
-    const source = model.demo ? "demo" : model.apple ? "apple-health" : "oura";
+    const source = model.demo ? "demo" : model.apple ? "apple-health" : model.manual ? "manual" : "oura";
     const minutes = (s) => (s == null ? "" : Number((s / 60).toFixed(4)));
     const pad = (n) => String(Math.floor(n)).padStart(2, "0");
     const clock = (m) => (m == null ? "" : pad(m / 60) + ":" + pad(m % 60));
@@ -3161,7 +3385,7 @@ const DailyReadings = (() => {
   }
 
   async function attach(payload, open, records) {
-    if (payload.source === "apple-health" || payload.source === "demo") return;
+    if (["apple-health", "demo", "manual"].includes(payload.source)) return;
     if (!open || payload.source !== "membership") {
       if (!any(payload.nights)) payload.needsZip = true;
       return;
@@ -4279,6 +4503,8 @@ const OuraYear = (() => {
             night[key] = value;
         }
       }
+      if (data.source === "manual" && (sleep % 60 || metrics.slice(1).some((key) => night[key] != null)))
+        throw new Error("Each manual entry needs a date and whole minutes asleep.");
       days.set(day, night);
       const year = Number(day.slice(0, 4));
       if (!byYear.has(year)) byYear.set(year, []);
@@ -4286,6 +4512,15 @@ const OuraYear = (() => {
     }
     if (!days.size) throw new Error("No main sleep with a recorded duration was found.");
     const years = [...byYear.keys()].sort((a, b) => b - a);
+    const end = data.view?.weekEnd;
+    const weekEnd =
+      data.source === "manual" &&
+      typeof end === "string" &&
+      /^\d{4}-\d{2}-\d{2}$/.test(end) &&
+      end >= "2000-01-14" && end <= "2100-12-31" &&
+      Number.isFinite(Date.parse(end)) && iso(Date.parse(end)) === end
+        ? end
+        : null;
     const count = (n) => (Number.isSafeInteger(n) && n > 0 ? n : 0);
     const daily = {};
     for (const key of dailyKeys) {
@@ -4309,6 +4544,9 @@ const OuraYear = (() => {
       daily: Object.keys(daily).length ? daily : null,
       needsZip: data.needsZip === true && data.source !== "apple-health",
       demo: data.source === "demo",
+      manual: data.source === "manual",
+      weekEnd,
+      checkMinutes: data.source === "dashboard" && data.checkMinutes === true,
       device: data.source === "apple-health" && ["ring", "watch"].includes(data.device) ? data.device : "unknown",
       skipped: count(data.skipped),
       partialImport: data.source === "dashboard" && data.partialImport === true,
@@ -4502,6 +4740,271 @@ const OuraYear = (() => {
     median,
     displayMedian,
   };
+})();
+
+// Work in calendar dates. A change of time zone or a 23-hour day must not move an entry.
+const QuickNights = (() => {
+  const iso = (stamp) => new Date(stamp).toISOString().slice(0, 10);
+  const pad = (n) => String(n).padStart(2, "0");
+
+  function duration(h, m) {
+    h = h.trim();
+    m = m.trim();
+    if (!h && !m) return null;
+    if (!/^\d{1,2}$/.test(h) || Number(h) > 24) return "hours";
+    if (!/^\d{1,2}$/.test(m) || Number(m) >= 60) return "minutes";
+    const minutes = Number(h) * 60 + Number(m);
+    return minutes > 0 && minutes <= 1440 ? minutes * 60 : "duration";
+  }
+
+  function weeks(end) {
+    const last = Date.parse(end);
+    return [13, 6].map((offset) => Array.from({ length: 7 }, (_, i) => iso(last - (offset - i) * 86400000)));
+  }
+
+  function compare(periods, readings, median) {
+    const values = periods.map((dates) => dates.map((day) => readings.get(day)).filter(Number.isFinite));
+    const counts = values.map((list) => list.length);
+    const medians = values.map(median);
+    const change = counts.every((n) => n >= 5) ? medians[1] - medians[0] : null;
+    return { counts, medians, change };
+  }
+
+  function time(seconds) {
+    const minutes = Math.floor(seconds / 60);
+    const hours = Math.floor(minutes / 60);
+    const base = hours ? hours + " h " + pad(minutes % 60) : minutes + " min";
+    if (!minutes) return "30 s";
+    return seconds % 60 ? base + (hours ? " min 30 s" : " 30 s") : base;
+  }
+
+  function difference(change, t) {
+    return change == null
+      ? t("Enter at least five nights in each week to see the difference.", "L’écart apparaît dès cinq nuits par semaine.")
+      : change === 0
+        ? t("The two medians are equal.", "Les deux médianes sont égales.")
+        : t(
+            time(Math.abs(change)) + (change > 0 ? " more" : " less") + " in the later week.",
+            time(Math.abs(change)) + (change > 0 ? " de plus" : " de moins") + " la deuxième semaine.",
+          );
+  }
+
+  // Use the two exact seven-day windows from the editor even if their first
+  // or last date was blank. Splitting just the measured dates would move the boundary.
+  function report(model, year, median) {
+    if (!model.manual || !model.weekEnd) return null;
+    const periods = weeks(model.weekEnd);
+    const days = periods.flat();
+    if (!days.some((day) => day.startsWith(year + "-") && model.days.has(day))) return null;
+    const readings = new Map(days.map((day) => [day, model.days.get(day)?.sleep]));
+    const result = compare(periods, readings, median);
+    return result.change == null ? null : { ...result, periods };
+  }
+
+
+  function setup({ el, node, put, t, format, median, showReport }) {
+    const dialog = el("quick-dialog");
+    const end = el("quick-end");
+    const tabs = [el("quick-earlier"), el("quick-later")];
+    const rows = el("quick-rows");
+    const readings = new Map();
+    let periods, selected, dates;
+
+    function update() {
+      const { counts, medians, change } = compare(periods, readings, median);
+      const ceiling = Math.max(36000, ...periods.flat().map((day) => readings.get(day) || 0));
+      tabs.forEach((button, i) => {
+        button.setAttribute("aria-pressed", String(i === selected));
+        const days = periods[i];
+        button.querySelector(".quick-period").textContent = dates.formatRange
+          ? dates.formatRange(new Date(days[0]), new Date(days[6]))
+          : format().span(days[0], days[6], true);
+        button.querySelector("b").textContent = medians[i] == null ? "–" : time(medians[i]);
+        button.querySelector("small").textContent = t("Median", "Médiane") + " · " + counts[i] + "/7";
+        const bars = days.map((day) => {
+          const bar = node("i", "");
+          if (readings.has(day)) bar.style.height = (readings.get(day) / ceiling) * 100 + "%";
+          return bar;
+        });
+        button.querySelector(".quick-bars").replaceChildren(...bars);
+      });
+      put("quick-change", difference(change, t));
+      const outside = readings.size - counts[0] - counts[1];
+      el("quick-outside").hidden = outside === 0;
+      put(
+        "quick-outside",
+        outside
+          ? t("Outside these two weeks · " + outside + " · Show", "Hors de ces deux semaines · " + outside + " · Voir")
+          : "",
+      );
+      put("quick-count", readings.size ? format().nights(readings.size) : "");
+    }
+
+    function warn(message = "") {
+      for (const box of rows.querySelectorAll("[aria-invalid]")) {
+        box.removeAttribute("aria-invalid");
+        box.removeAttribute("aria-describedby");
+      }
+      put("quick-error", message);
+      el("quick-error").hidden = !message;
+    }
+
+    function ready() {
+      for (const row of rows.children) {
+        const [h, m] = row.querySelectorAll("input");
+        const error = duration(h.value, m.value);
+        if (typeof error !== "string") continue;
+        const message = {
+          hours: t("Enter whole hours from 0 to 24.", "Saisissez un nombre entier d’heures de 0 à 24."),
+          minutes: t("Enter minutes from 0 to 59.", "Saisissez les minutes de 0 à 59."),
+          duration: t("Enter 1 min to 24 h, or leave both boxes empty.", "Indiquez de 1 min à 24 h ou laissez les deux cases vides."),
+        };
+        row.append(el("quick-error"));
+        warn(row.querySelector("time").textContent + " · " + message[error]);
+        const box = error === "minutes" ? m : h;
+        box.setAttribute("aria-invalid", "true");
+        box.setAttribute("aria-describedby", "quick-error");
+        box.focus({ preventScroll: true });
+        row.scrollIntoView({ block: "center" });
+        return false;
+      }
+      return true;
+    }
+
+    function paint(index) {
+      selected = index;
+      warn();
+      rows.after(el("quick-error"));
+      rows.replaceChildren();
+      for (const day of periods[index].slice().reverse()) {
+        const row = node("div", "");
+        const label = node("time", format().date(day));
+        const fields = node("div", "");
+        label.dateTime = day;
+        const minutes = readings.get(day) / 60;
+        const box = (name, value) => {
+          const input = node("input", "");
+          input.type = "text";
+          input.autocomplete = "off";
+          input.inputMode = "numeric";
+          input.enterKeyHint = "next";
+          input.setAttribute("aria-label", format().date(day, true) + " · " + name);
+          if (Number.isFinite(value)) input.value = value;
+          fields.append(input);
+          return input;
+        };
+        row.append(label, fields);
+        const h = box(t("Hours", "Heures"), Math.floor(minutes / 60));
+        fields.append(node("span", "h"));
+        const m = box("Minutes", minutes % 60);
+        if (m.value) m.value = pad(m.value);
+        fields.append(node("span", "min"));
+        row.oninput = () => {
+          if (row.contains(el("quick-error"))) warn();
+          const value = duration(h.value, m.value);
+          if (Number.isFinite(value)) readings.set(day, value);
+          else readings.delete(day);
+          update();
+        };
+        row.onpaste = (event) => {
+          const match = event.clipboardData?.getData("text").trim().match(/^(\d{1,2})\s*[:h]\s*(\d{2})(?:\s*min)?$/i);
+          if (!match) return;
+          event.preventDefault();
+          h.value = match[1];
+          m.value = match[2];
+          row.oninput();
+        };
+        row.onkeydown = (event) => {
+          if (event.key !== "Enter" && !(event.key === ":" && event.target === h)) return;
+          event.preventDefault();
+          const next = event.target === h ? m : row.nextElementSibling?.querySelector("input");
+          (next || el("quick-view")).focus();
+        };
+        rows.append(row);
+      }
+      update();
+    }
+
+    function move(date) {
+      if (!ready()) {
+        end.value = periods[1][6];
+        return;
+      }
+      periods = weeks(date);
+      if (end.value !== date) end.value = date;
+      paint(1);
+    }
+    // Some browsers emit a change for each digit of the year. Wait until
+    // the field loses focus before restoring an incomplete date.
+    end.onblur = () => {
+      if (periods && (!end.value || !end.validity.valid)) end.value = periods[1][6];
+    };
+    end.onchange = () => {
+      if (end.value && end.validity.valid) move(end.value);
+    };
+    tabs.forEach((button, i) => {
+      button.onclick = () => {
+        if (ready()) paint(i);
+      };
+    });
+    el("quick-outside").onclick = () => {
+      const other = [...readings.keys()]
+        .filter((day) => day < periods[0][0] || day > periods[1][6])
+        .sort()
+        .at(-1);
+      if (!other) return;
+      move(other < end.min ? end.min : other);
+      if (el("quick-outside").hidden) tabs[1].focus();
+    };
+    el("quick-view").onclick = () => {
+      if (!ready()) return;
+      if (!readings.size) {
+        rows.firstElementChild.append(el("quick-error"));
+        warn(t("Enter a night first.", "Saisissez d’abord une nuit."));
+        rows.querySelector("input").focus();
+        return;
+      }
+      const nights = [...readings].sort(([a], [b]) => a.localeCompare(b)).map(([day, sleep]) => ({ day, sleep }));
+      dialog.close();
+      showReport({ source: "manual", nights, view: { weekEnd: periods[1][6] } });
+    };
+
+    function empty() {
+      readings.clear();
+      rows.after(el("quick-error"));
+      rows.replaceChildren();
+      end.value = end.max = "";
+      for (const tab of tabs) {
+        for (const child of tab.querySelectorAll(".quick-period, b, small, .quick-bars")) child.replaceChildren();
+      }
+      for (const name of ["quick-change", "quick-count", "quick-outside"]) put(name, "");
+      warn();
+      periods = null;
+    }
+    dialog.addEventListener("close", () => {
+      if (!dialog.open) empty();
+    });
+
+    return (model) => {
+      empty();
+      if (model) for (const { day, sleep } of model.days.values()) readings.set(day, sleep);
+      dates = new Intl.DateTimeFormat(t("en-US", "fr-CA"), {
+        month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
+      });
+      const now = new Date();
+      const today = iso(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+      const last = [...readings.keys()].sort().at(-1);
+      end.max = last > today ? last : today;
+      end.value = model?.weekEnd || "";
+      if (!end.value || !end.validity.valid) end.value = last && last < end.min ? end.min : last || today;
+      periods = weeks(end.value);
+      paint(1);
+      dialog.showModal();
+      dialog.scrollTop = 0;
+    };
+  }
+
+  return { duration, weeks, compare, difference, time, report, setup };
 })();
 
 // Each point keeps the original date. Arrow keys move in date order, even in a scatter plot.
@@ -5170,9 +5673,13 @@ const SourceView = ({ el, put, node, t, download, choose }) => {
     };
     el("source-caveat").hidden = !(current.apple || second.device !== "csv");
     el("device-caveat").hidden = !el("source-caveat").hidden;
-    const labelA = current.apple ? origin(current.device) : t("Oura file", "Fichier Oura");
+    const labelA = current.manual
+      ? t("Your entries", "Votre saisie")
+      : current.apple
+        ? origin(current.device)
+        : t("Oura file", "Fichier Oura");
     put("source-labels", "A · " + labelA + "    /    B · " + origin(second.device));
-    el("source-same-ring").hidden = second.device !== "ring" || (current.apple && current.device !== "ring");
+    el("source-same-ring").hidden = current.manual || second.device !== "ring" || (current.apple && current.device !== "ring");
     const unit = (n, signed) => {
       if (n == null) return "–";
       const minutes = Math.floor(Math.abs(n) / 60);
@@ -5260,6 +5767,7 @@ const SourceView = ({ el, put, node, t, download, choose }) => {
 
   function update(primary, selected, format) {
     const selection = year === selected ? period.value : "-1";
+    if (second && primary !== current) Object.assign(second, sharedDates(primary, second.nights));
     current = primary;
     year = selected;
     fmt = format;
@@ -5282,8 +5790,21 @@ const SourceView = ({ el, put, node, t, download, choose }) => {
       if (current.years.length > 1 || second.nights.some((n) => !n.day.startsWith(year + "-")))
         period.add(new Option(t("All years", "Toutes les années"), "all"));
       period.value = selection || "-1";
+      if (!period.value) period.value = "-1";
     } else put("source-labels", "");
     paint();
+  }
+
+  function sharedDates(primary, nights) {
+    const counts = new Map(primary.years.map((y) => [y, 0]));
+    for (const { day } of nights) {
+      if (!primary.days.has(day)) continue;
+      const y = Number(day.slice(0, 4));
+      counts.set(y, counts.get(y) + 1);
+    }
+    const best = [...counts].sort((a, b) => b[1] - a[1])[0];
+    const shared = [...counts.values()].reduce((total, value) => total + value, 0);
+    return { best, shared };
   }
 
   function add(report) {
@@ -5291,15 +5812,7 @@ const SourceView = ({ el, put, node, t, download, choose }) => {
     resetInput();
     const { zoned, revisions, overlaps, overlapDays, revisedDays, uncertainDays, device } = report;
     const nights = report.nights.map(({ day, sleep }) => ({ day, sleep }));
-    const counts = new Map(current.years.map((y) => [y, 0]));
-    for (const { day } of nights) {
-      if (!current.days.has(day)) continue;
-      const y = Number(day.slice(0, 4));
-      counts.set(y, counts.get(y) + 1);
-    }
-    const best = [...counts].sort((a, b) => b[1] - a[1])[0];
-    const shared = [...counts.values()].reduce((total, value) => total + value, 0);
-    second = { zoned, revisions, overlaps, overlapDays, revisedDays, uncertainDays, device, nights, best, shared };
+    second = { zoned, revisions, overlaps, overlapDays, revisedDays, uncertainDays, device, nights, ...sharedDates(current, nights) };
     update(current, year, fmt);
     show();
     paint();
@@ -5840,7 +6353,7 @@ const yearFileMessage = (message, french, selection = "") => {
     ],
     [
       "The durations in this trends",
-      "Les durées du fichier Trends ne correspondent pas aux horaires. Impossible de confirmer les unités.",
+      "Les durées du fichier Trends ne correspondent pas aux horaires en secondes. Utilisez le fichier d’origine avec les durées en secondes.",
     ],
     [
       "No main sleep in this export",
@@ -5972,7 +6485,8 @@ action("language", () => {
 for (const button of all("dialog .close")) button.onclick = () => button.closest("dialog").close();
 for (const dialog of all("dialog"))
   dialog.addEventListener("click", (e) => {
-    if (e.target !== dialog) return;
+    // The night editor has unsaved entries. A tap just outside it must not discard them.
+    if (e.target !== dialog || dialog.id === "quick-dialog") return;
     const rect = dialog.getBoundingClientRect();
     if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom)
       dialog.close();
@@ -6007,20 +6521,39 @@ action("copy-public", async () => {
 function groupValue(stats) {
   return fmt.groupValue(data.key, stats);
 }
-function pair(id, rows) {
+function pair(id, rows, value = groupValue) {
   el(id).replaceChildren(
     ...rows.map(([label, stats]) => {
       const entry = node("div", "");
-      entry.append(node("span", label), node("b", groupValue(stats)), node("small", fmt.nights(stats.count)));
+      entry.append(node("span", label), node("b", value(stats)), node("small", fmt.nights(stats.count)));
       return entry;
     }),
   );
 }
 
 function changeStats() {
+  if (baseline === "weeks") return null;
   return OuraYear.comparison(model, data, baseline, baseline !== null && el("matched").checked);
 }
 function compare() {
+  if (baseline === "weeks") {
+    const { counts, medians, change, periods } = QuickNights.report(model, data.year, OuraYear.median);
+    put("change-title", t("Medians", "Médianes"));
+    el("matched-box").hidden = true;
+    el("change").classList.remove("small");
+    put("change", QuickNights.difference(change, t));
+    el("periods").hidden = false;
+    pair(
+      "periods",
+      periods.map((days, i) => [fmt.span(days[0], days[6], true), { count: counts[i], median: medians[i] }]),
+      (stats) => QuickNights.time(stats.median),
+    );
+    put("range-note", t(
+      "Two seven-day periods from your entries. Edit your nights to change the end date.",
+      "Deux périodes de sept jours d’après votre saisie. Modifiez vos nuits pour changer la date de fin.",
+    ));
+    return;
+  }
   const yearMode = Number.isInteger(baseline);
   const history = baseline === "history";
   const comparison = changeStats();
@@ -6079,8 +6612,8 @@ function compare() {
     "range-note",
     noMatches
       ? t(
-          "Choose History above to compare the first and second halves of your file.",
-          "Choisissez Historique ci-dessus pour comparer les deux moitiés de votre fichier.",
+          "Choose History above to compare the first and second halves of your history.",
+          "Choisissez Historique ci-dessus pour comparer les deux moitiés de la période.",
         )
       : yearMode
         ? interval + " · " + caption + "."
@@ -6099,8 +6632,10 @@ function renderInsights() {
   // Coverage can differ between sleep, HRV and the other readings. Only a
   // deliberate selection should carry over when the automatic choice changes.
   const choices = OuraYear.comparisonOptions(model, data, chosenBaseline);
-  baseline = choices.selected;
+  const weekly = QuickNights.report(model, data.year, OuraYear.median);
+  baseline = weekly ? chosenBaseline ?? "weeks" : choices.selected;
   el("baseline").replaceChildren(
+    ...(weekly ? [new Option(t("Two weeks", "Deux semaines"), "weeks", false, baseline === "weeks")] : []),
     ...choices.years.map((y) => new Option(String(y), String(y), false, y === baseline)),
     new Option(t("History", "Historique"), "history", false, baseline === "history"),
   );
@@ -6163,7 +6698,8 @@ function updateMonth() {
   put("month-label", monthLabel(shown));
 }
 el("baseline").onchange = () => {
-  chosenBaseline = baseline = el("baseline").value === "history" ? "history" : Number(el("baseline").value);
+  const value = el("baseline").value;
+  chosenBaseline = baseline = ["history", "weeks"].includes(value) ? value : Number(value);
   compare();
 };
 el("matched").onchange = compare;
@@ -6302,7 +6838,7 @@ el("night-table").ontoggle = renderTable;
 el("night-download").onclick = () => {
   if (!model || !data) return;
   const file = new Blob([OuraRecords.csv(model, data.year)], { type: "text/csv;charset=utf-8" });
-  const prefix = model.demo ? "oura-demo" : model.apple ? "apple-health" : "oura";
+  const prefix = model.demo ? "oura-demo" : model.apple ? "apple-health" : model.manual ? "manual" : "oura";
   download(file, prefix + "-nights-" + data.year + ".csv");
 };
 
@@ -6314,7 +6850,7 @@ function renderYearContext() {
   // Counts here always describe nights in the file, independently of the metric.
   const count = (year) => model.byYear.get(year).length;
   const target = other.reduce((a, b) => (count(b) > count(a) ? b : a));
-  put("file-count", fmt.nights(model.days.size) + t(" in this file", " dans le fichier"));
+  put("file-count", fmt.nights(model.days.size) + (model.manual ? t(" in total", " au total") : t(" in this file", " dans le fichier")));
   put("other-year", t("View ", "Voir ") + target + " · " + fmt.nights(count(target)));
   el("other-year").onclick = () => selectYear(target);
 }
@@ -6345,10 +6881,12 @@ function render(focusMetric = false, savedRelation = null) {
     daySpan === 1
       ? t("1 recorded night", "1 nuit mesurée")
       : t(valid.length + " of " + daySpan + " nights measured", valid.length + " nuits sur " + daySpan);
-  put("coverage", span + " · " + coverage);
+  put("coverage", span + " · " + (model.manual ? fmt.nights(valid.length) : coverage));
   renderYearContext();
-  el("oura-method").hidden = !!model.apple;
+  el("manual").hidden = el("manual-method").hidden = !model.manual;
+  el("oura-method").hidden = !!model.apple || model.manual;
   el("apple-method").hidden = el("apple-report").hidden = !model.apple;
+  el("check-minutes").hidden = !model.checkMinutes;
   el("hidden-clocks").hidden = !model.hiddenClocks;
   el("assumed-clocks").hidden = !model.assumedClocks;
   if (model.apple) {
@@ -6419,6 +6957,7 @@ function startingMonth() {
 }
 function openReport(payload, saved) {
   const next = OuraYear.collection(payload);
+  const editing = model?.manual && next.manual;
   const view = saved ? payload.view : null;
   const year = next.years.includes(view?.year) ? view.year : next.years[0];
   const metric = OuraYear.available(next, year).includes(view?.metric) ? view.metric : "sleep";
@@ -6429,7 +6968,11 @@ function openReport(payload, saved) {
   }
   model = next;
   fmt = YearFormat(fr, model.apple);
-  chosenBaseline = view?.baseline === "history" || model.years.includes(view?.baseline) ? view.baseline : null;
+  chosenBaseline =
+    view?.baseline === "history" || (view?.baseline === "weeks" && model.manual) ||
+    (view?.baseline !== year && model.years.includes(view?.baseline))
+      ? view.baseline
+      : null;
   month = Number.isInteger(view?.month) && view.month >= -1 && view.month < 12 ? view.month : startingMonth();
   pin =
     Number.isInteger(view?.pin) && data.days[view.pin] && (month < 0 || data.days[view.pin].month === month)
@@ -6439,7 +6982,7 @@ function openReport(payload, saved) {
   el("year").replaceChildren(...model.years.map((y) => new Option(String(y), String(y))));
   el("year").disabled = model.years.length === 1;
   el("year").value = String(year);
-  el("stored").hidden = !saved || model.demo;
+  if (!editing) el("stored").hidden = !saved || model.demo;
   el("demo").hidden = !model.demo;
   el("matched").checked = view?.matched !== false;
   el("welcome").hidden = true;
@@ -6531,9 +7074,25 @@ const offerHealth = AppleImport.setup({
   openReport,
   compare: sources.add,
   ready: () => !model && !busy,
-  primaryIsRing: () => !!model && (!model.apple || model.device === "ring"),
+  primaryIsRing: () => !!model && !model.manual && (!model.apple || model.device === "ring"),
   clearNotice: () => alertUser(""),
 });
+const enterNights = QuickNights.setup({
+  el,
+  node,
+  put,
+  t,
+  format: () => fmt,
+  median: OuraYear.median,
+  showReport: (payload) => openReport(payload, false),
+});
+for (const id of ["quick-start", "quick-wait", "quick-edit"])
+  action(id, () => {
+    if (busy || (model && !model.manual)) return;
+    el("help-dialog").close();
+    alertUser("");
+    enterNights(model);
+  });
 async function loadFiles(files) {
   if (model || busy || document.querySelector("dialog[open]")) return;
   const daily = el("include-daily").checked;
@@ -6651,10 +7210,11 @@ action("export", () => {
 action("save-report", () => {
   // Store only normalized nights, counts and the controls needed to reopen this view.
   const payload = {
-    source: model.demo ? "demo" : model.apple ? "apple-health" : "dashboard",
+    source: model.demo ? "demo" : model.apple ? "apple-health" : model.manual ? "manual" : "dashboard",
     ...model.apple,
     ...(model.daily ? { daily: model.daily } : {}),
     hiddenClocks: model.hiddenClocks,
+    ...(model.checkMinutes ? { checkMinutes: true } : {}),
     assumedClocks: model.assumedClocks,
     ...(model.partialImport ? { partialImport: true } : {}),
     view: {
@@ -6663,6 +7223,7 @@ action("save-report", () => {
       baseline: chosenBaseline,
       matched: el("matched").checked,
       relation: relations.state(),
+      ...(model.weekEnd ? { weekEnd: model.weekEnd } : {}),
       month,
       pin,
       fr,
@@ -6708,7 +7269,9 @@ function drawPoster() {
         ? t("SYNTHETIC TEST DATA", "DONNÉES FICTIVES DE TEST")
         : model.apple
           ? t("APPLE HEALTH · ESTIMATE", "APPLE SANTÉ · ESTIMATION")
-          : "OURA DASHBOARD",
+          : model.manual
+            ? t("ENTERED BY HAND", "SAISIE MANUELLE")
+            : "OURA DASHBOARD",
       title: detailed ? title + " · " + data.year : title,
       label: fmt.metricLabels[data.key],
       value: groupValue({ median: data.median, count: data.valid.length }),
@@ -6824,6 +7387,7 @@ if (embedded !== undefined) {
   const showGuide = () => {
     if (model || busy || document.querySelector("dialog[open]")) return;
     if (location.hash === "#apple-health") offerHealth(null);
+    if (location.hash === "#enter-nights") enterNights(null);
     if (location.hash === "#oura-export") el("help-dialog").showModal();
   };
   showGuide();

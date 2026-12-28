@@ -7,6 +7,9 @@
 browser to see the difference, the nights behind it and the gaps in your history. Your file stays
 on your device. No installation or API key required.
 
+**Waiting for the ZIP?** [Enter your nights](https://maximemichaud.github.io/oura-dashboard/#enter-nights)
+from the app. See your first night right away or compare two weeks with five nights in each.
+
 **[Open your sleep year](https://maximemichaud.github.io/oura-dashboard/)** · [Get your Oura ZIP](https://maximemichaud.github.io/oura-dashboard/#oura-export) · [Apple Health](https://maximemichaud.github.io/oura-dashboard/#apple-health) · [Self-host](#keep-your-history-on-your-server) · [Français](docs/sleep-year.fr.md)
 
 [![Oura sleep year. The ring shows 318 nights in 2026. The comparison uses 290 matching dates in 2025 and 2026.](docs/images/sleep-year.png)](https://maximemichaud.github.io/oura-dashboard/)
@@ -36,7 +39,7 @@ When it's ready, open the ZIP in the [viewer](https://maximemichaud.github.io/ou
 Already unzipped it? Open `App Data/sleepmodel.csv` for sleep alone, or
 [select the score and step files with it](docs/sleep-year.md#add-scores-and-steps).
 
-**Waiting for your export?** If Oura already writes sleep to Apple Health,
+If Oura already writes sleep to Apple Health,
 [open your Health export](https://maximemichaud.github.io/oura-dashboard/#apple-health).
 Choose Oura alone or compare it with your Apple Watch. Their readings stay separate.
 The viewer [estimates sleep from recorded intervals](docs/sleep-year.md#use-an-apple-health-export)

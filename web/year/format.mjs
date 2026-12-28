@@ -211,7 +211,7 @@ export const yearFileMessage = (message, french, selection = "") => {
     ],
     [
       "The durations in this trends",
-      "Les durées du fichier Trends ne correspondent pas aux horaires. Impossible de confirmer les unités.",
+      "Les durées du fichier Trends ne correspondent pas aux horaires en secondes. Utilisez le fichier d’origine avec les durées en secondes.",
     ],
     [
       "No main sleep in this export",
