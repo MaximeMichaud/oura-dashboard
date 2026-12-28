@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-R3HVskoq9FghfdBGk8atajCyu+oJKDXSJc75xye+BLc='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3LKDyyt7U+2mQ1+WqzvSUChPf0eHMyBKtUIxVF2eW10='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare nights, explore HRV correlations and save a CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -283,8 +283,8 @@ footer svg {
   gap: 24px;
   flex-wrap: wrap;
 }
-.intro .actions {
-  margin-top: 32px;
+.intro .daily-option {
+  margin-top: 20px;
 }
 .primary,
 .secondary {
@@ -339,6 +339,7 @@ footer svg {
   color: #d8e8ee;
   cursor: pointer;
 }
+#help-selection,
 #format-daily {
   margin: 0 0 14px;
   overflow-wrap: anywhere;
@@ -477,6 +478,7 @@ main {
 #notice,
 #activity,
 .banner {
+  overflow-wrap: anywhere;
   font-size: 0.94rem;
   margin: 15px 0;
   padding: 13px 16px;
@@ -501,6 +503,11 @@ dialog {
   max-height: 93dvh;
   padding: 28px 30px;
   overflow: auto;
+}
+body:has(#drop:not([hidden])) #help-dialog {
+  border-color: var(--mint);
+  outline: 2px dashed var(--mint);
+  outline-offset: 3px;
 }
 dialog::backdrop {
   background: rgba(2, 8, 14, 0.8);
@@ -1484,8 +1491,10 @@ th {
     font-size: 1rem;
     max-width: none;
   }
+  .intro .daily-option {
+    margin-top: 13px;
+  }
   .intro .actions {
-    margin-top: 23px;
     gap: 8px 13px;
     justify-content: space-between;
   }
@@ -1887,20 +1896,20 @@ th {
  <input type="file" accept=".csv,.zip,text/csv,application/zip" id="picker" hidden>
  <div id="notice" role="alert" hidden></div>
  <div id="activity" role="status" hidden></div>
- <div id="drop" hidden data-fr="Déposez votre fichier Oura">Drop your Oura file</div>
+ <div id="drop" hidden data-fr="Déposez le ZIP ou les CSV Oura">Drop your Oura ZIP or CSVs</div>
  <section id="welcome">
   <div class="intro">
    <div class="intro-text">
     <p class="overline feature" data-fr="Pour votre bague Oura">For your Oura Ring</p>
     <h1><span data-fr="Votre année">Your year</span><br><em data-fr="de sommeil.">in sleep.</em></h1>
     <p class="lead" data-fr="Visualisez chaque nuit mesurée par votre bague. Comparez sommeil, coucher et VFC aux mêmes dates d’une année à l’autre.">See every night your ring recorded. Compare sleep, bedtime and HRV on the same dates across years.</p>
+    <label class="daily-option"><input type="checkbox" id="include-daily" autocomplete="off" aria-controls="format-daily"><span data-fr="Lire aussi les scores et les pas">Include scores and steps</span></label>
     <div class="actions">
      <button class="primary" id="choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir mon export">Open my export</span></button>
      <button class="learn" id="instructions"><span data-fr="Obtenir mon fichier">Get my Oura file</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
     </div>
     <p class="formats" id="format-oura" data-fr="Choisissez ou déposez votre ZIP Oura ou votre CSV de sommeil.">Choose or drop your Oura ZIP or sleep CSV here.</p>
-    <label class="daily-option"><input type="checkbox" id="include-daily" autocomplete="off" aria-controls="format-daily"><span data-fr="Lire aussi les scores et les pas">Include scores and steps</span></label>
-    <p class="formats" id="format-daily" hidden data-fr="ZIP décompressé ? Dans un seul dossier App Data, choisissez sleepmodel.csv avec un ou plusieurs des fichiers dailysleep.csv, dailyreadiness.csv et dailyactivity.csv.">Already unzipped it? From one App Data folder, select sleepmodel.csv with any of dailysleep.csv, dailyreadiness.csv and dailyactivity.csv.</p>
+    <p class="formats" id="format-daily" hidden><span data-fr="ZIP décompressé ?">Already unzipped?</span> <span id="csv-set" data-fr="Dans un même dossier App Data, sélectionnez sleepmodel.csv avec un ou plusieurs des fichiers dailysleep.csv, dailyreadiness.csv et dailyactivity.csv.">From one App Data folder, select sleepmodel.csv together with any of dailysleep.csv, dailyreadiness.csv and dailyactivity.csv.</span></p>
     <button id="privacy-note" class="private"><svg aria-hidden="true"><use href="#lock"/></svg><span data-fr="Vos données restent sur cet appareil.">Your data stays on this device.</span></button>
     <button class="apple-link" id="apple-start"><span data-fr="Ouvrir un export Apple Santé">Use an Apple Health export</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
    </div>
@@ -2100,15 +2109,16 @@ th {
  <ol>
   <li><span data-fr="Connectez-vous au">Sign in to the</span> <a href="https://membership.ouraring.com/" rel="noreferrer" target="_blank">Oura Membership Hub <svg aria-hidden="true"><use href="#external"/></svg></a>. <span data-fr="Vous pouvez demander le fichier même sans abonnement actif.">You can request your file even without an active membership.</span></li>
   <li data-fr="Dans le menu, sélectionnez « Exporter des données », puis « Demander vos données ». Le courriel d’Oura peut prendre jusqu’à dix jours.">In the menu, choose Export data, then Request your data. Oura will email you when it’s ready. It can take up to 10 days.</li>
-  <li data-fr="Téléchargez l’archive depuis le portail et ouvrez-la ici. Si votre appareil l’a décompressée, choisissez App Data/sleepmodel.csv.">Download the ZIP from the Hub and open it here. If your device unzipped it, choose App Data/sleepmodel.csv.</li>
+  <li data-fr="Téléchargez le ZIP depuis le portail. Pour le sommeil seul, ouvrez le ZIP ou son fichier App Data/sleepmodel.csv.">Download the ZIP from the Hub. For sleep alone, open the ZIP or its App Data/sleepmodel.csv file.</li>
  </ol>
- <p data-fr="Pour ajouter les scores ou les pas, cochez « Lire aussi les scores et les pas » avant l’ouverture. Si le ZIP est décompressé, sélectionnez les CSV indiqués sous la case dans un seul dossier App Data.">For scores or steps, check “Include scores and steps” before opening your export. If the ZIP is already unpacked, choose the CSVs listed under the checkbox from a single App Data folder.</p>
  <p><a id="oura-guide" href="https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data" rel="noreferrer" target="_blank"><span data-fr="Guide officiel Oura">Oura’s export guide</span> <svg aria-hidden="true"><use href="#external"/></svg></a></p>
  <p data-fr="En attendant, vous pouvez utiliser les nuits que votre bague a déjà envoyées à Santé sur votre iPhone.">While you wait, you can use nights your ring has already sent to Health on your iPhone.</p>
  <button class="apple-link" id="waiting-health"><span data-fr="Ouvrir un export Apple Santé">Use an Apple Health export</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
  <h3 data-fr="Vous avez déjà un fichier ?">Already have a file?</h3>
  <p data-fr="Vous pouvez aussi ouvrir le CSV des nuits d’Oura Dashboard ou un ancien export Trends avec la durée du sommeil, les heures de coucher et de lever et le temps au lit.">You can also open a nightly readings CSV from Oura Dashboard, or a legacy Trends CSV with sleep duration, bedtime, wake-up and total time in bed.</p>
- <button class="primary pick"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Choisir un fichier">Choose a file</span></button>
+ <label class="daily-option"><input type="checkbox" id="help-daily" autocomplete="off" aria-controls="help-selection"><span data-fr="Lire aussi les scores et les pas">Include scores and steps</span></label>
+ <p class="formats" id="help-selection" hidden><span data-fr="ZIP décompressé ?">Already unzipped?</span> <span id="help-names"></span> <span data-fr="Gardez les noms d’origine. Sur ordinateur, maintenez Ctrl ou ⌘ sur Mac pour choisir plusieurs fichiers.">Keep the original names. Hold Ctrl or ⌘ on Mac to select several files.</span></p>
+ <button class="primary pick"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir mon export">Open my export</span></button>
 </dialog>
 <dialog id="apple-dialog" aria-labelledby="apple-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
@@ -2545,7 +2555,7 @@ const OuraRecords = (() => {
 
   const MALFORMED = "This CSV is damaged or incomplete. Download it again and choose the original file.";
   const UNSUPPORTED =
-    "This is not a supported sleep CSV. Choose the sleep file from Oura's App Data folder, " +
+    "This is not a supported sleep CSV. Choose sleepmodel.csv from Oura's App Data folder, " +
     "the nightly readings from this dashboard or a daily trends file from Oura.";
 
   function trimPadding(cells, width = 0) {
@@ -3056,7 +3066,7 @@ const DailyReadings = (() => {
         if (info.skipped) parts.push(t("Skipped rows", "Lignes ignorées") + " · " + info.skipped);
         if (info.conflicts) parts.push(t("Conflicting dates", "Dates en conflit") + " · " + info.conflicts);
       } else if (info?.status === "unreadable")
-        parts.push(t("Could not read a unique file", "Impossible de lire un fichier unique"));
+        parts.push(t("Could not read this file", "Impossible de lire ce fichier"));
       else parts.push(t("Not included in the import", "Absent des fichiers importés"));
       list.append(node("li", parts.join(" · ")));
     }
@@ -5425,10 +5435,15 @@ const healthQuality = (meta, t) => {
 };
 
 // The reader messages use fixed phrases. Do not display filenames or raw exceptions.
-const yearFileMessage = (message, french) => {
+const yearFileMessage = (message, french, selection = "") => {
+  // An extracted ZIP can supply scores and steps too. Reuse the visible list of
+  // original names so a retry never silently drops the optional files.
+  const files = selection || (french ? "Choisissez App Data/sleepmodel.csv." : "Choose App Data/sleepmodel.csv.");
   const failure = french
-    ? "Fichier illisible. Choisissez le ZIP d’Oura ou le fichier App Data/sleepmodel.csv."
-    : "Could not read this file. Choose the Oura ZIP or App Data/sleepmodel.csv.";
+    ? "Fichier illisible. Réessayez avec le ZIP Oura ou ses fichiers décompressés. " + files
+    : "Could not read this file. Try the Oura ZIP or the extracted files. " + files;
+  if (selection && message?.startsWith("This is not a supported sleep CSV"))
+    return (french ? "Il faut le fichier des nuits. " : "Include the sleep file. ") + selection;
   const errors = [
     ["This file is empty", "Le fichier est vide."],
     ["This file is not UTF-8", "Ouvrez le CSV d’origine en UTF-8, sans le réenregistrer dans un tableur."],
@@ -5461,7 +5476,8 @@ const yearFileMessage = (message, french) => {
     ],
     [
       "This ZIP has more",
-      "Le ZIP contient plusieurs fichiers sleepmodel.csv. Décompressez-le et choisissez le bon fichier.",
+      "Ce ZIP contient plusieurs fichiers sleepmodel.csv. Décompressez-le.",
+      "This ZIP has more than one sleepmodel.csv. Unzip it first.",
     ],
     [
       "This ZIP has no",
@@ -5469,30 +5485,37 @@ const yearFileMessage = (message, french) => {
     ],
     [
       "This ZIP is incomplete",
-      "ZIP incomplet ou endommagé. Téléchargez à nouveau l’archive ou ouvrez App Data/sleepmodel.csv.",
+      "ZIP incomplet ou endommagé. Téléchargez-le à nouveau ou utilisez les fichiers déjà extraits.",
+      "This ZIP is incomplete or damaged. Download it again or use the files you already extracted.",
     ],
     [
       "This file is not a ZIP",
-      "Ce fichier n’est pas un ZIP. Choisissez l’archive d’origine ou App Data/sleepmodel.csv.",
+      "Ce fichier n’est pas un ZIP. Ouvrez le ZIP d’origine ou utilisez les fichiers extraits.",
+      "This file is not a ZIP. Open the original ZIP or use the extracted files.",
     ],
     [
       "This browser cannot open compressed",
-      "Mettez votre navigateur à jour ou décompressez le ZIP et ouvrez App Data/sleepmodel.csv.",
+      "Mettez votre navigateur à jour ou décompressez le ZIP.",
+      "This browser cannot open compressed ZIP files. Update the browser or unzip the download.",
     ],
     [
       "This ZIP is protected",
-      "Le ZIP est protégé par un mot de passe. Décompressez-le et ouvrez App Data/sleepmodel.csv.",
+      "Le ZIP est protégé par un mot de passe. Décompressez-le.",
+      "This ZIP is protected by a password. Unzip it first.",
     ],
     [
       "This page cannot open this type",
-      "Ce format ZIP n’est pas pris en charge. Décompressez-le et ouvrez App Data/sleepmodel.csv.",
+      "Ce format ZIP n’est pas pris en charge. Décompressez le ZIP.",
+      "This page cannot open this type of ZIP. Unzip it first.",
     ],
     ["sleepmodel.csv is over", "Le fichier sleepmodel.csv dépasse la limite de 64 Mio."],
     ["Choose a file of 64", "Le CSV dépasse la limite de 64 Mio."],
     ["The browser could not", "Impossible de lire ce fichier. Vérifiez sa disponibilité et réessayez."],
   ];
   const entry = errors.find(([start]) => message?.startsWith(start));
-  return entry ? (french ? entry[1] : message) : failure;
+  if (!entry) return failure;
+  if (entry[2]) return (french ? entry[1] : entry[2]) + " " + files;
+  return french ? entry[1] : message;
 };
 
 // Snapshot the blank viewer before rendering any readings, even in a prefilled report.
@@ -5553,6 +5576,7 @@ function translate() {
   for (const [entry, english] of strings) entry.textContent = t(english, entry.dataset.fr);
   for (const [entry, label] of originalLabels)
     entry.setAttribute("aria-label", t(label, frenchLabels[label] ?? label));
+  put("help-names", el("csv-set").textContent);
   put("language", t("FR", "EN"));
   el("language").lang = t("fr", "en");
   el("oura-guide").href = t(
@@ -5576,7 +5600,10 @@ for (const dialog of all("dialog"))
     if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom)
       dialog.close();
   });
-for (const id of ["instructions", "export-help"]) action(id, () => el("help-dialog").showModal());
+for (const id of ["instructions", "export-help"])
+  action(id, () => {
+    if (!model && !busy) el("help-dialog").showModal();
+  });
 for (const id of ["compare-help", "waiting-health"])
   action(id, () => {
     if (model || busy) return;
@@ -6102,14 +6129,19 @@ function updatePicker() {
   el("picker").multiple = daily;
   el("choose").setAttribute("aria-describedby", daily ? "format-oura format-daily" : "format-oura");
   el("format-daily").hidden = !daily;
+  el("help-daily").checked = daily;
+  el("help-selection").hidden = !daily;
 }
-el("include-daily").onchange = () => {
-  alertUser("");
-  updatePicker();
-};
+for (const id of ["include-daily", "help-daily"])
+  el(id).onchange = () => {
+    alertUser("");
+    el("include-daily").checked = el(id).checked;
+    updatePicker();
+  };
 updatePicker();
 function choose() {
   el("help-dialog").close();
+  el("choose").focus({ preventScroll: true });
   el("picker").click();
 }
 action("choose", choose);
@@ -6129,13 +6161,23 @@ async function loadFiles(files) {
   if (model || busy || document.querySelector("dialog[open]")) return;
   const daily = el("include-daily").checked;
   const group = daily && files.length > 1 ? DailyReadings.selectCSVs(files) : null;
-  const selectionError = () =>
-    alertUser(
-      t(
-        "Choose one Oura ZIP or the original sleepmodel.csv with the daily CSVs listed below. Use one copy of each file from the same export.",
-        "Choisissez un ZIP Oura ou le fichier sleepmodel.csv d’origine avec les CSV indiqués ci-dessous. Utilisez un seul exemplaire de chaque fichier du même export.",
-      ),
+  const selection = daily ? el("csv-set").textContent : "";
+  function selectionError() {
+    let reason = t(
+      "Choose one Oura ZIP or keep the original names of the CSVs.",
+      "Choisissez un ZIP Oura ou gardez les noms d’origine des CSV.",
     );
+    if (files.length > 4)
+      reason = t("Choose up to four CSVs at once.", "Choisissez au plus quatre CSV à la fois.");
+    else {
+      const names = new Set(files.map((file) => file.name.toLowerCase()));
+      if (names.size < files.length)
+        reason = t("Use one copy of each file.", "Utilisez un seul exemplaire de chaque fichier.");
+      else if (!names.has("sleepmodel.csv") && [...names].every((name) => name.startsWith("daily")))
+        reason = t("The sleep file is missing.", "Il manque le fichier des nuits.");
+    }
+    alertUser(reason + " " + selection);
+  }
   if (files.length !== 1 && !group) {
     if (daily) return selectionError();
     alertUser(
@@ -6168,12 +6210,16 @@ async function loadFiles(files) {
     openReport(payload, false);
   } catch (error) {
     if (error.code === "ASK_HEALTH") return offerHealth(file);
-    alertUser(yearFileMessage(error.message, fr));
+    alertUser(yearFileMessage(error.message, fr, selection));
   } finally {
     busy = false;
     el("choose").disabled = false;
     el("include-daily").disabled = false;
     el("activity").hidden = true;
+    // Disabling the opener during a read can leave keyboard focus on the page.
+    if (!el("notice").hidden && document.activeElement === document.body) {
+      el("choose").focus({ preventScroll: true });
+    }
   }
 }
 el("picker").onchange = () => {
@@ -6184,7 +6230,7 @@ el("picker").onchange = () => {
 window.addEventListener("dragover", (e) => {
   if (!e.dataTransfer.types.includes("Files")) return;
   e.preventDefault();
-  const blocked = !!model || busy || !!document.querySelector("dialog[open]");
+  const blocked = !!model || busy || !!document.querySelector("dialog[open]:not(#help-dialog)");
   e.dataTransfer.dropEffect = blocked ? "none" : "copy";
   el("drop").hidden = blocked;
 });
@@ -6194,6 +6240,8 @@ window.addEventListener("dragleave", (e) => {
 window.addEventListener("drop", (e) => {
   e.preventDefault();
   el("drop").hidden = true;
+  if (!e.dataTransfer.files.length) return;
+  el("help-dialog").close();
   loadFiles(Array.from(e.dataTransfer.files));
 });
 
