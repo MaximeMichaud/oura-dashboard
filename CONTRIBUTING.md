@@ -139,8 +139,10 @@ under the system temporary directory (`TMPDIR` when set). Inspect changed panels
 Use `--seeded` with the demo database, as CI does. This checks two dashboards at a time.
 Without this flag, the validator opens one dashboard at a time. Every seeded panel should receive a reading,
 including VO₂ max, sessions and tags. A personal history can lack those measurements.
-With `pdftotext` (Poppler) on your path, the navigation test also checks that the printed
-comparison fits one page on A4 and US Letter and that its numbers can be copied. CI requires it.
+The navigation test uses Python 3 to generate a sparse two-year comparison. With
+`pdftotext` (Poppler) on your path, it checks that the numbers are copyable and stay
+inside the margins on one A4 or US Letter page, with and without background colors.
+CI requires Poppler. Install DejaVu Sans to exercise the wide fallback font locally.
 Set `STREAMLIT_SEEDED_URL` only to the synthetic PostgreSQL app. The SpO₂ travel test
 downloads a preview in two time zones and checks each wake time on a narrow screen.
 

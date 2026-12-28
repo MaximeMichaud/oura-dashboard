@@ -570,6 +570,56 @@ test("Overview compares completed days and exports the same report offline", asy
   assert.equal(await page.getByTestId("stException").count(), 0);
 });
 
+test("A sparse comparison keeps its change column inside the page with a wide fallback font", async (t) => {
+  // Exercise the same dependency-free report as the CLI, with three-digit counts and wide changes.
+  const report = spawnSync("python3", ["-B", "-c", `
+from datetime import date, timedelta
+from components.period_report import render_report
+from data.periods import FIELDS
+
+def year(start, values):
+    return [dict(zip(FIELDS, values if i % 3 == 0 else [None] * len(FIELDS)),
+                 day=(start + timedelta(days=i)).isoformat(), main_session=i % 3 == 0, off_all_day=False)
+            for i in range(365)]
+
+print(render_report(year(date(2026, 1, 1), (94, 11, 42510, 39600, 19.7)),
+                    year(date(2027, 1, 1), (13, 95, 1900, 10711, 139.2))))
+`], { cwd: new URL("../streamlit/", import.meta.url), encoding: "utf8" });
+  if (report.error) throw report.error;
+  assert.equal(report.status, 0, report.stderr);
+  const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ offline: true });
+  await page.setContent(report.stdout);
+  await page.addStyleTag({ content: 'body { font-family: "DejaVu Sans", sans-serif !important; }' });
+  assert.equal(await page.locator("td.count b").count(), 10);
+  for (const width of [320, 721, 801, 1024]) {
+    await page.setViewportSize({ width, height: 850 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+  }
+  await page.emulateMedia({ media: "print" });
+  for (const [format, width, height] of [["A4", 794, 1123], ["Letter", 816, 1056]]) {
+    await page.setViewportSize({ width, height });
+    const right = await page.locator("table").evaluate(table => table.getBoundingClientRect().right);
+    assert.ok(right <= width - 37, format + " must keep the right margin of 10 mm");
+    if (browser.browserType().name() !== "chromium") continue;
+    const input = await page.pdf({ format, printBackground: false });
+    const pdf = spawnSync("pdftotext", ["-bbox", "-", "-"], { input, encoding: "utf8" });
+    if (pdf.error?.code === "ENOENT" && !process.env.CI) {
+      t.diagnostic("Install pdftotext to check the printed margins.");
+      continue;
+    }
+    if (pdf.error) throw pdf.error;
+    assert.equal(pdf.status, 0, pdf.stderr);
+    const pages = [...pdf.stdout.matchAll(/<page width="([\d.]+)"/g)];
+    assert.equal(pages.length, 1);
+    assert.match(pdf.stdout, /40,610/);
+    const last = Math.max(...Array.from(pdf.stdout.matchAll(/xMax="([\d.]+)"/g), word => Number(word[1])));
+    // PDF coordinates are in points. Allow 1 mm for font overhang and paper size rounding.
+    assert.ok(Number(pages[0][1]) - last >= 9 * 72 / 25.4, format + " text entered the right margin");
+  }
+});
+
 test("Sleep exports total sleep and the contribution of naps as separate columns", async (t) => {
   const { page } = await openDashboard(t, "Sleep");
   await page.getByText("Total sleep with naps", { exact: true }).click();

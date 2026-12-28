@@ -259,7 +259,7 @@ svg circle { fill: #fff; stroke: var(--first); stroke-width: 2.5; }
 svg.second circle { fill: var(--second); stroke: var(--second); }
 .key { width: 14px; height: 14px; margin-right: 7px; vertical-align: -2px; }
 table { width: 100%; border-collapse: collapse; }
-th, td { padding: 0 20px 0 0; text-align: left; }
+th, td { padding: 0 14px 0 0; text-align: left; }
 thead th { padding-bottom: 6px; color: var(--muted); font-size: 11px; font-weight: 400; white-space: nowrap; }
 thead th:last-child, .change { padding-right: 0; text-align: right; }
 tbody { border-top: 1px solid var(--rule); break-inside: avoid; }
@@ -268,13 +268,14 @@ tbody th p { color: var(--muted); font-size: 11px; font-weight: 400; line-height
 tbody tr:last-child td { padding-bottom: 10px; }
 td { color: var(--muted); font-size: 12px; line-height: 20px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 td strong { color: var(--ink); font-size: 15px; }
-td b { margin-left: 6px; color: var(--ink); font-size: 11px; }
+.count { line-height: 1.1; }
+td b { display: block; color: var(--ink); font-size: 11px; }
 .period { color: var(--ink); }
 .spread { width: 100%; }
 .spread div { display: flex; align-items: center; gap: 9px; font-size: 11px; }
-.spread span { flex: 0 0 56px; }
+.spread span { flex: 0 0 6em; }
 .spread span:first-child { text-align: right; }
-.spread svg { flex: 1 1 0; width: 0; min-width: 60px; height: 16px; }
+.spread svg { flex: 1 1 0; width: 0; min-width: 36px; height: 16px; }
 .spread line { stroke: var(--first); stroke-width: 5; stroke-linecap: round; opacity: .35; }
 .spread .second line { stroke: var(--second); }
 tbody tr .change { padding-bottom: 10px; }
@@ -287,7 +288,7 @@ li { margin-bottom: 5px; break-inside: avoid; }
 li strong, footer strong { color: var(--ink); }
 footer { display: flex; justify-content: space-between; gap: 24px; margin-top: 10px; padding-top: 10px;
   border-top: 1px solid var(--rule); color: var(--muted); font-size: 11px; }
-@media screen and (max-width: 720px) {
+@media screen and (max-width: 800px) {
   body { padding: 12px 0 0; font-size: 15px; }
   button { margin-bottom: 12px; min-height: 44px; }
   main { padding: 24px 16px; border-radius: 0; box-shadow: none; }
@@ -303,10 +304,9 @@ footer { display: flex; justify-content: space-between; gap: 24px; margin-top: 1
   tbody th p { margin: 2px 0 10px; font-size: 13px; }
   td, .spread div { font-size: 14px; line-height: 24px; }
   td strong { font-size: 18px; }
-  td b { display: block; font-size: 13px; line-height: 18px; }
-  .count { text-align: right; }
+  td b { font-size: 13px; line-height: 18px; }
+  .count { line-height: 24px; text-align: right; }
   .spread { margin: 2px 0 12px; }
-  .spread span { flex-basis: 72px; }
   .change { order: 1; }
   .change::before { content: "Change"; float: left; }
   .change strong { font-size: 20px; }
@@ -314,14 +314,21 @@ footer { display: flex; justify-content: space-between; gap: 24px; margin-top: 1
   ul { columns: 1; font-size: 14px; }
   footer { display: block; font-size: 14px; }
 }
+@media screen and (max-width: 370px) {
+  tbody { grid-template-columns: auto 1fr; }
+  .average { text-align: right; }
+  .count { grid-column: 1 / -1; font-size: 13px; line-height: 18px; }
+  td b { display: inline; }
+}
 @page { margin: 0; }
 @media print {
   /* With some system fonts, copying tabular digits from a WebKit PDF gives unreadable text. */
   body { background: none; padding: 0; font-family: Arial, Helvetica, sans-serif; }
   button { display: none; }
   main { max-width: none; padding: 8mm 10mm; box-shadow: none; }
-  tbody th { padding-top: 6px; }
-  tbody tr:last-child td, tbody tr .change { padding-bottom: 7px; }
+  th, td { padding-right: 10px; }
+  tbody th { padding: 4px 0 3px; }
+  tbody tr:last-child td, tbody tr .change { padding-bottom: 6px; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 """
