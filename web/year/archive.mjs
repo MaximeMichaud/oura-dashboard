@@ -45,9 +45,9 @@ export const OuraArchive = (() => {
     try {
       buffer = await file.slice(start, end).arrayBuffer();
     } catch {
-      throw new Error(UNREADABLE);
+      throw fileError("UNREADABLE", UNREADABLE);
     }
-    check(buffer.byteLength === end - start, UNREADABLE);
+    if (buffer.byteLength !== end - start) throw fileError("UNREADABLE", UNREADABLE);
     return new DataView(buffer);
   }
 
@@ -234,6 +234,8 @@ export const OuraArchive = (() => {
       cancel();
     }
     if (size !== total || (entry && (crc ^ -1) >>> 0 !== entry.crc)) {
+      // A plain XML stream has no decompression or ZIP integrity check to fail.
+      if (!entry) throw fileError("UNREADABLE", UNREADABLE);
       // Browsers report bad data and a file removed midway with the same error. Reading the
       // signature again tells them apart.
       await bytes(file, 0, 2);
@@ -280,7 +282,8 @@ export const OuraArchive = (() => {
     if (zip) {
       try {
         entry = checkEntry(await findEntry(file, "health"));
-      } catch {
+      } catch (error) {
+        if (error.code === "UNREADABLE") throw error;
         throw fileError("HEALTH_ZIP", "Choose the XML export from Apple Health.");
       }
     }

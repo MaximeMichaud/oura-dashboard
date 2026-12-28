@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Keep the Apple Health error and retry button visible on small screens. Explain when the browser cannot access the original file.
 * Show the measurement date on Grafana summary cards and tie daily trend tooltips to the date of each reading. Missing readings leave gaps, including on narrow screens.
 * Check the original Compose project before upgrading from Git or a ZIP. Allow older importers time to save an authorization in progress before the backup.
 * Keep the Change column inside the margins on A4 and Letter, even with a wide fallback font or few readings over a long period.

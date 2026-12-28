@@ -485,10 +485,27 @@ test("Health import rejects ambiguous, incomplete and oversized XML, including a
         },
       }),
   };
-  await assert.rejects(
-    OuraArchive.readHealth(failed, () => {}),
-    /incomplete or damaged/,
-  );
+  await assert.rejects(OuraArchive.readHealth(failed, () => {}), { code: "UNREADABLE" });
+});
+
+test("an inaccessible XML or ZIP stays distinct from missing and damaged Health entries", async () => {
+  const file = new Blob([zip([health])]);
+  for (const failAfter of [0, 1, 2]) {
+    let reads = 0;
+    const inaccessible = {
+      size: file.size,
+      slice(start, end) {
+        if (reads++ >= failAfter) throw new Error("private name");
+        return file.slice(start, end);
+      },
+    };
+    await assert.rejects(OuraArchive.readHealth(inaccessible, assert.fail), (error) => {
+      assert.equal(error.code, "UNREADABLE");
+      assert.doesNotMatch(error.message, /private name/);
+      return true;
+    });
+  }
+  await assert.rejects(OuraArchive.readHealth(new Blob([zip([sleep])]), assert.fail), { code: "HEALTH_ZIP" });
 });
 
 test("the reader stops streaming as soon as the owner cancels or the XML parser rejects a chunk", async () => {

@@ -999,6 +999,47 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.doesNotMatch(await label("#apple-report"), /sans fuseau/);
       await fit(320);
     });
+    await t.test("a phone shows the Health error and returns the keyboard to the retry button", async () => {
+      await page.setViewportSize({ width: 320, height: 568 });
+      for (const lang of ["fr", "en"]) {
+        await page.goto(viewer.href + "?lang=" + lang + "#apple-health");
+        await page.waitForSelector("#apple-open");
+        for (const blocked of [false, true]) {
+          if (blocked)
+            await page.evaluate(() => {
+              const slice = File.prototype.slice;
+              File.prototype.slice = function () {
+                File.prototype.slice = slice;
+                throw new Error("private path");
+              };
+            });
+          await chooseFile("#apple-open", "apple-file", {
+            name: "private.xml",
+            mimeType: "application/xml",
+            buffer: Buffer.from("<HealthData>"),
+          });
+          await page.waitForSelector("#apple-error");
+          const error = await label("#apple-error");
+          assert.doesNotMatch(error, /private/);
+          assert.match(error, blocked ? /available on this device|disponible sur cet appareil/ : /XML/);
+          assert.equal(await page.evaluate(() => document.activeElement.id), "apple-open");
+          for (const id of ["apple-open", "apple-error"]) {
+            assert.ok(
+              await page.locator("#" + id).evaluate((item) => {
+                const frame = item.closest("dialog").getBoundingClientRect();
+                const rect = item.getBoundingClientRect();
+                return rect.top >= frame.top && rect.bottom <= frame.bottom;
+              }),
+              lang + " · " + id,
+            );
+          }
+        }
+        await chooseFile("#apple-open", "apple-file", appleRecords(false));
+        await page.waitForSelector("#apple-source");
+        await page.keyboard.press("Escape");
+      }
+      await page.setViewportSize({ width: 1280, height: 900 });
+    });
     await t.test("a Health XML can be retried, cancelled, or opened using another source", async () => {
       await page.goto(viewer.href);
       await page.click("#apple-start");

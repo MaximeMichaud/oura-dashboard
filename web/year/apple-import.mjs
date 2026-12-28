@@ -3,6 +3,11 @@
 // separate for comparison and discard source names on close.
 export const AppleImport = (() => {
   function errorText(code, t) {
+    if (code === "UNREADABLE")
+      return t(
+        "Your browser cannot read this file. Check that it is available on this device and choose it again.",
+        "Le navigateur ne peut pas lire ce fichier. Vérifiez qu’il est disponible sur cet appareil et sélectionnez-le à nouveau.",
+      );
     if (code === "HEALTH_ZIP")
       return t(
         "Choose the original Health ZIP, or unzip it and choose export.xml. The CDA file is a separate summary.",
@@ -47,7 +52,12 @@ export const AppleImport = (() => {
       el("apple-open").hidden = !!pending;
       error.textContent = msg;
       error.hidden = !msg;
-      dialog.scrollTop = 0;
+      dialog.scrollTop = msg ? dialog.scrollHeight : 0;
+      if (msg) {
+        // The previous control is hidden while reading. Keep the retry and the
+        // alert together even when the instructions fill a small phone screen.
+        (name === "choose" ? source : el("apple-open")).focus({ preventScroll: true });
+      }
     }
     function discard() {
       active?.abort();
