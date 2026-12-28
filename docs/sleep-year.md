@@ -249,6 +249,35 @@ two orders conflict, it keeps the points and CSV but hides ρ and the group comp
 Clock times alone cannot tell which way a shift moved if both times moved by more
 than 12 hours. Check the dates of the points when your schedule changes.
 
+## Follow heart rate and sleep stages through one night
+
+[Open the overnight chart](https://maximemichaud.github.io/oura-dashboard/#overnight)
+with your original Oura ZIP or `App Data/sleepmodel.csv`. The chart opens on the most recent
+night with a usable series, even if the newest dates have only totals. To change nights,
+close the chart, choose a date under the circle and select **Explore this night**.
+
+![Selected heart rate reading of 82 bpm at 02:25, aligned with Awake in a synthetic Oura night on December 26, 2026.](images/overnight.png)
+
+In this example, **Highest** selects 02:25. The ring marked **Awake** at that instant.
+Five heart rate readings are missing. Each gap stays in its original place.
+
+* Switch between **Heart rate**, **HRV** and **Stages** when available. Use the arrows or
+  **Read as a table** to select an individual reading. In **Stages**, each step covers one
+  continuous stretch, including wakefulness at the start or end. The stage at the timestamp
+  can change before the next reading.
+* The chart covers time in bed for the main sleep. Its scale follows the timestamps in the file.
+  When the offset changes during the night or the local time is unknown, **+02:00:00** means
+  two hours after bedtime. A series with no start time begins at bedtime, with a note.
+* The viewer reads the interval in each series and clips readings to the time in bed.
+  It preserves recorded zeros in a series. The lowest sample can differ from Oura's
+  nightly summary. For stages, it checks coverage of time asleep and time in bed, with
+  five minutes of tolerance, then prefers 30-second stages over five-minute stages on a tie.
+  A short sequence leaves the remaining time unclassified.
+* The original ZIP or CSV stays on your device. The private HTML report, PDF, spreadsheets
+  and poster omit the timeline. Reopen your Oura export to see it again.
+  Apple Health, entered nights and CSVs of nightly totals do not supply this chart.
+  For reports saved by the local dashboard, use [Sleep in Streamlit](exports.md#check-a-nighttime-reading).
+
 ## Print a sleep log
 
 [Make a sleep log](https://maximemichaud.github.io/oura-dashboard/#sleep-log) from your Oura ZIP,
@@ -342,11 +371,11 @@ Streamlit subtracts the watch reading from Oura's reading.
 
 Open the [current viewer](https://maximemichaud.github.io/oura-dashboard/) and choose
 **Save offline HTML** before opening any data. Disconnect and open `oura-sleep-viewer.html`
-in your browser. This copy includes the sleep log and comparisons of sleep stages across devices.
+in your browser. This copy includes the overnight chart, the sleep log and comparisons of sleep stages across devices.
 You can also open [the viewer in a checkout](../streamlit/year/index.html) directly from disk.
 
 The [v0.5.0 download](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.5.0/oura-sleep-viewer.html)
-predates those two features. Both files start empty and work without a web server.
+predates those three features. Both files start empty and work without a web server.
 
 **On Android**, open the viewer and saved reports from **Downloads** with **Chrome**.
 If a file preview shows the start page instead of your nights, open that same HTML file
@@ -403,8 +432,8 @@ deep and REM durations from the same main sleep. **Apple Health** uses Core in p
 Select a stage above the circle to compare its duration by month or year.
 
 A recorded zero stays zero. The viewer flags a missing stage and never estimates it by subtraction. It draws the colored bar only when the three durations add up to time asleep.
-The bar shows totals for that date. For the order of stages during the night, use
-[Sleep in Streamlit](exports.md#check-a-nighttime-reading).
+The bar shows totals for that date. Open the [overnight chart](#follow-heart-rate-and-sleep-stages-through-one-night)
+to see when the stages changed.
 
 * **Measures.** Choose time asleep, a sleep stage, HRV, lowest heart rate, bedtime or wake-up.
   The controls show only the fields recorded for the selected year. The viewer uses the

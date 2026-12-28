@@ -1,0 +1,309 @@
+// The scrubber follows real sample slots, including nulls. The stages view
+// steps through continuous runs, so even a short awakening has a stop.
+export const NightTraceView = ({ el, node, put, t }) => {
+  const dialog = el("trace-dialog");
+  const canvas = el("trace-chart");
+  const table = el("trace-rows");
+  const body = table.querySelector("div");
+  const palette = { 1: "#b4a6ff", 2: "#86c6fd", 3: "#91f2d8", 4: "#ffb18d" };
+  const two = (n) => String(n).padStart(2, "0");
+  const time = (seconds) => [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, Math.floor(seconds) % 60].map(two).join(":");
+  const zone = (n) => "UTC" + (n < 0 ? "−" : "+") + time(Math.abs(n) * 60).slice(0, 5);
+  let state = null;
+
+  function start(trace, date, hiddenClocks) {
+    const labels = { 1: t("Deep", "Profond"), 2: t("Light", "Léger"), 3: t("REM", "Paradoxal"), 4: t("Awake", "Éveil") };
+    const names = { pulse: t("Heart rate", "Pouls"), variability: t("HRV", "VFC"), phases: t("Stages", "Phases") };
+    const elapsed = hiddenClocks || trace.startOffset !== trace.endOffset;
+    const clock = (at) => {
+      const seconds = Math.round(((elapsed ? 0 : trace.start) + at) * 1e6) / 1e6;
+      return elapsed ? "+" + time(seconds) : time(seconds % 86400);
+    };
+    const runs = NightTrace.runs(trace);
+    state = { trace, labels, names, clock, runs, elapsed };
+    put("trace-heading", date);
+    put("trace-clock", elapsed
+      ? t("Elapsed from bedtime (h:mm:ss)", "Temps depuis le coucher (h:mm:ss)") + " · " +
+        (hiddenClocks ? t("Local time unknown", "Heure locale inconnue") : zone(trace.startOffset) + " → " + zone(trace.endOffset))
+      : clock(0) + " – " + clock(trace.length) + " · " + zone(trace.startOffset));
+    el("trace-prev").setAttribute("aria-label", t("Previous reading or stage", "Relevé ou phase précédente"));
+    el("trace-next").setAttribute("aria-label", t("Next reading or stage", "Relevé ou phase suivante"));
+    const choices = el("trace-choices");
+    choices.replaceChildren();
+    for (const key of Object.keys(names)) {
+      if (!trace[key]) continue;
+      const button = node("button", names[key]);
+      button.dataset.trace = key;
+      button.onclick = () => choose(key);
+      choices.append(button);
+    }
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    choose(choices.firstChild.dataset.trace);
+  }
+
+  function choose(key) {
+    if (state.key === key) return;
+    const { trace, names, labels, clock } = state;
+    const old = state.rows?.[state.index]?.at;
+    const series = key !== "phases" ? trace[key] : null;
+    const rows = NightTrace.readings(trace, key);
+    const unit = key === "pulse" ? "bpm" : "ms";
+    const measured = series?.values.filter((n) => n != null);
+    const low = series && Math.min(...measured);
+    const high = series && Math.max(...measured);
+    const format = (n) => String(n).replace(".", t(".", ","));
+    const value = (n) => n == null ? t("Missing", "Absente") : format(n) + " " + unit;
+    Object.assign(state, { key, series, rows, low, high, value });
+    for (const b of el("trace-choices").children) b.setAttribute("aria-pressed", b.dataset.trace === key);
+    canvas.setAttribute("aria-label", names[key]);
+    canvas.setAttribute("aria-valuemax", rows.length);
+    const axis = el("trace-labels");
+    axis.replaceChildren();
+    if (series) {
+      const ticks = node("div", "");
+      ticks.className = "trace-vertical";
+      for (const n of new Set([high, low])) ticks.append(node("span", format(n)));
+      axis.append(ticks);
+    }
+    if (trace.phases) {
+      const ticks = node("div", "");
+      for (const code of [4, 3, 2, 1]) {
+        const label = node("span", labels[code]);
+        label.style.color = palette[code];
+        ticks.append(label);
+      }
+      axis.append(ticks);
+    }
+    el("trace-limits").replaceChildren(node("span", clock(0)), node("span", clock(trace.length)));
+    const shortcuts = el("trace-extremes");
+    shortcuts.replaceChildren();
+    const notes = [];
+    if (series) {
+      for (const [name, v] of [[t("Lowest", "Minimum"), low], [t("Highest", "Maximum"), high]]) {
+        const index = series.values.indexOf(v);
+        const button = node("button", name + " · " + value(v) + " · " + clock(rows[index].at));
+        button.onclick = () => {
+          pick(index);
+          canvas.focus();
+        };
+        shortcuts.append(button);
+      }
+      const step = series.interval % 60 ? series.interval + " s" : series.interval / 60 + " min";
+      const n = measured.length;
+      notes.push(rows.length === 1 ? t("One reading.", "Un seul relevé.") :
+        t(`${n} of ${rows.length} readings, ${step} apart.`,
+          `${n} ${n > 1 ? "relevés" : "relevé"} sur ${rows.length} à ${step} d’intervalle.`));
+      if (series.assumed)
+        notes.push(t("The series has no start time. Its first slot is placed at bedtime.",
+          "L’heure de début de la série manque. Le premier créneau est placé au coucher."));
+      if (key === "pulse") notes.push(t("The lowest point here can differ from Oura’s nightly minimum.",
+        "Le point le plus bas peut différer du minimum nocturne d’Oura."));
+    }
+    if (trace.phases) {
+      const step = trace.phases.step === 30 ? "30 s" : "5 min";
+      notes.push(t("Stages recorded every " + step + ".", "Phases enregistrées toutes les " + step + "."));
+      if (series) notes.push(t("The stage is the one at the timestamp. It can change between readings.",
+        "La phase est celle de l’instant indiqué. Elle peut changer entre deux relevés."));
+      if (trace.phases.rank || state.runs.at(-1).end < trace.length)
+        notes.push(t("The stage sequence may be incomplete.", "La série de phases semble incomplète."));
+    }
+    if (trace.unread.length) notes.push(t("Unavailable in this window", "Indisponible sur cette période") + " · " +
+      trace.unread.map((k) => names[k]).join(", ") + ".");
+    put("trace-note", notes.join(" "));
+    table.open = false;
+    body.replaceChildren();
+    const found = old == null ? -1 : NightTrace.locate(rows, old);
+    pick(found < 0 ? 0 : found);
+  }
+
+  function pick(index) {
+    const { rows, series, value, clock, labels, trace } = state;
+    state.index = index = Math.max(0, Math.min(index, rows.length - 1));
+    const { at, end, value: reading, stage } = rows[index];
+    const when = clock(at) + (series ? "" : " – " + clock(end));
+    const what = series ? value(reading) : labels[stage];
+    const phase = series && trace.phases ? labels[stage] || t("No stage", "Phase inconnue") : "";
+    put("trace-time", when);
+    put("trace-value", what);
+    put("trace-phase", phase);
+    put("trace-index", index + 1 + " / " + rows.length);
+    canvas.setAttribute("aria-valuenow", index + 1);
+    canvas.setAttribute("aria-valuetext", [when, what, phase].filter(Boolean).join(" · "));
+    const buttons = [el("trace-prev"), el("trace-next")];
+    buttons[0].disabled = index === 0;
+    buttons[1].disabled = index === rows.length - 1;
+    mark();
+    draw();
+  }
+
+  function mark() {
+    body.querySelector("[aria-current]")?.removeAttribute("aria-current");
+    body.querySelector("tbody")?.rows[state.index].setAttribute("aria-current", "true");
+  }
+
+  table.ontoggle = () => {
+    if (!state || !table.open || body.firstChild) return;
+    const { rows, value, clock, key, labels, names, series } = state;
+    const grid = node("table", "");
+    const top = grid.createTHead().insertRow();
+    for (const label of [state.elapsed ? t("Elapsed", "Écoulé") : t("Time", "Heure"), series ? names[key] : t("End", "Fin"), t("Stage", "Phase")]) {
+      const th = node("th", label);
+      th.scope = "col";
+      top.append(th);
+    }
+    const items = grid.createTBody();
+    for (const [i, row] of rows.entries()) {
+      const tr = items.insertRow();
+      const button = node("button", clock(row.at));
+      button.onclick = () => {
+        pick(i);
+        canvas.focus();
+      };
+      tr.insertCell().append(button);
+      tr.insertCell().textContent = series ? value(row.value) : clock(row.end);
+      tr.insertCell().textContent = labels[row.stage] ?? t("Unknown", "Inconnue");
+    }
+    body.append(grid);
+    mark();
+  };
+
+  function timeTicks(width, x) {
+    const { trace, clock, elapsed } = state;
+    const limits = el("trace-limits");
+    const size = limits.firstChild.getBoundingClientRect().width;
+    if (state.axis?.width === width && state.axis.size === size) return state.axis.ticks;
+    const ticks = [];
+    const base = elapsed ? 0 : trace.start;
+    const gap = Math.max(size * 1.2, 62);
+    const minutes = [5, 10, 15, 30, 60, 120, 180, 240, 360, 720].find((m) => x(60 * m) - x(0) >= gap);
+    const axis = el("trace-ticks");
+    axis.replaceChildren();
+    if (minutes && width > gap * 2) {
+      const step = minutes * 60;
+      for (let at = step - base % step; at < trace.length; at += step) {
+        const position = x(at);
+        if (Math.min(position, width - position) < size * 1.5 + 6) continue;
+        const tick = node("span", clock(at).slice(0, -3));
+        tick.style.left = position + "px";
+        ticks.push(position);
+        axis.append(tick);
+      }
+    }
+    state.axis = { width, size, ticks };
+    return ticks;
+  }
+
+  function draw() {
+    if (!state || !dialog.open) return;
+    const { rows, trace, low, high, index, series, runs } = state;
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    const pane = el("trace-labels").firstChild.getBoundingClientRect().height;
+    const ratio = Math.min(3, window.devicePixelRatio || 1);
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    const g = canvas.getContext("2d");
+    g.scale(ratio, ratio);
+    const x = (at) => 5 + (width - 10) * at / trace.length;
+    const y = (n) => low === high ? pane / 2 : 10 + (pane - 20) * (high - n) / (high - low);
+    const line = (x1, y1, x2, y2, color) => {
+      g.beginPath();
+      g.moveTo(x1, y1);
+      g.lineTo(x2, y2);
+      g.strokeStyle = color;
+      g.stroke();
+    };
+    const dot = (a, b, size, color) => {
+      g.beginPath();
+      g.arc(a, b, size, 0, 2 * Math.PI);
+      g.fillStyle = color;
+      g.fill();
+    };
+    g.fillStyle = "#0a161f";
+    g.fillRect(0, 0, width, height);
+    for (const at of timeTicks(width, x)) line(at, 0, at, height, "#213642");
+    if (series) {
+      for (const n of new Set([high, low])) line(0, y(n), width, y(n), "#314550");
+      let prev;
+      for (const row of rows) {
+        if (row.value != null) {
+          const a = x(row.at), b = y(row.value);
+          if (prev?.value != null) line(x(prev.at), y(prev.value), a, b, "#80cfbf");
+          dot(a, b, 2, "#91f2d8");
+        }
+        prev = row;
+      }
+    }
+    if (trace.phases) {
+      const center = (code) => height - (Number(code) - .5) * pane / 4;
+      for (const code of [4, 3, 2, 1]) line(0, center(code), width, center(code), "#283b47");
+      let prev;
+      for (const { at, end, stage } of runs) {
+        const a = x(at);
+        if (prev) line(a, center(prev), a, center(stage), "#889ea7");
+        g.fillStyle = palette[stage];
+        g.fillRect(a, center(stage) - pane / 14, Math.max(1, x(end) - a), pane / 7);
+        prev = stage;
+      }
+    }
+    const current = rows[index];
+    const bar = x(series ? current.at : (current.at + current.end) / 2);
+    if (!series) {
+      g.fillStyle = "#ffffff20";
+      g.fillRect(x(current.at), 0, x(current.end) - x(current.at), height);
+    }
+    line(bar, 0, bar, height, "#fff");
+    if (series && current.value != null) {
+      dot(bar, y(current.value), 5, "#fff");
+      dot(bar, y(current.value), 2.5, "#063a2e");
+    }
+  }
+
+  function move(delta) {
+    const button = document.activeElement;
+    pick(state.index + delta);
+    if (button.disabled) canvas.focus();
+  }
+  el("trace-prev").onclick = () => move(-1);
+  el("trace-next").onclick = () => move(1);
+  canvas.onkeydown = (event) => {
+    const jumps = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: 1, ArrowDown: -1, Home: -Infinity, End: Infinity };
+    if (!Object.hasOwn(jumps, event.key)) return;
+    event.preventDefault();
+    move(jumps[event.key]);
+  };
+  function hit(event) {
+    if (!state) return;
+    const rect = canvas.getBoundingClientRect();
+    const { trace, rows, series } = state;
+    const x = event.clientX - rect.left - 5;
+    const scale = trace.length / (rect.width - 10);
+    const at = Math.max(0, Math.min(trace.length - .000001, x * scale));
+    let index = NightTrace.locate(rows, at);
+    if (series && index < 0) {
+      if (Math.abs(at - rows[0].at) <= scale * 5) index = 0;
+      else if (Math.abs(at - rows.at(-1).at) <= scale * 5) index = rows.length - 1;
+    }
+    if (index >= 0 && index !== state.index) pick(index);
+  }
+  canvas.onpointerdown = hit;
+  canvas.onpointermove = (event) => {
+    if (event.buttons === 1 || event.pointerType === "mouse") hit(event);
+  };
+  new ResizeObserver(draw).observe(canvas);
+
+  function clear() {
+    state = null;
+    table.open = false;
+    canvas.width = 0;
+    for (const attr of ["aria-valuenow", "aria-valuemax", "aria-valuetext"]) canvas.removeAttribute(attr);
+    for (const suffix of ["heading", "clock", "choices", "time", "value", "phase", "labels", "limits", "ticks", "index", "note", "extremes"])
+      el("trace-" + suffix).replaceChildren();
+    body.replaceChildren();
+  }
+  dialog.onclose = () => {
+    if (!dialog.open) clear();
+  };
+  return { start, clear };
+};

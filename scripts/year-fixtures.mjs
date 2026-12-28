@@ -115,3 +115,28 @@ export function comparisonExample(through) {
   }
   return Buffer.from("<HealthData>" + records.join("") + "</HealthData>");
 }
+
+// A separate timeline with a missing stretch, a gap of one sample and a
+// peak while awake. The times come from the file's fixed UTC offset.
+export function overnightExample(day) {
+  const previous = new Date(Date.parse(day) - 86400000).toISOString().slice(0, 10);
+  const stamp = previous + "T22:30:00-05:00";
+  const codes = "444211111111112222222222233332222211111122222444222222223333333333322221111122222233333333333222224444";
+  const seconds = (code) => 300 * (codes.split(code).length - 1);
+  const pulse = [...codes].map((code, i) => {
+    if ([11, 12, 13, 28, 32].includes(i)) return null;
+    if (i === 47) return 82;
+    if (i === 66) return 40;
+    return Math.round(46 + 3 * Math.sin(i * .33) + 2 * Math.cos(i * .73) + [0, 1, 7, 12, 18][Number(code)]);
+  });
+  const series = (items) => JSON.stringify({ timestamp: stamp, interval: 300, items });
+  const row = {
+    day, type: "long_sleep",
+    bedtime_start: stamp, bedtime_end: day + "T07:00:00-05:00",
+    total_sleep_duration: seconds("1") + seconds("2") + seconds("3"),
+    light_sleep_duration: seconds("2"), deep_sleep_duration: seconds("1"), rem_sleep_duration: seconds("3"),
+    sleep_phase_5_min: codes, heart_rate: series(pulse),
+    hrv: series(pulse.map((value, i) => value == null ? null : 32 + i % 27)),
+  };
+  return Buffer.from([Object.keys(row).join(";"), Object.values(row).join(";")].join("\n"));
+}

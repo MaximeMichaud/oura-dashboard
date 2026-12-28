@@ -27,6 +27,7 @@ let fr = lang === "fr" || (lang !== "en" && navigator.language?.toLowerCase().st
 let startMode = "year";
 let fmt = YearFormat(fr);
 const t = (a, b) => fmt.t(a, b);
+let traces = null;
 let model = null,
   data = null,
   pin = -1,
@@ -54,18 +55,23 @@ function alertUser(message) {
 }
 function showStart(mode) {
   startMode = mode;
-  for (const name of ["year", "sheet", "log"]) el("start-" + name).hidden = name !== mode;
+  for (const name of ["year", "sheet", "log", "trace"]) el("start-" + name).hidden = name !== mode;
+  el("to-trace").hidden = mode === "trace";
+  el("to-sync").hidden = mode !== "year";
   el("to-sheet").hidden = mode === "sheet";
   el("to-log").hidden = mode === "log";
-  // The printout does not use scores or steps, so never request extra files for it.
-  for (const option of all(".daily-option")) option.hidden = mode === "log";
-  if (mode === "log") {
+  // Neither a printout nor a timeline needs scores or steps.
+  const sleepOnly = mode === "log" || mode === "trace";
+  el("more-sources").hidden = mode === "trace";
+  for (const option of all(".daily-option")) option.hidden = sleepOnly;
+  if (sleepOnly) {
     el("include-daily").checked = false;
     updatePicker();
   }
   document.title = {
     year: t("Your year in sleep | Oura Ring export viewer", "Votre année de sommeil | Export Oura Ring"),
     sheet: t("Oura ZIP to Excel or CSV | Oura Dashboard", "Du ZIP Oura à Excel ou CSV | Oura Dashboard"),
+    trace: t("Overnight heart rate and sleep stages | Oura Dashboard", "Pouls et phases de sommeil | Oura Dashboard"),
     log: t("Printable sleep log | Oura Dashboard", "Journal de sommeil à imprimer | Oura Dashboard"),
   }[mode];
 }
@@ -394,10 +400,30 @@ function showStages(day) {
   if (complete && !addsUp)
     box.append(node("p", t("These stages don’t add up to time asleep.", "Le total des phases diffère de la durée du sommeil.")));
 }
+const traceView = NightTraceView({ el, node, put, t });
+function showTrace(day) {
+  const trace = traces?.get(day);
+  const issue = trace?.error;
+  el("open-trace").hidden = !trace || Boolean(issue);
+  el("trace-issue").hidden = !issue;
+  put("trace-issue", !issue ? "" : issue === "bounds"
+    ? t("Can’t align this night’s readings. Check the start and end times in the original file.",
+        "Impossible d’aligner ces relevés. Vérifiez les heures de début et de fin dans le fichier d’origine.")
+    : t("No usable overnight series for this date.", "Aucune série de relevés utilisable à cette date."));
+}
+function openTrace() {
+  const day = (data.days[pin] ?? initialDate()).day;
+  const trace = traces?.get(day);
+  const night = model.days.get(day);
+  if (trace && !trace.error)
+    traceView.start(trace, fmt.date(day, true), night?.bed == null || night.wake == null);
+}
+action("open-trace", openTrace);
 function syncDate() {
   const chosen = data.days[pin];
   const { day, value } = chosen ?? initialDate();
   showStages(day);
+  showTrace(day);
   if (el("date").value !== day) el("date").value = day;
   el("back").disabled = day === data.days[0].day;
   el("next").disabled = day === data.days.at(-1).day;
@@ -685,7 +711,9 @@ function openReport(payload, saved) {
   // Keep the selected night and comparison when a different reading changes.
   const keepView = editing && !payload.view?.year && next.years.includes(data.year);
   const view = keepView ? currentView() : (saved || next.manual) ? payload.view : null;
-  const preferredYear = view?.year;
+  const seekingTrace = !saved && !editing && startMode === "trace";
+  const latestTrace = seekingTrace && NightTrace.latest(payload.traces);
+  const preferredYear = latestTrace ? Number(latestTrace.slice(0, 4)) : view?.year;
   const year = next.years.includes(preferredYear) ? preferredYear : next.years[0];
   const metric = OuraYear.available(next, year).includes(view?.metric) ? view.metric : "sleep";
   data = OuraYear.describe(next, year, metric);
@@ -694,6 +722,9 @@ function openReport(payload, saved) {
     translate();
   }
   model = next;
+  traces = payload.traces instanceof Map ? payload.traces : null;
+  el("trace-private").hidden = !traces;
+  el("trace-unavailable").hidden = !seekingTrace || Boolean(latestTrace);
   fmt = YearFormat(fr, model.apple);
   chosenBaseline =
     view?.baseline === "history" || (view?.baseline === "weeks" && model.manual) ||
@@ -719,6 +750,12 @@ function openReport(payload, saved) {
   window.scrollTo(0, 0);
   // Health attaches a second device immediately after opening the primary report.
   if (!saved && !editing && startMode === "log") queueMicrotask(openSleepLog);
+  if (latestTrace) {
+    selectDay(data.days.findIndex((d) => d.day === latestTrace));
+    el("open-trace").focus({ preventScroll: true });
+    el("open-trace").scrollIntoView({ block: "center" });
+    openTrace();
+  }
 }
 
 action("clear", () => {
@@ -729,7 +766,11 @@ function clearReport() {
   manualState(null);
   sources.clear();
   relations.update(null, null, null);
-  model = data = baseline = chosenBaseline = null;
+  model = data = baseline = chosenBaseline = traces = null;
+  traceView.clear();
+  showTrace(null);
+  el("trace-private").hidden = true;
+  el("trace-unavailable").hidden = true;
   el("other-year").onclick = null;
   el("year-context").hidden = true;
   fmt = YearFormat(fr);
@@ -889,7 +930,7 @@ async function loadFiles(files) {
     const isZip = /\.zip$/i.test(file.name) || (magic[0] === 80 && magic[1] === 75);
     if (group && isZip) return selectionError();
     const csv = isZip ? await OuraArchive.read(file) : file;
-    const payload = await OuraRecords.read(csv);
+    const payload = await OuraRecords.read(csv, NightTrace);
     if (group && payload.source !== "membership") return selectionError();
     if (daily) {
       const open = isZip ? (key) => OuraArchive.readDaily(file, key) : group?.open;
@@ -1139,7 +1180,11 @@ action("share-poster", async () => {
 
 function showGuide() {
   if (model || busy || document.querySelector("dialog[open]")) return;
-  const mode = location.hash === "#spreadsheet" ? "sheet" : location.hash === "#sleep-log" ? "log" : "year";
+  const mode = new Map([
+    ["#spreadsheet", "sheet"],
+    ["#sleep-log", "log"],
+    ["#overnight", "trace"],
+  ]).get(location.hash) ?? "year";
   if (startMode !== mode) {
     showStart(mode);
     window.scrollTo(0, 0);
@@ -1169,7 +1214,7 @@ if (embedded !== undefined) {
   showGuide();
 }
 // Following the same link after clearing a saved report won't fire hashchange.
-for (const id of ["spreadsheet-start", "print-start"])
+for (const id of ["spreadsheet-start", "print-start", "trace-start"])
   action(id, () => {
     if (location.hash === el(id).hash) showGuide();
   });

@@ -17,6 +17,8 @@ const withNotice = (page) => page.replace("</head>", () => "<!--\n" + license + 
 const modules = [
   "archive.mjs",
   "records.mjs",
+  "night-trace.mjs",
+  "trace-view.mjs",
   "daily.mjs",
   "apple-xml.mjs",
   "apple-writes.mjs",
@@ -43,7 +45,7 @@ const script =
 new Script(script, { filename: "year.js" });
 if (/<\/script/i.test(script)) throw new Error("A script contains an HTML closing tag.");
 const digest = createHash("sha256").update(script).digest("base64");
-const styles = await source("style.css") + "\n" + await source("sleep-log.css");
+const styles = (await Promise.all(["style.css", "sleep-log.css", "trace.css"].map(source))).join("\n");
 const html = withNotice(await source("template.html"))
   .replace("__DIGEST__", digest)
   .replace(/<style>\s*\/\*__STYLES__\*\/\s*<\/style>/, () => "<style>\n" + styles + "</style>")

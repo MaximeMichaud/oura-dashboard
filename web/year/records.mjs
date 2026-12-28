@@ -76,13 +76,13 @@ export const OuraRecords = (() => {
     while (cells.length > width && cells.at(-1).trim() === "") cells.pop();
   }
 
-  async function read(blob) {
+  async function read(blob, timeline) {
     if (typeof blob?.arrayBuffer !== "function") throw new Error("Choose a CSV file.");
     if (blob.size > MAX_MIB * 1024 ** 2) throw new Error(`Choose a file of ${MAX_MIB} MiB or less.`);
     const text = decode(await bytes(blob));
     if (text.trim() === "") throw new Error("This file is empty.");
 
-    const { format, columns, width, records, delimiter } = open(text);
+    const { format, columns, width, records, delimiter } = open(text, timeline);
     const nights = new Map();
     const unread = {};
     const seen = new Map();
@@ -112,6 +112,8 @@ export const OuraRecords = (() => {
         if (!/^\d{1,4}$/.test(minutes) || extra.some((key) => row[key] != null)) throw new Error(MALFORMED);
       }
       const night = holdsNight(row, format.source) ? measure(row, format.source, delimiter) : null;
+      if (timeline && format.source === "membership" && night?.day && night.sleep)
+        night.trace = timeline.read(row, night, instant);
       if (repeated(seen, row, night, format.source) || !night) continue;
       if (format.source === "trends" && row.sleep !== null && (!night.sleep || !provesSeconds(night))) {
         unproven += 1;
@@ -145,6 +147,13 @@ export const OuraRecords = (() => {
     }
     const source = provenance === "oura" || !provenance ? format.source : provenance;
     const result = { source, ...finish([...nights.values()]), skipped };
+    if (timeline && source === "membership") {
+      // Only the winning session for each day can supply a timeline. Keep
+      // these separate from the summary rows used by HTML, CSV and XLSX.
+      const traces = new Map();
+      for (const [day, night] of nights) if (night.trace) traces.set(day, night.trace);
+      if (traces.size) result.traces = traces;
+    }
     if (Object.keys(unread).length) result.unread = unread;
     // Older Streamlit downloads identify synthetic records only in the filename.
     if (!provenance && source === "dashboard" && /^oura-demo-nightly-readings\b/i.test(blob.name))
@@ -175,7 +184,7 @@ export const OuraRecords = (() => {
   }
 
   // The right separator is the one that gives a known header.
-  function open(text) {
+  function open(text, timeline) {
     for (const delimiter of [";", ",", "\t"]) {
       const records = split(text, delimiter);
       let header;
@@ -197,7 +206,8 @@ export const OuraRecords = (() => {
       for (const format of FORMATS) {
         if (!Object.values(format.required).every((name) => header.includes(name))) continue;
         const columns = {};
-        for (const [key, name] of Object.entries({ ...format.required, ...format.optional })) {
+        const extra = format.source === "membership" ? timeline?.columns : null;
+        for (const [key, name] of Object.entries({ ...format.required, ...format.optional, ...extra })) {
           const index = header.indexOf(name);
           if (index !== header.lastIndexOf(name)) {
             throw new Error("This CSV repeats a column name. Choose the original file.");
@@ -379,12 +389,13 @@ export const OuraRecords = (() => {
     if (source === "membership")
       key = row.id ? `id ${row.id}` : night && JSON.stringify([row.day, row.start, row.end]);
     if (!key) return false;
-    const facts = night ? JSON.stringify(night) : "";
     if (!seen.has(key)) {
-      seen.set(key, facts);
+      // Each date normally occurs once. Serialize only on a collision,
+      // especially when a night also has a full set of pulse readings.
+      seen.set(key, source === "trends" && night ? { ...night } : night);
       return false;
     }
-    if (seen.get(key) !== facts) {
+    if (JSON.stringify(seen.get(key)) !== JSON.stringify(night)) {
       throw new Error("This file has two different versions of the same night. Choose a single original CSV.");
     }
     return true;

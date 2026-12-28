@@ -71,6 +71,11 @@
      <p class="lead" data-fr="Ouvrez votre ZIP et choisissez les dates et les mesures à conserver. Vous aurez une ligne par nuit.">Open your ZIP and pick the dates and measurements to keep. Get one row per night.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
+    <div id="start-trace" hidden>
+     <h1><span data-fr="Au fil">Inside</span><br><em data-fr="de la nuit.">one night.</em></h1>
+     <p class="lead" data-fr="Ouvrez votre ZIP Oura ou sleepmodel.csv. Retrouvez la dernière nuit avec des phases, des relevés de pouls ou de VFC, puis choisissez une autre date.">Open your Oura ZIP or sleepmodel.csv to see the latest night with stages, heart rate or HRV readings. Then pick any other date.</p>
+     <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
+    </div>
     <div id="start-log" hidden>
      <h1><span data-fr="Journal">Sleep log</span><br><em data-fr="de sommeil.">to print.</em></h1>
      <p class="lead" data-fr="Choisissez jusqu’à 31 jours. Vérifiez les nuits et les mesures à inclure avant d’imprimer ou d’enregistrer le PDF.">Choose up to 31 days. Review the nights and readings to include before you print or save a PDF.</p>
@@ -84,7 +89,7 @@
     <p class="formats" id="format-oura" data-fr="Choisissez ou déposez votre ZIP Oura ou votre CSV de sommeil.">Choose or drop your Oura ZIP or sleep CSV here.</p>
     <p class="formats" id="format-daily" hidden><span data-fr="ZIP décompressé ?">Already unzipped?</span> <span id="csv-set" data-fr="Dans un même dossier App Data, sélectionnez sleepmodel.csv avec un ou plusieurs des fichiers dailysleep.csv, dailyreadiness.csv et dailyactivity.csv.">From one App Data folder, select sleepmodel.csv together with any of dailysleep.csv, dailyreadiness.csv and dailyactivity.csv.</span></p>
     <button id="privacy-note" class="private"><svg aria-hidden="true"><use href="#lock"/></svg><span data-fr="Vos données restent sur cet appareil.">Your data stays on this device.</span></button>
-    <div class="other-inputs">
+    <div id="more-sources" class="other-inputs">
      <button class="apple-link" id="quick-start"><span data-fr="Sans fichier ? Saisir mes nuits">No file? Enter my nights</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
      <button class="apple-link" id="apple-start"><span data-fr="Ouvrir un export Apple Santé">Use an Apple Health export</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
     </div>
@@ -102,21 +107,31 @@
     <a class="learn" id="spreadsheet-start" href="#spreadsheet"><span data-fr="Convertir mon export en Excel ou CSV">Convert my export to Excel or CSV</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="seconds-guide" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-export/"><span data-fr="Convertir les secondes en heures">Convert seconds to hours</span><svg aria-hidden="true"><use href="#external"/></svg></a>
    </section>
-   <section id="to-log">
-    <h2 data-fr="Comment imprimer un mois de sommeil ?">Can I print a month of sleep?</h2>
-    <p data-fr="Retrouvez chaque nuit sur une page, avec la durée médiane et les dates sans mesure. Choisissez les détails à inclure dans le PDF.">See each night, the median and the missing dates on one page. Choose which details to include in the PDF.</p>
-    <a class="learn" id="print-start" href="#sleep-log"><span data-fr="Préparer mon journal de sommeil">Make a sleep log</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
-   </section>
    <section>
     <h2 data-fr="Ma montre et ma bague sont-elles d’accord ?">Do my watch and ring agree?</h2>
     <p data-fr="Comparez votre Apple Watch et votre bague Oura sur les mêmes nuits. Un seul export Santé peut suffire pour comparer le sommeil total, profond ou paradoxal.">Compare your Apple Watch and Oura Ring on the same nights. One Apple Health export can show the differences in total, deep and REM sleep.</p>
     <button class="learn" id="compare-help"><span data-fr="Où trouver ces nuits">Find these nights in Apple Health</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
     <a class="learn" id="watch-guide" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-vs-apple-watch/"><span data-fr="Comparer une nuit sans fichier">Compare one night without a file</span><svg aria-hidden="true"><use href="#external"/></svg></a>
    </section>
+   <section id="to-trace">
+    <h2 data-fr="Est-ce que je dormais quand mon pouls était au plus haut ?">Was I asleep when my heart rate peaked?</h2>
+    <p data-fr="Ouvrez votre ZIP Oura et touchez Maximum. Si la bague a enregistré les phases de sommeil, vous verrez celle qui correspond à ce relevé.">Open your Oura ZIP and select Highest. If the ring recorded sleep stages, you’ll see the stage at the time of that reading.</p>
+    <a class="learn" id="trace-start" href="#overnight"><span data-fr="Explorer une nuit">Explore one night</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+   </section>
+   <section id="to-log">
+    <h2 data-fr="Comment imprimer un mois de sommeil ?">Can I print a month of sleep?</h2>
+    <p data-fr="Retrouvez chaque nuit sur une page, avec la durée médiane et les dates sans mesure. Choisissez les détails à inclure dans le PDF.">See each night, the median and the missing dates on one page. Choose which details to include in the PDF.</p>
+    <a class="learn" id="print-start" href="#sleep-log"><span data-fr="Préparer mon journal de sommeil">Make a sleep log</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+   </section>
    <section>
     <h2 data-fr="Est-ce que je dors plus quand je me lève plus tard ?">Do I sleep longer when I wake up later?</h2>
     <p data-fr="Ouvrez votre fichier et explorez les corrélations entre deux mesures. Chaque point correspond à une nuit. Choisissez un mois et enregistrez les paires en CSV.">Open your file and explore correlations between two measures. Each point represents one night. Pick a month and save the paired readings as CSV.</p>
     <button class="learn" id="export-help"><span data-fr="Comment obtenir un export Oura">How to get an Oura export</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
+   </section>
+   <section id="to-sync">
+    <h2 data-fr="Faut-il demander un ZIP à chaque fois ?">Do I need a new ZIP every time?</h2>
+    <p data-fr="Vous pouvez rouvrir votre fichier aussi souvent que vous le souhaitez. Pour ajouter les nuits suivantes automatiquement, hébergez le tableau de bord avec Docker et connectez votre compte Oura.">Reopen your file as often as you like. For automatic updates as new nights arrive, run the dashboard with Docker and connect your Oura account.</p>
+    <a class="learn" href="https://github.com/MaximeMichaud/oura-dashboard#keep-your-history-on-your-server" target="_blank" rel="noreferrer"><span data-fr="Voir le guide sur GitHub">See the setup guide on GitHub</span><svg aria-hidden="true"><use href="#external"/></svg></a>
    </section>
   </div>
  </section>
@@ -127,6 +142,7 @@
      <label class="year-picker"><select id="year" aria-label="Year"></select><svg aria-hidden="true"><use href="#forward"/></svg></label>
     </h1>
     <p id="coverage"></p>
+    <p id="trace-unavailable" class="hint" hidden data-fr="Ce fichier permet d’afficher vos nuits, mais ne contient pas de série utilisable au fil de la nuit. Pour voir le détail, ouvrez le ZIP Oura d’origine ou son fichier sleepmodel.csv avec les heures de coucher et de lever.">This file has nightly totals but no usable overnight series. For a timeline, open your original Oura ZIP or its sleepmodel.csv with start and end times.</p>
     <div id="year-context" hidden>
      <span id="file-count"></span>
      <button id="other-year"></button>
@@ -186,6 +202,8 @@
     </div>
     <output id="selected" class="hint" for="date"></output>
     <div id="night-stages" hidden></div>
+    <button id="open-trace" class="secondary" hidden data-fr="Explorer cette nuit">Explore this night</button>
+    <p id="trace-issue" class="hint" hidden></p>
    </div>
    <div class="insights">
     <section class="change">
@@ -449,10 +467,41 @@
  <p id="save-daily" hidden data-fr="Les scores et les pas associés aux nuits sont aussi enregistrés.">The file also includes scores and step counts matched to your nights.</p>
  <p id="save-primary" hidden data-fr="Seule la source A est incluse. Pour conserver la comparaison, enregistrez le CSV des écarts séparément.">Only source A is included. Save the differences CSV separately to keep the comparison.</p>
  <p data-fr="Le fichier HTML contient toutes les nuits du bilan. Il n’est pas chiffré. Gardez-le dans un dossier privé.">The HTML file includes all nights in the report. It is not encrypted. Keep it in a private folder.</p>
+ <p id="trace-private" hidden class="hint" data-fr="Le bilan contient les totaux par nuit. Pour revoir les relevés au fil de la nuit, gardez votre export Oura.">The report keeps nightly summaries. Keep your Oura export to see readings throughout the night again.</p>
  <button class="primary" id="save-report"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Télécharger le bilan HTML">Download private HTML</span></button>
  <p class="hint" data-fr="Pour retrouver vos graphiques, ouvrez le fichier dans votre navigateur, même sans connexion.">Open the saved file in your browser to revisit the charts, even offline.</p>
  <button class="secondary" id="save-log" data-fr="Journal de sommeil sur une page (PDF)">One-page sleep log (PDF)</button>
  <button class="secondary" id="save-sheet"><span data-fr="Choisir les dates et les colonnes (XLSX ou CSV)">Choose dates and columns (XLSX or CSV)</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
+</dialog>
+<dialog id="trace-dialog" aria-labelledby="trace-heading">
+ <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ <h2 id="trace-heading" tabindex="-1" autofocus></h2>
+ <p id="trace-clock"></p>
+ <div id="trace-choices"></div>
+ <div id="trace-readout">
+  <span id="trace-time"></span>
+  <strong id="trace-value"></strong>
+  <span id="trace-phase"></span>
+ </div>
+ <div id="trace-plot">
+  <div id="trace-labels" aria-hidden="true"></div>
+  <canvas id="trace-chart" role="slider" tabindex="0" aria-valuemin="1" aria-describedby="trace-help"></canvas>
+  <div id="trace-limits" aria-hidden="true"></div>
+  <div id="trace-ticks" aria-hidden="true"></div>
+ </div>
+ <div id="trace-controls">
+  <button class="round" id="trace-prev"><svg aria-hidden="true"><use href="#forward"/></svg></button>
+  <span id="trace-index"></span>
+  <button class="round" id="trace-next"><svg aria-hidden="true"><use href="#forward"/></svg></button>
+ </div>
+ <p class="hint" id="trace-help" data-fr="Touchez le graphique ou utilisez les flèches pour avancer d’un relevé ou d’une phase.">Tap the chart or use the arrows to step through readings or stages.</p>
+ <div id="trace-extremes"></div>
+ <p id="trace-note"></p>
+ <details id="trace-rows">
+  <summary data-fr="Voir le tableau">Read as a table</summary>
+  <div></div>
+ </details>
+ <p class="hint" data-fr="Les relevés de la nuit restent dans cet onglet. Pour les revoir, rouvrez votre export Oura d’origine.">Overnight readings stay in this tab. To see them again, reopen your original Oura export.</p>
 </dialog>
 <dialog id="log-dialog" aria-labelledby="log-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>

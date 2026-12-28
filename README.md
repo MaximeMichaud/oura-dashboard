@@ -23,13 +23,15 @@ The screenshots use synthetic data. The viewer starts empty.*
   For sleep alone, you can also open a sleep CSV or an [Apple Health export](docs/sleep-year.md#use-an-apple-health-export).
   For all current features offline, choose **Save offline HTML** before opening your data.
   [Download v0.5.0](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.5.0/oura-sleep-viewer.html)
-  for the last release, which predates PDF logs and sleep stage comparisons between devices.
+  for the last release, which predates the overnight chart, PDF logs and comparisons of sleep stages between devices.
+* **[See when your heart rate peaked](https://maximemichaud.github.io/oura-dashboard/#overnight)** during a night.
+  Open your Oura ZIP and choose **Highest** to [see the sleep stage at that time](docs/sleep-year.md#follow-heart-rate-and-sleep-stages-through-one-night).
 * **[Convert your Oura ZIP to Excel or CSV](https://maximemichaud.github.io/oura-dashboard/#spreadsheet)** in your browser.
   [Choose dates and measurements](docs/sleep-year.md#choose-dates-and-columns-xlsx-or-csv), even across years.
   [Convert seconds to hours](https://maximemichaud.github.io/oura-dashboard/oura-export/) for a single reading.
 * **[Print a sleep log or save a PDF](https://maximemichaud.github.io/oura-dashboard/#sleep-log)** in the current web viewer.
   [See a two-week example](docs/sleep-year.md#print-a-sleep-log). Choose up to 31 dates and keep missing days visible.
-* **[Explore sleep stages and workouts](#connect-for-one-session)** in Streamlit. Run it with Docker
+* **[Explore sleep patterns and workouts](#connect-for-one-session)** in Streamlit. Run it with Docker
   and select the CSV files from your Oura ZIP.
 * **[Read live data for one session](#connect-for-one-session)** with Docker, an Oura account and an OAuth app.
 * **[Sync automatically](#keep-your-history-on-your-server)** to track sleep, HRV, readiness, activity and stress

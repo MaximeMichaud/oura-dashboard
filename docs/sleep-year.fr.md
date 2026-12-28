@@ -264,6 +264,37 @@ mais masque ρ et la comparaison des groupes. Quand les deux horaires se décale
 plus de 12 h, les heures seules ne donnent pas le sens du décalage. Vérifiez la date
 des points si vos horaires changent.
 
+## Suivre le pouls et les phases de sommeil sur une nuit
+
+[Ouvrez le graphique de la nuit](https://maximemichaud.github.io/oura-dashboard/?lang=fr#overnight)
+avec le ZIP Oura d’origine ou son fichier `App Data/sleepmodel.csv`. Le lecteur ouvre la dernière
+nuit avec une série utilisable, même si les dates plus récentes n’ont que des totaux.
+Pour changer de nuit, fermez le graphique, choisissez une date sous le cercle, puis
+**Explorer cette nuit**.
+
+![Exemple fictif du 26 décembre 2026. Le relevé sélectionné, 82 bpm à 02 h 25, correspond à une période d’éveil.](images/overnight-fr.png)
+
+Dans cet exemple, **Maximum** sélectionne 2 h 25. La bague indique **Éveil** à cet instant.
+Il manque cinq relevés de pouls. Les interruptions restent visibles à leur place.
+
+* Passez du **Pouls** à la **VFC** ou aux **Phases** selon les données disponibles.
+  Utilisez les flèches ou **Voir le tableau** pour choisir un relevé précis. Dans **Phases**,
+  chaque pas correspond à une période continue, y compris l’éveil au début ou à la fin de la nuit.
+  La phase indiquée à l’heure du relevé peut changer avant le suivant.
+* Le graphique couvre le temps passé au lit pour la nuit principale selon les heures du fichier.
+  Si le décalage horaire change durant la nuit ou si l’heure locale est inconnue, **+02:00:00**
+  signifie deux heures après le coucher. Si la série n’a pas d’heure de début, le lecteur
+  le signale et place le premier relevé au coucher.
+* Le lecteur utilise l’intervalle de chaque série et écarte les relevés hors du temps au lit.
+  Un zéro enregistré dans la série reste un zéro. Le minimum peut différer du bilan nocturne
+  d’Oura. Pour les phases, le lecteur vérifie si la série couvre le temps endormi, puis le temps
+  au lit, avec une tolérance de cinq minutes. À égalité, il privilégie les phases de 30 secondes
+  sur celles de cinq minutes. Une fin de nuit sans phase reste vide.
+* Le ZIP ou le CSV d’origine reste sur votre appareil. Le bilan HTML privé, le PDF, les fichiers
+  pour tableur et l’affiche ne contiennent pas ces séries. Rouvrez votre export Oura pour les revoir.
+  Les exports Apple Santé, les nuits saisies et les CSV de totaux par nuit ne donnent pas ce graphique.
+  Dans le tableau de bord local, utilisez [Sleep dans Streamlit](exports.md#check-a-nighttime-reading).
+
 ## Imprimer un journal de sommeil
 
 [Préparez votre journal](https://maximemichaud.github.io/oura-dashboard/?lang=fr#sleep-log) à partir
@@ -368,10 +399,10 @@ Streamlit soustrait la durée de la montre à celle d’Oura. Dans le lecteur, l
 Pour travailler hors ligne, ouvrez le [lecteur actuel](https://maximemichaud.github.io/oura-dashboard/?lang=fr)
 et choisissez **Enregistrer l’outil HTML** avant d’ouvrir votre export.
 Déconnectez-vous, ouvrez `oura-sleep-viewer.html` dans un navigateur récent, puis choisissez votre fichier.
-Cette copie inclut le journal de sommeil et la comparaison des stades entre appareils.
+Cette copie inclut le graphique de la nuit, le journal de sommeil et la comparaison des phases entre appareils.
 
 La [version v0.5.0](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.5.0/oura-sleep-viewer.html)
-précède ces deux fonctions. Les deux fichiers s’ouvrent sans données et sans serveur web.
+précède ces trois fonctions. Les deux fichiers s’ouvrent sans données et sans serveur web.
 
 **Sur Android**, ouvrez le lecteur et les bilans enregistrés avec **Chrome** depuis
 **Téléchargements**. Si un aperçu affiche l’accueil au lieu de vos nuits, ouvrez le même
@@ -428,8 +459,8 @@ emploie le terme « sommeil lent » au lieu de « sommeil léger ». Choisissez 
 au-dessus du cercle pour comparer sa durée d’un mois ou d’une année à l’autre.
 
 Un zéro mesuré reste un zéro. Le lecteur signale les durées absentes sans les déduire par soustraction. La barre de couleur apparaît uniquement si la somme des trois durées
-correspond au temps de sommeil. Elle montre le total par phase pour cette date. Pour suivre la succession
-des phases dans la nuit, utilisez [Sleep dans Streamlit](exports.md#check-a-nighttime-reading).
+correspond au temps de sommeil. Elle montre le total par phase pour cette date. Ouvrez le
+[graphique de la nuit](#suivre-le-pouls-et-les-phases-de-sommeil-sur-une-nuit) pour voir quand la phase a changé.
 
 * Les mesures disponibles peuvent comprendre le temps endormi, les phases de sommeil, la variabilité de
   la fréquence cardiaque (VFC), le pouls minimum et les heures de coucher et de lever.

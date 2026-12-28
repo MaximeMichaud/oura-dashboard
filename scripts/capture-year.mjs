@@ -3,7 +3,7 @@
 import { strict as assert } from "node:assert";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
-import { comparisonExample, screenshotExample } from "./year-fixtures.mjs";
+import { comparisonExample, overnightExample, screenshotExample } from "./year-fixtures.mjs";
 
 const { through, year, count, previousCount, paired, buffer } = screenshotExample(process.argv.slice(2));
 
@@ -122,6 +122,23 @@ try {
       path: path("docs/images/compare-deep" + suffix + ".png"),
       clip: { x: 0, y: 0, width: 1160, height: Math.ceil(plot.y + plot.height) + 14 },
     });
+  }
+
+  await page.setViewportSize({ width: 1080, height: 1080 });
+  for (const suffix of ["", "-fr"]) {
+    const lang = suffix ? "fr" : "en";
+    await page.goto(new URL("../streamlit/year/index.html?lang=" + lang + "#overnight", import.meta.url).href);
+    await page.locator("#picker").setInputFiles({
+      name: "sleepmodel.csv", mimeType: "text/csv", buffer: overnightExample(through),
+    });
+    await page.locator("#trace-extremes button").last().click();
+    assert.equal(await page.textContent("#trace-time"), "02:25:00");
+    assert.equal(await page.textContent("#trace-value"), "82 bpm");
+    assert.equal(await page.textContent("#trace-phase"), suffix ? "Éveil" : "Awake");
+    await page.mouse.move(0, 0);
+    const dialog = page.locator("#trace-dialog");
+    assert.ok(await dialog.evaluate((box) => box.clientHeight >= box.scrollHeight));
+    await dialog.screenshot({ path: path("docs/images/overnight" + suffix + ".png") });
   }
 } finally {
   await browser.close();

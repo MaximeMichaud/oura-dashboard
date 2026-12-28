@@ -1,0 +1,137 @@
+// A single main sleep. Time on the chart is always elapsed time from bedtime.
+// Absolute timestamps and raw JSON stay out of the reports and downloads.
+export const NightTrace = (() => {
+  "use strict";
+  const columns = {
+    fine: "sleep_phase_30_sec",
+    coarse: "sleep_phase_5_min",
+    pulse: "heart_rate",
+    variability: "hrv",
+  };
+
+  // Convert to integer microseconds before subtracting absolute times. A
+  // fractional bedtime must not push a sample at 23:35:00 into 23:34:59.
+  const micros = (instant) => Math.round(instant.at * 1e6);
+  const since = (instant, start) => (micros(instant) - micros(start)) / 1e6;
+
+  // Mirror sleep_timeline and sleep_phase_window. Never extend a short
+  // sequence or infer stages from the duration fields.
+  function sequence(input, step, length, sleep) {
+    if (!/^[1234]{1,5760}$/.test(input)) return null;
+    const codes = input.slice(0, Math.ceil(length / step));
+    if (!/[123]/.test(codes)) return null;
+    const stop = codes.length * step;
+    const scored = codes.replaceAll("4", "").length * step - (codes.endsWith("4") ? 0 : Math.max(0, stop - length));
+    const short = scored + 300 < sleep;
+    const early = stop + 300 < length;
+    return { codes, step, rank: Number(short) * 2 + Number(early) };
+  }
+
+  // Use the Oura file reader's numeric ceiling. In particular, an empty
+  // string, a boolean and a missing slot must never turn into zero.
+  function amount(input) {
+    if (typeof input === "string" && /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(input.trim()))
+      input = Number(input);
+    return Number.isFinite(input) && input >= 0 && input <= 1e9 ? input : null;
+  }
+
+  function samples(text, instant, start, length) {
+    if (!text || text.length > 131072) return null;
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      return null;
+    }
+    const { timestamp, items } = data ?? {};
+    const interval = amount(data?.interval);
+    if (!Array.isArray(items) || !items.length || items.length > 2880) return null;
+    if (!Number.isInteger(interval) || interval < 1 || interval > 86400) return null;
+    const assumed = timestamp == null || timestamp === "";
+    const origin = assumed ? start : typeof timestamp === "string" && instant(timestamp);
+    if (!origin) return null;
+
+    // A series can begin before or after bedtime. Keep holes in place and
+    // exclude the end of the session, even when it falls exactly on a sample.
+    const delta = since(origin, start);
+    const first = Math.max(0, Math.ceil(-delta / interval));
+    const stop = Math.min(items.length, Math.ceil((length - delta) / interval));
+    if (first >= stop) return null;
+    const values = items.slice(first, stop).map(amount);
+    if (!values.some((n) => n != null)) return null;
+    return { offset: delta + interval * first, interval, values, assumed };
+  }
+
+  function read(row, { start, end, sleep }, instant) {
+    if (!Object.keys(columns).some((key) => row[key])) return null;
+    if (!start || !end) return { error: "bounds" };
+    const length = since(end, start);
+    if (length <= 0 || length > 86400 || length + 1 < sleep) return { error: "bounds" };
+    const fine = sequence(row.fine, 30, length, sleep);
+    const coarse = sequence(row.coarse, 300, length, sleep);
+    const phases = fine && (!coarse || fine.rank <= coarse.rank) ? fine : coarse;
+    const pulse = samples(row.pulse, instant, start, length);
+    const variability = samples(row.variability, instant, start, length);
+    if (!phases && !pulse && !variability) return { error: "unreadable" };
+    return {
+      length,
+      start: start.clock * 60 + (micros(start) % 60e6) / 1e6,
+      startOffset: start.offset,
+      endOffset: end.offset,
+      phases,
+      pulse,
+      variability,
+      unread: [
+        ...(!phases && (row.fine || row.coarse) ? ["phases"] : []),
+        ...(!pulse && row.pulse ? ["pulse"] : []),
+        ...(!variability && row.variability ? ["variability"] : []),
+      ],
+    };
+  }
+
+  function stageAt(trace, second) {
+    const { phases, length } = trace;
+    if (!phases || !(second >= 0 && second < length)) return null;
+    return phases.codes[Math.floor(second / phases.step)] ?? null;
+  }
+
+  function runs(trace) {
+    const out = [];
+    if (!trace.phases) return out;
+    const { codes, step } = trace.phases;
+    for (let i = 0; i < codes.length; ) {
+      const j = i;
+      while (i < codes.length && codes[i] === codes[j]) i++;
+      out.push({ at: j * step, end: Math.min(i * step, trace.length), stage: codes[j] });
+    }
+    return out;
+  }
+
+  function readings(trace, key) {
+    if (key === "phases") return runs(trace);
+    const { offset, interval, values } = trace[key];
+    return values.map((value, i) => {
+      const at = offset + interval * i;
+      return { at, value, stage: stageAt(trace, at) };
+    });
+  }
+
+  // Pick the closest scheduled sample, including a gap. A stage is a
+  // half-open interval. A tap in an uncovered tail cannot select an earlier stage.
+  function locate(rows, at) {
+    const next = rows.findIndex((row) => row.at > at);
+    const index = next < 0 ? rows.length - 1 : next - 1;
+    if (rows[0].end != null) return index >= 0 && at < rows[index].end ? index : -1;
+    if (index < 0 || next < 0) return at === rows.at(-1).at ? rows.length - 1 : -1;
+    return at - rows[index].at <= rows[next].at - at ? index : next;
+  }
+
+  function latest(traces) {
+    let day = null;
+    for (const [date, trace] of traces ?? [])
+      if (!trace.error && (!day || date > day)) day = date;
+    return day;
+  }
+
+  return { columns, read, stageAt, runs, readings, locate, latest };
+})();

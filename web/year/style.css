@@ -239,18 +239,18 @@ footer svg {
 #choose {
   scroll-margin-block: 12px;
 }
-:is(#start-sheet, #start-log) a {
+:is(#start-sheet, #start-log, #start-trace) a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   font-size: 0.94rem;
   color: var(--mint);
 }
-:is(#start-sheet, #start-log) a:hover,
-#spreadsheet-start:hover {
+:is(#start-sheet, #start-log, #start-trace) a:hover,
+.questions a.learn:hover {
   text-decoration: underline;
 }
-:is(#start-sheet, #start-log) h1 {
+:is(#start-sheet, #start-log, #start-trace) h1 {
   font-size: min(6.35vw, 6rem);
 }
 .lead {
@@ -603,13 +603,10 @@ footer svg {
 }
 .questions {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(18rem, 40%)), 1fr));
   gap: 24px 7%;
   border-bottom: 1px solid var(--line);
   padding: clamp(26px, 4vw, 52px) 0;
-}
-.questions:has(#to-log:not([hidden])):has(#to-sheet:not([hidden])) {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(18rem, 40%)), 1fr));
 }
 .questions section {
   display: flex;
@@ -631,6 +628,7 @@ footer svg {
   margin-top: auto;
   min-height: 44px;
 }
+.questions .learn + .learn { margin-top: 0; }
 .return a {
   display: inline-flex;
   align-items: center;
@@ -1841,10 +1839,10 @@ th {
   }
 }
 @media (max-width: 790px) {
-  :is(#start-sheet, #start-log) h1 {
+  :is(#start-sheet, #start-log, #start-trace) h1 {
     font-size: min(9.1vw, 3.6rem);
   }
-  .intro:has(:is(#start-sheet, #start-log):not([hidden])) .cover {
+  .intro:has(:is(#start-sheet, #start-log, #start-trace):not([hidden])) .cover {
     width: min(35%, 9.375rem);
     margin-right: 0;
   }

@@ -1,0 +1,272 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { OuraRecords } from "../web/year/records.mjs";
+import { NightTrace } from "../web/year/night-trace.mjs";
+
+const start = "2026-12-31T23:30:00+05:45";
+const signal = (items, timestamp = start, interval = 300) => JSON.stringify({ timestamp, interval, items });
+const day = "2027-01-01";
+const night = {
+  day, id: "a", type: "long_sleep", bedtime_start: start, bedtime_end: "2027-01-01T00:30:00+05:45",
+  total_sleep_duration: 3000, sleep_phase_5_min: "411222233334",
+  heart_rate: signal([70, 56, 54, 53, 50, null, 52, 55, 57, 58, 59, 81]),
+  hrv: signal([39, 43, 50, 60, 0, 55, 50, 52, 51, 43, 42, 40]),
+};
+function file(...rows) {
+  const keys = [...new Set(rows.flatMap(Object.keys))];
+  return new Blob([[keys, ...rows.map((r) => keys.map((k) => r[k]))].map((r) => r.join(";")).join("\n")]);
+}
+const read = (values) => OuraRecords.read(file({ ...night, ...values }), NightTrace);
+const trace = async (values) => (await read(values)).traces.get(day);
+
+test("the timeline belongs only to the winning Oura session, outside the export rows", async () => {
+  const other = { ...night, id: "b", heart_rate: signal([111]) };
+  const nap = { ...night, id: "nap", type: "sleep", total_sleep_duration: 3600 };
+  const shorter = { ...other, id: "0", total_sleep_duration: 2400 };
+  const rows = [other, nap, shorter, night, { ...night, comment: "Private note" }];
+  for (const list of [rows, [...rows].reverse()]) {
+    const blob = file(...list);
+    const payload = await OuraRecords.read(blob, NightTrace);
+    const { traces, ...daily } = payload;
+    assert.deepEqual(daily, await OuraRecords.read(blob));
+    assert.deepEqual([...traces.keys()], [day]);
+    assert.equal(traces.get(day).pulse.values[0], 70);
+    assert.doesNotMatch(JSON.stringify([...traces]), /Private note|2026-12|heart_rate/);
+  }
+  const noData = { ...night, heart_rate: "", hrv: "", sleep_phase_5_min: "" };
+  assert.equal((await OuraRecords.read(file(noData, other), NightTrace)).traces, undefined);
+  await assert.rejects(OuraRecords.read(file(night, { ...other, id: night.id }), NightTrace), /two different versions/);
+});
+
+test("awake edges, exact boundaries, zero, shifted samples and missing points retain their own times", async () => {
+  const t = await trace({
+    heart_rate: signal([91, 70, null, 55, true, -2, "59", {}, 52, 51, 49, 45, 81, 99], "2026-12-31T17:40:00Z"),
+    hrv: signal([0, 15, 48, 37, 21], "2026-12-31T23:37:30+05:45", 900),
+  });
+  assert.equal(t.length, 3600);
+  assert.equal(t.start, 84600);
+  assert.equal(t.startOffset, 345);
+  assert.deepEqual(t.pulse.values, [70, null, 55, null, null, 59, null, 52, 51, 49, 45, 81]);
+  assert.equal(t.pulse.offset, 0);
+  assert.equal(t.variability.offset, 450);
+  assert.deepEqual(t.variability.values, [0, 15, 48, 37]);
+  assert.deepEqual([-1, 0, 299.999, 300, 899, 900, 2100, 3300, 3599, 3600].map((at) => NightTrace.stageAt(t, at)),
+    [null, "4", "4", "1", "1", "2", "3", "4", "4", null]);
+});
+
+test("prefer fine stages only when they cover sleep and the end as well as five-minute stages", async () => {
+  const fine = "4".repeat(10) + "2".repeat(100) + "4".repeat(10);
+  assert.equal((await trace({ sleep_phase_30_sec: fine })).phases.step, 30);
+  assert.equal((await trace({ sleep_phase_30_sec: fine.slice(0, 110) })).phases.step, 30);
+  for (const codes of [fine.slice(0, 109), "2".repeat(20) + "4".repeat(100), "x", "0", "4".repeat(120)]) {
+    assert.equal((await trace({ sleep_phase_30_sec: codes })).phases.step, 300);
+  }
+  const partial = await trace({ sleep_phase_5_min: "421" });
+  assert.equal(partial.phases.rank, 3);
+  assert.equal(NightTrace.stageAt(partial, 900), null);
+  assert.equal(partial.pulse.values.at(-1), 81);
+  const short = await trace({ bedtime_end: "2027-01-01T00:26:22+05:45", sleep_phase_5_min: "2222222222224" });
+  assert.equal(short.phases.codes, "222222222222");
+  assert.equal(NightTrace.stageAt(short, 3382), null);
+});
+
+test("changing offsets do not change elapsed time and the final instant is exclusive", async () => {
+  for (const [bed, wake, length] of [
+    ["2026-11-01T01:00:00-04:00", "2026-11-01T02:00:00-05:00", 7200],
+    ["2026-03-08T01:00:00-05:00", "2026-03-08T03:00:00-04:00", 3600],
+  ]) {
+    const t = await trace({ bedtime_start: bed, bedtime_end: wake, heart_rate: signal(Array(26).fill(50), bed) });
+    assert.equal(t.length, length);
+    assert.equal(t.pulse.values.length, length / 300);
+    assert.notEqual(t.startOffset, t.endOffset);
+  }
+});
+
+test("overnight charts accept the same decimal strings as the file reader, with no guessed zeros", async () => {
+  const t = await trace({
+    heart_rate: signal(["45.75", " ", true, "null", "0", 0, -1, {}, "1e2", "0x42", "4,5", 1e10], start, "300"),
+    hrv: signal([0, 0, "12.125"]),
+  });
+  assert.equal(t.pulse.interval, 300);
+  assert.deepEqual(t.pulse.values, [45.75, null, null, null, 0, 0, null, null, 100, null, null, null]);
+  assert.deepEqual(t.variability.values, [0, 0, 12.125]);
+});
+
+test("a first night in a different year and a broken last series do not hide the most recent usable trace", async () => {
+  const sample = {
+    ...night, id: "old", day: "2026-12-31",
+    bedtime_start: "2026-12-30T23:30:00+05:45", bedtime_end: "2026-12-31T00:30:00+05:45",
+    heart_rate: signal([72, 60, null], null), hrv: "",
+  };
+  const broken = { ...night, bedtime_end: "" };
+  for (const csv of [file(sample, broken), file(broken, sample)]) {
+    const payload = await OuraRecords.read(csv, NightTrace);
+    assert.equal(NightTrace.latest(payload.traces), sample.day);
+    assert.equal(NightTrace.latest((await read({})).traces), day);
+  }
+  assert.equal(NightTrace.latest((await OuraRecords.read(file(broken), NightTrace)).traces), null);
+  assert.equal(NightTrace.latest(), null);
+});
+
+test("invalid signals cannot drop a night or contaminate the other signals", async () => {
+  for (const heart_rate of [
+    "{private", "null", "false", "[1,2]", "1", signal(["private"]), signal([true]), signal([9], "unknown"),
+    signal(Array(2881).fill(45)), signal([40], start, 0), signal([55], start, 1.5),
+    signal([33], "2027-01-01T00:30:00+05:45"), signal([49], "2026-12-29T17:45:00Z"),
+  ]) {
+    const t = await trace({ heart_rate });
+    assert.equal(t.pulse, null);
+    assert.deepEqual(t.unread, heart_rate === "null" ? [] : ["pulse"]);
+    assert.equal(t.variability.values.at(-1), 40);
+    assert.doesNotMatch(JSON.stringify(t), /private/);
+  }
+  assert.equal((await trace({ heart_rate: signal([56], null) })).pulse.assumed, true);
+  assert.equal((await trace({ sleep_phase_5_min: "200", heart_rate: "", hrv: "" })).error, "unreadable");
+  for (const bedtime_end of ["", start, "2026-12-31T23:45:00+05:45", "2027-01-02T01:00:00+05:45"]) {
+    const payload = await read({ bedtime_end });
+    assert.equal(payload.nights[0].sleep, 3000);
+    assert.equal(payload.traces.get(day).error, "bounds");
+  }
+});
+
+test("the selected value is attached to its own instant, including at a stage change", async () => {
+  const t = await trace({ heart_rate: signal([60, null, 55], "2026-12-31T23:35:00+05:45") });
+  const rows = NightTrace.readings(t, "pulse");
+  assert.deepEqual(rows, [
+    { at: 300, value: 60, stage: "1" },
+    { at: 600, value: null, stage: "1" },
+    { at: 900, value: 55, stage: "2" },
+  ]);
+  assert.deepEqual([0, 300, 449, 451, 600, 900, 901].map((x) => NightTrace.locate(rows, x)), [-1, 0, 0, 1, 1, 2, -1]);
+  const runs = NightTrace.runs(t);
+  assert.deepEqual(runs[1], { at: 300, end: 900, stage: "1" });
+  assert.deepEqual([0, 299, 300, 899, 900, 3600].map((x) => NightTrace.locate(runs, x)), [0, 0, 1, 1, 2, -1]);
+});
+
+for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test("explore a night without adding its timeline to a private report in " + engine, async (t) => {
+    const pw = await import("playwright").catch((e) => {
+      if (process.env.CI) throw e;
+    });
+    if (!pw) return t.skip("npm ci --prefix scripts is required");
+    const chrome = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || "/opt/google/chrome/chrome";
+    const browser = await pw[engine].launch({
+      headless: true, executablePath: engine === "chromium" && existsSync(chrome) ? chrome : undefined,
+    });
+    t.after(() => browser.close());
+    const page = await browser.newPage({
+      offline: true, timezoneId: "Pacific/Kiritimati", locale: "en-US", viewport: { width: 320, height: 640 },
+    });
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("request", (r) => { if (/^https?:/.test(r.url())) errors.push(r.url()); });
+    await page.goto(new URL("../streamlit/year/index.html", import.meta.url).href);
+    const csv = file({ ...night, comment: "untouched-note" },
+      { ...night, day: "2027-01-02", id: "b", heart_rate: "", hrv: "", sleep_phase_5_min: "" });
+    await page.setInputFiles("#picker", {
+      name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(await csv.arrayBuffer()),
+    });
+    await page.waitForSelector("#results");
+    await page.fill("#date", day);
+    await page.click("#open-trace");
+    assert.equal(await page.textContent("#trace-value"), "70 bpm");
+    assert.equal(await page.textContent("#trace-phase"), "Awake");
+    const chart = page.locator("#trace-chart");
+    await chart.press("End");
+    assert.equal(await page.textContent("#trace-time"), "00:25:00");
+    assert.equal(await page.textContent("#trace-value"), "81 bpm");
+    await page.click("#trace-extremes button:first-child");
+    assert.equal(await page.textContent("#trace-value"), "50 bpm");
+    assert.equal(await page.textContent("#trace-time"), "23:50:00");
+    await chart.press("Home");
+    for (let i = 0; i < 5; i++) await chart.press("ArrowRight");
+    assert.equal(await page.textContent("#trace-value"), "Missing");
+    assert.equal(await page.textContent("#trace-phase"), "Light");
+    await page.click("button[data-trace=variability]");
+    assert.equal(await page.textContent("#trace-value"), "55 ms");
+    await page.click("#trace-prev");
+    assert.equal(await page.textContent("#trace-value"), "0 ms");
+    await page.click("#trace-rows summary");
+    await page.waitForSelector("#trace-rows tbody tr");
+    assert.equal(await page.locator("#trace-rows tbody tr").count(), 12);
+    await page.click("button[data-trace=phases]");
+    assert.equal(await page.textContent("#trace-time"), "23:45:00 – 00:05:00");
+    assert.equal(await page.textContent("#trace-value"), "Light");
+    await page.keyboard.press("Escape");
+    await page.waitForSelector("#trace-dialog", { state: "hidden" });
+    await page.fill("#date", "2027-01-02");
+    await page.waitForSelector("#open-trace", { state: "hidden" });
+    await page.click("#export");
+    assert.ok(await page.isVisible("#trace-private"));
+    const wait = page.waitForEvent("download");
+    await page.click("#save-report");
+    const download = await wait;
+    const raw = await readFile(await download.path(), "utf8");
+    const content = /<template id="oura-year-data">([^<]+)<\/template>/.exec(raw);
+    const saved = JSON.parse(Buffer.from(content[1], "base64").toString());
+    assert.equal(saved.nights.length, 2);
+    assert.doesNotMatch(JSON.stringify(saved), /trace|pulse|variability|411222233334|untouched-note/);
+    assert.doesNotMatch(raw, /411222233334|untouched-note/);
+    await download.delete();
+    await page.click("#clear");
+    assert.equal(await page.textContent("#trace-heading"), "");
+    assert.equal(await page.locator("#trace-rows tbody").count(), 0);
+    const older = {
+      ...night, id: "old", day: "2026-12-31",
+      bedtime_start: "2026-12-30T23:30:00+05:45", bedtime_end: "2026-12-31T00:30:00+05:45",
+      heart_rate: signal([72, 60, null], null), hrv: "",
+    };
+    const unusable = { ...night, bedtime_end: "" };
+    await page.goto(new URL("../streamlit/year/index.html?lang=fr#overnight", import.meta.url).href);
+    await page.waitForSelector("#start-trace");
+    assert.equal(await page.isVisible("#include-daily"), false);
+    assert.equal(await page.isVisible("#quick-start"), false);
+    const open = async (blob) => page.setInputFiles("#picker", {
+      name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(await blob.arrayBuffer()),
+    });
+    await open(file(older, unusable));
+    await page.waitForSelector("#trace-dialog");
+    assert.equal(await page.textContent("#trace-value"), "72 bpm");
+    assert.match(await page.textContent("#trace-heading"), /2026/);
+    assert.match(await page.textContent("#trace-note"), /2 relevés sur 3.*5 min/);
+    assert.equal(await page.inputValue("#date"), older.day);
+    await page.keyboard.press("Escape");
+    await page.waitForSelector("#trace-dialog", { state: "hidden" });
+    assert.equal(await page.inputValue("#year"), "2026");
+    assert.ok(await page.locator("#open-trace").evaluate((button) => {
+      const { top, bottom } = button.getBoundingClientRect();
+      return button === document.activeElement && top >= 0 && bottom <= window.innerHeight;
+    }), "Closing the direct link leaves focus on a visible button");
+    await page.click("#clear");
+    await open(file(unusable));
+    await page.waitForSelector("#trace-unavailable");
+    assert.equal(await page.isVisible("#trace-dialog"), false);
+    await page.click("#clear");
+    await page.click("#start-trace a");
+    await page.waitForSelector("#start-year");
+    assert.ok(await page.isVisible("#quick-start"));
+    await page.click("#trace-start");
+    await page.waitForSelector("#start-trace");
+    assert.equal(await page.isVisible("#trace-start"), false);
+    await page.click("#start-trace a");
+    await page.waitForSelector("#start-year");
+    await open(file(night));
+    await page.waitForSelector("#results");
+    assert.equal(await page.isVisible("#trace-dialog"), false);
+    assert.equal(await page.isVisible("#trace-unavailable"), false);
+    const fraction = {
+      ...night, bedtime_start: "2026-12-31T23:30:00.100000+05:45", hrv: "",
+      heart_rate: signal([59, 61], "2026-12-31T23:35:00+05:45"),
+    };
+    await page.click("#clear");
+    await open(file(fraction));
+    await page.click("#open-trace");
+    assert.equal(await page.textContent("#trace-time"), "23:35:00");
+    assert.equal(await page.textContent("#trace-phase"), "Éveil");
+    assert.match(await page.textContent("#trace-clock"), /00:30:00/);
+    await page.keyboard.press("Escape");
+    assert.deepEqual(errors, []);
+  });
+}
