@@ -149,7 +149,8 @@ def imported(age: str) -> str:
     return f"""
         INSERT INTO sync_log (endpoint, last_success_at)
         SELECT endpoint, now() - INTERVAL '{age}' FROM unnest(ARRAY['sleep', 'daily_sleep', 'daily_readiness']) endpoint
-        ON CONFLICT (endpoint) DO UPDATE SET last_success_at = EXCLUDED.last_success_at;
+        ON CONFLICT (endpoint) DO UPDATE SET last_success_at = EXCLUDED.last_success_at,
+            last_error = NULL, consecutive_failures = 0;
     """
 
 
@@ -214,7 +215,7 @@ def validate(stack: Stack):
 
     stack.start("postgres", env=PREVIOUS)
     assert stack.psql(installed) == "f|f"
-    stack.psql(night(YESTERDAY, 81) + imported("5 minutes"))
+    stack.psql(night(YESTERDAY, 81) + imported("0 minutes"))
     stack.option("install", stack.password)
     assert stack.read_as_home_assistant(latest).stdout.strip() == f"{YESTERDAY}|81|77|7.46|42.5"
     done("PostgreSQL 18 starts without the option, then its login reads the view")
@@ -254,15 +255,33 @@ def validate(stack: Stack):
 
     stack.start("postgres")
     stack.restart_home_assistant()
-    stack.psql(night(TODAY, 66) + imported("121 minutes"))
-    assert stack.refresh()["state"] == str(TODAY)
+    # Use readings that predate the stale import, so only the two-hour limit blocks them.
+    older = " ".join(
+        f"UPDATE {table} SET updated_at = now() - interval '3 hours' WHERE day = '{TODAY}';"
+        for table in ("sleep", "daily_sleep", "daily_readiness")
+    )
+    stack.psql(night(TODAY, 66) + older + imported("121 minutes"))
+    stale = stack.refresh()
+    assert stale["state"] == str(TODAY) and stale["attributes"]["imported_at"] is not None, stale
     stack.check(ready=False, changes=0)
-    stack.psql(night(TODAY, None, None) + imported("1 minute"))
+    stack.psql(night(TODAY, None, None) + imported("0 minutes"))
     assert stack.refresh()["attributes"]["sleep_score"] is None
     stack.check(ready=False, changes=0)
     done("Today's night does nothing after a late import or before its score arrives")
 
-    stack.psql(night(TODAY, 66))
+    # A batch can become visible before the importer records a success or failure.
+    stack.psql(f"UPDATE daily_sleep SET score = 82, updated_at = now() WHERE day = '{TODAY}'")
+    partial = stack.refresh()["attributes"]
+    assert partial["sleep_score"] == 82 and partial["imported_at"] is None, partial
+    stack.check(ready=False, changes=0)
+    stack.psql(
+        "UPDATE sync_log SET last_error = 'Interrupted', consecutive_failures = 1 WHERE endpoint = 'daily_sleep'"
+    )
+    assert stack.refresh()["attributes"]["imported_at"] is None
+    stack.check(ready=False, changes=0)
+    done("An unfinished score import cannot switch on the light, including after a failure")
+
+    stack.psql(night(TODAY, 66) + imported("0 minutes"))
     stack.wait("the regular reading", lambda: stack.entity(READY)["state"] == "on")
     stack.check(ready=True, changes=1)
     assert int(stack.entity("counter.light_level")["state"]) == 102  # 40% of 255

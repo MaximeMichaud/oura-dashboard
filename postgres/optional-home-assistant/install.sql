@@ -67,14 +67,21 @@ SELECT day,
        readiness.score AS readiness_score,
        round(night.total_sleep / 3600.0, 2) AS sleep_hours,
        night.average_hrv AS hrv_ms,
-       -- Only report the oldest success if all three imports have a plausible timestamp.
+       -- Batches can commit before an import succeeds. Check each reading against
+       -- its own collection so other imports need not repeat after a correction.
        (SELECT CASE WHEN count(last_success_at) = 3 AND max(last_success_at) <= now()
                     THEN min(last_success_at) END
         FROM public.sync_log
-        WHERE endpoint IN ('sleep', 'daily_sleep', 'daily_readiness')) AS imported_at,
+        JOIN (VALUES ('sleep', night.updated_at),
+                     ('daily_sleep', sleep_score.updated_at),
+                     ('daily_readiness', readiness.updated_at))
+             AS reading(collection, written_at) ON collection = endpoint
+        WHERE (written_at IS NULL OR written_at <= last_success_at)
+          AND last_error IS NULL
+          AND coalesce(consecutive_failures, 0) = 0) AS imported_at,
        -- Shows that PostgreSQL still answers. One value per minute limits Home Assistant's history.
        date_trunc('minute', now()) AS checked_at
-FROM (SELECT day, total_sleep, average_hrv
+FROM (SELECT day, total_sleep, average_hrv, updated_at
       FROM public.sleep
       WHERE type = 'long_sleep'
       ORDER BY day DESC, total_sleep DESC NULLS LAST, id

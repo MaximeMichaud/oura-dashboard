@@ -241,11 +241,87 @@ def test_import_time_covers_the_three_collections(view, ages, expected):
     now = view.connection.exec_driver_sql("SELECT now()").scalar()
     synced = {name: None if age is None else now - timedelta(minutes=age) for name, age in ages.items()}
     [row] = view(
-        [session("night"), *(("sync_log", {"endpoint": n, "last_success_at": at}) for n, at in synced.items())]
+        [
+            session("night", updated_at=now - timedelta(hours=1)),
+            *(("sync_log", {"endpoint": n, "last_success_at": at}) for n, at in synced.items()),
+        ]
     )
 
     assert row["imported_at"] == (None if expected is None else now - timedelta(minutes=expected))
     assert row["checked_at"] == now.replace(second=0, microsecond=0)
+
+
+@pytest.mark.parametrize("failed", ["sleep", "daily_sleep", "daily_readiness", "workout"])
+@pytest.mark.parametrize(
+    "failure",
+    [
+        pytest.param({"last_error": "Interrupted import", "consecutive_failures": 1}, id="failed"),
+        pytest.param({"last_error": "Interrupted import"}, id="error-only"),
+        pytest.param({"consecutive_failures": 1}, id="count-only"),
+    ],
+)
+def test_home_assistant_waits_for_a_successful_retry(view, failed, failure):
+    now = view.connection.exec_driver_sql("SELECT now()").scalar()
+    earlier = now - timedelta(minutes=10)
+    rows = [session("night", updated_at=earlier), ("daily_sleep", {"day": TODAY, "score": 81, "updated_at": earlier})]
+    for name in ("sleep", "daily_sleep", "daily_readiness", "workout"):
+        entry = {"endpoint": name, "last_success_at": now - timedelta(minutes=10)}
+        if name == failed:
+            entry.update(failure)
+        rows.append(("sync_log", entry))
+
+    [row] = view(rows)
+    assert row["sleep_score"] == 81
+    assert row["imported_at"] == (now - timedelta(minutes=10) if failed == "workout" else None)
+
+    view.connection.execute(
+        text(
+            "UPDATE sync_log SET last_success_at = now(), consecutive_failures = 0, last_error = NULL "
+            "WHERE endpoint = :ep"
+        ),
+        {"ep": failed},
+    )
+    [restored] = view([])
+    assert restored["imported_at"] == now - timedelta(minutes=10)
+
+
+@pytest.mark.parametrize("unfinished", ["sleep", "daily_sleep", "daily_readiness"])
+def test_a_committed_batch_waits_for_its_own_success(view, unfinished):
+    # The importer commits batches separately and records a success only at the end.
+    now = view.connection.exec_driver_sql("SELECT now()").scalar()
+    earlier = now - timedelta(minutes=10)
+    rows = [
+        session("night", updated_at=now),
+        ("daily_sleep", {"day": TODAY, "score": 81, "updated_at": now}),
+        ("daily_readiness", {"day": TODAY, "score": 77, "updated_at": now}),
+    ]
+    for name in ("sleep", "daily_sleep", "daily_readiness"):
+        rows.append(("sync_log", {"endpoint": name, "last_success_at": earlier if name == unfinished else now}))
+
+    [partial] = view(rows)
+    assert partial["imported_at"] is None
+    assert partial["sleep_score"] == 81
+    view.connection.execute(
+        text("UPDATE sync_log SET last_success_at = now() WHERE endpoint = :ep"), {"ep": unfinished}
+    )
+    [complete] = view([])
+    assert complete["imported_at"] == now
+
+
+def test_a_later_correction_does_not_require_fresh_imports_of_unchanged_readings(view):
+    now = view.connection.exec_driver_sql("SELECT now()").scalar()
+    earlier = now - timedelta(minutes=10)
+    [row] = view(
+        [
+            session("night", updated_at=earlier),
+            ("daily_sleep", {"day": TODAY, "score": 81, "updated_at": now}),
+            ("sync_log", {"endpoint": "sleep", "last_success_at": earlier}),
+            ("sync_log", {"endpoint": "daily_sleep", "last_success_at": now}),
+            ("sync_log", {"endpoint": "daily_readiness", "last_success_at": earlier}),
+        ]
+    )
+    assert row["readiness_score"] is None
+    assert row["imported_at"] == earlier
 
 
 def test_readings_match_streamlit(view, monkeypatch):

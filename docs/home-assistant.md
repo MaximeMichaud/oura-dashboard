@@ -89,13 +89,17 @@ When a source stops, Home Assistant keeps what it last read. Yesterday's night c
 `binary_sensor.oura_night_ready` is only `on` when all of these are true.
 
 * The night has **today's date** in Home Assistant's time zone, and its sleep score has arrived.
-* The last import of sleep, sleep scores and readiness succeeded **less than two hours ago**.
+* Sleep, sleep scores and readiness each have a successful import **less than two hours old** and no later error.
+  If an import writes a score before it finishes, the light waits for that import to succeed.
 * PostgreSQL has answered in the last **five minutes**.
 
 | What happens | Result |
 |---|---|
 | The ring has not synced this morning | `off`, the latest night is still yesterday's |
-| The importer, the computer or the Oura connection stopped | `off` two hours after the last successful import |
+| A night or score is newer than its last successful import | `off` until the import finishes successfully |
+| An import of sleep, sleep scores or readiness recorded an error | `off` at the next reading until that import succeeds again |
+| Another import failed, such as workouts | No effect on this sensor |
+| Imports stopped without recording an error | `off` two hours after the oldest of the three successful imports |
 | A successful import is dated in the future | `off` until the database clock catches up or a new import corrects the time |
 | PostgreSQL stopped | `off` at the next reading, within about 30 seconds |
 | PostgreSQL no longer answers but its connection stays open | `off` within five minutes |
@@ -116,7 +120,7 @@ already run is not repeated. Keep `SYNC_INTERVAL_MINUTES` well under 120, or a n
 | `readiness_score` | Readiness score of the same day |
 | `sleep_hours` | Time asleep that night in hours, without naps. `7.46` is about 7 h 28 min |
 | `hrv_ms` | Average HRV during that night, in milliseconds |
-| `imported_at` | Oldest of the three successful import times. Empty if any is missing or ahead of the database clock. |
+| `imported_at` | Oldest of the three successful import times. Empty if a success is missing, dated in the future, older than the reading or followed by a failed attempt. |
 | `checked_at` | When PostgreSQL last answered, to the minute |
 
 A missing reading is empty, never zero. The values are those of the Sleep and Overview pages in Streamlit.
