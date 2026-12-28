@@ -1,6 +1,8 @@
 import base64
 import json
 import os
+import subprocess
+import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import Mock
@@ -22,6 +24,35 @@ from sqlalchemy.pool import StaticPool
 from streamlit.testing.v1 import AppTest
 
 import streamlit as st
+
+
+def test_headless_startup_skips_public_ip_discovery(tmp_path):
+    # Load the same config as the image in a fresh process, without a user's overrides.
+    subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            "-c",
+            """
+from unittest.mock import patch
+from streamlit import config
+from streamlit.web import bootstrap
+
+config.get_config_options()
+assert config.get_option("server.headless")
+assert config.get_option("server.enableCORS")
+assert config.get_option("server.enableXsrfProtection")
+assert not config.get_option("browser.gatherUsageStats")
+with patch("streamlit.net_util.get_external_ip", return_value=None) as lookup:
+    bootstrap._print_url(is_running_hello=False)
+    lookup.assert_not_called()
+""",
+        ],
+        env={"HOME": str(tmp_path)},
+        cwd=Path(__file__).resolve().parents[1] / "streamlit",
+        check=True,
+        timeout=30,
+    )
 
 
 def _api_response(*, data, next_token=None):

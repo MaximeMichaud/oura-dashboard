@@ -14,3 +14,7 @@ gatherUsageStats = false
 
 [client]
 toolbarMode = "minimal"
+
+[logger]
+# The headless startup banner looks up the server's public IP address.
+hideWelcomeMessage = true
