@@ -156,8 +156,16 @@ test("checking the live connection instructions keeps an unsubmitted file select
   ]);
   const selected = main.getByTestId("stFileChipName").filter({ hasText: "sleepmodel.csv" });
   await selected.waitFor();
+  const picker = main.getByTestId("stFileUploader");
+  const pickerWidth = () => picker.evaluate(el => el.clientWidth);
+  const width = await pickerWidth();
+  assert.ok(width > 0);
   await main.getByText("Live connection", { exact: true }).click();
   await main.getByRole("textbox", { name: "Client ID", exact: true }).waitFor();
+  // A hidden picker measuring zero makes the file name wrap for a frame on
+  // return. The submit button can then move between mouse down and mouse up.
+  assert.equal(await selected.isVisible(), false);
+  assert.equal(await pickerWidth(), width);
   await files.click();
   await selected.waitFor();
   await main.getByRole("button", { name: "Open selected CSVs" }).click();
@@ -382,15 +390,20 @@ test("an activity block can fall on the local evening before its Oura day", asyn
   const period = "2026-11-01, 23:00 EST to 23:30 EST";
   await tables.first().scrollIntoViewIfNeeded();
   await tables.first().getByText(period, { exact: true }).waitFor({ state: "attached" });
-  await chart.scrollIntoViewIfNeeded();
+  // Streamlit can move the chart out from under the pointer as the expander
+  // finishes opening. Measure the bar only after the panel has settled.
+  const panel = await chart.evaluateHandle(el => el.closest("details"));
+  await page.waitForFunction(el => el.open && el.getAnimations().length === 0, panel);
+  await chart.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
   // Plotly handles pointer events on an overlay above the bars.
   const overlay = chart.locator(".nsewdrag");
   const plot = await overlay.boundingBox();
   const bar = await chart.locator(".barlayer .point path").first().boundingBox();
   await overlay.hover({ position: { x: bar.x - plot.x + bar.width / 2, y: bar.y - plot.y + bar.height / 2 } });
-  const tooltip = chart.locator(".hoverlayer");
+  const tooltip = chart.locator(".hoverlayer .hovertext");
   await tooltip.getByText("High, 30 min", { exact: true }).waitFor();
-  assert.ok((await tooltip.textContent()).includes(period));
+  await tooltip.getByText("Oura day 2026-11-02", { exact: true }).waitFor();
+  await tooltip.getByText(period, { exact: true }).waitFor();
   await tables.nth(1).scrollIntoViewIfNeeded();
   await tables.nth(1).getByText("2026-11-01 23:30:00-05:00", { exact: true }).waitFor({ state: "attached" });
   await tables.nth(1).getByText("2026-11-01", { exact: true }).first().waitFor({ state: "attached" });

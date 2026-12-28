@@ -414,22 +414,29 @@ def _show_connection_screen():
                 """
                 <style>
                 .st-key-oura_connect :is(h1, p) { font-family: system-ui, sans-serif; }
+                /* Keep the inactive panel inert and out of the flow, but at its real
+                   width. Otherwise the file chips rewrap during the next click. */
+                .st-key-connection_source { position: relative; }
+                .st-key-connection_source [data-testid="stTabPanel"][data-st-inactive] {
+                    display: block;
+                    position: absolute;
+                    inset-inline: 0;
+                    height: 0;
+                    overflow: hidden;
+                    visibility: hidden;
+                }
                 </style>
 
                 Use a live connection or an export.
                 """,
                 unsafe_allow_html=True,
             )
-            # The tabs must keep the same script identity as the client ID during navigation.
+            # Switch locally. A rerun for the previous tab can undo a quick return
+            # to the file picker. Use the same page-independent identity as the client ID.
             with shared_across_pages():
-                live, files = st.tabs(
-                    ["Live connection", "Open an Oura export (beta)"], key="connection_source", on_change="rerun"
-                )
-            # Mount in the visible tab so the uploader measures its real width.
-            # Keep it mounted if the user briefly checks the other instructions.
-            if files.open or "oura_files" in st.session_state:
-                with files:
-                    _show_export_form()
+                live, files = st.tabs(["Live connection", "Open an Oura export (beta)"], key="connection_source")
+            with files:
+                _show_export_form()
             with live:
                 _show_live_form()
         st.markdown(
