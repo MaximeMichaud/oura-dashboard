@@ -90,10 +90,7 @@ class TestWaitForDb:
             good_ctx,
         ]
 
-        with (
-            patch("oura_ingest.db.create_engine", return_value=mock_engine),
-            patch("oura_ingest.db.time.sleep"),
-        ):
+        with patch("oura_ingest.db.create_engine", return_value=mock_engine):
             from oura_ingest.db import wait_for_db
 
             result = wait_for_db(retries=3, delay=0)
@@ -107,9 +104,25 @@ class TestWaitForDb:
 
         with (
             patch("oura_ingest.db.create_engine", return_value=mock_engine),
-            patch("oura_ingest.db.time.sleep"),
             pytest.raises(RuntimeError, match="not available"),
         ):
             from oura_ingest.db import wait_for_db
 
             wait_for_db(retries=3, delay=0)
+
+    def test_shutdown_stops_waiting_for_the_database(self):
+        from oura_ingest.db import wait_for_db
+        from oura_ingest.shutdown import StopRequested, stop_requested
+
+        def unavailable():
+            stop_requested.set()
+            raise ConnectionError("server not ready")
+
+        with patch("oura_ingest.db.create_engine") as factory:
+            factory.return_value.connect.side_effect = unavailable
+            try:
+                with pytest.raises(StopRequested):
+                    wait_for_db(retries=2, delay=0)
+                factory.return_value.connect.assert_called_once()
+            finally:
+                stop_requested.clear()

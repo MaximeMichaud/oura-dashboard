@@ -52,6 +52,8 @@ services:
     build: ./ingestion
     profiles: ["ingestion"]
     restart: unless-stopped
+    # Allow an in-flight OAuth refresh to save the replacement before Docker sends SIGKILL.
+    stop_grace_period: 90s
     depends_on:
       migrate:
         condition: service_completed_successfully

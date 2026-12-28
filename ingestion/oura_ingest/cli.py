@@ -6,7 +6,6 @@ import os
 import secrets
 import signal
 import sys
-import threading
 import time
 from datetime import date, timedelta
 from functools import partial
@@ -24,12 +23,13 @@ from .auth import (
     update_env_file,
 )
 from .config import cfg
+from .shutdown import StopRequested
+from .shutdown import stop_requested as _stop
 
 log = logging.getLogger(__name__)
 
 OAUTH_TIMEOUT_SECONDS = 600
 
-_stop = threading.Event()
 OuraClient = None
 wait_for_db = None
 ALL_ENDPOINTS = None
@@ -68,7 +68,6 @@ def _load_ingestion_dependencies():
 
 
 def _shutdown(signum, frame):
-    log.info("Received signal %d, shutting down...", signum)
     _stop.set()
 
 
@@ -238,7 +237,7 @@ def main():
         action="append",
         metavar="YYYY-MM-DD",
         help="Count the stored events of one --endpoint that Oura no longer returns since this date, then exit "
-        "without importing or deleting (workout, session, tag, enhanced_tag)",
+        "without importing or deleting (sleep, workout, session, tag, enhanced_tag)",
     )
     parser.add_argument("--list-endpoints", action="store_true", help="Print available endpoints and exit")
     parser.add_argument("--oauth-setup", action="store_true", help="Run local Oura OAuth setup and update .env")
@@ -262,6 +261,10 @@ def main():
         level=os.environ.get("LOG_LEVEL", "INFO").upper(),
         format="%(asctime)s [%(levelname)s] %(name)s - %(message)s",
     )
+    # urllib3 debug traces include the entire request URL, including Oura page tokens.
+    http_log = logging.getLogger("urllib3")
+    if http_log.isEnabledFor(logging.DEBUG):
+        http_log.setLevel(logging.INFO)
 
     if args.list_endpoints:
         _load_ingestion_dependencies()
@@ -290,7 +293,13 @@ def main():
     cfg.validate()
 
     log.info("Oura ingestion starting")
-    engine = wait_for_db()
+    try:
+        engine = wait_for_db()
+    except StopRequested:
+        log.info("Stopped while waiting for PostgreSQL")
+        if args.once or check_from is not None:
+            raise SystemExit(1) from None
+        return
     token_store = None
     oauth_client = (cfg.OURA_CLIENT_ID, cfg.OURA_CLIENT_SECRET)
     if all(isinstance(value, str) and value for value in oauth_client):

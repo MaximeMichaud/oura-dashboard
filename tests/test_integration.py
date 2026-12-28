@@ -73,6 +73,179 @@ def test_ingestion_releases_lock_before_disconnect(pg_engine, tmp_path, monkeypa
     assert attempts == [("during", False), ("before disconnect", True)]
 
 
+@pytest.fixture
+def sleep_import(pg_engine, monkeypatch, tmp_path):
+    """Run a complete import against private copies of the sleep tables and main-night view."""
+    from datetime import date
+    from uuid import uuid4
+
+    from oura_ingest import ingest
+    from oura_ingest.api_client import OuraClient
+    from oura_ingest.endpoints.sleep import DAILY_SLEEP_ENDPOINT, SLEEP_ENDPOINT
+
+    monkeypatch.setattr(ingest, "_SENTINEL_PATH", tmp_path / "last-sync")
+    monkeypatch.setattr(ingest, "ALL_ENDPOINTS", [SLEEP_ENDPOINT, DAILY_SLEEP_ENDPOINT])
+    monkeypatch.setattr(ingest.cfg, "local_date", lambda: date(2027, 1, 1))
+    monkeypatch.setattr(ingest.cfg, "HISTORY_START_DATE", "2026-12-15")
+    schema = f"test_sleep_import_{uuid4().hex}"
+    engine = create_engine(pg_engine.url, connect_args={"options": f"-csearch_path={schema}"})
+    with pg_engine.begin() as conn:
+        view = conn.scalar(text("SELECT pg_get_viewdef('public.sleep_primary'::regclass)"))
+        conn.execute(text(f"CREATE SCHEMA {schema}"))
+    try:
+        with engine.begin() as conn:
+            for table in ("sleep", "daily_sleep", "sync_log", "sync_history"):
+                conn.execute(text(f"CREATE TABLE {table} (LIKE public.{table} INCLUDING ALL)"))
+            conn.exec_driver_sql("CREATE MATERIALIZED VIEW sleep_primary AS " + view.replace("public.sleep", "sleep"))
+            conn.execute(text("CREATE UNIQUE INDEX test_primary_day ON sleep_primary(day)"))
+        yield engine, OuraClient(token="synthetic", user_timezone="America/Toronto")
+    finally:
+        engine.dispose()
+        with pg_engine.begin() as conn:
+            conn.execute(text(f"DROP SCHEMA {schema} CASCADE"))
+
+
+@pytest.mark.parametrize("when", ["next-page", "next-collection"])
+@pytest.mark.parametrize("failure", ["oauth", "401"])
+def test_authorization_loss_still_exposes_committed_main_nights(sleep_import, failure, when):
+    from unittest.mock import Mock
+
+    import requests
+    from oura_ingest import ingest
+    from oura_ingest.auth import OAuthError
+
+    engine, client = sleep_import
+    denied = OAuthError("expired") if failure == "oauth" else requests.HTTPError(response=Mock(status_code=401))
+    night = {"id": "a", "day": "2026-12-31", "type": "long_sleep", "total_sleep_duration": 25200}
+    first = {"data": [night], "next_token": "again" if when == "next-page" else None}
+    client._get = Mock(side_effect=[Mock(json=lambda: first), denied])
+    with pytest.raises(ingest.TokenExpiredError):
+        ingest.sync_all(engine, client, scheduled=True)
+    assert client._get.call_count == 2
+    assert not ingest._SENTINEL_PATH.exists()
+    with engine.connect() as conn:
+        assert conn.scalar(text("SELECT total_sleep FROM sleep")) == 25200
+        assert conn.scalar(text("SELECT total_sleep FROM sleep_primary")) == 25200
+        history = conn.execute(text("SELECT endpoint, status, record_count FROM sync_history ORDER BY id")).all()
+        if when == "next-page":
+            assert history == [("sleep", "error", 1)]
+        else:
+            assert history == [("sleep", "success", 1), ("daily_sleep", "error", 0)]
+
+
+@pytest.mark.parametrize(
+    "damage",
+    [
+        {"day": None},
+        {"day": "2026-02-30"},
+        {"type": "future-type"},
+        {"efficiency": 101},
+        {"efficiency": True},
+        {"id": None},
+    ],
+)
+def test_bad_sleep_document_keeps_valid_nights_on_both_sides(sleep_import, damage, caplog):
+    from unittest.mock import Mock
+
+    from oura_ingest import ingest
+
+    engine, client = sleep_import
+    a = {"id": "a", "day": "2026-12-31", "type": "long_sleep"}
+    b = {"id": "b", "day": "2027-01-01", "type": "long_sleep"}
+    bad = {**a, "id": "private-night", **damage}
+    pages = [{"data": [a, bad], "next_token": "next"}, {"data": [b]}]
+    client._get = Mock(side_effect=[Mock(json=Mock(return_value=page)) for page in pages])
+    assert not ingest.sync_all(engine, client, only_endpoint="sleep")
+    assert "private-night" not in caplog.text
+    assert "1 record(s) failed transformation for sleep" in caplog.text
+    assert "Traceback" not in caplog.text
+    with engine.connect() as conn:
+        assert conn.scalars(text("SELECT id FROM sleep_primary ORDER BY day")).all() == ["a", "b"]
+        assert conn.execute(text("SELECT last_sync_date, consecutive_failures FROM sync_log")).one() == (None, 1)
+        assert conn.execute(text("SELECT status, record_count FROM sync_history")).one() == ("error", 2)
+    # The next attempt can fill the hole and advance the cursor.
+    client._get = Mock(return_value=Mock(json=lambda: {"data": [a, {**a, "id": "fixed", "type": "sleep"}, b]}))
+    assert ingest.sync_all(engine, client, only_endpoint="sleep")
+    with engine.connect() as conn:
+        assert conn.scalar(text("SELECT count(*) FROM sleep")) == 3
+        assert conn.scalar(text("SELECT last_sync_date::text FROM sync_log")) == "2027-01-01"
+
+
+def test_stop_during_last_write_keeps_the_night_without_advancing_the_cursor(sleep_import, monkeypatch):
+    from unittest.mock import Mock
+
+    from oura_ingest import cli, ingest
+
+    engine, client = sleep_import
+    night = {"id": "a", "day": "2026-12-31", "type": "long_sleep"}
+    client._get = Mock(return_value=Mock(json=lambda: {"data": [night]}))
+    write = ingest._upsert_batch
+
+    def interrupt(*args):
+        cli._stop.set()
+        return write(*args)
+
+    monkeypatch.setattr(ingest, "_upsert_batch", interrupt)
+    try:
+        assert not ingest.sync_all(engine, client, only_endpoint="sleep")
+    finally:
+        cli._stop.clear()
+    with engine.connect() as conn:
+        assert conn.scalar(text("SELECT id FROM sleep_primary")) == "a"
+        assert conn.execute(text("SELECT last_sync_date, record_count FROM sync_log")).one() == (None, 1)
+
+
+@pytest.mark.parametrize("operation", ["once", "check"])
+@pytest.mark.parametrize("shutdown", ["SIGINT", "SIGTERM"])
+def test_manual_shutdown_stops_before_the_next_page(sleep_import, monkeypatch, operation, shutdown, capsys):
+    import signal
+    from unittest.mock import Mock
+
+    from oura_ingest import cli, ingest
+
+    engine, client = sleep_import
+    cli._load_ingestion_dependencies()
+    monkeypatch.setattr(cli.cfg, "OURA_CLIENT_ID", "")
+    monkeypatch.setattr(cli.cfg, "validate", Mock())
+    monkeypatch.setattr(cli, "wait_for_db", Mock(return_value=engine))
+    monkeypatch.setattr(cli, "OuraClient", Mock(return_value=client))
+    monkeypatch.setattr(cli.signal, "signal", Mock())
+    args = ["--once", "--endpoint", "sleep"]
+    if operation == "check":
+        args = ["--check-missing-from", "2026-12-31", "--endpoint", "workout"]
+        with engine.begin() as conn:
+            conn.execute(text("CREATE TABLE workout (LIKE public.workout INCLUDING ALL)"))
+    monkeypatch.setattr("sys.argv", ["cli", *args])
+    night = {"id": "a", "day": "2026-12-31", "type": "long_sleep"}
+
+    def response(*args, **kwargs):
+        if client.session.get.call_count == 1:
+            cli._shutdown(getattr(signal, shutdown), None)
+            return Mock(status_code=200, json=lambda: {"data": [night], "next_token": "next"})
+        return Mock(status_code=200, json=lambda: {"data": []})
+
+    client.session.get = Mock(side_effect=response)
+    try:
+        with pytest.raises(SystemExit) as stopped:
+            cli.main()
+        assert stopped.value.code == 1
+        assert client.session.get.call_count == 1
+        assert not ingest._SENTINEL_PATH.exists()
+        assert not capsys.readouterr().out
+        with engine.connect() as conn:
+            if operation == "once":
+                assert conn.scalar(text("SELECT id FROM sleep_primary")) == "a"
+                assert conn.execute(text("SELECT last_sync_date, record_count FROM sync_log")).one() == (None, 1)
+                assert conn.scalar(text("SELECT status FROM sync_history")) == "error"
+            else:
+                assert conn.scalar(text("SELECT count(*) FROM sync_history")) == 0
+    finally:
+        cli._stop.clear()
+    # An immediate retry can take the lock without waiting for a connection to time out.
+    with ingest.ingestion_guard(engine) as guard:
+        assert guard is not None
+
+
 class TestGrafanaRoleIsolation:
     def test_role_is_restricted_and_read_only_by_default(self, pg_engine):
         with pg_engine.connect() as conn:

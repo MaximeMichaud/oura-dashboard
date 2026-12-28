@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* [Check for sleep sessions Oura no longer returns](docs/reconciliation.md#check-a-night-that-looks-too-long) without deleting a night or nap.
+* Keep valid nights visible if a sleep record is malformed or authorization expires mid-import. Stop a manual import or check with Ctrl+C and retry it safely.
+* Give the importer up to 90 seconds to save a replacement OAuth token during shutdown. Omit request URLs with page tokens from debug logs.
+* Count sync delays from the last successful date. Handle repeated keys without sending the same day or instant twice in one bulk statement.
 * Show bedtimes or wake-up times exactly 12 hours apart without calling either one earlier in the sleep year viewer and poster.
 * Skip the sleep lookup for today's workouts in Activity. Earlier workout days still show the following night's sleep and HRV.
 * Keep every selected date in the sleep schedule CSV and table. Mark widely split schedules as “Varies” and calculate the ± margin from the displayed times.

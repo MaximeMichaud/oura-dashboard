@@ -124,7 +124,8 @@ for data older than the overlap.
 
 ## Configuration
 
-All settings are in `.env`.
+Compose reads these settings from `.env`. If you run Python directly,
+[export the same time zone](#cli-flags) as the Docker service.
 
 | Variable | Default | Description |
 |---|---|---|
@@ -175,6 +176,10 @@ imports, run `make up-full` in the same folder. Check `make status` after startu
 If you use Compose directly, include `--profile ingestion` with `down` and `logs` so
 the importer is included even when the profile was enabled only at startup.
 
+Allow up to 90 seconds for the importer to stop. It may need to finish a request and
+store a replacement OAuth token. Forcing it to stop during that exchange can leave
+you with a used token. If the next start reports an invalid token, [authorize Oura again](setup.md#authorize-oura).
+
 ## CLI Flags
 
 For read-only queries, use [`./oura`](cli.md) in the running stack. It can list gaps,
@@ -186,6 +191,11 @@ the ingestion CLI with the settings from `.env`. An invalid option exits with st
 requires the main-night view to refresh. If that step fails, imported sessions stay in the
 database and the next sync tries to refresh the view again. An error or a skipped run
 returns 1. The scheduled service keeps its normal retry cycle.
+
+To stop a manual import or check, press Ctrl+C once. The importer lets an active request,
+OAuth token replacement or database write finish before it stops. It can save records
+from a page already received. An interrupted command exits with status 1. A check prints
+no partial counts. Run the same command again to finish.
 
 ```bash
 # List all available endpoints
@@ -200,7 +210,9 @@ docker compose --profile ingestion run --rm ingestion python -m oura_ingest.cli 
 
 Without Docker, install `ingestion/requirements.txt` and run `PYTHONPATH=ingestion python -m oura_ingest.cli`
 from the repository root. This form does not load `.env`. Export the variables you need and point
-`POSTGRES_HOST` at a reachable server.
+`POSTGRES_HOST` at a reachable server. Set `USER_TIMEZONE` explicitly, for example
+`export USER_TIMEZONE=America/Toronto`. Without it, Python uses UTC and Compose defaults to
+Toronto. Switching time zones can change the last date requested near midnight.
 
 ### Manual sleep imports
 
@@ -214,6 +226,19 @@ row count. A [historical backfill](#historical-backfills) of `daily_sleep` repor
 `Upserted` counts rows. The summary counts distinct dates received during this run. A date repeated
 across pages counts once, according to the final stored values. Only changes in the stored readings count.
 Dates absent from the API response are outside this comparison.
+
+Routine imports and historical backfills both replace stored measurements for keys Oura
+returns. An omitted optional field can become empty. If Oura sends two versions of a
+`daily_sleep` score for one date, the last one received wins.
+
+By default, a sync starts eight days before the last successful date and reads through today.
+If the last sync finished today, that covers nine dates. An older correction needs a
+[backfill](#historical-backfills). The `Sync gap` warning counts only the days since the last
+successful date and appears when more than three have passed.
+
+If a sleep session has an invalid date, identifier, type or efficiency, the importer
+skips that session and saves the valid ones. The run still reports an error and keeps
+the previous sync date so the next attempt can pick up the corrected session.
 
 An interrupted run can report `Incomplete import, days saved` for the batches that reached the database.
 Check the preceding error before retrying. The scheduled service and runs skipped because another import
@@ -233,8 +258,9 @@ Use `daily_cardiovascular_age` for pulse wave velocity and its algorithm version
 It starts at the earlier of the requested date and the normal incremental start so that pending days
 are included. The configured history and overlap stay unchanged.
 
-Back up the database first. For an existing key, a backfill replaces the stored measurements with
-the current API response. Optional fields that Oura no longer returns can become null.
+Back up the database first. A backfill can replace existing values with empty fields,
+just like [an ordinary import](#manual-sleep-imports).
+If a corrected night still looks too long, [check which sleep sessions Oura still returns](reconciliation.md#check-a-night-that-looks-too-long).
 
 Only one ingestion process can sync a database at a time. Wait for an active sync to finish before retrying.
 Backfills use the same exit codes as any other `--once` run. An empty response can still be successful.

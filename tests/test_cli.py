@@ -324,6 +324,24 @@ class TestOAuthSetup:
 
 
 class TestOnceFlag:
+    @pytest.mark.parametrize("args", [[], ["--once"], ["--check-missing-from", "2020-01-01", "--endpoint", "tag"]])
+    def test_interrupt_while_connecting_never_starts_the_client(self, args, monkeypatch):
+        from oura_ingest import cli
+        from oura_ingest.shutdown import StopRequested
+
+        monkeypatch.setattr("sys.argv", ["cli", *args])
+        monkeypatch.setattr(cli.signal, "signal", MagicMock())
+        monkeypatch.setattr(cli.cfg, "validate", MagicMock())
+        monkeypatch.setattr(cli, "wait_for_db", MagicMock(side_effect=StopRequested))
+        monkeypatch.setattr(cli, "OuraClient", MagicMock())
+        if args:
+            with pytest.raises(SystemExit) as error:
+                cli.main()
+            assert error.value.code == 1
+        else:
+            cli.main()
+        cli.OuraClient.assert_not_called()
+
     def test_exits_after_sync(self):
         mock_engine = MagicMock()
         mock_client = MagicMock()

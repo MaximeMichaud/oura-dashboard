@@ -5,7 +5,7 @@ import threading
 import time
 from contextlib import ExitStack, contextmanager, nullcontext
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import requests
@@ -19,6 +19,7 @@ from .auth import OAuthError
 from .config import cfg
 from .db import ingestion_guard
 from .endpoints import ALL_ENDPOINTS
+from .shutdown import StopRequested, check_stop, stop_requested
 
 # Raised on 401 to stop all syncing (invalid/expired token)
 
@@ -80,6 +81,10 @@ def _get_start_date(
             {"ep": endpoint_name},
         ).fetchone()
     if row and row[0]:
+        # The lookback is deliberate. A fresh import normally fetches eight prior days.
+        gap_days = ((today or cfg.local_date()) - row[0]).days
+        if gap_days > 3:
+            log.warning("[%s] Sync gap: %d days behind", endpoint_name, gap_days)
         d = row[0] - timedelta(days=cfg.OVERLAP_DAYS)
         return d.isoformat()
     history_start = date.fromisoformat(cfg.HISTORY_START_DATE)
@@ -87,6 +92,23 @@ def _get_start_date(
         today = today or cfg.local_date()
         history_start = max(history_start, today - timedelta(days=initial_history_days))
     return history_start.isoformat()
+
+
+def _has_repeated_key(rows: list[dict], pk: str) -> bool:
+    """Recognize repeated Oura keys, including one instant written with two offsets."""
+    seen = set()
+    for row in rows:
+        value = row.get(pk)
+        if pk == "timestamp" and isinstance(value, str):
+            try:
+                value = datetime.fromisoformat(value)
+            except ValueError:
+                # Let PostgreSQL interpret other timestamp formats one row at a time.
+                return True
+        if value in seen:
+            return True
+        seen.add(value)
+    return False
 
 
 def _upsert_batch(engine: Engine, table: str, pk: str, rows: list[dict]) -> int:
@@ -112,17 +134,20 @@ def _upsert_batch(engine: Engine, table: str, pk: str, rows: list[dict]) -> int:
     placeholders = "(" + ", ".join(["%s"] * len(cols)) + ")"
     update_list = ", ".join(f"{c} = EXCLUDED.{c}" for c in non_pk_cols)
     conflict = f" ON CONFLICT ({pk}) DO UPDATE SET {update_list}, updated_at = now()"
-    sql = insert + ", ".join([placeholders] * len(rows)) + conflict
-
     with engine.begin() as conn:
+        # If the same key occurs twice, PostgreSQL rejects the bulk statement and can
+        # log its full contents. Execute the rows in order in the same transaction.
+        if _has_repeated_key(rows, pk):
+            conn.exec_driver_sql(insert + placeholders + conflict, params)
+            return len(rows)
+        sql = insert + ", ".join([placeholders] * len(rows)) + conflict
         try:
             with conn.begin_nested():
                 conn.exec_driver_sql(sql, tuple(itertools.chain.from_iterable(params)))
         except DBAPIError as exc:
             if not isinstance(exc.orig, CardinalityViolation):
                 raise
-            # PostgreSQL cannot update the same key twice in one statement.
-            # Replay in order after the savepoint rollback, including equivalent timestamps.
+            # PostgreSQL can also equate keys in formats outside the normal API forms.
             conn.exec_driver_sql(insert + placeholders + conflict, params)
     return len(rows)
 
@@ -291,11 +316,6 @@ def sync_endpoint(
     end = today.isoformat()
     log.info("[%s] Fetching %s -> %s", ep.name, start, end)
 
-    # Staleness gap warning
-    gap_days = (today - resume).days
-    if gap_days > 3 and not ep.always_full_sync:
-        log.warning("[%s] Sync gap: %d days behind", ep.name, gap_days)
-
     # Only endpoints with conflicting daily documents need to combine pages before batching.
     stream = _transform_stream(
         ep,
@@ -317,6 +337,8 @@ def sync_endpoint(
                 if pending_error is not None:
                     raise pending_error from write_error
                 raise
+        # A stop can arrive after the last page while its final batch commits.
+        check_stop()
     except TransformError as exc:
         exc.record_count = progress.committed_rows
         exc.duration = progress.elapsed()
@@ -332,6 +354,18 @@ def sync_endpoint(
         _record_sync_history(conn, ep.name, count, duration, "success")
     log.info("[%s] Upserted %d records in %.1fs", ep.name, count, duration)
     return count
+
+
+def _refresh_main_nights(engine: Engine) -> bool:
+    """Publish committed nights even if a subsequent request failed."""
+    try:
+        with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
+            conn.execute(text("REFRESH MATERIALIZED VIEW CONCURRENTLY sleep_primary"))
+        log.info("Refreshed materialized view sleep_primary")
+        return True
+    except Exception as exc:
+        log.warning("Could not refresh sleep_primary view (%s)", type(exc).__name__)
+        return False
 
 
 def sync_all(
@@ -366,8 +400,11 @@ def sync_all(
             return False
 
         total = 0
+        includes_sleep = any(ep.name == "sleep" for ep in endpoints)
         successful_endpoints = 0
         for ep in endpoints:
+            if stop_requested.is_set():
+                break
             progress = _SyncProgress()
             summarize = ep.name == _DAY_SUMMARY_ENDPOINT and not scheduled
             try:
@@ -403,9 +440,14 @@ def sync_all(
                     if not auth_error:
                         raise
                     log.exception("[%s] Could not record the authentication failure", ep.name)
-                if auth_error:
+                if auth_error or isinstance(e, StopRequested):
+                    if total and includes_sleep:
+                        _refresh_main_nights(engine)
+                    if isinstance(e, StopRequested):
+                        log.info("[%s] Stopped after saving %d records", ep.name, count)
+                        return False
                     raise TokenExpiredError(auth_error) from e
-                if isinstance(e, (StatementError, requests.RequestException)) or isinstance(
+                if isinstance(e, (TransformError, StatementError, requests.RequestException)) or isinstance(
                     e.__cause__, StatementError
                 ):
                     log.error("[%s] Sync failed: %s", ep.name, message)
@@ -413,14 +455,7 @@ def sync_all(
                     log.error("[%s] Sync failed", ep.name, exc_info=True)
 
         # Keep refreshing on every run so even a targeted sync can repair an earlier failure.
-        view_ready = True
-        try:
-            with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
-                conn.execute(text("REFRESH MATERIALIZED VIEW CONCURRENTLY sleep_primary"))
-            log.info("Refreshed materialized view sleep_primary")
-        except Exception as exc:
-            view_ready = not any(ep.name == "sleep" for ep in endpoints)
-            log.warning("Could not refresh sleep_primary view (%s)", type(exc).__name__)
+        view_ready = _refresh_main_nights(engine) or not includes_sleep
 
         # A failed run must not make the ingestion healthcheck look fresh.
         if successful_endpoints:

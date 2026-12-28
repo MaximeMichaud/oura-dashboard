@@ -288,6 +288,30 @@ def test_full_sync_does_not_report_an_incremental_gap(caplog):
     assert "Sync gap" not in caplog.text
 
 
+@pytest.mark.parametrize("overlap", [0, 3, 8, 14])
+@pytest.mark.parametrize("elapsed", [None, 0, 3, 4, 12])
+def test_gap_warning_counts_only_days_since_a_success(monkeypatch, caplog, elapsed, overlap):
+    from oura_ingest import ingest
+    from oura_ingest.endpoints.sleep import DAILY_SLEEP_ENDPOINT
+
+    today = date(2027, 1, 1)
+    last = today - timedelta(days=elapsed) if elapsed is not None else None
+    engine = MagicMock()
+    conn = engine.connect.return_value.__enter__.return_value
+    conn.execute.return_value.fetchone.return_value = (last,)
+    client = Mock()
+    client.fetch_all.return_value = iter(())
+    monkeypatch.setattr(ingest.cfg, "local_date", lambda: today)
+    monkeypatch.setattr(ingest.cfg, "OVERLAP_DAYS", overlap)
+    monkeypatch.setattr(ingest.cfg, "HISTORY_START_DATE", "2020-01-01")
+    # A long manual backfill is not evidence of a long interruption either.
+    ingest.sync_endpoint(engine, client, DAILY_SLEEP_ENDPOINT, backfill_from=date(2025, 1, 1))
+    warnings = [message for message in caplog.messages if "Sync gap" in message]
+    expected = [f"[daily_sleep] Sync gap: {elapsed} days behind"] if elapsed and elapsed > 3 else []
+    assert warnings == expected
+    assert client.fetch_all.call_args.args[1:3] == ("2025-01-01" if last else "2020-01-01", "2027-01-01")
+
+
 def test_sync_endpoint_uses_local_date_for_window_and_cursor():
     from oura_ingest.endpoint import Endpoint
     from oura_ingest.ingest import sync_endpoint
@@ -515,6 +539,37 @@ class TestUpsertBatch:
         passed = conn.exec_driver_sql.call_args.args[1]
         # Every row carries the full column union; absent values are filled with None.
         assert passed == ("d1", None, 85, "d2", 40, None)  # day, rmssd, score
+
+    @pytest.mark.parametrize(
+        ("key", "first", "second"),
+        [
+            ("id", "a", "a"),
+            ("day", "2026-12-31", "2026-12-31"),
+            ("timestamp", "2027-01-01T01:20:00Z", "2026-12-31T20:20:00-05:00"),
+            ("timestamp", "2027-01-01 01:20:00 UTC", "2027-01-01T01:20:00Z"),
+        ],
+    )
+    def test_repeated_keys_never_send_the_rejected_multirow_statement(self, key, first, second):
+        from oura_ingest.ingest import _upsert_batch
+
+        engine, conn = _engine_with_begin()
+        rows = [{key: first, "value": 1}, {key: second, "value": 2}]
+        assert _upsert_batch(engine, "events", key, rows) == 2
+        conn.exec_driver_sql.assert_called_once()
+        sql, parameters = conn.exec_driver_sql.call_args.args
+        assert "VALUES (%s, %s) ON CONFLICT" in sql
+        assert parameters == [(first, 1), (second, 2)]
+
+    def test_repeated_wall_time_on_a_clock_change_still_uses_one_bulk_statement(self):
+        from oura_ingest.ingest import _upsert_batch
+
+        engine, conn = _engine_with_begin()
+        rows = [
+            {"timestamp": "2026-11-01T01:00:00-04:00", "value": 1},
+            {"timestamp": "2026-11-01T01:00:00-05:00", "value": 2},
+        ]
+        assert _upsert_batch(engine, "events", "timestamp", rows) == 2
+        assert "VALUES (%s, %s), (%s, %s)" in conn.exec_driver_sql.call_args.args[0]
 
     def test_columns_sorted_deterministically(self):
         from oura_ingest.ingest import _upsert_batch

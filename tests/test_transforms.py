@@ -85,7 +85,7 @@ class TestSleepTransform:
         assert result["sleep_analysis_reason"] is None
 
     def test_empty_hr_hrv(self):
-        rec = {"id": "empty-hr", "heart_rate": {}, "hrv": {}}
+        rec = {"id": "empty-hr", "day": "2025-01-15", "heart_rate": {}, "hrv": {}}
         result = _transform_sleep(rec)
         assert result["heart_rate"] is None
         assert result["hrv"] is None

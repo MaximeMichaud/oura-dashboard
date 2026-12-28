@@ -1,10 +1,12 @@
+from datetime import date
+
 from ..endpoint import daily_contributors, simple_endpoint
 
 
 def _transform(rec: dict) -> dict:
     c = daily_contributors(rec)
     return {
-        "day": rec["day"],
+        "day": date.fromisoformat(rec["day"]).isoformat(),
         "score": rec.get("score"),
         "active_calories": rec.get("active_calories"),
         "total_calories": rec.get("total_calories"),

@@ -11,11 +11,12 @@ from .api_client import OuraClient, RateLimitError, request_failure
 from .auth import OAuthError
 from .config import cfg
 from .db import ingestion_guard
+from .shutdown import check_stop
 
 log = logging.getLogger(__name__)
 
 # Collections of individually identified events, with the date field shared by the API and the table.
-DAY_FIELDS = {"workout": "day", "session": "day", "tag": "day", "enhanced_tag": "start_day"}
+DAY_FIELDS = {"sleep": "day", "workout": "day", "session": "day", "tag": "day", "enhanced_tag": "start_day"}
 
 # Oura may filter by UTC time or exclude the end date. The extra days keep an event close to
 # local midnight, or moved to a neighboring date, from looking absent.
@@ -34,8 +35,11 @@ def _fetch_days(client: OuraClient, endpoint: str, start: date, end: date) -> di
 
 def _stored_days(conn: Connection, endpoint: str, start: date, end: date) -> dict[str, date]:
     day = DAY_FIELDS[endpoint]
+    # A deletion already recorded locally no longer contributes to the main night.
+    active = " AND type IS DISTINCT FROM 'deleted'" if endpoint == "sleep" else ""
     rows = conn.execute(
-        text(f"SELECT id, {day} FROM {endpoint} WHERE {day} BETWEEN :start AND :end"), {"start": start, "end": end}
+        text(f"SELECT id, {day} FROM {endpoint} WHERE {day} BETWEEN :start AND :end{active}"),
+        {"start": start, "end": end},
     )
     return {record_id: stored_day for record_id, stored_day in rows}
 
@@ -77,6 +81,7 @@ def check_missing(engine: Engine, client: OuraClient, endpoint: str, start: date
             returned = _fetch_days(client, endpoint, start, today)
             # This read fails if the session holding the lock was lost during the API requests.
             stored = _stored_days(guard, endpoint, start, today)
+        check_stop()
     except Exception as exc:
         log.error("[%s] Check incomplete, no result: %s", endpoint, _reason(exc))
         return False

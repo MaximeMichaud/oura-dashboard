@@ -276,6 +276,7 @@ jobs:
             --profile ingestion config --format json | python3 -c '
           import json, sys
           services = json.load(sys.stdin)["services"]
+          assert services["ingestion"]["stop_grace_period"] in ("1m30s", "90s")
           for service in ("ingestion", "streamlit"):
               assert not services[service].get("build")
               assert services[service]["image"] == f"ghcr.io/maximemichaud/oura-dashboard/{service}:sha-test"

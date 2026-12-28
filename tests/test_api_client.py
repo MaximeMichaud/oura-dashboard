@@ -466,6 +466,50 @@ class TestGetRetryPolicy:
     def _rate_limited(retry_after="1"):
         return Mock(status_code=429, headers={"Retry-After": retry_after})
 
+    def test_stop_during_rate_limit_skips_the_next_attempt(self):
+        from oura_ingest.shutdown import StopRequested, stop_requested
+
+        client = self._client([self._rate_limited(), self._ok()])
+        waits = []
+
+        def interrupt(delay):
+            waits.append(delay)
+            stop_requested.set()
+
+        try:
+            with pytest.raises(StopRequested):
+                OuraClient._get.retry_with(sleep=interrupt)(client, "https://example.invalid/", {})
+            assert waits == [1]
+            client.session.get.assert_called_once()
+        finally:
+            stop_requested.clear()
+
+    @pytest.mark.parametrize("force_refresh", [False, True])
+    def test_stop_allows_a_token_rotation_to_finish_before_any_further_request(self, force_refresh):
+        from oura_ingest.shutdown import StopRequested, stop_requested
+
+        saved = []
+
+        def rotate(*, force_refresh=False):
+            if issued:
+                assert not force_refresh
+                return issued.pop()
+            stop_requested.set()
+            saved.append("rotation saved")
+            return "replacement"
+
+        issued = ["original"] if force_refresh else []
+        provider = Mock(can_refresh=True, get_token=rotate)
+        client = OuraClient(token_provider=provider)
+        client.session.get = Mock(return_value=Mock(status_code=401))
+        try:
+            with pytest.raises(StopRequested):
+                client._get("https://example.invalid/", {})
+            assert saved == ["rotation saved"]
+            assert client.session.get.call_count == int(force_refresh)
+        finally:
+            stop_requested.clear()
+
     @staticmethod
     def _server_error(status=500):
         resp = Mock(status_code=status)

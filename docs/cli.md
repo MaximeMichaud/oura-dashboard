@@ -140,4 +140,4 @@ The ring state is `unknown` if either sensor import is missing, late or failing.
 current, the most recent heart rate or battery sample determines freshness. Before the first
 reading, the clock starts at the first successful sensor import and the state can be `waiting`.
 For `silent`, open the Oura app and let the ring sync. The importer can only read what reaches Oura.
-For a workout or tag that disappeared from Oura, use the separate [event check](reconciliation.md).
+For a sleep session, workout or tag that disappeared from Oura, use the separate [event check](reconciliation.md).

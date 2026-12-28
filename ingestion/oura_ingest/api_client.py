@@ -14,6 +14,7 @@ from tenacity import (
 
 from .auth import EnvTokenProvider, StaticTokenProvider
 from .config import cfg
+from .shutdown import check_stop, stop_requested
 
 log = logging.getLogger(__name__)
 
@@ -26,10 +27,11 @@ _EXCLUSIVE_END = {"sleep", "daily_activity", "workout"}
 
 def _in_requested_days(row: dict, start: str | None, end: str | None) -> bool:
     day = row.get("day")
-    if not isinstance(day, str):
-        # Leave malformed rows to the transform, which will reject the import.
+    try:
+        day = date.fromisoformat(day).isoformat()
+    except (TypeError, ValueError):
+        # Let the transform reject this record without losing the rest of the page.
         return True
-    day = date.fromisoformat(day).isoformat()
     return (not start or day >= start) and (not end or day <= end)
 
 
@@ -122,6 +124,7 @@ class OuraClient:
         self.session.headers["Authorization"] = f"Bearer {token}"
 
     @retry(
+        sleep=stop_requested.wait,
         stop=stop_after_attempt(6),
         wait=_wait_for_rate_limit,
         retry=retry_if_exception(_is_retryable),
@@ -129,11 +132,15 @@ class OuraClient:
         reraise=True,
     )
     def _get(self, url: str, params: dict) -> requests.Response:
+        check_stop()
         self._set_authorization_header()
+        check_stop()
         resp = self.session.get(url, params=params, timeout=30)
         if resp.status_code == 401 and self.token_provider.can_refresh:
+            check_stop()
             log.warning("Oura access token was rejected, refreshing OAuth token and retrying once")
             self._set_authorization_header(force_refresh=True)
+            check_stop()
             resp = self.session.get(url, params=params, timeout=30)
         if resp.status_code == 429:
             retry_after = _retry_after(resp.headers.get("Retry-After"))
@@ -222,6 +229,7 @@ class OuraClient:
                 if not isinstance(body, dict):
                     raise ValueError(f"Unexpected singleton response for {endpoint}")
                 yield body
+                check_stop()
                 break
             if response_mode != "collection":
                 raise ValueError(f"Unknown response mode: {response_mode}")
@@ -236,6 +244,8 @@ class OuraClient:
             for row in data:
                 if not clip_days or _in_requested_days(row, start_date, end_date):
                     yield row
+            # Finish a received page, but do not fetch another or advance a partial cursor.
+            check_stop()
             if not next_token:
                 break
             if next_token in seen_next_tokens:

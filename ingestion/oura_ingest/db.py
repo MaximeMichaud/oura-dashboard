@@ -1,5 +1,4 @@
 import logging
-import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 
@@ -8,6 +7,7 @@ from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.exc import SQLAlchemyError
 
 from .config import cfg
+from .shutdown import check_stop, stop_requested
 
 log = logging.getLogger(__name__)
 
@@ -44,6 +44,7 @@ def ingestion_guard(engine: Engine, *, read_only: bool = False) -> Iterator[Conn
 def wait_for_db(retries: int = 30, delay: float = 2.0) -> Engine:
     engine = create_engine(cfg.database_url, pool_pre_ping=True, hide_parameters=True)
     for attempt in range(1, retries + 1):
+        check_stop()
         try:
             with engine.connect() as conn:
                 conn.execute(text("SELECT 1"))
@@ -51,5 +52,6 @@ def wait_for_db(retries: int = 30, delay: float = 2.0) -> Engine:
             return engine
         except Exception as e:
             log.warning("Waiting for database... (%d/%d) %s: %s", attempt, retries, type(e).__name__, e)
-            time.sleep(delay)
+            stop_requested.wait(delay)
+    check_stop()
     raise RuntimeError("Database not available after %d retries" % retries)

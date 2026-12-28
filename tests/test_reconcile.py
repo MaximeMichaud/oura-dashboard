@@ -1,5 +1,6 @@
 """Read-only comparison of stored events with an Oura response, using fictional records only."""
 
+import logging
 import os
 import time
 from datetime import date
@@ -103,7 +104,7 @@ class TestArguments:
         "options",
         [
             [],
-            ["--endpoint", "sleep"],
+            ["--endpoint", "sleep_time"],
             ["--endpoint", "daily_sleep"],
             ["--endpoint", "heartrate"],
             ["--endpoint", "unknown"],
@@ -125,6 +126,29 @@ class TestArguments:
 
 
 class TestComparison:
+    def test_debug_mode_keeps_request_urls_out_of_the_log(self, check, caplog, monkeypatch):
+        monkeypatch.setenv("LOG_LEVEL", "DEBUG")
+        with caplog.at_level(logging.DEBUG), caplog.at_level(logging.NOTSET, logger="urllib3"):
+            assert check(_stored(), [])[0] == 0
+            logging.getLogger("urllib3.connectionpool").debug("GET /sleep?next_token=private-token")
+            logging.getLogger("oura_ingest").debug("ordinary debug output")
+        assert "private-token" not in caplog.text
+        assert "ordinary debug output" in caplog.text
+
+    def test_stop_during_final_database_read_prints_no_counts(self, check):
+        engine = _stored()
+
+        def interrupt(*args):
+            cli._stop.set()
+            return [("event-1", TODAY)]
+
+        engine.connect.return_value.__enter__.return_value.execute.side_effect = interrupt
+        try:
+            status, lines, _ = check(engine, [])
+            assert (status, lines) == (1, [])
+        finally:
+            cli._stop.clear()
+
     def test_every_stored_event_is_returned_across_pages(self, check):
         engine = _stored(("event-1", START), ("event-2", "2026-11-09"))
         pages = [_event("event-1", START)], [_event("event-2", "2026-11-09"), _event("event-3", "2026-11-09")]
@@ -174,12 +198,13 @@ class TestComparison:
         status, lines, requested = check(engine, [], endpoint=endpoint)
         assert status == 0
         assert lines == [f"{endpoint}, 2026-11-01 to 2026-11-09: 0 stored, 0 missing, 0 moved"]
-        # Workouts already receive further padding from the client.
+        # The client also accounts for the exclusive end date and workouts near midnight.
         workout = endpoint == "workout"
+        end = {"sleep": "2026-11-12", "workout": "2026-11-13"}.get(endpoint, "2026-11-11")
         assert requested == [
             {
                 "start_date": "2026-10-29" if workout else "2026-10-30",
-                "end_date": "2026-11-13" if workout else "2026-11-11",
+                "end_date": end,
             }
         ]
         guard = engine.connect.return_value.__enter__.return_value
@@ -190,6 +215,16 @@ class TestComparison:
         assert status == 0
         assert lines[0].endswith("1 stored, 1 missing, 0 moved")
         assert lines[-2].startswith("Oura returned nothing at all")
+
+    def test_sleep_check_compares_identifiers_and_dates_only(self, check):
+        # A returned deletion marker still has the same identifier. Import it to change the chart.
+        status, lines, _ = check(
+            _stored(("event-1", START)),
+            [{**_event("event-1", START, "sleep"), "type": "deleted"}],
+            endpoint="sleep",
+        )
+        assert status == 0
+        assert lines == ["sleep, 2026-11-01 to 2026-11-09: 1 stored, 0 missing, 0 moved"]
 
 
 class TestIncompleteCheck:
@@ -318,6 +353,35 @@ class TestRealDb:
     def test_an_interrupted_check_changes_nothing(self, check, engine):
         before = self._rows(engine)
         assert check(engine, [_event("event-first", START)], requests.ConnectionError())[:2] == (1, [])
+        assert self._rows(engine) == before
+
+    def test_reissued_sleep_is_visible_without_replacing_either_version(self, check, engine):
+        with engine.begin() as conn:
+            conn.execute(
+                text("""
+                INSERT INTO sleep (id, day, type, total_sleep) VALUES
+                    ('old', '2026-11-02', 'long_sleep', 25200),
+                    ('replacement', '2026-11-02', 'long_sleep', 21600),
+                    ('nap', '2026-11-02', 'late_nap', 1800),
+                    ('removed', '2026-11-03', 'deleted', 0)
+                """)
+            )
+        before = self._rows(engine)
+        status, lines, _ = check(
+            engine,
+            [{"id": "replacement", "day": "2026-11-02", "type": "long_sleep", "total_sleep_duration": 21600}],
+            [
+                {"id": "nap", "day": "2026-11-02", "type": "late_nap", "total_sleep_duration": 1800},
+                _event("event-first", START, "sleep"),
+                _event("event-moved", "2026-11-04", "sleep"),
+                _event("event-last", "2026-11-09", "sleep"),
+            ],
+            endpoint="sleep",
+        )
+        assert status == 0
+        assert lines[0] == "sleep, 2026-11-01 to 2026-11-09: 6 stored, 1 missing, 0 moved"
+        assert lines[2] == "2026-11-02       3         2        1      0"
+        assert len(lines) == 4
         assert self._rows(engine) == before
 
     def test_the_session_holding_the_lock_cannot_write(self, engine, monkeypatch):

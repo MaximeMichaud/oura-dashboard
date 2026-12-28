@@ -15,7 +15,7 @@ docker compose --profile ingestion run --rm ingestion \
   python -m oura_ingest.cli --check-missing-from 2026-12-01 --endpoint workout
 ```
 
-It supports `workout`, `session`, `tag` and `enhanced_tag`, whose events each have their own identifier.
+It supports `sleep`, `workout`, `session`, `tag` and `enhanced_tag`, whose events each have their own identifier.
 `tag` holds the older tag format. An `enhanced_tag` belongs to its start date, even if it lasts several days.
 
 The scheduled service never runs this check. It cannot be combined with `--once` or `--backfill-from`.
@@ -46,8 +46,39 @@ far outside the period, or Oura may no longer give access to it. Look at that da
 before drawing a conclusion. If Oura returns nothing at all, check that your authorization still covers
 the collection.
 
-For a moved event, run a [historical backfill](operations.md#historical-backfills) that starts a few days
-before the listed date. It updates the stored date. A backfill does not remove missing events.
+The table shows the **old** date of a moved event. The new one may be much earlier.
+To cover the whole response, start a [historical backfill](operations.md#historical-backfills)
+two days before the **start of the check**. For a check starting on December 1, use November 29.
+Back up your database first. This next command writes data.
+
+```bash
+docker compose --profile ingestion run --rm ingestion \
+  python -m oura_ingest.cli --once --endpoint workout --backfill-from 2026-11-29
+```
+
+Run the check again. The backfill updates events Oura returns under the same identifier
+through today. If the new date is in the future, wait until that date before retrying.
+A backfill does not remove missing events.
+
+## Check a night that looks too long
+
+If Oura replaces a seven-hour night with a six-hour one under a new identifier, both can
+remain in the database. The dashboard will still show the longer main sleep. Compare the
+stored sessions with the current response before deciding what changed.
+
+```bash
+docker compose --profile ingestion run --rm ingestion \
+  python -m oura_ingest.cli --check-missing-from 2026-12-01 --endpoint sleep
+```
+
+The check includes naps and split nights. Two sessions on one date can be legitimate.
+With both versions of the night above stored and only the replacement returned, the row
+shows `2 stored`, `1 returned`, `1 missing` and `0 moved`. The check leaves both versions intact.
+
+This compares identifiers and dates only. Changes in duration or type under the same
+identifier need a regular sync or backfill. A `deleted` session returned by Oura still
+counts as returned. After it is imported, the dashboard excludes it from main sleep
+and the check skips it on the stored side.
 
 ## When a check cannot finish
 

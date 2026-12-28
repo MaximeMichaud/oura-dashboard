@@ -1,10 +1,12 @@
+from datetime import date
+
 from ..endpoint import simple_endpoint
 
 
 def _transform(rec: dict) -> dict:
     return {
         "id": rec["id"],
-        "day": rec.get("day"),
+        "day": date.fromisoformat(rec["day"]).isoformat(),
         "activity": rec.get("activity"),
         "calories": rec.get("calories"),
         "distance": rec.get("distance"),
