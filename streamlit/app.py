@@ -72,12 +72,52 @@ def show_scores() -> None:
             column.caption(f"Last score: {daily.iloc[-1][key]:.0f} on {daily.iloc[-1]['day']}")
 
 
+def show_connected_pages() -> None:
+    score_day = f"on {st.session_state['end_date']}" if st.session_state.get("period_end_complete") else "today"
+    if st.toggle(f"Which scores are available {score_day}?", key="check_scores"):
+        show_scores()
+
+    for column, (path, title, icon, detail) in zip(
+        st.columns(3),
+        [
+            ("1_Overview", "Overview", "dashboard", "Find missing days, compare two periods and print a report."),
+            ("2_Sleep", "Sleep", "bedtime", "Match each heart rate or HRV reading to a sleep phase."),
+            ("7_Context", "Context", "event_note", "Open Tags to compare scores with and without a logged habit."),
+        ],
+    ):
+        with column:
+            open_page(path, title, icon)
+            st.caption(detail)
+
+    for column, (path, title, icon, detail) in zip(
+        st.columns(3),
+        [
+            ("4_Activity", "Activity", "directions_run", "Pair each workout day with the following night."),
+            ("3_Readiness", "Readiness", "bolt", "Check which contributors are available for your readiness score."),
+            (
+                "5_Body",
+                "Body",
+                "monitor_heart",
+                "Find the diamond marking a change in the cardiovascular age algorithm.",
+            ),
+        ],
+    ):
+        with column:
+            open_page(path, title, icon)
+            st.caption(detail)
+
+    with st.container(horizontal=True):
+        open_page("6_Heart_Rate", "Heart rate samples", "favorite")
+        open_page("8_Ring", "Ring battery and profile", "circle")
+
+
 show_night_history(get_provider(), st.session_state["start_date"], st.session_state["end_date"])
 open_page("2_Sleep", "Explore sleep stages and HRV", "bedtime")
 with optional_daily_readings():
     show_sleep_year(get_provider(), timezone)
 
 st.subheader("Explore your data")
+# Let both modes finish normally so Streamlit clears the options of a collapsed year panel.
 if mode == "export":
     from data.oura_files import FILES
 
@@ -95,36 +135,5 @@ if mode == "export":
         open_page("3_Readiness", "Readiness", "bolt")
     if files.intersection({"daily_activity", "workout"}):
         open_page("4_Activity", "Activity", "directions_run")
-    st.stop()
-
-score_day = f"on {st.session_state['end_date']}" if st.session_state.get("period_end_complete") else "today"
-if st.toggle(f"Which scores are available {score_day}?", key="check_scores"):
-    show_scores()
-
-for column, (path, title, icon, detail) in zip(
-    st.columns(3),
-    [
-        ("1_Overview", "Overview", "dashboard", "Find missing days, compare two periods and print a report."),
-        ("2_Sleep", "Sleep", "bedtime", "Match each heart rate or HRV reading to a sleep phase."),
-        ("7_Context", "Context", "event_note", "Open Tags to compare scores with and without a logged habit."),
-    ],
-):
-    with column:
-        open_page(path, title, icon)
-        st.caption(detail)
-
-for column, (path, title, icon, detail) in zip(
-    st.columns(3),
-    [
-        ("4_Activity", "Activity", "directions_run", "Pair each workout day with the following night."),
-        ("3_Readiness", "Readiness", "bolt", "Check which contributors are available for your readiness score."),
-        ("5_Body", "Body", "monitor_heart", "Find the diamond marking a change in the cardiovascular age algorithm."),
-    ],
-):
-    with column:
-        open_page(path, title, icon)
-        st.caption(detail)
-
-with st.container(horizontal=True):
-    open_page("6_Heart_Rate", "Heart rate samples", "favorite")
-    open_page("8_Ring", "Ring battery and profile", "circle")
+else:
+    show_connected_pages()

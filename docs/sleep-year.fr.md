@@ -399,7 +399,8 @@ En connexion directe, l’application vérifie l’année choisie. La liste peut
 Cochez **Include previous year** pour ajouter l’année précédente.
 Pour 2026, cette option ajoute uniquement 2025. Pour comparer 2026
 à 2024, ouvrez le ZIP d’origine dans le lecteur web. **Include scores and previous-day steps**
-ajoute les relevés quotidiens.
+ajoute les relevés quotidiens. Fermer le volet réinitialise l’année et les deux options.
+Vérifiez les années et le nombre de nuits au-dessus du bouton de téléchargement.
 
 Avec des CSV, le bilan indique combien de périodes de sommeil principal ont une durée absente
 ou inutilisable. Pour une même date, il conserve la plus longue durée valide. Si des lignes des

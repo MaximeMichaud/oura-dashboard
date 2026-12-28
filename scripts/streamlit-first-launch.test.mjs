@@ -718,6 +718,61 @@ test("a score without a detailed night keeps the custom dates from home to Sleep
   assert.equal(await page.getByTestId("stException").count(), 0);
 });
 
+test("reopening the sleep year panel keeps the download in sync with the visible options", async (t) => {
+  const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const main = page.getByTestId("stMain");
+  await page.goto(baseUrl);
+  await main.getByText("Open an Oura export (beta)", { exact: true }).click();
+  await selectFiles(main, [
+    file("sleepmodel.csv", "day;type;total_sleep_duration\n2025-12-31;long_sleep;25200\n2026-01-01;long_sleep;27000"),
+    file("dailysleep.csv", "day;score\n2025-12-31;72\n2026-01-01;84"),
+  ]);
+  const title = main.getByText("Your sleep year", { exact: true });
+  const button = main.getByRole("button", { name: /Download your sleep year/ });
+  const year = main.getByRole("combobox", { name: "Year", exact: true });
+  const previous = main.getByText("Include previous year", { exact: true });
+  const scores = main.getByText("Include scores and previous-day steps", { exact: true });
+  const open = async () => {
+    await title.click();
+    await waitForExpandedContent(button);
+  };
+  const reopen = async () => {
+    await title.click();
+    await button.waitFor({ state: "detached" });
+    await page.locator('[data-testid="stApp"][data-test-script-state="notRunning"]').waitFor();
+    await open();
+  };
+  const checkFile = async (name, nights) => {
+    const pending = page.waitForEvent("download");
+    await button.click();
+    const download = await pending;
+    assert.equal(download.suggestedFilename(), name);
+    const html = await text(await download.createReadStream());
+    const payload = JSON.parse(Buffer.from(html.match(/<template id="oura-year-data">([^<]+)/)[1], "base64"));
+    assert.deepEqual(payload.nights.map(n => [n.day, n.sleepScore ?? null]), nights);
+  };
+  await open();
+  await previous.click();
+  await waitForExpandedContent(main.getByText(/Both years are in the file/));
+  await scores.click();
+  await waitForExpandedContent(main.getByText(/Sleep scores: 2/));
+  await checkFile("oura-sleep-year-2025-2026.html", [["2025-12-31", 72], ["2026-01-01", 84]]);
+  await reopen();
+  assert.equal(await year.inputValue(), "2026");
+  assert.equal(await main.getByLabel("Include previous year", { exact: true }).isChecked(), false);
+  assert.equal(await main.getByLabel("Include scores and previous-day steps", { exact: true }).isChecked(), false);
+  await checkFile("oura-sleep-year-2026.html", [["2026-01-01", null]]);
+  await year.click();
+  await page.getByRole("option", { name: "2025", exact: true }).click();
+  await waitForExpandedContent(main.getByText(/1 main night in 2025/));
+  await checkFile("oura-sleep-year-2025.html", [["2025-12-31", null]]);
+  await reopen();
+  assert.equal(await year.inputValue(), "2026");
+  await checkFile("oura-sleep-year-2026.html", [["2026-01-01", null]]);
+});
+
 test("a downloaded sleep year preserves usable nights and explains incomplete CSVs offline", async (t) => {
   const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
   t.after(() => browser.close());

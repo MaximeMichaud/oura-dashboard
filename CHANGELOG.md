@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Reopening **Your sleep year** in Streamlit resets the file to the year and options shown. A collapsed panel could previously keep an extra year or daily scores in a private download from CSVs.
+
 * Keep readings such as `47,125` ms and `12 345` steps when reopening a viewer CSV after a spreadsheet edit. Count unreadable cells by measurement and flag ambiguous sleep durations.
 
 * [Go straight from your Oura ZIP to Excel or CSV](https://maximemichaud.github.io/oura-dashboard/#spreadsheet). Check the available years and any import warnings before you download.

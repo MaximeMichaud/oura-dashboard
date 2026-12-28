@@ -257,7 +257,10 @@ banner because generating its external URL would contact a public IP lookup serv
 Usage statistics are disabled.
 
 Check **Timezone** in the sidebar after opening your files or connecting. It sets the boundary
-for today. The app starts with the browser's zone when available, unless the server sets
+for today and the clock on the **Explore the Night** chart in **Sleep**. If an export ends with
+tomorrow's date in your selected zone, that night will appear when the date catches up.
+You can also switch to the zone where you woke up. This leaves Oura's original dates intact.
+The app starts with the browser's zone when available, unless the server sets
 `USER_TIMEZONE` or you have already selected a zone. You can change it without reconnecting.
 
 For **Live connection**, [Gen3 and newer rings require an active Oura Membership](https://support.ouraring.com/hc/en-us/articles/4415266939155-The-Oura-API).
