@@ -96,6 +96,39 @@ test("unusable stages do not hide complete revisions or join independent nights"
   }
 });
 
+test("an unreadable stage in the part a revision would remove leaves the versions in doubt", () => {
+  const stages = [["core", 23, 25], ["deep", 25, 26], ["rem", 26, 27 + 7 / HOUR]];
+  for (const byVersion of [true, false]) {
+    const batch = (id, ...items) => write(MORNING + id * 60, ...items)
+      .map((row) => byVersion ? { ...row, version: id } : row);
+    const old = batch(1, ...stages);
+    const full = { [DAY]: (4 * HOUR + 7) / HOUR };
+    for (const [edge, latest] of [
+      [26, batch(2, ["core", 23 + 10 / 60, 25], stages[1])],
+      [23, batch(2, ["core", 24, 25], ...stages.slice(1))],
+    ]) {
+      // An intact shorter revision is allowed. A bad stage in an earlier save
+      // or another night is not evidence against this one.
+      for (const extra of [[], batch(1, ["rem", edge, edge]), batch(2, ["rem", 42, 42])]) {
+        const good = read(old, latest, extra);
+        assert.equal(good.revisions, 1);
+        assertDays(good, { revised: [DAY] });
+      }
+      for (const length of [0, 25]) {
+        const invalid = batch(2, ["rem", edge, edge + length]);
+        const samples = [...old, ...latest, ...invalid];
+        for (const input of [samples, [...samples].reverse()]) {
+          const kept = read(input);
+          assert.deepEqual(kept.sleep, full);
+          assert.equal(kept.revisions, 0);
+          assertDays(kept, { uncertain: [DAY] });
+          assert.equal(AppleNights.collect(kept.rows).skipped, 1);
+        }
+      }
+    }
+  }
+});
+
 test("a sync version takes precedence over a later creation date", () => {
   const recordsWithVersions = records(true);
   for (const record of recordsWithVersions.slice(0, 3)) record.created += 86400;

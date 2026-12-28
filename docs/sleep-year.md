@@ -125,7 +125,9 @@ Two details can change what you see.
   Otherwise it keeps the offsets in the XML and flags the uncertainty. These can reflect the
   time of export. A clock change or a trip can shift the hour or even the wake date.
 * **Revised nights.** Some Oura records in Health look like [two versions of the same night](https://github.com/tryVital/vital-ios/pull/389).
-  The viewer skips intervals of zero length or longer than 24 hours before comparing versions.
+  The viewer counts no time for empty intervals or intervals longer than 24 hours.
+  If the newest version would shorten the night and one of its unusable stages starts
+  in the missing portion, the viewer keeps both versions for review.
   It uses the latest version only when it finds continuous sequences with distinct
   stages, similar start times and substantial overlap. It groups records by sync version or,
   if absent, a shared creation time. This is an estimate. For ambiguous records, it keeps

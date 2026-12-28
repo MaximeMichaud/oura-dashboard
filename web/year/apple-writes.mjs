@@ -13,7 +13,7 @@ export const AppleWrites = (() => {
 
   // Prefer sync versions. Without them, require a common creation second for
   // each complete sequence. Never use a single newer record to erase a night.
-  function replacement(group) {
+  function replacement(group, skipped) {
     if (group.length < 4) return null;
     const key = group.some((s) => s.version != null) ? "version" : "created";
     const batches = new Map();
@@ -41,19 +41,26 @@ export const AppleWrites = (() => {
       if (end - start > DAY || Math.abs(start - first) > EDGE || end - last > EDGE) return null;
       if (shared * 2 < end - start) return null;
     }
+    // A skipped stage starting in time that this write would cut away could
+    // be its missing first or last stage. A skipped row inside it cuts nothing.
+    if (skipped.some((s) => s[key] === latest[0][key] && (s.start < first || s.start >= last))) return null;
     return latest;
   }
 
-  // Splits sorted records wherever nothing is recorded in between.
-  function stretches(sorted) {
-    const list = [];
-    let end = -Infinity;
-    for (const record of sorted) {
-      if (record.start > end) list.push([]);
-      list.at(-1).push(record);
-      end = Math.max(end, record.end);
+  // Split where nothing was recorded. Only the start of a rejected interval
+  // can place it within a stretch. Never let its end bridge separate nights.
+  function* stretches(sorted, skipped) {
+    let at = 0;
+    for (let i = 0; i < sorted.length;) {
+      const start = sorted[i].start;
+      let end = sorted[i].end;
+      const first = i++;
+      while (i < sorted.length && sorted[i].start <= end) end = Math.max(end, sorted[i++].end);
+      while (at < skipped.length && skipped[at].start < start) at++;
+      const from = at;
+      while (at < skipped.length && skipped[at].start < end) at++;
+      yield { group: sorted.slice(first, i), rejected: skipped.slice(from, at) };
     }
-    return list;
   }
 
   // The writes found in one stretch. A record without a readable identity counts as the oldest.
@@ -173,16 +180,18 @@ export const AppleWrites = (() => {
       return { rows: samples, revisions: 0 };
     // Keep unusable records for AppleNights' skipped count. They must not join
     // distinct nights or prevent a complete replacement of an older sequence.
-    const rows = [];
+    const skipped = [];
     const sorted = [];
     for (const sample of samples) {
       if (sample.end > sample.start && sample.end - sample.start <= DAY) sorted.push(sample);
-      else rows.push(sample);
+      else skipped.push(sample);
     }
     sorted.sort((a, b) => a.start - b.start || a.end - b.end);
+    skipped.sort((a, b) => a.start - b.start);
+    const rows = [...skipped];
     let revisions = 0;
-    for (const group of stretches(sorted)) {
-      const updated = replacement(group);
+    for (const { group, rejected } of stretches(sorted, skipped)) {
+      const updated = replacement(group, rejected);
       if (updated) {
         revisions++;
         for (const record of updated) rows.push({ ...record, write: "revised" });

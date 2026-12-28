@@ -2012,7 +2012,6 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
           '<Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="Oura" ' +
           'startDate="2024-07-10 02:30:00 -0500" endDate="2024-07-10 02:30:00 -0500" ' +
           'value="HKCategoryValueSleepAnalysisAsleepREM">' +
-          '<MetadataEntry key="HKTimeZone" value="America/Toronto"/>' +
           '<MetadataEntry key="HKSyncVersion" value="2"/></Record></HealthData>')),
       });
       await page.waitForSelector("#apple-source");

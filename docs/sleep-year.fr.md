@@ -128,7 +128,9 @@ Deux particularités de l’export peuvent modifier le résultat.
   correspondre au moment de l’export. Un changement d’heure ou un voyage peut donc déplacer
   l’heure affichée, voire le jour du réveil.
 * **Nuits corrigées.** Santé contient parfois [deux versions d’une même nuit Oura](https://github.com/tryVital/vital-ios/pull/389).
-  Le lecteur écarte les intervalles de durée nulle ou supérieure à 24 heures avant de comparer les versions.
+  Les intervalles de durée nulle ou supérieure à 24 heures ne comptent pas dans le sommeil.
+  Si un tel intervalle de la dernière version commence dans une partie de la nuit que cette
+  version supprimerait, le lecteur conserve les deux versions.
   Il regroupe les phases par version de synchronisation ou, à défaut, par heure de création.
   Il retient la dernière version uniquement si les séquences sont continues, comportent plusieurs
   phases distinctes, commencent à des heures proches et se recouvrent en grande partie.

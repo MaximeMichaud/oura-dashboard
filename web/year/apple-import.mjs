@@ -119,7 +119,7 @@ export const AppleImport = (() => {
         device: device(index),
         skipped: skipped + result.skipped,
         revisions,
-        zoned: rows.every((s) => s.zoned),
+        zoned: rows.every((s) => s.zoned || !AppleNights.readable(s)),
       };
     }
     function show() {

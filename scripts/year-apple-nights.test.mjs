@@ -60,7 +60,12 @@ test("the page can inline the module as a plain script", async () => {
   const code = source.replace(/^export /m, "");
   const names = code.split("\n").filter((line) => /^(const|let|var|function|class|async)\b/.test(line));
   assert.deepEqual(names, ["const AppleNights = (() => {"]);
-  assert.deepEqual(Object.keys(new Function(`${code}\nreturn AppleNights;`)()), ["collect"]);
+  const inline = new Function(`${code}\nreturn AppleNights;`)();
+  assert.deepEqual(Object.keys(inline), ["collect", "readable"]);
+  // The importer uses the same filter before warning about missing time zones.
+  const rows = evening(["core", 23, 26], ["deep", 26, 26], ["rem", 26, 51]);
+  assert.deepEqual(rows.map(inline.readable), [true, false, false]);
+  assert.equal(inline.collect(rows).skipped, 2);
   assert.doesNotMatch(source, /\b(fetch|XMLHttpRequest|sendBeacon|WebSocket|localStorage|indexedDB|console)\b/);
 });
 

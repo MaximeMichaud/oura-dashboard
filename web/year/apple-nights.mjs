@@ -176,5 +176,5 @@ export const AppleNights = (() => {
     return Math.floor(((at + offset * 60) % DAY) / 60);
   }
 
-  return { collect };
+  return { collect, readable };
 })();
