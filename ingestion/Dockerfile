@@ -12,6 +12,7 @@ RUN apk add --no-cache --virtual .build-deps gcc musl-dev postgresql-dev \
               /usr/local/lib/python3*/site-packages/pip-*.dist-info \
               /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.*
 
+COPY LICENSE .
 COPY oura_ingest/ oura_ingest/
 
 RUN addgroup -g 10001 -S appgroup && adduser -u 10001 -S appuser -G appgroup

@@ -8,6 +8,10 @@ const output = new URL("../streamlit/year/", import.meta.url);
 const target = new URL("index.html", output);
 const source = async (name) =>
   (await readFile(new URL("../web/year/" + name, import.meta.url), "utf8")).replaceAll("\r\n", "\n");
+// These files circulate on their own, including private copies saved from the viewer.
+const license = (await readFile(new URL("../LICENSE", import.meta.url), "utf8")).replaceAll("\r\n", "\n").trim();
+if (!license.startsWith("MIT License\n") || license.includes("--")) throw new Error("Check the license notice.");
+const withNotice = (page) => page.replace("</head>", () => "<!--\n" + license + "\n-->\n</head>");
 const modules = [
   "archive.mjs",
   "records.mjs",
@@ -37,7 +41,7 @@ new Script(script, { filename: "year.js" });
 if (/<\/script/i.test(script)) throw new Error("A script contains an HTML closing tag.");
 const digest = createHash("sha256").update(script).digest("base64");
 const styles = await source("style.css");
-const html = (await source("template.html"))
+const html = withNotice(await source("template.html"))
   .replace("__DIGEST__", digest)
   .replace(/<style>\s*\/\*__STYLES__\*\/\s*<\/style>/, () => "<style>\n" + styles + "</style>")
   .replace(/<script>\s*\/\*__SCRIPT__\*\/\s*<\/script>/, () => "<script>" + script + "</script>");
@@ -57,7 +61,7 @@ const css = await source("export-guide.css");
 const pages = new Map([[target, html]]);
 for (const [lang, folder] of Object.entries(guidePaths)) {
   const guide = exportGuide(lang, css, conversion, guideDigest);
-  pages.set(new URL(folder + "index.html", output), guide);
+  pages.set(new URL(folder + "index.html", output), withNotice(guide));
 }
 
 const check = process.argv[2] === "--check";

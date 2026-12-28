@@ -311,4 +311,6 @@ with a synthetic example, or [trace a metric through the code](CONTRIBUTING.md#t
 
 [Configuration](docs/operations.md#configuration) · [Troubleshooting](docs/operations.md#troubleshooting) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
+The project code is available under the [MIT License](LICENSE). Third-party components keep their own licenses.
+
 Oura Dashboard is an independent project and is not affiliated with Oura.

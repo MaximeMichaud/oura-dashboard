@@ -30,6 +30,7 @@ PERSONAL = (
 WEB_GUIDES = ("year/oura-export/index.html", "year/fr/export-oura/index.html")
 APP_FILES = {
     "streamlit": (
+        "LICENSE",
         "requirements.txt",
         "app.py",
         "oura_local.py",
@@ -41,7 +42,7 @@ APP_FILES = {
         "year/preview.png",
         "year/.nojekyll",
     ),
-    "ingestion": ("requirements.txt", "oura_ingest/cli.py", "oura_ingest/endpoints/sleep.py"),
+    "ingestion": ("LICENSE", "requirements.txt", "oura_ingest/cli.py", "oura_ingest/endpoints/sleep.py"),
 }
 
 
@@ -104,5 +105,7 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
         check_git(Path(tmp))
         for service, expected in APP_FILES.items():
+            # Docker builds have separate contexts. Both must ship the project notice.
+            assert (ROOT / service / "LICENSE").read_bytes() == (ROOT / "LICENSE").read_bytes()
             check_build(Path(tmp), service, expected)
     print("Git exclusions and Docker build inputs verified with synthetic files.")

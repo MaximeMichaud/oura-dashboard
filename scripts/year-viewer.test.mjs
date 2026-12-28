@@ -12,6 +12,7 @@ import { revisedNightXml, screenshotExample, sleepYearExample } from "./year-fix
 
 const viewer = new URL("../streamlit/year/index.html", import.meta.url);
 const html = await readFile(viewer, "utf8");
+const license = (await readFile(new URL("../LICENSE", import.meta.url), "utf8")).replaceAll("\r\n", "\n").trim();
 const marker = "<!--OURA_YEAR_DATA-->";
 const privateTemplate = /<template id="oura-year-data">([A-Za-z0-9+/]+=*)<\/template>/;
 
@@ -45,6 +46,7 @@ async function checkCaptions(page, { through, year, count, paired }) {
 
 test("the published copy is empty and a single inline script matches the policy", () => {
   assert.equal(html.split(marker).length, 2);
+  assert.ok(html.replaceAll("\r\n", "\n").includes(license));
   assert.doesNotMatch(html, privateTemplate);
   assert.match(html, /connect-src 'none'/);
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
@@ -168,7 +170,9 @@ async function getDownload(page, button, folder) {
   const name = download.suggestedFilename();
   const path = join(folder, name);
   await download.saveAs(path);
-  return { path, name, bytes: await readFile(path) };
+  const bytes = await readFile(path);
+  if (name.endsWith(".html")) assert.ok(bytes.toString().includes(license), "Keep the license in saved HTML");
+  return { path, name, bytes };
 }
 
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {

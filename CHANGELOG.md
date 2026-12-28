@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Make the project code available under the [MIT License](LICENSE). The offline viewer and both application images include the notice.
+
 * Choose **Include light and REM sleep** in Streamlit or run `./oura year --stages` to add stage durations to a private report. You can see how many nights have each reading before saving.
 
 * Download the sleep year with the options selected at the click, even just after removing a year or the scores. Streamlit no longer gives the browser a cacheable link to the report.

@@ -1,6 +1,7 @@
 # Keep personal exports, caches and local settings out of the build context.
 **
 !requirements.txt
+!LICENSE
 !app.py
 !oura_local.py
 !.streamlit/config.toml
