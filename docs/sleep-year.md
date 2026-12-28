@@ -114,6 +114,8 @@ you can use those records while you wait. This is an alternative for the browser
 
 The viewer **estimates** sleep from the selected source. It joins sleep segments up to
 90 minutes apart. Gaps and awake time add nothing, and overlapping seconds count only once.
+If a long record connects two nights and the resulting period spans more than 24 hours,
+the viewer flags the problem and skips that period. Check the dates in Health or use your Oura ZIP.
 For each wake date, it keeps the longest measured period, even if the only record is a nap.
 Sleep start and end come from the first and last moments asleep. Core, deep and REM sleep
 appear only if each second asleep has one unambiguous stage. The viewer does not infer
@@ -126,8 +128,10 @@ Two details can change what you see.
   time of export. A clock change or a trip can shift the hour or even the wake date.
 * **Revised nights.** Some Oura records in Health look like [two versions of the same night](https://github.com/tryVital/vital-ios/pull/389).
   The viewer counts no time for empty intervals or intervals longer than 24 hours.
-  If the newest version would shorten the night and one of its unusable stages starts
-  in the missing portion, the viewer keeps both versions for review.
+  An unreadable first or last stage can make a rewrite look shorter. The viewer keeps
+  both versions for review if it can place the damaged record at the missing edge.
+  It checks up to 90 minutes before the old start and through the old end. It needs
+  a source and a readable start to do this. It ignores damage clearly tied to an older write.
   It uses the latest version only when it finds continuous sequences with distinct
   stages, similar start times and substantial overlap. It groups records by sync version or,
   if absent, a shared creation time. This is an estimate. For ambiguous records, it keeps

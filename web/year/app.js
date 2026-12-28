@@ -582,8 +582,12 @@ function render(focusMetric = false, savedRelation = null) {
     ));
   }
   el("skipped").hidden = !model.skipped;
-  if (model.skipped)
-    put("skipped", t("Rows that could not be used", "Lignes inutilisables") + " · " + model.skipped);
+  if (model.skipped) {
+    const label = model.apple?.overlong
+      ? t("Records or periods skipped", "Relevés ou périodes écartés")
+      : t("Rows that could not be used", "Lignes inutilisables");
+    put("skipped", label + " · " + model.skipped);
+  }
   put("min", fmt.value(key, min));
   put("max", fmt.value(key, max));
   el("date").min = year + "-01-01";

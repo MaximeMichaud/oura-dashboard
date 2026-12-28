@@ -11,7 +11,7 @@ The migration adds two optional columns for five-minute activity data. [Existing
 
 ### Changes since 0.4.1
 
-* Recognize revised Oura nights in Apple Health even when a valid stage contains an empty record. Keep both versions for review when an unreadable stage could explain a shorter night.
+* Recognize revised Oura nights in Apple Health even when a valid stage contains an empty record. Keep both versions for review when a damaged stage at either edge could explain a shorter night. Flag joined periods over 24 hours.
 
 * Show how to reopen a saved report in a browser when a file preview has JavaScript disabled.
 

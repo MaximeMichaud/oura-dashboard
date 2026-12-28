@@ -129,6 +129,59 @@ test("an unreadable stage in the part a revision would remove leaves the version
   }
 });
 
+test("an unusable first or last stage can start just outside the earlier version", () => {
+  const before = write(MORNING, ["core", 23, 25], ["deep", 25, 26], ["rem", 26, 27]);
+  const second = MORNING + 90;
+  const later = write(second, ["deep", 24, 26], ["rem", 26, 27.5]);
+  const shorter = write(second, ["core", 23, 25], ["deep", 25, 26]);
+  const sec = 1 / HOUR;
+  for (const [at, valid, sleep] of [[23 - sec, later, 4.5], [22.5, later, 4.5], [21.5, later, 4.5], [27, shorter, 4]]) {
+    for (const created of [second, second - 1, second + 1, undefined]) {
+      const bad = write(created, ["rem", at, at]);
+      for (const input of [[...before, ...valid, ...bad], [...bad, ...valid, ...before].reverse()]) {
+        const kept = read(input);
+        assert.equal(kept.revisions, 0);
+        assert.deepEqual(kept.sleep, { [DAY]: sleep });
+        assertDays(kept, { uncertain: [DAY], overlap: valid === later ? [DAY] : [] });
+      }
+    }
+    const earlier = read(before, valid, write(MORNING, ["rem", at, at]));
+    assert.equal(earlier.revisions, 1);
+  }
+  // Neither another night's invalid record nor one inside a full correction casts doubt on the shorter night.
+  assert.equal(read(before, later, write(second, ["deep", 21.5 - sec, 21.5 - sec])).revisions, 1);
+  assert.equal(read(before, later, write(second, ["deep", 24, 24])).revisions, 1);
+  assert.equal(read(before, shorter, write(second, ["core", 22.5, 22.5])).revisions, 1);
+});
+
+test("a damaged XML stage can prevent shortening only the same source's night", () => {
+  const stamp = (hour) => "2027-01-01 " + String(hour).padStart(2, "0") + ":00:00 -0500";
+  const sample = (v, from, to, stage, source = "Oura") =>
+    `<Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="${source}" startDate="${stamp(from)}" ` +
+    `endDate="${to === null ? "unreadable" : stamp(to)}" value="HKCategoryValueSleepAnalysisAsleep${stage}">` +
+    (v === null ? "" : `<MetadataEntry key="HKSyncVersion" value="${v}"/>`) + "</Record>";
+  const old = sample(1, 0, 1, "Core") + sample(1, 1, 2, "Deep") + sample(1, 2, 3, "REM");
+  const latest = sample(2, 0, 1, "Core") + sample(2, 1, 2, "Deep");
+  for (const [damaged, expectReview] of [
+    [sample(2, 2, null, "REM"), true], [sample(2, 2, 1, "REM"), true],
+    [sample(2, 2, 4, "Unknown"), true], [sample(null, 2, 2, "REM"), true],
+    [sample(2, 2, 4, "Unknown", "Watch"), false], [sample(1, 2, 1, "REM"), false],
+    [sample(2, 1, null, "REM"), false],
+  ]) {
+    for (const body of [damaged + latest + old, old + latest + damaged]) {
+      const parser = AppleSleepXml.create();
+      parser.push(new TextEncoder().encode("<HealthData>" + body + "</HealthData>"));
+      const { sources, skipped, rejected } = parser.finish();
+      const { rows, revisions } = AppleWrites.select("Oura", sources.get("Oura"), rejected?.get("Oura"));
+      const out = AppleNights.collect(rows, { withFlags: true });
+      assert.equal(revisions, expectReview ? 0 : 1);
+      assert.equal(out.nights[0].sleep, (expectReview ? 3 : 2) * HOUR);
+      assert.equal(skipped + out.skipped, 1);
+      assertDays(out, expectReview ? { uncertain: ["2027-01-01"] } : { revised: ["2027-01-01"] });
+    }
+  }
+});
+
 test("a sync version takes precedence over a later creation date", () => {
   const recordsWithVersions = records(true);
   for (const record of recordsWithVersions.slice(0, 3)) record.created += 86400;

@@ -260,7 +260,7 @@ test("a note on covered sleep goes to the sleep next to it, and never makes up a
   assert.deepEqual(flagged([...far, ...evening(["core", 23, 30])]).uncertainDays, []);
   // A period that cannot be used has no night, so it has no date.
   const long = noted("uncertain", evening(["core", 20, 32], ["core", 33, 44], ["core", 45, 46]));
-  assert.deepEqual(collect(long, { withFlags: true }), { ...result([], { skipped: 1 }), ...flagged([]) });
+  assert.deepEqual(collect(long, { withFlags: true }), { ...result([], { skipped: 1 }), ...flagged([]), overlong: true });
 });
 
 test("sleep readings entirely covered by awake readings count as unusable instead of vanishing", () => {
@@ -475,12 +475,14 @@ function reference(samples, slot, offsetAt) {
 
   const covered = group(slots.filter((item) => item.covered));
   const periods = group(slots.filter((item) => item.asleep));
+  let overlong = false;
   let skipped = covered.filter((list) => !list.some((a) => periods.flat().some((b) => near(a, b)))).length;
   const days = new Map();
   const flags = { overlap: new Set(), uncertain: new Set(), revised: new Set() };
   for (const list of periods) {
     const [start, end] = [list[0].at, list.at(-1).at + slot];
     if (end - start > 86400) {
+      overlong = true;
       skipped += 1;
       continue;
     }
@@ -523,7 +525,8 @@ function reference(samples, slot, offsetAt) {
   });
   const extra = [...days.values()].reduce((sum, rows) => sum + rows.length - 1, 0);
   const [overlapDays, uncertainDays, revisedDays] = Object.values(flags).map((dates) => [...dates].sort());
-  return { nights, skipped, overlaps: overlapDays.length, extra, overlapDays, uncertainDays, revisedDays };
+  return { nights, skipped, overlaps: overlapDays.length, extra, overlapDays, uncertainDays, revisedDays,
+    ...(overlong ? { overlong } : {}) };
 }
 
 test("random readings give the same result as a slow second implementation, in any order", () => {
@@ -551,7 +554,7 @@ test("random readings give the same result as a slow second implementation, in a
     const expected = reference(samples, slot, offsetAt);
     const withFlags = collect(shuffle(samples, mark), { withFlags: true });
     assert.deepEqual(withFlags, expected, `round ${round}: ${JSON.stringify(samples)}`);
-    const { overlapDays, uncertainDays, revisedDays, ...plain } = expected;
+    const { overlapDays, uncertainDays, revisedDays, overlong, ...plain } = expected;
     const actual = collect(samples);
     assert.deepEqual(actual, plain);
     assert.deepEqual(collect(shuffle(samples, pick)), actual);

@@ -131,6 +131,7 @@ export const OuraYear = (() => {
         data.source === "apple-health"
           ? {
               overlaps: count(data.overlaps),
+              ...(data.overlong === true ? { overlong: true } : {}),
               extra: count(data.extra),
               zoned: data.zoned === true,
               revisions: count(data.revisions),

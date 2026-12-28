@@ -74,6 +74,7 @@ export const AppleNights = (() => {
     const overlapDays = days(OVERLAP);
     const result = { nights, skipped, overlaps: overlapDays.length, extra };
     if (!withFlags) return result;
+    if (periods.some((period) => period.end - period.start > DAY)) result.overlong = true;
     return { ...result, overlapDays, uncertainDays: days(UNCERTAIN), revisedDays: days(REVISED) };
   }
 

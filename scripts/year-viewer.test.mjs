@@ -2001,6 +2001,40 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.ok(!(await page.isVisible("#apple-report")));
       assert.match(await label("#metrics"), /Coucher/);
     });
+    await t.test("a joined period over a day is explained without exposing its dates in a saved report", async () => {
+      const record = (start, end) =>
+        '<Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="Oura" ' +
+        `startDate="${start}:00 -0500" endDate="${end}:00 -0500" value="HKCategoryValueSleepAnalysisAsleepCore"/>`;
+      const joined = record("2026-12-30 23:00", "2026-12-31 02:00") +
+        record("2026-12-31 02:00", "2026-12-31 23:30") + record("2026-12-31 23:00", "2027-01-01 07:00");
+      for (const extra of ["", record("2027-01-02 23:00", "2027-01-03 07:00")]) {
+        await page.goto(viewer.href);
+        await page.click("#apple-start");
+        await chooseFile("#apple-open", "apple-file", {
+          name: "export.xml", mimeType: "application/xml", buffer: Buffer.from("<HealthData>" + joined + extra + "</HealthData>"),
+        });
+        await page.click("#apple-show");
+        if (!extra) {
+          await page.waitForSelector("#apple-error");
+          assert.match(await label("#apple-error"), /longer than 24 hours/);
+          assert.ok(await page.isHidden("#results"));
+          continue;
+        }
+        await page.waitForSelector("#apple-report");
+        assert.match(await label("#apple-report"), /longer than 24 hours/);
+        assert.equal(await label("#skipped"), "Records or periods skipped · 1");
+        await page.click("#language");
+        await page.click("#export");
+        const saved = await getDownload(page, "#save-report", root);
+        const raw = Buffer.from(saved.bytes.toString().match(privateTemplate)[1], "base64").toString();
+        assert.doesNotMatch(raw, /2026-12|2027-01-01/);
+        assert.deepEqual(JSON.parse(raw).nights.map((n) => n.day), ["2027-01-03"]);
+        await page.goto(pathToFileURL(saved.path).href);
+        await page.waitForSelector("#apple-report");
+        assert.match(await label("#apple-report"), /plus de 24 heures/);
+        assert.equal(await label("#skipped"), "Relevés ou périodes écartés · 1");
+      }
+    });
     await t.test("a revised Health night retains local times and the estimate warning after saving", async () => {
       await page.goto(viewer.href);
       await page.click("#apple-start");

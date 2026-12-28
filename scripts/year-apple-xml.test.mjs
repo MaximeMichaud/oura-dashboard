@@ -110,7 +110,7 @@ test("keeps the sleep samples of each source in file order and ignores the rest"
   const result = read(SAMPLE);
   assert.ok(result.sources instanceof Map);
   assert.deepEqual([...result.sources.keys()], ["Montre d’Élodie 🌙", "Oura"]);
-  assert.deepEqual(Object.keys(result), ["sources", "skipped"]);
+  assert.deepEqual(result.rejected, new Map([["Oura", [{ start, created }]]]));
   assert.doesNotMatch(JSON.stringify([...result.sources]), /HKDevice|Toronto|Private|HeartRate/);
 });
 
@@ -137,7 +137,7 @@ test("an export without sleep gives an empty map", () => {
     wrap(tag({ type: "HKQuantityTypeIdentifierStepCount", sourceName: SLEEP, value: "10" })),
     wrap(`<Record device=' type="${SLEEP}"' type="other"/>`),
   ]) {
-    assert.deepEqual(read(text), { sources: new Map(), skipped: 0 });
+    assert.deepEqual(read(text), { sources: new Map(), skipped: 0, rejected: new Map() });
   }
 });
 

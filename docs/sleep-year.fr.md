@@ -116,6 +116,8 @@ dans le navigateur.
 
 Le lecteur **estime** le temps de sommeil en regroupant les phases espacées de 90 minutes ou moins.
 Les intervalles sans mesure et les éveils n’ajoutent aucune durée. Chaque seconde compte une seule fois.
+Si un relevé trop long réunit deux nuits et que la période dépasse 24 heures, le lecteur le
+signale et écarte cette période. Vérifiez les dates dans Santé ou utilisez le ZIP Oura.
 Pour chaque date de réveil, il retient la période la plus longue, même si le seul relevé est une sieste.
 Les heures correspondent au début et à la fin du sommeil mesuré. Les durées de sommeil lent, profond et paradoxal ne s’affichent que si chaque seconde
 de sommeil correspond à une seule phase.
@@ -129,8 +131,11 @@ Deux particularités de l’export peuvent modifier le résultat.
   l’heure affichée, voire le jour du réveil.
 * **Nuits corrigées.** Santé contient parfois [deux versions d’une même nuit Oura](https://github.com/tryVital/vital-ios/pull/389).
   Les intervalles de durée nulle ou supérieure à 24 heures ne comptent pas dans le sommeil.
-  Si un tel intervalle de la dernière version commence dans une partie de la nuit que cette
-  version supprimerait, le lecteur conserve les deux versions.
+  Une première ou dernière phase illisible peut donner l’impression que la nuit a raccourci.
+  Si le lecteur la repère du côté où il manque du sommeil, il conserve les deux versions
+  pour vérification. Il examine les relevés à partir de 90 minutes avant l’ancien début
+  et jusqu’à l’ancienne fin. Il lui faut la source et une heure de début lisible.
+  Il ignore les anomalies qu’il peut attribuer à une version antérieure.
   Il regroupe les phases par version de synchronisation ou, à défaut, par heure de création.
   Il retient la dernière version uniquement si les séquences sont continues, comportent plusieurs
   phases distinctes, commencent à des heures proches et se recouvrent en grande partie.

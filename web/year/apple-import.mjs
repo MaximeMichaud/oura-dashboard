@@ -18,6 +18,11 @@ export const AppleImport = (() => {
         "This export is too large. The XML limit is 3 GiB and two million sleep records. Try your Oura sleep CSV instead.",
         "Cet export est trop volumineux. Le XML est limité à 3 Gio et à deux millions de relevés de sommeil. Essayez le CSV de sommeil Oura.",
       );
+    if (code === "OVERLONG")
+      return t(
+        "The sleep records joined into a period longer than 24 hours. Check the source in Health or try your Oura export.",
+        "Les relevés de sommeil forment une période de plus de 24 heures. Vérifiez la source dans Santé ou essayez l’export Oura.",
+      );
     if (code === "UNUSABLE")
       return t(
         "Sleep records were found, but none yielded a usable night. Try a different source or your Oura export.",
@@ -127,8 +132,9 @@ export const AppleImport = (() => {
       try {
         const report = collect(Number(source.value), !comparing);
         const other = !comparing && second.value ? collect(Number(second.value), false) : null;
-        if (!report.nights.length || (other && !other.nights.length)) {
-          screen("choose", errorText("UNUSABLE", t));
+        const empty = [report, other].find((source) => source && !source.nights.length);
+        if (empty) {
+          screen("choose", errorText(empty.overlong ? "OVERLONG" : "UNUSABLE", t));
           return;
         }
         const addToReport = comparing;
@@ -170,6 +176,7 @@ export const AppleImport = (() => {
         skipped = records.skipped;
         options = [...records.sources]
           .filter(([, rows]) => rows.some((r) => r.stage !== "awake"))
+          .map(([name, rows]) => [name, rows, records.rejected.get(name)])
           .sort(([a], [b]) => Number(AppleWrites.isRing(b)) - Number(AppleWrites.isRing(a)) || a.localeCompare(b));
         if (!options.length) {
           screen("info", errorText(skipped ? "UNUSABLE" : "EMPTY", t));

@@ -282,9 +282,12 @@ export const SourceView = ({ el, put, node, t, download, choose }) => {
   function add(report) {
     if (!current || current.demo) return;
     resetInput();
-    const { zoned, revisions, overlaps, overlapDays, revisedDays, uncertainDays, device } = report;
+    const { zoned, revisions, overlaps, overlong, overlapDays, revisedDays, uncertainDays, device } = report;
     const nights = report.nights.map(({ day, sleep }) => ({ day, sleep }));
-    second = { zoned, revisions, overlaps, overlapDays, revisedDays, uncertainDays, device, nights, ...sharedDates(current, nights) };
+    second = {
+      zoned, revisions, overlaps, overlong, overlapDays, revisedDays, uncertainDays, device, nights,
+      ...sharedDates(current, nights),
+    };
     update(current, year, fmt);
     show();
     paint();

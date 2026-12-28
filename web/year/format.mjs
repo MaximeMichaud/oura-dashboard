@@ -93,6 +93,13 @@ export const healthQuality = (meta, t) => {
       "Ce CSV conserve les heures estimées. Ouvrez l’export Santé d’origine pour vérifier les fuseaux et les chevauchements.",
     );
   const notes = [];
+  if (meta.overlong)
+    notes.push(
+      t(
+        "We skipped sleep periods longer than 24 hours. A single long record can join two nights. Check the original dates in Health.",
+        "Les périodes de plus de 24 heures sont écartées. Un seul relevé trop long peut réunir deux nuits. Vérifiez les dates dans Santé.",
+      ),
+    );
   if (meta.uncertainDays?.length)
     notes.push(
       t(

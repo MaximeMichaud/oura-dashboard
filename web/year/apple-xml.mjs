@@ -187,7 +187,7 @@ export const AppleSleepXml = (() => {
     let text = "";
     let started = false;
     let stopped = null;
-    let sources = new Map();
+    let bySource = new Map();
     let samples = 0;
     let skipped = 0;
     // The sleep record that is still open, with the metadata read so far.
@@ -281,23 +281,32 @@ export const AppleSleepXml = (() => {
       const name = value("sourceName");
       const start = instant(value("startDate"));
       const end = instant(value("endDate"));
-      if (!type || !stage || !name?.trim() || !start || !end || end.at < start.at) {
+      if (!type || !name?.trim() || !start) {
         skipped += 1;
         return null;
       }
-      let list = sources.get(name);
-      if (!list) {
-        if (sources.size === MAX_SOURCES || name.length > MAX_NAME) fail("LIMIT");
-        list = [];
-        sources.set(copy(name), list);
+      let bucket = bySource.get(name);
+      if (!bucket) {
+        if (bySource.size === MAX_SOURCES || name.length > MAX_NAME) fail("LIMIT");
+        bucket = { samples: [], rejected: [] };
+        bySource.set(copy(name), bucket);
       }
       samples += 1;
       if (samples > MAX_SAMPLES) fail("LIMIT");
-      const sample = { start: start.at, end: end.at, offsetStart: start.offset, offsetEnd: end.offset, stage };
+      // A missing stage can explain a shorter rewrite. Keep its start and write
+      // identity separately so it never contributes sleep or counts twice.
+      const valid = stage && end && end.at >= start.at;
+      const sample = valid
+        ? { start: start.at, end: end.at, offsetStart: start.offset, offsetEnd: end.offset, stage }
+        : { start: start.at };
       // These are only present when the file gives them: created, zoned and version.
       const created = instant(value("creationDate"));
       if (created) sample.created = created.at;
-      list.push(sample);
+      if (valid) bucket.samples.push(sample);
+      else {
+        skipped++;
+        bucket.rejected.push(sample);
+      }
       return sample;
     }
 
@@ -311,10 +320,11 @@ export const AppleSleepXml = (() => {
     function closeRecord() {
       const { sample, zone, version } = current;
       current = null;
+      if (version && VERSION.test(version) && Number.isSafeInteger(Number(version))) sample.version = Number(version);
+      if (!sample.stage) return;
       const offsetStart = zone ? zoneOffset(zone, sample.start) : null;
       const offsetEnd = zone ? zoneOffset(zone, sample.end) : null;
       if (offsetStart !== null && offsetEnd !== null) Object.assign(sample, { offsetStart, offsetEnd, zoned: true });
-      if (version && VERSION.test(version) && Number.isSafeInteger(Number(version))) sample.version = Number(version);
     }
 
     // The UTC offset of a zone at this instant, or null when the name is not one.
@@ -345,7 +355,7 @@ export const AppleSleepXml = (() => {
           return work(chunk);
         } catch (error) {
           stopped = error;
-          sources = null;
+          bySource = null;
           current = null;
           zones.clear();
           text = "";
@@ -373,11 +383,16 @@ export const AppleSleepXml = (() => {
           fail("FORMAT");
         }
         if (!started || path.length > 0 || text !== "") fail("FORMAT");
-        const result = { sources, skipped };
-        sources = null;
+        const sources = new Map();
+        const rejected = new Map();
+        for (const [name, bucket] of bySource) {
+          if (bucket.samples.length) sources.set(name, bucket.samples);
+          if (bucket.rejected.length) rejected.set(name, bucket.rejected);
+        }
+        bySource = null;
         zones.clear();
         stopped = new Error("This reader has already finished.");
-        return result;
+        return { sources, skipped, rejected };
       }),
     };
   }

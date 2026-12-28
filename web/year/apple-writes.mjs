@@ -32,6 +32,7 @@ export const AppleWrites = (() => {
     const latest = batches.get(Math.max(...batches.keys()));
     const first = latest[0].start,
       last = latest.at(-1).end;
+    let trimsStart = false, trimsEnd = false;
     for (const rows of batches.values()) {
       const stages = new Set(rows.map((s) => s.stage).filter((s) => s !== "awake"));
       if (stages.size < 2 || stages.has("asleep")) return null;
@@ -40,10 +41,16 @@ export const AppleWrites = (() => {
       const shared = Math.min(end, last) - Math.max(start, first);
       if (end - start > DAY || Math.abs(start - first) > EDGE || end - last > EDGE) return null;
       if (shared * 2 < end - start) return null;
+      if (start < first) trimsStart = true;
+      if (last < end) trimsEnd = true;
     }
-    // A skipped stage starting in time that this write would cut away could
-    // be its missing first or last stage. A skipped row inside it cuts nothing.
-    if (skipped.some((s) => s[key] === latest[0][key] && (s.start < first || s.start >= last))) return null;
+    // Only a missing edge that would remove recorded time matters. Ignore a
+    // clearly older write. One save can span consecutive creation seconds.
+    const cutoff = latest[0][key] - (key === "created" ? 1 : 0);
+    for (const record of skipped) {
+      if (record[key] != null && record[key] < cutoff) continue;
+      if ((trimsStart && record.start < first) || (trimsEnd && record.start >= last)) return null;
+    }
     return latest;
   }
 
@@ -56,9 +63,11 @@ export const AppleWrites = (() => {
       let end = sorted[i].end;
       const first = i++;
       while (i < sorted.length && sorted[i].start <= end) end = Math.max(end, sorted[i++].end);
-      while (at < skipped.length && skipped[at].start < start) at++;
+      // A missing first stage may start a little earlier than the old night.
+      // Consume each rejected start once, even across many short stretches.
+      while (at < skipped.length && skipped[at].start < start - EDGE) at++;
       const from = at;
-      while (at < skipped.length && skipped[at].start < end) at++;
+      while (at < skipped.length && skipped[at].start <= end) at++;
       yield { group: sorted.slice(first, i), rejected: skipped.slice(from, at) };
     }
   }
@@ -175,7 +184,7 @@ export const AppleWrites = (() => {
     return split;
   }
 
-  function select(name, samples) {
+  function select(name, samples, rejected = []) {
     if (!isRing(name) || !samples.some((s) => s.version != null || s.created != null))
       return { rows: samples, revisions: 0 };
     // Keep unusable records for AppleNights' skipped count. They must not join
@@ -187,11 +196,13 @@ export const AppleWrites = (() => {
       else skipped.push(sample);
     }
     sorted.sort((a, b) => a.start - b.start || a.end - b.end);
-    skipped.sort((a, b) => a.start - b.start);
     const rows = [...skipped];
+    for (const record of rejected) skipped.push(record);
+    skipped.sort((a, b) => a.start - b.start);
     let revisions = 0;
-    for (const { group, rejected } of stretches(sorted, skipped)) {
-      const updated = replacement(group, rejected);
+    for (const stretch of stretches(sorted, skipped)) {
+      const { group } = stretch;
+      const updated = replacement(group, stretch.rejected);
       if (updated) {
         revisions++;
         for (const record of updated) rows.push({ ...record, write: "revised" });
