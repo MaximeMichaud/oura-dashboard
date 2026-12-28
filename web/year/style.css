@@ -1095,6 +1095,88 @@ select option {
   font-weight: 500;
   color: #c3d6e2;
 }
+#night-stages {
+  --light-stage: #86c6fd;
+  --deep-stage: #b4a6ff;
+  --rem-stage: var(--mint);
+  margin: 20px auto 0;
+  max-width: 460px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  color: var(--sub);
+  font-size: 0.875rem;
+}
+#night-stages > div:first-child {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+#night-stages b {
+  font-size: 1rem;
+  color: var(--ink);
+}
+#night-stages .stage-strip {
+  display: flex;
+  height: 10px;
+  border-radius: 6px;
+  overflow: hidden;
+  margin: 14px 0 0;
+}
+.stage-strip span {
+  background: currentColor;
+}
+#night-stages dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 6px;
+  margin: 10px 0 0;
+}
+#night-stages dl > div:first-child,
+.stage-strip span:first-child {
+  color: var(--light-stage);
+}
+#night-stages dl > div:nth-child(2),
+.stage-strip span:nth-child(2) {
+  color: var(--deep-stage);
+}
+#night-stages dl > div:last-child,
+.stage-strip span:last-child {
+  color: var(--rem-stage);
+}
+#night-stages dt {
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+#night-stages dd {
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  margin: 4px 0 0;
+}
+#night-stages p {
+  color: var(--sub);
+  font-size: 0.84rem;
+  margin: 7px 0 0;
+}
+@container (max-width: 320px) {
+  #night-stages dl {
+    grid-template-columns: 1fr;
+  }
+  #night-stages dl > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+    text-align: left;
+  }
+  #night-stages dd {
+    margin: 0;
+  }
+}
 .metrics {
   display: flex;
   align-items: center;

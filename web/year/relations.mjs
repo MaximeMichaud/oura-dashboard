@@ -5,6 +5,9 @@ export const NightRelations = (() => {
   const measures = new Map([
     ["sleep", { column: "sleep_seconds", min: 1, max: 86400 }],
     ["deep", { column: "deep_seconds", min: 0, max: 86400 }],
+    ["light", { column: "light_seconds", min: 0, max: 86400 }],
+    ["core", { column: "core_seconds", min: 0, max: 86400 }],
+    ["rem", { column: "rem_seconds", min: 0, max: 86400 }],
     ["hrv", { column: "hrv_ms", min: 0.01, max: 10000 }],
     ["low", { column: "lowest_hr_bpm", min: 1, max: 1000 }],
     ["bed", { column: "bedtime_hh_mm", min: 0, max: 1439, clock: true }],

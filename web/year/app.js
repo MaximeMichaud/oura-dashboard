@@ -335,9 +335,57 @@ function initialDate() {
   const group = data.months[month];
   return group.days.find((day) => day.value != null) ?? group.days[0];
 }
+// The strip describes the date under the wheel, not the year or month median.
+// Keep exact seconds here so the components can be checked against total sleep.
+function showStages(day) {
+  const box = el("night-stages");
+  box.replaceChildren();
+  if (box.hidden) return;
+  const night = model.days.get(day);
+  const values = [model.apple ? night?.core : night?.light, night?.deep, night?.rem];
+  const labels = [
+    model.apple ? t("Core", "Lent") : t("Light", "Léger"),
+    t("Deep", "Profond"),
+    t("REM", "Paradoxal"),
+  ];
+  const when = fmt.date(day, true);
+  const head = node("div", "");
+  head.append(node("b", t("Sleep stages", "Phases de sommeil")), node("span", when));
+  box.append(head);
+  if (values.every((n) => n == null)) {
+    box.append(node("p", t("No stages recorded for this date.", "Aucune phase enregistrée à cette date.")));
+    return;
+  }
+
+  const strip = node("div", "");
+  strip.className = "stage-strip";
+  strip.setAttribute("aria-hidden", "true");
+  const series = node("dl", "");
+  const complete = values.every((n) => n != null);
+  const addsUp = complete && values.reduce((a, b) => a + b) === night.sleep;
+  const two = (part) => String(part).padStart(2, "0");
+  const time = (n) => Math.floor(n / 3600) + ":" + two(Math.floor(n / 60) % 60) + ":" + two(n % 60);
+  for (const [i, seconds] of values.entries()) {
+    if (addsUp) {
+      const segment = node("span", "");
+      segment.style.flexGrow = seconds;
+      strip.append(segment);
+    }
+    const item = node("div", "");
+    const duration = seconds == null ? t("Missing", "Absente") : time(seconds);
+    item.append(node("dt", labels[i]), node("dd", duration));
+    series.append(item);
+  }
+  if (addsUp) box.append(strip);
+  box.append(series);
+  box.append(node("p", t("Time asleep", "Temps de sommeil") + " · " + time(night.sleep) + " (h:mm:ss)"));
+  if (complete && !addsUp)
+    box.append(node("p", t("These stages don’t add up to time asleep.", "Le total des phases diffère de la durée du sommeil.")));
+}
 function syncDate() {
   const chosen = data.days[pin];
   const { day, value } = chosen ?? initialDate();
+  showStages(day);
   if (el("date").value !== day) el("date").value = day;
   el("back").disabled = day === data.days[0].day;
   el("next").disabled = day === data.days.at(-1).day;
@@ -457,6 +505,7 @@ function renderYearContext() {
 
 function render(focusMetric = false, savedRelation = null) {
   const keys = OuraYear.available(model, data.year);
+  el("night-stages").hidden = !keys.some((key) => key === "light" || key === "core" || key === "rem");
   el("metrics").replaceChildren(
     ...keys.map((key) => {
       const button = node("button", fmt.metricLabels[key]);
@@ -679,6 +728,7 @@ function clearReport() {
     "center-value",
     "center-caption",
     "selected",
+    "night-stages",
     "min",
     "max",
     "change",

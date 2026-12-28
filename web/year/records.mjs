@@ -17,6 +17,7 @@ export const OuraRecords = (() => {
   const MAX_COLUMNS = 2000;
   const DAY_SECONDS = 86400;
   const OTHER_SLEEP = ["sleep", "late_nap", "rest", "deleted"];
+  const stageColumns = { light: "light_minutes", core: "core_minutes", rem: "rem_minutes" };
   const dailyColumns = {
     sleepScore: "sleep_score",
     readiness: "readiness_score",
@@ -31,6 +32,8 @@ export const OuraRecords = (() => {
       optional: {
         id: "id",
         deep: "deep_sleep_duration",
+        light: "light_sleep_duration",
+        rem: "rem_sleep_duration",
         hrv: "average_hrv",
         low: "lowest_heart_rate",
         start: "bedtime_start",
@@ -42,6 +45,7 @@ export const OuraRecords = (() => {
       required: { day: "day", sleep: "sleep_minutes" },
       optional: {
         deep: "deep_minutes",
+        ...stageColumns,
         hrv: "hrv_ms",
         low: "lowest_hr_bpm",
         provenance: "viewer_source",
@@ -104,7 +108,7 @@ export const OuraRecords = (() => {
       if (provenance === "manual") {
         // Hand-entered nights have only a date and a duration in whole minutes.
         const minutes = row.sleep ?? "";
-        const extra = ["deep", "hrv", "low", "fromClock", "toClock", ...Object.keys(dailyColumns)];
+        const extra = ["deep", "hrv", "low", "fromClock", "toClock", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)];
         if (!/^\d{1,4}$/.test(minutes) || extra.some((key) => row[key] != null)) throw new Error(MALFORMED);
       }
       const night = holdsNight(row, format.source) ? measure(row, format.source, delimiter) : null;
@@ -119,8 +123,8 @@ export const OuraRecords = (() => {
       }
       if (format.source === "dashboard") {
         // A blank is expected. A nonempty cell the viewer couldn't use needs a visible count.
-        for (const key of ["deep", "hrv", "low", ...Object.keys(dailyColumns)]) {
-          if (row[key] != null && (night[key] ?? night.daily[key]) == null)
+        for (const key of ["deep", "hrv", "low", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)]) {
+          if (row[key] != null && (night[key] ?? night.stages[key] ?? night.daily[key]) == null)
             unread[key] = (unread[key] || 0) + 1;
         }
         if (row.fromClock && night.bed == null) unread.bed = (unread.bed || 0) + 1;
@@ -267,7 +271,7 @@ export const OuraRecords = (() => {
     // A type that is missing or unknown could be a main sleep, so its row is counted as unreadable later.
     if (source === "membership") return !OTHER_SLEEP.includes(row.type?.toLowerCase());
     // Both daily files keep a row for a day without a night. Nothing was lost there.
-    return ["sleep", "deep", "hrv", "low", "inBed", "start", "end", "fromClock", "toClock", ...Object.keys(dailyColumns)]
+    return ["sleep", "deep", "hrv", "low", "inBed", "start", "end", "fromClock", "toClock", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)]
       .some((name) => row[name] != null);
   }
 
@@ -290,6 +294,14 @@ export const OuraRecords = (() => {
     // Oura only confirms a sleep with time asleep in it, so a zero is a missing measurement.
     const sleep = total > 0 && total <= DAY_SECONDS ? total : null;
     const deep = seconds(row.deep);
+    const stages = {};
+    // Never infer a missing stage from the rest. Apple Core and Oura light
+    // are different measurements, even when the column units agree.
+    const kind = row.provenance === "apple-health" ? "core" : "light";
+    for (const key of [kind, "rem"]) {
+      const value = seconds(row[key]);
+      if (value != null && sleep != null && value <= sleep) stages[key] = value;
+    }
     const reading = (value, max) => {
       // Some spreadsheets strip the last zero from 47,1250. Accept that
       // decimal only when the grouped integer is outside this field's range.
@@ -312,6 +324,7 @@ export const OuraRecords = (() => {
     }
     return {
       daily,
+      stages,
       id: row.id ?? "",
       day: isoDay(row.day),
       sleep,
@@ -396,12 +409,12 @@ export const OuraRecords = (() => {
     };
     const results = nights
       .sort((a, b) => (a.day < b.day ? -1 : 1))
-      .map(({ day, sleep, deep, hrv, low, start, end, bed: localBed, wake: localWake, daily }) => {
+      .map(({ day, sleep, deep, hrv, low, start, end, bed: localBed, wake: localWake, daily, stages }) => {
         const window = start && end ? end.at - start.at : null;
         // A window that is reversed, longer than a day or shorter than the sleep has at least one wrong end.
         const plausible = window === null || (window > 0 && window < DAY_SECONDS && window + 1 >= sleep);
         const [bed, wake] = plausible ? [clock(start), clock(end)] : [null, null];
-        return { day, sleep, deep, hrv, low, bed: localBed ?? bed, wake: localWake ?? wake, ...daily };
+        return { day, sleep, deep, hrv, low, bed: localBed ?? bed, wake: localWake ?? wake, ...stages, ...daily };
       });
     return hiddenClocks ? { nights: results, hiddenClocks } : { nights: results };
   }
@@ -432,7 +445,7 @@ export const OuraRecords = (() => {
   function selectionCSV({ source, keys, rows }, decimalComma = false) {
     const delimiter = decimalComma ? ";" : ",";
     const pad = (n) => String(Math.floor(n)).padStart(2, "0");
-    const fields = { day: "day", ...nightlyColumns, source: "viewer_source", ...dailyColumns };
+    const fields = { day: "day", ...nightlyColumns, source: "viewer_source", ...dailyColumns, ...stageColumns };
     const columns = Object.keys(fields).filter((key) => key === "day" || key === "source" || keys.includes(key));
 
     function cell(row, key) {
@@ -442,7 +455,8 @@ export const OuraRecords = (() => {
       if (key === "day") return value;
       if (key === "bed" || key === "wake") return pad(value / 60) + ":" + pad(value % 60);
       // Four decimals of a minute preserve each whole second on reimport.
-      const n = key === "sleep" || key === "deep" ? Number((value / 60).toFixed(4)) : value;
+      const duration = key === "sleep" || key === "deep" || key in stageColumns;
+      const n = duration ? Number((value / 60).toFixed(4)) : value;
       if (!decimalComma) return String(n);
       // 47,125 could mean thousands. The fourth digit makes the unit clear.
       return String(n).replace(/\.\d{3}$/, "$&0").replace(".", ",");
@@ -458,7 +472,8 @@ export const OuraRecords = (() => {
     const source = model.demo ? "demo" : model.apple ? "apple-health" : model.manual ? "manual" : "oura";
     const rows = model.byYear.get(year);
     const extra = Object.keys(dailyColumns).filter((key) => !model.apple && rows.some((row) => row[key] != null));
-    return selectionCSV({ source, rows, keys: [...Object.keys(nightlyColumns), ...extra] });
+    const stages = Object.keys(stageColumns).filter((key) => rows.some((row) => row[key] != null));
+    return selectionCSV({ source, rows, keys: [...Object.keys(nightlyColumns), ...extra, ...stages] });
   }
 
   // The daily files next to the sleep file: dailysleep.csv, dailyreadiness.csv and dailyactivity.csv.

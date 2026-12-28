@@ -115,8 +115,9 @@ you can use those records while you wait. This is an alternative for the browser
 The viewer **estimates** sleep from the selected source. It joins sleep segments up to
 90 minutes apart. Gaps and awake time add nothing, and overlapping seconds count only once.
 For each wake date, it keeps the longest measured period, even if the only record is a nap.
-Sleep start and end come from the first and last moments asleep. Deep sleep appears only for
-complete, consistent stage data. The viewer does not infer HRV or heart rate from other Health records.
+Sleep start and end come from the first and last moments asleep. Core, deep and REM sleep
+appear only if each second asleep has one unambiguous stage. The viewer does not infer
+HRV or heart rate from other Health records.
 
 Two details can change what you see.
 
@@ -267,6 +268,8 @@ all measured nights in the selected year from source A, even if the chart is zoo
 month. Each row has a date, minutes asleep, deep sleep in minutes, HRV in ms, lowest heart
 rate in bpm, start and end times in 24-hour format and the source type. Missing readings
 stay blank. For Apple Health the times are the start and end of estimated sleep.
+If recorded, the file adds `light_minutes` (Oura) or `core_minutes` (Apple Health) and
+`rem_minutes`. Keep `viewer_source` so the viewer knows which names to use.
 
 For a [spreadsheet](exports.md#open-a-csv-in-a-spreadsheet), import as UTF-8 with a comma
 between columns and a decimal point.
@@ -330,7 +333,18 @@ On a small screen, two nights can be just a few pixels apart. Choose a month und
 then tap a stroke. Check the date in the center of the circle. You can also type an exact date,
 use the arrows to move one day at a time or open **See the nightly readings** for a table.
 
-* **Measures.** Choose time asleep, deep sleep, HRV, lowest heart rate, bedtime or wake-up.
+### Check one night
+
+Pick a date below the circle to see time asleep by stage in hours, minutes and seconds.
+For **Oura**, open the original ZIP or `sleepmodel.csv`. The viewer uses the light,
+deep and REM durations from the same main sleep. **Apple Health** uses Core in place of Light.
+Select a stage above the circle to compare its duration by month or year.
+
+A recorded zero stays zero. The viewer flags a missing stage and never estimates it by subtraction. It draws the colored bar only when the three durations add up to time asleep.
+The bar shows totals for that date. For the order of stages during the night, use
+[Sleep in Streamlit](exports.md#check-a-nighttime-reading).
+
+* **Measures.** Choose time asleep, a sleep stage, HRV, lowest heart rate, bedtime or wake-up.
   The controls show only the fields recorded for the selected year. The viewer uses the
   longest measured `long_sleep` per date in a Membership Hub file. Time asleep excludes
   time awake in bed. A nap is separate from a main night.

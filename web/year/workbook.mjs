@@ -1,7 +1,8 @@
 // A single worksheet of measured nights. Only fixed labels, dates and numbers
 // from the normalized primary source can reach a cell. Never embed the import.
 export const NightWorkbook = (() => {
-  const keys = ["sleep", "deep", "hrv", "low", "bed", "wake", "sleepScore", "readiness", "steps"];
+  const durations = ["sleep", "deep", "light", "core", "rem"];
+  const keys = [...durations, "hrv", "low", "bed", "wake", "sleepScore", "readiness", "steps"];
   const mime = "application/vnd.openxmlformats-officedocument.spreadsheetml";
   const type = mime + ".sheet";
   const main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
@@ -119,7 +120,7 @@ export const NightWorkbook = (() => {
     if (key === "day") {
       value = (Date.parse(row.day) - Date.UTC(1899, 11, 30)) / 86400000;
       style = 2;
-    } else if (key === "sleep" || key === "deep") {
+    } else if (durations.includes(key)) {
       value /= 86400;
       style = 3;
     } else if (key === "bed" || key === "wake") {
@@ -247,7 +248,7 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
       }
       const csv = type.value !== "xlsx";
       const columns = plan.keys.length + (csv ? 2 : 1);
-      const duration = plan.keys.some((key) => key === "sleep" || key === "deep");
+      const duration = plan.keys.some(OuraYear.isDuration);
       const clock = plan.keys.some((key) => key === "bed" || key === "wake");
       el("sheet-csv").hidden = !csv;
       el("sheet-xlsx").hidden = csv || !(duration || clock);

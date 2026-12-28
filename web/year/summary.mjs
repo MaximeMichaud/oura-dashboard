@@ -2,7 +2,8 @@
 export const OuraYear = (() => {
   const DAY = 86400000;
   const dailyKeys = ["sleepScore", "readiness", "steps"];
-  const metrics = ["sleep", "deep", "hrv", "low", "bed", "wake", ...dailyKeys];
+  const durations = ["sleep", "deep", "light", "core", "rem"];
+  const metrics = [...durations, "hrv", "low", "bed", "wake", ...dailyKeys];
   const isClock = (key) => key === "bed" || key === "wake";
   const iso = (stamp) => (Number.isFinite(stamp) ? new Date(stamp).toISOString().slice(0, 10) : null);
   const wrap = (minute) => ((minute % 1440) + 1440) % 1440;
@@ -60,6 +61,10 @@ export const OuraYear = (() => {
         bed: usable(row.bed, 0, 1439),
         wake: usable(row.wake, 0, 1439),
       };
+      for (const key of [data.source === "apple-health" ? "core" : "light", "rem"]) {
+        const value = usable(row[key], 0, sleep);
+        if (value != null) night[key] = value;
+      }
       if (data.source !== "apple-health") {
         for (const key of dailyKeys) {
           const value = row[key];
@@ -203,7 +208,7 @@ export const OuraYear = (() => {
   function delta(key, a, b) {
     if (a == null || b == null) return null;
     if (isClock(key)) return wrap(Math.round(a) - Math.round(b) + 720) - 720;
-    if (key === "sleep" || key === "deep") return Math.round(a / 60) - Math.round(b / 60);
+    if (durations.includes(key)) return Math.round(a / 60) - Math.round(b / 60);
     return Math.round(Math.round(a * 10) - Math.round(b * 10)) / 10;
   }
 
@@ -306,6 +311,7 @@ export const OuraYear = (() => {
     comparisonOptions,
     delta,
     isClock,
+    isDuration: (key) => durations.includes(key),
     wrap,
     median,
     displayMedian,

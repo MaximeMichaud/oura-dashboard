@@ -117,7 +117,8 @@ dans le navigateur.
 Le lecteur **estime** le temps de sommeil en regroupant les phases espacées de 90 minutes ou moins.
 Les intervalles sans mesure et les éveils n’ajoutent aucune durée. Chaque seconde compte une seule fois.
 Pour chaque date de réveil, il retient la période la plus longue, même si le seul relevé est une sieste.
-Les heures correspondent au début et à la fin du sommeil mesuré. Le calcul du sommeil profond exige des phases complètes et cohérentes.
+Les heures correspondent au début et à la fin du sommeil mesuré. Les durées de sommeil lent, profond et paradoxal ne s’affichent que si chaque seconde
+de sommeil correspond à une seule phase.
 Le lecteur ne calcule ni la VFC ni le pouls à partir des autres mesures de Santé.
 
 Deux particularités de l’export peuvent modifier le résultat.
@@ -280,6 +281,9 @@ avez agrandi un seul mois. Chaque ligne donne la date, les durées de sommeil to
 en minutes, la VFC en ms, le pouls minimal en battements par minute, les heures de début
 et de fin et le type de source. Les mesures absentes restent vides. Pour Apple Santé, les
 heures correspondent au début et à la fin du sommeil estimé.
+Selon les mesures disponibles, le fichier comprend aussi `light_minutes` (Oura) ou
+`core_minutes` (Apple Santé) et `rem_minutes`. Conservez `viewer_source` pour que le lecteur
+puisse distinguer ces phases.
 
 Pour conserver les décimales dans [LibreOffice Calc](https://help.libreoffice.org/latest/fr/text/shared/00/00000208.html),
 choisissez **Unicode (UTF-8)**, **Virgule** comme seul séparateur de colonnes, le guillemet droit
@@ -345,7 +349,19 @@ Sur un petit écran, quelques pixels peuvent séparer deux nuits. Choisissez un 
 puis touchez un trait. Vérifiez la date au centre du cercle. Vous pouvez aussi saisir une date précise,
 utiliser les flèches pour avancer jour par jour ou ouvrir le tableau **Consulter les relevés par nuit**.
 
-* Les mesures disponibles peuvent comprendre le temps endormi, le sommeil profond, la variabilité de
+### Vérifier une nuit
+
+Choisissez une date sous le cercle pour lire les durées de chaque phase en heures, minutes
+et secondes. Pour **Oura**, ouvrez le ZIP d’origine ou `sleepmodel.csv`. Le lecteur utilise les
+durées de sommeil léger, profond et paradoxal de la même nuit principale. **Apple Santé**
+emploie le terme « sommeil lent » au lieu de « sommeil léger ». Choisissez une phase
+au-dessus du cercle pour comparer sa durée d’un mois ou d’une année à l’autre.
+
+Un zéro mesuré reste un zéro. Le lecteur signale les durées absentes sans les déduire par soustraction. La barre de couleur apparaît uniquement si la somme des trois durées
+correspond au temps de sommeil. Elle montre le total par phase pour cette date. Pour suivre la succession
+des phases dans la nuit, utilisez [Sleep dans Streamlit](exports.md#check-a-nighttime-reading).
+
+* Les mesures disponibles peuvent comprendre le temps endormi, les phases de sommeil, la variabilité de
   la fréquence cardiaque (VFC), le pouls minimum et les heures de coucher et de lever.
   Pour chaque date de l’export Oura, la plus longue session `long_sleep` mesurée est retenue.
   Les siestes et les minutes d’éveil sont exclues du temps endormi.

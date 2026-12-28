@@ -5,6 +5,9 @@ export const YearFormat = (french, apple = false) => {
   const metricLabels = {
     sleep: t("Time asleep", "Sommeil"),
     deep: t("Deep sleep", "Sommeil profond"),
+    light: t("Light sleep", "Sommeil léger"),
+    core: t("Core sleep", "Sommeil lent"),
+    rem: t("REM sleep", "Sommeil paradoxal"),
     hrv: t("HRV", "VFC"),
     low: t("Lowest heart rate", "Pouls minimum"),
     sleepScore: t("Sleep score", "Score de sommeil"),
@@ -38,7 +41,7 @@ export const YearFormat = (french, apple = false) => {
       const m = OuraYear.wrap(Math.round(n));
       return two(Math.floor(m / 60)) + ":" + two(m % 60);
     }
-    if (key === "sleep" || key === "deep") return minutes(Math.round(n / 60));
+    if (OuraYear.isDuration(key)) return minutes(Math.round(n / 60));
     if (key === "steps") return number.format(n) + t(n === 1 ? " step" : " steps", " pas");
     if (key === "sleepScore" || key === "readiness") return number.format(n) + (n === 1 ? " pt" : " pts");
     return number.format(Math.round(n * 10) / 10) + (key === "low" ? " bpm" : " ms");
@@ -51,7 +54,7 @@ export const YearFormat = (french, apple = false) => {
     if (n == null) return "";
     if (n === 0) return t("No change", "Aucun écart");
     const amount = Math.abs(n);
-    if (!OuraYear.isClock(key) && key !== "sleep" && key !== "deep")
+    if (!OuraYear.isClock(key) && !OuraYear.isDuration(key))
       return (n > 0 ? "+" : "−") + value(key, amount);
     const clock = OuraYear.isClock(key);
     // Half a turn is equally far in both directions, even when the years are swapped.

@@ -60,6 +60,25 @@ function select(start, end, keys, source = "dashboard", nights = rows) {
 const save = (plan, fr = false, apple = false) =>
   NightWorkbook.file(plan, YearFormat(fr, apple), OuraArchive);
 
+test("each stage has a separate numeric duration, including zero, with a blank for missing data", async () => {
+  for (const source of ["membership", "apple-health"]) {
+    const apple = source === "apple-health";
+    const key = apple ? "core" : "light";
+    const nights = [
+      { day: "2026-12-31", sleep: 25230, deep: 4558, [key]: 14311, rem: 6361 },
+      { day: "2027-01-01", sleep: 24000, deep: 0, [key]: 18000 },
+    ];
+    const plan = select("2026-12-31", "2027-01-01", undefined, source, nights);
+    const sheet = await inspect(save(plan, false, apple));
+    assert.deepEqual(sheet.labels, ["Date", "Time asleep", "Deep sleep", apple ? "Core sleep" : "Light sleep", "REM sleep"]);
+    assert.deepEqual(sheet.data, [
+      { A2: 46387, B2: 25230 / 86400, C2: 4558 / 86400, D2: 14311 / 86400, E2: 6361 / 86400 },
+      { A3: 46388, B3: 24000 / 86400, C3: 0, D3: 18000 / 86400 },
+    ]);
+    for (const cell of ["C2", "D2", "E2"]) assert.equal(sheet.styles[0][cell], sheet.styles[0].B2);
+  }
+});
+
 test("selected nights use local dates across New Year and carry previous-day steps only once", async () => {
   const plan = select("2026-12-30", "2027-01-01");
   assert.deepEqual(plan.rows.map((r) => r.day), ["2026-12-30", "2027-01-01"]);

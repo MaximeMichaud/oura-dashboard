@@ -144,7 +144,7 @@ export const RelationView = ({ el, put, node, t, download }) => {
       return paint();
     }
     const valid = keys.includes(previous?.x) && keys.includes(previous?.y) && previous.x !== previous.y;
-    const initial = ["steps", "bed", "hrv", "wake", "low", "deep", "readiness", "sleepScore"].find((key) =>
+    const initial = ["steps", "bed", "hrv", "wake", "low", "deep", "rem", "light", "core", "readiness", "sleepScore"].find((key) =>
       keys.includes(key),
     );
     for (const field of [x, y]) field.replaceChildren(...keys.map((k) => new Option(fmt.metricLabels[k], k)));

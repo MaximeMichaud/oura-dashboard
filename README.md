@@ -48,8 +48,10 @@ Choose Oura alone or compare it with your Apple Watch. Their readings stay separ
 The viewer [estimates sleep from recorded intervals](docs/sleep-year.md#use-an-apple-health-export)
 on your device. Times can differ from the Oura app.
 
-* Switch between time asleep, deep sleep, heart rate variability (HRV), lowest heart rate, bedtime and wake-up.
-  Zoom into a month, inspect a night or [save the year as CSV](docs/sleep-year.md#save-your-nights-as-a-spreadsheet).
+* **How much of last night was REM sleep?** Choose a date below the circle to see
+  [sleep stages](docs/sleep-year.md#check-one-night). Select **REM sleep** to see how it varied over the year.
+* Switch to time asleep, heart rate variability (HRV), lowest heart rate, bedtime or wake-up.
+  Zoom into a month or [save the year as CSV](docs/sleep-year.md#save-your-nights-as-a-spreadsheet).
 * **Just started wearing your ring?** Compare the two halves of your history once you have five nights in each half,
   even across New Year's Day. The viewer opens the latest year with a measured night. Use the year in the title
   to switch years or compare the same calendar dates across years.

@@ -22,7 +22,7 @@ export const AppleNights = (() => {
   const UNCERTAIN = 2;
   const REVISED = 4;
 
-  function collect(samples, { withFlags = false } = {}) {
+  function collect(samples, { withFlags = false, withStages = false } = {}) {
     const edges = [];
     let skipped = 0;
     for (const sample of samples) {
@@ -60,10 +60,11 @@ export const AppleNights = (() => {
 
     const nights = [...kept]
       .sort(([a], [b]) => (a < b ? -1 : 1))
-      .map(([day, { start, end, offsetStart, offsetEnd, sleep, deep }]) => ({
+      .map(([day, { start, end, offsetStart, offsetEnd, sleep, deep, core, rem }]) => ({
         day,
         sleep,
         deep,
+        ...(withStages && deep != null ? { core, rem } : {}),
         bed: clock(start, offsetStart),
         wake: clock(end, offsetEnd),
         hrv: null,
@@ -120,7 +121,7 @@ export const AppleNights = (() => {
       }
       if (asleep && !before) {
         if (!period || at - period.end > GAP) {
-          period = { start: at, offsetStart: offsetAt(edges, from, i, 1), sleep: 0, deep: 0, flags: 0 };
+          period = { start: at, offsetStart: offsetAt(edges, from, i, 1), sleep: 0, deep: 0, core: 0, rem: 0, flags: 0 };
           periods.push(period);
         }
         if (cut && at - cut.end <= GAP) {
@@ -133,9 +134,13 @@ export const AppleNights = (() => {
       if (asleep) {
         period.sleep += seconds;
         period.flags |= now;
-        // Deep sleep is only known when exactly one stage covers every second asleep.
+        // Keep stage totals only when every second asleep has exactly one stage.
         if (phases !== 1) period.deep = null;
-        else if (open.deep > 0 && period.deep !== null) period.deep += seconds;
+        else if (period.deep !== null) {
+          if (open.deep > 0) period.deep += seconds;
+          else if (open.core > 0) period.core += seconds;
+          else period.rem += seconds;
+        }
       } else if (recorded) {
         if (!cut || at - cut.end > GAP) {
           if (cut && !cut.near) cancelled += 1;

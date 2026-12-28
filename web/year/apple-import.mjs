@@ -110,9 +110,9 @@ export const AppleImport = (() => {
       }
       checkPair();
     }
-    function collect(index) {
+    function collect(index, withStages) {
       const { rows, revisions } = AppleWrites.select(...options[index]);
-      const result = AppleNights.collect(rows, { withFlags: true });
+      const result = AppleNights.collect(rows, { withFlags: true, withStages });
       return {
         ...result,
         source: "apple-health",
@@ -125,8 +125,8 @@ export const AppleImport = (() => {
     function show() {
       if (source.value === "" || !options[source.value]) return;
       try {
-        const report = collect(Number(source.value));
-        const other = !comparing && second.value ? collect(Number(second.value)) : null;
+        const report = collect(Number(source.value), !comparing);
+        const other = !comparing && second.value ? collect(Number(second.value), false) : null;
         if (!report.nights.length || (other && !other.nights.length)) {
           screen("choose", errorText("UNUSABLE", t));
           return;

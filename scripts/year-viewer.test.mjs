@@ -105,6 +105,10 @@ function zippedNights() {
     }
   }
   csv.push(["bad date", "long_sleep", 30000, 1800, "", "", "", "", ""].join(";"));
+  return zipSleepCSV(csv);
+}
+
+function zipSleepCSV(csv) {
   const script = [
     "import sys, zipfile",
     "with zipfile.ZipFile(sys.stdout.buffer,'w',compression=zipfile.ZIP_DEFLATED) as z:",
@@ -658,6 +662,75 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await tab.locator("#quick-end").press("Enter");
         assert.equal(await tab.getAttribute("#quick-rows time", "datetime"), "2027-01-01");
         assert.deepEqual(await values(), ["", "", "8", "20"]);
+      } finally {
+        await tab.close();
+      }
+    });
+
+    await t.test("the Oura ZIP shows the selected night's stages and saves only recorded values", async () => {
+      const tab = await context.newPage();
+      tab.setDefaultTimeout(4500);
+      try {
+        await tab.goto(viewer.href + "?lang=en");
+        await tab.locator("#picker").setInputFiles(zipSleepCSV([
+          "day;type;total_sleep_duration;light_sleep_duration;deep_sleep_duration;rem_sleep_duration;name",
+          "2026-12-31;long_sleep;24200;;3600;;UNRELATED",
+          "2027-01-01;long_sleep;25230;14311;4558;6361;UNRELATED",
+          "2027-01-01;sleep;27000;23400;3600;0;UNRELATED",
+          "2027-01-02;long_sleep;24000;24000;0;0;UNRELATED",
+          "2027-01-03;long_sleep;25200;16000;3000;;UNRELATED",
+          "2027-01-04;long_sleep;25200;16000;3000;6000;UNRELATED",
+        ]));
+        const stage = tab.locator("#night-stages");
+        await stage.waitFor();
+        const times = () => stage.locator("dd").allTextContents();
+        const strip = stage.locator(".stage-strip");
+        await tab.fill("#date", "2027-01-04");
+        assert.match(await stage.innerText(), /don’t add up/);
+        assert.ok(await strip.isHidden());
+        await tab.click("#back");
+        assert.deepEqual(await times(), ["4:26:40", "0:50:00", "Missing"]);
+        assert.ok(await strip.isHidden());
+        await tab.click("#back");
+        assert.deepEqual(await times(), ["6:40:00", "0:00:00", "0:00:00"]);
+        const widths = () => strip.locator("span").evaluateAll((nodes) =>
+          nodes.map((n) => n.getBoundingClientRect().width));
+        const [light, deep, rem] = await widths();
+        assert.ok(light > 0 && deep === 0 && rem === 0);
+        await tab.fill("#date", "2027-01-01");
+        await tab.locator("#metrics button", { hasText: "REM sleep" }).click();
+        assert.deepEqual(await times(), ["3:58:31", "1:15:58", "1:46:01"]);
+        assert.match(await stage.innerText(), /7:00:30/);
+        const sizes = await widths();
+        for (const [i, seconds] of [14311, 4558, 6361].entries())
+          assert.ok(Math.abs(sizes[i] - light * seconds / 25230) < 1);
+        await tab.selectOption("#year", "2026");
+        assert.ok(await stage.isHidden());
+        assert.equal(await stage.textContent(), "");
+        await tab.selectOption("#year", "2027");
+        await tab.fill("#date", "2027-01-05");
+        assert.match(await stage.innerText(), /No stages recorded/);
+        await tab.fill("#date", "2027-01-01");
+        await tab.click("#night-table summary");
+        const csv = await getDownload(tab, "#night-download", root);
+        assert.match(csv.bytes.toString().split("\n")[0], /light_minutes,rem_minutes$/);
+        await tab.click("#language");
+        assert.deepEqual(await stage.locator("dt").allTextContents(), ["Léger", "Profond", "Paradoxal"]);
+        await tab.click("#export");
+        const saved = await getDownload(tab, "#save-report", root);
+        const json = Buffer.from(saved.bytes.toString().match(privateTemplate)[1], "base64").toString();
+        assert.doesNotMatch(json + csv.bytes, /UNRELATED/);
+        assert.equal(JSON.parse(json).nights[1].rem, 6361);
+        await tab.goto(pathToFileURL(saved.path).href);
+        await stage.waitFor();
+        assert.deepEqual(await times(), ["3:58:31", "1:15:58", "1:46:01"]);
+        await tab.click("#clear");
+        await tab.waitForSelector("#welcome");
+        assert.equal(await stage.textContent(), "");
+        await tab.locator("#picker").setInputFiles(csv.path);
+        await stage.waitFor();
+        await tab.fill("#date", "2027-01-01");
+        assert.deepEqual(await times(), ["3:58:31", "1:15:58", "1:46:01"]);
       } finally {
         await tab.close();
       }
@@ -1888,7 +1961,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.equal(await label("#center-value"), "7 h 00");
       assert.ok(await page.isVisible("#apple-report"));
       assert.match(await label("#apple-report"), /lack a time zone/);
-      assert.equal(await page.locator("#metrics button").count(), 4);
+      assert.equal(await page.locator("#metrics button").count(), 6);
+      assert.deepEqual(await page.locator("#night-stages dt").allTextContents(), ["Core", "Deep", "REM"]);
+      assert.deepEqual(await page.locator("#night-stages dd").allTextContents(), ["6:00:00", "1:00:00", "0:00:00"]);
       assert.equal(await page.locator("#apple-source option").count(), 0);
       assert.doesNotMatch(await page.content(), /private-account|Oura Personal|Private &amp; Watch/);
       await page.click("#method summary");
@@ -1908,7 +1983,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       const payload = JSON.parse(decoded);
       assert.equal(payload.source, "apple-health");
       assert.deepEqual(payload.nights, [
-        { day: "2026-03-08", sleep: 25200, deep: 3600, hrv: null, low: null, bed: 1385, wake: 425 },
+        { day: "2026-03-08", sleep: 25200, deep: 3600, core: 21600, rem: 0, hrv: null, low: null, bed: 1385, wake: 425 },
       ]);
       await page.goto(pathToFileURL(saved.path).href);
       await page.waitForSelector("#apple-report");
@@ -1946,7 +2021,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       const raw = Buffer.from(saved.bytes.toString().match(privateTemplate)[1], "base64").toString();
       assert.doesNotMatch(raw, /Oura|private-revision|Toronto|created|version/);
       assert.deepEqual(JSON.parse(raw).nights, [
-        { day: "2024-07-10", sleep: 27000, deep: 4500, hrv: null, low: null, bed: 1410, wake: 420 },
+        { day: "2024-07-10", sleep: 27000, deep: 4500, core: 7200, rem: 15300, hrv: null, low: null, bed: 1410, wake: 420 },
       ]);
       await page.goto(pathToFileURL(saved.path).href);
       await page.waitForSelector("#apple-report");
@@ -2414,7 +2489,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.click("#night-table summary");
       const primary = await getDownload(page, "#night-download", root);
       assert.equal(primary.name, "apple-health-nights-2026.csv");
-      assert.equal(primary.bytes.toString().split("\n")[1], "2026-03-08,420,60,,,23:05,07:05,apple-health");
+      assert.equal(primary.bytes.toString().split("\n")[1], "2026-03-08,420,60,,,23:05,07:05,apple-health,360,0");
       await page.click("#export");
       assert.ok(await page.isVisible("#save-primary"));
       const saved = await getDownload(page, "#save-report", root);

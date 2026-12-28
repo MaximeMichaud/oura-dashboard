@@ -165,6 +165,7 @@
      <button class="simple" id="reset-view" data-fr="Médiane">Median</button>
     </div>
     <output id="selected" class="hint" for="date"></output>
+    <div id="night-stages" hidden></div>
    </div>
    <div class="insights">
     <section class="change">
@@ -281,7 +282,7 @@
    <p id="oura-method" data-fr="Nous retenons la plus longue nuit principale de chaque date Oura, généralement celle du réveil. Un coucher le 31 décembre peut donc figurer au 1er janvier. La durée exclut les siestes et les éveils.">We use the longest main sleep on each Oura date, usually the morning you woke up. A December 31 bedtime can appear on January 1. Naps and time awake are excluded.</p>
    <div id="apple-method" hidden>
     <p data-fr="Santé enregistre des intervalles. Nous regroupons les phases de sommeil espacées de 90 minutes ou moins. Les périodes d’éveil et les intervalles sans mesure sont exclus de la durée. Chaque seconde compte une seule fois.">Apple Health records intervals. Sleep intervals up to 90 minutes apart form one period. Time awake and gaps do not add to time asleep. Each second counts only once.</p>
-    <p data-fr="Nous retenons la plus longue période de sommeil par date locale de réveil. Une sieste peut donc apparaître seule. Le lecteur utilise le fuseau du relevé quand il est disponible, sinon le décalage écrit dans le fichier. Le sommeil profond exige des phases complètes et cohérentes.">We keep the longest recorded sleep ending on each local date, even if it was a nap. Times use the record’s time zone when available and otherwise use the offsets in the file. Deep sleep requires complete, consistent stages.</p>
+    <p data-fr="Nous retenons la plus longue période de sommeil par date locale de réveil. Une sieste peut donc apparaître seule. Le lecteur utilise le fuseau du relevé quand il est disponible, sinon le décalage écrit dans le fichier. Les durées de sommeil lent, profond et paradoxal ne s’affichent que si les phases sont complètes et cohérentes.">We keep the longest recorded sleep ending on each local date, even if it was a nap. Times use the record’s time zone when available and otherwise use the offsets in the file. Core, deep and REM durations require complete, consistent stages.</p>
     <p data-fr="Si Oura semble avoir réécrit une même nuit dans Santé, le lecteur privilégie la dernière série continue de phases d’après la version ou l’heure d’écriture. Il peut rester des doublons.">If Oura appears to have rewritten the same night in Health, the viewer prefers the latest continuous sequence of stages by version or write time. Duplicates can remain.</p>
     <p id="apple-counts"></p>
    </div>
