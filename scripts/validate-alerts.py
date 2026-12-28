@@ -213,8 +213,16 @@ def validate(stack: Stack):
     stack.expect(RING, "resolved")
     done("One recent battery reading sends the ring recovery")
 
+    # A late sleep import triggers the sync alert without suspending the sensor check.
+    stack.sql("UPDATE sync_log SET last_success_at = now() - INTERVAL '5 hours' WHERE endpoint = 'sleep'")
+    stack.expect(SYNC, "firing")
     stack.sql(readings("49 hours", "50 hours"))
     stack.expect(RING, "firing")
+    guide = (ROOT / "docs/alerts.md").read_text(encoding="utf-8")
+    example = json.loads(guide.split("## What is sent", 1)[1].split("```json\n", 1)[1].split("```", 1)[0])
+    assert json.loads(stack.received[-1]["body"]) == example
+    done("The documented ring message arrives while the sleep import is still late")
+
     for overlay in (REMOVED, None):
         stack.start("grafana", overlay=overlay)
         remaining = stack.rules()

@@ -45,6 +45,15 @@ def test_messages_contain_no_template_or_variable():
     assert "$" not in rules
 
 
+def test_ring_reminders_do_not_claim_sync_is_healthy():
+    # A reminder can repeat the original message while the sensor check is suspended.
+    ring = WEBHOOK.split("- uid: oura-webhook-ring", 1)[1]
+    assert "noDataState: KeepLast" in ring and "execErrState: KeepLast" in ring
+    message = " ".join(ring.split("description: >-", 1)[1].split("resolved_title:", 1)[0].split())
+    assert "Sync is working" not in message
+    assert "check the importer first" in message
+
+
 def test_removal_covers_everything_the_option_adds():
     added = re.findall(r"- uid: (\S+)", WEBHOOK) + re.findall(r"- orgId: 1\n    name: (oura\.\S+)", WEBHOOK)
     removed = re.findall(r"^    (?:uid|name): (\S+)$", REMOVAL, flags=re.MULTILINE)

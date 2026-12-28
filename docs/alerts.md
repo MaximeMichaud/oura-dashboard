@@ -8,7 +8,7 @@ This is off by default. Nothing is sent until you add the Compose file and the a
 | Alert | Sent when | What to do |
 |---|---|---|
 | **Oura sync needs attention** | A collection that used to sync has not done so for more than two hours, no sync has finished yet, or Grafana cannot read the database | Run `make status`, then `docker compose logs ingestion` |
-| **No recent data from your Oura Ring** | Sync works, but the newest heart rate and battery readings are both more than 48 hours old | Open the Oura app near the ring, let it sync and check that the ring is charged |
+| **No recent data from your Oura Ring** | The last sensor check found neither a heart rate nor a battery reading in the preceding 48 hours | Check any sync alert first. Otherwise, open the Oura app near the ring and check its charge |
 
 The second alert matters because the ring has a limited memory. [Oura gives](https://support.ouraring.com/hc/en-us/articles/360025428394-Product-Safety-Use)
 up to three days for Ring 5 and up to seven days for Ring 4 and Gen3.
@@ -51,7 +51,7 @@ The body only has fixed text. It contains no measurement, date, identifier, data
 {
   "status": "firing",
   "title": "No recent data from your Oura Ring",
-  "message": "Sync is working, but no heart rate or battery reading from the last 48 hours has arrived. ..."
+  "message": "The last sensor check found no heart rate or battery readings from the previous 48 hours. If you also have a sync alert, check the importer first. Otherwise, open the Oura app near your ring and check that the ring is charged."
 }
 ```
 
@@ -69,8 +69,10 @@ Each problem sends one message, a reminder every four days while it lasts, and o
 Grafana checks every five minutes and waits for ten more before it alerts, so allow about 15 minutes.
 A failed delivery is tried again about every five minutes.
 
-* **Sync stops while the ring is silent:** only the sync alert is added. The ring alert keeps its state until sync
-  works again, so an outage never looks like a ring problem or a recovery.
+* **A sensor import is more than two hours late:** the ring alert keeps its previous state until
+  Grafana can check the sensors again. You can still get reminders about the last check.
+* **Both alerts arrive:** check the importer first. Another collection, such as sleep, can be late even when
+  the heart rate and battery imports are current. Check for new ring readings once imports have caught up.
 * **Only one sensor is silent:** no alert. One recent heart rate or battery reading is enough.
 * **New installation:** the sync alert arrives if no collection has synced after about 15 minutes. If sync works
   but Oura has never returned a reading, the 48 hours start at the first successful sensor sync.

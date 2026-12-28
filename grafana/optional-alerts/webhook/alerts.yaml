@@ -104,9 +104,9 @@ groups:
         annotations:
           summary: No recent data from your Oura Ring
           description: >-
-            Sync is working, but no heart rate or battery reading from the last 48 hours has arrived.
-            Open the Oura app near your ring, let it sync and check that the ring is charged.
-            The ring only keeps a few days of readings.
+            The last sensor check found no heart rate or battery readings from the previous 48 hours.
+            If you also have a sync alert, check the importer first.
+            Otherwise, open the Oura app near your ring and check that the ring is charged.
           resolved_title: Your Oura Ring is sending data again
           resolved_message: A recent reading has arrived. No action is needed.
         notification_settings: *notifications
