@@ -1559,6 +1559,57 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.equal(await page.inputValue("#date"), "");
     });
 
+    await t.test("watch chart dates sit on the matching day, even with just two nights across New Year", async () => {
+      const csv = (name, text) => ({ name, mimeType: "text/csv", buffer: Buffer.from(text) });
+      for (const n of [2, 8]) {
+        const days = Array.from({ length: n }, (_, i) =>
+          new Date(Date.UTC(2026, 11, 32 - n / 2 + i)).toISOString().slice(0, 10));
+        await page.goto(viewer.href + "?lang=en");
+        await fit(1440);
+        await read(csv("sleepmodel.csv", "day,type,total_sleep_duration\n" +
+          days.map((day) => day + ",long_sleep,25200").join("\n")));
+        await page.click("#source-title");
+        const canvas = page.locator("#source-plot canvas");
+        await canvas.evaluate((el) => {
+          const ctx = el.getContext("2d");
+          const { scale, fillText, arc } = ctx;
+          ctx.scale = function (...args) {
+            el.axis = { labels: [], points: [] };
+            return scale.apply(this, args);
+          };
+          ctx.fillText = function (text, x, y) {
+            if (/^\d{4}-|^(Dec|Jan) /.test(text))
+              el.axis.labels.push([text, x]);
+            return fillText.call(this, text, x, y);
+          };
+          ctx.arc = function (x, ...args) {
+            el.axis.points.push(x);
+            return arc.call(this, x, ...args);
+          };
+        });
+        await chooseFile("#device-open", "device-file", csv("watch.csv", "day,sleep_minutes\n" +
+          days.map((day, i) => day + "," + (430 + i)).join("\n")));
+        await page.waitForSelector("#source-all");
+        const check = async (expected) => {
+          const { labels, points } = await canvas.evaluate((el) => el.axis);
+          assert.ok(labels.length >= Math.min(3, expected.length));
+          assert.equal(labels[0][0], expected[0]);
+          assert.equal(labels.at(-1)[0], expected.at(-1));
+          for (const [date, x] of labels) {
+            const point = points[expected.indexOf(date)];
+            assert.ok(Math.abs(x - point) < 0.01, date + " label at " + x + ", point at " + point);
+          }
+        };
+        const year = await page.inputValue("#year");
+        await check(days.filter((day) => day.startsWith(year)).map((day) =>
+          new Date(day).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })));
+        await page.click("#source-all");
+        await check(days);
+      }
+      await page.click("#clear");
+      await fit(1024);
+    });
+
     await t.test("all years includes a watch-only year and a median across January 1", async () => {
       await page.goto(viewer.href + "?lang=fr");
       await fit(320);

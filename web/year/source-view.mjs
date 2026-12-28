@@ -192,10 +192,9 @@ export const SourceView = ({ el, put, node, t, download, choose }) => {
     plot({
       points,
       difference: true,
-      labelX: (stamp) => {
-        const day = Math.round(stamp / 86400000) * 86400000;
-        return all ? new Date(day).toISOString().slice(0, 10) : fmt.date(day);
-      },
+      // Place the tick and its label on the same whole UTC day.
+      snapX: (stamp) => Math.round(stamp / 86400000) * 86400000,
+      labelX: (day) => all ? new Date(day).toISOString().slice(0, 10) : fmt.date(day),
       labelY: (n) => unit(n, true),
       describe: (r) =>
         [fmt.date(r.day, all), "A " + duration(r.a), "B " + duration(r.b), unit(r.y, true)].join(" · "),

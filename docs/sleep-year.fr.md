@@ -178,7 +178,8 @@ La comparaison reprend d’abord l’année choisie en haut du bilan. Sélection
 limiter la période ou **Toutes les années** pour inclure toutes les dates des deux appareils. Quatre dates communes
 en décembre et quatre en janvier donnent alors une médiane sur huit paires. Si la montre couvre
 une année absente de l’historique de la bague, ses nuits figurent dans **B seulement**.
-Le cercle reste sur l’année choisie en haut du bilan.
+Le cercle reste sur l’année choisie en haut du bilan. Si vous changez cette année, la comparaison
+se limite de nouveau à l’année choisie.
 
 Pour chaque date commune, **B − A** est positif si
 B a enregistré plus de sommeil. Par exemple, 7 h 20 sur A et 7 h 35 sur B donnent +15 min.

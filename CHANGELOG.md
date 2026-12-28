@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Align date labels with the matching nights on the two-device chart, including short periods across New Year.
+
 * [Save nights as an XLSX workbook](docs/sleep-year.md#choose-dates-and-columns-xlsx) in the offline viewer. Choose the dates and readings to include, with one row per recorded night.
 
 * Confirm a change of dates before moving the entry boxes. Warn before discarding typed nights and show when a private report needs a new copy.

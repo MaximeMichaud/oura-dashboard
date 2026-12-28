@@ -172,6 +172,7 @@ The comparison starts with the year above. Choose a month to narrow it down or *
 to include every date from either device. Four shared dates in December and four in January
 then give you one median across eight pairs. If the watch has dates in a year missing from
 the ring, they appear under **B only**. The circle stays on the year you chose above.
+Changing the year above resets the comparison to that year.
 
 On each shared date, **B − A** is positive if B
 recorded more sleep. For instance, 7 h 20 from A and 7 h 35 from B gives +15 min.

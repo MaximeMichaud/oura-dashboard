@@ -48,15 +48,30 @@ export const PairedPlot = (container) => {
       ctx.fillText(label, left - 9, y(n));
       line(left, y(n), right, y(n), difference && n === 0 ? "#72919e" : "#2b404e");
     }
-    const count = Math.max(2, Math.min(6, Math.floor((right - left) / 86)));
-    const labels = ticks(x0, x1, count, labelX);
+    let count = Math.max(2, Math.min(6, Math.floor((right - left) / 86)));
+    let labels = ticks(x0, x1, count, labelX, plot.snapX);
+    // Rounding to a date can put two ticks closer together than their text.
+    while (labels.length > 2) {
+      let end = -Infinity;
+      const fits = labels.every(([n, label]) => {
+        const width = ctx.measureText(label).width;
+        const start = x(n) - (n === x0 ? 0 : n === x1 ? width : width / 2);
+        if (start < end + 6) return false;
+        end = start + width;
+        return true;
+      });
+      if (fits) break;
+      labels = ticks(x0, x1, --count, labelX, plot.snapX);
+    }
     // On a narrow screen two full dates can extend into each other.
     // Use the space below the y-axis for the first label when needed.
     const needed = labels.reduce((w, [, label]) => w + ctx.measureText(label).width, 8);
-    const start = labels.length === 2 ? Math.max(4, Math.min(left, right - needed)) : left;
+    const end = labels.length === 2 ? Math.min(width - 4, Math.max(right, left + needed)) : right;
+    const start = labels.length === 2 ? Math.max(4, Math.min(left, end - needed)) : left;
     for (const [n, label] of labels) {
       ctx.textAlign = x0 === x1 ? "center" : n === x0 ? "left" : n === x1 ? "right" : "center";
-      ctx.fillText(label, ctx.textAlign === "left" ? start : x(n), bottom + 21);
+      const position = ctx.textAlign === "left" ? start : ctx.textAlign === "right" ? end : x(n);
+      ctx.fillText(label, position, bottom + 21);
     }
     positions = points.map((point) => [x(point.x), y(point.y)]);
     for (const [i, [u, v]] of positions.entries()) {
@@ -85,11 +100,11 @@ export const PairedPlot = (container) => {
     );
   }
 
-  function ticks(min, max, count, format) {
+  function ticks(min, max, count, format, snap = (n) => n) {
     if (min === max) return [[min, format(min)]];
     const labels = new Map();
     for (let i = 0; i < count; i++) {
-      const n = i === count - 1 ? max : min + ((max - min) * i) / (count - 1);
+      const n = i === count - 1 ? max : snap(min + ((max - min) * i) / (count - 1));
       labels.set(format(n), n);
     }
     return [...labels].map(([text, n]) => [n, text]);
