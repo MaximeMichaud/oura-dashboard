@@ -21,7 +21,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT score FROM daily_readiness WHERE score IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT score, day::text AS \"Date\"\nFROM daily_readiness WHERE score IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\nORDER BY day DESC LIMIT 1",
           "format": "table"
         }
       ],
@@ -52,8 +52,16 @@
         "orientation": "auto",
         "showThresholdLabels": false,
         "showThresholdMarkers": true,
-        "sizing": "auto"
-      }
+        "sizing": "auto",
+        "textMode": "value_and_name",
+        "text": {"titleSize": 12}
+      },
+      "transformations": [
+        {
+          "id": "rowsToFields",
+          "options": {"mappings": [{"fieldName": "Date", "handlerKey": "field.name"}, {"fieldName": "score", "handlerKey": "field.value"}]}
+        }
+      ]
     },
     {
       "id": 2,
@@ -64,7 +72,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT temperature_deviation FROM daily_readiness WHERE temperature_deviation IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT temperature_deviation, day::text AS \"Date\"\nFROM daily_readiness WHERE temperature_deviation IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\nORDER BY day DESC LIMIT 1",
           "format": "table"
         }
       ],
@@ -93,15 +101,24 @@
         },
         "colorMode": "value",
         "graphMode": "none",
-        "justifyMode": "auto",
-        "textMode": "auto",
-        "wideLayout": true
-      }
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "text": {"titleSize": 13, "valueSize": 28}
+      },
+      "transformations": [
+        {
+          "id": "rowsToFields",
+          "options": {
+            "mappings": [{"fieldName": "Date", "handlerKey": "field.name"}, {"fieldName": "temperature_deviation", "handlerKey": "field.value"}]
+          }
+        }
+      ]
     },
     {
       "id": 3,
-      "title": "Score Trend 7d",
-      "type": "timeseries",
+      "title": "Readiness (up to 7 days)",
+      "type": "barchart",
       "timeFrom": "7d",
       "timeShift": "$calendar_shift",
       "hideTimeOverride": true,
@@ -110,7 +127,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, score as \"Readiness\" FROM daily_readiness WHERE day BETWEEN GREATEST(($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date, ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date - 6) AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "WITH recorded AS (\n  SELECT day, score FROM daily_readiness\n  WHERE day BETWEEN GREATEST(($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date, ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date - 6) AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n), calendar AS (\n  SELECT first_day + i AS day\n  FROM (SELECT min(day) AS first_day, max(day) AS last_day FROM recorded) span,\n       generate_series(0, last_day - first_day) AS i\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       score AS \"Readiness\"\nFROM calendar LEFT JOIN recorded USING (day) ORDER BY day",
           "format": "time_series"
         }
       ],
@@ -120,42 +137,30 @@
             "mode": "fixed",
             "fixedColor": "#2CA02C"
           },
-          "custom": {
-            "insertNulls": 129600000,
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisLabel": "",
-            "axisPlacement": "hidden",
-            "barAlignment": 0,
-            "drawStyle": "line",
-            "fillOpacity": 30,
-            "gradientMode": "scheme",
-            "hideFrom": {
-              "legend": true,
-              "tooltip": false,
-              "viz": false
-            },
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "pointSize": 5,
-            "scaleDistribution": { "type": "linear" },
-            "showPoints": "auto",
-            "spanNulls": false,
-            "stacking": { "group": "A", "mode": "none" },
-            "thresholdsStyle": { "mode": "off" }
-          },
+          "custom": {"barWidthFactor": 0.8, "lineWidth": 1, "fillOpacity": 72, "gradientMode": "none", "axisBorderShow": false, "axisWidth": 55},
           "thresholds": {
             "mode": "absolute",
             "steps": [
               { "color": "#2CA02C", "value": null }
             ]
-          }
+          },
+          "min": 0,
+          "max": 100,
+          "decimals": 0
         },
-        "overrides": []
+        "overrides": [{"matcher": {"id": "byType", "options": "time"}, "properties": [{"id": "unit", "value": "time:YYYY-MM-DD"}]}]
       },
       "options": {
+        "xTickLabelRotation": -45,
+        "xTickLabelSpacing": 40,
+        "showValue": "never",
+        "barWidth": 0.88,
+        "groupWidth": 0.84,
+        "stacking": "none",
         "legend": { "displayMode": "hidden", "placement": "bottom" },
-        "tooltip": { "mode": "single", "sort": "none" }
+        "tooltip": {"mode": "multi", "sort": "none"},
+        "orientation": "vertical",
+        "fullHighlight": true
       }
     },
     {
@@ -207,191 +212,207 @@
     },
     {
       "id": 5,
-      "title": "Contributor Trends (points)",
-      "type": "timeseries",
+      "title": "Contributor Trends",
+      "type": "xychart",
       "gridPos": { "h": 8, "w": 14, "x": 10, "y": 5 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, contributors_hrv_balance as \"HRV Balance\", contributors_sleep_balance as \"Sleep Balance\", contributors_recovery_index as \"Recovery Index\", contributors_resting_heart_rate as \"Resting HR\", contributors_sleep_regularity as \"Sleep Regularity\" FROM daily_readiness WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
-          "format": "table"
+          "format": "table",
+          "rawSql": "WITH readings AS (\n  SELECT day, contributors_hrv_balance AS \"HRV Balance\", contributors_sleep_balance AS \"Sleep Balance\",\n         contributors_recovery_index AS \"Recovery Index\", contributors_resting_heart_rate AS \"Resting HR\",\n         contributors_sleep_regularity AS \"Sleep Regularity\"\n  FROM daily_readiness WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       label || CASE WHEN count(*) OVER w < max(day) OVER w - min(day) OVER w + 1\n                     THEN ' · gaps' ELSE '' END AS metric, value,\n       COALESCE(\"HRV Balance\"::text, 'Missing') AS \"HRV balance reading\",\n       COALESCE(\"Sleep Balance\"::text, 'Missing') AS \"Sleep balance reading\",\n       COALESCE(\"Recovery Index\"::text, 'Missing') AS \"Recovery index reading\",\n       COALESCE(\"Resting HR\"::text, 'Missing') AS \"Resting HR reading\",\n       COALESCE(\"Sleep Regularity\"::text, 'Missing') AS \"Regularity reading\"\nFROM readings\nCROSS JOIN LATERAL (VALUES\n  ('HRV Bal', \"HRV Balance\"),\n  ('Sleep Bal', \"Sleep Balance\"),\n  ('Recovery index', \"Recovery Index\"),\n  ('Resting HR', \"Resting HR\"),\n  ('Regularity', \"Sleep Regularity\")\n) AS points(label, value)\nWHERE value IS NOT NULL\nWINDOW w AS (PARTITION BY label)\nORDER BY day, label"
+        },
+        {
+          "refId": "B",
+          "format": "table",
+          "rawSql": "SELECT edge AS time, NULL::double precision AS bounds\nFROM (VALUES ($__timeFrom()::timestamptz), ($__timeTo()::timestamptz)) AS edges(edge)\nWHERE EXISTS (SELECT 1 FROM daily_readiness WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date)\nORDER BY 1"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
+          "unit": "none",
           "custom": {
-            "insertNulls": 129600000,
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "drawStyle": "line",
-            "fillOpacity": 10,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "pointSize": 5,
-            "scaleDistribution": { "type": "linear" },
-            "showPoints": "auto",
-            "spanNulls": false,
-            "stacking": { "group": "A", "mode": "none" },
-            "thresholdsStyle": { "mode": "off" }
+            "axisLabel": "Score",
+            "show": "points+lines",
+            "fillOpacity": 90,
+            "pointSize": {"fixed": 5},
+            "pointStrokeWidth": 1,
+            "lineWidth": 1
           },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              { "color": "#73BF69", "value": null }
-            ]
-          }
+          "decimals": 0,
+          "displayName": "${__field.labels.metric}",
+          "max": 100
         },
         "overrides": [
           {
-            "matcher": { "id": "byName", "options": "HRV Balance" },
-            "properties": [
-              { "id": "color", "value": { "mode": "fixed", "fixedColor": "#2CA02C" } }
-            ]
+            "matcher": {"id": "byType", "options": "number"},
+            "properties": [{"id": "custom.hideFrom", "value": {"viz": false, "tooltip": true, "legend": false}}]
           },
           {
-            "matcher": { "id": "byName", "options": "Sleep Balance" },
+            "matcher": {"id": "byType", "options": "time"},
             "properties": [
-              { "id": "color", "value": { "mode": "fixed", "fixedColor": "#17BECF" } }
+              {"id": "unit", "value": "time:YYYY-MM-DD"},
+              {"id": "displayName", "value": "Oura day"},
+              {"id": "custom.axisLabel", "value": "Day"}
             ]
           },
+          {"matcher": {"id": "byRegexp", "options": "/gaps$/"}, "properties": [{"id": "custom.show", "value": "points"}]},
           {
-            "matcher": { "id": "byName", "options": "Recovery Index" },
-            "properties": [
-              { "id": "color", "value": { "mode": "fixed", "fixedColor": "#1F77B4" } }
-            ]
+            "matcher": {"id": "byRegexp", "options": "/^HRV Bal( · gaps)?$/"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#73BF69"}}, {"id": "displayName", "value": "HRV Bal"}]
           },
           {
-            "matcher": { "id": "byName", "options": "Resting HR" },
-            "properties": [
-              { "id": "color", "value": { "mode": "fixed", "fixedColor": "#78C9A4" } }
-            ]
+            "matcher": {"id": "byRegexp", "options": "/^Sleep Bal( · gaps)?$/"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#7EB2DD"}}, {"id": "displayName", "value": "Sleep Bal"}]
           },
           {
-            "matcher": { "id": "byName", "options": "Sleep Regularity" },
+            "matcher": {"id": "byRegexp", "options": "/^Recovery index( · gaps)?$/"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#D384E0"}}, {"id": "displayName", "value": "Recovery index"}]
+          },
+          {
+            "matcher": {"id": "byRegexp", "options": "/^Resting HR( · gaps)?$/"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#F2C652"}}, {"id": "displayName", "value": "Resting HR"}]
+          },
+          {
+            "matcher": {"id": "byRegexp", "options": "/^Regularity( · gaps)?$/"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#FF7F0E"}}, {"id": "displayName", "value": "Regularity"}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "HRV balance reading"},
+            "properties": [{"id": "unit", "value": "string"}, {"id": "displayName", "value": "HRV balance"}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "Sleep balance reading"},
+            "properties": [{"id": "unit", "value": "string"}, {"id": "displayName", "value": "Sleep balance"}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "Recovery index reading"},
+            "properties": [{"id": "unit", "value": "string"}, {"id": "displayName", "value": "Recovery index"}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "Resting HR reading"},
+            "properties": [{"id": "unit", "value": "string"}, {"id": "displayName", "value": "Resting HR"}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "Regularity reading"},
+            "properties": [{"id": "unit", "value": "string"}, {"id": "displayName", "value": "Regularity"}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "bounds"},
             "properties": [
-              { "id": "color", "value": { "mode": "fixed", "fixedColor": "#FF7F0E" } }
+              {"id": "custom.pointSize", "value": {"fixed": 0}},
+              {"id": "custom.fillOpacity", "value": 0},
+              {"id": "custom.pointStrokeWidth", "value": 0},
+              {"id": "custom.hideFrom", "value": {"viz": false, "tooltip": true, "legend": true}},
+              {"id": "custom.show", "value": "points"}
             ]
           }
         ]
       },
       "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "calcs": []
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
+        "legend": {"displayMode": "list", "placement": "bottom"},
+        "tooltip": {"mode": "single"},
+        "mapping": "auto",
+        "series": [{"x": {"matcher": {"id": "byType", "options": "time"}}}]
+      },
+      "transformations": [{"id": "partitionByValues", "filter": {"id": "byRefId", "options": "A"}, "options": {"fields": ["metric"], "keepFields": false}}],
+      "description": "Point to a reading to compare measurements on the same Oura date. Only series without gaps have a line."
     },
     {
       "id": 6,
       "title": "Readiness Score Trend",
-      "type": "timeseries",
+      "type": "xychart",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 13 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
       "targets": [
         {
           "refId": "A",
-          "rawSql": "WITH daily AS (\n  SELECT day, score FROM daily_readiness WHERE day >= ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date - 6 AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n), rolling AS (\n  SELECT day, score AS \"Readiness\",\n    AVG(score) OVER (ORDER BY day::timestamp RANGE BETWEEN INTERVAL '6 days' PRECEDING AND CURRENT ROW) AS \"7d Moving Avg\"\n  FROM daily\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, \"Readiness\", \"7d Moving Avg\" FROM rolling WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
-          "format": "time_series"
+          "format": "table",
+          "rawSql": "WITH daily AS (\n  SELECT day, score AS reading FROM daily_readiness\n  WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date - 6 AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n), rolling AS (\n  SELECT day, reading, avg(reading) OVER (\n    ORDER BY day::timestamp RANGE BETWEEN INTERVAL '6 days' PRECEDING AND CURRENT ROW\n  ) AS average\n  FROM daily\n), readings AS (\n  SELECT day, reading, average FROM rolling\n  WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       label || CASE WHEN count(*) OVER w < max(day) OVER w - min(day) OVER w + 1\n                     THEN ' · gaps' ELSE '' END AS metric, value,\n       COALESCE(reading::text, 'Missing') AS \"Readiness reading\",\n       COALESCE(round(average::numeric, 1)::text, 'Missing') AS \"7d Avg reading\"\nFROM readings\nCROSS JOIN LATERAL (VALUES\n  ('Readiness', reading),\n  ('7d Avg', average)\n) AS points(label, value)\nWHERE value IS NOT NULL\nWINDOW w AS (PARTITION BY label)\nORDER BY day, label"
+        },
+        {
+          "refId": "B",
+          "format": "table",
+          "rawSql": "SELECT edge AS time, NULL::double precision AS bounds\nFROM (VALUES ($__timeFrom()::timestamptz), ($__timeTo()::timestamptz)) AS edges(edge)\nWHERE EXISTS (SELECT 1 FROM daily_readiness WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date)\nORDER BY 1"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "insertNulls": 129600000,
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "drawStyle": "line",
-            "fillOpacity": 10,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "lineInterpolation": "smooth",
-            "lineWidth": 1,
-            "pointSize": 6,
-            "scaleDistribution": { "type": "linear" },
-            "showPoints": "auto",
-            "spanNulls": false,
-            "stacking": { "group": "A", "mode": "none" },
-            "thresholdsStyle": { "mode": "off" }
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              { "color": "#73BF69", "value": null }
-            ]
-          }
+          "unit": "none",
+          "custom": {"axisLabel": "Score", "show": "points", "fillOpacity": 90, "pointSize": {"fixed": 5}, "pointStrokeWidth": 1, "lineWidth": 1},
+          "decimals": 1,
+          "displayName": "${__field.labels.metric}",
+          "max": 100
         },
         "overrides": [
           {
-            "matcher": { "id": "byName", "options": "Readiness" },
+            "matcher": {"id": "byType", "options": "number"},
+            "properties": [{"id": "custom.hideFrom", "value": {"viz": false, "tooltip": true, "legend": false}}]
+          },
+          {
+            "matcher": {"id": "byType", "options": "time"},
             "properties": [
-              { "id": "color", "value": { "mode": "fixed", "fixedColor": "#2CA02C" } },
-              { "id": "custom.fillOpacity", "value": 15 },
-              { "id": "custom.lineWidth", "value": 1 },
-              { "id": "custom.pointSize", "value": 5 }
+              {"id": "unit", "value": "time:YYYY-MM-DD"},
+              {"id": "displayName", "value": "Oura day"},
+              {"id": "custom.axisLabel", "value": "Day"}
             ]
           },
           {
-            "matcher": { "id": "byName", "options": "7d Moving Avg" },
+            "matcher": {"id": "byName", "options": "7d Avg"},
+            "properties": [{"id": "custom.show", "value": "points+lines"}, {"id": "custom.lineWidth", "value": 2}]
+          },
+          {
+            "matcher": {"id": "byRegexp", "options": "/^Readiness( · gaps)?$/"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#73BF69"}}, {"id": "displayName", "value": "Readiness"}]
+          },
+          {
+            "matcher": {"id": "byRegexp", "options": "/^7d Avg( · gaps)?$/"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#70B8FF"}}, {"id": "displayName", "value": "7d Avg"}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "Readiness reading"},
+            "properties": [{"id": "unit", "value": "string"}, {"id": "displayName", "value": "Readiness"}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "7d Avg reading"},
+            "properties": [{"id": "unit", "value": "string"}, {"id": "displayName", "value": "7d Avg"}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "bounds"},
             "properties": [
-              { "id": "color", "value": { "mode": "fixed", "fixedColor": "#70B8FF" } },
-              { "id": "custom.fillOpacity", "value": 0 },
-              { "id": "custom.lineWidth", "value": 3 },
-              { "id": "custom.showPoints", "value": "auto" }
+              {"id": "custom.pointSize", "value": {"fixed": 0}},
+              {"id": "custom.fillOpacity", "value": 0},
+              {"id": "custom.pointStrokeWidth", "value": 0},
+              {"id": "custom.hideFrom", "value": {"viz": false, "tooltip": true, "legend": true}},
+              {"id": "custom.show", "value": "points"}
             ]
           }
         ]
       },
       "options": {
         "legend": {
-          "displayMode": "list",
+          "displayMode": "table",
           "placement": "bottom",
           "calcs": ["mean"]
         },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      }
+        "tooltip": {"mode": "single"},
+        "mapping": "auto",
+        "series": [{"x": {"matcher": {"id": "byType", "options": "time"}}}]
+      },
+      "transformations": [{"id": "partitionByValues", "filter": {"id": "byRefId", "options": "A"}, "options": {"fields": ["metric"], "keepFields": false}}],
+      "description": "Dots show values on Oura dates. The seven-day average uses available measurements, including up to six earlier dates. Only series without gaps have a line."
     },
     {
       "id": 7,
       "title": "Temperature Trend",
-      "type": "timeseries",
+      "type": "barchart",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 13 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, temperature_deviation as \"Temp Deviation\", 0 as \"Baseline\" FROM daily_readiness WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
-          "format": "time_series"
+          "format": "time_series",
+          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), measured AS (\n  SELECT day, temperature_deviation AS \"Temp Deviation\"\n  FROM daily_readiness, bounds\n  WHERE day BETWEEN first_day AND last_day AND temperature_deviation IS NOT NULL\n), calendar AS (\n  SELECT first_day + i AS day, first_day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM measured)\n)\nSELECT CASE WHEN day = first_day THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       \"Temp Deviation\"\nFROM calendar LEFT JOIN measured USING (day)\nORDER BY day"
         }
       ],
       "fieldConfig": {
@@ -401,30 +422,7 @@
           "color": {
             "mode": "palette-classic"
           },
-          "custom": {
-            "insertNulls": 129600000,
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "drawStyle": "line",
-            "fillOpacity": 10,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "pointSize": 4,
-            "scaleDistribution": { "type": "linear" },
-            "showPoints": "auto",
-            "spanNulls": false,
-            "stacking": { "group": "A", "mode": "none" },
-            "thresholdsStyle": { "mode": "off" }
-          },
+          "custom": {"barWidthFactor": 0.8, "lineWidth": 1, "fillOpacity": 72, "gradientMode": "none", "axisBorderShow": false, "axisWidth": 75},
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -435,34 +433,32 @@
         "overrides": [
           {
             "matcher": { "id": "byName", "options": "Temp Deviation" },
-            "properties": [
-              { "id": "color", "value": { "mode": "fixed", "fixedColor": "#FF7F0E" } },
-              { "id": "custom.fillOpacity", "value": 15 },
-              { "id": "custom.gradientMode", "value": "scheme" }
-            ]
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#FF7F0E"}}]
           },
           {
-            "matcher": { "id": "byName", "options": "Baseline" },
-            "properties": [
-              { "id": "color", "value": { "mode": "fixed", "fixedColor": "#AAAAAA" } },
-              { "id": "custom.fillOpacity", "value": 0 },
-              { "id": "custom.lineWidth", "value": 1 },
-              { "id": "custom.lineStyle", "value": { "fill": "dash", "dash": [10, 10] } },
-              { "id": "custom.showPoints", "value": "never" }
-            ]
+            "matcher": {"id": "byType", "options": "time"},
+            "properties": [{"id": "unit", "value": "time:YYYY-MM-DD"}]
           }
         ]
       },
       "options": {
+        "xTickLabelRotation": -45,
+        "xTickLabelSpacing": 40,
+        "showValue": "never",
+        "barWidth": 0.88,
+        "groupWidth": 0.84,
+        "stacking": "none",
         "legend": {
-          "displayMode": "list",
+          "displayMode": "table",
           "placement": "bottom",
           "calcs": ["mean", "lastNotNull"]
         },
         "tooltip": {
           "mode": "multi",
           "sort": "none"
-        }
+        },
+        "orientation": "vertical",
+        "fullHighlight": true
       }
     }
   ],

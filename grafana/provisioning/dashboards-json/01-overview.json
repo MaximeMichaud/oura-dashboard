@@ -24,7 +24,7 @@
       "targets": [
         {
           "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT score FROM daily_sleep WHERE score IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT score, day::text AS \"Date\"\nFROM daily_sleep WHERE score IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\nORDER BY day DESC LIMIT 1",
           "format": "table",
           "refId": "A"
         }
@@ -54,12 +54,19 @@
           "values": false
         },
         "orientation": "auto",
-        "textMode": "auto",
-        "wideLayout": true,
+        "textMode": "value_and_name",
+        "wideLayout": false,
         "colorMode": "value",
         "graphMode": "area",
-        "justifyMode": "auto"
-      }
+        "justifyMode": "center",
+        "text": {"titleSize": 13, "valueSize": 28}
+      },
+      "transformations": [
+        {
+          "id": "rowsToFields",
+          "options": {"mappings": [{"fieldName": "Date", "handlerKey": "field.name"}, {"fieldName": "score", "handlerKey": "field.value"}]}
+        }
+      ]
     },
     {
       "id": 2,
@@ -70,7 +77,7 @@
       "targets": [
         {
           "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT score FROM daily_readiness WHERE score IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT score, day::text AS \"Date\"\nFROM daily_readiness WHERE score IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\nORDER BY day DESC LIMIT 1",
           "format": "table",
           "refId": "A"
         }
@@ -100,12 +107,19 @@
           "values": false
         },
         "orientation": "auto",
-        "textMode": "auto",
-        "wideLayout": true,
+        "textMode": "value_and_name",
+        "wideLayout": false,
         "colorMode": "value",
         "graphMode": "area",
-        "justifyMode": "auto"
-      }
+        "justifyMode": "center",
+        "text": {"titleSize": 13, "valueSize": 28}
+      },
+      "transformations": [
+        {
+          "id": "rowsToFields",
+          "options": {"mappings": [{"fieldName": "Date", "handlerKey": "field.name"}, {"fieldName": "score", "handlerKey": "field.value"}]}
+        }
+      ]
     },
     {
       "id": 3,
@@ -116,7 +130,7 @@
       "targets": [
         {
           "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT active_calories FROM daily_activity WHERE active_calories IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT active_calories, day::text AS \"Date\"\nFROM daily_activity WHERE active_calories IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\nORDER BY day DESC LIMIT 1",
           "format": "table",
           "refId": "A"
         }
@@ -134,7 +148,8 @@
               { "color": "#FF7F0E", "value": null }
             ]
           },
-          "mappings": []
+          "mappings": [],
+          "decimals": 0
         },
         "overrides": []
       },
@@ -145,12 +160,21 @@
           "values": false
         },
         "orientation": "auto",
-        "textMode": "auto",
-        "wideLayout": true,
+        "textMode": "value_and_name",
+        "wideLayout": false,
         "colorMode": "value",
         "graphMode": "area",
-        "justifyMode": "auto"
-      }
+        "justifyMode": "center",
+        "text": {"titleSize": 13, "valueSize": 28}
+      },
+      "transformations": [
+        {
+          "id": "rowsToFields",
+          "options": {
+            "mappings": [{"fieldName": "Date", "handlerKey": "field.name"}, {"fieldName": "active_calories", "handlerKey": "field.value"}]
+          }
+        }
+      ]
     },
     {
       "id": 4,
@@ -161,7 +185,7 @@
       "targets": [
         {
           "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT steps FROM daily_activity WHERE steps IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT steps, day::text AS \"Date\"\nFROM daily_activity WHERE steps IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\nORDER BY day DESC LIMIT 1",
           "format": "table",
           "refId": "A"
         }
@@ -172,14 +196,15 @@
             "fixedColor": "#FF7F0E",
             "mode": "fixed"
           },
-          "unit": "short",
+          "unit": "locale",
           "thresholds": {
             "mode": "absolute",
             "steps": [
               { "color": "#FF7F0E", "value": null }
             ]
           },
-          "mappings": []
+          "mappings": [],
+          "decimals": 0
         },
         "overrides": []
       },
@@ -190,12 +215,19 @@
           "values": false
         },
         "orientation": "auto",
-        "textMode": "auto",
-        "wideLayout": true,
+        "textMode": "value_and_name",
+        "wideLayout": false,
         "colorMode": "value",
         "graphMode": "area",
-        "justifyMode": "auto"
-      }
+        "justifyMode": "center",
+        "text": {"titleSize": 13, "valueSize": 28}
+      },
+      "transformations": [
+        {
+          "id": "rowsToFields",
+          "options": {"mappings": [{"fieldName": "Date", "handlerKey": "field.name"}, {"fieldName": "steps", "handlerKey": "field.value"}]}
+        }
+      ]
     },
     {
       "id": 5,
@@ -254,7 +286,8 @@
         "wideLayout": false,
         "colorMode": "value",
         "graphMode": "none",
-        "justifyMode": "auto"
+        "justifyMode": "center",
+        "text": {"titleSize": 13, "valueSize": 28}
       }
     },
     {
@@ -266,7 +299,7 @@
       "targets": [
         {
           "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT CASE level WHEN 'limited' THEN 1 WHEN 'adequate' THEN 2 WHEN 'solid' THEN 3 WHEN 'strong' THEN 4 WHEN 'exceptional' THEN 5 ELSE 0 END as resilience_level FROM daily_resilience WHERE level IS NOT NULL AND level <> '' AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT CASE level WHEN 'limited' THEN 1 WHEN 'adequate' THEN 2 WHEN 'solid' THEN 3 WHEN 'strong' THEN 4 WHEN 'exceptional' THEN 5 ELSE 0 END as resilience_level, day::text AS \"Date\"\nFROM daily_resilience WHERE level IS NOT NULL AND level <> '' AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\nORDER BY day DESC LIMIT 1",
           "format": "table",
           "refId": "A"
         }
@@ -303,70 +336,54 @@
           "values": false
         },
         "orientation": "auto",
-        "textMode": "value",
-        "wideLayout": true,
+        "textMode": "value_and_name",
+        "wideLayout": false,
         "colorMode": "value",
         "graphMode": "none",
-        "justifyMode": "auto"
-      }
+        "justifyMode": "center",
+        "text": {"titleSize": 13, "valueSize": 28}
+      },
+      "transformations": [
+        {
+          "id": "rowsToFields",
+          "options": {
+            "mappings": [{"fieldName": "Date", "handlerKey": "field.name"}, {"fieldName": "resilience_level", "handlerKey": "field.value"}]
+          }
+        }
+      ]
     },
     {
       "id": 7,
       "title": "Scores & Steps Trend",
-      "type": "timeseries",
+      "type": "xychart",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 6 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
       "targets": [
         {
-          "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, score as \"Sleep\" FROM daily_sleep WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
-          "format": "time_series",
-          "refId": "A"
+          "refId": "A",
+          "format": "table",
+          "rawSql": "WITH readings AS (\n  SELECT day, s.score AS \"Sleep\", r.score AS \"Readiness\", a.steps AS \"Steps\"\n  FROM daily_sleep s FULL JOIN daily_readiness r USING (day)\n  FULL JOIN daily_activity a USING (day)\n  WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       label || CASE WHEN count(*) OVER w < max(day) OVER w - min(day) OVER w + 1\n                     THEN ' · gaps' ELSE '' END AS metric, value,\n       COALESCE(\"Sleep\"::text, 'Missing') AS \"Sleep reading\",\n       COALESCE(\"Readiness\"::text, 'Missing') AS \"Readiness reading\",\n       COALESCE(\"Steps\"::text, 'Missing') AS \"Steps reading\"\nFROM readings\nCROSS JOIN LATERAL (VALUES\n  ('Sleep', \"Sleep\"),\n  ('Readiness', \"Readiness\"),\n  ('Steps', \"Steps\")\n) AS points(label, value)\nWHERE value IS NOT NULL\nWINDOW w AS (PARTITION BY label)\nORDER BY day, label"
         },
         {
-          "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, score as \"Readiness\" FROM daily_readiness WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
-          "format": "time_series",
-          "refId": "B"
-        },
-        {
-          "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, steps as \"Steps\" FROM daily_activity WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
-          "format": "time_series",
-          "refId": "C"
+          "refId": "B",
+          "format": "table",
+          "rawSql": "SELECT edge AS time, NULL::double precision AS bounds\nFROM (VALUES ($__timeFrom()::timestamptz), ($__timeTo()::timestamptz)) AS edges(edge)\nWHERE EXISTS (SELECT 1 FROM daily_sleep WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date)\n   OR EXISTS (SELECT 1 FROM daily_readiness WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date)\n   OR EXISTS (SELECT 1 FROM daily_activity WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date)\nORDER BY 1"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "fixed"
-          },
+          "unit": "none",
           "custom": {
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "barWidthFactor": 0.6,
-            "drawStyle": "line",
-            "fillOpacity": 0,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "insertNulls": 129600000,
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "pointSize": 5,
-            "scaleDistribution": { "type": "linear" },
-            "showPoints": "auto",
-            "spanNulls": false,
-            "stacking": { "group": "A", "mode": "none" },
-            "thresholdsStyle": { "mode": "line" }
+            "axisLabel": "Score",
+            "show": "points+lines",
+            "fillOpacity": 90,
+            "pointSize": {"fixed": 5},
+            "pointStrokeWidth": 1,
+            "lineWidth": 1
           },
+          "decimals": 0,
+          "displayName": "${__field.labels.metric}",
+          "min": 0,
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -374,154 +391,181 @@
               { "color": "yellow", "value": 60 },
               { "color": "green", "value": 80 }
             ]
-          },
-          "mappings": [],
-          "min": 0
+          }
         },
         "overrides": [
           {
-            "matcher": { "id": "byName", "options": "Sleep" },
+            "matcher": {"id": "byType", "options": "number"},
+            "properties": [{"id": "custom.hideFrom", "value": {"viz": false, "tooltip": true, "legend": false}}]
+          },
+          {
+            "matcher": {"id": "byType", "options": "time"},
             "properties": [
-              { "id": "color", "value": { "fixedColor": "#1F77B4", "mode": "fixed" } }
+              {"id": "unit", "value": "time:YYYY-MM-DD"},
+              {"id": "displayName", "value": "Oura day"},
+              {"id": "custom.axisLabel", "value": "Day"}
+            ]
+          },
+          {"matcher": {"id": "byRegexp", "options": "/gaps$/"}, "properties": [{"id": "custom.show", "value": "points"}]},
+          {
+            "matcher": {"id": "byRegexp", "options": "/^Sleep( · gaps)?$/"},
+            "properties": [
+              {"id": "color", "value": {"mode": "fixed", "fixedColor": "#71B7F4"}},
+              {"id": "displayName", "value": "Sleep"},
+              {"id": "max", "value": 100}
             ]
           },
           {
-            "matcher": { "id": "byName", "options": "Readiness" },
+            "matcher": {"id": "byRegexp", "options": "/^Readiness( · gaps)?$/"},
             "properties": [
-              { "id": "color", "value": { "fixedColor": "#2CA02C", "mode": "fixed" } }
+              {"id": "color", "value": {"mode": "fixed", "fixedColor": "#73BF69"}},
+              {"id": "displayName", "value": "Readiness"},
+              {"id": "max", "value": 100}
             ]
           },
           {
-            "matcher": { "id": "byName", "options": "Steps" },
+            "matcher": {"id": "byRegexp", "options": "/^Steps( · gaps)?$/"},
             "properties": [
-              { "id": "color", "value": { "fixedColor": "#FF7F0E", "mode": "fixed" } },
-              { "id": "custom.axisPlacement", "value": "right" },
-              { "id": "custom.drawStyle", "value": "bars" },
-              { "id": "custom.fillOpacity", "value": 20 },
-              { "id": "custom.lineWidth", "value": 0 }
+              {"id": "color", "value": {"mode": "fixed", "fixedColor": "#F59E55"}},
+              {"id": "displayName", "value": "Steps"},
+              {"id": "custom.axisPlacement", "value": "right"},
+              {"id": "unit", "value": "locale"},
+              {"id": "custom.axisLabel", "value": "Steps"},
+              {"id": "custom.axisGridShow", "value": false}
+            ]
+          },
+          {
+            "matcher": {"id": "byName", "options": "Sleep reading"},
+            "properties": [{"id": "unit", "value": "string"}, {"id": "displayName", "value": "Sleep"}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "Readiness reading"},
+            "properties": [{"id": "unit", "value": "string"}, {"id": "displayName", "value": "Readiness"}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "Steps reading"},
+            "properties": [{"id": "unit", "value": "string"}, {"id": "displayName", "value": "Steps"}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "bounds"},
+            "properties": [
+              {"id": "custom.pointSize", "value": {"fixed": 0}},
+              {"id": "custom.fillOpacity", "value": 0},
+              {"id": "custom.pointStrokeWidth", "value": 0},
+              {"id": "custom.hideFrom", "value": {"viz": false, "tooltip": true, "legend": true}},
+              {"id": "custom.show", "value": "points"}
             ]
           }
         ]
       },
       "options": {
-        "tooltip": { "mode": "multi", "sort": "desc" },
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true,
-          "calcs": []
-        }
-      }
+        "legend": {"displayMode": "list", "placement": "bottom"},
+        "tooltip": {"mode": "single"},
+        "mapping": "auto",
+        "series": [{"x": {"matcher": {"id": "byType", "options": "time"}}}]
+      },
+      "transformations": [{"id": "partitionByValues", "filter": {"id": "byRefId", "options": "A"}, "options": {"fields": ["metric"], "keepFields": false}}],
+      "description": "Scores use the left axis and steps the right. Point to a reading to compare measurements on the same Oura date. Only series without gaps have a line."
     },
     {
       "id": 8,
-      "title": "Sleep Duration Breakdown",
-      "type": "timeseries",
+      "title": "Sleep Stages (h)",
+      "type": "xychart",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 6 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
       "targets": [
         {
-          "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, deep_sleep / 3600.0 as \"Deep Sleep\" FROM (SELECT DISTINCT ON (day) day, deep_sleep FROM sleep WHERE type = 'long_sleep' AND day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day, total_sleep DESC NULLS LAST, id) sub ORDER BY day",
-          "format": "time_series",
-          "refId": "A"
+          "refId": "A",
+          "format": "table",
+          "rawSql": "WITH readings AS (\n  SELECT DISTINCT ON (day) day, deep_sleep / 3600.0 AS \"Deep Sleep\", light_sleep / 3600.0 AS \"Light Sleep\",\n         rem_sleep / 3600.0 AS \"REM Sleep\", awake_time / 3600.0 AS \"Awake\"\n  FROM sleep\n  WHERE type = 'long_sleep' AND day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n  ORDER BY day, total_sleep DESC NULLS LAST, id\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       label || CASE WHEN count(*) OVER w < max(day) OVER w - min(day) OVER w + 1\n                     THEN ' · gaps' ELSE '' END AS metric, value,\n       COALESCE(round(\"Deep Sleep\"::numeric, 2)::text || ' h', 'Missing') AS \"Deep reading\",\n       COALESCE(round(\"Light Sleep\"::numeric, 2)::text || ' h', 'Missing') AS \"Light reading\",\n       COALESCE(round(\"REM Sleep\"::numeric, 2)::text || ' h', 'Missing') AS \"REM reading\",\n       COALESCE(round(\"Awake\"::numeric, 2)::text || ' h', 'Missing') AS \"Awake reading\"\nFROM readings\nCROSS JOIN LATERAL (VALUES\n  ('Deep', \"Deep Sleep\"),\n  ('Light', \"Light Sleep\"),\n  ('REM', \"REM Sleep\"),\n  ('Awake', \"Awake\")\n) AS points(label, value)\nWHERE value IS NOT NULL\nWINDOW w AS (PARTITION BY label)\nORDER BY day, label"
         },
         {
-          "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, light_sleep / 3600.0 as \"Light Sleep\" FROM (SELECT DISTINCT ON (day) day, light_sleep FROM sleep WHERE type = 'long_sleep' AND day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day, total_sleep DESC NULLS LAST, id) sub ORDER BY day",
-          "format": "time_series",
-          "refId": "B"
-        },
-        {
-          "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, rem_sleep / 3600.0 as \"REM Sleep\" FROM (SELECT DISTINCT ON (day) day, rem_sleep FROM sleep WHERE type = 'long_sleep' AND day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day, total_sleep DESC NULLS LAST, id) sub ORDER BY day",
-          "format": "time_series",
-          "refId": "C"
-        },
-        {
-          "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, awake_time / 3600.0 as \"Awake\" FROM (SELECT DISTINCT ON (day) day, awake_time FROM sleep WHERE type = 'long_sleep' AND day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day, total_sleep DESC NULLS LAST, id) sub ORDER BY day",
-          "format": "time_series",
-          "refId": "D"
+          "refId": "B",
+          "format": "table",
+          "rawSql": "SELECT edge AS time, NULL::double precision AS bounds\nFROM (VALUES ($__timeFrom()::timestamptz), ($__timeTo()::timestamptz)) AS edges(edge)\nWHERE EXISTS (SELECT 1 FROM sleep WHERE type = 'long_sleep' AND day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date)\nORDER BY 1"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "fixed"
-          },
-          "custom": {
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "Hours",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "barWidthFactor": 0.6,
-            "drawStyle": "line",
-            "fillOpacity": 5,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "insertNulls": 129600000,
-            "lineInterpolation": "smooth",
-            "lineWidth": 1,
-            "pointSize": 5,
-            "scaleDistribution": { "type": "linear" },
-            "showPoints": "auto",
-            "spanNulls": false,
-            "stacking": { "group": "A", "mode": "none" },
-            "thresholdsStyle": { "mode": "off" }
-          },
           "unit": "suffix:h",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              { "color": "#73BF69", "value": null }
-            ]
+          "custom": {
+            "axisLabel": "Hours",
+            "show": "points+lines",
+            "fillOpacity": 90,
+            "pointSize": {"fixed": 5},
+            "pointStrokeWidth": 1,
+            "lineWidth": 1
           },
-          "mappings": [],
+          "decimals": 2,
+          "displayName": "${__field.labels.metric}",
           "min": 0
         },
         "overrides": [
           {
-            "matcher": { "id": "byName", "options": "Deep Sleep" },
-            "properties": [
-              { "id": "color", "value": { "fixedColor": "#1F77B4", "mode": "fixed" } }
-            ]
+            "matcher": {"id": "byType", "options": "number"},
+            "properties": [{"id": "custom.hideFrom", "value": {"viz": false, "tooltip": true, "legend": false}}]
           },
           {
-            "matcher": { "id": "byName", "options": "Light Sleep" },
+            "matcher": {"id": "byType", "options": "time"},
             "properties": [
-              { "id": "color", "value": { "fixedColor": "#7EB2DD", "mode": "fixed" } }
+              {"id": "unit", "value": "time:YYYY-MM-DD"},
+              {"id": "displayName", "value": "Oura day"},
+              {"id": "custom.axisLabel", "value": "Day"}
             ]
           },
+          {"matcher": {"id": "byRegexp", "options": "/gaps$/"}, "properties": [{"id": "custom.show", "value": "points"}]},
           {
-            "matcher": { "id": "byName", "options": "REM Sleep" },
-            "properties": [
-              { "id": "color", "value": { "fixedColor": "#9467BD", "mode": "fixed" } }
-            ]
+            "matcher": {"id": "byRegexp", "options": "/^Deep( · gaps)?$/"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#5098E9"}}, {"id": "displayName", "value": "Deep"}]
           },
           {
-            "matcher": { "id": "byName", "options": "Awake" },
+            "matcher": {"id": "byRegexp", "options": "/^Light( · gaps)?$/"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#89CFE5"}}, {"id": "displayName", "value": "Light"}]
+          },
+          {
+            "matcher": {"id": "byRegexp", "options": "/^REM( · gaps)?$/"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#AE81EF"}}, {"id": "displayName", "value": "REM"}]
+          },
+          {
+            "matcher": {"id": "byRegexp", "options": "/^Awake( · gaps)?$/"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#F26C72"}}, {"id": "displayName", "value": "Awake"}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "Deep reading"},
+            "properties": [{"id": "unit", "value": "string"}, {"id": "displayName", "value": "Deep"}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "Light reading"},
+            "properties": [{"id": "unit", "value": "string"}, {"id": "displayName", "value": "Light"}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "REM reading"},
+            "properties": [{"id": "unit", "value": "string"}, {"id": "displayName", "value": "REM"}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "Awake reading"},
+            "properties": [{"id": "unit", "value": "string"}, {"id": "displayName", "value": "Awake"}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "bounds"},
             "properties": [
-              { "id": "color", "value": { "fixedColor": "#D62728", "mode": "fixed" } }
+              {"id": "custom.pointSize", "value": {"fixed": 0}},
+              {"id": "custom.fillOpacity", "value": 0},
+              {"id": "custom.pointStrokeWidth", "value": 0},
+              {"id": "custom.hideFrom", "value": {"viz": false, "tooltip": true, "legend": true}},
+              {"id": "custom.show", "value": "points"}
             ]
           }
         ]
       },
       "options": {
-        "tooltip": { "mode": "multi", "sort": "desc" },
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true,
-          "calcs": []
-        }
-      }
+        "legend": {"displayMode": "list", "placement": "bottom"},
+        "tooltip": {"mode": "single"},
+        "mapping": "auto",
+        "series": [{"x": {"matcher": {"id": "byType", "options": "time"}}}]
+      },
+      "transformations": [{"id": "partitionByValues", "filter": {"id": "byRefId", "options": "A"}, "options": {"fields": ["metric"], "keepFields": false}}],
+      "description": "Time in each stage of the main sleep, in hours. Point to a reading to compare measurements on the same Oura date. Only series without gaps have a line."
     },
     {
       "id": 9,
@@ -673,7 +717,7 @@
       "targets": [
         {
           "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT NULLIF(spo2_percentage_average, 0) as \"SpO2 %\" FROM daily_spo2 WHERE spo2_percentage_average > 0 AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT NULLIF(spo2_percentage_average, 0) AS oxygen, day::text AS \"Date\"\nFROM daily_spo2 WHERE spo2_percentage_average > 0 AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\nORDER BY day DESC LIMIT 1",
           "format": "table",
           "refId": "A"
         }
@@ -693,7 +737,8 @@
               { "color": "#73BF69", "value": 95 }
             ]
           },
-          "mappings": []
+          "mappings": [],
+          "decimals": 1
         },
         "overrides": []
       },
@@ -704,12 +749,19 @@
           "values": false
         },
         "orientation": "auto",
-        "textMode": "auto",
-        "wideLayout": true,
+        "textMode": "value_and_name",
+        "wideLayout": false,
         "colorMode": "value",
         "graphMode": "area",
-        "justifyMode": "auto"
-      }
+        "justifyMode": "center",
+        "text": {"titleSize": 13, "valueSize": 28}
+      },
+      "transformations": [
+        {
+          "id": "rowsToFields",
+          "options": {"mappings": [{"fieldName": "Date", "handlerKey": "field.name"}, {"fieldName": "oxygen", "handlerKey": "field.value"}]}
+        }
+      ]
     },
     {
       "id": 12,
@@ -720,7 +772,7 @@
       "targets": [
         {
           "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT vascular_age FROM daily_cardiovascular_age WHERE vascular_age IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT vascular_age, day::text AS \"Date\"\nFROM daily_cardiovascular_age WHERE vascular_age IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\nORDER BY day DESC LIMIT 1",
           "format": "table",
           "refId": "A"
         }
@@ -730,7 +782,7 @@
           "color": {
             "mode": "thresholds"
           },
-          "unit": "suffix:yrs",
+          "unit": "suffix: yrs",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -741,7 +793,8 @@
           },
           "min": 18,
           "max": 100,
-          "mappings": []
+          "mappings": [],
+          "decimals": 0
         },
         "overrides": []
       },
@@ -756,8 +809,16 @@
         "showThresholdMarkers": true,
         "sizing": "auto",
         "minVizWidth": 75,
-        "minVizHeight": 75
-      }
+        "minVizHeight": 75,
+        "textMode": "value_and_name",
+        "text": {"titleSize": 12}
+      },
+      "transformations": [
+        {
+          "id": "rowsToFields",
+          "options": {"mappings": [{"fieldName": "Date", "handlerKey": "field.name"}, {"fieldName": "vascular_age", "handlerKey": "field.value"}]}
+        }
+      ]
     },
     {
       "id": 13,
@@ -768,7 +829,7 @@
       "targets": [
         {
           "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "WITH readings AS (\n  SELECT day, NULLIF(spo2_percentage_average, 0) AS reading FROM daily_spo2 WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n), calendar AS (\n  SELECT generate_series(min(day)::timestamp, max(day)::timestamp, interval '1 day')::date AS day FROM readings\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, reading AS \"SpO2 %\"\nFROM calendar LEFT JOIN readings USING (day) ORDER BY day",
+          "rawSql": "WITH daily AS (\n  SELECT day, NULLIF(spo2_percentage_average, 0) AS reading FROM daily_spo2\n  WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       reading AS value,\n       CASE WHEN count(*) OVER () < max(day) OVER () - min(day) OVER () + 1\n            THEN 'SpO2 · gaps' ELSE 'SpO2' END AS metric\nFROM daily\nWHERE reading IS NOT NULL\nORDER BY day",
           "format": "time_series",
           "refId": "A"
         }
@@ -788,17 +849,16 @@
             "barAlignment": 0,
             "barWidthFactor": 0.6,
             "drawStyle": "line",
-            "fillOpacity": 15,
+            "fillOpacity": 8,
             "gradientMode": "scheme",
             "hideFrom": {
               "legend": false,
               "tooltip": false,
               "viz": false
             },
-            "insertNulls": false,
             "lineInterpolation": "linear",
             "lineWidth": 2,
-            "pointSize": 4,
+            "pointSize": 5,
             "scaleDistribution": { "type": "linear" },
             "showPoints": "always",
             "spanNulls": false,
@@ -815,16 +875,27 @@
           },
           "mappings": []
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {"id": "byRegexp", "options": "/gaps$/"},
+            "properties": [
+              {"id": "custom.drawStyle", "value": "points"},
+              {"id": "custom.fillOpacity", "value": 0},
+              {"id": "custom.lineWidth", "value": 0},
+              {"id": "displayName", "value": "SpO2"}
+            ]
+          }
+        ]
       },
       "options": {
-        "tooltip": { "mode": "single", "sort": "none" },
+        "tooltip": {"mode": "multi", "sort": "none", "hoverProximity": 12},
         "legend": {
           "displayMode": "hidden",
           "placement": "bottom",
           "showLegend": false
         }
-      }
+      },
+      "description": "Each point represents one Oura date. A gap between readings switches the line to separate points for the selected range."
     },
     {
       "id": 14,
@@ -919,16 +990,15 @@
     },
     {
       "id": 15,
-      "title": "HRV vs Next-Day Readiness",
-      "type": "timeseries",
+      "title": "HRV & Next-Day Score",
+      "type": "barchart",
       "gridPos": { "h": 8, "w": 24, "x": 0, "y": 28 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
       "targets": [
         {
-          "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT CASE WHEN dr.day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(dr.day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, CASE WHEN sp.average_hrv > 0 THEN sp.average_hrv END AS \"HRV (ms)\", dr.score AS \"Readiness Score\" FROM daily_readiness dr JOIN sleep_primary sp ON sp.day = dr.day - 1 WHERE dr.day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY dr.day",
-          "format": "table",
-          "refId": "A"
+          "refId": "A",
+          "format": "time_series",
+          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), measured AS (\n  SELECT dr.day, CASE WHEN sp.average_hrv > 0 THEN sp.average_hrv END AS \"HRV (ms)\", dr.score AS \"Readiness (points)\"\n  FROM daily_readiness dr JOIN sleep_primary sp ON sp.day = dr.day - 1, bounds\n  WHERE dr.day BETWEEN first_day AND last_day\n), calendar AS (\n  SELECT first_day + i AS day, first_day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM measured)\n)\nSELECT CASE WHEN day = first_day THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       \"HRV (ms)\", \"Readiness (points)\"\nFROM calendar LEFT JOIN measured USING (day)\nORDER BY day"
         }
       ],
       "fieldConfig": {
@@ -936,32 +1006,7 @@
           "color": {
             "mode": "fixed"
           },
-          "custom": {
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "barWidthFactor": 0.6,
-            "drawStyle": "line",
-            "fillOpacity": 10,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "insertNulls": 129600000,
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "pointSize": 5,
-            "scaleDistribution": { "type": "linear" },
-            "showPoints": "auto",
-            "spanNulls": false,
-            "stacking": { "group": "A", "mode": "none" },
-            "thresholdsStyle": { "mode": "off" }
-          },
+          "custom": {"barWidthFactor": 0.8, "lineWidth": 1, "fillOpacity": 72, "gradientMode": "none", "axisBorderShow": false, "axisWidth": 55},
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -973,32 +1018,34 @@
         },
         "overrides": [
           {
-            "matcher": { "id": "byName", "options": "HRV (ms)" },
-            "properties": [
-              { "id": "color", "value": { "fixedColor": "#1F77B4", "mode": "fixed" } },
-              { "id": "custom.axisPlacement", "value": "left" },
-              { "id": "custom.axisLabel", "value": "HRV (ms)" }
-            ]
+            "matcher": {"id": "byName", "options": "HRV (ms)"},
+            "properties": [{"id": "color", "value": {"fixedColor": "#1F77B4", "mode": "fixed"}}]
           },
           {
-            "matcher": { "id": "byName", "options": "Readiness Score" },
-            "properties": [
-              { "id": "color", "value": { "fixedColor": "#2CA02C", "mode": "fixed" } },
-              { "id": "custom.axisPlacement", "value": "right" },
-              { "id": "custom.axisLabel", "value": "Readiness Score" }
-            ]
-          }
+            "matcher": {"id": "byName", "options": "Readiness (points)"},
+            "properties": [{"id": "color", "value": {"fixedColor": "#2CA02C", "mode": "fixed"}}]
+          },
+          {"matcher": {"id": "byType", "options": "time"}, "properties": [{"id": "unit", "value": "time:YYYY-MM-DD"}]}
         ]
       },
       "options": {
-        "tooltip": { "mode": "multi", "sort": "desc" },
+        "xTickLabelRotation": -45,
+        "xTickLabelSpacing": 40,
+        "showValue": "never",
+        "barWidth": 0.88,
+        "groupWidth": 0.84,
+        "stacking": "none",
         "legend": {
           "displayMode": "list",
           "placement": "bottom",
           "showLegend": true,
           "calcs": []
-        }
-      }
+        },
+        "tooltip": {"mode": "multi", "sort": "none"},
+        "orientation": "vertical",
+        "fullHighlight": true
+      },
+      "description": "HRV comes from the previous day. Readiness is the score on the displayed date. Only dates with both daily records are included, even if one value is missing."
     },
     {
       "id": 16,

@@ -420,6 +420,19 @@ Activity show up to 30 calendar dates. The short readiness trend shows up to sev
 include the end date in the dashboard's time zone. Today's reading can still change. A shorter
 absolute date range limits these charts to the dates you select.
 
+In **Overview**, **Readiness**, **Activity** and **Body**, check the date next to
+the reading. The dated cards show the latest available measurement through the
+end of the range. A reading can predate the selected range or come from a different day
+than its neighbor. **Best VO₂ Max** shows the highest value through the end date.
+If several dates tie, it shows the most recent one.
+
+Point to a dot on a daily trend to see its Oura date. When a series has a gap
+between readings, the chart shows those readings as separate dots for that range.
+Other series in the same chart can still have a line. The seven-day averages
+for HRV, sleep latency and readiness use available readings on that date and
+the previous six calendar dates. The calculation can include dates before the
+selected range. A missing daily record leaves a gap in the average too.
+
 Oura's daily summaries cover whole days. If your range starts at noon, the first bar can
 still include that morning's steps. **Daily Heart Rate Range** uses only samples within the
 selected hours, so its first and last days can be partial.
@@ -434,10 +447,8 @@ that contributed to the average. If you select only January 1, 2027, a measured 
 under `2026-12-28 · 1/7`. A week without readings leaves a gap. **Steps per Day** excludes
 today, and **Weekly HRV** counts only positive readings.
 
-In **Activity**, the score, steps, calorie and distance cards show the dates of their
-latest readings through the end of your selection. These can predate the selected range.
-If a date has no visible bar, hover over it. A measured zero appears as 0. Missing values
-stay blank. On a phone, shorten the range if several dates share a pixel.
+In **Activity**, if a date has no visible bar, hover over it. A measured zero appears
+as 0. Missing values stay blank. On a phone, shorten the range if several dates share a pixel.
 
 **Recent Workouts** keeps the Oura day and shows the local date beside any
 start or end time that falls on a different date. Unnamed workouts count as **Unknown**.
@@ -473,8 +484,9 @@ If stages are unavailable, the heart rate and HRV charts can still show samples 
 the recorded bedtime and wake-up. The bedtime advice cards show the latest recommendation
 through the end of the dashboard range and the date Oura issued it.
 
-Sleep stage percentages require durations for deep, light, REM and awake. If one is missing,
-Grafana leaves the chart empty for that night. Streamlit can still show individual durations.
+Sleep stage percentages use the sum of deep, light, REM and awake time. If any
+duration is missing or the sum is zero, **Sleep Phases Stacked %** leaves a gap.
+Check **Sleep Stages (h)** in Overview or Streamlit for individual durations.
 Streamlit also shows the analysis version, reason, and low-battery alert when available.
 
 In **Body**, check the dates on the stress cards. The latest summary, stress duration

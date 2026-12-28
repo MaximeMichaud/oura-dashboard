@@ -19,7 +19,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT NULLIF(spo2_percentage_average, 0) as \"SpO2 %\" FROM daily_spo2 WHERE spo2_percentage_average > 0 AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT NULLIF(spo2_percentage_average, 0) AS oxygen, day::text AS \"Date\"\nFROM daily_spo2 WHERE spo2_percentage_average > 0 AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\nORDER BY day DESC LIMIT 1",
           "format": "table"
         }
       ],
@@ -36,7 +36,8 @@
               { "value": 92, "color": "#FF7F0E" },
               { "value": 95, "color": "#2CA02C" }
             ]
-          }
+          },
+          "decimals": 1
         },
         "overrides": []
       },
@@ -46,8 +47,17 @@
         "reduceOptions": {
           "calcs": ["lastNotNull"]
         },
-        "textMode": "auto"
-      }
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "wideLayout": false,
+        "text": {"titleSize": 13, "valueSize": 28}
+      },
+      "transformations": [
+        {
+          "id": "rowsToFields",
+          "options": {"mappings": [{"fieldName": "Date", "handlerKey": "field.name"}, {"fieldName": "oxygen", "handlerKey": "field.value"}]}
+        }
+      ]
     },
     {
       "id": 2,
@@ -58,7 +68,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT breathing_disturbance_index FROM daily_spo2 WHERE breathing_disturbance_index IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT breathing_disturbance_index, day::text AS \"Date\"\nFROM daily_spo2 WHERE breathing_disturbance_index IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\nORDER BY day DESC LIMIT 1",
           "format": "table"
         }
       ],
@@ -78,8 +88,22 @@
         "reduceOptions": {
           "calcs": ["lastNotNull"]
         },
-        "textMode": "auto"
-      }
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "wideLayout": false,
+        "text": {"titleSize": 13, "valueSize": 28}
+      },
+      "transformations": [
+        {
+          "id": "rowsToFields",
+          "options": {
+            "mappings": [
+              {"fieldName": "Date", "handlerKey": "field.name"},
+              {"fieldName": "breathing_disturbance_index", "handlerKey": "field.value"}
+            ]
+          }
+        }
+      ]
     },
     {
       "id": 3,
@@ -90,7 +114,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "WITH readings AS (\n  SELECT day, NULLIF(spo2_percentage_average, 0) AS reading FROM daily_spo2 WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n), calendar AS (\n  SELECT generate_series(min(day)::timestamp, max(day)::timestamp, interval '1 day')::date AS day FROM readings\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, reading AS \"SpO2 %\"\nFROM calendar LEFT JOIN readings USING (day) ORDER BY day",
+          "rawSql": "WITH daily AS (\n  SELECT day, NULLIF(spo2_percentage_average, 0) AS reading FROM daily_spo2\n  WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       reading AS value,\n       CASE WHEN count(*) OVER () < max(day) OVER () - min(day) OVER () + 1\n            THEN 'SpO2 · gaps' ELSE 'SpO2' END AS metric\nFROM daily\nWHERE reading IS NOT NULL\nORDER BY day",
           "format": "time_series"
         }
       ],
@@ -102,26 +126,34 @@
           },
           "unit": "percent",
           "custom": {
-            "fillOpacity": 20,
+            "fillOpacity": 8,
             "gradientMode": "scheme",
             "lineWidth": 2,
-            "pointSize": 4,
+            "pointSize": 5,
             "showPoints": "always",
-            "spanNulls": false
+            "spanNulls": false,
+            "drawStyle": "line",
+            "lineInterpolation": "linear"
           },
           "max": 100
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {"id": "byRegexp", "options": "/gaps$/"},
+            "properties": [
+              {"id": "custom.drawStyle", "value": "points"},
+              {"id": "custom.fillOpacity", "value": 0},
+              {"id": "custom.lineWidth", "value": 0},
+              {"id": "displayName", "value": "SpO2"}
+            ]
+          }
+        ]
       },
       "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "single"
-        }
-      }
+        "legend": {"displayMode": "list", "placement": "bottom", "showLegend": false},
+        "tooltip": {"mode": "multi", "sort": "none", "hoverProximity": 12}
+      },
+      "description": "Each point represents one Oura date. A gap between readings switches the line to separate points for the selected range."
     },
     {
       "id": 4,
@@ -316,61 +348,46 @@
     {
       "id": 7,
       "title": "Stress & Recovery",
-      "type": "timeseries",
+      "type": "barchart",
       "gridPos": { "x": 17, "y": 4, "w": 7, "h": 4 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, stress_high/3600.0 as \"Stress (h)\", recovery_high/3600.0 as \"Recovery (h)\" FROM daily_stress WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
-          "format": "time_series"
+          "format": "time_series",
+          "rawSql": "WITH bounds AS (\n  SELECT ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AS first_day,\n         ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date AS last_day\n), measured AS (\n  SELECT day, stress_high / 3600.0 AS \"Stress (h)\", recovery_high / 3600.0 AS \"Recovery (h)\"\n  FROM daily_stress, bounds WHERE day BETWEEN first_day AND last_day\n), calendar AS (\n  SELECT first_day + i AS day, first_day\n  FROM bounds, generate_series(0, last_day - first_day) AS i\n  WHERE EXISTS (SELECT 1 FROM measured)\n)\nSELECT CASE WHEN day = first_day THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       \"Stress (h)\", \"Recovery (h)\"\nFROM calendar LEFT JOIN measured USING (day)\nORDER BY day"
         }
       ],
       "fieldConfig": {
         "defaults": {
           "unit": "suffix:h",
           "min": 0,
-          "custom": {
-            "insertNulls": 129600000,
-            "fillOpacity": 5,
-            "gradientMode": "none",
-            "lineWidth": 1,
-            "pointSize": 5,
-            "showPoints": "auto",
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            },
-            "drawStyle": "line",
-            "spanNulls": false
-          },
+          "custom": {"barWidthFactor": 0.8, "lineWidth": 1, "fillOpacity": 72, "gradientMode": "none", "axisBorderShow": false, "axisWidth": 55},
           "color": {
             "mode": "fixed",
             "fixedColor": "#D62728"
-          }
+          },
+          "decimals": 2
         },
         "overrides": [
           {
-            "matcher": { "id": "byName", "options": "Stress (h)" },
-            "properties": [
-              {
-                "id": "color",
-                "value": { "mode": "fixed", "fixedColor": "#D62728" }
-              }
-            ]
+            "matcher": {"id": "byName", "options": "Stress (h)"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#D62728"}}]
           },
           {
-            "matcher": { "id": "byName", "options": "Recovery (h)" },
-            "properties": [
-              {
-                "id": "color",
-                "value": { "mode": "fixed", "fixedColor": "#2CA02C" }
-              }
-            ]
-          }
+            "matcher": {"id": "byName", "options": "Recovery (h)"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#2CA02C"}}]
+          },
+          {"matcher": {"id": "byType", "options": "time"}, "properties": [{"id": "unit", "value": "time:YYYY-MM-DD"}]}
         ]
       },
       "options": {
+        "xTickLabelRotation": -45,
+        "xTickLabelSpacing": 40,
+        "showValue": "never",
+        "barWidth": 0.88,
+        "groupWidth": 0.84,
+        "stacking": "none",
         "legend": {
           "displayMode": "list",
           "placement": "bottom"
@@ -378,7 +395,9 @@
         "tooltip": {
           "mode": "multi",
           "sort": "none"
-        }
+        },
+        "orientation": "vertical",
+        "fullHighlight": true
       }
     },
     {
@@ -390,7 +409,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT CASE level WHEN 'limited' THEN 1 WHEN 'adequate' THEN 2 WHEN 'solid' THEN 3 WHEN 'strong' THEN 4 WHEN 'exceptional' THEN 5 ELSE 0 END as resilience_level FROM daily_resilience WHERE level IS NOT NULL AND level <> '' AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT CASE level WHEN 'limited' THEN 1 WHEN 'adequate' THEN 2 WHEN 'solid' THEN 3 WHEN 'strong' THEN 4 WHEN 'exceptional' THEN 5 ELSE 0 END as resilience_level, day::text AS \"Date\"\nFROM daily_resilience WHERE level IS NOT NULL AND level <> '' AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\nORDER BY day DESC LIMIT 1",
           "format": "table"
         }
       ],
@@ -427,8 +446,19 @@
           "fields": "",
           "values": false
         },
-        "textMode": "value"
-      }
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "wideLayout": false,
+        "text": {"titleSize": 13, "valueSize": 28}
+      },
+      "transformations": [
+        {
+          "id": "rowsToFields",
+          "options": {
+            "mappings": [{"fieldName": "Date", "handlerKey": "field.name"}, {"fieldName": "resilience_level", "handlerKey": "field.value"}]
+          }
+        }
+      ]
     },
     {
       "id": 9,
@@ -562,7 +592,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT vascular_age FROM daily_cardiovascular_age WHERE vascular_age IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT vascular_age, day::text AS \"Date\"\nFROM daily_cardiovascular_age WHERE vascular_age IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\nORDER BY day DESC LIMIT 1",
           "format": "table"
         }
       ],
@@ -581,7 +611,8 @@
               { "value": 40, "color": "#FF7F0E" },
               { "value": 55, "color": "#D62728" }
             ]
-          }
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -592,19 +623,27 @@
         "showThresholdLabels": false,
         "showThresholdMarkers": true,
         "orientation": "auto",
-        "sizing": "auto"
-      }
+        "sizing": "auto",
+        "textMode": "value_and_name",
+        "text": {"titleSize": 12}
+      },
+      "transformations": [
+        {
+          "id": "rowsToFields",
+          "options": {"mappings": [{"fieldName": "Date", "handlerKey": "field.name"}, {"fieldName": "vascular_age", "handlerKey": "field.value"}]}
+        }
+      ]
     },
     {
       "id": 12,
-      "title": "Cardiovascular Age Trend",
+      "title": "Vascular Age Trend",
       "type": "timeseries",
       "gridPos": { "x": 6, "y": 12, "w": 9, "h": 6 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
       "targets": [
         {
           "refId": "A",
-          "rawSql": "WITH readings AS (\n  SELECT day, vascular_age AS reading FROM daily_cardiovascular_age WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n), calendar AS (\n  SELECT generate_series(min(day)::timestamp, max(day)::timestamp, interval '1 day')::date AS day FROM readings\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, reading AS \"Vascular Age\"\nFROM calendar LEFT JOIN readings USING (day) ORDER BY day",
+          "rawSql": "WITH daily AS (\n  SELECT day, vascular_age AS reading FROM daily_cardiovascular_age\n  WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       reading AS value,\n       CASE WHEN count(*) OVER () < max(day) OVER () - min(day) OVER () + 1\n            THEN 'Vascular Age · gaps' ELSE 'Vascular Age' END AS metric\nFROM daily\nWHERE reading IS NOT NULL\nORDER BY day",
           "format": "time_series"
         }
       ],
@@ -615,37 +654,47 @@
             "fixedColor": "#9467BD"
           },
           "custom": {
-            "fillOpacity": 20,
+            "fillOpacity": 8,
             "gradientMode": "scheme",
             "lineWidth": 2,
             "pointSize": 5,
             "showPoints": "always",
-            "spanNulls": false
-          }
+            "spanNulls": false,
+            "drawStyle": "line",
+            "lineInterpolation": "linear"
+          },
+          "unit": "suffix: yr",
+          "decimals": 0
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {"id": "byRegexp", "options": "/gaps$/"},
+            "properties": [
+              {"id": "custom.drawStyle", "value": "points"},
+              {"id": "custom.fillOpacity", "value": 0},
+              {"id": "custom.lineWidth", "value": 0},
+              {"id": "displayName", "value": "Vascular Age"}
+            ]
+          }
+        ]
       },
       "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "single"
-        }
-      }
+        "legend": {"displayMode": "list", "placement": "bottom", "showLegend": false},
+        "tooltip": {"mode": "multi", "sort": "none", "hoverProximity": 12}
+      },
+      "description": "Each point represents one Oura date. A gap between readings switches the line to separate points for the selected range."
     },
     {
       "id": 16,
       "title": "Pulse Wave Velocity",
-      "description": "Oura's daily pulse wave velocity in metres per second. Older records may have no reading.",
+      "description": "Oura's daily pulse wave velocity in metres per second. Older records may have no reading. Each point represents one Oura date. A gap between readings switches the line to separate points for the selected range.",
       "type": "timeseries",
       "gridPos": { "x": 15, "y": 12, "w": 9, "h": 6 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
       "targets": [
         {
           "refId": "A",
-          "rawSql": "WITH readings AS (\n  SELECT day, pulse_wave_velocity AS reading FROM daily_cardiovascular_age WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n), calendar AS (\n  SELECT generate_series(min(day)::timestamp, max(day)::timestamp, interval '1 day')::date AS day FROM readings\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, reading AS \"PWV\"\nFROM calendar LEFT JOIN readings USING (day) ORDER BY day",
+          "rawSql": "WITH daily AS (\n  SELECT day, pulse_wave_velocity AS reading FROM daily_cardiovascular_age\n  WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       reading AS value,\n       CASE WHEN count(*) OVER () < max(day) OVER () - min(day) OVER () + 1\n            THEN 'PWV · gaps' ELSE 'PWV' END AS metric\nFROM daily\nWHERE reading IS NOT NULL\nORDER BY day",
           "format": "time_series"
         }
       ],
@@ -655,19 +704,31 @@
           "decimals": 2,
           "color": { "mode": "fixed", "fixedColor": "#17BECF" },
           "custom": {
-            "fillOpacity": 12,
+            "fillOpacity": 8,
             "gradientMode": "opacity",
             "lineWidth": 2,
-            "pointSize": 4,
+            "pointSize": 5,
             "showPoints": "always",
-            "spanNulls": false
+            "spanNulls": false,
+            "drawStyle": "line",
+            "lineInterpolation": "linear"
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {"id": "byRegexp", "options": "/gaps$/"},
+            "properties": [
+              {"id": "custom.drawStyle", "value": "points"},
+              {"id": "custom.fillOpacity", "value": 0},
+              {"id": "custom.lineWidth", "value": 0},
+              {"id": "displayName", "value": "PWV"}
+            ]
+          }
+        ]
       },
       "options": {
-        "legend": { "displayMode": "list", "placement": "bottom" },
-        "tooltip": { "mode": "single" }
+        "legend": {"displayMode": "list", "placement": "bottom", "showLegend": false},
+        "tooltip": {"mode": "multi", "sort": "none", "hoverProximity": 12}
       }
     },
     {
@@ -716,7 +777,7 @@
     {
       "id": 13,
       "type": "stat",
-      "title": "VO2 Max",
+      "title": "VO₂ Max",
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "oura-pg"},
       "gridPos": {"x": 0, "y": 22, "w": 6, "h": 4},
       "fieldConfig": {
@@ -734,13 +795,27 @@
         },
         "overrides": []
       },
-      "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {"calcs": ["lastNotNull"]},
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "wideLayout": false,
+        "text": {"titleSize": 13, "valueSize": 28}
+      },
       "targets": [
         {
           "refId": "A",
           "datasource": {"type": "grafana-postgresql-datasource", "uid": "oura-pg"},
-          "rawSql": "SELECT vo2_max FROM daily_vo2_max WHERE vo2_max IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT vo2_max, day::text AS \"Date\"\nFROM daily_vo2_max WHERE vo2_max IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\nORDER BY day DESC LIMIT 1",
           "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "rowsToFields",
+          "options": {"mappings": [{"fieldName": "Date", "handlerKey": "field.name"}, {"fieldName": "vo2_max", "handlerKey": "field.value"}]}
         }
       ]
     },
@@ -753,20 +828,41 @@
       "fieldConfig": {
         "defaults": {
           "unit": "suffix: mL/kg/min",
-          "custom": {"insertNulls": 129600000, "spanNulls": false, "drawStyle": "line", "lineWidth": 2, "fillOpacity": 10, "pointSize": 5, "showPoints": "auto"},
-          "displayName": "VO2 Max"
+          "custom": {
+            "spanNulls": false,
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "pointSize": 5,
+            "showPoints": "always",
+            "lineInterpolation": "linear"
+          }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {"id": "byRegexp", "options": "/gaps$/"},
+            "properties": [
+              {"id": "custom.drawStyle", "value": "points"},
+              {"id": "custom.fillOpacity", "value": 0},
+              {"id": "custom.lineWidth", "value": 0},
+              {"id": "displayName", "value": "VO2 Max"}
+            ]
+          }
+        ]
       },
-      "options": {"legend": {"displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "single"}},
+      "options": {
+        "legend": {"displayMode": "list", "placement": "bottom", "showLegend": false},
+        "tooltip": {"mode": "multi", "sort": "none", "hoverProximity": 12}
+      },
       "targets": [
         {
           "refId": "A",
           "datasource": {"type": "grafana-postgresql-datasource", "uid": "oura-pg"},
-          "rawSql": "SELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time, vo2_max FROM daily_vo2_max WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "WITH daily AS (\n  SELECT day, vo2_max AS reading FROM daily_vo2_max\n  WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n)\nSELECT CASE WHEN day = ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date THEN $__timeFrom()::timestamptz\n            ELSE LEAST(day::timestamp AT TIME ZONE '$__timezone', $__timeTo()::timestamptz) END AS time,\n       reading AS value,\n       CASE WHEN count(*) OVER () < max(day) OVER () - min(day) OVER () + 1\n            THEN 'VO2 Max · gaps' ELSE 'VO2 Max' END AS metric\nFROM daily\nWHERE reading IS NOT NULL\nORDER BY day",
           "format": "time_series"
         }
-      ]
+      ],
+      "description": "Each point represents one Oura date. A gap between readings switches the line to separate points for the selected range."
     },
     {
       "id": 15,
@@ -785,13 +881,27 @@
         },
         "overrides": []
       },
-      "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {"calcs": ["lastNotNull"]},
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "wideLayout": false,
+        "text": {"titleSize": 13, "valueSize": 28}
+      },
       "targets": [
         {
           "refId": "A",
           "datasource": {"type": "grafana-postgresql-datasource", "uid": "oura-pg"},
-          "rawSql": "SELECT MAX(vo2_max) AS vo2_max_pb FROM daily_vo2_max WHERE day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date",
+          "rawSql": "SELECT vo2_max, day::text AS \"Date\"\nFROM daily_vo2_max WHERE vo2_max IS NOT NULL AND day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\nORDER BY vo2_max DESC, day DESC LIMIT 1",
           "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "rowsToFields",
+          "options": {"mappings": [{"fieldName": "Date", "handlerKey": "field.name"}, {"fieldName": "vo2_max", "handlerKey": "field.value"}]}
         }
       ]
     }

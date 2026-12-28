@@ -273,11 +273,10 @@ def test_grafana_weeks_show_the_monday_and_actual_coverage_across_new_year(
 def test_grafana_distinguishes_absent_measurements_from_zeros(loaded_dashboards):
     boards = {d["uid"]: {p["id"]: p for p in d["panels"]} for d in loaded_dashboards}
     overview, body = boards["oura-overview"], boards["oura-body"]
+    assert overview[8]["type"] == "xychart"
+    assert body[7]["type"] == "barchart" and body[7]["options"]["stacking"] == "none"
     for panel in (overview[8], body[7]):
-        defaults = panel["fieldConfig"]["defaults"]
-        assert defaults["min"] == 0
-        assert defaults["custom"]["stacking"]["mode"] == "none"
-        assert defaults["custom"]["spanNulls"] is False
+        assert panel["fieldConfig"]["defaults"]["min"] == 0
     for panel in (overview[13], body[3]):
         defaults = panel["fieldConfig"]["defaults"]
         assert defaults.get("min", 0) == 0 and defaults["max"] == 100
@@ -285,8 +284,8 @@ def test_grafana_distinguishes_absent_measurements_from_zeros(loaded_dashboards)
     for panel in (body[10], body[17]):
         assert any(t["id"] == "filterFieldsByName" for t in panel["transformations"])
     overrides = boards["oura-readiness"][6]["fieldConfig"]["overrides"]
-    moving = next(o for o in overrides if "Moving" in o["matcher"]["options"])
-    assert {"id": "custom.showPoints", "value": "auto"} in moving["properties"]
+    moving = next(o for o in overrides if o["matcher"]["options"] == "7d Avg")
+    assert {"id": "custom.show", "value": "points+lines"} in moving["properties"]
     for panel in (overview[10], boards["oura-activity"][5]):
         assert any(
             rule["matcher"] == {"id": "byType", "options": "time"}
@@ -409,8 +408,15 @@ def test_nightly_hrv_requires_a_positive_reading_in_both_dashboards(dashboard_co
         return dashboard_connection.exec_driver_sql(sql.replace("$night", "2026-10-01")).all()
 
     assert rows("oura-sleep", 3) == [(None,)]
-    assert [row[1:] for row in rows("oura-sleep", 12)] == [(58, 58), (None, 58), (None, 58), (42, 50)]
-    assert [row[1:] for row in rows("oura-overview", 15)] == [(58, 70), (None, 75), (None, 80)]
+    assert [row[1:] for row in rows("oura-sleep", 12)] == [
+        ("7d Avg", 58, "58.0 ms", "58.0 ms"),
+        ("HRV · gaps", 58, "58.0 ms", "58.0 ms"),
+        ("7d Avg", 58, "Missing", "58.0 ms"),
+        ("7d Avg", 58, "Missing", "58.0 ms"),
+        ("7d Avg", 50, "42.0 ms", "50.0 ms"),
+        ("HRV · gaps", 42, "42.0 ms", "50.0 ms"),
+    ]
+    assert [row[1:] for row in rows("oura-overview", 15)] == [(None, None), (58, 70), (None, 75), (None, 80)]
     assert [row[1] for row in rows("oura-overview", 20)] == [50]
 
 
@@ -438,7 +444,10 @@ def test_primary_sleep_panels_ignore_missing_duration_when_measured(dashboard_co
                 sql = interpolate_dashboard_sql(target["rawSql"], "2026-10-01", "2026-10-01", "UTC")
                 queries[panel["title"], target["refId"]] = sql.replace("$night", "2026-10-01")
 
-    expected = {key: dashboard_connection.exec_driver_sql(sql).all() for key, sql in queries.items()}
+    def results(sql):
+        return dashboard_connection.exec_driver_sql(sql, execution_options={"no_parameters": True}).all()
+
+    expected = {key: results(sql) for key, sql in queries.items()}
     assert len(expected) == 20 and all(expected.values())
     assert expected["Total Sleep", "A"] == [(25000,)]
     dashboard_connection.exec_driver_sql("INSERT INTO sleep (day, type) VALUES ('2026-10-01', 'long_sleep')")
@@ -448,7 +457,7 @@ def test_primary_sleep_panels_ignore_missing_duration_when_measured(dashboard_co
         UPDATE sleep SET id = 'a' WHERE id = 'a';
     """)
     for key, sql in queries.items():
-        assert dashboard_connection.exec_driver_sql(sql).all() == expected[key], key
+        assert results(sql) == expected[key], key
 
 
 @pytest.mark.parametrize(
@@ -474,7 +483,11 @@ def test_seven_day_average_uses_calendar_days_and_preceding_history(
     # Changing the displayed range must not change the average for the same day.
     for start in ["2026-10-01", "2026-09-01"]:
         rows = dashboard_connection.exec_driver_sql(dashboard_sql(loaded_dashboards, uid, panel_id, start=start)).all()
-        assert float(rows[-1][2]) == pytest.approx((20 + 80 + 100) / 3)
+        latest = {row[1].split(" ·")[0]: row for row in rows if row[0] == datetime(2026, 10, 1, tzinfo=timezone.utc)}
+        assert len(latest) == 2
+        assert float(latest["7d Avg"][2]) == pytest.approx((20 + 80 + 100) / 3)
+        assert latest["7d Avg"][-1].split()[0] == "66.7"
+        assert {row[2] for key, row in latest.items() if key != "7d Avg"} == {100}
 
 
 @pytest.mark.parametrize("display_timezone", ["UTC", "America/Toronto", "Asia/Tokyo"])
@@ -567,7 +580,7 @@ def test_cardio_age_uses_the_latest_available_age_before_cutoff(dashboard_connec
     assert dashboard_connection.exec_driver_sql(sql).scalar_one() == 32
 
 
-def test_pulse_wave_velocity_keeps_missing_readings_and_local_dates(dashboard_connection, loaded_dashboards):
+def test_pulse_wave_velocity_only_plots_measured_local_dates(dashboard_connection, loaded_dashboards):
     dashboard_connection.exec_driver_sql(
         "CREATE TEMP TABLE daily_cardiovascular_age (LIKE public.daily_cardiovascular_age) ON COMMIT DROP"
     )
@@ -577,8 +590,7 @@ def test_pulse_wave_velocity_keeps_missing_readings_and_local_dates(dashboard_co
     )
     sql = dashboard_sql(loaded_dashboards, "oura-body", 16, display_timezone="Asia/Tokyo")
     assert dashboard_connection.exec_driver_sql(sql).all() == [
-        (datetime(2026, 10, 1, tzinfo=ZoneInfo("Asia/Tokyo")), 6.75),
-        (datetime(2026, 10, 2, tzinfo=ZoneInfo("Asia/Tokyo")), None),
+        (datetime(2026, 10, 1, tzinfo=ZoneInfo("Asia/Tokyo")), 6.75, "PWV"),
     ]
 
 
@@ -804,14 +816,27 @@ def test_daily_series_have_a_visible_time_inside_a_partial_day(
     """,
         (day, day),
     )
+    db.exec_driver_sql("""
+        UPDATE daily_spo2 SET spo2_percentage_average = 95;
+        UPDATE daily_cardiovascular_age SET pulse_wave_velocity = 6.8;
+        UPDATE daily_vo2_max SET vo2_max = 43;
+        UPDATE daily_readiness SET score = 84, contributors_hrv_balance = 67, temperature_deviation = 0;
+        UPDATE daily_activity SET steps = 0;
+        UPDATE daily_sleep SET score = 71;
+        UPDATE sleep SET average_hrv = 55, efficiency = 85, average_breath = 14, lowest_heart_rate = 48, latency = 0;
+    """)
     checked = 0
     for dashboard in loaded_dashboards:
         for panel in dashboard["panels"]:
-            if panel["type"] not in {"timeseries", "state-timeline", "barchart"}:
+            if panel["type"] not in {"timeseries", "state-timeline", "barchart", "xychart"}:
                 continue
             for query in panel["targets"]:
                 sql = query["rawSql"]
-                if panel["type"] == "barchart" and query["format"] == "table":
+                if panel["type"] == "xychart" and (
+                    query["refId"] != "A" or dashboard["uid"] in {"oura-heart-rate", "oura-ring"}
+                ):
+                    continue  # Exclude axis bounds and sub-daily samples.
+                if panel["type"] == "barchart" and query["format"] == "table" and not panel["options"].get("xField"):
                     continue  # Weekly categories are Monday labels, not instants.
                 if "AT TIME ZONE" not in sql or "$night" in sql:
                     continue
@@ -820,10 +845,13 @@ def test_daily_series_have_a_visible_time_inside_a_partial_day(
                 sql = sql.replace("$__timeFilter(timestamp)", f"timestamp BETWEEN '{first}' AND '{last}'")
                 label = (dashboard["uid"], panel["title"], query["refId"])
                 times = db.exec_driver_sql(sql, execution_options={"no_parameters": True}).scalars().all()
-                assert len(times) == 1, label
+                if panel["type"] == "xychart":
+                    assert len(set(times)) == 1, label
+                else:
+                    assert len(times) == 1, label
                 assert start <= times[0] <= end, label
                 checked += 1
-    assert checked == 39
+    assert checked == 34
 
 
 def test_pulse_cards_keep_fractional_means_and_label_empty_windows(loaded_dashboards):
@@ -1402,12 +1430,23 @@ def test_sleep_percentages_require_all_stages_of_the_main_night(dashboard_connec
     # Never fall back to the smaller session merely because it has a full set of phases.
     db.exec_driver_sql(f"UPDATE sleep SET {duration} = NULL WHERE id = 'main'")
     assert not db.exec_driver_sql(pie).all()
+
     # Grafana requests midnight UTC here. A PostgreSQL session west of UTC returns it on the previous date.
-    assert db.exec_driver_sql(trend).one()[0] == datetime(2026, 10, 2, tzinfo=timezone.utc)
+    def percentages():
+        return db.exec_driver_sql(trend, execution_options={"no_parameters": True}).all()
+
+    gap, full = percentages()
+    assert gap[0] == datetime(2026, 10, 1, tzinfo=timezone.utc) and gap[1:] == (None,) * 4 + ("Unavailable",)
+    assert full[0] == datetime(2026, 10, 2, tzinfo=timezone.utc)
+    assert [float(v) for v in full[1:5]] == pytest.approx([15, 62.5, 15, 7.5])
+    assert full[-1] == "400 min"
     db.exec_driver_sql(f"UPDATE sleep SET {duration} = 0 WHERE id = 'main'")
     assert list(db.exec_driver_sql(pie).one()).count(0) == 1
-    days = db.exec_driver_sql(trend).all()
+    days = percentages()
     assert len(days) == 2 and days[0][1:].count(0) == 1
+    assert float(sum(days[0][1:5])) == pytest.approx(100)
+    label = {"rem_sleep": "REM", "deep_sleep": "Deep", "light_sleep": "Light", "awake_time": "Awake"}[duration]
+    assert days[0][-1].endswith(f" · {label} 0%")
 
 
 @pytest.mark.parametrize(("panel", "field"), [(10, "heart_rate"), (11, "hrv")])
@@ -1593,16 +1632,40 @@ def test_short_phase_sequence_does_not_hide_complete_sleep_samples(
         ("oura-body", 16, "daily_cardiovascular_age", "pulse_wave_velocity"),
         ("oura-body", 3, "daily_spo2", "spo2_percentage_average"),
         ("oura-overview", 13, "daily_spo2", "spo2_percentage_average"),
+        ("oura-body", 14, "daily_vo2_max", "vo2_max"),
+        ("oura-sleep", 13, "sleep", "lowest_heart_rate"),
+        ("oura-sleep", 14, "sleep", "efficiency"),
+        ("oura-sleep", 17, "sleep", "average_breath"),
     ],
 )
 def test_daily_measurements_leave_gaps_across_dst(dashboard_connection, loaded_dashboards, uid, panel, table, metric):
-    dashboard_connection.exec_driver_sql(f"CREATE TEMP TABLE {table} (day date, {metric} real) ON COMMIT DROP")
-    dashboard_connection.exec_driver_sql(f"INSERT INTO {table} VALUES ('2026-10-31', 91), ('2026-11-03', 93)")
+    db = dashboard_connection
+    fields = ", id text, type text DEFAULT 'long_sleep', total_sleep int DEFAULT 27000" if table == "sleep" else ""
+    db.exec_driver_sql(f"CREATE TEMP TABLE {table} (day date, {metric} real{fields}) ON COMMIT DROP")
+    db.exec_driver_sql(f"INSERT INTO {table} VALUES ('2026-10-31', 91), ('2026-11-02', 93), ('2026-11-03', 92)")
     zone = "America/Toronto"
     sql = dashboard_sql(loaded_dashboards, uid, panel, "2026-10-31", "2026-11-03", zone)
-    rows = dashboard_connection.exec_driver_sql(sql, execution_options={"no_parameters": True}).all()
-    assert [row[1] for row in rows] == [91, None, None, 93]
-    assert [row[0].astimezone(ZoneInfo(zone)).hour for row in rows] == [0] * 4
+    # A truncated first day can put two readings just 25.5 hours apart even with a whole missing date.
+    sql = sql.replace("2026-10-31T04:00:00+00:00", "2026-11-01T03:30:00+00:00")
+
+    def points():
+        return db.exec_driver_sql(sql, execution_options={"no_parameters": True}).all()
+
+    sparse = points()
+    assert [row[0].astimezone(ZoneInfo(zone)).strftime("%m-%d %H:%M") for row in sparse] == [
+        "10-31 23:30",
+        "11-02 00:00",
+        "11-03 00:00",
+    ]
+    assert [row[1] for row in sparse] == [91, 93, 92]
+    assert all(row[2].endswith(" · gaps") for row in sparse)
+    db.exec_driver_sql(f"INSERT INTO {table} VALUES ('2026-11-01', NULL)")
+    assert points() == sparse
+    db.exec_driver_sql(f"UPDATE {table} SET {metric}=90 WHERE day='2026-11-01'")
+    dense = points()
+    assert [row[1] for row in dense] == [91, 90, 93, 92]
+    assert {row[2] for row in dense} == {sparse[0][2].removesuffix(" · gaps")}
+    assert dense[2][0].astimezone(timezone.utc) - dense[1][0].astimezone(timezone.utc) == timedelta(hours=25)
 
 
 @pytest.mark.parametrize("stamp", ["2026-07-01T23:05:00", "2026-07-01T23:05:00-04:00", "2026-07-02T03:05:00Z"])
@@ -1644,23 +1707,69 @@ def test_sleep_table_shows_the_daily_score_once(dashboard_connection, loaded_das
     assert (row["Date"], row["Score"], row["Deep Sleep"]) == ("2026-10-01", 77, None)
 
 
-def test_daily_lines_break_on_missing_dates_but_allow_clock_changes(loaded_dashboards):
-    # A 25-hour day can span two consecutive local midnights. Even a pair of
-    # days containing a one-hour spring clock change takes at least 47 hours.
+def test_daily_panels_do_not_fill_missing_readings(loaded_dashboards):
+    # A time series tooltip can pair a nearby day's value with a missing date.
+    # Do not synthesize points between measurements, even for short ranges on phones.
+    boards = {d["uid"]: {p["id"]: p for p in d["panels"]} for d in loaded_dashboards}
+
+    def properties(p, matcher):
+        rule = next(r for r in p["fieldConfig"]["overrides"] if r["matcher"]["options"] == matcher)
+        return {item["id"]: item["value"] for item in rule["properties"]}
+
+    for name, ids in (("overview", [13]), ("sleep", [13, 14, 17]), ("body", [3, 12, 14, 16])):
+        for number in ids:
+            panel = boards["oura-" + name][number]
+            assert panel["type"] == "timeseries"
+            defaults = panel["fieldConfig"]["defaults"]["custom"]
+            assert "insertNulls" not in defaults
+            assert defaults["showPoints"] == "always" and defaults["spanNulls"] is False
+            assert properties(panel, "/gaps$/")["custom.drawStyle"] == "points"
+
+    for name, ids in (("overview", [7, 8]), ("sleep", [12, 16]), ("readiness", [5, 6])):
+        for number in ids:
+            panel = boards["oura-" + name][number]
+            assert panel["type"] == "xychart"
+            assert properties(panel, "number")["custom.hideFrom"]["tooltip"]
+            assert properties(panel, "time")["unit"] == "time:YYYY-MM-DD"
+            assert properties(panel, "bounds")["custom.hideFrom"]["tooltip"]
+            if panel["fieldConfig"]["defaults"]["custom"]["show"] == "points":
+                assert properties(panel, "7d Avg")["custom.show"] == "points+lines"
+            else:
+                assert properties(panel, "/gaps$/")["custom.show"] == "points"
+
+    for name, ids in (("overview", [15]), ("sleep", [8, 20]), ("readiness", [3, 7]), ("body", [7])):
+        for number in ids:
+            panel = boards["oura-" + name][number]
+            assert panel["type"] == "barchart" and properties(panel, "time")["unit"] == "time:YYYY-MM-DD"
+
+
+def test_daily_tooltips_take_every_value_from_one_oura_date(dashboard_connection, loaded_dashboards):
+    # A score, steps and a readiness value can each have a different gap.
+    # Only the continuous score should have a line. A real zero is still a point.
+    db = dashboard_connection
+    db.exec_driver_sql("""
+        CREATE TEMP TABLE daily_sleep (day date, score int) ON COMMIT DROP;
+        CREATE TEMP TABLE daily_readiness (day date, score int) ON COMMIT DROP;
+        CREATE TEMP TABLE daily_activity (day date, steps int) ON COMMIT DROP;
+        INSERT INTO daily_sleep VALUES ('2026-12-30',66), ('2026-12-31',67), ('2027-01-01',68);
+        INSERT INTO daily_readiness VALUES ('2026-12-30',76), ('2027-01-01',78);
+        INSERT INTO daily_activity VALUES
+            ('2026-12-30',0), ('2026-12-31',NULL), ('2027-01-01',8134), ('2027-01-02',9150);
+    """)
+    zone = ZoneInfo("Asia/Tokyo")
+    query = dashboard_sql(loaded_dashboards, "oura-overview", 7, "2026-12-30", "2027-01-02", zone.key)
+    rows = db.exec_driver_sql(query).all()
+    assert len(rows) == 8
     expected = {
-        "oura-overview": {7, 8, 15},
-        "oura-sleep": {8, 12, 13, 14, 16, 17},
-        "oura-readiness": {3, 5, 6, 7},
-        "oura-body": {7, 14},
+        "2026-12-30": ("66", "76", "0"),
+        "2026-12-31": ("67", "Missing", "Missing"),
+        "2027-01-01": ("68", "78", "8134"),
+        "2027-01-02": ("Missing", "Missing", "9150"),
     }
-    hour_ms = 3600 * 1000
-    for dashboard in loaded_dashboards:
-        panels = {panel["id"]: panel for panel in dashboard["panels"]}
-        for panel_id in expected.get(dashboard["uid"], set()):
-            options = panels[panel_id]["fieldConfig"]["defaults"]["custom"]
-            assert options["spanNulls"] is False
-            assert 25 * hour_ms < options["insertNulls"] < 47 * hour_ms
-            assert options["showPoints"] != "never"
+    labels = ["Sleep", "Readiness · gaps", "Steps · gaps"]
+    for instant, metric, value, *details in rows:
+        assert tuple(details) == expected[instant.astimezone(zone).date().isoformat()]
+        assert int(details[labels.index(metric)]) == value
 
 
 @pytest.mark.parametrize(
@@ -1692,7 +1801,53 @@ def test_grafana_falls_back_when_latest_value_is_missing(
         f"INSERT INTO {table} VALUES ('2026-10-01', {value}), ('2026-10-02', NULL), ('2026-10-03', 91)"
     )
     sql = dashboard_sql(loaded_dashboards, uid, number, display_timezone="America/Toronto")
-    assert dashboard_connection.exec_driver_sql(sql).scalar_one() == value
+    assert dashboard_connection.exec_driver_sql(sql).one() == (value, "2026-10-01")
+
+
+def test_grafana_uses_the_measurement_date_for_each_card(dashboard_connection, loaded_dashboards):
+    db = dashboard_connection
+    db.exec_driver_sql("""
+        CREATE TEMP TABLE daily_spo2 (day date, spo2_percentage_average real) ON COMMIT DROP;
+        CREATE TEMP TABLE daily_resilience (day date, level text) ON COMMIT DROP;
+        CREATE TEMP TABLE daily_cardiovascular_age (day date, vascular_age int) ON COMMIT DROP;
+        CREATE TEMP TABLE daily_vo2_max (day date, vo2_max real) ON COMMIT DROP;
+        INSERT INTO daily_spo2 VALUES ('2026-12-29',94.5),('2026-12-30',0),('2027-01-01',NULL),('2027-01-02',99);
+        INSERT INTO daily_resilience VALUES ('2026-12-31','solid'), ('2027-01-01',''),('2027-01-02','exceptional');
+        INSERT INTO daily_cardiovascular_age VALUES ('2026-12-24',52),('2026-12-28',NULL),('2027-01-02',49);
+        INSERT INTO daily_vo2_max VALUES ('2026-12-04',48.5),('2026-12-09',48.5),('2027-01-01',44), ('2027-01-02',50);
+    """)
+    for name, expected in [
+        ("overview", {11: (94.5, "2026-12-29"), 6: (3, "2026-12-31"), 12: (52, "2026-12-24")}),
+        (
+            "body",
+            {
+                1: (94.5, "2026-12-29"),
+                8: (3, "2026-12-31"),
+                11: (52, "2026-12-24"),
+                13: (44, "2027-01-01"),
+                15: (48.5, "2026-12-09"),
+            },
+        ),
+    ]:
+        for number, row in expected.items():
+            sql = dashboard_sql(loaded_dashboards, "oura-" + name, number, "2027-01-01", "2027-01-01", "Asia/Tokyo")
+            assert db.exec_driver_sql(sql).one() == row
+
+
+def test_grafana_cards_show_the_date_for_a_single_reading(loaded_dashboards):
+    for d in loaded_dashboards:
+        ids = {
+            "oura-overview": {1, 2, 3, 4, 5, 6, 11, 12},
+            "oura-body": {1, 2, 4, 5, 8, 11, 13, 15},
+            "oura-readiness": {1, 2},
+        }
+        for panel in d["panels"]:
+            if panel["id"] in ids.get(d["uid"], ()):
+                assert panel["options"]["textMode"] == "value_and_name"
+                assert panel["transformations"][0]["id"] == "rowsToFields"
+                assert {"fieldName": "Date", "handlerKey": "field.name"} in panel["transformations"][0]["options"][
+                    "mappings"
+                ]
 
 
 def test_body_and_overview_show_the_full_age_range_and_correct_units(loaded_dashboards):

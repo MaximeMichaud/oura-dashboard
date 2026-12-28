@@ -358,6 +358,52 @@ async function validateSingleSample(browser, uid, slug) {
   }
 }
 
+// A missing day on a narrow time axis used to show a neighbor's reading
+// under the missing date. Check the dates that Grafana actually renders.
+async function validateDailyGap(browser, uid, slug) {
+  if (uid !== "oura-body") return;
+  const context = await browser.newContext({ timezoneId: "Asia/Tokyo", viewport: viewports.mobile });
+  try {
+    const page = await context.newPage();
+    const day = 86400000;
+    const to = Math.floor(Date.now() / day) * day;
+    const from = to - 30 * day;
+    const params = new URLSearchParams({ orgId: "1", panelId: "16", from, to, timezone: "UTC" });
+    const frame = await queryFrame(page, `${baseUrl}/d-solo/${uid}/${slug}?${params}`, (sql) =>
+      sql.includes("pulse_wave_velocity"),
+    );
+    const [times, readings] = frame.data.values;
+    const observed = new Map(times.flatMap((t, i) => Number.isFinite(readings[i]) ? [[t, readings[i]]] : []));
+    const before = [...observed.keys()].find((t) => !observed.has(t + day) && observed.has(t + 2 * day));
+    if (before == null) throw new Error("Need readings on either side of a missing day");
+    const plot = page.locator(".u-over").first();
+    await plot.waitFor({ state: "visible" });
+    await page.waitForLoadState("networkidle");
+    const box = await plot.boundingBox();
+    const seen = new Set();
+    for (const offset of [0, 0.5, 0.9, 1, 1.1, 1.5, 2]) {
+      const fraction = (before + offset * day - from) / (to - from);
+      await page.mouse.move(box.x + box.width * fraction, box.y + box.height / 2);
+      if (offset === 0 || offset === 2) {
+        const expected = new Date(before + offset * day).toISOString().slice(0, 10);
+        await page.waitForFunction((day) => document.body.innerText.includes(day), expected, { timeout: 5000 });
+      }
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const label = await page.locator("body").innerText();
+      const tip = label.match(/(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d)\s+PWV\s+([\d.]+)\s*m\/s/);
+      if (!tip) continue;
+      const instant = Date.parse(tip[1] + "T" + tip[2] + "Z");
+      if (observed.get(instant)?.toFixed(2) !== tip[3]) {
+        throw new Error("Pulse wave velocity tooltip disagrees with its date");
+      }
+      seen.add(instant);
+    }
+    if (!seen.has(before) || !seen.has(before + 2 * day)) throw new Error("Missing pulse wave velocity tooltip");
+  } finally {
+    await context.close();
+  }
+}
+
 async function validateDashboard(uid) {
   let browser;
   try {
@@ -437,6 +483,7 @@ async function validateDashboard(uid) {
     if (seeded) {
       await validatePastWindow(browser, uid, slug);
       await validateSingleSample(browser, uid, slug);
+      await validateDailyGap(browser, uid, slug);
     }
     console.log(`${uid}: captured ${panels.length} panels and full dashboards at desktop and mobile sizes`);
   } finally {
