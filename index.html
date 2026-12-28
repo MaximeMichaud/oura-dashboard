@@ -6,9 +6,9 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xVyK4HVHKGwb2FXccMJEgUhVLzbgVynDo2D/fBtJ0G8='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jgpSi3QPfmlpnzWaPafR97vhOLU+fIPz9xajBLv0yjU='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
-<meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare nights, explore HRV correlations and save a CSV. Works offline, without uploads.">
+<meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
 <meta property="og:url" content="https://maximemichaud.github.io/oura-dashboard/">
 <meta property="og:title" content="Your year in sleep · Oura Dashboard">
@@ -258,6 +258,20 @@ footer svg {
 }
 :lang(fr) .intro h1 {
   font-size: min(6.8vw, 6.6rem);
+}
+#start-sheet a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.94rem;
+  color: var(--mint);
+}
+#start-sheet a:hover,
+#spreadsheet-start:hover {
+  text-decoration: underline;
+}
+#start-sheet h1 {
+  font-size: min(6.35vw, 6rem);
 }
 .lead {
   font-size: clamp(1rem, 1.42vw, 1.21rem);
@@ -609,7 +623,7 @@ footer svg {
 }
 .questions {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   gap: 24px 7%;
   border-bottom: 1px solid var(--line);
   padding: clamp(26px, 4vw, 52px) 0;
@@ -775,6 +789,9 @@ dialog .secondary {
 #sheet-dialog {
   width: min(94vw, 590px);
   max-width: 94vw;
+}
+#sheet-alerts {
+  white-space: pre-line;
 }
 #sheet-period,
 .sheet-dates {
@@ -1709,6 +1726,13 @@ th {
   }
 }
 @media (max-width: 790px) {
+  #start-sheet h1 {
+    font-size: min(9.1vw, 3.6rem);
+  }
+  .intro:has(#start-sheet:not([hidden])) .cover {
+    width: min(35%, 9.375rem);
+    margin-right: 0;
+  }
   .wrap {
     width: min(90%, 615px);
   }
@@ -2276,8 +2300,15 @@ th {
   <div class="intro">
    <div class="intro-text">
     <p class="overline feature" data-fr="Pour votre bague Oura">For your Oura Ring</p>
-    <h1><span data-fr="Votre année">Your year</span><br><em data-fr="de sommeil.">in sleep.</em></h1>
-    <p class="lead" data-fr="Visualisez chaque nuit mesurée par votre bague. Comparez sommeil, coucher et VFC aux mêmes dates d’une année à l’autre.">See every night your ring recorded. Compare sleep, bedtime and HRV on the same dates across years.</p>
+    <div id="start-year">
+     <h1><span data-fr="Votre année">Your year</span><br><em data-fr="de sommeil.">in sleep.</em></h1>
+     <p class="lead" data-fr="Visualisez chaque nuit mesurée par votre bague. Comparez sommeil, coucher et VFC aux mêmes dates d’une année à l’autre.">See every night your ring recorded. Compare sleep, bedtime and HRV on the same dates across years.</p>
+    </div>
+    <div id="start-sheet" hidden>
+     <h1><span data-fr="D’Oura à">Oura to</span><br><em data-fr="Excel ou CSV.">Excel or CSV.</em></h1>
+     <p class="lead" data-fr="Ouvrez votre ZIP et choisissez les dates et les mesures à conserver. Vous aurez une ligne par nuit.">Open your ZIP and pick the dates and measurements to keep. Get one row per night.</p>
+     <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
+    </div>
     <label class="daily-option"><input type="checkbox" id="include-daily" autocomplete="off" aria-controls="format-daily"><span data-fr="Lire aussi les scores et les pas">Include scores and steps</span></label>
     <div class="actions">
      <button class="primary" id="choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir mon export">Open my export</span></button>
@@ -2298,6 +2329,11 @@ th {
    <button class="secondary" id="save-tool"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Enregistrer l’outil HTML">Save offline HTML</span></button>
   </div>
   <div class="questions">
+   <section id="to-sheet">
+    <h2 data-fr="Comment ouvrir mon ZIP Oura dans Excel ?">How do I open an Oura ZIP in Excel?</h2>
+    <p data-fr="Choisissez les nuits et les mesures à conserver. Les dates et les durées sont prêtes pour vos calculs dans Excel ou LibreOffice.">Pick the nights and measurements to keep. Dates and durations are ready to use in Excel or LibreOffice.</p>
+    <a class="learn" id="spreadsheet-start" href="#spreadsheet"><span data-fr="Convertir mon export en Excel ou CSV">Convert my export to Excel or CSV</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+   </section>
    <section>
     <h2 data-fr="Ma montre et ma bague sont-elles d’accord ?">Do my watch and ring agree?</h2>
     <p data-fr="Comparez les durées de sommeil de votre Apple Watch et de votre bague Oura sur les mêmes nuits. Si les deux écrivent dans Santé, un seul export suffit.">Compare sleep duration from your Apple Watch and Oura Ring on the same nights. If both write to Apple Health, you only need one export.</p>
@@ -2641,6 +2677,8 @@ th {
  <h2 id="sheet-title" tabindex="-1" autofocus data-fr="Exporter vers un tableur">Export a spreadsheet</h2>
  <p id="sheet-intro" data-fr="Une ligne par nuit dont la durée de sommeil est connue. Les mesures absentes restent vides.">One row per night with a known sleep duration. Missing readings stay blank.</p>
  <p id="sheet-primary" class="banner" hidden data-fr="Seules les nuits de la source A sont incluses.">Only nights from source A are included.</p>
+ <div id="sheet-alerts" class="banner" hidden></div>
+ <p id="sheet-history" class="hint" hidden></p>
  <div id="sheet-period">
   <button class="learn" id="sheet-year"></button>
   <button class="learn" id="sheet-all" data-fr="Toutes les années">All years</button>
@@ -3691,7 +3729,16 @@ const DailyReadings = (() => {
     );
   }
 
-  return { selectCSVs, attach, render };
+  // The sheet can span more than the displayed year. Only flag file-wide issues here.
+  function incompleteFiles(model) {
+    if (!model.daily) return [];
+    return keys.filter((key) => {
+      const info = model.daily[key];
+      return info?.status !== "ok" || info.skipped || info.conflicts;
+    }).map((key) => files[key]);
+  }
+
+  return { selectCSVs, attach, render, incompleteFiles };
 })();
 
 // Reads the sleep records of an Apple Health export.xml piece by piece. The file can take gigabytes, so
@@ -5560,6 +5607,10 @@ const workbookPicker = ({ el, node, put, download, format }) => {
       box.removeAttribute("max");
     }
     current.textContent = "";
+    for (const id of ["sheet-alerts", "sheet-history"]) {
+      put(id, "");
+      el(id).hidden = true;
+    }
     fields.replaceChildren();
     type.value = "xlsx";
     type.onchange = null;
@@ -5662,7 +5713,19 @@ const workbookPicker = ({ el, node, put, download, format }) => {
     }
     fields.onchange = type.onchange = update;
     el("sheet-primary").hidden = !twoSources;
+    const warnings = ["skipped", "check-minutes", "hidden-clocks", "assumed-clocks", "partial-import", "daily-zip"]
+      .map(el).filter((item) => !item.hidden).map((item) => item.textContent);
+    const incomplete = DailyReadings.incompleteFiles(model);
+    if (incomplete.length) warnings.push(
+      t("Missing or incomplete files", "Fichiers absents ou incomplets") + " · " + incomplete.join(", "),
+    );
+    put("sheet-alerts", warnings.join("\n"));
+    el("sheet-alerts").hidden = !warnings.length;
     all.hidden = model.years.length === 1;
+    if (!all.hidden) {
+      put("sheet-history", fmt.nights(dates.length) + " · " + model.years.at(-1) + " – " + model.years[0]);
+      el("sheet-history").hidden = false;
+    }
     current.textContent = all.hidden ? t("Reset dates", "Rétablir les dates") : String(year);
     current.onclick = () => range(visible);
     all.onclick = () => range(dates);
@@ -7148,8 +7211,9 @@ const frenchLabels = {
   Close: "Fermer",
   "Poster preview": "Aperçu de l’affiche",
 };
-let fr =
-  new URLSearchParams(location.search).get("lang") === "fr" || navigator.language?.toLowerCase().startsWith("fr");
+const lang = new URLSearchParams(location.search).get("lang");
+let fr = lang === "fr" || (lang !== "en" && navigator.language?.toLowerCase().startsWith("fr"));
+let sheetFirst = false;
 let fmt = YearFormat(fr);
 const t = (a, b) => fmt.t(a, b);
 let model = null,
@@ -7177,10 +7241,18 @@ function alertUser(message) {
   el("notice").hidden = !message;
   if (message) el("notice").scrollIntoView({ block: "nearest" });
 }
+function showStart(convert) {
+  sheetFirst = convert;
+  el("start-sheet").hidden = !convert;
+  el("start-year").hidden = el("to-sheet").hidden = convert;
+  document.title = convert
+    ? t("Oura ZIP to Excel or CSV | Oura Dashboard", "Du ZIP Oura à Excel ou CSV | Oura Dashboard")
+    : t("Your year in sleep | Oura Ring export viewer", "Votre année de sommeil | Export Oura Ring");
+}
 function translate() {
   fmt = YearFormat(fr, model?.apple);
   document.documentElement.lang = fr ? "fr" : "en";
-  document.title = t("Your year in sleep | Oura Ring export viewer", "Votre année de sommeil | Export Oura Ring");
+  showStart(sheetFirst);
   for (const [entry, english] of strings) entry.textContent = t(english, entry.dataset.fr);
   for (const [entry, label] of originalLabels)
     entry.setAttribute("aria-label", t(label, frenchLabels[label] ?? label));
@@ -7936,6 +8008,7 @@ async function loadFiles(files) {
       await DailyReadings.attach(payload, open, OuraRecords);
     }
     openReport(payload, false);
+    if (sheetFirst) workbook(model, data.year, false);
   } catch (error) {
     if (error.code === "ASK_HEALTH") return offerHealth(file);
     alertUser(yearFileMessage(error.message, fr, selection));
@@ -8161,6 +8234,18 @@ action("share-poster", async () => {
   }
 });
 
+function showGuide() {
+  if (model || busy || document.querySelector("dialog[open]")) return;
+  const convert = location.hash === "#spreadsheet";
+  if (sheetFirst !== convert) {
+    showStart(convert);
+    window.scrollTo(0, 0);
+    el("choose").focus({ preventScroll: true });
+  }
+  if (location.hash === "#apple-health") offerHealth(null);
+  if (location.hash === "#enter-nights") enterNights(null);
+  if (location.hash === "#oura-export") el("help-dialog").showModal();
+}
 translate();
 if (embedded !== undefined) {
   try {
@@ -8176,15 +8261,13 @@ if (embedded !== undefined) {
   }
   embedded = null;
 } else {
-  const showGuide = () => {
-    if (model || busy || document.querySelector("dialog[open]")) return;
-    if (location.hash === "#apple-health") offerHealth(null);
-    if (location.hash === "#enter-nights") enterNights(null);
-    if (location.hash === "#oura-export") el("help-dialog").showModal();
-  };
   showGuide();
-  window.addEventListener("hashchange", showGuide);
 }
+// Following the same link after clearing a saved report won't fire hashchange.
+action("spreadsheet-start", () => {
+  if (location.hash === "#spreadsheet") showGuide();
+});
+window.addEventListener("hashchange", showGuide);
 YearArt.hero(el("art"));
 
 })();
