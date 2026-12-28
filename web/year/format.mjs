@@ -204,6 +204,7 @@ export const yearFileMessage = (message, french, selection = "") => {
       "Deux versions d’une même nuit figurent dans le fichier. Ouvrez un seul CSV d’origine.",
     ],
     ["This CSV repeats", "Une colonne est en double. Choisissez le fichier d’origine."],
+    ["Use HH:MM", "Utilisez le format HH:MM pour les heures, par exemple 07:05. Si un tableur les a modifiées, rouvrez le CSV d’origine."],
     ["This CSV is damaged", "Le CSV est incomplet ou endommagé. Téléchargez-le à nouveau."],
     [
       "This is not a supported sleep CSV",

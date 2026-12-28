@@ -263,6 +263,11 @@ Vous pouvez calculer la moyenne des durées dans un tableur. Pour connaître vot
 habituelle de coucher, consultez le bilan. Dans un tableur, la moyenne de 23 h 50 et 0 h 10
 donne midi.
 
+Dans un tableur en français, choisissez **CSV · 420,5 min** pour que les nombres
+restent utilisables dans les calculs. Avec **CSV · 420.5 min**, choisissez la langue d’import
+**Anglais (États-Unis)**. Vérifiez qu’une durée comme `420.5` est reconnue comme un nombre
+avant de calculer une moyenne.
+
 Pour **rouvrir la sélection** ici, cochez **Sommeil** et téléchargez le CSV. Gardez
 la colonne `viewer_source` et les en-têtes d’origine. Le lecteur ne lit pas les fichiers XLSX.
 Le bilan HTML privé conserve toutes vos nuits et les graphiques.
@@ -374,8 +379,14 @@ Chaque CSV peut peser jusqu’à 64 Mio. En cas de ZIP protégé, de ZIP64 ou de
 charge, décompressez le ZIP et [choisissez les CSV d’origine](#ajouter-les-scores-et-les-pas).
 Un tableur peut modifier les dates ou les unités. Pour 7 h 12 de sommeil, il faut `432` dans
 `sleep_minutes`, ou `25920` secondes dans l’export Oura d’origine. Conservez `viewer_source`
-dans un CSV annuel du lecteur. Sans cette colonne, les horaires `start_hh_mm` et `end_hh_mm`
-sont ignorés.
+dans les CSV du lecteur. Sans cette colonne, le lecteur ignore les horaires, les scores et
+les pas. Il signale le nombre de valeurs écartées par mesure. Une case déjà vide ne compte
+pas dans cet avertissement.
+
+Rouvrez de préférence le CSV téléchargé avant toute modification dans un tableur. Le lecteur
+accepte par exemple `7:05`, `07:05:00` et `12 345` pas. Pour une durée, écrivez `1200` minutes
+sans séparateur de milliers. Une durée comme `1,200` ou `1.200` est ambiguë. Si la durée
+de sommeil est illisible, la nuit entière est écartée et comptée dans les lignes inutilisables.
 Les [formats acceptés](sleep-year.md#other-formats-and-troubleshooting) incluent aussi le CSV des nuits du
 tableau de bord et certains anciens fichiers Trends. Les colonnes `Total Sleep Time` et
 `Deep Sleep Time` sont acceptées si les heures confirment que les durées sont en secondes.

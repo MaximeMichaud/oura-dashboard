@@ -126,6 +126,14 @@ def test_selected_csv_preserves_every_second_without_the_clock_columns(delimiter
         read_minutes(data.replace("oura", "manual").encode())
 
 
+@pytest.mark.parametrize("value", ["1.200", "1,200", "1 200", "1_200", "1e3", "1.12345"])
+def test_viewer_duration_rejects_regrouped_or_unexpected_numbers(value):
+    data = f"day;sleep_minutes;viewer_source\n2026-12-31;420;oura\n2027-01-01;{value};oura\n"
+    with pytest.raises(CsvError, match="Line 3.*original CSV") as error:
+        read_minutes(data.encode())
+    assert value not in str(error.value)
+
+
 def test_a_selected_csv_without_time_asleep_suggests_the_missing_measure():
     with pytest.raises(CsvError, match="Time asleep"):
         read_minutes(b"day,hrv_ms,viewer_source\n2026-12-31,48,oura\n")

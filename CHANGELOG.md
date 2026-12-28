@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Keep readings such as `47,125` ms and `12 345` steps when reopening a viewer CSV after a spreadsheet edit. Count unreadable cells by measurement and flag ambiguous sleep durations.
+
 * [Go straight from your Oura ZIP to Excel or CSV](https://maximemichaud.github.io/oura-dashboard/#spreadsheet). Check the available years and any import warnings before you download.
 
 * Show the HRV reading date alongside its next-day readiness date in Overview. Keep scores visible across missing nights and make points near the plot toolbar easier to inspect.

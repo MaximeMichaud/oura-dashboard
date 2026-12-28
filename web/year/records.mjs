@@ -80,6 +80,7 @@ export const OuraRecords = (() => {
 
     const { format, columns, width, records, delimiter } = open(text);
     const nights = new Map();
+    const unread = {};
     const seen = new Map();
     let provenance;
     let skipped = 0;
@@ -116,6 +117,15 @@ export const OuraRecords = (() => {
         skipped += 1;
         continue;
       }
+      if (format.source === "dashboard") {
+        // A blank is expected. A nonempty cell the viewer couldn't use needs a visible count.
+        for (const key of ["deep", "hrv", "low", ...Object.keys(dailyColumns)]) {
+          if (row[key] != null && (night[key] ?? night.daily[key]) == null)
+            unread[key] = (unread[key] || 0) + 1;
+        }
+        if (row.fromClock && night.bed == null) unread.bed = (unread.bed || 0) + 1;
+        if (row.toClock && night.wake == null) unread.wake = (unread.wake || 0) + 1;
+      }
       const other = nights.get(night.day);
       if (!other || ranksBefore(night, other)) nights.set(night.day, night);
     }
@@ -131,6 +141,7 @@ export const OuraRecords = (() => {
     }
     const source = provenance === "oura" || !provenance ? format.source : provenance;
     const result = { source, ...finish([...nights.values()]), skipped };
+    if (Object.keys(unread).length) result.unread = unread;
     // Older Streamlit downloads identify synthetic records only in the filename.
     if (!provenance && source === "dashboard" && /^oura-demo-nightly-readings\b/i.test(blob.name))
       result.source = "demo";
@@ -256,13 +267,17 @@ export const OuraRecords = (() => {
     // A type that is missing or unknown could be a main sleep, so its row is counted as unreadable later.
     if (source === "membership") return !OTHER_SLEEP.includes(row.type?.toLowerCase());
     // Both daily files keep a row for a day without a night. Nothing was lost there.
-    return ["sleep", "deep", "hrv", "low", "inBed", "start", "end"].some((name) => (row[name] ?? null) !== null);
+    return ["sleep", "deep", "hrv", "low", "inBed", "start", "end", "fromClock", "toClock", ...Object.keys(dailyColumns)]
+      .some((name) => row[name] != null);
   }
 
   function measure(row, source, delimiter) {
     const amount = (value) => number(value, delimiter);
     // Oura writes whole seconds. A fraction there would be another unit or a thousands separator.
     const seconds = (value) => {
+      // Whole seconds round to 0, 1, 2 or 4 places in our CSV. A third place
+      // can mean a thousands separator after a spreadsheet saves the file.
+      if (row.provenance && !/^\d+(?:[.,](?:\d{1,2}|\d{4}))?$/.test(value)) return null;
       const n = source === "membership" ? whole(value, delimiter) : amount(value);
       if (n === null) return null;
       if (source === "dashboard") return Math.round(n * 60);
@@ -273,13 +288,23 @@ export const OuraRecords = (() => {
     // Oura only confirms a sleep with time asleep in it, so a zero is a missing measurement.
     const sleep = total > 0 && total <= DAY_SECONDS ? total : null;
     const deep = seconds(row.deep);
-    const hrv = amount(row.hrv);
-    const low = amount(row.low);
+    const reading = (value, max) => {
+      // Some spreadsheets strip the last zero from 47,1250. Accept that
+      // decimal only when the grouped integer is outside this field's range.
+      if (row.provenance && /^\d{1,15}[.,]\d{3}$/.test(value))
+        return Number(value.replace(/[.,]/, "")) > max ? Number(value.replace(",", ".")) : null;
+      return amount(value);
+    };
+    const hrv = reading(row.hrv, 1000);
+    const low = reading(row.low, 300);
     const daily = {};
     if (row.provenance === "oura" || row.provenance === "demo") {
       for (const key of Object.keys(dailyColumns)) {
         // These columns already belong to the night. In particular, do not shift steps twice.
-        const n = amount(row[key]);
+        let value = row[key];
+        if (key === "steps" && /^[1-9]\d{0,2}(?:[ \u00a0\u202f]\d{3})+$/.test(value))
+          value = value.replace(/[ \u00a0\u202f]/g, "");
+        const n = /^\d{1,15}$/.test(value) ? Number(value) : null;
         if (Number.isSafeInteger(n) && (key === "steps" ? n >= 0 : n >= 1 && n <= 100)) daily[key] = n;
       }
     }
@@ -289,8 +314,8 @@ export const OuraRecords = (() => {
       day: isoDay(row.day),
       sleep,
       deep: deep !== null && sleep !== null && deep <= sleep ? deep : null,
-      hrv: hrv > 0 && hrv <= 1000 ? hrv : null,
-      low: low > 0 && low <= 300 ? low : null,
+      hrv: hrv >= 0.01 && hrv <= 1000 ? hrv : null,
+      low: low >= 1 && low <= 300 ? low : null,
       inBed: seconds(row.inBed),
       start: instant(row.start),
       end: instant(row.end),
@@ -382,8 +407,9 @@ export const OuraRecords = (() => {
 
   function parseClock(value) {
     if (!value) return null;
-    if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value)) throw new Error(MALFORMED);
-    return Number(value.slice(0, 2)) * 60 + Number(value.slice(3));
+    const match = /^([01]?\d|2[0-3]):([0-5]\d)(?::00)?$/.exec(value);
+    if (!match) throw new Error("Use HH:MM for clock times, for example 07:05. Reopen the original CSV if a spreadsheet changed them.");
+    return Number(match[1]) * 60 + Number(match[2]);
   }
 
   // Omit unchecked readings rather than writing empty columns for them. Keep

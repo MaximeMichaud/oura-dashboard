@@ -524,6 +524,14 @@ function render(focusMetric = false, savedRelation = null) {
     ),
   );
   el("partial-import").hidden = !model.partialImport;
+  el("unused-cells").hidden = !model.unread;
+  if (model.unread) {
+    const counts = Object.entries(model.unread).map(([key, n]) => fmt.metricLabels[key] + " (" + n + ")");
+    put("unused-cells", t(
+      "CSV cells left blank · " + counts.join(", ") + ". Check the original CSV, including viewer_source and number formats.",
+      "Cellules du CSV laissées vides · " + counts.join(", ") + ". Vérifiez le CSV d’origine, notamment viewer_source et le format des nombres.",
+    ));
+  }
   el("skipped").hidden = !model.skipped;
   if (model.skipped)
     put("skipped", t("Rows that could not be used", "Lignes inutilisables") + " · " + model.skipped);
@@ -681,6 +689,7 @@ function clearReport() {
     "week-change",
     "months",
     "month-label",
+    "unused-cells",
     "skipped",
     "daily-title",
     "daily-files",
@@ -906,6 +915,7 @@ action("save-report", () => {
     assumedClocks: model.assumedClocks,
     ...(model.partialImport ? { partialImport: true } : {}),
     view: { ...currentView(), ...(model.weekEnd ? { weekEnd: model.weekEnd } : {}) },
+    ...(model.unread ? { unread: model.unread } : {}),
     skipped: model.skipped,
     nights: [...model.days.values()],
   };

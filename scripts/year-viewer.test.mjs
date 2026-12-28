@@ -663,6 +663,47 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       }
     });
 
+    await t.test("unread optional CSV cells are explained before export, in saved reports and after switching languages", async () => {
+      const tab = await context.newPage();
+      tab.setDefaultTimeout(4000);
+      try {
+        await tab.goto(viewer.href + "?lang=fr#spreadsheet");
+        const source = [
+          "day;sleep_minutes;deep_minutes;hrv_ms;viewer_source;previous_day_steps",
+          "2026-12-31;420,5;0;47,125;oura;12 345",
+          "2027-01-01;435;59;private-text;oura;0",
+        ].join("\n");
+        await tab.locator("#picker").setInputFiles({ name: "nights.csv", mimeType: "text/csv", buffer: Buffer.from(source) });
+        await tab.waitForSelector("#sheet-alerts");
+        assert.match(await tab.innerText("#sheet-alerts"), /VFC[^0-9]*1/);
+        await tab.keyboard.press("Escape");
+        const notice = await tab.innerText("#unused-cells");
+        assert.match(notice, /VFC[^0-9]*1/);
+        assert.ok(!notice.includes("Pas"));
+        assert.ok(await tab.isHidden("#skipped"));
+        await tab.click("#language");
+        assert.match(await tab.innerText("#unused-cells"), /HRV[^0-9]*1/);
+        await tab.click("#export");
+        const saved = await getDownload(tab, "#save-report", root);
+        const payload = JSON.parse(Buffer.from(saved.bytes.toString().match(privateTemplate)[1], "base64"));
+        assert.doesNotMatch(JSON.stringify(payload), /private-text/);
+        assert.deepEqual(payload.unread, { hrv: 1 });
+        await tab.goto(pathToFileURL(saved.path).href);
+        await tab.waitForSelector("#unused-cells");
+        assert.match(await tab.innerText("#unused-cells"), /HRV[^0-9]*1/);
+        await tab.click("#clear");
+        assert.equal(await tab.textContent("#unused-cells"), "");
+        await tab.locator("#picker").setInputFiles({
+          name: "other.csv", mimeType: "text/csv",
+          buffer: Buffer.from("day,sleep_minutes,hrv_ms,viewer_source\n2027-01-01,432,47,oura"),
+        });
+        await tab.waitForSelector("#results");
+        assert.ok(await tab.isHidden("#unused-cells"));
+      } finally {
+        await tab.close();
+      }
+    });
+
     await t.test("the selected fortnight opens on its own year even with a more recent entry", async () => {
       const tab = await context.newPage();
       tab.setDefaultTimeout(4500);

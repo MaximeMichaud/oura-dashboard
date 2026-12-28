@@ -301,7 +301,7 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
     }
     fields.onchange = type.onchange = update;
     el("sheet-primary").hidden = !twoSources;
-    const warnings = ["skipped", "check-minutes", "hidden-clocks", "assumed-clocks", "partial-import", "daily-zip"]
+    const warnings = ["skipped", "unused-cells", "check-minutes", "hidden-clocks", "assumed-clocks", "partial-import", "daily-zip"]
       .map(el).filter((item) => !item.hidden).map((item) => item.textContent);
     const incomplete = DailyReadings.incompleteFiles(model);
     if (incomplete.length) warnings.push(

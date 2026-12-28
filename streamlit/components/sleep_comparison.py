@@ -5,7 +5,6 @@ import io
 import re
 from datetime import date, datetime, timedelta
 from itertools import islice
-from math import nan
 
 import pandas as pd
 from data.oura_files import picker_limit_mb
@@ -156,15 +155,17 @@ def _read_duration(text: str, line: int, *, viewer: bool = False) -> float | Non
     # A filled template can spell 1,200 or 1.200 for twelve hundred. A second
     # ordinary night would defeat the whole-column check for hours. Original
     # viewer files use up to four decimal places to preserve individual seconds.
+    if viewer and not re.fullmatch(r"[0-9]+(?:\.(?:[0-9]{1,2}|[0-9]{4}))?", text):
+        raise CsvError(
+            f"Line {line}: sleep_minutes must be positive and at most 1440. "
+            "Use the original CSV from the viewer without thousands separators."
+        )
     if not viewer and not re.fullmatch(r"[0-9]+(?:\.[0-9]{1,2})?", text):
         raise CsvError(
             f"Line {line}: sleep_minutes must be between 1 and 1440. "
             "Use at most two decimal places and no thousands separators."
         )
-    try:
-        value = float(text)
-    except ValueError:
-        value = nan
+    value = float(text)
     # The viewer writes explicit minutes and can include a single short interval from Health.
     if viewer and not 0 < value <= 1440:
         raise CsvError(f"Line {line}: sleep_minutes must be positive and at most 1440.")

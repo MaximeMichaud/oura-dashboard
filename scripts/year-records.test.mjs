@@ -121,10 +121,62 @@ test("an earlier Streamlit download still marks test nights as synthetic", async
   assert.equal((await read(sample)).source, "dashboard");
 });
 
+test("reopening a viewer CSV accepts unambiguous regional formatting without losing seconds or zeros", async () => {
+  const header = "day;sleep_minutes;hrv_ms;lowest_hr_bpm;start_hh_mm;end_hh_mm;viewer_source;previous_day_steps\n";
+  for (const separator of [" ", "\u00a0", "\u202f"]) {
+    const result = await read(header,
+      "2026-12-31;420,5;47,125;43,625;23:25:00;7:05;oura;12" + separator + "345\n" +
+      "2027-01-01;411,0167;47,1250;44;0:00:00;07:10:00;oura;0\n");
+    assert.equal(result.skipped, 0);
+    assert.equal(result.unread, undefined);
+    assert.deepEqual(result.nights, [
+      night({ day: "2026-12-31", sleep: 25230, hrv: 47.125, low: 43.625, bed: 1405, wake: 425, steps: 12345 }),
+      night({ day: "2027-01-01", sleep: 24661, hrv: 47.125, low: 44, bed: 0, wake: 430, steps: 0 }),
+    ]);
+  }
+  for (const value of ["7:05:01", "7:5", "7:60", "23.20", "24:00:00"])
+    await assert.rejects(read(header, "2027-01-01;420;;;;" + value + ";oura;0\n"), /HH:MM/);
+});
+
+test("count unused optional values by column, without retaining their contents", async () => {
+  const text = "day;sleep_minutes;deep_minutes;hrv_ms;lowest_hr_bpm;sleep_score;previous_day_steps;viewer_source\n" +
+    "2026-12-31;420;423;1,000;0;NEGATIVE;1,200;oura\n" +
+    "2027-01-01;411;0;private;52;87;12 34;oura\n" +
+    "2027-01-02;420;;;;;0;oura\n";
+  const result = await read(text);
+  assert.deepEqual(result.unread, { deep: 1, hrv: 2, low: 1, sleepScore: 1, steps: 2 });
+  assert.equal(result.skipped, 0);
+  assert.equal(result.nights[1].deep, 0);
+  assert.equal(result.nights[1].sleepScore, 87);
+  assert.equal(result.nights[2].steps, 0);
+  assert.doesNotMatch(JSON.stringify(result), /private|NEGATIVE/);
+  const model = OuraYear.collection({ ...result, unread: { ...result.unread, extra: 1, wake: -1, bed: "private" } });
+  assert.deepEqual(model.unread, result.unread);
+  const noSource = await read(
+    "day,sleep_minutes,deep_minutes,hrv_ms,start_hh_mm,end_hh_mm,readiness_score,previous_day_steps\n" +
+    "2026-12-31,420,,50,22:20,07:00,83,9300\n",
+  );
+  assert.deepEqual(noSource.unread, { bed: 1, wake: 1, readiness: 1, steps: 1 });
+  assert.deepEqual(noSource.nights, [night({ day: "2026-12-31", hrv: 50 })]);
+});
+
+test("viewer durations never turn thousands into one minute", async () => {
+  const original = "day;sleep_minutes;deep_minutes;viewer_source\n2026-12-31;420;0;oura\n";
+  for (const value of ["1.200", "1,200", "1 200", "1_200", "1e3"]) {
+    const result = await read(original, "2027-01-01;" + value + ";;oura\n");
+    assert.deepEqual(result.nights, [night({ day: "2026-12-31", deep: 0 })]);
+    assert.equal(result.skipped, 1);
+  }
+  // Every whole second has at most two or exactly four fractional places in the viewer.
+  for (let n = 1; n <= 86400; n++) assert.doesNotMatch(String(Number((n / 60).toFixed(4))), /\.\d{3}$/);
+});
+
 test("a spreadsheet cannot silently combine different sources or redefine a clock", async () => {
   const header = "day,sleep_minutes,deep_minutes,hrv_ms,start_hh_mm,viewer_source\n";
   const valid = header + "2024-01-01,420,,,23:19,oura\n";
-  for (const value of ["24:01,oura", "23:60,oura", "23:00,demo", ",", ",watch", ",apple-health"])
+  for (const value of ["24:01,oura", "23:60,oura"])
+    await assert.rejects(read(valid + "2024-01-02,430,,," + value + "\n"), /HH:MM/);
+  for (const value of ["23:00,demo", ",", ",watch", ",apple-health"])
     await assert.rejects(read(valid + "2024-01-02,430,,," + value + "\n"), /damaged or incomplete/);
 });
 

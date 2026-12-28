@@ -704,6 +704,7 @@ main {
 }
 #notice,
 #demo,
+#unused-cells,
 #skipped {
   background: #332625;
   color: #ffded0;

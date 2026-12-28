@@ -252,6 +252,10 @@ the source type if none of the selected measures were recorded that night.
 You can average sleep durations in a spreadsheet. For typical bedtimes, use the viewer.
 A spreadsheet average of 23:50 and 00:10 gives noon.
 
+Choose the CSV that matches your spreadsheet’s decimal separator. For **CSV · 420.5 min**
+you can also set the import language to **English (US)**. Check that a value like
+`420.5` is a number before taking an average. Text cells can silently drop out of it.
+
 To **reopen a selection** here, keep **Time asleep** in the CSV. Preserve the
 `viewer_source` column and the original headers. The viewer does not read XLSX files.
 Save the private HTML to keep all your nights and the charts.
@@ -387,8 +391,15 @@ A report from a test installation is marked as synthetic.
 | Oura Dashboard | **See dates and download readings** → **Download nightly readings CSV** on the home page or `./oura export nights`. The CSV needs `day`, `sleep_minutes`, `deep_minutes` and `hrv_ms`. |
 | Legacy Oura Trends | A daily CSV with `Date`, `Total Sleep Duration`, `Total Bedtime`, `Bedtime Start` and `Bedtime End`. Older `Total Sleep Time` and `Deep Sleep Time` headers also work. Times must confirm durations in seconds. |
 
-Keep the viewer’s `viewer_source` column when you reopen a CSV. It tells the viewer
-how to interpret the clock columns. Without it, `start_hh_mm` and `end_hh_mm` are ignored.
+Keep `viewer_source` when you reopen a viewer CSV. Without it the viewer ignores times,
+scores and steps. It lists the number of unused values per measurement on retained nights.
+Cells that were already blank do not count toward that warning.
+
+For the most reliable results, reopen the original download before a spreadsheet resaves it.
+The viewer accepts times like `7:05` or `07:05:00` and steps like `12 345`. For durations,
+enter `1200` minutes without grouping digits. Both `1,200` and `1.200` are ambiguous. An
+unreadable time asleep counts as a skipped row and leaves out the whole night.
+
 If a sleep duration looks unusually short, check the units. For example, 7 h 12 is
 `432` in `sleep_minutes`, or `25920` seconds in an original Oura export.
 

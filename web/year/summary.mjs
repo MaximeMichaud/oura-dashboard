@@ -86,6 +86,11 @@ export const OuraYear = (() => {
         ? end
         : null;
     const count = (n) => (Number.isSafeInteger(n) && n > 0 ? n : 0);
+    const unread = {};
+    for (const key of metrics.slice(1)) {
+      const n = count(data.unread?.[key]);
+      if (n && n <= days.size) unread[key] = n;
+    }
     const daily = {};
     for (const key of dailyKeys) {
       const file = data.daily?.[key];
@@ -113,6 +118,7 @@ export const OuraYear = (() => {
       checkMinutes: data.source === "dashboard" && data.checkMinutes === true,
       device: data.source === "apple-health" && ["ring", "watch"].includes(data.device) ? data.device : "unknown",
       skipped: count(data.skipped),
+      unread: Object.keys(unread).length ? unread : null,
       partialImport: data.source === "dashboard" && data.partialImport === true,
       hiddenClocks: data.hiddenClocks === true,
       assumedClocks: data.assumedClocks === true,
