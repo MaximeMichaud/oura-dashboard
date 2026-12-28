@@ -21,8 +21,10 @@ def _by_day(frame: pd.DataFrame) -> pd.DataFrame:
     return frame.assign(day=days).dropna(subset=["day"]).drop_duplicates("day", keep="last").set_index("day")
 
 
-def night_readings(sleep: pd.DataFrame, variability: pd.DataFrame, start: date, end: date) -> pd.DataFrame:
-    """Keep the original recorded totals, including nights where one stage is absent."""
+def night_calendar(
+    sleep: pd.DataFrame, variability: pd.DataFrame, start: date, end: date
+) -> tuple[pd.DataFrame, pd.DatetimeIndex]:
+    """Return all calendar dates and the dates with a main sleep, even a partial one."""
     stages = _by_day(sleep).reindex(columns=["total_sleep", "deep"])
     nights = stages.join(_by_day(variability).reindex(columns=["hrv"]), how="outer")
     nights = nights.reindex(pd.date_range(start, end, name="day")).apply(pd.to_numeric, errors="coerce")
@@ -34,6 +36,14 @@ def night_readings(sleep: pd.DataFrame, variability: pd.DataFrame, start: date, 
     # Recover the recorded whole seconds from the chart's hours before converting to minutes.
     result["deep_minutes"] = (deep * 3600).round() / 60
     result["hrv_ms"] = nights.hrv.where(nights.hrv > 0)
+    # The same main sleep may have a pulse or breathing rate but none of these three readings.
+    recorded = result.index.isin(stages.index) | result.hrv_ms.notna()
+    return result, result.index[recorded]
+
+
+def night_readings(sleep: pd.DataFrame, variability: pd.DataFrame, start: date, end: date) -> pd.DataFrame:
+    """Keep the three export measures through their last recorded date."""
+    result, _ = night_calendar(sleep, variability, start, end)
     last = result.last_valid_index()
     return result.loc[:last] if last is not None else result.iloc[:0]
 
@@ -61,9 +71,10 @@ def extra_readings(history: pd.DataFrame, records: pd.DataFrame, measure: str) -
     _, field, column = EXTRA_MEASURES[measure]
     raw = _by_day(records).reindex(index=history.index, columns=[field])[field]
     values = pd.to_numeric(raw, errors="coerce")
-    if field != "temp":
-        values = values.where(values > 0)
-    return values.where(history.notna().any(axis=1)).rename(column)
+    # Temperature comes from Readiness. Pulse and breathing already come from main sleep.
+    if field == "temp":
+        return values.where(history.notna().any(axis=1)).rename(column)
+    return values.where(values > 0).rename(column)
 
 
 def workout_groups(nights: pd.DatetimeIndex, workouts: pd.DataFrame, activity: pd.DataFrame) -> pd.Series:

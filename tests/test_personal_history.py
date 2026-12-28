@@ -344,3 +344,111 @@ def test_home_dates_the_sleep_sync_and_reports_stale_collections_without_error_c
     app.run()
     assert not app.exception and any("Import status unavailable" in t.value for t in app.caption)
     assert app.get("plotly_chart")
+
+
+@pytest.mark.parametrize("size", [1, 6])
+def test_one_reference_day_has_a_visible_median_and_range_even_if_the_reading_matches(size):
+    days = pd.date_range(end="2027-01-01", periods=6, name="day")
+    values = pd.Series([420, 430, 440, 450, 460, 440], index=days)
+    fig = _history_chart(values.tail(size), "Time asleep", None, ("", ""), rolling_reference(values))
+    band = next(trace for trace in fig.data if trace.error_y.visible)
+    assert list(pd.to_datetime(band.x)) == [days[-1]]
+    assert band.mode == "markers" and band.marker.symbol == "line-ew"
+    assert band.marker.size > fig.data[-1].marker.size
+    assert band.y[0] == pytest.approx(440 / 60)
+    assert band.error_y.array[0] == pytest.approx(10 / 60)
+    assert band.error_y.arrayminus[0] == pytest.approx(10 / 60)
+    assert not any(t.fill == "toself" for t in fig.data)
+
+
+def test_isolated_reference_never_bridges_a_gap_or_symmetrizes_the_quartiles():
+    dates = pd.date_range("2026-12-28", periods=7)
+    values = pd.Series(48.0, index=dates)
+    ref = pd.DataFrame({"median": 44, "lower": 35, "upper": 49, "count": 6}, index=dates, dtype=float)
+    ref.iloc[[1, 3, 4]] = float("nan")
+    fig = _history_chart(values, "HRV", None, ("", ""), ref)
+    bars = [t for t in fig.data if t.error_y.visible]
+    assert [date for trace in bars for date in pd.to_datetime(trace.x)] == list(dates[[0, 2]])
+    for trace in bars:
+        assert trace.error_y.symmetric is False
+        assert set(trace.error_y.array) == {5}
+        assert set(trace.error_y.arrayminus) == {9}
+    assert [set(pd.to_datetime(t.x)) for t in fig.data if t.fill == "toself"] == [set(dates[-2:])]
+
+
+@pytest.mark.parametrize("view", ["Personal range", "Weekends", "Workouts"])
+def test_trailing_gaps_count_in_the_selected_period_but_not_the_latest_night_or_download(connected, view):
+    app, provider = connected
+    app.run()
+    start, end = app.session_state["start_date"], app.session_state["end_date"]
+    dates = pd.date_range(start, end, name="day")
+    chosen = dates[:8]
+    provider.sleep_duration_breakdown.return_value = pd.DataFrame({"day": chosen, "total_sleep": 25200})
+    provider.sleep_hrv_trend.return_value = pd.DataFrame()
+    provider.activity_trend.return_value = pd.DataFrame({"day": dates, "steps": 0})
+    provider.workouts.return_value = pd.DataFrame()
+    app.segmented_control(key="night_comparison").set_value(view).run()
+    assert not app.exception
+    assert app.subheader[0].value == f"Latest night · {chosen[-1]:%b %d, %Y}"
+    assert app.dataframe[0].value.day.tolist() == list(chosen.date[::-1])
+    if view == "Personal range":
+        assert any(
+            f"Before {chosen[-1]:%b %d} · Median" in m.value and "across 7 nights" in m.value for m in app.markdown
+        )
+    count = 7 if view == "Workouts" else 8
+    assert any(f"{count} of {len(dates)} days included" in c.value for c in app.caption)
+
+
+def test_a_single_measurement_does_not_shorten_the_calendar():
+    days = pd.date_range("2026-12-20", "2027-01-05", name="day")
+    values = pd.Series(float("nan"), index=days)
+    values.iloc[7] = 62
+    fig = _history_chart(values, "HRV", None, ("", ""))
+    axis = fig.layout.xaxis
+    assert axis.ticktext == ("2026-12-27",)
+    assert pd.Timestamp(axis.range[0]) < days[0] and pd.Timestamp(axis.range[1]) > days[-1]
+    assert list(pd.to_datetime(fig.data[0].x)) == list(days)
+    assert list(pd.to_datetime(fig.data[-1].x)) == [days[7]]
+
+
+@pytest.mark.parametrize(
+    ("label", "method", "field", "column"),
+    [
+        ("Lowest heart rate", "sleep_resting_hr_trend", "hr", "lowest_hr_bpm"),
+        ("Breathing rate", "sleep_breathing_trend", "breath", "breaths_per_minute"),
+    ],
+)
+@pytest.mark.parametrize("partial", [True, False])
+def test_optional_sleep_measure_can_be_the_only_record_for_a_night(connected, label, method, field, column, partial):
+    app, provider = connected
+    dates = provider.sleep_duration_breakdown.return_value.day.iloc[-7:].tolist()
+    provider.sleep_duration_breakdown.return_value = pd.DataFrame(
+        {"day": dates, "total_sleep": [25200] * 4 + [None, 25200, None] if partial else [None] * 7}
+    )
+    provider.sleep_hrv_trend.return_value = pd.DataFrame()
+    getattr(provider, method).return_value = pd.DataFrame({"day": dates, field: [11, 12, 13, 14, 15, 16, 17]})
+    app.run()
+    assert not app.exception
+    assert app.subheader[0].value == f"Latest night · {dates[-1]:%b %d, %Y}"
+    app.selectbox(key="night_measure").set_value(label).run()
+    assert not app.exception
+    assert any("across 6 nights" in m.value for m in app.markdown)
+    daily = app.dataframe[0].value
+    assert daily[column].tolist() == list(range(17, 10, -1))
+    assert pd.isna(daily.sleep_minutes.iloc[0])
+    assert daily.day.iloc[0] == dates[-1].date()
+
+
+def test_one_night_per_group_is_singular():
+    values = pd.Series([450, 455, None], index=DAYS[:3])
+    group = pd.Series([1, 0, 0], index=values.index)
+    assert "Weekend · 1 night. Weekday · 1 night." in _group_summary(
+        values, group, ("Weekend", "Weekday"), "Time asleep"
+    )
+
+
+def test_the_first_night_in_january_does_not_leave_a_chart_labelled_only_with_the_previous_year():
+    days = pd.date_range(end="2027-01-01", periods=31)
+    axis = _history_chart(pd.Series(43, index=days), "HRV", None, ("", "")).layout.xaxis
+    assert axis.ticktext[-1] == "Jan 01<br>2027"
+    assert pd.Timestamp(axis.tickvals[-1]) == days[-1]

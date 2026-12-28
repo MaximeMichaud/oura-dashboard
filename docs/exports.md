@@ -71,15 +71,21 @@ and use the same filenames with the `oura-demo-` prefix in place of `oura-`.
 preceding 28 calendar days. Selecting **Last 7 days** still uses those 28 days for each comparison.
 A gap never pulls in an older date. At least five readings are needed. The shaded band covers the
 middle half of your previous readings, from the 25th to the 75th percentile. Values outside the
-band are common. A missing reading on the latest night stays missing.
+band are common. A short horizontal mark and vertical bar show the median and middle half
+when only one date has enough history. A missing reading on the latest night stays missing.
+The cards use the last main night in the selection. The chart and its coverage count extend
+through the selected end date even when the last few days have no readings.
 
 Choose **Measure** to include the lowest heart rate (bpm), breathing rate (breaths per minute)
-or temperature deviation (°C). Temperature comes from Readiness on the same Oura date.
+or temperature deviation (°C). Heart rate and breathing rate can appear on their own even
+if sleep duration is missing. Temperature comes from Readiness on the same Oura date and needs
+a matching sleep duration, deep sleep or HRV reading.
 The CSV includes the selected extra measure and only dates inside the selected period.
 
 **Workouts** pairs each main night with the previous Oura date. Multiple workouts still count as one day.
-Days with no logged workout need either a step count or an activity score to qualify. A recorded zero counts
-unless Oura reports at least 24 hours without the ring.
+Days with no logged workout need a step count or a positive activity score to qualify.
+Zero steps count. An activity score of zero is missing. If Oura reports at least 24 hours
+without the ring, neither reading qualifies that day.
 The first night in the range has no preceding day in that range. Missing activity data does not imply rest.
 
 **Weekends** uses the Oura date of each night, with Saturday and Sunday in one group and weekdays in the other.
@@ -333,7 +339,7 @@ Keep the original CSV if you want to reopen it in the dashboard.
 
 | Page | Contents |
 | --- | --- |
-| Home | Day, time asleep and deep sleep in minutes, HRV in milliseconds and the selected group flag when applicable. |
+| Home | Day, time asleep and deep sleep in minutes, HRV in milliseconds, plus the extra measure and the group flag when selected. |
 | Overview | Day, sleep score, readiness score and steps. A [printable comparison](#compare-two-periods) is available separately. |
 | Sleep | Daily score and seven contributor scores in points, [latency in seconds and minutes](#compare-time-to-fall-asleep), [sleep with naps](#count-naps-and-other-sleep), [schedule CSV](#read-your-sleep-schedule) and [calendar ICS](#add-your-nights-to-a-calendar). The JSON file includes the selected Oura day, its score and the main session summary, with duration fields in seconds. |
 | Readiness | Score and nine contributors in points, including fields absent on some days. |

@@ -600,6 +600,35 @@ test("a file session omits conflicting dates from nap totals but keeps main nigh
   assert.equal(await page.getByTestId("stException").count(), 0);
 });
 
+test("one date with a personal range has a visible median and three reachable comparisons on a phone", async (t) => {
+  const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ timezoneId: "America/Toronto", viewport: { width: 320, height: 820 } });
+  const main = page.getByTestId("stMain");
+  await page.goto(baseUrl);
+  await main.getByText("Open an Oura export (beta)", { exact: true }).click();
+  // Only January 1 has five prior readings. Its value coincides with the median.
+  const rows = [420, 430, 440, 450, 460, 440].map((minutes, i) => {
+    const day = new Date(Date.UTC(2025, 11, 27 + i)).toISOString().slice(0, 10);
+    return `${day};long_sleep;${minutes * 60}`;
+  });
+  await selectFiles(main, [file("sleepmodel.csv", ["day;type;total_sleep_duration", ...rows].join("\n"))]);
+  await main.getByText(/across 5 nights/).waitFor();
+  const comparison = main.getByRole("radiogroup", { name: "Compare", exact: true });
+  const plot = main.locator(".js-plotly-plot").first();
+  await plot.locator(".errorbar path").first().waitFor({ state: "attached" });
+  await page.evaluate(() => document.fonts.ready);
+  assert.equal(await comparison.getByRole("radio").count(), 3);
+  assert.ok(await comparison.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+  // An isolated quartile band must have visible height. A single polygon would be flat.
+  assert.ok(await plot.locator(".errorbar path").first().evaluate(el => el.getBoundingClientRect().height > 10));
+  await plot.locator(".xtick").filter({ hasText: "2026" }).first().waitFor();
+  await comparison.getByRole("radio", { name: "Weekends", exact: true }).click();
+  await main.getByText(/Weekend · 2 nights. Weekday · 4 nights/).waitFor();
+  await main.getByText(/6 of 31 days included/).waitFor();
+  assert.equal(await page.getByTestId("stException").count(), 0);
+});
+
 test("a score without a detailed night keeps the custom dates from home to Sleep and Overview", async (t) => {
   const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
   t.after(() => browser.close());

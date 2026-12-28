@@ -12,7 +12,7 @@ from data.personal import (
     baseline,
     extra_readings,
     group_medians,
-    night_readings,
+    night_calendar,
     rolling_reference,
     workout_groups,
 )
@@ -64,6 +64,10 @@ def _latest(nights: pd.DataFrame) -> None:
     st.html(
         """
         <style>
+        .st-key-night_comparison { width: 100%; container-type: inline-size; }
+        .st-key-night_comparison [role="radio"] {
+          padding-inline: clamp(.25rem, (100cqi - 14rem) / 6, 1rem);
+        }
         dl.oura-night {
           display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(5px,1.4vw,16px);
           padding:0 !important; margin:0; font-variant-numeric:tabular-nums;
@@ -105,12 +109,17 @@ def _history_chart(
     reference: pd.DataFrame | None = None,
 ) -> go.Figure:
     """Keep calendar gaps and use marker shape as well as color for the two groups."""
-    # A first export may contain only one night in the entire preset. Label that night
-    # itself unless a rolling reference from earlier days needs the rest of the axis.
+    # Label a sole reading directly, keeping empty dates on both sides of it.
+    ticks = values.index
     if values.count() == 1 and (reference is None or reference["median"].reindex(values.index).isna().all()):
-        values = values.dropna()
-        if group is not None:
-            group = group.reindex(values.index)
+        ticks = values.dropna().index
+    # Leave room for the end markers on a narrow screen. Keep the first January night
+    # identifiable even if all the evenly spaced tick positions fall in December.
+    padding = pd.Timedelta(days=max(0.5, len(values) * 0.05))
+    axis = calendar_ticks(ticks)
+    if axis["tickvals"][-1].year != ticks[-1].year:
+        axis["tickvals"] = axis["tickvals"][:-1].append(ticks[-1:])
+        axis["ticktext"][-1] = ticks[-1].strftime("%b %d<br>%Y")
     fig = go.Figure()
     scale = 60 if measure == "Time asleep" else 1
     y = values / scale
@@ -128,6 +137,28 @@ def _history_chart(
         # Separate polygons prevent Plotly from filling over breaks in the reference.
         has_range = ref["median"].notna()
         for _, segment in ref[has_range].groupby((~has_range).cumsum()):
+            if len(segment) == 1:
+                # A one-date polygon has zero width. The ends of this mark stay visible
+                # even when the measured value lands exactly on the median.
+                fig.add_scatter(
+                    x=segment.index,
+                    y=segment["median"] / scale,
+                    mode="markers",
+                    marker=dict(symbol="line-ew", size=12, line=dict(color="#26a999", width=3)),
+                    error_y=dict(
+                        type="data",
+                        symmetric=False,
+                        visible=True,
+                        array=(segment.upper - segment["median"]) / scale,
+                        arrayminus=(segment["median"] - segment.lower) / scale,
+                        color="rgba(46,174,157,0.45)",
+                        thickness=10,
+                        width=0,
+                    ),
+                    hoverinfo="skip",
+                    showlegend=False,
+                )
+                continue
             fig.add_scatter(
                 x=segment.index.append(segment.index[::-1]),
                 y=pd.concat([segment.upper, segment.lower.iloc[::-1]]) / scale,
@@ -177,7 +208,12 @@ def _history_chart(
         dragmode=False,
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        xaxis=dict(type="date", fixedrange=True, **calendar_ticks(values.index)),
+        xaxis=dict(
+            type="date",
+            fixedrange=True,
+            range=[values.index[0] - padding, values.index[-1] + padding],
+            **axis,
+        ),
         yaxis=dict(
             ticksuffix=" h" if scale == 60 else f" {_unit(measure)}", nticks=5, fixedrange=True, automargin=True
         ),
@@ -190,7 +226,7 @@ def _group_summary(values: pd.Series, group: pd.Series, labels: tuple[str, str],
     first, other, n, m = group_medians(values, group, digits)
     if first is None:
         return (
-            f"{labels[0]} · {n} nights. {labels[1]} · {m} nights. "
+            f"{labels[0]} · {n} night{'' if n == 1 else 's'}. {labels[1]} · {m} night{'' if m == 1 else 's'}. "
             f"Each group needs at least {MIN_NIGHTS} nights. Try a longer time range."
         )
     delta = round(first - other, digits)
@@ -243,9 +279,9 @@ def show_night_history(provider, start: date, end: date) -> None:
         st.warning("Could not load your sleep history. Check the connection, then try again here.")
         st.button("Try again", key="retry_sleep_history")
         return
-    history = night_readings(sleep, hrv, history_start, end)
+    history, recorded = night_calendar(sleep, hrv, history_start, end)
     nights = history.loc[pd.Timestamp(start) :]
-    if nights.empty:
+    if recorded.empty or recorded[-1] < pd.Timestamp(start):
         if st.session_state.get("provider_mode") == "export":
             st.info(
                 "No main sleep readings in this period. Choose a different date range or open a newer export. "
@@ -258,7 +294,8 @@ def show_night_history(provider, start: date, end: date) -> None:
             )
         return
 
-    _latest(history)
+    latest = recorded[-1]
+    _latest(history.loc[:latest])
     with st.container(border=True):
         st.subheader("Sleep patterns")
         left, right = st.columns([2, 1])
@@ -319,11 +356,11 @@ def show_night_history(provider, start: date, end: date) -> None:
             note = "Saturday and Sunday are weekends, using the Oura date assigned to the night."
 
         if group is None:
-            ref = baseline(series)
+            ref = baseline(series.loc[:latest])
             reference = rolling_reference(series)
             if len(ref) >= MIN_NIGHTS:
                 summary = (
-                    f"Before {nights.index[-1]:%b %d} · Median **{_value(ref.median(), measure)}** "
+                    f"Before {latest:%b %d} · Median **{_value(ref.median(), measure)}** "
                     f"across {len(ref)} nights · Middle half **{_value(ref.quantile(0.25), measure)}** "
                     f"to **{_value(ref.quantile(0.75), measure)}**"
                 )
@@ -331,6 +368,7 @@ def show_night_history(provider, start: date, end: date) -> None:
                 summary = f"The latest night needs {MIN_NIGHTS} previous readings within {BASELINE_DAYS} days."
             note = (
                 f"For each date, the dashed median and shaded middle half use only the preceding {BASELINE_DAYS} days. "
+                "A short green bar marks a single date with enough history. "
                 f"At least {MIN_NIGHTS} readings are needed. Gaps indicate missing readings."
             )
         else:
@@ -345,8 +383,8 @@ def show_night_history(provider, start: date, end: date) -> None:
             )
         else:
             chart_area.info("No matching readings in this period.")
-        if group is not None:
-            chart_area.caption(f"● {labels[0]} · ◆ {labels[1]} · {values.count()} of {len(values)} days included")
+        key = f"● {labels[0]} · ◆ {labels[1]} · " if group is not None else ""
+        chart_area.caption(f"{key}{values.count()} of {len(values)} day{'' if len(values) == 1 else 's'} included")
         if note:
             chart_area.caption(note)
         # Prepare the CSV on open, after any pending changes to the chart controls.

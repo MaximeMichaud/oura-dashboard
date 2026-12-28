@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Keep days without readings visible through the end of the selected period on Home. Show a one-day personal range and keep main nights with only heart or breathing rate when that measure is selected.
 * Leave gaps for negative heart rate and HRV samples in Sleep. Explain why the nightly low can differ from the chart.
 * Pick up end dates added to older multi-day tags by checking the configured tag history once a day.
 * Keep successful imports current after a time zone change, even if the new local date is earlier.
