@@ -35,25 +35,21 @@ package-lock.json
 coverage.xml
 htmlcov/
 
-# Personal data
+# Oura and Apple Health exports can be renamed, localized or numbered on download.
+*.[cC][sS][vV]
+*.[zZ][iI][pP]
+*.[xX][mM][lL]
 sleep_data.json
-oura-*.csv
 oura-*.ics
 oura-*.html
 oura-*.png
-oura-*.zip
 App Data/
-sleepmodel.csv
 apple_health_export/
-export.zip
-export.xml
-export_cda.xml
 oura-exports/
 oura-*-night-*.json
 oura-night-*.json
 oura-spo2*.json
 oura-demo-spo2*.json
-sleep-comparison-template.csv
 *.shortcut
 
 # Working notes / analysis (not part of the project)

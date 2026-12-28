@@ -1,0 +1,100 @@
+"""Check Git and Docker's handling of example personal files in isolated folders."""
+
+import os
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+PERSONAL = (
+    ".env",
+    "sleepmodel.csv",
+    "dailysleep.csv",
+    "dailyactivity.csv",
+    "dailyreadiness.csv",
+    "workout.csv",
+    "App Data/SLEEPMODEL.CSV",
+    "sleepmodel (1).csv",
+    "Export (1).ZIP",
+    "export (2).xml",
+    "apple_health_export/exportar.xml",
+    "oura-sleep-details (1).png",
+    "oura-sleep-2026.html",
+    "oura-spo2 (1).json",
+)
+APP_FILES = {
+    "streamlit": (
+        "requirements.txt",
+        "app.py",
+        "oura_local.py",
+        ".streamlit/config.toml",
+        "components/chart.py",
+        "data/reader.py",
+        "pages/2_Sleep.py",
+        "year/index.html",
+        "year/preview.png",
+        "year/.nojekyll",
+    ),
+    "ingestion": ("requirements.txt", "oura_ingest/cli.py", "oura_ingest/endpoints/sleep.py"),
+}
+
+
+def check_git(folder):
+    shutil.copyfile(ROOT / ".gitignore", folder / ".gitignore")
+    subprocess.run(["git", "init", "--quiet", "--template="], cwd=folder, check=True)
+    public = [".env.example", "docs/images/sleep-year.png", "streamlit/year/index.html"]
+    expected = {*PERSONAL, *("downloads/" + name for name in PERSONAL)}
+    result = subprocess.run(
+        ["git", "-c", f"core.excludesfile={os.devnull}", "check-ignore", "--stdin", "-z"],
+        input="\0".join([*sorted(expected), *public]) + "\0",
+        text=True,
+        cwd=folder,
+        capture_output=True,
+        check=True,
+    )
+    ignored = set(result.stdout.rstrip("\0").split("\0"))
+    assert ignored == expected, f"Unexpected Git exclusions: {ignored ^ expected}"
+
+
+def check_build(folder, service, expected):
+    context = folder / service
+    output = folder / (service + "-files")
+    context.mkdir()
+    shutil.copyfile(ROOT / service / ".dockerignore", context / ".dockerignore")
+    # A synthetic context lets us inspect exactly what COPY can see without reading
+    # any untracked files or building an image that might contain private data.
+    paths = [*expected, *PERSONAL, "unrelated.txt", "cache/data.bin"]
+    for directory in {Path(path).parent for path in expected}:
+        paths.extend(directory / name for name in PERSONAL)
+    for name in paths:
+        path = context / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("fixture\n")
+    subprocess.run(
+        [
+            "docker",
+            "buildx",
+            "build",
+            "--network",
+            "none",
+            "--output",
+            f"type=local,dest={output}",
+            "--file",
+            "-",
+            str(context),
+        ],
+        input="FROM scratch\nCOPY . /\n",
+        text=True,
+        check=True,
+    )
+    copied = {path.relative_to(output).as_posix() for path in output.rglob("*") if path.is_file()}
+    assert copied == set(expected), f"Unexpected build inputs for {service}: {copied ^ set(expected)}"
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as tmp:
+        check_git(Path(tmp))
+        for service, expected in APP_FILES.items():
+            check_build(Path(tmp), service, expected)
+    print("Git exclusions and Docker build inputs verified with synthetic files.")

@@ -287,6 +287,9 @@ jobs:
               assert services[service]["image"] == f"ghcr.io/maximemichaud/oura-dashboard/{service}:sha-test"
           '
 
+      - name: Check Git and Docker exclusions with synthetic exports
+        run: python3 scripts/validate-build-inputs.py
+
       - name: Build all images
         run: |
           DOCKER_BUILDKIT=1 docker compose --profile ingestion build \

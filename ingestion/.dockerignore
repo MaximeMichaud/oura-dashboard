@@ -1,9 +1,5 @@
-__pycache__
-*.pyc
-*.pyo
-.pytest_cache
-.mypy_cache
-.ruff_cache
-*.egg-info
-dist/
-build/
+# Only the importer and its requirements belong in the build context.
+**
+!requirements.txt
+!oura_ingest/*.py
+!oura_ingest/endpoints/*.py

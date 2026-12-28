@@ -9,6 +9,13 @@ actual result and the version or commit in your [issue](https://github.com/Maxim
 Use synthetic examples for missing days, naps or a time change. Keep your real measurements, exports,
 logs containing identifiers, OAuth callback URLs and `.env` out of issues and pull requests.
 
+Keep exports outside the checkout. Git ignores new CSV, XML and ZIP files, including
+renamed downloads. It still tracks files added earlier. Use invented data in tests.
+
+When you add a runtime file, check the service's `.dockerignore`. Run
+`python3 scripts/validate-build-inputs.py` to check Git and Docker Buildx with
+synthetic files in a temporary directory.
+
 ## Make a change
 
 * For a new daily metric, check the [API mapping](docs/operations.md#api-endpoints) and the three

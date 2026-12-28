@@ -1,0 +1,12 @@
+# Keep personal exports, caches and local settings out of the build context.
+**
+!requirements.txt
+!app.py
+!oura_local.py
+!.streamlit/config.toml
+!components/*.py
+!data/*.py
+!pages/*.py
+!year/index.html
+!year/preview.png
+!year/.nojekyll

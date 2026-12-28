@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Limit Docker build inputs to application files. Git now ignores new CSV, ZIP and XML files, including renamed downloads.
 * Give the optional calendar poster a distinct filename, `oura-sleep-details.png`, to help you choose the right image to share.
 * In Grafana, date the Activity cards, preserve empty days between bars and keep each heart rate dot tied to its own time and source.
 * Show individual battery readings in Streamlit and Grafana. Include UTC offsets in the Grafana charging table when the clock repeats an hour.
