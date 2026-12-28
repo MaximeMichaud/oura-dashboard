@@ -35,7 +35,6 @@ const allowedEmptyPanels = new Set([
 
 const systemChrome = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || "/opt/google/chrome/chrome";
 const panelError = /Query error|Panel plugin not found|An unexpected error|Data outside time range/i;
-let browser;
 let failures = 0;
 
 function hasReadings(frame) {
@@ -262,13 +261,14 @@ async function captureScrollableDashboard(page, screenshotPath) {
   return [...clippedTitles];
 }
 
-try {
-  for (const uid of uids) {
+async function validateDashboard(uid) {
+  let browser;
+  try {
     const response = await fetch(`${baseUrl}/api/dashboards/uid/${uid}`);
     if (!response.ok) {
       console.error(`${uid}: dashboard API returned ${response.status}`);
       failures += 1;
-      continue;
+      return;
     }
     const payload = await response.json();
     const panels = payload.dashboard.panels.filter((panel) => panel.type !== "row");
@@ -338,14 +338,27 @@ try {
       await context.close();
     }
     console.log(`${uid}: captured ${panels.length} panels and full dashboards at desktop and mobile sizes`);
-    await browser.close();
-    browser = undefined;
-  }
-} finally {
-  if (browser) {
-    await browser.close();
+  } finally {
+    await browser?.close();
   }
 }
+
+// CI renders over 200 panels in its own seeded stack. Keep a live dashboard
+// sequential and give each concurrent check its own browser and output folder.
+const remaining = [...new Set(uids)];
+async function runChecks() {
+  while (remaining.length) {
+    const uid = remaining.shift();
+    try {
+      await validateDashboard(uid);
+    } catch (error) {
+      failures += 1;
+      console.error(uid, error);
+    }
+  }
+}
+
+await Promise.all(Array.from({ length: seeded ? 2 : 1 }, runChecks));
 
 if (failures) {
   console.error(`Dashboard validation failed with ${failures} issue(s).`);

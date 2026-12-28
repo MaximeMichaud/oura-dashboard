@@ -463,7 +463,9 @@ jobs:
           TMPDIR="$RUNNER_TEMP/oura-postgres" node scripts/validate-streamlit.mjs
 
       - name: Validate every Grafana dashboard and check each panel for sample data
-        run: node scripts/validate-dashboards.mjs --seeded
+        run: |
+          node --test scripts/grafana-validator.test.mjs
+          node scripts/validate-dashboards.mjs --seeded
 
       - name: Check that a fresh Grafana volume needs no plugin downloads
         run: |

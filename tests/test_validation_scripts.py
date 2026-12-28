@@ -31,7 +31,7 @@ def test_grafana_validator_covers_all_dashboards_and_runtime_errors():
     assert "window.scrollTo" in source
     assert "dashboard-${viewportName}.png" in source
     assert "browser = await chromium.launch" in source
-    assert "browser = undefined" in source
+    assert "await browser?.close()" in source
 
 
 def test_ci_seed_covers_every_dashboard_data_family():
