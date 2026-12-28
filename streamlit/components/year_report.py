@@ -4,7 +4,15 @@ from __future__ import annotations
 
 from uuid import uuid4
 
-from data.year_report import YearNotes, YearPageError, daily_coverage, load_year, recorded_years, render_year
+from data.year_report import (
+    YearNotes,
+    YearPageError,
+    daily_coverage,
+    load_year,
+    recorded_years,
+    render_year,
+    stage_coverage,
+)
 
 import streamlit as st
 from components.sidebar import _today_in_timezone
@@ -56,9 +64,12 @@ def show_sleep_year(provider, timezone: str) -> None:
             year = st.selectbox("Year", years, key="sleep_year_choice", width=160)
             include_previous = st.toggle("Include previous year", key="sleep_year_previous")
             daily = st.toggle("Include scores and previous-day steps", key="sleep_year_daily")
+            stages = st.toggle("Include light and REM sleep", key="sleep_year_stages")
             notes = YearNotes()
             with st.spinner(f"Loading your nights from {year}..."):
-                nights = load_year(provider, year, today, timezone, daily=daily, previous=include_previous, notes=notes)
+                nights = load_year(
+                    provider, year, today, timezone, daily=daily, previous=include_previous, stages=stages, notes=notes
+                )
             for message in notes.messages():
                 st.caption(message)
             if not nights:
@@ -67,7 +78,7 @@ def show_sleep_year(provider, timezone: str) -> None:
             previous = sum(n["day"] < f"{year}-01-01" for n in nights)
             if include_previous and not previous:
                 st.info(f"No measured main night in {year - 1}. The file only includes {year}.")
-            _download(year, nights, previous, so_far=year == today.year, daily=daily, notes=notes)
+            _download(year, nights, previous, so_far=year == today.year, daily=daily, stages=stages, notes=notes)
         except YearPageError:
             st.warning("This installation is missing a working sleep year page. Update or rebuild the dashboard.")
         except Exception:
@@ -79,12 +90,15 @@ def _count(nights: int) -> str:
     return f"{nights} main night{'' if nights == 1 else 's'}"
 
 
-def _download(year: int, nights: list[dict], previous: int, *, so_far: bool, daily: bool, notes: YearNotes) -> None:
+def _download(
+    year: int, nights: list[dict], previous: int, *, so_far: bool, daily: bool, stages: bool, notes: YearNotes
+) -> None:
     # An unknown source counts as synthetic, so test data never passes for a personal year.
     demo = st.session_state.get("provider_mode") not in {"postgresql", "api", "export"}
     count = f"{_count(len(nights) - previous)} in {year}{' so far' if so_far else ''}"
     plural = scope = included = ""
     extra = ", plus its sleep score, readiness score and the steps of the day before when available" if daily else ""
+    sleep_stages = "deep, light and REM sleep" if stages else "deep sleep"
     period = str(year)
     if previous:
         count += f" and {_count(previous)} in {year - 1}"
@@ -94,6 +108,8 @@ def _download(year: int, nights: list[dict], previous: int, *, so_far: bool, dai
     st.markdown(f"**{count}** · {included}Naps are not included.")
     if daily:
         st.caption(f"Nights with daily values · {daily_coverage(nights)}")
+    if stages:
+        st.caption(f"Nights with stage durations · {stage_coverage(nights)}")
     _save_button(
         f"Download {'demo' if demo else 'your'} sleep year{plural}",
         data=render_year(nights, demo=demo, notes=notes),
@@ -102,6 +118,6 @@ def _download(year: int, nights: list[dict], previous: int, *, so_far: bool, dai
     st.caption(
         f"Synthetic data{scope}. The file is marked as a demo."
         if demo
-        else f"Contains private health data{scope}. Each night includes sleep duration, deep sleep, "
+        else f"Contains private health data{scope}. Each night includes sleep duration, {sleep_stages}, "
         f"HRV, lowest heart rate, bedtime and wake-up time{extra}. Keep the file private."
     )

@@ -737,7 +737,11 @@ test("reopening the sleep year panel keeps the download in sync with the visible
   await page.goto(baseUrl);
   await main.getByText("Open an Oura export (beta)", { exact: true }).click();
   await selectFiles(main, [
-    file("sleepmodel.csv", "day;type;total_sleep_duration\n2025-12-31;long_sleep;25200\n2026-01-01;long_sleep;27000"),
+    file("sleepmodel.csv", [
+      "day;type;total_sleep_duration;light_sleep_duration;rem_sleep_duration",
+      "2025-12-31;long_sleep;25200;14401;7199",
+      "2026-01-01;long_sleep;27000;;0",
+    ].join("\n")),
     file("dailysleep.csv", "day;score\n2025-12-31;72\n2026-01-01;84"),
   ]);
   const reportRequests = [];
@@ -759,7 +763,7 @@ test("reopening the sleep year panel keeps the download in sync with the visible
     await page.locator('[data-testid="stApp"][data-test-script-state="notRunning"]').waitFor();
     await open();
   };
-  const checkFile = async (name, nights) => {
+  const checkFile = async (name, nights, stages) => {
     const pending = page.waitForEvent("download");
     await button.click();
     hold = false;
@@ -770,17 +774,30 @@ test("reopening the sleep year panel keeps the download in sync with the visible
     const html = await text(await download.createReadStream());
     const payload = JSON.parse(Buffer.from(html.match(/<template id="oura-year-data">([^<]+)/)[1], "base64"));
     assert.deepEqual(payload.nights.map(n => [n.day, n.sleepScore ?? null]), nights);
+    if (stages) assert.deepEqual(payload.nights.map(n => [n.light, n.rem]), stages);
+    else assert.ok(payload.nights.every(n => !("light" in n) && !("rem" in n)));
   };
   await open();
   await previous.click();
   await waitForExpandedContent(main.getByText(/Both years are in the file/));
   await scores.click();
   await waitForExpandedContent(main.getByText(/Sleep scores: 2/));
-  await checkFile("oura-sleep-year-2025-2026.html", [["2025-12-31", 72], ["2026-01-01", 84]]);
+  const both = [["2025-12-31", 72], ["2026-01-01", 84]];
+  const stageOption = main.getByText("Include light and REM sleep", { exact: true });
+  await checkFile("oura-sleep-year-2025-2026.html", both);
+  await stageOption.click();
+  await waitForExpandedContent(main.getByText(/Light sleep: 1 · REM sleep: 2/));
+  await checkFile("oura-sleep-year-2025-2026.html", both, [[14401, 7199], [null, 0]]);
+  hold = true;
+  await stageOption.click();
+  await checkFile("oura-sleep-year-2025-2026.html", both);
+  await stageOption.click();
+  await waitForExpandedContent(main.getByText(/Light sleep: 1 · REM sleep: 2/));
   await reopen();
   assert.equal(await year.inputValue(), "2026");
   assert.equal(await main.getByLabel("Include previous year", { exact: true }).isChecked(), false);
   assert.equal(await main.getByLabel("Include scores and previous-day steps", { exact: true }).isChecked(), false);
+  assert.equal(await main.getByLabel("Include light and REM sleep", { exact: true }).isChecked(), false);
   await checkFile("oura-sleep-year-2026.html", [["2026-01-01", null]]);
   await previous.click();
   await waitForExpandedContent(main.getByText(/Both years are in the file/));

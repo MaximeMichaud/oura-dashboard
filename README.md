@@ -70,8 +70,9 @@ on your device. Times can differ from the Oura app.
   menu with just that image. [File formats and privacy](docs/sleep-year.md#work-offline).
 
 Already running Streamlit? Open **Your sleep year** on the home page. Choose
-**Include previous year** to see both years in one file. The [terminal](docs/cli.md#save-your-sleep-year)
-can generate it with `./oura year --previous --daily`.
+**Include previous year** and **Include light and REM sleep** to compare sleep stages
+across two years. The [terminal](docs/cli.md#save-your-sleep-year) can generate the
+same file with `./oura year --previous --stages`.
 
 <details>
 <summary>See how wake-up time and sleep duration compare across 318 sample nights</summary>

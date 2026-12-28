@@ -30,7 +30,7 @@ function check(html, name) {
   assert.equal(payload.skipped, 0);
   const actual = payload.nights.map((night) => ({ steps: null, ...night }));
   assert.deepEqual(actual, expected);
-  console.log(name + " matches PostgreSQL on all 90 dates and nine measures.");
+  console.log(name + " matches PostgreSQL on all 90 dates and eleven measures.");
 }
 check(await readFile(terminal, "utf8"), "Terminal");
 
@@ -48,8 +48,8 @@ with zipfile.ZipFile(sys.stdout.buffer, "w", zipfile.ZIP_DEFLATED) as archive:
     def write(name, header, rows):
         lines = [';'.join(map(str, row)) for row in rows]
         archive.writestr("App Data/" + name + ".csv", "\\n".join([header, *lines]))
-    write("sleepmodel", "day;type;total_sleep_duration;deep_sleep_duration;average_hrv;lowest_heart_rate;bedtime_start;bedtime_end",
-          ((n["day"], "long_sleep", n["sleep"], n["deep"], n["hrv"], n["low"], n["bedtime_start"], n["bedtime_end"]) for n in reversed(nights)))
+    write("sleepmodel", "day;type;total_sleep_duration;deep_sleep_duration;light_sleep_duration;rem_sleep_duration;average_hrv;lowest_heart_rate;bedtime_start;bedtime_end",
+          ((n["day"], "long_sleep", n["sleep"], n["deep"], n["light"], n["rem"], n["hrv"], n["low"], n["bedtime_start"], n["bedtime_end"]) for n in reversed(nights)))
     write("dailysleep", "day;score", ((n["day"], n["sleepScore"]) for n in nights))
     write("dailyreadiness", "score;day", ((n["readiness"], n["day"]) for n in nights))
     write("dailyactivity", "day;steps", ((date.fromisoformat(n["day"]) - timedelta(days=1), n["steps"]) for n in nights if n["steps"] is not None))
@@ -78,6 +78,8 @@ async function checkDownloads(browser) {
   await waitForExpandedContent(main.getByText(twoYears ? /Both years are in the file/ : /The file only includes/));
   await main.getByText("Include scores and previous-day steps", { exact: true }).click();
   await waitForExpandedContent(main.getByText(/Nights with daily values/));
+  await main.getByText("Include light and REM sleep", { exact: true }).click();
+  await waitForExpandedContent(main.getByText(/Light sleep: 90 · REM sleep: 90/));
   check(await download(ui, button), "Streamlit");
   await ui.close();
 

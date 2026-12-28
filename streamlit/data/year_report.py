@@ -23,11 +23,12 @@ MARKER = "<!--OURA_YEAR_DATA-->"
 FIRST_RING_YEAR = 2015
 _HISTORY_START = date(2000, 1, 1)
 
-_COLUMNS = ("day", "total_sleep", "deep", "hrv", "hr", "bedtime_start", "bedtime_end", "recorded_start")
+_COLUMNS = ("day", "total_sleep", "deep", "hrv", "hr", "bedtime_start", "bedtime_end", "recorded_start", "light", "rem")
 # The same view and columns as the Sleep page, in one statement.
 _NIGHTS = """
     SELECT day, total_sleep, deep_sleep / 3600.0 AS deep, average_hrv AS hrv, lowest_heart_rate AS hr,
-           bedtime_start, bedtime_end, COALESCE(heart_rate->>'timestamp', hrv->>'timestamp') AS recorded_start
+           bedtime_start, bedtime_end, COALESCE(heart_rate->>'timestamp', hrv->>'timestamp') AS recorded_start,
+           light_sleep / 3600.0 AS light, rem_sleep / 3600.0 AS rem
     FROM sleep_primary
     WHERE day >= %(start)s AND day <= %(end)s
     ORDER BY day
@@ -91,6 +92,7 @@ def load_year(
     *,
     daily: bool = False,
     previous: bool = False,
+    stages: bool = False,
     notes: YearNotes | None = None,
 ) -> list[dict]:
     """Each year's four sleep views use one cached API download. Other collections are opt-in."""
@@ -121,7 +123,7 @@ def load_year(
     def read_daily(start, end):
         return provider.scores_trend(start, end), provider.activity_trend(start, end)
 
-    return _report(year, today, timezone, read_sleep, read_daily if daily else None, previous, notes)
+    return _report(year, today, timezone, read_sleep, read_daily if daily else None, previous, stages, notes)
 
 
 def query_year(
@@ -132,6 +134,7 @@ def query_year(
     *,
     daily: bool = False,
     previous: bool = False,
+    stages: bool = False,
     notes: YearNotes | None = None,
 ) -> tuple[int | None, list[dict]]:
     """Read the same report in one transaction, starting with the latest measured year by default."""
@@ -152,10 +155,10 @@ def query_year(
         frame = _read_frame(cursor, _DAILY, _DAILY_COLUMNS, start, end)
         return frame, frame
 
-    return year, _report(year, today, timezone, read_sleep, read_daily if daily else None, previous, notes)
+    return year, _report(year, today, timezone, read_sleep, read_daily if daily else None, previous, stages, notes)
 
 
-def _report(year, today, timezone, read_sleep, read_daily, previous, notes):
+def _report(year, today, timezone, read_sleep, read_daily, previous, stages, notes):
     notes = notes if notes is not None else YearNotes()
     periods = []
     schedules = []
@@ -163,7 +166,7 @@ def _report(year, today, timezone, read_sleep, read_daily, previous, notes):
     for selected in (year, year - 1) if previous and year > _HISTORY_START.year else (year,):
         start, end = date(selected, 1, 1), min(date(selected, 12, 31), today)
         sleep, variability, heart_rate, schedule = read_sleep(start, end)
-        frame = _measurements(sleep, variability, heart_rate, start, end, notes)
+        frame = _measurements(sleep, variability, heart_rate, start, end, stages, notes)
         if frame.empty:
             break
         # Steps on December 31 belong beside the night of January 1.
@@ -232,7 +235,7 @@ def _report_clocks(schedule, timezone):
     return pd.concat([paired[fields], partial], ignore_index=True).set_index("day")
 
 
-def _measurements(sleep, variability, heart_rate, start, end, notes):
+def _measurements(sleep, variability, heart_rate, start, end, stages, notes):
     """A damaged duration must not make the other nights unreadable in the offline viewer."""
     history = night_readings(sleep, variability, start, end)
     seconds = (history["sleep_minutes"] * 60).round()
@@ -246,6 +249,14 @@ def _measurements(sleep, variability, heart_rate, start, end, notes):
             "low": low.where(low <= 300),
         }
     )
+    if stages:
+        # The Sleep charts use hours. Recover the recorded seconds for this
+        # same main sleep, preserving a real zero and leaving unknowns blank.
+        by_day = _daily_index(sleep)
+        for key in ("light", "rem"):
+            hours = _numbers(by_day, key)
+            duration = _undisputed((hours.where(hours >= 0) * 3600).round()).reindex(nights.index)
+            nights[key] = duration.where(duration <= seconds)
     notes.skipped += int((seconds > 86400).sum())
     return nights.loc[seconds.between(1, 86400)]
 
@@ -305,8 +316,16 @@ def _whole(frame: pd.DataFrame, name: str, low: int, high: float = inf) -> pd.Se
 
 def daily_coverage(nights: list[dict]) -> str:
     """Count the nights that have each daily value, so an absent collection is visible before sharing."""
-    counts = {name: sum(night.get(name) is not None for night in nights) for name in _DAILY_LABELS}
-    return " · ".join(f"{label}: {counts[name]}" for name, label in _DAILY_LABELS.items())
+    return _coverage(nights, _DAILY_LABELS)
+
+
+def stage_coverage(nights: list[dict]) -> str:
+    return _coverage(nights, {"light": "Light sleep", "rem": "REM sleep"})
+
+
+def _coverage(nights, labels):
+    counts = {name: sum(night.get(name) is not None for night in nights) for name in labels}
+    return " · ".join(f"{label}: {counts[name]}" for name, label in labels.items())
 
 
 def render_year(nights: list[dict], *, demo: bool, notes: YearNotes | None = None) -> str:

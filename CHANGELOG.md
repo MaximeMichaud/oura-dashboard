@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Choose **Include light and REM sleep** in Streamlit or run `./oura year --stages` to add stage durations to a private report. You can see how many nights have each reading before saving.
+
 * Download the sleep year with the options selected at the click, even just after removing a year or the scores. Streamlit no longer gives the browser a cacheable link to the report.
 
 * [Check the sleep stages for one night](docs/sleep-year.md#check-one-night) or compare a stage across the year. Open your Oura ZIP or Apple Health export and save the recorded durations as XLSX or CSV.

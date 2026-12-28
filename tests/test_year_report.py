@@ -208,6 +208,10 @@ class Cursor:
             utc(night["bedtime_start"]),
             utc(night["bedtime_end"]),
             night["bedtime_start"],
+            *(
+                night[key] / 3600 if night.get(key) is not None else None
+                for key in ("light_sleep_duration", "rem_sleep_duration")
+            ),
         )
 
     def fetchone(self):
@@ -236,6 +240,33 @@ def test_every_source_gives_the_same_main_nights_of_the_calendar_year(source):
     assert nights == EXPECTED
     assert all(list(night) == FIELDS for night in nights)
     assert all(type(night[name]) is int for night in nights for name in ("sleep", "deep", "low", "bed") if night[name])
+
+
+STAGE_NIGHTS = (
+    _night("2024-12-30", light_sleep_duration=None, rem_sleep_duration=0),
+    _night("2024-12-31", light_sleep_duration=14401, rem_sleep_duration=7199),
+    _night("2025-01-01", light_sleep_duration=25201, rem_sleep_duration=4050),
+)
+
+
+@pytest.mark.parametrize("source", ["api", "export", "terminal"])
+def test_optional_stages_preserve_each_date_zeros_and_gaps(source):
+    def read(stages):
+        if source == "terminal":
+            return query_year(Cursor(*STAGE_NIGHTS), 2025, TODAY, ZONE, previous=True, stages=stages)[1]
+        records = [*STAGE_NIGHTS, _night("2024-12-31", sleep=8000, light_sleep_duration=6000, rem_sleep_duration=1)]
+        provider = (_api if source == "api" else _export)(*records)
+        return load_year(provider, 2025, TODAY, ZONE, previous=True, stages=stages)
+
+    plain = read(False)
+    assert all(list(night) == FIELDS for night in plain)
+    stages = read(True)
+    assert [(night["day"], night["light"], night["rem"]) for night in stages] == [
+        ("2024-12-30", None, 0),
+        ("2024-12-31", 14401, 7199),
+        ("2025-01-01", None, 4050),
+    ]
+    assert [{key: row[key] for key in FIELDS} for row in stages] == plain
 
 
 def test_live_connection_reads_the_year_once():
@@ -503,6 +534,15 @@ def terminal(monkeypatch):
     return start
 
 
+def test_terminal_prints_the_optional_stage_counts_without_reading_daily_data(terminal, capsys):
+    terminal(*STAGE_NIGHTS)
+    assert cli.main(["year", "--previous", "--stages", "2025"]) == 0
+    output = capsys.readouterr()
+    assert "Light sleep: 1 · REM sleep: 3" in output.err
+    assert "steps" not in output.err
+    assert [(n["light"], n["rem"]) for n in _payload(output.out)["nights"]] == [(None, 0), (14401, 7199), (None, 4050)]
+
+
 def test_terminal_writes_only_the_page_to_stdout(terminal, capsys):
     connection = terminal(*NIGHTS)
     assert cli.main(["year", "2024"]) == 0
@@ -763,17 +803,38 @@ def test_download_always_names_its_source(home, mode, source, label, prefix, not
     assert note in _section(app).caption[-1].value
 
 
+def test_streamlit_adds_stages_only_when_selected_without_reading_another_collection(home, monkeypatch):
+    monkeypatch.setattr(year_report, "_today_in_timezone", lambda zone: TODAY)
+    provider = _api(*STAGE_NIGHTS)
+    app, downloads = home(provider, "api")
+    app.toggle(key="sleep_year_previous").set_value(True).run()
+    plain = downloads[-1]
+    assert all(list(row) == FIELDS for row in _payload(plain[1]["data"])["nights"])
+    assert app.toggle(key="sleep_year_stages").value is False
+    reads = provider._fetch.call_count
+    app.toggle(key="sleep_year_stages").set_value(True).run()
+    assert not app.exception
+    assert any("Light sleep: 1 · REM sleep: 3" in line.value for line in _section(app).caption)
+    assert "light and REM sleep" in _section(app).caption[-1].value
+    nights = _payload(downloads[-1][1]["data"])["nights"]
+    assert [(n["light"], n["rem"]) for n in nights] == [(None, 0), (14401, 7199), (None, 4050)]
+    app.toggle(key="sleep_year_stages").set_value(False).run()
+    assert downloads[-1] == plain and provider._fetch.call_count == reads
+
+
 def test_only_clicking_save_sends_a_report_and_uses_the_submitted_options(home, monkeypatch):
     send = Mock()
     monkeypatch.setattr(year_report, "_send_file", send)
     app, _ = home(_export(*NIGHTS, *OTHERS), "export")
     app.toggle(key="sleep_year_previous").set_value(True).run()
     app.toggle(key="sleep_year_daily").set_value(True).run()
+    app.toggle(key="sleep_year_stages").set_value(True).run()
     send.assert_not_called()
 
-    # The last two changes and the save can arrive in the same Streamlit run.
+    # The last three changes and the save can arrive in the same Streamlit run.
     app.toggle(key="sleep_year_previous").set_value(False)
     app.toggle(key="sleep_year_daily").set_value(False)
+    app.toggle(key="sleep_year_stages").set_value(False)
     app.button(key="sleep_year_save").click().run()
     assert not app.exception
     send.assert_called_once()

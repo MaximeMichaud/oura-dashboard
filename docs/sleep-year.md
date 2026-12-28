@@ -382,7 +382,11 @@ The bar shows totals for that date. For the order of stages during the night, us
 
 On the Streamlit home page, expand **Your sleep year**, choose a year and optionally
 **Include previous year**. Turn on **Include scores and previous-day steps** for daily readings.
-Closing the panel resets both options and the year. Check the years and night counts
+Deep sleep is included by default. To compare [light and REM sleep](#check-one-night),
+choose **Include light and REM sleep**. The terminal offers the same choice with
+[`./oura year --stages`](cli.md#save-your-sleep-year).
+
+Closing the panel resets the year and options. Check the years and night counts
 above the download button before you save the file. Streamlit sends the selected report to
 your browser when you click **Download**. If your browser blocks it, allow downloads for
 your dashboard and click again. **Clear files** cannot delete copies you saved.

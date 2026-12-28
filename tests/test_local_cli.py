@@ -128,13 +128,18 @@ def test_invalid_input_never_connects(command, db, capsys):
 
 
 @pytest.mark.parametrize(
-    "command", ["year 2024 --previous --daily", "year --daily --previous 2024", "year --previous 2024 --daily"]
+    "command",
+    [
+        "year 2024 --previous --daily --stages",
+        "year --daily --stages --previous 2024",
+        "year --previous 2024 --stages --daily",
+    ],
 )
 def test_year_options_combine_in_any_order_and_start_off(command):
     args = cli.build_parser().parse_args(command.split())
-    assert (args.year, args.previous, args.daily) == (2024, True, True)
+    assert (args.year, args.previous, args.daily, args.stages) == (2024, True, True, True)
     args = cli.build_parser().parse_args(["year"])
-    assert (args.year, args.previous, args.daily) == (None, False, False)
+    assert (args.year, args.previous, args.daily, args.stages) == (None, False, False, False)
 
 
 def test_invalid_timezone_does_not_pick_other_dates(db, monkeypatch):

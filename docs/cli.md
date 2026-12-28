@@ -78,6 +78,14 @@ If that earlier year is empty, the report contains only the requested year and t
 prints a notice. A year must be four digits from 2000 through the current year.
 Choosing an empty year produces no HTML. Use a new filename to avoid overwriting a previous report.
 
+Deep sleep is included by default. Add `--stages` for [light and REM sleep](sleep-year.md#check-one-night).
+Each duration comes from the same main night. The terminal counts the nights with each stage,
+including a recorded zero. A missing duration stays blank.
+
+```bash
+./oura year --previous --stages > "$HOME/oura-exports/oura-sleep-stages.html"
+```
+
 To compare steps with the following night's sleep, include the daily readings explicitly.
 
 ```bash
@@ -86,7 +94,7 @@ To compare steps with the following night's sleep, include the daily readings ex
 
 `--daily` adds sleep and readiness scores from the night's Oura date and steps from the
 preceding calendar day. A January 1 night uses December 31 steps, even without `--previous`.
-The terminal prints how many nights have each reading. A missing value leaves a gap.
+You can combine `--daily` with `--stages`. The terminal counts the nights with each reading.
 [How the viewer handles daily readings](sleep-year.md#add-scores-and-steps).
 
 ## Save a private copy

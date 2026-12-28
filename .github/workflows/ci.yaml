@@ -419,7 +419,7 @@ jobs:
           set -euo pipefail
           ./oura status --strict --json | python3 -c 'import sys, json; assert json.load(sys.stdin)["status"] == "ok"'
           ./oura week --hrv-history --json > "$RUNNER_TEMP/week.json"
-          ./oura year --previous --daily > "$RUNNER_TEMP/oura-sleep-year.html"
+          ./oura year --previous --daily --stages > "$RUNNER_TEMP/oura-sleep-year.html"
           docker compose exec -T postgres psql -XqAt -v ON_ERROR_STOP=1 -U oura -d oura \
             < tests/fixtures/year-check.sql > "$RUNNER_TEMP/main-sleeps.json"
           printf '%s\n' overview activity | while IFS= read -r dataset; do

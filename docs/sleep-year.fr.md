@@ -417,7 +417,11 @@ En connexion directe, l’application vérifie l’année choisie. La liste peut
 Cochez **Include previous year** pour ajouter l’année précédente.
 Pour 2026, cette option ajoute uniquement 2025. Pour comparer 2026
 à 2024, ouvrez le ZIP d’origine dans le lecteur web. **Include scores and previous-day steps**
-ajoute les relevés quotidiens. Fermer le volet réinitialise l’année et les deux options.
+ajoute les relevés quotidiens. Le bilan contient déjà le sommeil profond.
+Cochez **Include light and REM sleep** pour ajouter les durées de sommeil léger et paradoxal.
+Vous verrez combien de nuits comportent chaque mesure.
+
+Fermer le volet réinitialise l’année et les options.
 Vérifiez les années et le nombre de nuits au-dessus du bouton de téléchargement.
 Streamlit envoie le bilan choisi au navigateur au clic sur **Download**. Si rien ne se passe,
 autorisez les téléchargements pour votre tableau de bord, puis réessayez. **Clear files**
@@ -428,7 +432,8 @@ ou inutilisable. Pour une même date, il conserve la plus longue durée valide. 
 fichiers importés étaient endommagées, l’avertissement reste dans la page enregistrée. Vérifiez
 les détails dans Streamlit. Une ligne sans date lisible ne peut être rattachée à une année.
 
-Le [terminal](cli.md#save-your-sleep-year) propose `./oura year --previous --daily`.
+Le [terminal](cli.md#save-your-sleep-year) propose `./oura year --previous --daily --stages`
+pour réunir les trois options.
 Lors d’un signalement, gardez vos fichiers et vos dates privées.
 
 ## Synchroniser ma bague

@@ -75,6 +75,9 @@ def build_parser() -> argparse.ArgumentParser:
                 action="store_true",
                 help="also include sleep scores, readiness scores and the steps of the day before each night",
             )
+            cmd.add_argument(
+                "--stages", action="store_true", help="also include recorded light and REM sleep durations"
+            )
             cmd.set_defaults(format="html")
             continue
         formats = ("table", "json")
@@ -185,11 +188,18 @@ def query(cursor, args, today: date, timezone: str) -> dict:
         output, count, comments = export_data(cursor, args.dataset, args.start, args.end, timezone, args.format)
         return {"output": output, "days": count, "comments": comments}
     if args.command == "year":
-        from data.year_report import YearNotes, YearPageError, daily_coverage, query_year, render_year
+        from data.year_report import YearNotes, YearPageError, daily_coverage, query_year, render_year, stage_coverage
 
         notes = YearNotes()
         year, nights = query_year(
-            cursor, args.year, today, timezone, daily=args.daily, previous=args.previous, notes=notes
+            cursor,
+            args.year,
+            today,
+            timezone,
+            daily=args.daily,
+            previous=args.previous,
+            stages=args.stages,
+            notes=notes,
         )
         previous = sum(n["day"] < f"{year}-01-01" for n in nights)
         demo = os.getenv("OURA_DEMO_ONLY") == "true"
@@ -207,6 +217,8 @@ def query(cursor, args, today: date, timezone: str) -> dict:
         }
         if args.daily:
             result["daily"] = daily_coverage(nights)
+        if args.stages:
+            result["stages"] = stage_coverage(nights)
         return result
 
     if args.command == "compare":
@@ -324,6 +336,8 @@ def display(args, result, today: date):
             scope = " from both years"
         elif args.previous:
             print(f"No measured main sleep in {year - 1}. The page only includes {year}.", file=sys.stderr)
+        if args.stages:
+            print(result["stages"], file=sys.stderr)
         if args.daily:
             print(result["daily"], file=sys.stderr)
             scope += ", with daily scores and previous-day steps"
