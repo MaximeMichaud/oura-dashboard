@@ -791,7 +791,7 @@ test("two watch exports cover both sides of New Year and clear together", async 
   await idle();
   assert.equal(await clear.count(), 0);
   await submit([annual(2026, "2026-01-02,412", "oura")]);
-  await main.getByText(/Apple Health and Oura cannot be combined/).waitFor();
+  await main.getByText(/Use the same source for all years/).waitFor();
   // The uploader gets a new key after an error. Verify the previous one is gone.
   await idle();
   assert.equal(await picker.count(), 1);
@@ -806,6 +806,10 @@ test("two watch exports cover both sides of New Year and clear together", async 
   await main.getByText("1 night on both devices · Median difference +14.5 min · 2 only on Oura").waitFor();
   await idle();
   assert.doesNotMatch(await main.innerText(), /Other device · Apple Health|watch-202[56]\.csv/);
+  await clear.click();
+  await submit([annual(2025, "2025-12-31,390", "manual"), annual(2026, "2026-01-02,400", "manual")]);
+  await main.getByText("Other device · Entered by hand · 2025, 2026", { exact: true }).waitFor();
+  await main.getByText("2 nights on both devices · Median difference +15 min · 1 only on Oura").waitFor();
   assert.equal(await page.getByTestId("stException").count(), 0);
 });
 
