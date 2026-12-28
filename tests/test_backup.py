@@ -401,10 +401,20 @@ def test_real_backup_during_an_import_restores_into_a_new_database(stack):
     assert "oauth_token_state" not in report
     assert not stack.restore_containers()
 
-    # The archive also restores next to the original with the documented options.
-    stack.restore_as(saved / "oura.dump", "oura_restored", "--no-owner", "--no-acl")
+    # Run the guide verbatim apart from the timestamp and the reader's chosen name.
+    guide = (ROOT / "docs/backup.md").read_text().split("## Restore into a new database", 1)[1]
+    example = guide.split("```bash\n", 1)[1].split("\n```", 1)[0].replace(f"oura-{STAMP}", saved.name)
+    stack.docker("compose", "exec", "-T", "postgres", "createdb", "-U", "ring_owner", "oura_restored")
+    # A name collision must stop the whole block before any archive content is written.
+    refused = subprocess.run(["bash", "-c", example], env=stack.env, text=True, capture_output=True)
+    assert refused.returncode != 0 and "POSTGRES_DB=" not in refused.stdout
+    assert stack.sql("SELECT to_regclass('public.sleep') IS NULL", "oura_restored") == "t"
+
+    example = example.replace("database=oura_restored", "database=my_history")
+    result = subprocess.run(["bash", "-c", example], env=stack.env, text=True, capture_output=True, check=True)
+    assert result.stdout.splitlines()[-1] == "POSTGRES_DB=my_history"
     counts = "SELECT (SELECT count(*) FROM sleep_primary), (SELECT count(*) FROM oauth_token_state)"
-    assert stack.sql(counts, "oura_restored") == "90|0"
+    assert stack.sql(counts, "my_history") == "90|0"
     assert stack.sql(counts) == "90|1"
 
 

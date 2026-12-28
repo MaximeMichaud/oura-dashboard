@@ -55,6 +55,7 @@ Find the container with `docker ps -a --filter name=oura-restore-check` and remo
 | Rotated Oura tokens, even encrypted | No |
 | Database roles and passwords | No, `make migrate` recreates the dashboards' read-only role |
 | Dashboards or users you created in Grafana | No |
+| Your original ZIP, files in `~/oura-exports`, spreadsheets and saved HTML reports | No |
 
 Keep a private copy of `.env` in a password manager or another protected place, away from the archive.
 The command never copies it. Docker Compose reads it to find your project, as it does for every other command.
@@ -67,17 +68,30 @@ to a shared disk or a cloud service. After a copy, compare the result of `sha256
 
 These steps create a second database next to the current one, so nothing is overwritten. They also work on a new
 machine once the repository and `.env` are in place and `docker compose up -d --wait postgres` has finished.
-Use the same PostgreSQL major version as the report, or a newer one. Replace the path with your archive.
+Use the same PostgreSQL major version as the report, or a newer one. In the block below, set
+`archive` to the path of your dump and `database` to an unused name. Run the whole block together.
 
 ```bash
-docker compose --profile ingestion stop --timeout 90 ingestion
-docker compose exec -T postgres sh -c 'createdb -U "$POSTGRES_USER" oura_restored'
-docker compose exec -T postgres sh -c 'pg_restore --exit-on-error --no-owner --no-acl -U "$POSTGRES_USER" -d oura_restored' \
-  < "$HOME/oura-backups/oura-20260102T030405Z/oura.dump"
+(
+  set -eu
+  archive="$HOME/oura-backups/oura-20260102T030405Z/oura.dump"
+  database=oura_restored
+  [ -s "$archive" ] || { echo "Check the archive path before restoring." >&2; exit 1; }
+  docker compose --profile ingestion stop --timeout 90 ingestion
+  docker compose exec -T postgres sh -c 'createdb -U "$POSTGRES_USER" -- "$1"' sh "$database"
+  docker compose exec -T postgres sh -c 'pg_restore --single-transaction --no-owner --no-acl -U "$POSTGRES_USER" -d "$1"' \
+    sh "$database" < "$archive"
+  printf 'POSTGRES_DB=%s\n' "$database"
+)
 ```
 
-If `createdb` says that the database exists, choose another name in both commands. Set `POSTGRES_DB=oura_restored`
-in `.env`, then recreate the services. The migration updates the schema and restores read-only access for both dashboards.
+**Wait for the final `POSTGRES_DB=...` line.** If the name is already in use, the block stops before
+restoring any rows. Choose a fresh name in `database` and run the block again. If the restore fails,
+keep your current `.env` and check the error before retrying.
+
+Copy the printed line into `.env`, replacing the existing `POSTGRES_DB` setting. For example, if you
+chose `database=my_history`, use `POSTGRES_DB=my_history`. Recreate the services below to use that
+database. The migration updates the schema and restores read-only access for both dashboards.
 If you enabled [Home Assistant](home-assistant.md#update-change-the-password-or-restore), the archive
 contains its view but excludes the login. Reapply the optional installation in the restored database.
 
@@ -87,7 +101,9 @@ make status
 ```
 
 Check your nights in both dashboards. To return to the previous database, put the old `POSTGRES_DB` value back and
-run the same command. If you created your own database roles, restore their grants separately.
+run the same commands. The restore skips grants. Reapply your own access rules, including any access
+that you gave `oura_grafana` to tables outside `public`. If a custom view depends on an older version of
+`sleep_primary`, see [What changes in the database](operations.md#what-changes-in-the-database).
 
 * With a **routine backup** from `make backup`, [authorize Oura](setup.md#authorize-oura) again with
   `make oauth-setup`. The refresh token in an older `.env` has usually been used already.

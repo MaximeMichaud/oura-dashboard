@@ -166,6 +166,10 @@ rebuilds the old `sleep_primary` materialized view once. If custom objects depen
 the schema transaction and lists the dependencies. Save their definitions and grants, remove only those
 custom objects, rerun the migration, then recreate them.
 
+The rebuilt view picks the longest measured `long_sleep` session on each Oura date. Sessions without a
+duration come last and the lowest ID breaks ties. On an older installation this can change which session
+supplies the displayed duration or HRV. All original sessions stay in the `sleep` table.
+
 Existing rows gain new measurements on their next sync. Use a [targeted backfill](#historical-backfills)
 for data older than the overlap.
 
