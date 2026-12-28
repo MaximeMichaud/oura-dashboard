@@ -47,8 +47,10 @@ export const sleepLogPicker = ({ el, node, put }) => {
   const groups = Object.entries(SleepLog.groups);
   const box = (id) => el("log-" + id);
 
+  let originalTitle;
   dialog.onclose = () => {
     if (dialog.open) return;
+    document.title = originalTitle;
     hold.disconnect();
     page.replaceChildren();
     preview.hidden = true;
@@ -223,6 +225,9 @@ export const sleepLogPicker = ({ el, node, put }) => {
       if (!print.disabled) window.print();
     };
     showMonth(selected.slice(0, 7));
+    // Browsers use the tab title for PDF metadata, including on Ctrl+P.
+    originalTitle = document.title;
+    document.title = el("log-title").textContent;
     dialog.showModal();
     dialog.scrollTop = 0;
   };

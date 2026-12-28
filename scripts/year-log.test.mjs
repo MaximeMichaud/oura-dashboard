@@ -67,7 +67,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.locator("#device-file").setInputFiles(csv("other-device.csv", "day,sleep_minutes\n2027-01-01,502\n2027-01-02,502\n"));
     await page.waitForSelector("#source-result");
     await page.click("#export");
+    const previousTitle = await page.title();
     await page.click("#save-log");
+    assert.equal(await page.title(), "Sleep log");
     assert.equal(await page.isVisible("#log-primary"), true);
     assert.equal(await page.inputValue("#log-month"), "2027-01");
     const preview = page.locator("#log-page");
@@ -108,6 +110,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     if (engine === "chromium") await checkPdf(t, page, ["7:00:30 23:20 06:35 0:00:00 5:00:30 2:00:00 45 52", "8:00:00 00:00 08:00"]);
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.querySelector("#log-page").firstChild);
+    assert.equal(await page.title(), previousTitle);
     await page.click("#language");
     await page.selectOption("#year", "2026");
     await page.click("#night-table summary");
@@ -115,6 +118,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await page.inputValue("#log-month"), "2026-12");
     assert.equal(await header.count(), 3);
     assert.match(await page.innerText("#log-title"), /Journal de sommeil/);
+    assert.equal(await page.title(), "Journal de sommeil");
     await page.click("#log-dialog .close");
     await page.waitForFunction(() => document.activeElement.id === "night-log");
     await page.click("#clear");
