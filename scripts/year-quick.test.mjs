@@ -90,3 +90,29 @@ test("reopening a manual report keeps both week boundaries when first and last n
   for (const end of ["2026-02-29", "2027-01-XX", "1999-01-31", "2000-01-13", "2101-01-01", false, ["2027-01-02"]])
     assert.equal(make(end).weekEnd, null);
 });
+
+test("outside nights remain reachable through overlapping windows and a year boundary", () => {
+  const { weeks, otherWindow } = QuickNights;
+  const minimum = "2000-01-14";
+  const anchors = new Set(["2027-01-03", "2026-12-18", "2026-12-19", "2026-06-16"]);
+  const days = ["2027-01-02", "2026-12-20", "2026-12-19", "2026-12-18", "2026-12-05",
+    "2026-06-15", "2026-06-03", "2024-02-29", "2000-01-01"];
+  const entries = new Map(days.map((day) => [day, 24000]));
+  for (const first of [...anchors, "2025-05-30", minimum]) {
+    let end = first;
+    const seen = new Set();
+    for (let count = 0; count <= days.length; count++) {
+      const periods = weeks(end);
+      for (const day of periods.flat()) if (entries.has(day)) seen.add(day);
+      const next = otherWindow(periods, entries, anchors, minimum);
+      assert.ok(!periods.flat().includes(next.day));
+      assert.ok(weeks(next.end).flat().includes(next.day));
+      end = next.end;
+    }
+    assert.deepEqual(seen, new Set(days));
+  }
+  assert.equal(otherWindow(weeks("2027-01-03"), new Map([["2027-01-02", 1]]), anchors, minimum), null);
+  assert.deepEqual(otherWindow(weeks("2026-06-15"), new Map([["2027-01-02", 1]]), anchors, minimum), {
+    day: "2027-01-02", end: "2027-01-03",
+  });
+});

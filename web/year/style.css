@@ -364,11 +364,38 @@ footer svg {
 #manual {
   padding-block: 3px;
 }
+#quick-values {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+#quick-values:disabled {
+  opacity: 0.55;
+}
+#quick-pending {
+  margin-bottom: 12px;
+}
+#quick-end[aria-invalid="true"],
+#quick-pending:has(#quick-apply:disabled) p {
+  color: #ffd0b8;
+}
+#quick-pending .primary,
+#discard-keep {
+  margin: 0 8px 4px 0;
+}
+#quick-save {
+  display: block;
+}
 #quick-dialog {
   width: 490px;
   max-width: 95vw;
   padding: 20px clamp(14px, 4vw, 25px);
   font-variant-numeric: tabular-nums;
+}
+#quick-title {
+  margin-right: 45px;
+  padding-right: 0;
 }
 #quick-dialog p {
   font-size: 0.9rem;
@@ -493,6 +520,9 @@ footer svg {
   border: 1px solid #48606d;
   background: var(--bg);
 }
+#quick-rows input:focus-visible {
+  outline-offset: 0;
+}
 #quick-rows [aria-invalid="true"] {
   border-color: #ffb89b;
 }
@@ -508,6 +538,20 @@ footer svg {
 }
 #quick-count {
   color: var(--sub);
+}
+@media (max-height: 670px) {
+  #quick-dialog p,
+  #quick-dialog .quick-end,
+  #quick-dialog #quick-prompt {
+    margin-block: 6px;
+  }
+  .quick-weeks button {
+    padding: 8px;
+    gap: 4px;
+  }
+  .quick-bars {
+    height: 24px;
+  }
 }
 @media (max-width: 370px) {
   #quick-rows > div > div {

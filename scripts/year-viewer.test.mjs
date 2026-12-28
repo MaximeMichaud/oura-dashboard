@@ -244,6 +244,157 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
 
     // Keep navigation, file selection and final checks in the same queue.
     // Node 24.0-24.2 can return from t.test() before its callback has finished.
+    await t.test("typing a date cannot move the cursor into a duration or silently accept a future day", async () => {
+      const tab = await context.newPage();
+      tab.setDefaultTimeout(4000);
+      try {
+        await tab.clock.setFixedTime(new Date("2027-02-05T12:00:00Z"));
+        await tab.goto(viewer.href + "#enter-nights");
+        const date = tab.locator("#quick-end");
+        const fields = tab.locator("#quick-rows input");
+        const day = () => tab.locator("#quick-rows time").first().getAttribute("datetime");
+        await fields.nth(0).fill("7");
+        await date.focus();
+        // A date control can send a change for each digit, including valid intermediate dates.
+        await date.fill("2027-01-05");
+        await date.dispatchEvent("change");
+        assert.ok(await date.evaluate((input) => document.activeElement === input), "Keep typing in the date");
+        await tab.keyboard.type("05");
+        assert.equal(await fields.nth(1).inputValue(), "");
+        assert.equal(await day(), "2027-02-05");
+        await date.fill("2027-01-05");
+        await tab.click("#quick-apply");
+        assert.ok(await tab.isVisible("#quick-error"));
+        assert.equal(await day(), "2027-02-05");
+        await fields.nth(1).fill("09");
+        await date.fill("2027-01-28");
+        await date.fill("2027-12-28");
+        await date.blur();
+        assert.ok(await tab.isVisible("#quick-date-error"));
+        assert.match(await tab.innerText("#quick-date-error"), /Feb 5, 2027/);
+        assert.equal(await day(), "2027-02-05");
+        assert.ok(await fields.nth(0).isDisabled());
+        assert.ok(await tab.locator("#quick-view").isDisabled());
+        await tab.click("#quick-reset");
+        assert.equal(await date.inputValue(), "2027-02-05");
+        assert.equal(await fields.nth(1).inputValue(), "09");
+        await date.fill("2026-12-31");
+        await date.press("Enter");
+        assert.equal(await day(), "2026-12-31");
+        assert.match(await tab.innerText("#quick-rows"), /2026/);
+      } finally {
+        await tab.close();
+      }
+    });
+
+    await t.test("all earlier entries are reachable and returning to a week keeps an empty last day", async () => {
+      const tab = await context.newPage();
+      tab.setDefaultTimeout(4000);
+      try {
+        await tab.clock.setFixedTime(new Date("2027-01-03T17:00:00Z"));
+        await tab.goto(viewer.href + "?lang=fr#enter-nights");
+        const date = tab.locator("#quick-end");
+        const fields = tab.locator("#quick-rows input");
+        const durations = [["2027-01-03", "7", 1], ["2026-06-15", "8", 0], ["2025-12-31", "9", 0]];
+        for (const [end, hours, index] of durations) {
+          if ((await date.inputValue()) !== end) {
+            await date.fill(end);
+            await tab.click("#quick-apply");
+          }
+          await fields.nth(index * 2).fill(hours);
+          await fields.nth(index * 2 + 1).fill("15");
+        }
+        for (const [end, hours, index] of durations) {
+          await tab.click("#quick-outside");
+          assert.equal(await date.inputValue(), end);
+          assert.equal(await fields.nth(index * 2).inputValue(), hours);
+          assert.equal(await fields.nth(index * 2 + 1).inputValue(), "15");
+        }
+        await tab.click("#quick-view");
+        await tab.selectOption("#year", "2026");
+        await tab.click("#quick-edit");
+        await tab.click("#quick-outside");
+        await tab.click("#quick-outside");
+        await fields.first().fill("6");
+        await tab.click("#quick-view");
+        assert.equal(await tab.inputValue("#year"), "2026");
+      } finally {
+        await tab.close();
+      }
+    });
+
+    await t.test("manual edits need a new copy and clearing or closing cannot silently discard them", async () => {
+      const tab = await context.newPage();
+      tab.setDefaultTimeout(4000);
+      try {
+        await tab.clock.setFixedTime(new Date("2027-01-03T17:00:00Z"));
+        await tab.goto(viewer.href + "?lang=fr#enter-nights");
+        const fields = tab.locator("#quick-rows input");
+        const preventsExit = () => tab.evaluate(() => !dispatchEvent(new Event("beforeunload", { cancelable: true })));
+        await tab.waitForSelector("#quick-dialog");
+        assert.equal(await preventsExit(), false);
+        await fields.first().fill("7");
+        assert.ok(await preventsExit(), "even an unfinished entry needs protection");
+        await fields.nth(1).fill("15");
+        const escape = () => tab.keyboard.press("Escape");
+        // After one Escape, browsers can send a non-cancelable close request.
+        for (const close of [escape, escape, () => tab.click("#quick-dialog .close")]) {
+          await close();
+          await tab.waitForSelector("#discard-dialog");
+          await tab.keyboard.press("Escape");
+          await tab.waitForSelector("#discard-dialog", { state: "hidden" });
+          assert.ok(await tab.isVisible("#quick-dialog"));
+          assert.equal(await fields.nth(1).inputValue(), "15");
+          assert.ok(await preventsExit());
+        }
+        await tab.click("#quick-view");
+        assert.ok(await tab.isVisible("#manual-unsaved"));
+        assert.ok(await preventsExit());
+        await tab.click("#clear");
+        await tab.click("#discard-keep");
+        await tab.click("#quick-save");
+        const initial = await getDownload(tab, "#save-report", root);
+        assert.equal(await preventsExit(), false);
+        assert.ok(await tab.isVisible("#manual-downloaded"));
+        await tab.goto(pathToFileURL(initial.path).href);
+        await tab.waitForSelector("#stored");
+        assert.equal(await tab.isVisible("#manual-unsaved"), false);
+        await tab.click("#quick-edit");
+        assert.equal(await preventsExit(), false);
+        await fields.nth(2).fill("6");
+        await fields.nth(3).fill("50");
+        await tab.click("#quick-view");
+        assert.ok(await tab.isVisible("#manual-unsaved"));
+        assert.equal(await tab.isVisible("#manual-downloaded"), false);
+        await tab.click("#language");
+        assert.match(await tab.innerText("#manual-unsaved"), /only in this tab/);
+        await tab.clock.setFixedTime(new Date("2027-01-03T17:01:00Z"));
+        await tab.click("#export");
+        const copy = await getDownload(tab, "#save-report", root);
+        assert.notEqual(copy.name, initial.name);
+        await tab.goto(pathToFileURL(copy.path).href);
+        assert.match(await tab.innerText("#coverage"), /2 nights/);
+        await tab.click("#quick-edit");
+        await fields.nth(1).fill("46");
+        await tab.click("#quick-dialog .close");
+        await tab.click("#discard-confirm");
+        await tab.waitForSelector("#quick-rows input", { state: "detached" });
+        assert.equal(await preventsExit(), false);
+        await tab.click("#quick-edit");
+        assert.equal(await fields.nth(1).inputValue(), "15");
+        await fields.nth(1).fill("45");
+        await tab.click("#quick-view");
+        await tab.click("#clear");
+        await tab.click("#discard-confirm");
+        assert.ok(await tab.isVisible("#welcome"));
+        assert.equal(await preventsExit(), false);
+        await tab.click("#quick-start");
+        assert.equal(await fields.first().inputValue(), "");
+      } finally {
+        await tab.close();
+      }
+    });
+
     await t.test("manual nights stay on their wake dates and survive private CSV and HTML round trips", async () => {
       const tab = await context.newPage();
       tab.setDefaultTimeout(5000);
@@ -279,6 +430,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         );
         assert.ok(Math.abs(bars[0] - bars[1]) < 1);
         await tab.fill("#quick-end", "2026-12-31");
+        await tab.click("#quick-apply");
         assert.equal(await boxes.nth(0).inputValue(), "7");
         assert.equal(await boxes.nth(1).inputValue(), "30");
         assert.match(await tab.textContent("#quick-outside"), /3/);
@@ -328,6 +480,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await tab.click("#night-table summary");
         assert.match((await getDownload(tab, "#night-download", root)).bytes.toString(), /2027-01-03,452/);
         await tab.click("#clear");
+        await tab.click("#discard-confirm");
         assert.equal(await boxes.count(), 0);
         assert.equal(await tab.textContent("#quick-count"), "");
         assert.equal(await tab.inputValue("#quick-end"), "");
@@ -355,6 +508,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await minutes.fill("0");
       const recent = await page.inputValue("#quick-end");
       await page.fill("#quick-end", "2026-01-01");
+      await page.click("#quick-apply");
       assert.equal(await page.inputValue("#quick-end"), recent);
       assert.equal(await hours.inputValue(), "7.2");
       assert.match(await label("#quick-error"), /whole hours/);
@@ -370,6 +524,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.equal(await label("#quick-later b"), "7 h 05");
       assert.equal(await label("#quick-count"), "1 night");
       await page.keyboard.press("Escape");
+      await page.click("#discard-confirm");
       await page.waitForFunction(() => !document.querySelector("#quick-rows input"));
       assert.equal(await page.inputValue("#quick-end"), "");
       await page.click("#quick-start");
@@ -408,10 +563,11 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         }
         await date.fill("2026-03-03");
         await date.blur();
+        await tab.click("#quick-apply");
         await tab.locator("#quick-outside").click();
-        assert.equal(await date.inputValue(), "2027-01-01");
-        assert.equal(await field.first().inputValue(), "7");
-        await date.fill("2027-01-02");
+        assert.equal(await date.inputValue(), "2027-01-02", "The original week also includes its empty last day");
+        assert.equal(await field.first().inputValue(), "");
+        assert.equal(await field.nth(2).inputValue(), "7");
         await field.nth(0).fill("7,2");
         await field.nth(1).fill("30");
         await tab.click("#quick-earlier");
@@ -433,7 +589,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await field.nth(2).fill("9");
         await tab.click("#quick-view");
         assert.ok(await tab.isVisible("#stored"));
+        assert.ok(await tab.isVisible("#manual-unsaved"));
         await tab.click("#clear");
+        await tab.click("#discard-confirm");
         await tab.click("#quick-start");
         assert.equal(await tab.textContent("#quick-count"), "");
         assert.equal(await field.nth(2).inputValue(), "");

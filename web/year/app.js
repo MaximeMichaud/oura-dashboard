@@ -209,7 +209,7 @@ function compare() {
         ? interval + " · " + caption + "."
         : history
           ? t(
-              "Second half minus first half across all imported years. The split uses calendar days, including gaps.",
+              "Second half minus first half across all years. The split uses calendar days, including gaps.",
               "Seconde moitié moins première moitié de tout l’historique. Le découpage compte aussi les jours sans relevé.",
             )
           : t(
@@ -545,11 +545,46 @@ function startingMonth() {
   const first = data.valid[0].month;
   return data.days.every((d) => !d.row || d.month === first) ? first : -1;
 }
+// The viewer never writes to disk or browser storage in the background. Ask
+// before throwing away manual work, including a partially entered duration.
+let editingNights = false;
+function warnOnExit(event) {
+  event.preventDefault();
+  event.returnValue = true;
+}
+function guardChanges() {
+  if (editingNights || !el("manual-unsaved").hidden) window.addEventListener("beforeunload", warnOnExit);
+  else window.removeEventListener("beforeunload", warnOnExit);
+}
+function manualState(state) {
+  el("manual-unsaved").hidden = state !== "changed";
+  el("manual-downloaded").hidden = state !== "requested";
+  guardChanges();
+}
+const discardDialog = el("discard-dialog");
+function confirmDiscard(proceed) {
+  el("discard-confirm").onclick = () => {
+    discardDialog.close();
+    proceed();
+  };
+  discardDialog.showModal();
+}
+action("discard-keep", () => discardDialog.close());
+discardDialog.addEventListener("cancel", (event) => {
+  // One Escape can otherwise also cancel the underlying editor.
+  event.preventDefault();
+  discardDialog.close();
+});
+discardDialog.addEventListener("close", () => {
+  if (!discardDialog.open) el("discard-confirm").onclick = null;
+});
+
 function openReport(payload, saved) {
   const next = OuraYear.collection(payload);
   const editing = model?.manual && next.manual;
   const view = saved ? payload.view : null;
-  const year = next.years.includes(view?.year) ? view.year : next.years[0];
+  const preferredYear = editing ? data.year : view?.year;
+  const year = next.years.includes(preferredYear) ? preferredYear : next.years[0];
   const metric = OuraYear.available(next, year).includes(view?.metric) ? view.metric : "sleep";
   data = OuraYear.describe(next, year, metric);
   if (typeof view?.fr === "boolean" && fr !== view.fr) {
@@ -583,6 +618,11 @@ function openReport(payload, saved) {
 }
 
 action("clear", () => {
+  if (el("manual-unsaved").hidden) clearReport();
+  else confirmDiscard(clearReport);
+});
+function clearReport() {
+  manualState(null);
   sources.clear();
   relations.update(null, null, null);
   model = data = baseline = chosenBaseline = null;
@@ -633,7 +673,7 @@ action("clear", () => {
   el("welcome").hidden = false;
   window.scrollTo(0, 0);
   el("choose").focus();
-});
+}
 function updatePicker() {
   const daily = el("include-daily").checked;
   el("picker").multiple = daily;
@@ -674,7 +714,15 @@ const enterNights = QuickNights.setup({
   t,
   format: () => fmt,
   median: OuraYear.median,
-  showReport: (payload) => openReport(payload, false),
+  discard: confirmDiscard,
+  setEditing: (active) => {
+    editingNights = active;
+    guardChanges();
+  },
+  showReport: (payload, changed) => {
+    if (changed) manualState("changed");
+    openReport(payload, false);
+  },
 });
 for (const id of ["quick-start", "quick-wait", "quick-edit"])
   action(id, () => {
@@ -793,6 +841,7 @@ for (const id of ["save-tool", "offline-copy"])
     savePage(emptyPage, "oura-sleep-viewer");
     el("privacy-dialog").close();
   });
+action("quick-save", () => el("export").click());
 action("export", () => {
   put("file-info", fmt.nights(model.days.size) + " · " + model.years.join(", "));
   el("save-dialog").showModal();
@@ -823,10 +872,11 @@ action("save-report", () => {
   };
   const stored = "<" + 'template id="oura-year-data">' + btoa(JSON.stringify(payload)) + "</template>";
   const label = model.years.length === 1 ? data.year : model.years.at(-1) + "-" + model.years[0];
-  savePage(
-    emptyPage.replace(marker, () => stored),
-    (model.demo ? "oura-demo-" : "oura-") + "sleep-year-" + label,
-  );
+  const name = model.manual
+    ? "manual-sleep-" + label + "-" + new Date().toISOString().replace(/[-:.]/g, "")
+    : (model.demo ? "oura-demo-" : "oura-") + "sleep-year-" + label;
+  savePage(emptyPage.replace(marker, () => stored), name);
+  if (model.manual) manualState("requested");
   el("save-dialog").close();
 });
 

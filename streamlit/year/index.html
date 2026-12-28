@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AIcCOXmDfcCkGbtKVqf3qKRNk1xIPx/V3CHqTjTQr9g='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7OyoFiYtwlycnoeZw5Vkt5AiSapTnc9I2NUrzD2tFwI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare nights, explore HRV correlations and save a CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -387,11 +387,38 @@ footer svg {
 #manual {
   padding-block: 3px;
 }
+#quick-values {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+#quick-values:disabled {
+  opacity: 0.55;
+}
+#quick-pending {
+  margin-bottom: 12px;
+}
+#quick-end[aria-invalid="true"],
+#quick-pending:has(#quick-apply:disabled) p {
+  color: #ffd0b8;
+}
+#quick-pending .primary,
+#discard-keep {
+  margin: 0 8px 4px 0;
+}
+#quick-save {
+  display: block;
+}
 #quick-dialog {
   width: 490px;
   max-width: 95vw;
   padding: 20px clamp(14px, 4vw, 25px);
   font-variant-numeric: tabular-nums;
+}
+#quick-title {
+  margin-right: 45px;
+  padding-right: 0;
 }
 #quick-dialog p {
   font-size: 0.9rem;
@@ -516,6 +543,9 @@ footer svg {
   border: 1px solid #48606d;
   background: var(--bg);
 }
+#quick-rows input:focus-visible {
+  outline-offset: 0;
+}
 #quick-rows [aria-invalid="true"] {
   border-color: #ffb89b;
 }
@@ -531,6 +561,20 @@ footer svg {
 }
 #quick-count {
   color: var(--sub);
+}
+@media (max-height: 670px) {
+  #quick-dialog p,
+  #quick-dialog .quick-end,
+  #quick-dialog #quick-prompt {
+    margin-block: 6px;
+  }
+  .quick-weeks button {
+    padding: 8px;
+    gap: 4px;
+  }
+  .quick-bars {
+    height: 24px;
+  }
 }
 @media (max-width: 370px) {
   #quick-rows > div > div {
@@ -2179,8 +2223,13 @@ th {
    <span data-fr="Nuits saisies à la main">Entered by hand</span>
    <button id="quick-edit" class="learn" data-fr="Modifier mes nuits">Edit my nights</button>
   </div>
+  <div class="banner" id="manual-unsaved" hidden role="status">
+   <span data-fr="Vos saisies restent dans cet onglet. Téléchargez une copie pour les garder.">Your entries are only in this tab. Download a copy to keep them.</span>
+   <button class="learn" id="quick-save" data-fr="Enregistrer une copie">Save a copy</button>
+  </div>
+  <p class="banner" id="manual-downloaded" hidden role="status" data-fr="Vérifiez que le nouveau bilan HTML est dans vos téléchargements avant de fermer cet onglet.">Check your downloads for the new HTML report before closing this tab.</p>
   <p class="banner" id="demo" hidden data-fr="Données fictives de test. Ces nuits ne proviennent pas d’une bague.">Synthetic test data. These nights did not come from a ring.</p>
-  <p class="banner" id="stored" hidden data-fr="Ce fichier contient des données personnelles. Effacer la vue ne supprime pas le fichier sur votre appareil.">This file contains personal readings. Clearing this view leaves the file on your device.</p>
+  <p class="banner" id="stored" hidden data-fr="Ce fichier contient des données personnelles. Le modifier ou effacer la vue laisse le fichier d’origine intact.">This file contains personal readings. Editing or clearing this view leaves the original file unchanged.</p>
   <button class="simple" id="source-jump" hidden><span data-fr="Voir les écarts entre les deux sources">See differences between both sources</span> ↓</button>
   <p class="banner" id="apple-report" hidden></p>
   <p class="banner" id="hidden-clocks" hidden data-fr="Les heures du fichier sont en UTC. Certaines heures de coucher et de lever sont masquées car le décalage local est inconnu.">This file uses UTC. Some bedtimes and wake-up times are hidden because the local offset is unknown.</p>
@@ -2352,14 +2401,27 @@ th {
  <p data-fr="Projet indépendant sans affiliation avec Oura.">An independent project, unaffiliated with Oura.</p>
  <a href="https://github.com/MaximeMichaud/oura-dashboard#keep-your-history-on-your-server" target="_blank" rel="noreferrer"><span data-fr="Héberger le tableau et synchroniser">Self-host the dashboard &amp; sync</span> <svg aria-hidden="true"><use href="#external"/></svg></a>
 </footer>
+<dialog id="discard-dialog" aria-labelledby="discard-title" aria-describedby="discard-note">
+ <h2 id="discard-title" data-fr="Abandonner les modifications ?">Discard changes?</h2>
+ <p id="discard-note" data-fr="Vos modifications ne sont pas enregistrées. Vous perdrez les durées et les corrections que vous venez de saisir.">These changes are unsaved. You will lose the entries and corrections you just made.</p>
+ <button id="discard-keep" class="primary" autofocus data-fr="Garder mes modifications">Keep my changes</button>
+ <button id="discard-confirm" class="learn" data-fr="Abandonner">Discard changes</button>
+</dialog>
 <dialog id="quick-dialog" aria-labelledby="quick-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
- <h2 id="quick-title" tabindex="-1" autofocus data-fr="Vos nuits">Your sleep this week</h2>
- <p data-fr="Recopiez le temps de sommeil de votre appli à la date du réveil. Laissez les nuits inconnues vides.">Enter time asleep from your app on the day you woke up. Leave missing nights blank.</p>
+ <h2 id="quick-title" tabindex="-1" autofocus data-fr="Vos nuits">Your nights</h2>
+ <p data-fr="Notez le temps de sommeil à la date du réveil. Laissez les nuits inconnues vides.">Enter time asleep on the day you woke up. Leave missing nights blank.</p>
+ <p class="hint" data-fr="Pas d’enregistrement automatique. Téléchargez le bilan pour garder vos nuits.">No autosave. Download your report to keep your nights.</p>
  <div class="quick-end">
   <label for="quick-end" data-fr="Jusqu’au">Through</label>
-  <input type="date" id="quick-end" min="2000-01-14" autocomplete="off">
+  <input type="date" id="quick-end" min="2000-01-14" autocomplete="off" required aria-describedby="quick-date-error">
  </div>
+ <div id="quick-pending" hidden>
+  <p id="quick-date-error" role="status"></p>
+  <button id="quick-apply" class="primary" data-fr="Voir ces semaines">Show these weeks</button>
+  <button id="quick-reset" class="learn" data-fr="Annuler">Cancel</button>
+ </div>
+ <fieldset id="quick-values" aria-labelledby="quick-prompt">
  <div class="quick-weeks" role="group" aria-labelledby="quick-prompt">
   <button id="quick-earlier" aria-controls="quick-rows">
    <span class="quick-period"></span><span class="quick-bars" aria-hidden="true"></span>
@@ -2371,7 +2433,7 @@ th {
   </button>
  </div>
  <p id="quick-change" role="status"></p>
- <h3 id="quick-prompt" data-fr="Saisissez les durées de la semaine choisie">Enter durations for the selected week</h3>
+ <h3 id="quick-prompt" data-fr="Durées de la semaine choisie">Time asleep in the selected week</h3>
  <div id="quick-rows"></div>
  <p id="quick-error" role="alert" hidden></p>
  <button id="quick-outside" class="learn" hidden></button>
@@ -2379,7 +2441,7 @@ th {
   <button class="primary" id="quick-view"><span data-fr="Voir mon bilan">View my report</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
   <span id="quick-count" role="status"></span>
  </div>
- <p class="hint" data-fr="Vos saisies restent sur cet appareil. Fermer cette fenêtre sans ouvrir le bilan annule vos modifications.">Entries stay on this device. Closing this window without viewing the report discards your edits.</p>
+ </fieldset>
 </dialog>
 <dialog id="help-dialog" aria-labelledby="help-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
@@ -4780,7 +4842,7 @@ const QuickNights = (() => {
 
   function difference(change, t) {
     return change == null
-      ? t("Enter at least five nights in each week to see the difference.", "L’écart apparaît dès cinq nuits par semaine.")
+      ? t("Compare with five nights in each week.", "Écart dès cinq nuits par semaine.")
       : change === 0
         ? t("The two medians are equal.", "Les deux médianes sont égales.")
         : t(
@@ -4801,14 +4863,31 @@ const QuickNights = (() => {
     return result.change == null ? null : { ...result, periods };
   }
 
+  // Go back through every recorded date, then wrap to the most recent one.
+  // On the way back to a previously viewed fortnight, keep its blank last days.
+  function otherWindow(periods, readings, anchors, minimum) {
+    let earlier = "", later = "";
+    for (const day of readings.keys()) {
+      if (day < periods[0][0] && day > earlier) earlier = day;
+      if (day > periods[1][6] && day > later) later = day;
+    }
+    const day = earlier || later;
+    if (!day) return null;
+    for (const end of anchors) {
+      if (end >= day && weeks(end)[0][0] <= day) return { day, end };
+    }
+    return { day, end: day < minimum ? minimum : day };
+  }
 
-  function setup({ el, node, put, t, format, median, showReport }) {
+  function setup({ el, node, put, t, format, median, showReport, setEditing, discard }) {
     const dialog = el("quick-dialog");
     const end = el("quick-end");
     const tabs = [el("quick-earlier"), el("quick-later")];
     const rows = el("quick-rows");
     const readings = new Map();
-    let periods, selected, dates;
+    const anchors = new Set();
+    const edits = new Set();
+    let periods, selected, dates, original;
 
     function update() {
       const { counts, medians, change } = compare(periods, readings, median);
@@ -4878,7 +4957,7 @@ const QuickNights = (() => {
       rows.replaceChildren();
       for (const day of periods[index].slice().reverse()) {
         const row = node("div", "");
-        const label = node("time", format().date(day));
+        const label = node("time", format().date(day, true));
         const fields = node("div", "");
         label.dateTime = day;
         const minutes = readings.get(day) / 60;
@@ -4904,18 +4983,21 @@ const QuickNights = (() => {
           const value = duration(h.value, m.value);
           if (Number.isFinite(value)) readings.set(day, value);
           else readings.delete(day);
+          if (value === (original?.days.get(day)?.sleep ?? null)) edits.delete(day);
+          else edits.add(day);
+          setEditing(edits.size > 0);
           update();
         };
         row.onpaste = (event) => {
-          const match = event.clipboardData?.getData("text").trim().match(/^(\d{1,2})\s*[:h]\s*(\d{2})(?:\s*min)?$/i);
+          const match = event.clipboardData?.getData("text").trim().match(/^(\d{1,2})\s*[:h]\s*(\d{1,2})(?:\s*m(?:in)?)?$/i);
           if (!match) return;
           event.preventDefault();
           h.value = match[1];
-          m.value = match[2];
+          m.value = pad(match[2]);
           row.oninput();
         };
         row.onkeydown = (event) => {
-          if (event.key !== "Enter" && !(event.key === ":" && event.target === h)) return;
+          if (event.key !== "Enter" && !(/^[:h]$/i.test(event.key) && event.target === h)) return;
           event.preventDefault();
           const next = event.target === h ? m : row.nextElementSibling?.querySelector("input");
           (next || el("quick-view")).focus();
@@ -4925,22 +5007,49 @@ const QuickNights = (() => {
       update();
     }
 
-    function move(date) {
-      if (!ready()) {
-        end.value = periods[1][6];
-        return;
-      }
-      periods = weeks(date);
-      if (end.value !== date) end.value = date;
-      paint(1);
+    // A date field can send change events for valid intermediate months and years.
+    // Leave the entry rows in place until an explicit click or Enter commits the date.
+    const apply = el("quick-apply");
+    const reset = el("quick-reset");
+    function pendingDate() {
+      const pending = end.value !== periods[1][6];
+      const invalid = pending && !end.validity.valid;
+      el("quick-pending").hidden = !pending;
+      el("quick-values").disabled = pending;
+      apply.disabled = invalid;
+      if (invalid) end.setAttribute("aria-invalid", "true");
+      else end.removeAttribute("aria-invalid");
+      put("quick-date-error", invalid
+        ? t("Choose a date from ", "Choisissez une date dans la période ") + format().span(end.min, end.max, true) + "."
+        : "");
     }
-    // Some browsers emit a change for each digit of the year. Wait until
-    // the field loses focus before restoring an incomplete date.
-    end.onblur = () => {
-      if (periods && (!end.value || !end.validity.valid)) end.value = periods[1][6];
+    function restoreDate() {
+      end.value = periods[1][6];
+      pendingDate();
+    }
+    function move(date, day = date) {
+      restoreDate();
+      if (!ready()) return;
+      end.value = date;
+      periods = weeks(date);
+      anchors.add(date);
+      const index = periods[0].includes(day) ? 0 : 1;
+      paint(index);
+      tabs[index].focus({ preventScroll: true });
+    }
+    end.oninput = end.onchange = pendingDate;
+    apply.onclick = () => {
+      if (end.validity.valid) move(end.value);
     };
-    end.onchange = () => {
-      if (end.value && end.validity.valid) move(end.value);
+    reset.onclick = () => {
+      restoreDate();
+      end.focus();
+    };
+    end.onkeydown = (event) => {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      if (end.validity.valid) move(end.value);
+      else pendingDate();
     };
     tabs.forEach((button, i) => {
       button.onclick = () => {
@@ -4948,13 +5057,8 @@ const QuickNights = (() => {
       };
     });
     el("quick-outside").onclick = () => {
-      const other = [...readings.keys()]
-        .filter((day) => day < periods[0][0] || day > periods[1][6])
-        .sort()
-        .at(-1);
-      if (!other) return;
-      move(other < end.min ? end.min : other);
-      if (el("quick-outside").hidden) tabs[1].focus();
+      const jump = otherWindow(periods, readings, anchors, end.min);
+      if (jump) move(jump.end, jump.day);
     };
     el("quick-view").onclick = () => {
       if (!ready()) return;
@@ -4965,15 +5069,41 @@ const QuickNights = (() => {
         return;
       }
       const nights = [...readings].sort(([a], [b]) => a.localeCompare(b)).map(([day, sleep]) => ({ day, sleep }));
+      const weekEnd = periods[1][6];
+      const changed = edits.size > 0 || (!!original?.weekEnd && weekEnd !== original.weekEnd);
+      finish();
+      showReport({ source: "manual", nights, view: { weekEnd } }, changed);
+    };
+
+    function finish() {
+      edits.clear();
+      setEditing(false);
       dialog.close();
-      showReport({ source: "manual", nights, view: { weekEnd: periods[1][6] } });
+    }
+    function closeEditor() {
+      if (edits.size) discard(finish);
+      else finish();
+    }
+    dialog.querySelector(".close").onclick = closeEditor;
+    dialog.oncancel = (event) => {
+      if (!event.cancelable) return;
+      event.preventDefault();
+      closeEditor();
     };
 
     function empty() {
+      setEditing(false);
+      original = null;
       readings.clear();
+      anchors.clear();
+      edits.clear();
       rows.after(el("quick-error"));
       rows.replaceChildren();
       end.value = end.max = "";
+      end.removeAttribute("aria-invalid");
+      el("quick-pending").hidden = true;
+      el("quick-values").disabled = false;
+      put("quick-date-error", "");
       for (const tab of tabs) {
         for (const child of tab.querySelectorAll(".quick-period, b, small, .quick-bars")) child.replaceChildren();
       }
@@ -4982,11 +5112,18 @@ const QuickNights = (() => {
       periods = null;
     }
     dialog.addEventListener("close", () => {
-      if (!dialog.open) empty();
+      if (dialog.open) return;
+      // A second Escape or a system back gesture can close a dialog even
+      // when cancel was prevented. Keep the draft until the user decides.
+      if (edits.size) {
+        dialog.showModal();
+        closeEditor();
+      } else empty();
     });
 
     return (model) => {
       empty();
+      original = model;
       if (model) for (const { day, sleep } of model.days.values()) readings.set(day, sleep);
       dates = new Intl.DateTimeFormat(t("en-US", "fr-CA"), {
         month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
@@ -4998,13 +5135,14 @@ const QuickNights = (() => {
       end.value = model?.weekEnd || "";
       if (!end.value || !end.validity.valid) end.value = last && last < end.min ? end.min : last || today;
       periods = weeks(end.value);
+      anchors.add(end.value);
       paint(1);
       dialog.showModal();
       dialog.scrollTop = 0;
     };
   }
 
-  return { duration, weeks, compare, difference, time, report, setup };
+  return { duration, weeks, compare, difference, time, report, otherWindow, setup };
 })();
 
 // Each point keeps the original date. Arrow keys move in date order, even in a scatter plot.
@@ -6639,7 +6777,7 @@ function compare() {
         ? interval + " · " + caption + "."
         : history
           ? t(
-              "Second half minus first half across all imported years. The split uses calendar days, including gaps.",
+              "Second half minus first half across all years. The split uses calendar days, including gaps.",
               "Seconde moitié moins première moitié de tout l’historique. Le découpage compte aussi les jours sans relevé.",
             )
           : t(
@@ -6975,11 +7113,46 @@ function startingMonth() {
   const first = data.valid[0].month;
   return data.days.every((d) => !d.row || d.month === first) ? first : -1;
 }
+// The viewer never writes to disk or browser storage in the background. Ask
+// before throwing away manual work, including a partially entered duration.
+let editingNights = false;
+function warnOnExit(event) {
+  event.preventDefault();
+  event.returnValue = true;
+}
+function guardChanges() {
+  if (editingNights || !el("manual-unsaved").hidden) window.addEventListener("beforeunload", warnOnExit);
+  else window.removeEventListener("beforeunload", warnOnExit);
+}
+function manualState(state) {
+  el("manual-unsaved").hidden = state !== "changed";
+  el("manual-downloaded").hidden = state !== "requested";
+  guardChanges();
+}
+const discardDialog = el("discard-dialog");
+function confirmDiscard(proceed) {
+  el("discard-confirm").onclick = () => {
+    discardDialog.close();
+    proceed();
+  };
+  discardDialog.showModal();
+}
+action("discard-keep", () => discardDialog.close());
+discardDialog.addEventListener("cancel", (event) => {
+  // One Escape can otherwise also cancel the underlying editor.
+  event.preventDefault();
+  discardDialog.close();
+});
+discardDialog.addEventListener("close", () => {
+  if (!discardDialog.open) el("discard-confirm").onclick = null;
+});
+
 function openReport(payload, saved) {
   const next = OuraYear.collection(payload);
   const editing = model?.manual && next.manual;
   const view = saved ? payload.view : null;
-  const year = next.years.includes(view?.year) ? view.year : next.years[0];
+  const preferredYear = editing ? data.year : view?.year;
+  const year = next.years.includes(preferredYear) ? preferredYear : next.years[0];
   const metric = OuraYear.available(next, year).includes(view?.metric) ? view.metric : "sleep";
   data = OuraYear.describe(next, year, metric);
   if (typeof view?.fr === "boolean" && fr !== view.fr) {
@@ -7013,6 +7186,11 @@ function openReport(payload, saved) {
 }
 
 action("clear", () => {
+  if (el("manual-unsaved").hidden) clearReport();
+  else confirmDiscard(clearReport);
+});
+function clearReport() {
+  manualState(null);
   sources.clear();
   relations.update(null, null, null);
   model = data = baseline = chosenBaseline = null;
@@ -7063,7 +7241,7 @@ action("clear", () => {
   el("welcome").hidden = false;
   window.scrollTo(0, 0);
   el("choose").focus();
-});
+}
 function updatePicker() {
   const daily = el("include-daily").checked;
   el("picker").multiple = daily;
@@ -7104,7 +7282,15 @@ const enterNights = QuickNights.setup({
   t,
   format: () => fmt,
   median: OuraYear.median,
-  showReport: (payload) => openReport(payload, false),
+  discard: confirmDiscard,
+  setEditing: (active) => {
+    editingNights = active;
+    guardChanges();
+  },
+  showReport: (payload, changed) => {
+    if (changed) manualState("changed");
+    openReport(payload, false);
+  },
 });
 for (const id of ["quick-start", "quick-wait", "quick-edit"])
   action(id, () => {
@@ -7223,6 +7409,7 @@ for (const id of ["save-tool", "offline-copy"])
     savePage(emptyPage, "oura-sleep-viewer");
     el("privacy-dialog").close();
   });
+action("quick-save", () => el("export").click());
 action("export", () => {
   put("file-info", fmt.nights(model.days.size) + " · " + model.years.join(", "));
   el("save-dialog").showModal();
@@ -7253,10 +7440,11 @@ action("save-report", () => {
   };
   const stored = "<" + 'template id="oura-year-data">' + btoa(JSON.stringify(payload)) + "</template>";
   const label = model.years.length === 1 ? data.year : model.years.at(-1) + "-" + model.years[0];
-  savePage(
-    emptyPage.replace(marker, () => stored),
-    (model.demo ? "oura-demo-" : "oura-") + "sleep-year-" + label,
-  );
+  const name = model.manual
+    ? "manual-sleep-" + label + "-" + new Date().toISOString().replace(/[-:.]/g, "")
+    : (model.demo ? "oura-demo-" : "oura-") + "sleep-year-" + label;
+  savePage(emptyPage.replace(marker, () => stored), name);
+  if (model.manual) manualState("requested");
   el("save-dialog").close();
 });
 

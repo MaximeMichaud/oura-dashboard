@@ -34,7 +34,8 @@ is a different format used to transfer records between Android devices. The view
 [Enter your nights](https://maximemichaud.github.io/oura-dashboard/#enter-nights) while
 you wait for the ZIP. You only need the time asleep shown in your app.
 
-1. Choose the last wake-up date under **Through**. The two buttons each cover seven days.
+1. To change the last wake-up date, edit **Through** and select **Show these weeks**.
+   Each button covers seven days. **Cancel** keeps the dates you were viewing.
 2. Pick a week. Enter hours and minutes for each morning you have a reading for.
    For exactly seven hours, enter `7` and `00`. You can also paste `7:05` into a field.
    Leave both boxes blank for a missing night. Use time asleep, excluding time awake in bed.
@@ -42,10 +43,15 @@ you wait for the ZIP. You only need the time asleep shown in your app.
    With at least five entries in each week, **Two weeks** compares the medians, even if
    one week starts in December and ends in January.
 
-Use **Edit my nights** to add or correct a reading. Changing the end date keeps earlier
-entries. Save the private HTML report to pick up where you left off. A CSV contains only
-the selected year. The viewer identifies these nights as manual entries and keeps them
-separate from imports. Save your report before clearing it to open your Oura ZIP.
+Use **Edit my nights** to add or correct a reading. Changing the dates keeps earlier
+entries. **Outside these two weeks** takes you back through the older nights and then
+returns to the latest ones. Empty days still count toward the seven-day windows.
+
+**There is no autosave.** Choose **Save a copy** and **Download private HTML**.
+Check your downloads before closing the tab or clearing it to open your Oura ZIP.
+If you edit a saved report, reopen the newest copy next time. The original file stays
+unchanged. A CSV contains only the selected year. The viewer keeps manual entries
+separate from imports.
 
 ## Add scores and steps
 

@@ -29,7 +29,8 @@ sert au transfert des données entre appareils Android. Le lecteur laisse cette 
 [Recopiez vos nuits](https://maximemichaud.github.io/oura-dashboard/?lang=fr#enter-nights)
 en attendant le ZIP. La durée de sommeil indiquée dans votre appli suffit.
 
-1. Sous **Jusqu’au**, choisissez la dernière date de réveil. Chaque bouton couvre sept jours.
+1. Pour changer la dernière date de réveil, modifiez **Jusqu’au** et choisissez **Voir ces semaines**.
+   Chaque bouton couvre sept jours. **Annuler** garde les dates affichées.
 2. Choisissez une semaine. Pour chaque matin mesuré, indiquez les heures et les minutes
    de sommeil, sans le temps passé au lit à l’état éveillé. Pour sept heures pile, saisissez
    `7` et `00`. Vous pouvez aussi coller `7 h 05` dans une case. Si la durée est inconnue,
@@ -38,10 +39,15 @@ en attendant le ZIP. La durée de sommeil indiquée dans votre appli suffit.
    Dès cinq nuits par semaine, **Deux semaines** compare les médianes, même si une semaine
    commence en décembre et se termine en janvier.
 
-Choisissez **Modifier mes nuits** pour ajouter ou corriger une durée. Changer la date de fin
-conserve les autres nuits. Enregistrez le bilan HTML privé pour reprendre la saisie plus tard.
-Le CSV ne contient que l’année choisie. Le lecteur distingue vos saisies des relevés importés.
-Enregistrez le bilan avant de l’effacer pour ouvrir le ZIP Oura.
+Choisissez **Modifier mes nuits** pour ajouter ou corriger une durée. Changer les dates conserve
+les autres nuits. **Hors de ces deux semaines** permet de remonter vers les nuits plus anciennes,
+puis de revenir aux plus récentes. Les jours vides comptent dans les périodes de sept jours.
+
+**Il n’y a pas d’enregistrement automatique.** Choisissez **Enregistrer une copie** puis
+**Télécharger le bilan HTML**. Vérifiez vos téléchargements avant de fermer l’onglet ou
+de l’effacer pour ouvrir votre ZIP Oura. Après une modification, ouvrez la copie la plus
+récente. Le fichier d’origine reste inchangé. Le CSV contient uniquement l’année choisie.
+Le lecteur distingue vos saisies des relevés importés.
 
 ## Ajouter les scores et les pas
 

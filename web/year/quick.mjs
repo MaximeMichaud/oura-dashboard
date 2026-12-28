@@ -36,7 +36,7 @@ export const QuickNights = (() => {
 
   function difference(change, t) {
     return change == null
-      ? t("Enter at least five nights in each week to see the difference.", "L’écart apparaît dès cinq nuits par semaine.")
+      ? t("Compare with five nights in each week.", "Écart dès cinq nuits par semaine.")
       : change === 0
         ? t("The two medians are equal.", "Les deux médianes sont égales.")
         : t(
@@ -57,14 +57,31 @@ export const QuickNights = (() => {
     return result.change == null ? null : { ...result, periods };
   }
 
+  // Go back through every recorded date, then wrap to the most recent one.
+  // On the way back to a previously viewed fortnight, keep its blank last days.
+  function otherWindow(periods, readings, anchors, minimum) {
+    let earlier = "", later = "";
+    for (const day of readings.keys()) {
+      if (day < periods[0][0] && day > earlier) earlier = day;
+      if (day > periods[1][6] && day > later) later = day;
+    }
+    const day = earlier || later;
+    if (!day) return null;
+    for (const end of anchors) {
+      if (end >= day && weeks(end)[0][0] <= day) return { day, end };
+    }
+    return { day, end: day < minimum ? minimum : day };
+  }
 
-  function setup({ el, node, put, t, format, median, showReport }) {
+  function setup({ el, node, put, t, format, median, showReport, setEditing, discard }) {
     const dialog = el("quick-dialog");
     const end = el("quick-end");
     const tabs = [el("quick-earlier"), el("quick-later")];
     const rows = el("quick-rows");
     const readings = new Map();
-    let periods, selected, dates;
+    const anchors = new Set();
+    const edits = new Set();
+    let periods, selected, dates, original;
 
     function update() {
       const { counts, medians, change } = compare(periods, readings, median);
@@ -134,7 +151,7 @@ export const QuickNights = (() => {
       rows.replaceChildren();
       for (const day of periods[index].slice().reverse()) {
         const row = node("div", "");
-        const label = node("time", format().date(day));
+        const label = node("time", format().date(day, true));
         const fields = node("div", "");
         label.dateTime = day;
         const minutes = readings.get(day) / 60;
@@ -160,18 +177,21 @@ export const QuickNights = (() => {
           const value = duration(h.value, m.value);
           if (Number.isFinite(value)) readings.set(day, value);
           else readings.delete(day);
+          if (value === (original?.days.get(day)?.sleep ?? null)) edits.delete(day);
+          else edits.add(day);
+          setEditing(edits.size > 0);
           update();
         };
         row.onpaste = (event) => {
-          const match = event.clipboardData?.getData("text").trim().match(/^(\d{1,2})\s*[:h]\s*(\d{2})(?:\s*min)?$/i);
+          const match = event.clipboardData?.getData("text").trim().match(/^(\d{1,2})\s*[:h]\s*(\d{1,2})(?:\s*m(?:in)?)?$/i);
           if (!match) return;
           event.preventDefault();
           h.value = match[1];
-          m.value = match[2];
+          m.value = pad(match[2]);
           row.oninput();
         };
         row.onkeydown = (event) => {
-          if (event.key !== "Enter" && !(event.key === ":" && event.target === h)) return;
+          if (event.key !== "Enter" && !(/^[:h]$/i.test(event.key) && event.target === h)) return;
           event.preventDefault();
           const next = event.target === h ? m : row.nextElementSibling?.querySelector("input");
           (next || el("quick-view")).focus();
@@ -181,22 +201,49 @@ export const QuickNights = (() => {
       update();
     }
 
-    function move(date) {
-      if (!ready()) {
-        end.value = periods[1][6];
-        return;
-      }
-      periods = weeks(date);
-      if (end.value !== date) end.value = date;
-      paint(1);
+    // A date field can send change events for valid intermediate months and years.
+    // Leave the entry rows in place until an explicit click or Enter commits the date.
+    const apply = el("quick-apply");
+    const reset = el("quick-reset");
+    function pendingDate() {
+      const pending = end.value !== periods[1][6];
+      const invalid = pending && !end.validity.valid;
+      el("quick-pending").hidden = !pending;
+      el("quick-values").disabled = pending;
+      apply.disabled = invalid;
+      if (invalid) end.setAttribute("aria-invalid", "true");
+      else end.removeAttribute("aria-invalid");
+      put("quick-date-error", invalid
+        ? t("Choose a date from ", "Choisissez une date dans la période ") + format().span(end.min, end.max, true) + "."
+        : "");
     }
-    // Some browsers emit a change for each digit of the year. Wait until
-    // the field loses focus before restoring an incomplete date.
-    end.onblur = () => {
-      if (periods && (!end.value || !end.validity.valid)) end.value = periods[1][6];
+    function restoreDate() {
+      end.value = periods[1][6];
+      pendingDate();
+    }
+    function move(date, day = date) {
+      restoreDate();
+      if (!ready()) return;
+      end.value = date;
+      periods = weeks(date);
+      anchors.add(date);
+      const index = periods[0].includes(day) ? 0 : 1;
+      paint(index);
+      tabs[index].focus({ preventScroll: true });
+    }
+    end.oninput = end.onchange = pendingDate;
+    apply.onclick = () => {
+      if (end.validity.valid) move(end.value);
     };
-    end.onchange = () => {
-      if (end.value && end.validity.valid) move(end.value);
+    reset.onclick = () => {
+      restoreDate();
+      end.focus();
+    };
+    end.onkeydown = (event) => {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      if (end.validity.valid) move(end.value);
+      else pendingDate();
     };
     tabs.forEach((button, i) => {
       button.onclick = () => {
@@ -204,13 +251,8 @@ export const QuickNights = (() => {
       };
     });
     el("quick-outside").onclick = () => {
-      const other = [...readings.keys()]
-        .filter((day) => day < periods[0][0] || day > periods[1][6])
-        .sort()
-        .at(-1);
-      if (!other) return;
-      move(other < end.min ? end.min : other);
-      if (el("quick-outside").hidden) tabs[1].focus();
+      const jump = otherWindow(periods, readings, anchors, end.min);
+      if (jump) move(jump.end, jump.day);
     };
     el("quick-view").onclick = () => {
       if (!ready()) return;
@@ -221,15 +263,41 @@ export const QuickNights = (() => {
         return;
       }
       const nights = [...readings].sort(([a], [b]) => a.localeCompare(b)).map(([day, sleep]) => ({ day, sleep }));
+      const weekEnd = periods[1][6];
+      const changed = edits.size > 0 || (!!original?.weekEnd && weekEnd !== original.weekEnd);
+      finish();
+      showReport({ source: "manual", nights, view: { weekEnd } }, changed);
+    };
+
+    function finish() {
+      edits.clear();
+      setEditing(false);
       dialog.close();
-      showReport({ source: "manual", nights, view: { weekEnd: periods[1][6] } });
+    }
+    function closeEditor() {
+      if (edits.size) discard(finish);
+      else finish();
+    }
+    dialog.querySelector(".close").onclick = closeEditor;
+    dialog.oncancel = (event) => {
+      if (!event.cancelable) return;
+      event.preventDefault();
+      closeEditor();
     };
 
     function empty() {
+      setEditing(false);
+      original = null;
       readings.clear();
+      anchors.clear();
+      edits.clear();
       rows.after(el("quick-error"));
       rows.replaceChildren();
       end.value = end.max = "";
+      end.removeAttribute("aria-invalid");
+      el("quick-pending").hidden = true;
+      el("quick-values").disabled = false;
+      put("quick-date-error", "");
       for (const tab of tabs) {
         for (const child of tab.querySelectorAll(".quick-period, b, small, .quick-bars")) child.replaceChildren();
       }
@@ -238,11 +306,18 @@ export const QuickNights = (() => {
       periods = null;
     }
     dialog.addEventListener("close", () => {
-      if (!dialog.open) empty();
+      if (dialog.open) return;
+      // A second Escape or a system back gesture can close a dialog even
+      // when cancel was prevented. Keep the draft until the user decides.
+      if (edits.size) {
+        dialog.showModal();
+        closeEditor();
+      } else empty();
     });
 
     return (model) => {
       empty();
+      original = model;
       if (model) for (const { day, sleep } of model.days.values()) readings.set(day, sleep);
       dates = new Intl.DateTimeFormat(t("en-US", "fr-CA"), {
         month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
@@ -254,11 +329,12 @@ export const QuickNights = (() => {
       end.value = model?.weekEnd || "";
       if (!end.value || !end.validity.valid) end.value = last && last < end.min ? end.min : last || today;
       periods = weeks(end.value);
+      anchors.add(end.value);
       paint(1);
       dialog.showModal();
       dialog.scrollTop = 0;
     };
   }
 
-  return { duration, weeks, compare, difference, time, report, setup };
+  return { duration, weeks, compare, difference, time, report, otherWindow, setup };
 })();
