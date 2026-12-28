@@ -5,6 +5,7 @@ import { text } from "node:stream/consumers";
 import test from "node:test";
 import axe from "axe-core";
 import { chromium } from "playwright";
+import { waitForExpandedContent } from "./streamlit-expander.mjs";
 
 const baseUrl = process.env.STREAMLIT_URL || "http://localhost:8503";
 const chrome = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || "/opt/google/chrome/chrome";
@@ -141,6 +142,48 @@ test("a slow font cannot move the import button out from under a click", async (
       await page.close();
     }
   }
+});
+
+test("a late width measurement cannot move the file button during a click", async (t) => {
+  const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1340, height: 920 } });
+  const main = page.getByTestId("stMain");
+  await page.addInitScript(() => {
+    // Keep reporting the initial hidden tab width until the pointer is down.
+    const bounds = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = function () {
+      const rect = bounds.call(this);
+      if (this.getAttribute("data-testid") === "stFileUploader") rect.width = 0;
+      return rect;
+    };
+    window.reportPickerWidth = () => { Element.prototype.getBoundingClientRect = bounds; };
+  });
+  await page.goto(baseUrl);
+  await main.getByText("Open an Oura export (beta)", { exact: true }).click();
+  await main.locator('input[type=file]').setInputFiles([
+    file("sleepmodel.csv", "day;type;total_sleep_duration\n2026-01-21;long_sleep;25200"),
+    file("dailysleep.csv", "day;score\n2026-01-21;78"),
+    file("dailyreadiness.csv", "day;score\n2026-01-21;82"),
+  ]);
+  await main.getByRole("button", { name: "Remove dailyreadiness.csv" }).waitFor();
+  const button = main.getByRole("button", { name: "Open selected CSVs" });
+  await button.click({ trial: true });
+  const before = await button.boundingBox();
+  const dropzone = main.getByTestId("stFileUploaderDropzone");
+  assert.equal(await dropzone.evaluate((el) => getComputedStyle(el).flexDirection), "column");
+  await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
+  await page.mouse.down();
+  await main.getByTestId("stFileUploader").evaluate((el) => {
+    window.reportPickerWidth();
+    el.style.paddingInlineEnd = "1px"; // Trigger a new ResizeObserver measurement.
+  });
+  await page.waitForFunction(() =>
+    getComputedStyle(document.querySelector('[data-testid="stFileUploaderDropzone"]')).flexDirection === "row"
+  );
+  await page.mouse.up();
+  await main.getByText(/Latest night · Jan 21, 2026/).waitFor();
+  assert.equal(await page.getByTestId("stException").count(), 0);
 });
 
 test("checking the live connection instructions keeps an unsubmitted file selection", async (t) => {
@@ -390,10 +433,7 @@ test("an activity block can fall on the local evening before its Oura day", asyn
   const period = "2026-11-01, 23:00 EST to 23:30 EST";
   await tables.first().scrollIntoViewIfNeeded();
   await tables.first().getByText(period, { exact: true }).waitFor({ state: "attached" });
-  // Streamlit can move the chart out from under the pointer as the expander
-  // finishes opening. Measure the bar only after the panel has settled.
-  const panel = await chart.evaluateHandle(el => el.closest("details"));
-  await page.waitForFunction(el => el.open && el.getAnimations().length === 0, panel);
+  await waitForExpandedContent(chart);
   await chart.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
   // Plotly handles pointer events on an overlay above the bars.
   const overlay = chart.locator(".nsewdrag");
@@ -617,9 +657,9 @@ test("a downloaded sleep year preserves usable nights and explains incomplete CS
   ]);
   await page.getByText(/Time asleep is available for 2 of 3 main nights/).waitFor();
   await main.getByText("Your sleep year", { exact: true }).click();
+  await waitForExpandedContent(main.getByRole("button", { name: "Download your sleep year", exact: true }));
   await main.getByText("Include scores and previous-day steps", { exact: true }).click();
-  await main.getByText(/Sleep scores: 2 · Readiness scores: 0 · Previous-day steps: 1/).waitFor();
-  await page.locator('[data-testid="stApp"][data-test-script-state="notRunning"]').waitFor();
+  await waitForExpandedContent(main.getByText(/Sleep scores: 2 · Readiness scores: 0 · Previous-day steps: 1/));
   const pending = page.waitForEvent("download");
   await main.getByRole("button", { name: /Download your sleep year/ }).click();
   const download = await pending;

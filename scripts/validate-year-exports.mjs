@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { chromium, firefox, webkit } from "playwright";
+import { waitForExpandedContent } from "./streamlit-expander.mjs";
 
 const [sql, terminal] = process.argv.slice(2);
 const baseUrl = process.env.STREAMLIT_URL || "http://localhost:8501";
@@ -70,12 +71,13 @@ async function checkDownloads(browser) {
   await ui.goto(baseUrl + "/?tz=America%2FToronto");
   const main = ui.getByTestId("stMain");
   await main.getByText("Your sleep year", { exact: true }).click();
+  const button = main.getByRole("button", { name: /^Download (your|demo) sleep years?$/ });
+  await waitForExpandedContent(button);
   await main.getByText("Include previous year", { exact: true }).click();
   const twoYears = rows[0].day.slice(0, 4) !== rows.at(-1).day.slice(0, 4);
-  await main.getByText(twoYears ? /Both years are in the file/ : /The file only includes/).waitFor();
+  await waitForExpandedContent(main.getByText(twoYears ? /Both years are in the file/ : /The file only includes/));
   await main.getByText("Include scores and previous-day steps", { exact: true }).click();
-  await main.getByText(/Nights with daily values/).waitFor();
-  const button = main.getByRole("button", { name: /^Download (your|demo) sleep years?$/ });
+  await waitForExpandedContent(main.getByText(/Nights with daily values/));
   check(await download(ui, button), "Streamlit");
   await ui.close();
 

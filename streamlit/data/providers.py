@@ -425,6 +425,21 @@ def _show_connection_screen():
                     overflow: hidden;
                     visibility: hidden;
                 }
+                /* Streamlit can still report zero width on the first render.
+                   Lay out the five supported files at the actual picker width
+                   so a delayed resize cannot move Submit during a click. */
+                .st-key-oura_connect [data-testid="stFileUploader"] { container: oura-picker / inline-size; }
+                @container oura-picker (min-width: 23rem) {
+                    .st-key-oura_connect [data-testid="stFileChips"] {
+                        flex-flow: row wrap;
+                        align-items: center;
+                        max-height: 17rem;
+                        overflow-y: auto;
+                    }
+                    .st-key-oura_connect [data-testid="stFileChips"] > div { display: contents; }
+                    .st-key-oura_connect [data-testid="stFileChips"] > div > div,
+                    .st-key-oura_connect .stFileChip { width: fit-content; }
+                }
                 </style>
 
                 Use a live connection or an export.

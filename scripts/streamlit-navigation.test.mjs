@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import test from "node:test";
 import { chromium } from "playwright";
+import { waitForExpandedContent } from "./streamlit-expander.mjs";
 
 const baseUrl = process.env.STREAMLIT_URL || "http://localhost:8501";
 const chrome = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || "/opt/google/chrome/chrome";
@@ -536,7 +537,7 @@ test("the sleep year from Streamlit opens independently and identifies test data
   await page.goto(baseUrl + "/");
   const main = page.getByTestId("stMain");
   await main.getByText("Your sleep year", { exact: true }).click();
-  await main.getByText("Include previous year", { exact: true }).waitFor();
+  await waitForExpandedContent(main.getByText("Include previous year", { exact: true }));
   const html = await downloadText(page, "Download demo sleep year", /^oura-demo-sleep-year-\d{4}\.html$/);
   const encoded = html.match(/<template id="oura-year-data">([A-Za-z0-9+/]+=*)<\/template>/)[1];
   const payload = JSON.parse(Buffer.from(encoded, "base64").toString("utf8"));
@@ -552,7 +553,7 @@ test("the sleep year from Streamlit opens independently and identifies test data
   assert.equal(await viewer.isVisible("#daily-note"), false);
 
   await main.getByText("Include scores and previous-day steps", { exact: true }).click();
-  await main.getByText(/Nights with daily values/).waitFor();
+  await waitForExpandedContent(main.getByText(/Nights with daily values/));
   const report = await downloadText(page, "Download demo sleep year", /^oura-demo-sleep-year-\d{4}\.html$/);
   const daily = report.match(/<template id="oura-year-data">([A-Za-z0-9+/]+=*)<\/template>/)[1];
   const decoded = JSON.parse(Buffer.from(daily, "base64").toString("utf8"));
