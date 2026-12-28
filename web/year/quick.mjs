@@ -3,6 +3,8 @@ export const QuickNights = (() => {
   const iso = (stamp) => new Date(stamp).toISOString().slice(0, 10);
   const pad = (n) => String(n).padStart(2, "0");
 
+  const clock = (value) => value?.trim().match(/^(\d{1,2})\s*[:h]\s*(\d{1,2})(?:\s*m(?:in)?)?$/i);
+
   function duration(h, m) {
     h = h.trim();
     m = m.trim();
@@ -82,7 +84,7 @@ export const QuickNights = (() => {
     const anchors = new Set();
     const edits = new Set();
     const retry = el("quick-retry-date");
-    let periods, selected, dates, original, lastKnown, reportEnd;
+    let periods, selected, dates, original, lastKnown, reportEnd, choseWeeks;
 
     function update() {
       const { counts, medians, change } = compare(periods, readings, median);
@@ -181,7 +183,13 @@ export const QuickNights = (() => {
         const m = box("Minutes", minutes % 60);
         if (m.value) m.value = pad(m.value);
         fields.append(node("span", "min"));
-        row.oninput = () => {
+        row.oninput = (event) => {
+          // A keyboard can insert a whole duration without a clipboard event.
+          const match = !event?.isComposing && clock(event?.target.value);
+          if (match) {
+            h.value = match[1];
+            m.value = pad(match[2]);
+          }
           if (row.contains(el("quick-error"))) warn();
           const value = duration(h.value, m.value);
           if (Number.isFinite(value)) readings.set(day, value);
@@ -192,7 +200,7 @@ export const QuickNights = (() => {
           update();
         };
         row.onpaste = (event) => {
-          const match = event.clipboardData?.getData("text").trim().match(/^(\d{1,2})\s*[:h]\s*(\d{1,2})(?:\s*m(?:in)?)?$/i);
+          const match = clock(event.clipboardData?.getData("text"));
           if (!match) return;
           event.preventDefault();
           h.value = match[1];
@@ -257,7 +265,10 @@ export const QuickNights = (() => {
       }
       // Browsing earlier nights to correct them must not silently move an
       // existing comparison. Applying an explicit date chooses new weeks.
-      if (!day || !original?.weekEnd) reportEnd = date;
+      if (!day || !original?.weekEnd) {
+        reportEnd = date;
+        choseWeeks = true;
+      }
       end.value = date;
       periods = weeks(date);
       anchors.add(date);
@@ -269,6 +280,7 @@ export const QuickNights = (() => {
     end.oninput = end.onchange = pendingDate;
     el("quick-compare").onclick = () => {
       reportEnd = periods[1][6];
+      choseWeeks = true;
       update();
       el("quick-view").focus();
     };
@@ -305,8 +317,12 @@ export const QuickNights = (() => {
       const nights = [...readings].sort(([a], [b]) => a.localeCompare(b)).map(([day, sleep]) => ({ day, sleep }));
       const weekEnd = reportEnd;
       const changed = edits.size > 0 || (!!original?.weekEnd && weekEnd !== original.weekEnd);
+      // The chosen weeks can end on an empty January day or fall entirely
+      // before the latest entry. Anchor them to their last recorded night.
+      const last = choseWeeks && weeks(weekEnd).flat().reverse().find((day) => readings.has(day));
+      const view = last ? { weekEnd, year: Number(last.slice(0, 4)) } : { weekEnd };
       finish();
-      showReport({ source: "manual", nights, view: { weekEnd } }, changed);
+      showReport({ source: "manual", nights, view }, changed);
     };
 
     function finish() {
@@ -361,6 +377,7 @@ export const QuickNights = (() => {
     return (model) => {
       empty();
       original = model;
+      choseWeeks = !model;
       if (model) for (const { day, sleep } of model.days.values()) readings.set(day, sleep);
       dates = new Intl.DateTimeFormat(t("en-US", "fr-CA"), {
         month: "short", day: "numeric", year: "numeric", timeZone: "UTC",

@@ -43,7 +43,8 @@ Choisissez **Modifier mes nuits** pour ajouter ou corriger une durée. Changer l
 les autres nuits. **Hors de ces deux semaines** permet de remonter vers les nuits plus anciennes,
 puis de revenir aux plus récentes. Si vous corrigez une ancienne nuit de cette façon, le bilan
 conserve ses deux semaines. Pour comparer celles qui sont à l’écran, sélectionnez
-**Choisir ces semaines**. Les jours vides comptent dans les périodes de sept jours.
+**Choisir ces semaines**. Le bilan s’ouvre sur l’année de la dernière nuit mesurée dans
+ces deux semaines. Les jours vides comptent dans les périodes de sept jours.
 
 **Il n’y a pas d’enregistrement automatique.** Choisissez **Enregistrer une copie** puis
 **Télécharger le bilan HTML**. Vérifiez vos téléchargements et choisissez **J’ai le fichier**.

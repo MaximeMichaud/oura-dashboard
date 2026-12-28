@@ -663,6 +663,89 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       }
     });
 
+    await t.test("the selected fortnight opens on its own year even with a more recent entry", async () => {
+      const tab = await context.newPage();
+      tab.setDefaultTimeout(4500);
+      try {
+        await tab.clock.setFixedTime(new Date("2027-01-01T15:00:00Z"));
+        await tab.goto(viewer.href + "?lang=fr#enter-nights");
+        const fields = tab.locator("#quick-rows input");
+        const add = async (index, value) => {
+          await fields.nth(index * 2).fill(value);
+          await fields.nth(index * 2 + 1).fill("00");
+        };
+        await add(0, "7");
+        await tab.fill("#quick-end", "2026-12-31");
+        await tab.click("#quick-apply");
+        for (let i = 0; i < 5; i++) await add(i, "8");
+        await tab.click("#quick-earlier");
+        for (let i = 0; i < 5; i++) await add(i, "6");
+        const change = await tab.innerText("#quick-change");
+        assert.match(change, /2 h 00 de plus/);
+        await tab.click("#quick-view");
+        const check = async () => {
+          assert.equal(await tab.inputValue("#year"), "2026");
+          assert.equal(await tab.inputValue("#baseline"), "weeks");
+          assert.equal(await tab.innerText("#change"), change);
+        };
+        await check();
+        await tab.selectOption("#year", "2027");
+        await tab.click("#quick-edit");
+        await tab.click("#quick-view");
+        assert.equal(await tab.inputValue("#year"), "2027", "Opening the editor alone keeps the chosen year");
+        await tab.click("#quick-edit");
+        await tab.clock.setFixedTime(new Date("2027-01-14T15:00:00Z"));
+        await tab.fill("#quick-end", "2027-01-14");
+        await tab.click("#quick-apply");
+        await tab.click("#quick-view");
+        assert.equal(await tab.inputValue("#year"), "2027");
+        await tab.click("#quick-edit");
+        await tab.click("#quick-outside");
+        await tab.click("#quick-compare");
+        await tab.click("#quick-view");
+        await check();
+        await tab.click("#quick-save");
+        const saved = await getDownload(tab, "#save-report", root);
+        await tab.goto(pathToFileURL(saved.path).href);
+        await tab.waitForSelector("#stored");
+        await check();
+        await tab.selectOption("#year", "2027");
+        assert.match(await tab.textContent("#coverage"), /1 nuit/);
+      } finally {
+        await tab.close();
+      }
+    });
+
+    await t.test("bulk text input and keyboard focus survive each manual copy step", async () => {
+      const tab = await context.newPage();
+      tab.setDefaultTimeout(4500);
+      try {
+        await tab.clock.setFixedTime(new Date("2027-01-04T15:00:00Z"));
+        await tab.goto(viewer.href + "?lang=en#enter-nights");
+        const fields = tab.locator("#quick-rows input");
+        await fields.first().focus();
+        await tab.keyboard.insertText("7:05");
+        assert.equal(await fields.first().inputValue(), "7");
+        assert.equal(await fields.nth(1).inputValue(), "05");
+        await fields.nth(2).fill("3");
+        await fields.nth(3).fill("00");
+        await fields.nth(3).selectText();
+        await tab.keyboard.insertText("8 h 11 min");
+        assert.equal(await fields.nth(2).inputValue(), "8");
+        assert.equal(await fields.nth(3).inputValue(), "11");
+        await tab.click("#quick-view");
+        await tab.click("#quick-save");
+        await getDownload(tab, "#save-report", root);
+        const focused = () => tab.evaluate(() => document.activeElement.id);
+        assert.equal(await focused(), "quick-verified");
+        await tab.keyboard.press("Enter");
+        assert.equal(await tab.isHidden("#manual-downloaded"), true);
+        assert.equal(await focused(), "quick-edit");
+      } finally {
+        await tab.close();
+      }
+    });
+
     await t.test("editing a past entry leaves the current two weeks, baseline and selected day intact", async () => {
       const tab = await context.newPage();
       tab.setDefaultTimeout(4000);

@@ -610,7 +610,8 @@ function openReport(payload, saved) {
   const next = OuraYear.collection(payload);
   const editing = model?.manual && next.manual;
   // Keep the selected night and comparison when a different reading changes.
-  const view = editing && next.years.includes(data.year) ? currentView() : saved ? payload.view : null;
+  const keepView = editing && !payload.view?.year && next.years.includes(data.year);
+  const view = keepView ? currentView() : (saved || next.manual) ? payload.view : null;
   const preferredYear = view?.year;
   const year = next.years.includes(preferredYear) ? preferredYear : next.years[0];
   const metric = OuraYear.available(next, year).includes(view?.metric) ? view.metric : "sleep";
@@ -879,7 +880,10 @@ for (const id of ["save-tool", "offline-copy"])
     el("privacy-dialog").close();
   });
 for (const id of ["quick-save", "quick-retry-save"]) action(id, () => el("export").click());
-action("quick-verified", () => manualState(null));
+action("quick-verified", () => {
+  manualState(null);
+  el("quick-edit").focus();
+});
 const workbook = workbookPicker({ el, node, put, download, format: () => fmt });
 for (const id of ["save-sheet", "night-sheet"])
   action(id, () => {
@@ -911,8 +915,11 @@ action("save-report", () => {
     ? "manual-sleep-" + label + "-" + new Date().toISOString().replace(/[-:.]/g, "")
     : (model.demo ? "oura-demo-" : "oura-") + "sleep-year-" + label;
   savePage(emptyPage.replace(marker, () => stored), name);
-  if (model.manual && needsCopy()) manualState("requested");
   el("save-dialog").close();
+  if (model.manual && needsCopy()) {
+    manualState("requested");
+    el("quick-verified").focus();
+  }
 });
 
 function drawPoster() {

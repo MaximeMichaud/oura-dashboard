@@ -46,8 +46,9 @@ you wait for the ZIP. You only need the time asleep shown in your app.
 Use **Edit my nights** to add or correct a reading. Changing the dates keeps earlier
 entries. **Outside these two weeks** takes you back through the older nights and then
 returns to the latest ones. Checking an older night this way keeps the weeks in the report.
-To compare the weeks you are editing instead, select **Use these weeks**. Empty days
-still count toward the seven-day windows.
+To compare the weeks you are editing instead, select **Use these weeks**. The report opens
+on the year of the last recorded night in those weeks. Empty days still count toward
+the seven-day windows.
 
 **There is no autosave.** Choose **Save a copy** and **Download private HTML**.
 Check your downloads and select **I have the file**. If the download failed, choose

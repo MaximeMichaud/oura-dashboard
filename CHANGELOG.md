@@ -10,6 +10,8 @@
 
 * [Export nights as XLSX or CSV](docs/sleep-year.md#choose-dates-and-columns-xlsx-or-csv) in the offline viewer. Choose the dates, readings and CSV decimal separator. Keep time asleep to reopen selected nights, including dates across years.
 
+* Open the selected two weeks on the matching year, including December when January already has entries. Keep keyboard focus on the next step after a manual download.
+
 * Keep the selected night and two weeks when editing older entries. Replace the next value when pressing Enter, and keep the warning about unsaved edits until you confirm the download.
 
 * Confirm a change of dates before moving the entry boxes. Warn before discarding typed nights and show when a private report needs a new copy.
