@@ -387,6 +387,10 @@ footer svg {
 #quick-save {
   display: block;
 }
+#quick-verified,
+#quick-retry-date {
+  margin-right: 16px;
+}
 #quick-dialog {
   width: 490px;
   max-width: 95vw;

@@ -114,7 +114,11 @@
    <span data-fr="Vos saisies restent dans cet onglet. Téléchargez une copie pour les garder.">Your entries are only in this tab. Download a copy to keep them.</span>
    <button class="learn" id="quick-save" data-fr="Enregistrer une copie">Save a copy</button>
   </div>
-  <p class="banner" id="manual-downloaded" hidden role="status" data-fr="Vérifiez que le nouveau bilan HTML est dans vos téléchargements avant de fermer cet onglet.">Check your downloads for the new HTML report before closing this tab.</p>
+  <div class="banner" id="manual-downloaded" hidden role="status">
+   <span data-fr="Vérifiez que le nouveau bilan HTML est dans vos téléchargements.">Check your downloads for the new HTML report.</span>
+   <div><button class="learn" id="quick-verified" data-fr="J’ai le fichier">I have the file</button>
+   <button class="learn" id="quick-retry-save" data-fr="Réessayer">Try again</button></div>
+  </div>
   <p class="banner" id="demo" hidden data-fr="Données fictives de test. Ces nuits ne proviennent pas d’une bague.">Synthetic test data. These nights did not come from a ring.</p>
   <p class="banner" id="stored" hidden data-fr="Ce fichier contient des données personnelles. Le modifier ou effacer la vue laisse le fichier d’origine intact.">This file contains personal readings. Editing or clearing this view leaves the original file unchanged.</p>
   <button class="simple" id="source-jump" hidden><span data-fr="Voir les écarts entre les deux sources">See differences between both sources</span> ↓</button>
@@ -324,7 +328,12 @@
  <h3 id="quick-prompt" data-fr="Durées de la semaine choisie">Time asleep in the selected week</h3>
  <div id="quick-rows"></div>
  <p id="quick-error" role="alert" hidden></p>
+ <button id="quick-retry-date" class="learn" hidden></button>
  <button id="quick-outside" class="learn" hidden></button>
+ <div class="hint" id="quick-keep" hidden>
+  <span id="quick-keep-note"></span>
+  <button id="quick-compare" class="learn" data-fr="Choisir ces semaines">Use these weeks</button>
+ </div>
  <div class="quick-actions">
   <button class="primary" id="quick-view"><span data-fr="Voir mon bilan">View my report</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
   <span id="quick-count" role="status"></span>

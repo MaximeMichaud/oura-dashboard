@@ -552,8 +552,12 @@ function warnOnExit(event) {
   event.preventDefault();
   event.returnValue = true;
 }
+// Clicking a download link does not tell us whether the file was saved.
+function needsCopy() {
+  return !el("manual-unsaved").hidden || !el("manual-downloaded").hidden;
+}
 function guardChanges() {
-  if (editingNights || !el("manual-unsaved").hidden) window.addEventListener("beforeunload", warnOnExit);
+  if (editingNights || needsCopy()) window.addEventListener("beforeunload", warnOnExit);
   else window.removeEventListener("beforeunload", warnOnExit);
 }
 function manualState(state) {
@@ -579,11 +583,25 @@ discardDialog.addEventListener("close", () => {
   if (!discardDialog.open) el("discard-confirm").onclick = null;
 });
 
+function currentView() {
+  return {
+    year: data.year,
+    metric: data.key,
+    baseline: chosenBaseline,
+    matched: el("matched").checked,
+    relation: relations.state(),
+    month,
+    pin,
+    fr,
+  };
+}
+
 function openReport(payload, saved) {
   const next = OuraYear.collection(payload);
   const editing = model?.manual && next.manual;
-  const view = saved ? payload.view : null;
-  const preferredYear = editing ? data.year : view?.year;
+  // Keep the selected night and comparison when a different reading changes.
+  const view = editing && next.years.includes(data.year) ? currentView() : saved ? payload.view : null;
+  const preferredYear = view?.year;
   const year = next.years.includes(preferredYear) ? preferredYear : next.years[0];
   const metric = OuraYear.available(next, year).includes(view?.metric) ? view.metric : "sleep";
   data = OuraYear.describe(next, year, metric);
@@ -618,8 +636,8 @@ function openReport(payload, saved) {
 }
 
 action("clear", () => {
-  if (el("manual-unsaved").hidden) clearReport();
-  else confirmDiscard(clearReport);
+  if (needsCopy()) confirmDiscard(clearReport);
+  else clearReport();
 });
 function clearReport() {
   manualState(null);
@@ -841,7 +859,8 @@ for (const id of ["save-tool", "offline-copy"])
     savePage(emptyPage, "oura-sleep-viewer");
     el("privacy-dialog").close();
   });
-action("quick-save", () => el("export").click());
+for (const id of ["quick-save", "quick-retry-save"]) action(id, () => el("export").click());
+action("quick-verified", () => manualState(null));
 const workbook = workbookPicker({ el, node, put, download, format: () => fmt });
 for (const id of ["save-sheet", "night-sheet"])
   action(id, () => {
@@ -863,17 +882,7 @@ action("save-report", () => {
     ...(model.checkMinutes ? { checkMinutes: true } : {}),
     assumedClocks: model.assumedClocks,
     ...(model.partialImport ? { partialImport: true } : {}),
-    view: {
-      year: data.year,
-      metric: data.key,
-      baseline: chosenBaseline,
-      matched: el("matched").checked,
-      relation: relations.state(),
-      ...(model.weekEnd ? { weekEnd: model.weekEnd } : {}),
-      month,
-      pin,
-      fr,
-    },
+    view: { ...currentView(), ...(model.weekEnd ? { weekEnd: model.weekEnd } : {}) },
     skipped: model.skipped,
     nights: [...model.days.values()],
   };
@@ -883,7 +892,7 @@ action("save-report", () => {
     ? "manual-sleep-" + label + "-" + new Date().toISOString().replace(/[-:.]/g, "")
     : (model.demo ? "oura-demo-" : "oura-") + "sleep-year-" + label;
   savePage(emptyPage.replace(marker, () => stored), name);
-  if (model.manual) manualState("requested");
+  if (model.manual && needsCopy()) manualState("requested");
   el("save-dialog").close();
 });
 

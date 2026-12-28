@@ -81,7 +81,8 @@ export const QuickNights = (() => {
     const readings = new Map();
     const anchors = new Set();
     const edits = new Set();
-    let periods, selected, dates, original;
+    const retry = el("quick-retry-date");
+    let periods, selected, dates, original, lastKnown, reportEnd;
 
     function update() {
       const { counts, medians, change } = compare(periods, readings, median);
@@ -111,6 +112,9 @@ export const QuickNights = (() => {
           : "",
       );
       put("quick-count", readings.size ? format().nights(readings.size) : "");
+      el("quick-keep").hidden = reportEnd === periods[1][6];
+      put("quick-keep-note", el("quick-keep").hidden ? "" :
+        t("Report weeks end on ", "Les semaines du bilan se terminent le ") + format().date(reportEnd, true) + ".");
     }
 
     function warn(message = "") {
@@ -163,6 +167,11 @@ export const QuickNights = (() => {
           input.enterKeyHint = "next";
           input.setAttribute("aria-label", format().date(day, true) + " · " + name);
           if (Number.isFinite(value)) input.value = value;
+          // After a touch scroll Chromium can focus an empty box without
+          // placing a caret in it. The first keystroke would then disappear.
+          input.onfocus = () => {
+            if (!input.value) input.setSelectionRange(0, 0);
+          };
           fields.append(input);
           return input;
         };
@@ -195,6 +204,7 @@ export const QuickNights = (() => {
           event.preventDefault();
           const next = event.target === h ? m : row.nextElementSibling?.querySelector("input");
           (next || el("quick-view")).focus();
+          next?.select();
         };
         rows.append(row);
       }
@@ -205,7 +215,23 @@ export const QuickNights = (() => {
     // Leave the entry rows in place until an explicit click or Enter commits the date.
     const apply = el("quick-apply");
     const reset = el("quick-reset");
+    function refreshLimit() {
+      // An open tab can cross midnight. A saved report can also arrive from
+      // a later time zone with a blank last day in the comparison.
+      const now = new Date();
+      const today = iso(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+      const limit = lastKnown > today ? lastKnown : today;
+      // Even writing the same max can reset an unfinished native date field.
+      if (end.max !== limit) end.max = limit;
+    }
+    function forgetRetry() {
+      retry.hidden = true;
+      retry.textContent = "";
+      retry.onclick = null;
+    }
     function pendingDate() {
+      refreshLimit();
+      forgetRetry();
       const pending = end.value !== periods[1][6];
       const invalid = pending && !end.validity.valid;
       el("quick-pending").hidden = !pending;
@@ -221,9 +247,17 @@ export const QuickNights = (() => {
       end.value = periods[1][6];
       pendingDate();
     }
-    function move(date, day = date) {
+    function move(date, day) {
       restoreDate();
-      if (!ready()) return;
+      if (!ready()) {
+        retry.textContent = t("Show weeks through ", "Voir les semaines jusqu’au ") + format().date(date, true);
+        retry.hidden = false;
+        retry.onclick = () => move(date, day);
+        return;
+      }
+      // Browsing earlier nights to correct them must not silently move an
+      // existing comparison. Applying an explicit date chooses new weeks.
+      if (!day || !original?.weekEnd) reportEnd = date;
       end.value = date;
       periods = weeks(date);
       anchors.add(date);
@@ -231,7 +265,13 @@ export const QuickNights = (() => {
       paint(index);
       tabs[index].focus({ preventScroll: true });
     }
+    end.onfocus = refreshLimit;
     end.oninput = end.onchange = pendingDate;
+    el("quick-compare").onclick = () => {
+      reportEnd = periods[1][6];
+      update();
+      el("quick-view").focus();
+    };
     apply.onclick = () => {
       if (end.validity.valid) move(end.value);
     };
@@ -263,7 +303,7 @@ export const QuickNights = (() => {
         return;
       }
       const nights = [...readings].sort(([a], [b]) => a.localeCompare(b)).map(([day, sleep]) => ({ day, sleep }));
-      const weekEnd = periods[1][6];
+      const weekEnd = reportEnd;
       const changed = edits.size > 0 || (!!original?.weekEnd && weekEnd !== original.weekEnd);
       finish();
       showReport({ source: "manual", nights, view: { weekEnd } }, changed);
@@ -287,7 +327,10 @@ export const QuickNights = (() => {
 
     function empty() {
       setEditing(false);
-      original = null;
+      original = lastKnown = reportEnd = null;
+      forgetRetry();
+      el("quick-keep").hidden = true;
+      put("quick-keep-note", "");
       readings.clear();
       anchors.clear();
       edits.clear();
@@ -322,12 +365,12 @@ export const QuickNights = (() => {
       dates = new Intl.DateTimeFormat(t("en-US", "fr-CA"), {
         month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
       });
-      const now = new Date();
-      const today = iso(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
       const last = [...readings.keys()].sort().at(-1);
-      end.max = last > today ? last : today;
+      lastKnown = model?.weekEnd > last ? model.weekEnd : last;
+      refreshLimit();
       end.value = model?.weekEnd || "";
-      if (!end.value || !end.validity.valid) end.value = last && last < end.min ? end.min : last || today;
+      if (!end.value || !end.validity.valid) end.value = last && last < end.min ? end.min : last || end.max;
+      reportEnd = end.value;
       periods = weeks(end.value);
       anchors.add(end.value);
       paint(1);

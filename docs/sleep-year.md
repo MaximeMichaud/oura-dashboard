@@ -45,13 +45,17 @@ you wait for the ZIP. You only need the time asleep shown in your app.
 
 Use **Edit my nights** to add or correct a reading. Changing the dates keeps earlier
 entries. **Outside these two weeks** takes you back through the older nights and then
-returns to the latest ones. Empty days still count toward the seven-day windows.
+returns to the latest ones. Checking an older night this way keeps the weeks in the report.
+To compare the weeks you are editing instead, select **Use these weeks**. Empty days
+still count toward the seven-day windows.
 
 **There is no autosave.** Choose **Save a copy** and **Download private HTML**.
-Check your downloads before closing the tab or clearing it to open your Oura ZIP.
+Check your downloads and select **I have the file**. If the download failed, choose
+**Try again**. The viewer cannot tell whether your browser saved the file. A browser
+may skip the warning when you leave, especially on a phone.
+
 If you edit a saved report, reopen the newest copy next time. The original file stays
-unchanged. A CSV contains only the selected year. The viewer keeps manual entries
-separate from imports.
+unchanged. The viewer keeps manual entries separate from imports.
 
 ## Add scores and steps
 

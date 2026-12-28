@@ -41,13 +41,18 @@ en attendant le ZIP. La durée de sommeil indiquée dans votre appli suffit.
 
 Choisissez **Modifier mes nuits** pour ajouter ou corriger une durée. Changer les dates conserve
 les autres nuits. **Hors de ces deux semaines** permet de remonter vers les nuits plus anciennes,
-puis de revenir aux plus récentes. Les jours vides comptent dans les périodes de sept jours.
+puis de revenir aux plus récentes. Si vous corrigez une ancienne nuit de cette façon, le bilan
+conserve ses deux semaines. Pour comparer celles qui sont à l’écran, sélectionnez
+**Choisir ces semaines**. Les jours vides comptent dans les périodes de sept jours.
 
 **Il n’y a pas d’enregistrement automatique.** Choisissez **Enregistrer une copie** puis
-**Télécharger le bilan HTML**. Vérifiez vos téléchargements avant de fermer l’onglet ou
-de l’effacer pour ouvrir votre ZIP Oura. Après une modification, ouvrez la copie la plus
-récente. Le fichier d’origine reste inchangé. Le CSV contient uniquement l’année choisie.
-Le lecteur distingue vos saisies des relevés importés.
+**Télécharger le bilan HTML**. Vérifiez vos téléchargements et choisissez **J’ai le fichier**.
+Si le téléchargement a échoué, choisissez **Réessayer**. Le lecteur ne peut pas savoir si
+le navigateur a enregistré le fichier. Sur un téléphone en particulier, il arrive que
+le navigateur ferme l’onglet sans avertissement.
+
+Après une modification, ouvrez la copie la plus récente. Le fichier d’origine reste
+inchangé. Le lecteur distingue vos saisies des relevés importés.
 
 ## Ajouter les scores et les pas
 

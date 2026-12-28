@@ -8,6 +8,8 @@
 
 * [Save nights as an XLSX workbook](docs/sleep-year.md#choose-dates-and-columns-xlsx) in the offline viewer. Choose the dates and readings to include, with one row per recorded night.
 
+* Keep the selected night and two weeks when editing older entries. Replace the next value when pressing Enter, and keep the warning about unsaved edits until you confirm the download.
+
 * Confirm a change of dates before moving the entry boxes. Warn before discarding typed nights and show when a private report needs a new copy.
 
 * Withhold the correlation when alternating shifts put bedtimes and wake times in conflicting orders. Keep each paired reading available on the chart and in the CSV.
