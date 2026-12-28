@@ -119,6 +119,7 @@ export const PairedPlot = (container) => {
   function move(index) {
     if (index === selected) return;
     selected = index;
+    plot.onSelect?.(plot.points[index]);
     showSelection();
   }
   canvas.onkeydown = (event) => {
@@ -164,7 +165,8 @@ export const PairedPlot = (container) => {
     for (const name of ["aria-valuemax", "aria-valuenow", "aria-valuetext"]) canvas.removeAttribute(name);
     if (!plot) return;
     canvas.setAttribute("aria-valuemax", String(plot.points.length));
-    selected = plot.points.length - 1;
+    const previous = plot.selectedDay ? plot.points.findIndex((p) => p.day === plot.selectedDay) : -1;
+    selected = previous >= 0 ? previous : plot.points.length - 1;
     showSelection();
   };
 };

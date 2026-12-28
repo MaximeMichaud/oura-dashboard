@@ -201,7 +201,7 @@ export const sleepLogPicker = ({ el, node, put }) => {
           notes.push(t("Check the time zone of these times.", "Vérifiez le fuseau des horaires."));
         else notes.push(t("Local times.", "Heures locales."));
       }
-      if (marked) notes.push(t("* Check stages or versions in the viewer.", "* Vérifiez les phases ou versions dans le lecteur."));
+      if (marked) notes.push(t("* Check the sleep periods, stages or versions in the viewer.", "* Vérifiez les périodes, phases ou versions dans le lecteur."));
       if (model.partialImport || model.unread || model.skipped || model.checkMinutes)
         notes.push(t("Check the import warnings in the viewer.", "Consultez les avertissements du lecteur."));
       const hint = node("p", t("Scroll the table sideways to review all columns.",

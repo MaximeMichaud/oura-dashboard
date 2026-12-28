@@ -158,6 +158,14 @@ export const SourceView = ({ el, put, node, t, download, choose }) => {
       const note = healthQuality(meta, t);
       return note ? (i ? "B · " : "A · ") + note : "";
     });
+    if (metric.hidden && second.device !== "csv" && !current.manual) {
+      const hasStages = (n) => ["deep", "rem", "core", "light"].some((field) => n[field] != null);
+      for (const [name, rows] of [["A", [...current.days.values()]], ["B", second.nights]]) {
+        if (!rows.some(hasStages)) notes.push(name + t(
+          " has no sleep stages to compare.", " ne fournit aucune phase de sommeil à comparer.",
+        ));
+      }
+    }
     put("source-quality", notes.filter(Boolean).join(" "));
     const { rows, paired, onlyA, onlyB, median, absolute } = result;
     const notesB = [checkDates(rows, paired)];
@@ -216,11 +224,10 @@ export const SourceView = ({ el, put, node, t, download, choose }) => {
     put(
       "source-counts",
       counts.join("   /   ") +
-        (median == null
-          ? t(". Medians need five shared dates.", ". Les médianes nécessitent cinq dates communes.")
-          : key === "sleep"
-            ? t(". Positive means B recorded more sleep.", ". Un écart positif indique plus de sommeil selon B.")
-            : t(". Positive means B recorded more time in this stage.", ". Un écart positif indique plus de temps dans cette phase selon B.")),
+        (median == null ? t(". Medians need five shared dates.", ". Les médianes nécessitent cinq dates communes.") : ".") +
+        (!paired ? "" : key === "sleep"
+          ? t(" Positive means B recorded more sleep.", " Un écart positif indique plus de sommeil selon B.")
+          : t(" Positive means B recorded more time in this stage.", " Un écart positif indique plus de temps dans cette phase selon B.")),
     );
     if (!all) {
       otherYears();
@@ -231,6 +238,8 @@ export const SourceView = ({ el, put, node, t, download, choose }) => {
     plot({
       points,
       difference: true,
+      selectedDay: second.selectedDay,
+      onSelect: ({ day }) => { second.selectedDay = day; },
       // Place the tick and its label on the same whole UTC day.
       snapX: (stamp) => Math.round(stamp / 86400000) * 86400000,
       labelX: (day) => all ? new Date(day).toISOString().slice(0, 10) : fmt.date(day),
@@ -242,7 +251,7 @@ export const SourceView = ({ el, put, node, t, download, choose }) => {
     const flagsB = healthFlags(second, t);
     const cell = (day, value, flags) => {
       const item = node("td", duration(value));
-      if (value != null && flags.has(day)) item.append(node("small", flags.get(day)));
+      if (flags.has(day)) item.append(node("small", flags.get(day)));
       return item;
     };
     // Only the table is paged. The counts, chart and download use every date.
@@ -331,10 +340,10 @@ export const SourceView = ({ el, put, node, t, download, choose }) => {
   function add(report) {
     if (!current || current.demo) return;
     resetInput();
-    const { zoned, revisions, overlaps, overlong, overlapDays, revisedDays, uncertainDays, device } = report;
+    const { zoned, revisions, overlaps, overlong, overlapDays, revisedDays, uncertainDays, extraDays, device } = report;
     const nights = report.nights.map(({ day, sleep, deep, core, rem }) => ({ day, sleep, deep, core, rem }));
     second = {
-      zoned, revisions, overlaps, overlong, overlapDays, revisedDays, uncertainDays, device, nights,
+      zoned, revisions, overlaps, overlong, overlapDays, revisedDays, uncertainDays, extraDays, device, nights,
     };
     update(current, year, fmt);
     show();

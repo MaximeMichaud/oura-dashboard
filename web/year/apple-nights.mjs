@@ -21,6 +21,7 @@ export const AppleNights = (() => {
   const OVERLAP = 1;
   const UNCERTAIN = 2;
   const REVISED = 4;
+  const EXTRA = 8;
 
   function collect(samples, { withFlags = false, withStages = false } = {}) {
     const edges = [];
@@ -53,7 +54,10 @@ export const AppleNights = (() => {
       const day = new Date(wake * 1000).toISOString().slice(0, 10);
       flags.set(day, (flags.get(day) ?? 0) | period.flags);
       const other = kept.get(day);
-      if (other) extra += 1;
+      if (other) {
+        extra += 1;
+        flags.set(day, flags.get(day) | EXTRA);
+      }
       // Periods come in order of time, so the earliest one stays when two are equally long.
       if (!other || period.sleep > other.sleep) kept.set(day, period);
     }
@@ -75,7 +79,7 @@ export const AppleNights = (() => {
     const result = { nights, skipped, overlaps: overlapDays.length, extra };
     if (!withFlags) return result;
     if (periods.some((period) => period.end - period.start > DAY)) result.overlong = true;
-    return { ...result, overlapDays, uncertainDays: days(UNCERTAIN), revisedDays: days(REVISED) };
+    return { ...result, overlapDays, uncertainDays: days(UNCERTAIN), revisedDays: days(REVISED), extraDays: days(EXTRA) };
   }
 
   function readable(sample) {

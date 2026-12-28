@@ -1,35 +1,43 @@
-// Compare one wake date in minutes. All fields are optional. Require
+// Compare one wake date in whole seconds. All fields are optional. Require
 // explicit units so a bare 7 cannot silently turn into seven minutes.
 const field = (id) => document.getElementById(id);
 const t = (en, fr) => document.documentElement.lang === "fr" ? fr : en;
 const inputs = [...document.querySelectorAll("#inputs input")];
 const names = ["sleep", "deep", "rem"];
 
-function minutes(raw, allowZero) {
+function seconds(raw, allowZero) {
   const value = raw.trim();
   if (!value) return null;
-  const time = /^(\d{1,2})\s*:\s*(\d{2})$/.exec(value)
-    ?? /^(\d{1,2})\s*h(?:\s*(\d{1,2})(?:\s*m(?:in)?)?)?$/i.exec(value);
-  const duration = /^(\d{1,4})\s*m(?:in)?$/i.exec(value);
-  const m = time && Number(time[2] ?? 0) < 60
-    ? Number(time[1]) * 60 + Number(time[2] ?? 0)
-    : duration ? Number(duration[1]) : NaN;
-  return m <= 1440 && (allowZero || m > 0) ? m : NaN;
+  const time = /^(\d{1,2})\s*:\s*(\d{2})(?:\s*:\s*(\d{2}))?$/.exec(value)
+    ?? /^(\d{1,2})\s*h(?:rs?|ours?|eures?)?(?:\s*(\d{1,2})(?:\s*m(?:in(?:s|utes?)?)?)?)?$/i.exec(value);
+  const minutes = /^(\d{1,4})\s*m(?:in(?:s|utes?)?)?$/i.exec(value);
+  let duration;
+  if (time) {
+    const [, h, m = "0", s = "0"] = time;
+    if (Number(m) >= 60 || Number(s) >= 60) return NaN;
+    duration = Number(h) * 3600 + Number(m) * 60 + Number(s);
+  } else if (minutes) {
+    duration = Number(minutes[1]) * 60;
+  } else return NaN;
+  return duration <= 86400 && (allowZero || duration > 0) ? duration : NaN;
 }
 
 function difference(a, b) {
   if (!Number.isFinite(a) || !Number.isFinite(b)) return "";
   if (a === b) return t("Same duration", "Même durée");
   const amount = Math.abs(b - a);
-  return amount + (b > a
-    ? t(" min more on Apple Watch", " min de plus sur l’Apple Watch")
-    : t(" min more on Oura", " min de plus sur Oura"));
+  const minutes = Math.floor(amount / 60);
+  const rest = amount % 60;
+  const gap = [minutes && minutes + " min", rest && rest + " s"].filter(Boolean).join(" ");
+  return gap + (b > a
+    ? t(" more on Apple Watch", " de plus sur l’Apple Watch")
+    : t(" more on Oura", " de plus sur Oura"));
 }
 
 function read(device) {
   return names.map((name) => {
     const box = field(name + "-" + device);
-    const value = minutes(box.value, name !== "sleep");
+    const value = seconds(box.value, name !== "sleep");
     if (Number.isNaN(value)) box.setAttribute("aria-invalid", "true");
     else box.removeAttribute("aria-invalid");
     return value;
@@ -38,7 +46,7 @@ function read(device) {
 
 function exceeds([total, deep, rem]) {
   const known = (n) => Number.isFinite(n) ? n : 0;
-  return known(deep) + known(rem) > (Number.isFinite(total) ? total : 1440);
+  return known(deep) + known(rem) > (Number.isFinite(total) ? total : 86400);
 }
 
 function calculate() {
@@ -58,8 +66,8 @@ function calculate() {
     issue.hidden = !bad;
     issue.textContent = bad
       ? i === 0
-        ? t("Use 0:01 to 24:00, or 1 to 1440 min.", "Utilisez 0:01 à 24:00 ou 1 à 1440 min.")
-        : t("Use 0:00 to 24:00, or 0 to 1440 min.", "Utilisez 0:00 à 24:00 ou 0 à 1440 min.")
+        ? t("Use 0:00:01 to 24:00:00, or 1 to 1440 min.", "Utilisez 0:00:01 à 24:00:00 ou 1 à 1440 min.")
+        : t("Use 0:00:00 to 24:00:00, or 0 to 1440 min.", "Utilisez 0:00:00 à 24:00:00 ou 0 à 1440 min.")
       : "";
     const result = field(name + "-gap");
     const message = i && conflicts.length ? "" : difference(ring[i], watch[i]);

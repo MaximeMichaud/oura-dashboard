@@ -77,6 +77,7 @@ export const healthFlags = (meta, t) => {
   for (const [days, label] of [
     [meta?.revisedDays, t("Revised", "Révisée")],
     [meta?.overlapDays, t("Check stages", "Vérifier les phases")],
+    [meta?.extraDays, t("Other sleep excluded", "Autre période écartée")],
     [meta?.uncertainDays, t("Check versions", "Vérifier les versions")],
   ]) {
     for (const day of days ?? []) {

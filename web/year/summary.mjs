@@ -137,6 +137,7 @@ export const OuraYear = (() => {
               revisions: count(data.revisions),
               fromCsv: data.fromCsv === true,
               overlapDays: flags(data.overlapDays),
+              extraDays: flags(data.extraDays),
               uncertainDays: flags(data.uncertainDays),
               revisedDays: flags(data.revisedDays),
             }

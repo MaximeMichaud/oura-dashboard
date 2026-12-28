@@ -1026,6 +1026,8 @@ action("save-report", () => {
   const payload = {
     source: model.demo ? "demo" : model.apple ? "apple-health" : model.manual ? "manual" : "dashboard",
     ...model.apple,
+    // Keep the generic category of A so a second Oura copy can still be flagged.
+    ...(model.apple && model.device !== "unknown" ? { device: model.device } : {}),
     ...(model.daily ? { daily: model.daily } : {}),
     hiddenClocks: model.hiddenClocks,
     ...(model.checkMinutes ? { checkMinutes: true } : {}),

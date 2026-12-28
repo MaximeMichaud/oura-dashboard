@@ -60,7 +60,19 @@ for (const [lang, path] of Object.entries(paths)) {
       await page.fill("#rem-watch", "6:32");
       assert.equal(await page.isVisible("#problem"), false);
       assert.match((await gaps())[2], /^392 min/);
-      for (const bad of ["0:00", "7", "7.5", "24:01", "-3 min", "7h60", "1:9", "3e2", "1441 min"]) {
+      await page.fill("#rem-watch", "6:32:01");
+      assert.match(await page.innerText("#problem"), /Apple Watch/);
+      await page.fill("#rem-watch", "0:00:00");
+      for (const night of ["7 hr 5 min", "7 hours 5 minutes", "7 heures 05 minutes", "425 minutes", "7:05:00"]) {
+        await page.fill("#sleep-ring", night);
+        assert.match((await gaps())[0], /^31 min /);
+      }
+      await page.fill("#sleep-ring", "7:05:30");
+      assert.match((await gaps())[0], /^30 min 30 s /);
+      await page.fill("#sleep-ring", "7:36:01");
+      assert.equal((await gaps())[0], fr ? "1 s de plus sur Oura" : "1 s more on Oura");
+      for (const bad of ["0:00", "7", "7.5", "24:01", "-3 min", "7h60", "1:9", "3e2", "1441 min",
+        "0:00:00", "7:5:30", "0:00:60", "24:00:01", "7 hr 61 min", "1 hour 3 s"]) {
         await page.fill("#sleep-ring", bad);
         assert.equal((await gaps())[0], "");
         assert.equal(await page.getAttribute("#sleep-ring", "aria-invalid"), "true");

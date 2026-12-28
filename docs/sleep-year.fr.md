@@ -159,6 +159,9 @@ Ce bilan est la source A. Choisissez comment ajouter la source B.
 
 * **Choisir dans Apple Santé** permet de sélectionner votre montre dans le ZIP ou le XML Santé.
   Si vous sélectionnez Oura, vous risquez de comparer deux copies des mêmes mesures.
+  Pour vous en avertir même après réouverture, le bilan HTML privé retient si A a été
+  reconnu comme une bague ou une Apple Watch. Les anciens bilans et les CSV peuvent manquer
+  de cette information. Vérifiez les deux sources avant d’interpréter un écart nul.
 * **Télécharger le modèle CSV** donne une ligne par date de la première à la dernière nuit,
   même les jours sans mesure. Indiquez les minutes de sommeil de la montre, en excluant le temps
   éveillé au lit. Laissez les mesures absentes vides. Enregistrez en CSV UTF-8, puis choisissez
@@ -229,6 +232,9 @@ profond est nulle. Un tiret indique une durée inconnue. **Aucun des deux** comp
 où il y a du sommeil, mais où cette phase n’est mesurable sur aucun des appareils.
 
 Vérifiez dans le tableau les dates manquantes et les périodes de sommeil qui pourraient différer.
+Dans une colonne Santé, **Autre période écartée** indique que plusieurs périodes se sont achevées
+à cette date et que seul le sommeil le plus long a été retenu. **Vérifier les phases** peut
+expliquer une valeur absente si deux phases se chevauchent. Ces notes restent dans le lecteur.
 **Enregistrer les écarts CSV** couvre la mesure et la période choisies, même si le tableau occupe
 plusieurs pages. Le fichier conserve les durées en secondes et laisse les valeurs manquantes
 vides, y compris lorsqu’une seule source a mesuré une nuit. Gardez ce fichier privé.

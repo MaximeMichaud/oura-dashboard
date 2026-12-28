@@ -2536,7 +2536,13 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
             ':00 -0500" value="HKCategoryValueSleepAnalysisAsleep' + stage + '"/>',
           );
           const end = watch ? "07:05" : "07:00";
-          if (i === 7 || i === (watch ? 2 : 1)) {
+          if (watch && i === 2) {
+            // Deep and REM overlap on this date. Only total sleep is usable.
+            add("00:00", "00:30", "Deep");
+            add("00:20", end, "REM");
+            continue;
+          }
+          if (i === 7 || (!watch && i === 1)) {
             add("00:00", end, "Unspecified");
             continue;
           }
@@ -2558,10 +2564,14 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.match(await label("#source-stats"), /\+5 min/);
       await page.selectOption("#source-measure", "deep");
       assert.match(await label("#source-counts"), /Shared dates · 4.*Neither · 1.*five shared dates/);
+      assert.match(await label("#source-counts"), /Positive means B recorded more/);
       assert.match(await label("#source-all"), /5 shared dates/);
       await page.click("#source-all");
       assert.match(await label("#source-counts"), /Shared dates · 5.*A only · 1.*B only · 1.*Neither · 1/);
       assert.match(await label("#source-subtitle"), /Deep sleep/);
+      const overlap = page.locator("#source-rows tr").nth(2).locator("td").nth(1);
+      assert.match(await overlap.textContent(), /^-Check stages$/);
+      assert.equal(await overlap.locator("small").count(), 1);
       assert.deepEqual(await page.locator("#source-balance b").allTextContents(), ["0", "0", "5"]);
       assert.deepEqual(await page.locator("#source-stats b").allTextContents(), ["+15 min", "15 min"]);
       assert.equal(await page.locator("#source-plot canvas").getAttribute("aria-valuemax"), "5");
@@ -2573,10 +2583,15 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         "2027-01-01,1800,2700,900", "2027-01-02,1800,2700,900",
         "2027-01-03,1800,2700,900", "2027-01-04,1800,2700,900", "2027-01-05,,,",
       ]);
+      const cursor = page.locator("#source-plot canvas");
+      await cursor.press("Home");
       await page.selectOption("#source-measure", "core");
+      assert.equal(await cursor.getAttribute("aria-valuenow"), "1");
       assert.match(await label("#source-stats"), /−15 min/);
       await page.click("#language");
       assert.equal(await page.inputValue("#source-measure"), "core");
+      assert.equal(await cursor.getAttribute("aria-valuenow"), "1");
+      assert.match(await overlap.textContent(), /Vérifier les phases/);
       assert.equal(await page.inputValue("#source-period"), "all");
       assert.match(await label("#source-stage"), /Un zéro compte/);
       await page.selectOption("#source-measure", "rem");
@@ -2589,6 +2604,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.doesNotMatch(payload + raw, /private-label/);
       const saved = JSON.parse(payload);
       assert.ok(saved.nights.every((row) => row.sleep === 25200 && row.rem !== 3900));
+      assert.equal(saved.device, "ring");
+      assert.deepEqual(saved.overlapDays, []);
       await page.click("#source-remove");
       assert.equal(await page.locator("#source-measure option").count(), 0);
       assert.equal(await label("#source-balance"), "");
@@ -2635,7 +2652,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.match(await label("#source-counts"), /five shared dates/);
       assert.equal(await page.locator("#source-plot canvas").getAttribute("aria-valuemax"), "1");
       assert.match(await label("#source-plot output"), /\+120 min/);
-      assert.deepEqual(await page.locator("#source-rows td").allTextContents(), ["7 h 00", "9 h 00", "+120 min"]);
+      const cells = page.locator("#source-rows td");
+      assert.deepEqual(await cells.allTextContents(), ["7 h 00Other sleep excluded", "9 h 00", "+120 min"]);
+      assert.match(await label("#source-quality"), /B .*no sleep stages/i);
       await page.click("#night-table summary");
       const primary = await getDownload(page, "#night-download", root);
       assert.equal(primary.name, "apple-health-nights-2026.csv");
@@ -2646,6 +2665,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       const report = saved.bytes.toString();
       const decoded = Buffer.from(report.match(privateTemplate)[1], "base64").toString();
       assert.doesNotMatch(decoded + report, /Private &|Oura Personal|private-account/);
+      assert.equal(JSON.parse(decoded).device, "ring");
+      assert.deepEqual(JSON.parse(decoded).extraDays, ["2026-03-08"]);
       assert.deepEqual(
         JSON.parse(decoded).nights.map((d) => d.sleep),
         [25200],
@@ -2660,7 +2681,17 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.locator("#apple-file").setInputFiles(appleRecords(false));
       await page.waitForSelector("#apple-source");
       assert.ok(await page.isDisabled("#apple-show"));
+      await page.selectOption("#apple-source", "0");
+      assert.ok(await page.isVisible("#apple-same-ring"));
+      await page.click("#apple-show");
+      await page.waitForSelector("#source-rows tr");
+      assert.ok(await page.isVisible("#source-same-ring"));
+      assert.match(await label("#source-labels"), /A · Oura in Apple Health/);
+      await page.click("#source-remove");
+      await page.click("#source-add");
+      await page.locator("#apple-file").setInputFiles(appleRecords(false));
       await page.selectOption("#apple-source", "1");
+      assert.equal(await page.isVisible("#apple-same-ring"), false);
       await page.click("#apple-show");
       await page.waitForSelector("#source-rows tr");
       assert.match(await label("#source-plot output"), /\+120 min/);

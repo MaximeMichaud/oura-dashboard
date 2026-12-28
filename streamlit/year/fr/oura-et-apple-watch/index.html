@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-oCctmNRCQDnWBJxnHSncNh+9t8aF8lGfx3TylULqDN4='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zRALDusNrqaYYVLZ08M6bIr3FQn2/DT0+R/CNwsLN7Q='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Comparer le sommeil sur Oura Ring et Apple Watch | Oura Dashboard</title>
 <meta name="description" content="Comparez vos durées de sommeil total, profond et paradoxal sur Oura Ring et Apple Watch. Saisissez une nuit ou ouvrez un export Apple Santé hors ligne.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/fr/oura-et-apple-watch/">
@@ -217,7 +217,7 @@ SOFTWARE.
   </div>
   <section class="calculator watch" aria-labelledby="try">
    <h2 id="try">Comparer une nuit</h2>
-   <p class="note" id="format">Choisissez la même date de réveil dans les deux applis. Saisissez une durée comme 7 h 05 ou 425 min. Laissez les cases vides si vous n’avez pas la mesure.</p>
+   <p class="note" id="format">Choisissez la même date de réveil dans les deux applis. Saisissez 7 h 05 ou 425 min. Pour inclure les secondes, écrivez 7:05:30. Laissez les cases vides si vous n’avez pas la mesure.</p>
    <div id="inputs" hidden>
    <fieldset id="sleep">
     <legend>Temps de sommeil</legend>
@@ -286,38 +286,46 @@ SOFTWARE.
  <a href="https://github.com/MaximeMichaud/oura-dashboard">Code source sur GitHub <span aria-hidden="true">→</span></a>
 </footer>
 <script>
-// Compare one wake date in minutes. All fields are optional. Require
+// Compare one wake date in whole seconds. All fields are optional. Require
 // explicit units so a bare 7 cannot silently turn into seven minutes.
 const field = (id) => document.getElementById(id);
 const t = (en, fr) => document.documentElement.lang === "fr" ? fr : en;
 const inputs = [...document.querySelectorAll("#inputs input")];
 const names = ["sleep", "deep", "rem"];
 
-function minutes(raw, allowZero) {
+function seconds(raw, allowZero) {
   const value = raw.trim();
   if (!value) return null;
-  const time = /^(\d{1,2})\s*:\s*(\d{2})$/.exec(value)
-    ?? /^(\d{1,2})\s*h(?:\s*(\d{1,2})(?:\s*m(?:in)?)?)?$/i.exec(value);
-  const duration = /^(\d{1,4})\s*m(?:in)?$/i.exec(value);
-  const m = time && Number(time[2] ?? 0) < 60
-    ? Number(time[1]) * 60 + Number(time[2] ?? 0)
-    : duration ? Number(duration[1]) : NaN;
-  return m <= 1440 && (allowZero || m > 0) ? m : NaN;
+  const time = /^(\d{1,2})\s*:\s*(\d{2})(?:\s*:\s*(\d{2}))?$/.exec(value)
+    ?? /^(\d{1,2})\s*h(?:rs?|ours?|eures?)?(?:\s*(\d{1,2})(?:\s*m(?:in(?:s|utes?)?)?)?)?$/i.exec(value);
+  const minutes = /^(\d{1,4})\s*m(?:in(?:s|utes?)?)?$/i.exec(value);
+  let duration;
+  if (time) {
+    const [, h, m = "0", s = "0"] = time;
+    if (Number(m) >= 60 || Number(s) >= 60) return NaN;
+    duration = Number(h) * 3600 + Number(m) * 60 + Number(s);
+  } else if (minutes) {
+    duration = Number(minutes[1]) * 60;
+  } else return NaN;
+  return duration <= 86400 && (allowZero || duration > 0) ? duration : NaN;
 }
 
 function difference(a, b) {
   if (!Number.isFinite(a) || !Number.isFinite(b)) return "";
   if (a === b) return t("Same duration", "Même durée");
   const amount = Math.abs(b - a);
-  return amount + (b > a
-    ? t(" min more on Apple Watch", " min de plus sur l’Apple Watch")
-    : t(" min more on Oura", " min de plus sur Oura"));
+  const minutes = Math.floor(amount / 60);
+  const rest = amount % 60;
+  const gap = [minutes && minutes + " min", rest && rest + " s"].filter(Boolean).join(" ");
+  return gap + (b > a
+    ? t(" more on Apple Watch", " de plus sur l’Apple Watch")
+    : t(" more on Oura", " de plus sur Oura"));
 }
 
 function read(device) {
   return names.map((name) => {
     const box = field(name + "-" + device);
-    const value = minutes(box.value, name !== "sleep");
+    const value = seconds(box.value, name !== "sleep");
     if (Number.isNaN(value)) box.setAttribute("aria-invalid", "true");
     else box.removeAttribute("aria-invalid");
     return value;
@@ -326,7 +334,7 @@ function read(device) {
 
 function exceeds([total, deep, rem]) {
   const known = (n) => Number.isFinite(n) ? n : 0;
-  return known(deep) + known(rem) > (Number.isFinite(total) ? total : 1440);
+  return known(deep) + known(rem) > (Number.isFinite(total) ? total : 86400);
 }
 
 function calculate() {
@@ -346,8 +354,8 @@ function calculate() {
     issue.hidden = !bad;
     issue.textContent = bad
       ? i === 0
-        ? t("Use 0:01 to 24:00, or 1 to 1440 min.", "Utilisez 0:01 à 24:00 ou 1 à 1440 min.")
-        : t("Use 0:00 to 24:00, or 0 to 1440 min.", "Utilisez 0:00 à 24:00 ou 0 à 1440 min.")
+        ? t("Use 0:00:01 to 24:00:00, or 1 to 1440 min.", "Utilisez 0:00:01 à 24:00:00 ou 1 à 1440 min.")
+        : t("Use 0:00:00 to 24:00:00, or 0 to 1440 min.", "Utilisez 0:00:00 à 24:00:00 ou 0 à 1440 min.")
       : "";
     const result = field(name + "-gap");
     const message = i && conflicts.length ? "" : difference(ring[i], watch[i]);

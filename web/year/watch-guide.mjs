@@ -37,8 +37,8 @@ export function watchGuide({ t, viewer, arrow }) {
   <section class="calculator watch" aria-labelledby="try">
    <h2 id="try">${t("Check one night", "Comparer une nuit")}</h2>
    <p class="note" id="format">${t(
-     "Choose the same wake date in both apps. Enter a duration like 7:05 or 425 min. Leave unknowns blank.",
-     "Choisissez la même date de réveil dans les deux applis. Saisissez une durée comme 7 h 05 ou 425 min. Laissez les cases vides si vous n’avez pas la mesure.",
+     "Choose the same wake date in both apps. Enter 7:05, 7 hr 5 min or 425 min. For seconds, use 7:05:30. Leave unknowns blank.",
+     "Choisissez la même date de réveil dans les deux applis. Saisissez 7 h 05 ou 425 min. Pour inclure les secondes, écrivez 7:05:30. Laissez les cases vides si vous n’avez pas la mesure.",
    )}</p>
    <div id="inputs" hidden>${fields}
     <p class="issue" id="problem" role="alert" hidden></p>

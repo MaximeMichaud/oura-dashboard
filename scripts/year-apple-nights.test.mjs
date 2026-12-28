@@ -169,6 +169,7 @@ test("overlaps count wake-up dates, once each, also when the overlap is in a sho
   );
   assert.equal(output.overlaps, 1);
   assert.equal(output.extra, 1);
+  assert.deepEqual(collect(samples, { withFlags: true }).extraDays, ["2024-01-10"]);
   // Here only the nap has an overlap, and the night is the sleep that is kept.
   const nap = collect(evening(["core", 23, 30], ["core", 37, 38], ["deep", 37, 38]));
   assert.deepEqual([nap.nights[0].sleep, nap.nights[0].deep, nap.overlaps, nap.extra], [7 * HOUR, 0, 1, 1]);
@@ -217,6 +218,7 @@ test("the dates to look at again only come on request", () => {
   for (const options of [undefined, {}, { withFlags: false }]) assert.deepEqual(collect(samples, options), plain);
   assert.deepEqual(collect(samples, { withFlags: true }), {
     ...plain,
+    extraDays: [],
     overlapDays: ["2024-01-10"],
     uncertainDays: ["2024-01-11"],
     revisedDays: ["2024-01-12"],
@@ -260,7 +262,7 @@ test("a note on covered sleep goes to the sleep next to it, and never makes up a
   assert.deepEqual(flagged([...far, ...evening(["core", 23, 30])]).uncertainDays, []);
   // A period that cannot be used has no night, so it has no date.
   const long = noted("uncertain", evening(["core", 20, 32], ["core", 33, 44], ["core", 45, 46]));
-  assert.deepEqual(collect(long, { withFlags: true }), { ...result([], { skipped: 1 }), ...flagged([]), overlong: true });
+  assert.deepEqual(collect(long, { withFlags: true }), { ...result([], { skipped: 1 }), ...flagged([]), extraDays: [], overlong: true });
 });
 
 test("sleep readings entirely covered by awake readings count as unusable instead of vanishing", () => {
@@ -525,7 +527,8 @@ function reference(samples, slot, offsetAt) {
   });
   const extra = [...days.values()].reduce((sum, rows) => sum + rows.length - 1, 0);
   const [overlapDays, uncertainDays, revisedDays] = Object.values(flags).map((dates) => [...dates].sort());
-  return { nights, skipped, overlaps: overlapDays.length, extra, overlapDays, uncertainDays, revisedDays,
+  const extraDays = nights.map((n) => n.day).filter((day) => days.get(day).length > 1);
+  return { nights, skipped, overlaps: overlapDays.length, extra, extraDays, overlapDays, uncertainDays, revisedDays,
     ...(overlong ? { overlong } : {}) };
 }
 
@@ -554,7 +557,8 @@ test("random readings give the same result as a slow second implementation, in a
     const expected = reference(samples, slot, offsetAt);
     const withFlags = collect(shuffle(samples, mark), { withFlags: true });
     assert.deepEqual(withFlags, expected, `round ${round}: ${JSON.stringify(samples)}`);
-    const { overlapDays, uncertainDays, revisedDays, overlong, ...plain } = expected;
+    const { overlapDays, uncertainDays, revisedDays, extraDays, overlong, ...plain } = expected;
+    assert.ok(extraDays.length <= expected.extra);
     const actual = collect(samples);
     assert.deepEqual(actual, plain);
     assert.deepEqual(collect(shuffle(samples, pick)), actual);

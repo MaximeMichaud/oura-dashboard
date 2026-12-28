@@ -153,6 +153,9 @@ then expand **Compare with another device**. Your report is A. Choose how to add
 
 * **Choose from Apple Health** lets you pick your watch from the Health ZIP or XML.
   Selecting Oura again could compare your ring with a copy of its own readings.
+  A private HTML report now remembers whether A was recognized as a ring or an Apple Watch,
+  so the Oura warning still works after reopening it. Old reports and CSVs may lack this
+  information. Check both sources before interpreting a zero difference.
 * **Download CSV template** gives you the dates from your first night through your last,
   including days without a reading. Fill in your watch’s minutes asleep, excluding time
   awake in bed. Leave missing readings blank. Save as UTF-8 CSV and choose **Open filled CSV**.
@@ -215,7 +218,10 @@ Each measure has its own paired dates. A zero counts. For example, if Health rec
 for every second asleep but none is deep, deep sleep is zero. A dash means the duration is
 unknown. **Neither** counts dates with sleep but no usable reading for this stage on either device.
 
-Check the table for missing dates and mismatched sleep periods. **Save differences CSV**
+Check the table for missing dates and mismatched sleep periods. In an Apple Health column,
+**Other sleep excluded** means more than one period ended on that date and only the longest
+sleep counted. **Check stages** can explain a missing value when phases overlap. These notes
+appear in the viewer. **Save differences CSV**
 covers the selected measure and period, even when the table spans several pages. It includes
 dates recorded by only one source, with blanks for missing values. All durations
 are in seconds. Keep this file private. The HTML report, nightly CSV and poster include only A.

@@ -151,7 +151,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await page.isChecked("#log-stages"), false);
     await page.check("#log-stages");
     assert.match(await preview.innerText(), /Estimations Apple Santé/);
-    assert.match(await preview.innerText(), /Vérifiez les phases ou versions/);
+    assert.match(await preview.innerText(), /Vérifiez les périodes, phases ou versions/);
     assert.doesNotMatch(await preview.innerText(), /Other watch|8:22:00/);
     assert.deepEqual(await values(9), ["7:30:00", "", "1:15:00", "2:00:00", "4:15:00"]);
     if (engine === "chromium") await checkPdf(t, page, ["Juillet 2026", "1 / 31", "7:30:00", "1:15:00 2:00:00 4:15:00"]);
