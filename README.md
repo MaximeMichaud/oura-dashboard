@@ -3,25 +3,27 @@
 [![CI](https://github.com/MaximeMichaud/oura-dashboard/actions/workflows/ci.yaml/badge.svg)](https://github.com/MaximeMichaud/oura-dashboard/actions/workflows/ci.yaml)
 [![Release](https://img.shields.io/github/v/release/MaximeMichaud/oura-dashboard)](https://github.com/MaximeMichaud/oura-dashboard/releases)
 
-**Did you sleep longer than on the same dates last year?** Open your Oura Ring export
-to see the difference, the nights behind it and the gaps in your history. For daily updates,
-self-host the dashboard with Streamlit, Grafana and PostgreSQL to track sleep, HRV, readiness, activity and stress.
+**Did you sleep longer than on the same dates last year?** Open your Oura Ring export in your
+browser to see the difference, the nights behind it and the gaps in your history. Your file stays
+on your device. No installation or API key required.
 
 **[Open your sleep year](https://maximemichaud.github.io/oura-dashboard/)** · [Get your Oura ZIP](https://maximemichaud.github.io/oura-dashboard/#oura-export) · [Apple Health](https://maximemichaud.github.io/oura-dashboard/#apple-health) · [Self-host](#keep-your-history-on-your-server) · [Français](docs/sleep-year.fr.md)
 
 [![Oura sleep year. The ring shows 318 nights in 2026. The comparison uses 290 matching dates in 2025 and 2026.](docs/images/sleep-year.png)](https://maximemichaud.github.io/oura-dashboard/)
 
 *On the 290 dates recorded in both years, median sleep rose from 6 h 48 to 7 h 18.
-The screenshots use synthetic data. The viewer starts empty and your files stay on your device.*
+The screenshots use synthetic data. The viewer starts empty.*
 
 ## Quick start
 
-| What do you want to do? | Start here | Requirements |
-| --- | --- | --- |
-| Compare nights, scores and steps | [Open the browser viewer](https://maximemichaud.github.io/oura-dashboard/) | Oura ZIP. For sleep alone, a sleep CSV or [Apple Health export](docs/sleep-year.md#use-an-apple-health-export) also works. No installation or API key |
-| Explore workouts and sleep stages from my files | [Open an export in Streamlit](#connect-for-one-session) | Docker and the extracted CSV files |
-| Read live data for one session | [Connect to Oura](#connect-for-one-session) | Docker, an Oura account and an OAuth app |
-| Automatically sync my ring | [Run the guided setup](#keep-your-history-on-your-server) | Local Docker Compose, Make, Python 3.10+, an Oura account and an OAuth app |
+* **[Open your Oura ZIP](https://maximemichaud.github.io/oura-dashboard/)** to compare nights, scores and steps.
+  For sleep alone, you can also open a sleep CSV or an [Apple Health export](docs/sleep-year.md#use-an-apple-health-export).
+* **[Explore sleep stages and workouts](#connect-for-one-session)** in Streamlit. Run it with Docker
+  and select the CSV files from your Oura ZIP.
+* **[Read live data for one session](#connect-for-one-session)** with Docker, an Oura account and an OAuth app.
+* **[Sync automatically](#keep-your-history-on-your-server)** to track sleep, HRV, readiness, activity and stress
+  in Streamlit and Grafana. Your history stays in PostgreSQL.
+  The guided setup uses Docker Compose, Make, Python 3.10+, an Oura account and an OAuth app.
 
 For Gen3 and newer rings, [Oura requires an active membership for live API access](https://support.ouraring.com/hc/en-us/articles/4415266939155-The-Oura-API).
 You can still download your export and open it in either file reader without an active membership.
