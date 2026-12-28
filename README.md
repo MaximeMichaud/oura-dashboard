@@ -21,11 +21,13 @@ The screenshots use synthetic data. The viewer starts empty.*
 
 * **[Open your Oura ZIP](https://maximemichaud.github.io/oura-dashboard/)** to compare nights, scores and steps.
   For sleep alone, you can also open a sleep CSV or an [Apple Health export](docs/sleep-year.md#use-an-apple-health-export).
-  To work offline from the start, download `oura-sleep-viewer.html` from [Releases](https://github.com/MaximeMichaud/oura-dashboard/releases),
-  disconnect and open it in your browser.
+  To start offline, [download the empty viewer (v0.5.0)](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.5.0/oura-sleep-viewer.html),
+  disconnect and open `oura-sleep-viewer.html` in your browser.
 * **[Convert your Oura ZIP to Excel or CSV](https://maximemichaud.github.io/oura-dashboard/#spreadsheet)** in your browser.
   [Choose dates and measurements](docs/sleep-year.md#choose-dates-and-columns-xlsx-or-csv), even across years.
   [Convert seconds to hours](https://maximemichaud.github.io/oura-dashboard/oura-export/) for a single reading.
+* **[Print a sleep log or save a PDF](https://maximemichaud.github.io/oura-dashboard/#sleep-log)** in the current web viewer.
+  [See a two-week example](docs/sleep-year.md#print-a-sleep-log). Choose up to 31 dates and keep missing days visible.
 * **[Explore sleep stages and workouts](#connect-for-one-session)** in Streamlit. Run it with Docker
   and select the CSV files from your Oura ZIP.
 * **[Read live data for one session](#connect-for-one-session)** with Docker, an Oura account and an OAuth app.
@@ -112,7 +114,7 @@ history in PostgreSQL 19. Explore it in Streamlit or Grafana, or [query it from 
 
 For a **new local installation**, use Docker Compose v2, Make and Python 3.10+ on Linux or macOS.
 Install on the computer where you will authorize Oura. The examples use `main`.
-To stay on 0.5.0, use the [release source](https://github.com/MaximeMichaud/oura-dashboard/releases)
+To stay on 0.5.0, use the [release source](https://github.com/MaximeMichaud/oura-dashboard/releases/tag/v0.5.0)
 and follow the [instructions for versioned images](docs/setup.md#use-published-images) if you prefer prebuilt containers.
 
 **Without Git**, [download the dashboard source ZIP](https://github.com/MaximeMichaud/oura-dashboard/archive/refs/heads/main.zip),

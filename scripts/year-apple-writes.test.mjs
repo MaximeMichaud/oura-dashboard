@@ -178,6 +178,30 @@ test("a nap cannot hide damage before the start of a rewritten night", () => {
   }
 });
 
+test("a damaged write stops blocking later corrections after exactly 90 minutes", () => {
+  // Three separate periods, each rewritten ten minutes shorter at the start.
+  const periods = [20.5, 21.5, 22.5].flatMap((start) => [
+    ...write(MORNING, ["core", start, start + 0.5], ["deep", start + 0.5, start + 0.75]),
+    ...write(MORNING + 600, ["core", start + 1 / 6, start + 0.5], ["deep", start + 0.5, start + 0.75]),
+  ]);
+  for (const versions of [true, false]) {
+    for (const secondsEarly of [0, 1]) {
+      const hour = 20 - secondsEarly / HOUR;
+      const samples = [
+        ...periods,
+        ...write(MORNING + 600, ["core", hour, hour]),
+        ...write(MORNING, ["core", 20.25, 20.25]),
+      ].reverse();
+      const input = versions ? samples.map((s) => ({ ...s, version: s.created === MORNING ? 1 : 2 })) : samples;
+      const { rows, revisions } = AppleWrites.select("Oura", input);
+      const kept = marked(rows, "revised").map((s) => s.start);
+      const expected = periods.filter((s) => s.created > MORNING && s.start >= MIDNIGHT + (secondsEarly ? 21.5 : 22.5) * HOUR);
+      assert.equal(revisions, 1 + secondsEarly);
+      assert.deepEqual(kept, expected.map((s) => s.start));
+    }
+  }
+});
+
 test("a damaged XML stage can prevent shortening only the same source's night", () => {
   const stamp = (hour) => "2027-01-01 " + String(hour).padStart(2, "0") + ":00:00 -0500";
   const sample = (v, from, to, stage, source = "Oura") =>

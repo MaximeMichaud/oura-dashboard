@@ -227,6 +227,31 @@ two orders conflict, it keeps the points and CSV but hides ρ and the group comp
 Clock times alone cannot tell which way a shift moved if both times moved by more
 than 12 hours. Check the dates of the points when your schedule changes.
 
+## Print a sleep log
+
+[Make a sleep log](https://maximemichaud.github.io/oura-dashboard/#sleep-log) from your Oura ZIP,
+an Apple Health export or nights entered by hand. If your report is already open in the
+current viewer, choose **Save** → **One-page sleep log (PDF)**.
+
+1. Pick a month or set **From** and **Through**. Both dates count. For example,
+   December 16 to January 15 fits on one page of 31 days.
+2. Check the preview. It starts with time asleep. You can add available clock times,
+   sleep stages, HRV and lowest heart rate. With two devices, only source A appears.
+3. Choose **Print or save PDF**. Use portrait, A4 or Letter, at 100%. Turn off headers
+   and footers so the file location stays off the page. Check the print preview before
+   choosing a printer or **Save as PDF**. Keep the result private.
+
+[![Two weeks of sleep in December 2026 with one blank date, bedtimes, HRV and lowest heart rate. Synthetic readings.](images/sleep-log.png)](https://maximemichaud.github.io/oura-dashboard/#sleep-log)
+
+*The example uses synthetic readings. December 13 has no reading, so only the other
+13 nights count toward the median. A measured zero stays visible. An asterisk marks
+Apple Health nights to check in the viewer.*
+
+To print offline, open the [current viewer](https://maximemichaud.github.io/oura-dashboard/)
+and choose **Save offline HTML** before you disconnect. The viewer in version 0.5.0
+predates this option. You can reopen a [nights CSV](#save-your-nights-as-a-spreadsheet)
+from an older report in the current viewer.
+
 ## Save your nights as a spreadsheet
 
 <a id="choose-dates-and-columns-xlsx"></a>
@@ -293,7 +318,7 @@ Streamlit subtracts the watch reading from Oura's reading.
 
 ## Work offline
 
-Download `oura-sleep-viewer.html` from [Releases](https://github.com/MaximeMichaud/oura-dashboard/releases)
+[Download the empty viewer (v0.5.0)](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.5.0/oura-sleep-viewer.html)
 or choose **Save offline HTML** before opening any data. Disconnect and open the saved
 `oura-sleep-viewer.html` in your browser. You can also open [the same page in a checkout](../streamlit/year/index.html)
 directly from disk. No local web server is needed.

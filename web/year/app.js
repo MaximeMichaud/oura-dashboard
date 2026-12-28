@@ -19,10 +19,11 @@ const frenchLabels = {
   "Paired readings by date": "Paires de mesures par date",
   Close: "Fermer",
   "Poster preview": "Aperçu de l’affiche",
+  "Print preview": "Aperçu avant impression",
 };
 const lang = new URLSearchParams(location.search).get("lang");
 let fr = lang === "fr" || (lang !== "en" && navigator.language?.toLowerCase().startsWith("fr"));
-let sheetFirst = false;
+let startMode = "year";
 let fmt = YearFormat(fr);
 const t = (a, b) => fmt.t(a, b);
 let model = null,
@@ -50,18 +51,27 @@ function alertUser(message) {
   el("notice").hidden = !message;
   if (message) el("notice").scrollIntoView({ block: "nearest" });
 }
-function showStart(convert) {
-  sheetFirst = convert;
-  el("start-sheet").hidden = !convert;
-  el("start-year").hidden = el("to-sheet").hidden = convert;
-  document.title = convert
-    ? t("Oura ZIP to Excel or CSV | Oura Dashboard", "Du ZIP Oura à Excel ou CSV | Oura Dashboard")
-    : t("Your year in sleep | Oura Ring export viewer", "Votre année de sommeil | Export Oura Ring");
+function showStart(mode) {
+  startMode = mode;
+  for (const name of ["year", "sheet", "log"]) el("start-" + name).hidden = name !== mode;
+  el("to-sheet").hidden = mode === "sheet";
+  el("to-log").hidden = mode === "log";
+  // The printout does not use scores or steps, so never request extra files for it.
+  for (const option of all(".daily-option")) option.hidden = mode === "log";
+  if (mode === "log") {
+    el("include-daily").checked = false;
+    updatePicker();
+  }
+  document.title = {
+    year: t("Your year in sleep | Oura Ring export viewer", "Votre année de sommeil | Export Oura Ring"),
+    sheet: t("Oura ZIP to Excel or CSV | Oura Dashboard", "Du ZIP Oura à Excel ou CSV | Oura Dashboard"),
+    log: t("Printable sleep log | Oura Dashboard", "Journal de sommeil à imprimer | Oura Dashboard"),
+  }[mode];
 }
 function translate() {
   fmt = YearFormat(fr, model?.apple);
   document.documentElement.lang = fr ? "fr" : "en";
-  showStart(sheetFirst);
+  showStart(startMode);
   el("seconds-guide").href = "https://maximemichaud.github.io/oura-dashboard/" + t("oura-export/", "fr/export-oura/");
   for (const [entry, english] of strings) entry.textContent = t(english, entry.dataset.fr);
   for (const [entry, label] of originalLabels)
@@ -705,6 +715,8 @@ function openReport(payload, saved) {
   render(false, view?.relation);
   el("report-title").focus({ preventScroll: true });
   window.scrollTo(0, 0);
+  // Health attaches a second device immediately after opening the primary report.
+  if (!saved && !editing && startMode === "log") queueMicrotask(openSleepLog);
 }
 
 action("clear", () => {
@@ -882,7 +894,7 @@ async function loadFiles(files) {
       await DailyReadings.attach(payload, open, OuraRecords);
     }
     openReport(payload, false);
-    if (sheetFirst) workbook(model, data.year, false);
+    if (startMode === "sheet") workbook(model, data.year, false);
   } catch (error) {
     if (error.code === "ASK_HEALTH") return offerHealth(file);
     alertUser(yearFileMessage(error.message, fr, selection));
@@ -947,6 +959,14 @@ action("quick-verified", () => {
   manualState(null);
   el("quick-edit").focus();
 });
+const sleepLog = sleepLogPicker({ el, node, put });
+function openSleepLog() {
+  if (!model || !data) return;
+  el("save-dialog").close();
+  const selected = pin >= 0 ? data.days[pin].day : month >= 0 ? data.months[month].days[0].day : data.last;
+  sleepLog(model, selected, fmt, !el("source-result").hidden);
+}
+for (const id of ["save-log", "night-log"]) action(id, openSleepLog);
 const workbook = workbookPicker({ el, node, put, download, format: () => fmt });
 for (const id of ["save-sheet", "night-sheet"])
   action(id, () => {
@@ -1117,9 +1137,9 @@ action("share-poster", async () => {
 
 function showGuide() {
   if (model || busy || document.querySelector("dialog[open]")) return;
-  const convert = location.hash === "#spreadsheet";
-  if (sheetFirst !== convert) {
-    showStart(convert);
+  const mode = location.hash === "#spreadsheet" ? "sheet" : location.hash === "#sleep-log" ? "log" : "year";
+  if (startMode !== mode) {
+    showStart(mode);
     window.scrollTo(0, 0);
     const button = el("choose");
     button.focus({ preventScroll: true });
@@ -1147,8 +1167,9 @@ if (embedded !== undefined) {
   showGuide();
 }
 // Following the same link after clearing a saved report won't fire hashchange.
-action("spreadsheet-start", () => {
-  if (location.hash === "#spreadsheet") showGuide();
-});
+for (const id of ["spreadsheet-start", "print-start"])
+  action(id, () => {
+    if (location.hash === el(id).hash) showGuide();
+  });
 window.addEventListener("hashchange", showGuide);
 YearArt.hero(el("art"));

@@ -238,6 +238,33 @@ mais masque ρ et la comparaison des groupes. Quand les deux horaires se décale
 plus de 12 h, les heures seules ne donnent pas le sens du décalage. Vérifiez la date
 des points si vos horaires changent.
 
+## Imprimer un journal de sommeil
+
+[Préparez votre journal](https://maximemichaud.github.io/oura-dashboard/?lang=fr#sleep-log) à partir
+du ZIP Oura, d’un export Apple Santé ou de nuits saisies à la main. Si votre bilan est
+déjà ouvert dans le lecteur actuel, choisissez **Enregistrer** → **Journal de sommeil sur une page (PDF)**.
+
+1. Choisissez un mois ou précisez les dates **Du** et **Au**, toutes deux comprises.
+   Du 16 décembre au 15 janvier, par exemple, les 31 jours tiennent sur une page.
+2. Vérifiez l’aperçu. Seul le temps de sommeil est inclus au départ. Selon les mesures
+   disponibles, vous pouvez ajouter les horaires, les phases du sommeil, la VFC et le
+   pouls minimum. Avec deux appareils, seule la source A figure sur la page.
+3. Choisissez **Imprimer ou enregistrer en PDF**. Utilisez le mode portrait, au format
+   A4 ou Lettre, à 100 %. Désactivez les en-têtes et pieds de page pour éviter d’imprimer
+   le chemin du fichier. Vérifiez l’aperçu avant de choisir une imprimante ou le PDF.
+   Gardez le document dans un endroit privé.
+
+[![Deux semaines de décembre 2026 avec une date vide, les horaires, la VFC et le pouls minimum. Données fictives.](images/sleep-log-fr.png)](https://maximemichaud.github.io/oura-dashboard/?lang=fr#sleep-log)
+
+*Ces mesures sont fictives. Le 13 décembre reste vide, la médiane porte donc sur les
+13 autres nuits. Un zéro mesuré reste visible. Un astérisque signale les nuits
+d’Apple Santé à vérifier dans le lecteur.*
+
+Pour imprimer hors ligne, ouvrez le [lecteur actuel](https://maximemichaud.github.io/oura-dashboard/?lang=fr)
+et choisissez **Enregistrer l’outil HTML** avant de vous déconnecter. Le lecteur de la
+version 0.5.0 ne permet pas encore d’imprimer le journal. Vous pouvez ouvrir un
+[CSV de nuits](#ouvrir-les-nuits-dans-un-tableur) de votre ancien bilan dans le lecteur actuel.
+
 ## Ouvrir les nuits dans un tableur
 
 <a id="choisir-les-dates-et-les-colonnes-xlsx"></a>
@@ -312,8 +339,8 @@ Streamlit soustrait la durée de la montre à celle d’Oura. Dans le lecteur, l
 
 ## Garder le contrôle de vos données
 
-Pour tout faire hors ligne, téléchargez `oura-sleep-viewer.html` depuis les
-[versions publiées](https://github.com/MaximeMichaud/oura-dashboard/releases) ou choisissez
+Pour travailler hors ligne, [téléchargez le lecteur vierge (v0.5.0)](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.5.0/oura-sleep-viewer.html)
+ou choisissez
 **Enregistrer l’outil HTML** avant d’ouvrir votre export.
 Déconnectez-vous, ouvrez `oura-sleep-viewer.html` dans un navigateur récent, puis choisissez votre fichier.
 

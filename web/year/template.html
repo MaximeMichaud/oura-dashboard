@@ -71,6 +71,11 @@
      <p class="lead" data-fr="Ouvrez votre ZIP et choisissez les dates et les mesures à conserver. Vous aurez une ligne par nuit.">Open your ZIP and pick the dates and measurements to keep. Get one row per night.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
+    <div id="start-log" hidden>
+     <h1><span data-fr="Journal">Sleep log</span><br><em data-fr="de sommeil.">to print.</em></h1>
+     <p class="lead" data-fr="Choisissez jusqu’à 31 jours. Vérifiez les nuits et les mesures à inclure avant d’imprimer ou d’enregistrer le PDF.">Choose up to 31 days. Review the nights and readings to include before you print or save a PDF.</p>
+     <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
+    </div>
     <label class="daily-option"><input type="checkbox" id="include-daily" autocomplete="off" aria-controls="format-daily"><span data-fr="Lire aussi les scores et les pas">Include scores and steps</span></label>
     <div class="actions">
      <button class="primary" id="choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir mon export">Open my export</span></button>
@@ -96,6 +101,11 @@
     <p data-fr="Choisissez les nuits et les mesures à conserver. Les dates et les durées sont prêtes pour vos calculs dans Excel ou LibreOffice.">Pick the nights and measurements to keep. Dates and durations are ready to use in Excel or LibreOffice.</p>
     <a class="learn" id="spreadsheet-start" href="#spreadsheet"><span data-fr="Convertir mon export en Excel ou CSV">Convert my export to Excel or CSV</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="seconds-guide" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-export/"><span data-fr="Convertir les secondes en heures">Convert seconds to hours</span><svg aria-hidden="true"><use href="#external"/></svg></a>
+   </section>
+   <section id="to-log">
+    <h2 data-fr="Comment imprimer un mois de sommeil ?">Can I print a month of sleep?</h2>
+    <p data-fr="Retrouvez chaque nuit sur une page, avec la durée médiane et les dates sans mesure. Choisissez les détails à inclure dans le PDF.">See each night, the median and the missing dates on one page. Choose which details to include in the PDF.</p>
+    <a class="learn" id="print-start" href="#sleep-log"><span data-fr="Préparer mon journal de sommeil">Make a sleep log</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
    </section>
    <section>
     <h2 data-fr="Ma montre et ma bague sont-elles d’accord ?">Do my watch and ring agree?</h2>
@@ -284,6 +294,7 @@
    <div class="table-wrap" tabindex="0"><table><thead></thead><tbody></tbody></table></div>
    <p class="hint" data-fr="Ce CSV privé contient toutes les nuits mesurées de l’année sélectionnée pour la source principale. Les durées sont en minutes.">This private CSV includes every measured night in the selected year from the main source. Durations are in minutes.</p>
    <button class="secondary" id="night-download" data-fr="Enregistrer les nuits en CSV">Save nightly readings CSV</button>
+   <button class="secondary" id="night-log" data-fr="Journal de sommeil sur une page (PDF)">One-page sleep log (PDF)</button>
    <button class="secondary" id="night-sheet" data-fr="Choisir les dates et les colonnes (XLSX ou CSV)">Choose dates and columns (XLSX or CSV)</button>
   </details>
   <details id="method"><summary data-fr="D’où viennent ces chiffres ?">How are these numbers calculated?</summary>
@@ -431,10 +442,38 @@
  <p id="file-info"></p>
  <p id="save-daily" hidden data-fr="Les scores et les pas associés aux nuits sont aussi enregistrés.">The file also includes scores and step counts matched to your nights.</p>
  <p id="save-primary" hidden data-fr="Seule la source A est incluse. Pour conserver la comparaison, enregistrez le CSV des écarts séparément.">Only source A is included. Save the differences CSV separately to keep the comparison.</p>
- <p data-fr="Toutes les nuits du bilan sont incluses. Le fichier n’est pas chiffré. Gardez-le dans un dossier privé.">This includes all nights in the report. The file is not encrypted. Keep it in a private folder.</p>
+ <p data-fr="Le fichier HTML contient toutes les nuits du bilan. Il n’est pas chiffré. Gardez-le dans un dossier privé.">The HTML file includes all nights in the report. It is not encrypted. Keep it in a private folder.</p>
  <button class="primary" id="save-report"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Télécharger le bilan HTML">Download private HTML</span></button>
  <p class="hint" data-fr="Pour retrouver vos graphiques, ouvrez le fichier dans votre navigateur, même sans connexion.">Open the saved file in your browser to revisit the charts, even offline.</p>
+ <button class="secondary" id="save-log" data-fr="Journal de sommeil sur une page (PDF)">One-page sleep log (PDF)</button>
  <button class="secondary" id="save-sheet"><span data-fr="Choisir les dates et les colonnes (XLSX ou CSV)">Choose dates and columns (XLSX or CSV)</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
+</dialog>
+<dialog id="log-dialog" aria-labelledby="log-title">
+ <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ <div id="log-settings">
+  <h2 id="log-title" tabindex="-1" autofocus data-fr="Journal de sommeil">Sleep log</h2>
+  <p data-fr="Choisissez un mois ou jusqu’à 31 dates consécutives sur une page. Une nuit sans mesure reste vide.">Choose a month or up to 31 consecutive dates on one page. Nights without readings stay blank.</p>
+  <p id="log-primary" class="banner" hidden data-fr="Seule la source A figure sur la page.">Only source A appears on the page.</p>
+  <div class="sheet-dates">
+   <label><span data-fr="Mois">Month</span><select id="log-month" autocomplete="off"></select></label>
+   <label><span data-fr="Du">From</span><input type="date" id="log-start" autocomplete="off" min="2000-01-01" max="2100-12-31"></label>
+   <label><span data-fr="Au">Through</span><input type="date" id="log-end" autocomplete="off" min="2000-01-01" max="2100-12-31"></label>
+  </div>
+  <fieldset id="log-fields">
+   <legend data-fr="Ajouter au temps de sommeil">Include with time asleep</legend>
+   <label><input type="checkbox" id="log-hours" autocomplete="off"><span data-fr="Horaires">Clock times</span></label>
+   <label><input type="checkbox" id="log-stages" autocomplete="off"><span data-fr="Phases du sommeil">Sleep stages</span></label>
+   <label><input type="checkbox" id="log-heart" autocomplete="off"><span data-fr="VFC et pouls minimum">HRV and lowest heart rate</span></label>
+  </fieldset>
+  <div class="log-send">
+   <button class="primary" id="log-print" disabled data-fr="Imprimer ou enregistrer en PDF">Print or save PDF</button>
+   <p id="log-status" role="status"></p>
+  </div>
+  <p class="hint" data-fr="Vérifiez l’aperçu et gardez le document privé. Dans la fenêtre d’impression, choisissez le mode portrait et désactivez les en-têtes et pieds de page.">Check the preview and keep the document private. In the print dialog, use portrait and turn off headers and footers.</p>
+ </div>
+ <div id="log-scroll" role="region" aria-label="Print preview" hidden>
+  <article id="log-page"></article>
+ </div>
 </dialog>
 <dialog id="sheet-dialog" aria-labelledby="sheet-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>

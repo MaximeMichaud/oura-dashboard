@@ -1,0 +1,224 @@
+#night-log, #save-log {
+  max-width: 100%;
+  margin-top: 10px;
+}
+#log-dialog {
+  width: min(96vw, 870px);
+  max-width: 96vw;
+}
+#log-dialog .sheet-dates label { flex-basis: 9.5rem; }
+#log-dialog .sheet-dates label:first-child { flex-basis: 14rem; }
+#log-month {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-top: 4px;
+  border-radius: 10px;
+  border: 1px solid #435664;
+  padding: 10px;
+  min-height: 44px;
+  background: var(--paper);
+}
+#log-fields {
+  margin: 1rem 0 0;
+  min-inline-size: 0;
+  border: 0;
+  padding: 0;
+}
+#log-fields legend {
+  padding: 0;
+  font-weight: 650;
+}
+#log-fields label {
+  display: inline-flex;
+  min-height: 44px;
+  margin-inline-end: 12px;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+#log-fields input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--mint);
+}
+.log-send {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 12px;
+}
+.log-send .primary {
+  margin-top: 0;
+}
+#log-print:disabled {
+  background: var(--line);
+  color: var(--sub);
+  cursor: default;
+}
+#log-status {
+  color: var(--mint);
+  margin: 0;
+}
+#log-status.error { color: #ffd390; }
+#log-scroll {
+  overflow: auto;
+  background: white;
+  color: #102831;
+  color-scheme: light;
+  border-radius: 10px;
+}
+#log-page {
+  font: 9pt/1.18 Arial, Helvetica, sans-serif;
+  overflow-wrap: normal;
+  min-width: 0;
+  padding: 8mm;
+  font-variant-numeric: tabular-nums;
+}
+.log-brand {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  color: #14625c;
+  font-size: 9.5pt;
+  border-bottom: 1.5pt solid currentColor;
+  padding-bottom: 2mm;
+}
+#log-page h3 {
+  margin: 3mm 0;
+  color: #102831;
+  font: 21pt/1.1 Georgia, serif;
+  letter-spacing: -.02em;
+}
+#log-page dl {
+  display: flex;
+  margin: 0 0 4mm;
+}
+#log-page dl div {
+  flex: 1;
+  padding-left: 3mm;
+  border-left: .7pt solid #aabdbc;
+}
+#log-page dl div:first-child { border: 0; padding-left: 0; }
+#log-page dt { font-size: 9pt; color: #375260; }
+#log-page dd {
+  margin: .8mm 0 0;
+  font-size: 15pt;
+  font-weight: 600;
+}
+#log-page thead { position: static; background: white; }
+#log-page td,
+#log-page th {
+  font-size: 9pt;
+  line-height: 1.16;
+  font-weight: 400;
+  height: 5.3mm;
+  color: #102831;
+  background: white;
+  padding: 0 1mm;
+  border-bottom: .35pt solid #d9e1e1;
+  width: 1%;
+}
+#log-page th { font-weight: 600; }
+#log-page th:first-child { padding-left: 0; }
+#log-page td:last-child { padding-right: 0; }
+#log-page thead th { border-bottom: 1pt solid #43616c; color: #375260; }
+#log-page .week-start:not(:first-child) > * { border-top: .8pt solid #829a9d; }
+#log-page tr > :nth-child(3) { width: auto; text-align: left; padding-inline: 3mm; }
+#log-page td:nth-child(3) span {
+  display: block;
+  border-top: 2.2mm solid #21776e;
+  border-radius: .3mm;
+}
+#log-page p {
+  margin: 3mm 0 0;
+  font: 8.5pt/1.28 Arial, Helvetica, sans-serif;
+  color: #304b56;
+}
+#log-page h3::first-letter { text-transform: uppercase; }
+.log-hint { display: none; }
+#log-page .log-grid:focus-visible {
+  outline: 2px solid #21776e;
+  outline-offset: 3px;
+}
+@media screen {
+  #log-page .log-hint {
+    display: block;
+    font-size: .85rem;
+    margin: 0 0 8px;
+  }
+  .log-grid {
+    overflow: auto;
+    overscroll-behavior-x: contain;
+  }
+  #log-page th[scope="row"] {
+    padding-right: 2mm;
+  }
+  #log-page td, #log-page th {
+    font-size: .88rem;
+    height: 2rem;
+    padding-inline: .46rem;
+  }
+  #log-page tr > :nth-child(3) { min-width: 6rem; }
+}
+@media screen and (max-width: 660px) {
+  #log-dialog { padding: 14px; }
+  #log-page { padding: 12px; }
+  #log-page h3 { font-size: 1.25rem; }
+  #log-dialog .sheet-dates label:first-child { flex-basis: 100%; }
+  #log-scroll { container-type: inline-size; }
+  #log-page dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  #log-page dl div:nth-child(odd) { padding-left: 0; border: 0; }
+  #log-page dd { font-size: 1.1rem; }
+  #log-page .log-brand { flex-wrap: wrap; gap: .3rem; }
+  #log-page td, #log-page th { padding-inline: .25rem; }
+  #log-page tr > :nth-child(3) { min-width: 4.25rem; padding-inline: .25rem; }
+  #log-page p { font-size: .85rem; }
+  @container (width < 15rem) {
+    #log-page dl { grid-template-columns: 1fr; }
+    #log-page dl div { padding-left: 0; border: 0; }
+    #log-page p { overflow-wrap: anywhere; }
+  }
+}
+@page log { margin: 0; }
+@media print {
+  html:has(#log-dialog[open]),
+  body:has(#log-dialog[open]) {
+    page: log;
+    background: white;
+    display: block;
+    min-height: 0;
+    container-type: normal;
+    color-scheme: light;
+  }
+  body:has(#log-dialog[open]) > :not(#log-dialog),
+  #log-settings,
+  #log-dialog::backdrop {
+    display: none !important;
+  }
+  #log-dialog[open] {
+    display: block !important;
+    position: static;
+    width: 100%;
+    border: 0;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    background: white;
+  }
+  #log-scroll {
+    overflow: visible;
+    border-radius: 0;
+  }
+  #log-page { min-width: 0; padding: 10mm 11mm; }
+  #log-page th { position: static; }
+  #log-page tr > :nth-child(3) { padding-inline: 1.6mm; }
+}

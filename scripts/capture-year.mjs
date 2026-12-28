@@ -74,6 +74,25 @@ try {
     path: path("docs/images/sleep-correlations.png"),
     clip: { x: 0, y: Math.floor(bounds.y), width: 1160, height: Math.ceil(bounds.height) + 32 },
   });
+
+  await page.click("#export");
+  await page.click("#save-log");
+  // Show two weeks from the same synthetic history, in each guide's language.
+  for (const suffix of ["", "-fr"]) {
+    if (suffix) {
+      await page.click("#log-dialog .close");
+      await page.click("#language");
+      await page.click("#export");
+      await page.click("#save-log");
+    }
+    await page.fill("#log-start", new Date(Date.parse(through) - 13 * 86400000).toISOString().slice(0, 10));
+    await page.fill("#log-end", through);
+    await page.check("#log-hours");
+    await page.check("#log-heart");
+    assert.equal(await page.locator("#log-page tbody tr").count(), 14);
+    await page.mouse.move(0, 0);
+    await page.locator("#log-page").screenshot({ path: path("docs/images/sleep-log" + suffix + ".png") });
+  }
 } finally {
   await browser.close();
 }

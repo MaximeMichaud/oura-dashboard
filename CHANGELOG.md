@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+* [Print a sleep log](docs/sleep-year.md#print-a-sleep-log) or save a PDF for up to 31 dates. Start with time asleep and choose any other readings to include. Dates without measurements stay blank.
+
 ## [0.5.0](https://github.com/MaximeMichaud/oura-dashboard/compare/v0.4.1...v0.5.0) (2026-12-28)
 
 Open your Oura ZIP or Apple Health export in the [offline viewer](docs/sleep-year.md#work-offline).

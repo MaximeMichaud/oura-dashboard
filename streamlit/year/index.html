@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ymdi+bjf14liqkXuMBkPCZmK/7N2JhajMVI/WlXatIc='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9qc+ctqt3GwZA0nUy0fslyxYzJRwTGWI6NyIOe0lo2w='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -262,18 +262,18 @@ footer svg {
 #choose {
   scroll-margin-block: 12px;
 }
-#start-sheet a {
+:is(#start-sheet, #start-log) a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   font-size: 0.94rem;
   color: var(--mint);
 }
-#start-sheet a:hover,
+:is(#start-sheet, #start-log) a:hover,
 #spreadsheet-start:hover {
   text-decoration: underline;
 }
-#start-sheet h1 {
+:is(#start-sheet, #start-log) h1 {
   font-size: min(6.35vw, 6rem);
 }
 .lead {
@@ -630,6 +630,9 @@ footer svg {
   gap: 24px 7%;
   border-bottom: 1px solid var(--line);
   padding: clamp(26px, 4vw, 52px) 0;
+}
+.questions:has(#to-log:not([hidden])):has(#to-sheet:not([hidden])) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(18rem, 40%)), 1fr));
 }
 .questions section {
   display: flex;
@@ -1823,10 +1826,10 @@ th {
   }
 }
 @media (max-width: 790px) {
-  #start-sheet h1 {
+  :is(#start-sheet, #start-log) h1 {
     font-size: min(9.1vw, 3.6rem);
   }
-  .intro:has(#start-sheet:not([hidden])) .cover {
+  .intro:has(:is(#start-sheet, #start-log):not([hidden])) .cover {
     width: min(35%, 9.375rem);
     margin-right: 0;
   }
@@ -2365,6 +2368,231 @@ th {
     font-size: 9pt;
   }
 }
+
+#night-log, #save-log {
+  max-width: 100%;
+  margin-top: 10px;
+}
+#log-dialog {
+  width: min(96vw, 870px);
+  max-width: 96vw;
+}
+#log-dialog .sheet-dates label { flex-basis: 9.5rem; }
+#log-dialog .sheet-dates label:first-child { flex-basis: 14rem; }
+#log-month {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-top: 4px;
+  border-radius: 10px;
+  border: 1px solid #435664;
+  padding: 10px;
+  min-height: 44px;
+  background: var(--paper);
+}
+#log-fields {
+  margin: 1rem 0 0;
+  min-inline-size: 0;
+  border: 0;
+  padding: 0;
+}
+#log-fields legend {
+  padding: 0;
+  font-weight: 650;
+}
+#log-fields label {
+  display: inline-flex;
+  min-height: 44px;
+  margin-inline-end: 12px;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+#log-fields input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--mint);
+}
+.log-send {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 12px;
+}
+.log-send .primary {
+  margin-top: 0;
+}
+#log-print:disabled {
+  background: var(--line);
+  color: var(--sub);
+  cursor: default;
+}
+#log-status {
+  color: var(--mint);
+  margin: 0;
+}
+#log-status.error { color: #ffd390; }
+#log-scroll {
+  overflow: auto;
+  background: white;
+  color: #102831;
+  color-scheme: light;
+  border-radius: 10px;
+}
+#log-page {
+  font: 9pt/1.18 Arial, Helvetica, sans-serif;
+  overflow-wrap: normal;
+  min-width: 0;
+  padding: 8mm;
+  font-variant-numeric: tabular-nums;
+}
+.log-brand {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  color: #14625c;
+  font-size: 9.5pt;
+  border-bottom: 1.5pt solid currentColor;
+  padding-bottom: 2mm;
+}
+#log-page h3 {
+  margin: 3mm 0;
+  color: #102831;
+  font: 21pt/1.1 Georgia, serif;
+  letter-spacing: -.02em;
+}
+#log-page dl {
+  display: flex;
+  margin: 0 0 4mm;
+}
+#log-page dl div {
+  flex: 1;
+  padding-left: 3mm;
+  border-left: .7pt solid #aabdbc;
+}
+#log-page dl div:first-child { border: 0; padding-left: 0; }
+#log-page dt { font-size: 9pt; color: #375260; }
+#log-page dd {
+  margin: .8mm 0 0;
+  font-size: 15pt;
+  font-weight: 600;
+}
+#log-page thead { position: static; background: white; }
+#log-page td,
+#log-page th {
+  font-size: 9pt;
+  line-height: 1.16;
+  font-weight: 400;
+  height: 5.3mm;
+  color: #102831;
+  background: white;
+  padding: 0 1mm;
+  border-bottom: .35pt solid #d9e1e1;
+  width: 1%;
+}
+#log-page th { font-weight: 600; }
+#log-page th:first-child { padding-left: 0; }
+#log-page td:last-child { padding-right: 0; }
+#log-page thead th { border-bottom: 1pt solid #43616c; color: #375260; }
+#log-page .week-start:not(:first-child) > * { border-top: .8pt solid #829a9d; }
+#log-page tr > :nth-child(3) { width: auto; text-align: left; padding-inline: 3mm; }
+#log-page td:nth-child(3) span {
+  display: block;
+  border-top: 2.2mm solid #21776e;
+  border-radius: .3mm;
+}
+#log-page p {
+  margin: 3mm 0 0;
+  font: 8.5pt/1.28 Arial, Helvetica, sans-serif;
+  color: #304b56;
+}
+#log-page h3::first-letter { text-transform: uppercase; }
+.log-hint { display: none; }
+#log-page .log-grid:focus-visible {
+  outline: 2px solid #21776e;
+  outline-offset: 3px;
+}
+@media screen {
+  #log-page .log-hint {
+    display: block;
+    font-size: .85rem;
+    margin: 0 0 8px;
+  }
+  .log-grid {
+    overflow: auto;
+    overscroll-behavior-x: contain;
+  }
+  #log-page th[scope="row"] {
+    padding-right: 2mm;
+  }
+  #log-page td, #log-page th {
+    font-size: .88rem;
+    height: 2rem;
+    padding-inline: .46rem;
+  }
+  #log-page tr > :nth-child(3) { min-width: 6rem; }
+}
+@media screen and (max-width: 660px) {
+  #log-dialog { padding: 14px; }
+  #log-page { padding: 12px; }
+  #log-page h3 { font-size: 1.25rem; }
+  #log-dialog .sheet-dates label:first-child { flex-basis: 100%; }
+  #log-scroll { container-type: inline-size; }
+  #log-page dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  #log-page dl div:nth-child(odd) { padding-left: 0; border: 0; }
+  #log-page dd { font-size: 1.1rem; }
+  #log-page .log-brand { flex-wrap: wrap; gap: .3rem; }
+  #log-page td, #log-page th { padding-inline: .25rem; }
+  #log-page tr > :nth-child(3) { min-width: 4.25rem; padding-inline: .25rem; }
+  #log-page p { font-size: .85rem; }
+  @container (width < 15rem) {
+    #log-page dl { grid-template-columns: 1fr; }
+    #log-page dl div { padding-left: 0; border: 0; }
+    #log-page p { overflow-wrap: anywhere; }
+  }
+}
+@page log { margin: 0; }
+@media print {
+  html:has(#log-dialog[open]),
+  body:has(#log-dialog[open]) {
+    page: log;
+    background: white;
+    display: block;
+    min-height: 0;
+    container-type: normal;
+    color-scheme: light;
+  }
+  body:has(#log-dialog[open]) > :not(#log-dialog),
+  #log-settings,
+  #log-dialog::backdrop {
+    display: none !important;
+  }
+  #log-dialog[open] {
+    display: block !important;
+    position: static;
+    width: 100%;
+    border: 0;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    background: white;
+  }
+  #log-scroll {
+    overflow: visible;
+    border-radius: 0;
+  }
+  #log-page { min-width: 0; padding: 10mm 11mm; }
+  #log-page th { position: static; }
+  #log-page tr > :nth-child(3) { padding-inline: 1.6mm; }
+}
 </style>
 <!--
 MIT License
@@ -2439,6 +2667,11 @@ SOFTWARE.
      <p class="lead" data-fr="Ouvrez votre ZIP et choisissez les dates et les mesures à conserver. Vous aurez une ligne par nuit.">Open your ZIP and pick the dates and measurements to keep. Get one row per night.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
+    <div id="start-log" hidden>
+     <h1><span data-fr="Journal">Sleep log</span><br><em data-fr="de sommeil.">to print.</em></h1>
+     <p class="lead" data-fr="Choisissez jusqu’à 31 jours. Vérifiez les nuits et les mesures à inclure avant d’imprimer ou d’enregistrer le PDF.">Choose up to 31 days. Review the nights and readings to include before you print or save a PDF.</p>
+     <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
+    </div>
     <label class="daily-option"><input type="checkbox" id="include-daily" autocomplete="off" aria-controls="format-daily"><span data-fr="Lire aussi les scores et les pas">Include scores and steps</span></label>
     <div class="actions">
      <button class="primary" id="choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir mon export">Open my export</span></button>
@@ -2464,6 +2697,11 @@ SOFTWARE.
     <p data-fr="Choisissez les nuits et les mesures à conserver. Les dates et les durées sont prêtes pour vos calculs dans Excel ou LibreOffice.">Pick the nights and measurements to keep. Dates and durations are ready to use in Excel or LibreOffice.</p>
     <a class="learn" id="spreadsheet-start" href="#spreadsheet"><span data-fr="Convertir mon export en Excel ou CSV">Convert my export to Excel or CSV</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="seconds-guide" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-export/"><span data-fr="Convertir les secondes en heures">Convert seconds to hours</span><svg aria-hidden="true"><use href="#external"/></svg></a>
+   </section>
+   <section id="to-log">
+    <h2 data-fr="Comment imprimer un mois de sommeil ?">Can I print a month of sleep?</h2>
+    <p data-fr="Retrouvez chaque nuit sur une page, avec la durée médiane et les dates sans mesure. Choisissez les détails à inclure dans le PDF.">See each night, the median and the missing dates on one page. Choose which details to include in the PDF.</p>
+    <a class="learn" id="print-start" href="#sleep-log"><span data-fr="Préparer mon journal de sommeil">Make a sleep log</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
    </section>
    <section>
     <h2 data-fr="Ma montre et ma bague sont-elles d’accord ?">Do my watch and ring agree?</h2>
@@ -2652,6 +2890,7 @@ SOFTWARE.
    <div class="table-wrap" tabindex="0"><table><thead></thead><tbody></tbody></table></div>
    <p class="hint" data-fr="Ce CSV privé contient toutes les nuits mesurées de l’année sélectionnée pour la source principale. Les durées sont en minutes.">This private CSV includes every measured night in the selected year from the main source. Durations are in minutes.</p>
    <button class="secondary" id="night-download" data-fr="Enregistrer les nuits en CSV">Save nightly readings CSV</button>
+   <button class="secondary" id="night-log" data-fr="Journal de sommeil sur une page (PDF)">One-page sleep log (PDF)</button>
    <button class="secondary" id="night-sheet" data-fr="Choisir les dates et les colonnes (XLSX ou CSV)">Choose dates and columns (XLSX or CSV)</button>
   </details>
   <details id="method"><summary data-fr="D’où viennent ces chiffres ?">How are these numbers calculated?</summary>
@@ -2799,10 +3038,38 @@ SOFTWARE.
  <p id="file-info"></p>
  <p id="save-daily" hidden data-fr="Les scores et les pas associés aux nuits sont aussi enregistrés.">The file also includes scores and step counts matched to your nights.</p>
  <p id="save-primary" hidden data-fr="Seule la source A est incluse. Pour conserver la comparaison, enregistrez le CSV des écarts séparément.">Only source A is included. Save the differences CSV separately to keep the comparison.</p>
- <p data-fr="Toutes les nuits du bilan sont incluses. Le fichier n’est pas chiffré. Gardez-le dans un dossier privé.">This includes all nights in the report. The file is not encrypted. Keep it in a private folder.</p>
+ <p data-fr="Le fichier HTML contient toutes les nuits du bilan. Il n’est pas chiffré. Gardez-le dans un dossier privé.">The HTML file includes all nights in the report. It is not encrypted. Keep it in a private folder.</p>
  <button class="primary" id="save-report"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Télécharger le bilan HTML">Download private HTML</span></button>
  <p class="hint" data-fr="Pour retrouver vos graphiques, ouvrez le fichier dans votre navigateur, même sans connexion.">Open the saved file in your browser to revisit the charts, even offline.</p>
+ <button class="secondary" id="save-log" data-fr="Journal de sommeil sur une page (PDF)">One-page sleep log (PDF)</button>
  <button class="secondary" id="save-sheet"><span data-fr="Choisir les dates et les colonnes (XLSX ou CSV)">Choose dates and columns (XLSX or CSV)</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
+</dialog>
+<dialog id="log-dialog" aria-labelledby="log-title">
+ <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ <div id="log-settings">
+  <h2 id="log-title" tabindex="-1" autofocus data-fr="Journal de sommeil">Sleep log</h2>
+  <p data-fr="Choisissez un mois ou jusqu’à 31 dates consécutives sur une page. Une nuit sans mesure reste vide.">Choose a month or up to 31 consecutive dates on one page. Nights without readings stay blank.</p>
+  <p id="log-primary" class="banner" hidden data-fr="Seule la source A figure sur la page.">Only source A appears on the page.</p>
+  <div class="sheet-dates">
+   <label><span data-fr="Mois">Month</span><select id="log-month" autocomplete="off"></select></label>
+   <label><span data-fr="Du">From</span><input type="date" id="log-start" autocomplete="off" min="2000-01-01" max="2100-12-31"></label>
+   <label><span data-fr="Au">Through</span><input type="date" id="log-end" autocomplete="off" min="2000-01-01" max="2100-12-31"></label>
+  </div>
+  <fieldset id="log-fields">
+   <legend data-fr="Ajouter au temps de sommeil">Include with time asleep</legend>
+   <label><input type="checkbox" id="log-hours" autocomplete="off"><span data-fr="Horaires">Clock times</span></label>
+   <label><input type="checkbox" id="log-stages" autocomplete="off"><span data-fr="Phases du sommeil">Sleep stages</span></label>
+   <label><input type="checkbox" id="log-heart" autocomplete="off"><span data-fr="VFC et pouls minimum">HRV and lowest heart rate</span></label>
+  </fieldset>
+  <div class="log-send">
+   <button class="primary" id="log-print" disabled data-fr="Imprimer ou enregistrer en PDF">Print or save PDF</button>
+   <p id="log-status" role="status"></p>
+  </div>
+  <p class="hint" data-fr="Vérifiez l’aperçu et gardez le document privé. Dans la fenêtre d’impression, choisissez le mode portrait et désactivez les en-têtes et pieds de page.">Check the preview and keep the document private. In the print dialog, use portrait and turn off headers and footers.</p>
+ </div>
+ <div id="log-scroll" role="region" aria-label="Print preview" hidden>
+  <article id="log-page"></article>
+ </div>
 </dialog>
 <dialog id="sheet-dialog" aria-labelledby="sheet-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
@@ -6037,6 +6304,236 @@ const workbookPicker = ({ el, node, put, download, format }) => {
   };
 };
 
+// A printout uses only the selected days of the primary source. Use UTC for
+// calendar arithmetic even when the local day lasts 23 or 25 hours.
+const SleepLog = (() => {
+  const DAY = 86400000;
+  const groups = { hours: ["bed", "wake"], stages: ["deep", "light", "core", "rem"], heart: ["hrv", "low"] };
+  const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
+  function monthDates(month) {
+    const [year, number] = month.split("-").map(Number);
+    return [month + "-01", iso(Date.UTC(year, number, 0))];
+  }
+
+  function dates(first, last) {
+    const valid = (day) => /^(20\d\d|2100)-\d\d-\d\d$/.test(day) &&
+      Number.isFinite(Date.parse(day)) && iso(Date.parse(day)) === day;
+    if (!valid(first) || !valid(last)) return "invalid";
+    if (last < first) return "order";
+    const from = Date.parse(first);
+    const length = 1 + (Date.parse(last) - from) / DAY;
+    if (length > 31) return "long";
+    return Array.from({ length }, (_, i) => iso(from + i * DAY));
+  }
+
+  const duration = (value) => {
+    const s = Math.round(value);
+    const pad = (n) => String(n).padStart(2, "0");
+    return Math.floor(s / 3600) + ":" + pad(Math.floor(s / 60) % 60) + ":" + pad(s % 60);
+  };
+  return { dates, monthDates, groups, duration };
+})();
+
+const sleepLogPicker = ({ el, node, put }) => {
+  const dialog = el("log-dialog");
+  const page = el("log-page");
+  const preview = el("log-scroll");
+  const picker = el("log-month");
+  const first = el("log-start");
+  const last = el("log-end");
+  const fields = el("log-fields");
+  const hold = new ResizeObserver(() => {
+    const grid = page.querySelector(".log-grid");
+    if (!grid) return;
+    const hint = page.querySelector(".log-hint");
+    const fits = grid.scrollWidth <= grid.clientWidth;
+    if (hint.hidden !== fits) hint.hidden = fits;
+  });
+  const print = el("log-print");
+  const groups = Object.entries(SleepLog.groups);
+  const box = (id) => el("log-" + id);
+
+  dialog.onclose = () => {
+    if (dialog.open) return;
+    hold.disconnect();
+    page.replaceChildren();
+    preview.hidden = true;
+    put("log-status", "");
+    first.value = last.value = "";
+    picker.replaceChildren();
+    for (const [id] of groups) box(id).checked = false;
+    print.disabled = true;
+    print.onclick = picker.onchange = first.oninput = last.oninput = fields.onchange = null;
+  };
+
+  return (model, selected, fmt, twoSources) => {
+    const { t, metricLabels } = fmt;
+    const months = [...new Set([...model.days.keys()].map((day) => day.slice(0, 7)))].sort().reverse();
+    const flags = healthFlags(model.apple, t);
+    const locale = t("en-US", "fr-CA");
+    const shortDate = new Intl.DateTimeFormat(locale, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+    const period = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" });
+    const num = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+    const head = {
+      sleep: t("Asleep", "Sommeil"),
+      deep: t("Deep", "Profond"),
+      light: t("Light", "Léger"),
+      core: t("Core", "Lent"),
+      rem: t("REM", "Paradoxal"),
+      low: t("Low HR", "Pouls min."),
+      hrv: metricLabels.hrv,
+      bed: model.apple ? t("Start", "Début") : metricLabels.bed,
+      wake: model.apple ? t("End", "Fin") : metricLabels.wake,
+    };
+    const errors = {
+      invalid: t("Enter two valid dates.", "Indiquez deux dates valides."),
+      order: t("Start with the earlier date.", "Commencez par la date la plus ancienne."),
+      long: t("Choose up to 31 dates for one page.", "Choisissez au plus 31 dates pour une page."),
+      empty: t("No nights in these dates.", "Aucune nuit dans cette période."),
+    };
+    function option(value, label) {
+      const entry = node("option", label);
+      entry.value = value;
+      picker.append(entry);
+    }
+    picker.replaceChildren();
+    option("", t("Custom dates", "Dates au choix"));
+    for (const month of months)
+      option(month, fmt.months[Number(month.slice(5)) - 1] + " " + month.slice(0, 4));
+    el("log-primary").hidden = !twoSources;
+
+    function update() {
+      const a = first.value;
+      const b = last.value;
+      const dates = SleepLog.dates(a, b);
+      const month = a.slice(0, 7);
+      const wholeMonth = months.includes(month) && a.endsWith("-01") && b === SleepLog.monthDates(month)[1];
+      picker.value = wholeMonth ? month : "";
+      const rows = Array.isArray(dates) ? dates.map((d) => model.days.get(d)).filter(Boolean) : [];
+      const keys = ["sleep"];
+      for (const [id, group] of groups) {
+        const available = group.filter((key) => rows.some((row) => row[key] != null));
+        box(id).parentElement.hidden = available.length === 0;
+        if (box(id).checked) keys.push(...available);
+      }
+      fields.hidden = groups.every(([id]) => box(id).parentElement.hidden);
+      hold.disconnect();
+      page.replaceChildren();
+      print.disabled = preview.hidden = rows.length === 0;
+      el("log-status").classList.toggle("error", print.disabled);
+      if (print.disabled) {
+        put("log-status", errors[Array.isArray(dates) ? "empty" : dates]);
+        return;
+      }
+      put("log-status", fmt.nights(rows.length) + " · " + fmt.span(a, b, true));
+      const sleep = rows.map((row) => row.sleep);
+      const longest = Math.max(...sleep);
+      const source = model.manual ? t("Entered by hand", "Saisie manuelle")
+        : model.demo ? t("Sample data", "Données fictives")
+        : model.apple ? t("Apple Health estimates", "Estimations Apple Santé") : "Oura";
+      const label = node("div", "");
+      label.className = "log-brand";
+      label.append(node("b", t("Sleep log", "Journal de sommeil")), node("span", source));
+      const title = node("h3", wholeMonth ? period.format(new Date(a)) : fmt.span(a, b, true));
+      const summary = node("dl", "");
+      for (const [name, value] of [
+        [t("Nights recorded", "Nuits consignées"), rows.length + " / " + dates.length],
+        [t("Median sleep", "Sommeil médian"), SleepLog.duration(OuraYear.median(sleep))],
+        [t("Shortest", "Minimum"), SleepLog.duration(Math.min(...sleep))],
+        [t("Longest", "Maximum"), SleepLog.duration(longest)],
+      ]) {
+        const item = node("div", "");
+        item.append(node("dt", name), node("dd", value));
+        summary.append(item);
+      }
+      const grid = node("div", "");
+      grid.className = "log-grid";
+      grid.setAttribute("role", "region");
+      grid.setAttribute("aria-label", t("Nights by date", "Nuits par date"));
+      grid.tabIndex = 0;
+      const table = node("table", "");
+      grid.append(table);
+      const header = table.createTHead().insertRow();
+      const column = (name) => {
+        const th = node("th", name);
+        th.scope = "col";
+        header.append(th);
+      };
+      column("Date");
+      column(head.sleep);
+      column(t("Duration", "Durée"));
+      for (const key of keys.slice(1)) column(head[key]);
+      const body = table.createTBody();
+      let marked = false;
+      for (const day of dates) {
+        const night = model.days.get(day);
+        const date = new Date(day);
+        const tr = body.insertRow();
+        const note = flags.has(day);
+        if (note) marked = true;
+        const dayLabel = node("th", shortDate.format(date) + (note ? " *" : ""));
+        dayLabel.scope = "row";
+        tr.append(dayLabel);
+        if (date.getUTCDay() === 1) tr.classList.add("week-start");
+        for (const key of keys) {
+          const cell = tr.insertCell();
+          const n = night?.[key];
+          if (n != null)
+            cell.textContent = OuraYear.isDuration(key) ? SleepLog.duration(n)
+              : OuraYear.isClock(key) ? fmt.value(key, n) : num.format(n);
+          if (key === "sleep") {
+            const plot = tr.insertCell();
+            plot.setAttribute("aria-hidden", "true");
+            if (night) {
+              const bar = node("span", "");
+              bar.style.width = 100 * night.sleep / longest + "%";
+              plot.append(bar);
+            }
+          }
+        }
+      }
+      const notes = [
+        t("Durations in h:mm:ss, rounded to the second. Blank cells mean no reading.",
+          "Durées en h:mm:ss, arrondies à la seconde. Case vide si la mesure manque."),
+        t("Bars start at zero and scale to the longest night shown.",
+          "Les barres vont de zéro à la durée de la nuit la plus longue."),
+      ];
+      if (keys.includes("hrv")) notes.push(t("HRV in ms.", "VFC en ms."));
+      if (keys.includes("low")) notes.push(t("Lowest heart rate in bpm.", "Pouls minimum en bpm."));
+      if (keys.some(OuraYear.isClock)) {
+        if (model.assumedClocks || (model.apple && !model.apple.zoned))
+          notes.push(t("Check the time zone of these times.", "Vérifiez le fuseau des horaires."));
+        else notes.push(t("Local times.", "Heures locales."));
+      }
+      if (marked) notes.push(t("* Check stages or versions in the viewer.", "* Vérifiez les phases ou versions dans le lecteur."));
+      if (model.partialImport || model.unread || model.skipped || model.checkMinutes)
+        notes.push(t("Check the import warnings in the viewer.", "Consultez les avertissements du lecteur."));
+      const hint = node("p", t("Scroll the table sideways to review all columns.",
+        "Faites défiler le tableau de côté pour vérifier toutes les colonnes."));
+      hint.className = "log-hint";
+      hint.hidden = true;
+      page.append(label, title, summary, hint, grid, node("p", notes.join(" ")));
+      hold.observe(grid);
+    }
+    function showMonth(month) {
+      [first.value, last.value] = SleepLog.monthDates(month);
+      update();
+    }
+    picker.onchange = () => {
+      if (picker.value) showMonth(picker.value);
+      else first.focus();
+    };
+    first.oninput = last.oninput = fields.onchange = update;
+    print.onclick = () => {
+      update();
+      if (!print.disabled) window.print();
+    };
+    showMonth(selected.slice(0, 7));
+    dialog.showModal();
+    dialog.scrollTop = 0;
+  };
+};
+
 // Each point keeps the original date. Arrow keys move in date order, even in a scatter plot.
 const PairedPlot = (container) => {
   const canvas = container.querySelector("canvas");
@@ -7528,10 +8025,11 @@ const frenchLabels = {
   "Paired readings by date": "Paires de mesures par date",
   Close: "Fermer",
   "Poster preview": "Aperçu de l’affiche",
+  "Print preview": "Aperçu avant impression",
 };
 const lang = new URLSearchParams(location.search).get("lang");
 let fr = lang === "fr" || (lang !== "en" && navigator.language?.toLowerCase().startsWith("fr"));
-let sheetFirst = false;
+let startMode = "year";
 let fmt = YearFormat(fr);
 const t = (a, b) => fmt.t(a, b);
 let model = null,
@@ -7559,18 +8057,27 @@ function alertUser(message) {
   el("notice").hidden = !message;
   if (message) el("notice").scrollIntoView({ block: "nearest" });
 }
-function showStart(convert) {
-  sheetFirst = convert;
-  el("start-sheet").hidden = !convert;
-  el("start-year").hidden = el("to-sheet").hidden = convert;
-  document.title = convert
-    ? t("Oura ZIP to Excel or CSV | Oura Dashboard", "Du ZIP Oura à Excel ou CSV | Oura Dashboard")
-    : t("Your year in sleep | Oura Ring export viewer", "Votre année de sommeil | Export Oura Ring");
+function showStart(mode) {
+  startMode = mode;
+  for (const name of ["year", "sheet", "log"]) el("start-" + name).hidden = name !== mode;
+  el("to-sheet").hidden = mode === "sheet";
+  el("to-log").hidden = mode === "log";
+  // The printout does not use scores or steps, so never request extra files for it.
+  for (const option of all(".daily-option")) option.hidden = mode === "log";
+  if (mode === "log") {
+    el("include-daily").checked = false;
+    updatePicker();
+  }
+  document.title = {
+    year: t("Your year in sleep | Oura Ring export viewer", "Votre année de sommeil | Export Oura Ring"),
+    sheet: t("Oura ZIP to Excel or CSV | Oura Dashboard", "Du ZIP Oura à Excel ou CSV | Oura Dashboard"),
+    log: t("Printable sleep log | Oura Dashboard", "Journal de sommeil à imprimer | Oura Dashboard"),
+  }[mode];
 }
 function translate() {
   fmt = YearFormat(fr, model?.apple);
   document.documentElement.lang = fr ? "fr" : "en";
-  showStart(sheetFirst);
+  showStart(startMode);
   el("seconds-guide").href = "https://maximemichaud.github.io/oura-dashboard/" + t("oura-export/", "fr/export-oura/");
   for (const [entry, english] of strings) entry.textContent = t(english, entry.dataset.fr);
   for (const [entry, label] of originalLabels)
@@ -8214,6 +8721,8 @@ function openReport(payload, saved) {
   render(false, view?.relation);
   el("report-title").focus({ preventScroll: true });
   window.scrollTo(0, 0);
+  // Health attaches a second device immediately after opening the primary report.
+  if (!saved && !editing && startMode === "log") queueMicrotask(openSleepLog);
 }
 
 action("clear", () => {
@@ -8391,7 +8900,7 @@ async function loadFiles(files) {
       await DailyReadings.attach(payload, open, OuraRecords);
     }
     openReport(payload, false);
-    if (sheetFirst) workbook(model, data.year, false);
+    if (startMode === "sheet") workbook(model, data.year, false);
   } catch (error) {
     if (error.code === "ASK_HEALTH") return offerHealth(file);
     alertUser(yearFileMessage(error.message, fr, selection));
@@ -8456,6 +8965,14 @@ action("quick-verified", () => {
   manualState(null);
   el("quick-edit").focus();
 });
+const sleepLog = sleepLogPicker({ el, node, put });
+function openSleepLog() {
+  if (!model || !data) return;
+  el("save-dialog").close();
+  const selected = pin >= 0 ? data.days[pin].day : month >= 0 ? data.months[month].days[0].day : data.last;
+  sleepLog(model, selected, fmt, !el("source-result").hidden);
+}
+for (const id of ["save-log", "night-log"]) action(id, openSleepLog);
 const workbook = workbookPicker({ el, node, put, download, format: () => fmt });
 for (const id of ["save-sheet", "night-sheet"])
   action(id, () => {
@@ -8626,9 +9143,9 @@ action("share-poster", async () => {
 
 function showGuide() {
   if (model || busy || document.querySelector("dialog[open]")) return;
-  const convert = location.hash === "#spreadsheet";
-  if (sheetFirst !== convert) {
-    showStart(convert);
+  const mode = location.hash === "#spreadsheet" ? "sheet" : location.hash === "#sleep-log" ? "log" : "year";
+  if (startMode !== mode) {
+    showStart(mode);
     window.scrollTo(0, 0);
     const button = el("choose");
     button.focus({ preventScroll: true });
@@ -8656,9 +9173,10 @@ if (embedded !== undefined) {
   showGuide();
 }
 // Following the same link after clearing a saved report won't fire hashchange.
-action("spreadsheet-start", () => {
-  if (location.hash === "#spreadsheet") showGuide();
-});
+for (const id of ["spreadsheet-start", "print-start"])
+  action(id, () => {
+    if (location.hash === el(id).hash) showGuide();
+  });
 window.addEventListener("hashchange", showGuide);
 YearArt.hero(el("art"));
 
