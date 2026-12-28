@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-h2XQLeLyCA/Kik9eae9tYr+/Rgm0SQRLN90+fldcHqo='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XApPwQwUX/rQYZ9c9Z4Z9Q2uhiPOw+IHfZ8v3GNgifw='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -5032,6 +5032,8 @@ const QuickNights = (() => {
   const iso = (stamp) => new Date(stamp).toISOString().slice(0, 10);
   const pad = (n) => String(n).padStart(2, "0");
 
+  const clock = (value) => value?.trim().match(/^(\d{1,2})\s*[:h]\s*(\d{1,2})(?:\s*m(?:in)?)?$/i);
+
   function duration(h, m) {
     h = h.trim();
     m = m.trim();
@@ -5111,7 +5113,7 @@ const QuickNights = (() => {
     const anchors = new Set();
     const edits = new Set();
     const retry = el("quick-retry-date");
-    let periods, selected, dates, original, lastKnown, reportEnd;
+    let periods, selected, dates, original, lastKnown, reportEnd, choseWeeks;
 
     function update() {
       const { counts, medians, change } = compare(periods, readings, median);
@@ -5210,7 +5212,13 @@ const QuickNights = (() => {
         const m = box("Minutes", minutes % 60);
         if (m.value) m.value = pad(m.value);
         fields.append(node("span", "min"));
-        row.oninput = () => {
+        row.oninput = (event) => {
+          // A keyboard can insert a whole duration without a clipboard event.
+          const match = !event?.isComposing && clock(event?.target.value);
+          if (match) {
+            h.value = match[1];
+            m.value = pad(match[2]);
+          }
           if (row.contains(el("quick-error"))) warn();
           const value = duration(h.value, m.value);
           if (Number.isFinite(value)) readings.set(day, value);
@@ -5221,7 +5229,7 @@ const QuickNights = (() => {
           update();
         };
         row.onpaste = (event) => {
-          const match = event.clipboardData?.getData("text").trim().match(/^(\d{1,2})\s*[:h]\s*(\d{1,2})(?:\s*m(?:in)?)?$/i);
+          const match = clock(event.clipboardData?.getData("text"));
           if (!match) return;
           event.preventDefault();
           h.value = match[1];
@@ -5286,7 +5294,10 @@ const QuickNights = (() => {
       }
       // Browsing earlier nights to correct them must not silently move an
       // existing comparison. Applying an explicit date chooses new weeks.
-      if (!day || !original?.weekEnd) reportEnd = date;
+      if (!day || !original?.weekEnd) {
+        reportEnd = date;
+        choseWeeks = true;
+      }
       end.value = date;
       periods = weeks(date);
       anchors.add(date);
@@ -5298,6 +5309,7 @@ const QuickNights = (() => {
     end.oninput = end.onchange = pendingDate;
     el("quick-compare").onclick = () => {
       reportEnd = periods[1][6];
+      choseWeeks = true;
       update();
       el("quick-view").focus();
     };
@@ -5334,8 +5346,12 @@ const QuickNights = (() => {
       const nights = [...readings].sort(([a], [b]) => a.localeCompare(b)).map(([day, sleep]) => ({ day, sleep }));
       const weekEnd = reportEnd;
       const changed = edits.size > 0 || (!!original?.weekEnd && weekEnd !== original.weekEnd);
+      // The chosen weeks can end on an empty January day or fall entirely
+      // before the latest entry. Anchor them to their last recorded night.
+      const last = choseWeeks && weeks(weekEnd).flat().reverse().find((day) => readings.has(day));
+      const view = last ? { weekEnd, year: Number(last.slice(0, 4)) } : { weekEnd };
       finish();
-      showReport({ source: "manual", nights, view: { weekEnd } }, changed);
+      showReport({ source: "manual", nights, view }, changed);
     };
 
     function finish() {
@@ -5390,6 +5406,7 @@ const QuickNights = (() => {
     return (model) => {
       empty();
       original = model;
+      choseWeeks = !model;
       if (model) for (const { day, sleep } of model.days.values()) readings.set(day, sleep);
       dates = new Intl.DateTimeFormat(t("en-US", "fr-CA"), {
         month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
@@ -7802,7 +7819,8 @@ function openReport(payload, saved) {
   const next = OuraYear.collection(payload);
   const editing = model?.manual && next.manual;
   // Keep the selected night and comparison when a different reading changes.
-  const view = editing && next.years.includes(data.year) ? currentView() : saved ? payload.view : null;
+  const keepView = editing && !payload.view?.year && next.years.includes(data.year);
+  const view = keepView ? currentView() : (saved || next.manual) ? payload.view : null;
   const preferredYear = view?.year;
   const year = next.years.includes(preferredYear) ? preferredYear : next.years[0];
   const metric = OuraYear.available(next, year).includes(view?.metric) ? view.metric : "sleep";
@@ -8071,7 +8089,10 @@ for (const id of ["save-tool", "offline-copy"])
     el("privacy-dialog").close();
   });
 for (const id of ["quick-save", "quick-retry-save"]) action(id, () => el("export").click());
-action("quick-verified", () => manualState(null));
+action("quick-verified", () => {
+  manualState(null);
+  el("quick-edit").focus();
+});
 const workbook = workbookPicker({ el, node, put, download, format: () => fmt });
 for (const id of ["save-sheet", "night-sheet"])
   action(id, () => {
@@ -8103,8 +8124,11 @@ action("save-report", () => {
     ? "manual-sleep-" + label + "-" + new Date().toISOString().replace(/[-:.]/g, "")
     : (model.demo ? "oura-demo-" : "oura-") + "sleep-year-" + label;
   savePage(emptyPage.replace(marker, () => stored), name);
-  if (model.manual && needsCopy()) manualState("requested");
   el("save-dialog").close();
+  if (model.manual && needsCopy()) {
+    manualState("requested");
+    el("quick-verified").focus();
+  }
 });
 
 function drawPoster() {
