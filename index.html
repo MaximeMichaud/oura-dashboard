@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kPVLxoRsxD0EuWUAhbLQFWEIdyf8nxrdSruSvE0D+Z4='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ieAKe+3TYSoIpxd8v45xpna/64dSKEdlRiarlec8zYM='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -1117,6 +1117,88 @@ select option {
   font-size: 0.91rem;
   font-weight: 500;
   color: #c3d6e2;
+}
+#night-stages {
+  --light-stage: #86c6fd;
+  --deep-stage: #b4a6ff;
+  --rem-stage: var(--mint);
+  margin: 20px auto 0;
+  max-width: 460px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  color: var(--sub);
+  font-size: 0.875rem;
+}
+#night-stages > div:first-child {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+#night-stages b {
+  font-size: 1rem;
+  color: var(--ink);
+}
+#night-stages .stage-strip {
+  display: flex;
+  height: 10px;
+  border-radius: 6px;
+  overflow: hidden;
+  margin: 14px 0 0;
+}
+.stage-strip span {
+  background: currentColor;
+}
+#night-stages dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 6px;
+  margin: 10px 0 0;
+}
+#night-stages dl > div:first-child,
+.stage-strip span:first-child {
+  color: var(--light-stage);
+}
+#night-stages dl > div:nth-child(2),
+.stage-strip span:nth-child(2) {
+  color: var(--deep-stage);
+}
+#night-stages dl > div:last-child,
+.stage-strip span:last-child {
+  color: var(--rem-stage);
+}
+#night-stages dt {
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+#night-stages dd {
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  margin: 4px 0 0;
+}
+#night-stages p {
+  color: var(--sub);
+  font-size: 0.84rem;
+  margin: 7px 0 0;
+}
+@container (max-width: 320px) {
+  #night-stages dl {
+    grid-template-columns: 1fr;
+  }
+  #night-stages dl > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+    text-align: left;
+  }
+  #night-stages dd {
+    margin: 0;
+  }
 }
 .metrics {
   display: flex;
@@ -2417,6 +2499,7 @@ th {
      <button class="simple" id="reset-view" data-fr="Médiane">Median</button>
     </div>
     <output id="selected" class="hint" for="date"></output>
+    <div id="night-stages" hidden></div>
    </div>
    <div class="insights">
     <section class="change">
@@ -2533,7 +2616,7 @@ th {
    <p id="oura-method" data-fr="Nous retenons la plus longue nuit principale de chaque date Oura, généralement celle du réveil. Un coucher le 31 décembre peut donc figurer au 1er janvier. La durée exclut les siestes et les éveils.">We use the longest main sleep on each Oura date, usually the morning you woke up. A December 31 bedtime can appear on January 1. Naps and time awake are excluded.</p>
    <div id="apple-method" hidden>
     <p data-fr="Santé enregistre des intervalles. Nous regroupons les phases de sommeil espacées de 90 minutes ou moins. Les périodes d’éveil et les intervalles sans mesure sont exclus de la durée. Chaque seconde compte une seule fois.">Apple Health records intervals. Sleep intervals up to 90 minutes apart form one period. Time awake and gaps do not add to time asleep. Each second counts only once.</p>
-    <p data-fr="Nous retenons la plus longue période de sommeil par date locale de réveil. Une sieste peut donc apparaître seule. Le lecteur utilise le fuseau du relevé quand il est disponible, sinon le décalage écrit dans le fichier. Le sommeil profond exige des phases complètes et cohérentes.">We keep the longest recorded sleep ending on each local date, even if it was a nap. Times use the record’s time zone when available and otherwise use the offsets in the file. Deep sleep requires complete, consistent stages.</p>
+    <p data-fr="Nous retenons la plus longue période de sommeil par date locale de réveil. Une sieste peut donc apparaître seule. Le lecteur utilise le fuseau du relevé quand il est disponible, sinon le décalage écrit dans le fichier. Les durées de sommeil lent, profond et paradoxal ne s’affichent que si les phases sont complètes et cohérentes.">We keep the longest recorded sleep ending on each local date, even if it was a nap. Times use the record’s time zone when available and otherwise use the offsets in the file. Core, deep and REM durations require complete, consistent stages.</p>
     <p data-fr="Si Oura semble avoir réécrit une même nuit dans Santé, le lecteur privilégie la dernière série continue de phases d’après la version ou l’heure d’écriture. Il peut rester des doublons.">If Oura appears to have rewritten the same night in Health, the viewer prefers the latest continuous sequence of stages by version or write time. Duplicates can remain.</p>
     <p id="apple-counts"></p>
    </div>
@@ -3054,6 +3137,7 @@ const OuraRecords = (() => {
   const MAX_COLUMNS = 2000;
   const DAY_SECONDS = 86400;
   const OTHER_SLEEP = ["sleep", "late_nap", "rest", "deleted"];
+  const stageColumns = { light: "light_minutes", core: "core_minutes", rem: "rem_minutes" };
   const dailyColumns = {
     sleepScore: "sleep_score",
     readiness: "readiness_score",
@@ -3068,6 +3152,8 @@ const OuraRecords = (() => {
       optional: {
         id: "id",
         deep: "deep_sleep_duration",
+        light: "light_sleep_duration",
+        rem: "rem_sleep_duration",
         hrv: "average_hrv",
         low: "lowest_heart_rate",
         start: "bedtime_start",
@@ -3079,6 +3165,7 @@ const OuraRecords = (() => {
       required: { day: "day", sleep: "sleep_minutes" },
       optional: {
         deep: "deep_minutes",
+        ...stageColumns,
         hrv: "hrv_ms",
         low: "lowest_hr_bpm",
         provenance: "viewer_source",
@@ -3141,7 +3228,7 @@ const OuraRecords = (() => {
       if (provenance === "manual") {
         // Hand-entered nights have only a date and a duration in whole minutes.
         const minutes = row.sleep ?? "";
-        const extra = ["deep", "hrv", "low", "fromClock", "toClock", ...Object.keys(dailyColumns)];
+        const extra = ["deep", "hrv", "low", "fromClock", "toClock", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)];
         if (!/^\d{1,4}$/.test(minutes) || extra.some((key) => row[key] != null)) throw new Error(MALFORMED);
       }
       const night = holdsNight(row, format.source) ? measure(row, format.source, delimiter) : null;
@@ -3156,8 +3243,8 @@ const OuraRecords = (() => {
       }
       if (format.source === "dashboard") {
         // A blank is expected. A nonempty cell the viewer couldn't use needs a visible count.
-        for (const key of ["deep", "hrv", "low", ...Object.keys(dailyColumns)]) {
-          if (row[key] != null && (night[key] ?? night.daily[key]) == null)
+        for (const key of ["deep", "hrv", "low", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)]) {
+          if (row[key] != null && (night[key] ?? night.stages[key] ?? night.daily[key]) == null)
             unread[key] = (unread[key] || 0) + 1;
         }
         if (row.fromClock && night.bed == null) unread.bed = (unread.bed || 0) + 1;
@@ -3304,7 +3391,7 @@ const OuraRecords = (() => {
     // A type that is missing or unknown could be a main sleep, so its row is counted as unreadable later.
     if (source === "membership") return !OTHER_SLEEP.includes(row.type?.toLowerCase());
     // Both daily files keep a row for a day without a night. Nothing was lost there.
-    return ["sleep", "deep", "hrv", "low", "inBed", "start", "end", "fromClock", "toClock", ...Object.keys(dailyColumns)]
+    return ["sleep", "deep", "hrv", "low", "inBed", "start", "end", "fromClock", "toClock", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)]
       .some((name) => row[name] != null);
   }
 
@@ -3327,6 +3414,14 @@ const OuraRecords = (() => {
     // Oura only confirms a sleep with time asleep in it, so a zero is a missing measurement.
     const sleep = total > 0 && total <= DAY_SECONDS ? total : null;
     const deep = seconds(row.deep);
+    const stages = {};
+    // Never infer a missing stage from the rest. Apple Core and Oura light
+    // are different measurements, even when the column units agree.
+    const kind = row.provenance === "apple-health" ? "core" : "light";
+    for (const key of [kind, "rem"]) {
+      const value = seconds(row[key]);
+      if (value != null && sleep != null && value <= sleep) stages[key] = value;
+    }
     const reading = (value, max) => {
       // Some spreadsheets strip the last zero from 47,1250. Accept that
       // decimal only when the grouped integer is outside this field's range.
@@ -3349,6 +3444,7 @@ const OuraRecords = (() => {
     }
     return {
       daily,
+      stages,
       id: row.id ?? "",
       day: isoDay(row.day),
       sleep,
@@ -3433,12 +3529,12 @@ const OuraRecords = (() => {
     };
     const results = nights
       .sort((a, b) => (a.day < b.day ? -1 : 1))
-      .map(({ day, sleep, deep, hrv, low, start, end, bed: localBed, wake: localWake, daily }) => {
+      .map(({ day, sleep, deep, hrv, low, start, end, bed: localBed, wake: localWake, daily, stages }) => {
         const window = start && end ? end.at - start.at : null;
         // A window that is reversed, longer than a day or shorter than the sleep has at least one wrong end.
         const plausible = window === null || (window > 0 && window < DAY_SECONDS && window + 1 >= sleep);
         const [bed, wake] = plausible ? [clock(start), clock(end)] : [null, null];
-        return { day, sleep, deep, hrv, low, bed: localBed ?? bed, wake: localWake ?? wake, ...daily };
+        return { day, sleep, deep, hrv, low, bed: localBed ?? bed, wake: localWake ?? wake, ...stages, ...daily };
       });
     return hiddenClocks ? { nights: results, hiddenClocks } : { nights: results };
   }
@@ -3469,7 +3565,7 @@ const OuraRecords = (() => {
   function selectionCSV({ source, keys, rows }, decimalComma = false) {
     const delimiter = decimalComma ? ";" : ",";
     const pad = (n) => String(Math.floor(n)).padStart(2, "0");
-    const fields = { day: "day", ...nightlyColumns, source: "viewer_source", ...dailyColumns };
+    const fields = { day: "day", ...nightlyColumns, source: "viewer_source", ...dailyColumns, ...stageColumns };
     const columns = Object.keys(fields).filter((key) => key === "day" || key === "source" || keys.includes(key));
 
     function cell(row, key) {
@@ -3479,7 +3575,8 @@ const OuraRecords = (() => {
       if (key === "day") return value;
       if (key === "bed" || key === "wake") return pad(value / 60) + ":" + pad(value % 60);
       // Four decimals of a minute preserve each whole second on reimport.
-      const n = key === "sleep" || key === "deep" ? Number((value / 60).toFixed(4)) : value;
+      const duration = key === "sleep" || key === "deep" || key in stageColumns;
+      const n = duration ? Number((value / 60).toFixed(4)) : value;
       if (!decimalComma) return String(n);
       // 47,125 could mean thousands. The fourth digit makes the unit clear.
       return String(n).replace(/\.\d{3}$/, "$&0").replace(".", ",");
@@ -3495,7 +3592,8 @@ const OuraRecords = (() => {
     const source = model.demo ? "demo" : model.apple ? "apple-health" : model.manual ? "manual" : "oura";
     const rows = model.byYear.get(year);
     const extra = Object.keys(dailyColumns).filter((key) => !model.apple && rows.some((row) => row[key] != null));
-    return selectionCSV({ source, rows, keys: [...Object.keys(nightlyColumns), ...extra] });
+    const stages = Object.keys(stageColumns).filter((key) => rows.some((row) => row[key] != null));
+    return selectionCSV({ source, rows, keys: [...Object.keys(nightlyColumns), ...extra, ...stages] });
   }
 
   // The daily files next to the sleep file: dailysleep.csv, dailyreadiness.csv and dailyactivity.csv.
@@ -4385,7 +4483,7 @@ const AppleNights = (() => {
   const UNCERTAIN = 2;
   const REVISED = 4;
 
-  function collect(samples, { withFlags = false } = {}) {
+  function collect(samples, { withFlags = false, withStages = false } = {}) {
     const edges = [];
     let skipped = 0;
     for (const sample of samples) {
@@ -4423,10 +4521,11 @@ const AppleNights = (() => {
 
     const nights = [...kept]
       .sort(([a], [b]) => (a < b ? -1 : 1))
-      .map(([day, { start, end, offsetStart, offsetEnd, sleep, deep }]) => ({
+      .map(([day, { start, end, offsetStart, offsetEnd, sleep, deep, core, rem }]) => ({
         day,
         sleep,
         deep,
+        ...(withStages && deep != null ? { core, rem } : {}),
         bed: clock(start, offsetStart),
         wake: clock(end, offsetEnd),
         hrv: null,
@@ -4483,7 +4582,7 @@ const AppleNights = (() => {
       }
       if (asleep && !before) {
         if (!period || at - period.end > GAP) {
-          period = { start: at, offsetStart: offsetAt(edges, from, i, 1), sleep: 0, deep: 0, flags: 0 };
+          period = { start: at, offsetStart: offsetAt(edges, from, i, 1), sleep: 0, deep: 0, core: 0, rem: 0, flags: 0 };
           periods.push(period);
         }
         if (cut && at - cut.end <= GAP) {
@@ -4496,9 +4595,13 @@ const AppleNights = (() => {
       if (asleep) {
         period.sleep += seconds;
         period.flags |= now;
-        // Deep sleep is only known when exactly one stage covers every second asleep.
+        // Keep stage totals only when every second asleep has exactly one stage.
         if (phases !== 1) period.deep = null;
-        else if (open.deep > 0 && period.deep !== null) period.deep += seconds;
+        else if (period.deep !== null) {
+          if (open.deep > 0) period.deep += seconds;
+          else if (open.core > 0) period.core += seconds;
+          else period.rem += seconds;
+        }
       } else if (recorded) {
         if (!cut || at - cut.end > GAP) {
           if (cut && !cut.near) cancelled += 1;
@@ -4649,9 +4752,9 @@ const AppleImport = (() => {
       }
       checkPair();
     }
-    function collect(index) {
+    function collect(index, withStages) {
       const { rows, revisions } = AppleWrites.select(...options[index]);
-      const result = AppleNights.collect(rows, { withFlags: true });
+      const result = AppleNights.collect(rows, { withFlags: true, withStages });
       return {
         ...result,
         source: "apple-health",
@@ -4664,8 +4767,8 @@ const AppleImport = (() => {
     function show() {
       if (source.value === "" || !options[source.value]) return;
       try {
-        const report = collect(Number(source.value));
-        const other = !comparing && second.value ? collect(Number(second.value)) : null;
+        const report = collect(Number(source.value), !comparing);
+        const other = !comparing && second.value ? collect(Number(second.value), false) : null;
         if (!report.nights.length || (other && !other.nights.length)) {
           screen("choose", errorText("UNUSABLE", t));
           return;
@@ -4760,7 +4863,8 @@ const AppleImport = (() => {
 const OuraYear = (() => {
   const DAY = 86400000;
   const dailyKeys = ["sleepScore", "readiness", "steps"];
-  const metrics = ["sleep", "deep", "hrv", "low", "bed", "wake", ...dailyKeys];
+  const durations = ["sleep", "deep", "light", "core", "rem"];
+  const metrics = [...durations, "hrv", "low", "bed", "wake", ...dailyKeys];
   const isClock = (key) => key === "bed" || key === "wake";
   const iso = (stamp) => (Number.isFinite(stamp) ? new Date(stamp).toISOString().slice(0, 10) : null);
   const wrap = (minute) => ((minute % 1440) + 1440) % 1440;
@@ -4818,6 +4922,10 @@ const OuraYear = (() => {
         bed: usable(row.bed, 0, 1439),
         wake: usable(row.wake, 0, 1439),
       };
+      for (const key of [data.source === "apple-health" ? "core" : "light", "rem"]) {
+        const value = usable(row[key], 0, sleep);
+        if (value != null) night[key] = value;
+      }
       if (data.source !== "apple-health") {
         for (const key of dailyKeys) {
           const value = row[key];
@@ -4961,7 +5069,7 @@ const OuraYear = (() => {
   function delta(key, a, b) {
     if (a == null || b == null) return null;
     if (isClock(key)) return wrap(Math.round(a) - Math.round(b) + 720) - 720;
-    if (key === "sleep" || key === "deep") return Math.round(a / 60) - Math.round(b / 60);
+    if (durations.includes(key)) return Math.round(a / 60) - Math.round(b / 60);
     return Math.round(Math.round(a * 10) - Math.round(b * 10)) / 10;
   }
 
@@ -5064,6 +5172,7 @@ const OuraYear = (() => {
     comparisonOptions,
     delta,
     isClock,
+    isDuration: (key) => durations.includes(key),
     wrap,
     median,
     displayMedian,
@@ -5474,7 +5583,8 @@ const QuickNights = (() => {
 // A single worksheet of measured nights. Only fixed labels, dates and numbers
 // from the normalized primary source can reach a cell. Never embed the import.
 const NightWorkbook = (() => {
-  const keys = ["sleep", "deep", "hrv", "low", "bed", "wake", "sleepScore", "readiness", "steps"];
+  const durations = ["sleep", "deep", "light", "core", "rem"];
+  const keys = [...durations, "hrv", "low", "bed", "wake", "sleepScore", "readiness", "steps"];
   const mime = "application/vnd.openxmlformats-officedocument.spreadsheetml";
   const type = mime + ".sheet";
   const main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
@@ -5592,7 +5702,7 @@ const NightWorkbook = (() => {
     if (key === "day") {
       value = (Date.parse(row.day) - Date.UTC(1899, 11, 30)) / 86400000;
       style = 2;
-    } else if (key === "sleep" || key === "deep") {
+    } else if (durations.includes(key)) {
       value /= 86400;
       style = 3;
     } else if (key === "bed" || key === "wake") {
@@ -5720,7 +5830,7 @@ const workbookPicker = ({ el, node, put, download, format }) => {
       }
       const csv = type.value !== "xlsx";
       const columns = plan.keys.length + (csv ? 2 : 1);
-      const duration = plan.keys.some((key) => key === "sleep" || key === "deep");
+      const duration = plan.keys.some(OuraYear.isDuration);
       const clock = plan.keys.some((key) => key === "bed" || key === "wake");
       el("sheet-csv").hidden = !csv;
       el("sheet-xlsx").hidden = csv || !(duration || clock);
@@ -5973,6 +6083,9 @@ const NightRelations = (() => {
   const measures = new Map([
     ["sleep", { column: "sleep_seconds", min: 1, max: 86400 }],
     ["deep", { column: "deep_seconds", min: 0, max: 86400 }],
+    ["light", { column: "light_seconds", min: 0, max: 86400 }],
+    ["core", { column: "core_seconds", min: 0, max: 86400 }],
+    ["rem", { column: "rem_seconds", min: 0, max: 86400 }],
     ["hrv", { column: "hrv_ms", min: 0.01, max: 10000 }],
     ["low", { column: "lowest_hr_bpm", min: 1, max: 1000 }],
     ["bed", { column: "bedtime_hh_mm", min: 0, max: 1439, clock: true }],
@@ -6254,7 +6367,7 @@ const RelationView = ({ el, put, node, t, download }) => {
       return paint();
     }
     const valid = keys.includes(previous?.x) && keys.includes(previous?.y) && previous.x !== previous.y;
-    const initial = ["steps", "bed", "hrv", "wake", "low", "deep", "readiness", "sleepScore"].find((key) =>
+    const initial = ["steps", "bed", "hrv", "wake", "low", "deep", "rem", "light", "core", "readiness", "sleepScore"].find((key) =>
       keys.includes(key),
     );
     for (const field of [x, y]) field.replaceChildren(...keys.map((k) => new Option(fmt.metricLabels[k], k)));
@@ -6985,6 +7098,9 @@ const YearFormat = (french, apple = false) => {
   const metricLabels = {
     sleep: t("Time asleep", "Sommeil"),
     deep: t("Deep sleep", "Sommeil profond"),
+    light: t("Light sleep", "Sommeil léger"),
+    core: t("Core sleep", "Sommeil lent"),
+    rem: t("REM sleep", "Sommeil paradoxal"),
     hrv: t("HRV", "VFC"),
     low: t("Lowest heart rate", "Pouls minimum"),
     sleepScore: t("Sleep score", "Score de sommeil"),
@@ -7018,7 +7134,7 @@ const YearFormat = (french, apple = false) => {
       const m = OuraYear.wrap(Math.round(n));
       return two(Math.floor(m / 60)) + ":" + two(m % 60);
     }
-    if (key === "sleep" || key === "deep") return minutes(Math.round(n / 60));
+    if (OuraYear.isDuration(key)) return minutes(Math.round(n / 60));
     if (key === "steps") return number.format(n) + t(n === 1 ? " step" : " steps", " pas");
     if (key === "sleepScore" || key === "readiness") return number.format(n) + (n === 1 ? " pt" : " pts");
     return number.format(Math.round(n * 10) / 10) + (key === "low" ? " bpm" : " ms");
@@ -7031,7 +7147,7 @@ const YearFormat = (french, apple = false) => {
     if (n == null) return "";
     if (n === 0) return t("No change", "Aucun écart");
     const amount = Math.abs(n);
-    if (!OuraYear.isClock(key) && key !== "sleep" && key !== "deep")
+    if (!OuraYear.isClock(key) && !OuraYear.isDuration(key))
       return (n > 0 ? "+" : "−") + value(key, amount);
     const clock = OuraYear.isClock(key);
     // Half a turn is equally far in both directions, even when the years are swapped.
@@ -7588,9 +7704,57 @@ function initialDate() {
   const group = data.months[month];
   return group.days.find((day) => day.value != null) ?? group.days[0];
 }
+// The strip describes the date under the wheel, not the year or month median.
+// Keep exact seconds here so the components can be checked against total sleep.
+function showStages(day) {
+  const box = el("night-stages");
+  box.replaceChildren();
+  if (box.hidden) return;
+  const night = model.days.get(day);
+  const values = [model.apple ? night?.core : night?.light, night?.deep, night?.rem];
+  const labels = [
+    model.apple ? t("Core", "Lent") : t("Light", "Léger"),
+    t("Deep", "Profond"),
+    t("REM", "Paradoxal"),
+  ];
+  const when = fmt.date(day, true);
+  const head = node("div", "");
+  head.append(node("b", t("Sleep stages", "Phases de sommeil")), node("span", when));
+  box.append(head);
+  if (values.every((n) => n == null)) {
+    box.append(node("p", t("No stages recorded for this date.", "Aucune phase enregistrée à cette date.")));
+    return;
+  }
+
+  const strip = node("div", "");
+  strip.className = "stage-strip";
+  strip.setAttribute("aria-hidden", "true");
+  const series = node("dl", "");
+  const complete = values.every((n) => n != null);
+  const addsUp = complete && values.reduce((a, b) => a + b) === night.sleep;
+  const two = (part) => String(part).padStart(2, "0");
+  const time = (n) => Math.floor(n / 3600) + ":" + two(Math.floor(n / 60) % 60) + ":" + two(n % 60);
+  for (const [i, seconds] of values.entries()) {
+    if (addsUp) {
+      const segment = node("span", "");
+      segment.style.flexGrow = seconds;
+      strip.append(segment);
+    }
+    const item = node("div", "");
+    const duration = seconds == null ? t("Missing", "Absente") : time(seconds);
+    item.append(node("dt", labels[i]), node("dd", duration));
+    series.append(item);
+  }
+  if (addsUp) box.append(strip);
+  box.append(series);
+  box.append(node("p", t("Time asleep", "Temps de sommeil") + " · " + time(night.sleep) + " (h:mm:ss)"));
+  if (complete && !addsUp)
+    box.append(node("p", t("These stages don’t add up to time asleep.", "Le total des phases diffère de la durée du sommeil.")));
+}
 function syncDate() {
   const chosen = data.days[pin];
   const { day, value } = chosen ?? initialDate();
+  showStages(day);
   if (el("date").value !== day) el("date").value = day;
   el("back").disabled = day === data.days[0].day;
   el("next").disabled = day === data.days.at(-1).day;
@@ -7710,6 +7874,7 @@ function renderYearContext() {
 
 function render(focusMetric = false, savedRelation = null) {
   const keys = OuraYear.available(model, data.year);
+  el("night-stages").hidden = !keys.some((key) => key === "light" || key === "core" || key === "rem");
   el("metrics").replaceChildren(
     ...keys.map((key) => {
       const button = node("button", fmt.metricLabels[key]);
@@ -7932,6 +8097,7 @@ function clearReport() {
     "center-value",
     "center-caption",
     "selected",
+    "night-stages",
     "min",
     "max",
     "change",
