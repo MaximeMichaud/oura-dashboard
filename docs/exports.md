@@ -14,6 +14,12 @@ database or open files. It starts at the earliest recorded day across collection
 metric can start later. Score cards show the latest available reading as of the end date.
 Charts labeled with a fixed window, such as **Steps (30d)**, look back from that date.
 
+For daily charts, **Last 7 days** includes the end date and the seven dates before it.
+On January 1, 2027, that covers December 25 through January 1. With files, the preset ends
+on the last main night, up to today. To match [`./oura export overview --last 7`](cli.md#save-a-private-copy)
+on January 1, use **Custom dates** and select December 25 through 31. The command
+exports only completed dates.
+
 On **Activity**, steps, calories, walking distance and the activity score each use their most recent
 reading through the end date. Look under a card for a date if its reading is older than the
 activity record at the top. The contributors come from the most recent day with at least one factor.

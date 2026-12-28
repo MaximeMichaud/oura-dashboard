@@ -9,6 +9,7 @@ from pathlib import Path
 from unittest.mock import Mock
 
 import numpy as np
+import oura_local as cli
 import pandas as pd
 import pytest
 from components import db, sidebar
@@ -283,6 +284,32 @@ def test_a_past_range_includes_its_final_day_and_needs_fourteen_days_to_compare(
 
     header, *rows = CSV.splitlines()
     assert overview.csv.splitlines() == [header, *(row for row in rows if str(first) <= row[:10] <= str(sunday))]
+
+
+@pytest.mark.parametrize("source", SOURCES)
+def test_last_seven_completed_days_in_the_new_year_export_example(open_overview, source):
+    overview = open_overview(source)
+    overview.clock["now"] = datetime(2027, 1, 1, 5, tzinfo=timezone.utc)  # Midnight in Toronto.
+    overview.choose("time_range", "Last 7 days")
+    header, *rows = CSV.splitlines()
+    covered = [row for row in rows if "2026-12-25" <= row[:10] <= "2026-12-31"]
+    # The preset includes today. December 29 has no record in any collection.
+    assert overview.csv.splitlines() == [header, *covered, "2027-01-01,85,80,"]
+
+    command = "./oura export overview --last 7"
+    assert command in (ROOT / "docs/exports.md").read_text()
+    parser = cli.build_parser()
+    args = parser.parse_args(command.split()[1:])
+    today = date(2027, 1, 1)
+    cli.validate(parser, args, today)
+    assert (args.start, args.end) == (date(2026, 12, 25), date(2026, 12, 31))
+    overview.custom_dates(args.start, args.end)
+    assert overview.csv.splitlines() == [header, *covered]
+
+    if source == "postgres":
+        with db.get_engine().connect() as connection, connection.connection.cursor() as cursor:
+            result = cli.query(cursor, args, today, "America/Toronto")
+        assert result["output"] == overview.csv
 
 
 @pytest.mark.parametrize("source", SOURCES)

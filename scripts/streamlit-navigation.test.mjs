@@ -485,11 +485,15 @@ test("the step calendar follows the date range and the demo compares activity bl
   const { page, choose } = await openDashboard(t, "Activity");
   await page.getByText("Calendar", { exact: true }).click();
   await page.getByText("Steps Calendar", { exact: true }).waitFor();
-  await choose("Time Range", "Last 7 days");
   const calendar = page.getByText(/Days at 0 steps/);
-  await calendar.waitFor();
-  const counts = (await calendar.innerText()).match(/: (\d+)/g).map((s) => Number(s.slice(2)));
-  assert.equal(counts.reduce((a, b) => a + b), 8);
+  const countDays = (summary) => summary.match(/: (\d+)/g).reduce((n, s) => n + Number(s.slice(2)), 0);
+  const initial = await calendar.innerText();
+  assert.equal(countDays(initial), 31);
+  // The rerun that opened the calendar can finish after the dropdown changes.
+  // Wait for the new dates in the caption before checking its three counts.
+  const updated = calendar.filter({ hasNotText: initial });
+  await choose("Time Range", "Last 7 days", () => updated.waitFor());
+  assert.equal(countDays(await updated.innerText()), 8);
   await page.getByText("Show each 5-minute period", { exact: true }).click();
   await page.getByRole("cell", { name: "Data unavailable", exact: true }).first().waitFor();
   await page.getByText("Compare with the following night", { exact: true }).click();
