@@ -1002,7 +1002,8 @@ def test_postgres_terminal_and_dashboard_agree_on_the_real_view(monkeypatch):
                     text("""
                     INSERT INTO sleep (id, day, type, bedtime_start, bedtime_end, total_sleep, deep_sleep,
                                        average_hrv, lowest_heart_rate, heart_rate)
-                    VALUES (:id, :day, :type, :bedtime_start, :bedtime_end, :total_sleep_duration,
+                    VALUES (:id, :day, :type, CAST(CAST(:bedtime_start AS text) AS timestamptz),
+                            :bedtime_end, :total_sleep_duration,
                             :deep_sleep_duration, :average_hrv, :lowest_heart_rate,
                             jsonb_build_object('timestamp', CAST(:bedtime_start AS text)))
                     """),

@@ -58,6 +58,11 @@ to a **disposable** PostgreSQL database initialized with `postgres/init.sql` and
 `postgres/configure-grafana-role.sql`. Use the same `GRAFANA_DB_PASSWORD` when initializing the role and
 running the tests. The tests write and delete rows. Without `TEST_DATABASE_URL`, database tests are skipped.
 
+The integration suite runs with both drivers used by the project. The PostgreSQL 19 job uses
+`postgresql+psycopg://` (importer) and `PGTZ=America/Toronto` to exercise clock changes.
+The PostgreSQL 18 job uses `postgresql+psycopg2://` (dashboard) and `PGTZ=UTC`.
+Set `PGTZ` on the test process to reproduce the database session time zone locally.
+
 ## Offline sleep viewer
 
 The [browser viewer](docs/sleep-year.md) has no runtime dependency or server. Edit [the source](web/year)

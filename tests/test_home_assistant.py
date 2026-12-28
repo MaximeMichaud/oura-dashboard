@@ -96,6 +96,10 @@ class Database:
         with self.engine.begin() as conn:
             return conn.exec_driver_sql(query).scalar()
 
+    def execute(self, query: str):
+        with self.engine.begin() as conn:
+            conn.exec_driver_sql(query)
+
     def login(self, password: str, query: str = "SELECT count(*) FROM home_assistant.latest_night"):
         engine = create_engine(self.url.set(username=LOGIN, password=password))
         try:
@@ -332,11 +336,10 @@ def test_login_is_refused_even_without_its_read_only_setting(database, statement
 
 def test_migrations_run_with_the_option_installed(database):
     # init.sql rebuilds this earlier definition, and PostgreSQL refuses while another view uses it.
-    database.scalar("""
+    database.execute("""
         DROP MATERIALIZED VIEW sleep_primary;
         CREATE MATERIALIZED VIEW sleep_primary AS
             SELECT DISTINCT ON (day) * FROM sleep WHERE type = 'long_sleep' ORDER BY day, total_sleep DESC;
-        SELECT 1
     """)
     database.migrate()
     database.migrate()
@@ -348,11 +351,10 @@ def test_migrations_run_with_the_option_installed(database):
 
 
 def test_installing_again_repairs_access_and_keeps_the_password(database):
-    database.scalar(f"""
+    database.execute(f"""
         GRANT SELECT ON sleep, personal_info TO {LOGIN};
         REVOKE SELECT ON home_assistant.latest_night FROM {LOGIN};
         ALTER ROLE {LOGIN} CREATEDB NOLOGIN;
-        SELECT 1
     """)
     result = database.install()
 
@@ -383,11 +385,11 @@ def test_first_installation_refuses_an_unusable_password(server, password):
 @pytest.mark.parametrize("existing", ["role", "schema"])
 def test_an_unrelated_name_is_never_taken_over_or_removed(server, existing):
     if existing == "role":
-        server.scalar(f"CREATE ROLE {LOGIN} NOLOGIN; SELECT 1")
+        server.execute(f"CREATE ROLE {LOGIN} NOLOGIN")
         unchanged = f"SELECT NOT rolcanlogin FROM pg_roles WHERE rolname = '{LOGIN}'"
         cleanup = f"DROP ROLE IF EXISTS {LOGIN}"
     else:
-        server.scalar("CREATE SCHEMA home_assistant; SELECT 1")
+        server.execute("CREATE SCHEMA home_assistant")
         unchanged = "SELECT to_regnamespace('home_assistant') IS NOT NULL"
         cleanup = "DROP SCHEMA IF EXISTS home_assistant"
     try:
@@ -396,7 +398,7 @@ def test_an_unrelated_name_is_never_taken_over_or_removed(server, existing):
             assert result.returncode == 3 and "already in use" in result.stderr
             assert server.scalar(unchanged)
     finally:
-        server.scalar(f"{cleanup}; SELECT 1")
+        server.execute(cleanup)
 
 
 def test_removal_clears_everything_and_can_run_again(database):
@@ -411,10 +413,10 @@ def test_removal_clears_everything_and_can_run_again(database):
 
 
 def test_removal_stops_before_an_object_that_depends_on_the_view(database):
-    database.scalar("CREATE VIEW my_report AS SELECT day FROM home_assistant.latest_night; SELECT 1")
+    database.execute("CREATE VIEW my_report AS SELECT day FROM home_assistant.latest_night")
     try:
         result = database.psql(OPTION / "remove.sql", check=False)
         assert result.returncode == 3 and "my_report" in result.stderr
         assert database.login(database.password) == 0
     finally:
-        database.scalar("DROP VIEW my_report; SELECT 1")
+        database.execute("DROP VIEW my_report")

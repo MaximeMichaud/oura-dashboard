@@ -845,8 +845,9 @@ def test_sleep_chart_resolution_matches_streamlit(dashboard_connection, fine, co
     chosen = fine if expected == 30 else coarse
     assert window.phases == (chosen if wake is None else chosen[: (wake + expected - 1) // expected])
     assert timeline.resolution == ("30 s" if expected == 30 else "5 min")
-    assert timeline.start.tz_convert("UTC") == window.starts_at == bed
-    assert timeline.end.tz_convert("UTC") == window.ends_at
+    # Compare instants even if the driver returns a ZoneInfo in the repeated hour.
+    assert timeline.start.tz_convert("UTC") == window.starts_at.astimezone(timezone.utc) == bed
+    assert timeline.end.tz_convert("UTC") == window.ends_at.astimezone(timezone.utc)
 
 
 def test_phase_window_fits_the_actual_stages(dashboard_connection, loaded_dashboards):
@@ -1112,7 +1113,8 @@ def test_resilience_stops_at_the_next_local_midnight_even_across_gaps(
     for day, row in zip([weekend, end], rows, strict=True):
         assert row["time"] == datetime.combine(day, time.min, zone)
         assert row["timeEnd"] == datetime.combine(day + timedelta(days=1), time.min, zone)
-    assert rows[0]["timeEnd"] - rows[0]["time"] == timedelta(hours=hours)
+    elapsed = rows[0]["timeEnd"].astimezone(timezone.utc) - rows[0]["time"].astimezone(timezone.utc)
+    assert elapsed == timedelta(hours=hours)
 
 
 def test_grafana_source_colors_match_the_dot_chart_and_donut(loaded_dashboards):

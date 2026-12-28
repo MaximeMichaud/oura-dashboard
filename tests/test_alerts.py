@@ -85,26 +85,37 @@ def test_removal_covers_everything_the_option_adds():
 def test_ring_query_as_the_grafana_role(synced, newest, first_success, expected):
     heart_rate, battery = newest
     # Every parameter is an age in hours. NULL means that it never happened.
-    statements = """
+    setup = """
         CREATE FUNCTION pg_temp.ago(hours float) RETURNS timestamptz LANGUAGE sql AS
             $$ SELECT now() - hours * INTERVAL '1 hour' $$;
         DELETE FROM sync_log;
         DELETE FROM sync_history;
         DELETE FROM heartrate;
         DELETE FROM ring_battery_level;
-        INSERT INTO sync_log (endpoint, last_success_at) VALUES
-            ('heartrate', pg_temp.ago(:heart_rate_sync)), ('ring_battery_level', pg_temp.ago(:battery_sync)),
-            ('sleep', pg_temp.ago(9));
         INSERT INTO sync_history (endpoint, status, synced_at) VALUES
             ('heartrate', 'error', pg_temp.ago(1000)), ('sleep', 'success', pg_temp.ago(1000));
+    """
+    # Server-side binding accepts just one parameterized statement at a time.
+    statements = (
+        """
+        INSERT INTO sync_log (endpoint, last_success_at) VALUES
+            ('heartrate', pg_temp.ago(:heart_rate_sync)), ('ring_battery_level', pg_temp.ago(:battery_sync)),
+            ('sleep', pg_temp.ago(9))
+        """,
+        """
         INSERT INTO sync_history (endpoint, status, synced_at)
             SELECT 'heartrate', 'success', pg_temp.ago(age) FROM unnest(ARRAY[0, :first_success]::float[]) AS age
-            WHERE :first_success IS NOT NULL;
+            WHERE :first_success IS NOT NULL
+        """,
+        """
         INSERT INTO heartrate (timestamp, bpm, source)
-            SELECT pg_temp.ago(:heart_rate), 61, 'awake' WHERE :heart_rate IS NOT NULL;
+            SELECT pg_temp.ago(:heart_rate), 61, 'awake' WHERE :heart_rate IS NOT NULL
+        """,
+        """
         INSERT INTO ring_battery_level (timestamp, level)
-            SELECT pg_temp.ago(:battery), 73 WHERE :battery IS NOT NULL;
-    """
+            SELECT pg_temp.ago(:battery), 73 WHERE :battery IS NOT NULL
+        """,
+    )
     ages = {
         "heart_rate_sync": synced[0],
         "battery_sync": synced[1],
@@ -116,7 +127,9 @@ def test_ring_query_as_the_grafana_role(synced, newest, first_success, expected)
     try:
         # Closing the connection rolls everything back.
         with engine.connect() as conn:
-            conn.execute(text(statements), ages)
+            conn.exec_driver_sql(setup)
+            for statement in statements:
+                conn.execute(text(statement), ages)
             conn.execute(text("SET LOCAL ROLE oura_grafana"))
             rows = conn.exec_driver_sql(queries(WEBHOOK)[1]).mappings().all()
             with conn.connection.cursor() as cursor:

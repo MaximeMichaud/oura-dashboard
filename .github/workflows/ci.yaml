@@ -164,9 +164,13 @@ jobs:
         include:
           # Preserve the existing check and artifact names for the Compose version.
           - postgres: 19
+            driver: psycopg
+            timezone: America/Toronto
             check: Test
             artifact: coverage-report
           - postgres: 18
+            driver: psycopg2
+            timezone: UTC
             check: Test (PostgreSQL 18)
             artifact: coverage-report-pg18
     services:
@@ -184,7 +188,7 @@ jobs:
           --health-timeout 3s
           --health-retries 10
     env:
-      TEST_DATABASE_URL: postgresql+psycopg2://oura:oura@localhost:5432/oura
+      TEST_DATABASE_URL: postgresql+${{ matrix.driver }}://oura:oura@localhost:5432/oura
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -216,6 +220,7 @@ jobs:
 
       - name: Run tests with coverage
         env:
+          PGTZ: ${{ matrix.timezone }}
           # The backup suite starts its own two clusters. Run it once per push.
           TEST_BACKUP_DOCKER: ${{ matrix.postgres == 19 && '1' || '0' }}
         run: |
