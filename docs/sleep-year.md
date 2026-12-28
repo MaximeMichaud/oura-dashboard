@@ -286,7 +286,8 @@ Streamlit subtracts the watch reading from Oura's reading.
 
 ## Work offline
 
-Choose **Save offline HTML** before opening any data. Disconnect and open the saved
+Download `oura-sleep-viewer.html` from [Releases](https://github.com/MaximeMichaud/oura-dashboard/releases)
+or choose **Save offline HTML** before opening any data. Disconnect and open the saved
 `oura-sleep-viewer.html` in your browser. You can also open [the same page in a checkout](../streamlit/year/index.html)
 directly from disk. No local web server is needed.
 

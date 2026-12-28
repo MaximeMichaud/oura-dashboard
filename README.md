@@ -21,6 +21,8 @@ The screenshots use synthetic data. The viewer starts empty.*
 
 * **[Open your Oura ZIP](https://maximemichaud.github.io/oura-dashboard/)** to compare nights, scores and steps.
   For sleep alone, you can also open a sleep CSV or an [Apple Health export](docs/sleep-year.md#use-an-apple-health-export).
+  To work offline from the start, download `oura-sleep-viewer.html` from [Releases](https://github.com/MaximeMichaud/oura-dashboard/releases),
+  disconnect and open it in your browser.
 * **[Convert your Oura ZIP to Excel or CSV](https://maximemichaud.github.io/oura-dashboard/#spreadsheet)** in your browser.
   [Choose dates and measurements](docs/sleep-year.md#choose-dates-and-columns-xlsx-or-csv), even across years.
   [Convert seconds to hours](https://maximemichaud.github.io/oura-dashboard/oura-export/) for a single reading.
@@ -109,8 +111,9 @@ Use the full stack for sleep, recovery, activity and stress. The Python importer
 history in PostgreSQL 19. Explore it in Streamlit or Grafana, or [query it from your terminal](#read-your-history-from-the-terminal).
 
 For a **new local installation**, use Docker Compose v2, Make and Python 3.10+ on Linux or macOS.
-Install on the computer where you will authorize Oura. This guide follows `main`.
-The [v0.4.1 release](https://github.com/MaximeMichaud/oura-dashboard/releases/tag/v0.4.1) predates `make setup` and `./oura`.
+Install on the computer where you will authorize Oura. The examples use `main`.
+To stay on 0.5.0, use the [release source](https://github.com/MaximeMichaud/oura-dashboard/releases)
+and follow the [instructions for versioned images](docs/setup.md#use-published-images) if you prefer prebuilt containers.
 
 **Without Git**, [download the dashboard source ZIP](https://github.com/MaximeMichaud/oura-dashboard/archive/refs/heads/main.zip),
 extract it and run `make setup` inside [`oura-dashboard-main`](docs/setup.md#install-from-a-source-zip).
@@ -304,7 +307,7 @@ Read the notes about replacing older measurements before starting.
 
 If this helps you understand your own sleep, **star the repository** to find it again after your next export.
 Follow [GitHub releases](https://github.com/MaximeMichaud/oura-dashboard/releases) with **Watch** > **Custom** > **Releases**.
-The [changelog](CHANGELOG.md) covers 30-second sleep phases in 0.4.0 and the PostgreSQL upgrade checks in 0.4.1.
+See the [changelog](CHANGELOG.md) for the offline reader, spreadsheet exports and dashboard changes in 0.5.0.
 
 Got a question the dashboards cannot answer? [Suggest a feature](https://github.com/MaximeMichaud/oura-dashboard/issues/new/choose)
 with a synthetic example, or [trace a metric through the code](CONTRIBUTING.md#trace-one-reading-from-the-api-to-both-dashboards).

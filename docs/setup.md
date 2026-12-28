@@ -17,7 +17,9 @@ The [Oura API](https://support.ouraring.com/hc/en-us/articles/4415266939155-The-
 requires an active Oura Membership for Gen3 and later.
 
 You can [install from a source ZIP](#install-from-a-source-zip) or use Git to get the current
-version from `main`. The v0.4.1 archive predates the setup command and the `./oura` reader.
+version from `main`. For a specific release, use its **Source code (zip)** from
+[Releases](https://github.com/MaximeMichaud/oura-dashboard/releases) or replace the clone command
+below with `git clone --branch v0.5.0 https://github.com/MaximeMichaud/oura-dashboard.git` for 0.5.0.
 
 ```bash
 git clone https://github.com/MaximeMichaud/oura-dashboard.git
@@ -140,6 +142,10 @@ Linux images on amd64 or arm64, set this line in `.env` before running `make oau
 ```dotenv
 COMPOSE_FILE=docker-compose.yaml:compose.images.yaml
 ```
+
+For a checkout of `v0.5.0`, also set `OURA_IMAGE_TAG=0.5.0` in `.env` before pulling.
+The image tag omits the leading `v`. This pins both services to the same release as the SQL
+and Grafana files in your checkout.
 
 On Windows, use a semicolon between the filenames. Include any [local network override](#docker-address-pools)
 after `docker-compose.yaml`. If you also use [webhook alerts](alerts.md),

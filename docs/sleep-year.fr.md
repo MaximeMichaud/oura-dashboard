@@ -304,7 +304,9 @@ Streamlit soustrait la durée de la montre à celle d’Oura. Dans le lecteur, l
 
 ## Garder le contrôle de vos données
 
-Pour tout faire hors ligne, choisissez **Enregistrer l’outil HTML** avant d’ouvrir votre export.
+Pour tout faire hors ligne, téléchargez `oura-sleep-viewer.html` depuis les
+[versions publiées](https://github.com/MaximeMichaud/oura-dashboard/releases) ou choisissez
+**Enregistrer l’outil HTML** avant d’ouvrir votre export.
 Déconnectez-vous, ouvrez `oura-sleep-viewer.html` dans un navigateur récent, puis choisissez votre fichier.
 
 * La page publique est hébergée par [GitHub Pages](https://docs.github.com/fr/pages/getting-started-with-github-pages/what-is-github-pages),
@@ -445,8 +447,9 @@ Un export déjà téléchargé reste consultable dans le [lecteur](https://maxim
 
 Pour une **première installation** sur Linux ou macOS, utilisez Docker Compose v2, Make et
 Python 3.10 ou une version plus récente. Installez le logiciel sur l’ordinateur où vous ouvrirez
-le lien d’autorisation. Le guide suit la branche `main`. La version `v0.4.1` ne contient
-ni la commande `make setup` ni le lecteur `./oura`.
+le lien d’autorisation. Le guide suit la branche `main`. Pour installer la version `v0.5.0`,
+choisissez **Source code (zip)** dans les [versions publiées](https://github.com/MaximeMichaud/oura-dashboard/releases)
+et ouvrez le dossier `oura-dashboard-0.5.0` à la place de `oura-dashboard-main`.
 
 **Sans Git**, [téléchargez le code du tableau de bord](https://github.com/MaximeMichaud/oura-dashboard/archive/refs/heads/main.zip).
 Extrayez toute l’archive, y compris le fichier caché `.env.example`. Ouvrez un terminal dans

@@ -1,6 +1,17 @@
 # Changelog
 
-## Unreleased
+## [0.5.0](https://github.com/MaximeMichaud/oura-dashboard/compare/v0.4.1...v0.5.0) (2026-12-28)
+
+Open your Oura ZIP or Apple Health export in the [offline viewer](docs/sleep-year.md#work-offline).
+Compare your sleep on matching dates, check a single night or export selected readings to Excel or CSV.
+For automatic sync, try [guided setup](docs/setup.md#guided-setup) and [the terminal reader](docs/cli.md).
+
+**Upgrading an existing installation?** [Test a backup before updating](docs/operations.md#upgrade-an-existing-installation).
+The migration adds two optional columns for five-minute activity data. [Existing days keep their totals](docs/operations.md#five-minute-activity).
+
+### Changes since 0.4.1
+
+* Keep the selected night and its text in place when resizing a device comparison or correlation plot.
 
 * Make the project code available under the [MIT License](LICENSE). The offline viewer and both application images include the notice.
 
