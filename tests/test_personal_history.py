@@ -331,6 +331,11 @@ def test_home_dates_the_sleep_sync_and_reports_stale_collections_without_error_c
     assert not app.exception
     assert any("Mar 08, 2026 at 01:00 EST" in c.value for c in app.caption)
     assert "2 of 3" in app.warning[0].value and "private" not in app.warning[0].value
+    provider.sync_status.return_value.loc[0, "status"] = "Check clock"
+    app.run()
+    assert not app.exception
+    assert not any("Last successful sleep sync" in c.value for c in app.caption)
+    assert any("clock" in warning.value for warning in app.warning)
     provider.sync_status.return_value = pd.DataFrame()
     app.run()
     assert not app.exception

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+* Pick up end dates added to older multi-day tags by checking the configured tag history once a day.
+* Keep successful imports current after a time zone change, even if the new local date is earlier.
+* Flag future sync times and show each collection’s status beside its name in Grafana. An import from the future keeps the optional Home Assistant sensor from triggering.
+* Report a pending main sleep update in [`./oura status`](docs/cli.md#read-the-import-status). With `--strict`, the command exits with code 4 until the dashboard catches up.
+
 * [Check for sleep sessions Oura no longer returns](docs/reconciliation.md#check-a-night-that-looks-too-long) without deleting a night or nap.
 * Keep valid nights visible if a sleep record is malformed or authorization expires mid-import. Stop a manual import or check with Ctrl+C and retry it safely.
 * Give the importer up to 90 seconds to save a replacement OAuth token during shutdown. Omit request URLs with page tokens from debug logs.

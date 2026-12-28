@@ -184,6 +184,13 @@ def validate(stack: Stack):
     stack.expect_silence()
     done("First sync sends the recovery, and a reading from 47 hours ago stays quiet")
 
+    stack.sql("UPDATE sync_log SET last_success_at = now() + INTERVAL '1 day' WHERE endpoint = 'heartrate'")
+    stack.sql(readings("49 hours", "50 hours"))
+    stack.expect(SYNC, "firing")
+    stack.sql(readings("1 hour", "50 hours") + last_sync("0 minutes"))
+    stack.expect(SYNC, "resolved")
+    done("A future sensor import triggers the sync alert and suspends the ring check")
+
     stack.sql(readings("49 hours", "50 hours"))
     stack.expect(RING, "firing")
     done("Working sync with both sensors silent for 49 hours sends one ring message")

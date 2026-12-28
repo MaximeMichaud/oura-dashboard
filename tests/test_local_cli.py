@@ -322,6 +322,7 @@ def test_status_distinguishes_no_samples_from_a_failed_import(db, capsys, hours,
         None if hours is None else NOW - timedelta(hours=hours),
         None if first is None else NOW - timedelta(hours=first),
         TODAY,
+        False,
     )
     db.__iter__.return_value = [(n, NOW, failures if n == "heartrate" else 0) for n in ENDPOINTS]
     assert cli.main(["status", "--json"]) == code
@@ -334,7 +335,7 @@ def test_status_distinguishes_no_samples_from_a_failed_import(db, capsys, hours,
 
 
 def test_partial_imports_explicitly_name_unsynced_or_missing_collections(db, capsys):
-    db.fetchone.return_value = (NOW, NOW, None, None)
+    db.fetchone.return_value = (NOW, NOW, None, None, False)
     db.__iter__.return_value = [(n, NOW, 0) for n in ENDPOINTS if n not in ("sleep", "workout")] + [
         ("workout", None, 12),
         ("PRIVATE", NOW, 3),
@@ -347,6 +348,33 @@ def test_partial_imports_explicitly_name_unsynced_or_missing_collections(db, cap
     assert result["no_log"] == ["sleep"]
     assert result["never_succeeded"] == result["failed_last_attempt"] == ["workout"]
     assert cli.main(["status", "--strict"]) == 4
+
+
+@pytest.mark.parametrize("name", ["heartrate", "ring_battery_level", "sleep"])
+def test_status_flags_import_times_after_the_database_clock(db, capsys, name):
+    db.fetchone.return_value = (NOW, NOW, None, TODAY, False)
+    future = NOW + timedelta(hours=47)
+    db.__iter__.return_value = [(endpoint, future if endpoint == name else NOW, 0) for endpoint in ENDPOINTS]
+    assert cli.main(["status", "--json"]) == 4
+    result = json.loads(capsys.readouterr().out)
+    assert result["problems"] == ["import_in_future"]
+    assert result["future_collections"] == [name]
+    assert result["late_collections"] == []
+    assert result["ring"] == ("ok" if name == "sleep" else "unknown")
+    assert cli.main(["status", "--strict"]) == 4
+    assert "clock" in capsys.readouterr().out
+
+
+def test_sleep_view_delay_is_visible_to_strict_status_even_with_fresh_imports(db, capsys):
+    db.fetchone.return_value = (NOW, NOW, None, TODAY - timedelta(days=1), True)
+    db.__iter__.return_value = [(endpoint, NOW, 0) for endpoint in ENDPOINTS]
+    assert cli.main(["status", "--json"]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["sleep_view_pending"] and result["status"] == "partial"
+    assert result["ring"] == "ok" and not result["problems"]
+    assert result["latest_sleep_day"] == "2025-03-08"
+    assert cli.main(["status", "--strict"]) == 4
+    assert "sleep_primary" in capsys.readouterr().out
 
 
 @pytest.mark.skipif(not os.getenv("TEST_DATABASE_URL"), reason="Set TEST_DATABASE_URL for PostgreSQL")
@@ -390,15 +418,22 @@ def test_viewer_handles_empty_logs_future_samples_and_stale_sensors():
                 CREATE TEMP TABLE sync_history(endpoint text, synced_at timestamptz, status text);
                 CREATE TEMP TABLE heartrate(timestamp timestamptz);
                 CREATE TEMP TABLE ring_battery_level(timestamp timestamptz);
-                CREATE TEMP TABLE sleep_primary(day date);
-                GRANT SELECT ON sync_log, sync_history, heartrate, ring_battery_level, sleep_primary TO oura_grafana;
-                INSERT INTO sleep_primary VALUES ('2025-03-08'), ('2025-03-11');
+                CREATE TEMP TABLE sleep(day date, id text, total_sleep int, type text);
+                INSERT INTO sleep VALUES ('2025-03-08','recorded',25200,'long_sleep');
+                CREATE TEMP TABLE sleep_primary AS SELECT * FROM sleep;
+                INSERT INTO sleep VALUES ('2025-03-08','same-length',25200,'long_sleep'),
+                                         ('2025-03-08','no-duration',NULL,'long_sleep'),
+                                         ('2025-03-09','nap',1800,'late_nap'),
+                                         ('2025-03-11','future',21600,'long_sleep');
+                GRANT SELECT ON sync_log, sync_history, heartrate, ring_battery_level, sleep, sleep_primary
+                    TO oura_grafana;
                 INSERT INTO heartrate VALUES (now() + interval '2 hours');
                 SET LOCAL ROLE oura_grafana;
             """)
             empty = status(cursor, TODAY)
             assert empty["problems"] == ["no_successful_sync"] and len(empty["no_log"]) == len(ENDPOINTS)
             assert empty["latest_sleep_day"] == "2025-03-08" and empty["last_ring_reading_at"] is None
+            assert not empty["sleep_view_pending"]
             cursor.execute("""
                 RESET ROLE;
                 INSERT INTO sync_log VALUES ('heartrate', now(), 0), ('ring_battery_level', now(), 0);
@@ -413,5 +448,30 @@ def test_viewer_handles_empty_logs_future_samples_and_stale_sensors():
             """)
             late = status(cursor, TODAY)
             assert late["problems"] == ["import_late"] and late["ring"] == "unknown"
+            cursor.execute("""
+                RESET ROLE;
+                UPDATE sync_log SET last_success_at=now()-interval '2 hours';
+                UPDATE sleep SET total_sleep=25800 WHERE id='recorded';
+                SET LOCAL ROLE oura_grafana;
+            """)
+            correction = status(cursor, TODAY)
+            assert correction["sleep_view_pending"]
+            assert correction["problems"] == ["ring_silent"]
+            cursor.execute("""
+                RESET ROLE;
+                UPDATE sleep SET type='deleted' WHERE id='recorded';
+                UPDATE sync_log SET last_success_at=now()+interval '1 microsecond' WHERE endpoint='heartrate';
+                SET LOCAL ROLE oura_grafana;
+            """)
+            replacement = status(cursor, TODAY)
+            assert replacement["sleep_view_pending"]
+            assert replacement["future_collections"] == ["heartrate"]
+            assert replacement["problems"] == ["import_in_future"] and replacement["ring"] == "unknown"
+            cursor.execute("""
+                RESET ROLE;
+                UPDATE sleep SET type='deleted' WHERE day='2025-03-08';
+                SET LOCAL ROLE oura_grafana;
+            """)
+            assert status(cursor, TODAY)["sleep_view_pending"]
     finally:
         engine.dispose()

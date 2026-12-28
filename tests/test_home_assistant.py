@@ -229,6 +229,8 @@ def test_missing_readings_stay_empty_and_zero_stays_zero(view):
         pytest.param({"sleep": 1, "daily_sleep": 2}, None, id="one-never-imported"),
         pytest.param({"sleep": 1, "daily_sleep": 2, "daily_readiness": None}, None, id="one-always-failed"),
         pytest.param({}, None, id="nothing-imported"),
+        pytest.param({"sleep": -1, "daily_sleep": 2, "daily_readiness": 3}, None, id="future-hidden-by-older"),
+        pytest.param({"sleep": 0, "daily_sleep": 0, "daily_readiness": 0}, 0, id="current-instant"),
     ],
 )
 def test_import_time_covers_the_three_collections(view, ages, expected):

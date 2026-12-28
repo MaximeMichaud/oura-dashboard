@@ -338,6 +338,10 @@ def display(args, result, today: date):
     if args.command == "status":
         for key, value in result.items():
             print(f"{key:24}  {cell(value) or '-'}")
+        if result["future_collections"]:
+            print("A successful import is dated in the future. Check the database server's clock.")
+        if result["sleep_view_pending"]:
+            print("Main nights differ from the import. Retry after sync, then check importer logs for sleep_primary.")
         if result["ring"] == "silent":
             print("Open the Oura app and let the ring sync. The importer can only read what reaches Oura.")
         if result["ring"] == "unknown":

@@ -82,10 +82,16 @@ def _get_start_date(
         ).fetchone()
     if row and row[0]:
         # The lookback is deliberate. A fresh import normally fetches eight prior days.
-        gap_days = ((today or cfg.local_date()) - row[0]).days
+        today = today or cfg.local_date()
+        gap_days = (today - row[0]).days
         if gap_days > 3:
             log.warning("[%s] Sync gap: %d days behind", endpoint_name, gap_days)
-        d = row[0] - timedelta(days=cfg.OVERLAP_DAYS)
+        # Moving west can put the saved cursor ahead of the current local day.
+        d = min(today, row[0]) - timedelta(days=cfg.OVERLAP_DAYS)
+        # Oura can add an end date long after a tag's start date. Recheck older
+        # entries on the first successful import of the day, then resume the overlap.
+        if endpoint_name == "enhanced_tag" and gap_days > 0:
+            d = min(d, date.fromisoformat(cfg.HISTORY_START_DATE))
         return d.isoformat()
     history_start = date.fromisoformat(cfg.HISTORY_START_DATE)
     if initial_history_days is not None:
@@ -164,14 +170,17 @@ def _upsert(engine: Engine, table: str, pk: str, rows: list[dict]) -> int:
 
 
 def _update_sync_log(conn: Connection, endpoint_name: str, count: int, sync_date: date | None = None):
+    # Keep the furthest date and its count together. Health reflects every successful attempt,
+    # including one made after a switch to a time zone where the calendar is a day behind.
     sql = (
         "INSERT INTO sync_log (endpoint, last_sync_date, record_count, updated_at,"
         " last_error, consecutive_failures, last_success_at) "
         "VALUES (:ep, :d, :c, now(), NULL, 0, now()) "
         "ON CONFLICT (endpoint) DO UPDATE SET "
-        "last_sync_date = :d, record_count = :c, updated_at = now(), "
+        "last_sync_date = GREATEST(sync_log.last_sync_date, EXCLUDED.last_sync_date), "
+        "record_count = CASE WHEN sync_log.last_sync_date > EXCLUDED.last_sync_date "
+        "THEN sync_log.record_count ELSE EXCLUDED.record_count END, updated_at = now(), "
         "last_error = NULL, consecutive_failures = 0, last_success_at = now() "
-        "WHERE sync_log.last_sync_date IS NULL OR sync_log.last_sync_date <= EXCLUDED.last_sync_date"
     )
     cursor_date = sync_date or cfg.local_date()
     conn.execute(text(sql), {"ep": endpoint_name, "d": cursor_date.isoformat(), "c": count})

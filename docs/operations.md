@@ -155,6 +155,15 @@ Compose reads these settings from `.env`. If you run Python directly,
 | `POSTGRES_USER` | `oura` | PostgreSQL username |
 | `POSTGRES_PASSWORD` | `oura` | Database owner password for setup, migrations and the importer |
 
+### Changing the time zone
+
+If you move west, `USER_TIMEZONE` can put you a calendar day behind a previous import.
+The next incremental sync counts the overlap back from the earlier date and still includes
+today. In `make status`, `last_sync_date` and `record_count` stay together at the furthest
+date reached. A successful import updates `last_success_at` and clears the error immediately.
+Grafana labels the date **Imported through** and shows the time of the last successful
+import in the dashboard time zone.
+
 ## Makefile Commands
 
 ```bash
@@ -324,6 +333,13 @@ The importer still advances its cursor through today. No manual backfill is need
 Heart rate and battery imports are split into requests of at most 30 days, as required by the Oura API. The initial
 depth defaults to 90 days and remains configurable. `personal_info` deliberately excludes the email field.
 `rest_mode_period` is fully refetched on every sync so an open period can receive its eventual end date.
+
+A multi-day tag can start weeks before you set its end date. The first successful
+`enhanced_tag` import each new local day checks back to `HISTORY_START_DATE` as well
+as the normal overlap. Later imports that day use the normal overlap. For a tag that
+started before your configured history, or to bring in a change immediately, run a
+[backfill](#historical-backfills) from its start date. This updates entries Oura
+returns. It does not delete stored tags that Oura no longer returns.
 
 Oura features such as Lab Uploads, Locate, metabolic lab results, meals, and GPS routes are not exposed by a public
 read endpoint in the [Oura V2 OpenAPI 1.44 schema](https://cloud.ouraring.com/v2/static/json/openapi-1.44.json).

@@ -22,7 +22,10 @@ groups:
               rawSql: |
                 SELECT
                   now() AS time,
-                  EXTRACT(EPOCH FROM (now() - MIN(last_success_at)))/3600 AS hours_stale
+                  -- Report no data when the database clock has moved behind a recorded success.
+                  CASE WHEN MAX(last_success_at) <= now()
+                    THEN EXTRACT(EPOCH FROM (now() - MIN(last_success_at)))/3600
+                  END AS hours_stale
                 FROM sync_log
                 WHERE last_success_at IS NOT NULL
               format: table

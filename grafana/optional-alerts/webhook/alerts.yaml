@@ -47,9 +47,9 @@ groups:
         annotations:
           summary: Oura sync needs attention
           description: >-
-            An Oura collection has not synced for more than two hours, no sync has finished yet,
+            An Oura import is overdue, its timestamp is in the future, no sync has finished yet,
             or Grafana cannot read the database.
-            Run make status, then check the ingestion logs.
+            Run make status, then check the server clock and ingestion logs.
           resolved_title: Oura sync is working again
           resolved_message: Collections are syncing normally. No action is needed.
         notification_settings: &notifications
@@ -69,7 +69,10 @@ groups:
               rawSql: |
                 SELECT
                   now() AS time,
-                  EXTRACT(EPOCH FROM (now() - MIN(last_success_at)))/3600 AS hours_stale
+                  -- Report no data when the database clock has moved behind a recorded success.
+                  CASE WHEN MAX(last_success_at) <= now()
+                    THEN EXTRACT(EPOCH FROM (now() - MIN(last_success_at)))/3600
+                  END AS hours_stale
                 FROM sync_log
                 WHERE last_success_at IS NOT NULL
               format: table
@@ -117,7 +120,7 @@ groups:
             model:
               rawSql: |
                 WITH sensor_sync AS (
-                  SELECT bool_and(last_success_at > now() - INTERVAL '2 hours') AS is_current
+                  SELECT bool_and(last_success_at BETWEEN now() - INTERVAL '2 hours' AND now()) AS is_current
                   FROM sync_log
                   WHERE endpoint IN ('heartrate', 'ring_battery_level') AND last_success_at IS NOT NULL
                 ), newest AS (
@@ -128,7 +131,7 @@ groups:
                     ),
                     -- With no reading at all, count from the first successful sensor sync.
                     (SELECT MIN(synced_at) FROM sync_history
-                     WHERE endpoint IN ('heartrate', 'ring_battery_level') AND status = 'success')
+                     WHERE endpoint IN ('heartrate', 'ring_battery_level') AND status = 'success' AND synced_at <= now())
                   ) AS seen_at
                 )
                 SELECT now() AS time, EXTRACT(EPOCH FROM (now() - seen_at))/3600 AS hours_silent

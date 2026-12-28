@@ -217,17 +217,20 @@ def show_sync(provider, timezone: str) -> None:
         )
         return
     message = "Connected to PostgreSQL"
-    sleep = sync.loc[sync.endpoint == "sleep", "last_success_at"]
+    future = sync.status == "Check clock"
+    sleep = sync.loc[(sync.endpoint == "sleep") & ~future, "last_success_at"]
     if not sleep.empty and pd.notna(sleep.iloc[0]):
         when = pd.to_datetime(sleep.iloc[0], utc=True).tz_convert(timezone)
         message += f" · Last successful sleep sync {when:%b %d, %Y at %H:%M %Z}"
     st.caption(message)
     issues = int((sync.status != "Fresh").sum())
     if issues:
-        st.warning(
-            f"{issues} of {len(sync)} collections have a delayed or failed import. "
-            "Open Sync Status in Overview to check which readings may be missing."
+        reason = (
+            "An import is dated in the future. Check the database server's clock."
+            if future.any()
+            else "An import is delayed, missing or failed."
         )
+        st.warning(f"{issues} of {len(sync)} collections need attention. {reason} See Sync Status in Overview.")
 
 
 def show_night_history(provider, start: date, end: date) -> None:

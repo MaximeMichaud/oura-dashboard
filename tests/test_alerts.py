@@ -1,5 +1,6 @@
 """Checks for the optional webhook alerts. scripts/validate-alerts.py covers their delivery."""
 
+import json
 import os
 import re
 import textwrap
@@ -67,6 +68,8 @@ def test_removal_covers_everything_the_option_adds():
     ("synced", "newest", "first_success", "expected"),
     [
         pytest.param((0.1, 0.2), (47, 60), 900, 47, id="reading-under-48-hours"),
+        pytest.param((2, 0), (50, 49), 900, 49, id="inclusive-sync-threshold"),
+        pytest.param((-1, 0), (50, 49), 900, None, id="future-sensor-sync"),
         pytest.param((0.1, 0.2), (50, 49), 900, 49, id="both-sensors-silent"),
         pytest.param((0.1, 0.2), (100, 1), 900, 1, id="one-sensor-still-sending"),
         pytest.param((0.1, 0.2), (49, None), 900, 49, id="one-sensor-never-seen"),
@@ -131,3 +134,50 @@ def test_ring_query_as_the_grafana_role(synced, newest, first_success, expected)
         engine.dispose()
 
     assert [float(row["hours_silent"]) for row in rows] == ([] if expected is None else [pytest.approx(expected)])
+
+
+@pytest.mark.skipif(not os.getenv("TEST_DATABASE_URL"), reason="Set TEST_DATABASE_URL for PostgreSQL")
+@pytest.mark.parametrize(
+    ("elapsed", "display", "late", "future"),
+    [
+        ("0 seconds", "Fresh", False, False),
+        ("2 hours", "Fresh", False, False),
+        ("2 hours 1 microsecond", "Stale", True, False),
+        ("-1 microsecond", "Check clock", False, True),
+        ("-2 days", "Check clock", False, True),
+    ],
+)
+def test_dashboard_and_cli_check_the_same_sync_time(elapsed, display, late, future):
+    overview = json.loads((ROOT / "grafana/provisioning/dashboards-json/01-overview.json").read_text())
+    panel = next(p for p in overview["panels"] if p["title"] == "Sync Status")
+    column = next(c for c in panel["fieldConfig"]["overrides"] if c["matcher"]["options"] == "fresh")
+    mappings = next(rule["value"][0]["options"] for rule in column["properties"] if rule["id"] == "mappings")
+    engine = create_engine(os.environ["TEST_DATABASE_URL"])
+    try:
+        with engine.connect() as conn:
+            conn.exec_driver_sql("DELETE FROM sync_log")
+            # A healthy second collection can hide an invalid timestamp if the rule only checks MIN.
+            conn.execute(
+                text("""
+                    INSERT INTO sync_log (endpoint, last_success_at) VALUES
+                    ('sleep', now() - CAST(:age AS interval)), ('daily_sleep', now())
+                """),
+                {"age": elapsed},
+            )
+            conn.exec_driver_sql("SET LOCAL ROLE oura_grafana")
+            table = conn.exec_driver_sql(panel["targets"][0]["rawSql"]).mappings().all()
+            assert {r["endpoint"]: mappings[str(r["fresh"])]["text"] for r in table} == {
+                "sleep": display,
+                "daily_sleep": "Fresh",
+            }
+            stale = conn.exec_driver_sql(queries(DEFAULT_RULE)[0]).mappings().one()["hours_stale"]
+            # The sync rules treat a missing evaluation as an alert.
+            assert (stale is None) is future
+            if not future:
+                assert (stale > 2) is late
+            with conn.connection.cursor() as cursor:
+                monitor = status(cursor, date.today())
+            assert monitor["future_collections"] == (["sleep"] if future else [])
+            assert monitor["late_collections"] == (["sleep"] if late else [])
+    finally:
+        engine.dispose()

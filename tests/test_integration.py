@@ -105,6 +105,172 @@ def sleep_import(pg_engine, monkeypatch, tmp_path):
             conn.execute(text(f"DROP SCHEMA {schema} CASCADE"))
 
 
+@pytest.mark.parametrize("overlap", [0, 8])
+@pytest.mark.parametrize("retry", [False, True])
+def test_multi_day_tag_closed_after_new_year_reaches_the_january_export(sleep_import, monkeypatch, overlap, retry):
+    """A start-date filter can hide a new end date, even when the tag still overlaps today."""
+    import json
+    from datetime import date
+    from unittest.mock import Mock
+
+    from data.local_exports import export_data
+    from oura_ingest import ingest
+    from oura_ingest.endpoints.enhanced_tag import ENHANCED_TAG_ENDPOINT
+
+    engine, client = sleep_import
+    with engine.begin() as conn:
+        for name in ("tag", "enhanced_tag"):
+            conn.exec_driver_sql(f"CREATE TABLE {name} (LIKE public.{name} INCLUDING ALL)")
+    monkeypatch.setattr(ingest, "ALL_ENDPOINTS", [ENHANCED_TAG_ENDPOINT])
+    monkeypatch.setattr(ingest.cfg, "OVERLAP_DAYS", overlap)
+    events = [
+        {"id": str(d), "start_day": f"2026-12-{d}", "custom_name": f"trip {d}", "comment": "private"} for d in (24, 25)
+    ]
+    requests = []
+
+    def respond(url, params):
+        assert url.endswith("/enhanced_tag")
+        if "next_token" in params:
+            assert params == {"next_token": "next"}
+            rows = events[1:]
+            page = {"data": rows}
+        else:
+            start, end = params["start_date"], params["end_date"]
+            requests.append(start)
+            rows = [r for r in events if start <= r["start_day"] <= end]
+            page = {"data": rows[:1]}
+            if len(rows) > 1:
+                page["next_token"] = "next"
+        return Mock(json=Mock(return_value=page))
+
+    client._get = respond
+    end = date(2027, 1, 2)
+    monkeypatch.setattr(ingest.cfg, "local_date", lambda: end)
+    assert ingest.sync_all(engine, client, scheduled=True)
+    # The user closes both events after the last successful import on January 2.
+    monkeypatch.setattr(ingest.cfg, "local_date", lambda: date(2027, 1, 3))
+    for row in events:
+        row["end_day"] = end.isoformat()
+    if retry:
+        client._get = Mock(side_effect=RuntimeError("offline"))
+        assert not ingest.sync_all(engine, client, scheduled=True)
+        client._get = respond
+    assert ingest.sync_all(engine, client, scheduled=True)
+    with engine.connect() as conn, conn.connection.cursor() as cursor:
+        body, days, private = export_data(cursor, "tags", date(2027, 1, 1), end, "America/Toronto", "json")
+        assert [(r["start_day"], r["end_day"]) for r in json.loads(body)] == [
+            ("2026-12-24", "2027-01-02"),
+            ("2026-12-25", "2027-01-02"),
+        ]
+        assert days == 2 and private and "private" not in body
+    # A second import that day should request only the normal overlap.
+    assert ingest.sync_all(engine, client, scheduled=True)
+    assert requests == ["2026-12-15", "2026-12-15", "2026-12-26" if overlap else "2027-01-03"]
+
+
+@pytest.mark.parametrize("overlap", [0, 8])
+@pytest.mark.parametrize(
+    "origin,destination,instant",
+    [
+        ("Europe/Paris", "America/Toronto", "2027-01-01T01:31:00Z"),
+        ("Asia/Tokyo", "America/Toronto", "2026-12-31T20:00:00Z"),
+        ("Pacific/Kiritimati", "Pacific/Pago_Pago", "2027-01-01T10:30:00Z"),
+    ],
+)
+def test_westward_time_zone_change_preserves_progress_but_records_success(
+    sleep_import, monkeypatch, overlap, origin, destination, instant
+):
+    """A newer calendar day in the log must not mask successful imports after a move."""
+    from datetime import datetime, timedelta
+    from unittest.mock import Mock
+    from zoneinfo import ZoneInfo
+
+    from oura_ingest import ingest
+
+    engine, client = sleep_import
+    now = datetime.fromisoformat(instant)
+    today = now.astimezone(ZoneInfo(destination)).date()
+    ahead = now.astimezone(ZoneInfo(origin)).date()
+    assert today.year == 2026 and ahead.year == 2027
+    monkeypatch.setattr(ingest.cfg, "local_date", lambda: today)
+    monkeypatch.setattr(ingest.cfg, "OVERLAP_DAYS", overlap)
+    with engine.begin() as conn:
+        ingest._update_sync_log(conn, "daily_sleep", 42, ahead)
+        conn.execute(text("UPDATE sync_log SET last_success_at=now()-interval '3 hours'"))
+    ingest._record_sync_failure(engine, "daily_sleep", "temporary error", 0)
+    client.fetch_all = Mock(return_value=iter([{"day": today.isoformat(), "score": 82}]))
+    assert ingest.sync_all(engine, client, only_endpoint="daily_sleep")
+    with engine.connect() as conn:
+        state = conn.execute(
+            text("""
+            SELECT last_sync_date, record_count, last_error, consecutive_failures,
+                   last_success_at > now()-interval '2 minutes', updated_at = last_success_at
+            FROM sync_log WHERE endpoint = 'daily_sleep'
+        """)
+        ).one()
+        assert tuple(state) == (ahead, 42, None, 0, True, True)
+        assert conn.execute(text("SELECT status, record_count FROM sync_history")).one() == ("success", 1)
+        assert conn.execute(text("SELECT day, score FROM daily_sleep")).one() == (today, 82)
+    assert client.fetch_all.call_args.args[1:3] == ((today - timedelta(days=overlap)).isoformat(), today.isoformat())
+
+    # Once the configured zone catches up, the count follows the latest attempt again.
+    monkeypatch.setattr(ingest.cfg, "local_date", lambda: ahead)
+    client.fetch_all.return_value = iter([])
+    assert ingest.sync_all(engine, client, only_endpoint="daily_sleep")
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT last_sync_date, record_count FROM sync_log")).one() == (ahead, 0)
+
+
+def test_strict_status_recovers_when_a_later_sync_publishes_the_nights(sleep_import):
+    """A successful HTTP response and a committed night do not imply the view was refreshed."""
+    from datetime import date
+    from unittest.mock import Mock
+
+    from data.sync_health import ENDPOINTS, status
+    from oura_ingest import ingest
+
+    engine, client = sleep_import
+    today = date(2027, 1, 1)
+    with engine.begin() as conn:
+        for table in ("heartrate", "ring_battery_level"):
+            conn.exec_driver_sql(f"CREATE TABLE {table} (LIKE public.{table} INCLUDING ALL)")
+        conn.exec_driver_sql("INSERT INTO heartrate(timestamp, bpm, source) VALUES (now(), 60, 'awake')")
+        for name in ENDPOINTS:
+            ingest._update_sync_log(conn, name, 1, today)
+        conn.exec_driver_sql("DROP INDEX test_primary_day")
+        schema = conn.scalar(text("SELECT current_schema()"))
+        assert schema.startswith("test_sleep_import_")
+        conn.exec_driver_sql(f"GRANT USAGE ON SCHEMA {schema} TO oura_grafana")
+        conn.exec_driver_sql(f"GRANT SELECT ON ALL TABLES IN SCHEMA {schema} TO oura_grafana")
+
+    def monitored():
+        with engine.connect() as conn:
+            conn.exec_driver_sql("SET LOCAL ROLE oura_grafana")
+            with conn.connection.cursor() as cursor:
+                return status(cursor, today)
+
+    assert monitored()["status"] == "ok"
+    client.fetch_all = Mock(
+        return_value=iter(
+            [{"id": "new-year", "day": today.isoformat(), "type": "long_sleep", "total_sleep_duration": 24000}]
+        )
+    )
+    assert not ingest.sync_all(engine, client, only_endpoint="sleep")
+    delayed = monitored()
+    assert delayed["status"] == "partial"
+    assert delayed["sleep_view_pending"] and not delayed["failed_last_attempt"]
+    assert delayed["latest_sleep_day"] is None and delayed["ring"] == "ok"
+
+    # Even a different collection's next scheduled run tries to repair the view.
+    with engine.begin() as conn:
+        conn.exec_driver_sql("CREATE UNIQUE INDEX test_primary_day ON sleep_primary(day)")
+    client.fetch_all.return_value = iter([])
+    assert ingest.sync_all(engine, client, only_endpoint="daily_sleep", scheduled=True)
+    ready = monitored()
+    assert ready["status"] == "ok" and not ready["sleep_view_pending"]
+    assert ready["latest_sleep_day"] == "2027-01-01"
+
+
 @pytest.mark.parametrize("when", ["next-page", "next-collection"])
 @pytest.mark.parametrize("failure", ["oauth", "401"])
 def test_authorization_loss_still_exposes_committed_main_nights(sleep_import, failure, when):

@@ -1067,6 +1067,8 @@ def test_postgres_sync_status_does_not_treat_failed_attempts_as_fresh(frontend_p
         text("""
             INSERT INTO sync_log VALUES
                 ('healthy', CURRENT_DATE, now(), now(), NULL, 0),
+                ('limit', CURRENT_DATE, now(), now() - interval '2 hours', NULL, 0),
+                ('ahead', CURRENT_DATE, now(), now() + interval '1 microsecond', NULL, 0),
                 ('failing', CURRENT_DATE, now(), now(), 'HTTP 401', 1),
                 ('stale', CURRENT_DATE - 1, now(), now() - interval '1 day', NULL, 0),
                 ('never_synced', NULL, now(), NULL, NULL, 0)
@@ -1076,7 +1078,14 @@ def test_postgres_sync_status_does_not_treat_failed_attempts_as_fresh(frontend_p
     frame = PostgresProvider.sync_status.__wrapped__(PostgresProvider())
     statuses = frame.set_index("endpoint")["status"].to_dict()
 
-    assert statuses == {"healthy": "Fresh", "failing": "Error", "stale": "Stale", "never_synced": "Never synced"}
+    assert statuses == {
+        "healthy": "Fresh",
+        "limit": "Fresh",
+        "ahead": "Check clock",
+        "failing": "Error",
+        "stale": "Stale",
+        "never_synced": "Never synced",
+    }
     assert frame.set_index("endpoint").loc["failing", "last_error"] == "HTTP 401"
 
 

@@ -128,8 +128,31 @@ function hasIssues(issues) {
     issues.requestFailures.length ||
     issues.responseErrors.length ||
     issues.datasourceErrors.length ||
+    issues.clippedSyncFields?.length ||
     issues.overflow
   );
+}
+
+// A scrollable table can fit the viewport and still hide its status column or cut off a name.
+async function clippedSyncFields(page) {
+  const clipped = [];
+  for (const label of ["daily_cardiovascular_age", "Status", "Fresh"]) {
+    const visible = await page.getByText(label, { exact: true }).first().evaluateAll(([cell]) => {
+      if (!cell) return false;
+      const range = document.createRange();
+      range.selectNodeContents(cell);
+      const { left, right, width } = range.getBoundingClientRect();
+      if (!width || left < 0 || right > window.innerWidth) return false;
+      for (let node = cell; node; node = node.parentElement) {
+        if (getComputedStyle(node).overflowX === "visible") continue;
+        const bounds = node.getBoundingClientRect();
+        if (left < bounds.left - 1 || right > bounds.right + 1) return false;
+      }
+      return true;
+    });
+    if (!visible) clipped.push(label);
+  }
+  return clipped;
 }
 
 async function resolveScroller(page) {
@@ -293,6 +316,7 @@ try {
         const hasNoData = bodyText.includes("No data");
         const hasError = panelError.test(bodyText);
         const issues = await consumeIssues(page, state, seeded);
+        if (seeded && key === "oura-overview:14") issues.clippedSyncFields = await clippedSyncFields(page);
 
         if (hasError || hasIssues(issues) || (hasNoData && (seeded || !allowedEmptyPanels.has(key)))) {
           failures += 1;

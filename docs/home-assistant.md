@@ -96,6 +96,7 @@ When a source stops, Home Assistant keeps what it last read. Yesterday's night c
 |---|---|
 | The ring has not synced this morning | `off`, the latest night is still yesterday's |
 | The importer, the computer or the Oura connection stopped | `off` two hours after the last successful import |
+| A successful import is dated in the future | `off` until the database clock catches up or a new import corrects the time |
 | PostgreSQL stopped | `off` at the next reading, within about 30 seconds |
 | PostgreSQL no longer answers but its connection stays open | `off` within five minutes |
 | Only a nap was recorded today | `off`, a nap never replaces the main night |
@@ -115,7 +116,7 @@ already run is not repeated. Keep `SYNC_INTERVAL_MINUTES` well under 120, or a n
 | `readiness_score` | Readiness score of the same day |
 | `sleep_hours` | Time asleep that night in hours, without naps. `7.46` is about 7 h 28 min |
 | `hrv_ms` | Average HRV during that night, in milliseconds |
-| `imported_at` | When the oldest of the three imports last succeeded |
+| `imported_at` | Oldest of the three successful import times. Empty if any is missing or ahead of the database clock. |
 | `checked_at` | When PostgreSQL last answered, to the minute |
 
 A missing reading is empty, never zero. The values are those of the Sleep and Overview pages in Streamlit.

@@ -802,7 +802,7 @@
       "targets": [
         {
           "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
-          "rawSql": "SELECT endpoint, last_sync_date::text AS last_sync_date, last_success_at, consecutive_failures, CASE WHEN consecutive_failures = 0 AND last_success_at IS NOT NULL AND now() - last_success_at < interval '2 hours' THEN 1 ELSE 0 END AS fresh FROM sync_log ORDER BY endpoint",
+          "rawSql": "SELECT endpoint, CASE WHEN last_success_at > now() THEN -1 WHEN consecutive_failures > 0 OR last_error IS NOT NULL THEN -2 WHEN last_success_at IS NULL THEN -3 WHEN last_success_at >= now() - interval '2 hours' THEN 1 ELSE 0 END AS fresh, last_success_at, last_sync_date::text AS last_sync_date, consecutive_failures FROM sync_log ORDER BY endpoint",
           "format": "table",
           "refId": "A"
         }
@@ -822,8 +822,19 @@
         },
         "overrides": [
           {
+            "matcher": { "id": "byName", "options": "endpoint" },
+            "properties": [
+              { "id": "displayName", "value": "Collection" },
+              { "id": "custom.width", "value": 198 }
+            ]
+          },
+          {
             "matcher": { "id": "byName", "options": "fresh" },
             "properties": [
+              { "id": "displayName", "value": "Status" },
+              { "id": "custom.width", "value": 100 },
+              { "id": "custom.align", "value": "left" },
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } },
               {
                 "id": "mappings",
                 "value": [
@@ -831,19 +842,33 @@
                     "type": "value",
                     "options": {
                       "1": { "text": "Fresh", "color": "green" },
-                      "0": { "text": "Stale", "color": "red" }
+                      "0": { "text": "Stale", "color": "red" },
+                      "-1": { "text": "Check clock", "color": "orange" },
+                      "-2": { "text": "Error", "color": "red" },
+                      "-3": { "text": "No sync", "color": "yellow" }
                     }
                   }
                 ]
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-background",
-                  "mode": "basic"
-                }
               }
             ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "last_success_at" },
+            "properties": [
+              { "id": "displayName", "value": "Last successful import" },
+              { "id": "custom.minWidth", "value": 208 }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "last_sync_date" },
+            "properties": [
+              { "id": "displayName", "value": "Imported through" },
+              { "id": "custom.minWidth", "value": 160 }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "consecutive_failures" },
+            "properties": [{ "id": "displayName", "value": "Failures in a row" }]
           }
         ]
       },

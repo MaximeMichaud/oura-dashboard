@@ -111,6 +111,11 @@ The files contain health information. A tag name or a workout time can identify 
 `export` defaults to CSV for the last 30 completed days. Choose `--last N` or a pair of
 `--from` and `--to` dates. An explicit end date can include today and its partial readings.
 Workouts and tags keep their original dates. Times use the configured time zone with a UTC offset.
+The export includes a tag if its stored dates overlap the selected period. An end date
+added to an older tag can take until the next day's first successful sync to appear.
+For an earlier update, or a tag that started before `HISTORY_START_DATE`,
+[backfill `enhanced_tag`](operations.md#historical-backfills) from the tag's start date.
+
 Comments, custom workout labels and Oura identifiers are omitted. In CSV, a leading apostrophe
 protects text starting with `=`, `+`, `-` or `@` from spreadsheet formula evaluation.
 
@@ -132,12 +137,29 @@ so distances and other measurements stay numeric.
 Docker can also fail before the reader starts. Use `docker compose ps` to check the services.
 An importer run uses [its own exit codes](operations.md#cli-flags).
 
-`status` reports `attention` when no import has succeeded, a successful import is over two hours
-old or the ring has been silent for over 48 hours. A failed attempt, missing log or collection
-that never succeeded can give `partial`. Check the named collections and your permissions.
+## Read the import status
 
-The ring state is `unknown` if either sensor import is missing, late or failing. If both are
-current, the most recent heart rate or battery sample determines freshness. Before the first
-reading, the clock starts at the first successful sensor import and the state can be `waiting`.
-For `silent`, open the Oura app and let the ring sync. The importer can only read what reaches Oura.
+Run `./oura status --json` to use these fields in a script. Add `--strict` to get exit code 4
+for a partial result, including `waiting` during the first 48 hours without a sensor reading.
+
+| Field | Meaning |
+| --- | --- |
+| `status` | `ok`, `partial` or `attention`. Only `attention` gives exit code 4 without `--strict`. |
+| `problems` | Reasons for `attention`. Possible values are `no_successful_sync`, `import_late`, `import_in_future` and `ring_silent`. |
+| `late_collections`, `future_collections` | Last success was over two hours ago or ahead of the database clock. Check the clock if a time is in the future. |
+| `no_log`, `never_succeeded`, `failed_last_attempt` | Collections with no recorded attempt, attempts without a success, or a failed latest attempt. Check permissions and the importer logs. |
+| `ring`, `last_ring_reading_at` | Sensor status and the most recent heart rate or battery sample time in UTC, or `null` before the first reading. |
+| `latest_sleep_day` | Most recent main sleep date visible in the dashboard through today in your time zone, or `null` if none. |
+| `sleep_view_pending` | At least one main sleep date, session ID or duration differs between imported and displayed nights through today. |
+
+While the importer is running, `sleep_view_pending` can briefly be true. If it stays true after a sync,
+look for `sleep_primary` in `docker compose logs ingestion`. The [next import](operations.md#cli-flags)
+tries to refresh the view. This check does not compare every reading within a night.
+
+The ring state is `unknown` if either sensor import is missing, late, dated in the future or failing.
+Otherwise it is `ok` with a reading in the last 48 hours. Before the first reading, the clock
+starts at the first successful sensor import and the state can be `waiting`. After more than
+48 hours without a reading, the state is `silent`. Open the Oura app and let the ring sync.
+The importer can only read what reaches Oura.
+
 For a sleep session, workout or tag that disappeared from Oura, use the separate [event check](reconciliation.md).
