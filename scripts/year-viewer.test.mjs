@@ -215,6 +215,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       }
     });
     const page = await context.newPage();
+    // Chromium can receive Enter before Playwright finishes re-enabling interception.
+    // Record every opening, starting before the first navigation, across all subtests.
+    const fileChoices = [];
+    page.on("filechooser", (picker) => fileChoices.push(picker.isMultiple()));
     page.setDefaultTimeout(12000);
     const label = (selector) => page.locator(selector).textContent();
     const read = (input) => page.locator("#picker").setInputFiles(input);
@@ -241,9 +245,6 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     // Keep navigation, file selection and final checks in the same queue.
     // Node 24.0-24.2 can return from t.test() before its callback has finished.
     await t.test("direct links explain how to get an export and never choose a file", async () => {
-      let opened = 0;
-      const onChooser = () => opened++;
-      page.on("filechooser", onChooser);
       await page.goto(viewer.href + "#oura-export");
       await page.waitForSelector("#help-dialog");
       await fit(320);
@@ -261,8 +262,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.goto(viewer.href + "#unrelated");
       assert.equal(await page.locator("dialog[open]").count(), 0);
       assert.equal(await page.isVisible("#results"), false);
-      assert.equal(opened, 0);
-      page.off("filechooser", onChooser);
+      assert.deepEqual(fileChoices, []);
     });
     async function chooseFile(button, input, file) {
       const opened = page.waitForEvent("filechooser");
@@ -1369,12 +1369,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     });
 
     for (const lang of ["en", "fr"]) {
-      await t.test("guide the next file choice after a failed import in " + lang, async (t) => {
-        // Keep interception active between consecutive presses of Enter.
-        const multiple = [];
-        const record = (picker) => multiple.push(picker.isMultiple());
-        page.on("filechooser", record);
-        t.after(() => page.off("filechooser", record));
+      await t.test("guide the next file choice after a failed import in " + lang, async () => {
+        const start = fileChoices.length;
         await page.goto(viewer.href + "?lang=" + lang);
         const day = "2026-12-31";
         const file = (name, text) => ({ name, mimeType: "text/csv", buffer: Buffer.from(text) });
@@ -1428,7 +1424,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await (await opened).setFiles([night, score, steps]);
         await page.waitForSelector("#results");
         assert.ok(await page.isHidden("#notice"));
-        assert.deepEqual(multiple, [false, ...Array(8).fill(true)]);
+        assert.deepEqual(fileChoices.slice(start), [false, ...Array(8).fill(true)]);
         assert.match(await label("#daily-title"), /2 of 3|2 fichiers sur 3/);
         await page.click("#clear");
         await fit(1280);
@@ -1441,12 +1437,14 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       const score = file("dailyreadiness.csv", "day;score\n2026-12-31;84");
       const files = [score, night];
       const dialog = page.locator("#help-dialog");
+      const start = fileChoices.length;
       await page.goto(viewer.href + "?lang=fr#oura-export");
       await dialog.waitFor();
       assert.equal(await dialog.locator("input[type=checkbox]").count(), 1);
       await page.focus("#help-daily");
       await page.keyboard.press("Space");
       assert.match(await dialog.innerText(), /sleepmodel\.csv.*dailyreadiness\.csv/s);
+      assert.match(await label("#help-selection"), /Android.*appui long/);
       await fit(320);
       await page.keyboard.press("Tab");
       assert.ok(await dialog.locator(".pick").evaluate((button) => document.activeElement === button));
@@ -1469,6 +1467,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.check("#help-daily");
       await dialog.drop({ files });
       await page.waitForSelector("#results");
+      assert.deepEqual(fileChoices.slice(start), [true]);
       assert.ok(await dialog.isHidden());
       assert.match(await label("#daily-files"), /dailyreadiness\.csv · 1 nuit sur 1/);
       await page.click("#clear");

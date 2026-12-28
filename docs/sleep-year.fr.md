@@ -34,8 +34,11 @@ ou dans [Obtenir mon fichier](https://maximemichaud.github.io/oura-dashboard/?la
   dans le même dossier que `sleepmodel.csv`.
 * **Le ZIP est déjà décompressé ?** Dans `App Data`, sélectionnez en même temps `sleepmodel.csv`
   et un ou plusieurs des fichiers ci-dessous. Pour les pas seuls, choisissez `sleepmodel.csv`
-  et `dailyactivity.csv`. Maintenez Ctrl (⌘ sur Mac) pendant la sélection ou déposez
-  les fichiers ensemble sur la page.
+  et `dailyactivity.csv`.
+  * Sur Android, faites un appui long sur le premier fichier, puis touchez les autres.
+    Vérifiez le nombre de fichiers sélectionnés avant de valider.
+  * Sur ordinateur, maintenez Ctrl (⌘ sur Mac) pendant la sélection ou déposez
+    les fichiers ensemble sur la page.
 
 Gardez les noms d’origine et utilisez **un seul export**. Le lecteur fait correspondre les dates
 sans pouvoir vérifier à qui appartiennent les fichiers. Chaque CSV peut peser jusqu’à 64 Mio.

@@ -39,7 +39,9 @@ before choosing **Open my export**. You can do this on the start page or in
   same folder as `sleepmodel.csv`.
 * **Already unzipped it?** In `App Data`, select `sleepmodel.csv` and one or more of the files
   below in a single selection. For steps alone, select `sleepmodel.csv` and `dailyactivity.csv`.
-  Hold Ctrl (⌘ on a Mac) while selecting files, or drop them together on the page.
+  * On Android, touch and hold the first file, then tap the others. Check the file count
+    before confirming your selection.
+  * On a computer, hold Ctrl (⌘ on a Mac) while selecting files, or drop them together on the page.
 
 Use the original file names from **one export**. The reader matches by date and cannot
 verify who the files belong to. Each CSV can be up to 64 MiB. Dates without a measured
