@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a141d">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-yXtRCejK7a10BJjMAmd0OCy7VjBO0ix8/RMPvxHX2fI='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<title>Convert your Oura Ring export to Excel or CSV | Oura Dashboard</title>
+<meta name="description" content="Turn an Oura ZIP into one row per night. Choose dates and measurements, convert seconds to hours and keep the file on your device.">
+<link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/oura-export/">
+<link rel="alternate" hreflang="en" href="https://maximemichaud.github.io/oura-dashboard/oura-export/">
+<link rel="alternate" hreflang="fr" href="https://maximemichaud.github.io/oura-dashboard/fr/export-oura/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Convert your Oura Ring export to Excel or CSV">
+<meta property="og:description" content="Turn an Oura ZIP into one row per night. Choose dates and measurements, convert seconds to hours and keep the file on your device.">
+<meta property="og:url" content="https://maximemichaud.github.io/oura-dashboard/oura-export/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='14' fill='%230a141d'/%3E%3Ccircle cx='24' cy='24' r='15' fill='none' stroke='%238debd5' stroke-width='4' stroke-dasharray='2 2'/%3E%3C/svg%3E">
+<style>
+* { box-sizing: border-box; }
+:root {
+ color-scheme: dark;
+ --ink: #f6f4ed;
+ --paper: #0a141d;
+ --line: #30434d;
+ --quiet: #b7c6cc;
+ --mint: #8debd5;
+ background: var(--paper);
+ color: var(--ink);
+ font: 100%/1.6 system-ui, sans-serif;
+}
+body {
+ margin: 0;
+ background: radial-gradient(ellipse at 78% 15%, #11313880, transparent 35rem);
+ overflow-wrap: anywhere;
+}
+a { color: var(--mint); text-underline-offset: .22em; }
+a:hover { color: white; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid #ffd794; outline-offset: 4px; }
+header, main, footer { width: min(90%, 70rem); margin-inline: auto; }
+header, footer { display: flex; align-items: center; gap: .5rem 1.75rem; flex-wrap: wrap; }
+header, .steps, .hero, .questions { border-bottom: 1px solid var(--line); }
+header { padding: 1.25rem 0; }
+header a, footer a { display: inline-flex; align-items: center; min-height: 44px; }
+header a { text-decoration: none; color: var(--quiet); }
+header a:hover { text-decoration: underline; }
+.brand { margin-right: auto; font-weight: 660; color: var(--ink); letter-spacing: -.02em; }
+.brand::before {
+ content: ""; width: 1.6rem; height: 1.6rem; margin-right: .7rem;
+ border: 4px dotted var(--mint); border-radius: 50%;
+}
+.hero, .questions { display: grid; gap: 8%; align-items: center; }
+.hero { grid-template-columns: 1.1fr 1fr; padding: clamp(2.5rem, 6vw, 5.75rem) 0; }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { line-height: 1.1; font-weight: 520; letter-spacing: -.04em; }
+h1 { font-size: clamp(2.5rem, 4.75vw, 4rem); }
+h1 em { display: block; color: var(--mint); font-family: Georgia, serif; }
+h2 { font-size: clamp(1.9rem, 3.3vw, 2.75rem); }
+p, footer { color: var(--quiet); }
+.eyebrow {
+ margin-bottom: 1rem; font-size: .8rem; font-weight: 700; text-transform: uppercase;
+ letter-spacing: .13em; color: var(--mint);
+}
+.lead { font-size: 1.14rem; max-width: 31rem; margin: 1.4rem 0 1.8rem; }
+#convert {
+ display: inline-flex; gap: 1.25rem; align-items: center; padding: .75rem 1.4rem;
+ text-decoration: none; border-radius: 2rem; background: var(--mint); color: #0a2323; font-weight: 700;
+}
+#convert:hover { background: #b8ffed; }
+#convert span { font-size: 1.4rem; line-height: 1; }
+.note { margin-top: .9rem; font-size: .88rem; }
+.calculator {
+ min-width: 0; background: #10222d; border: 1px solid #365660; border-radius: 1.5rem;
+ box-shadow: 0 1.5rem 5rem #0002; padding: clamp(1.25rem, 3.25vw, 2.5rem);
+}
+.calculator h2 { font-size: clamp(1.45rem, 2vw, 1.72rem); font-weight: 590; }
+.calculator label { display: block; margin: 1.75rem 0 .5rem; color: var(--quiet); font-size: .92rem; }
+code { font-size: .94em; color: var(--ink); }
+.field { display: flex; align-items: center; gap: .75rem 1.25rem; }
+input {
+ width: 0; min-width: 6rem; flex: 1; padding: .5rem .85rem; border-radius: .65rem;
+ border: 1px solid #749499; font-size: 1.5rem; background: #08171e; font-variant-numeric: tabular-nums;
+}
+button {
+ min-height: 44px; background: none; padding: 0; border: 0;
+ font-size: .92rem; cursor: pointer; color: var(--mint); text-decoration: underline; text-underline-offset: .22em;
+}
+button:hover { color: white; }
+#problem { color: #ffd794; margin-top: .7rem; }
+[aria-invalid="true"] { border-color: #ffd794; }
+.readings {
+ display: grid; gap: 1rem; grid-template-columns: 1fr 1fr; font-variant-numeric: tabular-nums;
+ padding-top: 1.4rem; margin-top: 1.75rem; border-top: 1px solid var(--line);
+}
+.readings span { font-size: .88rem; color: var(--quiet); }
+.readings strong { display: block; color: var(--mint); font-size: clamp(1.46rem, 2.6vw, 2.25rem); font-weight: 540; letter-spacing: -.04em; }
+.steps, .questions { padding: clamp(2.5rem, 5.25vw, 5rem) 0; }
+ol {
+ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 5%;
+ margin: 2.5rem 0 0; padding: 0; list-style: none; counter-reset: steps;
+}
+li { counter-increment: steps; }
+h3 { font-size: 1.29rem; line-height: 1.35; font-weight: 630; letter-spacing: -.025em; }
+h3::before {
+ content: "0" counter(steps); display: block; font-size: .93rem;
+ color: var(--mint); margin-bottom: .6rem; letter-spacing: .06em;
+}
+li p, details p { margin: .85rem 0 0; }
+b { color: var(--ink); font-weight: 580; }
+.questions { grid-template-columns: .95fr 2fr; align-items: start; }
+details { padding: 1.25rem 0; border-bottom: 1px solid var(--line); }
+details:first-child { padding-top: 0; }
+details:last-child { border: 0; padding-bottom: 0; }
+summary { font-size: 1.13rem; font-weight: 620; cursor: pointer; }
+summary::marker { color: var(--mint); }
+.formula { display: block; width: fit-content; padding: .6rem 1rem; margin-top: .9rem; border-radius: .5rem; background: #182d38; }
+footer { padding: 1.65rem 0 2.75rem; font-size: .91rem; }
+footer > span { margin-right: auto; }
+footer a span { margin-left: .5rem; }
+@media (max-width: 62rem) {
+ .hero, .questions { column-gap: 4%; }
+ .readings { gap: .7rem; }
+}
+@media (max-width: 52rem) {
+ header, main, footer { max-width: 37rem; }
+ .hero, ol, .questions { grid-template-columns: 1fr; gap: 2rem; }
+ .hero { padding-top: 2.4rem; }
+ ol { margin-top: 1.75rem; }
+ footer > span { width: 100%; }
+}
+@media (max-width: 31rem) {
+ header { padding: .65rem 0; gap: .3rem .9rem; font-size: .9rem; }
+ .brand::before { width: 1.15rem; height: 1.15rem; border-width: 3px; margin-right: .4rem; }
+ h1 { font-size: clamp(2rem, 9.7vw, 2.8rem); }
+ .lead { margin: 1rem 0 1.35rem; font-size: 1.03rem; }
+ .eyebrow { font-size: .74rem; }
+ .calculator { padding: 1.1rem; }
+ .calculator label { margin-top: 1.25rem; }
+ .field { flex-wrap: wrap; gap: 0 .9rem; }
+ .readings { padding-top: 1rem; margin-top: 1rem; }
+ .readings span { font-size: .81rem; }
+ .readings strong { font-size: clamp(1.25rem, 6.2vw, 1.7rem); }
+}
+@media (max-width: 22rem) {
+ header { gap: 0 .75rem; }
+ .brand::before { display: none; }
+ .calculator { padding: 1rem; }
+ .readings { gap: .5rem; }
+ .readings span { font-size: .76rem; }
+ #convert { padding-inline: 1rem; gap: .75rem; font-size: .95rem; }
+}
+</style>
+</head>
+<body>
+<header>
+ <a class="brand" href="../index.html?lang=en">Oura Dashboard</a>
+ <a id="alternate" lang="fr" hreflang="fr" href="../fr/export-oura/index.html">Français</a>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard">GitHub</a>
+</header>
+<main>
+ <section class="hero">
+  <div>
+   <p class="eyebrow">Oura Ring data export</p>
+   <h1>Your Oura nights <em>in Excel or CSV.</em></h1>
+   <p class="lead">Open your Oura ZIP, pick the dates and measurements you need and get one row per night. Combine several years in one file.</p>
+   <a id="convert" href="../index.html?lang=en#spreadsheet">Open the converter <span aria-hidden="true">→</span></a>
+   <p class="note">Your file stays on this device. No installation or API key.</p>
+  </div>
+  <section class="calculator" aria-labelledby="try">
+   <h2 id="try">Try one sleep duration</h2>
+   <label for="seconds" id="seconds-label">Seconds in <code>total_sleep_duration</code></label>
+   <div class="field">
+    <input id="seconds" inputmode="numeric" type="text" value="25230" autocomplete="off" spellcheck="false" aria-describedby="problem">
+    <button id="example" type="button">Reset example</button>
+   </div>
+   <p id="problem" role="alert" hidden>Enter 1 to 86,400 whole seconds. Use digits only.</p>
+   <div class="readings" aria-live="polite" aria-atomic="true">
+    <div><span>Excel · h:mm:ss</span><strong id="duration">7:00:30</strong></div>
+    <div><span>CSV · minutes</span><strong id="minutes">420.5</strong></div>
+   </div>
+   <noscript>Enable JavaScript to change the example.</noscript>
+  </section>
+ </section>
+ <section class="steps">
+  <h2>From Oura ZIP to spreadsheet</h2>
+  <ol>
+   <li><h3>Get your export</h3>
+    <p>Sign in to the <a href="https://membership.ouraring.com/">Oura Membership Hub</a>. Choose <b>Export data</b>, then <b>Request your data</b>.</p>
+    <p>An Oura account is enough, even without an active membership. The ZIP can take up to <a href="https://support.ouraring.com/hc/en-us/articles/360025441594">10 days</a> to arrive.</p></li>
+   <li><h3>Choose your nights</h3>
+    <p>In the <a href="../index.html?lang=en#spreadsheet">converter</a>, check <b>Include scores and steps</b> if you want them. Open the ZIP as it is.</p>
+    <p>Keep the latest year, select <b>All years</b> or set two dates. Check the night count next to each measurement.</p></li>
+   <li><h3>Download your file</h3>
+    <p>Pick <b>XLSX</b> for Excel or LibreOffice Calc. Dates and durations are numeric, so you can sort the nights and average time asleep.</p>
+    <p>Choose <b>CSV</b> for minutes. A decimal point goes with commas between columns. A decimal comma goes with semicolons.</p></li>
+  </ol>
+ </section>
+ <section class="questions">
+  <h2>Reading your export</h2>
+  <div>
+   <details open><summary>Why does Excel show a number like 25230?</summary>
+    <p>The original <code>sleepmodel.csv</code> gives sleep duration in seconds. If cell A2 holds a numeric duration, divide it by the 86,400 seconds in a day. This formula leaves blank or zero totals empty.</p>
+    <code class="formula">=IF(A2&gt;0,A2/86400,"")</code>
+    <p>Use the <a href="https://support.microsoft.com/en-gb/excel/review-guidelines-for-customizing-a-number-format">custom format</a> <code>[h]:mm:ss</code> in desktop Excel. The converter’s XLSX file already uses durations. Its CSV file uses minutes.</p>
+   </details>
+   <details><summary>Why is everything in one column?</summary>
+    <p>Open the XLSX instead, or import the CSV as UTF-8 text. For <b>420,5 min</b> choose a semicolon between columns. For <b>420.5 min</b> choose a comma.</p></details>
+   <details><summary>Which night gets which measurements?</summary>
+    <p>Each Oura date uses the longest main sleep with a valid duration. A nap alone adds no row. Sleep and readiness scores use that date. Steps come from the previous day, so a January 1 row can include December 31 steps. Missing readings stay blank.</p></details>
+   <details><summary>Can I open an extracted file offline?</summary>
+    <p>In the viewer choose <b>Save offline HTML</b>. Disconnect, open that copy and pick <b>Convert my export to Excel or CSV</b>. Choose <code>App Data/sleepmodel.csv</code> for sleep alone. Keep the original ZIP for scores and steps.</p></details>
+  </div>
+ </section>
+</main>
+<footer>
+ <span>Independent project, unaffiliated with Oura.</span>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/sleep-year.md">Full guide</a>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard">View the source on GitHub <span aria-hidden="true">→</span></a>
+</footer>
+<script>
+// Work with the seconds in one total_sleep_duration cell. No file access.
+const seconds = document.getElementById("seconds");
+const problem = document.getElementById("problem");
+const pad = (n) => String(n).padStart(2, "0");
+const french = document.documentElement.lang === "fr";
+
+function convert() {
+  const input = seconds.value.trim();
+  const n = /^[0-9]+$/.test(input) ? Number(input) : 0;
+  const valid = n > 0 && n <= 86400;
+  problem.hidden = valid || !input;
+  seconds.setAttribute("aria-invalid", String(!problem.hidden));
+  document.getElementById("duration").textContent = valid
+    ? Math.floor(n / 3600) + ":" + pad(Math.floor(n / 60) % 60) + ":" + pad(n % 60)
+    : "…";
+  const minutes = valid ? String(Number((n / 60).toFixed(4))) : "…";
+  document.getElementById("minutes").textContent = french ? minutes.replace(".", ",") : minutes;
+}
+
+function resetExample() {
+  seconds.value = seconds.defaultValue;
+  convert();
+}
+seconds.addEventListener("input", convert);
+document.getElementById("example").addEventListener("click", resetExample);
+window.addEventListener("pagehide", resetExample);
+window.addEventListener("pageshow", resetExample);
+convert();
+</script>
+</body>
+</html>

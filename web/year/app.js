@@ -62,6 +62,7 @@ function translate() {
   fmt = YearFormat(fr, model?.apple);
   document.documentElement.lang = fr ? "fr" : "en";
   showStart(sheetFirst);
+  el("seconds-guide").href = "https://maximemichaud.github.io/oura-dashboard/" + t("oura-export/", "fr/export-oura/");
   for (const [entry, english] of strings) entry.textContent = t(english, entry.dataset.fr);
   for (const [entry, label] of originalLabels)
     entry.setAttribute("aria-label", t(label, frenchLabels[label] ?? label));

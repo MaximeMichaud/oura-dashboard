@@ -27,6 +27,7 @@ PERSONAL = (
     "manual-sleep-2026-2027-20270103T123456789Z (1).html",
     "oura-spo2 (1).json",
 )
+WEB_GUIDES = ("year/oura-export/index.html", "year/fr/export-oura/index.html")
 APP_FILES = {
     "streamlit": (
         "requirements.txt",
@@ -48,6 +49,7 @@ def check_git(folder):
     shutil.copyfile(ROOT / ".gitignore", folder / ".gitignore")
     subprocess.run(["git", "init", "--quiet", "--template="], cwd=folder, check=True)
     public = [".env.example", "docs/images/sleep-year.png", "streamlit/year/index.html"]
+    public.extend("streamlit/" + name for name in WEB_GUIDES)
     expected = {*PERSONAL, *("downloads/" + name for name in PERSONAL)}
     result = subprocess.run(
         ["git", "-c", f"core.excludesfile={os.devnull}", "check-ignore", "--stdin", "-z"],
@@ -69,6 +71,8 @@ def check_build(folder, service, expected):
     # A synthetic context lets us inspect exactly what COPY can see without reading
     # any untracked files or building an image that might contain private data.
     paths = [*expected, *PERSONAL, "unrelated.txt", "cache/data.bin"]
+    if service == "streamlit":
+        paths.extend(WEB_GUIDES)
     for directory in {Path(path).parent for path in expected}:
         paths.extend(directory / name for name in PERSONAL)
     for name in paths:

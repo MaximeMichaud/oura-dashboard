@@ -234,6 +234,10 @@ scores and previous-day steps, check **Include scores and steps** before choosin
 3. Select the measures you want. The number beside each one counts nights with a reading.
 4. Pick a file format, then download it. Keep the file private.
 
+For a single value in the original `total_sleep_duration` column,
+[convert seconds to hours and minutes](https://maximemichaud.github.io/oura-dashboard/oura-export/).
+For example, 25,230 seconds becomes 7:00:30 in XLSX and 420.5 minutes in CSV.
+
 | Format | What you get |
 | --- | --- |
 | **XLSX** | A workbook with numeric dates and durations. Open it in Excel or LibreOffice Calc. Sleep durations appear as hours, minutes and seconds. |

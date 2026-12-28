@@ -2,6 +2,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { Script } from "node:vm";
+import { exportGuide, guidePaths } from "../web/year/export-guide.mjs";
 
 const output = new URL("../streamlit/year/", import.meta.url);
 const target = new URL("index.html", output);
@@ -48,11 +49,27 @@ if (
   !html.includes(script)
 )
   throw new Error("Check the sleep year template placeholders.");
-if (process.argv.slice(2).join(" ") === "--check") {
-  if ((await readFile(target, "utf8")).replaceAll("\r\n", "\n") !== html)
-    throw new Error("Run node scripts/build-year.mjs, then commit streamlit/year/index.html.");
-} else if (process.argv.length === 2) {
-  await mkdir(output, { recursive: true });
-  await writeFile(target, html);
-} else throw new Error("Usage: node scripts/build-year.mjs [--check]");
+const conversion = "\n" + await source("seconds.js");
+new Script(conversion, { filename: "seconds.js" });
+if (/<\/script/i.test(conversion)) throw new Error("A script contains an HTML closing tag.");
+const guideDigest = createHash("sha256").update(conversion).digest("base64");
+const css = await source("export-guide.css");
+const pages = new Map([[target, html]]);
+for (const [lang, folder] of Object.entries(guidePaths)) {
+  const guide = exportGuide(lang, css, conversion, guideDigest);
+  pages.set(new URL(folder + "index.html", output), guide);
+}
+
+const check = process.argv[2] === "--check";
+if (process.argv.length !== (check ? 3 : 2))
+  throw new Error("Usage: node scripts/build-year.mjs [--check]");
+for (const [page, content] of pages) {
+  if (check) {
+    if ((await readFile(page, "utf8")).replaceAll("\r\n", "\n") !== content)
+      throw new Error("Run node scripts/build-year.mjs, then commit " + page.pathname);
+  } else {
+    await mkdir(new URL(".", page), { recursive: true });
+    await writeFile(page, content);
+  }
+}
 console.log("Sleep year viewer · " + Buffer.byteLength(html) + " bytes · empty");

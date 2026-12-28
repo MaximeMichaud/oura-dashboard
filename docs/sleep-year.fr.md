@@ -244,6 +244,10 @@ Pour inclure les scores et les pas de la veille, cochez **Lire aussi les scores 
 3. Cochez les mesures voulues. Le nombre à côté de chacune indique combien de nuits ont un relevé.
 4. Choisissez le format et téléchargez le fichier. Gardez-le dans un dossier privé.
 
+Pour une seule valeur de la colonne `total_sleep_duration` d’origine,
+[convertissez les secondes en heures et en minutes](https://maximemichaud.github.io/oura-dashboard/fr/export-oura/).
+Par exemple, 25 230 secondes donnent 7:00:30 dans le classeur et 420,5 minutes dans le CSV.
+
 | Format | Contenu |
 | --- | --- |
 | **XLSX** | Classeur pour Excel ou LibreOffice Calc. Les dates et les durées sont numériques. Les durées s’affichent en heures, minutes et secondes. |

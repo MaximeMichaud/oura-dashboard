@@ -112,14 +112,19 @@ the printed night and pair counts against the README and both language guides. C
 Do not put a report with personal readings into `streamlit/year/`.
 
 For a site update, wait for CI on `main`. GitHub Pages serves the root of `gh-pages`, a subtree
-of `streamlit/year`. Inspect the candidate before publishing it. Only `.nojekyll`, `index.html`
-and `preview.png` belong there.
+of `streamlit/year`. Inspect the candidate before publishing it. Only `.nojekyll`, `index.html`,
+`preview.png`, `oura-export/index.html` and `fr/export-oura/index.html` belong there.
+The two guides come from `web/year/export-guide.mjs`, `export-guide.css` and `seconds.js`.
+They run on GitHub Pages and stay out of the Streamlit image.
 
 ```bash
 node scripts/build-year.mjs --check
 site=$(git subtree split --prefix=streamlit/year HEAD)
 git ls-tree -r --name-only "$site"
-git show "$site:index.html" | cmp - streamlit/year/index.html
+for page in index.html oura-export/index.html fr/export-oura/index.html preview.png .nojekyll
+do
+  git show "$site:$page" | cmp - "streamlit/year/$page" || exit 1
+done
 ```
 
 Maintainers can then fast-forward `gh-pages` to that commit. Check the
