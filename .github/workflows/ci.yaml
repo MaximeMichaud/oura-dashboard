@@ -460,7 +460,8 @@ jobs:
           done
           STREAMLIT_URL=http://localhost:8503 node --test scripts/streamlit-first-launch.test.mjs
           STREAMLIT_URL=http://localhost:8502 node scripts/validate-streamlit.mjs
-          STREAMLIT_URL=http://localhost:8502 node --test scripts/streamlit-navigation.test.mjs
+          STREAMLIT_SEEDED_URL=http://127.0.0.1:8501 \
+            STREAMLIT_URL=http://localhost:8502 node --test scripts/streamlit-navigation.test.mjs
 
       - name: Validate Streamlit with the seeded PostgreSQL database
         run: |

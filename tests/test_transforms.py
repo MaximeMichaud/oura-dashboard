@@ -90,6 +90,16 @@ class TestSleepTransform:
         assert result["heart_rate"] is None
         assert result["hrv"] is None
 
+    @pytest.mark.parametrize("key", ["bedtime_start", "bedtime_end"])
+    def test_sleep_time_requires_an_explicit_offset(self, key):
+        rec = {"id": "night", "day": "2026-12-29"}
+        for value in (None, "2026-12-29T07:10:00Z", "2026-12-29T07:10:00.123456+05:45"):
+            assert _transform_sleep({**rec, key: value})[key] == value
+        for value in ("2026-12-29T07:10:00", "2026-12-29", "private", 42):
+            with pytest.raises(ValueError, match="UTC offset") as error:
+                _transform_sleep({**rec, key: value})
+            assert str(value) not in str(error.value)
+
 
 class TestDailySleepTransform:
     def test_full_record(self):

@@ -263,7 +263,7 @@ The JSON keeps the daily score separate from the main sleep session.
 * **Compare a watch and a ring.** Open **Sleep** > **Compare with another device**.
   [Fill in the template or select your watch's annual CSVs together](docs/exports.md#compare-two-devices)
   to compare the same nights, even across New Year.
-* **Preview a week of oxygen data.** Open **Body** > **Export nightly SpO₂** to review up to seven averages.
+* **Preview up to seven nights of oxygen data.** Open **Body** > **Export nightly SpO₂** to review each nightly average and wake time.
   The [Apple Shortcuts guide](docs/apple-health.md) includes a sample file and a screenshot. The optional Apple Health
   import is experimental and still needs testing on an iPhone.
 

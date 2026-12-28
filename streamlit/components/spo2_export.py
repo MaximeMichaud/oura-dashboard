@@ -10,7 +10,13 @@ import streamlit as st
 
 
 def export_nights(
-    readings: pd.DataFrame, ends: pd.DataFrame, zone: str, *, demo: bool, now: datetime
+    readings: pd.DataFrame,
+    ends: pd.DataFrame,
+    zone: str,
+    *,
+    demo: bool,
+    now: datetime,
+    include_adjacent: bool = False,
 ) -> tuple[str, int]:
     """Return the last seven unambiguous nights and the number of rejected Oura days."""
     local_zone = ZoneInfo(zone)
@@ -32,7 +38,10 @@ def export_nights(
         local = None
         if pd.notna(stamp) and stamp.tzinfo is not None and stamp <= now:
             wall_time = stamp.tz_convert(local_zone)
-            if wall_time.date() == day:
+            # Join on Oura's date first. A different clock can move the instant
+            # across midnight but must never attach it to another night's average.
+            delta = (wall_time.date() - day).days
+            if delta == 0 or (include_adjacent and abs(delta) == 1):
                 local = wall_time.isoformat(timespec="seconds")
         timestamps.setdefault(day, set()).add(local)
 
@@ -61,25 +70,46 @@ def review_spo2(provider, readings: pd.DataFrame, start: date, end: date) -> Non
     except Exception:
         st.warning("Could not load sleep times. The oxygen chart is still available.")
         return
-    output, skipped = export_nights(readings, ends, zone, demo=demo, now=datetime.now(UTC))
-    nights = json.loads(output)["nights"]
-    with st.container(border=True):
+    now = datetime.now(UTC)
+    output, skipped = export_nights(readings, ends, zone, demo=demo, now=now, include_adjacent=demo)
+    with st.container(border=True, key="oxygen_review"):
         st.markdown("**Nightly averages for Apple Shortcuts**")
         st.caption(
             f"Up to seven recent nights in {zone}. Each time marks the end of the main sleep. "
             "The percentage is Oura’s average for the night."
         )
+        if skipped and not demo:
+            extra, remaining = export_nights(readings, ends, zone, demo=False, now=now, include_adjacent=True)
+            if extra != output and st.checkbox(
+                "Include wake times on the previous or next local date",
+                key=f"spo2_travel_{zone}_{start}_{end}",
+                help="After travel, choose your phone’s time zone and check both dates before using the file.",
+            ):
+                output, skipped = extra, remaining
+        nights = json.loads(output)["nights"]
         if skipped:
             st.caption(
-                f"Days excluded in this range: {skipped}. Check for missing or conflicting data, "
-                "future timestamps or a sleep end outside its Oura day in this time zone."
+                f"Days excluded in this range: {skipped}. Check for missing averages or sleep times, "
+                "future times or a wake date that differs from the Oura day."
             )
         if not nights:
-            st.info("No matching nights. Try a longer range or the time zone where you slept.")
+            st.info("No matching nights. Each export needs both a nightly average and a confirmed wake time.")
             return
+        shifted = any(n["sleep_end"][:10] != n["day"] for n in nights)
+        if shifted:
+            st.caption(
+                "The wake date in this time zone differs from the Oura day. "
+                "Check the local dates and times before using this file."
+            )
+            # On a narrow screen the full local timestamp can otherwise split an Oura date at a hyphen.
+            st.html("<style>.st-key-oxygen_review table tr > :first-child {min-width:6.5em}</style>")
         st.table(
             [
-                {"Oura day": n["day"], "Sleep end": n["sleep_end"][11:], "SpO₂": f"{n['spo2_percent']:g}%"}
+                {
+                    "Oura day": n["day"],
+                    "Sleep end": n["sleep_end"].replace("T", " ") if shifted else n["sleep_end"][11:],
+                    "SpO₂": f"{n['spo2_percent']:g}%",
+                }
                 for n in nights
             ],
             hide_index=True,
@@ -91,7 +121,7 @@ def review_spo2(provider, readings: pd.DataFrame, start: date, end: date) -> Non
         st.download_button(
             "Download demo SpO₂ JSON" if demo else "Download SpO₂ JSON",
             data=output,
-            file_name="oura-demo-spo2.json" if demo else "oura-spo2.json",
+            file_name="oura-demo-spo2.json" if demo else f"oura-spo2-{nights[0]['day']}-to-{nights[-1]['day']}.json",
             mime="application/json",
             icon=":material/download:",
             on_click="ignore",

@@ -51,8 +51,8 @@ export_cda.xml
 oura-exports/
 oura-*-night-*.json
 oura-night-*.json
-oura-spo2.json
-oura-demo-spo2.json
+oura-spo2*.json
+oura-demo-spo2*.json
 sleep-comparison-template.csv
 *.shortcut
 

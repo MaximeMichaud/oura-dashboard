@@ -3,6 +3,8 @@
 ## Unreleased
 
 * Explain how to retry a manual command after an interrupted OAuth refresh. Keep free-form error details out of the importer logs.
+* In Body, review wake times that fall on a different date after travel. Keep the original Oura day and export the instant in your phone’s time zone.
+* Reject sleep timestamps without an offset during sync so the database cannot supply the wrong time zone.
 * Stop an import if it loses its PostgreSQL lock. Retry saving a rotated OAuth token after a database outage without overwriting a newer authorization.
 * Send import values separately from SQL and limit the details PostgreSQL logs when it rejects a row.
 * Skip the public IP lookup that Streamlit used to display a server address at startup.

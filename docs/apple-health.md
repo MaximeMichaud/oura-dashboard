@@ -14,7 +14,8 @@ Start with the preview. It contains no Apple Health actions.
 
 ![Seven synthetic nightly averages with local wake times and UTC offsets in the Body page](images/oxygen.png)
 
-The file contains up to seven eligible nights from the selected period. Each percentage is Oura's
+The file contains the last seven eligible nights in your selection, or fewer if there are gaps.
+Those nights can span more than a week. Each percentage is Oura's
 **average for the night**. The timestamp marks the end of the main sleep session. It does not indicate
 when an individual oxygen reading was taken.
 
@@ -31,10 +32,29 @@ Here is a complete one-night example. Save it as `oura-demo-spo2.json` to inspec
 }
 ```
 
-The exporter skips missing or conflicting readings, missing sleep ends, future timestamps and
-sleep ends that fall outside their Oura date in the selected time zone. It accepts percentages
-above zero and up to 100. The shortcut uses a narrower 70 to 100 range to catch unit mistakes
+Body uses the same daily average for the chart and the export. If Oura sends a date twice,
+the last record received for that date replaces the earlier one. The file cannot show both versions.
+Days without a usable average or wake time, and wake times in the future, are skipped.
+The exporter accepts percentages above zero and up to 100. The shortcut uses a narrower
+70 to 100 range to catch unit mistakes
 such as entering 0.975 for 97.5%. This is a file check, not a health assessment.
+
+## After travel
+
+Choose the time zone your iPhone uses now. A wake time can move across midnight while
+its **Oura day** stays the same. For example, 07:10 on December 29 in Tokyo is 17:10
+on December 28 in Toronto. Both timestamps refer to the same instant.
+
+* In the demo, the table shows both dates automatically when they differ.
+* For your own data, the export initially skips those nights. If it would change the file,
+  Body offers **Include wake times on the previous or next local date**. Turn it on and
+  review both dates in the table. Leave it off if a wake time looks wrong.
+* Each average stays attached to its original Oura day. The file records the instant of
+  waking in the selected time zone, including the offset for that date. A difference
+  of more than one calendar day is always excluded.
+
+Personal filenames include the first and last Oura dates in the download. Both the name
+and the contents can reveal private information.
 
 ## Build the preview
 
@@ -57,7 +77,8 @@ shortcuts sign --mode anyone --input "Oura SpO2 Preview.shortcut" --output "sign
 Open the signed shortcut on your iPhone. Inspect its actions, run it and select the demo JSON.
 Compare the reported dates and percentages against the table in Body. A timestamp must round-trip
 with the original UTC offset. A phone using another offset on that date can cause the night to be
-skipped. Check the time zone and re-export if needed.
+skipped. If that happens, check [both dates in Body](#after-travel) before exporting again.
+If the times still disagree, leave the affected night out.
 
 ## Optional device validation for Apple Health
 

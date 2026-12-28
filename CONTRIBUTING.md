@@ -134,6 +134,8 @@ Without this flag, the validator opens one dashboard at a time. Every seeded pan
 including VO₂ max, sessions and tags. A personal history can lack those measurements.
 With `pdftotext` (Poppler) on your path, the navigation test also checks that the printed
 comparison fits one page on A4 and US Letter and that its numbers can be copied. CI requires it.
+Set `STREAMLIT_SEEDED_URL` only to the synthetic PostgreSQL app. The SpO₂ travel test
+downloads a preview in two time zones and checks each wake time on a narrow screen.
 
 ```bash
 make demo
@@ -142,7 +144,8 @@ npm ci --prefix scripts
 node --test scripts/grafana-validator.test.mjs
 GRAFANA_URL=http://127.0.0.1:13002 node scripts/validate-dashboards.mjs --seeded
 STREAMLIT_URL=http://127.0.0.1:18502 node scripts/validate-streamlit.mjs
-STREAMLIT_URL=http://127.0.0.1:18502 node --test scripts/streamlit-navigation.test.mjs
+STREAMLIT_SEEDED_URL=http://127.0.0.1:18502 \
+  STREAMLIT_URL=http://127.0.0.1:18502 node --test scripts/streamlit-navigation.test.mjs
 make demo-down
 ```
 

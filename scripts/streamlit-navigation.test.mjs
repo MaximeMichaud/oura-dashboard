@@ -9,7 +9,7 @@ import { waitForExpandedContent } from "./streamlit-expander.mjs";
 const baseUrl = process.env.STREAMLIT_URL || "http://localhost:8501";
 const chrome = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || "/opt/google/chrome/chrome";
 
-async function openDashboard(t, route, width = 1440) {
+async function openDashboard(t, route, width = 1440, url = baseUrl) {
   const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width, height: 1100 } });
@@ -53,7 +53,7 @@ async function openDashboard(t, route, width = 1440) {
     assert.equal(await picker(name).inputValue(), value);
   }
 
-  await page.goto(`${baseUrl}/${route}`);
+  await page.goto(`${url}/${route}`);
   await ready(route);
   await page.locator(".js-plotly-plot").first().waitFor();
   await page.evaluate(() => document.fonts.ready);
@@ -391,6 +391,57 @@ test("home separates today's scores and opens Body with the selected time zone",
     assert.match(sleep_end, /-0[45]:00$/);
     assert.ok(Date.parse(sleep_end) <= Date.now());
     assert.ok(spo2_percent > 0 && spo2_percent <= 100);
+  }
+});
+
+// The standalone demo creates local wall times. The PostgreSQL fixture stores
+// fixed instants in Toronto, so changing zones must preserve each of them.
+const seededUrl = process.env.STREAMLIT_SEEDED_URL;
+test("the oxygen preview keeps wake instants across the date line", {
+  skip: !seededUrl && "Set STREAMLIT_SEEDED_URL to the synthetic PostgreSQL app",
+}, async (t) => {
+  const { page, choose, picker, ready } = await openDashboard(t, "Body", 1440, seededUrl);
+  if ((await picker("Timezone").inputValue()) !== "America/Toronto") await choose("Timezone", "America/Toronto");
+  await page.getByText("Export nightly SpO₂", { exact: true }).click();
+  const main = page.getByTestId("stMain");
+  const label = await main.getByRole("button", { name: /Download (?:demo )?SpO₂ JSON/ }).innerText();
+  const demo = label.includes("demo");
+  const read = async () => JSON.parse(await downloadText(page, demo ? "Download demo SpO₂ JSON" : "Download SpO₂ JSON",
+    demo ? /^oura-demo-spo2\.json$/ : /^oura-spo2-\d{4}-\d\d-\d\d-to-\d{4}-\d\d-\d\d\.json$/));
+  const original = await read();
+  assert.equal(original.nights.length, 7);
+  await choose("Timezone", "Pacific/Kiritimati", async () => {
+    await main.getByText(/Up to seven recent nights in Pacific\/Kiritimati/).waitFor();
+  });
+  await ready("Body");
+  if (!demo) {
+    const label = "Include wake times on the previous or next local date";
+    assert.equal(await main.getByRole("checkbox", { name: label }).isChecked(), false);
+    await main.getByText(label, { exact: true }).click();
+  }
+  await main.getByText(/The wake date in this time zone differs/).waitFor();
+  await ready("Body");
+  const local = await read();
+  assert.equal(local.timezone, "Pacific/Kiritimati");
+  assert.equal(local.source, demo ? "demo" : "oura");
+  const instants = ({ nights }) => nights.map(({ day, sleep_end, spo2_percent }) =>
+    [day, Date.parse(sleep_end), spo2_percent]);
+  assert.deepEqual(instants(local), instants(original));
+  await page.setViewportSize({ width: 320, height: 800 });
+  const table = page.getByTestId("stTable").filter({ hasText: "Oura day" });
+  assert.ok(local.nights.some(({ day, sleep_end }) => sleep_end.slice(0, 10) !== day));
+  // Streamlit can finish the day column before rendering the wake times.
+  await table.getByText(local.nights.at(-1).sleep_end.replace("T", " "), { exact: true }).waitFor();
+  const rows = await table.locator("tbody tr").evaluateAll((rows) => rows.map((row) => {
+    const [day, wake] = row.cells;
+    const range = document.createRange();
+    range.selectNodeContents(day.querySelector("p") || day);
+    return [day.textContent, wake.textContent, new Set([...range.getClientRects()].map((r) => r.top)).size];
+  }));
+  assert.equal(rows.length, local.nights.length);
+  for (const [i, { day, sleep_end }] of local.nights.entries()) {
+    assert.match(sleep_end, /\+14:00$/);
+    assert.deepEqual(rows[i], [day, sleep_end.replace("T", " "), 1]);
   }
 });
 

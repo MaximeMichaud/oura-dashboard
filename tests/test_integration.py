@@ -307,6 +307,8 @@ def test_authorization_loss_still_exposes_committed_main_nights(sleep_import, fa
         {"type": "future-type"},
         {"efficiency": 101},
         {"efficiency": True},
+        {"bedtime_end": "2026-12-31T06:30:00"},
+        {"bedtime_start": "2026-12-30T23:20:00"},
         {"id": None},
     ],
 )
@@ -335,6 +337,55 @@ def test_bad_sleep_document_keeps_valid_nights_on_both_sides(sleep_import, damag
     with engine.connect() as conn:
         assert conn.scalar(text("SELECT count(*) FROM sleep")) == 3
         assert conn.scalar(text("SELECT last_sync_date::text FROM sync_log")) == "2027-01-01"
+
+
+def test_oxygen_export_after_travel_keeps_the_last_average_and_original_wake_instant(sleep_import, monkeypatch):
+    import json
+    from datetime import UTC, date, datetime
+    from unittest.mock import Mock
+
+    import pandas as pd
+    from components.spo2_export import export_nights
+    from data.postgres_provider import PostgresProvider
+    from oura_ingest import ingest
+    from oura_ingest.endpoints.sleep import SLEEP_ENDPOINT
+    from oura_ingest.endpoints.spo2 import DAILY_SPO2_ENDPOINT
+
+    import streamlit as st
+
+    engine, client = sleep_import
+    with engine.begin() as conn:
+        conn.exec_driver_sql("CREATE TABLE daily_spo2 (LIKE public.daily_spo2 INCLUDING ALL)")
+    day = date(2027, 1, 1)
+    sleep = {
+        "day": str(day),
+        "id": "tokyo",
+        "type": "long_sleep",
+        "bedtime_end": "2027-01-01T07:10:00+09:00",
+        "total_sleep_duration": 25200,
+    }
+    averages = [{"day": str(day), "spo2_percentage": {"average": n}} for n in [91, 97]]
+    monkeypatch.setattr(ingest, "ALL_ENDPOINTS", [SLEEP_ENDPOINT, DAILY_SPO2_ENDPOINT])
+    client._get = Mock(side_effect=[Mock(json=Mock(return_value={"data": rows})) for rows in ([sleep], averages)])
+    assert ingest.sync_all(engine, client)
+
+    st.cache_data.clear()
+    monkeypatch.setattr(
+        "data.postgres_provider.query_df", lambda sql, params: pd.read_sql(text(sql), engine, params=params)
+    )
+    try:
+        provider = PostgresProvider()
+        values = provider.spo2_trend(day, day)
+        ends = provider.primary_sleep_ends(day, day)
+        assert values.spo2.tolist() == [97]
+        now = datetime(2027, 1, 2, tzinfo=UTC)
+        output, skipped = export_nights(values, ends, "America/Toronto", now=now, demo=False, include_adjacent=True)
+        assert skipped == 0
+        assert json.loads(output)["nights"] == [
+            {"day": "2027-01-01", "sleep_end": "2026-12-31T17:10:00-05:00", "spo2_percent": 97}
+        ]
+    finally:
+        st.cache_data.clear()
 
 
 def test_stop_during_last_write_keeps_the_night_without_advancing_the_cursor(sleep_import, monkeypatch):

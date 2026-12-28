@@ -1,5 +1,5 @@
 import json
-from datetime import date
+from datetime import date, datetime
 
 from ..endpoint import Endpoint, daily_contributors, simple_endpoint
 
@@ -14,6 +14,15 @@ def _transform_sleep(rec: dict) -> dict:
     efficiency = rec.get("efficiency")
     if efficiency is not None and (isinstance(efficiency, bool) or not 0 <= efficiency <= 100):
         raise ValueError("Invalid sleep efficiency")
+    # A timestamptz without an offset would silently inherit the database session's zone.
+    for field in ("bedtime_start", "bedtime_end"):
+        stamp = rec.get(field)
+        if stamp is not None:
+            try:
+                if datetime.fromisoformat(stamp).utcoffset() is None:
+                    raise ValueError
+            except (TypeError, ValueError):
+                raise ValueError(f"{field} requires a valid timestamp with a UTC offset") from None
     hr = rec.get("heart_rate") or {}
     hrv = rec.get("hrv") or {}
     return {

@@ -70,6 +70,87 @@ def test_skip_conflicts_instead_of_arbitrarily_picking_a_value_or_session():
     assert not json.loads(output)["nights"]
 
 
+def test_travel_never_guesses_or_moves_a_wake_instant():
+    readings = []
+    ends = []
+    for i, stamp in enumerate(
+        (
+            "2026-12-29T07:10:00+09:00",  # Dec 28 in Toronto
+            "2026-12-30T07:00:00",  # no offset
+            "2026-12-29T03:00:00Z",  # two dates away from Dec 31
+            "2027-01-02T22:00:00Z",  # future
+            "2027-01-02T02:30:00Z",  # conflicts with another end for this day
+        )
+    ):
+        day = date(2026, 12, 29) + timedelta(days=i)
+        readings.append((day, 95 + i))
+        ends.append((day, stamp))
+    ends.append((day, "2027-01-02T07:30:00Z"))
+    data = pd.DataFrame(readings, columns=["day", "spo2"])
+    sessions = pd.DataFrame(ends, columns=["day", "bedtime_end"])
+    now = datetime(2027, 1, 2, 12, tzinfo=UTC)
+    normal, skipped = export_nights(data, sessions, ZONE, now=now, demo=False)
+    assert skipped == 5 and not json.loads(normal)["nights"]
+    travel, skipped = export_nights(data, sessions, ZONE, now=now, demo=False, include_adjacent=True)
+    assert skipped == 4
+    assert json.loads(travel)["nights"] == [
+        {"day": "2026-12-29", "sleep_end": "2026-12-28T17:10:00-05:00", "spo2_percent": 95}
+    ]
+
+
+@pytest.mark.parametrize(
+    ("mode", "zone", "local_end"),
+    [
+        ("demo", "Pacific/Auckland", "2026-01-02T01:30:00+13:00"),
+        ("api", "Pacific/Auckland", "2026-01-02T01:30:00+13:00"),
+        ("postgresql", "Pacific/Auckland", "2026-01-02T01:30:00+13:00"),
+        ("api", "America/Adak", "2025-12-31T18:30:00-10:00"),
+    ],
+)
+def test_travel_review_preserves_both_dates_and_requires_a_choice_for_real_data(monkeypatch, mode, zone, local_end):
+    api = ApiProvider("unused")
+    stamp = "2026-01-01T07:30:00-05:00" if zone == "Pacific/Auckland" else "2026-01-01T13:30:00+09:00"
+    sleep = [{"day": "2026-01-01", "type": "long_sleep", "bedtime_end": stamp}]
+    readings = [{"day": "2026-01-01", "spo2_percentage": {"average": n}} for n in (91, 97)]
+    api._fetch_cached = lambda endpoint, *_: {"daily_spo2": readings, "sleep": sleep}[endpoint]
+    downloads = []
+    monkeypatch.setattr(st, "download_button", lambda label, **kw: downloads.append((label, kw)))
+    page = AppTest.from_string("""
+from datetime import date
+import streamlit as st
+from components.spo2_export import review_spo2
+
+day = date(2026, 1, 1)
+provider = st.session_state["provider"]
+review_spo2(provider, provider.spo2_trend(day, day), day, day)
+""")
+    page.session_state["provider"] = api
+    page.session_state["user_timezone"] = zone
+    page.session_state["provider_mode"] = mode
+    page.run().toggle(key="export_spo2").set_value(True).run()
+    assert not page.exception
+    if mode != "demo":
+        assert not downloads
+        assert not page.checkbox[0].value
+        page.checkbox[0].set_value(True).run()
+    assert len(downloads) == 1
+    label, options = downloads[0]
+    payload = json.loads(options["data"])
+    assert payload["source"] == ("demo" if mode == "demo" else "oura")
+    assert payload["timezone"] == zone
+    assert payload["nights"] == [{"day": "2026-01-01", "sleep_end": local_end, "spo2_percent": 97}]
+    row = page.table[0].value.iloc[0]
+    assert row["Oura day"] == "2026-01-01"
+    assert local_end.replace("T", " ") == row["Sleep end"]
+    assert row["SpO₂"] == "97%"
+    if mode != "demo":
+        assert "2026-01-01" in options["file_name"]
+        page.checkbox[0].set_value(False).run()
+        assert not page.table and len(downloads) == 1
+    else:
+        assert "demo" in label and "demo" in options["file_name"]
+
+
 def test_demo_marks_synthetic_values_and_keeps_seven_latest_eligible_nights():
     days = [DAY - timedelta(days=i) for i in range(1, 11)]
     output, skipped = _export([(d, 97) for d in days], [(d, f"{d}T07:00:00") for d in days[1:]], demo=True)

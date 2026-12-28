@@ -269,7 +269,10 @@ def add_night(flow: Flow, source: dict, now: dict, allow_health_writes: bool) ->
             WFReplaceTextFind="Z",
             WFReplaceTextReplace="+00:00",
         )
-        wrong_zone = skip("its time could not be confirmed in this iPhone's time zone. Export again in that zone")
+        wrong_zone = skip(
+            "its time could not be confirmed. Use this iPhone's time zone in Body. "
+            "After travel, check the adjacent wake dates before exporting again"
+        )
         with flow.when(round_trip, IS, tokens(sleep_end), otherwise=wrong_zone):
             age = flow.add(
                 "gettimebetweendates",

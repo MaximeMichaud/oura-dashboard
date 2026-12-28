@@ -418,6 +418,16 @@ def test_comparing_workouts_with_refused_nights_leaves_them_unavailable(oura):
     assert nights["sleep_h"].isna().all() and nights["hrv_ms"].isna().all()
 
 
+def test_oxygen_export_does_not_suggest_more_dates_when_sleep_is_refused(oura):
+    oura.refused = frozenset({"sleep"})
+    app = _open("pages/5_Body.py")
+    app.toggle(key="export_spo2").set_value(True).run()
+    assert "**sleep sessions**" in _notices(_checked(app), "warning")[0]
+    assert "SpO2 Trend" in _content(app)
+    assert not any("longer range" in notice.value for notice in app.info)
+    assert not app.get("download_button")
+
+
 def test_a_membership_lost_during_the_session_is_not_reported_as_partial(oura, monkeypatch):
     app = _open("pages/5_Body.py")
     monkeypatch.setattr(ApiProvider, "CACHE_TTL_SECONDS", 0)

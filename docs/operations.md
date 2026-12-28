@@ -246,7 +246,9 @@ If the last sync finished today, that covers nine dates. An older correction nee
 successful date and appears when more than three have passed.
 
 If a sleep session has an invalid date, identifier, type or efficiency, the importer
-skips that session and saves the valid ones. The run still reports an error and keeps
+skips that session and saves the valid ones. The same rule applies to a supplied bedtime or
+wake time without a valid UTC offset. An omitted time can stay empty.
+The run still reports an error and keeps
 the previous sync date so the next attempt can pick up the corrected session.
 
 An interrupted run can report `Incomplete import, days saved` for the batches that reached the database.
