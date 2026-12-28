@@ -321,6 +321,7 @@
     {
       "id": 6,
       "title": "Activity Mix",
+      "description": "Percentages require all five durations on the latest Oura day. Latest Activity Breakdown shows the hours available when one is missing.",
       "type": "piechart",
       "gridPos": {
         "x": 12,
@@ -339,13 +340,13 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT \n  high_activity_time/3600.0 as \"High\",\n  medium_activity_time/3600.0 as \"Medium\", \n  low_activity_time/3600.0 as \"Low\",\n  sedentary_time/3600.0 as \"Sedentary\",\n  resting_time/3600.0 as \"Rest\"\nFROM daily_activity WHERE day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1",
+          "rawSql": "SELECT \n  high_activity_time/3600.0 as \"High\",\n  medium_activity_time/3600.0 as \"Medium\",\n  low_activity_time/3600.0 as \"Low\",\n  sedentary_time/3600.0 as \"Sedentary\",\n  resting_time/3600.0 as \"Rest\"\nFROM (\n  SELECT * FROM daily_activity WHERE day <= ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC LIMIT 1\n) latest\nWHERE num_nonnulls(high_activity_time, medium_activity_time, low_activity_time, sedentary_time, resting_time) = 5\n  AND greatest(high_activity_time, medium_activity_time, low_activity_time, sedentary_time, resting_time) > 0",
           "format": "table"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "h",
+          "unit": "suffix: h",
           "color": {
             "mode": "fixed"
           },
@@ -1084,6 +1085,7 @@
     {
       "id": 15,
       "title": "Recent Workouts",
+      "description": "Start and end use the dashboard time zone. A date appears when it differs from the Oura day. Duration is elapsed time, including any clock change.",
       "type": "table",
       "gridPos": {
         "x": 0,
@@ -1102,7 +1104,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT day::text as \"Date\", initcap(replace(activity, '_', ' ')) as \"Activity\", initcap(intensity) as \"Intensity\", round(calories::numeric) as \"Calories\", round(extract(epoch from (end_datetime - start_datetime))/60.0) as \"Duration (min)\", to_char(start_datetime AT TIME ZONE '$__timezone', 'HH24:MI') as \"Start\", to_char(end_datetime AT TIME ZONE '$__timezone', 'HH24:MI') as \"End\", initcap(source) as \"Source\" FROM workout WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day DESC, start_datetime DESC",
+          "rawSql": "SELECT day::text AS \"Oura day\", COALESCE(NULLIF(initcap(btrim(replace(activity, '_', ' '))), ''), 'Unknown') AS \"Activity\",\n       initcap(intensity) AS \"Intensity\", round(calories::numeric) AS \"Calories\",\n       CASE WHEN end_datetime >= start_datetime THEN round(extract(epoch FROM (end_datetime - start_datetime))/60.0) END AS \"Minutes\",\n       to_char(local_start, CASE WHEN local_start::date = day THEN 'HH24:MI' ELSE 'YYYY-MM-DD HH24:MI' END) AS \"Start\",\n       to_char(local_end, CASE WHEN local_end::date = day THEN 'HH24:MI' ELSE 'YYYY-MM-DD HH24:MI' END) AS \"End\",\n       initcap(source) AS \"Source\"\nFROM (\n  SELECT *, start_datetime AT TIME ZONE '$__timezone' AS local_start, end_datetime AT TIME ZONE '$__timezone' AS local_end\n  FROM workout WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n) sessions\nORDER BY day DESC, start_datetime DESC",
           "format": "table"
         }
       ],
@@ -1123,20 +1125,30 @@
         },
         "overrides": [
           {
-            "matcher": { "id": "byName", "options": "Date" },
+            "matcher": { "id": "byRegexp", "options": "/^(Start|End)$/" },
+            "properties": [{ "id": "custom.width", "value": 156 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Oura day" },
+            "properties": [{ "id": "custom.width", "value": 120 }]
+          },
+          {
+            "matcher": { "id": "byRegexp", "options": "/^(Activity|Source)$/" },
+            "properties": [{ "id": "custom.width", "value": 125 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Intensity" },
             "properties": [{ "id": "custom.width", "value": 110 }]
           },
           {
-            "matcher": { "id": "byName", "options": "Calories" },
-            "properties": [
-              { "id": "custom.width", "value": 80 }
-            ]
+            "matcher": { "id": "byRegexp", "options": "/^(Calories|Minutes)$/" },
+            "properties": [{ "id": "custom.width", "value": 101 }]
           }
         ]
       },
       "options": {
         "showHeader": true,
-        "sortBy": [{ "displayName": "Date", "desc": true }],
+        "sortBy": [{ "displayName": "Oura day", "desc": true }],
         "cellHeight": "sm",
         "footer": { "show": false, "reducer": ["sum"], "countRows": false, "fields": "" },
         "frameIndex": 0
@@ -1145,6 +1157,7 @@
     {
       "id": 16,
       "title": "Workout Calories Trend",
+      "description": "Total energy reported for each Oura day. A missing calorie reading leaves the day's total blank.",
       "type": "timeseries",
       "gridPos": {
         "x": 0,
@@ -1163,12 +1176,13 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, sum(calories)::integer as \"Workout Calories\" FROM workout WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date GROUP BY day ORDER BY day",
+          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, CASE WHEN count(calories) = count(*) THEN sum(calories::double precision) END as \"Workout Calories\" FROM workout WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date GROUP BY day ORDER BY day",
           "format": "time_series"
         }
       ],
       "fieldConfig": {
         "defaults": {
+          "min": 0,
           "color": {
             "mode": "fixed",
             "fixedColor": "#FF7F0E"
@@ -1179,7 +1193,7 @@
             "fillOpacity": 80,
             "gradientMode": "scheme",
             "spanNulls": false,
-            "showPoints": "never",
+            "showPoints": "auto",
             "axisBorderShow": false,
             "scaleDistribution": { "type": "linear" },
             "barWidthFactor": 0.8
@@ -1200,6 +1214,7 @@
     {
       "id": 17,
       "title": "Workout Types",
+      "description": "Every workout counts once, including those with no activity name.",
       "type": "piechart",
       "gridPos": {
         "x": 12,
@@ -1218,7 +1233,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT COALESCE(NULLIF(initcap(replace(activity, '_', ' ')), ''), 'Unknown') as \"Activity\", count(*) as \"Count\" FROM workout WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date GROUP BY 1 ORDER BY count(*) DESC, 1",
+          "rawSql": "SELECT COALESCE(NULLIF(initcap(btrim(replace(activity, '_', ' '))), ''), 'Unknown') as \"Activity\", count(*) as \"Count\" FROM workout WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date GROUP BY 1 ORDER BY count(*) DESC, 1",
           "format": "table"
         }
       ],
@@ -1236,6 +1251,7 @@
     {
       "id": 18,
       "title": "Workout Time",
+      "description": "Overlapping minutes count once per Oura day. A missing or reversed time leaves the day's duration blank.",
       "type": "timeseries",
       "gridPos": {
         "x": 18,
@@ -1254,12 +1270,13 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, sum(extract(epoch from (end_datetime - start_datetime))/60.0)::integer as \"Duration\" FROM workout WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date GROUP BY day ORDER BY day",
+          "rawSql": "WITH workouts AS (\n  SELECT day, bool_and(coalesce(end_datetime >= start_datetime, false)) AS complete,\n         range_agg(tstzrange(start_datetime, end_datetime, '[)')) FILTER (WHERE end_datetime > start_datetime) AS periods\n  FROM workout WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date\n  GROUP BY day\n)\nSELECT (day::timestamp AT TIME ZONE '$__timezone') AS time,\n       CASE WHEN complete THEN coalesce((\n         SELECT sum(extract(epoch FROM (upper(span) - lower(span)))) / 60.0\n         FROM unnest(periods) AS span\n       ), 0) END AS \"Duration\"\nFROM workouts ORDER BY day",
           "format": "time_series"
         }
       ],
       "fieldConfig": {
         "defaults": {
+          "min": 0,
           "unit": "min",
           "color": {
             "mode": "fixed",
@@ -1271,7 +1288,7 @@
             "fillOpacity": 80,
             "gradientMode": "scheme",
             "spanNulls": false,
-            "showPoints": "never",
+            "showPoints": "auto",
             "axisBorderShow": false,
             "scaleDistribution": { "type": "linear" },
             "barWidthFactor": 0.8
@@ -1315,6 +1332,8 @@
       ],
       "fieldConfig": {
         "defaults": {
+          "unit": "kcal",
+          "min": 0,
           "color": {
             "mode": "palette-classic"
           },
@@ -1375,7 +1394,8 @@
     },
     {
       "id": 20,
-      "title": "Steps vs Target",
+      "title": "Distance and Steps",
+      "description": "The dashed line is the equivalent walking distance target. Read the step bars on the right axis.",
       "type": "timeseries",
       "gridPos": {
         "x": 12,
@@ -1394,21 +1414,23 @@
             "type": "grafana-postgresql-datasource",
             "uid": "oura-pg"
           },
-          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, steps AS \"Steps\", equivalent_walking_distance AS \"Distance (m)\", target_meters AS \"Target (m)\" FROM daily_activity WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
+          "rawSql": "SELECT (day::timestamp AT TIME ZONE '$__timezone') AS time, steps AS \"Steps\", equivalent_walking_distance AS \"Distance\", target_meters AS \"Distance target\" FROM daily_activity WHERE day BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE '$__timezone')::date AND ($__timeTo()::timestamptz AT TIME ZONE '$__timezone')::date ORDER BY day",
           "format": "time_series"
         }
       ],
       "fieldConfig": {
         "defaults": {
+          "min": 0,
           "color": {
             "mode": "palette-classic"
           },
+          "unit": "lengthm",
           "custom": {
             "insertNulls": 129600000,
             "drawStyle": "line",
-            "lineInterpolation": "smooth",
+            "lineInterpolation": "linear",
             "lineWidth": 2,
-            "fillOpacity": 15,
+            "fillOpacity": 0,
             "gradientMode": "none",
             "spanNulls": false,
             "showPoints": "auto",
@@ -1427,9 +1449,21 @@
         },
         "overrides": [
           {
+            "matcher": { "id": "byName", "options": "Steps" },
+            "properties": [
+              { "id": "unit", "value": "short" },
+              { "id": "custom.drawStyle", "value": "bars" },
+              { "id": "custom.fillOpacity", "value": 28 },
+              { "id": "custom.lineWidth", "value": 0 },
+              { "id": "custom.showPoints", "value": "never" },
+              { "id": "custom.axisPlacement", "value": "right" },
+              { "id": "custom.axisLabel", "value": "Steps" }
+            ]
+          },
+          {
             "matcher": {
               "id": "byName",
-              "options": "Target (m)"
+              "options": "Distance target"
             },
             "properties": [
               {

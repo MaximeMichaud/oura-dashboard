@@ -415,6 +415,53 @@ def test_workout_calories_require_a_measurement_for_each_workout(activity_page, 
         assert list(values) == [expected]
 
 
+@pytest.mark.parametrize("source", ["api", "files", "database"])
+@pytest.mark.parametrize("include_named", [True, False])
+def test_workout_types_count_even_unlabelled_sessions(activity_page, request, source, include_named):
+    day = TUESDAY.isoformat()
+    rows = [
+        _workout(day, f"{day}T1{i}:00:00Z", f"{day}T1{i}:30:00Z", id=str(i), activity=activity)
+        for i, activity in enumerate((None, "   ", "brisk_walk" if include_named else None))
+    ]
+    if source == "api":
+        if not include_named:
+            for row in rows:
+                row.pop("activity")
+        provider = _api_provider(workout=rows)
+    elif source == "files":
+        header = "id;day;activity;start_datetime;end_datetime;calories\n"
+        body = "".join(
+            f"{r['id']};{day};{r['activity'] or ''};{r['start_datetime']};{r['end_datetime']};{r['calories']}\n"
+            for r in rows
+        )
+        provider = ExportProvider(
+            [
+                ("sleepmodel.csv", f"day;type;total_sleep_duration\n{day};long_sleep;25200\n".encode()),
+                ("workout.csv", (header + body).encode()),
+            ]
+        )
+    else:
+        connection = request.getfixturevalue("activity_pg_connection")
+        connection.execute(text("CREATE TEMP TABLE workout (LIKE public.workout) ON COMMIT DROP"))
+        connection.execute(
+            text(
+                "INSERT INTO workout (id, day, activity, start_datetime, end_datetime, calories) "
+                "VALUES (:id, :day, :activity, :start_datetime, :end_datetime, :calories)"
+            ),
+            rows,
+        )
+        provider = PostgresProvider()
+    page = activity_page(provider, TUESDAY, TUESDAY)
+    plots = [json.loads(chart.proto.spec) for chart in page.get("plotly_chart")]
+    [types] = [plot for plot in plots if plot["layout"].get("title", {}).get("text") == "Workout Types"]
+    pie = types["data"][0]
+    expected = {"Unknown": 2, "Brisk Walk": 1} if include_named else {"Unknown": 3}
+    assert dict(zip(pie["labels"], pie["values"], strict=True)) == {
+        f"{name} · {count}": count for name, count in expected.items()
+    }
+    assert page.dataframe[0].value["activity"].value_counts().to_dict() == expected
+
+
 def test_api_comparison_costs_nothing_until_enabled_then_one_request(activity_page):
     provider = _api_provider(
         daily_activity=[{"day": "2026-11-02", "steps": 8000}],

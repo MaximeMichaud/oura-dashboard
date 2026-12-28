@@ -308,7 +308,7 @@ usable series for that date. Rows keep their Oura dates. For example, an interva
 November 2, 2026 at 04:00 in Paris starts on November 1 at 22:00 in Toronto. If you select Toronto,
 the table and chart show the local date next to the time.
 
-Under **Workouts**, start and end times use the selected time zone and include the UTC offset.
+In Streamlit under **Workouts**, start and end times use the selected time zone and include the UTC offset.
 The chart and **Compare with the following night** count overlapping minutes once within each
 Oura day. Two sessions from 09:00 to 10:00 and 09:45 to 10:15 give 75 minutes. An incomplete
 or reversed interval leaves the day's duration blank. The comparison uses the main sleep
@@ -372,6 +372,17 @@ In Grafana, **All dashboards** lists the other seven views. The steps charts in 
 Activity show up to 30 calendar dates. The short readiness trend shows up to seven. Both windows
 include the end date in the dashboard's time zone. Today's reading can still change. A shorter
 absolute date range limits these charts to the dates you select.
+
+In **Activity**, **Recent Workouts** keeps the Oura day and shows the local date beside any
+start or end time that falls on a different date. Unnamed workouts count as **Unknown**.
+**Workout Time** counts overlapping minutes once per Oura day, just like Streamlit. A missing
+or reversed interval leaves that day's duration blank. A missing calorie reading leaves the
+day's workout calories blank. Each workout still has its own row in the table.
+
+**Activity Mix** needs all five durations and a positive total to show percentages. If it
+shows **No data**, check **Latest Activity Breakdown** for the available hours.
+In **Distance and Steps**, compare the walking distance with the dashed distance target on
+the left axis. Read the step count on the right axis.
 
 Sleep uses the longest measured `long_sleep` session on each Oura day. The session ID breaks ties.
 The timeline includes awake stages at both ends of the night. HR and HRV keep their own sampling

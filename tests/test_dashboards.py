@@ -537,6 +537,105 @@ def test_daily_heart_rate_uses_the_dashboard_timezone(dashboard_connection, load
     assert rows[0][3] == 80
 
 
+@pytest.mark.parametrize("zone", ["America/Toronto", "Asia/Tokyo"])
+@pytest.mark.parametrize(
+    ("panel_id", "expected"),
+    [(16, [None, 0, 300, 150, 0, None, 90, 42]), (18, [75, 35, None, None, 0, None, 30, 5])],
+)
+def test_workout_totals_keep_gaps_and_count_overlaps_once(
+    dashboard_connection, loaded_dashboards, zone, panel_id, expected
+):
+    conn = dashboard_connection
+    conn.exec_driver_sql("SET LOCAL TIME ZONE 'Pacific/Pago_Pago'")
+    conn.exec_driver_sql(
+        "CREATE TEMP TABLE workout (day date, start_datetime timestamptz, end_datetime timestamptz, calories real)"
+        " ON COMMIT DROP"
+    )
+    conn.exec_driver_sql("""
+        INSERT INTO workout VALUES
+            ('2026-10-30', '2026-10-30 10:00Z', '2026-10-30 11:00Z', 999),
+            ('2026-10-31', '2026-10-31 09:00Z', '2026-10-31 10:00Z', 100),
+            ('2026-10-31', '2026-10-31 09:15Z', '2026-10-31 09:25Z', 25),
+            ('2026-10-31', '2026-10-31 09:45Z', '2026-10-31 10:15Z', NULL),
+            ('2026-11-01', '2026-11-01 01:50-04', '2026-11-01 01:10-05', 0),
+            ('2026-11-01', '2026-11-01 01:10-05', '2026-11-01 01:25-05', 0),
+            ('2026-11-02', '2026-11-02 09:00Z', '2026-11-02 10:00Z', 200),
+            ('2026-11-02', '2026-11-02 11:00Z', NULL, 100),
+            ('2026-11-03', '2026-11-03 11:00Z', '2026-11-03 10:00Z', 150),
+            ('2026-11-04', '2026-11-04 09:00Z', '2026-11-04 09:00Z', 0),
+            ('2026-11-05', NULL, '2026-11-05 14:00Z', NULL),
+            ('2026-11-06', '2026-11-06 23:45Z', '2026-11-07 00:15Z', 90),
+            ('2026-11-07', '2026-11-07 00:00Z', '2026-11-07 00:05Z', 42),
+            ('2026-11-08', '2026-11-08 10:00Z', '2026-11-08 11:00Z', 999)
+    """)
+    dates = [datetime(2026, 10, 31, tzinfo=ZoneInfo(zone)) + timedelta(days=i) for i in range(8)]
+    sql = dashboard_sql(loaded_dashboards, "oura-activity", panel_id, "2026-10-31", "2026-11-07", zone)
+    rows = conn.exec_driver_sql(sql).all()
+    assert rows == list(zip(dates, expected, strict=True))
+
+
+def test_workout_table_shows_the_local_date_across_new_year(dashboard_connection, loaded_dashboards):
+    conn = dashboard_connection
+    conn.exec_driver_sql("CREATE TEMP TABLE workout (LIKE public.workout) ON COMMIT DROP")
+    conn.exec_driver_sql("""
+        INSERT INTO workout (id, day, activity, start_datetime, end_datetime) VALUES
+            ('travel', '2027-01-01', NULL, '2027-01-01 07:00+09', '2027-01-01 07:45+09'),
+            ('midnight', '2027-01-01', '  ', '2027-01-01 23:40-05', '2027-01-02 00:15-05'),
+            ('invalid', '2027-01-01', 'running', '2027-01-01 10:00-05', '2027-01-01 09:30-05')
+    """)
+    sql = dashboard_sql(loaded_dashboards, "oura-activity", 15, "2027-01-01", "2027-01-01", "America/Toronto")
+    assert [(r[0], r[1], r[4], r[5], r[6]) for r in conn.exec_driver_sql(sql)] == [
+        ("2027-01-01", "Unknown", 35, "23:40", "2027-01-02 00:15"),
+        ("2027-01-01", "Running", None, "10:00", "09:30"),
+        ("2027-01-01", "Unknown", 45, "2026-12-31 17:00", "2026-12-31 17:45"),
+    ]
+    counts = dashboard_sql(loaded_dashboards, "oura-activity", 17, "2027-01-01", "2027-01-01", "America/Toronto")
+    assert dict(conn.exec_driver_sql(counts).all()) == {"Unknown": 2, "Running": 1}
+
+
+def test_grafana_activity_mix_needs_all_five_durations_for_the_latest_day(dashboard_connection, loaded_dashboards):
+    conn = dashboard_connection
+    conn.exec_driver_sql("CREATE TEMP TABLE daily_activity (LIKE public.daily_activity) ON COMMIT DROP")
+    conn.exec_driver_sql("""
+        INSERT INTO daily_activity
+            (day, high_activity_time, medium_activity_time, low_activity_time, sedentary_time, resting_time)
+        VALUES ('2026-10-01', 3600, 0, 0, 0, 0), ('2026-10-02', 0, 3600, NULL, 3600, 0)
+    """)
+    mix = dashboard_sql(loaded_dashboards, "oura-activity", 6)
+    bars = dashboard_sql(loaded_dashboards, "oura-activity", 8)
+    assert conn.exec_driver_sql(bars).one()[:5] == (0, 1, None, 1, 0)
+    assert conn.exec_driver_sql(mix).all() == []
+    conn.exec_driver_sql("UPDATE daily_activity SET low_activity_time = 7200 WHERE day = '2026-10-02'")
+    assert conn.exec_driver_sql(mix).one() == (0, 1, 2, 1, 0)
+
+
+def test_grafana_distance_target_uses_metres_and_steps_have_their_own_axis(dashboard_connection, loaded_dashboards):
+    dashboard = next(d for d in loaded_dashboards if d["uid"] == "oura-activity")
+    panels = {p["id"]: p for p in dashboard["panels"]}
+    for panel_id in (16, 18):
+        assert panels[panel_id]["fieldConfig"]["defaults"]["min"] == 0
+    assert panels[19]["fieldConfig"]["defaults"]["unit"] == "kcal"
+    fields = panels[20]["fieldConfig"]
+    assert fields["defaults"]["unit"] == "lengthm"
+    steps = next(item for item in fields["overrides"] if item["matcher"] == {"id": "byName", "options": "Steps"})
+    options = {entry["id"]: entry["value"] for entry in steps["properties"]}
+    assert options["unit"] == "short"
+    assert options["custom.axisPlacement"] == "right"
+    assert options["custom.drawStyle"] == "bars"
+
+    conn = dashboard_connection
+    conn.exec_driver_sql("CREATE TEMP TABLE daily_activity (LIKE public.daily_activity) ON COMMIT DROP")
+    conn.exec_driver_sql(
+        "INSERT INTO daily_activity (day, steps, equivalent_walking_distance, target_meters) "
+        "VALUES ('2026-10-01', 9481, 7340, 8000), ('2026-10-02', 0, 0, NULL)"
+    )
+    readings = conn.exec_driver_sql(dashboard_sql(loaded_dashboards, "oura-activity", 20)).mappings().all()
+    assert [(row["Steps"], row["Distance"], row["Distance target"]) for row in readings] == [
+        (9481, 7340, 8000),
+        (0, 0, None),
+    ]
+
+
 def test_workout_clock_uses_the_dashboard_timezone(dashboard_connection, loaded_dashboards):
     dashboard_connection.exec_driver_sql("SET LOCAL TIME ZONE 'UTC'")
     dashboard_connection.exec_driver_sql(

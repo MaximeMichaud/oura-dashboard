@@ -121,7 +121,7 @@ with c2:
         fig = line_chart(trend_df, "day", "distance_km", colors=[ORANGE], title="Walking Distance", y_label="km")
         st.plotly_chart(fig, width="stretch")
 
-# -- Row 5: Calories vs Target + Steps vs Target --
+# -- Row 5: Calories vs Target and Steps --
 c1, c2 = st.columns(2)
 
 with c1:
@@ -189,8 +189,10 @@ if not workout_df.empty:
     for field in ("start_datetime", "end_datetime"):
         if field in display_df:
             display_df[field] = local_times(display_df[field], timezone)
-    if "activity" in display_df.columns:
-        display_df["activity"] = display_df["activity"].str.replace("_", " ").str.title()
+    # Keep every workout in both the table and the chart, including an unnamed session.
+    activity = pd.Series(display_df.get("activity"), index=display_df.index, dtype="string")
+    activity = activity.str.replace("_", " ").str.strip().str.title()
+    display_df["activity"] = activity.replace("", "Unknown").fillna("Unknown")
     if "distance" in display_df.columns:
         display_df["distance"] = (display_df["distance"] / 1000).round(1)
         display_df = display_df.rename(columns={"distance": "distance_km"})
@@ -258,10 +260,9 @@ if not workout_df.empty:
                 st.caption("Workout calories are unavailable on days with a missing calorie reading.")
 
     with c2:
-        if "activity" in workout_df.columns:
-            type_counts = workout_df["activity"].str.replace("_", " ").str.title().value_counts()
-            fig = pie_chart(type_counts.index.tolist(), type_counts.values.tolist(), title="Workout Types")
-            st.plotly_chart(fig, width="stretch")
+        type_counts = display_df["activity"].value_counts()
+        fig = pie_chart(type_counts.index.tolist(), type_counts.values.tolist(), title="Workout Types")
+        st.plotly_chart(fig, width="stretch")
 
     with c3:
         if "start_datetime" in workout_df.columns and "end_datetime" in workout_df.columns:

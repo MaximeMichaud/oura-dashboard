@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Count overlapping workout minutes once per Oura day in Grafana. Show local dates across midnight and keep incomplete totals blank. Give steps and walking distance separate axes.
+* Include unnamed workouts in the activity table and type breakdown in both dashboards.
 * Make Home Assistant wait for a successful import before acting on new sleep or readiness readings. [Update the view](docs/home-assistant.md#update-change-the-password-or-restore) to apply the change without rotating the password.
 * Explain how to retry a manual command after an interrupted OAuth refresh. Keep free-form error details out of the importer logs.
 * In Body, review wake times that fall on a different date after travel. Keep the original Oura day and export the instant in your phone’s time zone.

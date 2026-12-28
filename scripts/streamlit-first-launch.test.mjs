@@ -421,7 +421,7 @@ test("an activity block can fall on the local evening before its Oura day", asyn
     file("workout.csv", [
       "day;activity;start_datetime;end_datetime",
       "2026-11-01;running;2026-11-02T04:30:00Z;2026-11-02T05:15:00Z",
-      "2026-11-01;walking;2026-11-02T05:00:00Z;2026-11-02T05:30:00Z",
+      "2026-11-01;;2026-11-02T05:00:00Z;2026-11-02T05:30:00Z",
     ].join("\n")),
   ]);
   await main.getByText("Explore 5-minute activity", { exact: true }).click();
@@ -447,6 +447,12 @@ test("an activity block can fall on the local evening before its Oura day", asyn
   await tables.nth(1).scrollIntoViewIfNeeded();
   await tables.nth(1).getByText("2026-11-01 23:30:00-05:00", { exact: true }).waitFor({ state: "attached" });
   await tables.nth(1).getByText("2026-11-01", { exact: true }).first().waitFor({ state: "attached" });
+  await tables.nth(1).getByText("Unknown", { exact: true }).waitFor({ state: "attached" });
+  const types = main.locator(".js-plotly-plot").filter({ hasText: "Workout Types" });
+  await types.scrollIntoViewIfNeeded();
+  for (const label of ["Running · 1", "Unknown · 1"]) {
+    await types.getByText(label, { exact: true }).waitFor();
+  }
   await main.getByText("Compare with the following night", { exact: true }).click();
   await tables.nth(2).scrollIntoViewIfNeeded();
   await tables.nth(2).getByText("2026-11-02", { exact: true }).waitFor({ state: "attached" });
