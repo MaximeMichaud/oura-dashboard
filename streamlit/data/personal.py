@@ -30,7 +30,9 @@ def night_readings(sleep: pd.DataFrame, variability: pd.DataFrame, start: date, 
     result["sleep_minutes"] = nights.total_sleep.where(nights.total_sleep > 0) / 60
     # A zero deep stage is a measurement if the sleep session itself was recorded.
     deep = nights.deep.where(nights.deep >= 0)
-    result["deep_minutes"] = deep.mask(deep.eq(0) & result.sleep_minutes.isna()) * 60
+    deep = deep.mask(deep.eq(0) & result.sleep_minutes.isna())
+    # Recover the recorded whole seconds from the chart's hours before converting to minutes.
+    result["deep_minutes"] = (deep * 3600).round() / 60
     result["hrv_ms"] = nights.hrv.where(nights.hrv > 0)
     last = result.last_valid_index()
     return result.loc[:last] if last is not None else result.iloc[:0]

@@ -183,6 +183,23 @@ def test_nights_repeat_the_home_page_readings_without_empty_dates():
     assert records[1] == {"day": "2001-10-26", "sleep_minutes": 400, "deep_minutes": 0, "hrv_ms": None}
 
 
+def test_nights_recover_deep_sleep_seconds_before_exporting_minutes():
+    # The providers supply deep sleep in hours. Converting straight to minutes
+    # can turn 31 min into 31.000000000000004 and change the whole CSV column.
+    rows = [
+        (day(24), 25200, Decimal(31) / 60, 38),
+        (day(25), 25200, Decimal(62) / 60, 41),
+    ]
+    whole = rows_of(export(Cursor(*rows), "nights")[0])
+    assert [row["deep_minutes"] for row in whole] == ["31", "62"]
+    rows.append((day(26), 25200, Decimal(1861) / 3600, 42))
+    expected = [31, 62, 1861 / 60]
+    saved = rows_of(export(Cursor(*rows), "nights")[0])
+    assert [float(row["deep_minutes"]) for row in saved] == expected
+    records = strict_json(export(Cursor(*rows), "nights", "json")[0])
+    assert [row["deep_minutes"] for row in records] == expected
+
+
 def test_workouts_keep_every_row_with_local_offsets_and_known_durations():
     rows = [
         (day(24), utc(24, 11), utc(24, 11, 45), "running", "hard", "manual", 312.5, 5012.0, None),

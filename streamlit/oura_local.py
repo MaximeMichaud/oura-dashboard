@@ -85,7 +85,11 @@ def build_parser() -> argparse.ArgumentParser:
                 "--from", dest="start", type=iso_day, action=RangeArgument, help="first Oura day, YYYY-MM-DD"
             )
             cmd.add_argument(
-                "--to", dest="end", type=iso_day, action=RangeArgument, help="last Oura day, inclusive, up to today"
+                "--to",
+                dest="end",
+                type=iso_day,
+                action=RangeArgument,
+                help=f"last Oura day, no later than today (up to {MAX_DAYS} days including both dates)",
             )
             formats = ("csv", "json")
         elif name == "status":

@@ -96,6 +96,7 @@ def test_wrapper_leaves_the_following_dates_for_the_callers_loop(tmp_path, monke
         "export activity --to 2025-03-09",
         "export nights --last 0",
         "export nights --last 367",
+        "export overview --from 2024-01-01 --to 2025-01-01",
         "export nights --last 365 --last=7",
         "export activity --from 2025-01-01 --from 2025-01-02 --to 2025-01-03",
         "export tags --from 2025-01-01 --to 2025-01-03 --to 2025-01-04",
@@ -291,6 +292,23 @@ def test_week_rounds_sleep_once_and_compares_hrv_before_rounding_in_every_format
     html = capsys.readouterr().out
     assert html.count("<strong>7 h 01 min</strong>") == 2 and "No change" in html
     assert variation["text"] in html and "<strong>0.7</strong> ms" in html
+
+
+def test_export_help_explains_the_limit_for_explicit_dates(db, capsys):
+    with pytest.raises(SystemExit) as error:
+        cli.main(["export", "--help"])
+    assert error.value.code == 0
+    help_text = " ".join(capsys.readouterr().out.split())
+    assert "366 days" in help_text.split("--to END")[-1]
+    cli.connect.assert_not_called()
+
+
+def test_export_accepts_an_entire_leap_year_including_both_endpoints(db, monkeypatch, capsys):
+    export = Mock(return_value=("[]\n", 0, False))
+    monkeypatch.setattr("data.local_exports.export_data", export)
+    assert cli.main("export overview --from 2024-01-01 --to 2024-12-31 --json".split()) == 0
+    export.assert_called_once_with(db, "overview", date(2024, 1, 1), date(2024, 12, 31), "America/Toronto", "json")
+    assert capsys.readouterr().out == "[]\n"
 
 
 def test_export_separates_data_progress_and_warnings(db, monkeypatch, capsys):

@@ -406,14 +406,14 @@ test("an activity block can fall on the local evening before its Oura day", asyn
 test("file sessions start on the browser clock and clearing removes their prepared downloads", async (t) => {
   const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
   t.after(() => browser.close());
-  const fileZone = async (timezoneId, query, hrv) => {
+  const fileZone = async (timezoneId, query, hrv, deepSeconds = "") => {
     const page = await browser.newPage({ timezoneId, viewport: { width: 1340, height: 920 } });
     const main = page.getByTestId("stMain");
     const waitForIdle = () => page.locator('[data-testid="stApp"][data-test-script-state="notRunning"]').waitFor();
     await page.goto(baseUrl + "/" + query);
     await main.getByText("Open an Oura export (beta)", { exact: true }).click();
-    const rows = ["day;type;total_sleep_duration;average_hrv;bedtime_start;bedtime_end"];
-    rows.push(`2026-03-29;long_sleep;24600;${hrv};2026-03-28T22:19:00+01:00;2026-03-29T06:45:00+02:00`);
+    const rows = ["day;type;total_sleep_duration;average_hrv;bedtime_start;bedtime_end;deep_sleep_duration"];
+    rows.push(`2026-03-29;long_sleep;24600;${hrv};2026-03-28T22:19:00+01:00;2026-03-29T06:45:00+02:00;${deepSeconds}`);
     await selectFiles(main, [file("sleepmodel.csv", rows.join("\n"))]);
     await main.getByText(/Latest night · Mar 29, 2026/).waitFor();
     await waitForIdle();
@@ -426,7 +426,7 @@ test("file sessions start on the browser clock and clearing removes their prepar
     const csv = await text(await download.createReadStream());
     assert.deepEqual(csv.trimEnd().split("\n"), [
       "day,sleep_minutes,deep_minutes,hrv_ms",
-      `2026-03-29,410,,${hrv}`,
+      `2026-03-29,410,${deepSeconds === "" ? "" : deepSeconds / 60},${hrv}`,
     ]);
     const status = async () => {
       const response = await page.request.get(link);
@@ -445,7 +445,7 @@ test("file sessions start on the browser clock and clearing removes their prepar
     return { zone, clear, status };
   };
 
-  const local = await fileZone("Europe/Paris", "", 49);
+  const local = await fileZone("Europe/Paris", "", 49, 1860);
   const explicit = await fileZone("Asia/Tokyo", "?tz=Pacific%2FAuckland", 54);
   await local.clear();
   assert.deepEqual({ zone: local.zone, download: await local.status() }, { zone: "Europe/Paris", download: 404 });

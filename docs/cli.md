@@ -109,7 +109,13 @@ The files contain health information. A tag name or a workout time can identify 
 | `tags` | Start and end dates and times, tag name and collection. One row per name, including overlapping multi-day entries |
 
 `export` defaults to CSV for the last 30 completed days. Choose `--last N` or a pair of
-`--from` and `--to` dates. An explicit end date can include today and its partial readings.
+`--from` and `--to` dates. **Each export covers up to 366 days**, including both dates.
+An explicit end date can include today and its partial readings.
+
+For a longer history, export one calendar year at a time. When combining daily CSV files,
+keep the header from the first file only. A tag that spans New Year appears in both files,
+so count it only once.
+
 Workouts and tags keep their original dates. Times use the configured time zone with a UTC offset.
 The export includes a tag if its stored dates overlap the selected period. An end date
 added to an older tag can take until the next day's first successful sync to appear.
