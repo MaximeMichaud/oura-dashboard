@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-oHRKmYQbpz+MRe3hM8dIW5Qk53zWAGxlspH7MFn+ONo='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xVyK4HVHKGwb2FXccMJEgUhVLzbgVynDo2D/fBtJ0G8='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare nights, explore HRV correlations and save a CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -849,6 +849,14 @@ dialog .secondary {
   color: var(--sub);
   font-variant-numeric: tabular-nums;
 }
+#sheet-dialog label[for="sheet-format"] {
+  display: block;
+  margin-top: 16px;
+  font-weight: 650;
+}
+#sheet-format {
+  margin-bottom: 4px;
+}
 #sheet-dialog #sheet-summary {
   font-weight: 650;
   margin: 16px 0 2px;
@@ -896,6 +904,7 @@ dialog .secondary {
 }
 #apple-source,
 #apple-second,
+#sheet-format,
 .relation-inputs select {
   display: block;
   width: 100%;
@@ -2475,7 +2484,7 @@ th {
    <div class="table-wrap" tabindex="0"><table><thead></thead><tbody></tbody></table></div>
    <p class="hint" data-fr="Ce CSV privé contient toutes les nuits mesurées de l’année sélectionnée pour la source principale. Les durées sont en minutes.">This private CSV includes every measured night in the selected year from the main source. Durations are in minutes.</p>
    <button class="secondary" id="night-download" data-fr="Enregistrer les nuits en CSV">Save nightly readings CSV</button>
-   <button class="secondary" id="night-sheet" data-fr="Choisir les dates et les colonnes (XLSX)">Choose dates and columns (XLSX)</button>
+   <button class="secondary" id="night-sheet" data-fr="Choisir les dates et les colonnes (XLSX ou CSV)">Choose dates and columns (XLSX or CSV)</button>
   </details>
   <details id="method"><summary data-fr="D’où viennent ces chiffres ?">How are these numbers calculated?</summary>
    <p id="manual-method" hidden data-fr="Les durées sont celles que vous avez saisies, à la date du réveil. Les nuits laissées vides sont exclues des calculs.">Sleep durations come from your entries, dated by wake-up. Blank nights are excluded from calculations.</p>
@@ -2625,12 +2634,12 @@ th {
  <p data-fr="Toutes les nuits du bilan sont incluses. Le fichier n’est pas chiffré. Gardez-le dans un dossier privé.">This includes all nights in the report. The file is not encrypted. Keep it in a private folder.</p>
  <button class="primary" id="save-report"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Télécharger le bilan HTML">Download private HTML</span></button>
  <p class="hint" data-fr="Pour retrouver vos graphiques, ouvrez le fichier dans votre navigateur, même sans connexion.">Open the saved file in your browser to revisit the charts, even offline.</p>
- <button class="secondary" id="save-sheet"><span data-fr="Choisir les dates et les colonnes (XLSX)">Choose dates and columns (XLSX)</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
+ <button class="secondary" id="save-sheet"><span data-fr="Choisir les dates et les colonnes (XLSX ou CSV)">Choose dates and columns (XLSX or CSV)</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
 </dialog>
 <dialog id="sheet-dialog" aria-labelledby="sheet-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <h2 id="sheet-title" tabindex="-1" autofocus data-fr="Exporter vers un tableur">Export a spreadsheet</h2>
- <p id="sheet-intro" data-fr="Une ligne par nuit, avec la date et les mesures choisies. Les valeurs absentes restent vides.">One row per night with the date and your chosen readings. Missing values stay blank.</p>
+ <p id="sheet-intro" data-fr="Une ligne par nuit dont la durée de sommeil est connue. Les mesures absentes restent vides.">One row per night with a known sleep duration. Missing readings stay blank.</p>
  <p id="sheet-primary" class="banner" hidden data-fr="Seules les nuits de la source A sont incluses.">Only nights from source A are included.</p>
  <div id="sheet-period">
   <button class="learn" id="sheet-year"></button>
@@ -2644,8 +2653,16 @@ th {
   <legend data-fr="Mesures">Measures</legend>
   <div id="sheet-columns"></div>
  </fieldset>
+ <label for="sheet-format" data-fr="Format du fichier">File format</label>
+ <select id="sheet-format" autocomplete="off" aria-describedby="sheet-csv sheet-xlsx">
+  <option value="xlsx">XLSX</option>
+  <option value="csv">CSV · 420.5 min</option>
+  <option value="csv-comma">CSV · 420,5 min</option>
+ </select>
+ <p id="sheet-csv" class="hint" hidden></p>
+ <p id="sheet-xlsx" class="hint" hidden></p>
  <p id="sheet-summary" role="status"></p>
- <button class="primary" id="sheet-download" disabled><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Télécharger le XLSX">Download XLSX</span></button>
+ <button class="primary" id="sheet-download" disabled><svg aria-hidden="true"><use href="#save"/></svg><span id="sheet-action" data-fr="Télécharger le XLSX">Download XLSX</span></button>
  <p class="hint" data-fr="Gardez ce fichier privé. Ouvrez-le dans Excel ou LibreOffice Calc. Pour reprendre le bilan ici, enregistrez le HTML.">Keep this file private. Open it in Excel or LibreOffice Calc. Save the HTML to revisit the report here.</p>
 </dialog>
 <dialog id="poster-dialog" aria-labelledby="poster-title">
@@ -3015,8 +3032,10 @@ const OuraRecords = (() => {
     },
     {
       source: "dashboard",
-      required: { day: "day", sleep: "sleep_minutes", deep: "deep_minutes", hrv: "hrv_ms" },
+      required: { day: "day", sleep: "sleep_minutes" },
       optional: {
+        deep: "deep_minutes",
+        hrv: "hrv_ms",
         low: "lowest_hr_bpm",
         provenance: "viewer_source",
         fromClock: "start_hh_mm",
@@ -3163,8 +3182,14 @@ const OuraRecords = (() => {
           }
           if (index >= 0) columns[key] = index;
         }
+        // Selected viewer CSVs can omit either measure. Other dashboard
+        // exports still need both headers to distinguish them from templates.
+        if (format.source === "dashboard" && columns.provenance == null && (columns.deep == null || columns.hrv == null))
+          continue;
         return { format, columns, width: header.length, records, delimiter };
       }
+      if (header.includes("day") && header.includes("viewer_source") && !header.includes("sleep_minutes"))
+        throw new Error("To reopen these nights, export the CSV again and include Time asleep.");
       if (header.includes("date") && header.includes("total sleep duration")) {
         throw new Error(
           "This trends file has no unit for its sleep durations. " +
@@ -3354,37 +3379,47 @@ const OuraRecords = (() => {
     return Number(value.slice(0, 2)) * 60 + Number(value.slice(3));
   }
 
-  // Export the validated primary nights, never dates from the comparison source.
-  // Four decimals of a minute preserve each whole second on reimport.
+  // Omit unchecked readings rather than writing empty columns for them. Keep
+  // the source on every row, even for a single measure from a demo or a watch.
+  const nightlyColumns = {
+    sleep: "sleep_minutes",
+    deep: "deep_minutes",
+    hrv: "hrv_ms",
+    low: "lowest_hr_bpm",
+    bed: "start_hh_mm",
+    wake: "end_hh_mm",
+  };
+
+  function selectionCSV({ source, keys, rows }, decimalComma = false) {
+    const delimiter = decimalComma ? ";" : ",";
+    const pad = (n) => String(Math.floor(n)).padStart(2, "0");
+    const fields = { day: "day", ...nightlyColumns, source: "viewer_source", ...dailyColumns };
+    const columns = Object.keys(fields).filter((key) => key === "day" || key === "source" || keys.includes(key));
+
+    function cell(row, key) {
+      if (key === "source") return source;
+      const value = row[key];
+      if (value == null) return "";
+      if (key === "day") return value;
+      if (key === "bed" || key === "wake") return pad(value / 60) + ":" + pad(value % 60);
+      // Four decimals of a minute preserve each whole second on reimport.
+      const n = key === "sleep" || key === "deep" ? Number((value / 60).toFixed(4)) : value;
+      if (!decimalComma) return String(n);
+      // 47,125 could mean thousands. The fourth digit makes the unit clear.
+      return String(n).replace(/\.\d{3}$/, "$&0").replace(".", ",");
+    }
+
+    const header = columns.map((key) => fields[key]).join(delimiter);
+    const lines = rows.map((row) => columns.map((key) => cell(row, key)).join(delimiter));
+    return [header, ...lines.sort()].join("\n") + "\n";
+  }
+
+  // Keep the original full-year columns even when a measure has no readings.
   function csv(model, year) {
     const source = model.demo ? "demo" : model.apple ? "apple-health" : model.manual ? "manual" : "oura";
-    const minutes = (s) => (s == null ? "" : Number((s / 60).toFixed(4)));
-    const pad = (n) => String(Math.floor(n)).padStart(2, "0");
-    const clock = (m) => (m == null ? "" : pad(m / 60) + ":" + pad(m % 60));
     const rows = model.byYear.get(year);
     const extra = Object.keys(dailyColumns).filter((key) => !model.apple && rows.some((row) => row[key] != null));
-    const header = [
-      "day,sleep_minutes,deep_minutes,hrv_ms,lowest_hr_bpm,start_hh_mm,end_hh_mm,viewer_source",
-      ...extra.map((key) => dailyColumns[key]),
-    ].join(",");
-    const lines = [];
-    for (const row of rows) {
-      const { day, sleep, deep, hrv, low, bed, wake } = row;
-      lines.push(
-        [
-          day,
-          minutes(sleep),
-          minutes(deep),
-          hrv,
-          low,
-          clock(bed),
-          clock(wake),
-          source,
-          ...extra.map((key) => row[key]),
-        ].join(","),
-      );
-    }
-    return [header, ...lines.sort()].join("\n") + "\n";
+    return selectionCSV({ source, rows, keys: [...Object.keys(nightlyColumns), ...extra] });
   }
 
   // The daily files next to the sleep file: dailysleep.csv, dailyreadiness.csv and dailyactivity.csv.
@@ -3557,7 +3592,7 @@ const OuraRecords = (() => {
     return nights;
   }
 
-  return { read, csv, daily, device, deviceTemplate };
+  return { read, csv, selectionCSV, daily, device, deviceTemplate };
 })();
 
 // File access happens only when requested, once per collection. Do not keep the ZIP,
@@ -5513,6 +5548,7 @@ const workbookPicker = ({ el, node, put, download, format }) => {
   const last = el("sheet-last");
   const fields = el("sheet-columns");
   const save = el("sheet-download");
+  const type = el("sheet-format");
   const current = el("sheet-year");
   const all = el("sheet-all");
 
@@ -5525,6 +5561,12 @@ const workbookPicker = ({ el, node, put, download, format }) => {
     }
     current.textContent = "";
     fields.replaceChildren();
+    type.value = "xlsx";
+    type.onchange = null;
+    el("sheet-csv").hidden = true;
+    put("sheet-csv", "");
+    put("sheet-xlsx", "");
+    el("sheet-xlsx").hidden = true;
     put("sheet-summary", "");
     save.disabled = true;
     fields.onchange = first.oninput = last.oninput = current.onclick = all.onclick = save.onclick = null;
@@ -5564,7 +5606,34 @@ const workbookPicker = ({ el, node, put, download, format }) => {
         count.setAttribute("aria-label", fmt.nights(n));
         box.disabled = !n;
       }
-      const columns = plan.keys.length + 1;
+      const csv = type.value !== "xlsx";
+      const columns = plan.keys.length + (csv ? 2 : 1);
+      const duration = plan.keys.some((key) => key === "sleep" || key === "deep");
+      const clock = plan.keys.some((key) => key === "bed" || key === "wake");
+      el("sheet-csv").hidden = !csv;
+      el("sheet-xlsx").hidden = csv || !(duration || clock);
+      const midnight = clock ? t(
+        " A spreadsheet average of 23:50 and 00:10 gives noon. Use the viewer for typical times.",
+        " Dans un tableur, la moyenne de 23 h 50 et 0 h 10 donne midi. Consultez les heures habituelles dans le bilan.",
+      ) : "";
+      put("sheet-xlsx", csv ? "" : (duration ? t(
+        "Sleep durations use h:mm:ss.",
+        "Les durées de sommeil sont au format h:mm:ss.",
+      ) : "") + midnight);
+      if (csv) {
+        const separator = type.value === "csv-comma"
+          ? t("Semicolon between columns.", "Colonnes séparées par un point-virgule.")
+          : t("Comma between columns.", "Colonnes séparées par une virgule.");
+        const reopen = plan.keys.includes("sleep") ? "" : t(
+          " Include Time asleep to reopen this CSV here.",
+          " Cochez « Sommeil » pour rouvrir ce CSV ici.",
+        );
+        put("sheet-csv", separator + t(
+          " Durations in minutes. Includes the source type.",
+          " Durées en minutes. Le type de source est inclus.",
+        ) + reopen + midnight);
+      } else put("sheet-csv", "");
+      put("sheet-action", csv ? t("Download CSV", "Télécharger le CSV") : t("Download XLSX", "Télécharger le XLSX"));
       const message = !valid
         ? t("Enter two valid dates.", "Indiquez deux dates valides.")
         : a > b
@@ -5591,7 +5660,7 @@ const workbookPicker = ({ el, node, put, download, format }) => {
       box.max = "2100-12-31";
       box.oninput = update;
     }
-    fields.onchange = update;
+    fields.onchange = type.onchange = update;
     el("sheet-primary").hidden = !twoSources;
     all.hidden = model.years.length === 1;
     current.textContent = all.hidden ? t("Reset dates", "Rétablir les dates") : String(year);
@@ -5601,12 +5670,15 @@ const workbookPicker = ({ el, node, put, download, format }) => {
       const plan = update();
       if (save.disabled) return;
       try {
-        const file = NightWorkbook.file(plan, fmt, OuraArchive);
+        const xlsx = type.value === "xlsx";
+        const file = xlsx
+          ? NightWorkbook.file(plan, fmt, OuraArchive)
+          : new Blob([OuraRecords.selectionCSV(plan, type.value === "csv-comma")], { type: "text/csv;charset=utf-8" });
         const name = plan.source === "demo" ? "oura-demo" : plan.source;
-        download(file, name + "-nights-" + first.value + "-" + last.value + ".xlsx");
+        download(file, name + "-nights-" + first.value + "-" + last.value + (xlsx ? ".xlsx" : ".csv"));
         dialog.close();
       } catch {
-        put("sheet-summary", t("Try a shorter period or use the CSV.", "Essayez une période plus courte ou le CSV."));
+        put("sheet-summary", t("Try a shorter period or another format.", "Essayez une période plus courte ou un autre format."));
       }
     };
     range(visible);
@@ -6977,6 +7049,10 @@ const yearFileMessage = (message, french, selection = "") => {
       "This is a comparison template",
       "Ce modèle sert à comparer deux appareils. Ouvrez d’abord votre export Oura, puis choisissez « Comparer avec un autre appareil » et « Ouvrir le CSV rempli ».",
     ],
+    [
+      "To reopen these nights",
+      "Pour rouvrir ces nuits, exportez à nouveau le CSV en cochant « Sommeil ».",
+    ],
     ["This file is empty", "Le fichier est vide."],
     ["This file is not UTF-8", "Ouvrez le CSV d’origine en UTF-8, sans le réenregistrer dans un tableur."],
     [
@@ -7833,6 +7909,14 @@ async function loadFiles(files) {
     return;
   }
   const file = group ? group.sleep : files[0];
+  if (/\.xlsx$/i.test(file.name)) return alertUser(t(
+    "Open the XLSX in Excel or LibreOffice Calc. To read nights here, choose your original export or a CSV with time asleep.",
+    "Ouvrez le XLSX dans Excel ou LibreOffice Calc. Ici, choisissez votre export d’origine ou un CSV avec la durée du sommeil.",
+  ));
+  if (/\.html?$/i.test(file.name)) return alertUser(t(
+    "Open your saved HTML report directly in your browser. It already includes the viewer.",
+    "Ouvrez votre bilan HTML directement dans votre navigateur. Il contient déjà le lecteur.",
+  ));
   if (/\.xml$/i.test(file.name)) return offerHealth(file);
   busy = true;
   alertUser("");
