@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Read quoted decimal commas and AM/PM times after a spreadsheet saves the CSV. Keep **Open my export** in view when the browser is zoomed in.
+
 * Reopening **Your sleep year** in Streamlit resets the file to the year and options shown. A collapsed panel could previously keep an extra year or daily scores in a private download from CSVs.
 
 * Keep readings such as `47,125` ms and `12 345` steps when reopening a viewer CSV after a spreadsheet edit. Count unreadable cells by measurement and flag ambiguous sleep durations.

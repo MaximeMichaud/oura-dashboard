@@ -70,9 +70,16 @@ for (const [lang, folder] of Object.entries(links)) {
         await page.setViewportSize({ width, height: 760 });
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       }
+      // A 1366 by 768 laptop at 200% zoom has only 384 CSS pixels of height.
+      await page.setViewportSize({ width: 683, height: 384 });
       await page.click("#convert");
       assert.equal(page.url(), new URL("index.html?lang=" + lang + "#spreadsheet", root).href);
       await page.waitForSelector("#start-sheet");
+      const button = page.locator("#choose");
+      assert.ok(await button.evaluate((el) => {
+        const rect = el.getBoundingClientRect();
+        return document.activeElement === el && rect.top >= 0 && rect.bottom <= innerHeight;
+      }), "the focused button must be fully visible");
       assert.equal(await page.locator("html").getAttribute("lang"), lang);
       assert.ok(await page.isHidden("#results"));
       assert.equal(await page.locator("#picker").evaluate((picker) => picker.files.length), 0);

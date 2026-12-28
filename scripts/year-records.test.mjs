@@ -171,6 +171,18 @@ test("viewer durations never turn thousands into one minute", async () => {
   for (let n = 1; n <= 86400; n++) assert.doesNotMatch(String(Number((n / 60).toFixed(4))), /\.\d{3}$/);
 });
 
+test("Calc can write AM and PM when importing decimal points as English (US)", async () => {
+  const header = "day,sleep_minutes,start_hh_mm,end_hh_mm,viewer_source\n";
+  const { nights } = await read(
+    header, '2026-12-31,"420,5",11:25:00 PM,07:05:00 AM,oura\n',
+    "2027-01-01,440,12:00 AM,12:00 PM,oura\n",
+    "2027-01-02,435,1:00 pm,8:05\u202fPM,oura\n",
+  );
+  assert.deepEqual(nights.map((n) => [n.bed, n.wake]), [[1405, 425], [0, 720], [780, 1205]]);
+  for (const invalid of ["0:00 PM", "13:00 PM", "7:22:01 AM", "11:77 AM", "12:45 XM"])
+    await assert.rejects(read(header, "2027-01-01,435,," + invalid + ",oura\n"), /HH:MM/);
+});
+
 test("a spreadsheet cannot silently combine different sources or redefine a clock", async () => {
   const header = "day,sleep_minutes,deep_minutes,hrv_ms,start_hh_mm,viewer_source\n";
   const valid = header + "2024-01-01,420,,,23:19,oura\n";
@@ -431,6 +443,22 @@ test("the extra columns of the home page are recognized or ignored by name", asy
     nights: [night({ day: "2026-01-01", deep: 3600, hrv: 45 })],
     skipped: 0,
   });
+});
+
+test("a comma-delimited file saved by a French spreadsheet keeps its quoted decimal readings", async () => {
+  const saved = await read(
+    "day,sleep_minutes,deep_minutes,hrv_ms,lowest_hr_bpm,viewer_source\r\n",
+    '2026-12-31,"420,5","73,25","47,125","45,5",oura\r\n',
+    '2027-01-01,"421,0167","0,0","42,25",48,oura\r\n',
+    '2027-01-02,"1,200",20,45,44,oura\r\n',
+    "2027-01-03,420,5,20,45,44,oura\r\n",
+  );
+  assert.equal(saved.skipped, 2);
+  assert.deepEqual(saved.nights, [
+    night({ day: "2026-12-31", sleep: 25230, deep: 4395, hrv: 47.125, low: 45.5 }),
+    night({ day: "2027-01-01", sleep: 25261, deep: 0, hrv: 42.25, low: 48 }),
+  ]);
+  assert.equal(saved.unread, undefined);
 });
 
 test("a spreadsheet's decimal comma is read only when it cannot mean thousands", async () => {

@@ -398,8 +398,9 @@ scores and steps. It lists the number of unused values per measurement on retain
 Cells that were already blank do not count toward that warning.
 
 For the most reliable results, reopen the original download before a spreadsheet resaves it.
-The viewer accepts times like `7:05` or `07:05:00` and steps like `12 345`. For durations,
-enter `1200` minutes without grouping digits. Both `1,200` and `1.200` are ambiguous. An
+The viewer accepts times like `7:05`, `07:05:00` or `11:25:00 PM` and steps like `12 345`.
+If your spreadsheet uses commas for both decimals and columns, keep the quotes around
+values such as `"420,5"`. Enter `1200` minutes without grouping digits. Both `1,200` and `1.200` are ambiguous. An
 unreadable time asleep counts as a skipped row and leaves out the whole night.
 
 If a sleep duration looks unusually short, check the units. For example, 7 h 12 is

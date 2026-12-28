@@ -1067,7 +1067,9 @@ function showGuide() {
   if (sheetFirst !== convert) {
     showStart(convert);
     window.scrollTo(0, 0);
-    el("choose").focus({ preventScroll: true });
+    const button = el("choose");
+    button.focus({ preventScroll: true });
+    button.scrollIntoView({ block: "nearest" });
   }
   if (location.hash === "#apple-health") offerHealth(null);
   if (location.hash === "#enter-nights") enterNights(null);

@@ -119,8 +119,8 @@ ${css}</style>
    </details>
    <details><summary>${t("Why is everything in one column?", "Pourquoi tout se retrouve-t-il dans une seule colonne ?")}</summary>
     <p>${t(
-      "Open the XLSX instead, or import the CSV as UTF-8 text. For <b>420,5 min</b> choose a semicolon between columns. For <b>420.5 min</b> choose a comma.",
-      "Ouvrez le fichier XLSX ou importez le CSV en texte UTF-8. Pour <b>420,5 min</b>, séparez les colonnes par un point-virgule. Pour <b>420.5 min</b>, choisissez la virgule.",
+      "Open the XLSX or import the CSV as UTF-8 text. For <b>420,5 min</b>, separate columns with a semicolon and choose a language that uses a decimal comma, such as French. For <b>420.5 min</b>, choose a comma and English (US). Check that durations are numbers before averaging them.",
+      "Ouvrez le fichier XLSX ou importez le CSV en texte UTF-8. Pour <b>420,5 min</b>, choisissez le point-virgule entre les colonnes et le français comme langue d’import. Pour <b>420.5 min</b>, choisissez la virgule et Anglais (États-Unis). Vérifiez que les durées sont des nombres avant de calculer une moyenne.",
     )}</p></details>
    <details><summary>${t("Which night gets which measurements?", "Quelles mesures vont avec quelle nuit ?")}</summary>
     <p>${t(

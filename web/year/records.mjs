@@ -272,7 +272,9 @@ export const OuraRecords = (() => {
   }
 
   function measure(row, source, delimiter) {
-    const amount = (value) => number(value, delimiter);
+    // A comma inside a value from a comma-separated file survived split()
+    // because it was quoted. Calc writes minutes and readings this way.
+    const amount = (value) => number(value, source === "dashboard" || delimiter !== ",");
     // Oura writes whole seconds. A fraction there would be another unit or a thousands separator.
     const seconds = (value) => {
       // Whole seconds round to 0, 1, 2 or 4 places in our CSV. A third place
@@ -324,12 +326,11 @@ export const OuraRecords = (() => {
     };
   }
 
-  // Digits with a decimal point. Regional spreadsheets write a decimal comma next to another separator.
-  // Exactly three digits after a comma could also be thousands, so that form is refused.
-  function number(value, delimiter) {
+  // Three digits after a comma could also mean thousands.
+  function number(value, decimalComma) {
     if (value === null || value === undefined) return null;
     if (/^\d{1,15}(?:\.\d+)?$/.test(value)) return Number(value);
-    if (delimiter !== "," && /^\d{1,15},(?:\d{1,2}|\d{4,})$/.test(value)) return Number(value.replace(",", "."));
+    if (decimalComma && /^\d{1,15},(?:\d{1,2}|\d{4,})$/.test(value)) return Number(value.replace(",", "."));
     return null;
   }
 
@@ -407,6 +408,11 @@ export const OuraRecords = (() => {
 
   function parseClock(value) {
     if (!value) return null;
+    const ampm = /^(0?[1-9]|1[0-2]):([0-5]\d)(?::00)?[ \u00a0\u202f]+(am|pm)$/i.exec(value);
+    if (ampm) {
+      const hour = Number(ampm[1]) % 12 + (ampm[3].toLowerCase() === "pm" ? 12 : 0);
+      return hour * 60 + Number(ampm[2]);
+    }
     const match = /^([01]?\d|2[0-3]):([0-5]\d)(?::00)?$/.exec(value);
     if (!match) throw new Error("Use HH:MM for clock times, for example 07:05. Reopen the original CSV if a spreadsheet changed them.");
     return Number(match[1]) * 60 + Number(match[2]);
@@ -541,7 +547,7 @@ export const OuraRecords = (() => {
 
   // Three digits after a separator could be thousands: 12.000 must not become 12 steps.
   function whole(text, delimiter) {
-    const n = number(text, delimiter);
+    const n = number(text, delimiter !== ",");
     return Number.isInteger(n) && !/[.,]\d{3}$/.test(text) ? n : NaN;
   }
 

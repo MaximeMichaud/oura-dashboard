@@ -236,6 +236,9 @@ footer svg {
 :lang(fr) .intro h1 {
   font-size: min(6.8vw, 6.6rem);
 }
+#choose {
+  scroll-margin-block: 12px;
+}
 #start-sheet a {
   display: inline-flex;
   align-items: center;

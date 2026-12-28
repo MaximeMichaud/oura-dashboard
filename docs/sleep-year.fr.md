@@ -384,7 +384,9 @@ les pas. Il signale le nombre de valeurs écartées par mesure. Une case déjà 
 pas dans cet avertissement.
 
 Rouvrez de préférence le CSV téléchargé avant toute modification dans un tableur. Le lecteur
-accepte par exemple `7:05`, `07:05:00` et `12 345` pas. Pour une durée, écrivez `1200` minutes
+accepte par exemple `7:05`, `07:05:00`, `11:25:00 PM` et `12 345` pas. Si le tableur emploie la
+virgule entre les colonnes et pour les décimales, gardez les guillemets autour des valeurs
+comme `"420,5"`. Pour une durée, écrivez `1200` minutes
 sans séparateur de milliers. Une durée comme `1,200` ou `1.200` est ambiguë. Si la durée
 de sommeil est illisible, la nuit entière est écartée et comptée dans les lignes inutilisables.
 Les [formats acceptés](sleep-year.md#other-formats-and-troubleshooting) incluent aussi le CSV des nuits du
