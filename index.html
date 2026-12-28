@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jEmGoz2Jc/TIAX9LzEFkEq9cThM8jA560J2w9trxDvM='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TKItzmmXeHbl1drfZMw5BIpg6mNtForw+Ij3izoftTo='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -2745,6 +2745,7 @@ SOFTWARE.
     <h2 data-fr="Ma montre et ma bague sont-elles d’accord ?">Do my watch and ring agree?</h2>
     <p data-fr="Comparez votre Apple Watch et votre bague Oura sur les mêmes nuits. Un seul export Santé peut suffire pour comparer le sommeil total, profond ou paradoxal.">Compare your Apple Watch and Oura Ring on the same nights. One Apple Health export can show the differences in total, deep and REM sleep.</p>
     <button class="learn" id="compare-help"><span data-fr="Où trouver ces nuits">Find these nights in Apple Health</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
+    <a class="learn" id="watch-guide" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-vs-apple-watch/"><span data-fr="Comparer une nuit sans fichier">Compare one night without a file</span><svg aria-hidden="true"><use href="#external"/></svg></a>
    </section>
    <section>
     <h2 data-fr="Est-ce que je dors plus quand je me lève plus tard ?">Do I sleep longer when I wake up later?</h2>
@@ -8188,6 +8189,7 @@ function translate() {
   fmt = YearFormat(fr, model?.apple);
   document.documentElement.lang = fr ? "fr" : "en";
   showStart(startMode);
+  el("watch-guide").href = "https://maximemichaud.github.io/oura-dashboard/" + t("oura-vs-apple-watch/", "fr/oura-et-apple-watch/");
   el("seconds-guide").href = "https://maximemichaud.github.io/oura-dashboard/" + t("oura-export/", "fr/export-oura/");
   for (const [entry, english] of strings) entry.textContent = t(english, entry.dataset.fr);
   for (const [entry, label] of originalLabels)
