@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cF5gASnbyO1oY0pOBDYv4jojrszFXWu4JruBIth/bLk='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-EMWWMPp8Isao8F8uVNOj7V7NpXHQFU8jQPVaNlvg/6U='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -4109,7 +4109,7 @@ const AppleSleepXml = (() => {
     let text = "";
     let started = false;
     let stopped = null;
-    let sources = new Map();
+    let bySource = new Map();
     let samples = 0;
     let skipped = 0;
     // The sleep record that is still open, with the metadata read so far.
@@ -4203,23 +4203,32 @@ const AppleSleepXml = (() => {
       const name = value("sourceName");
       const start = instant(value("startDate"));
       const end = instant(value("endDate"));
-      if (!type || !stage || !name?.trim() || !start || !end || end.at < start.at) {
+      if (!type || !name?.trim() || !start) {
         skipped += 1;
         return null;
       }
-      let list = sources.get(name);
-      if (!list) {
-        if (sources.size === MAX_SOURCES || name.length > MAX_NAME) fail("LIMIT");
-        list = [];
-        sources.set(copy(name), list);
+      let bucket = bySource.get(name);
+      if (!bucket) {
+        if (bySource.size === MAX_SOURCES || name.length > MAX_NAME) fail("LIMIT");
+        bucket = { samples: [], rejected: [] };
+        bySource.set(copy(name), bucket);
       }
       samples += 1;
       if (samples > MAX_SAMPLES) fail("LIMIT");
-      const sample = { start: start.at, end: end.at, offsetStart: start.offset, offsetEnd: end.offset, stage };
+      // A missing stage can explain a shorter rewrite. Keep its start and write
+      // identity separately so it never contributes sleep or counts twice.
+      const valid = stage && end && end.at >= start.at;
+      const sample = valid
+        ? { start: start.at, end: end.at, offsetStart: start.offset, offsetEnd: end.offset, stage }
+        : { start: start.at };
       // These are only present when the file gives them: created, zoned and version.
       const created = instant(value("creationDate"));
       if (created) sample.created = created.at;
-      list.push(sample);
+      if (valid) bucket.samples.push(sample);
+      else {
+        skipped++;
+        bucket.rejected.push(sample);
+      }
       return sample;
     }
 
@@ -4233,10 +4242,11 @@ const AppleSleepXml = (() => {
     function closeRecord() {
       const { sample, zone, version } = current;
       current = null;
+      if (version && VERSION.test(version) && Number.isSafeInteger(Number(version))) sample.version = Number(version);
+      if (!sample.stage) return;
       const offsetStart = zone ? zoneOffset(zone, sample.start) : null;
       const offsetEnd = zone ? zoneOffset(zone, sample.end) : null;
       if (offsetStart !== null && offsetEnd !== null) Object.assign(sample, { offsetStart, offsetEnd, zoned: true });
-      if (version && VERSION.test(version) && Number.isSafeInteger(Number(version))) sample.version = Number(version);
     }
 
     // The UTC offset of a zone at this instant, or null when the name is not one.
@@ -4267,7 +4277,7 @@ const AppleSleepXml = (() => {
           return work(chunk);
         } catch (error) {
           stopped = error;
-          sources = null;
+          bySource = null;
           current = null;
           zones.clear();
           text = "";
@@ -4295,11 +4305,16 @@ const AppleSleepXml = (() => {
           fail("FORMAT");
         }
         if (!started || path.length > 0 || text !== "") fail("FORMAT");
-        const result = { sources, skipped };
-        sources = null;
+        const sources = new Map();
+        const rejected = new Map();
+        for (const [name, bucket] of bySource) {
+          if (bucket.samples.length) sources.set(name, bucket.samples);
+          if (bucket.rejected.length) rejected.set(name, bucket.rejected);
+        }
+        bySource = null;
         zones.clear();
         stopped = new Error("This reader has already finished.");
-        return result;
+        return { sources, skipped, rejected };
       }),
     };
   }
@@ -4341,6 +4356,7 @@ const AppleWrites = (() => {
     const latest = batches.get(Math.max(...batches.keys()));
     const first = latest[0].start,
       last = latest.at(-1).end;
+    let trimsStart = false, trimsEnd = false;
     for (const rows of batches.values()) {
       const stages = new Set(rows.map((s) => s.stage).filter((s) => s !== "awake"));
       if (stages.size < 2 || stages.has("asleep")) return null;
@@ -4349,10 +4365,16 @@ const AppleWrites = (() => {
       const shared = Math.min(end, last) - Math.max(start, first);
       if (end - start > DAY || Math.abs(start - first) > EDGE || end - last > EDGE) return null;
       if (shared * 2 < end - start) return null;
+      if (start < first) trimsStart = true;
+      if (last < end) trimsEnd = true;
     }
-    // A skipped stage starting in time that this write would cut away could
-    // be its missing first or last stage. A skipped row inside it cuts nothing.
-    if (skipped.some((s) => s[key] === latest[0][key] && (s.start < first || s.start >= last))) return null;
+    // Only a missing edge that would remove recorded time matters. Ignore a
+    // clearly older write. One save can span consecutive creation seconds.
+    const cutoff = latest[0][key] - (key === "created" ? 1 : 0);
+    for (const record of skipped) {
+      if (record[key] != null && record[key] < cutoff) continue;
+      if ((trimsStart && record.start < first) || (trimsEnd && record.start >= last)) return null;
+    }
     return latest;
   }
 
@@ -4365,9 +4387,11 @@ const AppleWrites = (() => {
       let end = sorted[i].end;
       const first = i++;
       while (i < sorted.length && sorted[i].start <= end) end = Math.max(end, sorted[i++].end);
-      while (at < skipped.length && skipped[at].start < start) at++;
+      // A missing first stage may start a little earlier than the old night.
+      // Consume each rejected start once, even across many short stretches.
+      while (at < skipped.length && skipped[at].start < start - EDGE) at++;
       const from = at;
-      while (at < skipped.length && skipped[at].start < end) at++;
+      while (at < skipped.length && skipped[at].start <= end) at++;
       yield { group: sorted.slice(first, i), rejected: skipped.slice(from, at) };
     }
   }
@@ -4484,7 +4508,7 @@ const AppleWrites = (() => {
     return split;
   }
 
-  function select(name, samples) {
+  function select(name, samples, rejected = []) {
     if (!isRing(name) || !samples.some((s) => s.version != null || s.created != null))
       return { rows: samples, revisions: 0 };
     // Keep unusable records for AppleNights' skipped count. They must not join
@@ -4496,11 +4520,13 @@ const AppleWrites = (() => {
       else skipped.push(sample);
     }
     sorted.sort((a, b) => a.start - b.start || a.end - b.end);
-    skipped.sort((a, b) => a.start - b.start);
     const rows = [...skipped];
+    for (const record of rejected) skipped.push(record);
+    skipped.sort((a, b) => a.start - b.start);
     let revisions = 0;
-    for (const { group, rejected } of stretches(sorted, skipped)) {
-      const updated = replacement(group, rejected);
+    for (const stretch of stretches(sorted, skipped)) {
+      const { group } = stretch;
+      const updated = replacement(group, stretch.rejected);
       if (updated) {
         revisions++;
         for (const record of updated) rows.push({ ...record, write: "revised" });
@@ -4590,6 +4616,7 @@ const AppleNights = (() => {
     const overlapDays = days(OVERLAP);
     const result = { nights, skipped, overlaps: overlapDays.length, extra };
     if (!withFlags) return result;
+    if (periods.some((period) => period.end - period.start > DAY)) result.overlong = true;
     return { ...result, overlapDays, uncertainDays: days(UNCERTAIN), revisedDays: days(REVISED) };
   }
 
@@ -4715,6 +4742,11 @@ const AppleImport = (() => {
         "This export is too large. The XML limit is 3 GiB and two million sleep records. Try your Oura sleep CSV instead.",
         "Cet export est trop volumineux. Le XML est limité à 3 Gio et à deux millions de relevés de sommeil. Essayez le CSV de sommeil Oura.",
       );
+    if (code === "OVERLONG")
+      return t(
+        "The sleep records joined into a period longer than 24 hours. Check the source in Health or try your Oura export.",
+        "Les relevés de sommeil forment une période de plus de 24 heures. Vérifiez la source dans Santé ou essayez l’export Oura.",
+      );
     if (code === "UNUSABLE")
       return t(
         "Sleep records were found, but none yielded a usable night. Try a different source or your Oura export.",
@@ -4824,8 +4856,9 @@ const AppleImport = (() => {
       try {
         const report = collect(Number(source.value), !comparing);
         const other = !comparing && second.value ? collect(Number(second.value), false) : null;
-        if (!report.nights.length || (other && !other.nights.length)) {
-          screen("choose", errorText("UNUSABLE", t));
+        const empty = [report, other].find((source) => source && !source.nights.length);
+        if (empty) {
+          screen("choose", errorText(empty.overlong ? "OVERLONG" : "UNUSABLE", t));
           return;
         }
         const addToReport = comparing;
@@ -4867,6 +4900,7 @@ const AppleImport = (() => {
         skipped = records.skipped;
         options = [...records.sources]
           .filter(([, rows]) => rows.some((r) => r.stage !== "awake"))
+          .map(([name, rows]) => [name, rows, records.rejected.get(name)])
           .sort(([a], [b]) => Number(AppleWrites.isRing(b)) - Number(AppleWrites.isRing(a)) || a.localeCompare(b));
         if (!options.length) {
           screen("info", errorText(skipped ? "UNUSABLE" : "EMPTY", t));
@@ -5047,6 +5081,7 @@ const OuraYear = (() => {
         data.source === "apple-health"
           ? {
               overlaps: count(data.overlaps),
+              ...(data.overlong === true ? { overlong: true } : {}),
               extra: count(data.extra),
               zoned: data.zoned === true,
               revisions: count(data.revisions),
@@ -6830,9 +6865,12 @@ const SourceView = ({ el, put, node, t, download, choose }) => {
   function add(report) {
     if (!current || current.demo) return;
     resetInput();
-    const { zoned, revisions, overlaps, overlapDays, revisedDays, uncertainDays, device } = report;
+    const { zoned, revisions, overlaps, overlong, overlapDays, revisedDays, uncertainDays, device } = report;
     const nights = report.nights.map(({ day, sleep }) => ({ day, sleep }));
-    second = { zoned, revisions, overlaps, overlapDays, revisedDays, uncertainDays, device, nights, ...sharedDates(current, nights) };
+    second = {
+      zoned, revisions, overlaps, overlong, overlapDays, revisedDays, uncertainDays, device, nights,
+      ...sharedDates(current, nights),
+    };
     update(current, year, fmt);
     show();
     paint();
@@ -7255,6 +7293,13 @@ const healthQuality = (meta, t) => {
       "Ce CSV conserve les heures estimées. Ouvrez l’export Santé d’origine pour vérifier les fuseaux et les chevauchements.",
     );
   const notes = [];
+  if (meta.overlong)
+    notes.push(
+      t(
+        "We skipped sleep periods longer than 24 hours. A single long record can join two nights. Check the original dates in Health.",
+        "Les périodes de plus de 24 heures sont écartées. Un seul relevé trop long peut réunir deux nuits. Vérifiez les dates dans Santé.",
+      ),
+    );
   if (meta.uncertainDays?.length)
     notes.push(
       t(
@@ -8020,8 +8065,12 @@ function render(focusMetric = false, savedRelation = null) {
     ));
   }
   el("skipped").hidden = !model.skipped;
-  if (model.skipped)
-    put("skipped", t("Rows that could not be used", "Lignes inutilisables") + " · " + model.skipped);
+  if (model.skipped) {
+    const label = model.apple?.overlong
+      ? t("Records or periods skipped", "Relevés ou périodes écartés")
+      : t("Rows that could not be used", "Lignes inutilisables");
+    put("skipped", label + " · " + model.skipped);
+  }
   put("min", fmt.value(key, min));
   put("max", fmt.value(key, max));
   el("date").min = year + "-01-01";
