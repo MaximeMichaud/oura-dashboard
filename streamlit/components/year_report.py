@@ -2,10 +2,36 @@
 
 from __future__ import annotations
 
+from uuid import uuid4
+
 from data.year_report import YearNotes, YearPageError, daily_coverage, load_year, recorded_years, render_year
 
 import streamlit as st
 from components.sidebar import _today_in_timezone
+
+# Send the selected report as data over this session's WebSocket. A Streamlit
+# media URL can be prefetched, cached and clicked after the options have changed.
+_send_file = st.components.v2.component(
+    "sleep_year_file",
+    js="""
+    export default function({data, parentElement}) {
+        if (parentElement.querySelector("a")) return;
+        const link = document.createElement("a");
+        link.hidden = true;
+        link.download = data.name;
+        const url = URL.createObjectURL(new Blob([data.report], {type: "text/html;charset=utf-8"}));
+        link.href = url;
+        parentElement.appendChild(link);
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    """,
+)
+
+
+def _save_button(label: str, *, data: str, file_name: str) -> None:
+    if st.button(label, key="sleep_year_save", icon=":material/download:"):
+        _send_file(data={"report": data, "name": file_name}, key=f"sleep_year_file_{uuid4().hex}")
 
 
 def show_sleep_year(provider, timezone: str) -> None:
@@ -68,13 +94,10 @@ def _download(year: int, nights: list[dict], previous: int, *, so_far: bool, dai
     st.markdown(f"**{count}** · {included}Naps are not included.")
     if daily:
         st.caption(f"Nights with daily values · {daily_coverage(nights)}")
-    st.download_button(
+    _save_button(
         f"Download {'demo' if demo else 'your'} sleep year{plural}",
         data=render_year(nights, demo=demo, notes=notes),
         file_name=f"{'oura-demo' if demo else 'oura'}-sleep-year-{period}.html",
-        mime="text/html",
-        icon=":material/download:",
-        on_click="ignore",
     )
     st.caption(
         f"Synthetic data{scope}. The file is marked as a demo."

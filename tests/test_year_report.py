@@ -15,6 +15,7 @@ from unittest.mock import MagicMock, Mock
 import oura_local as cli
 import pandas as pd
 import pytest
+from components import year_report
 from data.api_provider import ApiProvider
 from data.demo_provider import DemoProvider
 from data.oura_files import ExportProvider
@@ -701,17 +702,16 @@ def test_terminal_module_never_loads_streamlit():
 def home(monkeypatch):
     """Open the home page on its default 30 days and capture the sleep year download."""
     monkeypatch.setattr("requests.Session.send", Mock(side_effect=AssertionError("unexpected network request")))
-    original = st.download_button
+    original = year_report._save_button
 
     def start(provider, mode, *, opened=True):
         downloads = []
 
         def button(label, **options):
-            if "sleep year" in label:
-                downloads.append((label, options))
+            downloads.append((label, options))
             return original(label, **options)
 
-        monkeypatch.setattr("streamlit.download_button", button)
+        monkeypatch.setattr(year_report, "_save_button", button)
         provider.sync_status = pd.DataFrame  # Only read by the import status above the nights.
         app = AppTest.from_file(str(STREAMLIT / "app.py"), default_timeout=20)
         app.session_state["provider"], app.session_state["provider_mode"] = provider, mode
@@ -757,11 +757,33 @@ def test_download_always_names_its_source(home, mode, source, label, prefix, not
     ((shown, options),) = downloads
     assert shown == label
     assert options["file_name"] == f"{prefix}-sleep-year-{year}.html"
-    assert options["mime"] == "text/html" and options["on_click"] == "ignore"
     payload = _payload(options["data"])
     assert payload["source"] == source
     assert payload["nights"] == load_year(provider, year, date.today() + timedelta(days=1), ZONE)
     assert note in _section(app).caption[-1].value
+
+
+def test_only_clicking_save_sends_a_report_and_uses_the_submitted_options(home, monkeypatch):
+    send = Mock()
+    monkeypatch.setattr(year_report, "_send_file", send)
+    app, _ = home(_export(*NIGHTS, *OTHERS), "export")
+    app.toggle(key="sleep_year_previous").set_value(True).run()
+    app.toggle(key="sleep_year_daily").set_value(True).run()
+    send.assert_not_called()
+
+    # The last two changes and the save can arrive in the same Streamlit run.
+    app.toggle(key="sleep_year_previous").set_value(False)
+    app.toggle(key="sleep_year_daily").set_value(False)
+    app.button(key="sleep_year_save").click().run()
+    assert not app.exception
+    send.assert_called_once()
+    sent = send.call_args.kwargs["data"]
+    assert sent["name"] == "oura-sleep-year-2025.html"
+    nights = _payload(sent["report"])["nights"]
+    assert [n["day"] for n in nights] == ["2025-01-01"]
+    assert all(set(night) == set(FIELDS) for night in nights)
+    app.run()
+    send.assert_called_once()
 
 
 def test_whole_years_are_available_from_files_whatever_the_time_range(home):

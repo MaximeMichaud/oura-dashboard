@@ -383,7 +383,10 @@ The bar shows totals for that date. For the order of stages during the night, us
 On the Streamlit home page, expand **Your sleep year**, choose a year and optionally
 **Include previous year**. Turn on **Include scores and previous-day steps** for daily readings.
 Closing the panel resets both options and the year. Check the years and night counts
-above the download button before you save the file.
+above the download button before you save the file. Streamlit sends the selected report to
+your browser when you click **Download**. If your browser blocks it, allow downloads for
+your dashboard and click again. **Clear files** cannot delete copies you saved.
+
 With files or PostgreSQL, the newest year with a measured main sleep comes first.
 A January night with HRV but no sleep duration is still available in **Sleep**.
 A live connection checks the year you select, so the list can include empty years.

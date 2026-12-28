@@ -340,8 +340,9 @@ For a bug report, share column names and a fabricated example only.
 Files go to the Streamlit server. Run it on a machine you trust. Select only the listed files,
 never the entire archive. The dashboard keeps selected readings in session memory, makes no Oura
 requests in file mode and writes no rows to PostgreSQL. Choose **Clear files** in the sidebar
-to remove the session's readings and release its prepared downloads. Files you already saved
-stay on your device. A reload also starts a new session. For updated readings,
+to remove the session's readings and release its prepared downloads on the server. This does
+not delete saved files or clear your browser's cache. On a shared computer, use a private
+window and close it when you finish. A reload also starts a new session. For updated readings,
 open a new export or use a live connection. File mode cannot be combined with a connected account.
 
 ## What the Ring demo covers

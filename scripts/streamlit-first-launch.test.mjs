@@ -722,6 +722,17 @@ test("reopening the sleep year panel keeps the download in sync with the visible
   const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
   t.after(() => browser.close());
   const page = await browser.newPage();
+  // Hold the option change until the next click to exercise the old button
+  // deterministically, without depending on browser speed or a slow server.
+  let hold = false;
+  const pendingMessages = [];
+  await page.routeWebSocket(/\/_stcore\/stream/, (socket) => {
+    const server = socket.connectToServer();
+    socket.onMessage((message) => {
+      if (hold) pendingMessages.push(() => server.send(message));
+      else server.send(message);
+    });
+  });
   const main = page.getByTestId("stMain");
   await page.goto(baseUrl);
   await main.getByText("Open an Oura export (beta)", { exact: true }).click();
@@ -729,6 +740,10 @@ test("reopening the sleep year panel keeps the download in sync with the visible
     file("sleepmodel.csv", "day;type;total_sleep_duration\n2025-12-31;long_sleep;25200\n2026-01-01;long_sleep;27000"),
     file("dailysleep.csv", "day;score\n2025-12-31;72\n2026-01-01;84"),
   ]);
+  const reportRequests = [];
+  page.on("request", (req) => {
+    if (/\/media\/.*\.html?(?:[?#]|$)/i.test(req.url())) reportRequests.push(req.url());
+  });
   const title = main.getByText("Your sleep year", { exact: true });
   const button = main.getByRole("button", { name: /Download your sleep year/ });
   const year = main.getByRole("combobox", { name: "Year", exact: true });
@@ -747,8 +762,11 @@ test("reopening the sleep year panel keeps the download in sync with the visible
   const checkFile = async (name, nights) => {
     const pending = page.waitForEvent("download");
     await button.click();
+    hold = false;
+    for (const send of pendingMessages.splice(0)) send();
     const download = await pending;
     assert.equal(download.suggestedFilename(), name);
+    assert.match(download.url(), /^blob:/);
     const html = await text(await download.createReadStream());
     const payload = JSON.parse(Buffer.from(html.match(/<template id="oura-year-data">([^<]+)/)[1], "base64"));
     assert.deepEqual(payload.nights.map(n => [n.day, n.sleepScore ?? null]), nights);
@@ -764,13 +782,25 @@ test("reopening the sleep year panel keeps the download in sync with the visible
   assert.equal(await main.getByLabel("Include previous year", { exact: true }).isChecked(), false);
   assert.equal(await main.getByLabel("Include scores and previous-day steps", { exact: true }).isChecked(), false);
   await checkFile("oura-sleep-year-2026.html", [["2026-01-01", null]]);
+  await previous.click();
+  await waitForExpandedContent(main.getByText(/Both years are in the file/));
+  await scores.click();
+  await waitForExpandedContent(main.getByText(/Sleep scores: 2/));
+  hold = true;
+  await previous.click();
+  await checkFile("oura-sleep-year-2026.html", [["2026-01-01", 84]]);
+  hold = true;
+  await scores.click();
+  await checkFile("oura-sleep-year-2026.html", [["2026-01-01", null]]);
+  hold = true;
   await year.click();
   await page.getByRole("option", { name: "2025", exact: true }).click();
-  await waitForExpandedContent(main.getByText(/1 main night in 2025/));
   await checkFile("oura-sleep-year-2025.html", [["2025-12-31", null]]);
+  await waitForExpandedContent(main.getByText(/1 main night in 2025/));
   await reopen();
   assert.equal(await year.inputValue(), "2026");
   await checkFile("oura-sleep-year-2026.html", [["2026-01-01", null]]);
+  assert.deepEqual(reportRequests, []);
 });
 
 test("a downloaded sleep year preserves usable nights and explains incomplete CSVs offline", async (t) => {

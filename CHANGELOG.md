@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Download the sleep year with the options selected at the click, even just after removing a year or the scores. Streamlit no longer gives the browser a cacheable link to the report.
+
 * [Check the sleep stages for one night](docs/sleep-year.md#check-one-night) or compare a stage across the year. Open your Oura ZIP or Apple Health export and save the recorded durations as XLSX or CSV.
 
 * Read quoted decimal commas and AM/PM times after a spreadsheet saves the CSV. Keep **Open my export** in view when the browser is zoomed in.

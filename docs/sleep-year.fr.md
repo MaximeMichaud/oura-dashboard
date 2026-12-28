@@ -419,6 +419,9 @@ Pour 2026, cette option ajoute uniquement 2025. Pour comparer 2026
 à 2024, ouvrez le ZIP d’origine dans le lecteur web. **Include scores and previous-day steps**
 ajoute les relevés quotidiens. Fermer le volet réinitialise l’année et les deux options.
 Vérifiez les années et le nombre de nuits au-dessus du bouton de téléchargement.
+Streamlit envoie le bilan choisi au navigateur au clic sur **Download**. Si rien ne se passe,
+autorisez les téléchargements pour votre tableau de bord, puis réessayez. **Clear files**
+ne supprime pas les copies que vous avez enregistrées.
 
 Avec des CSV, le bilan indique combien de périodes de sommeil principal ont une durée absente
 ou inutilisable. Pour une même date, il conserve la plus longue durée valide. Si des lignes des

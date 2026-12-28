@@ -381,7 +381,7 @@ def test_missing_sleep_permission_never_produces_a_scores_only_year(oura):
     app = _open(HOME, check_scores=True, sleep_year=True, sleep_year_daily=True)
     assert _notices(app, "warning")
     assert {m.value for m in app.metric} == {"81", "79", "74"}
-    assert not any("sleep year" in item.label for item in app.get("download_button"))
+    assert not any("sleep year" in item.label for item in [*app.button, *app.get("download_button")])
     assert not any("No measured main night" in item.value for item in app.info)
 
 
