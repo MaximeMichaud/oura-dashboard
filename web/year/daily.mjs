@@ -94,5 +94,14 @@ export const DailyReadings = (() => {
     );
   }
 
-  return { selectCSVs, attach, render };
+  // The sheet can span more than the displayed year. Only flag file-wide issues here.
+  function incompleteFiles(model) {
+    if (!model.daily) return [];
+    return keys.filter((key) => {
+      const info = model.daily[key];
+      return info?.status !== "ok" || info.skipped || info.conflicts;
+    }).map((key) => files[key]);
+  }
+
+  return { selectCSVs, attach, render, incompleteFiles };
 })();

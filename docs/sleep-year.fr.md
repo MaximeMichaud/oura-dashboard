@@ -234,10 +234,11 @@ des points si vos horaires changent.
 
 ### Choisir les dates et les colonnes (XLSX ou CSV)
 
-[Ouvrez le lecteur](https://maximemichaud.github.io/oura-dashboard/?lang=fr) et choisissez votre
-ZIP Oura. Pour inclure les scores et les pas de la veille, cochez cette option avant l’ouverture.
+[Ouvrez le convertisseur](https://maximemichaud.github.io/oura-dashboard/?lang=fr#spreadsheet).
+Pour inclure les scores et les pas de la veille, cochez **Lire aussi les scores et les pas** avant de choisir le ZIP.
 
-1. Choisissez **Enregistrer** → **Choisir les dates et les colonnes (XLSX ou CSV)**.
+1. Sélectionnez **Ouvrir mon export**, puis votre ZIP Oura. La fenêtre de sélection des colonnes s’ouvre.
+   Si votre bilan est déjà ouvert, choisissez **Enregistrer** → **Choisir les dates et les colonnes (XLSX ou CSV)**.
 2. Gardez l’année du bilan, choisissez **Toutes les années** ou saisissez deux dates.
    Par exemple, du 15 décembre au 15 janvier, les nuits des deux années figurent dans le même fichier.
 3. Cochez les mesures voulues. Le nombre à côté de chacune indique combien de nuits ont un relevé.

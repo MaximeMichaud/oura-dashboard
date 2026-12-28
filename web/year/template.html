@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__DIGEST__'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
-<meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare nights, explore HRV correlations and save a CSV. Works offline, without uploads.">
+<meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
 <meta property="og:url" content="https://maximemichaud.github.io/oura-dashboard/">
 <meta property="og:title" content="Your year in sleep · Oura Dashboard">
@@ -52,8 +52,15 @@
   <div class="intro">
    <div class="intro-text">
     <p class="overline feature" data-fr="Pour votre bague Oura">For your Oura Ring</p>
-    <h1><span data-fr="Votre année">Your year</span><br><em data-fr="de sommeil.">in sleep.</em></h1>
-    <p class="lead" data-fr="Visualisez chaque nuit mesurée par votre bague. Comparez sommeil, coucher et VFC aux mêmes dates d’une année à l’autre.">See every night your ring recorded. Compare sleep, bedtime and HRV on the same dates across years.</p>
+    <div id="start-year">
+     <h1><span data-fr="Votre année">Your year</span><br><em data-fr="de sommeil.">in sleep.</em></h1>
+     <p class="lead" data-fr="Visualisez chaque nuit mesurée par votre bague. Comparez sommeil, coucher et VFC aux mêmes dates d’une année à l’autre.">See every night your ring recorded. Compare sleep, bedtime and HRV on the same dates across years.</p>
+    </div>
+    <div id="start-sheet" hidden>
+     <h1><span data-fr="D’Oura à">Oura to</span><br><em data-fr="Excel ou CSV.">Excel or CSV.</em></h1>
+     <p class="lead" data-fr="Ouvrez votre ZIP et choisissez les dates et les mesures à conserver. Vous aurez une ligne par nuit.">Open your ZIP and pick the dates and measurements to keep. Get one row per night.</p>
+     <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
+    </div>
     <label class="daily-option"><input type="checkbox" id="include-daily" autocomplete="off" aria-controls="format-daily"><span data-fr="Lire aussi les scores et les pas">Include scores and steps</span></label>
     <div class="actions">
      <button class="primary" id="choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir mon export">Open my export</span></button>
@@ -74,6 +81,11 @@
    <button class="secondary" id="save-tool"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Enregistrer l’outil HTML">Save offline HTML</span></button>
   </div>
   <div class="questions">
+   <section id="to-sheet">
+    <h2 data-fr="Comment ouvrir mon ZIP Oura dans Excel ?">How do I open an Oura ZIP in Excel?</h2>
+    <p data-fr="Choisissez les nuits et les mesures à conserver. Les dates et les durées sont prêtes pour vos calculs dans Excel ou LibreOffice.">Pick the nights and measurements to keep. Dates and durations are ready to use in Excel or LibreOffice.</p>
+    <a class="learn" id="spreadsheet-start" href="#spreadsheet"><span data-fr="Convertir mon export en Excel ou CSV">Convert my export to Excel or CSV</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+   </section>
    <section>
     <h2 data-fr="Ma montre et ma bague sont-elles d’accord ?">Do my watch and ring agree?</h2>
     <p data-fr="Comparez les durées de sommeil de votre Apple Watch et de votre bague Oura sur les mêmes nuits. Si les deux écrivent dans Santé, un seul export suffit.">Compare sleep duration from your Apple Watch and Oura Ring on the same nights. If both write to Apple Health, you only need one export.</p>
@@ -417,6 +429,8 @@
  <h2 id="sheet-title" tabindex="-1" autofocus data-fr="Exporter vers un tableur">Export a spreadsheet</h2>
  <p id="sheet-intro" data-fr="Une ligne par nuit dont la durée de sommeil est connue. Les mesures absentes restent vides.">One row per night with a known sleep duration. Missing readings stay blank.</p>
  <p id="sheet-primary" class="banner" hidden data-fr="Seules les nuits de la source A sont incluses.">Only nights from source A are included.</p>
+ <div id="sheet-alerts" class="banner" hidden></div>
+ <p id="sheet-history" class="hint" hidden></p>
  <div id="sheet-period">
   <button class="learn" id="sheet-year"></button>
   <button class="learn" id="sheet-all" data-fr="Toutes les années">All years</button>

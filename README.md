@@ -21,8 +21,8 @@ The screenshots use synthetic data. The viewer starts empty.*
 
 * **[Open your Oura ZIP](https://maximemichaud.github.io/oura-dashboard/)** to compare nights, scores and steps.
   For sleep alone, you can also open a sleep CSV or an [Apple Health export](docs/sleep-year.md#use-an-apple-health-export).
-* **[Convert your Oura ZIP to Excel or CSV](docs/sleep-year.md#choose-dates-and-columns-xlsx-or-csv)** in your browser.
-  Pick the dates and measurements you want, even across years. Get one file with one row per night.
+* **[Convert your Oura ZIP to Excel or CSV](https://maximemichaud.github.io/oura-dashboard/#spreadsheet)** in your browser.
+  [Choose dates and measurements](docs/sleep-year.md#choose-dates-and-columns-xlsx-or-csv), even across years. Get one row per night.
 * **[Explore sleep stages and workouts](#connect-for-one-session)** in Streamlit. Run it with Docker
   and select the CSV files from your Oura ZIP.
 * **[Read live data for one session](#connect-for-one-session)** with Docker, an Oura account and an OAuth app.

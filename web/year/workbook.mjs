@@ -195,6 +195,10 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
       box.removeAttribute("max");
     }
     current.textContent = "";
+    for (const id of ["sheet-alerts", "sheet-history"]) {
+      put(id, "");
+      el(id).hidden = true;
+    }
     fields.replaceChildren();
     type.value = "xlsx";
     type.onchange = null;
@@ -297,7 +301,19 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
     }
     fields.onchange = type.onchange = update;
     el("sheet-primary").hidden = !twoSources;
+    const warnings = ["skipped", "check-minutes", "hidden-clocks", "assumed-clocks", "partial-import", "daily-zip"]
+      .map(el).filter((item) => !item.hidden).map((item) => item.textContent);
+    const incomplete = DailyReadings.incompleteFiles(model);
+    if (incomplete.length) warnings.push(
+      t("Missing or incomplete files", "Fichiers absents ou incomplets") + " · " + incomplete.join(", "),
+    );
+    put("sheet-alerts", warnings.join("\n"));
+    el("sheet-alerts").hidden = !warnings.length;
     all.hidden = model.years.length === 1;
+    if (!all.hidden) {
+      put("sheet-history", fmt.nights(dates.length) + " · " + model.years.at(-1) + " – " + model.years[0]);
+      el("sheet-history").hidden = false;
+    }
     current.textContent = all.hidden ? t("Reset dates", "Rétablir les dates") : String(year);
     current.onclick = () => range(visible);
     all.onclick = () => range(dates);

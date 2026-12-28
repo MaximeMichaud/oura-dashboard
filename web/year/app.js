@@ -20,8 +20,9 @@ const frenchLabels = {
   Close: "Fermer",
   "Poster preview": "Aperçu de l’affiche",
 };
-let fr =
-  new URLSearchParams(location.search).get("lang") === "fr" || navigator.language?.toLowerCase().startsWith("fr");
+const lang = new URLSearchParams(location.search).get("lang");
+let fr = lang === "fr" || (lang !== "en" && navigator.language?.toLowerCase().startsWith("fr"));
+let sheetFirst = false;
 let fmt = YearFormat(fr);
 const t = (a, b) => fmt.t(a, b);
 let model = null,
@@ -49,10 +50,18 @@ function alertUser(message) {
   el("notice").hidden = !message;
   if (message) el("notice").scrollIntoView({ block: "nearest" });
 }
+function showStart(convert) {
+  sheetFirst = convert;
+  el("start-sheet").hidden = !convert;
+  el("start-year").hidden = el("to-sheet").hidden = convert;
+  document.title = convert
+    ? t("Oura ZIP to Excel or CSV | Oura Dashboard", "Du ZIP Oura à Excel ou CSV | Oura Dashboard")
+    : t("Your year in sleep | Oura Ring export viewer", "Votre année de sommeil | Export Oura Ring");
+}
 function translate() {
   fmt = YearFormat(fr, model?.apple);
   document.documentElement.lang = fr ? "fr" : "en";
-  document.title = t("Your year in sleep | Oura Ring export viewer", "Votre année de sommeil | Export Oura Ring");
+  showStart(sheetFirst);
   for (const [entry, english] of strings) entry.textContent = t(english, entry.dataset.fr);
   for (const [entry, label] of originalLabels)
     entry.setAttribute("aria-label", t(label, frenchLabels[label] ?? label));
@@ -808,6 +817,7 @@ async function loadFiles(files) {
       await DailyReadings.attach(payload, open, OuraRecords);
     }
     openReport(payload, false);
+    if (sheetFirst) workbook(model, data.year, false);
   } catch (error) {
     if (error.code === "ASK_HEALTH") return offerHealth(file);
     alertUser(yearFileMessage(error.message, fr, selection));
@@ -1033,6 +1043,18 @@ action("share-poster", async () => {
   }
 });
 
+function showGuide() {
+  if (model || busy || document.querySelector("dialog[open]")) return;
+  const convert = location.hash === "#spreadsheet";
+  if (sheetFirst !== convert) {
+    showStart(convert);
+    window.scrollTo(0, 0);
+    el("choose").focus({ preventScroll: true });
+  }
+  if (location.hash === "#apple-health") offerHealth(null);
+  if (location.hash === "#enter-nights") enterNights(null);
+  if (location.hash === "#oura-export") el("help-dialog").showModal();
+}
 translate();
 if (embedded !== undefined) {
   try {
@@ -1048,13 +1070,11 @@ if (embedded !== undefined) {
   }
   embedded = null;
 } else {
-  const showGuide = () => {
-    if (model || busy || document.querySelector("dialog[open]")) return;
-    if (location.hash === "#apple-health") offerHealth(null);
-    if (location.hash === "#enter-nights") enterNights(null);
-    if (location.hash === "#oura-export") el("help-dialog").showModal();
-  };
   showGuide();
-  window.addEventListener("hashchange", showGuide);
 }
+// Following the same link after clearing a saved report won't fire hashchange.
+action("spreadsheet-start", () => {
+  if (location.hash === "#spreadsheet") showGuide();
+});
+window.addEventListener("hashchange", showGuide);
 YearArt.hero(el("art"));

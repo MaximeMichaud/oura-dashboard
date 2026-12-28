@@ -244,6 +244,98 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
 
     // Keep navigation, file selection and final checks in the same queue.
     // Node 24.0-24.2 can return from t.test() before its callback has finished.
+    await t.test("the spreadsheet link opens the file picker flow with all years in view and no automatic download", async () => {
+      const tab = await context.newPage();
+      tab.setDefaultTimeout(5000);
+      const downloads = [];
+      tab.on("download", (d) => downloads.push(d.suggestedFilename()));
+      try {
+        await tab.setViewportSize({ width: 320, height: 568 });
+        await tab.goto(viewer.href + "?lang=fr#spreadsheet");
+        assert.match(await tab.innerText("#welcome"), /Excel ou CSV/);
+        assert.ok(await tab.isVisible("#start-sheet"));
+        assert.equal(await tab.isChecked("#include-daily"), false);
+        await tab.click("#language");
+        assert.match(await tab.innerText("#start-sheet"), /Excel or CSV/);
+        await tab.check("#include-daily");
+        const csv = (name, rows) => ({ name, mimeType: "text/csv", buffer: Buffer.from(rows.join("\n")) });
+        const sleep = csv("sleepmodel.csv", [
+          "day;type;total_sleep_duration",
+          "2026-12-30;long_sleep;22020",
+          "2026-12-31;long_sleep;25230",
+          "2027-01-01;long_sleep;27000",
+          "2027-01-02;long_sleep;",
+        ]);
+        const steps = csv("dailyactivity.csv", [
+          "day;steps;non_wear_time", "2026-12-29;0;", "2026-12-30;0;300", "2026-12-31;9012;",
+        ]);
+        await tab.locator("#picker").setInputFiles([steps, sleep]);
+        await tab.waitForSelector("#sheet-dialog[open]");
+        assert.equal(await tab.inputValue("#sheet-format"), "xlsx");
+        assert.equal(await tab.inputValue("#sheet-first"), "2027-01-01");
+        assert.match(await tab.innerText("#sheet-history"), /3 nights.*2026.*2027/);
+        assert.match(await tab.innerText("#sheet-alerts"), /Rows that could not be used · 1/);
+        assert.match(await tab.innerText("#sheet-alerts"), /dailysleep.csv/);
+        assert.deepEqual(downloads, []);
+        await tab.click("#sheet-all");
+        await tab.selectOption("#sheet-format", "csv");
+        const file = await getDownload(tab, "#sheet-download", root);
+        assert.equal(file.name, "oura-nights-2026-12-30-2027-01-01.csv");
+        assert.equal(file.bytes.toString(), [
+          "day,sleep_minutes,viewer_source,previous_day_steps",
+          "2026-12-30,367,oura,",
+          "2026-12-31,420.5,oura,0",
+          "2027-01-01,450,oura,9012",
+          "",
+        ].join("\n"));
+        await tab.click("#clear");
+        await tab.waitForSelector("#welcome");
+        assert.equal(await tab.textContent("#sheet-history"), "");
+        assert.equal(await tab.textContent("#sheet-alerts"), "");
+        assert.ok(await tab.isVisible("#start-sheet"));
+        assert.ok(await tab.isVisible("#start-sheet a"));
+        await tab.click("#start-sheet a");
+        await tab.waitForSelector("#start-year");
+        await tab.locator("#picker").setInputFiles(sleep);
+        await tab.waitForSelector("#results");
+        assert.ok(await tab.isHidden("#sheet-dialog"));
+        assert.equal(downloads.length, 1);
+      } finally {
+        await tab.close();
+      }
+    });
+
+    await t.test("the spreadsheet link keeps the ZIP optional, warns on incomplete imports and leaves saved reports alone", async () => {
+      const tab = await context.newPage();
+      tab.setDefaultTimeout(5000);
+      try {
+        await tab.goto(viewer.href);
+        await tab.click("#spreadsheet-start");
+        await tab.waitForSelector("#start-sheet");
+        await tab.locator("#picker").setInputFiles({ name: "bad.zip", mimeType: "application/zip", buffer: Buffer.from("bad") });
+        await tab.waitForSelector("#notice");
+        assert.ok(await tab.isHidden("#sheet-dialog"));
+        await tab.locator("#picker").setInputFiles(zippedNights());
+        await tab.waitForSelector("#sheet-dialog[open]");
+        assert.match(await tab.innerText("#sheet-alerts"), /Rows that could not be used · 1/);
+        assert.doesNotMatch(await tab.innerText("#sheet-alerts"), /dailysleep/);
+        await tab.keyboard.press("Escape");
+        assert.ok(await tab.isVisible("#results"));
+        await tab.click("#export");
+        const saved = await getDownload(tab, "#save-report", root);
+        await tab.goto(pathToFileURL(saved.path).href + "#spreadsheet");
+        await tab.waitForSelector("#results");
+        assert.ok(await tab.isHidden("#sheet-dialog"));
+        await tab.click("#clear");
+        await tab.waitForSelector("#welcome");
+        assert.ok(await tab.isVisible("#start-year"));
+        await tab.click("#spreadsheet-start");
+        await tab.waitForSelector("#start-sheet");
+      } finally {
+        await tab.close();
+      }
+    });
+
     await t.test("chosen CSVs reopen on both sides of New Year with the source and only the selected readings", async () => {
       const tab = await context.newPage();
       tab.setDefaultTimeout(5000);

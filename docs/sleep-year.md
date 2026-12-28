@@ -224,10 +224,11 @@ than 12 hours. Check the dates of the points when your schedule changes.
 
 ### Choose dates and columns (XLSX or CSV)
 
-[Open the viewer](https://maximemichaud.github.io/oura-dashboard/) and select your Oura ZIP.
-To include scores and previous-day steps, enable them before opening the file.
+[Open the converter](https://maximemichaud.github.io/oura-dashboard/#spreadsheet). To include
+scores and previous-day steps, check **Include scores and steps** before choosing the ZIP.
 
-1. Choose **Save** → **Choose dates and columns (XLSX or CSV)**.
+1. Select **Open my export** and choose your Oura ZIP. The column picker opens automatically.
+   If you already have a report open, choose **Save** → **Choose dates and columns (XLSX or CSV)**.
 2. Keep the selected year, choose **All years** or enter two dates. For example,
    December 15 through January 15 puts both sides of New Year in one file.
 3. Select the measures you want. The number beside each one counts nights with a reading.
