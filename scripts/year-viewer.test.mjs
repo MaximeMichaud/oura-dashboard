@@ -999,6 +999,167 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.doesNotMatch(await label("#apple-report"), /sans fuseau/);
       await fit(320);
     });
+    await t.test(
+      "compare a watch template across New Year without saving it into the primary report",
+      async () => {
+        await page.goto(viewer.href + "?lang=fr");
+        const days = [25, 26, 27, 28, 29, 30, 31].map((day) => "2026-12-" + day).concat("2027-01-01");
+        const watch = (csv) => ({
+          name: "private-watch.csv",
+          mimeType: "text/csv",
+          buffer: Buffer.from(csv),
+        });
+        const dates = days.filter((d) => !d.endsWith("-27"));
+        await read(watch("day,sleep_minutes\n2027-01-01,420"));
+        await page.waitForSelector("#notice");
+        assert.match(await label("#notice"), /Comparer avec un autre appareil.*Ouvrir le CSV rempli/);
+        await read({
+          name: "sleepmodel.csv",
+          mimeType: "text/csv",
+          buffer: Buffer.from(
+            "day,type,total_sleep_duration\n" + dates.map((d) => d + ",long_sleep,25200").join("\n"),
+          ),
+        });
+        await page.click("#source-title");
+        await fit(320);
+        const template = await getDownload(page, "#device-template", root);
+        assert.equal(template.name, "sleep-comparison-template.csv");
+        assert.equal(template.bytes.toString(), "day,sleep_minutes\n" + days.map((d) => d + ",\n").join(""));
+        const chooseWatch = (csv) => chooseFile("#device-open", "device-file", watch(csv));
+        await chooseWatch("day,sleep_minutes\n2027-01-01,405,5");
+        await page.waitForSelector("#device-error");
+        assert.match(await label("#device-error"), /Ligne 2.*deux colonnes/);
+        assert.equal(await page.evaluate(() => document.activeElement.id), "device-open");
+        await page.click("#language");
+        assert.match(await label("#device-error"), /Line 2.*two columns/);
+        await chooseWatch("day,sleep_minutes\n2027-01-01,private-note");
+        await page.waitForFunction(() =>
+          document.getElementById("device-error").textContent.includes("1440"),
+        );
+        assert.doesNotMatch(await label("#device-error"), /private/);
+        await chooseWatch(
+          "day;sleep_minutes\n" + days.map((d) => d + ";" + (d.endsWith("-28") ? "" : "405,5")).join("\n"),
+        );
+        await page.waitForSelector("#source-available");
+        assert.equal(await page.inputValue("#year"), "2027");
+        assert.equal(await label("#source-available"), "View 2026 · 5 shared dates");
+        assert.match(await label("#source-counts"), /Shared dates · 1.*five shared dates/);
+        assert.equal(await label("#source-quality"), "");
+        assert.match(await label("#source-labels"), /Oura file.*B · Device CSV/);
+        assert.equal(await label("#device-error"), "");
+        assert.equal(await page.locator("#device-file").evaluate((input) => input.files.length), 0);
+        await page.click("#source-available");
+        assert.equal(await page.inputValue("#year"), "2026");
+        assert.deepEqual(await page.locator("#source-stats b").allTextContents(), [
+          "−14 min 30 s",
+          "14 min 30 s",
+        ]);
+        assert.match(await label("#source-subtitle"), /h:mm:ss/);
+        assert.deepEqual(await page.locator("#source-rows tr").first().locator("td").allTextContents(), [
+          "7:00:00",
+          "6:45:30",
+          "−14 min 30 s",
+        ]);
+        assert.match(await label("#source-plot output"), /A 7:00:00B 6:45:30−14 min 30 s/);
+        assert.ok(await page.isVisible("#device-caveat"));
+        assert.ok(!(await page.isVisible("#source-caveat")));
+        assert.match(await label("#source-counts"), /Shared dates · 5.*A only · 1.*B only · 1/);
+        await page.selectOption("#source-period", "11");
+        const differences = await getDownload(page, "#source-download", root);
+        assert.equal(differences.name, "oura-sleep-differences-2026-12.csv");
+        assert.deepEqual(differences.bytes.toString().split("\n").slice(1, -1), [
+          "2026-12-25,25200,24330,-870",
+          "2026-12-26,25200,24330,-870",
+          "2026-12-27,,24330,",
+          "2026-12-28,25200,,",
+          "2026-12-29,25200,24330,-870",
+          "2026-12-30,25200,24330,-870",
+          "2026-12-31,25200,24330,-870",
+        ]);
+        await page.click("#language");
+        assert.match(await label("#source-labels"), /Fichier Oura.*B · CSV de l’appareil/);
+        await fit(320);
+        await page.click("#export");
+        assert.ok(await page.isVisible("#save-primary"));
+        const saved = await getDownload(page, "#save-report", root);
+        const report = saved.bytes.toString();
+        const decoded = Buffer.from(report.match(privateTemplate)[1], "base64").toString();
+        assert.doesNotMatch(report + decoded, /private-watch|private-note/);
+        assert.doesNotMatch(decoded, /24330|2026-12-27/);
+        assert.deepEqual(
+          JSON.parse(decoded)
+            .nights.map((n) => n.day)
+            .sort(),
+          dates,
+        );
+        await page.click("#source-remove");
+        assert.equal(await page.evaluate(() => document.activeElement.id), "device-open");
+        assert.equal(await label("#source-rows"), "");
+        await chooseWatch("day,sleep_minutes\n2025-01-01,405\n2025-01-12,420");
+        await page.waitForSelector("#source-result");
+        assert.match(await label("#source-check"), /Aucune date commune.*2026.*2027.*2025/);
+        assert.ok(!(await page.isVisible("#source-available")));
+        await page.click("#language");
+        assert.match(await label("#source-check"), /No shared dates.*2026.*2027.*2025/);
+        await page.click("#source-remove");
+        assert.equal(await label("#source-check"), "");
+        await chooseWatch("day,sleep_minutes\n" + dates.map((d) => d + ",420").join("\n"));
+        await page.waitForSelector("#source-result");
+        assert.match(await label("#source-check"), /identical.*different device/);
+        await page.click("#source-remove");
+        await chooseWatch('day,sleep_minutes\n2027-01-01,"430,5"');
+        await page.waitForSelector("#source-result");
+        assert.equal(await label("#source-check"), "");
+        await page.click("#clear");
+        await page.goto(pathToFileURL(saved.path).href);
+        await page.waitForSelector("#results");
+        assert.equal(await label("#source-labels"), "");
+        assert.equal(await label("#source-rows"), "");
+        assert.equal(await page.isVisible("#source-jump"), false);
+        await page.setViewportSize({ width: 1280, height: 900 });
+      },
+    );
+    await t.test("clearing A during a delayed read cancels both success and failure of B", async () => {
+      for (const duration of ["450", "private"]) {
+        await page.goto(viewer.href);
+        await read(zippedNights());
+        await page.click("#source-title");
+        await page.evaluate(() => {
+          const input = document.getElementById("device-file");
+          const onChange = input.onchange;
+          input.onchange = function (event) {
+            window.watchRead = onChange.call(this, event);
+          };
+          const readBytes = File.prototype.arrayBuffer;
+          File.prototype.arrayBuffer = function () {
+            File.prototype.arrayBuffer = readBytes;
+            return new Promise((resolve) => {
+              window.finishWatch = () => resolve(readBytes.call(this));
+            });
+          };
+        });
+        await page.locator("#device-file").setInputFiles({
+          name: "private.csv",
+          mimeType: "text/csv",
+          buffer: Buffer.from("day,sleep_minutes\n2024-03-01," + duration),
+        });
+        await page.waitForFunction(() => !!window.finishWatch);
+        assert.ok(await page.isDisabled("#source-add"));
+        await page.click("#clear");
+        await read(zippedNights());
+        await page.click("#source-title");
+        await page.evaluate(async () => {
+          window.finishWatch();
+          await window.watchRead;
+        });
+        assert.ok(await page.isEnabled("#device-open"));
+        assert.ok(await page.isEnabled("#source-add"));
+        assert.equal(await page.isVisible("#source-result"), false);
+        assert.equal(await label("#source-rows"), "");
+        assert.equal(await label("#device-error"), "");
+        await page.click("#clear");
+      }
+    });
     await t.test("a phone shows the Health error and returns the keyboard to the retry button", async () => {
       await page.setViewportSize({ width: 320, height: 568 });
       for (const lang of ["fr", "en"]) {

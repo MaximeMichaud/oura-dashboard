@@ -160,6 +160,10 @@ export const OuraRecords = (() => {
         continue;
       }
       trimPadding(header);
+      if (header.length === 2 && header.includes("day") && header.includes("sleep_minutes"))
+        throw new Error(
+          "This is a comparison template. Open your Oura export first, then choose Compare with another device and Open filled CSV.",
+        );
       // Older Trends exports used "Time" instead of "Duration". Resolve the aliases
       // before duplicate detection, and still require each row to prove its units.
       if (header.includes("date")) {
@@ -493,5 +497,80 @@ export const OuraRecords = (() => {
     return isoDay(new Date(Date.parse(`${day}T00:00:00Z`) + DAY_SECONDS * 1000).toISOString().slice(0, 10));
   }
 
-  return { read, csv, daily };
+  // Keep the two-column Streamlit template separate from formats that can
+  // open a report. A watch must never be mistaken for a second Oura history.
+  const MAX_DEVICE_ROWS = 20000;
+  function deviceTemplate(model, year) {
+    let dates = [...model.days.keys()].sort();
+    const span = Date.parse(dates.at(-1)) - Date.parse(dates[0]);
+    if (span >= MAX_DEVICE_ROWS * DAY_SECONDS * 1000)
+      dates = dates.filter((day) => day.startsWith(year + "-"));
+    const lines = ["day,sleep_minutes"];
+    for (let day = dates[0]; day; day = nextDay(day)) {
+      lines.push(day + ",");
+      if (day === dates.at(-1)) break;
+    }
+    return lines.join("\n") + "\n";
+  }
+
+  async function device(file) {
+    const fail = (code, line = 0) => {
+      throw Object.assign(new Error("Cannot compare this CSV."), { code, line });
+    };
+    if (file.size > 1024 ** 2) fail("SIZE");
+    const data = await bytes(file).catch(() => fail("ACCESS"));
+    let text;
+    try {
+      text = new TextDecoder("utf-8", { fatal: true }).decode(data);
+    } catch {
+      fail("ENCODING");
+    }
+    // One physical line per date. Reject the whole file on the first error so
+    // the comparison never silently drops a night or truncates a decimal comma.
+    let separator, dateColumn;
+    const seen = new Set();
+    const nights = [];
+    let over24 = false;
+    for (const [i, row] of text
+      .trimEnd()
+      .split(/\r\n?|\n/)
+      .entries()) {
+      if (!row.trim()) continue;
+      separator ??= row.includes(";") ? ";" : ",";
+      let cells;
+      try {
+        cells = split(row, separator)
+          .next()
+          .value?.map((value) => value.trim());
+      } catch {
+        if (dateColumn == null) fail("HEADER");
+        fail("COLUMNS", i + 1);
+      }
+      if (!cells) continue;
+      if (dateColumn == null) {
+        const names = cells.map((value) => value.toLowerCase());
+        if (names.length !== 2 || !names.includes("day") || !names.includes("sleep_minutes")) fail("HEADER");
+        dateColumn = names.indexOf("day");
+        continue;
+      }
+      if (seen.size >= MAX_DEVICE_ROWS) fail("ROWS");
+      if (cells.length !== 2) fail("COLUMNS", i + 1);
+      const day = isoDay(cells[dateColumn]);
+      if (!day) fail("DATE", i + 1);
+      if (seen.has(day)) fail("DUPLICATE", i + 1);
+      seen.add(day);
+      const minutes = cells[1 - dateColumn].replace(",", ".");
+      if (!minutes) continue;
+      const n = Number(minutes);
+      if (!/^\d+(?:\.\d{1,2})?$/.test(minutes) || n < 1 || n > 1440) fail("MINUTES", i + 1);
+      if (n > 24) over24 = true;
+      nights.push({ day, sleep: Math.round(n * 60) });
+    }
+    if (dateColumn == null) fail("HEADER");
+    if (!nights.length) fail("EMPTY");
+    if (!over24) fail("HOURS");
+    return nights;
+  }
+
+  return { read, csv, daily, device, deviceTemplate };
 })();

@@ -185,10 +185,21 @@
    </div>
   </details>
   <details id="source-comparison" hidden>
-   <summary id="source-title" data-fr="Comparer mon sommeil avec Apple Santé">Compare my sleep with Apple Health</summary>
+   <summary id="source-title" data-fr="Comparer avec un autre appareil">Compare with another device</summary>
    <div id="source-intro">
-    <p data-fr="Votre montre et votre bague comptent-elles le même temps de sommeil ? Choisissez une source dans un export Apple Santé. Le lecteur rapprochera les durées par date sans fusionner vos données.">Do your watch and ring agree on time asleep? Pick one source in an Apple Health export. The viewer will line up durations by date and keep both records separate.</p>
+    <p data-fr="Votre montre et votre bague comptent-elles le même temps de sommeil ? Comparez ce bilan (A) avec une autre source (B), nuit par nuit. Les deux séries restent séparées sur votre appareil.">Do your watch and ring agree on time asleep? Compare this report (A) with another source (B), night by night. The two records stay separate on your device.</p>
     <button type="button" class="secondary" id="source-add" data-fr="Choisir dans Apple Santé">Choose from Apple Health</button>
+    <div class="device-option">
+     <h3 data-fr="Ou utilisez les durées de votre montre">Or use your watch’s sleep times</h3>
+     <p id="device-guide" data-fr="Le modèle ne contient que des dates. Dans sleep_minutes, indiquez les minutes de sommeil par date de réveil (405 pour 6 h 45). Laissez les nuits sans mesure vides.">The template contains dates only. Fill in sleep_minutes with minutes asleep by wake date (405 for 6 h 45 min). Leave unmeasured nights blank.</p>
+     <div class="actions">
+      <button type="button" class="simple" id="device-template" data-fr="Télécharger le modèle CSV">Download CSV template</button>
+      <input type="file" accept=".csv,text/csv" id="device-file" hidden>
+      <button type="button" class="secondary" id="device-open" aria-describedby="device-guide device-format" data-fr="Ouvrir le CSV rempli">Open filled CSV</button>
+     </div>
+     <p id="device-format" class="hint" data-fr="CSV UTF-8 · day (AAAA-MM-JJ) et sleep_minutes · 1 Mio maximum">UTF-8 CSV · day (YYYY-MM-DD) and sleep_minutes · up to 1 MiB</p>
+     <p id="device-error" role="alert" hidden></p>
+    </div>
    </div>
    <div id="source-result" hidden>
     <div class="section-head">
@@ -197,6 +208,7 @@
     </div>
     <p id="source-labels"></p>
     <p class="hint" id="source-same-ring" hidden data-fr="Les deux sources semblent provenir d’Oura. Pour comparer avec votre montre, effacez la source B et choisissez la montre dans Santé.">Both sources appear to be from Oura. To compare with your watch, clear source B and select the watch in Health.</p>
+    <p class="hint" id="source-check" hidden></p>
     <div class="pair" id="source-stats" aria-live="polite"></div>
     <p id="source-counts"></p>
     <button class="learn" id="source-available" hidden></button>
@@ -206,6 +218,7 @@
      <p class="hint" id="source-controls" data-fr="Choisissez un point ou utilisez les flèches pour parcourir les dates communes. Les écarts sont calculés avant l’arrondi.">Choose a point or use the arrow keys to step through shared dates. Differences are calculated before rounding.</p>
     </div>
     <p class="hint" id="source-caveat" data-fr="Une date peut désigner des épisodes différents. Pour Santé, le lecteur retient la plus longue période par date de réveil, parfois une sieste. L’écart ne dit pas quelle source est la plus précise.">The same date can refer to different sleep periods. For Health the viewer keeps the longest sleep per wake date, sometimes a nap. A difference cannot tell you which source is more accurate.</p>
+    <p class="hint" id="device-caveat" hidden data-fr="Comparez les mêmes nuits. Une montre qui inclut les siestes ou le temps éveillé au lit peut donner un total différent. L’écart ne dit pas quel appareil est le plus précis.">Check that both devices cover the same night. A watch that includes naps or time awake in bed can give a different total. The gap cannot tell you which device is more accurate.</p>
     <p class="hint" id="source-quality"></p>
     <div class="table-wrap" tabindex="0"><table aria-labelledby="source-subtitle">
      <thead><tr><th scope="col">Date</th><th scope="col">A</th><th scope="col">B</th><th scope="col">B − A</th></tr></thead>

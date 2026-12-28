@@ -544,7 +544,8 @@ dialog .secondary {
   padding-left: 16px;
   border-left: 2px solid var(--mint);
 }
-#apple-error {
+#apple-error,
+#device-error {
   color: #ffccab;
 }
 #apple-source,
@@ -1071,7 +1072,8 @@ details p {
   text-align: left;
 }
 #apple-same-ring,
-#source-same-ring {
+#source-same-ring,
+#source-check {
   color: #ffd09a;
 }
 table {
@@ -1114,6 +1116,30 @@ th {
 #source-intro,
 #source-result {
   padding-bottom: 25px;
+}
+.device-option {
+  margin-top: 24px;
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  overflow-wrap: anywhere;
+}
+.device-option h3 {
+  font-size: 1rem;
+  margin: 0 0 8px;
+}
+.device-option .actions {
+  gap: 10px 24px;
+}
+#device-template {
+  padding-left: 0;
+  min-height: 44px;
+  color: var(--mint);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#device-format,
+#device-error {
+  margin: 14px 0 0;
 }
 #source-result .section-head {
   flex-wrap: wrap;

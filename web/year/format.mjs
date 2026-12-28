@@ -127,6 +127,53 @@ export const healthQuality = (meta, t) => {
   return notes.join(" ");
 };
 
+// The comparison template can contain personal notes pasted by mistake.
+// Quote only a line number, never a cell or a file name.
+export const deviceMessage = ({ code, line }, t) => {
+  const where = Number.isInteger(line) && line > 0 ? t("Line ", "Ligne ") + line + " · " : "";
+  const messages = {
+    SIZE: t("The CSV can be up to 1 MiB.", "Le CSV ne doit pas dépasser 1 Mio."),
+    ROWS: t("Keep at most 20,000 dates.", "Gardez au plus 20 000 dates."),
+    ACCESS: t(
+      "Check that this file is available and choose it again.",
+      "Vérifiez que le fichier est disponible et sélectionnez-le à nouveau.",
+    ),
+    ENCODING: t("Save the template as a UTF-8 CSV.", "Enregistrez le modèle en CSV UTF-8."),
+    COLUMNS: t(
+      "Keep two columns. Use 405.5 or put a decimal comma in quotes.",
+      "Gardez deux colonnes. Écrivez 405,5 entre guillemets ou séparez les colonnes par un point-virgule.",
+    ),
+    DATE: t(
+      "Write the wake date as YYYY-MM-DD, from 2000 to 2100.",
+      "Indiquez la date de réveil au format AAAA-MM-JJ, de 2000 à 2100.",
+    ),
+    DUPLICATE: t(
+      "This date appears twice. Keep one row per date.",
+      "Cette date apparaît deux fois. Gardez une seule ligne par date.",
+    ),
+    MINUTES: t(
+      "Use 1 to 1440 minutes with at most two decimal places. Leave missing readings blank.",
+      "Indiquez de 1 à 1440 minutes avec deux décimales au plus. Laissez les mesures absentes vides.",
+    ),
+    EMPTY: t(
+      "Fill in sleep_minutes for at least one date.",
+      "Remplissez sleep_minutes pour au moins une date.",
+    ),
+    HOURS: t(
+      "These look like hours. Enter minutes, for example 405 for 6 h 45 min.",
+      "Ces valeurs semblent être en heures. Indiquez les minutes, par exemple 405 pour 6 h 45.",
+    ),
+  };
+  return (
+    where +
+    (messages[code] ??
+      t(
+        "Use the two-column template with day and sleep_minutes. A device’s original export may use a different format.",
+        "Utilisez le modèle à deux colonnes day et sleep_minutes. L’export de votre appareil peut avoir un autre format.",
+      ))
+  );
+};
+
 // The reader messages use fixed phrases. Do not display filenames or raw exceptions.
 export const yearFileMessage = (message, french, selection = "") => {
   // An extracted ZIP can supply scores and steps too. Reuse the visible list of
@@ -138,6 +185,10 @@ export const yearFileMessage = (message, french, selection = "") => {
   if (selection && message?.startsWith("This is not a supported sleep CSV"))
     return (french ? "Il faut le fichier des nuits. " : "Include the sleep file. ") + selection;
   const errors = [
+    [
+      "This is a comparison template",
+      "Ce modèle sert à comparer deux appareils. Ouvrez d’abord votre export Oura, puis choisissez « Comparer avec un autre appareil » et « Ouvrir le CSV rempli ».",
+    ],
     ["This file is empty", "Le fichier est vide."],
     ["This file is not UTF-8", "Ouvrez le CSV d’origine en UTF-8, sans le réenregistrer dans un tableur."],
     [

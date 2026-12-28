@@ -139,6 +139,14 @@ def _read_uploads(uploads: list[UploadedFile]) -> tuple[dict[date, float], str |
 def _read_duration(text: str, line: int, *, viewer: bool = False) -> float | None:
     if not text:
         return None
+    # A filled template can spell 1,200 or 1.200 for twelve hundred. A second
+    # ordinary night would defeat the whole-column check for hours. Original
+    # viewer files use up to four decimal places to preserve individual seconds.
+    if not viewer and not re.fullmatch(r"[0-9]+(?:\.[0-9]{1,2})?", text):
+        raise CsvError(
+            f"Line {line}: sleep_minutes must be between 1 and 1440. "
+            "Use at most two decimal places and no thousands separators."
+        )
     try:
         value = float(text)
     except ValueError:

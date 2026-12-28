@@ -109,14 +109,35 @@ CDA summary. If Health has only time in bed, use the Oura export instead.
 
 ## Compare two sources
 
-**How far apart are your ring and watch on nights you wore both?** Start with either file.
+**How far apart are your ring and watch on nights you wore both?** Open your Oura ZIP or CSV,
+then expand **Compare with another device**. Your report is A. Choose how to add B.
 
-* **Oura ZIP or CSV**. Open it first. Expand **Compare my sleep with Apple Health**,
-  choose **Choose from Apple Health** and select your watch from the Health ZIP or XML.
-  Your Oura file is A and your watch is B. Choose B explicitly. Selecting Oura in Health
-  could compare your ring with another copy of the same measurements.
-* **Apple Health alone**. Choose a sleep source and a different second source in the same
-  export before selecting **See my nights**. The order you select is A, then B.
+* **Choose from Apple Health** lets you pick your watch from the Health ZIP or XML.
+  Selecting Oura again could compare your ring with a copy of its own readings.
+* **Download CSV template** gives you the dates from your first night through your last,
+  including days without a reading. Fill in your watch’s minutes asleep, excluding time
+  awake in bed. Leave missing readings blank. Save as UTF-8 CSV and choose **Open filled CSV**.
+  A watch’s original export may have different columns. Copy only the wake date and minutes
+  asleep into the template. You can use the same template in [Streamlit](exports.md#compare-two-devices).
+
+If both devices already write to Apple Health, you can start with the Health export alone.
+Choose two different sources before selecting **See my nights**. The first is A.
+
+For example, a watch that recorded 6 h 45 min on December 31 and 7 h 10 min 30 s on
+January 2, with no reading on January 1, gives this file.
+
+```csv
+day,sleep_minutes
+2026-12-31,405
+2027-01-01,
+2027-01-02,430.5
+```
+
+Use one row per wake date in `YYYY-MM-DD` format. Use 1 to 1440 minutes with up to two decimal
+places and no thousands separators. At least one value must exceed 24 to catch a column of hours.
+With a decimal comma, use `2027-01-02;430,5` with a semicolon header or `2027-01-02,"430,5"`
+with a comma header. The viewer rounds minutes to the nearest second. The file can hold several
+years, up to 20,000 dates and 1 MiB. For a longer span the template lists just the selected year.
 
 Choose a year and optionally a month. When there are too few shared dates, the viewer
 points to a year with more matches if available. On each shared date, **B − A** is positive if B
@@ -127,7 +148,7 @@ positive and negative differences cancel. Neither tells you which device is more
 
 Check the table for missing dates and mismatched sleep periods. **Save differences CSV**
 includes dates recorded by only one source, with blanks for missing values. All durations
-are in seconds. Keep this file private. The HTML report and poster include only A.
+are in seconds. Keep this file private. The HTML report, nightly CSV and poster include only A.
 **Clear source B** removes the comparison from the tab.
 
 ## Explore correlations

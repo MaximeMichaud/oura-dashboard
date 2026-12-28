@@ -262,6 +262,10 @@ Other parts of a split night, naps, scores, comments and Oura identifiers stay o
 
 ## Compare two devices
 
+You can also fill in the same two columns and [compare the devices in your browser](sleep-year.md#compare-two-sources)
+without installing anything. The viewer shows B minus A. If your ring is A and your watch is B,
+the sign is the opposite of the comparison below.
+
 In **Sleep**, expand **Compare with another device**. In demo mode, choose **Try a sample watch** to
 see how the chart handles dates with only one reading. For your own data, use **Download template**
 to get one row per date in the current range, or prepare a UTF-8 file like this one.
@@ -280,7 +284,9 @@ leaves the difference blank. Each device keeps its own scores.
 
 * Use `YYYY-MM-DD` to avoid ambiguous dates. If your spreadsheet uses a decimal comma, save with
   semicolons between columns (`2026-12-03;405,5`) or quote the number (`2026-12-03,"405,5"`).
-  For quoted decimal commas, use one or two decimal places. Leave out thousands separators.
+  Use at most two decimal places in a filled template. Leave out thousands separators.
+  For example, write 20 hours as `1200`. Both `1,200` and `1.200` are ambiguous.
+  Original CSVs from the sleep year viewer keep their extra decimal places.
 * In a template, values must be between 1 and 1,440 minutes. At least one must exceed 24
   to prevent accidentally importing a column of hours.
 * The whole selection must fit within **1 MiB** (1,048,576 bytes) and 20,000 rows.
@@ -297,8 +303,9 @@ Use one viewer file per year. For a filled-in template, use a single file coveri
 
 Check that you used the same watch throughout. The viewer omits device names. Streamlit
 shows the source type and years it received and rejects a mix of Apple Health and Oura files.
-The viewer's own comparison uses **B minus A**. With the ring as A and the watch as B,
-the sign is reversed in Streamlit, which always uses **Oura minus the other device**.
+Streamlit rounds each duration to a tenth of a minute before subtracting. The viewer compares
+seconds and needs five shared dates for a median. With a small difference, compare the CSV values
+before drawing conclusions from the rounded display.
 
 ## Inspect daily heart rate
 

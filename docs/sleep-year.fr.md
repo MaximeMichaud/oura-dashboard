@@ -112,13 +112,37 @@ Si Santé indique uniquement le temps au lit, utilisez votre export Oura.
 ## Comparer deux sources
 
 **Votre bague et votre montre mesurent-elles la même durée de sommeil les nuits où vous portez les deux ?**
+Ouvrez le ZIP ou le CSV d’Oura, puis dépliez **Comparer avec un autre appareil**.
+Ce bilan est la source A. Choisissez comment ajouter la source B.
 
-* **Avec un ZIP ou un CSV Oura**, ouvrez-le d’abord. Dépliez **Comparer mon sommeil avec Apple Santé**,
-  puis **Choisir dans Apple Santé**. Sélectionnez votre montre dans le ZIP ou le XML Santé.
-  Le fichier Oura devient la source A et la montre, la source B. Choisissez B explicitement.
-  Si vous sélectionnez Oura dans Santé, vous risquez de comparer deux copies des mêmes mesures.
-* **Avec un seul export Santé**, choisissez deux sources différentes avant de sélectionner
-  **Voir mes nuits**. L’ordre de sélection détermine A, puis B.
+* **Choisir dans Apple Santé** permet de sélectionner votre montre dans le ZIP ou le XML Santé.
+  Si vous sélectionnez Oura, vous risquez de comparer deux copies des mêmes mesures.
+* **Télécharger le modèle CSV** donne une ligne par date de la première à la dernière nuit,
+  même les jours sans mesure. Indiquez les minutes de sommeil de la montre, en excluant le temps
+  éveillé au lit. Laissez les mesures absentes vides. Enregistrez en CSV UTF-8, puis choisissez
+  **Ouvrir le CSV rempli**. Si le fichier de votre montre utilise d’autres colonnes, recopiez
+  seulement la date de réveil et les minutes de sommeil dans le modèle. Ce modèle fonctionne aussi
+  dans [Streamlit](exports.md#compare-two-devices).
+
+Si les deux appareils enregistrent le sommeil dans Santé, vous pouvez partir du seul export Santé.
+Choisissez deux sources différentes avant de sélectionner **Voir mes nuits**. La première est A.
+
+Par exemple, voici le fichier d’une montre qui a mesuré 6 h 45 le 31 décembre, puis 7 h 10 min 30 s
+le 2 janvier. La nuit du 1er janvier reste vide.
+
+```csv
+day;sleep_minutes
+2026-12-31;405
+2027-01-01;
+2027-01-02;430,5
+```
+
+Gardez une seule ligne par date de réveil au format `AAAA-MM-JJ`. Indiquez de 1 à 1440 minutes,
+avec deux décimales au plus et sans séparateur de milliers. Au moins une durée doit dépasser
+24 minutes pour éviter une colonne en heures. Si votre tableur sépare les colonnes par une
+virgule, utilisez `2027-01-02,"430,5"` ou `2027-01-02,430.5`. Le lecteur arrondit les durées à
+la seconde près. Un même fichier peut couvrir plusieurs années, dans la limite de 20 000 dates
+et de 1 Mio. Pour une période plus longue, le modèle se limite à l’année choisie.
 
 Choisissez une année et, au besoin, un mois. Si les dates communes sont trop rares, le lecteur
 propose une année qui en a davantage quand il en trouve une. Pour chaque date commune, **B − A** est positif si
@@ -130,7 +154,7 @@ ne permet de déterminer quel appareil est le plus précis.
 Vérifiez dans le tableau les dates manquantes et les périodes de sommeil qui pourraient différer.
 **Enregistrer les écarts CSV** conserve les durées en secondes et laisse les valeurs manquantes
 vides, y compris lorsqu’une seule source a mesuré une nuit. Gardez ce fichier privé.
-Le bilan HTML et l’affiche utilisent uniquement A. **Effacer la source B** retire la comparaison.
+Le bilan HTML, le CSV des nuits et l’affiche utilisent uniquement A. **Effacer la source B** retire la comparaison.
 
 ## Explorer les corrélations
 

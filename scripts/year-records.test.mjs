@@ -76,7 +76,13 @@ test("the page can inline the module as a plain script", async () => {
   const code = source.replace(/^export /m, "");
   const names = code.split("\n").filter((line) => /^(const|let|var|function|class|async)\b/.test(line));
   assert.deepEqual(names, ["const OuraRecords = (() => {"]);
-  assert.deepEqual(Object.keys(new Function(`${code}\nreturn OuraRecords;`)()), ["read", "csv", "daily"]);
+  assert.deepEqual(Object.keys(new Function(`${code}\nreturn OuraRecords;`)()), [
+    "read",
+    "csv",
+    "daily",
+    "device",
+    "deviceTemplate",
+  ]);
   assert.doesNotMatch(source, /\b(fetch|XMLHttpRequest|sendBeacon|WebSocket|localStorage|indexedDB|console)\b/);
 });
 
@@ -445,7 +451,7 @@ test("other files are refused in plain words without quoting them", async () => 
   await rejects("private", /not a supported sleep CSV/);
   await rejects("day;score\n2023-11-05;80\n", /not a supported sleep CSV/);
   // The template of the device comparison holds the sleep of another device.
-  await rejects("day,sleep_minutes\n2023-11-05,420\n", /not a supported sleep CSV/);
+  await rejects("day,sleep_minutes\n2023-11-05,420\n", /comparison template.*Open filled CSV/);
   await rejects('[{"day":"2023-11-05","sleep_minutes":420}]', /not a supported sleep CSV/);
   await rejects("day;day;type;total_sleep_duration\n", /repeats a column/);
   await rejects("day;type;total_sleep_duration\n", /No main sleep.*syncs a full night/);

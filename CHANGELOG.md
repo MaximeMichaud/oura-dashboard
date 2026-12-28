@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Compare your ring with a [watch CSV](docs/sleep-year.md#compare-two-sources) in the offline viewer. The two-column template also works in Streamlit. Both readers flag ambiguous decimal and thousands separators in filled templates.
 * Keep the Apple Health error and retry button visible on small screens. Explain when the browser cannot access the original file.
 * Show the measurement date on Grafana summary cards and tie daily trend tooltips to the date of each reading. Missing readings leave gaps, including on narrow screens.
 * Check the original Compose project before upgrading from Git or a ZIP. Allow older importers time to save an authorization in progress before the backup.

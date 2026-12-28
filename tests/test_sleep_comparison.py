@@ -81,6 +81,37 @@ def test_common_spreadsheet_variants_give_the_same_nights(data):
 VIEWER = "day,sleep_minutes,deep_minutes,hrv_ms,lowest_hr_bpm,start_hh_mm,end_hh_mm,viewer_source"
 
 
+@pytest.mark.parametrize(
+    ("separator", "duration"),
+    [(";", "1,200"), (";", "1.200"), (",", '"1,200"'), (",", "1.200"), (",", "4e2"), (",", "1_200")],
+)
+def test_filled_templates_do_not_guess_thousands_or_scientific_notation(separator, duration):
+    data = f"day{separator}sleep_minutes\n2026-12-31{separator}405\n2027-01-01{separator}{duration}\n"
+    with pytest.raises(CsvError, match="Line 3.*two decimal places") as error:
+        read_minutes(data.encode())
+    assert duration not in str(error.value)
+
+
+def test_template_decimals_across_new_year_and_full_precision_in_original_files():
+    assert read_minutes(b'day,sleep_minutes\n2026-12-31,"405,55"\n2027-01-01,1200\n') == {
+        date(2026, 12, 31): 405.55,
+        date(2027, 1, 1): 1200,
+    }
+    assert read_minutes(_file("2026-07-01,405.0167,,,,,,apple-health", header=VIEWER)) == {D1: 405.0167}
+
+
+@pytest.mark.parametrize("guide", ["sleep-year.md", "sleep-year.fr.md"])
+def test_viewer_guide_example_is_a_streamlit_template(guide):
+    text = (STREAMLIT_DIR.parent / "docs" / guide).read_text(encoding="utf-8")
+    examples = [part.split("```")[0] for part in text.split("```csv\n")[1:]]
+    (csv,) = [block for block in examples if block.startswith(("day,sleep_minutes\n", "day;sleep_minutes\n"))]
+    other = read_minutes(csv.encode())
+    assert other == {date(2026, 12, 31): 405.0, date(2027, 1, 2): 430.5}
+    stages = pd.DataFrame({"day": pd.date_range("2026-12-31", periods=3), "total_sleep": [25200] * 3})
+    differences = compare_nights(stages, other, date(2026, 12, 31), date(2027, 1, 2))["difference"]
+    assert differences[0] == 15 and pd.isna(differences[1]) and differences[2] == -10.5
+
+
 def test_viewer_nights_keep_an_interval_shorter_than_a_minute():
     short = "2026-07-01,0.5,,,,07:00,07:00,apple-health"
     full = "2026-07-03,430.5,80,,,23:00,07:30,apple-health"
