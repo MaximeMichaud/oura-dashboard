@@ -1354,7 +1354,7 @@ select option {
 }
 input[type="date"],
 #baseline,
-#source-period {
+.source-filters select {
   box-sizing: border-box;
   border: 1px solid #415866;
   border-radius: 12px;
@@ -1610,8 +1610,15 @@ th {
 #source-result .section-head {
   flex-wrap: wrap;
 }
-#source-period {
+.source-filters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
   max-width: 100%;
+}
+.source-filters select {
+  max-width: 100%;
+  min-height: 44px;
 }
 #source-labels,
 #source-counts {
@@ -1621,6 +1628,37 @@ th {
 #source-stats {
   max-width: 640px;
   padding-top: 4px;
+}
+#source-balance {
+  max-width: 640px;
+  margin: 18px 0 10px;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+#source-balance div {
+  display: flex;
+  justify-content: space-between;
+  color: var(--sub);
+}
+#source-balance div:first-child {
+  height: 6px;
+  margin-bottom: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+}
+#source-balance div:first-child span {
+  flex-basis: 0;
+  background: currentColor;
+}
+#source-balance div:last-child {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+#source-balance span:first-child {
+  color: #c9c2ff;
+}
+#source-balance span:last-child {
+  color: var(--mint);
 }
 #source-stats div {
   align-content: space-between;

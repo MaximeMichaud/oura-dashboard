@@ -84,7 +84,7 @@ export const AppleImport = (() => {
       el("apple-primary-help").hidden = comparing;
       el("apple-comparison-help").hidden = !comparing;
       el("apple-show").textContent = comparing
-        ? t("Compare time asleep", "Comparer les durées")
+        ? t("Compare sleep", "Comparer le sommeil")
         : t("See my nights", "Voir mes nuits");
       screen("info");
       dialog.showModal();
@@ -115,9 +115,9 @@ export const AppleImport = (() => {
       }
       checkPair();
     }
-    function collect(index, withStages) {
+    function collect(index) {
       const { rows, revisions } = AppleWrites.select(...options[index]);
-      const result = AppleNights.collect(rows, { withFlags: true, withStages });
+      const result = AppleNights.collect(rows, { withFlags: true, withStages: true });
       return {
         ...result,
         source: "apple-health",
@@ -130,8 +130,8 @@ export const AppleImport = (() => {
     function show() {
       if (source.value === "" || !options[source.value]) return;
       try {
-        const report = collect(Number(source.value), !comparing);
-        const other = !comparing && second.value ? collect(Number(second.value), false) : null;
+        const report = collect(Number(source.value));
+        const other = !comparing && second.value ? collect(Number(second.value)) : null;
         const empty = [report, other].find((source) => source && !source.nights.length);
         if (empty) {
           screen("choose", errorText(empty.overlong ? "OVERLONG" : "UNUSABLE", t));

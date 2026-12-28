@@ -21,8 +21,9 @@ The screenshots use synthetic data. The viewer starts empty.*
 
 * **[Open your Oura ZIP](https://maximemichaud.github.io/oura-dashboard/)** to compare nights, scores and steps.
   For sleep alone, you can also open a sleep CSV or an [Apple Health export](docs/sleep-year.md#use-an-apple-health-export).
-  To start offline, [download the empty viewer (v0.5.0)](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.5.0/oura-sleep-viewer.html),
-  disconnect and open `oura-sleep-viewer.html` in your browser.
+  For all current features offline, choose **Save offline HTML** before opening your data.
+  [Download v0.5.0](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.5.0/oura-sleep-viewer.html)
+  for the last release, which predates PDF logs and sleep stage comparisons between devices.
 * **[Convert your Oura ZIP to Excel or CSV](https://maximemichaud.github.io/oura-dashboard/#spreadsheet)** in your browser.
   [Choose dates and measurements](docs/sleep-year.md#choose-dates-and-columns-xlsx-or-csv), even across years.
   [Convert seconds to hours](https://maximemichaud.github.io/oura-dashboard/oura-export/) for a single reading.
@@ -48,7 +49,9 @@ Already unzipped it? Open `App Data/sleepmodel.csv` for sleep alone, or
 
 If Oura already writes sleep to Apple Health,
 [open your Health export](https://maximemichaud.github.io/oura-dashboard/#apple-health).
-Choose Oura alone or compare it with your Apple Watch. Their readings stay separate.
+Choose Oura alone or [compare it with your Apple Watch](docs/sleep-year.md#compare-two-sources).
+In the current web viewer, switch from time asleep to deep or REM sleep to see
+which device recorded more on each date.
 The viewer [estimates sleep from recorded intervals](docs/sleep-year.md#use-an-apple-health-export)
 on your device. Times can differ from the Oura app.
 
@@ -59,8 +62,8 @@ on your device. Times can differ from the Oura app.
 * **Just started wearing your ring?** Compare the two halves of your history once you have five nights in each half,
   even across New Year's Day. The viewer opens the latest year with a measured night. Use the year in the title
   to switch years or compare the same calendar dates across years.
-* **Do my ring and watch agree?** [Compare your Oura nights with Apple Health or a watch CSV](docs/sleep-year.md#compare-two-sources).
-  No Apple Health? Fill in the viewer’s two-column template with wake dates and minutes asleep.
+* **Do my ring and watch agree?** [Compare the same nights](docs/sleep-year.md#compare-two-sources).
+  For a watch outside Apple Health, fill in the two-column CSV template with wake dates and minutes asleep.
   Choose **All years** to compare December and January together. See the difference on each
   shared date and the median across at least five pairs.
 * **Do I sleep longer after a more active day?** Before opening your export, choose

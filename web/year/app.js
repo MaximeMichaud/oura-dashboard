@@ -15,6 +15,7 @@ const frenchLabels = {
   "Inspect a date": "Consulter une date",
   "Compare with": "Comparer avec",
   "Comparison period": "Période à comparer",
+  "Measure to compare": "Mesure à comparer",
   "Difference by date": "Écart par date",
   "Paired readings by date": "Paires de mesures par date",
   Close: "Fermer",

@@ -10,6 +10,8 @@ test("each date of either source gets one row in calendar order, without filling
   const second = [night("2025-03-02", 18000), night("2025-01-09", 26000), night("2025-03-04", 25200)];
   const before = structuredClone([first, second]);
   assert.deepEqual(differences.compare(first, second, 2025), {
+    measure: "sleep",
+    neither: 0,
     rows: [
       { day: "2025-01-09", a: 27000.5, b: 26000, diff: -1000.5 },
       { day: "2025-03-01", a: 21600, b: null, diff: null },
@@ -32,7 +34,7 @@ test("a month keeps only its own dates and can be empty", () => {
   assert.deepEqual(days(0), ["2025-01-01", "2025-01-31"]);
   assert.deepEqual(days(9), ["2025-10-01"]);
   assert.deepEqual(days(-1), ["2025-01-01", "2025-01-31", "2025-10-01"]);
-  const empty = { rows: [], paired: 0, onlyA: 0, onlyB: 0, median: null, absolute: null };
+  const empty = { measure: "sleep", rows: [], paired: 0, onlyA: 0, onlyB: 0, neither: 0, median: null, absolute: null };
   assert.deepEqual(differences.compare(first, second, 2025, 1), empty);
   assert.deepEqual(differences.compare([], [], 2025), empty);
 });
@@ -131,4 +133,40 @@ test("invalid input gives one generic error, even outside the requested period",
   for (const month of [-2, 12, 0.5, "1", null])
     assert.throws(() => differences.compare(good, good, 2025, month), error);
   for (const result of [null, {}]) assert.throws(() => differences.csv(result), error);
+});
+
+test("stage comparisons use their own matched dates and keep measured zeros", () => {
+  const make = (values) => values.map((n, i) => night("2026-12-" + (25 + i), 27000, { deep: n }));
+  const a = make([0, 1200, 300, 1200, 3000, null, 420]);
+  const b = make([300, 0, 360, 1210, 3120, null, null]);
+  b.push(night("2027-01-01", 27000, { deep: 0 }));
+  const dec = differences.compare(a, b, 2026, 11, "deep");
+  assert.deepEqual([dec.paired, dec.onlyA, dec.onlyB, dec.neither], [5, 1, 0, 1]);
+  assert.deepEqual([dec.median, dec.absolute], [60, 120]);
+  const swapped = differences.compare(b, a, "all", -1, "deep");
+  assert.deepEqual([swapped.median, swapped.absolute], [-60, 120]);
+  const all = differences.csv(differences.compare(a, b, "all", -1, "deep"));
+  assert.equal(all, [
+    "day,first_deep_seconds,second_deep_seconds,second_minus_first_seconds",
+    "2026-12-25,0,300,300",
+    "2026-12-26,1200,0,-1200",
+    "2026-12-27,300,360,60",
+    "2026-12-28,1200,1210,10",
+    "2026-12-29,3000,3120,120",
+    "2026-12-30,,,",
+    "2026-12-31,420,,",
+    "2027-01-01,,0,",
+    "",
+  ].join("\n"));
+  for (const key of ["core", "rem"]) {
+    const first = a.map((n) => ({ ...n, [key]: 0 }));
+    const second = b.map((n, i) => i < 4 ? { ...n, [key]: 600 } : n);
+    const stage = differences.compare(first, second, 2026, -1, key);
+    assert.deepEqual([stage.paired, stage.median, stage.absolute], [4, null, null]);
+    assert.match(differences.csv(stage), new RegExp("^day,first_" + key + "_seconds,second_" + key + "_seconds,"));
+  }
+  for (const key of ["light", "hrv", "unknown", "__proto__"])
+    assert.throws(() => differences.compare(a, b, "all", -1, key));
+  for (const deep of [NaN, -1, "0", 27001])
+    assert.throws(() => differences.compare([{ ...a[0], deep }], b, 2027, -1, "deep"));
 });

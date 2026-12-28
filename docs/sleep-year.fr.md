@@ -202,8 +202,30 @@ B a enregistré plus de sommeil. Par exemple, 7 h 20 sur A et 7 h 35 sur B donne
 absolues. La seconde montre l’ampleur des écarts même si leur signe change. Aucune des deux
 ne permet de déterminer quel appareil est le plus précis.
 
+### Comparer les phases de sommeil de la bague Oura et de l’Apple Watch
+
+Dans le [lecteur web actuel](https://maximemichaud.github.io/oura-dashboard/?lang=fr#apple-health),
+ouvrez l’export Santé, choisissez Oura pour A et Apple Watch pour B, puis **Voir mes nuits**.
+Dans **Comparer le sommeil par source**, passez de **Temps de sommeil** à **Sommeil profond**
+ou **Sommeil paradoxal**. Le menu propose les mesures disponibles sur les deux appareils.
+Vous pouvez comparer le **Sommeil lent** de deux sources Santé. Le lecteur le distingue du
+sommeil léger du fichier Oura. Le modèle CSV de montre et la version téléchargeable v0.5.0
+comparent seulement le temps de sommeil.
+
+![Exemple fictif de décembre 2026. Oura indique plus de sommeil profond sur quatre dates, l’Apple Watch sur sept et les deux durées sont égales une fois.](images/compare-deep-fr.png)
+
+Dans cet exemple, les deux appareils ont mesuré les 14 nuits. Seules 12 dates ont une durée
+de sommeil profond sur les deux appareils. La montre en indique plus sur sept dates, la bague
+sur quatre et les deux durées sont égales une fois. L’écart médian est de +6 min. Le 26 décembre,
+la bague indique 1 h 18 et la montre 1 h 36, soit un écart de +18 min.
+
+Chaque mesure a ses propres dates communes. Un zéro compte. Si Santé indique une phase
+pour chaque seconde de sommeil et qu’aucune n’est du sommeil profond, la durée de sommeil
+profond est nulle. Un tiret indique une durée inconnue. **Aucun des deux** compte les dates
+où il y a du sommeil, mais où cette phase n’est mesurable sur aucun des appareils.
+
 Vérifiez dans le tableau les dates manquantes et les périodes de sommeil qui pourraient différer.
-**Enregistrer les écarts CSV** couvre toute la période comparée, même si le tableau occupe
+**Enregistrer les écarts CSV** couvre la mesure et la période choisies, même si le tableau occupe
 plusieurs pages. Le fichier conserve les durées en secondes et laisse les valeurs manquantes
 vides, y compris lorsqu’une seule source a mesuré une nuit. Gardez ce fichier privé.
 Le bilan HTML, le CSV des nuits et l’affiche utilisent uniquement A. **Effacer la source B** retire la comparaison.
@@ -339,10 +361,13 @@ Streamlit soustrait la durée de la montre à celle d’Oura. Dans le lecteur, l
 
 ## Garder le contrôle de vos données
 
-Pour travailler hors ligne, [téléchargez le lecteur vierge (v0.5.0)](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.5.0/oura-sleep-viewer.html)
-ou choisissez
-**Enregistrer l’outil HTML** avant d’ouvrir votre export.
+Pour travailler hors ligne, ouvrez le [lecteur actuel](https://maximemichaud.github.io/oura-dashboard/?lang=fr)
+et choisissez **Enregistrer l’outil HTML** avant d’ouvrir votre export.
 Déconnectez-vous, ouvrez `oura-sleep-viewer.html` dans un navigateur récent, puis choisissez votre fichier.
+Cette copie inclut le journal de sommeil et la comparaison des stades entre appareils.
+
+La [version v0.5.0](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.5.0/oura-sleep-viewer.html)
+précède ces deux fonctions. Les deux fichiers s’ouvrent sans données et sans serveur web.
 
 **Sur Android**, ouvrez le lecteur et les bilans enregistrés avec **Chrome** depuis
 **Téléchargements**. Si un aperçu affiche l’accueil au lieu de vos nuits, ouvrez le même

@@ -75,7 +75,9 @@ export const PairedPlot = (container) => {
     }
     positions = points.map((point) => [x(point.x), y(point.y)]);
     for (const [i, [u, v]] of positions.entries()) {
-      const color = difference && points[i].y < 0 ? "#b4a9ff" : "#91f2d8";
+      let color = "#91f2d8";
+      if (difference && points[i].y < 0) color = "#b4a9ff";
+      if (difference && points[i].y === 0) color = "#b0c1cc";
       if (difference) line(u, y(0), u, v, color + "77");
       ctx.beginPath();
       ctx.arc(u, v, difference ? 2.6 : 4, 0, 2 * Math.PI);

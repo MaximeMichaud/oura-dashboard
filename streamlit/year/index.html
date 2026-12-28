@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9qc+ctqt3GwZA0nUy0fslyxYzJRwTGWI6NyIOe0lo2w='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jEmGoz2Jc/TIAX9LzEFkEq9cThM8jA560J2w9trxDvM='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -1377,7 +1377,7 @@ select option {
 }
 input[type="date"],
 #baseline,
-#source-period {
+.source-filters select {
   box-sizing: border-box;
   border: 1px solid #415866;
   border-radius: 12px;
@@ -1633,8 +1633,15 @@ th {
 #source-result .section-head {
   flex-wrap: wrap;
 }
-#source-period {
+.source-filters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
   max-width: 100%;
+}
+.source-filters select {
+  max-width: 100%;
+  min-height: 44px;
 }
 #source-labels,
 #source-counts {
@@ -1644,6 +1651,37 @@ th {
 #source-stats {
   max-width: 640px;
   padding-top: 4px;
+}
+#source-balance {
+  max-width: 640px;
+  margin: 18px 0 10px;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+#source-balance div {
+  display: flex;
+  justify-content: space-between;
+  color: var(--sub);
+}
+#source-balance div:first-child {
+  height: 6px;
+  margin-bottom: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+}
+#source-balance div:first-child span {
+  flex-basis: 0;
+  background: currentColor;
+}
+#source-balance div:last-child {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+#source-balance span:first-child {
+  color: #c9c2ff;
+}
+#source-balance span:last-child {
+  color: var(--mint);
 }
 #source-stats div {
   align-content: space-between;
@@ -2705,7 +2743,7 @@ SOFTWARE.
    </section>
    <section>
     <h2 data-fr="Ma montre et ma bague sont-elles d’accord ?">Do my watch and ring agree?</h2>
-    <p data-fr="Comparez les durées de sommeil de votre Apple Watch et de votre bague Oura sur les mêmes nuits. Si les deux écrivent dans Santé, un seul export suffit.">Compare sleep duration from your Apple Watch and Oura Ring on the same nights. If both write to Apple Health, you only need one export.</p>
+    <p data-fr="Comparez votre Apple Watch et votre bague Oura sur les mêmes nuits. Un seul export Santé peut suffire pour comparer le sommeil total, profond ou paradoxal.">Compare your Apple Watch and Oura Ring on the same nights. One Apple Health export can show the differences in total, deep and REM sleep.</p>
     <button class="learn" id="compare-help"><span data-fr="Où trouver ces nuits">Find these nights in Apple Health</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
    </section>
    <section>
@@ -2834,7 +2872,7 @@ SOFTWARE.
   <details id="source-comparison" hidden>
    <summary id="source-title" data-fr="Comparer avec un autre appareil">Compare with another device</summary>
    <div id="source-intro">
-    <p data-fr="Votre montre et votre bague comptent-elles le même temps de sommeil ? Comparez ce bilan (A) avec une autre source (B), nuit par nuit. Les deux séries restent séparées sur votre appareil.">Do your watch and ring agree on time asleep? Compare this report (A) with another source (B), night by night. The two records stay separate on your device.</p>
+    <p data-fr="Comparez vos nuits (A) avec celles d’un autre appareil (B). Si les deux indiquent les phases, vous pouvez aussi comparer le sommeil profond et le sommeil paradoxal. Les deux séries restent séparées.">Compare your sleep (A) with another device (B), night by night. If both devices have sleep stages, you can compare deep and REM sleep too. The two records stay separate.</p>
     <button type="button" class="secondary" id="source-add" data-fr="Choisir dans Apple Santé">Choose from Apple Health</button>
     <div class="device-option">
      <h3 data-fr="Ou utilisez les durées de votre montre">Or use your watch’s sleep times</h3>
@@ -2851,13 +2889,18 @@ SOFTWARE.
    <div id="source-result" hidden>
     <div class="section-head">
      <h2 id="source-subtitle"></h2>
-     <select id="source-period" aria-label="Comparison period"></select>
+     <div class="source-filters">
+      <select id="source-measure" aria-label="Measure to compare" autocomplete="off" hidden></select>
+      <select id="source-period" aria-label="Comparison period" autocomplete="off"></select>
+     </div>
     </div>
     <p id="source-labels"></p>
     <p class="hint" id="source-same-ring" hidden data-fr="Les deux sources semblent provenir d’Oura. Pour comparer avec votre montre, effacez la source B et choisissez la montre dans Santé.">Both sources appear to be from Oura. To compare with your watch, clear source B and select the watch in Health.</p>
     <p class="hint" id="source-check" hidden></p>
     <div class="pair" id="source-stats" aria-live="polite"></div>
+    <div id="source-balance" hidden></div>
     <p id="source-counts"></p>
+    <p id="source-stage" class="hint" hidden data-fr="Un zéro compte, même si cette phase est absente d’une nuit entièrement classée par Santé. Un tiret indique une durée inconnue. Les appareils peuvent classer le sommeil différemment.">Zero counts, including a stage absent from a fully classified night in Health. A dash means the duration is unknown. Devices can classify sleep differently.</p>
     <p class="hint" id="source-outside" hidden></p>
     <button class="learn" id="source-all" hidden></button>
     <button class="learn" id="source-available" hidden></button>
@@ -2999,7 +3042,7 @@ SOFTWARE.
    <li data-fr="Choisissez « Exporter toutes les données Santé » et enregistrez le ZIP dans Fichiers.">Choose “Export All Health Data” and save the ZIP to Files.</li>
   </ol>
   <p class="apple-warning" data-fr="Ce fichier contient tout votre dossier Santé. Le navigateur parcourt le XML sur votre appareil et ne retient que les relevés de sommeil. Rien n’est envoyé.">This file contains your entire Health history. Your browser scans the XML on this device and keeps only sleep records. Nothing is uploaded.</p>
-  <p data-fr="Pour comparer votre bague et votre montre, sélectionnez deux sources après la lecture du fichier. Leurs mesures restent séparées. Les durées estimées peuvent différer des nuits Oura.">To compare your ring and watch, select two sources after opening the file. Their readings stay separate. Estimated durations can differ from Oura nights.</p>
+  <p data-fr="Pour comparer votre bague et votre montre, choisissez les deux sources dans le fichier. Comparez les durées de sommeil et, si les deux sources les indiquent, les phases. Les estimations peuvent différer de l’appli Oura.">Choose both sources to compare your ring and watch. You can compare time asleep and any sleep stages they have in common. Estimates can differ from the Oura app.</p>
   <input type="file" accept=".zip,.xml,application/zip,text/xml,application/xml" id="apple-file" hidden>
   <button id="apple-open" class="primary" data-fr="Choisir le ZIP ou le XML Santé">Choose Health ZIP or XML</button>
   <button id="apple-confirm" class="primary" hidden data-fr="Lire le sommeil de ce fichier">Read sleep from this file</button>
@@ -5101,7 +5144,7 @@ const AppleImport = (() => {
       el("apple-primary-help").hidden = comparing;
       el("apple-comparison-help").hidden = !comparing;
       el("apple-show").textContent = comparing
-        ? t("Compare time asleep", "Comparer les durées")
+        ? t("Compare sleep", "Comparer le sommeil")
         : t("See my nights", "Voir mes nuits");
       screen("info");
       dialog.showModal();
@@ -5132,9 +5175,9 @@ const AppleImport = (() => {
       }
       checkPair();
     }
-    function collect(index, withStages) {
+    function collect(index) {
       const { rows, revisions } = AppleWrites.select(...options[index]);
-      const result = AppleNights.collect(rows, { withFlags: true, withStages });
+      const result = AppleNights.collect(rows, { withFlags: true, withStages: true });
       return {
         ...result,
         source: "apple-health",
@@ -5147,8 +5190,8 @@ const AppleImport = (() => {
     function show() {
       if (source.value === "" || !options[source.value]) return;
       try {
-        const report = collect(Number(source.value), !comparing);
-        const other = !comparing && second.value ? collect(Number(second.value), false) : null;
+        const report = collect(Number(source.value));
+        const other = !comparing && second.value ? collect(Number(second.value)) : null;
         const empty = [report, other].find((source) => source && !source.nights.length);
         if (empty) {
           screen("choose", errorText(empty.overlong ? "OVERLONG" : "UNUSABLE", t));
@@ -6611,7 +6654,9 @@ const PairedPlot = (container) => {
     }
     positions = points.map((point) => [x(point.x), y(point.y)]);
     for (const [i, [u, v]] of positions.entries()) {
-      const color = difference && points[i].y < 0 ? "#b4a9ff" : "#91f2d8";
+      let color = "#91f2d8";
+      if (difference && points[i].y < 0) color = "#b4a9ff";
+      if (difference && points[i].y === 0) color = "#b0c1cc";
       if (difference) line(u, y(0), u, v, color + "77");
       ctx.beginPath();
       ctx.arc(u, v, difference ? 2.6 : 4, 0, 2 * Math.PI);
@@ -7046,15 +7091,22 @@ const SourceDifferences = (() => {
     return Number.isFinite(stamp) && new Date(stamp).toISOString().slice(0, 10) === day;
   }
 
+  // The secondary source can be a Health export. Keep its Core readings
+  // separate from Oura light sleep. Compare only like-named measures.
+  const measures = ["sleep", "deep", "core", "rem"];
+
   // Every night is checked, including those outside the requested period.
-  function durations(nights) {
+  function durations(nights, key) {
     if (!Array.isArray(nights)) throw new Error(INVALID);
     const days = new Map();
     for (const night of nights) {
       const { day, sleep } = night ?? {};
       if (!calendarDate(day) || days.has(day) || !Number.isFinite(sleep) || sleep <= 0 || sleep > 86400)
         throw new Error(INVALID);
-      days.set(day, sleep);
+      const reading = night[key] ?? null;
+      if (reading != null && (!Number.isFinite(reading) || reading < 0 || reading > sleep))
+        throw new Error(INVALID);
+      days.set(day, reading);
     }
     return days;
   }
@@ -7067,12 +7119,13 @@ const SourceDifferences = (() => {
   }
 
   // "all" compares both complete histories. A month (0 to 11) always belongs to one year.
-  function compare(first, second, year, month = -1) {
+  function compare(first, second, year, month = -1, measure = "sleep") {
+    if (!measures.includes(measure)) throw new Error(INVALID);
     if (year === "all" ? month !== -1 : !Number.isInteger(year) || year < 2000 || year > 2100)
       throw new Error(INVALID);
     if (!Number.isInteger(month) || month < -1 || month > 11) throw new Error(INVALID);
-    const left = durations(first);
-    const right = durations(second);
+    const left = durations(first, measure);
+    const right = durations(second, measure);
     const period = year === "all" ? "" : year + "-" + (month < 0 ? "" : String(month + 1).padStart(2, "0") + "-");
     const rows = [...new Set([...left.keys(), ...right.keys()])]
       .filter((day) => day.startsWith(period))
@@ -7084,30 +7137,35 @@ const SourceDifferences = (() => {
       });
     const differences = rows.map((row) => row.diff).filter((diff) => diff !== null);
     return {
+      measure,
       rows,
       paired: differences.length,
-      onlyA: rows.filter((row) => row.b === null).length,
-      onlyB: rows.filter((row) => row.a === null).length,
+      onlyA: rows.filter((row) => row.a !== null && row.b === null).length,
+      onlyB: rows.filter((row) => row.b !== null && row.a === null).length,
+      neither: rows.filter((row) => row.a === null && row.b === null).length,
       median: median(differences),
       absolute: median(differences.map(Math.abs)),
     };
   }
 
-  // An empty cell means that this source has no night for the date.
+  // Keep dates with sleep even if neither source assigned this stage.
   function csv(result) {
-    if (!Array.isArray(result?.rows)) throw new Error(INVALID);
+    if (!Array.isArray(result?.rows) || !measures.includes(result.measure)) throw new Error(INVALID);
     const lines = result.rows.map(({ day, a, b, diff }) => [day, a ?? "", b ?? "", diff ?? ""].join(","));
-    const header = "day,first_sleep_seconds,second_sleep_seconds,second_minus_first_seconds";
+    const key = result.measure;
+    const header = "day,first_" + key + "_seconds,second_" + key + "_seconds,second_minus_first_seconds";
     return [header, ...lines].join("\n") + "\n";
   }
 
-  return { compare, csv };
+  return { compare, csv, measures };
 })();
 
 // Source B exists only for this comparison. The report, poster and saved HTML use A.
 const SourceView = ({ el, put, node, t, download, choose }) => {
   const panel = el("source-comparison");
   const period = el("source-period");
+  const metric = el("source-measure");
+  const label = (key) => key === "sleep" ? t("Time asleep", "Temps de sommeil") : fmt.metricLabels[key];
   const available = el("source-available");
   const together = el("source-all");
   const outside = el("source-outside");
@@ -7159,6 +7217,8 @@ const SourceView = ({ el, put, node, t, download, choose }) => {
 
   function checkDates(rows, paired) {
     if (!second.best[1]) {
+      if (metric.value !== "sleep")
+        return t("No date has this stage from both devices.", "Aucune date avec cette phase sur les deux appareils.");
       const span = (dates) => fmt.span(dates[0], dates.at(-1), true);
       const a = span([...current.days.keys()].sort());
       const b = span(second.nights.map((n) => n.day).sort());
@@ -7182,11 +7242,16 @@ const SourceView = ({ el, put, node, t, download, choose }) => {
   }
 
   function otherYears() {
-    const dates = second.nights.map((n) => n.day).filter((day) => !day.startsWith(year + "-")).sort();
+    const others = second.nights.filter((n) => !n.day.startsWith(year + "-"));
+    const dates = others.map((n) => n.day).sort();
     if (!dates.length) return;
     const n = fmt.nights(dates.length);
     outside.textContent =
       "B · " + n + t(" outside ", " hors de ") + year + " (" + fmt.span(dates[0], dates.at(-1), true) + ")";
+    if (metric.value !== "sleep") {
+      const readings = others.filter((n) => n[metric.value] != null).length;
+      outside.textContent += " · " + label(metric.value) + " " + readings + "/" + dates.length;
+    }
     outside.hidden = false;
     const count = second.shared;
     together.textContent = t(
@@ -7196,15 +7261,42 @@ const SourceView = ({ el, put, node, t, download, choose }) => {
     together.hidden = false;
   }
 
+  function showBalance(points) {
+    if (!points.length) return;
+    const moreA = points.filter((point) => point.diff < 0).length;
+    const moreB = points.filter((point) => point.diff > 0).length;
+    const counts = [
+      [t("More on A", "Plus sur A"), moreA],
+      [t("Equal", "Égalité"), points.length - moreA - moreB],
+      [t("More on B", "Plus sur B"), moreB],
+    ];
+    const balance = el("source-balance");
+    const bar = node("div", "");
+    const labels = node("div", "");
+    bar.setAttribute("aria-hidden", "true");
+    for (const [name, count] of counts) {
+      const part = node("span", "");
+      part.style.flexGrow = String(count);
+      bar.append(part);
+      const entry = node("span", name + " · ");
+      entry.append(node("b", String(count)));
+      labels.append(entry);
+    }
+    balance.append(bar, labels);
+    balance.hidden = false;
+  }
+
   function paint() {
     const list = el("source-rows");
     list.replaceChildren();
     el("source-stats").replaceChildren();
+    el("source-balance").replaceChildren();
+    el("source-balance").hidden = true;
     put("source-counts", "");
     put("source-subtitle", "");
     put("source-quality", "");
     put("source-check", "");
-    el("source-check").hidden = true;
+    el("source-check").hidden = el("source-stage").hidden = true;
     outside.textContent = together.textContent = "";
     outside.hidden = together.hidden = el("source-pages").hidden = true;
     put("source-range", "");
@@ -7220,7 +7312,9 @@ const SourceView = ({ el, put, node, t, download, choose }) => {
 
     const all = period.value === "all";
     const first = all ? [...current.days.values()] : current.byYear.get(year);
-    result = SourceDifferences.compare(first, second.nights, all ? "all" : year, all ? -1 : Number(period.value));
+    const key = metric.value;
+    result = SourceDifferences.compare(first, second.nights, all ? "all" : year, all ? -1 : Number(period.value), key);
+    el("source-stage").hidden = key === "sleep";
     const notes = [current.apple, second].map((meta, i) => {
       if (!meta || meta.device === "csv") return "";
       const note = healthQuality(meta, t);
@@ -7242,8 +7336,8 @@ const SourceView = ({ el, put, node, t, download, choose }) => {
     const precise = rows.some(({ a, b }) => a % 60 || b % 60);
     put(
       "source-subtitle",
-      t("Time asleep", "Temps de sommeil") + " · " +
-        (all ? t("All years", "Toutes les années") : year) + (precise ? " · h:mm:ss" : ""),
+      label(key) + " · " +
+        (period.value === "-1" ? year : period.selectedOptions[0].textContent) + (precise ? " · h:mm:ss" : ""),
     );
     const duration = (n) => {
       if (!precise || n == null) return fmt.value("sleep", n);
@@ -7280,21 +7374,22 @@ const SourceView = ({ el, put, node, t, download, choose }) => {
       t("A only", "A seulement") + " · " + onlyA,
       t("B only", "B seulement") + " · " + onlyB,
     ];
+    if (result.neither) counts.push(t("Neither", "Aucun des deux") + " · " + result.neither);
     put(
       "source-counts",
       counts.join("   /   ") +
         (median == null
           ? t(". Medians need five shared dates.", ". Les médianes nécessitent cinq dates communes.")
-          : t(
-              ". Positive means B recorded more sleep.",
-              ". Un écart positif indique plus de sommeil selon B.",
-            )),
+          : key === "sleep"
+            ? t(". Positive means B recorded more sleep.", ". Un écart positif indique plus de sommeil selon B.")
+            : t(". Positive means B recorded more time in this stage.", ". Un écart positif indique plus de temps dans cette phase selon B.")),
     );
     if (!all) {
       otherYears();
       suggestYear(paired);
     }
     const points = rows.filter((r) => r.diff != null).map((r) => ({ ...r, x: Date.parse(r.day), y: r.diff }));
+    showBalance(points);
     plot({
       points,
       difference: true,
@@ -7345,7 +7440,7 @@ const SourceView = ({ el, put, node, t, download, choose }) => {
 
   function update(primary, selected, format) {
     const selection = year === selected ? period.value : "-1";
-    if (second && primary !== current) Object.assign(second, sharedDates(primary, second.nights));
+    const chosen = metric.value;
     current = primary;
     year = selected;
     fmt = format;
@@ -7355,12 +7450,21 @@ const SourceView = ({ el, put, node, t, download, choose }) => {
     put(
       "source-title",
       second
-        ? t("Time asleep by source", "Durée de sommeil par source")
+        ? t("Compare sleep by source", "Comparer le sommeil par source")
         : t("Compare with another device", "Comparer avec un autre appareil"),
     );
     describeProblem();
     period.replaceChildren();
+    metric.hidden = true;
+    metric.replaceChildren();
     if (second) {
+      const first = [...primary.days.values()];
+      for (const key of SourceDifferences.measures) {
+        if (first.some((n) => n[key] != null) && second.nights.some((n) => n[key] != null))
+          metric.add(new Option(label(key), key, false, key === chosen));
+      }
+      metric.hidden = metric.options.length < 2;
+      Object.assign(second, sharedDates(primary, second.nights));
       period.replaceChildren(
         new Option(t("All of ", "Année ") + year, "-1"),
         ...fmt.months.map((name, i) => new Option(name + " " + year, String(i))),
@@ -7375,8 +7479,9 @@ const SourceView = ({ el, put, node, t, download, choose }) => {
 
   function sharedDates(primary, nights) {
     const counts = new Map(primary.years.map((y) => [y, 0]));
-    for (const { day } of nights) {
-      if (!primary.days.has(day)) continue;
+    for (const night of nights) {
+      const day = night.day;
+      if (night[metric.value] == null || primary.days.get(day)?.[metric.value] == null) continue;
       const y = Number(day.slice(0, 4));
       counts.set(y, counts.get(y) + 1);
     }
@@ -7389,10 +7494,9 @@ const SourceView = ({ el, put, node, t, download, choose }) => {
     if (!current || current.demo) return;
     resetInput();
     const { zoned, revisions, overlaps, overlong, overlapDays, revisedDays, uncertainDays, device } = report;
-    const nights = report.nights.map(({ day, sleep }) => ({ day, sleep }));
+    const nights = report.nights.map(({ day, sleep, deep, core, rem }) => ({ day, sleep, deep, core, rem }));
     second = {
       zoned, revisions, overlaps, overlong, overlapDays, revisedDays, uncertainDays, device, nights,
-      ...sharedDates(current, nights),
     };
     update(current, year, fmt);
     show();
@@ -7445,6 +7549,11 @@ const SourceView = ({ el, put, node, t, download, choose }) => {
   };
   panel.ontoggle = paint;
   period.onchange = paint;
+  metric.onchange = () => {
+    if (!second) return;
+    Object.assign(second, sharedDates(current, second.nights));
+    paint();
+  };
   together.onclick = () => {
     period.value = "all";
     paint();
@@ -7461,7 +7570,7 @@ const SourceView = ({ el, put, node, t, download, choose }) => {
     const month = Number(period.value);
     const suffix = month >= 0 ? "-" + String(month + 1).padStart(2, "0") : "";
     const scope = period.value === "all" ? "all" : year + suffix;
-    download(file, "oura-sleep-differences-" + scope + ".csv");
+    download(file, "oura-" + result.measure + "-differences-" + scope + ".csv");
   };
   el("source-remove").onclick = () => {
     const retry = second?.device === "csv" ? "device-open" : "source-add";
@@ -8021,6 +8130,7 @@ const frenchLabels = {
   "Inspect a date": "Consulter une date",
   "Compare with": "Comparer avec",
   "Comparison period": "Période à comparer",
+  "Measure to compare": "Mesure à comparer",
   "Difference by date": "Écart par date",
   "Paired readings by date": "Paires de mesures par date",
   Close: "Fermer",

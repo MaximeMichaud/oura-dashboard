@@ -109,7 +109,7 @@
    </section>
    <section>
     <h2 data-fr="Ma montre et ma bague sont-elles d’accord ?">Do my watch and ring agree?</h2>
-    <p data-fr="Comparez les durées de sommeil de votre Apple Watch et de votre bague Oura sur les mêmes nuits. Si les deux écrivent dans Santé, un seul export suffit.">Compare sleep duration from your Apple Watch and Oura Ring on the same nights. If both write to Apple Health, you only need one export.</p>
+    <p data-fr="Comparez votre Apple Watch et votre bague Oura sur les mêmes nuits. Un seul export Santé peut suffire pour comparer le sommeil total, profond ou paradoxal.">Compare your Apple Watch and Oura Ring on the same nights. One Apple Health export can show the differences in total, deep and REM sleep.</p>
     <button class="learn" id="compare-help"><span data-fr="Où trouver ces nuits">Find these nights in Apple Health</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
    </section>
    <section>
@@ -238,7 +238,7 @@
   <details id="source-comparison" hidden>
    <summary id="source-title" data-fr="Comparer avec un autre appareil">Compare with another device</summary>
    <div id="source-intro">
-    <p data-fr="Votre montre et votre bague comptent-elles le même temps de sommeil ? Comparez ce bilan (A) avec une autre source (B), nuit par nuit. Les deux séries restent séparées sur votre appareil.">Do your watch and ring agree on time asleep? Compare this report (A) with another source (B), night by night. The two records stay separate on your device.</p>
+    <p data-fr="Comparez vos nuits (A) avec celles d’un autre appareil (B). Si les deux indiquent les phases, vous pouvez aussi comparer le sommeil profond et le sommeil paradoxal. Les deux séries restent séparées.">Compare your sleep (A) with another device (B), night by night. If both devices have sleep stages, you can compare deep and REM sleep too. The two records stay separate.</p>
     <button type="button" class="secondary" id="source-add" data-fr="Choisir dans Apple Santé">Choose from Apple Health</button>
     <div class="device-option">
      <h3 data-fr="Ou utilisez les durées de votre montre">Or use your watch’s sleep times</h3>
@@ -255,13 +255,18 @@
    <div id="source-result" hidden>
     <div class="section-head">
      <h2 id="source-subtitle"></h2>
-     <select id="source-period" aria-label="Comparison period"></select>
+     <div class="source-filters">
+      <select id="source-measure" aria-label="Measure to compare" autocomplete="off" hidden></select>
+      <select id="source-period" aria-label="Comparison period" autocomplete="off"></select>
+     </div>
     </div>
     <p id="source-labels"></p>
     <p class="hint" id="source-same-ring" hidden data-fr="Les deux sources semblent provenir d’Oura. Pour comparer avec votre montre, effacez la source B et choisissez la montre dans Santé.">Both sources appear to be from Oura. To compare with your watch, clear source B and select the watch in Health.</p>
     <p class="hint" id="source-check" hidden></p>
     <div class="pair" id="source-stats" aria-live="polite"></div>
+    <div id="source-balance" hidden></div>
     <p id="source-counts"></p>
+    <p id="source-stage" class="hint" hidden data-fr="Un zéro compte, même si cette phase est absente d’une nuit entièrement classée par Santé. Un tiret indique une durée inconnue. Les appareils peuvent classer le sommeil différemment.">Zero counts, including a stage absent from a fully classified night in Health. A dash means the duration is unknown. Devices can classify sleep differently.</p>
     <p class="hint" id="source-outside" hidden></p>
     <button class="learn" id="source-all" hidden></button>
     <button class="learn" id="source-available" hidden></button>
@@ -403,7 +408,7 @@
    <li data-fr="Choisissez « Exporter toutes les données Santé » et enregistrez le ZIP dans Fichiers.">Choose “Export All Health Data” and save the ZIP to Files.</li>
   </ol>
   <p class="apple-warning" data-fr="Ce fichier contient tout votre dossier Santé. Le navigateur parcourt le XML sur votre appareil et ne retient que les relevés de sommeil. Rien n’est envoyé.">This file contains your entire Health history. Your browser scans the XML on this device and keeps only sleep records. Nothing is uploaded.</p>
-  <p data-fr="Pour comparer votre bague et votre montre, sélectionnez deux sources après la lecture du fichier. Leurs mesures restent séparées. Les durées estimées peuvent différer des nuits Oura.">To compare your ring and watch, select two sources after opening the file. Their readings stay separate. Estimated durations can differ from Oura nights.</p>
+  <p data-fr="Pour comparer votre bague et votre montre, choisissez les deux sources dans le fichier. Comparez les durées de sommeil et, si les deux sources les indiquent, les phases. Les estimations peuvent différer de l’appli Oura.">Choose both sources to compare your ring and watch. You can compare time asleep and any sleep stages they have in common. Estimates can differ from the Oura app.</p>
   <input type="file" accept=".zip,.xml,application/zip,text/xml,application/xml" id="apple-file" hidden>
   <button id="apple-open" class="primary" data-fr="Choisir le ZIP ou le XML Santé">Choose Health ZIP or XML</button>
   <button id="apple-confirm" class="primary" hidden data-fr="Lire le sommeil de ce fichier">Read sleep from this file</button>

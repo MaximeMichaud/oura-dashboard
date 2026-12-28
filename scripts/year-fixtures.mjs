@@ -84,3 +84,34 @@ export function sleepYearExample(through) {
     buffer: Buffer.from(rows.join("\n")),
   };
 }
+
+// The same two weeks from two fictional sources in one Health export.
+// Each omits the stages on a different date. The guide compares the other twelve.
+export function comparisonExample(through) {
+  const records = [];
+  const changes = [9, -21, -12, 14, null, 0, 10, 6, -2, null, -25, 11, 6, 18];
+  const stamp = (ms) => new Date(ms).toISOString().slice(0, 19).replace("T", " ") + " +0000";
+  for (const [i, delta] of changes.entries()) {
+    const midnight = Date.parse(through) - (changes.length - 1 - i) * 86400000;
+    for (const watch of [false, true]) {
+      const source = watch ? "Apple Watch" : "Oura";
+      const deep = 60 + i % 5 * 6 + (watch ? delta ?? 0 : 0);
+      const rem = 80 + i % 4 * 7;
+      const sleep = 410 + (i * 17) % 70 + (watch ? (i % 5 - 2) * 4 : 0);
+      const stages = delta == null && watch === (i === 4)
+        ? [["Unspecified", sleep]]
+        : [["Deep", deep], ["Core", sleep - deep - rem], ["REM", rem]];
+      let at = midnight + 600000;
+      for (const [stage, minutes] of stages) {
+        const end = at + minutes * 60000;
+        records.push(
+          '<Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="' + source + '" value="HKCategoryValueSleepAnalysisAsleep' +
+            stage + '" startDate="' + stamp(at) + '" endDate="' + stamp(end) +
+            '"><MetadataEntry key="HKTimeZone" value="UTC"/></Record>',
+        );
+        at = end;
+      }
+    }
+  }
+  return Buffer.from("<HealthData>" + records.join("") + "</HealthData>");
+}

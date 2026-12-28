@@ -3,7 +3,7 @@
 import { strict as assert } from "node:assert";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
-import { screenshotExample } from "./year-fixtures.mjs";
+import { comparisonExample, screenshotExample } from "./year-fixtures.mjs";
 
 const { through, year, count, previousCount, paired, buffer } = screenshotExample(process.argv.slice(2));
 
@@ -92,6 +92,36 @@ try {
     assert.equal(await page.locator("#log-page tbody tr").count(), 14);
     await page.mouse.move(0, 0);
     await page.locator("#log-page").screenshot({ path: path("docs/images/sleep-log" + suffix + ".png") });
+  }
+
+  await page.reload();
+  await page.mouse.move(0, 0);
+  await page.click("#apple-start");
+  await page.locator("#apple-file").setInputFiles({
+    name: "export.xml", mimeType: "text/xml", buffer: comparisonExample(through),
+  });
+  await page.selectOption("#apple-second", "1");
+  await page.click("#apple-show");
+  await page.waitForSelector("#source-rows tr");
+  if (await page.locator('#source-period option[value="all"]').count())
+    await page.selectOption("#source-period", "all");
+  await page.selectOption("#source-measure", "deep");
+  assert.deepEqual(await page.locator("#source-balance b").allTextContents(), ["4", "1", "7"]);
+  assert.deepEqual(await page.locator("#source-stats b").allTextContents(), ["+6 min", "10 min 30 s"]);
+  for (const suffix of ["", "-fr"]) {
+    if (suffix) await page.click("#language");
+    await page.mouse.move(0, 0);
+    await page.locator("#source-plot canvas").press("End");
+    await page.evaluate(() => {
+      document.activeElement.blur();
+      document.querySelector("#source-title").scrollIntoView();
+    });
+    const plot = await page.locator("#source-plot").boundingBox();
+    assert.ok(plot.y > 0 && plot.y + plot.height + 14 < page.viewportSize().height);
+    await page.screenshot({
+      path: path("docs/images/compare-deep" + suffix + ".png"),
+      clip: { x: 0, y: 0, width: 1160, height: Math.ceil(plot.y + plot.height) + 14 },
+    });
   }
 } finally {
   await browser.close();

@@ -2523,6 +2523,97 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.ok(await page.isVisible("#welcome"));
     });
 
+    await t.test("a stage comparison has its own pairs, gaps, sign and CSV across New Year", async () => {
+      await page.goto(viewer.href);
+      const xml = ["<HealthData>"];
+      for (let i = 0; i < 8; i++) {
+        const day = new Date(Date.UTC(2026, 11, 29 + i)).toISOString().slice(0, 10);
+        for (const watch of [false, true]) {
+          const source = watch ? "My Apple Watch private-label" : "Oura private-label";
+          const add = (from, to, stage) => xml.push(
+            '<Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="' + source +
+            '" startDate="' + day + " " + from + ':00 -0500" endDate="' + day + " " + to +
+            ':00 -0500" value="HKCategoryValueSleepAnalysisAsleep' + stage + '"/>',
+          );
+          const end = watch ? "07:05" : "07:00";
+          if (i === 7 || i === (watch ? 2 : 1)) {
+            add("00:00", end, "Unspecified");
+            continue;
+          }
+          const deep = watch ? (i ? "00:45" : "00:20") : (i ? "00:30" : "00:00");
+          if (deep !== "00:00") add("00:00", deep, "Deep");
+          add(deep, "06:00", "Core");
+          add("06:00", end, "REM");
+        }
+      }
+      xml.push("</HealthData>");
+      const health = { name: "private.xml", mimeType: "application/xml", buffer: Buffer.from(xml.join("")) };
+      await page.click("#apple-start");
+      await page.locator("#apple-file").setInputFiles(health);
+      await page.selectOption("#apple-second", "1");
+      await page.click("#apple-show");
+      await page.waitForSelector("#source-rows tr");
+      const choices = () => page.locator("#source-measure option").evaluateAll((nodes) => nodes.map((n) => n.value));
+      assert.deepEqual(await choices(), ["sleep", "deep", "core", "rem"]);
+      assert.match(await label("#source-stats"), /\+5 min/);
+      await page.selectOption("#source-measure", "deep");
+      assert.match(await label("#source-counts"), /Shared dates · 4.*Neither · 1.*five shared dates/);
+      assert.match(await label("#source-all"), /5 shared dates/);
+      await page.click("#source-all");
+      assert.match(await label("#source-counts"), /Shared dates · 5.*A only · 1.*B only · 1.*Neither · 1/);
+      assert.match(await label("#source-subtitle"), /Deep sleep/);
+      assert.deepEqual(await page.locator("#source-balance b").allTextContents(), ["0", "0", "5"]);
+      assert.deepEqual(await page.locator("#source-stats b").allTextContents(), ["+15 min", "15 min"]);
+      assert.equal(await page.locator("#source-plot canvas").getAttribute("aria-valuemax"), "5");
+      const exported = await getDownload(page, "#source-download", root);
+      assert.equal(exported.name, "oura-deep-differences-all.csv");
+      assert.deepEqual(exported.bytes.toString().trimEnd().split("\n"), [
+        "day,first_deep_seconds,second_deep_seconds,second_minus_first_seconds",
+        "2026-12-29,0,1200,1200", "2026-12-30,,2700,", "2026-12-31,1800,,",
+        "2027-01-01,1800,2700,900", "2027-01-02,1800,2700,900",
+        "2027-01-03,1800,2700,900", "2027-01-04,1800,2700,900", "2027-01-05,,,",
+      ]);
+      await page.selectOption("#source-measure", "core");
+      assert.match(await label("#source-stats"), /−15 min/);
+      await page.click("#language");
+      assert.equal(await page.inputValue("#source-measure"), "core");
+      assert.equal(await page.inputValue("#source-period"), "all");
+      assert.match(await label("#source-stage"), /Un zéro compte/);
+      await page.selectOption("#source-measure", "rem");
+      assert.match(await label("#source-subtitle"), /Sommeil paradoxal/);
+      assert.match(await label("#source-balance"), /Plus sur B · 5/);
+      await fit(320);
+      await page.click("#export");
+      const raw = (await getDownload(page, "#save-report", root)).bytes.toString();
+      const payload = Buffer.from(raw.match(privateTemplate)[1], "base64").toString();
+      assert.doesNotMatch(payload + raw, /private-label/);
+      const saved = JSON.parse(payload);
+      assert.ok(saved.nights.every((row) => row.sleep === 25200 && row.rem !== 3900));
+      await page.click("#source-remove");
+      assert.equal(await page.locator("#source-measure option").count(), 0);
+      assert.equal(await label("#source-balance"), "");
+      assert.equal(await label("#source-rows"), "");
+      await page.click("#clear");
+      await page.click("#language");
+      // A ring export reports Light. Do not treat it as a watch's Core.
+      await read({ name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(
+        "day;type;total_sleep_duration;deep_sleep_duration;light_sleep_duration;rem_sleep_duration\n" +
+        "2027-01-03;long_sleep;25200;1800;19800;3600\n",
+      ) });
+      await page.click("#source-title");
+      await page.click("#source-add");
+      await page.locator("#apple-file").setInputFiles(health);
+      await page.selectOption("#apple-source", "1");
+      await page.click("#apple-show");
+      await page.waitForSelector("#source-rows tr");
+      assert.deepEqual(await choices(), ["sleep", "deep", "rem"]);
+      assert.equal(await page.inputValue("#source-measure"), "sleep");
+      await page.selectOption("#source-measure", "rem");
+      assert.match(await label("#source-plot output"), /\+5 min/);
+      await page.click("#clear");
+      await fit(1024);
+    });
+
     await t.test("two Health sources stay separate across the clock change and private save", async () => {
       await page.goto(viewer.href);
       await page.click("#apple-start");

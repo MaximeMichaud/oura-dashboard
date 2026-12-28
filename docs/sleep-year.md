@@ -193,8 +193,28 @@ With at least five pairs the viewer shows the median of those differences and th
 of their absolute values. The second figure shows how far apart the devices are even when
 positive and negative differences cancel. Neither tells you which device is more accurate.
 
+### Compare sleep stages on Oura Ring and Apple Watch
+
+In the [current web viewer](https://maximemichaud.github.io/oura-dashboard/#apple-health),
+open the Health export, choose Oura for A and Apple Watch for B, then select **See my nights**.
+In **Compare sleep by source**, switch **Time asleep** to **Deep sleep** or **REM sleep**.
+The menu shows measures available from both devices. You can compare **Core sleep** between
+two Health sources. The viewer keeps Oura’s light sleep separate from Apple’s Core.
+The watch CSV template and the v0.5.0 download compare time asleep only.
+
+![Synthetic December 2026 example. Oura recorded more deep sleep on four dates, Apple Watch on seven and the readings matched once.](images/compare-deep.png)
+
+Both devices tracked all 14 nights in this example. Only 12 dates have a deep sleep reading
+on both devices. The watch recorded more on seven, the ring on four and both agreed on one.
+The median difference was +6 min. On December 26, the ring recorded 1 h 18 and the watch
+recorded 1 h 36, a difference of +18 min.
+
+Each measure has its own paired dates. A zero counts. For example, if Health records a stage
+for every second asleep but none is deep, deep sleep is zero. A dash means the duration is
+unknown. **Neither** counts dates with sleep but no usable reading for this stage on either device.
+
 Check the table for missing dates and mismatched sleep periods. **Save differences CSV**
-covers the entire comparison period, even when the table spans several pages. It includes
+covers the selected measure and period, even when the table spans several pages. It includes
 dates recorded by only one source, with blanks for missing values. All durations
 are in seconds. Keep this file private. The HTML report, nightly CSV and poster include only A.
 **Clear source B** removes the comparison from the tab.
@@ -318,10 +338,13 @@ Streamlit subtracts the watch reading from Oura's reading.
 
 ## Work offline
 
-[Download the empty viewer (v0.5.0)](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.5.0/oura-sleep-viewer.html)
-or choose **Save offline HTML** before opening any data. Disconnect and open the saved
-`oura-sleep-viewer.html` in your browser. You can also open [the same page in a checkout](../streamlit/year/index.html)
-directly from disk. No local web server is needed.
+Open the [current viewer](https://maximemichaud.github.io/oura-dashboard/) and choose
+**Save offline HTML** before opening any data. Disconnect and open `oura-sleep-viewer.html`
+in your browser. This copy includes the sleep log and comparisons of sleep stages across devices.
+You can also open [the viewer in a checkout](../streamlit/year/index.html) directly from disk.
+
+The [v0.5.0 download](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.5.0/oura-sleep-viewer.html)
+predates those two features. Both files start empty and work without a web server.
 
 **On Android**, open the viewer and saved reports from **Downloads** with **Chrome**.
 If a file preview shows the start page instead of your nights, open that same HTML file

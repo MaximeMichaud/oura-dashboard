@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* [Compare sleep stages](docs/sleep-year.md#compare-sleep-stages-on-oura-ring-and-apple-watch) between Oura Ring and Apple Watch. See which recorded more on shared dates and download the differences in seconds. The comparison keeps the second device out of your saved report.
+
 * [Print a sleep log](docs/sleep-year.md#print-a-sleep-log) or save a PDF for up to 31 dates. Start with time asleep and choose any other readings to include. Dates without measurements stay blank.
 
 ## [0.5.0](https://github.com/MaximeMichaud/oura-dashboard/compare/v0.4.1...v0.5.0) (2026-12-28)
