@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-sFd8v34lzqQ5Th45WTDuvpwHZ7smX0SpLCW0fKcJTag='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ow5ZyJ/XWuBjHPimMB96lCUt2iKfWItDzuxyx5H2lpw='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -13002,6 +13002,8 @@ const QuickNights = (() => {
     }
     dialog.addEventListener("close", () => {
       if (dialog.open) return;
+      // A new drag over the report can precede this queued event.
+      el("quick-drop").hidden = true;
       // A second Escape or a system back gesture can close a dialog even
       // when cancel was prevented. Keep the draft until the user decides.
       if (edits.size) {
@@ -19137,7 +19139,6 @@ function editingDrop() {
   dropTimer = setTimeout(hideDropHint, 4000);
   return true;
 }
-el("quick-dialog").addEventListener("close", hideDropHint);
 for (const type of ["pointerdown", "keydown"])
   window.addEventListener(type, () => {
     if (!el("drop").hidden || !el("quick-drop").hidden) hideDropHint();
