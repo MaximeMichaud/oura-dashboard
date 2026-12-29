@@ -85,7 +85,9 @@ test("the page can inline the module as a plain script", async () => {
     "device",
     "deviceTemplate",
     "episodes",
+    "csvRows",
   ]);
+  assert.deepEqual([...OuraRecords.csvRows('"a;b";"a""b";c', ";")], [["a;b", 'a"b', "c"]]);
   assert.doesNotMatch(source, /\b(fetch|XMLHttpRequest|sendBeacon|WebSocket|localStorage|indexedDB|console)\b/);
 });
 

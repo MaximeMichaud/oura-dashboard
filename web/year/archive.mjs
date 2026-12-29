@@ -1,5 +1,5 @@
-// Read the ZIP directory and just one entry. Opening an Oura export reads only
-// its sleep CSV. A daily CSV and the Apple Health XML each require a separate user action.
+// Read the ZIP directory and only the entries requested by the selected tool.
+// Reading nights alone never inflates daily, heart rate or Apple Health files.
 // The page also inlines this file as a classic script, so keep a single top-level declaration.
 export const OuraArchive = (() => {
   const TARGET = "sleepmodel.csv";
@@ -345,6 +345,48 @@ export const OuraArchive = (() => {
     return files;
   }
 
+  // Only the heart rate tool requests these entries. A large export can split a
+  // single series into numbered files. Never join two folders, even by case.
+  async function pulseFiles(file) {
+    const zip = file.size >= 2 && (await bytes(file, 0, 2)).getUint16(0) === 0x504b;
+    let entries = [null], numbered = false;
+    if (zip) {
+      const files = new Map();
+      let folder;
+      for await (const entry of listEntries(file)) {
+        const name = entry.path.at(-1);
+        if (!/^heartrate(?:[ _(-].*)?\.csv$/.test(name)) continue;
+        const match = /^heartrate(?:_(0|[1-9]\d{0,2}))?\.csv$/.exec(name);
+        if (!match) throw fileError("PULSE_PARTS", "Unexpected name for a heart rate CSV.");
+        const index = match[1] === undefined ? -1 : Number(match[1]);
+        const location = folderOf(entry);
+        folder ??= location;
+        if (folder !== location || files.has(index)) throw fileError("PULSE_COPIES", "Choose one original export.");
+        files.set(index, entry);
+      }
+      if (!files.size) throw fileError("PULSE_MISSING", "This ZIP has no heartrate.csv.");
+      numbered = !files.has(-1);
+      if (!numbered && files.size > 1) throw fileError("PULSE_COPIES", "Choose one original export.");
+      entries = Array.from({ length: files.size }, (_, i) => files.get(numbered ? i : -1));
+      if (entries.some(e => !e)) throw fileError("PULSE_PARTS", "Missing numbered heart rate CSV.");
+    }
+    let size = 0;
+    try {
+      for (const entry of entries) size += entry ? checkEntry(entry).size : file.size;
+    } catch {
+      throw fileError("PULSE_ARCHIVE", "This ZIP entry cannot be opened.");
+    }
+    if (size > 128 * MIB) throw fileError("PULSE_SIZE", "The heart rate files exceed 128 MiB.");
+    return {
+      size, numbered, count: entries.length,
+      async read(index, push, signal) {
+        if (!Number.isInteger(index) || index < 0 || index >= entries.length) throw new RangeError("Missing part");
+        signal?.throwIfAborted();
+        await consume(file, entries[index], push, signal);
+      },
+    };
+  }
+
   async function readHealth(file, push, signal) {
     signal?.throwIfAborted();
     const zip = file.size >= 2 && (await bytes(file, 0, 2)).getUint16(0) === 0x504b;
@@ -361,5 +403,5 @@ export const OuraArchive = (() => {
     await consume(file, entry, push, signal);
   }
 
-  return { read, readDaily, dayFiles, readHealth, csvName, crc32 };
+  return { read, readDaily, dayFiles, pulseFiles, readHealth, csvName, crc32 };
 })();

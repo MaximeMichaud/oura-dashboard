@@ -16,6 +16,8 @@ const frenchLabels = {
   "Previous period": "Période précédente",
   "Next period": "Période suivante",
   "Selected period": "Période choisie",
+  "Previous reading": "Relevé précédent",
+  "Next reading": "Relevé suivant",
   "Previous date": "Date précédente",
   "Next date": "Date suivante",
   "Inspect a date": "Consulter une date",
@@ -1279,6 +1281,12 @@ async function loadFiles(files) {
   if (model || busy || document.querySelector("dialog[open]")) return;
   const daily = el("include-daily").checked;
   let reopen = startMode === "report" || (files.length === 1 && /\.html?$/i.test(files[0].name));
+  if (!reopen && startMode === "year" && !daily && files.length === 1 && /^heartrate(?:_\d+)?\.csv$/i.test(files[0].name)) {
+    alertUser("");
+    previewAddress("pulse");
+    pulse.show();
+    return pulse.load(files);
+  }
   if (!reopen && files.some((file) => /(^|_)sleepData\.json$/i.test(file.name))) return alertUser(t(
     "Open your Oura export first. Under Compare with another device, choose Open Garmin nights.",
     "Ouvrez d’abord votre export Oura. Sous Comparer avec un autre appareil, choisissez Ouvrir les nuits Garmin.",
@@ -1767,6 +1775,7 @@ action("share-poster", async () => {
   }
 });
 
+const pulse = pulsePicker({ el, node, t, download, address: () => addressFor("pulse") });
 const naps = napPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("naps") });
 const steps = stepPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("steps") });
 const dailySheet = daySheetPicker({ el, node, t, download, format: () => fmt, openSteps: steps.show });
@@ -1783,6 +1792,7 @@ const zipCheck = coveragePicker({
   },
 });
 const fileDialogs = [
+  ["pulse-dialog", pulse],
   ["steps-dialog", steps], ["naps-dialog", naps], ["days-dialog", dailySheet], ["coverage-dialog", zipCheck],
 ];
 action("check-missing", () => {
@@ -1838,7 +1848,7 @@ function chooseTool() {
     ]);
     group(t("Sleep", "Sommeil"), ["totals", "naps", "timing", "calendar", "night", "stages"].map(start));
     group(t("Compare", "Comparer"), ["dates", "marks", "trends", "measures", "source"].map(start));
-    group(t("Export", "Exporter"), ["sheet", "days", "steps", "log"].map(start));
+    group(t("Export", "Exporter"), ["sheet", "days", "pulse", "steps", "log"].map(start));
   } else {
     const panel = (id) => !el(id).hidden && (() => openPanel(id));
     const periods = (marking) => () => {
@@ -1886,6 +1896,7 @@ function showGuide() {
   previewAddress(routeKey());
   if (location.hash === "#step-totals") return steps.show();
   if (location.hash === "#naps") return naps.show();
+  if (location.hash === "#heart-rate-csv") return pulse.show();
   if (location.hash === "#daily-csv") return dailySheet.show();
   if (location.hash === "#check-export") return zipCheck.show();
   const mode = startRoutes.get(location.hash) ?? "year";

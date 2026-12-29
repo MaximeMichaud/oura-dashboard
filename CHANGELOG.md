@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* [Explore Oura heart rate readings](docs/sleep-year.md#export-heart-rate-readings-by-time) beyond the sleep window. Choose a time zone and save the selected minutes or days as CSV. This separate beta tool reads only the heart rate files in your ZIP.
+
 * [Share a sleep calendar](docs/sleep-year.md#count-nights-on-a-sleep-calendar) or a year card. The title and viewer address fit a centered square crop. Each preview lets you copy the link to the empty tool without sending the image.
 
 * [Compare sleep with your own goal](docs/sleep-year.md#how-close-did-i-get-to-my-sleep-goal) from one entered night or 14 dates in your report. See the time below and above your goal separately, even across New Year. [Compare one night with your goal and Oura’s Sleep Need](https://maximemichaud.github.io/oura-dashboard/oura-sleep-goal/) without a file.

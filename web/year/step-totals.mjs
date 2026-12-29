@@ -171,6 +171,7 @@ export const stepPicker = ({ el, node, t, download, format, address }) => {
       get, t, address, display, issue,
       read: StepTotals.read, summarize: StepTotals.summarize,
       clear() {
+        select.replaceChildren();
         report = null;
         get("history").replaceChildren();
         body.replaceChildren();

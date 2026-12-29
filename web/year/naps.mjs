@@ -243,6 +243,7 @@ export const napPicker = ({ el, node, t, download, format, address }) => {
     ...annualFilePicker({
       get, t, address, display, issue, read: NapTotals.read,
       clear() {
+        select.replaceChildren();
         report = null;
         dates.replaceChildren();
         months.replaceChildren();

@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pd/Xy2S0/6LtRaG8MdbAU6yMAh9w4bmizCKAuPvJZhI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rST7hx4AksCovxaIa7AuYRf44ZpPO/sjdEz178MHs8Y='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -4484,6 +4484,84 @@ th {
   #naps-list span { font-size: .9rem; }
 }
 
+#pulse-dialog { width: min(94vw, 710px); overflow-wrap: anywhere; }
+#pulse-title { padding-right: 36px; margin: .6rem 0; }
+#pulse-summary { margin: 0; flex: 1 1 10rem; font-size: .95rem; }
+#pulse-summary:focus, #pulse-title:focus { outline: none; }
+#pulse-start a, #pulse-count { color: var(--mint); }
+#pulse-dialog .hint { font-size: .9rem; line-height: 1.48; }
+#pulse-warnings, #pulse-issue, #pulse-error { color: #ffd495; }
+#pulse-status:empty, #pulse-notes:empty, #pulse-warnings:empty { display: none; }
+.pulse-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .4rem .8rem;
+}
+#pulse-dialog .learn { min-height: 42px; }
+.pulse-presets { justify-content: flex-start; gap: 4px; margin: .5rem 0; }
+.pulse-presets button { min-height: 42px; padding: .4rem .6rem; color: var(--mint); border: 1px solid var(--line); border-radius: 12px; }
+.pulse-presets button:hover { background: var(--picked); }
+.pulse-range { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .5rem .85rem; }
+#pulse-dialog label { min-width: 0; color: var(--sub); font-size: .91rem; }
+#pulse-dialog select, #pulse-dialog input:not([type=range]) {
+  appearance: auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid #607984;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 1rem;
+  padding: .4rem;
+}
+#pulse-dialog .pulse-zone { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem .75rem; margin-top: .8rem; }
+#pulse-zone { flex: 1 1 13rem; }
+#pulse-clock { margin-top: .55rem; }
+#pulse-clock summary { color: var(--mint); padding: .55rem 0; }
+#pulse-active { display: block; color: var(--sub); font-size: .9rem; font-weight: 400; margin-top: .1rem; }
+#pulse-clock:not([open]) #pulse-active:empty { display: none; }
+#pulse-clock .pulse-range { margin-top: .5rem; }
+#pulse-count { margin-block: .75rem .35rem; }
+#pulse-plot { position: relative; background-color: var(--bg); border-radius: 14px; touch-action: pan-y; cursor: crosshair; }
+#pulse-dots { display: block; width: 100%; height: clamp(140px, 23vh, 200px); }
+#pulse-marker, #pulse-point { position: absolute; pointer-events: none; transform: translateX(-50%); }
+#pulse-marker { top: 4px; bottom: 4px; border-left: 1px solid #d4fbff91; }
+#pulse-point {
+  width: 13px;
+  height: 13px;
+  transform: translate(-50%, -50%);
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #162b37;
+  box-shadow: 0 0 0 2px #0a141d;
+}
+#pulse-scale { display: flex; gap: 1rem; justify-content: space-between; color: var(--sub); font-size: .84rem; }
+#pulse-right { text-align: right; }
+@media (max-width: 25rem) {
+  #pulse-dialog .pulse-presets button { font-size: .9rem; }
+  #pulse-dialog .pulse-presets button:first-child { flex-grow: 1; }
+  #pulse-summary { font-size: .88rem; }
+}
+@media (max-width: 20rem) {
+  #pulse-scale { flex-wrap: wrap; gap: .1rem .5rem; }
+}
+#pulse-dialog #pulse-position { display: block; width: 100%; margin: 0; accent-color: var(--mint); min-height: 38px; }
+#pulse-position-label { display: block; margin-top: .4rem; font-size: .8rem; text-align: center; }
+.pulse-detail { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: .4rem; }
+.pulse-detail button { width: 40px; height: 44px; font: 1.7rem var(--serif); }
+#pulse-reading { text-align: center; font-size: .92rem; color: var(--sub); }
+#pulse-reading span { display: inline-block; }
+#pulse-reading strong { display: block; color: var(--ink); font-weight: 550; font-size: 1.12rem; }
+#pulse-result { margin-bottom: 1rem; }
+#pulse-result .pulse-line:not(.pulse-detail) { justify-content: flex-start; margin-top: 1rem; }
+#pulse-result button.secondary, #pulse-result button.primary { font-size: .98rem; }
+@media (forced-colors: active) {
+  #pulse-plot { forced-color-adjust: none; }
+}
+
 #coverage-dialog {
   width: min(94vw, 730px);
   max-width: 94vw;
@@ -5012,6 +5090,7 @@ SOFTWARE.
     <h2 data-fr="Comment ouvrir mes nuits dans Excel ou les imprimer ?">Can I open my nights in Excel or print a log?</h2>
     <p data-fr="Choisissez les dates et les mesures à garder. Le journal tient sur une page et peut couvrir jusqu’à 31 jours.">Choose the dates and readings to keep. Print up to 31 days on one page or work with dates and durations in a spreadsheet.</p>
     <a class="learn" id="spreadsheet-start" href="#spreadsheet"><span data-fr="Convertir mon export en Excel ou CSV">Convert my export to Excel or CSV</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" id="pulse-start-link" href="#heart-rate-csv"><span data-fr="Exporter mes relevés de fréquence cardiaque">Export heart rate readings by time</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="steps-start-link" href="#step-totals"><span data-fr="Additionner mes pas par mois et par an">Count my steps by month and year</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="days-start-link" href="#daily-csv"><span data-fr="Scores et pas par jour (bêta)">Daily scores and steps (beta)</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="print-start" href="#sleep-log"><span data-fr="Imprimer mon journal ou créer un PDF">Print a sleep log or save a PDF</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
@@ -5517,6 +5596,7 @@ SOFTWARE.
      <optgroup label="Spreadsheets and PDF" data-label-fr="Tableurs et PDF">
       <option value="sheet" data-fr="Excel ou CSV par nuit">Excel or CSV by night</option>
       <option value="healthsheet" data-fr="Apple Santé vers Excel ou CSV">Apple Health to Excel or CSV</option>
+      <option value="pulse" data-fr="Fréquence cardiaque en CSV">Heart rate to CSV</option>
       <option value="steps" data-fr="Pas par mois et par an">Monthly and yearly steps</option>
       <option value="days" data-fr="Scores et pas par jour">Daily scores and steps</option>
       <option value="seconds" data-fr="Secondes en heures">Seconds to hours</option>
@@ -5664,7 +5744,8 @@ SOFTWARE.
 <dialog id="privacy-dialog" aria-labelledby="privacy-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <h2 id="privacy-title" data-fr="Vos données restent ici">Your data stays here</h2>
- <p data-fr="Par défaut, le navigateur extrait seulement le CSV des nuits du ZIP Oura (sleepmodel.csv ou sleep.csv dans App Data). Si vous cochez l’option des scores et des pas, il lit aussi dailysleep.csv, dailyreadiness.csv et dailyactivity.csv dans le même dossier. La vérification des dates lit ces quatre fichiers et l’export quotidien, uniquement les trois derniers. Les noms de ces CSV peuvent aussi se terminer par deux dates. Pour des CSV décompressés, sélectionnez les fichiers d’un seul export. Le lecteur ne vérifie pas à qui ils appartiennent.">By default your browser opens only the sleep CSV in an Oura ZIP (sleepmodel.csv or sleep.csv in App Data). If you opt into scores and steps, it also reads dailysleep.csv, dailyreadiness.csv and dailyactivity.csv in the same folder. The date check reads those four files. The daily export reads only the three daily files. These CSV names can also end with two dates. When selecting extracted CSVs, use one export. The viewer cannot verify who they belong to.</p>
+ <p data-fr="Par défaut, le navigateur extrait seulement le CSV des nuits du ZIP Oura (sleepmodel.csv ou sleep.csv dans App Data). Si vous cochez l’option des scores et des pas, il lit aussi dailysleep.csv, dailyreadiness.csv et dailyactivity.csv dans le même dossier. La vérification des dates lit ces quatre fichiers. L’export quotidien lit les trois fichiers de scores et, si vous le demandez, les nuits. Les noms de ces CSV peuvent aussi se terminer par deux dates. Pour des CSV décompressés, sélectionnez les fichiers d’un seul export. Le lecteur ne vérifie pas à qui ils appartiennent.">By default your browser opens only the sleep CSV in an Oura ZIP (sleepmodel.csv or sleep.csv in App Data). If you opt into scores and steps, it also reads dailysleep.csv, dailyreadiness.csv and dailyactivity.csv in the same folder. The date check reads those four files. The daily export opens the three daily files and optionally the sleep file. These CSV names can also end with two dates. When selecting extracted CSVs, use one export. The viewer cannot verify who they belong to.</p>
+ <p data-fr="Seul l’outil de fréquence cardiaque ouvre heartrate.csv ou ses parties numérotées dans le ZIP. Ouvrir un de ces CSV directement depuis l’accueil lance aussi cet outil.">Only the heart rate tool opens heartrate.csv or its numbered parts in a ZIP. Selecting one of those CSVs on the welcome screen also opens this tool.</p>
  <p data-fr="Avec Apple Santé, le navigateur parcourt le XML pour repérer les périodes de sommeil. L’outil traite votre fichier sur votre appareil, sans téléversement ni stockage dans le navigateur.">If you choose Apple Health, your browser scans the XML for sleep periods. The viewer processes your file on your device without uploads or browser storage.</p>
  <p data-fr="Lors du chargement de la page publique, GitHub Pages reçoit votre adresse IP. Pour une utilisation hors ligne, enregistrez l’outil vide et déconnectez-vous avant d’ouvrir votre export.">Opening the public page sends your IP address to GitHub Pages. To work offline, save an empty copy and disconnect before opening your export.</p>
  <p data-fr="Effacez la vue ou fermez l’onglet pour libérer vos données. Vos fichiers et téléchargements restent sur votre appareil. Si vous choisissez de partager une affiche, seule l’image affichée est transmise au menu de partage. Elle peut révéler des habitudes de sommeil.">Clear the view or close this tab to release your readings. Your original files and saved reports stay on your device. If you share a poster, only the image you see goes to the share menu. It can reveal sleep patterns.</p>
@@ -6046,6 +6127,84 @@ SOFTWARE.
   <span class="hint" role="status" id="steps-status"></span>
  </div>
 </dialog>
+<dialog id="pulse-dialog" class="annual-file" aria-labelledby="pulse-title">
+ <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ <p class="overline" data-fr="Oura Ring · Bêta">Oura Ring · Beta</p>
+ <h2 id="pulse-title" tabindex="-1" autofocus data-fr="Ma fréquence cardiaque en CSV">Export heart rate readings</h2>
+ <div id="pulse-start">
+  <p data-fr="Retrouvez quelques heures ou plusieurs jours de relevés, même hors des nuits. Choisissez un fuseau pour lire les heures locales et garder aussi l’heure UTC.">See the readings Oura recorded over a few hours or several days, including outside sleep. Choose a time zone and keep both local and UTC times.</p>
+  <input type="file" accept=".zip,.csv" id="pulse-picker" hidden>
+  <button class="primary" id="pulse-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir un ZIP Oura ou heartrate.csv">Open an Oura ZIP or heartrate.csv</span></button>
+  <p class="hint" data-fr="Seul heartrate.csv ou ses parties numérotées sont lus dans le ZIP. Votre fichier reste sur cet appareil.">Only heartrate.csv or its numbered parts are read in the ZIP. Your file stays on this device.</p>
+  <details id="pulse-help">
+   <summary data-fr="Où trouver ce fichier ?">Where do I get this file?</summary>
+   <p><a href="https://membership.ouraring.com/" rel="noreferrer" target="_blank">Oura Membership Hub <svg aria-hidden="true"><use href="#external"/></svg></a><span data-fr=" → Exporter des données → Demander vos données. Le délai peut aller jusqu’à dix jours. Ouvrez le ZIP ici ou cherchez heartrate.csv dans App Data."> → Export data → Request your data. Allow up to ten days. Open the ZIP here or look for heartrate.csv in App Data.</span></p>
+   <p data-fr="Le lecteur cherche les colonnes timestamp, bpm et source. La présence des relevés et leur fréquence peuvent varier.">The viewer looks for timestamp, bpm and source. The file and the spacing of its readings can vary.</p>
+  </details>
+ </div>
+ <p id="pulse-error" role="alert" tabindex="-1" hidden></p>
+ <p id="pulse-progress" role="status" hidden><span data-fr="Lecture sur cet appareil…">Reading on this device…</span> <span id="pulse-percent"></span></p>
+ <div id="pulse-data" hidden>
+  <div class="pulse-line">
+   <p id="pulse-summary" tabindex="-1"></p>
+   <button class="learn" id="pulse-clear" data-fr="Effacer">Clear</button>
+  </div>
+  <p class="hint" id="pulse-warnings"></p>
+  <label class="pulse-zone"><span data-fr="Fuseau d’affichage">Display time zone</span><select id="pulse-zone"></select></label>
+  <div class="pulse-line pulse-presets">
+   <button id="pulse-latest" data-fr="Dernier jour">Latest day</button>
+   <button id="pulse-week" data-fr="7 jours">7 days</button>
+   <button id="pulse-month" data-fr="30 jours">30 days</button>
+  </div>
+  <details id="pulse-clock">
+   <summary><span data-fr="Dates et heures">Dates and times</span><span id="pulse-active"></span></summary>
+   <div class="pulse-range">
+    <label><span data-fr="Du">From</span><input id="pulse-from" type="date" required></label>
+    <label><span data-fr="Au">Through</span><input id="pulse-to" type="date" required></label>
+   </div>
+   <div class="pulse-range">
+    <label><span data-fr="Début">Start</span><input id="pulse-start-at" type="time"></label>
+    <label><span data-fr="Dernière minute incluse">Last minute included</span><input id="pulse-end-at" type="time"></label>
+    <label hidden><span data-fr="Heure de début répétée">Repeated start time</span><select id="pulse-start-offset"></select></label>
+    <label hidden><span data-fr="Heure de fin répétée">Repeated end time</span><select id="pulse-end-offset"></select></label>
+   </div>
+   <button type="button" class="learn" id="pulse-whole" data-fr="Reprendre les jours entiers">Use whole days</button>
+  </details>
+  <p id="pulse-issue" role="alert" hidden></p>
+  <p id="pulse-count" role="status"></p>
+  <div id="pulse-result" hidden>
+   <div id="pulse-plot">
+    <canvas id="pulse-dots" aria-hidden="true"></canvas>
+    <span id="pulse-marker" aria-hidden="true"></span>
+    <span id="pulse-point" aria-hidden="true"></span>
+   </div>
+   <div id="pulse-scale"><span id="pulse-left"></span><span id="pulse-right"></span></div>
+   <label id="pulse-position-label" for="pulse-position"><span data-fr="Relevé">Reading</span> <span id="pulse-index"></span></label>
+   <input type="range" id="pulse-position" min="0" max="0" value="0">
+   <div class="pulse-line pulse-detail">
+    <button class="round" id="pulse-prev" aria-label="Previous reading">‹</button>
+    <output id="pulse-reading" for="pulse-position"></output>
+    <button class="round" id="pulse-next" aria-label="Next reading">›</button>
+   </div>
+   <p class="hint" id="pulse-notes"></p>
+   <div class="pulse-line">
+    <button id="pulse-csv" class="primary" data-fr="Enregistrer le CSV">Save CSV</button>
+    <button id="pulse-semi" class="secondary" data-fr="CSV avec point-virgule">Semicolon CSV</button>
+   </div>
+   <p class="hint" data-fr="Le CSV contient les relevés de la période, leurs heures UTC et locales et les catégories d’Oura. Gardez-le privé.">The CSV includes the selected readings, UTC and local times and Oura’s source labels. Keep it private.</p>
+  </div>
+  <details>
+   <summary data-fr="Comment lire les points ?">What do the dots mean?</summary>
+   <p data-fr="Un point représente un relevé. Les dates et heures suivent le fuseau choisi, qui peut être différent de celui du voyage. Les intervalles sans mesure restent vides.">Each dot is one reading. Dates and times use the selected zone, which may differ from where you were. Gaps stay empty.</p>
+   <p data-fr="La catégorie provient du fichier. Un relevé « awake » ne permet pas de délimiter les heures de sommeil. Une catégorie inconnue devient « other » dans le CSV.">The source comes from the file. An “awake” label does not identify the boundaries of sleep. Unknown labels become “other” in the CSV.</p>
+  </details>
+ </div>
+ <div class="steps-links">
+  <button class="learn" id="pulse-copy" data-fr="Copier le lien de l’outil vide">Copy link to the empty tool</button>
+  <button class="learn" id="pulse-share" hidden data-fr="Partager l’outil vide">Share the empty tool</button>
+  <span class="hint" role="status" id="pulse-status"></span>
+ </div>
+</dialog>
 <dialog id="days-dialog" aria-labelledby="days-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <p class="overline" data-fr="Export quotidien · Bêta">Daily export · Beta</p>
@@ -6180,8 +6339,8 @@ SOFTWARE.
 <script>
 (() => {
 "use strict";
-// Read the ZIP directory and just one entry. Opening an Oura export reads only
-// its sleep CSV. A daily CSV and the Apple Health XML each require a separate user action.
+// Read the ZIP directory and only the entries requested by the selected tool.
+// Reading nights alone never inflates daily, heart rate or Apple Health files.
 // The page also inlines this file as a classic script, so keep a single top-level declaration.
 const OuraArchive = (() => {
   const TARGET = "sleepmodel.csv";
@@ -6527,6 +6686,48 @@ const OuraArchive = (() => {
     return files;
   }
 
+  // Only the heart rate tool requests these entries. A large export can split a
+  // single series into numbered files. Never join two folders, even by case.
+  async function pulseFiles(file) {
+    const zip = file.size >= 2 && (await bytes(file, 0, 2)).getUint16(0) === 0x504b;
+    let entries = [null], numbered = false;
+    if (zip) {
+      const files = new Map();
+      let folder;
+      for await (const entry of listEntries(file)) {
+        const name = entry.path.at(-1);
+        if (!/^heartrate(?:[ _(-].*)?\.csv$/.test(name)) continue;
+        const match = /^heartrate(?:_(0|[1-9]\d{0,2}))?\.csv$/.exec(name);
+        if (!match) throw fileError("PULSE_PARTS", "Unexpected name for a heart rate CSV.");
+        const index = match[1] === undefined ? -1 : Number(match[1]);
+        const location = folderOf(entry);
+        folder ??= location;
+        if (folder !== location || files.has(index)) throw fileError("PULSE_COPIES", "Choose one original export.");
+        files.set(index, entry);
+      }
+      if (!files.size) throw fileError("PULSE_MISSING", "This ZIP has no heartrate.csv.");
+      numbered = !files.has(-1);
+      if (!numbered && files.size > 1) throw fileError("PULSE_COPIES", "Choose one original export.");
+      entries = Array.from({ length: files.size }, (_, i) => files.get(numbered ? i : -1));
+      if (entries.some(e => !e)) throw fileError("PULSE_PARTS", "Missing numbered heart rate CSV.");
+    }
+    let size = 0;
+    try {
+      for (const entry of entries) size += entry ? checkEntry(entry).size : file.size;
+    } catch {
+      throw fileError("PULSE_ARCHIVE", "This ZIP entry cannot be opened.");
+    }
+    if (size > 128 * MIB) throw fileError("PULSE_SIZE", "The heart rate files exceed 128 MiB.");
+    return {
+      size, numbered, count: entries.length,
+      async read(index, push, signal) {
+        if (!Number.isInteger(index) || index < 0 || index >= entries.length) throw new RangeError("Missing part");
+        signal?.throwIfAborted();
+        await consume(file, entries[index], push, signal);
+      },
+    };
+  }
+
   async function readHealth(file, push, signal) {
     signal?.throwIfAborted();
     const zip = file.size >= 2 && (await bytes(file, 0, 2)).getUint16(0) === 0x504b;
@@ -6543,7 +6744,7 @@ const OuraArchive = (() => {
     await consume(file, entry, push, signal);
   }
 
-  return { read, readDaily, dayFiles, readHealth, csvName, crc32 };
+  return { read, readDaily, dayFiles, pulseFiles, readHealth, csvName, crc32 };
 })();
 
 // Reads the main nights of one CSV, in memory. Nothing is stored, logged or sent.
@@ -7339,7 +7540,7 @@ const OuraRecords = (() => {
     return nights;
   }
 
-  return { read, csv, selectionCSV, daily, dayTable, device, deviceTemplate, episodes };
+  return { read, csv, selectionCSV, daily, dayTable, device, deviceTemplate, episodes, csvRows: split };
 })();
 
 // A single main sleep. Time on the chart is always elapsed time from bedtime.
@@ -8826,7 +9027,7 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps }) => {
   };
 };
 
-// Both annual totals tools open a single file. Clear everything on close,
+// The totals and heart rate tools open a single file. Clear everything on close,
 // and never let a late read from a previous selection populate this one.
 const annualFilePicker = ({ get, t, address, read, summarize, display, issue, clear }) => {
   const dialog = get("dialog");
@@ -8845,7 +9046,7 @@ const annualFilePicker = ({ get, t, address, read, summarize, display, issue, cl
     get("start").hidden = false;
     get("error").hidden = get("progress").hidden = get("data").hidden = true;
     get("picker").value = "";
-    for (const id of ["summary", "warnings", "error", "year"]) get(id).replaceChildren();
+    for (const id of ["summary", "warnings", "error"]) get(id).replaceChildren();
     clear();
     for (const details of dialog.querySelectorAll("details")) details.open = false;
     refresh();
@@ -9094,6 +9295,7 @@ const stepPicker = ({ el, node, t, download, format, address }) => {
       get, t, address, display, issue,
       read: StepTotals.read, summarize: StepTotals.summarize,
       clear() {
+        select.replaceChildren();
         report = null;
         get("history").replaceChildren();
         body.replaceChildren();
@@ -9116,6 +9318,612 @@ const stepPicker = ({ el, node, t, download, format, address }) => {
       return cards;
     },
   };
+};
+
+// Timestamped samples in Oura's heartrate CSV. Do not infer a cadence, remove
+// sleep, or treat any source label as evidence of what the wearer was doing.
+const OuraPulse = (() => {
+  const sources = ["awake", "workout", "rest", "sleep", "live", "session"];
+  const second = 1000000, minute = 60 * second, day = 1440 * minute;
+  const blockSize = 16384;
+
+  function fail(code) {
+    throw Object.assign(new Error(code), { code });
+  }
+
+  // Integer microseconds preserve the instant through parsing, sorting and CSV.
+  // Limit the accepted grammar so a bare clock never uses the computer's zone.
+  const iso = /^(20\d\d|2100)-(\d\d)-(\d\d)[T ]([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d)(?:\.(\d{1,6}))?)?(Z|([+-])(\d\d):?(\d\d))$/;
+  function instant(value) {
+    const m = iso.exec(value);
+    if (!m) return null;
+    const [, y, month, d, h, min, s = 0, fraction = "", , sign, hh = 0, mm = 0] = m;
+    const offset = Number(hh) * 60 + Number(mm);
+    if (offset > 840 || mm > 59 || (sign === "-" && !offset)) return null;
+    const date = Date.UTC(+y, month - 1, +d, +h, +min, +s);
+    const check = new Date(date);
+    if (check.getUTCMonth() !== month - 1 || check.getUTCDate() !== +d) return null;
+    return date * 1000 + Number(fraction.padEnd(6, "0")) - (sign === "-" ? -offset : offset) * minute;
+  }
+
+  function headings(line, csvRows) {
+    for (const sep of [";", ",", "\t"]) {
+      let cells;
+      try {
+        cells = csvRows(line, sep).next().value?.map(c => c.trim().toLowerCase());
+      } catch {
+        continue;
+      }
+      if (!cells || cells.length > 64) continue;
+      const fields = ["timestamp", "bpm", "source"];
+      if (fields.every(key => cells.includes(key) && cells.indexOf(key) === cells.lastIndexOf(key))) {
+        const [time, rate, source] = fields.map(key => cells.indexOf(key));
+        return { sep, width: cells.length, time, rate, source };
+      }
+    }
+    fail("PULSE_HEADER");
+  }
+
+  // A ZIP member can span millions of lines. Retain only numeric columns in
+  // fixed-size blocks, not references into decoded CSV text or raw source names.
+  async function read(file, { archive, records, signal, progress }) {
+    const members = await archive.pulseFiles(file);
+    const blocks = [];
+    const stats = { parts: members.count, numbered: members.numbered, rows: 0, layout: 0, time: 0, rate: 0, other: 0 };
+    const labels = new Map(sources.map((value, i) => [value, i]));
+    let first = Infinity, last = -Infinity, processed = 0;
+
+    function append(at, bpm, label) {
+      if (stats.rows >= 4000000) fail("PULSE_SIZE");
+      const i = stats.rows % blockSize;
+      if (i === 0) blocks.push({ times: new Float64Array(blockSize), rates: new Uint16Array(blockSize), labels: new Uint8Array(blockSize) });
+      const block = blocks.at(-1);
+      // Preserve distinct unknown labels for duplicate detection, but never
+      // print unknown file text or write it to a spreadsheet.
+      if (!labels.has(label)) {
+        if (labels.size >= 256 || label.length > 128) fail("PULSE_SOURCE");
+        labels.set(label, labels.size);
+      }
+      const id = labels.get(label);
+      if (id >= sources.length) stats.other++;
+      block.times[i] = at;
+      block.rates[i] = bpm;
+      block.labels[i] = id;
+      stats.rows++;
+      first = Math.min(first, at);
+      last = Math.max(last, at);
+    }
+
+    for (let part = 0; part < members.count; part++) {
+      const decoder = new TextDecoder("utf-8", { fatal: true });
+      let tail = "", header;
+      function line(text) {
+        if (text.length > 16384) fail("PULSE_LAYOUT");
+        if (!text.trim()) return;
+        if (!header) {
+          header = headings(text, records.csvRows);
+          return;
+        }
+        // The three columns are single-line fields. Decline a broken quoted
+        // record rather than treating a continuation line as a new sample.
+        let fields;
+        if (text.includes('"')) {
+          try {
+            fields = records.csvRows(text, header.sep).next().value;
+          } catch {
+            fail("PULSE_LAYOUT");
+          }
+        } else fields = text.split(header.sep);
+        if (fields?.length !== header.width) { stats.layout++; return; }
+        const at = instant(fields[header.time].trim());
+        if (at === null) { stats.time++; return; }
+        const rate = fields[header.rate].trim();
+        if (!/^\d{1,5}$/.test(rate) || !Number(rate) || +rate > 65535) { stats.rate++; return; }
+        append(at, Number(rate), fields[header.source].trim());
+      }
+      function decode(bytes) {
+        let text;
+        try {
+          text = tail + decoder.decode(bytes, { stream: bytes !== undefined });
+        } catch {
+          fail("PULSE_ENCODING");
+        }
+        let from = 0;
+        for (const sep of text.matchAll(/[\r\n]/g)) {
+          if (sep.index > from) line(text.slice(from, sep.index));
+          from = sep.index + 1;
+        }
+        tail = text.slice(from);
+        if (tail.length > 16384) fail("PULSE_LAYOUT");
+      }
+      await members.read(part, (bytes) => {
+        decode(bytes);
+        processed += bytes.length;
+        progress?.(processed, members.size);
+      }, signal);
+      decode();
+      line(tail);
+      if (!header) fail("PULSE_HEADER");
+    }
+    if (!stats.rows) throw Object.assign(new Error("PULSE_EMPTY"), { code: "PULSE_EMPTY", stats });
+    return { stats, first, last, blocks };
+  }
+
+  function pad(n) { return String(n).padStart(2, "0"); }
+  function offsetText(offset) {
+    const n = Math.abs(offset);
+    return (offset < 0 ? "-" : "+") + pad(Math.floor(n / 60)) + ":" + pad(n % 60);
+  }
+  function clock(at) {
+    const base = new Date(Math.floor(at / 1000)).toISOString().slice(0, 19);
+    const fraction = String(at % second).padStart(6, "0").replace(/0+$/, "");
+    return base + (fraction ? "." + fraction : "");
+  }
+
+  function zone(name) {
+    let format;
+    try {
+      format = new Intl.DateTimeFormat("en-US", { timeZone: name, timeZoneName: "longOffset" });
+    } catch {
+      fail("PULSE_ZONE");
+    }
+    function offsetAt(at) {
+      if (name === "UTC") return 0;
+      const end = format.format(Math.floor(at / 1000)).split(" ").at(-1);
+      if (end === "GMT") return 0;
+      const match = /^GMT([+-])(\d\d):(\d\d)$/.exec(end);
+      if (!match) fail("PULSE_ZONE");
+      return (match[1] === "+" ? 1 : -1) * (60 * +match[2] + +match[3]);
+    }
+    function local(at) {
+      const offset = offsetAt(at);
+      return { time: clock(at + offset * minute), offset: offsetText(offset) };
+    }
+    // Try the offsets on both sides of a possible clock change. Round-trip
+    // each candidate so a skipped minute is never normalized to a different one.
+    function possibilities(wall) {
+      const offsets = new Set([offsetAt(wall - day), offsetAt(wall), offsetAt(wall + day)]);
+      return [...offsets].map(offset => ({ at: wall - offset * minute, offset }))
+        .filter(c => offsetAt(c.at) === c.offset)
+        .sort((a, b) => a.at - b.at)
+        .map(c => ({ at: c.at, label: "UTC" + offsetText(c.offset) }));
+    }
+    function edge(date, time, end) {
+      const wall = instant(date + "T" + (time || "00:00") + "Z");
+      if (wall === null || (time && !/^\d\d:\d\d$/.test(time))) fail("PULSE_DATE");
+      if (time) {
+        // A chosen last minute includes samples up to its very last microsecond.
+        return possibilities(wall).map(c => ({ ...c, at: c.at + (end ? minute : 0) }));
+      }
+      // A whole day can have 23 or 25 hours. In a zone that skipped midnight
+      // (or even a whole date), use the first real minute at or after midnight.
+      const midnight = wall + (end ? day : 0);
+      for (let i = 0; i <= 1440; i++) {
+        const choices = possibilities(midnight + i * minute);
+        if (choices.length) return [choices[0]];
+      }
+      fail("PULSE_DATE");
+    }
+    return { name, local, edge };
+  }
+
+  function select(data, start, end) {
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || end <= start) fail("PULSE_RANGE");
+    const rows = [];
+    let left = data.stats.rows;
+    for (const block of data.blocks) {
+      const n = Math.min(left, blockSize);
+      left -= n;
+      for (let i = 0; i < n; i++) {
+        const at = block.times[i];
+        if (at < start || at >= end) continue;
+        if (rows.length >= 150000) fail("PULSE_SHORTEN");
+        const id = block.labels[i];
+        rows.push({ at, bpm: block.rates[i], id, source: sources[id] || "other" });
+      }
+    }
+    rows.sort((a, b) => a.at - b.at || a.id - b.id || a.bpm - b.bpm);
+    let count = 0, repeated = 0;
+    for (const row of rows) {
+      const prev = rows[count - 1];
+      row.same = row.at === prev?.at;
+      if (row.same) {
+        if (row.bpm === prev.bpm && row.id === prev.id) continue;
+        if (!prev.same) repeated++;
+        prev.same = true;
+      }
+      rows[count++] = row;
+    }
+    const copies = rows.length - count;
+    rows.length = count;
+    return { rows, copies, repeated };
+  }
+
+  function csv(rows, zone, separator = ",") {
+    const lines = [["time_utc", "time_local", "utc_offset", "bpm", "source", "same_instant"].join(separator)];
+    for (const row of rows) {
+      const { time, offset } = zone.local(row.at);
+      lines.push([clock(row.at) + "Z", time, "UTC" + offset, row.bpm, row.source, Number(row.same)].join(separator));
+    }
+    return lines.join("\r\n") + "\r\n";
+  }
+  return { read, zone, select, csv, clock };
+})();
+
+// A separate tool. Nothing here enters a sleep report or its downloads.
+const pulsePicker = ({ el, node, t, download, address }) => {
+  const get = id => el("pulse-" + id);
+  const set = (id, text) => { get(id).textContent = text; };
+  const canvas = get("dots"), slider = get("position"), zone = get("zone");
+  const from = get("from"), to = get("to");
+  const day = 86400000;
+  const count = n => n.toLocaleString(t("en-US", "fr-CA"));
+  const plural = n => count(n) + (n === 1 ? t(" reading", " relevé") : t(" readings", " relevés"));
+  let report, timeline, selection, limits, selected = 0;
+
+  function issue(error) {
+    switch (error?.code) {
+      case "PULSE_MISSING": return t(
+        "No heartrate.csv or numbered parts in this ZIP. Check App Data in your original Oura download.",
+        "Ni heartrate.csv ni partie numérotée dans ce ZIP. Vérifiez le dossier App Data de votre export Oura.",
+      );
+      case "PULSE_COPIES": return t(
+        "Several copies or folders contain heart rate data. Choose one original ZIP or a single CSV.",
+        "Plusieurs copies ou dossiers contiennent des relevés. Choisissez un ZIP d’origine ou un seul CSV.",
+      );
+      case "PULSE_PARTS": return t(
+        "Check the filenames. Numbered parts must start at heartrate_0.csv and follow in sequence.",
+        "Vérifiez les noms des fichiers. Les parties doivent se suivre à partir de heartrate_0.csv.",
+      );
+      case "PULSE_HEADER": return t(
+        "Each CSV needs timestamp, bpm and source. Choose Oura’s original heartrate.csv.",
+        "Chaque CSV doit contenir timestamp, bpm et source. Choisissez le fichier heartrate.csv d’origine.",
+      );
+      case "PULSE_EMPTY": return t(
+        "No usable readings. Check that times include Z or a UTC offset and bpm is a positive integer.",
+        "Aucun relevé utilisable. Vérifiez que les heures portent un Z ou un décalage UTC et que bpm est un entier positif.",
+      );
+      case "PULSE_LAYOUT":
+      case "PULSE_ENCODING":
+      case "PULSE_SOURCE": return t(
+        "A heart rate CSV could not be read. Check the original UTF-8 file, with one reading per line.",
+        "Un CSV de fréquence cardiaque est illisible. Vérifiez le fichier UTF-8 d’origine, avec un relevé par ligne.",
+      );
+      case "PULSE_SIZE": return t(
+        "Open at most 128 MiB and four million readings at once. You can open one extracted part on its own.",
+        "La limite est de 128 Mio et quatre millions de relevés à la fois. Vous pouvez ouvrir une seule partie extraite du ZIP.",
+      );
+      case "PULSE_SHORTEN": return t(
+        "More than 150,000 rows in this period. Choose a shorter range.",
+        "Plus de 150 000 lignes dans cette période. Choisissez une période plus courte.",
+      );
+      case "PULSE_RANGE":
+      case "PULSE_DATE": return t(
+        "Check both dates and times. The end must follow the start.",
+        "Vérifiez les dates et les heures. La fin doit suivre le début.",
+      );
+      case "PULSE_ZONE": return t(
+        "This time zone could not be read. Try UTC.",
+        "Ce fuseau est indisponible. Essayez le temps universel (UTC).",
+      );
+      case "PULSE_ONE": return t(
+        "Choose one Oura ZIP or one CSV at a time.",
+        "Choisissez un ZIP Oura ou un seul CSV à la fois.",
+      );
+      default: return t(
+        "Could not read the file. Download the original Oura ZIP again or choose heartrate.csv from App Data.",
+        "Lecture impossible. Téléchargez à nouveau le ZIP Oura ou choisissez heartrate.csv dans App Data.",
+      );
+    }
+  }
+
+  async function read(files, archive, records, signal) {
+    if (files.length !== 1) throw { code: "PULSE_ONE" };
+    let previous = -1;
+    const data = await OuraPulse.read(files[0], {
+      archive, records, signal,
+      progress(bytes, size) {
+        const n = Math.floor(100 * bytes / size);
+        if (signal.aborted || n === previous) return;
+        set("percent", n + " %");
+        previous = n;
+      },
+    });
+    if (!data.stats.numbered && /_\d+\.csv$/i.test(files[0].name)) data.stats.singlePart = true;
+    return data;
+  }
+
+  function notices(s) {
+    const parts = [];
+    if (s.singlePart) parts.push(t(
+      "This is one part. To include the others, open the original ZIP.",
+      "Vous avez ouvert une seule partie. Pour inclure les autres, ouvrez le ZIP d’origine.",
+    ));
+    if (s.numbered) parts.push(t(
+      "Numbered files in this ZIP · " + s.parts + ". Check the last date. A missing final part cannot be detected.",
+      "Fichiers numérotés dans ce ZIP · " + s.parts + ". Vérifiez la dernière date. Une dernière partie manquante est indétectable.",
+    ));
+    if (s.layout || s.time || s.rate) {
+      const reasons = [];
+      if (s.time) reasons.push(t("invalid time or missing offset", "heure invalide ou sans décalage") + " · " + count(s.time));
+      if (s.rate) reasons.push(t("invalid bpm", "bpm invalide") + " · " + count(s.rate));
+      if (s.layout) reasons.push(t("shifted columns", "colonnes décalées") + " · " + count(s.layout));
+      parts.push(t("Rows skipped in the file", "Lignes écartées du fichier") + " · " + reasons.join(", ") + ".");
+    }
+    if (s.other) parts.push(t("Rows labeled “other”", "Lignes classées « other »") + " · " + count(s.other) + ".");
+    return parts.join(" ");
+  }
+
+  function setZone() {
+    timeline = OuraPulse.zone(zone.value);
+    const a = timeline.local(report.first).time.slice(0, 10);
+    const b = timeline.local(report.last).time.slice(0, 10);
+    from.min = to.min = a;
+    from.max = to.max = b;
+    set("summary", t("File", "Fichier") + " · " + a + (a === b ? "" : " – " + b) + " · " + plural(report.stats.rows));
+  }
+
+  function display(data) {
+    report = data;
+    const local = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+    const names = new Set([local, "UTC", ...(Intl.supportedValuesOf?.("timeZone") ?? [])]);
+    for (const name of names) zone.add(new Option(name.replaceAll("_", " "), name));
+    try {
+      setZone();
+    } catch {
+      zone.value = "UTC";
+      setZone();
+    }
+    set("warnings", notices(data.stats));
+    recent(1);
+  }
+
+  function resetTimes() {
+    get("start-at").value = get("end-at").value = "";
+    get("clock").open = false;
+  }
+  function recent(n) {
+    const latest = to.max;
+    const start = new Date(Date.parse(latest) - (n - 1) * day).toISOString().slice(0, 10);
+    from.value = start < from.min ? from.min : start;
+    to.value = latest;
+    resetTimes();
+    update();
+  }
+
+  function resetOffset(key) {
+    const picker = get(key + "-offset");
+    picker.replaceChildren();
+    picker.parentElement.hidden = true;
+    delete picker.dataset.minute;
+  }
+
+  function boundary(key, date) {
+    const time = get(key + "-at").value;
+    const options = timeline.edge(date, time, key === "end");
+    if (options.length < 2) {
+      resetOffset(key);
+      return options[0]?.at;
+    }
+    const picker = get(key + "-offset");
+    const minute = zone.value + " " + date + " " + time;
+    if (picker.dataset.minute !== minute) {
+      picker.dataset.minute = minute;
+      picker.replaceChildren(new Option(t("Choose an offset", "Choisir le décalage"), ""));
+      for (const { label, at } of options) picker.add(new Option(label, String(at)));
+    }
+    picker.parentElement.hidden = false;
+    return picker.value ? Number(picker.value) : null;
+  }
+
+  function clearResult() {
+    selection = limits = null;
+    selected = 0;
+    get("result").hidden = get("issue").hidden = true;
+    for (const id of ["issue", "count", "index", "reading", "notes", "left", "right"]) set(id, "");
+    slider.value = slider.max = "0";
+    slider.removeAttribute("aria-valuetext");
+    get("point").removeAttribute("style");
+    get("marker").removeAttribute("style");
+    canvas.width = 0;
+  }
+
+  function warn(text) {
+    get("issue").hidden = false;
+    set("issue", text);
+  }
+  function update() {
+    if (!report) return;
+    clearResult();
+    const startTime = get("start-at"), endTime = get("end-at");
+    const dates = from.value + (from.value === to.value ? "" : " – " + to.value);
+    const times = startTime.value || endTime.value ? " · " + (startTime.value || "00:00") + " – " + (endTime.value || "23:59") : "";
+    set("active", from.value && to.value ? dates + times : "");
+    try {
+      if (!from.validity.valid || !to.validity.valid || !startTime.validity.valid || !endTime.validity.valid ||
+          from.value > to.value) {
+        resetOffset("start");
+        resetOffset("end");
+        return warn(t("Choose dates in the file and complete each time.", "Choisissez des dates du fichier et complétez les heures."));
+      }
+      const start = boundary("start", from.value);
+      const end = boundary("end", to.value);
+      if (start === undefined || end === undefined) {
+        get("clock").open = true;
+        return warn(t("That minute does not exist in this time zone.", "Cette minute n’existe pas dans ce fuseau."));
+      }
+      if (start === null || end === null) {
+        get("clock").open = true;
+        return warn(t("A clock time occurs twice. Choose its UTC offset.", "Cette heure se répète. Choisissez son décalage UTC."));
+      }
+      if (!get("start-offset").parentElement.hidden || !get("end-offset").parentElement.hidden) {
+        const local = at => {
+          const { time, offset } = timeline.local(at);
+          return time.slice(0, 16).replace("T", " ") + " UTC" + offset;
+        };
+        set("active", local(start) + " – " + local(end - 1));
+      }
+      selection = OuraPulse.select(report, start, end);
+      const { rows, copies, repeated } = selection;
+      if (!rows.length) return set("count", t("No readings in this range.", "Aucun relevé dans cette période."));
+      let low = Infinity, high = -Infinity;
+      for (const { bpm } of rows) {
+        low = Math.min(low, bpm);
+        high = Math.max(high, bpm);
+      }
+      limits = { low, high };
+      set("count", plural(rows.length) + " · " + (low === high ? low : low + " – " + high) + " bpm");
+      const notes = [];
+      if (copies) notes.push(t("Copies removed", "Copies retirées") + " · " + count(copies) + ".");
+      if (repeated) notes.push(t(
+        "Times with several readings (amber dots)", "Instants avec plusieurs relevés (points ambre)",
+      ) + " · " + count(repeated) + ".");
+      set("notes", notes.join(" "));
+      get("result").hidden = false;
+      slider.max = String(rows.length - 1);
+      slider.disabled = rows.length === 1;
+      const left = timeline.local(rows[0].at), right = timeline.local(rows.at(-1).at);
+      const label = ({ time, offset }) => (from.value === to.value ? time.slice(11) : time.replace("T", " "))
+        + (left.offset === right.offset ? "" : " UTC" + offset);
+      set("left", label(left));
+      set("right", rows[0].at === rows.at(-1).at ? "" : label(right));
+      position(rows.length - 1);
+      draw();
+    } catch (error) {
+      clearResult();
+      warn(issue(error));
+    }
+  }
+
+  // Position each dot by elapsed time, including both sides of a repeated hour.
+  // The slider, on the other hand, visits every sample exactly once.
+  function x(row) {
+    const rows = selection.rows;
+    const span = rows.at(-1).at - rows[0].at;
+    return span ? .03 + .94 * ((row.at - rows[0].at) / span) : .5;
+  }
+  function y(row) {
+    return limits.high === limits.low ? .5 : .91 - .82 * (row.bpm - limits.low) / (limits.high - limits.low);
+  }
+  function draw() {
+    if (!selection?.rows.length || !limits) return;
+    const { width, height } = canvas.getBoundingClientRect();
+    if (width < 1 || height < 1) return;
+    const scale = Math.min(devicePixelRatio || 1, 3);
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+    const ctx = canvas.getContext("2d");
+    ctx.scale(scale, scale);
+    ctx.fillStyle = "#43575e";
+    for (const level of [.09, .5, .91]) ctx.fillRect(.03 * width, level * height, .94 * width, .6);
+    const rows = selection.rows;
+    const size = rows.length > 2400 ? 2 : rows.length > 240 ? 3 : 5;
+    // Draw shared instants last so even a dense patch of data retains the cue.
+    for (const shared of [false, true]) {
+      if (shared && !selection.repeated) break;
+      ctx.fillStyle = shared ? "#ffbd77" : "#70dfc6";
+      for (const row of rows) {
+        if (row.same !== shared) continue;
+        const left = x(row) * width, top = y(row) * height;
+        if (size === 2) ctx.fillRect(left - 1, top - 1, 2, 2);
+        else {
+          ctx.beginPath();
+          ctx.arc(left, top, size / 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+  }
+  new ResizeObserver(draw).observe(get("plot"));
+
+  function position(index) {
+    if (!selection?.rows.length) return;
+    const rows = selection.rows;
+    selected = Math.max(0, Math.min(rows.length - 1, index));
+    const row = rows[selected];
+    const local = timeline.local(row.at);
+    const when = local.time.replace("T", " ") + " UTC" + local.offset;
+    const source = row.source + (row.same ? t(" · shared time", " · heure commune") : "");
+    const label = row.bpm + " bpm · " + source;
+    set("index", count(selected + 1) + " / " + count(rows.length));
+    get("reading").replaceChildren(node("strong", label), local.time.replace("T", " ") + " ", node("span", "UTC" + local.offset));
+    slider.value = String(selected);
+    slider.setAttribute("aria-valuetext", count(selected + 1) + " / " + count(rows.length) + " · " + when + " · " + label);
+    get("prev").disabled = selected === 0;
+    get("next").disabled = selected === rows.length - 1;
+    get("marker").style.left = get("point").style.left = x(row) * 100 + "%";
+    get("point").style.top = y(row) * 100 + "%";
+  }
+
+  canvas.onclick = event => {
+    if (!selection?.rows.length) return;
+    const box = canvas.getBoundingClientRect();
+    let best = Infinity, nearest = 0;
+    for (const [i, row] of selection.rows.entries()) {
+      const dx = event.clientX - box.left - x(row) * box.width;
+      const dy = event.clientY - box.top - y(row) * box.height;
+      const distance = dx * dx + dy * dy;
+      if (distance < best) {
+        best = distance;
+        nearest = i;
+      }
+    }
+    position(nearest);
+  };
+  slider.oninput = () => position(Number(slider.value));
+  get("prev").onclick = () => position(selected - 1);
+  get("next").onclick = () => position(selected + 1);
+  get("latest").onclick = () => recent(1);
+  get("week").onclick = () => recent(7);
+  get("month").onclick = () => recent(30);
+  get("whole").onclick = () => {
+    resetTimes();
+    update();
+    get("clock").querySelector("summary").focus();
+  };
+  for (const input of [from, to, get("start-at"), get("end-at")]) input.oninput = update;
+  for (const key of ["start", "end"]) get(key + "-offset").onchange = update;
+
+  zone.onchange = () => {
+    if (!report) return;
+    const latest = from.value === to.max && to.value === to.max && !get("start-at").value && !get("end-at").value;
+    try {
+      setZone();
+      if (latest) recent(1);
+      else update();
+    } catch (error) {
+      clearResult();
+      warn(issue(error));
+    }
+  };
+  function save(separator) {
+    if (!selection?.rows.length) return;
+    const content = OuraPulse.csv(selection.rows, timeline, separator);
+    download(new Blob([content], { type: "text/csv;charset=utf-8" }), "oura-heart-rate.csv");
+  }
+  get("csv").onclick = () => save(",");
+  get("semi").onclick = () => save(";");
+
+  return annualFilePicker({
+    get, t, address, read, display, issue,
+    clear() {
+      report = timeline = null;
+      clearResult();
+      resetTimes();
+      resetOffset("start");
+      resetOffset("end");
+      zone.replaceChildren();
+      for (const input of [from, to]) {
+        input.value = "";
+        input.removeAttribute("min");
+        input.removeAttribute("max");
+      }
+      set("active", "");
+      set("percent", "");
+      get("prev").setAttribute("aria-label", t("Previous reading", "Relevé précédent"));
+      get("next").setAttribute("aria-label", t("Next reading", "Relevé suivant"));
+    },
+  });
 };
 
 // The public Oura sleep types distinguish confirmed short sleeps ("sleep"
@@ -9363,6 +10171,7 @@ const napPicker = ({ el, node, t, download, format, address }) => {
     ...annualFilePicker({
       get, t, address, display, issue, read: NapTotals.read,
       clear() {
+        select.replaceChildren();
         report = null;
         dates.replaceChildren();
         months.replaceChildren();
@@ -15807,6 +16616,7 @@ const destinations = new Map([
   ["stages", "#sleep-stages"],
   ["sheet", "#spreadsheet"],
   ["healthsheet", "#apple-spreadsheet"],
+  ["pulse", "#heart-rate-csv"],
   ["steps", "#step-totals"],
   ["days", "#daily-csv"],
   ["coverage", "#check-export"],
@@ -15843,6 +16653,7 @@ const publicCodes = new Map([
   ["https://maximemichaud.github.io/oura-dashboard/#sleep-stages","f34g0j9IIj4Ldu2GUt2uAWmn2xW/C3WDbma44F9VVfUHmPbrAH0sqcZnU5CqUuWHvuj6D2GedohWqfT2M826IVG+IpX+Pi3E5M9HdHxp9SAxRBZhDdAn6UyqcPxJ/Wb8dgbyXmVEsf/M9x4Q8tdOWOupVK1C1S6SZGEnYPYQcJwiWb+68P8Azjo7xh9jVVQP+gagGF25fPm1KzaAbHVdQXfQIIJSmvh3IXzWAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/#spreadsheet","f8FM2T8IFsoKdln4M92uOc6v2zUb6nWDitqk4F9VVfUHqPlGANHvxO9TViHHI2mpxSkNWDixBnb/qx/OK0iPORbSbf3jAVXNWSzx0RFilhWMqWNRqarmmBjsXwwX5mOXTkZAa32DVKYk6snU+Gqs8n7Eby5nZkPjUEtcoQdIIbMaO429G18ATg8jwl8gvVUI4g+d+F0dEfK3S4PtHXVBOrahIMd9gva3JpfsAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/#apple-spreadsheet","f01M3T/IFsoKdhn9M92uoM6v21Ua6nWDytms4F9VVfUH6PVmANGhxOkTViDHIyVzxWkJVxuxCoYsrx/OcbSPPZY2a33z2bHPSS1l+BFx1kSBKWOJWariGNjm3wy3p2IXTmwxa31D27uk4knh+mqs6gfEWC5za9PjsB1cpwMIIfMas667E18Bqg8jwt8kPVQI4g2N+F0VEfG3y4PdHXb5OraBINX9ovbXIZfOAQ=="],
+  ["https://maximemichaud.github.io/oura-dashboard/#heart-rate-csv","f3Qhwj8IKT4LdlWHct2u1Wmn21WpK3WDKmS44F9VVfUH2PvrAH0YqcaHEpEqVsUfvqj6EUeePmjUrvT2MTK6IVFWNZX2DojG5MxYRnx/9RMwxBZdodFn692IcHQZXGX8dlRrXmFEvPvM/pZ48udO3dGpRi2X266SJFknIPDebpyiESS98P8Agjo7xh9x1VUPageAGF2ZfPm1KzYAbHWFQXfQIKlSmvhXJ3z2AQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/#step-totals","f4VN2T8IJMoIdjn6M92uec6r2xUb6nWDjtqo4F9VVfUHmPhmANHNxO+TciDHJ0ntxSkLnDyxTnZ3qx/OC0iPOZZadP3rmWXPWS3r8xHCVrCOqWNh76rmmJroX0RXZmMXTkZAa31D2KYk8kHU+Wqs8XjEf+5TZkPnQAlcoQdMIbMSe429m18ASg8jwl8gvVUI4g+d+F1pEfK3y4rtHXUhOrahIM99hvY3JpfsAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/#daily-csv","f8dM1T9IP8oJdqH5E92u7c6r23UP6nWDhtis4F9VVfUH+PRmANGpxO+zBiJHIEkzxWkLhhqxgpb9rB/OK7OPOZY+ev3zKdHMWS310xHy1hKNqWdNQaummsvCXwhHx2AXTjTda30DVask+lG9+mqsRyDE3+4za0PjMFFcoQFAN7Nac566G18AAg8jwt8jvVUIQg6d+F15EfK3S4jtHXX5OrahIOh9pvYXIJfOAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/#check-export","f7oh1j9IIj4Ldo2EUt2uRWmj2zW/C3WDbma04F9VVfUHmPTLAH1aqcbn9pCqUvXnvqj6iWGedshWqfT2E4m6IdGyKhX3pizExM1cI3x5NZU7RBJhD9An6U6icLQJ9WZ8dgb2XmVEue/M5x4R8tdNWa+pVC3X1S6SZEUnYPZSdJwuWb+68P8Azjo7xh9yVVQP6gSgGF2pfPm1qz6AbHU9QXfQIIJSnvj3IXz2AQ=="],
@@ -15890,6 +16701,8 @@ const frenchLabels = {
   "Previous period": "Période précédente",
   "Next period": "Période suivante",
   "Selected period": "Période choisie",
+  "Previous reading": "Relevé précédent",
+  "Next reading": "Relevé suivant",
   "Previous date": "Date précédente",
   "Next date": "Date suivante",
   "Inspect a date": "Consulter une date",
@@ -17153,6 +17966,12 @@ async function loadFiles(files) {
   if (model || busy || document.querySelector("dialog[open]")) return;
   const daily = el("include-daily").checked;
   let reopen = startMode === "report" || (files.length === 1 && /\.html?$/i.test(files[0].name));
+  if (!reopen && startMode === "year" && !daily && files.length === 1 && /^heartrate(?:_\d+)?\.csv$/i.test(files[0].name)) {
+    alertUser("");
+    previewAddress("pulse");
+    pulse.show();
+    return pulse.load(files);
+  }
   if (!reopen && files.some((file) => /(^|_)sleepData\.json$/i.test(file.name))) return alertUser(t(
     "Open your Oura export first. Under Compare with another device, choose Open Garmin nights.",
     "Ouvrez d’abord votre export Oura. Sous Comparer avec un autre appareil, choisissez Ouvrir les nuits Garmin.",
@@ -17641,6 +18460,7 @@ action("share-poster", async () => {
   }
 });
 
+const pulse = pulsePicker({ el, node, t, download, address: () => addressFor("pulse") });
 const naps = napPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("naps") });
 const steps = stepPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("steps") });
 const dailySheet = daySheetPicker({ el, node, t, download, format: () => fmt, openSteps: steps.show });
@@ -17657,6 +18477,7 @@ const zipCheck = coveragePicker({
   },
 });
 const fileDialogs = [
+  ["pulse-dialog", pulse],
   ["steps-dialog", steps], ["naps-dialog", naps], ["days-dialog", dailySheet], ["coverage-dialog", zipCheck],
 ];
 action("check-missing", () => {
@@ -17712,7 +18533,7 @@ function chooseTool() {
     ]);
     group(t("Sleep", "Sommeil"), ["totals", "naps", "timing", "calendar", "night", "stages"].map(start));
     group(t("Compare", "Comparer"), ["dates", "marks", "trends", "measures", "source"].map(start));
-    group(t("Export", "Exporter"), ["sheet", "days", "steps", "log"].map(start));
+    group(t("Export", "Exporter"), ["sheet", "days", "pulse", "steps", "log"].map(start));
   } else {
     const panel = (id) => !el(id).hidden && (() => openPanel(id));
     const periods = (marking) => () => {
@@ -17760,6 +18581,7 @@ function showGuide() {
   previewAddress(routeKey());
   if (location.hash === "#step-totals") return steps.show();
   if (location.hash === "#naps") return naps.show();
+  if (location.hash === "#heart-rate-csv") return pulse.show();
   if (location.hash === "#daily-csv") return dailySheet.show();
   if (location.hash === "#check-export") return zipCheck.show();
   const mode = startRoutes.get(location.hash) ?? "year";

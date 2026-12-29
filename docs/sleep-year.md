@@ -765,6 +765,49 @@ nonzero UTC offset. A UTC timestamp alone cannot tell the viewer which local day
 The list shows up to eight records, with the one used in the report first. A saved HTML report
 keeps the selected sleep and its Oura date without the other periods or extra dates.
 
+## Export heart rate readings by time
+
+[Open the heart rate CSV tool](https://maximemichaud.github.io/oura-dashboard/#heart-rate-csv) (beta)
+to check a few minutes around a workout or compare the recordings before and after it.
+It also works without a sleep file. To line up heart rate with sleep stages, use the
+[overnight chart](#follow-heart-rate-and-sleep-stages-through-one-night) instead.
+
+1. Choose **Open an Oura ZIP or heartrate.csv**. In a ZIP the tool looks for `heartrate.csv`
+   or a sequence starting at `heartrate_0.csv`. It reads only those files. Check both ends of
+   the date range. A missing part in the middle stops the import. A missing final part is
+   undetectable. An extracted CSV, even a numbered one, opens on its own.
+2. Check **Display time zone**. It starts with your device’s zone when available. Choose
+   where you were for the period you want. This setting applies to the whole view.
+3. Start with the last date in the file, or choose **7 days** or **30 days** ending on that date.
+   Under **Dates and times** you can enter both dates and narrow the range to the minute.
+   The last minute is included. When clocks go back, choose the UTC offset for a repeated
+   start or end time. A minute skipped in spring can’t be selected.
+4. Tap a point or move through the readings with the arrow keys on the slider. The plot
+   spaces points by elapsed time between the first and last reading. Missing samples stay
+   missing. The slider advances one reading at a time, including points at the same instant.
+5. Choose **Save CSV** for commas or **Semicolon CSV**. Keep the download private.
+   **Clear** and closing the tool discard the readings. Copying the tool link includes
+   no times, file or measurements.
+
+The CSV preserves the instant in `time_utc`, ending in `Z`. It also gives `time_local` and
+`utc_offset` for the selected zone, `bpm` and Oura’s `source`. The tool keeps `awake`,
+`workout`, `rest`, `sleep`, `live` and `session`. Other labels become `other`.
+The labels alone cannot tell you when a night started or ended. [Oura describes gaps
+in its heart rate graph](https://support.ouraring.com/hc/en-us/articles/4410656562579-Heart-Rate-Graph).
+
+A copy with the same instant, bpm and original source counts once. Different readings at
+the same instant stay separate, in amber on the plot and with `same_instant` set to `1`
+in the CSV. For instance, two readings at 01:30 in different UTC offsets are different
+instants. Sort by `time_utc` to keep them in order.
+
+The reader expects UTF-8 CSV with `timestamp`, `bpm` and `source` on the first nonempty
+line. It counts skipped rows if the column count differs, a time lacks a valid date
+or offset, or bpm is not a positive whole number up to 65,535. Timestamps need `Z`
+or a numeric offset and can have up to six fractional digits. It accepts up to 128 MiB
+of uncompressed heart rate files, four million readings and 150,000 input readings per
+selection before copies are removed. For a large file, choose a shorter period.
+Oura’s export contents can vary. This tool has been tested with generated files.
+
 ## Follow heart rate and sleep stages through one night
 
 [Open the overnight chart](https://maximemichaud.github.io/oura-dashboard/#overnight)

@@ -1,4 +1,4 @@
-// Both annual totals tools open a single file. Clear everything on close,
+// The totals and heart rate tools open a single file. Clear everything on close,
 // and never let a late read from a previous selection populate this one.
 export const annualFilePicker = ({ get, t, address, read, summarize, display, issue, clear }) => {
   const dialog = get("dialog");
@@ -17,7 +17,7 @@ export const annualFilePicker = ({ get, t, address, read, summarize, display, is
     get("start").hidden = false;
     get("error").hidden = get("progress").hidden = get("data").hidden = true;
     get("picker").value = "";
-    for (const id of ["summary", "warnings", "error", "year"]) get(id).replaceChildren();
+    for (const id of ["summary", "warnings", "error"]) get(id).replaceChildren();
     clear();
     for (const details of dialog.querySelectorAll("details")) details.open = false;
     refresh();

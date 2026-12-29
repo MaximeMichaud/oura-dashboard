@@ -822,6 +822,53 @@ exploitable avec un décalage UTC non nul. Une heure UTC seule ne permet pas de 
 date locale de réveil. La liste affiche jusqu’à huit périodes, en commençant par celle du bilan.
 Le bilan HTML garde le sommeil retenu et sa date Oura, sans les autres périodes ni les dates supplémentaires.
 
+## Exporter la fréquence cardiaque sur une période
+
+[Ouvrez l’outil de fréquence cardiaque](https://maximemichaud.github.io/oura-dashboard/?lang=fr#heart-rate-csv)
+(bêta) pour retrouver les relevés avant, pendant et après un entraînement. Le fichier
+des nuits est facultatif. Pour situer les relevés par rapport aux phases de sommeil,
+[explorez une nuit](#suivre-le-pouls-et-les-phases-de-sommeil-sur-une-nuit).
+
+1. Choisissez **Ouvrir un ZIP Oura ou heartrate.csv**. Dans le ZIP, l’outil lit uniquement
+   `heartrate.csv` ou les parties numérotées à partir de `heartrate_0.csv`. Vérifiez
+   la première et la dernière date. Une partie manquante au milieu interrompt la lecture.
+   L’absence de la dernière partie est indétectable. Un CSV extrait, même numéroté, s’ouvre seul.
+2. Vérifiez le **Fuseau d’affichage**. L’outil propose celui de votre appareil s’il est disponible.
+   Choisissez le lieu où vous vous trouviez pendant la période qui vous intéresse.
+   Le fuseau choisi s’applique à toute la vue.
+3. La vue s’ouvre au dernier jour du fichier. **7 jours** et **30 jours** se terminent à cette date.
+   Dans **Dates et heures**, précisez les deux dates et les heures à la minute près.
+   La dernière minute est incluse. Lors du retour à l’heure d’hiver, choisissez le décalage UTC
+   si l’heure de début ou de fin se répète. Une minute sautée au printemps ne peut pas être choisie.
+4. Touchez un point ou parcourez les relevés avec les flèches du clavier sur le curseur.
+   L’espacement des points suit le temps écoulé entre le premier et le dernier relevé.
+   Les intervalles sans mesure restent vides. Le curseur avance d’un relevé à la fois,
+   même quand plusieurs points correspondent au même instant.
+5. Choisissez **Enregistrer le CSV** pour les virgules ou **CSV avec point-virgule**.
+   Gardez ce fichier privé. **Effacer** et la fermeture de l’outil retirent les relevés.
+   Le lien de l’outil vide ne contient ni heure, ni fichier, ni mesure.
+
+Le CSV conserve l’instant en temps universel dans `time_utc`, avec un `Z` final.
+Il donne aussi `time_local` et `utc_offset` dans le fuseau choisi, `bpm` et la catégorie Oura
+dans `source`. Les catégories `awake`, `workout`, `rest`, `sleep`, `live` et `session`
+sont conservées. Les autres deviennent `other`. Cette catégorie seule ne permet pas de
+déterminer le début ou la fin d’une nuit. [Oura décrit les interruptions dans son
+graphique de fréquence cardiaque](https://support.ouraring.com/hc/fr/articles/4410656562579).
+
+À instant, fréquence et catégorie d’origine identiques, une seule copie est conservée.
+Les relevés différents au même instant restent distincts. Ils apparaissent en ambre
+sur le graphique et portent un `1` dans la colonne `same_instant`. Par exemple, deux heures
+affichées à 01 h 30 avec des décalages UTC différents restent deux instants distincts.
+Triez par `time_utc` pour garder l’ordre chronologique.
+
+L’outil attend un CSV UTF-8 avec `timestamp`, `bpm` et `source` sur la première ligne non vide.
+Il compte les lignes écartées si le nombre de colonnes diffère, si l’horodatage ou son décalage
+est absent ou invalide, ou si la fréquence n’est pas un entier de 1 à 65 535.
+L’heure doit porter un `Z` ou un décalage numérique et peut avoir jusqu’à six décimales de seconde.
+La limite est de 128 Mio de CSV de fréquence cardiaque décompressés, quatre millions de relevés
+et 150 000 relevés par sélection avant retrait des copies. Au besoin, réduisez la période.
+Le contenu des exports Oura peut varier. Les essais de cet outil utilisent des fichiers fictifs.
+
 ## Suivre le pouls et les phases de sommeil sur une nuit
 
 [Ouvrez le graphique de la nuit](https://maximemichaud.github.io/oura-dashboard/?lang=fr#overnight)
