@@ -1279,27 +1279,44 @@ let dropTimer;
 function hideDropHint() {
   clearTimeout(dropTimer);
   el("drop").hidden = true;
+  el("quick-drop").hidden = true;
   for (const [id] of fileDialogs) el(id).classList.remove("dragging");
 }
 function anotherFileHint() {
   const change = needsCopy() ? t(
-    "For another file, save your entries first, then choose Clear.",
-    "Autre fichier ? Enregistrez vos saisies, puis choisissez Effacer.",
+    "First save your entries, then choose Clear.",
+    "Enregistrez vos saisies, puis Effacer.",
   ) : t(
     "To open another file, choose Clear first.",
-    "Pour ouvrir un autre fichier, choisissez d’abord Effacer.",
+    "Autre fichier ? Choisissez Effacer.",
   );
   return el("source-comparison").hidden ? change : change + t(
-    " To compare, use Tools → Two devices.",
-    " Pour comparer, ouvrez Outils → Deux appareils.",
+    " Compare via Tools → Two devices.",
+    " Comparer ? Outils → Deux appareils.",
   );
 }
+function editingDrop() {
+  if (!el("quick-dialog").open || el("discard-dialog").open) return false;
+  el("quick-drop").hidden = false;
+  clearTimeout(dropTimer);
+  dropTimer = setTimeout(hideDropHint, 4000);
+  return true;
+}
+el("quick-dialog").addEventListener("close", hideDropHint);
+for (const type of ["pointerdown", "keydown"])
+  window.addEventListener(type, () => {
+    if (!el("drop").hidden || !el("quick-drop").hidden) hideDropHint();
+  });
 window.addEventListener("dragover", (e) => {
   if (!e.dataTransfer.types.includes("Files")) return;
   e.preventDefault();
   // An external drag can be cancelled without sending dragleave or drop.
   clearTimeout(dropTimer);
-  dropTimer = setTimeout(hideDropHint, 2000);
+  if (editingDrop()) {
+    e.dataTransfer.dropEffect = "none";
+    return;
+  }
+  dropTimer = setTimeout(hideDropHint, model ? 4000 : 2000);
   for (const [id, picker] of fileDialogs) {
     if (!el(id).open) continue;
     const ready = picker.accepts();
@@ -1314,10 +1331,12 @@ window.addEventListener("dragover", (e) => {
   el("drop").hidden = blocked;
 });
 window.addEventListener("dragleave", (e) => {
-  if (!e.relatedTarget) hideDropHint();
+  // A rejected drop can end with only dragleave. Leave the explanation up briefly.
+  if (!e.relatedTarget && el("quick-drop").hidden && !(model && !el("drop").hidden)) hideDropHint();
 });
 window.addEventListener("drop", (e) => {
   e.preventDefault();
+  if (e.dataTransfer.types.includes("Files") && editingDrop()) return;
   hideDropHint();
   if (!e.dataTransfer.files.length) return;
   for (const [id, picker] of fileDialogs) {

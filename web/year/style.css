@@ -754,7 +754,8 @@ body:has(#browser-help) :is(header nav, #welcome) {
   font-size: 1.3rem;
   margin: 1.25rem 0 0.5rem;
 }
-#drop {
+#drop,
+#quick-drop {
   position: fixed;
   inset: 16px;
   background: #102630f8;
@@ -769,8 +770,9 @@ body:has(#browser-help) :is(header nav, #welcome) {
   border-radius: 18px;
   pointer-events: none;
 }
-#drop:has(~ #results:not([hidden])) {
-  top: auto;
+#drop:has(~ #results:not([hidden])),
+#quick-drop {
+  inset: auto min(3vw, 16px) min(3vw, 16px);
   margin-inline: auto;
   max-width: 36rem;
   padding: min(.85rem, 12px) min(1rem, 14px);

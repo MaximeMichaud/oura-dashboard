@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+* Open **Tools** → **Share the empty tool** to show a QR code for a public tool or guide. Neither the file name nor your readings are part of the link.
+* Keep the weekday with an Oura or Garmin time when moving back through the week. A rejected file drop leaves your report and any edits in place and explains what to do next.
+
 * [Count naps by month and year](docs/sleep-year.md#how-many-naps-did-i-take-this-year) from an Oura ZIP. Check the dates and exclusions, save a private CSV or share a PNG showing only the year and count.
 
 * Swapping axes keeps the same pairs, even on consecutive nights. A scattered bedtime or wake-up schedule can no longer bring back a misleading clock correlation.

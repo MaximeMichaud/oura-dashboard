@@ -209,14 +209,25 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       const boxes = page.locator("#quick-rows input");
       await boxes.first().fill("7");
       await boxes.nth(1).fill("10");
+      // A browser may reject an external drop without dispatching a drop event.
+      const reject = async id => page.evaluate(target => {
+        const node = document.getElementById(target);
+        const drag = new Event("dragover", { bubbles: true, cancelable: true });
+        Object.defineProperty(drag, "dataTransfer", { value: { types: ["Files"] } });
+        node.dispatchEvent(drag);
+        node.dispatchEvent(new Event("dragleave", { bubbles: true }));
+        return drag.dataTransfer.dropEffect;
+      }, id);
+      assert.equal(await reject("quick-dialog"), "none");
+      assert.match(await page.innerText("#quick-drop"), /Finish entering/);
+      assert.ok(await page.isVisible("#quick-drop"));
+      assert.equal(await boxes.nth(1).inputValue(), "10");
       await enter("quick-view");
       await page.waitForSelector("#results");
       const day = await page.innerText("#selected");
-      await page.evaluate(() => {
-        const drag = new Event("dragover", { bubbles: true, cancelable: true });
-        Object.defineProperty(drag, "dataTransfer", { value: { types: ["Files"] } });
-        document.getElementById("results").dispatchEvent(drag);
-      });
+      assert.ok(await page.isHidden("#quick-drop"));
+      assert.equal(await reject("results"), "none");
+      assert.ok(await page.isVisible("#drop"));
       assert.match(await page.innerText("#drop"), /save your entries/);
       await page.waitForSelector("#drop", { state: "hidden" });
       await enter("clear");
