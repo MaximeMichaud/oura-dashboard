@@ -254,6 +254,49 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
 
     // Keep navigation, file selection and final checks in the same queue.
     // Node 24.0-24.2 can return from t.test() before its callback has finished.
+    for (const input of ["Health XML", "Health ZIP with two sources", "manual entry"]) {
+      await t.test("the spreadsheet shortcut follows " + input + " to the column picker", async () => {
+        const tab = await context.newPage();
+        tab.setDefaultTimeout(6000);
+        const downloads = [];
+        tab.on("download", item => downloads.push(item.suggestedFilename()));
+        const manual = input === "manual entry";
+        const pair = input.includes("ZIP");
+        try {
+          await tab.clock.setFixedTime(new Date("2026-12-31T17:00:00Z"));
+          await tab.goto(viewer.href + "#spreadsheet");
+          if (manual) {
+            await tab.click("#quick-start");
+            const fields = tab.locator("#quick-rows input");
+            await fields.nth(0).fill("7");
+            await fields.nth(1).fill("15");
+            await tab.click("#quick-view");
+          } else {
+            await tab.click("#apple-start");
+            await tab.setInputFiles("#apple-file", appleRecords(pair));
+            await tab.waitForSelector("#apple-source");
+            if (pair) await tab.selectOption("#apple-second", "1");
+            await tab.click("#apple-show");
+          }
+          await tab.waitForSelector("#results");
+          await tab.waitForSelector("#sheet-dialog[open]");
+          assert.equal(await tab.isVisible("#sheet-primary"), pair);
+          assert.equal(await tab.inputValue("#sheet-format"), "xlsx");
+          assert.deepEqual(downloads, []);
+          await tab.selectOption("#sheet-format", "csv");
+          const { bytes } = await getDownload(tab, "#sheet-download", root);
+          const csv = bytes.toString().trim().split("\n");
+          assert.equal(csv.length, 2);
+          assert.equal(csv[1], manual ? "2026-12-31,435,manual" : "2026-03-08,420,60,23:05,07:05,apple-health,360,0");
+          assert.doesNotMatch(bytes.toString(), /private|personal|watch/i);
+          await tab.click("#clear");
+          if (manual) await tab.click("#discard-confirm");
+        } finally {
+          await tab.close();
+        }
+      });
+    }
+
     await t.test("the spreadsheet link opens the file picker flow with all years in view and no automatic download", async () => {
       const tab = await context.newPage();
       tab.setDefaultTimeout(5000);

@@ -965,6 +965,8 @@ function openReport(payload, origin = "import") {
     if (startMode === "totals") openPanel("totals");
     if (startMode === "source") openPanel("source-comparison");
   }
+  // Wait for Health to attach source B so the file picker can identify the included source.
+  if (startTool && startMode === "sheet") queueMicrotask(openWorkbook);
   if (startTool && startMode === "log") queueMicrotask(openSleepLog);
   if (startTool && ["ranges", "marks"].includes(startMode)) queueMicrotask(openRanges);
   if (targetNight) {
@@ -1238,7 +1240,6 @@ async function loadFiles(files) {
     if (!group && !isZip && /^\s*<!doctype html>/i.test(header)) reopen = true;
     if (reopen) {
       openReport(await SavedYear.read(file), "report");
-      if (startMode === "sheet") workbook(model, data.year, false);
       return;
     }
     if (group && isZip) return selectionError();
@@ -1250,7 +1251,6 @@ async function loadFiles(files) {
       await DailyReadings.attach(payload, open, OuraRecords);
     }
     openReport(payload);
-    if (startMode === "sheet") workbook(model, data.year, false);
   } catch (error) {
     if (reopen) return alertUser(reportError(error.code));
     if (error.code === "ASK_HEALTH") return offerHealth(file);
@@ -1386,12 +1386,12 @@ function openSleepLog() {
 }
 for (const id of ["save-log", "night-log"]) action(id, openSleepLog);
 const workbook = workbookPicker({ el, node, put, download, format: () => fmt });
-for (const id of ["save-sheet", "night-sheet"])
-  action(id, () => {
-    if (!model || !data) return;
-    el("save-dialog").close();
-    workbook(model, data.year, !el("source-result").hidden);
-  });
+function openWorkbook() {
+  if (!model || !data) return;
+  el("save-dialog").close();
+  workbook(model, data.year, !el("source-result").hidden);
+}
+for (const id of ["save-sheet", "night-sheet"]) action(id, openWorkbook);
 action("export", () => {
   put("file-info", fmt.nights(model.days.size) + " · " + model.years.join(", "));
   el("save-dialog").showModal();
