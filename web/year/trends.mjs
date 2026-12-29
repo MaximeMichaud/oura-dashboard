@@ -169,7 +169,10 @@ export const TrendView = ({ el, node, t, download }) => {
     const selected = [primary.value, second.value].filter(Boolean);
     const trend = key => OuraYear.trend(model, key, first.value, last.value, unit.value);
     const times = selected.some(OuraYear.isClock) ? { bed: trend("bed"), wake: trend("wake") } : {};
-    const axes = times.bed ? OuraYear.trendClocks(times.bed, times.wake) : {};
+    const nights = times.bed && unit.value !== "day"
+      ? [...model.days.values()].filter(row => row.day >= first.value && row.day <= last.value)
+      : [];
+    const axes = times.bed ? OuraYear.trendClocks(times.bed, times.wake, nights) : {};
     plots = selected.map(key => build(key, times[key] ?? trend(key), axes[key]));
     const points = plots[0].points;
     get("note").textContent = {

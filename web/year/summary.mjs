@@ -264,35 +264,45 @@ export const OuraYear = (() => {
   // A clock has no natural first hour. Check both schedules, even if the
   // second chart shows another measure. Changing that chart must not flip
   // the direction of the first one.
-  function trendClocks(beds, wakes) {
-    function axis(points) {
+  function trendClocks(beds, wakes, nights = []) {
+    // Weekly or monthly medians can hide a shift, especially when the
+    // opposite clock has no typical time. Include those nights in the
+    // order check, but only draw the actual points for the chosen period.
+    function axis(points, key) {
       const raw = points.map(p => p.median);
-      const cut = clockStart(raw.filter(n => n != null));
+      const hours = raw.concat(nights.map(night => night[key]));
+      const cut = clockStart(hours.filter(n => n != null));
       let min = Infinity, max = -Infinity;
-      const values = raw.map(n => {
+      const values = hours.map(n => {
         if (n == null) return null;
         const value = n < cut ? n + 1440 : n;
         min = Math.min(min, value);
         max = Math.max(max, value);
         return value;
       });
-      return { raw, values, separate: max - min >= 720 };
+      return { raw, values, min, max, separate: max - min >= 720 };
     }
-    const bed = axis(beds), wake = axis(wakes);
-    // A single day offset must place every end after its start. If that
-    // fails, two convincing lines can show opposite shifts for one schedule.
+    const bed = axis(beds, "bed"), wake = axis(wakes, "wake");
+    // One day offset must put every wake-up after its bedtime. For a
+    // partial night, check both ends of the observed range on the other
+    // clock. Never supply a missing reading or pair two different dates.
     let offset;
-    for (let i = 0; i < beds.length; i++) {
-      const start = bed.values[i], end = wake.values[i];
-      if (start == null || end == null) continue;
-      const turn = Math.floor((end - start) / 1440);
-      offset ??= turn;
-      if (offset !== turn) {
-        bed.separate = wake.separate = true;
-        break;
+    if (Number.isFinite(bed.min) && Number.isFinite(wake.min)) {
+      for (let i = 0; i < bed.values.length; i++) {
+        const start = bed.values[i], end = wake.values[i];
+        if (start == null && end == null) continue;
+        const low = Math.floor(((end ?? wake.min) - (start ?? bed.max)) / 1440);
+        const high = Math.floor(((end ?? wake.max) - (start ?? bed.min)) / 1440);
+        offset ??= low;
+        if (low !== offset || high !== offset) {
+          bed.separate = wake.separate = true;
+          break;
+        }
       }
     }
-    const result = a => ({ separate: a.separate, values: a.separate ? a.raw : a.values });
+    function result({ separate, raw, values }) {
+      return { separate: separate && raw.some(n => n != null), values: separate ? raw : values.slice(0, raw.length) };
+    }
     return { bed: result(bed), wake: result(wake) };
   }
 
@@ -395,6 +405,24 @@ export const OuraYear = (() => {
       const left = group(first.nights, key, first.from, first.to);
       const right = group(second.nights, key, second.from, second.to);
       if (left.count || right.count) results.push({ key, ...compareGroups(key, left, right) });
+    }
+    // Compare the same rounded hours the two groups display. A shift
+    // can make the two shortest paths around midnight incompatible.
+    const clocks = results.filter(r => isClock(r.key) && r.change != null);
+    if (clocks.length) {
+      const points = key => {
+        const row = clocks.find(r => r.key === key);
+        return ["earlier", "selected"].map(side => ({
+          median: row ? wrap(Math.round(row[side].median)) : null,
+        }));
+      };
+      const axes = trendClocks(points("bed"), points("wake"));
+      for (const row of clocks) {
+        if (row.change && axes[row.key].separate) {
+          row.change = null;
+          row.uncertain = true;
+        }
+      }
     }
     return { first, second, results };
   }

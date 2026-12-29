@@ -436,7 +436,9 @@ a month or change the year above the chart. With two devices open, only the firs
 
 The change is B minus A using the displayed medians. Clock changes take the shorter path
 around midnight. For example, 23:50 to 00:10 is 20 minutes later. **Varies** means there is
-no typical time for that group. Missing readings stay out of the calculation.
+no typical time for that group. **Unclear direction** keeps the two times visible
+without saying earlier or later when they differ by exactly 12 hours or the two
+clocks disagree on the order of bedtime and wake-up. Missing readings stay out of the calculation.
 An observed change does not establish its cause.
 
 The viewer keeps your dates while this report is open. A saved HTML report contains all
@@ -494,6 +496,9 @@ already open, expand **Track one or two measures over time** below the calendar.
   ambiguous on a 24-hour clock. When a series spans at least 12 hours or the two
   clocks put a night’s start and end in inconsistent order, the viewer shows the
   affected times as separate dots on a fixed scale from 00:00 to 24:00.
+  The viewer checks the individual nights in your date range even in weekly
+  and monthly views. If a bedtime or wake-up is missing, it only draws a
+  line when the observed hours still give a consistent order.
 
 [![Weekly sleep and HRV medians in a synthetic 2026 history](images/sleep-trends.png)](https://maximemichaud.github.io/oura-dashboard/#sleep-trends)
 

@@ -106,6 +106,26 @@ test("ambiguous bedtimes never become changes, even on well covered weeks", () =
   assert.equal(result.change, null);
 });
 
+test("incompatible median schedules keep both hours without assigning a direction", () => {
+  const schedule = (start, end) => model(sample().map((row, i) => ({
+    ...row, bed: i < 7 ? 1320 : start, wake: i < 7 ? 300 : end,
+  })));
+  const split = schedule(540, 1050);
+  const marks = new Set(sample().slice(7).map(row => row.day));
+  for (const { results } of [OuraYear.ranges(split, bounds), OuraYear.marked(split, [day(0), day(13)], marks)]) {
+    const clocks = results.filter(r => OuraYear.isClock(r.key));
+    assert.deepEqual(clocks.map(r => [OuraYear.wrap(r.earlier.median), OuraYear.wrap(r.selected.median)]), [[1320, 540], [300, 1050]]);
+    assert.ok(clocks.every(r => r.change == null && r.uncertain && !r.ambiguous));
+    assert.equal(results.find(r => r.key === "sleep").change, 60);
+  }
+  const diff = (bed, wake) => OuraYear.ranges(schedule(bed, wake), bounds).results
+    .filter(r => OuraYear.isClock(r.key)).map(r => r.change);
+  assert.deepEqual(diff(60, 240), [180, -60]);
+  assert.deepEqual(diff(540, 1019), [660, 719]);
+  assert.equal(diff(540, 1020)[1], null);
+  assert.deepEqual(diff(540, null), [660, null]);
+});
+
 test("invalid, intersecting and reversed date ranges cannot yield a stale comparison", () => {
   const data = model(sample());
   for (const value of [null, [], bounds.slice(1), ["2026-02-29", ...bounds.slice(1)],
@@ -137,6 +157,32 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     page.on("request", (r) => { if (/^https?:/.test(r.url())) errors.push(r.url()); });
     page.setDefaultTimeout(8500);
     await fn(page, errors);
+  });
+
+  check("an uncertain clock direction never replaces the measured medians with a false change", async (page, errors) => {
+    await page.goto(new URL("../streamlit/year/index.html?lang=en#compare-dates", import.meta.url).href);
+    const rows = sample().map(({ day: date, sleep }, i) => [
+      date, "long_sleep", sleep,
+      (i < 7 ? day(i - 1) + "T22:00" : date + "T09:00") + ":00-05:00",
+      date + (i < 7 ? "T05:00" : "T17:30") + ":00-05:00",
+    ].join(";"));
+    const csv = ["day;type;total_sleep_duration;bedtime_start;bedtime_end", ...rows].join("\n");
+    await page.setInputFiles("#picker", { name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+    await page.waitForSelector("#ranges-direction");
+    const cells = key => page.locator('#ranges-table tr[data-measure="' + key + '"] td b').allTextContents();
+    assert.deepEqual(await cells("bed"), ["22:00", "09:00", "Unclear direction"]);
+    assert.deepEqual(await cells("wake"), ["05:00", "17:30", "Unclear direction"]);
+    assert.ok(await page.isHidden("#ranges-clock"));
+    await page.fill("#b-end", day(9));
+    assert.ok(await page.isHidden("#ranges-direction"));
+    assert.equal((await cells("wake"))[2], "Too few readings");
+    await page.keyboard.press("Escape");
+    await page.locator("#language").press("Enter");
+    await page.locator("#choose-periods").press("Enter");
+    await page.locator("#ranges-week").press("Enter");
+    await page.waitForSelector("#ranges-direction");
+    assert.equal((await cells("bed"))[2], "Sens incertain");
+    assert.deepEqual(errors, []);
   });
 
   check("invalid edits clear the figures and choices stay out of the saved file", async (page, errors) => {

@@ -138,12 +138,14 @@ export const periodPicker = ({ el, node, put }) => {
         return entry;
       };
       get("clock").hidden = !results.some((r) => r.earlier.ambiguous || r.selected.ambiguous);
-      for (const { key, earlier, selected, change: difference, ambiguous } of results) {
+      get("direction").hidden = !results.some(r => r.uncertain);
+      for (const { key, earlier, selected, change: difference, ambiguous, uncertain } of results) {
         const tr = body.insertRow();
         tr.dataset.measure = key;
         const name = node("th", metricLabels[key]);
         name.scope = "row";
         const gap = difference != null ? change(key, difference) :
+          uncertain ? t("Unclear direction", "Sens incertain") :
           ambiguous ? t("Varies", "Variable") : t("Too few readings", "Relevés insuffisants");
         tr.append(name,
           cell(labelFor("A"), groupValue(key, earlier), earlier.count + " / " + first.length),

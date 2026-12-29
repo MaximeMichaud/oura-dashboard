@@ -466,7 +466,9 @@ Si vous avez ouvert deux appareils, seul le premier compte ici.
 L’écart se calcule en soustrayant la médiane affichée en A de celle en B. Pour les horaires,
 le lecteur prend le chemin le plus court autour de minuit. Passer de 23 h 50 à 0 h 10 donne
 donc 20 minutes plus tard. **Variable** signifie qu’il n’y a pas d’heure typique pour ce groupe.
-Les relevés manquants sont exclus. Un écart ne permet pas d’en déduire la cause.
+Si l’écart atteint exactement 12 heures ou si les deux cadrans donnent des ordres
+incompatibles pour le coucher et le lever, **Sens incertain** remplace l’écart.
+Les deux heures restent visibles. Les relevés manquants sont exclus. Un écart ne permet pas d’en déduire la cause.
 
 Le lecteur garde les dates choisies tant que ce bilan est ouvert. La copie HTML contient toutes
 les nuits du premier appareil, sans les réglages de cette comparaison. Pour imprimer une
@@ -528,6 +530,9 @@ le temps** sous le calendrier.
   ambigu. Quand les horaires s’étalent sur au moins 12 heures ou que l’ordre
   des couchers et des levers devient incohérent, le lecteur affiche les heures
   concernées en points séparés sur une échelle fixe de 00:00 à 24:00.
+  Le lecteur vérifie chaque nuit de la période choisie, même en vue par
+  semaine ou par mois. Si une heure de coucher ou de lever manque, il trace
+  une ligne seulement si les horaires relevés gardent un ordre cohérent.
 
 [![Médianes hebdomadaires du sommeil et de la VFC sur des données fictives de 2026](images/sleep-trends-fr.png)](https://maximemichaud.github.io/oura-dashboard/?lang=fr#sleep-trends)
 

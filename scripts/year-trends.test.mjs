@@ -95,8 +95,77 @@ test("clock trends only join points with an unambiguous order across the two clo
   assert.ok(shorter.wake.values[1] < shorter.wake.values[0]);
 });
 
+test("partial hours must have a consistent order with the observed opposite clock", () => {
+  const axes = pairs => OuraYear.trendClocks(...[0, 1].map(i => pairs.map(row => ({ median: row[i] }))));
+  for (const split of [
+    [[1320, 300], [540, null], [1320, 300], [null, 1050]],
+    [[null, 1050], [540, null], [null, 300], [1320, null]],
+    [[1320, 300], [540, null], [1320, 300]],
+  ]) {
+    const { bed, wake } = axes(split);
+    assert.ok(bed.separate && wake.separate);
+    assert.deepEqual(bed.values, split.map(row => row[0]));
+    assert.deepEqual(wake.values, split.map(row => row[1]));
+  }
+  // No overlap between the two schedules, even with absent hours or entire missing days.
+  const regular = axes([[1400, 420], [20, null], [null, null], [null, 480]]);
+  assert.ok(!regular.bed.separate && !regular.wake.separate);
+  assert.deepEqual(regular.bed.values, [1400, 1460, null, null]);
+});
+
+test("weekly and monthly clocks check the actual nights even when the other median varies", () => {
+  const nights = Array.from({ length: 14 }, (_, i) => ({
+    day: "2026-12-" + String(7 + i).padStart(2, "0"),
+    sleep: i < 7 ? 23400 : i < 11 ? 18000 : 3600,
+    bed: i < 7 ? 1320 : 630, wake: i < 7 ? 300 : i < 11 ? 960 : 720,
+  }));
+  for (const unit of ["week", "month"]) {
+    const rows = nights.map((row, i) => unit === "month" && i < 7 ? { ...row, day: row.day.replace("-12-", "-11-") } : row);
+    const model = OuraYear.collection({ nights: rows });
+    const trend = key => OuraYear.trend(model, key, rows[0].day, rows.at(-1).day, unit);
+    const bed = trend("bed"), wake = trend("wake");
+    assert.equal(wake[1].ambiguous, true);
+    assert.equal(wake[1].median, null);
+    const clocks = OuraYear.trendClocks(bed, wake, rows);
+    assert.equal(clocks.bed.separate, true);
+    assert.deepEqual(clocks.bed.values, [1320, 630]);
+    assert.deepEqual(clocks.wake.values, [300, null]);
+  }
+});
+
 const viewer = new URL("../streamlit/year/index.html", import.meta.url);
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " checks the nights inside weekly medians and excludes shifts outside the selected dates", async (t) => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 360, height: 640 } });
+    page.setDefaultTimeout(8000);
+    await page.goto(viewer.href + "?lang=en#sleep-trends");
+    const date = i => "2026-12-" + String(i + 7).padStart(2, "0");
+    const rows = Array.from({ length: 21 }, (_, i) => {
+      const [sleep, bed, wake] = i < 14
+        ? [23400, date(i - 1) + "T22:00", "05:00"]
+        : [i < 18 ? 18000 : 3600, date(i) + "T10:30", i < 18 ? "16:00" : "12:00"];
+      return [date(i), "long_sleep", sleep, bed + ":00-05:00", date(i) + "T" + wake + ":00-05:00"].join(";");
+    });
+    const data = ["day;type;total_sleep_duration;bedtime_start;bedtime_end", ...rows].join("\n");
+    await page.setInputFiles("#picker", { name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(data) });
+    await page.waitForSelector("#trends[open] canvas");
+    await page.selectOption("#trend-primary", "bed");
+    await page.selectOption("#trend-second", "");
+    await page.selectOption("#trend-unit", "week");
+    const note = () => page.innerText("#trend-note");
+    assert.match(await note(), /separate dots/);
+    assert.equal(await page.innerText(".trend-reading strong"), "10:30 · 7/7");
+    await page.fill("#trend-last", date(13));
+    assert.doesNotMatch(await note(), /separate dots/);
+    await page.fill("#trend-last", date(20));
+    assert.match(await note(), /separate dots/);
+    await page.selectOption("#trend-second", "wake");
+    await page.locator("#trend-position").press("End");
+    assert.deepEqual(await page.locator(".trend-reading strong").allTextContents(), ["10:30 · 7/7", "Varies · 7/7"]);
+  });
+
   test(engine + " keeps shift workers’ hours visible without implying a direction across midnight", async (t) => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());
