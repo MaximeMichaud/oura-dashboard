@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a141d">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-1ZgH4FH2ViFkbexrJsmauj1QYpIXhR0Jv3Hr6bYFk+k='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<title>Apple Health sleep to Excel or CSV | Oura and Apple Watch | Oura Dashboard</title>
+<meta name="description" content="Get one row per night from Apple Health on iPhone. Pick Oura or Apple Watch, check the dates and export time asleep and stages to Excel or CSV on your device.">
+<link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/apple-health-sleep-csv/">
+<link rel="alternate" hreflang="en" href="https://maximemichaud.github.io/oura-dashboard/apple-health-sleep-csv/">
+<link rel="alternate" hreflang="fr" href="https://maximemichaud.github.io/oura-dashboard/fr/sommeil-apple-sante-csv/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Apple Health sleep to Excel or CSV | Oura and Apple Watch">
+<meta property="og:description" content="Get one row per night from Apple Health on iPhone. Pick Oura or Apple Watch, check the dates and export time asleep and stages to Excel or CSV on your device.">
+<meta property="og:url" content="https://maximemichaud.github.io/oura-dashboard/apple-health-sleep-csv/">
+<meta property="og:image" content="https://maximemichaud.github.io/oura-dashboard/apple-health-sleep-csv/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="A phone showing sleep stages beside a spreadsheet in Oura Dashboard.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='14' fill='%230a141d'/%3E%3Ccircle cx='24' cy='24' r='15' fill='none' stroke='%238debd5' stroke-width='4' stroke-dasharray='2 2'/%3E%3C/svg%3E">
+<style>
+* { box-sizing: border-box; }
+:root {
+ color-scheme: dark;
+ --ink: #f6f4ed;
+ --paper: #0a141d;
+ --line: #30434d;
+ --quiet: #b7c6cc;
+ --mint: #8debd5;
+ background: var(--paper);
+ color: var(--ink);
+ font: 100%/1.6 system-ui, sans-serif;
+}
+body {
+ margin: 0;
+ background: radial-gradient(ellipse at 78% 15%, #11313880, transparent 35rem);
+ overflow-wrap: anywhere;
+}
+a { color: var(--mint); text-underline-offset: .22em; }
+a:hover { color: white; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid #ffd794; outline-offset: 4px; }
+header, main, footer { width: min(90%, 70rem); margin-inline: auto; }
+header, footer { display: flex; align-items: center; gap: .5rem 1.75rem; flex-wrap: wrap; }
+header, .steps, .hero, .questions { border-bottom: 1px solid var(--line); }
+header { padding: 1.25rem 0; }
+header a, footer a { display: inline-flex; align-items: center; min-height: 44px; }
+header a { text-decoration: none; color: var(--quiet); }
+header a:hover { text-decoration: underline; }
+.brand { margin-right: auto; font-weight: 660; color: var(--ink); letter-spacing: -.02em; }
+.brand::before {
+ content: ""; width: 1.6rem; height: 1.6rem; margin-right: .7rem;
+ border: 4px dotted var(--mint); border-radius: 50%;
+}
+.hero, .questions { display: grid; gap: 8%; align-items: center; }
+.hero { grid-template-columns: 1.1fr 1fr; padding: clamp(2.5rem, 6vw, 5.75rem) 0; }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { line-height: 1.1; font-weight: 520; letter-spacing: -.04em; }
+h1 { font-size: clamp(2.5rem, 4.75vw, 4rem); }
+h1 em { display: block; color: var(--mint); font-family: Georgia, serif; }
+h2 { font-size: clamp(1.9rem, 3.3vw, 2.75rem); }
+p, footer { color: var(--quiet); }
+.eyebrow {
+ margin-bottom: 1rem; font-size: .8rem; font-weight: 700; text-transform: uppercase;
+ letter-spacing: .13em; color: var(--mint);
+}
+.lead { font-size: 1.14rem; max-width: 31rem; margin: 1.4rem 0 1.8rem; }
+#convert {
+ display: inline-flex; gap: 1.25rem; align-items: center; padding: .75rem 1.4rem;
+ text-decoration: none; border-radius: 2rem; background: var(--mint); color: #0a2323; font-weight: 700;
+}
+#convert:hover { background: #b8ffed; }
+#convert span { font-size: 1.4rem; line-height: 1; }
+.note { margin-top: .9rem; font-size: .88rem; }
+.calculator {
+ min-width: 0; background: #10222d; border: 1px solid #365660; border-radius: 1.5rem;
+ box-shadow: 0 1.5rem 5rem #0002; padding: clamp(1.25rem, 3.25vw, 2.5rem);
+}
+.calculator h2 + p { margin: 1.1rem 0 1.45rem; }
+.calculator h2 { font-size: clamp(1.45rem, 2vw, 1.72rem); font-weight: 590; }
+.calculator label { display: block; margin: 1.75rem 0 .5rem; color: var(--quiet); font-size: .92rem; }
+code { font-size: .94em; color: var(--ink); }
+.field { display: flex; align-items: center; gap: .75rem 1.25rem; }
+input {
+ width: 0; min-width: 6rem; flex: 1; padding: .5rem .85rem; border-radius: .65rem;
+ border: 1px solid #749499; font-size: 1.5rem; background: #08171e; font-variant-numeric: tabular-nums;
+}
+button {
+ min-height: 44px; background: none; padding: 0; border: 0;
+ font-size: .92rem; cursor: pointer; color: var(--mint); text-decoration: underline; text-underline-offset: .22em;
+}
+button:hover { color: white; }
+#problem { color: #ffd794; margin-top: .7rem; }
+[aria-invalid="true"] { border-color: #ffd794; }
+.readings {
+ display: grid; gap: 1rem; grid-template-columns: 1fr 1fr; font-variant-numeric: tabular-nums;
+ padding-top: 1.4rem; margin-top: 1.75rem; border-top: 1px solid var(--line);
+}
+.readings span { font-size: .88rem; color: var(--quiet); }
+.readings strong { display: block; color: var(--mint); font-size: clamp(1.46rem, 2.6vw, 2.25rem); font-weight: 540; letter-spacing: -.04em; }
+.steps, .questions { padding: clamp(2.5rem, 5.25vw, 5rem) 0; }
+ol {
+ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 5%;
+ margin: 2.5rem 0 0; padding: 0; list-style: none; counter-reset: steps;
+}
+li { counter-increment: steps; }
+h3 { font-size: 1.29rem; line-height: 1.35; font-weight: 630; letter-spacing: -.025em; }
+h3::before {
+ content: "0" counter(steps); display: block; font-size: .93rem;
+ color: var(--mint); margin-bottom: .6rem; letter-spacing: .06em;
+}
+li p, details p { margin: .85rem 0 0; }
+b { color: var(--ink); font-weight: 580; }
+.questions { grid-template-columns: .95fr 2fr; align-items: start; }
+details { padding: 1.25rem 0; border-bottom: 1px solid var(--line); }
+details:first-child { padding-top: 0; }
+details:last-child { border: 0; padding-bottom: 0; }
+summary { font-size: 1.13rem; font-weight: 620; cursor: pointer; }
+summary::marker { color: var(--mint); }
+.formula { display: block; width: fit-content; padding: .6rem 1rem; margin-top: .9rem; border-radius: .5rem; background: #182d38; }
+.related {
+ display: grid; align-items: center; grid-template-columns: .95fr 2fr; gap: 8%;
+ padding: 1.6rem 0; border-bottom: 1px solid var(--line);
+}
+.related h2 { font-size: 1.25rem; font-weight: 600; letter-spacing: -.025em; }
+.related a {
+ display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+ min-height: 44px; padding: .55rem 0; line-height: 1.4;
+}
+.related a + a { border-top: 1px solid var(--line); }
+.related a span { flex: none; }
+footer { padding: 1.65rem 0 2.75rem; font-size: .91rem; }
+footer > span { margin-right: auto; }
+#guide-status { flex-basis: 100%; min-width: 0; color: var(--ink); user-select: all; }
+#guide-status:empty { display: none; }
+footer a span { margin-left: .5rem; }
+@media (max-width: 62rem) {
+ .hero, .questions, .related { column-gap: 4%; }
+ .readings { gap: .7rem; }
+}
+@media (max-width: 52rem) {
+ header, main, footer { max-width: 37rem; }
+ .hero, ol, .questions { grid-template-columns: 1fr; gap: 2rem; }
+ .related { grid-template-columns: 1fr; gap: .8rem; }
+ .hero { padding-top: 2.4rem; }
+ ol { margin-top: 1.75rem; }
+ footer > span { width: 100%; }
+}
+@media (max-width: 31rem) {
+ header { padding: .65rem 0; gap: .3rem .9rem; font-size: .9rem; }
+ .brand::before { width: 1.15rem; height: 1.15rem; border-width: 3px; margin-right: .4rem; }
+ h1 { font-size: clamp(2rem, 9.7vw, 2.8rem); }
+ .lead { margin: 1rem 0 1.35rem; font-size: 1.03rem; }
+ .eyebrow { font-size: .74rem; }
+ .calculator { padding: 1.1rem; }
+ .calculator label { margin-top: 1.25rem; }
+ .field { flex-wrap: wrap; gap: 0 .9rem; }
+ .readings { padding-top: 1rem; margin-top: 1rem; }
+ .readings span { font-size: .81rem; }
+ .readings strong { font-size: clamp(1.25rem, 6.2vw, 1.7rem); }
+}
+@media (max-width: 22rem) {
+ header { gap: 0 .75rem; }
+ .brand::before { display: none; }
+ .calculator { padding: 1rem; }
+ .readings { gap: .5rem; }
+ .readings span { font-size: .76rem; }
+ #convert { padding-inline: 1rem; gap: .75rem; font-size: .95rem; }
+}
+h1, h1 em { text-wrap: balance; }
+.health { container-type: inline-size; padding-inline: min(3.5vw, 2.5rem); }
+#stages { display: grid; gap: .65rem; }
+#stages > div { display: grid; grid-template-columns: 1fr 10rem; align-items: center; gap: .4rem 1rem; }
+#stages label { margin: 0; font-weight: 540; color: var(--ink); }
+#stages label::before {
+ display: inline-block; content: ""; width: .6em; height: .6em; margin-right: .5em;
+ border-radius: 50%; background: #86c6fd;
+}
+#stages label[for="deep"]::before { background: #b4a6ff; }
+#stages label[for="rem"]::before { background: #91f2d8; }
+#stages input { width: 100%; min-width: 0; min-height: 44px; font-size: 1.1rem; scroll-margin-top: 4rem; }
+@container (width < 10rem) {
+ #stages input { padding-inline: .25rem; font-size: 1rem; }
+}
+.health #problem:empty { margin-top: 0; }
+.health .readings { margin-top: 1rem; padding-top: .95rem; }
+.health .readings strong { font-size: clamp(1.15rem, 8cqi, 1.85rem); }
+.health #reset { margin-top: .35rem; }
+.health button + .note { margin-top: .25rem; }
+@container (width < 18rem) {
+ #stages > div { grid-template-columns: minmax(0,1fr); }
+ .health .readings { grid-template-columns: minmax(0,1fr); }
+}
+</style>
+<!--
+MIT License
+
+Copyright (c) 2026 Maxime Michaud
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+</head>
+<body>
+<header>
+ <a class="brand" href="../index.html?lang=en">Oura Dashboard</a>
+ <a id="alternate" lang="fr" hreflang="fr" href="../fr/sommeil-apple-sante-csv/index.html">Français</a>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard">GitHub</a>
+</header>
+<main>
+<section class="hero">
+ <div>
+  <p class="eyebrow">Apple Health · iPhone</p>
+  <h1>Your sleep from Apple Health <em>in Excel or CSV.</em></h1>
+  <p class="lead">Turn your Health export into one row per night. Pick Oura or Apple Watch, then choose a date range and the columns to keep.</p>
+  <a id="convert" href="../index.html?lang=en#apple-spreadsheet">Open my Health export <span aria-hidden="true">→</span></a>
+  <p class="note">Your ZIP or XML stays on this device. No installation or API key.</p>
+ </div>
+ <section class="calculator health" aria-labelledby="try">
+  <h2 id="try">Check one night by hand</h2>
+  <p class="note" id="format">Have all three stages? Use one device and one night. Enter each duration as 1:20, 80 min or 1:20:30. Use 0:00 only for a measured zero. Leave out awake time.</p>
+  <div id="check" hidden>
+   <div id="stages">
+    <div><label for="core">Core</label><input id="core" type="text" autocomplete="off" autocorrect="off" spellcheck="false" aria-describedby="format problem"></div>
+    <div><label for="deep">Deep</label><input id="deep" type="text" autocomplete="off" autocorrect="off" spellcheck="false" aria-describedby="format problem"></div>
+    <div><label for="rem">REM</label><input id="rem" type="text" autocomplete="off" autocorrect="off" spellcheck="false" aria-describedby="format problem"></div>
+   </div>
+   <p id="problem" role="status"></p>
+   <div class="readings" aria-live="polite" aria-atomic="true">
+    <div><span>Excel · h:mm:ss</span><strong id="duration">–</strong></div>
+    <div><span>CSV · minutes</span><strong id="minutes">–</strong></div>
+   </div>
+   <button id="reset">Clear durations</button>
+   <p class="note">Rounding each stage can change the total slightly. Leaving this page clears your entries.</p>
+  </div>
+  <noscript>Add the three durations to check your total, or enable JavaScript to calculate it here.</noscript>
+ </section>
+</section>
+<section class="steps">
+ <h2>From iPhone to spreadsheet</h2>
+ <ol>
+  <li><h3>Save the Health ZIP</h3>
+   <p>In Health, tap your picture or initials, then <a href="https://support.apple.com/guide/iphone/iph5ede58c3d/ios">Export All Health Data</a>. Keep the ZIP private. It contains your full Health history.</p>
+  </li>
+  <li><h3>Check the wake dates</h3>
+   <p>Open the ZIP or <code>export.xml</code>. Check the dates shown for each watch or ring. Only the first source (A) goes into the spreadsheet. Choose <b>See my nights</b>.</p>
+  </li>
+  <li><h3>Choose your columns</h3>
+   <p>Pick the dates and readings you need. Choose <b>XLSX</b> for durations you can average in Excel. For minutes in CSV, match the decimal point or comma to your spreadsheet settings.</p>
+  </li>
+ </ol>
+</section>
+<section class="questions">
+ <h2>Check your first row</h2>
+ <div>
+  <details open><summary>Which night counts?</summary>
+   <p>Look for the wake date. The viewer estimates sleep by joining segments up to 90 minutes apart. It excludes awake time and gaps, counts overlaps once and keeps the longest sleep for each wake date. A lone nap can count. Check the time zone warning after a trip.</p>
+  </details>
+  <details><summary>Why are my stages missing?</summary>
+   <p>Health can hold time asleep without a full set of <a href="https://support.apple.com/en-us/108906">sleep stages</a>. The viewer leaves stages blank when they overlap or cover only part of the sleep. Time in bed alone cannot establish time asleep.</p>
+  </details>
+  <details><summary>Where are heart rate and HRV?</summary>
+   <p>This importer reads only sleep from Health. For nightly heart rate or HRV from your ring, <a href="../index.html?lang=en#spreadsheet">open your original Oura ZIP</a> and check the available columns.</p>
+  </details>
+  <details><summary>Can I skip the full export?</summary>
+   <p>For a few nights, <a href="../index.html?lang=en#enter-nights">enter your sleep durations by hand</a>. Open the report, then choose <b>Save</b> and pick the spreadsheet option. No need to move your Health archive.</p>
+  </details>
+ </div>
+</section>
+<nav class="related" aria-labelledby="related-title">
+ <h2 id="related-title">More Oura guides</h2>
+ <div>
+  <a href="../oura-vs-apple-watch/">Compare Oura and Apple Watch on the same nights <span aria-hidden="true">→</span></a>
+  <a href="../oura-export/">Convert Oura sleep data to Excel or CSV <span aria-hidden="true">→</span></a>
+ </div>
+</nav>
+</main>
+<footer>
+ <span>Independent project, unaffiliated with Oura.</span>
+ <button id="copy-guide" hidden>Copy guide link</button>
+ <button id="share-guide" hidden>Share link</button>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/sleep-year.md">Full guide</a>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard">View the source on GitHub <span aria-hidden="true">→</span></a>
+ <span id="guide-status" role="status"></span>
+</footer>
+<script>
+// Accept an explicit duration. Bare numbers have no unit. Only stages can be zero.
+function seconds(raw, allowZero) {
+  const value = raw.trim();
+  if (!value) return null;
+  const time = /^(\d{1,2})\s*:\s*(\d{2})(?:\s*:\s*(\d{2}))?$/.exec(value)
+    ?? /^(\d{1,2})\s*h(?:rs?|ours?|eures?)?(?:\s*(\d{1,2})(?:\s*m(?:in(?:s|utes?)?)?)?)?$/i.exec(value);
+  const minutes = /^(\d{1,4})\s*m(?:in(?:s|utes?)?)?$/i.exec(value);
+  let duration;
+  if (time) {
+    const [, h, m = "0", s = "0"] = time;
+    if (Number(m) >= 60 || Number(s) >= 60) return NaN;
+    duration = Number(h) * 3600 + Number(m) * 60 + Number(s);
+  } else if (minutes) {
+    duration = Number(minutes[1]) * 60;
+  } else return NaN;
+  return duration <= 86400 && (allowZero || duration > 0) ? duration : NaN;
+}
+{
+  const byId = id => document.getElementById(id);
+  const inputs = [...document.querySelectorAll("#stages input")];
+  const fr = document.documentElement.lang === "fr";
+  const pad = n => String(n).padStart(2, "0");
+
+  function update() {
+    const values = inputs.map(input => seconds(input.value, true));
+    const invalid = values.some(Number.isNaN);
+    const complete = !invalid && !values.includes(null);
+    const total = complete ? values.reduce((a, b) => a + b) : 0;
+    const valid = total > 0 && total <= 86400;
+    inputs.forEach((input, index) => input.setAttribute("aria-invalid", String(Number.isNaN(values[index]))));
+    let message = "";
+    if (invalid) message = fr ? "Utilisez 1 h 20, 80 min ou 1:20:30." : "Use 1:20, 80 min or 1:20:30.";
+    if (complete && !valid) message = fr ? "Le total doit dépasser zéro sans dépasser 24 h." : "The total must be over zero and at most 24 hours.";
+    byId("problem").textContent = message;
+    byId("duration").textContent = valid ? Math.floor(total / 3600) + ":" + pad(Math.floor(total / 60) % 60) + ":" + pad(total % 60) : "–";
+    // Match the viewer's CSV precision. Whole seconds round-trip in both formats.
+    const minutes = String(Number((total / 60).toFixed(4)));
+    byId("minutes").textContent = !valid ? "–" : fr ? minutes.replace(".", ",") : minutes;
+  }
+
+  function clear() {
+    for (const input of inputs) input.value = "";
+    update();
+  }
+  inputs.forEach((input, index) => {
+    input.oninput = update;
+    input.onkeydown = event => {
+      if (event.key !== "Enter" || event.isComposing) return;
+      event.preventDefault();
+      if (seconds(input.value, true) >= 0 && input.value.trim()) inputs[index + 1]?.focus();
+    };
+  });
+  byId("reset").onclick = () => { clear(); inputs[0].focus(); };
+  window.addEventListener("pagehide", clear);
+  window.addEventListener("pageshow", clear);
+  byId("check").hidden = false;
+}
+
+// Both the viewer and the guides supply a public destination. Never use the
+// current location: even a fragment or a local file name can contain private data.
+const publicLinks = ({ copy, share, status, address, copied, fallback, unavailable }) => {
+  let sequence = 0;
+  const refresh = () => {
+    sequence++;
+    status.textContent = "";
+    copy.hidden = false;
+    share.hidden = true;
+    if (window.isSecureContext && typeof navigator.share === "function") {
+      try {
+        share.hidden = !!navigator.canShare && !navigator.canShare({ url: address() });
+      } catch {
+        // Copying and manually selecting the address remain available.
+      }
+    }
+  };
+
+  copy.onclick = async () => {
+    const id = ++sequence;
+    const url = address();
+    try {
+      await navigator.clipboard.writeText(url);
+      if (id === sequence) status.textContent = copied();
+    } catch {
+      if (id === sequence) status.textContent = fallback(url);
+    }
+  };
+  share.onclick = async () => {
+    if (share.hidden || share.disabled) return;
+    const id = ++sequence;
+    const url = address();
+    status.textContent = "";
+    share.disabled = true;
+    try {
+      // The OS may resolve the promise when the menu opens. No delivery claim.
+      await navigator.share({ url });
+    } catch (error) {
+      if (id === sequence && error?.name !== "AbortError") status.textContent = unavailable(url);
+    } finally {
+      share.disabled = false;
+    }
+  };
+  window.addEventListener("pageshow", refresh);
+  refresh();
+  return refresh;
+};
+
+{
+  // A local archive has no server to resolve directory links.
+  if (location.protocol === "file:") {
+    for (const a of document.querySelectorAll(".related a")) a.href += "index.html";
+  }
+  const fr = document.documentElement.lang === "fr";
+  const link = document.querySelector('link[rel="canonical"]').href;
+  publicLinks({
+    copy: document.getElementById("copy-guide"),
+    share: document.getElementById("share-guide"),
+    status: document.getElementById("guide-status"),
+    address: () => link,
+    copied: () => fr ? "Lien copié sans vos saisies." : "Link copied without your entries.",
+    fallback: (url) => url,
+    unavailable: (url) => (fr ? "Partage indisponible. Copiez ce lien" : "Sharing unavailable. Copy this link") + " · " + url,
+  });
+}
+</script>
+</body>
+</html>
