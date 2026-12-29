@@ -35,7 +35,7 @@ package-lock.json
 coverage.xml
 htmlcov/
 
-# Oura and Apple Health exports can be renamed, localized or numbered on download.
+# Personal exports can be renamed, localized or numbered on download.
 *.[cC][sS][vV]
 *.[xX][lL][sS][xX]
 *.[zZ][iI][pP]
@@ -48,6 +48,9 @@ manual-sleep-*.html
 oura-*.png
 App Data/
 apple_health_export/
+DI_CONNECT/
+DI-Connect-Wellness/
+*[sS][lL][eE][eE][pP][dD][aA][tT][aA]*.[jJ][sS][oO][nN]
 oura-exports/
 oura-*-night-*.json
 oura-night-*.json
