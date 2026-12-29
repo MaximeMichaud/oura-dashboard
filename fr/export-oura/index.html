@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VBE2Xur/UyuXsyaZpQYKzTn88QHd885dfQi3xm2WzMs='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hlPNQQqrRj3wQcjXP8rJ5q2+g8+oiu519P/wmZq3iBM='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Convertir un export Oura Ring en Excel ou CSV | Oura Dashboard</title>
 <meta name="description" content="Obtenez une ligne par nuit à partir de votre ZIP Oura. Choisissez vos dates et mesures, convertissez les secondes et gardez le fichier sur votre appareil.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/fr/export-oura/">
@@ -135,7 +135,20 @@ summary::marker { color: var(--mint); }
 .related a span { flex: none; }
 footer { padding: 1.65rem 0 2.75rem; font-size: .91rem; }
 footer > span { margin-right: auto; }
-#guide-status { flex-basis: 100%; min-width: 0; color: var(--ink); user-select: all; }
+.guide-links, .guide-actions {
+ display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; min-width: 0;
+}
+.guide-links {
+ justify-content: space-between; padding: .9rem 0; font-size: .92rem; border-bottom: 1px solid var(--line);
+}
+.guide-links button { text-align: left; }
+.clean-link { font-size: .88rem; color: var(--quiet); }
+.guide-actions:has(#copy-guide[hidden]) { display: none; }
+#star-guide { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; color: var(--ink); text-decoration: none; }
+#star-guide span:last-child { text-decoration: underline; }
+#star-guide span:first-child { font: 1.45rem/1 sans-serif; color: var(--mint); }
+#guide-status { flex-basis: 100%; scroll-margin-block: .75rem; min-width: 0; color: var(--ink); }
+.manual-address { user-select: all; }
 #guide-status:empty { display: none; }
 footer a span { margin-left: .5rem; }
 @media (max-width: 62rem) {
@@ -200,7 +213,7 @@ SOFTWARE.
 <header>
  <a class="brand" href="../../index.html?lang=fr">Oura Dashboard</a>
  <a id="alternate" lang="en" hreflang="en" href="../../oura-export/index.html">English</a>
- <a href="https://github.com/MaximeMichaud/oura-dashboard">GitHub</a>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard" target="_blank" rel="noreferrer">GitHub</a>
 </header>
 <main>
  <section class="hero">
@@ -226,6 +239,15 @@ SOFTWARE.
    <noscript>Activez JavaScript pour modifier l’exemple.</noscript>
   </section>
  </section>
+ <div class="guide-links">
+ <div class="guide-actions">
+  <button id="copy-guide" hidden>Copier le lien du guide</button>
+  <button id="share-guide" hidden>Partager le lien</button>
+  <span class="clean-link">Le lien ne contient aucune saisie.</span>
+ </div>
+ <a id="star-guide" href="https://github.com/MaximeMichaud/oura-dashboard" target="_blank" rel="noreferrer"><span aria-hidden="true">☆</span><span>Ajouter une étoile sur GitHub</span></a>
+ <span id="guide-status" role="status"></span>
+</div>
  <section class="steps">
   <h2>Du ZIP Oura au tableur</h2>
   <ol>
@@ -269,11 +291,8 @@ SOFTWARE.
 </main>
 <footer>
  <span>Projet indépendant sans affiliation avec Oura.</span>
- <button id="copy-guide" hidden>Copier le lien du guide</button>
- <button id="share-guide" hidden>Partager le lien</button>
  <a href="https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/sleep-year.fr.md">Guide complet</a>
- <a href="https://github.com/MaximeMichaud/oura-dashboard">Code source sur GitHub <span aria-hidden="true">→</span></a>
- <span id="guide-status" role="status"></span>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard/tree/main/web/year" target="_blank" rel="noreferrer">Code source sur GitHub <span aria-hidden="true">→</span></a>
 </footer>
 <script>
 // Work with the seconds in one total_sleep_duration cell. No file access.
@@ -324,27 +343,52 @@ const publicLinks = ({ copy, share, status, address, copied, fallback, unavailab
     }
   };
 
-  copy.onclick = async () => {
+  const feedback = (button) => {
     const id = ++sequence;
+    const initialTop = button.getBoundingClientRect().top;
+    return (text, url) => {
+      if (id !== sequence) return;
+      const { top, bottom } = button.getBoundingClientRect();
+      status.textContent = text;
+      if (url) {
+        // Let readers select just the address, without the surrounding instructions.
+        const value = document.createElement("span");
+        value.dir = "ltr";
+        value.className = "manual-address";
+        value.textContent = url;
+        // Firefox can select the separator on a second click at a line break.
+        value.ondblclick = () => window.getSelection()?.selectAllChildren(value);
+        status.append(text ? " · " : "", value);
+      }
+      // Keep the answer visible at the foot of a small screen. A permission
+      // prompt may finish after the reader has already scrolled elsewhere.
+      if (bottom > 0 && top < innerHeight && Math.abs(top - initialTop) < 1) {
+        status.scrollIntoView({ block: "nearest" });
+      }
+    };
+  };
+
+  copy.onclick = async () => {
+    const announce = feedback(copy);
     const url = address();
     try {
       await navigator.clipboard.writeText(url);
-      if (id === sequence) status.textContent = copied();
     } catch {
-      if (id === sequence) status.textContent = fallback(url);
+      return announce(fallback(), url);
     }
+    announce(copied());
   };
   if (share) share.onclick = async () => {
     if (share.hidden || share.disabled) return;
-    const id = ++sequence;
     const url = address();
     status.textContent = "";
+    const announce = feedback(share);
     share.disabled = true;
     try {
       // The OS may resolve the promise when the menu opens. No delivery claim.
       await navigator.share({ url });
     } catch (error) {
-      if (id === sequence && error?.name !== "AbortError") status.textContent = unavailable(url);
+      if (error?.name !== "AbortError") announce(unavailable(), url);
     } finally {
       share.disabled = false;
     }
@@ -367,8 +411,8 @@ const publicLinks = ({ copy, share, status, address, copied, fallback, unavailab
     status: document.getElementById("guide-status"),
     address: () => link,
     copied: () => fr ? "Lien copié sans vos saisies." : "Link copied without your entries.",
-    fallback: (url) => url,
-    unavailable: (url) => (fr ? "Partage indisponible. Copiez ce lien" : "Sharing unavailable. Copy this link") + " · " + url,
+    fallback: () => "",
+    unavailable: () => fr ? "Partage indisponible. Copiez ce lien" : "Sharing unavailable. Copy this link",
   });
 }
 </script>
