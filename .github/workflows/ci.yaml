@@ -78,7 +78,7 @@ jobs:
           dockerfile: postgres/upgrade/Dockerfile
 
       - name: Lint the local reader, PostgreSQL upgrade and backup scripts
-        run: shellcheck oura postgres/upgrade/upgrade.sh scripts/validate-postgres-upgrade.sh scripts/backup.sh
+        run: shellcheck oura postgres/upgrade/upgrade.sh scripts/validate-postgres-upgrade.sh scripts/backup.sh scripts/ci-browsers.sh
 
       - name: Check that the offline viewer matches its sources
         run: node scripts/build-year.mjs --check
@@ -318,11 +318,8 @@ jobs:
           YEAR_VIEWER_BROWSERS: ${{ matrix.browser }}
           YEAR_ARCHIVE_BROWSERS: ${{ matrix.browser }}
         run: |
-          npm ci --prefix scripts
-          ./scripts/node_modules/.bin/playwright install --with-deps "$YEAR_VIEWER_BROWSERS"
-          sudo apt-get install -y --no-install-recommends zip 7zip libarchive-tools poppler-utils
-          for tool in zip 7z bsdtar pdftotext; do command -v "$tool"; done
-          node --test --test-concurrency=1 scripts/year-*.test.mjs
+          bash scripts/ci-browsers.sh prepare
+          bash scripts/ci-browsers.sh offline --test --test-concurrency=1 scripts/year-*.test.mjs
 
   dashboards:
     name: Dashboard integration
@@ -440,9 +437,10 @@ jobs:
           set -euo pipefail
           ./oura status --strict --json | python3 -c 'import sys, json; assert json.load(sys.stdin)["status"] == "ok"'
           ./oura week --hrv-history --json > "$RUNNER_TEMP/week.json"
-          ./oura year --previous --daily --stages > "$RUNNER_TEMP/oura-sleep-year.html"
+          mkdir -p "$RUNNER_TEMP/oura-browser"
+          ./oura year --previous --daily --stages > "$RUNNER_TEMP/oura-browser/oura-sleep-year.html"
           docker compose exec -T postgres psql -XqAt -v ON_ERROR_STOP=1 -U oura -d oura \
-            < tests/fixtures/year-check.sql > "$RUNNER_TEMP/main-sleeps.json"
+            < tests/fixtures/year-check.sql > "$RUNNER_TEMP/oura-browser/main-sleeps.json"
           printf '%s\n' overview activity | while IFS= read -r dataset; do
             ./oura export "$dataset" --last 7 > "$RUNNER_TEMP/$dataset.csv"
           done
@@ -466,11 +464,8 @@ jobs:
         env:
           YEAR_VIEWER_BROWSERS: chromium,firefox,webkit
         run: |
-          npm ci --prefix scripts
-          ./scripts/node_modules/.bin/playwright install --with-deps chromium firefox webkit
-          sudo apt-get install -y --no-install-recommends zip 7zip libarchive-tools poppler-utils
-          for tool in zip 7z bsdtar pdftotext; do command -v "$tool"; done
-          node scripts/validate-year-exports.mjs "$RUNNER_TEMP/main-sleeps.json" "$RUNNER_TEMP/oura-sleep-year.html"
+          bash scripts/ci-browsers.sh prepare
+          bash scripts/ci-browsers.sh stack scripts/validate-year-exports.mjs /output/main-sleeps.json /output/oura-sleep-year.html
 
       - name: Check first launch and every Streamlit page with isolated test data
         run: |
@@ -481,20 +476,20 @@ jobs:
             curl --retry 30 --retry-delay 2 --retry-all-errors --max-time 5 -fsS \
               "http://127.0.0.1:$port/_stcore/health"
           done
-          STREAMLIT_URL=http://localhost:8503 node --test scripts/streamlit-first-launch.test.mjs
-          STREAMLIT_URL=http://localhost:8502 node scripts/validate-streamlit.mjs
+          STREAMLIT_URL=http://localhost:8503 bash scripts/ci-browsers.sh stack --test scripts/streamlit-first-launch.test.mjs
+          STREAMLIT_URL=http://localhost:8502 bash scripts/ci-browsers.sh stack scripts/validate-streamlit.mjs
           STREAMLIT_SEEDED_URL=http://127.0.0.1:8501 \
-            STREAMLIT_URL=http://localhost:8502 node --test scripts/streamlit-navigation.test.mjs
+            STREAMLIT_URL=http://localhost:8502 bash scripts/ci-browsers.sh stack --test scripts/streamlit-navigation.test.mjs
 
       - name: Validate Streamlit with the seeded PostgreSQL database
         run: |
-          mkdir -p "$RUNNER_TEMP/oura-postgres"
-          TMPDIR="$RUNNER_TEMP/oura-postgres" node scripts/validate-streamlit.mjs
+          mkdir -p "$RUNNER_TEMP/oura-browser/oura-postgres"
+          BROWSER_TMPDIR=/output/oura-postgres bash scripts/ci-browsers.sh stack scripts/validate-streamlit.mjs
 
       - name: Validate every Grafana dashboard and check each panel for sample data
         run: |
-          node --test scripts/grafana-validator.test.mjs
-          node scripts/validate-dashboards.mjs --seeded
+          bash scripts/ci-browsers.sh stack --test scripts/grafana-validator.test.mjs
+          bash scripts/ci-browsers.sh stack scripts/validate-dashboards.mjs --seeded
 
       - name: Check that a fresh Grafana volume needs no plugin downloads
         run: |
@@ -512,7 +507,7 @@ jobs:
           docker compose exec -T postgres \
             sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
             < tests/fixtures/sleep-window.sql
-          node scripts/validate-sleep-window.mjs
+          bash scripts/ci-browsers.sh stack scripts/validate-sleep-window.mjs
 
       - name: Upload browser artifacts on failure
         if: failure()
@@ -520,10 +515,10 @@ jobs:
         with:
           name: browser-validation
           path: |
-            /tmp/streamlit
-            ${{ runner.temp }}/oura-postgres/streamlit
-            /tmp/panels
-            /tmp/sleep-window
+            ${{ runner.temp }}/oura-browser/streamlit
+            ${{ runner.temp }}/oura-browser/oura-postgres/streamlit
+            ${{ runner.temp }}/oura-browser/panels
+            ${{ runner.temp }}/oura-browser/sleep-window
           if-no-files-found: ignore
           retention-days: 7
 
