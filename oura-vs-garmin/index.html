@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-d41kDjpIXxJmuAipMzthN2yIgITE8mQaVm/56RZ++io='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mKY2/3MVsz6Zm1IkJPa1a1Dpyo9tfVcKnfInO71PKwE='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Oura Ring vs Garmin sleep comparison by night | Oura Dashboard</title>
 <meta name="description" content="Does your Garmin record more sleep than your Oura Ring? Compare up to seven nights by hand or match your Oura ZIP with Garmin Connect sleep files locally.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/oura-vs-garmin/">
@@ -122,18 +122,30 @@ details:last-child { border: 0; padding-bottom: 0; }
 summary { font-size: 1.13rem; font-weight: 620; cursor: pointer; }
 summary::marker { color: var(--mint); }
 .formula { display: block; width: fit-content; padding: .6rem 1rem; margin-top: .9rem; border-radius: .5rem; background: #182d38; }
+.related {
+ display: grid; align-items: center; grid-template-columns: .95fr 2fr; gap: 8%;
+ padding: 1.6rem 0; border-bottom: 1px solid var(--line);
+}
+.related h2 { font-size: 1.25rem; font-weight: 600; letter-spacing: -.025em; }
+.related a {
+ display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+ min-height: 44px; padding: .55rem 0; line-height: 1.4;
+}
+.related a + a { border-top: 1px solid var(--line); }
+.related a span { flex: none; }
 footer { padding: 1.65rem 0 2.75rem; font-size: .91rem; }
 footer > span { margin-right: auto; }
 #guide-status { flex-basis: 100%; min-width: 0; color: var(--ink); user-select: all; }
 #guide-status:empty { display: none; }
 footer a span { margin-left: .5rem; }
 @media (max-width: 62rem) {
- .hero, .questions { column-gap: 4%; }
+ .hero, .questions, .related { column-gap: 4%; }
  .readings { gap: .7rem; }
 }
 @media (max-width: 52rem) {
  header, main, footer { max-width: 37rem; }
  .hero, ol, .questions { grid-template-columns: 1fr; gap: 2rem; }
+ .related { grid-template-columns: 1fr; gap: .8rem; }
  .hero { padding-top: 2.4rem; }
  ol { margin-top: 1.75rem; }
  footer > span { width: 100%; }
@@ -343,6 +355,14 @@ SOFTWARE.
   </details>
  </div>
 </section>
+
+<nav class="related" aria-labelledby="related-title">
+ <h2 id="related-title">More Oura guides</h2>
+ <div>
+  <a href="../oura-vs-apple-watch/">Compare Oura and Apple Watch on the same nights <span aria-hidden="true">→</span></a>
+  <a href="../oura-on-the-web/">View your Oura history on a computer <span aria-hidden="true">→</span></a>
+ </div>
+</nav>
 </main>
 <footer>
  <span>Independent project, unaffiliated with Oura.</span>
@@ -629,6 +649,10 @@ const publicLinks = ({ copy, share, status, address, copied, fallback, unavailab
 };
 
 {
+  // A local archive has no server to resolve directory links.
+  if (location.protocol === "file:") {
+    for (const a of document.querySelectorAll(".related a")) a.href += "index.html";
+  }
   const fr = document.documentElement.lang === "fr";
   const link = document.querySelector('link[rel="canonical"]').href;
   publicLinks({
