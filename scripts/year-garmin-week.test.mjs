@@ -49,7 +49,16 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.equal(await fields.first().getAttribute("aria-label"), fr ? "Lundi · Oura" : "Monday · Oura");
       assert.match(await page.textContent("#units"), fr ? /changer de langue efface/ : /switching languages clears/);
       await fields.first().fill("7 h 05 min");
-      assert.ok(await fields.first().evaluate(field => field.scrollWidth <= field.clientWidth + 1));
+      await fields.nth(1).fill("7 hr 05 min");
+      for (const width of [280, 360, 390, 496, 833, 320]) {
+        await page.setViewportSize({ width, height: 640 });
+        const clipped = await fields.evaluateAll(inputs => inputs.filter(field => field.scrollWidth > field.clientWidth + 1)
+          .map(field => [field.getAttribute("aria-label"), field.scrollWidth, field.clientWidth]));
+        assert.deepEqual(clipped, [], lang + " at " + width + "px");
+        assert.equal(await page.getByRole("columnheader").count(), 4);
+        assert.equal(await page.getByRole("rowheader").count(), 7);
+      }
+      await fields.nth(1).fill("");
       await fields.first().fill("7:03");
       await fields.first().press("Enter");
       await page.keyboard.type(fr ? "7 h 5 min" : "7 hr 5 min");

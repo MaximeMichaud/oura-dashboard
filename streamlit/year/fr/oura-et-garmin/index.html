@@ -179,6 +179,7 @@ footer a span { margin-left: .5rem; }
 .key { display: flex; flex-wrap: wrap; gap: .2rem 1.1rem; font-size: .86rem; margin-bottom: .6rem; }
 .key span:first-child { color: var(--mint); }
 .key span:last-child { color: #ffd794; }
+#week { container-type: inline-size; }
 table { border-spacing: 0; width: 100%; table-layout: fixed; font-variant-numeric: tabular-nums; }
 td, th { padding: .22rem; text-align: center; font-size: .9rem; }
 th { font-weight: 570; color: var(--quiet); }
@@ -191,7 +192,7 @@ abbr[title] { text-decoration: none; }
 .gap[data-more="oura"] { color: #ffd794; }
 td input {
   display: block; width: 100%; min-width: 0; min-height: 44px; text-align: center;
-  font-size: 1rem; padding: .45rem .1rem; border-radius: .45rem;
+  font-size: 1rem; padding: .45rem .1rem; border-radius: .45rem; outline-offset: 1px;
 }
 .actions { text-align: right; }
 #count { color: var(--ink); font-size: .97rem; }
@@ -214,20 +215,30 @@ td input {
   .hero { padding-top: 1.6rem; gap: 1.5rem; }
   .calculator { padding: .95rem .7rem; }
   th, td, .gap { font-size: .83rem; }
-  th:last-child { width: 24%; }
 }
 @media (max-width: 22rem) {
   .calculator { padding-inline: .5rem; }
-  td, th { padding: .2rem .08rem; }
-  th:first-child { width: 12%; }
-  th:last-child { width: 22%; }
-  td input { padding-inline: 0; }
-  th, .gap { font-size: .77rem; }
   #result:not([hidden]) { grid-template-columns: 1fr; }
 }
 @media (max-width: 19rem) {
   header, main, footer { width: calc(100% - .75rem); }
-  td input { letter-spacing: -.02em; }
+}
+@container (max-width: 27rem) {
+  th:first-child { width: 2.6rem; }
+  th:last-child { width: 4.25rem; }
+}
+/* Keep both devices side by side. Put the weekday and gap above their readings
+   when the calculator itself is narrow, including in the two-column layout. */
+@container (max-width: 22rem) {
+  table, thead, tbody { display: block; }
+  tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: .65rem; }
+  th:first-child, th:last-child { width: auto; }
+  thead th:first-child, thead th:last-child {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  }
+  th, td, .gap { font-size: .875rem; line-height: 1.35; padding: .2rem 0; }
+  tbody tr { padding: .2rem 0; border-top: 1px solid var(--line); }
+  .gap { grid-area: 1 / 2; }
 }
 </style>
 <!--
