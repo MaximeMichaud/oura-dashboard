@@ -11,6 +11,32 @@ const paths = ["oura-export/", "fr/export-oura/", "oura-vs-apple-watch/", "fr/ou
   "oura-without-subscription/", "fr/oura-sans-abonnement/", "oura-year-in-review/", "fr/bilan-annuel-oura/",
   "oura-sleep-stages/", "fr/phases-sommeil-oura/", "oura-steps/", "fr/pas-oura/", "oura-vs-garmin/", "fr/oura-et-garmin/"];
 
+test("all guides are reachable through same-language links without JavaScript or private parameters", async () => {
+  const routes = new Map();
+  for (const path of paths) {
+    const html = await readFile(new URL(path + "index.html", dir), "utf8");
+    const nav = html.match(/<nav class="related" aria-labelledby="related-title">([^]*?)<\/nav>/)?.[1];
+    assert.ok(nav, path);
+    const links = [...nav.matchAll(/<a href="([^"]+)">([^<]+)/g)];
+    const destinations = new Set();
+    for (const [, href, label] of links) {
+      assert.ok(label.trim().length > 10);
+      const url = new URL(href, site + path);
+      const target = paths.find(p => site + p === url.href);
+      assert.ok(target && target !== path, path + " " + url.href);
+      assert.equal(path.startsWith("fr/"), target.startsWith("fr/"));
+      destinations.add(target);
+    }
+    assert.equal(destinations.size, 2);
+    routes.set(path, destinations);
+  }
+  for (const path of paths) {
+    const seen = new Set([path]);
+    for (const guide of seen) for (const next of routes.get(guide)) seen.add(next);
+    assert.equal(seen.size, paths.length / 2, path);
+  }
+});
+
 test("each canonical page has its own public preview and appears once in the sitemap", async () => {
   const xml = await readFile(new URL("sitemap.xml", dir), "utf8");
   const pages = ["", ...paths];
@@ -291,6 +317,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.equal(await status.textContent(), "");
       if (route) assert.equal(await input.isChecked(), true);
       else if (interactive) assert.equal(await input.inputValue(), original);
+      const links = await page.locator(".related a").evaluateAll(list => list.map(a => a.href));
+      assert.equal(links.length, 2);
+      for (const href of links) assert.ok(paths.some(folder => href === new URL(folder + "index.html", dir).href));
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
     assert.deepEqual(errors, []);

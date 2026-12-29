@@ -1,3 +1,35 @@
+import { annualPaths } from "./annual-guide.mjs";
+import { desktopPaths } from "./desktop-guide.mjs";
+import { guidePaths as exportPaths } from "./export-guide.mjs";
+import { garminPaths } from "./garmin-guide.mjs";
+import { membershipPaths } from "./membership-guide.mjs";
+import { stagePaths } from "./stage-guide.mjs";
+import { stepPaths } from "./step-guide.mjs";
+import { watchPaths } from "./watch-guide.mjs";
+
+// Each page has two next steps, with the destination in the reader’s language.
+const related = new Map([
+  [annualPaths, [stepPaths, membershipPaths]],
+  [stepPaths, [annualPaths, exportPaths]],
+  [exportPaths, [stagePaths, desktopPaths]],
+  [membershipPaths, [exportPaths, watchPaths]],
+  [desktopPaths, [stepPaths, annualPaths]],
+  [stagePaths, [watchPaths, exportPaths]],
+  [watchPaths, [garminPaths, stagePaths]],
+  [garminPaths, [watchPaths, desktopPaths]],
+]);
+
+const labels = new Map([
+  [annualPaths, { en: "Add up your sleep for the year", fr: "Additionner les heures de sommeil de l’année" }],
+  [stepPaths, { en: "Count steps by week, month or year", fr: "Compter les pas par semaine, mois ou année" }],
+  [membershipPaths, { en: "Check your Oura ZIP after your subscription ends", fr: "Vérifier le contenu du ZIP après la fin de l’abonnement" }],
+  [exportPaths, { en: "Convert Oura sleep data to Excel or CSV", fr: "Exporter ses nuits Oura vers Excel ou en CSV" }],
+  [desktopPaths, { en: "View your Oura history on a computer", fr: "Consulter son historique Oura sur ordinateur" }],
+  [stagePaths, { en: "Find when Oura marked you awake", fr: "Retrouver les heures d’éveil relevées par Oura" }],
+  [watchPaths, { en: "Compare Oura and Apple Watch on the same nights", fr: "Comparer Oura et Apple Watch sur les mêmes nuits" }],
+  [garminPaths, { en: "Compare a week of Oura and Garmin sleep", fr: "Comparer une semaine de sommeil entre Oura et Garmin" }],
+]);
+
 export const publicViewer = "https://maximemichaud.github.io/oura-dashboard/";
 
 // Only the viewer handles files. A guide can do a small calculation on this device.
@@ -45,7 +77,14 @@ ${css}</style>
  <a href="${github}">GitHub</a>
 </header>
 <main>
-${main}</main>
+${main}
+<nav class="related" aria-labelledby="related-title">
+ <h2 id="related-title">${t("More Oura guides", "Autres guides Oura")}</h2>
+ <div>
+${related.get(guidePaths).map(path => `  <a href="${root + path[lang]}">${labels.get(path)[lang]} ${arrow}</a>`).join("\n")}
+ </div>
+</nav>
+</main>
 <footer>
  <span>${t("Independent project, unaffiliated with Oura.", "Projet indépendant sans affiliation avec Oura.")}</span>
  <button id="copy-guide" hidden>${t("Copy guide link", "Copier le lien du guide")}</button>

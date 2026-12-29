@@ -1,4 +1,8 @@
 {
+  // A local archive has no server to resolve directory links.
+  if (location.protocol === "file:") {
+    for (const a of document.querySelectorAll(".related a")) a.href += "index.html";
+  }
   const fr = document.documentElement.lang === "fr";
   const link = document.querySelector('link[rel="canonical"]').href;
   publicLinks({
