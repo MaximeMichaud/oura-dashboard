@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RpNr3diDdxeH86sNCFiqWx8fRWq8fiAPOsrPm7/ab64='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LqrlWaFkxTNlhfyeHOJcOVO2MXt7rgR6vtblbo/wJyU='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -12614,24 +12614,22 @@ const NightRelations = (() => {
     }
   }
 
-  // Same cut as the year chart: the middle of the largest gap, nearest to noon for ties. A clock is loose
-  // when that gap is under 12 h, or when two opposite times leave two equal gaps. The side of midnight
-  // would then be a guess, and the guess could turn the sign of the coefficient around.
+  // Use the same cut as the year chart for the plot. Only order times for
+  // a coefficient if the shortest arc containing them is strictly under
+  // twelve hours. A third reading must not break a tie between opposite shifts.
   function unfold(values) {
     const times = [...new Set(values)].sort((a, b) => a - b);
     let widest = -1,
-      cut = 720,
-      tied = false;
+      cut = 720;
     for (let i = 0; i < times.length; i++) {
       const gap = (times[i + 1] ?? times[0] + 1440) - times[i];
       const candidate = (times[i] + gap / 2) % 1440;
-      if (gap >= widest) tied = gap === widest;
       if (gap > widest || (gap === widest && Math.abs(candidate - 720) < Math.abs(cut - 720))) {
         widest = gap;
         cut = candidate;
       }
     }
-    return { values: values.map((n) => (n < cut ? n + 1440 : n)), loose: widest < 720 || tied };
+    return { values: values.map((n) => (n < cut ? n + 1440 : n)), loose: widest <= 720 };
   }
 
   // Twice the average rank, centered on zero. Equal readings share it and the sums below stay exact.
@@ -12749,7 +12747,7 @@ const NightRelations = (() => {
   }
 
   // Identify isolated times worth checking without excluding any night from the result.
-  // Only an observation whose two adjacent gaps span >= 12 hours can explain a loose clock.
+  // Only an observation whose two adjacent gaps span > 12 hours can explain a loose clock.
   function clockExamples(points, x, y) {
     const examples = [];
     for (const [axis, key] of [
@@ -12766,7 +12764,7 @@ const NightRelations = (() => {
       for (const [i, point] of sorted.entries()) {
         const prev = times[i - 1] ?? times.at(-1) - 1440;
         const next = times[i + 1] ?? times[0] + 1440;
-        if (next - prev < 720 || prev === point.value || next === point.value) continue;
+        if (next - prev <= 720 || prev === point.value || next === point.value) continue;
         if (!unfold(times.filter((_, j) => j !== i)).loose) examples.push({ ...point, key });
       }
     }
@@ -12792,6 +12790,7 @@ const RelationView = ({ el, put, node, t, download }) => {
     year = null,
     fmt = null,
     result = null,
+    selectedDay = null,
     lastX = "",
     lastY = "";
 
@@ -12911,8 +12910,8 @@ const RelationView = ({ el, put, node, t, download }) => {
         "Les heures de début et de fin indiquent plusieurs horaires de sommeil. Leur ordre sur le cadran pourrait inverser le signe de la corrélation.",
       ),
       clock: t(
-        "Clock times are too spread out to order reliably.",
-        "Les horaires sont trop dispersés pour les classer de façon fiable.",
+        "Clock times are too spread out to order reliably. They span at least 12 hours.",
+        "Les horaires sont trop dispersés pour les classer de façon fiable. Ils couvrent au moins 12 h.",
       ),
     };
     if (reason) {
@@ -12926,7 +12925,8 @@ const RelationView = ({ el, put, node, t, download }) => {
           );
           explanation += " " + t("Check these readings", "Vérifiez ces relevés") + " · " + dates.join(", ") + ".";
         }
-        if (m < 0) explanation += t(" Try one month.", " Essayez un seul mois.");
+        if (m < 0 && points[0].day.slice(0, 7) !== points.at(-1).day.slice(0, 7))
+          explanation += t(" Try one month.", " Essayez un seul mois.");
       }
       put("relation-description", explanation);
     } else {
@@ -12951,8 +12951,11 @@ const RelationView = ({ el, put, node, t, download }) => {
       );
       groups(points);
     }
+    if (selectedDay && !points.some(p => p.day === selectedDay)) selectedDay = null;
     plot({
       points,
+      selectedDay,
+      onSelect: (point) => { selectedDay = point.day; },
       labelX: (n) => fmt.value(a, n),
       labelY: (n) => fmt.value(b, n),
       describe: (p) => {
@@ -12985,6 +12988,7 @@ const RelationView = ({ el, put, node, t, download }) => {
   function update(model, selected, format, restore) {
     const previous = restore ?? state();
     let period = selected === year || restore ? previous?.month : -1;
+    if (current !== model || year !== selected) selectedDay = null;
     current = model;
     year = selected;
     fmt = format;
@@ -13041,12 +13045,21 @@ const RelationView = ({ el, put, node, t, download }) => {
       // previous Y date becomes X and the offset must reverse too.
       if (field.value === other.value) {
         other.value = field === x ? lastX : lastY;
+        // Store only the chosen date in this view. The private copy
+        // contains the settings but never a cursor position.
+        if (selectedDay && Number(offset.value)) {
+          selectedDay = result?.points.find(p => p.day === selectedDay)?.otherDay ?? null;
+        }
         offset.value = String(-Number(offset.value));
-      }
+      } else selectedDay = null;
       paint();
     };
   }
-  panel.ontoggle = offset.onchange = method.onchange = paint;
+  panel.ontoggle = method.onchange = paint;
+  offset.onchange = () => {
+    selectedDay = null;
+    paint();
+  };
   month.onchange = () => update(current, year, fmt);
   for (const input of [from, to]) input.oninput = input.onchange = paint;
   function recent(count) {
