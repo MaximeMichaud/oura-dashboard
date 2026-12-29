@@ -49,6 +49,8 @@ WEB_GUIDES = (
     "year/fr/phases-sommeil-oura/index.html",
     "year/oura-steps/index.html",
     "year/fr/pas-oura/index.html",
+    "year/oura-vs-garmin/index.html",
+    "year/fr/oura-et-garmin/index.html",
     "year/sitemap.xml",
     "year/oura-export/preview.png",
     "year/fr/export-oura/preview.png",
@@ -64,6 +66,8 @@ WEB_GUIDES = (
     "year/fr/phases-sommeil-oura/preview.png",
     "year/oura-steps/preview.png",
     "year/fr/pas-oura/preview.png",
+    "year/oura-vs-garmin/preview.png",
+    "year/fr/oura-et-garmin/preview.png",
 )
 APP_FILES = {
     "streamlit": (

@@ -131,6 +131,7 @@ function translate() {
   el("desktop-guide").href = addressFor("desktop");
   el("membership-guide").href = addressFor("membership");
   el("watch-guide").href = addressFor("watch");
+  el("garmin-week").href = addressFor("garmin");
   el("seconds-guide").href = addressFor("seconds");
   previewAddress();
   for (const [entry, english] of strings) entry.textContent = t(english, entry.dataset.fr);
@@ -201,6 +202,7 @@ const destinations = new Map([
   ["apple", "#apple-health"],
   ["seconds", ["oura-export/", "fr/export-oura/"]],
   ["watch", ["oura-vs-apple-watch/", "fr/oura-et-apple-watch/"]],
+  ["garmin", ["oura-vs-garmin/", "fr/oura-et-garmin/"]],
   ["annual", ["oura-year-in-review/", "fr/bilan-annuel-oura/"]],
   ["timeline", ["oura-sleep-stages/", "fr/phases-sommeil-oura/"]],
   ["week", ["oura-steps/", "fr/pas-oura/"]],

@@ -365,6 +365,13 @@ ne permet de déterminer quel appareil est le plus précis.
 
 ### Comparer Oura Ring et Garmin Connect
 
+**Sans export**, [comparez une nuit ou une semaine](https://maximemichaud.github.io/oura-dashboard/fr/oura-et-garmin/).
+Recopiez le temps de sommeil du même jour de réveil. Vous pouvez aussi coller sept lignes
+d’un tableur à partir du lundi, Oura à gauche et Garmin à droite. La calculatrice donne
+l’écart dès la première paire et les deux médianes à partir de cinq nuits communes.
+
+**Avec les fichiers**, vous pouvez couvrir plusieurs années.
+
 1. [Ouvrez votre ZIP Oura, le CSV de sommeil ou le bilan HTML enregistré](https://maximemichaud.github.io/oura-dashboard/?lang=fr#compare-devices).
    Si le lecteur affiche des avertissements, lisez-les puis choisissez **Ajouter un autre appareil**.
 2. Décompressez [l’export de votre compte Garmin](https://support.garmin.com/fr-FR/?faq=W1TvTPW8JZ6LfJSfK512Q8).

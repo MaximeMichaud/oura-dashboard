@@ -520,6 +520,7 @@
      <h3>Garmin Connect · <span data-fr="Bêta">Beta</span></h3>
      <p id="garmin-guide" data-fr="Décompressez l’export de votre compte Garmin. Dans DI_CONNECT/DI-Connect-Wellness, choisissez les fichiers qui se terminent par _sleepData.json pour une seule personne.">Unzip your Garmin account export. In DI_CONNECT/DI-Connect-Wellness, choose the files ending in _sleepData.json for one person.</p>
      <input type="file" accept=".json,application/json" id="garmin-file" multiple hidden>
+     <p><a id="garmin-week" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-vs-garmin/" data-fr="Sans fichier Garmin ? Comparer une semaine à la main">No Garmin file? Compare a week by hand</a></p>
      <button type="button" class="secondary" id="garmin-open" aria-describedby="garmin-guide garmin-format" data-fr="Ouvrir les nuits Garmin">Open Garmin nights</button>
      <p id="garmin-format" class="hint" data-fr="Durée du sommeil uniquement. Les nuits sans phases complètes peuvent manquer. Jusqu’à 64 fichiers et 64 Mio au total.">Time asleep only. Nights without a full set of readings may be missing. Up to 64 files and 64 MiB in total.</p>
      <p id="garmin-progress" role="status" hidden data-fr="Lecture des nuits Garmin…">Reading Garmin nights…</p>
@@ -634,6 +635,7 @@
       <option value="trends" data-fr="Tendances">Trends over time</option>
       <option value="measures" data-fr="Deux mesures">Compare measures</option>
       <option value="watch" data-fr="Oura et Apple Watch">Oura vs. Apple Watch</option>
+      <option value="garmin" data-fr="Oura et Garmin">Oura vs. Garmin</option>
      </optgroup>
      <optgroup label="Getting started" data-label-fr="Premiers pas">
       <option value="export" data-fr="Obtenir le ZIP Oura">Get an Oura ZIP</option>

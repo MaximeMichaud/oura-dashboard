@@ -4,7 +4,7 @@
 
 * Swapping axes keeps the same pairs, even on consecutive nights. A scattered bedtime or wake-up schedule can no longer bring back a misleading clock correlation.
 
-* [Compare Oura and Garmin sleep durations](docs/sleep-year.md#compare-oura-ring-and-garmin-connect) locally. The beta reads extracted Garmin sleep JSON files, lists skipped dates and keeps the watch readings out of your saved HTML report.
+* [Compare Oura and Garmin sleep durations](docs/sleep-year.md#compare-oura-ring-and-garmin-connect) locally. [Enter one night or a week](https://maximemichaud.github.io/oura-dashboard/oura-vs-garmin/) or use extracted Garmin sleep JSON files (beta). The viewer lists skipped dates and keeps the watch readings out of your saved HTML report.
 
 * [Compare two measures](docs/sleep-year.md#explore-correlations) on the same night or one calendar day apart. Choose Spearman’s rank correlation or Pearson’s linear correlation. Check both dates in the chart and paired CSV.
 

@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a141d">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zO2/Cg/5PWQoW9wqVLk7ymPg9L/Tr5JmO79lhsH79RU='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<title>Oura Ring vs Garmin sleep comparison by night | Oura Dashboard</title>
+<meta name="description" content="Does your Garmin record more sleep than your Oura Ring? Compare up to seven nights by hand or match your Oura ZIP with Garmin Connect sleep files locally.">
+<link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/oura-vs-garmin/">
+<link rel="alternate" hreflang="en" href="https://maximemichaud.github.io/oura-dashboard/oura-vs-garmin/">
+<link rel="alternate" hreflang="fr" href="https://maximemichaud.github.io/oura-dashboard/fr/oura-et-garmin/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Oura Ring vs Garmin sleep comparison by night">
+<meta property="og:description" content="Does your Garmin record more sleep than your Oura Ring? Compare up to seven nights by hand or match your Oura ZIP with Garmin Connect sleep files locally.">
+<meta property="og:url" content="https://maximemichaud.github.io/oura-dashboard/oura-vs-garmin/">
+<meta property="og:image" content="https://maximemichaud.github.io/oura-dashboard/oura-vs-garmin/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="A Garmin watch and Oura Ring with two aligned sleep timelines.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='14' fill='%230a141d'/%3E%3Ccircle cx='24' cy='24' r='15' fill='none' stroke='%238debd5' stroke-width='4' stroke-dasharray='2 2'/%3E%3C/svg%3E">
+<style>
+* { box-sizing: border-box; }
+:root {
+ color-scheme: dark;
+ --ink: #f6f4ed;
+ --paper: #0a141d;
+ --line: #30434d;
+ --quiet: #b7c6cc;
+ --mint: #8debd5;
+ background: var(--paper);
+ color: var(--ink);
+ font: 100%/1.6 system-ui, sans-serif;
+}
+body {
+ margin: 0;
+ background: radial-gradient(ellipse at 78% 15%, #11313880, transparent 35rem);
+ overflow-wrap: anywhere;
+}
+a { color: var(--mint); text-underline-offset: .22em; }
+a:hover { color: white; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid #ffd794; outline-offset: 4px; }
+header, main, footer { width: min(90%, 70rem); margin-inline: auto; }
+header, footer { display: flex; align-items: center; gap: .5rem 1.75rem; flex-wrap: wrap; }
+header, .steps, .hero, .questions { border-bottom: 1px solid var(--line); }
+header { padding: 1.25rem 0; }
+header a, footer a { display: inline-flex; align-items: center; min-height: 44px; }
+header a { text-decoration: none; color: var(--quiet); }
+header a:hover { text-decoration: underline; }
+.brand { margin-right: auto; font-weight: 660; color: var(--ink); letter-spacing: -.02em; }
+.brand::before {
+ content: ""; width: 1.6rem; height: 1.6rem; margin-right: .7rem;
+ border: 4px dotted var(--mint); border-radius: 50%;
+}
+.hero, .questions { display: grid; gap: 8%; align-items: center; }
+.hero { grid-template-columns: 1.1fr 1fr; padding: clamp(2.5rem, 6vw, 5.75rem) 0; }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { line-height: 1.1; font-weight: 520; letter-spacing: -.04em; }
+h1 { font-size: clamp(2.5rem, 4.75vw, 4rem); }
+h1 em { display: block; color: var(--mint); font-family: Georgia, serif; }
+h2 { font-size: clamp(1.9rem, 3.3vw, 2.75rem); }
+p, footer { color: var(--quiet); }
+.eyebrow {
+ margin-bottom: 1rem; font-size: .8rem; font-weight: 700; text-transform: uppercase;
+ letter-spacing: .13em; color: var(--mint);
+}
+.lead { font-size: 1.14rem; max-width: 31rem; margin: 1.4rem 0 1.8rem; }
+#convert {
+ display: inline-flex; gap: 1.25rem; align-items: center; padding: .75rem 1.4rem;
+ text-decoration: none; border-radius: 2rem; background: var(--mint); color: #0a2323; font-weight: 700;
+}
+#convert:hover { background: #b8ffed; }
+#convert span { font-size: 1.4rem; line-height: 1; }
+.note { margin-top: .9rem; font-size: .88rem; }
+.calculator {
+ min-width: 0; background: #10222d; border: 1px solid #365660; border-radius: 1.5rem;
+ box-shadow: 0 1.5rem 5rem #0002; padding: clamp(1.25rem, 3.25vw, 2.5rem);
+}
+.calculator h2 + p { margin: 1.1rem 0 1.45rem; }
+.calculator h2 { font-size: clamp(1.45rem, 2vw, 1.72rem); font-weight: 590; }
+.calculator label { display: block; margin: 1.75rem 0 .5rem; color: var(--quiet); font-size: .92rem; }
+code { font-size: .94em; color: var(--ink); }
+.field { display: flex; align-items: center; gap: .75rem 1.25rem; }
+input {
+ width: 0; min-width: 6rem; flex: 1; padding: .5rem .85rem; border-radius: .65rem;
+ border: 1px solid #749499; font-size: 1.5rem; background: #08171e; font-variant-numeric: tabular-nums;
+}
+button {
+ min-height: 44px; background: none; padding: 0; border: 0;
+ font-size: .92rem; cursor: pointer; color: var(--mint); text-decoration: underline; text-underline-offset: .22em;
+}
+button:hover { color: white; }
+#problem { color: #ffd794; margin-top: .7rem; }
+[aria-invalid="true"] { border-color: #ffd794; }
+.readings {
+ display: grid; gap: 1rem; grid-template-columns: 1fr 1fr; font-variant-numeric: tabular-nums;
+ padding-top: 1.4rem; margin-top: 1.75rem; border-top: 1px solid var(--line);
+}
+.readings span { font-size: .88rem; color: var(--quiet); }
+.readings strong { display: block; color: var(--mint); font-size: clamp(1.46rem, 2.6vw, 2.25rem); font-weight: 540; letter-spacing: -.04em; }
+.steps, .questions { padding: clamp(2.5rem, 5.25vw, 5rem) 0; }
+ol {
+ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 5%;
+ margin: 2.5rem 0 0; padding: 0; list-style: none; counter-reset: steps;
+}
+li { counter-increment: steps; }
+h3 { font-size: 1.29rem; line-height: 1.35; font-weight: 630; letter-spacing: -.025em; }
+h3::before {
+ content: "0" counter(steps); display: block; font-size: .93rem;
+ color: var(--mint); margin-bottom: .6rem; letter-spacing: .06em;
+}
+li p, details p { margin: .85rem 0 0; }
+b { color: var(--ink); font-weight: 580; }
+.questions { grid-template-columns: .95fr 2fr; align-items: start; }
+details { padding: 1.25rem 0; border-bottom: 1px solid var(--line); }
+details:first-child { padding-top: 0; }
+details:last-child { border: 0; padding-bottom: 0; }
+summary { font-size: 1.13rem; font-weight: 620; cursor: pointer; }
+summary::marker { color: var(--mint); }
+.formula { display: block; width: fit-content; padding: .6rem 1rem; margin-top: .9rem; border-radius: .5rem; background: #182d38; }
+footer { padding: 1.65rem 0 2.75rem; font-size: .91rem; }
+footer > span { margin-right: auto; }
+#guide-status { flex-basis: 100%; min-width: 0; color: var(--ink); user-select: all; }
+#guide-status:empty { display: none; }
+footer a span { margin-left: .5rem; }
+@media (max-width: 62rem) {
+ .hero, .questions { column-gap: 4%; }
+ .readings { gap: .7rem; }
+}
+@media (max-width: 52rem) {
+ header, main, footer { max-width: 37rem; }
+ .hero, ol, .questions { grid-template-columns: 1fr; gap: 2rem; }
+ .hero { padding-top: 2.4rem; }
+ ol { margin-top: 1.75rem; }
+ footer > span { width: 100%; }
+}
+@media (max-width: 31rem) {
+ header { padding: .65rem 0; gap: .3rem .9rem; font-size: .9rem; }
+ .brand::before { width: 1.15rem; height: 1.15rem; border-width: 3px; margin-right: .4rem; }
+ h1 { font-size: clamp(2rem, 9.7vw, 2.8rem); }
+ .lead { margin: 1rem 0 1.35rem; font-size: 1.03rem; }
+ .eyebrow { font-size: .74rem; }
+ .calculator { padding: 1.1rem; }
+ .calculator label { margin-top: 1.25rem; }
+ .field { flex-wrap: wrap; gap: 0 .9rem; }
+ .readings { padding-top: 1rem; margin-top: 1rem; }
+ .readings span { font-size: .81rem; }
+ .readings strong { font-size: clamp(1.25rem, 6.2vw, 1.7rem); }
+}
+@media (max-width: 22rem) {
+ header { gap: 0 .75rem; }
+ .brand::before { display: none; }
+ .calculator { padding: 1rem; }
+ .readings { gap: .5rem; }
+ .readings span { font-size: .76rem; }
+ #convert { padding-inline: 1rem; gap: .75rem; font-size: .95rem; }
+}
+.calculator { padding: clamp(1rem, 2.6vw, 2rem); }
+.calculator h2 + p { margin: .8rem 0; }
+#week-title { scroll-margin-top: 1.5rem; }
+.manual { margin: -1rem 0 1rem; }
+.manual a { display: inline-block; padding-block: .65rem; }
+.key { display: flex; flex-wrap: wrap; gap: .2rem 1.1rem; font-size: .86rem; margin-bottom: .6rem; }
+.key span:first-child { color: var(--mint); }
+.key span:last-child { color: #ffd794; }
+table { border-spacing: 0; width: 100%; table-layout: fixed; font-variant-numeric: tabular-nums; }
+td, th { padding: .22rem; text-align: center; font-size: .9rem; }
+th { font-weight: 570; color: var(--quiet); }
+th:first-child { width: 14%; text-align: left; padding-left: 0; }
+th:last-child, .gap { text-align: right; padding-right: 0; }
+th:last-child { width: 27%; }
+abbr[title] { text-decoration: none; }
+.gap { font-size: .9rem; color: var(--quiet); }
+.gap[data-more="garmin"] { color: var(--mint); }
+.gap[data-more="oura"] { color: #ffd794; }
+td input {
+  display: block; width: 100%; min-width: 0; min-height: 44px; text-align: center;
+  font-size: 1rem; padding: .45rem .1rem; border-radius: .45rem;
+}
+.actions { text-align: right; }
+#count { color: var(--ink); font-size: .97rem; }
+#split { font-size: .9rem; text-wrap: pretty; }
+#problem:empty { margin: 0; }
+#problem:not(:empty) { margin-bottom: .65rem; }
+#result:not([hidden]) {
+  margin-top: .75rem; border-top: 1px solid var(--line); padding-top: .8rem;
+  display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; font-size: .88rem;
+}
+#result p { display: flex; flex-direction: column-reverse; justify-content: end; }
+#result strong {
+  color: var(--mint); font-size: clamp(1.2rem, 2vw, 1.55rem);
+  font-variant-numeric: tabular-nums; font-weight: 570; line-height: 1.2;
+}
+@media (min-width: 52.01rem) {
+  .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 6%; padding: 2.8rem 0; }
+}
+@media (max-width: 31rem) {
+  .hero { padding-top: 1.6rem; gap: 1.5rem; }
+  .calculator { padding: .95rem .7rem; }
+  th, td, .gap { font-size: .83rem; }
+  th:last-child { width: 24%; }
+}
+@media (max-width: 22rem) {
+  td, th { padding: .2rem .14rem; }
+  th, .gap { font-size: .77rem; }
+  #result:not([hidden]) { grid-template-columns: 1fr; }
+}
+</style>
+<!--
+MIT License
+
+Copyright (c) 2026 Maxime Michaud
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+</head>
+<body>
+<header>
+ <a class="brand" href="../index.html?lang=en">Oura Dashboard</a>
+ <a id="alternate" lang="fr" hreflang="fr" href="../fr/oura-et-garmin/index.html">Français</a>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard">GitHub</a>
+</header>
+<main>
+<section class="hero">
+ <div>
+  <p class="eyebrow">Oura Ring · Garmin Connect</p>
+  <h1>Which one records <em>more sleep?</em></h1>
+  <p class="lead">Start with a night you wore both devices. Compare a week to see how often the watch recorded more sleep than the ring, and by how much.</p>
+  <p class="manual"><a href="#week-title">Enter a night without files <span aria-hidden="true">→</span></a></p>
+  <a id="convert" href="../index.html?lang=en#compare-devices">Compare my exports <span aria-hidden="true">→</span></a>
+  <p class="note">For longer histories, open Oura first and add Garmin sleep files (beta). Your readings stay on this device.</p>
+ </div>
+ <section class="calculator" aria-labelledby="week-title">
+  <h2 id="week-title" tabindex="-1">Try one night or a week</h2>
+  <p id="units">Enter time asleep for the same wake day, like 7:05 or 425 min. Leave missing readings blank.</p>
+  <noscript>Enable JavaScript to compare your readings.</noscript>
+  <div id="week" hidden>
+   <p class="key"><span>+ More on Garmin</span><span>− More on Oura</span></p>
+   <table aria-labelledby="week-title">
+    <thead><tr><th scope="col">Day</th><th scope="col">Oura</th><th scope="col">Garmin</th><th scope="col">Gap</th></tr></thead>
+    <tbody><tr>
+     <th scope="row"><abbr title="Monday">Mon</abbr></th>
+     <td><input aria-label="Monday · Oura" type="text" autocomplete="off" spellcheck="false" autocorrect="off" aria-describedby="units problem"></td><td><input aria-label="Monday · Garmin" type="text" autocomplete="off" spellcheck="false" autocorrect="off" aria-describedby="units problem"></td><td class="gap"></td>
+    </tr>
+    <tr>
+     <th scope="row"><abbr title="Tuesday">Tue</abbr></th>
+     <td><input aria-label="Tuesday · Oura" type="text" autocomplete="off" spellcheck="false" autocorrect="off" aria-describedby="units problem"></td><td><input aria-label="Tuesday · Garmin" type="text" autocomplete="off" spellcheck="false" autocorrect="off" aria-describedby="units problem"></td><td class="gap"></td>
+    </tr>
+    <tr>
+     <th scope="row"><abbr title="Wednesday">Wed</abbr></th>
+     <td><input aria-label="Wednesday · Oura" type="text" autocomplete="off" spellcheck="false" autocorrect="off" aria-describedby="units problem"></td><td><input aria-label="Wednesday · Garmin" type="text" autocomplete="off" spellcheck="false" autocorrect="off" aria-describedby="units problem"></td><td class="gap"></td>
+    </tr>
+    <tr>
+     <th scope="row"><abbr title="Thursday">Thu</abbr></th>
+     <td><input aria-label="Thursday · Oura" type="text" autocomplete="off" spellcheck="false" autocorrect="off" aria-describedby="units problem"></td><td><input aria-label="Thursday · Garmin" type="text" autocomplete="off" spellcheck="false" autocorrect="off" aria-describedby="units problem"></td><td class="gap"></td>
+    </tr>
+    <tr>
+     <th scope="row"><abbr title="Friday">Fri</abbr></th>
+     <td><input aria-label="Friday · Oura" type="text" autocomplete="off" spellcheck="false" autocorrect="off" aria-describedby="units problem"></td><td><input aria-label="Friday · Garmin" type="text" autocomplete="off" spellcheck="false" autocorrect="off" aria-describedby="units problem"></td><td class="gap"></td>
+    </tr>
+    <tr>
+     <th scope="row"><abbr title="Saturday">Sat</abbr></th>
+     <td><input aria-label="Saturday · Oura" type="text" autocomplete="off" spellcheck="false" autocorrect="off" aria-describedby="units problem"></td><td><input aria-label="Saturday · Garmin" type="text" autocomplete="off" spellcheck="false" autocorrect="off" aria-describedby="units problem"></td><td class="gap"></td>
+    </tr>
+    <tr>
+     <th scope="row"><abbr title="Sunday">Sun</abbr></th>
+     <td><input aria-label="Sunday · Oura" type="text" autocomplete="off" spellcheck="false" autocorrect="off" aria-describedby="units problem"></td><td><input aria-label="Sunday · Garmin" type="text" autocomplete="off" spellcheck="false" autocorrect="off" aria-describedby="units problem"></td><td class="gap"></td>
+    </tr></tbody>
+   </table>
+   <div class="actions"><button type="button" id="erase">Clear entries</button></div>
+   <p id="problem" role="alert"></p>
+   <div role="status" aria-atomic="true">
+    <p id="count"></p><p id="split"></p>
+    <div id="result" hidden>
+     <p>Median difference<strong id="typical"></strong></p>
+     <p>Median absolute difference<strong id="distance"></strong></p>
+    </div>
+   </div>
+   <p class="note">Medians need five matching nights. Only the empty page is shared.</p>
+  </div>
+ </section>
+</section>
+<section class="steps">
+ <h2>Compare your Oura and Garmin exports</h2>
+ <ol>
+  <li><h3>Start with Oura</h3>
+   <p><a href="../index.html?lang=en#compare-devices">Open the viewer</a> and select your Oura ZIP, sleepmodel.csv or saved HTML report. If a warning appears, read it and choose <b>Add another device</b>.</p>
+   <p><a href="../index.html?lang=en#oura-export">Get your Oura ZIP <span aria-hidden="true">→</span></a></p>
+  </li>
+  <li><h3>Add your Garmin nights</h3>
+   <p>Extract your <a href="https://support.garmin.com/en-US/?faq=W1TvTPW8JZ6LfJSfK512Q8">Garmin account export</a>.
+    In <code>DI_CONNECT/DI-Connect-Wellness</code>, find the files ending in <code>_sleepData.json</code>. Choose <b>Open Garmin nights</b> and select those files from one profile.</p>
+  </li>
+  <li><h3>Check the dates</h3>
+   <p>Check a few nights against both apps, especially after a trip or a nap. Choose <b>All years</b> to include December and January together. The differences CSV contains both devices. Your saved HTML keeps only the first.</p>
+  </li>
+ </ol>
+</section>
+<section class="questions">
+ <h2>Reading the gaps</h2>
+ <div>
+  <details open>
+   <summary>What do the two medians tell me?</summary>
+   <p>Each gap is Garmin minus Oura for one night. A positive median means Garmin usually recorded more sleep. The absolute difference ignores the sign. If the devices take turns recording more, the first median can be near zero even when individual nights differ considerably.</p>
+   <p>A difference alone cannot tell you which device is more accurate.</p>
+  </details>
+  <details>
+   <summary>Why are some dates missing?</summary>
+   <p>The Oura file contributes the main sleep for each date. For Garmin the reader needs a confirmed night with sleep stages and awake time that add up to the full interval. It counts deep, light and REM sleep and leaves out awake time. Older files can have very few usable dates.</p>
+   <p>Review <b>Skipped Garmin dates</b>. Conflicting dates stay blank and a nearby reading never replaces a missing one. You can still compare the durations you see in the apps above.</p>
+  </details>
+  <details>
+   <summary>Can I paste a week?</summary>
+   <p>Copy seven rows from a spreadsheet, Monday first. Use one column per device, Oura on the left. Paste both into the first Oura box, or one column into the corresponding Monday box. Keep blanks in place and omit headings.</p>
+  </details>
+ </div>
+</section>
+</main>
+<footer>
+ <span>Independent project, unaffiliated with Oura.</span>
+ <button id="copy-guide" hidden>Copy guide link</button>
+ <button id="share-guide" hidden>Share link</button>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/sleep-year.md">Full guide</a>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard">View the source on GitHub <span aria-hidden="true">→</span></a>
+ <span id="guide-status" role="status"></span>
+</footer>
+<script>
+// Accept an explicit duration. Bare numbers have no unit. Only stages can be zero.
+function seconds(raw, allowZero) {
+  const value = raw.trim();
+  if (!value) return null;
+  const time = /^(\d{1,2})\s*:\s*(\d{2})(?:\s*:\s*(\d{2}))?$/.exec(value)
+    ?? /^(\d{1,2})\s*h(?:rs?|ours?|eures?)?(?:\s*(\d{1,2})(?:\s*m(?:in(?:s|utes?)?)?)?)?$/i.exec(value);
+  const minutes = /^(\d{1,4})\s*m(?:in(?:s|utes?)?)?$/i.exec(value);
+  let duration;
+  if (time) {
+    const [, h, m = "0", s = "0"] = time;
+    if (Number(m) >= 60 || Number(s) >= 60) return NaN;
+    duration = Number(h) * 3600 + Number(m) * 60 + Number(s);
+  } else if (minutes) {
+    duration = Number(minutes[1]) * 60;
+  } else return NaN;
+  return duration <= 86400 && (allowZero || duration > 0) ? duration : NaN;
+}
+// Compares the sleep durations two sources recorded for the same dates, in seconds. Nothing is merged:
+// a date missing from one source stays null there, and a nearby date never takes its place.
+const SourceDifferences = (() => {
+  // The page also asks for five pairs before it compares two years.
+  const ENOUGH = 5;
+  const INVALID = "These two sources cannot be compared.";
+
+  function calendarDate(day) {
+    if (typeof day !== "string" || !/^20\d\d-\d\d-\d\d$|^2100-\d\d-\d\d$/.test(day)) return false;
+    const stamp = Date.parse(day);
+    return Number.isFinite(stamp) && new Date(stamp).toISOString().slice(0, 10) === day;
+  }
+
+  // The secondary source can be a Health export. Keep its Core readings
+  // separate from Oura light sleep. Compare only like-named measures.
+  const measures = ["sleep", "deep", "core", "rem"];
+
+  // Every night is checked, including those outside the requested period.
+  function durations(nights, key) {
+    if (!Array.isArray(nights)) throw new Error(INVALID);
+    const days = new Map();
+    for (const night of nights) {
+      const { day, sleep } = night ?? {};
+      if (!calendarDate(day) || days.has(day) || !Number.isFinite(sleep) || sleep <= 0 || sleep > 86400)
+        throw new Error(INVALID);
+      const reading = night[key] ?? null;
+      if (reading != null && (!Number.isFinite(reading) || reading < 0 || reading > sleep))
+        throw new Error(INVALID);
+      days.set(day, reading);
+    }
+    return days;
+  }
+
+  function median(values) {
+    if (values.length < ENOUGH) return null;
+    const ordered = [...values].sort((a, b) => a - b);
+    const middle = Math.floor(ordered.length / 2);
+    return (ordered[middle] + ordered[ordered.length - middle - 1]) / 2;
+  }
+
+  // The seven-night calculator uses the same threshold and sign as file comparisons.
+  function summarize(differences) {
+    return {
+      paired: differences.length,
+      median: median(differences),
+      absolute: median(differences.map(Math.abs)),
+    };
+  }
+
+  // "all" compares both complete histories. A month (0 to 11) always belongs to one year.
+  function compare(first, second, year, month = -1, measure = "sleep") {
+    if (!measures.includes(measure)) throw new Error(INVALID);
+    if (year === "all" ? month !== -1 : !Number.isInteger(year) || year < 2000 || year > 2100)
+      throw new Error(INVALID);
+    if (!Number.isInteger(month) || month < -1 || month > 11) throw new Error(INVALID);
+    const left = durations(first, measure);
+    const right = durations(second, measure);
+    const period = year === "all" ? "" : year + "-" + (month < 0 ? "" : String(month + 1).padStart(2, "0") + "-");
+    const rows = [...new Set([...left.keys(), ...right.keys()])]
+      .filter((day) => day.startsWith(period))
+      .sort()
+      .map((day) => {
+        const a = left.get(day) ?? null;
+        const b = right.get(day) ?? null;
+        return { day, a, b, diff: a === null || b === null ? null : b - a };
+      });
+    const differences = rows.map((row) => row.diff).filter((diff) => diff !== null);
+    return {
+      measure,
+      rows,
+      ...summarize(differences),
+      onlyA: rows.filter((row) => row.a !== null && row.b === null).length,
+      onlyB: rows.filter((row) => row.b !== null && row.a === null).length,
+      neither: rows.filter((row) => row.a === null && row.b === null).length,
+    };
+  }
+
+  // Keep dates with sleep even if neither source assigned this stage.
+  function csv(result) {
+    if (!Array.isArray(result?.rows) || !measures.includes(result.measure)) throw new Error(INVALID);
+    const lines = result.rows.map(({ day, a, b, diff }) => [day, a ?? "", b ?? "", diff ?? ""].join(","));
+    const key = result.measure;
+    const header = "day,first_" + key + "_seconds,second_" + key + "_seconds,second_minus_first_seconds";
+    return [header, ...lines].join("\n") + "\n";
+  }
+
+  return { compare, csv, measures, summarize };
+})();
+(() => {
+  const fr = document.documentElement.lang === "fr";
+  const t = (en, french) => fr ? french : en;
+  const el = id => document.getElementById(id);
+  const rows = [...document.querySelectorAll("tbody tr")];
+  const fields = [...el("week").querySelectorAll("input")];
+  const time = value => seconds(value, false);
+
+  function gap(value, signed) {
+    if (!value) return "0 min";
+    const amount = Math.abs(value);
+    const minutes = Math.floor(amount / 60);
+    const rest = amount % 60;
+    const sign = signed ? (value < 0 ? "−" : "+") : "";
+    return sign + [minutes && minutes + " min", rest && rest.toLocaleString(fr ? "fr-FR" : "en-US") + " s"]
+      .filter(Boolean).join(" ");
+  }
+
+  function show(id, message) {
+    if (el(id).textContent !== message) el(id).textContent = message;
+  }
+
+  function update() {
+    const values = [];
+    let invalid, partial = 0;
+    for (const row of rows) {
+      const [a, b] = [...row.querySelectorAll("input")].map(field => {
+        const n = time(field.value);
+        if (Number.isNaN(n)) {
+          field.setAttribute("aria-invalid", "true");
+          invalid ??= field;
+        } else field.removeAttribute("aria-invalid");
+        return n;
+      });
+      const cell = row.querySelector(".gap");
+      if (Number.isFinite(a) && Number.isFinite(b)) {
+        const delta = b - a;
+        values.push(delta);
+        cell.textContent = gap(delta, true);
+        cell.dataset.more = delta > 0 ? "garmin" : delta < 0 ? "oura" : "same";
+      } else {
+        cell.textContent = "–";
+        cell.removeAttribute("data-more");
+        if (Number.isFinite(a) || Number.isFinite(b)) partial++;
+      }
+    }
+
+    show("problem", invalid ? invalid.getAttribute("aria-label") + t(
+      ". Enter a duration over zero and up to 24 hours, like 7:05 or 425 min.",
+      ". Entrez une durée positive de 24 h maximum, par exemple 7 h 05 ou 425 min.") : "");
+    const { paired, median, absolute } = SourceDifferences.summarize(invalid ? [] : values);
+    const incomplete = partial ? t(" · One device only · ", " · Un seul appareil · ") + partial : "";
+    show("count", invalid ? "" : t("Matching nights · ", "Nuits communes · ") + paired + "/7" + incomplete);
+    const more = values.filter(v => v > 0).length;
+    const less = values.filter(v => v < 0).length;
+    show("split", paired ? t("Longer on Garmin · ", "Plus sur Garmin · ") + more +
+      " / Oura · " + less + t(" / Ties · ", " / Égalités · ") + (paired - more - less) : "");
+    show("typical", median === null ? "" : gap(median, true));
+    show("distance", absolute === null ? "" : gap(absolute, false));
+    el("result").hidden = median === null;
+  }
+
+  // Keep the weekday and device of each spreadsheet cell, including blanks.
+  function paste(event) {
+    const raw = event.clipboardData?.getData("text/plain");
+    if (!raw || !/[\r\n\t]/.test(raw)) return;
+    event.preventDefault();
+    const lines = raw.replace(/\r\n?/g, "\n").split("\n");
+    if (lines.length !== 7 && !lines.at(-1)) lines.pop();
+    const cells = lines.map(line => line.split("\t"));
+    const start = fields.indexOf(event.target);
+    const cols = cells[0].length;
+    const single = cells.length === 1 && cols === 1;
+    if (start < 0 || (!single && (lines.length !== 7 || start + cols > 2 ||
+        cells.some(line => line.length !== cols)))) {
+      show("problem", t("Paste seven rows into Monday. For two columns, start in Oura.",
+        "Collez sept lignes dans les cases du lundi. Pour deux colonnes, commencez dans Oura."));
+      return;
+    }
+    const writes = cells.flatMap((line, i) => line.map((s, j) => [fields[start + 2 * i + j], s.trim()]));
+    if (!single && writes.some(([field]) => field.value.trim())) {
+      show("problem", t("Paste into empty columns or clear the entries first.",
+        "Collez dans des colonnes vides ou effacez d’abord les durées."));
+      return;
+    }
+    for (const [field, value] of writes) field.value = value;
+    update();
+  }
+
+  function clear() {
+    for (const field of fields) field.value = "";
+    update();
+  }
+
+  for (const [index, field] of fields.entries()) {
+    field.addEventListener("input", update);
+    field.addEventListener("paste", paste);
+    field.addEventListener("keydown", event => {
+      if (event.key !== "Enter" || event.isComposing) return;
+      event.preventDefault();
+      const next = fields[index + (event.shiftKey ? -1 : 1)];
+      if (next && !Number.isNaN(time(field.value))) {
+        next.focus();
+        next.select();
+      }
+    });
+  }
+  el("erase").onclick = () => {
+    clear();
+    fields[0].focus();
+  };
+  window.addEventListener("pagehide", clear);
+  window.addEventListener("pageshow", clear);
+  update();
+  el("week").hidden = false;
+})();
+
+// Both the viewer and the guides supply a public destination. Never use the
+// current location: even a fragment or a local file name can contain private data.
+const publicLinks = ({ copy, share, status, address, copied, fallback, unavailable }) => {
+  let sequence = 0;
+  const refresh = () => {
+    sequence++;
+    status.textContent = "";
+    copy.hidden = false;
+    share.hidden = true;
+    if (window.isSecureContext && typeof navigator.share === "function") {
+      try {
+        share.hidden = !!navigator.canShare && !navigator.canShare({ url: address() });
+      } catch {
+        // Copying and manually selecting the address remain available.
+      }
+    }
+  };
+
+  copy.onclick = async () => {
+    const id = ++sequence;
+    const url = address();
+    try {
+      await navigator.clipboard.writeText(url);
+      if (id === sequence) status.textContent = copied();
+    } catch {
+      if (id === sequence) status.textContent = fallback(url);
+    }
+  };
+  share.onclick = async () => {
+    if (share.hidden || share.disabled) return;
+    const id = ++sequence;
+    const url = address();
+    status.textContent = "";
+    share.disabled = true;
+    try {
+      // The OS may resolve the promise when the menu opens. No delivery claim.
+      await navigator.share({ url });
+    } catch (error) {
+      if (id === sequence && error?.name !== "AbortError") status.textContent = unavailable(url);
+    } finally {
+      share.disabled = false;
+    }
+  };
+  window.addEventListener("pageshow", refresh);
+  refresh();
+  return refresh;
+};
+
+{
+  const fr = document.documentElement.lang === "fr";
+  const link = document.querySelector('link[rel="canonical"]').href;
+  publicLinks({
+    copy: document.getElementById("copy-guide"),
+    share: document.getElementById("share-guide"),
+    status: document.getElementById("guide-status"),
+    address: () => link,
+    copied: () => fr ? "Lien copié sans vos saisies." : "Link copied without your entries.",
+    fallback: (url) => url,
+    unavailable: (url) => (fr ? "Partage indisponible. Copiez ce lien" : "Sharing unavailable. Copy this link") + " · " + url,
+  });
+}
+</script>
+</body>
+</html>

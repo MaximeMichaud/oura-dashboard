@@ -342,6 +342,13 @@ positive and negative differences cancel. Neither tells you which device is more
 
 ### Compare Oura Ring and Garmin Connect
 
+**Without an export**, [compare one night or a week](https://maximemichaud.github.io/oura-dashboard/oura-vs-garmin/).
+Enter time asleep for the same wake day or paste seven spreadsheet rows starting on Monday,
+Oura on the left and Garmin on the right. You get the first difference from one pair. Both
+medians appear with five matching nights.
+
+**With files**, you can cover several years.
+
 1. [Open your Oura ZIP, sleep CSV or saved HTML report](https://maximemichaud.github.io/oura-dashboard/#compare-devices).
    If there are warnings, review them and choose **Add another device**.
 2. Unzip your [Garmin account export](https://support.garmin.com/en-US/?faq=W1TvTPW8JZ6LfJSfK512Q8).

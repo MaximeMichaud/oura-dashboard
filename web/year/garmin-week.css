@@ -1,0 +1,50 @@
+.calculator { padding: clamp(1rem, 2.6vw, 2rem); }
+.calculator h2 + p { margin: .8rem 0; }
+#week-title { scroll-margin-top: 1.5rem; }
+.manual { margin: -1rem 0 1rem; }
+.manual a { display: inline-block; padding-block: .65rem; }
+.key { display: flex; flex-wrap: wrap; gap: .2rem 1.1rem; font-size: .86rem; margin-bottom: .6rem; }
+.key span:first-child { color: var(--mint); }
+.key span:last-child { color: #ffd794; }
+table { border-spacing: 0; width: 100%; table-layout: fixed; font-variant-numeric: tabular-nums; }
+td, th { padding: .22rem; text-align: center; font-size: .9rem; }
+th { font-weight: 570; color: var(--quiet); }
+th:first-child { width: 14%; text-align: left; padding-left: 0; }
+th:last-child, .gap { text-align: right; padding-right: 0; }
+th:last-child { width: 27%; }
+abbr[title] { text-decoration: none; }
+.gap { font-size: .9rem; color: var(--quiet); }
+.gap[data-more="garmin"] { color: var(--mint); }
+.gap[data-more="oura"] { color: #ffd794; }
+td input {
+  display: block; width: 100%; min-width: 0; min-height: 44px; text-align: center;
+  font-size: 1rem; padding: .45rem .1rem; border-radius: .45rem;
+}
+.actions { text-align: right; }
+#count { color: var(--ink); font-size: .97rem; }
+#split { font-size: .9rem; text-wrap: pretty; }
+#problem:empty { margin: 0; }
+#problem:not(:empty) { margin-bottom: .65rem; }
+#result:not([hidden]) {
+  margin-top: .75rem; border-top: 1px solid var(--line); padding-top: .8rem;
+  display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; font-size: .88rem;
+}
+#result p { display: flex; flex-direction: column-reverse; justify-content: end; }
+#result strong {
+  color: var(--mint); font-size: clamp(1.2rem, 2vw, 1.55rem);
+  font-variant-numeric: tabular-nums; font-weight: 570; line-height: 1.2;
+}
+@media (min-width: 52.01rem) {
+  .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 6%; padding: 2.8rem 0; }
+}
+@media (max-width: 31rem) {
+  .hero { padding-top: 1.6rem; gap: 1.5rem; }
+  .calculator { padding: .95rem .7rem; }
+  th, td, .gap { font-size: .83rem; }
+  th:last-child { width: 24%; }
+}
+@media (max-width: 22rem) {
+  td, th { padding: .2rem .14rem; }
+  th, .gap { font-size: .77rem; }
+  #result:not([hidden]) { grid-template-columns: 1fr; }
+}

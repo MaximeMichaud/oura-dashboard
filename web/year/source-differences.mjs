@@ -38,6 +38,15 @@ export const SourceDifferences = (() => {
     return (ordered[middle] + ordered[ordered.length - middle - 1]) / 2;
   }
 
+  // The seven-night calculator uses the same threshold and sign as file comparisons.
+  function summarize(differences) {
+    return {
+      paired: differences.length,
+      median: median(differences),
+      absolute: median(differences.map(Math.abs)),
+    };
+  }
+
   // "all" compares both complete histories. A month (0 to 11) always belongs to one year.
   function compare(first, second, year, month = -1, measure = "sleep") {
     if (!measures.includes(measure)) throw new Error(INVALID);
@@ -59,12 +68,10 @@ export const SourceDifferences = (() => {
     return {
       measure,
       rows,
-      paired: differences.length,
+      ...summarize(differences),
       onlyA: rows.filter((row) => row.a !== null && row.b === null).length,
       onlyB: rows.filter((row) => row.b !== null && row.a === null).length,
       neither: rows.filter((row) => row.a === null && row.b === null).length,
-      median: median(differences),
-      absolute: median(differences.map(Math.abs)),
     };
   }
 
@@ -77,5 +84,5 @@ export const SourceDifferences = (() => {
     return [header, ...lines].join("\n") + "\n";
   }
 
-  return { compare, csv, measures };
+  return { compare, csv, measures, summarize };
 })();

@@ -1,6 +1,7 @@
 // Recreate the guide link previews offline. The drawings contain no measurements.
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { garminPaths } from "../web/year/garmin-guide.mjs";
 import { stepPaths } from "../web/year/step-guide.mjs";
 import { stagePaths } from "../web/year/stage-guide.mjs";
 import { annualPaths } from "../web/year/annual-guide.mjs";
@@ -120,7 +121,37 @@ const steps = `<defs>
 <g transform="translate(169 260) rotate(-10) scale(.93)" fill="url(#print)">${footprint}<use href="#treads"/></g>
 <g transform="translate(291 200) rotate(10) scale(-.93 .93)" fill="url(#trail)">${footprint}<use href="#treads"/></g>`;
 
+const fieldWatch = `
+<defs>
+ <linearGradient id="edge" x2=".8" y2="1">
+  <stop stop-color="#d7f6f6"/><stop offset=".42" stop-color="#5b9797"/><stop offset="1" stop-color="#97e1d5"/>
+ </linearGradient>
+ <linearGradient id="band" x2=".75" y2="1">
+  <stop stop-color="#ffefcc"/><stop offset=".43" stop-color="#d59b63"/><stop offset="1" stop-color="#ffda94"/>
+ </linearGradient>
+</defs>
+<g transform="rotate(12 284 221)">
+ <rect x="212" y="5" width="144" height="445" rx="32" fill="#16333c" stroke="#467680" stroke-width="4"/>
+ <path d="M230 25H338 M230 41H338 M230 57H338 M230 391H338 M230 406H338 M230 421H338" stroke="#244e58" stroke-width="8" stroke-linecap="round"/>
+ <path d="M440 190V221 M134 173V198 M134 259V284" stroke="#80adad" stroke-width="13" stroke-linecap="round"/>
+ <circle cx="284" cy="224" r="149" stroke="url(#edge)" stroke-width="9" fill="#142e38"/>
+ <circle cx="284" cy="224" r="133" stroke="#507982" stroke-width="2" fill="#0a141d"/>
+ <circle cx="284" cy="224" r="118" stroke="#80adae" stroke-dasharray="2.35 10" stroke-width="9" fill="none"/>
+ <path d="M293 135A29 29 0 1 0 321 174A35 35 0 0 1 293 135Z" fill="#e1f9f0"/>
+ <g stroke-width="13" stroke-linecap="round">
+  <path d="M208 226H250 M277 226H365" stroke="#8debd5"/>
+  <path d="M210 257H250 M277 257H341" stroke="#ffd794"/>
+ </g>
+</g>
+<g transform="rotate(-28 120 319)">
+ <ellipse cx="113" cy="337" rx="92" ry="79" fill="#102831" stroke="#916842" stroke-width="24"/>
+ <ellipse cx="110" cy="305" rx="91" ry="77" fill="#112731" stroke="url(#band)" stroke-width="21"/>
+ <ellipse cx="110" cy="305" rx="77" ry="64" fill="#0a151d" stroke="#986b47" stroke-width="5"/>
+ <g fill="#92e2d3"><circle cx="72" cy="345" r="6"/><circle cx="110" cy="354" r="6"/><circle cx="148" cy="345" r="6"/></g>
+</g>`;
+
 function render(fr, paths) {
+  const pair = paths === garminPaths;
   const walking = paths === stepPaths;
   const timeline = paths === stagePaths;
   const compare = paths === watchPaths;
@@ -128,10 +159,10 @@ function render(fr, paths) {
   const account = paths === membershipPaths;
   const annual = paths === annualPaths;
   const t = (en, french) => fr ? french : en;
-  const title = walking ? t("Your Oura steps", "Vos pas Oura") : timeline ? t("Oura sleep", "Sommeil Oura") : annual ? t("Your Oura year", "Votre année") : account ? t("Your Oura data", "Vos données Oura") : computer ? t("Your Oura sleep", "Vos nuits Oura") : compare
+  const title = pair ? t("Oura Ring<br>vs Garmin", "Oura Ring<br>et Garmin") : walking ? t("Your Oura steps", "Vos pas Oura") : timeline ? t("Oura sleep", "Sommeil Oura") : annual ? t("Your Oura year", "Votre année") : account ? t("Your Oura data", "Vos données Oura") : computer ? t("Your Oura sleep", "Vos nuits Oura") : compare
     ? t("Oura Ring<br>vs Apple Watch", "Oura Ring<br>et Apple Watch")
     : t("Your Oura nights", "Vos nuits Oura");
-  const detail = walking ? t("month by month.", "mois par mois.") : timeline ? t("stage by stage.", "phase par phase.") : annual ? t("in sleep.", "de sommeil Oura.") : account ? t("without a subscription.", "sans abonnement.") : computer ? t("on a computer.", "sur ordinateur.") : compare
+  const detail = pair ? t("Night by night.", "Nuit par nuit.") : walking ? t("month by month.", "mois par mois.") : timeline ? t("stage by stage.", "phase par phase.") : annual ? t("in sleep.", "de sommeil Oura.") : account ? t("without a subscription.", "sans abonnement.") : computer ? t("on a computer.", "sur ordinateur.") : compare
     ? t("Compare sleep.", "Comparer le sommeil.")
     : t("in Excel or CSV.", "dans Excel ou en CSV.");
   return `<!doctype html><html lang="${fr ? "fr" : "en"}"><meta charset="utf-8">
@@ -152,7 +183,7 @@ footer { bottom: 66px; color: #b7c6cc; font-weight: 520; font-size: 29px; }
 <main>
 <header>Oura Dashboard</header>
 <h1>${title}<em>${detail}</em></h1>
-<svg viewBox="0 0 460 460">${walking ? steps : timeline ? stages : annual ? year : account ? history : computer ? desktop : compare ? watch : sheet}</svg>
+<svg viewBox="0 0 460 460">${pair ? fieldWatch : walking ? steps : timeline ? stages : annual ? year : account ? history : computer ? desktop : compare ? watch : sheet}</svg>
 <footer>${t("Works offline", "Fonctionne hors ligne")}</footer>
 </main></html>`;
 }
@@ -160,7 +191,7 @@ footer { bottom: 66px; color: #b7c6cc; font-weight: 520; font-size: 29px; }
 const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage({ offline: true, viewport: { width: 1200, height: 630 } });
-  for (const paths of [guidePaths, watchPaths, desktopPaths, membershipPaths, annualPaths, stagePaths, stepPaths]) {
+  for (const paths of [guidePaths, watchPaths, desktopPaths, membershipPaths, annualPaths, stagePaths, stepPaths, garminPaths]) {
     for (const [lang, folder] of Object.entries(paths)) {
       await page.setContent(render(lang === "fr", paths));
       const fits = await page.evaluate(() => {

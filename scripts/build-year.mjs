@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { Script } from "node:vm";
 import { buildGuide, publicViewer } from "../web/year/guide-shell.mjs";
+import { garminGuide, garminPaths } from "../web/year/garmin-guide.mjs";
 import { stepGuide, stepPaths } from "../web/year/step-guide.mjs";
 import { stageGuide, stagePaths } from "../web/year/stage-guide.mjs";
 import { annualGuide, annualPaths } from "../web/year/annual-guide.mjs";
@@ -81,16 +82,19 @@ const css = await source("export-guide.css");
 const pages = new Map([[target, html]]);
 const publicUrls = [publicViewer];
 const share = await source("public-links.js") + "\n" + await source("guide-share.js");
-for (const [paths, content, filename, styles] of [
+for (const [paths, content, filename, styles, helpers = []] of [
   [guidePaths, exportGuide, "seconds.js", css],
   [desktopPaths, desktopGuide, "desktop.js", css + await source("desktop.css")],
   [membershipPaths, membershipGuide, null, css],
   [annualPaths, annualGuide, null, css],
   [stagePaths, stageGuide, "stage-code.js", css + await source("stage-code.css")],
   [stepPaths, stepGuide, "week-steps.js", css + await source("week-steps.css")],
-  [watchPaths, watchGuide, "watch.js", css + await source("watch.css")],
+  [watchPaths, watchGuide, "watch.js", css + await source("watch.css"), ["watch-duration.js"]],
+  [garminPaths, garminGuide, "garmin-week.js", css + await source("garmin-week.css"), ["watch-duration.js", "source-differences.mjs"]],
 ]) {
-  const js = filename ? "\n" + await source(filename) + "\n" + share : share;
+  const code = await Promise.all(helpers.map(source));
+  const js = filename ? "\n" + code.map(part => part.replace(/^export const /gm, "const ")).join("") +
+    await source(filename) + "\n" + share : share;
   new Script(js, { filename: filename ?? "guide-share.js" });
   if (/<\/script/i.test(js)) throw new Error("A script contains an HTML closing tag.");
   const hash = createHash("sha256").update(js).digest("base64");

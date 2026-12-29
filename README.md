@@ -67,9 +67,9 @@ to see which device recorded more on each date.
 The viewer [estimates sleep from recorded intervals](docs/sleep-year.md#use-an-apple-health-export)
 on your device. Times can differ from the Oura app.
 
-[Compare Oura Ring and Garmin Connect](docs/sleep-year.md#compare-oura-ring-and-garmin-connect)
-with the sleep JSON files from your Garmin export.
-[Open your Oura file first](https://maximemichaud.github.io/oura-dashboard/#compare-devices).
+[Compare Oura Ring and Garmin](https://maximemichaud.github.io/oura-dashboard/oura-vs-garmin/)
+for one night or a week by hand. For more dates, [open Oura first](https://maximemichaud.github.io/oura-dashboard/#compare-devices)
+and add [Garmin Connect sleep files](docs/sleep-year.md#compare-oura-ring-and-garmin-connect) (beta).
 This beta compares time asleep on shared dates and explains which nights it skipped.
 
 </details>
