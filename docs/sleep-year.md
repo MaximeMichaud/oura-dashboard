@@ -554,6 +554,10 @@ more than once, select it again to step through those times.
 
 ### Download overnight heart rate, HRV or stages as CSV
 
+If you have a single cell of digits, [decode the stages](https://maximemichaud.github.io/oura-dashboard/oura-sleep-stages/)
+with the matching column name. The tool counts full intervals from the start of the sequence.
+For actual clock times and the cutoff at wake-up, use the original file.
+
 Open the [overnight chart](https://maximemichaud.github.io/oura-dashboard/#overnight)
 from your original Oura export. Pick a date, select **Heart rate**, **HRV** or **Stages**,
 then choose **Download CSV** below the chart. The file contains one measure for that

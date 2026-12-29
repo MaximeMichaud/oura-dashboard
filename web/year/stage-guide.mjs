@@ -1,0 +1,116 @@
+export const stagePaths = { en: "oura-sleep-stages/", fr: "fr/phases-sommeil-oura/" };
+
+export function stageGuide({ t, viewer, arrow }) {
+  const title = t("Export Oura sleep stages, heart rate and HRV to CSV",
+    "Exporter les phases de sommeil, le pouls et la VFC Oura en CSV");
+  const description = t(
+    "Find the times your Oura Ring marked you awake. Decode the sleep stage numbers in sleepmodel.csv or save timed readings from your ZIP, all on your device.",
+    "Retrouvez les heures où Oura indique un éveil. Déchiffrez les chiffres de sleepmodel.csv ou téléchargez vos relevés avec leurs horaires, sur votre appareil.",
+  );
+  const imageAlt = t("A chart of Oura sleep stages with a wake period highlighted.",
+    "Les phases de sommeil Oura avec un repère sur une plage d’éveil.");
+  const main = `<section class="hero">
+ <div>
+  <p class="eyebrow">Oura Ring · sleepmodel.csv</p>
+  <h1>${t("When did Oura <em>mark me awake?</em>", "Mes heures <em>d’éveil selon Oura</em>")}</h1>
+  <p class="lead">${t(
+    "See when your ring recorded each sleep stage. Open your original Oura ZIP or sleep CSV, then save your sleep stages, heart rate or HRV as separate CSV files.",
+    "Retrouvez les heures où votre bague a enregistré chaque phase de sommeil. Ouvrez votre ZIP Oura ou le CSV des nuits et téléchargez les phases, le pouls ou la VFC dans des CSV distincts.",
+  )}</p>
+  <a id="convert" href="${viewer}#overnight">${t("Explore one night", "Explorer une nuit")} ${arrow}</a>
+  <p class="note">${t("Your file stays on this device. No installation or API key.",
+    "Votre fichier reste sur cet appareil. Sans installation ni clé API.")}</p>
+  <p><a href="${viewer}#sleep-stages">${t("Compare the same hour across nights", "Comparer plusieurs nuits à la même heure")} ${arrow}</a></p>
+ </div>
+ <section class="calculator" aria-labelledby="decode">
+  <h2 id="decode">${t("Read a sleep stage code", "Déchiffrer une suite de phases")}</h2>
+  <p>${t("Already looking at the CSV? Choose the column and paste the digits from a single cell. Each digit represents one interval.",
+    "Vous avez le CSV sous les yeux ? Choisissez la colonne et collez les chiffres d’une seule cellule. Chaque chiffre correspond à un intervalle.")}</p>
+  <noscript>${t("Enable JavaScript for the calculator, or use the key below.", "Activez JavaScript pour le calcul ou consultez la légende ci-dessous.")}</noscript>
+  <div id="decoder" hidden>
+   <label for="column">${t("Column in sleepmodel.csv", "Colonne de sleepmodel.csv")}</label>
+   <select id="column" autocomplete="off">
+    <option value="">${t("Choose a column", "Choisissez une colonne")}</option>
+    <option value="300">sleep_phase_5_min · 5 min</option>
+    <option value="30">sleep_phase_30_sec · 30 s</option>
+   </select>
+   <label for="codes">${t("One sequence of digits from 1 to 4", "Une suite de chiffres de 1 à 4")}</label>
+   <textarea id="codes" inputmode="numeric" rows="2" spellcheck="false" autocomplete="off" autocorrect="off" aria-describedby="problem"></textarea>
+   <button id="reset-codes">${t("Clear", "Effacer")}</button>
+   <p id="problem" role="status"></p>
+   <div id="sequence" hidden>
+    <p>${t("Time covered", "Durée couverte")} <strong id="total-slots"></strong></p>
+    <div id="strip" aria-hidden="true"></div>
+    <label for="position">${t("Time from the first interval", "Temps depuis le premier intervalle")}</label>
+    <input type="range" id="position" min="0" max="0" value="0" step="1" autocomplete="off">
+    <p id="reading"></p>
+    <div class="readings" id="durations"></div>
+    <p class="note">${t(
+      "This counts every digit, including awake time. Your ZIP has the timestamps needed to stop at wake-up. The last interval may be shorter.",
+      "Ce calcul compte chaque chiffre, éveil compris. Le ZIP contient les horaires qui permettent de s’arrêter au lever. Le dernier intervalle peut être plus court.",
+    )}</p>
+   </div>
+  </div>
+  <p class="note">${t("Calculated here. The guide link never includes your entries.", "Calcul sur cet appareil. Le lien du guide exclut vos saisies.")}</p>
+ </section>
+</section>
+<section class="steps">
+ <h2>${t("How to export timed readings", "Exporter les relevés avec leurs horaires")}</h2>
+ <ol>
+  <li><h3>${t("Open your original export", "Ouvrez le fichier d’origine")}</h3>
+   <p>${t(
+    'Use your ZIP or <code>App Data/sleepmodel.csv</code>. The viewer opens the latest night with a timeline. To pick another date, close the chart, change the date under the circle and choose <b>Explore this night</b>.',
+    'Utilisez le ZIP ou <code>App Data/sleepmodel.csv</code>. Le lecteur ouvre la dernière nuit avec un tracé. Pour en choisir une autre, fermez le graphique, changez la date sous le cercle et choisissez <b>Explorer cette nuit</b>.',
+   )}</p>
+   <a href="${viewer}#oura-export">${t("How to get the ZIP", "Comment obtenir le ZIP")} ${arrow}</a>
+  </li>
+  <li><h3>${t("Find the time", "Repérez l’heure")}</h3>
+   <p>${t(
+    'Choose <b>Stages</b>, then <b>See times by sleep stage</b> and <b>Awake</b>. Pick a start time to see that stretch on the chart. Awake can include time before you fell asleep and after you woke up.',
+    'Choisissez <b>Phases</b>, puis <b>Voir les horaires par phase</b> et <b>Éveil</b>. Touchez une heure de début pour situer la plage. L’éveil peut inclure le temps avant de vous endormir et après votre réveil.',
+   )}</p>
+  </li>
+  <li><h3>${t("Choose what to save", "Choisissez les relevés à garder")}</h3>
+   <p>${t(
+    'Select <b>Heart rate</b>, <b>HRV</b> or <b>Stages</b>, then <b>Download CSV</b>. The stage file includes every stage recorded for this night, even if you filtered the table. These private files contain dates and individual readings.',
+    'Choisissez <b>Pouls</b>, <b>VFC</b> ou <b>Phases</b>, puis <b>Télécharger le CSV</b>. Le fichier des phases inclut toutes celles de la nuit, même si vous avez filtré le tableau. Ces fichiers privés contiennent les dates et les relevés individuels.',
+   )}</p>
+  </li>
+ </ol>
+</section>
+<section class="questions">
+ <h2>${t("Reading the numbers", "Comprendre les chiffres")}</h2>
+ <div>
+  <details open>
+   <summary>${t("What do 1, 2, 3 and 4 mean?", "Que signifient les chiffres 1, 2, 3 et 4 ?")}</summary>
+   <p>${t(
+    'The viewer reads <b>1</b> as deep sleep, <b>2</b> as light sleep, <b>3</b> as REM sleep and <b>4</b> as awake. For example, <code>4112</code> in <code>sleep_phase_5_min</code> represents 5 minutes awake, 10 minutes of deep sleep and 5 minutes of light sleep. In <code>sleep_phase_30_sec</code> the same digits cover just 2 minutes.',
+    'Le lecteur interprète <b>1</b> comme du sommeil profond, <b>2</b> comme du sommeil léger, <b>3</b> comme du sommeil paradoxal et <b>4</b> comme de l’éveil. Par exemple, <code>4112</code> dans <code>sleep_phase_5_min</code> donne 5 minutes d’éveil, 10 de sommeil profond et 5 de sommeil léger. Dans <code>sleep_phase_30_sec</code>, la même suite couvre seulement 2 minutes.',
+   )}</p>
+  </details>
+  <details>
+   <summary>${t("Can I compare several nights at 3 a.m.?", "Puis-je comparer plusieurs nuits à 3 h du matin ?")}</summary>
+   <p>${t(
+    'Open <a href="' + viewer + '#sleep-stages">Compare sleep stages</a> with at least two nights of stage readings. Choose 7, 14 or 28 dates and <b>Local time</b>. Pick 03:00 if it falls in the displayed hours. To include nights with an unknown local time or a change in UTC offset, use <b>From bedtime</b>. The CSV includes the stages for all strips shown.',
+    'Ouvrez <a href="' + viewer + '#sleep-stages">Comparer les phases</a> avec les phases d’au moins deux nuits. Choisissez 7, 14 ou 28 dates et <b>Heure locale</b>. Sélectionnez 03:00 si cette heure figure sur l’axe. Pour inclure les nuits sans heure locale connue ou avec changement de décalage UTC, choisissez <b>Depuis le coucher</b>. Le CSV contient les phases de toutes les bandes affichées.',
+   )}</p>
+  </details>
+  <details>
+   <summary>${t("Where do the rows before midnight belong?", "Où vont les relevés avant minuit ?")}</summary>
+   <p>${t(
+    'The <code>day</code> column uses Oura’s date for the whole night. Sort by <code>day</code> and <code>elapsed_seconds</code> to keep readings in order across midnight. The viewer leaves <code>local_time</code> empty when the clock is uncertain.',
+    'La colonne <code>day</code> garde la date Oura pour toute la nuit. Triez par <code>day</code> puis par <code>elapsed_seconds</code> pour conserver l’ordre des relevés à minuit. La colonne <code>local_time</code> reste vide si l’heure est incertaine.',
+   )}</p>
+  </details>
+  <details>
+   <summary>${t("Why are some charts missing?", "Pourquoi certains tracés manquent-ils ?")}</summary>
+   <p>${t(
+    'A nightly total can’t tell you when a stage occurred. The chart needs a usable sequence and times in your original export. Averages alone can’t supply individual heart rate or HRV readings. Private HTML reports and spreadsheets of nightly totals omit these series.',
+    'Un total par nuit ne donne pas l’heure d’une phase. Il faut une série et des horaires utilisables dans votre export d’origine. Une moyenne ne donne pas les relevés individuels de pouls ou de VFC. Les bilans HTML privés et les tableaux de totaux par nuit omettent ces séries.',
+   )}</p>
+  </details>
+ </div>
+</section>
+`;
+  return { title, description, main, imageAlt };
+}

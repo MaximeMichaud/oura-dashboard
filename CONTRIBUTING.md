@@ -122,10 +122,11 @@ of `streamlit/year`. Inspect the candidate before publishing it. Only `.nojekyll
 The guides share `web/year/guide-shell.mjs`, `public-links.js`, `guide-share.js` and `export-guide.css`. The spreadsheet guide uses `export-guide.mjs`
 and `seconds.js`. The watch guide uses `watch-guide.mjs`, `watch.css` and `watch.js`.
 The computer guide uses `desktop-guide.mjs`, `desktop.css` and `desktop.js`.
+The sleep stage guide uses `stage-guide.mjs`, `stage-code.css` and `stage-code.js`.
 The membership and yearly report guides in `membership-guide.mjs` and `annual-guide.mjs`
 work without JavaScript except for copying or sharing the public link.
 They run on GitHub Pages and stay out of the Streamlit image. The sitemap lists only
-the eleven public addresses. To refresh the ten guide previews, run `node scripts/capture-guides.mjs`
+the thirteen public addresses. To refresh the twelve guide previews, run `node scripts/capture-guides.mjs`
 and inspect the images. No personal files are needed.
 
 ```bash
@@ -135,7 +136,7 @@ git ls-tree -r --name-only "$site"
 set -- .nojekyll sitemap.xml
 for dir in '' oura-export/ fr/export-oura/ oura-vs-apple-watch/ fr/oura-et-apple-watch/ \
   oura-on-the-web/ fr/oura-sur-ordinateur/ oura-without-subscription/ fr/oura-sans-abonnement/ \
-  oura-year-in-review/ fr/bilan-annuel-oura/
+  oura-year-in-review/ fr/bilan-annuel-oura/ oura-sleep-stages/ fr/phases-sommeil-oura/
 do
   set -- "$@" "${dir}index.html" "${dir}preview.png"
 done

@@ -7,7 +7,8 @@ import playwright from "playwright";
 const dir = new URL("../streamlit/year/", import.meta.url);
 const site = "https://maximemichaud.github.io/oura-dashboard/";
 const paths = ["oura-export/", "fr/export-oura/", "oura-vs-apple-watch/", "fr/oura-et-apple-watch/", "oura-on-the-web/", "fr/oura-sur-ordinateur/",
-  "oura-without-subscription/", "fr/oura-sans-abonnement/", "oura-year-in-review/", "fr/bilan-annuel-oura/"];
+  "oura-without-subscription/", "fr/oura-sans-abonnement/", "oura-year-in-review/", "fr/bilan-annuel-oura/",
+  "oura-sleep-stages/", "fr/phases-sommeil-oura/"];
 
 test("each canonical page has its own public preview and appears once in the sitemap", async () => {
   const xml = await readFile(new URL("sitemap.xml", dir), "utf8");
@@ -114,7 +115,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       const guide = new URL(path + "index.html?name=private#07h02", dir);
       await page.goto(guide.href);
       const route = await page.locator("#route").count() > 0;
-      const input = page.locator(route ? 'input[value="health"]' : "input").first();
+      const input = page.locator(route ? 'input[value="health"]' : "textarea, input").first();
       const original = path.includes("watch") ? "07:12" : "24567";
       const interactive = !/subscription|abonnement|year-in-review|bilan-annuel/.test(path);
       assert.equal(await input.count(), interactive ? 1 : 0);
@@ -135,6 +136,65 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       if (route) assert.equal(await input.isChecked(), true);
       else if (interactive) assert.equal(await input.inputValue(), original);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
+    assert.deepEqual(errors, []);
+  });
+
+  test(engine + " reads stage codes locally and sends the chart link to an empty overnight viewer", async (t) => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 568 } });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("request", (r) => { if (!/^(?:data|file):/.test(r.url())) errors.push(r.url()); });
+    for (const [lang, path] of [["en", paths[10]], ["fr", paths[11]]]) {
+      const guide = new URL(path + "index.html", dir);
+      await page.goto(guide.href);
+      assert.equal(await page.locator('input[type="file"]').count(), 0);
+      const input = page.locator("#codes");
+      assert.equal(await input.inputValue(), "");
+      const output = page.locator("#sequence");
+      assert.ok(await output.isHidden());
+      await input.fill(" 411222334 ");
+      assert.ok(await output.isHidden());
+      await page.selectOption("#column", "300");
+      assert.equal(await page.textContent("#total-slots"), "00:45:00");
+      assert.deepEqual(await page.locator("#durations strong").allTextContents(), [
+        "00:10:00", "00:15:00", "00:10:00", "00:10:00",
+      ]);
+      const position = page.locator("#position");
+      await position.press("ArrowRight");
+      assert.match(await page.textContent("#reading"), /00:05:00.*00:10:00/);
+      assert.match(await page.textContent("#reading"), lang === "en" ? /Deep/ : /Profond/);
+      await position.press("End");
+      assert.match(await page.textContent("#reading"), /00:40:00.*00:45:00/);
+      await page.selectOption("#column", "30");
+      assert.equal(await page.textContent("#total-slots"), "00:04:30");
+      assert.match(await page.textContent("#reading"), /00:00:00.*00:00:30/);
+      await input.fill("3".repeat(2880));
+      assert.equal(await page.textContent("#total-slots"), "24:00:00");
+      for (const bad of ["123\n123", "123,123", "1230", "1 1", "1".repeat(2881)]) {
+        await input.fill(bad);
+        assert.equal(await input.getAttribute("aria-invalid"), "true");
+        assert.ok(await output.isHidden());
+        assert.equal(await page.textContent("#reading"), "");
+      }
+      await input.fill("11");
+      await page.click("#reset-codes");
+      assert.equal(await input.inputValue(), "");
+      assert.equal(await page.locator("#column").inputValue(), "");
+      assert.equal(await input.getAttribute("aria-invalid"), null);
+      assert.ok(await output.isHidden());
+      assert.deepEqual(await page.evaluate(() => [localStorage.length, sessionStorage.length]), [0, 0]);
+      assert.equal(page.url(), guide.href);
+      await page.locator("#convert").press("Enter");
+      await page.waitForSelector("#start-trace");
+      assert.equal(page.url(), new URL("index.html?lang=" + lang + "#overnight", dir).href);
+      assert.equal(await page.getAttribute("#timeline-guide", "href"), site + path);
+      assert.ok(await page.isHidden("#results"));
+      await page.goBack();
+      assert.equal(await input.inputValue(), "");
+      assert.ok(await output.isHidden());
     }
     assert.deepEqual(errors, []);
   });
@@ -207,7 +267,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     const links = {
       viewer: "", reopen: "#reopen", totals: "#sleep-totals", calendar: "#sleep-calendar", dates: "#compare-dates", marks: "#mark-nights", trends: "#sleep-trends", measures: "#correlations",
       night: "#overnight", stages: "#sleep-stages", sheet: "#spreadsheet", days: "#daily-csv", coverage: "#check-export", log: "#sleep-log", enter: "#enter-nights",
-      export: "#oura-export", apple: "#apple-health", watch: paths[2], seconds: paths[0], desktop: paths[4], membership: paths[6], annual: paths[8],
+      export: "#oura-export", apple: "#apple-health", watch: paths[2], seconds: paths[0], desktop: paths[4], membership: paths[6], annual: paths[8], timeline: paths[10],
     };
     const expected = [site];
     assert.equal(await field.locator("option").count(), Object.keys(links).length);

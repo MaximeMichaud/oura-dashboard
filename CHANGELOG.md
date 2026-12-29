@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* [Export overnight heart rate, HRV or sleep stages](https://maximemichaud.github.io/oura-dashboard/oura-sleep-stages/) from your Oura ZIP. Check the times and durations of each awake period or download the recorded stages for up to 28 dates. Nightly summaries and private HTML reports still omit the series.
+* [Plot two sleep trends](https://maximemichaud.github.io/oura-dashboard/#sleep-trends) on the same dates and download daily values or weekly and monthly medians with their reading counts.
+* See which daily CSV is duplicated inside a ZIP or a selection of files. Check the column names when a sleep file has an unexpected header.
+
 * [Choose daily columns](docs/sleep-year.md#export-daily-scores-and-steps) for Excel or CSV. Optionally put sleep, stages, HRV, lowest heart rate and times alongside scores and steps. Each measure keeps its own Oura date.
 
 * Open a single `sleep.csv` or a sleep or daily CSV with two dates in its name under `App Data`. If the sleep rows have the wrong number of columns, the viewer explains why it cannot read them.

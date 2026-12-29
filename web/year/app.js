@@ -118,6 +118,7 @@ function translate() {
   document.documentElement.lang = fr ? "fr" : "en";
   showStart(startMode);
   el("annual-guide").href = addressFor("annual");
+  el("timeline-guide").href = addressFor("timeline");
   el("desktop-guide").href = addressFor("desktop");
   el("membership-guide").href = addressFor("membership");
   el("watch-guide").href = addressFor("watch");
@@ -188,6 +189,7 @@ const destinations = new Map([
   ["seconds", ["oura-export/", "fr/export-oura/"]],
   ["watch", ["oura-vs-apple-watch/", "fr/oura-et-apple-watch/"]],
   ["annual", ["oura-year-in-review/", "fr/bilan-annuel-oura/"]],
+  ["timeline", ["oura-sleep-stages/", "fr/phases-sommeil-oura/"]],
   ["desktop", ["oura-on-the-web/", "fr/oura-sur-ordinateur/"]],
   ["membership", ["oura-without-subscription/", "fr/oura-sans-abonnement/"]],
 ]);

@@ -597,6 +597,10 @@ revient plusieurs fois, choisissez-le à nouveau pour parcourir ces heures.
 
 ### Télécharger le pouls, la VFC ou les phases de la nuit en CSV
 
+Pour une seule cellule de chiffres, [déchiffrez les phases](https://maximemichaud.github.io/oura-dashboard/fr/phases-sommeil-oura/)
+en choisissant le nom de la colonne. Le calcul compte les intervalles entiers depuis le début
+de la série. Pour obtenir les horaires et vous arrêter au lever, utilisez le fichier d’origine.
+
 [Ouvrez le détail d’une nuit](https://maximemichaud.github.io/oura-dashboard/?lang=fr#overnight)
 à partir de votre export Oura d’origine. Choisissez une date, puis **Pouls**, **VFC**
 ou **Phases** et **Télécharger le CSV** sous le graphique. Le fichier contient une seule

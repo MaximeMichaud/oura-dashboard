@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a141d">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2J8dKZHoBcJ4d7tbnXzt7fRSEt0Srg8PUTTWqAsZqp0='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<title>Exporter les phases de sommeil, le pouls et la VFC Oura en CSV | Oura Dashboard</title>
+<meta name="description" content="Retrouvez les heures où Oura indique un éveil. Déchiffrez les chiffres de sleepmodel.csv ou téléchargez vos relevés avec leurs horaires, sur votre appareil.">
+<link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/fr/phases-sommeil-oura/">
+<link rel="alternate" hreflang="en" href="https://maximemichaud.github.io/oura-dashboard/oura-sleep-stages/">
+<link rel="alternate" hreflang="fr" href="https://maximemichaud.github.io/oura-dashboard/fr/phases-sommeil-oura/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Exporter les phases de sommeil, le pouls et la VFC Oura en CSV">
+<meta property="og:description" content="Retrouvez les heures où Oura indique un éveil. Déchiffrez les chiffres de sleepmodel.csv ou téléchargez vos relevés avec leurs horaires, sur votre appareil.">
+<meta property="og:url" content="https://maximemichaud.github.io/oura-dashboard/fr/phases-sommeil-oura/">
+<meta property="og:image" content="https://maximemichaud.github.io/oura-dashboard/fr/phases-sommeil-oura/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="Les phases de sommeil Oura avec un repère sur une plage d’éveil.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='14' fill='%230a141d'/%3E%3Ccircle cx='24' cy='24' r='15' fill='none' stroke='%238debd5' stroke-width='4' stroke-dasharray='2 2'/%3E%3C/svg%3E">
+<style>
+* { box-sizing: border-box; }
+:root {
+ color-scheme: dark;
+ --ink: #f6f4ed;
+ --paper: #0a141d;
+ --line: #30434d;
+ --quiet: #b7c6cc;
+ --mint: #8debd5;
+ background: var(--paper);
+ color: var(--ink);
+ font: 100%/1.6 system-ui, sans-serif;
+}
+body {
+ margin: 0;
+ background: radial-gradient(ellipse at 78% 15%, #11313880, transparent 35rem);
+ overflow-wrap: anywhere;
+}
+a { color: var(--mint); text-underline-offset: .22em; }
+a:hover { color: white; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid #ffd794; outline-offset: 4px; }
+header, main, footer { width: min(90%, 70rem); margin-inline: auto; }
+header, footer { display: flex; align-items: center; gap: .5rem 1.75rem; flex-wrap: wrap; }
+header, .steps, .hero, .questions { border-bottom: 1px solid var(--line); }
+header { padding: 1.25rem 0; }
+header a, footer a { display: inline-flex; align-items: center; min-height: 44px; }
+header a { text-decoration: none; color: var(--quiet); }
+header a:hover { text-decoration: underline; }
+.brand { margin-right: auto; font-weight: 660; color: var(--ink); letter-spacing: -.02em; }
+.brand::before {
+ content: ""; width: 1.6rem; height: 1.6rem; margin-right: .7rem;
+ border: 4px dotted var(--mint); border-radius: 50%;
+}
+.hero, .questions { display: grid; gap: 8%; align-items: center; }
+.hero { grid-template-columns: 1.1fr 1fr; padding: clamp(2.5rem, 6vw, 5.75rem) 0; }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { line-height: 1.1; font-weight: 520; letter-spacing: -.04em; }
+h1 { font-size: clamp(2.5rem, 4.75vw, 4rem); }
+h1 em { display: block; color: var(--mint); font-family: Georgia, serif; }
+h2 { font-size: clamp(1.9rem, 3.3vw, 2.75rem); }
+p, footer { color: var(--quiet); }
+.eyebrow {
+ margin-bottom: 1rem; font-size: .8rem; font-weight: 700; text-transform: uppercase;
+ letter-spacing: .13em; color: var(--mint);
+}
+.lead { font-size: 1.14rem; max-width: 31rem; margin: 1.4rem 0 1.8rem; }
+#convert {
+ display: inline-flex; gap: 1.25rem; align-items: center; padding: .75rem 1.4rem;
+ text-decoration: none; border-radius: 2rem; background: var(--mint); color: #0a2323; font-weight: 700;
+}
+#convert:hover { background: #b8ffed; }
+#convert span { font-size: 1.4rem; line-height: 1; }
+.note { margin-top: .9rem; font-size: .88rem; }
+.calculator {
+ min-width: 0; background: #10222d; border: 1px solid #365660; border-radius: 1.5rem;
+ box-shadow: 0 1.5rem 5rem #0002; padding: clamp(1.25rem, 3.25vw, 2.5rem);
+}
+.calculator h2 + p { margin: 1.1rem 0 1.45rem; }
+.calculator h2 { font-size: clamp(1.45rem, 2vw, 1.72rem); font-weight: 590; }
+.calculator label { display: block; margin: 1.75rem 0 .5rem; color: var(--quiet); font-size: .92rem; }
+code { font-size: .94em; color: var(--ink); }
+.field { display: flex; align-items: center; gap: .75rem 1.25rem; }
+input {
+ width: 0; min-width: 6rem; flex: 1; padding: .5rem .85rem; border-radius: .65rem;
+ border: 1px solid #749499; font-size: 1.5rem; background: #08171e; font-variant-numeric: tabular-nums;
+}
+button {
+ min-height: 44px; background: none; padding: 0; border: 0;
+ font-size: .92rem; cursor: pointer; color: var(--mint); text-decoration: underline; text-underline-offset: .22em;
+}
+button:hover { color: white; }
+#problem { color: #ffd794; margin-top: .7rem; }
+[aria-invalid="true"] { border-color: #ffd794; }
+.readings {
+ display: grid; gap: 1rem; grid-template-columns: 1fr 1fr; font-variant-numeric: tabular-nums;
+ padding-top: 1.4rem; margin-top: 1.75rem; border-top: 1px solid var(--line);
+}
+.readings span { font-size: .88rem; color: var(--quiet); }
+.readings strong { display: block; color: var(--mint); font-size: clamp(1.46rem, 2.6vw, 2.25rem); font-weight: 540; letter-spacing: -.04em; }
+.steps, .questions { padding: clamp(2.5rem, 5.25vw, 5rem) 0; }
+ol {
+ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 5%;
+ margin: 2.5rem 0 0; padding: 0; list-style: none; counter-reset: steps;
+}
+li { counter-increment: steps; }
+h3 { font-size: 1.29rem; line-height: 1.35; font-weight: 630; letter-spacing: -.025em; }
+h3::before {
+ content: "0" counter(steps); display: block; font-size: .93rem;
+ color: var(--mint); margin-bottom: .6rem; letter-spacing: .06em;
+}
+li p, details p { margin: .85rem 0 0; }
+b { color: var(--ink); font-weight: 580; }
+.questions { grid-template-columns: .95fr 2fr; align-items: start; }
+details { padding: 1.25rem 0; border-bottom: 1px solid var(--line); }
+details:first-child { padding-top: 0; }
+details:last-child { border: 0; padding-bottom: 0; }
+summary { font-size: 1.13rem; font-weight: 620; cursor: pointer; }
+summary::marker { color: var(--mint); }
+.formula { display: block; width: fit-content; padding: .6rem 1rem; margin-top: .9rem; border-radius: .5rem; background: #182d38; }
+footer { padding: 1.65rem 0 2.75rem; font-size: .91rem; }
+footer > span { margin-right: auto; }
+#guide-status { flex-basis: 100%; min-width: 0; color: var(--ink); user-select: all; }
+#guide-status:empty { display: none; }
+footer a span { margin-left: .5rem; }
+@media (max-width: 62rem) {
+ .hero, .questions { column-gap: 4%; }
+ .readings { gap: .7rem; }
+}
+@media (max-width: 52rem) {
+ header, main, footer { max-width: 37rem; }
+ .hero, ol, .questions { grid-template-columns: 1fr; gap: 2rem; }
+ .hero { padding-top: 2.4rem; }
+ ol { margin-top: 1.75rem; }
+ footer > span { width: 100%; }
+}
+@media (max-width: 31rem) {
+ header { padding: .65rem 0; gap: .3rem .9rem; font-size: .9rem; }
+ .brand::before { width: 1.15rem; height: 1.15rem; border-width: 3px; margin-right: .4rem; }
+ h1 { font-size: clamp(2rem, 9.7vw, 2.8rem); }
+ .lead { margin: 1rem 0 1.35rem; font-size: 1.03rem; }
+ .eyebrow { font-size: .74rem; }
+ .calculator { padding: 1.1rem; }
+ .calculator label { margin-top: 1.25rem; }
+ .field { flex-wrap: wrap; gap: 0 .9rem; }
+ .readings { padding-top: 1rem; margin-top: 1rem; }
+ .readings span { font-size: .81rem; }
+ .readings strong { font-size: clamp(1.25rem, 6.2vw, 1.7rem); }
+}
+@media (max-width: 22rem) {
+ header { gap: 0 .75rem; }
+ .brand::before { display: none; }
+ .calculator { padding: 1rem; }
+ .readings { gap: .5rem; }
+ .readings span { font-size: .76rem; }
+ #convert { padding-inline: 1rem; gap: .75rem; font-size: .95rem; }
+}
+#column, #codes {
+ display: block; width: 100%; padding: .6rem; min-height: 44px; font: inherit;
+ background: #08171e; color: var(--ink); border: 1px solid #749499; border-radius: .6rem;
+}
+#codes { font-family: ui-monospace, monospace; resize: vertical; }
+#codes[aria-invalid="true"] { border-color: #ffd794; }
+#strip { position: relative; margin: 1rem 0; }
+#strip canvas { display: block; width: 100%; height: 2.1rem; border-radius: .3rem; image-rendering: pixelated; }
+#strip::after {
+ content: ""; position: absolute; top: -4px; bottom: -4px; width: 2px;
+ left: var(--point); transform: translateX(-50%); background: #101b29; outline: 1px solid white;
+}
+#sequence { font-variant-numeric: tabular-nums; }
+#sequence label { margin: 0; }
+#position { margin: 0; width: 100%; min-height: 44px; min-width: 0; padding: 0; accent-color: var(--mint); }
+#reading, #total-slots { color: var(--mint); font-weight: 650; }
+#durations { margin-top: 1rem; padding-top: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr)); }
+#durations strong { font-size: 1.36rem; }
+</style>
+<!--
+MIT License
+
+Copyright (c) 2026 Maxime Michaud
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+</head>
+<body>
+<header>
+ <a class="brand" href="../../index.html?lang=fr">Oura Dashboard</a>
+ <a id="alternate" lang="en" hreflang="en" href="../../oura-sleep-stages/index.html">English</a>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard">GitHub</a>
+</header>
+<main>
+<section class="hero">
+ <div>
+  <p class="eyebrow">Oura Ring · sleepmodel.csv</p>
+  <h1>Mes heures <em>d’éveil selon Oura</em></h1>
+  <p class="lead">Retrouvez les heures où votre bague a enregistré chaque phase de sommeil. Ouvrez votre ZIP Oura ou le CSV des nuits et téléchargez les phases, le pouls ou la VFC dans des CSV distincts.</p>
+  <a id="convert" href="../../index.html?lang=fr#overnight">Explorer une nuit <span aria-hidden="true">→</span></a>
+  <p class="note">Votre fichier reste sur cet appareil. Sans installation ni clé API.</p>
+  <p><a href="../../index.html?lang=fr#sleep-stages">Comparer plusieurs nuits à la même heure <span aria-hidden="true">→</span></a></p>
+ </div>
+ <section class="calculator" aria-labelledby="decode">
+  <h2 id="decode">Déchiffrer une suite de phases</h2>
+  <p>Vous avez le CSV sous les yeux ? Choisissez la colonne et collez les chiffres d’une seule cellule. Chaque chiffre correspond à un intervalle.</p>
+  <noscript>Activez JavaScript pour le calcul ou consultez la légende ci-dessous.</noscript>
+  <div id="decoder" hidden>
+   <label for="column">Colonne de sleepmodel.csv</label>
+   <select id="column" autocomplete="off">
+    <option value="">Choisissez une colonne</option>
+    <option value="300">sleep_phase_5_min · 5 min</option>
+    <option value="30">sleep_phase_30_sec · 30 s</option>
+   </select>
+   <label for="codes">Une suite de chiffres de 1 à 4</label>
+   <textarea id="codes" inputmode="numeric" rows="2" spellcheck="false" autocomplete="off" autocorrect="off" aria-describedby="problem"></textarea>
+   <button id="reset-codes">Effacer</button>
+   <p id="problem" role="status"></p>
+   <div id="sequence" hidden>
+    <p>Durée couverte <strong id="total-slots"></strong></p>
+    <div id="strip" aria-hidden="true"></div>
+    <label for="position">Temps depuis le premier intervalle</label>
+    <input type="range" id="position" min="0" max="0" value="0" step="1" autocomplete="off">
+    <p id="reading"></p>
+    <div class="readings" id="durations"></div>
+    <p class="note">Ce calcul compte chaque chiffre, éveil compris. Le ZIP contient les horaires qui permettent de s’arrêter au lever. Le dernier intervalle peut être plus court.</p>
+   </div>
+  </div>
+  <p class="note">Calcul sur cet appareil. Le lien du guide exclut vos saisies.</p>
+ </section>
+</section>
+<section class="steps">
+ <h2>Exporter les relevés avec leurs horaires</h2>
+ <ol>
+  <li><h3>Ouvrez le fichier d’origine</h3>
+   <p>Utilisez le ZIP ou <code>App Data/sleepmodel.csv</code>. Le lecteur ouvre la dernière nuit avec un tracé. Pour en choisir une autre, fermez le graphique, changez la date sous le cercle et choisissez <b>Explorer cette nuit</b>.</p>
+   <a href="../../index.html?lang=fr#oura-export">Comment obtenir le ZIP <span aria-hidden="true">→</span></a>
+  </li>
+  <li><h3>Repérez l’heure</h3>
+   <p>Choisissez <b>Phases</b>, puis <b>Voir les horaires par phase</b> et <b>Éveil</b>. Touchez une heure de début pour situer la plage. L’éveil peut inclure le temps avant de vous endormir et après votre réveil.</p>
+  </li>
+  <li><h3>Choisissez les relevés à garder</h3>
+   <p>Choisissez <b>Pouls</b>, <b>VFC</b> ou <b>Phases</b>, puis <b>Télécharger le CSV</b>. Le fichier des phases inclut toutes celles de la nuit, même si vous avez filtré le tableau. Ces fichiers privés contiennent les dates et les relevés individuels.</p>
+  </li>
+ </ol>
+</section>
+<section class="questions">
+ <h2>Comprendre les chiffres</h2>
+ <div>
+  <details open>
+   <summary>Que signifient les chiffres 1, 2, 3 et 4 ?</summary>
+   <p>Le lecteur interprète <b>1</b> comme du sommeil profond, <b>2</b> comme du sommeil léger, <b>3</b> comme du sommeil paradoxal et <b>4</b> comme de l’éveil. Par exemple, <code>4112</code> dans <code>sleep_phase_5_min</code> donne 5 minutes d’éveil, 10 de sommeil profond et 5 de sommeil léger. Dans <code>sleep_phase_30_sec</code>, la même suite couvre seulement 2 minutes.</p>
+  </details>
+  <details>
+   <summary>Puis-je comparer plusieurs nuits à 3 h du matin ?</summary>
+   <p>Ouvrez <a href="../../index.html?lang=fr#sleep-stages">Comparer les phases</a> avec les phases d’au moins deux nuits. Choisissez 7, 14 ou 28 dates et <b>Heure locale</b>. Sélectionnez 03:00 si cette heure figure sur l’axe. Pour inclure les nuits sans heure locale connue ou avec changement de décalage UTC, choisissez <b>Depuis le coucher</b>. Le CSV contient les phases de toutes les bandes affichées.</p>
+  </details>
+  <details>
+   <summary>Où vont les relevés avant minuit ?</summary>
+   <p>La colonne <code>day</code> garde la date Oura pour toute la nuit. Triez par <code>day</code> puis par <code>elapsed_seconds</code> pour conserver l’ordre des relevés à minuit. La colonne <code>local_time</code> reste vide si l’heure est incertaine.</p>
+  </details>
+  <details>
+   <summary>Pourquoi certains tracés manquent-ils ?</summary>
+   <p>Un total par nuit ne donne pas l’heure d’une phase. Il faut une série et des horaires utilisables dans votre export d’origine. Une moyenne ne donne pas les relevés individuels de pouls ou de VFC. Les bilans HTML privés et les tableaux de totaux par nuit omettent ces séries.</p>
+  </details>
+ </div>
+</section>
+</main>
+<footer>
+ <span>Projet indépendant sans affiliation avec Oura.</span>
+ <button id="copy-guide" hidden>Copier le lien du guide</button>
+ <button id="share-guide" hidden>Partager le lien</button>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/sleep-year.fr.md">Guide complet</a>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard">Code source sur GitHub <span aria-hidden="true">→</span></a>
+ <span id="guide-status" role="status"></span>
+</footer>
+<script>
+// A single sequence has no timestamps. Keep the scale relative and count whole slots.
+(() => {
+  const byId = (id) => document.getElementById(id);
+  const t = (en, fr) => document.documentElement.lang === "fr" ? fr : en;
+  const labels = ["", t("Deep", "Profond"), t("Light", "Léger"), t("REM", "Paradoxal"), t("Awake", "Éveil")];
+  const palette = ["", "#b4a6ff", "#86c6fd", "#91f2d8", "#ffb18d"];
+  const input = byId("codes");
+  const column = byId("column");
+  const position = byId("position");
+  const sequence = byId("sequence");
+  const strip = byId("strip");
+  const problem = byId("problem");
+  const time = (n) => [Math.floor(n / 3600), Math.floor(n / 60) % 60, n % 60]
+    .map((v) => String(v).padStart(2, "0")).join(":");
+
+  function point() {
+    if (sequence.hidden) return;
+    const code = input.value.trim();
+    const index = Number(position.value);
+    const step = Number(column.value);
+    const reading = labels[code[index]] + " · " + time(index * step) + " – " + time((index + 1) * step);
+    byId("reading").textContent = reading;
+    position.setAttribute("aria-valuetext", reading);
+    strip.style.setProperty("--point", (index + .5) * 100 / code.length + "%");
+  }
+
+  function refresh() {
+    const code = input.value.trim();
+    const step = Number(column.value);
+    input.removeAttribute("aria-invalid");
+    sequence.hidden = true;
+    position.removeAttribute("aria-valuetext");
+    position.max = position.value = "0";
+    strip.removeAttribute("style");
+    strip.replaceChildren();
+    byId("reading").textContent = byId("total-slots").textContent = problem.textContent = "";
+    byId("durations").replaceChildren();
+    if (!code) return;
+    if (!/^[1-4]+$/.test(code)) {
+      input.setAttribute("aria-invalid", "true");
+      problem.textContent = t("Copy the digits from just one cell, with no spaces or separators.",
+        "Copiez les chiffres d’une seule cellule, sans espace ni séparateur.");
+      return;
+    }
+    if (!step) {
+      problem.textContent = t("Choose the column to set the interval.", "Choisissez la colonne pour fixer l’intervalle.");
+      return;
+    }
+    if (code.length * step > 86400) {
+      input.setAttribute("aria-invalid", "true");
+      problem.textContent = t("Over 24 hours. Check the column and use just one night.",
+        "Plus de 24 heures. Vérifiez la colonne et gardez une seule nuit.");
+      return;
+    }
+    const counts = [0, 0, 0, 0, 0];
+    const canvas = document.createElement("canvas");
+    canvas.width = code.length;
+    canvas.height = 1;
+    const g = canvas.getContext("2d");
+    for (let i = 0; i < code.length; i++) {
+      counts[code[i]]++;
+      g.fillStyle = palette[code[i]];
+      g.fillRect(i, 0, 1, 1);
+    }
+    strip.append(canvas);
+    for (let i = 1; i <= 4; i++) {
+      const cell = document.createElement("div");
+      const label = document.createElement("span");
+      label.textContent = i + " · " + labels[i];
+      const value = document.createElement("strong");
+      value.textContent = time(counts[i] * step);
+      value.style.color = palette[i];
+      cell.append(label, value);
+      byId("durations").append(cell);
+    }
+    byId("total-slots").textContent = time(code.length * step);
+    position.max = String(code.length - 1);
+    position.disabled = code.length === 1;
+    sequence.hidden = false;
+    point();
+  }
+
+  function clear() {
+    input.value = column.value = "";
+    refresh();
+  }
+  input.oninput = column.onchange = refresh;
+  position.oninput = point;
+  byId("reset-codes").onclick = () => { clear(); column.focus(); };
+  window.addEventListener("pagehide", clear);
+  clear();
+  byId("decoder").hidden = false;
+})();
+
+// Both the viewer and the guides supply a public destination. Never use the
+// current location: even a fragment or a local file name can contain private data.
+const publicLinks = ({ copy, share, status, address, copied, fallback, unavailable }) => {
+  let sequence = 0;
+  const refresh = () => {
+    sequence++;
+    status.textContent = "";
+    copy.hidden = false;
+    share.hidden = true;
+    if (window.isSecureContext && typeof navigator.share === "function") {
+      try {
+        share.hidden = !!navigator.canShare && !navigator.canShare({ url: address() });
+      } catch {
+        // Copying and manually selecting the address remain available.
+      }
+    }
+  };
+
+  copy.onclick = async () => {
+    const id = ++sequence;
+    const url = address();
+    try {
+      await navigator.clipboard.writeText(url);
+      if (id === sequence) status.textContent = copied();
+    } catch {
+      if (id === sequence) status.textContent = fallback(url);
+    }
+  };
+  share.onclick = async () => {
+    if (share.hidden || share.disabled) return;
+    const id = ++sequence;
+    const url = address();
+    status.textContent = "";
+    share.disabled = true;
+    try {
+      // The OS may resolve the promise when the menu opens. No delivery claim.
+      await navigator.share({ url });
+    } catch (error) {
+      if (id === sequence && error?.name !== "AbortError") status.textContent = unavailable(url);
+    } finally {
+      share.disabled = false;
+    }
+  };
+  window.addEventListener("pageshow", refresh);
+  refresh();
+  return refresh;
+};
+
+{
+  const fr = document.documentElement.lang === "fr";
+  const link = document.querySelector('link[rel="canonical"]').href;
+  publicLinks({
+    copy: document.getElementById("copy-guide"),
+    share: document.getElementById("share-guide"),
+    status: document.getElementById("guide-status"),
+    address: () => link,
+    copied: () => fr ? "Lien copié sans vos saisies." : "Link copied without your entries.",
+    fallback: (url) => url,
+    unavailable: (url) => (fr ? "Partage indisponible. Copiez ce lien" : "Sharing unavailable. Copy this link") + " · " + url,
+  });
+}
+</script>
+</body>
+</html>
