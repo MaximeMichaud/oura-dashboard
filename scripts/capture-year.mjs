@@ -63,6 +63,14 @@ try {
   await page.screenshot({ path: path("docs/images/sleep-year.png"), clip });
   for (const suffix of ["", "-fr"]) {
     if (suffix) await page.click("#language");
+    await page.locator("#calendar > summary").click();
+    await page.locator("#calendar-grid button").last().waitFor();
+    await page.click("#calendar-poster");
+    const [image] = await Promise.all([page.waitForEvent("download"), page.click("#save-poster")]);
+    assert.equal(image.suggestedFilename(), "oura-sleep-calendar.png");
+    await image.saveAs(path("docs/images/sleep-calendar" + suffix + ".png"));
+    await page.click("#poster-dialog .close");
+    await page.locator("#calendar > summary").click();
     await page.click("#choose-periods");
     assert.equal(await page.inputValue("#b-end"), through);
     assert.ok(await page.isVisible('#ranges-table tr[data-measure="sleep"]'));

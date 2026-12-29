@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* [Count nights on a calendar](docs/sleep-year.md#count-nights-on-a-sleep-calendar) for a duration you choose. Inspect monthly totals and consecutive nights, including ties, or save the calendar as a PNG.
+
 * [Copy a public link](docs/sleep-year.md#work-offline) straight to a tool or guide, even from a saved report. No private file names, dates or measurements are included.
 
 * [Find your sleep history after Oura on the Web](https://maximemichaud.github.io/oura-dashboard/oura-on-the-web/). Check the columns in a Trends CSV, request a fresh ZIP or go straight to the [correlation chart](https://maximemichaud.github.io/oura-dashboard/#correlations).

@@ -228,6 +228,34 @@ dates recorded by only one source, with blanks for missing values. All durations
 are in seconds. Keep this file private. The HTML report, nightly CSV and poster include only A.
 **Clear source B** removes the comparison from the tab.
 
+## Count nights on a sleep calendar
+
+[Open your sleep calendar](https://maximemichaud.github.io/oura-dashboard/#sleep-calendar)
+or expand **Sleep calendar and longest run** in your report. Set **At least** to any duration
+from one minute to 24 hours. Seven hours is just the starting value.
+Changing **Report year** changes the whole report.
+
+Each row shows one month. The count at the right is the number of nights that reached
+your duration out of the nights recorded that month. Pick a month to check the times
+in hours, minutes and seconds. A night of 6:59:59 can round to 7 h 00 on the main chart
+and still fall one second short on the calendar.
+
+* The calendar uses time asleep from your main night, even if the circle shows HRV or
+  you zoomed into a month. When comparing devices, only source A counts.
+* A circle reaches the duration. A dash falls short. An empty square means no reading.
+  Missing dates interrupt a run and stay out of the total. Runs stop at New Year.
+  If several runs tie for longest, expand **Equally long runs** to see all the dates.
+* **Preview calendar PNG** shows the image before you save it. It reveals the year,
+  duration, counts and daily pattern, including gaps. **Share PNG** sends only this
+  image to the destination you choose. To pass along the empty tool instead, choose
+  **Sleep calendar** under **Share the tool** and copy the public link.
+  Your chosen duration stays in the tab and resets when you reopen the report.
+
+In this synthetic example, 218 of 318 nights reached seven hours. The longest run
+lasted 17 nights, from April 25 through May 11.
+
+<img src="images/sleep-calendar.png" width="480" alt="Calendar of synthetic nights in 2026. The run ends when the readings stop on May 12.">
+
 ## Compare two periods
 
 [Pick two periods in your browser](https://maximemichaud.github.io/oura-dashboard/#compare-dates)
@@ -452,11 +480,12 @@ Streamlit subtracts the watch reading from Oura's reading.
 
 Open the [current viewer](https://maximemichaud.github.io/oura-dashboard/) and choose
 **Save offline HTML** before opening any data. Disconnect and open `oura-sleep-viewer.html`
-in your browser. This copy includes the overnight chart, the sleep log and comparisons of sleep stages across devices.
+in your browser. This copy includes the sleep calendar, custom comparisons, overnight chart,
+sleep log and comparisons of sleep stages across devices.
 You can also open [the viewer in a checkout](../streamlit/year/index.html) directly from disk.
 
 The [v0.5.0 download](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.5.0/oura-sleep-viewer.html)
-predates those three features. Both files start empty and work without a web server.
+predates these features. Both files start empty and work without a web server.
 
 **On Android**, open the viewer and saved reports from **Downloads** with **Chrome**.
 If a file preview shows the start page instead of your nights, open that same HTML file

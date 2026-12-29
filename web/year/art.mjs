@@ -194,7 +194,7 @@ export const YearArt = (() => {
     ctx.restore();
   }
 
-  function poster(canvas, data, labels, content, detailed) {
+  function paper(canvas) {
     // Fixed PNG size, independent of device density or browser zoom.
     canvas.width = 1600;
     canvas.height = 2000;
@@ -215,6 +215,73 @@ export const YearArt = (() => {
       if (width > max) ctx.font = font(Math.floor((size * max) / width));
       ctx.fillText(str, 400, y);
     }
+    return { ctx, text };
+  }
+
+  function credit(ctx, text, label) {
+    ctx.fillStyle = "#35505e";
+    ctx.fillRect(54, 916, 692, 1);
+    text(label, 959, 20, "#adbec7");
+  }
+
+  function calendarPoster(canvas, labels, calendar, content) {
+    const { ctx, text } = paper(canvas);
+    const mint = "#91f2d8";
+    const muted = "#a9c3d1";
+    const x = (day) => 126 + (day - 1) * 20.3;
+    text(content.top, 60, 18, "#a8ddda");
+    text(content.title, 140, 72, "#ffffff", true);
+    text(content.result, 196, 33, mint);
+    function mark(cx, cy, met) {
+      if (met == null) {
+        ctx.strokeStyle = "#647988";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(cx - 5.5, cy - 5.5, 11, 11);
+      } else if (met) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, 7, 0, 2 * Math.PI);
+        ctx.fillStyle = mint;
+        ctx.fill();
+      } else {
+        ctx.fillStyle = "#b5a7ff";
+        ctx.fillRect(cx - 6, cy - 2.5, 12, 5);
+      }
+    }
+    ctx.font = "500 20px system-ui, sans-serif";
+    const widths = content.key.map((s) => ctx.measureText(s).width);
+    const gap = 34, space = widths.reduce((a, b) => a + b + 24, gap * 2);
+    let left = (800 - space) / 2;
+    ctx.textAlign = "left";
+    content.key.forEach((label, i) => {
+      mark(left + 7, 250, [true, false, null][i]);
+      ctx.fillStyle = "#dbe5ea";
+      ctx.fillText(label, left + 24, 257);
+      left += widths[i] + 24 + gap;
+    });
+    ctx.textAlign = "center";
+    ctx.font = "500 17px system-ui, sans-serif";
+    for (const day of [1, 5, 10, 15, 20, 25, 31]) {
+      ctx.fillStyle = muted;
+      ctx.fillText(String(day), x(day), 307);
+    }
+    for (const [month, group] of calendar.months.entries()) {
+      const y = 343 + month * 41;
+      if (month % 2 === 0) {
+        ctx.fillStyle = "#afd5f008";
+        ctx.fillRect(38, y - 20, 724, 40);
+      }
+      ctx.font = "600 18px system-ui, sans-serif";
+      ctx.fillStyle = muted;
+      ctx.textAlign = "left";
+      ctx.fillText(labels[month], 51, y + 6);
+      group.days.forEach(({ met }, day) => mark(x(day + 1), y, met));
+    }
+    text(content.run, 873, 26, "#d8e6ea");
+    credit(ctx, text, content.credit);
+  }
+
+  function poster(canvas, data, labels, content, detailed) {
+    const { ctx, text } = paper(canvas);
     text(content.top, 76, 19, "#a8ddda");
     text(content.title, 149, 65, "#ffffff", true);
     ctx.save();
@@ -238,10 +305,8 @@ export const YearArt = (() => {
       text(content.label, 515, 28, "#e0eeee", false, 244);
       text(content.distribution, 869, 21, "#bbced1");
     }
-    ctx.fillStyle = "#35505e";
-    ctx.fillRect(54, 916, 692, 1);
-    text(content.credit, 959, 20, "#adbec7");
+    credit(ctx, text, content.credit);
   }
 
-  return { hero, chart, poster, dayAt, tone };
+  return { hero, chart, poster, calendarPoster, dayAt, tone };
 })();

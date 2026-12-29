@@ -28,6 +28,7 @@ Check an old Trends CSV or request a fresh export, even without an active member
 
 | What would you like to do? | Start here |
 | --- | --- |
+| Count nights with at least 7 hours of sleep | [Set any duration on your calendar](https://maximemichaud.github.io/oura-dashboard/#sleep-calendar) and [find your longest run](docs/sleep-year.md#count-nights-on-a-sleep-calendar). |
 | See what changed on a trip | [Compare two periods](https://maximemichaud.github.io/oura-dashboard/#compare-dates) across all available sleep measures. |
 | Compare nights after a late workout | [Mark the wake-up dates](https://maximemichaud.github.io/oura-dashboard/#mark-nights) and compare them with the rest. |
 | Find the highest heart rate of the night | [Open your Oura ZIP](https://maximemichaud.github.io/oura-dashboard/#overnight) and choose **Highest** to [check the sleep stage at that moment](docs/sleep-year.md#follow-heart-rate-and-sleep-stages-through-one-night). |
@@ -36,7 +37,7 @@ Check an old Trends CSV or request a fresh export, even without an active member
 | Print a sleep log or save a PDF | [Choose up to 31 dates](https://maximemichaud.github.io/oura-dashboard/#sleep-log). [See a two-week log](docs/sleep-year.md#print-a-sleep-log) with gaps left blank. |
 
 [Download the last release, v0.5.0](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.5.0/oura-sleep-viewer.html)
-for a fixed version of the viewer. It predates custom periods, marked nights, the overnight chart,
+for a fixed version of the viewer. It predates the sleep calendar, custom periods, marked nights, the overnight chart,
 PDF logs and sleep stage comparisons between devices.
 
 **Want a self-hosted Oura dashboard?** Use Docker to [open your CSVs or connect for one session](#connect-for-one-session).

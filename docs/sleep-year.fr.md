@@ -241,6 +241,37 @@ plusieurs pages. Le fichier conserve les durées en secondes et laisse les valeu
 vides, y compris lorsqu’une seule source a mesuré une nuit. Gardez ce fichier privé.
 Le bilan HTML, le CSV des nuits et l’affiche utilisent uniquement A. **Effacer la source B** retire la comparaison.
 
+## Compter les nuits sur un calendrier
+
+[Ouvrez le calendrier de sommeil](https://maximemichaud.github.io/oura-dashboard/?lang=fr#sleep-calendar)
+ou dépliez **Calendrier de sommeil et nuits consécutives** dans votre bilan. Sous
+**Au moins**, choisissez une durée entre une minute et 24 heures. Les sept heures
+affichées au départ sont un exemple. Le choix de l’année vaut pour tout le bilan.
+
+Chaque ligne représente un mois. À droite, vous voyez combien de nuits ont atteint
+la durée choisie sur le nombre de nuits mesurées. Choisissez un mois pour consulter
+les durées en heures, minutes et secondes. Une nuit de 6 h 59 min 59 s peut afficher
+7 h 00 sur le cercle après arrondi et manquer d’une seconde sur le calendrier.
+
+* Le calcul repose sur le temps de sommeil de la nuit principale, même si le cercle
+  affiche la VFC ou si vous avez agrandi un mois. Si vous comparez deux appareils,
+  seule la source A compte.
+* Un rond indique une nuit qui atteint la durée choisie. Un trait indique une nuit
+  plus courte. Un carré vide signale une date sans mesure. Elle interrompt la série
+  et reste hors du total. Les séries s’arrêtent au Nouvel An. En cas d’égalité, dépliez
+  **Séries de même longueur** pour vérifier toutes les dates.
+* **Aperçu du calendrier PNG** montre l’image avant l’enregistrement. On y voit l’année,
+  la durée choisie, les nombres de nuits et la répartition par date, y compris les lacunes.
+  **Partager le PNG** transmet uniquement cette image à la destination choisie.
+  Pour recommander le lecteur vide, choisissez plutôt **Calendrier de sommeil** sous
+  **Recommander l’outil** et copiez le lien. La durée choisie reste dans l’onglet
+  et revient à sept heures à la réouverture du bilan.
+
+Dans cet exemple fictif, 218 nuits sur 318 atteignent sept heures. La plus longue
+série dure 17 nuits, du 25 avril au 11 mai inclus.
+
+<img src="images/sleep-calendar-fr.png" width="480" alt="Calendrier fictif de 2026. La série se termine quand les mesures s’arrêtent le 12 mai.">
+
 ## Comparer deux périodes
 
 [Choisissez deux périodes](https://maximemichaud.github.io/oura-dashboard/?lang=fr#compare-dates)
@@ -486,10 +517,11 @@ Streamlit soustrait la durée de la montre à celle d’Oura. Dans le lecteur, l
 Pour travailler hors ligne, ouvrez le [lecteur actuel](https://maximemichaud.github.io/oura-dashboard/?lang=fr)
 et choisissez **Enregistrer l’outil HTML** avant d’ouvrir votre export.
 Déconnectez-vous, ouvrez `oura-sleep-viewer.html` dans un navigateur récent, puis choisissez votre fichier.
-Cette copie inclut le graphique de la nuit, le journal de sommeil et la comparaison des phases entre appareils.
+Cette copie inclut le calendrier, les comparaisons de dates au choix, le graphique de la nuit,
+le journal de sommeil et la comparaison des phases entre appareils.
 
 La [version v0.5.0](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.5.0/oura-sleep-viewer.html)
-précède ces trois fonctions. Les deux fichiers s’ouvrent sans données et sans serveur web.
+précède ces fonctions. Les deux fichiers s’ouvrent sans données et sans serveur web.
 
 **Sur Android**, ouvrez le lecteur et les bilans enregistrés avec **Chrome** depuis
 **Téléchargements**. Si un aperçu affiche l’accueil au lieu de vos nuits, ouvrez le même

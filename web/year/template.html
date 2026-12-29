@@ -76,6 +76,11 @@
      <p class="lead" data-fr="Ouvrez votre ZIP Oura ou sleepmodel.csv. Retrouvez la dernière nuit avec des phases, des relevés de pouls ou de VFC, puis choisissez une autre date.">Open your Oura ZIP or sleepmodel.csv to see the latest night with stages, heart rate or HRV readings. Then pick any other date.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
+    <div id="start-calendar" hidden>
+     <h1><span data-fr="Vos nuits">Count your</span><br><em data-fr="en un an.">nights.</em></h1>
+     <p class="lead" data-fr="Combien de nuits avez-vous dormi au moins 7 h ? Choisissez la durée et repérez la plus longue série sur votre calendrier.">How many nights did you sleep at least 7 hours? Pick your own duration and find your longest run on the calendar.</p>
+     <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
+    </div>
     <div id="start-marks" hidden>
      <h1><span data-fr="Marquez">Mark your</span><br><em data-fr="vos nuits.">nights.</em></h1>
      <p class="lead" data-fr="Dormez-vous autant en voyage ? Marquez vos nuits sur un calendrier pour les comparer aux autres. Aucun nom de lieu à saisir.">Do you sleep as long away from home? Mark nights on a calendar to compare them with the rest. No need to name a place.</p>
@@ -160,6 +165,7 @@
     </h1>
     <p id="coverage"></p>
     <p id="relation-unavailable" class="hint" hidden data-fr="Il faut deux mesures dans la même année pour les comparer. La durée du sommeil reste visible ci-dessous.">To compare two measures, you need both in the same year. You can still see your time asleep below.</p>
+    <button class="learn" id="calendar-jump" hidden data-fr="Voir mon calendrier">Go to my calendar</button>
     <button class="learn" id="relation-jump" hidden data-fr="Aller aux corrélations">Go to correlations</button>
     <p id="trace-unavailable" class="hint" hidden>
      <span data-fr="Ce fichier donne des totaux par nuit, sans série utilisable pour le graphique.">This file has nightly totals but no usable overnight series.</span>
@@ -247,6 +253,50 @@
     </section>
    </div>
   </div>
+  <details id="calendar">
+   <summary data-fr="Calendrier de sommeil et nuits consécutives">Sleep calendar and longest run</summary>
+   <div class="calendar-layout">
+    <div>
+     <div class="calendar-pick">
+      <label><span data-fr="Année du bilan">Report year</span><select id="calendar-year" autocomplete="off"></select></label>
+      <fieldset>
+       <legend data-fr="Au moins">At least</legend>
+       <div>
+        <label><select id="calendar-hours" aria-label="Hours asleep" autocomplete="off"></select> h</label>
+        <label><select id="calendar-minutes" aria-label="Minutes asleep" autocomplete="off"></select> min</label>
+       </div>
+      </fieldset>
+     </div>
+     <div role="status" aria-atomic="true">
+      <h2 id="calendar-count"></h2>
+      <p id="calendar-duration"></p>
+      <p id="calendar-longest"></p>
+     </div>
+     <details id="calendar-ties" hidden>
+      <summary id="calendar-all"></summary>
+      <ol id="calendar-runs"></ol>
+     </details>
+     <p class="hint" id="calendar-coverage"></p>
+     <button class="secondary" id="calendar-poster"><svg aria-hidden="true"><use href="#card"/></svg><span data-fr="Aperçu du calendrier PNG">Preview calendar PNG</span></button>
+     <p class="hint" data-fr="La durée de chaque nuit compte à la seconde près. Une date sans mesure interrompt la série et reste hors du total. Les séries repartent de zéro chaque année.">This counts time asleep to the second. Missing dates break a run and stay out of the total. Runs start over each year.</p>
+    </div>
+    <div>
+     <div id="calendar-legend">
+      <span><i class="cal-met"></i><span id="calendar-key"></span></span>
+      <span><i class="cal-short"></i><span data-fr="Plus courte">Shorter</span></span>
+      <span><i class="cal-missing"></i><span data-fr="Sans mesure">No reading</span></span>
+     </div>
+     <p id="calendar-hint" class="hint" data-fr="Une colonne par jour du mois. Choisissez un mois pour voir les durées exactes.">One column per day of the month. Pick a month to check exact durations.</p>
+     <div class="calendar-numbers" aria-hidden="true"><div id="calendar-axis"></div></div>
+     <div id="calendar-grid" role="group" aria-describedby="calendar-hint" aria-label="Sleep by month"></div>
+     <div id="calendar-inspect" hidden>
+      <h3 id="calendar-title" tabindex="-1"></h3>
+      <ol id="calendar-days"></ol>
+      <button id="calendar-back" class="learn" data-fr="Revenir au calendrier">Back to calendar</button>
+     </div>
+    </div>
+   </div>
+  </details>
   <details id="relations" hidden>
    <summary data-fr="Explorer les corrélations entre deux mesures">Explore correlations between two measures</summary>
    <div class="relation-inputs">
@@ -369,6 +419,7 @@
    <div class="actions">
     <select id="link-to" aria-label="Where to start" aria-describedby="link-help" autocomplete="off">
      <option value="viewer" data-fr="Année de sommeil" selected>Sleep year</option>
+     <option value="calendar" data-fr="Calendrier de sommeil">Sleep calendar</option>
      <option value="dates" data-fr="Deux périodes">Compare periods</option>
      <option value="marks" data-fr="Nuits à marquer">Mark nights</option>
      <option value="measures" data-fr="Deux mesures">Compare measures</option>

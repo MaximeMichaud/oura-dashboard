@@ -27,6 +27,9 @@ const frenchLabels = {
   "Paired readings by date": "Paires de mesures par date",
   Close: "Fermer",
   "Poster preview": "Aperçu de l’affiche",
+  "Hours asleep": "Heures de sommeil",
+  "Minutes asleep": "Minutes de sommeil",
+  "Sleep by month": "Sommeil par mois",
   "Where to start": "Point de départ",
   "Print preview": "Aperçu avant impression",
 };
@@ -64,7 +67,7 @@ function alertUser(message) {
 }
 function showStart(mode) {
   startMode = mode;
-  for (const name of ["year", "sheet", "log", "trace", "ranges", "marks", "correlations"]) el("start-" + name).hidden = name !== mode;
+  for (const name of ["year", "sheet", "log", "trace", "ranges", "marks", "correlations", "calendar"]) el("start-" + name).hidden = name !== mode;
   el("correlation-start").hidden = mode === "correlations";
   el("to-trace").hidden = mode === "trace";
   el("to-sync").hidden = mode !== "year";
@@ -87,6 +90,7 @@ function showStart(mode) {
     trace: t("Overnight heart rate and sleep stages | Oura Dashboard", "Pouls et phases de sommeil | Oura Dashboard"),
     correlations: t("Oura sleep correlations | Oura Dashboard", "Corrélations du sommeil Oura | Oura Dashboard"),
     marks: t("Compare marked nights | Oura Dashboard", "Comparer les nuits marquées | Oura Dashboard"),
+    calendar: t("Sleep calendar | Oura Dashboard", "Calendrier de sommeil | Oura Dashboard"),
     ranges: t("Compare two periods of sleep | Oura Dashboard", "Comparer deux périodes de sommeil | Oura Dashboard"),
     log: t("Printable sleep log | Oura Dashboard", "Journal de sommeil à imprimer | Oura Dashboard"),
   }[mode];
@@ -143,6 +147,7 @@ for (const id of ["privacy", "privacy-note"]) action(id, () => el("privacy-dialo
 const publicSite = "https://maximemichaud.github.io/oura-dashboard/";
 const destinations = new Map([
   ["viewer", ""],
+  ["calendar", "#sleep-calendar"],
   ["dates", "#compare-dates"],
   ["marks", "#mark-nights"],
   ["measures", "#correlations"],
@@ -696,6 +701,8 @@ function render(focusMetric = false, savedRelation = null) {
   renderInsights();
   DailyReadings.render(model, data.year, { el, node, t, put });
   renderTable();
+  calendarView.update(model, data, fmt);
+  el("calendar-jump").hidden = startMode !== "calendar";
   sources.update(model, data.year, fmt);
   relations.update(model, data.year, fmt, savedRelation);
   el("relation-unavailable").hidden = startMode !== "correlations" || !el("relations").hidden;
@@ -770,14 +777,15 @@ function currentView() {
   };
 }
 
-function showRelations() {
-  const panel = el("relations");
+function openPanel(id) {
+  const panel = el(id);
   if (panel.hidden) return;
   panel.open = true;
   panel.querySelector("summary").focus({ preventScroll: true });
   panel.scrollIntoView({ block: "start" });
 }
-action("relation-jump", showRelations);
+action("relation-jump", () => openPanel("relations"));
+action("calendar-jump", () => openPanel("calendar"));
 
 function openReport(payload, saved) {
   const next = OuraYear.collection(payload);
@@ -797,6 +805,7 @@ function openReport(payload, saved) {
   }
   if (!editing) {
     rangeChoices = {};
+    calendarView.reset();
     previewAddress(true);
   }
   model = next;
@@ -829,8 +838,10 @@ function openReport(payload, saved) {
   window.scrollTo(0, 0);
   // Health attaches a second device immediately after opening the primary report.
   // Don't scroll past warnings about unreadable nights, units or hidden clocks.
-  if (!saved && !editing && startMode === "correlations" && !document.querySelector("#results .banner:not([hidden])"))
-    showRelations();
+  if (!saved && !editing && !document.querySelector("#results .banner:not([hidden])")) {
+    if (startMode === "correlations") openPanel("relations");
+    if (startMode === "calendar") openPanel("calendar");
+  }
   if (!saved && !editing && startMode === "log") queueMicrotask(openSleepLog);
   if (!saved && !editing && ["ranges", "marks"].includes(startMode)) queueMicrotask(openRanges);
   if (latestTrace) {
@@ -847,6 +858,7 @@ action("clear", () => {
 });
 function clearReport() {
   previewAddress(true);
+  calendarView.reset();
   manualState(null);
   sources.clear();
   relations.update(null, null, null);
@@ -928,6 +940,7 @@ function choose() {
 action("choose", choose);
 for (const button of all(".pick")) button.onclick = choose;
 const sources = SourceView({ el, put, node, t, download, choose: () => offerHealth(null, true) });
+const calendarView = CalendarView({ el, put, node, t, selectYear });
 const relations = RelationView({ el, put, node, t, download });
 const offerHealth = AppleImport.setup({
   el,
@@ -1144,6 +1157,12 @@ action("save-report", () => {
   }
 });
 
+function posterSource() {
+  if (model.demo) return t("SYNTHETIC TEST DATA", "DONNÉES FICTIVES DE TEST");
+  if (model.apple) return t("APPLE HEALTH · ESTIMATE", "APPLE SANTÉ · ESTIMATION");
+  if (model.manual) return t("ENTERED BY HAND", "SAISIE MANUELLE");
+  return "OURA DASHBOARD";
+}
 function drawPoster() {
   const detailed = el("detailed").checked;
   const comparison = changeStats();
@@ -1169,13 +1188,7 @@ function drawPoster() {
     data,
     fmt.labels,
     {
-      top: model.demo
-        ? t("SYNTHETIC TEST DATA", "DONNÉES FICTIVES DE TEST")
-        : model.apple
-          ? t("APPLE HEALTH · ESTIMATE", "APPLE SANTÉ · ESTIMATION")
-          : model.manual
-            ? t("ENTERED BY HAND", "SAISIE MANUELLE")
-            : "OURA DASHBOARD",
+      top: posterSource(),
       title: detailed ? title + " · " + data.year : title,
       label: fmt.metricLabels[data.key],
       value: groupValue({ median: data.median, count: data.valid.length }),
@@ -1213,7 +1226,10 @@ function canSharePoster() {
 }
 function posterFile() {
   const prefix = model.demo ? "oura-demo-" : "oura-";
-  const name = prefix + (el("detailed").checked ? "sleep-details.png" : "sleep-poster.png");
+  const title = el("detailed").closest("label").hidden
+    ? "sleep-calendar.png"
+    : el("detailed").checked ? "sleep-details.png" : "sleep-poster.png";
+  const name = prefix + title;
   // Encode at the click to keep the user gesture active, even on a busy browser.
   const png = el("print").toDataURL("image/png");
   if (!png.startsWith("data:image/png;base64,")) throw new Error("PNG unavailable");
@@ -1229,14 +1245,31 @@ function zoomPoster(zoom) {
   frame.scrollTop = (frame.scrollHeight - frame.clientHeight) / 2;
 }
 action("zoom-poster", () => zoomPoster(!el("print-frame").classList.contains("zoomed")));
-action("poster", () => {
+function showPoster(calendar) {
   el("detailed").checked = false;
+  el("detailed").closest("label").hidden = calendar;
   el("share-poster").hidden = !canSharePoster();
   put("poster-status", "");
-  drawPoster();
+  if (calendar) {
+    const { calendar: counts, limit } = calendarView.current();
+    YearArt.calendarPoster(el("print"), fmt.labels, counts, {
+      top: posterSource(),
+      title: t("My sleep in ", "Mon sommeil en ") + data.year,
+      result: el("calendar-count").textContent + " · " + el("calendar-key").textContent,
+      key: [t("At least ", "Au moins ") + limit, t("Shorter", "Plus courte"), t("No reading", "Sans mesure")],
+      run: el("calendar-longest").textContent || t("Recorded span", "Période mesurée") + " · " + fmt.span(counts.first, counts.last),
+      credit: "github.com/MaximeMichaud/oura-dashboard",
+    });
+    put("poster-warning", t(
+      "This calendar shows the year and which dates reached your chosen duration or have no reading. Check it before sharing.",
+      "L’image indique l’année, les dates qui atteignent la durée choisie et les jours sans mesure. Vérifiez-la avant de la partager.",
+    ));
+  } else drawPoster();
   el("poster-dialog").showModal();
   zoomPoster(false);
-});
+}
+action("poster", () => showPoster(false));
+action("calendar-poster", () => showPoster(true));
 el("detailed").onchange = () => {
   put("poster-status", "");
   drawPoster();
@@ -1279,6 +1312,7 @@ function showGuide() {
     ["#spreadsheet", "sheet"],
     ["#sleep-log", "log"],
     ["#overnight", "trace"],
+    ["#sleep-calendar", "calendar"],
     ["#compare-dates", "ranges"],
     ["#mark-nights", "marks"],
     ["#correlations", "correlations"],
