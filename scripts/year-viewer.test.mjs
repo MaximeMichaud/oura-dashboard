@@ -297,6 +297,62 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       });
     }
 
+    await t.test("a Health report counts only unusable records from the chosen source", async () => {
+      const tab = await context.newPage();
+      tab.setDefaultTimeout(6000);
+      const row = (name, { value = "AsleepCore", start = "23:00", end = "06:00", zone = false } = {}) =>
+        '<Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="' + name + '" ' +
+        'value="HKCategoryValueSleepAnalysis' + value + '" startDate="2026-12-31 ' + start + ':00 -0500" ' +
+        'endDate="2027-01-01 ' + end + ':00 -0500">' +
+        (zone ? '<MetadataEntry key="HKTimeZone" value="America/Toronto"/>' : "") + '</Record>';
+      const input = { name: "private.xml", mimeType: "application/xml", buffer: Buffer.from([
+        "<HealthData>", row("Private Watch", { value: "Unknown" }), row("Oura", { zone: true }),
+        row("Private Watch"), row("Private Watch", { start: "bad" }), row("Private Watch", { end: "bad" }),
+        row("Other app", { value: "Unknown" }), row(""), "</HealthData>",
+      ].join("")) };
+      try {
+        await tab.setViewportSize({ width: 320, height: 590 });
+        for (const watch of [false, true]) {
+          await tab.goto(viewer.href + "?lang=en#apple-spreadsheet");
+          await tab.waitForSelector("#apple-dialog[open]");
+          await tab.setInputFiles("#apple-file", input);
+          await tab.waitForSelector("#apple-source");
+          if (watch) await tab.selectOption("#apple-source", "1");
+          await tab.selectOption("#apple-second", watch ? "0" : "1");
+          const summary = await tab.innerText("#apple-dates");
+          const letter = watch ? "A" : "B";
+          assert.match(summary, /Rows outside the listed sources · 2/);
+          assert.ok(summary.includes(letter + " · Records or periods skipped · 3"));
+          assert.ok(summary.includes(letter + " · Some records lack a time zone"));
+          assert.doesNotMatch(summary, /Private Watch|Other app/);
+          await tab.click("#apple-show");
+          await tab.waitForSelector("#sheet-dialog[open]");
+          assert.equal(await tab.isVisible("#sheet-alerts"), watch);
+          if (watch) {
+            assert.match(await tab.innerText("#sheet-alerts"), /Rows that could not be used · 3/);
+            assert.match(await tab.innerText("#sheet-alerts"), /lack a time zone/);
+          }
+          await tab.keyboard.press("Escape");
+          await tab.waitForSelector("#sheet-dialog", { state: "hidden" });
+          assert.equal(await tab.isVisible("#skipped"), watch);
+          assert.ok((await tab.textContent("#source-quality")).includes(letter + " · Records or periods skipped · 3"));
+          assert.equal(await tab.textContent("#apple-dates"), "");
+          await tab.click("#export");
+          const saved = await getDownload(tab, "#save-report", root);
+          const json = Buffer.from(saved.bytes.toString().match(privateTemplate)[1], "base64").toString();
+          assert.doesNotMatch(json, /Other app|Private Watch|listed sources|private\.xml/);
+          assert.equal(JSON.parse(json).skipped, watch ? 3 : 0);
+          await tab.goto(pathToFileURL(saved.path).href);
+          await tab.waitForSelector("#apple-report");
+          assert.equal(await tab.isVisible("#skipped"), watch);
+          assert.equal(await tab.textContent("#source-quality"), "");
+          await tab.click("#clear");
+        }
+      } finally {
+        await tab.close();
+      }
+    });
+
     await t.test("the Apple spreadsheet link starts with Health and exports only the chosen source", async () => {
       const tab = await context.newPage();
       tab.setDefaultTimeout(6000);

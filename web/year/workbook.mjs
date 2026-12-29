@@ -304,6 +304,8 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
     el("sheet-primary").hidden = !twoSources;
     const warnings = ["skipped", "unused-cells", "check-minutes", "hidden-clocks", "assumed-clocks", "partial-import", "daily-zip"]
       .map(el).filter((item) => !item.hidden).map((item) => item.textContent);
+    const quality = model.apple && healthQuality(model.apple, t);
+    if (quality) warnings.push(quality);
     const incomplete = DailyReadings.incompleteFiles(model);
     if (incomplete.length) warnings.push(
       t("Missing or incomplete files", "Fichiers absents ou incomplets") + " · " + incomplete.join(", "),

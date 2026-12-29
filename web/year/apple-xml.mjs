@@ -281,15 +281,22 @@ export const AppleSleepXml = (() => {
       const name = value("sourceName");
       const start = instant(value("startDate"));
       const end = instant(value("endDate"));
-      if (!type || !name?.trim() || !start) {
+      if (!name?.trim()) {
         skipped += 1;
         return null;
       }
       let bucket = bySource.get(name);
       if (!bucket) {
         if (bySource.size === MAX_SOURCES || name.length > MAX_NAME) fail("LIMIT");
-        bucket = { samples: [], rejected: [] };
+        bucket = { samples: [], rejected: [], unplaced: 0 };
         bySource.set(copy(name), bucket);
+      }
+      // A damaged start still belongs to its source, but cannot mark a
+      // boundary of a rewritten night. Never attach it to a different device.
+      if (!type || !start) {
+        bucket.unplaced++;
+        skipped++;
+        return null;
       }
       samples += 1;
       if (samples > MAX_SAMPLES) fail("LIMIT");
@@ -385,14 +392,17 @@ export const AppleSleepXml = (() => {
         if (!started || path.length > 0 || text !== "") fail("FORMAT");
         const sources = new Map();
         const rejected = new Map();
+        const skippedBySource = new Map();
         for (const [name, bucket] of bySource) {
+          const count = bucket.unplaced + bucket.rejected.length;
+          if (count) skippedBySource.set(name, count);
           if (bucket.samples.length) sources.set(name, bucket.samples);
           if (bucket.rejected.length) rejected.set(name, bucket.rejected);
         }
         bySource = null;
         zones.clear();
         stopped = new Error("This reader has already finished.");
-        return { sources, skipped, rejected };
+        return { sources, skipped, rejected, skippedBySource };
       }),
     };
   }

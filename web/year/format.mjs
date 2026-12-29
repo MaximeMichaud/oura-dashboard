@@ -101,6 +101,9 @@ export const healthFlags = (meta, t) => {
   return labels;
 };
 
+export const healthSkipped = (count, t) =>
+  count ? t("Records or periods skipped", "Relevés ou périodes écartés") + " · " + count : "";
+
 export const healthQuality = (meta, t) => {
   if (meta.fromCsv)
     return t(

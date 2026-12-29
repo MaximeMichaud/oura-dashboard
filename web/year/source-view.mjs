@@ -156,7 +156,8 @@ export const SourceView = ({ el, put, node, t, download, choose, requested }) =>
     const healthB = second.device !== "csv" && second.device !== "garmin";
     const notes = [current.apple, healthB ? second : null].map((meta, i) => {
       if (!meta) return "";
-      const note = healthQuality(meta, t);
+      const note = [healthSkipped(i ? second.skipped : current.skipped, t), healthQuality(meta, t)]
+        .filter(Boolean).join(". ");
       return note ? (i ? "B · " : "A · ") + note : "";
     });
     if (metric.hidden && healthB && !current.manual) {
@@ -363,6 +364,7 @@ export const SourceView = ({ el, put, node, t, download, choose, requested }) =>
     second = {
       garmin: device === "garmin" ? { repeated, skipped, excluded } : null,
       zoned, revisions, overlaps, overlong, overlapDays, revisedDays, uncertainDays, extraDays, device, nights,
+      skipped: device === "garmin" ? 0 : skipped,
     };
     update(current, year, fmt);
     show();

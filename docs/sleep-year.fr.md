@@ -283,7 +283,11 @@ dans le navigateur.
 
 Pour créer un tableau, ouvrez [Apple Santé vers Excel ou CSV](https://maximemichaud.github.io/oura-dashboard/?lang=fr#apple-spreadsheet).
 Sélectionnez le ZIP ou le XML de Santé. Après **Voir mes nuits**, choisissez les dates et les colonnes.
-Le tableau contient seulement les nuits de la première source (A).
+Le tableau contient seulement les nuits de la première source (A). Avant de le télécharger,
+vérifiez le nombre de relevés écartés et l’éventuel avis sur le fuseau horaire. La comparaison
+affiche les avertissements de A et de B séparément. Seul le sélecteur indique le nombre de
+lignes sans source identifiable ou disponible. Si un ancien bilan inclut les rejets d’autres
+sources, rouvrez l’export Santé d’origine pour vérifier le nombre propre à votre appareil.
 Si vous avez les trois phases pour une nuit, [vérifiez le total](https://maximemichaud.github.io/oura-dashboard/fr/sommeil-apple-sante-csv/)
 et son affichage dans les deux formats. Laissez de côté le temps d’éveil.
 

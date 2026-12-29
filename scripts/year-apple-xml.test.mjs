@@ -51,6 +51,19 @@ const night = {
 const record = (values = {}, end) => tag({ ...night, ...values }, end);
 const wrap = (...items) => [HEAD, ...items, TAIL].join("\n ");
 
+test("discard counts distinguish the source even when an invalid start cannot locate a rewrite", () => {
+  const data = read(wrap(
+    record({ sourceName: "Watch", startDate: "?" }),
+    record({ sourceName: "Watch", endDate: "?" }),
+    record({ sourceName: "" }), record({ value: "?" }),
+    record({ sourceName: "Watch" }), record(),
+  ));
+  assert.equal(data.skipped, 4);
+  assert.deepEqual(data.skippedBySource, new Map([["Watch", 2], ["Oura", 1]]));
+  assert.equal(data.rejected.get("Watch").length, 1);
+  assert.equal(data.sources.get("Oura").length, 1);
+});
+
 const at = (iso) => Date.parse(iso) / 1000;
 const start = at("2031-02-04T04:10:00Z");
 const created = at("2031-02-04T12:30:00Z");
@@ -137,7 +150,7 @@ test("an export without sleep gives an empty map", () => {
     wrap(tag({ type: "HKQuantityTypeIdentifierStepCount", sourceName: SLEEP, value: "10" })),
     wrap(`<Record device=' type="${SLEEP}"' type="other"/>`),
   ]) {
-    assert.deepEqual(read(text), { sources: new Map(), skipped: 0, rejected: new Map() });
+    assert.deepEqual(read(text), { sources: new Map(), skipped: 0, rejected: new Map(), skippedBySource: new Map() });
   }
 });
 

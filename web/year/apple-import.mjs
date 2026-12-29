@@ -49,7 +49,7 @@ export const AppleImport = (() => {
     let active = null;
     let pending = null;
     let options = [];
-    let skipped = 0;
+    let unassigned = 0;
     let comparing = false;
 
     function screen(name, msg = "") {
@@ -76,7 +76,7 @@ export const AppleImport = (() => {
       dates.hidden = true;
       comparing = false;
       options = [];
-      skipped = 0;
+      unassigned = 0;
     }
     function offer(file, asComparison = false) {
       if (dialog.open) return;
@@ -104,10 +104,14 @@ export const AppleImport = (() => {
       if (/\bApple\s*Watch\b/i.test(name)) return "watch";
       return "unknown";
     }
-    function describeSource(letter, { nights }) {
+    function describeSource(letter, { nights, skipped, zoned }) {
       if (!nights.length) return letter + " · " + t("No usable nights", "Aucune nuit utilisable");
       const fmt = format();
-      return letter + " · " + fmt.nights(nights.length) + " · " + fmt.span(nights[0].day, nights.at(-1).day, true);
+      return [
+        fmt.nights(nights.length) + " · " + fmt.span(nights[0].day, nights.at(-1).day, true),
+        healthSkipped(skipped, t),
+        !zoned && t("Some records lack a time zone.", "Certains relevés sont sans fuseau."),
+      ].filter(Boolean).map(line => letter + " · " + line).join("\n");
     }
     function previewDates() {
       if (source.value === "") return "";
@@ -122,6 +126,9 @@ export const AppleImport = (() => {
           ? t("Shared wake dates", "Dates de réveil communes") + " · " + shared
           : t("No shared wake dates. Check your sources.", "Aucune date de réveil commune. Vérifiez les sources."));
       }
+      if (unassigned)
+        lines.push(t("Rows outside the listed sources", "Lignes sans source proposée") + " · " + unassigned +
+          t(". Excluded from reports.", ". Ces lignes restent hors du bilan."));
       return lines.join("\n");
     }
     function checkPair() {
@@ -147,7 +154,7 @@ export const AppleImport = (() => {
       checkPair();
     }
     function collect(index) {
-      const { name, samples, rejected, report } = options[index];
+      const { name, samples, rejected, skipped, report } = options[index];
       if (report) return report;
       const { rows, revisions } = AppleWrites.select(name, samples, rejected);
       const result = AppleNights.collect(rows, { withFlags: true, withStages: true });
@@ -209,13 +216,16 @@ export const AppleImport = (() => {
         );
         if (!dialog.open || controller.signal.aborted) return;
         const records = parser.finish();
-        skipped = records.skipped;
         options = [...records.sources]
           .filter(([, rows]) => rows.some((r) => r.stage !== "awake"))
           .sort(([a], [b]) => Number(AppleWrites.isRing(b)) - Number(AppleWrites.isRing(a)) || a.localeCompare(b))
-          .map(([name, samples]) => ({ name, samples, rejected: records.rejected.get(name) }));
+          .map(([name, samples]) => ({
+            name, samples, rejected: records.rejected.get(name), skipped: records.skippedBySource.get(name) ?? 0,
+          }));
+        // Only the chooser may mention rows with no name or no usable source.
+        unassigned = records.skipped - options.reduce((n, option) => n + option.skipped, 0);
         if (!options.length) {
-          screen("info", errorText(skipped ? "UNUSABLE" : "EMPTY", t));
+          screen("info", errorText(records.skipped ? "UNUSABLE" : "EMPTY", t));
           return;
         }
         source.replaceChildren(...options.map(({ name }, index) => new Option(name, String(index))));

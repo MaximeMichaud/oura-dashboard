@@ -267,7 +267,11 @@ you can use those records while you wait. This is an alternative for the browser
 
 For a spreadsheet, open [Apple Health to Excel or CSV](https://maximemichaud.github.io/oura-dashboard/#apple-spreadsheet).
 Choose the Health ZIP or XML. After **See my nights**, choose dates and columns.
-Only the first source (A) goes into the spreadsheet.
+Only the first source (A) goes into the spreadsheet. Check its skipped records and
+time zone warning before downloading. The comparison shows separate warnings for A and B.
+Rows without an identifiable or selectable source appear only as a count in the source picker.
+If a report saved by an older viewer includes other sources in its skipped count, reopen the
+original Health export to check the count for your device.
 Have all three sleep stages for one night? [Check their total](https://maximemichaud.github.io/oura-dashboard/apple-health-sleep-csv/)
 and see how it looks in both file formats. Leave awake time out.
 
