@@ -788,10 +788,14 @@ test("the daily limits apply to the size before reading and to the number of row
   await refusesDaily(new Blob(["day;steps\n", row.repeat(40001)]), "steps", /more than 40,000 rows/);
 });
 
-test("a downloaded page reads a chosen file offline", async (t) => {
-  let chromium;
+for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " reads a chosen file from a downloaded page offline", t => checkDownload(t, engine));
+}
+
+async function checkDownload(t, engine) {
+  let pw;
   try {
-    ({ chromium } = await import("playwright"));
+    pw = await import("playwright");
   } catch (error) {
     if (process.env.CI || error.code !== "ERR_MODULE_NOT_FOUND") throw error;
     t.skip("Playwright is not installed");
@@ -804,9 +808,9 @@ test("a downloaded page reads a chosen file offline", async (t) => {
   const page = path.join(folder, "year.html");
   await writeFile(page, `<!doctype html><meta charset="utf-8"><input type="file"><script>${code}</script>`);
 
-  const browser = await chromium.launch({
+  const browser = await pw[engine].launch({
     headless: true,
-    executablePath: existsSync(chrome) ? chrome : undefined,
+    executablePath: engine === "chromium" && existsSync(chrome) ? chrome : undefined,
   });
   t.after(() => browser.close());
   const context = await browser.newContext({ offline: true, timezoneId: "America/Toronto" });
@@ -815,7 +819,12 @@ test("a downloaded page reads a chosen file offline", async (t) => {
   const errors = [];
   tab.on("request", (request) => requests.push(request.url()));
   tab.on("pageerror", (error) => errors.push(error.message));
-  await tab.goto(pathToFileURL(page).href);
+  const url = pathToFileURL(page).href;
+  await tab.goto(url);
+  assert.equal(tab.url(), url);
+  // Firefox can open a local file without a Playwright request event.
+  const initial = requests.slice();
+  if (engine !== "firefox" || initial.length) assert.deepEqual(initial, [url]);
   const choose = async (text) => {
     await tab.setInputFiles("input", { name: "private.csv", mimeType: "text/csv", buffer: Buffer.from(text) });
     return tab.evaluate(async () => {
@@ -837,6 +846,6 @@ test("a downloaded page reads a chosen file offline", async (t) => {
   });
   assert.match(await choose("private;text\n1;2\n"), /^This is not a supported sleep CSV\./);
   assert.deepEqual(errors, []);
-  assert.deepEqual(requests, [pathToFileURL(page).href]);
+  assert.deepEqual(requests, initial);
   assert.equal(await tab.evaluate(() => localStorage.length + document.cookie.length), 0);
-});
+}

@@ -303,8 +303,29 @@ jobs:
           docker compose --profile ingestion run --rm --no-deps ingestion \
             python -m oura_ingest.cli --list-endpoints | grep -Fx daily_cardiovascular_age
 
-  integration:
-    name: Integration
+  viewer:
+    name: Offline viewer (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Test offline sleep reports
+        env:
+          YEAR_VIEWER_BROWSERS: ${{ matrix.browser }}
+          YEAR_ARCHIVE_BROWSERS: ${{ matrix.browser }}
+        run: |
+          npm ci --prefix scripts
+          ./scripts/node_modules/.bin/playwright install --with-deps "$YEAR_VIEWER_BROWSERS"
+          sudo apt-get install -y --no-install-recommends zip 7zip libarchive-tools poppler-utils
+          for tool in zip 7z bsdtar pdftotext; do command -v "$tool"; done
+          node --test --test-concurrency=1 scripts/year-*.test.mjs
+
+  dashboards:
+    name: Dashboard integration
     needs: [build]
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -441,16 +462,14 @@ jobs:
           assert round(mean(float(day["steps"]) for day in daily)) == steps["second"]
           PY
 
-      - name: Test offline sleep reports in Chromium, Firefox and WebKit
+      - name: Check CLI exports against PostgreSQL in all three browsers
         env:
           YEAR_VIEWER_BROWSERS: chromium,firefox,webkit
-          YEAR_ARCHIVE_BROWSERS: chromium,firefox,webkit
         run: |
           npm ci --prefix scripts
           ./scripts/node_modules/.bin/playwright install --with-deps chromium firefox webkit
           sudo apt-get install -y --no-install-recommends zip 7zip libarchive-tools poppler-utils
           for tool in zip 7z bsdtar pdftotext; do command -v "$tool"; done
-          node --test scripts/year-*.test.mjs
           node scripts/validate-year-exports.mjs "$RUNNER_TEMP/main-sleeps.json" "$RUNNER_TEMP/oura-sleep-year.html"
 
       - name: Check first launch and every Streamlit page with isolated test data
@@ -517,3 +536,20 @@ jobs:
         run: |
           docker rm -f oura-streamlit-demo oura-first-launch 2>/dev/null || true
           docker compose down -v
+
+  # Keep the required check red if any browser fails or the stack never starts.
+  integration:
+    name: Integration
+    needs: [viewer, dashboards]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require the viewer matrix and dashboard checks
+        env:
+          VIEWER_RESULT: ${{ needs.viewer.result }}
+          DASHBOARD_RESULT: ${{ needs.dashboards.result }}
+        run: |
+          echo "Viewer $VIEWER_RESULT, dashboards $DASHBOARD_RESULT"
+          test "$VIEWER_RESULT" = success
+          test "$DASHBOARD_RESULT" = success
