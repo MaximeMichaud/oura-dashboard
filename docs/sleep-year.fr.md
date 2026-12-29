@@ -2,6 +2,9 @@
 
 [Ouvrir le bilan](https://maximemichaud.github.io/oura-dashboard/?lang=fr) · [Synchroniser ma bague](#synchroniser-ma-bague) · [English](sleep-year.md)
 
+**En attendant votre ZIP**, [saisissez vos nuits](https://maximemichaud.github.io/oura-dashboard/?lang=fr#enter-nights)
+si votre application indique les durées. Cinq nuits par semaine suffisent pour comparer les deux semaines.
+
 **Avez-vous dormi plus longtemps qu’aux mêmes dates l’an dernier ?** Ouvrez votre export Oura
 et choisissez deux années. Le lecteur conserve par défaut les dates mesurées les deux années.
 Le graphique fonctionne dès la première nuit enregistrée.
@@ -789,7 +792,8 @@ Les bilans ne contiennent pas ces séries détaillées.
   qui reçoit votre adresse IP lors de la visite. Votre navigateur traite le fichier sur votre appareil.
   Par défaut, il extrait seulement le CSV des nuits du ZIP Oura. L’option des scores et des pas
   ajoute [trois fichiers quotidiens](#ajouter-les-scores-et-les-pas).
-* Sous **Recommander l’outil**, en bas de la page, choisissez par exemple **Deux périodes**,
+* Sous **Recommander l’outil**, le lien reprend le raccourci public par lequel vous êtes arrivé.
+  Vous pouvez aussi choisir une autre destination, par exemple **Deux périodes**,
   puis **Copier le lien public** pour transmettre [le comparateur vide](https://maximemichaud.github.io/oura-dashboard/#compare-dates).
   Sur les appareils compatibles, **Partager le lien** ouvre le menu de partage avec la seule adresse publique.
   Vous choisissez le destinataire. Vérifiez d’abord l’adresse sous les boutons. Elle ne contient ni chemin de fichier,

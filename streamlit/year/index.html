@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-t8G1FRrUBqR2AngR5r7wVJZcnpBdx0Lqsn3i+4Js0ew='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-iCMkXWq3+ftt4xiMHUiN8gc8nGUIhN4P3+Ncy4UTS1U='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -1113,6 +1113,7 @@ input[type="checkbox"] {
   font-size: 0.9rem;
   color: var(--muted);
 }
+.report-head .learn,
 #other-year {
   color: var(--mint);
   text-decoration: underline;
@@ -4390,7 +4391,7 @@ SOFTWARE.
     </h1>
     <p id="coverage"></p>
     <p id="relation-unavailable" class="hint" hidden data-fr="Il faut deux mesures sur une même nuit pour les comparer. La durée du sommeil reste visible ci-dessous.">To compare two measures, you need both on the same night. You can still see your time asleep below.</p>
-    <button class="learn" id="totals-jump" hidden data-fr="Voir les totaux par mois">See monthly totals</button>
+    <button class="learn" id="totals-jump" data-fr="Voir les totaux par mois">See monthly totals</button>
     <button class="learn" id="calendar-jump" hidden data-fr="Voir mon calendrier">Go to my calendar</button>
     <button class="learn" id="trend-jump" hidden data-fr="Voir les tendances">Go to trends</button>
     <button class="learn" id="relation-jump" hidden data-fr="Aller aux corrélations">Go to correlations</button>
@@ -13435,8 +13436,8 @@ const refreshLinks = publicLinks({
   fallback: (url) => t("Copy this address", "Copiez cette adresse") + " · " + url,
   unavailable: (url) => t("Sharing unavailable. Copy this link", "Partage indisponible. Copiez ce lien") + " · " + url,
 });
-function previewAddress(reset = false) {
-  if (reset) el("link-to").value = "viewer";
+function previewAddress(key) {
+  if (key) el("link-to").value = key;
   refreshLinks();
   put("public-address", publicTarget());
 }
@@ -14013,7 +14014,6 @@ function render(focusMetric = false, savedRelation = null) {
   DailyReadings.render(model, data.year, { el, node, t, put });
   renderTable();
   SleepTotals.render(model, year, fmt, { el, put, node, selectYear, download });
-  el("totals-jump").hidden = startMode !== "totals";
   calendarView.update(model, data, fmt);
   el("calendar-jump").hidden = startMode !== "calendar";
   sources.update(model, data.year, fmt);
@@ -14132,7 +14132,7 @@ function openReport(payload, origin = "import") {
   if (!editing) {
     rangeChoices = {};
     calendarView.reset();
-    previewAddress(true);
+    previewAddress();
   }
   model = next;
   traces = payload.traces instanceof Map ? payload.traces : null;
@@ -14190,7 +14190,7 @@ action("clear", () => {
   else clearReport();
 });
 function clearReport() {
-  previewAddress(true);
+  previewAddress("viewer");
   calendarView.reset();
   manualState(null);
   sources.clear();
@@ -14756,6 +14756,9 @@ action("check-help", () => {
 });
 function showGuide() {
   if (model || busy || document.querySelector("dialog[open]")) return;
+  // Only an exact match can preselect a tool. Build the link from its public key.
+  const entry = Array.from(destinations).find(([, route]) => route === location.hash);
+  previewAddress(entry?.[0] ?? "viewer");
   if (location.hash === "#daily-csv") return dailySheet.show();
   if (location.hash === "#check-export") return zipCheck.show();
   const mode = startRoutes.get(location.hash) ?? "year";

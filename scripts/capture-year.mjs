@@ -189,7 +189,8 @@ try {
     });
   }
 
-  await page.setViewportSize({ width: 1080, height: 1080 });
+  // Include the stage export controls and the privacy note below all 14 nights.
+  await page.setViewportSize({ width: 1080, height: 1280 });
   for (const suffix of ["", "-fr"]) {
     const lang = suffix ? "fr" : "en";
     await page.goto(new URL("../streamlit/year/index.html?lang=" + lang + "#overnight", import.meta.url).href);

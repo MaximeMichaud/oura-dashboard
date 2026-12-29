@@ -1090,6 +1090,7 @@ input[type="checkbox"] {
   font-size: 0.9rem;
   color: var(--muted);
 }
+.report-head .learn,
 #other-year {
   color: var(--mint);
   text-decoration: underline;

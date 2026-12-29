@@ -253,9 +253,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     const field = page.locator("#link-to");
     const copy = page.locator("#copy-public");
     const status = page.locator("#copy-status");
-    assert.equal(await field.inputValue(), "viewer");
+    assert.equal(await field.inputValue(), "night");
     await copy.click();
-    assert.deepEqual(await page.evaluate(() => window.copied), [site]);
+    assert.deepEqual(await page.evaluate(() => window.copied), [site + "#overnight"]);
 
     await page.setInputFiles("#picker", {
       name: "private-health-file.csv",
@@ -264,12 +264,16 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     });
     await page.locator("#results").waitFor();
     assert.equal(await status.textContent(), "");
+    assert.equal(await field.inputValue(), "night");
+    assert.equal(await page.isVisible("#totals-jump"), true);
+    await page.click("#totals-jump");
+    assert.equal(await page.locator("#totals").evaluate((panel) => panel.open), true);
     const links = {
       viewer: "", reopen: "#reopen", totals: "#sleep-totals", calendar: "#sleep-calendar", dates: "#compare-dates", marks: "#mark-nights", trends: "#sleep-trends", measures: "#correlations",
       night: "#overnight", stages: "#sleep-stages", sheet: "#spreadsheet", days: "#daily-csv", coverage: "#check-export", log: "#sleep-log", enter: "#enter-nights",
       export: "#oura-export", apple: "#apple-health", watch: paths[2], seconds: paths[0], desktop: paths[4], membership: paths[6], annual: paths[8], timeline: paths[10],
     };
-    const expected = [site];
+    const expected = [site + "#overnight"];
     assert.equal(await field.locator("option").count(), Object.keys(links).length);
     for (const [key, suffix] of Object.entries(links)) {
       await field.selectOption(key);
@@ -340,6 +344,16 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await field.inputValue(), "viewer");
     assert.equal(await page.textContent("#public-address"), site);
     assert.equal(await status.textContent(), "");
+    // Only exact public destinations can set a default. Keep private fragments out.
+    for (const [suffix, key] of [
+      ["#sleep-totals", "totals"], ["#sleep-trends", "trends"], ["#compare-dates", "dates"],
+      ["#sleep-calendar", "calendar"], ["#sleep-stages", "stages"], ["#private", "viewer"],
+      ["#sleep-totals?2026-12-25", "viewer"], ["#overnight/secret", "viewer"],
+    ]) {
+      await page.goto(new URL("index.html?lang=fr&name=private" + suffix, dir).href);
+      await page.waitForFunction((value) => document.getElementById("link-to").value === value, key);
+      assert.equal(await page.textContent("#public-address"), site + links[key]);
+    }
     assert.deepEqual(errors, []);
   });
 }

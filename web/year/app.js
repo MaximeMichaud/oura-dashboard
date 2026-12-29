@@ -209,8 +209,8 @@ const refreshLinks = publicLinks({
   fallback: (url) => t("Copy this address", "Copiez cette adresse") + " · " + url,
   unavailable: (url) => t("Sharing unavailable. Copy this link", "Partage indisponible. Copiez ce lien") + " · " + url,
 });
-function previewAddress(reset = false) {
-  if (reset) el("link-to").value = "viewer";
+function previewAddress(key) {
+  if (key) el("link-to").value = key;
   refreshLinks();
   put("public-address", publicTarget());
 }
@@ -787,7 +787,6 @@ function render(focusMetric = false, savedRelation = null) {
   DailyReadings.render(model, data.year, { el, node, t, put });
   renderTable();
   SleepTotals.render(model, year, fmt, { el, put, node, selectYear, download });
-  el("totals-jump").hidden = startMode !== "totals";
   calendarView.update(model, data, fmt);
   el("calendar-jump").hidden = startMode !== "calendar";
   sources.update(model, data.year, fmt);
@@ -906,7 +905,7 @@ function openReport(payload, origin = "import") {
   if (!editing) {
     rangeChoices = {};
     calendarView.reset();
-    previewAddress(true);
+    previewAddress();
   }
   model = next;
   traces = payload.traces instanceof Map ? payload.traces : null;
@@ -964,7 +963,7 @@ action("clear", () => {
   else clearReport();
 });
 function clearReport() {
-  previewAddress(true);
+  previewAddress("viewer");
   calendarView.reset();
   manualState(null);
   sources.clear();
@@ -1530,6 +1529,9 @@ action("check-help", () => {
 });
 function showGuide() {
   if (model || busy || document.querySelector("dialog[open]")) return;
+  // Only an exact match can preselect a tool. Build the link from its public key.
+  const entry = Array.from(destinations).find(([, route]) => route === location.hash);
+  previewAddress(entry?.[0] ?? "viewer");
   if (location.hash === "#daily-csv") return dailySheet.show();
   if (location.hash === "#check-export") return zipCheck.show();
   const mode = startRoutes.get(location.hash) ?? "year";

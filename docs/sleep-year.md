@@ -2,6 +2,9 @@
 
 [Open the viewer](https://maximemichaud.github.io/oura-dashboard/) · [Français](sleep-year.fr.md) · [Full dashboard](../README.md#quick-start)
 
+**Waiting for your ZIP?** [Enter your nights](https://maximemichaud.github.io/oura-dashboard/#enter-nights)
+if your app shows sleep duration. Five nights in each week let you compare two weeks.
+
 **Did you sleep longer than on the same dates last year?** Open an Oura export, select a year
 and choose **Time asleep**. Look at the count under each median. Only dates measured in both
 years count by default. You can start with a single night.
@@ -728,8 +731,8 @@ These detailed series aren’t saved in reports.
   receives your IP address when you visit the public site. External links open only when you follow them.
 * **Opening your file** processes it in the tab. There is no upload, analytics or browser storage.
   Select **Clear** to remove the readings from the view and open a different file.
-* **Share the tool** lets you choose a starting point at the foot of the page. For example,
-  select **Compare periods** and choose **Copy public link** to pass on the
+* **Share the tool** starts with the public shortcut you followed. You can choose
+  a different destination. For example, select **Compare periods** and **Copy public link** to pass on the
   [empty comparison tool](https://maximemichaud.github.io/oura-dashboard/#compare-dates).
   On supported devices, **Share link** opens your device’s share menu with just the URL.
   You choose the recipient. Check the address below the buttons first. It contains no file path, dates, selections or
