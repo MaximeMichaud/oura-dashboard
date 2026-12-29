@@ -701,6 +701,18 @@ body:has(#browser-help) :is(header nav, #welcome) {
   max-width: 36rem;
   margin: 1.5rem auto;
 }
+#browser-help a,
+#reopen-start {
+  color: var(--mint);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#reopen-start {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.94rem;
+}
 #browser-help :is(h1, h2) {
   font-size: 1.3rem;
   margin: 1.25rem 0 0.5rem;

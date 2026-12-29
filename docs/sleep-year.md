@@ -546,8 +546,15 @@ The [v0.5.0 download](https://github.com/MaximeMichaud/oura-dashboard/releases/d
 predates these features. Both files start empty and work without a web server.
 
 **On Android**, open the viewer and saved reports from **Downloads** with **Chrome**.
-If a file preview shows the start page instead of your nights, open that same HTML file
-in a browser with JavaScript enabled. You can stay offline.
+If the buttons don’t work in a file preview, [reopen your report](https://maximemichaud.github.io/oura-dashboard/#reopen)
+in a browser. Choose **Open my HTML report**, then select the private file from your downloads.
+You can also use **Reopen a saved HTML report** in the current offline viewer.
+
+This works with reports from the v0.5.0 viewer, the current viewer and Streamlit (up to 32 MiB).
+Only the embedded night data and your saved view are read. The old page’s scripts never run.
+For example, open a v0.5.0 report to make a sleep calendar without finding your ZIP again.
+For overnight heart rate, HRV or stage charts, reopen the original Oura export.
+These detailed series aren’t saved in reports.
 
 * **Opening the page** loads a single HTML file. [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)
   receives your IP address when you visit the public site. External links open only when you follow them.

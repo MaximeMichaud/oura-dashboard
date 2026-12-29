@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-R/V2zSvxGuxXtdYKfBqFl9rY76hsHIaltX/c7G0ktiY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-1NEdq8HIFLeewfBC3hd+JDQzhWnmh95haol6J2atjAU='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -723,6 +723,18 @@ body:has(#browser-help) :is(header nav, #welcome) {
 #browser-help {
   max-width: 36rem;
   margin: 1.5rem auto;
+}
+#browser-help a,
+#reopen-start {
+  color: var(--mint);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#reopen-start {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.94rem;
 }
 #browser-help :is(h1, h2) {
   font-size: 1.3rem;
@@ -3556,11 +3568,11 @@ SOFTWARE.
 <main class="wrap">
  <noscript>
   <section id="browser-help">
-   <h1>Open this file in a browser</h1>
-   <p>This preview can’t run the JavaScript that shows your nights. On Android, go to <strong>Downloads</strong> and open this HTML file with <strong>Chrome</strong>. You can stay offline.</p>
+   <h1>Open in a browser</h1>
+   <p>On Android, open the HTML file from <strong>Downloads</strong> in <strong>Chrome</strong>. If you only see a preview, <a href="https://maximemichaud.github.io/oura-dashboard/#reopen" rel="noreferrer">open the viewer</a> and select your saved report. Your nights stay on this device.</p>
    <div lang="fr">
-    <h2>Ouvrez ce fichier dans un navigateur</h2>
-    <p>Cet aperçu ne peut pas exécuter le JavaScript qui affiche vos nuits. Sur Android, allez dans <strong>Téléchargements</strong> et ouvrez ce fichier HTML avec <strong>Chrome</strong>. Vous pouvez rester hors ligne.</p>
+    <h2>Ouvrir dans un navigateur</h2>
+    <p>Sur Android, ouvrez le fichier HTML depuis <strong>Téléchargements</strong> avec <strong>Chrome</strong>. Si vous ne voyez qu’un aperçu, <a href="https://maximemichaud.github.io/oura-dashboard/?lang=fr#reopen" rel="noreferrer">ouvrez le lecteur</a> et choisissez votre bilan. Vos nuits restent sur cet appareil.</p>
    </div>
   </section>
  </noscript>
@@ -3576,6 +3588,11 @@ SOFTWARE.
     <div id="start-year">
      <h1><span data-fr="Votre année">Your year</span><br><em data-fr="de sommeil.">in sleep.</em></h1>
      <p class="lead" data-fr="Visualisez chaque nuit mesurée par votre bague. Comparez sommeil, coucher et VFC aux mêmes dates d’une année à l’autre.">See every night your ring recorded. Compare sleep, bedtime and HRV on the same dates across years.</p>
+    </div>
+    <div id="start-report" hidden>
+     <h1><span data-fr="Rouvrir">Reopen</span><br><em data-fr="mon bilan.">my report.</em></h1>
+     <p class="lead" id="report-format" data-fr="Choisissez le bilan HTML enregistré depuis ce lecteur ou Streamlit. Retrouvez vos nuits avec les outils actuels, même si votre téléphone ne montre qu’un aperçu du fichier.">Choose the private HTML file you saved in this viewer or Streamlit. Use the latest tools on your saved nights, even if your phone only shows a preview.</p>
+     <a href="#welcome" data-fr="Ouvrir plutôt un export Oura">Open an Oura export instead</a>
     </div>
     <div id="start-sheet" hidden>
      <h1><span data-fr="D’Oura à">Oura to</span><br><em data-fr="Excel ou CSV.">Excel or CSV.</em></h1>
@@ -3615,10 +3632,10 @@ SOFTWARE.
     </div>
     <label class="daily-option"><input type="checkbox" id="include-daily" autocomplete="off" aria-controls="format-daily"><span data-fr="Lire aussi les scores et les pas">Include scores and steps</span></label>
     <div class="actions">
-     <button class="primary" id="choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir mon export">Open my export</span></button>
+     <button class="primary" id="choose"><svg aria-hidden="true"><use href="#file"/></svg><span id="export-label" data-fr="Ouvrir mon export">Open my export</span><span id="reopen-label" hidden data-fr="Ouvrir mon bilan HTML">Open my HTML report</span></button>
      <button class="learn" id="instructions"><span data-fr="Obtenir mon fichier">Get my Oura file</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
     </div>
-    <p class="formats" id="format-oura" data-fr="Choisissez ou déposez votre ZIP Oura ou votre CSV de sommeil.">Choose or drop your Oura ZIP or sleep CSV here.</p>
+    <p class="formats" id="format-oura"><span id="oura-formats" data-fr="Choisissez ou déposez votre ZIP Oura ou votre CSV de sommeil.">Choose or drop your Oura ZIP or sleep CSV here.</span><span id="all-formats" hidden data-fr="Choisissez ou déposez votre ZIP Oura, votre CSV de sommeil ou un bilan HTML enregistré.">Choose or drop your Oura ZIP, sleep CSV or saved HTML report here.</span></p>
     <p class="formats" id="format-daily" hidden><span data-fr="ZIP décompressé ?">Already unzipped?</span> <span id="csv-set" data-fr="Dans un même dossier App Data, sélectionnez sleepmodel.csv avec un ou plusieurs des fichiers dailysleep.csv, dailyreadiness.csv et dailyactivity.csv.">From one App Data folder, select sleepmodel.csv together with any of dailysleep.csv, dailyreadiness.csv and dailyactivity.csv.</span></p>
     <button id="privacy-note" class="private"><svg aria-hidden="true"><use href="#lock"/></svg><span data-fr="Vos données restent sur cet appareil.">Your data stays on this device.</span></button>
     <div id="more-sources" class="other-inputs">
@@ -3629,7 +3646,8 @@ SOFTWARE.
    <div class="cover" aria-hidden="true"><canvas id="art" width="640" height="640"></canvas></div>
   </div>
   <div class="more">
-   <div><strong data-fr="Vous préférez travailler hors ligne ?">Prefer to work offline?</strong><p data-fr="Enregistrez cet outil, déconnectez-vous, puis ouvrez votre fichier.">Save this tool, disconnect, then open your file.</p></div>
+   <div><strong data-fr="Vous préférez travailler hors ligne ?">Prefer to work offline?</strong><p data-fr="Enregistrez cet outil, déconnectez-vous, puis ouvrez votre fichier.">Save this tool, disconnect, then open your file.</p>
+    <a class="learn" id="reopen-start" href="#reopen" data-fr="Rouvrir un bilan HTML enregistré">Reopen a saved HTML report</a></div>
    <button class="secondary" id="save-tool"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Enregistrer l’outil HTML">Save offline HTML</span></button>
   </div>
   <div class="questions">
@@ -4081,7 +4099,7 @@ SOFTWARE.
  <p data-fr="Le fichier HTML contient toutes les nuits du bilan. Il n’est pas chiffré. Gardez-le dans un dossier privé.">The HTML file includes all nights in the report. It is not encrypted. Keep it in a private folder.</p>
  <p id="trace-private" hidden class="hint" data-fr="Le bilan contient les totaux par nuit. Pour revoir les relevés au fil de la nuit, gardez votre export Oura.">The report keeps nightly summaries. Keep your Oura export to see readings throughout the night again.</p>
  <button class="primary" id="save-report"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Télécharger le bilan HTML">Download private HTML</span></button>
- <p class="hint" data-fr="Pour retrouver vos graphiques, ouvrez le fichier dans votre navigateur, même sans connexion.">Open the saved file in your browser to revisit the charts, even offline.</p>
+ <p class="hint" data-fr="Ouvrez ce fichier dans votre navigateur, même hors ligne. Si vous ne voyez qu’un aperçu, choisissez « Rouvrir un bilan HTML enregistré » dans le lecteur.">Open the saved file in your browser, even offline. If you only see a preview, choose Reopen a saved HTML report in the viewer.</p>
  <button class="secondary" id="save-log" data-fr="Journal de sommeil sur une page (PDF)">One-page sleep log (PDF)</button>
  <button class="secondary" id="save-sheet"><span data-fr="Choisir les dates et les colonnes (XLSX ou CSV)">Choose dates and columns (XLSX or CSV)</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
 </dialog>
@@ -7533,7 +7551,7 @@ const AppleImport = (() => {
         const addToReport = comparing;
         discard();
         dialog.close();
-        if (!addToReport) openReport(report, false);
+        if (!addToReport) openReport(report);
         if (addToReport || other) compare(other ?? report);
       } catch {
         if (dialog.open) screen("choose", errorText("FORMAT", t));
@@ -8000,6 +8018,40 @@ const OuraYear = (() => {
     median,
     displayMedian,
   };
+})();
+
+// Treat selected HTML as text. Only the viewer's embedded night data is portable.
+// Never create a document, attach elements or run scripts from the chosen file.
+const SavedYear = (() => {
+  const startTag = "<" + 'template id="oura-year-data">';
+  const endTag = "</template>";
+  const empty = "<!" + "--OURA_YEAR_DATA-->";
+  const fail = (code) => { throw Object.assign(new Error(code), { code }); };
+
+  function decodeBytes(base64) {
+    if (Uint8Array.fromBase64) return Uint8Array.fromBase64(base64);
+    return Uint8Array.from(atob(base64), (ch) => ch.charCodeAt(0));
+  }
+
+  function decode(base64) {
+    const value = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(decodeBytes(base64)));
+    if (!["dashboard", "apple-health", "manual", "demo"].includes(value?.source))
+      fail("INVALID_REPORT");
+    // openReport applies the same date and measurement checks as for a fresh export.
+    return value;
+  }
+
+  async function read(file) {
+    if (file.size > 32 * 1024 ** 2) fail("TOO_BIG");
+    const text = await file.text();
+    const start = text.indexOf(startTag);
+    if (start < 0) fail(text.includes(empty) ? "EMPTY_VIEWER" : "INVALID_REPORT");
+    const offset = start + startTag.length;
+    const end = text.indexOf(endTag, offset);
+    if (end < 0 || text.includes(startTag, offset)) fail("INVALID_REPORT");
+    return decode(text.slice(offset, end).trim());
+  }
+  return { read, decode, decodeBytes };
 })();
 
 // Work in calendar dates. A change of time zone or a 23-hour day must not move an entry.
@@ -11220,24 +11272,22 @@ function alertUser(message, checkZip = false) {
 }
 function showStart(mode) {
   startMode = mode;
-  for (const name of ["year", "sheet", "log", "trace", "ranges", "marks", "correlations", "calendar"]) el("start-" + name).hidden = name !== mode;
+  for (const name of ["year", "sheet", "log", "trace", "ranges", "marks", "correlations", "calendar", "report"]) el("start-" + name).hidden = name !== mode;
   el("correlation-start").hidden = mode === "correlations";
   el("to-trace").hidden = mode === "trace";
   el("to-sync").hidden = mode !== "year";
   el("to-sheet").hidden = mode === "sheet";
   el("to-log").hidden = mode === "log";
-  // Neither a printout nor a timeline needs scores or steps.
+  const reopen = mode === "report";
   const sleepOnly = mode === "log" || mode === "trace";
-  put("drop", sleepOnly
-    ? t("Drop one Oura ZIP or sleepmodel.csv", "Déposez un seul ZIP Oura ou sleepmodel.csv")
-    : t("Drop your Oura ZIP or CSVs", "Déposez le ZIP ou les CSV Oura"));
-  el("more-sources").hidden = mode === "trace";
-  for (const option of all(".daily-option")) option.hidden = sleepOnly;
-  if (sleepOnly) {
-    el("include-daily").checked = false;
-    updatePicker();
-  }
+  el("more-sources").hidden = reopen || mode === "trace";
+  for (const id of ["export-label", "instructions", "format-oura", "reopen-start"]) el(id).hidden = reopen;
+  el("reopen-label").hidden = !reopen;
+  for (const option of all(".daily-option")) option.hidden = sleepOnly || reopen;
+  if (sleepOnly || reopen) el("include-daily").checked = false;
+  updatePicker();
   document.title = {
+    report: t("Reopen a sleep report | Oura Dashboard", "Rouvrir un bilan de sommeil | Oura Dashboard"),
     year: t("Your year in sleep | Oura Ring export viewer", "Votre année de sommeil | Export Oura Ring"),
     sheet: t("Oura ZIP to Excel or CSV | Oura Dashboard", "Du ZIP Oura à Excel ou CSV | Oura Dashboard"),
     trace: t("Overnight heart rate and sleep stages | Oura Dashboard", "Pouls et phases de sommeil | Oura Dashboard"),
@@ -11944,13 +11994,16 @@ function openPanel(id) {
 action("relation-jump", () => openPanel("relations"));
 action("calendar-jump", () => openPanel("calendar"));
 
-function openReport(payload, saved) {
+function openReport(payload, origin = "import") {
+  const saved = origin === "report" || origin === "embedded";
   const next = OuraYear.collection(payload);
   const editing = model?.manual && next.manual;
   // Keep the selected night and comparison when a different reading changes.
   const keepView = editing && !payload.view?.year && next.years.includes(data.year);
   const view = keepView ? currentView() : (saved || next.manual) ? payload.view : null;
-  const seekingTrace = !saved && !editing && startMode === "trace";
+  // A report chosen in a tool should open that tool. Opening a file directly restores its saved view.
+  const startTool = origin !== "embedded" && !editing;
+  const seekingTrace = startTool && startMode === "trace";
   const latestTrace = seekingTrace && NightTrace.latest(payload.traces);
   const preferredYear = latestTrace ? Number(latestTrace.slice(0, 4)) : view?.year;
   const year = next.years.includes(preferredYear) ? preferredYear : next.years[0];
@@ -11995,12 +12048,12 @@ function openReport(payload, saved) {
   window.scrollTo(0, 0);
   // Health attaches a second device immediately after opening the primary report.
   // Don't scroll past warnings about unreadable nights, units or hidden clocks.
-  if (!saved && !editing && !document.querySelector("#results .banner:not([hidden])")) {
+  if (startTool && !document.querySelector("#results .banner:not([hidden]):not(#stored)")) {
     if (startMode === "correlations") openPanel("relations");
     if (startMode === "calendar") openPanel("calendar");
   }
-  if (!saved && !editing && startMode === "log") queueMicrotask(openSleepLog);
-  if (!saved && !editing && ["ranges", "marks"].includes(startMode)) queueMicrotask(openRanges);
+  if (startTool && startMode === "log") queueMicrotask(openSleepLog);
+  if (startTool && ["ranges", "marks"].includes(startMode)) queueMicrotask(openRanges);
   if (latestTrace) {
     selectDay(data.days.findIndex((d) => d.day === latestTrace));
     el("open-trace").focus({ preventScroll: true });
@@ -12076,8 +12129,19 @@ function clearReport() {
 }
 function updatePicker() {
   const daily = el("include-daily").checked;
+  const report = startMode === "report";
   el("picker").multiple = daily;
-  el("choose").setAttribute("aria-describedby", daily ? "format-oura format-daily" : "format-oura");
+  const original = ".csv,.zip,text/csv,application/zip";
+  const html = ".html,.htm,text/html";
+  const allFormats = !report && startMode !== "trace" && !daily;
+  el("picker").accept = report ? html : allFormats ? original + "," + html : original;
+  if (report) put("drop", t("Drop one saved HTML report", "Déposez un seul bilan HTML"));
+  else if (daily) put("drop", t("Drop your Oura ZIP or CSVs", "Déposez le ZIP ou les CSV Oura"));
+  else if (allFormats) put("drop", t("Drop an Oura ZIP, sleep CSV or saved HTML report", "Déposez un ZIP Oura, un CSV de sommeil ou un bilan HTML"));
+  else put("drop", t("Drop one Oura ZIP or sleepmodel.csv", "Déposez un seul ZIP Oura ou sleepmodel.csv"));
+  el("all-formats").hidden = !allFormats;
+  el("oura-formats").hidden = allFormats;
+  el("choose").setAttribute("aria-describedby", report ? "report-format" : daily ? "format-oura format-daily" : "format-oura");
   el("format-daily").hidden = !daily;
   el("help-daily").checked = daily;
   el("help-selection").hidden = !daily;
@@ -12122,7 +12186,7 @@ const enterNights = QuickNights.setup({
   },
   showReport: (payload, changed) => {
     if (changed) manualState("changed");
-    openReport(payload, false);
+    openReport(payload);
   },
 });
 for (const id of ["quick-start", "quick-wait", "quick-edit"])
@@ -12132,9 +12196,25 @@ for (const id of ["quick-start", "quick-wait", "quick-edit"])
     alertUser("");
     enterNights(model);
   });
+function reportError(code) {
+  if (code === "EMPTY_VIEWER") return t(
+    "This is the blank viewer. Choose the private HTML report you saved, or open the original Oura export.",
+    "Vous avez choisi le lecteur vierge. Choisissez votre bilan HTML privé ou ouvrez l’export Oura d’origine.",
+  );
+  if (code === "TOO_BIG") return t(
+    "Choose a private HTML report up to 32 MiB.",
+    "Choisissez un bilan HTML privé de 32 Mio maximum.",
+  );
+  return t(
+    "Choose the HTML sleep report you saved in the browser or in Streamlit. You can also reopen the original export.",
+    "Choisissez le bilan de sommeil HTML enregistré dans votre navigateur ou dans Streamlit. Vous pouvez aussi rouvrir l’export d’origine.",
+  );
+}
 async function loadFiles(files) {
   if (model || busy || document.querySelector("dialog[open]")) return;
   const daily = el("include-daily").checked;
+  const reopen = startMode === "report" || (files.length === 1 && /\.html?$/i.test(files[0].name));
+  if (reopen && files.length !== 1) return alertUser(reportError());
   const group = daily && files.length > 1 ? DailyReadings.selectCSVs(files) : null;
   const selection = daily ? el("csv-set").textContent : "";
   function selectionError() {
@@ -12172,11 +12252,7 @@ async function loadFiles(files) {
     "Open the XLSX in Excel or LibreOffice Calc. To read nights here, choose your original export or a CSV with time asleep.",
     "Ouvrez le XLSX dans Excel ou LibreOffice Calc. Ici, choisissez votre export d’origine ou un CSV avec la durée du sommeil.",
   ));
-  if (/\.html?$/i.test(file.name)) return alertUser(t(
-    "Open your saved HTML report directly in your browser. It already includes the viewer.",
-    "Ouvrez votre bilan HTML directement dans votre navigateur. Il contient déjà le lecteur.",
-  ));
-  if (/\.xml$/i.test(file.name)) return offerHealth(file);
+  if (!reopen && /\.xml$/i.test(file.name)) return offerHealth(file);
   busy = true;
   alertUser("");
   el("choose").disabled = true;
@@ -12185,6 +12261,11 @@ async function loadFiles(files) {
   put("activity", t("Reading on your device…", "Lecture sur votre appareil…"));
   let isZip = false;
   try {
+    if (reopen) {
+      openReport(await SavedYear.read(file), "report");
+      if (startMode === "sheet") workbook(model, data.year, false);
+      return;
+    }
     const magic = new Uint8Array(await file.slice(0, 2).arrayBuffer());
     isZip = /\.zip$/i.test(file.name) || (magic[0] === 80 && magic[1] === 75);
     if (group && isZip) return selectionError();
@@ -12195,9 +12276,10 @@ async function loadFiles(files) {
       const open = isZip ? (key) => OuraArchive.readDaily(file, key) : group?.open;
       await DailyReadings.attach(payload, open, OuraRecords);
     }
-    openReport(payload, false);
+    openReport(payload);
     if (startMode === "sheet") workbook(model, data.year, false);
   } catch (error) {
+    if (reopen) return alertUser(reportError(error.code));
     if (error.code === "ASK_HEALTH") return offerHealth(file);
     const checkZip = isZip && ["NO_SLEEP_FILE", "NO_MAIN_SLEEP"].includes(error.code);
     alertUser(yearFileMessage(error.message, fr, selection), checkZip);
@@ -12250,10 +12332,6 @@ window.addEventListener("drop", (e) => {
   loadFiles(Array.from(e.dataTransfer.files));
 });
 
-function decodeBytes(base64) {
-  if (Uint8Array.fromBase64) return Uint8Array.fromBase64(base64);
-  return Uint8Array.from(atob(base64), (ch) => ch.charCodeAt(0));
-}
 function download(blob, name) {
   const link = node("a", "");
   const url = URL.createObjectURL(blob);
@@ -12407,7 +12485,7 @@ function posterFile() {
   // Encode at the click to keep the user gesture active, even on a busy browser.
   const png = el("print").toDataURL("image/png");
   if (!png.startsWith("data:image/png;base64,")) throw new Error("PNG unavailable");
-  const bytes = decodeBytes(png.slice(png.indexOf(",") + 1));
+  const bytes = SavedYear.decodeBytes(png.slice(png.indexOf(",") + 1));
   return new File([bytes], name, { type: "image/png" });
 }
 function zoomPoster(zoom) {
@@ -12507,6 +12585,7 @@ function showGuide() {
   if (location.hash === "#daily-csv") return dailySheet.show();
   if (location.hash === "#check-export") return zipCheck.show();
   const mode = new Map([
+    ["#reopen", "report"],
     ["#spreadsheet", "sheet"],
     ["#sleep-log", "log"],
     ["#overnight", "trace"],
@@ -12530,8 +12609,7 @@ el("recommend").hidden = false;
 translate();
 if (embedded !== undefined) {
   try {
-    const bytes = decodeBytes(embedded);
-    openReport(JSON.parse(new TextDecoder().decode(bytes)), true);
+    openReport(SavedYear.decode(embedded), "embedded");
   } catch {
     alertUser(
       t(

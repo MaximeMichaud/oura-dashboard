@@ -68,24 +68,22 @@ function alertUser(message, checkZip = false) {
 }
 function showStart(mode) {
   startMode = mode;
-  for (const name of ["year", "sheet", "log", "trace", "ranges", "marks", "correlations", "calendar"]) el("start-" + name).hidden = name !== mode;
+  for (const name of ["year", "sheet", "log", "trace", "ranges", "marks", "correlations", "calendar", "report"]) el("start-" + name).hidden = name !== mode;
   el("correlation-start").hidden = mode === "correlations";
   el("to-trace").hidden = mode === "trace";
   el("to-sync").hidden = mode !== "year";
   el("to-sheet").hidden = mode === "sheet";
   el("to-log").hidden = mode === "log";
-  // Neither a printout nor a timeline needs scores or steps.
+  const reopen = mode === "report";
   const sleepOnly = mode === "log" || mode === "trace";
-  put("drop", sleepOnly
-    ? t("Drop one Oura ZIP or sleepmodel.csv", "Déposez un seul ZIP Oura ou sleepmodel.csv")
-    : t("Drop your Oura ZIP or CSVs", "Déposez le ZIP ou les CSV Oura"));
-  el("more-sources").hidden = mode === "trace";
-  for (const option of all(".daily-option")) option.hidden = sleepOnly;
-  if (sleepOnly) {
-    el("include-daily").checked = false;
-    updatePicker();
-  }
+  el("more-sources").hidden = reopen || mode === "trace";
+  for (const id of ["export-label", "instructions", "format-oura", "reopen-start"]) el(id).hidden = reopen;
+  el("reopen-label").hidden = !reopen;
+  for (const option of all(".daily-option")) option.hidden = sleepOnly || reopen;
+  if (sleepOnly || reopen) el("include-daily").checked = false;
+  updatePicker();
   document.title = {
+    report: t("Reopen a sleep report | Oura Dashboard", "Rouvrir un bilan de sommeil | Oura Dashboard"),
     year: t("Your year in sleep | Oura Ring export viewer", "Votre année de sommeil | Export Oura Ring"),
     sheet: t("Oura ZIP to Excel or CSV | Oura Dashboard", "Du ZIP Oura à Excel ou CSV | Oura Dashboard"),
     trace: t("Overnight heart rate and sleep stages | Oura Dashboard", "Pouls et phases de sommeil | Oura Dashboard"),
@@ -792,13 +790,16 @@ function openPanel(id) {
 action("relation-jump", () => openPanel("relations"));
 action("calendar-jump", () => openPanel("calendar"));
 
-function openReport(payload, saved) {
+function openReport(payload, origin = "import") {
+  const saved = origin === "report" || origin === "embedded";
   const next = OuraYear.collection(payload);
   const editing = model?.manual && next.manual;
   // Keep the selected night and comparison when a different reading changes.
   const keepView = editing && !payload.view?.year && next.years.includes(data.year);
   const view = keepView ? currentView() : (saved || next.manual) ? payload.view : null;
-  const seekingTrace = !saved && !editing && startMode === "trace";
+  // A report chosen in a tool should open that tool. Opening a file directly restores its saved view.
+  const startTool = origin !== "embedded" && !editing;
+  const seekingTrace = startTool && startMode === "trace";
   const latestTrace = seekingTrace && NightTrace.latest(payload.traces);
   const preferredYear = latestTrace ? Number(latestTrace.slice(0, 4)) : view?.year;
   const year = next.years.includes(preferredYear) ? preferredYear : next.years[0];
@@ -843,12 +844,12 @@ function openReport(payload, saved) {
   window.scrollTo(0, 0);
   // Health attaches a second device immediately after opening the primary report.
   // Don't scroll past warnings about unreadable nights, units or hidden clocks.
-  if (!saved && !editing && !document.querySelector("#results .banner:not([hidden])")) {
+  if (startTool && !document.querySelector("#results .banner:not([hidden]):not(#stored)")) {
     if (startMode === "correlations") openPanel("relations");
     if (startMode === "calendar") openPanel("calendar");
   }
-  if (!saved && !editing && startMode === "log") queueMicrotask(openSleepLog);
-  if (!saved && !editing && ["ranges", "marks"].includes(startMode)) queueMicrotask(openRanges);
+  if (startTool && startMode === "log") queueMicrotask(openSleepLog);
+  if (startTool && ["ranges", "marks"].includes(startMode)) queueMicrotask(openRanges);
   if (latestTrace) {
     selectDay(data.days.findIndex((d) => d.day === latestTrace));
     el("open-trace").focus({ preventScroll: true });
@@ -924,8 +925,19 @@ function clearReport() {
 }
 function updatePicker() {
   const daily = el("include-daily").checked;
+  const report = startMode === "report";
   el("picker").multiple = daily;
-  el("choose").setAttribute("aria-describedby", daily ? "format-oura format-daily" : "format-oura");
+  const original = ".csv,.zip,text/csv,application/zip";
+  const html = ".html,.htm,text/html";
+  const allFormats = !report && startMode !== "trace" && !daily;
+  el("picker").accept = report ? html : allFormats ? original + "," + html : original;
+  if (report) put("drop", t("Drop one saved HTML report", "Déposez un seul bilan HTML"));
+  else if (daily) put("drop", t("Drop your Oura ZIP or CSVs", "Déposez le ZIP ou les CSV Oura"));
+  else if (allFormats) put("drop", t("Drop an Oura ZIP, sleep CSV or saved HTML report", "Déposez un ZIP Oura, un CSV de sommeil ou un bilan HTML"));
+  else put("drop", t("Drop one Oura ZIP or sleepmodel.csv", "Déposez un seul ZIP Oura ou sleepmodel.csv"));
+  el("all-formats").hidden = !allFormats;
+  el("oura-formats").hidden = allFormats;
+  el("choose").setAttribute("aria-describedby", report ? "report-format" : daily ? "format-oura format-daily" : "format-oura");
   el("format-daily").hidden = !daily;
   el("help-daily").checked = daily;
   el("help-selection").hidden = !daily;
@@ -970,7 +982,7 @@ const enterNights = QuickNights.setup({
   },
   showReport: (payload, changed) => {
     if (changed) manualState("changed");
-    openReport(payload, false);
+    openReport(payload);
   },
 });
 for (const id of ["quick-start", "quick-wait", "quick-edit"])
@@ -980,9 +992,25 @@ for (const id of ["quick-start", "quick-wait", "quick-edit"])
     alertUser("");
     enterNights(model);
   });
+function reportError(code) {
+  if (code === "EMPTY_VIEWER") return t(
+    "This is the blank viewer. Choose the private HTML report you saved, or open the original Oura export.",
+    "Vous avez choisi le lecteur vierge. Choisissez votre bilan HTML privé ou ouvrez l’export Oura d’origine.",
+  );
+  if (code === "TOO_BIG") return t(
+    "Choose a private HTML report up to 32 MiB.",
+    "Choisissez un bilan HTML privé de 32 Mio maximum.",
+  );
+  return t(
+    "Choose the HTML sleep report you saved in the browser or in Streamlit. You can also reopen the original export.",
+    "Choisissez le bilan de sommeil HTML enregistré dans votre navigateur ou dans Streamlit. Vous pouvez aussi rouvrir l’export d’origine.",
+  );
+}
 async function loadFiles(files) {
   if (model || busy || document.querySelector("dialog[open]")) return;
   const daily = el("include-daily").checked;
+  const reopen = startMode === "report" || (files.length === 1 && /\.html?$/i.test(files[0].name));
+  if (reopen && files.length !== 1) return alertUser(reportError());
   const group = daily && files.length > 1 ? DailyReadings.selectCSVs(files) : null;
   const selection = daily ? el("csv-set").textContent : "";
   function selectionError() {
@@ -1020,11 +1048,7 @@ async function loadFiles(files) {
     "Open the XLSX in Excel or LibreOffice Calc. To read nights here, choose your original export or a CSV with time asleep.",
     "Ouvrez le XLSX dans Excel ou LibreOffice Calc. Ici, choisissez votre export d’origine ou un CSV avec la durée du sommeil.",
   ));
-  if (/\.html?$/i.test(file.name)) return alertUser(t(
-    "Open your saved HTML report directly in your browser. It already includes the viewer.",
-    "Ouvrez votre bilan HTML directement dans votre navigateur. Il contient déjà le lecteur.",
-  ));
-  if (/\.xml$/i.test(file.name)) return offerHealth(file);
+  if (!reopen && /\.xml$/i.test(file.name)) return offerHealth(file);
   busy = true;
   alertUser("");
   el("choose").disabled = true;
@@ -1033,6 +1057,11 @@ async function loadFiles(files) {
   put("activity", t("Reading on your device…", "Lecture sur votre appareil…"));
   let isZip = false;
   try {
+    if (reopen) {
+      openReport(await SavedYear.read(file), "report");
+      if (startMode === "sheet") workbook(model, data.year, false);
+      return;
+    }
     const magic = new Uint8Array(await file.slice(0, 2).arrayBuffer());
     isZip = /\.zip$/i.test(file.name) || (magic[0] === 80 && magic[1] === 75);
     if (group && isZip) return selectionError();
@@ -1043,9 +1072,10 @@ async function loadFiles(files) {
       const open = isZip ? (key) => OuraArchive.readDaily(file, key) : group?.open;
       await DailyReadings.attach(payload, open, OuraRecords);
     }
-    openReport(payload, false);
+    openReport(payload);
     if (startMode === "sheet") workbook(model, data.year, false);
   } catch (error) {
+    if (reopen) return alertUser(reportError(error.code));
     if (error.code === "ASK_HEALTH") return offerHealth(file);
     const checkZip = isZip && ["NO_SLEEP_FILE", "NO_MAIN_SLEEP"].includes(error.code);
     alertUser(yearFileMessage(error.message, fr, selection), checkZip);
@@ -1098,10 +1128,6 @@ window.addEventListener("drop", (e) => {
   loadFiles(Array.from(e.dataTransfer.files));
 });
 
-function decodeBytes(base64) {
-  if (Uint8Array.fromBase64) return Uint8Array.fromBase64(base64);
-  return Uint8Array.from(atob(base64), (ch) => ch.charCodeAt(0));
-}
 function download(blob, name) {
   const link = node("a", "");
   const url = URL.createObjectURL(blob);
@@ -1255,7 +1281,7 @@ function posterFile() {
   // Encode at the click to keep the user gesture active, even on a busy browser.
   const png = el("print").toDataURL("image/png");
   if (!png.startsWith("data:image/png;base64,")) throw new Error("PNG unavailable");
-  const bytes = decodeBytes(png.slice(png.indexOf(",") + 1));
+  const bytes = SavedYear.decodeBytes(png.slice(png.indexOf(",") + 1));
   return new File([bytes], name, { type: "image/png" });
 }
 function zoomPoster(zoom) {
@@ -1355,6 +1381,7 @@ function showGuide() {
   if (location.hash === "#daily-csv") return dailySheet.show();
   if (location.hash === "#check-export") return zipCheck.show();
   const mode = new Map([
+    ["#reopen", "report"],
     ["#spreadsheet", "sheet"],
     ["#sleep-log", "log"],
     ["#overnight", "trace"],
@@ -1378,8 +1405,7 @@ el("recommend").hidden = false;
 translate();
 if (embedded !== undefined) {
   try {
-    const bytes = decodeBytes(embedded);
-    openReport(JSON.parse(new TextDecoder().decode(bytes)), true);
+    openReport(SavedYear.decode(embedded), "embedded");
   } catch {
     alertUser(
       t(

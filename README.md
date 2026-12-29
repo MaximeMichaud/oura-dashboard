@@ -85,7 +85,8 @@ on your device. Times can differ from the Oura app.
 * **When I wake up later, do I sleep longer?** [Plot two measures together](https://maximemichaud.github.io/oura-dashboard/#correlations)
   and inspect any night behind the result.
 * **Save offline HTML** gives you an empty viewer you can open while disconnected.
-  **Save** keeps your private report, including all imported nights. **Make a poster** creates a PNG
+  **Save** keeps your private report, including all imported nights. [Reopen an older report](https://maximemichaud.github.io/oura-dashboard/#reopen)
+  to use new tools like the sleep calendar without your original ZIP. **Make a poster** creates a PNG
   with dates and numbers hidden by default. On supported devices, **Share PNG** opens the share
   menu with just that image. To recommend the tool, choose a starting point under **Share the tool**
   and copy its public link. Your nights stay private. [File formats and privacy](docs/sleep-year.md#work-offline).

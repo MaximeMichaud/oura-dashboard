@@ -46,11 +46,11 @@
 <main class="wrap">
  <noscript>
   <section id="browser-help">
-   <h1>Open this file in a browser</h1>
-   <p>This preview can’t run the JavaScript that shows your nights. On Android, go to <strong>Downloads</strong> and open this HTML file with <strong>Chrome</strong>. You can stay offline.</p>
+   <h1>Open in a browser</h1>
+   <p>On Android, open the HTML file from <strong>Downloads</strong> in <strong>Chrome</strong>. If you only see a preview, <a href="https://maximemichaud.github.io/oura-dashboard/#reopen" rel="noreferrer">open the viewer</a> and select your saved report. Your nights stay on this device.</p>
    <div lang="fr">
-    <h2>Ouvrez ce fichier dans un navigateur</h2>
-    <p>Cet aperçu ne peut pas exécuter le JavaScript qui affiche vos nuits. Sur Android, allez dans <strong>Téléchargements</strong> et ouvrez ce fichier HTML avec <strong>Chrome</strong>. Vous pouvez rester hors ligne.</p>
+    <h2>Ouvrir dans un navigateur</h2>
+    <p>Sur Android, ouvrez le fichier HTML depuis <strong>Téléchargements</strong> avec <strong>Chrome</strong>. Si vous ne voyez qu’un aperçu, <a href="https://maximemichaud.github.io/oura-dashboard/?lang=fr#reopen" rel="noreferrer">ouvrez le lecteur</a> et choisissez votre bilan. Vos nuits restent sur cet appareil.</p>
    </div>
   </section>
  </noscript>
@@ -66,6 +66,11 @@
     <div id="start-year">
      <h1><span data-fr="Votre année">Your year</span><br><em data-fr="de sommeil.">in sleep.</em></h1>
      <p class="lead" data-fr="Visualisez chaque nuit mesurée par votre bague. Comparez sommeil, coucher et VFC aux mêmes dates d’une année à l’autre.">See every night your ring recorded. Compare sleep, bedtime and HRV on the same dates across years.</p>
+    </div>
+    <div id="start-report" hidden>
+     <h1><span data-fr="Rouvrir">Reopen</span><br><em data-fr="mon bilan.">my report.</em></h1>
+     <p class="lead" id="report-format" data-fr="Choisissez le bilan HTML enregistré depuis ce lecteur ou Streamlit. Retrouvez vos nuits avec les outils actuels, même si votre téléphone ne montre qu’un aperçu du fichier.">Choose the private HTML file you saved in this viewer or Streamlit. Use the latest tools on your saved nights, even if your phone only shows a preview.</p>
+     <a href="#welcome" data-fr="Ouvrir plutôt un export Oura">Open an Oura export instead</a>
     </div>
     <div id="start-sheet" hidden>
      <h1><span data-fr="D’Oura à">Oura to</span><br><em data-fr="Excel ou CSV.">Excel or CSV.</em></h1>
@@ -105,10 +110,10 @@
     </div>
     <label class="daily-option"><input type="checkbox" id="include-daily" autocomplete="off" aria-controls="format-daily"><span data-fr="Lire aussi les scores et les pas">Include scores and steps</span></label>
     <div class="actions">
-     <button class="primary" id="choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir mon export">Open my export</span></button>
+     <button class="primary" id="choose"><svg aria-hidden="true"><use href="#file"/></svg><span id="export-label" data-fr="Ouvrir mon export">Open my export</span><span id="reopen-label" hidden data-fr="Ouvrir mon bilan HTML">Open my HTML report</span></button>
      <button class="learn" id="instructions"><span data-fr="Obtenir mon fichier">Get my Oura file</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
     </div>
-    <p class="formats" id="format-oura" data-fr="Choisissez ou déposez votre ZIP Oura ou votre CSV de sommeil.">Choose or drop your Oura ZIP or sleep CSV here.</p>
+    <p class="formats" id="format-oura"><span id="oura-formats" data-fr="Choisissez ou déposez votre ZIP Oura ou votre CSV de sommeil.">Choose or drop your Oura ZIP or sleep CSV here.</span><span id="all-formats" hidden data-fr="Choisissez ou déposez votre ZIP Oura, votre CSV de sommeil ou un bilan HTML enregistré.">Choose or drop your Oura ZIP, sleep CSV or saved HTML report here.</span></p>
     <p class="formats" id="format-daily" hidden><span data-fr="ZIP décompressé ?">Already unzipped?</span> <span id="csv-set" data-fr="Dans un même dossier App Data, sélectionnez sleepmodel.csv avec un ou plusieurs des fichiers dailysleep.csv, dailyreadiness.csv et dailyactivity.csv.">From one App Data folder, select sleepmodel.csv together with any of dailysleep.csv, dailyreadiness.csv and dailyactivity.csv.</span></p>
     <button id="privacy-note" class="private"><svg aria-hidden="true"><use href="#lock"/></svg><span data-fr="Vos données restent sur cet appareil.">Your data stays on this device.</span></button>
     <div id="more-sources" class="other-inputs">
@@ -119,7 +124,8 @@
    <div class="cover" aria-hidden="true"><canvas id="art" width="640" height="640"></canvas></div>
   </div>
   <div class="more">
-   <div><strong data-fr="Vous préférez travailler hors ligne ?">Prefer to work offline?</strong><p data-fr="Enregistrez cet outil, déconnectez-vous, puis ouvrez votre fichier.">Save this tool, disconnect, then open your file.</p></div>
+   <div><strong data-fr="Vous préférez travailler hors ligne ?">Prefer to work offline?</strong><p data-fr="Enregistrez cet outil, déconnectez-vous, puis ouvrez votre fichier.">Save this tool, disconnect, then open your file.</p>
+    <a class="learn" id="reopen-start" href="#reopen" data-fr="Rouvrir un bilan HTML enregistré">Reopen a saved HTML report</a></div>
    <button class="secondary" id="save-tool"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Enregistrer l’outil HTML">Save offline HTML</span></button>
   </div>
   <div class="questions">
@@ -571,7 +577,7 @@
  <p data-fr="Le fichier HTML contient toutes les nuits du bilan. Il n’est pas chiffré. Gardez-le dans un dossier privé.">The HTML file includes all nights in the report. It is not encrypted. Keep it in a private folder.</p>
  <p id="trace-private" hidden class="hint" data-fr="Le bilan contient les totaux par nuit. Pour revoir les relevés au fil de la nuit, gardez votre export Oura.">The report keeps nightly summaries. Keep your Oura export to see readings throughout the night again.</p>
  <button class="primary" id="save-report"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Télécharger le bilan HTML">Download private HTML</span></button>
- <p class="hint" data-fr="Pour retrouver vos graphiques, ouvrez le fichier dans votre navigateur, même sans connexion.">Open the saved file in your browser to revisit the charts, even offline.</p>
+ <p class="hint" data-fr="Ouvrez ce fichier dans votre navigateur, même hors ligne. Si vous ne voyez qu’un aperçu, choisissez « Rouvrir un bilan HTML enregistré » dans le lecteur.">Open the saved file in your browser, even offline. If you only see a preview, choose Reopen a saved HTML report in the viewer.</p>
  <button class="secondary" id="save-log" data-fr="Journal de sommeil sur une page (PDF)">One-page sleep log (PDF)</button>
  <button class="secondary" id="save-sheet"><span data-fr="Choisir les dates et les colonnes (XLSX ou CSV)">Choose dates and columns (XLSX or CSV)</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
 </dialog>

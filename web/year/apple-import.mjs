@@ -140,7 +140,7 @@ export const AppleImport = (() => {
         const addToReport = comparing;
         discard();
         dialog.close();
-        if (!addToReport) openReport(report, false);
+        if (!addToReport) openReport(report);
         if (addToReport || other) compare(other ?? report);
       } catch {
         if (dialog.open) screen("choose", errorText("FORMAT", t));

@@ -29,6 +29,7 @@ const modules = [
   "apple-nights.mjs",
   "apple-import.mjs",
   "summary.mjs",
+  "saved-year.mjs",
   "quick.mjs",
   "workbook.mjs",
   "sleep-log.mjs",

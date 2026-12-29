@@ -588,8 +588,16 @@ La [version v0.5.0](https://github.com/MaximeMichaud/oura-dashboard/releases/dow
 précède ces fonctions. Les deux fichiers s’ouvrent sans données et sans serveur web.
 
 **Sur Android**, ouvrez le lecteur et les bilans enregistrés avec **Chrome** depuis
-**Téléchargements**. Si un aperçu affiche l’accueil au lieu de vos nuits, ouvrez le même
-fichier HTML dans un navigateur où JavaScript est activé. Vous pouvez rester hors ligne.
+**Téléchargements**. Si les boutons de l’aperçu ne répondent pas,
+[rouvrez votre bilan](https://maximemichaud.github.io/oura-dashboard/?lang=fr#reopen) dans un navigateur.
+Choisissez **Ouvrir mon bilan HTML**, puis le fichier privé dans vos téléchargements.
+Le lecteur hors ligne actuel propose aussi **Rouvrir un bilan HTML enregistré**.
+
+Le lecteur accepte les bilans de la version v0.5.0, de la version actuelle et de Streamlit (32 Mio maximum).
+Il lit uniquement les données des nuits et la vue enregistrée, sans exécuter les scripts de l’ancien fichier.
+Vous pouvez par exemple créer un calendrier à partir d’un bilan de la v0.5.0 sans retrouver votre ZIP.
+Pour revoir les courbes de pouls, de VFC ou de phases au cours d’une nuit, rouvrez l’export Oura d’origine.
+Les bilans ne contiennent pas ces séries détaillées.
 
 * La page publique est hébergée par [GitHub Pages](https://docs.github.com/fr/pages/getting-started-with-github-pages/what-is-github-pages),
   qui reçoit votre adresse IP lors de la visite. Votre navigateur traite le fichier sur votre appareil.
