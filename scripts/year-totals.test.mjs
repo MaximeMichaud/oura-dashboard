@@ -91,10 +91,19 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     const [name, bytes] = await download("#totals-csv");
     assert.equal(name, "oura-sleep-months-2026.csv");
     assert.equal(bytes.toString(), SleepTotals.csv(SleepTotals.summarize(OuraYear.collection({ nights }), 2026)));
-    const card = async () => {
+    await page.evaluate(() => {
+      const draw = CanvasRenderingContext2D.prototype.fillText;
+      window.cardLabels = [];
+      CanvasRenderingContext2D.prototype.fillText = function (...args) {
+        if (this.canvas.id === "print") window.cardLabels.push(args[0]);
+        return draw.apply(this, args);
+      };
+    });
+    const labels = () => page.evaluate(() => window.cardLabels.splice(0));
+    const card = async (warning = /moyenne/) => {
       await page.click("#totals-poster");
       assert.ok(await page.isHidden("#detailed"));
-      assert.match(await page.innerText("#poster-warning"), /moyenne/);
+      assert.match(await page.innerText("#poster-warning"), warning);
       const [filename, image] = await download("#save-poster");
       assert.equal(filename, "oura-sleep-totals-2026.png");
       assert.equal(image.readUInt32BE(16), 1600);
@@ -103,6 +112,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       return image;
     };
     const first = await card();
+    const ours = await labels();
+    assert.equal(ours[0], "OURA DASHBOARD");
+    assert.ok(ours.includes("3 nuits sur 365"));
     assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
     await page.setViewportSize({ width: 1160, height: 810 });
     assert.ok(await page.evaluate(() => {
@@ -120,22 +132,35 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.ok((await card()).equals(first));
     await page.click("#clear");
     const saved = await readFile(new URL("../streamlit/year/index.html", import.meta.url), "utf8");
-    const encoded = Buffer.from(JSON.stringify({
-      source: "apple-health", device: "watch", nights: [
-        { day: "2026-06-01", sleep: 25001 }, { day: "2026-07-01", sleep: 23000 }, { day: "2026-07-02", sleep: 24003 },
-      ],
-    })).toString("base64");
-    await page.setInputFiles("#picker", {
-      name: "private-report.html", mimeType: "text/html",
-      buffer: Buffer.from(saved.replace("<!--OURA_YEAR_DATA-->", '<template id="oura-year-data">' + encoded + '</template>')),
-    });
-    await page.waitForSelector("#stored");
-    // Read the Apple Health notice before jumping to the totals.
-    assert.ok(await page.isVisible("#apple-report"));
-    assert.equal(await page.locator("#totals").evaluate((el) => el.open), false);
-    await page.click("#totals-jump");
-    assert.ok((await card()).equals(first));
-    await page.click("#clear");
+    await labels();
+    for (const [source, top, warning] of [
+      ["apple-health", "APPLE SANTÉ · ESTIMATION", /estimation/i],
+      ["manual", "SAISIE MANUELLE", /saisie manuelle/i],
+    ]) {
+      const report = source === "manual"
+        ? { source, nights: [{ day: "2026-06-01", sleep: 25200 }] }
+        : { source, device: "watch", nights: [
+            { day: "2026-06-01", sleep: 25001 }, { day: "2026-07-01", sleep: 23000 }, { day: "2026-07-02", sleep: 24003 },
+          ] };
+      const encoded = Buffer.from(JSON.stringify(report)).toString("base64");
+      await page.setInputFiles("#picker", {
+        name: "private-report.html", mimeType: "text/html",
+        buffer: Buffer.from(saved.replace("<!--OURA_YEAR_DATA-->", '<template id="oura-year-data">' + encoded + '</template>')),
+      });
+      await page.waitForSelector("#stored");
+      if (source === "apple-health") {
+        // Read the Apple Health notice before jumping to the totals.
+        assert.ok(await page.isVisible("#apple-report"));
+        assert.equal(await page.locator("#totals").evaluate((el) => el.open), false);
+      }
+      await page.click("#totals-jump");
+      assert.equal((await card(warning)).equals(first), false);
+      const drawn = await labels();
+      assert.equal(drawn[0], top);
+      if (source === "apple-health") assert.deepEqual(drawn.slice(1), ours.slice(1));
+      else assert.ok(drawn.includes("1 nuit sur 365"));
+      await page.click("#clear");
+    }
     await upload([{ day: "2026-07-01", sleep: 1000 }]);
     assert.equal((await card()).equals(first), false);
     assert.deepEqual(errors, []);

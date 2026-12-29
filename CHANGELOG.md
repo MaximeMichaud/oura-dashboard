@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* [Share a sleep calendar](docs/sleep-year.md#count-nights-on-a-sleep-calendar) or a year card. The title and viewer address fit a centered square crop. Each preview lets you copy the link to the empty tool without sending the image.
+
 * [Compare sleep with your own goal](docs/sleep-year.md#how-close-did-i-get-to-my-sleep-goal) from one entered night or 14 dates in your report. See the time below and above your goal separately, even across New Year. [Compare one night with your goal and Oura’s Sleep Need](https://maximemichaud.github.io/oura-dashboard/oura-sleep-goal/) without a file.
 
 * See separate main sleep records on the same Oura date, even without a heart rate or stage chart. Follow the end date to the record and see which sleep counts in the report.

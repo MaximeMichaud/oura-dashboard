@@ -1523,11 +1523,17 @@ action("save-report", () => {
   }
 });
 
+const posterAddress = publicSite.replace(/^https:\/\//, "").replace(/\/$/, "");
 function posterSource() {
   if (model.demo) return t("SYNTHETIC TEST DATA", "DONNÉES FICTIVES DE TEST");
   if (model.apple) return t("APPLE HEALTH · ESTIMATE", "APPLE SANTÉ · ESTIMATION");
   if (model.manual) return t("ENTERED BY HAND", "SAISIE MANUELLE");
   return "OURA DASHBOARD";
+}
+function sourceNote() {
+  if (model.apple) return t("Marked as an Apple Health estimate. ", "L’image porte la mention « Apple Santé · estimation ». ");
+  if (model.manual) return t("Marked as entered by hand. ", "L’image porte la mention « Saisie manuelle ». ");
+  return "";
 }
 function drawPoster() {
   const detailed = el("detailed").checked;
@@ -1564,13 +1570,13 @@ function drawPoster() {
         "Each stroke is a night, arranged by value.",
         "Chaque trait représente une nuit, classée par valeur.",
       ),
-      credit: "github.com/MaximeMichaud/oura-dashboard",
+      credit: posterAddress,
     },
     detailed,
   );
   put(
     "poster-warning",
-    detailed
+    sourceNote() + (detailed
       ? t(
           "This poster shows personal measurements and dates. Review the preview before sharing.",
           "Cette affiche indique des dates et des mesures personnelles. Vérifiez l’aperçu avant toute diffusion.",
@@ -1578,7 +1584,7 @@ function drawPoster() {
       : t(
           "The strokes reflect your readings, sorted by value. Dates and numbers are hidden.",
           "Les traits représentent vos relevés classés par valeur. Les chiffres et les dates sont masqués.",
-        ),
+        )),
   );
 }
 function canSharePoster() {
@@ -1631,7 +1637,7 @@ function drawStepCard() {
   YearArt.stepsPoster(el("print"), {
     ...item,
     title: t("My steps · ", "Mes pas · ") + item.label,
-    link: "github.com/MaximeMichaud/oura-dashboard",
+    link: posterAddress,
   });
   put("poster-warning", [item.label, item.total, item.count, item.average].join(" · ") + t(
     ". The arc shows the share of days recorded. Check the card before sharing. With one day, the total is that day’s count.",
@@ -1666,7 +1672,7 @@ function showPoster(kind) {
   } else if (kind === "naps") {
     const card = naps.card();
     if (!card) return;
-    YearArt.napPoster(el("print"), { ...card, link: "github.com/MaximeMichaud/oura-dashboard" });
+    YearArt.napPoster(el("print"), { ...card, link: posterAddress });
     put("poster-warning", card.year + " · " + card.count + " " + card.label + t(
       ". Only the year and count are shown. Review the card before sharing.",
       ". La carte indique uniquement l’année et le nombre de siestes. Vérifiez-la avant de la partager.",
@@ -1674,28 +1680,28 @@ function showPoster(kind) {
   } else if (kind === "totals") {
     const totals = SleepTotals.summarize(model, data.year);
     YearArt.totalsPoster(el("print"), {
-      top: model.demo ? posterSource() : "OURA DASHBOARD",
+      top: posterSource(),
       title: t("My sleep in ", "Mon sommeil en ") + data.year,
       mean: totals.mean,
       clock: SleepTotals.duration(totals.mean, fmt),
-      count: fmt.nights(totals.count),
+      count: t(totals.count + " of " + data.days.length + " nights", fmt.nights(totals.count) + " sur " + data.days.length),
       average: t("Average per night", "Moyenne par nuit"),
       caption: t("Total time asleep", "Sommeil cumulé"),
       total: SleepTotals.duration(totals.seconds, fmt),
-      link: "github.com/MaximeMichaud/oura-dashboard",
+      link: posterAddress,
     });
-    put("poster-warning", t(
-      "This card shows the year, number of nights, total and average sleep. The arc represents the average out of 24 hours.",
-      "La carte indique l’année, le nombre de nuits, le total et la moyenne. L’arc représente la moyenne sur 24 h.",
+    put("poster-warning", sourceNote() + t(
+      "This card shows the year, recorded nights, total and average sleep. The count is out of the full year, including future dates. The arc shows the average out of 24 hours.",
+      "La carte indique l’année, les nuits mesurées, le total et la moyenne. Le décompte porte sur l’année entière, dates à venir comprises. L’arc montre la moyenne sur 24 h.",
     ));
   } else if (kind === "timing") {
     const { counts, content } = clockView.current();
     YearArt.sleepClockPoster(el("print"), counts, {
       ...content,
       top: posterSource(),
-      credit: "github.com/MaximeMichaud/oura-dashboard",
+      credit: posterAddress,
     });
-    put("poster-warning", t(
+    put("poster-warning", sourceNote() + t(
       "This image shows the year, time distribution and counts. Your routine may be recognizable even without individual dates. Review it before sharing.",
       "L’image indique l’année, la répartition des horaires et les effectifs. Même sans dates précises, on peut reconnaître vos habitudes. Vérifiez-la avant de la partager.",
     ));
@@ -1704,14 +1710,16 @@ function showPoster(kind) {
     YearArt.calendarPoster(el("print"), fmt.labels, counts, {
       top: posterSource(),
       title: t("My sleep in ", "Mon sommeil en ") + data.year,
-      result: el("calendar-count").textContent + " · " + el("calendar-key").textContent,
+      result: el("calendar-count").textContent + " · " + fmt.span(counts.first, counts.last),
       key: [t("At least ", "Au moins ") + limit, t("Shorter", "Plus courte"), t("No reading", "Sans mesure")],
-      run: el("calendar-longest").textContent || t("Recorded span", "Période mesurée") + " · " + fmt.span(counts.first, counts.last),
-      credit: "github.com/MaximeMichaud/oura-dashboard",
+      run: el("calendar-longest").textContent + (counts.runs.length > 1
+        ? " (" + counts.runs.length + t(" times)", " fois)")
+        : ""),
+      credit: posterAddress,
     });
-    put("poster-warning", t(
-      "This calendar shows the year and which dates reached your chosen duration or have no reading. Check it before sharing.",
-      "L’image indique l’année, les dates qui atteignent la durée choisie et les jours sans mesure. Vérifiez-la avant de la partager.",
+    put("poster-warning", sourceNote() + t(
+      "This image shows which dates reached your chosen duration. Empty squares mark gaps between your first and last readings of the year. Check it before sharing.",
+      "L’image montre les dates où vous avez atteint la durée choisie. Un carré vide indique une lacune entre le premier et le dernier relevé de l’année. Vérifiez-la avant de la partager.",
     ));
   } else drawPoster();
   el("poster-dialog").showModal();

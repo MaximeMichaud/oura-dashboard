@@ -177,9 +177,11 @@ export const YearArt = (() => {
     const values = data.valid.map((d) => d.value).sort((a, b) => a - b);
     const ordered = values.filter((_, i) => i % 2 === 0).concat(values.filter((_, i) => i % 2 === 1).reverse());
     ctx.save();
-    ctx.globalAlpha = 0.28;
-    print(ctx, 0.45);
-    ctx.globalAlpha = 1;
+    // The landing illustration could look like a full year even with just one night.
+    glow(ctx, -104, -129, 225, "#36d9c021");
+    glow(ctx, 105, 117, 240, "#8281ff29");
+    circle(ctx, 105, "#3b636e");
+    circle(ctx, 324, "#284653");
     ctx.lineCap = "round";
     const step = tau / values.length;
     for (const [i, n] of ordered.entries()) {
@@ -188,7 +190,7 @@ export const YearArt = (() => {
       const wave = 18 * sin(3 * a) + 12 * cos(2 * a);
       const end = 207 + wave + f * 64;
       const color = tone(f);
-      line(ctx, a, 142 + wave, end, Math.min(3, step * 102), color);
+      line(ctx, a, 142 + wave, end, Math.min(7, step * 125), color);
       line(ctx, a, end + 7, end + 8, 2.4, color);
     }
     ctx.restore();
@@ -204,6 +206,10 @@ export const YearArt = (() => {
     ctx.fillRect(0, 0, 800, 1000);
     glow(ctx, 35, 130, 660, "#10354064");
     glow(ctx, 675, 995, 560, "#3e306737");
+    // Keep titles, readings and the public link inside the central square.
+    // The two hairlines can fall outside a messaging app’s preview.
+    ctx.fillStyle = "#35505e";
+    for (const y of [73, 926]) ctx.fillRect(54, y, 692, 1);
     function text(str, y, size, color = "#eff7f7", serif = false, max = 710) {
       ctx.textAlign = "center";
       ctx.fillStyle = color;
@@ -218,19 +224,18 @@ export const YearArt = (() => {
     return { ctx, text };
   }
 
-  function credit(ctx, text, label) {
-    ctx.fillStyle = "#35505e";
-    ctx.fillRect(54, 916, 692, 1);
-    text(label, 959, 20, "#adbec7");
+  function credit(text, label) {
+    text(label, 881, 26, "#bad3dc");
   }
 
   // Draw only from the annual aggregates. No mark encodes a particular night.
   function totalsPoster(canvas, { top, title, clock, count, average, mean, caption, total, link }) {
     const { ctx, text } = paper(canvas);
-    text(top, 77, 18, "#aacfd4");
-    text(title, 151, 62, "#f4fffd", true);
+    text(top, 133, 25, "#aacfd4");
+    text(title, 196, 56, "#f4fffd", true);
     ctx.save();
-    ctx.translate(400, 473);
+    ctx.translate(400, 455);
+    ctx.scale(.91, .91);
     const accent = ctx.createLinearGradient(0, -244, 224, 176);
     accent.addColorStop(0, "#93f6dc");
     accent.addColorStop(0.53, "#7ed5ef");
@@ -254,22 +259,22 @@ export const YearArt = (() => {
     ctx.fillStyle = "#f6eee0";
     ctx.fill();
     ctx.restore();
-    text(average, 418, 22, "#b9ccd2", false, 347);
-    text(clock, 502, 62, "#f9fcfe", false, 369);
-    text(count, 565, 26, "#97f4df", false, 340);
-    text(caption, 791, 22, "#c0d2da");
-    text(total, 863, 49);
-    credit(ctx, text, link);
+    text(average, 399, 25, "#b9ccd2", false, 347);
+    text(clock, 481, 58, "#f9fcfe", false, 351);
+    text(count, 537, 26, "#97f4df", false, 340);
+    text(caption, 737, 25, "#c0d2da");
+    text(total, 803, 51);
+    credit(text, link);
   }
 
   // Only the year and count reach the canvas. The sky is decorative, so
   // two histories with the same count in a year produce the same image.
   function napPoster(canvas, { year, count, label, link }) {
     const { ctx, text } = paper(canvas);
-    text("OURA DASHBOARD", 76, 18, "#aacfd4");
-    text(year, 146, 42, "#e2f9f4");
+    text("OURA DASHBOARD", 133, 25, "#aacfd4");
+    text(year, 198, 48, "#e2f9f4");
     ctx.save();
-    ctx.translate(400, 411);
+    ctx.translate(400, 413);
     glow(ctx, 14, 0, 300, "#6182cd3d");
     glow(ctx, -35, 28, 182, "#52dcc138");
 
@@ -297,19 +302,20 @@ export const YearArt = (() => {
       ctx.restore();
     }
     ctx.restore();
-    text(count, 777, 164, "#e8fffb", false, 660);
-    text(label, 859, 48, "#b2f8e9", true);
-    credit(ctx, text, link);
+    text(count, 726, 154, "#e8fffb", false, 660);
+    text(label, 800, 48, "#b2f8e9", true);
+    credit(text, link);
   }
 
   // The arc represents a count, with no indication of which dates were
   // measured. Nothing in the footprints comes from the wearer's movements.
   function stepsPoster(canvas, { title, total, average, count, fraction, link }) {
     const { ctx, text } = paper(canvas);
-    text("OURA DASHBOARD", 75, 18, "#aacfd4");
-    text(title, 152, 62, "#f4fffd", true);
+    text("OURA DASHBOARD", 133, 25, "#aacfd4");
+    text(title, 196, 56, "#f4fffd", true);
     ctx.save();
-    ctx.translate(400, 461);
+    ctx.translate(400, 430);
+    ctx.scale(.8, .8);
     const ink = ctx.createLinearGradient(-194, -214, 200, 217);
     ink.addColorStop(0, "#a0f8de");
     ink.addColorStop(.55, "#87dcfc");
@@ -351,10 +357,10 @@ export const YearArt = (() => {
       ctx.restore();
     }
     ctx.restore();
-    text(count, 758, 25, "#b9ccd2");
-    text(total, 837, 65);
-    text(average, 887, 28, "#97f4df");
-    credit(ctx, text, link);
+    text(count, 684, 26, "#b9ccd2");
+    text(total, 756, 62);
+    text(average, 805, 28, "#97f4df");
+    credit(text, link);
   }
 
   function calendarPoster(canvas, labels, calendar, content) {
@@ -362,9 +368,9 @@ export const YearArt = (() => {
     const mint = "#91f2d8";
     const muted = "#a9c3d1";
     const x = (day) => 126 + (day - 1) * 20.3;
-    text(content.top, 60, 18, "#a8ddda");
-    text(content.title, 140, 72, "#ffffff", true);
-    text(content.result, 196, 33, mint);
+    text(content.top, 133, 25, "#a8ddda");
+    text(content.title, 196, 56, "#ffffff", true);
+    text(content.result, 242, 30, mint);
     function mark(cx, cy, met) {
       if (met == null) {
         ctx.strokeStyle = "#647988";
@@ -380,71 +386,80 @@ export const YearArt = (() => {
         ctx.fillRect(cx - 6, cy - 2.5, 12, 5);
       }
     }
-    ctx.font = "500 20px system-ui, sans-serif";
+    ctx.font = "500 25px system-ui, sans-serif";
+    const width = content.key.reduce((sum, s) => sum + ctx.measureText(s).width, 0);
+    const gap = 26;
+    const room = 710 - 3 * 24 - 2 * gap;
+    if (width > room) ctx.font = "500 " + Math.floor(25 * room / width) + "px system-ui, sans-serif";
     const widths = content.key.map((s) => ctx.measureText(s).width);
-    const gap = 34, space = widths.reduce((a, b) => a + b + 24, gap * 2);
+    const space = widths.reduce((a, b) => a + b + 24, gap * 2);
     let left = (800 - space) / 2;
     ctx.textAlign = "left";
     content.key.forEach((label, i) => {
-      mark(left + 7, 250, [true, false, null][i]);
+      mark(left + 7, 281, [true, false, null][i]);
       ctx.fillStyle = "#dbe5ea";
-      ctx.fillText(label, left + 24, 257);
+      ctx.fillText(label, left + 24, 289);
       left += widths[i] + 24 + gap;
     });
     ctx.textAlign = "center";
-    ctx.font = "500 17px system-ui, sans-serif";
+    ctx.font = "500 25px system-ui, sans-serif";
     for (const day of [1, 5, 10, 15, 20, 25, 31]) {
       ctx.fillStyle = muted;
-      ctx.fillText(String(day), x(day), 307);
+      ctx.fillText(String(day), x(day), 333);
     }
     for (const [month, group] of calendar.months.entries()) {
-      const y = 343 + month * 41;
+      const y = 366 + month * 35;
       if (month % 2 === 0) {
         ctx.fillStyle = "#afd5f008";
-        ctx.fillRect(38, y - 20, 724, 40);
+        ctx.fillRect(38, y - 17, 724, 34);
       }
-      ctx.font = "600 18px system-ui, sans-serif";
+      ctx.font = "600 23px system-ui, sans-serif";
       ctx.fillStyle = muted;
       ctx.textAlign = "left";
-      ctx.fillText(labels[month], 51, y + 6);
-      group.days.forEach(({ met }, day) => mark(x(day + 1), y, met));
+      ctx.fillText(labels[month], 40, y + 8);
+      group.days.forEach(({ day, met }, index) => {
+        if (day >= calendar.first && day <= calendar.last) mark(x(index + 1), y, met);
+      });
     }
-    text(content.run, 873, 26, "#d8e6ea");
-    credit(ctx, text, content.credit);
+    text(content.run, 810, 26, "#d8e6ea");
+    credit(text, content.credit);
   }
 
   function poster(canvas, data, labels, content, detailed) {
     const { ctx, text } = paper(canvas);
-    text(content.top, 76, 19, "#a8ddda");
-    text(content.title, 149, 65, "#ffffff", true);
+    text(content.top, 133, 25, "#a8ddda");
+    text(content.title, 196, 56, "#ffffff", true);
     ctx.save();
-    ctx.translate(400, 505);
-    if (detailed) wheel(ctx, data, labels, -1, -1, 26);
-    else {
-      ctx.scale(1.1, 1.1);
+    if (detailed) {
+      ctx.translate(400, 484);
+      ctx.scale(.8, .8);
+      wheel(ctx, data, labels, -1, -1, 31);
+    } else {
+      ctx.translate(400, 496);
+      ctx.scale(.875, .875);
       imprint(ctx, data);
     }
     ctx.restore();
     if (detailed) {
-      text(content.label, 464, 23, "#c0cfd9", false, 220);
-      text(content.value, 530, 53, "#fff", false, 228);
-      text(content.count, 568, 22, "#94e6d5", false, 218);
+      text(content.label, 443, 23, "#c0cfd9", false, 196);
+      text(content.value, 497, 45, "#fff", false, 192);
+      text(content.count, 531, 21, "#94e6d5", false, 194);
       const [caption, ...numbers] = content.detail.split(" · ");
       if (numbers.length > 1) {
-        text(caption, 852, 23, "#bbced1");
-        text(numbers.join(" · "), 889, 27);
-      } else text(content.detail, 869, 26);
+        text(caption, 781, 24, "#bbced1");
+        text(numbers.join(" · "), 818, 26);
+      } else text(content.detail, 804, 26);
     } else {
-      text(content.label, 515, 28, "#e0eeee", false, 244);
-      text(content.distribution, 869, 21, "#bbced1");
+      text(content.label, 506, 28, "#e0eeee", false, 190);
+      text(content.distribution, 804, 24, "#bbced1");
     }
-    credit(ctx, text, content.credit);
+    credit(text, content.credit);
   }
 
   const clockColors = { bed: "#bcadff", wake: "#83f0d3" };
 
   // Midnight is at the top. Keep the same radial scale for both series.
-  function dial(ctx, counts) {
+  function dial(ctx, counts, labelSize = 24) {
     const r = 126, step = tau / 48;
     const overlap = counts.bed.bins.some((n, i) => n && counts.wake.bins[i]);
     ctx.save();
@@ -456,7 +471,7 @@ export const YearArt = (() => {
       if (i % 6 === 0) {
         ctx.fillStyle = "#d6e5ec";
         ctx.textAlign = "center";
-        ctx.font = "500 24px system-ui, sans-serif";
+        ctx.font = "500 " + labelSize + "px system-ui, sans-serif";
         ctx.fillText(String(i / 2).padStart(2, "0"), 322 * sin(a), -322 * cos(a) + 8);
       }
       for (const key of ["bed", "wake"]) {
@@ -482,27 +497,27 @@ export const YearArt = (() => {
 
   function sleepClockPoster(canvas, counts, content) {
     const { ctx, text } = paper(canvas);
-    text(content.top, 51, 19, "#9dbfca");
-    text(content.title, 116, 60, "#f0f8fa", true);
+    text(content.top, 133, 25, "#9dbfca");
+    text(content.title, 196, 56, "#f0f8fa", true);
     ctx.save();
-    ctx.translate(400, 431);
-    ctx.scale(0.89, 0.89);
-    dial(ctx, counts);
+    ctx.translate(400, 447);
+    ctx.scale(.68, .68);
+    dial(ctx, counts, 35);
     ctx.restore();
-    text(String(content.year), 445, 53);
-    text(content.unit, 480, 19, "#b6c9d1", false, 154);
+    text(String(content.year), 456, 43);
+    text(content.unit, 489, 24, "#b6c9d1", false, 137);
     ctx.save();
-    text(content.caption, 763, 21, "#c5d4de");
+    text(content.caption, 708, 24, "#c5d4de");
     ctx.translate(-183, 0);
     for (const key of ["bed", "wake"]) {
       const label = content[key];
-      text(label.title, 802, 24, clockColors[key], false, 330);
-      text(label.focus, 847, 38, "#f4f9ff", false, 343);
-      text(label.count, 882, 22, "#b5c8d2", false, 338);
+      text(label.title, 746, 25, clockColors[key], false, 330);
+      text(label.focus, 786, 36, "#f4f9ff", false, 343);
+      text(label.count, 822, 25, "#b5c8d2", false, 338);
       ctx.translate(366, 0);
     }
     ctx.restore();
-    credit(ctx, text, content.credit);
+    credit(text, content.credit);
   }
 
   function clockChart(canvas, counts, year, slot) {

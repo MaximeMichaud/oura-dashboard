@@ -94,7 +94,7 @@ export const SleepClockView = ({ el, t, put, node, selectYear }) => {
     const content = {
       year,
       title: t("My sleep clock", "Mon rythme de sommeil"),
-      unit: t("Half hours", "Par demi-heure"),
+      unit: "30 min",
       caption: t("Most frequent half hours", "Créneaux les plus fréquents"),
       bed: summary(counts.bed, fmt.metricLabels.bed, fmt),
       wake: summary(counts.wake, fmt.metricLabels.wake, fmt),

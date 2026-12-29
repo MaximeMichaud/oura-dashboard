@@ -556,6 +556,25 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.addInitScript(mockShareMenu);
     await page.addInitScript(() => {
       window.copied = [];
+      // Capture the actual letter bounds, including rotated month labels and scaling.
+      window.ink = [];
+      const proto = CanvasRenderingContext2D.prototype;
+      const draw = proto.fillText;
+      proto.fillText = function (s, x, y, ...rest) {
+        if (this.canvas.id === "print") {
+          const m = this.measureText(s);
+          const tr = this.getTransform();
+          const points = [];
+          for (const dx of [-m.actualBoundingBoxLeft, m.actualBoundingBoxRight]) {
+            for (const dy of [-m.actualBoundingBoxAscent, m.actualBoundingBoxDescent]) {
+              const p = tr.transformPoint({ x: x + dx, y: y + dy });
+              points.push([p.x, p.y]);
+            }
+          }
+          window.ink.push({ text: s, size: parseFloat(this.font.match(/([.\d]+)px/)[1]), points });
+        }
+        return draw.call(this, s, x, y, ...rest);
+      };
       Object.defineProperty(navigator, "clipboard", { value: {
         async writeText(url) {
           if (window.copied.length) throw new Error("Clipboard unavailable");
@@ -568,6 +587,17 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       "private,2026-12-31,long_sleep,25201,2026-12-30T22:30:00-05:00,2026-12-31T06:30:00-05:00",
       "second,2026-12-31,late_nap,900,2026-12-31T15:00:00-05:00,2026-12-31T15:18:00-05:00",
     ].join("\n");
+    async function checkSquare(name) {
+      const ink = await page.evaluate(() => window.ink.splice(0));
+      assert.ok(ink.some(g => g.text === "OURA DASHBOARD"));
+      const credit = ink.find(g => g.text === "maximemichaud.github.io/oura-dashboard");
+      assert.ok(credit && credit.size >= 24, name + " has a readable viewer address");
+      for (const { text, points } of ink) {
+        assert.doesNotMatch(String(text), /private|sleepmodel|dailyactivity/i);
+        assert.ok(points.every(([x, y]) => x >= 0 && x <= 1600 && y >= 200 && y <= 1800),
+          name + " square crop clipped " + text);
+      }
+    }
     const viewer = new URL("index.html?lang=fr&source=private", dir);
     for (const [tool, hash] of [
       ["totals", "#sleep-totals"], ["calendar", "#sleep-calendar"], ["timing", "#sleep-clock"],
@@ -587,6 +617,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       const copy = page.locator("#poster-copy");
       const status = page.locator("#poster-link-status");
       await copy.waitFor();
+      await checkSquare(tool);
       await copy.press("Enter");
       assert.deepEqual(await page.evaluate(() => window.copied), [site + hash]);
       assert.match(await status.innerText(), /Lien de l’outil vide copié/);
@@ -607,6 +638,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         assert.equal(await status.innerText(), "");
         await copy.press("Enter");
         assert.equal(await status.innerText(), "Copiez cette adresse · " + site);
+        await checkSquare("art");
+        await page.check("#detailed");
+        await checkSquare("details");
       }
     }
     assert.deepEqual(problems, []);

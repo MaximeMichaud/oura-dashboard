@@ -487,8 +487,10 @@ Le cercle affiche la **médiane**, 7 h 18 min, pour les mêmes nuits.
   saisissez `=C2/86400` en E2 si C2 contient une valeur et choisissez le format `[h]:mm:ss`.
   Les crochets permettent de dépasser 24 heures. Laissez E vide quand C est vide.
 * **Créer ma carte annuelle** affiche un aperçu du PNG avec l’année, le nombre de nuits,
-  le total et la moyenne. Les dates et le détail par mois restent privés. Avec une seule nuit,
-  le total révèle sa durée. La carte utilise le bilan principal, même avec un deuxième appareil.
+  le total et la moyenne. L’arc représente la moyenne sur 24 h. Le décompte porte sur
+  l’année entière, dates à venir comprises. La carte signale les estimations d’Apple Santé
+  et la saisie manuelle. Les dates et le détail par mois restent privés. Avec une seule nuit,
+  le total révèle sa durée. Seul le bilan principal compte, même avec un deuxième appareil.
   L’année figure dans le nom du fichier, par exemple `oura-sleep-totals-2026.png`.
 
 Vous cherchez [le bilan 2026 d’Oura](https://ouraring.com/blog/2026-year-in-review/) ?
@@ -552,11 +554,12 @@ les durées en heures, minutes et secondes. Une nuit de 6 h 59 min 59 s peut aff
   et reste hors du total. Les séries s’arrêtent au Nouvel An. En cas d’égalité, dépliez
   **Séries de même longueur** pour vérifier toutes les dates.
 * **Aperçu du calendrier PNG** montre l’image avant l’enregistrement. On y voit l’année,
-  la durée choisie, les nombres de nuits et la répartition par date, y compris les lacunes.
+  la durée choisie, les nombres de nuits et la répartition par date. Les carrés vides indiquent
+  les lacunes entre le premier et le dernier relevé. Les autres dates restent en blanc.
   Le calendrier de 2026 s’enregistre sous le nom `oura-sleep-calendar-2026.png`.
   **Partager le PNG** transmet uniquement cette image à la destination choisie.
-  Pour recommander le lecteur vide, choisissez plutôt **Calendrier de sommeil** sous
-  **Recommander l’outil** et copiez le lien. La durée choisie reste dans l’onglet
+  Pour recommander le calendrier sans vos relevés, choisissez **Copier le lien de l’outil vide**.
+  La durée choisie reste dans l’onglet
   et revient à sept heures à la réouverture du bilan.
 
 Dans cet exemple fictif, 218 nuits sur 318 atteignent sept heures. La plus longue

@@ -186,6 +186,21 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.ok(await page.isVisible("#calendar-poster"));
     assert.equal(await page.inputValue("#year"), "2029");
     assert.equal(await label("count"), "1 of 1 night");
+    await page.evaluate(() => {
+      const draw = CanvasRenderingContext2D.prototype.strokeRect;
+      window.squares = 0;
+      CanvasRenderingContext2D.prototype.strokeRect = function (...args) {
+        if (this.canvas.id === "print") window.squares++;
+        return draw.apply(this, args);
+      };
+    });
+    await page.locator("#calendar-poster").press("Enter");
+    await page.waitForSelector("#poster-dialog[open]");
+    // One empty square for the legend. No gaps after the only night of 2029.
+    assert.equal(await page.evaluate(() => window.squares), 1);
+    await page.keyboard.press("Escape");
+    await page.waitForSelector("#poster-dialog", { state: "hidden" });
+    await page.evaluate(() => { window.squares = 0; });
     await select("year", 2028);
     assert.equal(await page.inputValue("#year"), "2028");
     assert.equal(await label("count"), "8 of 10 nights");
@@ -206,6 +221,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.click("#calendar-poster");
     assert.equal(await page.isVisible("#detailed"), false);
     assert.match(await page.textContent("#poster-warning"), /dates/);
+    // Readings span the full leap year. All 356 gaps inside that span remain visible.
+    assert.equal(await page.evaluate(() => window.squares), 1 + 356);
     const before = await page.locator("#print").evaluate((canvas) => canvas.toDataURL().split(",")[1]);
     const [download] = await Promise.all([page.waitForEvent("download"), page.click("#save-poster")]);
     assert.equal(download.suggestedFilename(), "oura-sleep-calendar-2028.png");

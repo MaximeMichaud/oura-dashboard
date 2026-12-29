@@ -457,7 +457,9 @@ second. The ring chart shows the **median**, 7 h 18 min. Both use the same night
   enter `=C2/86400` in E2 if C2 has a value and apply the format `[h]:mm:ss`.
   The brackets keep hours above 24. Leave E blank wherever C is blank.
 * **Make a year card** previews a PNG with the year, night count, total sleep and average.
-  No dates or monthly details are included. With a single night, the total reveals its duration.
+  The arc shows the average out of 24 hours. The night count is out of the entire year,
+  including dates still to come. Apple Health estimates and hand entries are labeled.
+  Individual dates and months stay private. With a single night, the total reveals its duration.
   The card always uses the main report, even with a second device open.
   The year in the filename helps you tell your cards apart, for example `oura-sleep-totals-2026.png`.
 
@@ -515,9 +517,9 @@ and still fall one second short on the calendar.
   Missing dates interrupt a run and stay out of the total. Runs stop at New Year.
   If several runs tie for longest, expand **Equally long runs** to see all the dates.
 * **Preview calendar PNG** shows the image before you save it. It reveals the year,
-  duration, counts and daily pattern, including gaps. **Share PNG** sends only this
-  image to the destination you choose. To pass along the empty tool instead, choose
-  **Sleep calendar** under **Share the tool** and copy the public link.
+  duration, counts and daily pattern. The image draws empty squares only for gaps between
+  the first and last readings. Dates outside that span stay blank. **Share PNG** sends
+  just the image. To recommend the calendar without your readings, choose **Copy link to the empty tool**.
   Your chosen duration stays in the tab and resets when you reopen the report.
   A calendar saved for 2026 is called `oura-sleep-calendar-2026.png`.
 
