@@ -306,12 +306,35 @@ export const OuraYear = (() => {
       for (const row of model.days.values()) if (row.day >= from && row.day <= to) nights.push(row);
       return { from, to, length, nights };
     }
-    const first = period(a, b);
-    const second = period(c, d);
+    return comparePeriods(period(a, b), period(c, d));
+  }
+
+  // Group by calendar date so every date belongs to exactly one side, even
+  // when there is no row. Never infer that an unmarked night lacks a habit.
+  function marked(model, bounds, marks) {
+    if (!Array.isArray(bounds) || bounds.length !== 2 || !bounds.every(validDay)) return { error: "dates" };
+    const [from, to] = bounds;
+    if (from > to) return { error: "order" };
+    const side = () => ({ from, to, dates: [], nights: [], length: 0 });
+    const first = side();
+    const second = side();
+    const end = Date.parse(to);
+    for (let stamp = Date.parse(from); stamp <= end; stamp += DAY) {
+      const day = iso(stamp);
+      const group = marks.has(day) ? second : first;
+      group.dates.push(day);
+      group.length++;
+      const row = model.days.get(day);
+      if (row) group.nights.push(row);
+    }
+    return { ...comparePeriods(first, second), outside: marks.size - second.length };
+  }
+
+  function comparePeriods(first, second) {
     const results = [];
     for (const key of metrics) {
-      const left = group(first.nights, key, a, b);
-      const right = group(second.nights, key, c, d);
+      const left = group(first.nights, key, first.from, first.to);
+      const right = group(second.nights, key, second.from, second.to);
       if (left.count || right.count) results.push({ key, ...compareGroups(key, left, right) });
     }
     return { first, second, results };
@@ -349,6 +372,7 @@ export const OuraYear = (() => {
     comparison,
     comparisonOptions,
     ranges,
+    marked,
     latestRanges,
     delta,
     isClock,

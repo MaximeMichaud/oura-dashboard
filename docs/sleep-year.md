@@ -232,7 +232,7 @@ are in seconds. Keep this file private. The HTML report, nightly CSV and poster 
 
 [Pick two periods in your browser](https://maximemichaud.github.io/oura-dashboard/#compare-dates)
 to see how your sleep differed at home and away. If your file is already open, choose
-**Choose two periods** below the yearly comparison. This also works with nights
+**Compare dates** below the yearly comparison. This also works with nights
 you entered yourself.
 
 1. Set **A** to the earlier stay and **B** to the later one. Include the first and last waking
@@ -259,6 +259,32 @@ An observed change does not establish its cause.
 The viewer keeps your dates while this report is open. A saved HTML report contains all
 your nights from the first device and leaves out your comparison settings.
 For a printable comparison of **averages**, use [Streamlit](exports.md#compare-two-periods).
+
+## Mark nights
+
+Did you sleep differently after evening workouts? [Mark those nights](https://maximemichaud.github.io/oura-dashboard/#mark-nights)
+even if they were weeks apart. With a report open, choose **Compare dates** → **Mark nights**.
+
+1. Use **Change dates** to set the window. It starts with up to 28 days ending on the latest
+   night in your file. Pick **All history** or set your own dates to look further back.
+2. Mark the date you woke up. For a late workout on December 31 followed by sleep until
+   January 1, choose January 1. Pick it again to remove the mark. On a keyboard, use the
+   arrows to move between dates and Space to mark a night.
+3. For a trip, choose **Mark a range** and pick the first and last wake-up dates, even in
+   different months. **Undo** reverses the last edit. **Clear all marks** also removes marks
+   outside the current window.
+4. Compare **B** (marked nights) with **A** (other nights in the window). Crossed-out dates
+   have no night. Marking one keeps it in B as a missing date. **Check the dates counted**
+   shows which readings contributed. A difference needs five readings per group for that measure.
+
+[![Seven marked dates compared with 19 other nights in December](images/marked-nights.png)](https://maximemichaud.github.io/oura-dashboard/#mark-nights)
+
+*In this synthetic example the seven marked nights had 12 minutes less sleep and 8 ms
+higher HRV at the median. Two of the other 21 dates had no night.*
+
+Only the first device contributes. The viewer ignores Oura tags. An unmarked night could be
+one you forgot to mark, and the difference cannot tell you what caused it. Your marks last
+until you clear the report or leave the page. They stay out of saved files.
 
 ## Explore correlations
 

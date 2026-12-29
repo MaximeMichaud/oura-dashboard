@@ -26,6 +26,7 @@ Choose **Save offline HTML** for an empty copy with all current features.
 | What would you like to do? | Start here |
 | --- | --- |
 | See what changed on a trip | [Compare two periods](https://maximemichaud.github.io/oura-dashboard/#compare-dates) across all available sleep measures. |
+| Compare nights after a late workout | [Mark the wake-up dates](https://maximemichaud.github.io/oura-dashboard/#mark-nights) and compare them with the rest. |
 | Find the highest heart rate of the night | [Open your Oura ZIP](https://maximemichaud.github.io/oura-dashboard/#overnight) and choose **Highest** to [check the sleep stage at that moment](docs/sleep-year.md#follow-heart-rate-and-sleep-stages-through-one-night). |
 | Compare Oura Ring and Apple Watch | [Enter one night or use your Health export](https://maximemichaud.github.io/oura-dashboard/oura-vs-apple-watch/). |
 | Get your data into Excel | [Choose dates and columns for XLSX or CSV](https://maximemichaud.github.io/oura-dashboard/#spreadsheet) or [convert a single duration](https://maximemichaud.github.io/oura-dashboard/oura-export/). |
@@ -168,6 +169,7 @@ Did you sleep longer away from home? Did your readiness change too?
 
 **In the browser**, [pick two date ranges](https://maximemichaud.github.io/oura-dashboard/#compare-dates)
 to compare **medians**. See which nights counted for each reading, [including missing days](docs/sleep-year.md#compare-two-periods).
+For scattered dates, [mark individual nights](docs/sleep-year.md#mark-nights) on the calendar.
 Choose **Include scores and steps** before opening your Oura ZIP to see readiness too.
 
 **In Streamlit**, compare **averages** and print a report.

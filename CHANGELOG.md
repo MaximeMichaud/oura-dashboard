@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* [Mark nights on a calendar](docs/sleep-year.md#mark-nights) to compare scattered dates with the rest of your nights. Your marks stay in the open report.
+
 * [Compare two periods](docs/sleep-year.md#compare-two-periods) in the offline viewer. Pick your own dates or two consecutive weeks and check which nights contributed to each median.
 
 * [Follow one night](docs/sleep-year.md#follow-heart-rate-and-sleep-stages-through-one-night) in the browser. Open your original Oura ZIP to see sleep stages alongside heart rate or HRV, including gaps and awake time. The overnight readings stay out of saved reports.

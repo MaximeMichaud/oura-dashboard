@@ -76,6 +76,11 @@
      <p class="lead" data-fr="Ouvrez votre ZIP Oura ou sleepmodel.csv. Retrouvez la dernière nuit avec des phases, des relevés de pouls ou de VFC, puis choisissez une autre date.">Open your Oura ZIP or sleepmodel.csv to see the latest night with stages, heart rate or HRV readings. Then pick any other date.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
+    <div id="start-marks" hidden>
+     <h1><span data-fr="Marquez">Mark your</span><br><em data-fr="vos nuits.">nights.</em></h1>
+     <p class="lead" data-fr="Dormez-vous autant en voyage ? Marquez vos nuits sur un calendrier pour les comparer aux autres. Aucun nom de lieu à saisir.">Do you sleep as long away from home? Mark nights on a calendar to compare them with the rest. No need to name a place.</p>
+     <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
+    </div>
     <div id="start-ranges" hidden>
      <h1><span data-fr="Comparez">Compare</span><br><em data-fr="deux périodes.">two periods.</em></h1>
      <p class="lead" data-fr="Avez-vous dormi plus longtemps en voyage ? Comparez les médianes de deux séjours ou de deux semaines, même si l’année a changé.">Did you sleep longer away from home? Compare two stays or two weeks of your own sleep, even across New Year.</p>
@@ -220,7 +225,7 @@
      <div class="pair" id="periods"></div>
      <label id="matched-box"><input type="checkbox" id="matched"><span data-fr="Garder les dates mesurées les deux années">Only dates measured in both years</span></label>
      <p class="hint" id="range-note"></p>
-     <button class="learn" id="choose-periods"><span data-fr="Choisir deux périodes">Choose two periods</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
+     <button class="learn" id="choose-periods"><span data-fr="Comparer des dates">Compare dates</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
     </section>
     <section>
      <div class="section-head"><h2 data-fr="Semaine et fin de semaine">Weekdays &amp; weekends</h2><span id="week-change"></span></div>
@@ -489,7 +494,52 @@
  <div id="ranges-presets">
   <button class="secondary" id="ranges-week" data-fr="Deux semaines">Two weeks</button>
   <button class="secondary" id="ranges-month" data-fr="Deux fois 28 jours">Two 28-day periods</button>
+  <button class="secondary" id="ranges-marks" data-fr="Marquer des nuits">Mark nights</button>
+  <button class="simple" id="ranges-back" hidden data-fr="Comparer deux périodes">Compare two periods</button>
  </div>
+ <section id="mark-panel" hidden>
+  <div id="mark-settings">
+   <div>
+    <details id="mark-scope">
+     <summary><span data-fr="Changer les dates">Change dates</span> <span id="mark-span"></span></summary>
+     <div class="mark-buttons">
+      <button class="simple" id="mark-recent" data-fr="28 derniers jours">Last 28 days</button>
+      <button class="simple" id="mark-all" data-fr="Tout l’historique">All history</button>
+     </div>
+     <div class="mark-inputs">
+      <label><span data-fr="Du">From</span><input type="date" id="mark-from" autocomplete="off"></label>
+      <label><span data-fr="Au">Through</span><input type="date" id="mark-through" autocomplete="off"></label>
+     </div>
+    </details>
+    <p class="hint" data-fr="Marquez les réveils après une nuit en voyage, par exemple. Une date barrée n’a pas de nuit enregistrée.">Mark wake-up dates, for example after a night away. Crossed-out dates have no recorded night.</p>
+    <p class="hint" data-fr="Les marques restent dans ce bilan ouvert. Le lecteur ignore les étiquettes Oura.">Marks stay in this open report. The viewer ignores Oura tags.</p>
+   </div>
+   <div id="mark-calendar">
+    <div id="mark-months">
+     <button class="round" id="mark-prev" aria-label="Previous month"><svg aria-hidden="true"><use href="#forward"/></svg></button>
+     <label class="mark-menu">
+      <span id="mark-label" aria-hidden="true"></span>
+      <select id="mark-month" aria-label="Calendar month"></select>
+      <svg aria-hidden="true"><use href="#forward"/></svg>
+     </label>
+     <button class="round" id="mark-next" aria-label="Next month"><svg aria-hidden="true"><use href="#forward"/></svg></button>
+    </div>
+    <div id="mark-week" aria-hidden="true"></div>
+    <div id="mark-days" role="group" aria-label="Wake-up dates"></div>
+    <div class="mark-buttons">
+     <button class="secondary" id="mark-stretch" aria-pressed="false" data-fr="Marquer une période">Mark a range</button>
+     <button class="simple" id="mark-undo" data-fr="Annuler">Undo</button>
+     <button class="simple" id="mark-clear" data-fr="Tout démarquer">Clear all marks</button>
+    </div>
+    <div id="mark-instructions" role="status"></div>
+   </div>
+  </div>
+  <div id="mark-counts" role="status">
+   <div><strong data-fr="A · Autres nuits">A · Other nights</strong><span id="mark-other"></span></div>
+   <div><strong data-fr="B · Nuits marquées">B · Marked nights</strong><span id="mark-picked"></span></div>
+   <p id="mark-outside"></p>
+  </div>
+ </section>
  <div id="ranges-fields">
   <fieldset>
    <legend><strong>A</strong> <span data-fr="Première période">First period</span></legend>
@@ -510,7 +560,7 @@
  </div>
  <p id="ranges-state" role="status"></p>
  <div id="ranges-result" hidden>
-  <p class="hint" data-fr="Chaque médiane indique le nombre de relevés sur les dates choisies. L’écart demande cinq relevés par période.">Each median shows readings out of calendar dates. A change needs five readings in each period.</p>
+  <p class="hint" data-fr="Chaque médiane indique le nombre de relevés sur les dates choisies. L’écart demande cinq relevés de chaque côté.">Each median shows readings out of calendar dates. A difference needs five readings on each side.</p>
   <table id="ranges-table" aria-label="Medians by period">
    <thead><tr>
     <th scope="col" data-fr="Mesure">Measure</th><th scope="col">A</th><th scope="col">B</th><th scope="col">B − A</th>

@@ -13,6 +13,55 @@ const sample = () => Array.from({ length: 14 }, (_, i) => ({
 const bounds = [day(0), day(6), day(7), day(13)];
 const model = (nights) => OuraYear.collection({ source: "membership", nights });
 
+test("marked nights have their own denominators, gaps and medians even across years", () => {
+  const missing = new Set([5, 7]);
+  const source = model(sample().filter((_, i) => !missing.has(i)).reverse());
+  const dates = new Set([-1, 1, 5, 6, 8, 9, 11, 12, 12, 14].map(day));
+  const result = OuraYear.marked(source, [day(0), day(13)], dates);
+  const { first, second, outside } = result;
+  assert.deepEqual(first.dates, [0, 2, 3, 4, 7, 10, 13].map(day));
+  assert.deepEqual(second.dates, [1, 5, 6, 8, 9, 11, 12].map(day));
+  assert.deepEqual([first.length, second.length, outside], [7, 7, 2]);
+  assert.deepEqual([first.nights.length, second.nights.length], [6, 6]);
+  const metrics = Object.fromEntries(result.results.map((v) => [v.key, v]));
+  assert.equal(metrics.sleep.change, 60);
+  assert.equal(metrics.deep.earlier.median, 0);
+  assert.equal(metrics.deep.change, 75);
+  assert.equal(metrics.hrv.earlier.count, 4);
+  assert.equal(metrics.hrv.change, null);
+  assert.equal(metrics.low.earlier.count, 4);
+  assert.equal(metrics.low.change, null);
+  assert.equal(metrics.steps.earlier.count, 6);
+  assert.equal(metrics.steps.change, 0);
+  assert.equal(metrics.bed.change, 20);
+  assert.equal(metrics.wake.change, 35);
+  assert.equal(Object.hasOwn(metrics, "rem"), false);
+  assert.deepEqual([...dates], [-1, 1, 5, 6, 8, 9, 11, 12, 14].map(day));
+});
+
+test("a contiguous group and its complement reproduce the two-period comparison exactly", () => {
+  const source = model(sample());
+  const weeks = OuraYear.ranges(source, bounds);
+  const dates = new Set(sample().slice(7).map((n) => n.day));
+  const { results } = OuraYear.marked(source, [day(0), day(13)], dates);
+  for (const item of results) {
+    const ref = weeks.results.find((r) => r.key === item.key);
+    assert.equal(item.earlier.median, ref.earlier.median);
+    assert.equal(item.selected.median, ref.selected.median);
+    assert.equal(item.change, ref.change);
+  }
+  for (const subset of [new Set(), new Set(source.days.keys()), new Set([day(-1)])]) {
+    const blank = OuraYear.marked(source, [day(0), day(13)], subset);
+    assert.ok(blank.results.every((r) => r.change === null));
+  }
+  assert.equal(OuraYear.marked(source, [day(3), day(1)], dates).error, "order");
+  assert.equal(OuraYear.marked(source, ["2027-02-29", day(1)], dates).error, "dates");
+  const leap = OuraYear.marked(source, ["2028-02-27", "2028-03-01"], new Set(["2028-02-29"]));
+  assert.deepEqual(leap.second.dates, ["2028-02-29"]);
+  assert.equal(leap.first.length, 3);
+  assert.deepEqual(leap.results, []);
+});
+
 test("two full weeks across New Year keep the coverage and the clock of each measure", () => {
   const source = model(sample().reverse());
   const { first, second, results } = OuraYear.ranges(source, bounds);
@@ -70,7 +119,7 @@ test("invalid, intersecting and reversed date ranges cannot yield a stale compar
 });
 
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
-  test("invalid edits clear the figures and choices stay out of the saved file in " + engine, async (t) => {
+  const check = (description, fn) => test(description + " in " + engine, async (t) => {
     const pw = await import("playwright").catch((e) => {
       if (process.env.CI) throw e;
     });
@@ -86,6 +135,11 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("request", (r) => { if (/^https?:/.test(r.url())) errors.push(r.url()); });
+    page.setDefaultTimeout(8500);
+    await fn(page, errors);
+  });
+
+  check("invalid edits clear the figures and choices stay out of the saved file", async (page, errors) => {
     await page.goto(new URL("../streamlit/year/index.html#compare-dates", import.meta.url).href);
     const open = async (rows) => {
       const csv = ["day;type;total_sleep_duration;average_hrv",
@@ -151,6 +205,86 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await page.inputValue("#b-end"), "2026-01-20");
     assert.equal(await page.inputValue("#a-start"), "2026-01-07");
     assert.equal(await page.locator('#ranges-table tr[data-measure="hrv"]').count(), 0);
+    assert.deepEqual(errors, []);
+  });
+
+  check("choose wake dates across years without copying marks to another report", async (page, errors) => {
+    await page.goto(new URL("../streamlit/year/index.html#mark-nights", import.meta.url).href);
+    const rows = sample().filter((_, i) => i !== 9);
+    const input = {
+      name: "sleepmodel.csv", mimeType: "text/csv",
+      buffer: Buffer.from(["day,type,total_sleep_duration,average_hrv",
+        ...rows.map((r) => [r.day, "long_sleep", r.sleep, r.hrv].join(","))].join("\n")),
+    };
+    const open = async () => {
+      await page.setInputFiles("#picker", input);
+      await page.waitForSelector("#mark-panel");
+      assert.equal(await page.isVisible("#ranges-result"), false);
+      assert.equal(await page.inputValue("#mark-month"), "2027-01");
+      assert.equal(await page.textContent("#mark-picked"), "0 nights in 0 days");
+    };
+    const pick = (i) => page.locator('#mark-days button[data-day="' + day(i) + '"]');
+    const focused = () => page.evaluate(() => document.activeElement.dataset.day);
+    const change = page.locator('#ranges-table tr[data-measure="sleep"]');
+    await open();
+    await page.click("#mark-prev");
+    await page.click("#mark-stretch");
+    await pick(5).click();
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await focused(), day(6));
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await focused(), day(7));
+    await page.keyboard.press("ArrowDown");
+    assert.equal(await focused(), day(7));
+    await page.keyboard.press("Enter");
+    assert.equal(await page.textContent("#mark-picked"), "3 nights in 3 days");
+    assert.equal(await change.locator("b").last().textContent(), "Too few readings");
+    await pick(9).click();
+    assert.match(await pick(9).getAttribute("aria-label"), /no night/);
+    for (const i of [8, 10, 12]) await pick(i).click();
+    assert.equal(await page.textContent("#mark-picked"), "6 nights in 7 days");
+    assert.equal(await page.textContent("#mark-other"), "7 nights in 7 days");
+    assert.deepEqual(await change.locator("b").allTextContents(), ["6 h 40", "7 h 40", "1 h 00 longer"]);
+    await page.click("#ranges-audit summary");
+    const marked = page.locator("#ranges-list section:last-child");
+    await marked.locator("time").first().waitFor({ state: "visible" });
+    assert.deepEqual(await marked.locator("time").evaluateAll((list) => list.map((n) => n.dateTime)),
+      [5, 6, 7, 8, 9, 10, 12].map(day));
+    assert.equal(await marked.locator("span").nth(4).textContent(), "Missing");
+    await page.click("#mark-clear");
+    assert.equal(await page.locator("#ranges-list time").count(), 0);
+    assert.equal(await page.isVisible("#ranges-result"), false);
+    await page.click("#mark-undo");
+    assert.equal(await page.textContent("#mark-picked"), "6 nights in 7 days");
+    await page.click("#mark-scope summary");
+    await page.fill("#mark-from", day(7));
+    assert.match(await page.textContent("#mark-outside"), /2$/);
+    assert.equal(await page.textContent("#mark-picked"), "4 nights in 5 days");
+    await page.fill("#mark-through", day(3));
+    assert.equal(await page.isVisible("#mark-calendar"), false);
+    assert.equal(await page.locator("#ranges-table tbody tr").count(), 0);
+    await page.click("#mark-all");
+    await page.click("#ranges-back");
+    assert.equal(await page.isVisible("#mark-panel"), false);
+    assert.equal(await page.isVisible("#ranges-fields"), true);
+    await page.click("#ranges-marks");
+    assert.equal(await page.textContent("#mark-picked"), "6 nights in 7 days");
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("#mark-days button"));
+    await page.click("#language");
+    await page.click("#choose-periods");
+    assert.equal(await page.textContent("#mark-picked"), "6 nuits sur 7 jours");
+    await page.keyboard.press("Escape");
+    await page.click("#export");
+    const started = page.waitForEvent("download");
+    await page.click("#save-report");
+    const download = await started;
+    const text = await readFile(await download.path(), "utf8");
+    const data = /<template id="oura-year-data">([^<]+)<\/template>/.exec(text)[1];
+    assert.doesNotMatch(Buffer.from(data, "base64").toString(), /marks|marked|2027-01-04/);
+    await page.click("#clear");
+    await page.click("#language");
+    await open();
     assert.deepEqual(errors, []);
   });
 }

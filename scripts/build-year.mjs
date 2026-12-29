@@ -28,6 +28,7 @@ const modules = [
   "quick.mjs",
   "workbook.mjs",
   "sleep-log.mjs",
+  "mark-calendar.mjs",
   "periods.mjs",
   "paired-plot.mjs",
   "relations.mjs",

@@ -48,8 +48,8 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
   gap: 10px;
 }
-#ranges-fields label, #ranges-audit label { font-size: .86rem; color: var(--sub); }
-#ranges-fields input, #ranges-key {
+.mark-inputs label, #ranges-fields label, #ranges-audit label { font-size: .86rem; color: var(--sub); }
+.mark-inputs input, #ranges-fields input, #ranges-key {
   width: 100%;
   min-width: 0;
   max-width: 100%;
@@ -122,9 +122,115 @@
     font-weight: 600;
     color: var(--sub);
   }
+  #ranges-dialog:has(#mark-panel:not([hidden])) #ranges-table td:not(:last-child) > span {
+    display: block;
+    margin: 0 0 2px;
+  }
   #ranges-table td:nth-child(2) > span { color: var(--first); }
   #ranges-table td:nth-child(3) > span { color: var(--mint); }
 }
 @media print {
   body:has(#ranges-dialog[open]) > * { display: none !important; }
+}
+
+#mark-settings, #mark-counts {
+  display: grid;
+  grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
+  column-gap: 26px;
+  margin-block: 16px;
+}
+#ranges-presets #ranges-back { color: var(--mint); padding: 0; }
+#mark-scope { margin: 0; }
+#mark-scope summary { font-size: .98rem; color: var(--mint); }
+#mark-scope #mark-span { color: var(--ink); display: block; }
+.mark-menu {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 5px 8px;
+  background: var(--bg);
+  border: 1px solid #476372;
+  border-radius: 10px;
+  color: var(--ink);
+  text-align: center;
+}
+.mark-buttons, #mark-months {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.mark-buttons button { color: var(--mint); font-size: .88rem; }
+.mark-buttons button.secondary { padding: 6px 12px; color: var(--ink); }
+.mark-buttons button[aria-pressed="true"] { border-color: var(--mint); color: var(--mint); }
+.mark-inputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  gap: 8px;
+}
+#mark-span { font-size: .9rem; margin: 6px 0; }
+#mark-months { flex-wrap: nowrap; gap: 6px; }
+.mark-menu:focus-within { outline: 2px solid var(--mint); outline-offset: 2px; }
+.mark-menu svg { transform: rotate(90deg); width: 14px; height: 14px; flex: none; }
+/* The selected month can wrap at high text zoom. Keep the native picker. */
+#mark-month { position: absolute; inset: 0; height: 100%; width: 100%; opacity: 0; font-size: 1rem; }
+#mark-calendar { container-type: inline-size; }
+@container (max-width: 17rem) {
+  #mark-months { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mark-menu { grid-column: 1 / -1; grid-row: 1; }
+  #mark-months .round { width: 100%; border-radius: 10px; }
+}
+#mark-prev svg { transform: rotate(180deg); }
+#mark-week, #mark-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+#mark-week {
+  color: var(--sub);
+  font-size: .82rem;
+  text-align: center;
+  margin-block: 8px 3px;
+}
+#mark-days { margin-bottom: 4px; }
+#mark-days button {
+  min-width: 0;
+  font-size: .94rem;
+  border: 1px solid #36505c;
+  border-radius: 9px;
+  background: #152934;
+}
+#mark-days button.absent { text-decoration: line-through; color: var(--muted); }
+#mark-days button:disabled { opacity: .3; background: transparent; }
+#mark-days button.start, #mark-days button:hover:enabled { border-color: var(--mint); }
+#mark-days button[aria-pressed="true"] { color: #0c242c; background: var(--mint); font-weight: 700; }
+#mark-days button[aria-pressed="true"]:focus-visible { outline-offset: 2px; }
+#mark-instructions { color: #ffda9a; font-size: .9rem; }
+#mark-counts {
+  padding: 12px 15px;
+  background: #162d36;
+  border-radius: 12px;
+  row-gap: 10px;
+}
+#mark-counts strong { display: block; color: var(--first); margin-bottom: 3px; }
+#mark-counts div + div strong { color: var(--mint); }
+#mark-counts span { font-size: .96rem; }
+#mark-outside { grid-column: 1 / -1; margin: 0; color: #ffda9a; }
+#mark-outside:empty { display: none; }
+@media (max-width: 825px) {
+  #mark-settings { grid-template-columns: minmax(0, 1fr); margin-top: 4px; }
+  #mark-counts { column-gap: 12px; }
+  #mark-settings .hint { margin-block: 8px; }
+}
+@media (max-width: 420px) {
+  #mark-counts { grid-template-columns: 1fr; }
+  #mark-week, #mark-days { gap: 2px; }
+}
+@media (forced-colors: active) {
+  #mark-days button[aria-pressed="true"] { border: 3px solid Highlight; }
 }

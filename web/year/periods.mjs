@@ -5,7 +5,7 @@ export const periodPicker = ({ el, node, put }) => {
   const get = (id) => el("ranges-" + id);
   const inputs = ["a-start", "a-end", "b-start", "b-end"].map(el);
   const body = get("table").tBodies[0];
-  const chosen = new WeakMap();
+  let calendar = null;
   const select = get("key");
   const audit = get("audit");
   const list = get("list");
@@ -22,6 +22,8 @@ export const periodPicker = ({ el, node, put }) => {
   box.onclose = () => {
     if (box.open) return;
     reset();
+    calendar?.close();
+    calendar = get("marks").onclick = get("back").onclick = null;
     for (const input of inputs) {
       input.value = "";
       input.oninput = null;
@@ -32,9 +34,11 @@ export const periodPicker = ({ el, node, put }) => {
     get("week").onclick = get("month").onclick = null;
   };
 
-  return (model, fmt, twoSources) => {
+  return (model, fmt, twoSources, session, startMarked) => {
+    let marking = session.marking ?? startMarked;
     const { t, date, nights, span, groupValue, change, metricLabels } = fmt;
     const days = [...model.days.keys()].sort();
+    calendar = markCalendar({ el, node, put }, model, fmt, [days[0], days.at(-1)], session, render);
     const flags = healthFlags(model.apple, t);
     const weekly = OuraYear.latestRanges(model, 7);
     const longer = OuraYear.latestRanges(model, 28);
@@ -42,6 +46,10 @@ export const periodPicker = ({ el, node, put }) => {
     let offset = 0;
     const source = twoSources ? t("First device only. ", "Premier appareil seulement. ") : "";
     put("ranges-extent", source + t("Nights available", "Nuits disponibles") + " · " + span(days[0], days.at(-1), true));
+    const labelFor = (code) => {
+      if (!marking) return code;
+      return code === "A" ? t("A · Other", "A · Autres") : t("B · Marked", "B · Marquées");
+    };
     function review() {
       list.replaceChildren();
       if (!audit.open || !report?.results?.length) return;
@@ -51,9 +59,9 @@ export const periodPicker = ({ el, node, put }) => {
       const stop = Math.min(offset + size, length);
       for (const [code, part] of [["A", first], ["B", second]]) {
         const group = node("section", "");
-        group.append(node("h3", code + " · " + nights(part.nights.filter((r) => r[key] != null).length)));
+        group.append(node("h3", labelFor(code) + " · " + nights(part.nights.filter((r) => r[key] != null).length)));
         for (let i = offset; i < Math.min(stop, part.length); i++) {
-          const day = new Date(Date.parse(part.from) + i * 86400000).toISOString().slice(0, 10);
+          const day = part.dates?.[i] ?? new Date(Date.parse(part.from) + i * 86400000).toISOString().slice(0, 10);
           const line = node("div", "");
           const value = model.days.get(day)?.[key];
           const when = node("time", date(day, true));
@@ -80,31 +88,47 @@ export const periodPicker = ({ el, node, put }) => {
 
     function render() {
       const bounds = inputs.map((input) => input.value);
-      report = OuraYear.ranges(model, bounds);
+      report = marking ? calendar.read() : OuraYear.ranges(model, bounds);
       offset = 0;
       reset();
       const state = (text) => put("ranges-state", text);
       for (const [id, preset] of [["week", weekly], ["month", longer]])
         get(id).setAttribute("aria-pressed", String(preset.every((day, i) => bounds[i] === day)));
       const { error, first, second, results } = report;
+      if (error === "dates" && marking) return state(t("Enter two dates from 2000 to 2100.", "Entrez les deux dates entre 2000 et 2100."));
       if (error === "dates") return state(t("Enter four dates from 2000 to 2100.", "Entrez les quatre dates entre 2000 et 2100."));
       if (error === "order") return state(t("A start date comes after its end date.", "Une date de début dépasse la date de fin."));
       if (error === "overlap") return state(t("B must start after the last day of A.", "B doit commencer après le dernier jour de A."));
-      chosen.set(model, bounds);
+      if (!marking) session.periods = bounds;
       function count(part) {
         const length = part.length;
         return nights(part.nights.length) + t(" in ", " sur ") + length +
           t(length === 1 ? " day" : " days", length === 1 ? " jour" : " jours");
       }
-      // Native date inputs follow the device locale even when the viewer does not.
-      for (const [id, part] of [["first", first], ["second", second]]) {
-        get(id).replaceChildren(node("span", span(part.from, part.to, true)), count(part));
+      if (marking) {
+        put("mark-other", count(first));
+        put("mark-picked", count(second));
+        if (!second.length) return state(t(
+          "Choose a date on the calendar to mark it. Choose it again to remove the mark.",
+          "Choisissez une date sur le calendrier pour la marquer. Touchez-la à nouveau pour la démarquer."));
+        if (!first.length) return state(t(
+          "Every date is marked. Remove a mark or widen the window.",
+          "Toutes les dates sont marquées. Démarquez une date ou élargissez la période."));
+      } else {
+        // Native date inputs follow the device locale even when the viewer does not.
+        for (const [id, part] of [["first", first], ["second", second]]) {
+          get(id).replaceChildren(node("span", span(part.from, part.to, true)), count(part));
+        }
       }
       if (!results.length) return state(t("No recorded nights on these dates.", "Aucune nuit enregistrée à ces dates."));
       if (!first.nights.length || !second.nights.length)
-        state(t("One period has no nights. Check its dates.", "Une période ne contient aucune nuit. Vérifiez ses dates."));
+        state(marking
+          ? t("One group has no recorded nights.", "L’un des groupes ne contient aucune nuit enregistrée.")
+          : t("One period has no nights. Check its dates.", "Une période ne contient aucune nuit. Vérifiez ses dates."));
       else if (results.every((r) => r.change == null))
-        state(t("Try longer periods to compare the medians.", "Essayez des périodes plus longues pour comparer les médianes."));
+        state(marking
+          ? t("A difference needs five readings in each group.", "Un écart demande cinq relevés par groupe.")
+          : t("Try longer periods to compare the medians.", "Essayez des périodes plus longues pour comparer les médianes."));
       const cell = (name, text, coverage) => {
         const entry = node("td", "");
         const label = node("span", name);
@@ -122,8 +146,8 @@ export const periodPicker = ({ el, node, put }) => {
         const gap = difference != null ? change(key, difference) :
           ambiguous ? t("Varies", "Variable") : t("Too few readings", "Relevés insuffisants");
         tr.append(name,
-          cell("A", groupValue(key, earlier), earlier.count + " / " + first.length),
-          cell("B", groupValue(key, selected), selected.count + " / " + second.length),
+          cell(labelFor("A"), groupValue(key, earlier), earlier.count + " / " + first.length),
+          cell(labelFor("B"), groupValue(key, selected), selected.count + " / " + second.length),
           cell("B − A", gap));
         if (difference != null) tr.className = "comparable";
         select.append(new Option(metricLabels[key], key));
@@ -143,7 +167,27 @@ export const periodPicker = ({ el, node, put }) => {
     }
     get("week").onclick = () => apply(weekly);
     get("month").onclick = () => apply(longer);
-    apply(chosen.get(model) ?? weekly);
+    function switchView(useMarks, focus) {
+      session.marking = marking = useMarks;
+      for (const id of ["fields", "week", "month", "marks", "extent"]) get(id).hidden = useMarks;
+      el("mark-panel").hidden = get("back").hidden = !useMarks;
+      put("ranges-title", useMarks
+        ? t("Marked nights", "Nuits marquées")
+        : t("Compare two periods", "Comparer deux périodes"));
+      const headings = get("table").tHead.rows[0].cells;
+      headings[1].textContent = labelFor("A");
+      headings[2].textContent = labelFor("B");
+      get("table").setAttribute("aria-label", useMarks
+        ? t("Medians by group", "Médianes par groupe") : t("Medians by period", "Médianes par période"));
+      audit.open = false;
+      if (useMarks) render();
+      else apply(session.periods ?? weekly);
+      if (focus) get("title").focus();
+      box.scrollTop = 0;
+    }
+    get("marks").onclick = () => switchView(true, true);
+    get("back").onclick = () => switchView(false, true);
+    switchView(marking, false);
     box.showModal();
     box.scrollTop = 0;
   };

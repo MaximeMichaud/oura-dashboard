@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wGLAneThLdHb8nBu4XDc4MkasBT+k0UkBAzaDLRUbHw='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-paDF9zENKXcJmbollbGGKEEf4QRUuJBXWzLgz9y4rtI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -2855,8 +2855,8 @@ th {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
   gap: 10px;
 }
-#ranges-fields label, #ranges-audit label { font-size: .86rem; color: var(--sub); }
-#ranges-fields input, #ranges-key {
+.mark-inputs label, #ranges-fields label, #ranges-audit label { font-size: .86rem; color: var(--sub); }
+.mark-inputs input, #ranges-fields input, #ranges-key {
   width: 100%;
   min-width: 0;
   max-width: 100%;
@@ -2929,11 +2929,117 @@ th {
     font-weight: 600;
     color: var(--sub);
   }
+  #ranges-dialog:has(#mark-panel:not([hidden])) #ranges-table td:not(:last-child) > span {
+    display: block;
+    margin: 0 0 2px;
+  }
   #ranges-table td:nth-child(2) > span { color: var(--first); }
   #ranges-table td:nth-child(3) > span { color: var(--mint); }
 }
 @media print {
   body:has(#ranges-dialog[open]) > * { display: none !important; }
+}
+
+#mark-settings, #mark-counts {
+  display: grid;
+  grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
+  column-gap: 26px;
+  margin-block: 16px;
+}
+#ranges-presets #ranges-back { color: var(--mint); padding: 0; }
+#mark-scope { margin: 0; }
+#mark-scope summary { font-size: .98rem; color: var(--mint); }
+#mark-scope #mark-span { color: var(--ink); display: block; }
+.mark-menu {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 5px 8px;
+  background: var(--bg);
+  border: 1px solid #476372;
+  border-radius: 10px;
+  color: var(--ink);
+  text-align: center;
+}
+.mark-buttons, #mark-months {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.mark-buttons button { color: var(--mint); font-size: .88rem; }
+.mark-buttons button.secondary { padding: 6px 12px; color: var(--ink); }
+.mark-buttons button[aria-pressed="true"] { border-color: var(--mint); color: var(--mint); }
+.mark-inputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  gap: 8px;
+}
+#mark-span { font-size: .9rem; margin: 6px 0; }
+#mark-months { flex-wrap: nowrap; gap: 6px; }
+.mark-menu:focus-within { outline: 2px solid var(--mint); outline-offset: 2px; }
+.mark-menu svg { transform: rotate(90deg); width: 14px; height: 14px; flex: none; }
+/* The selected month can wrap at high text zoom. Keep the native picker. */
+#mark-month { position: absolute; inset: 0; height: 100%; width: 100%; opacity: 0; font-size: 1rem; }
+#mark-calendar { container-type: inline-size; }
+@container (max-width: 17rem) {
+  #mark-months { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mark-menu { grid-column: 1 / -1; grid-row: 1; }
+  #mark-months .round { width: 100%; border-radius: 10px; }
+}
+#mark-prev svg { transform: rotate(180deg); }
+#mark-week, #mark-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+#mark-week {
+  color: var(--sub);
+  font-size: .82rem;
+  text-align: center;
+  margin-block: 8px 3px;
+}
+#mark-days { margin-bottom: 4px; }
+#mark-days button {
+  min-width: 0;
+  font-size: .94rem;
+  border: 1px solid #36505c;
+  border-radius: 9px;
+  background: #152934;
+}
+#mark-days button.absent { text-decoration: line-through; color: var(--muted); }
+#mark-days button:disabled { opacity: .3; background: transparent; }
+#mark-days button.start, #mark-days button:hover:enabled { border-color: var(--mint); }
+#mark-days button[aria-pressed="true"] { color: #0c242c; background: var(--mint); font-weight: 700; }
+#mark-days button[aria-pressed="true"]:focus-visible { outline-offset: 2px; }
+#mark-instructions { color: #ffda9a; font-size: .9rem; }
+#mark-counts {
+  padding: 12px 15px;
+  background: #162d36;
+  border-radius: 12px;
+  row-gap: 10px;
+}
+#mark-counts strong { display: block; color: var(--first); margin-bottom: 3px; }
+#mark-counts div + div strong { color: var(--mint); }
+#mark-counts span { font-size: .96rem; }
+#mark-outside { grid-column: 1 / -1; margin: 0; color: #ffda9a; }
+#mark-outside:empty { display: none; }
+@media (max-width: 825px) {
+  #mark-settings { grid-template-columns: minmax(0, 1fr); margin-top: 4px; }
+  #mark-counts { column-gap: 12px; }
+  #mark-settings .hint { margin-block: 8px; }
+}
+@media (max-width: 420px) {
+  #mark-counts { grid-template-columns: 1fr; }
+  #mark-week, #mark-days { gap: 2px; }
+}
+@media (forced-colors: active) {
+  #mark-days button[aria-pressed="true"] { border: 3px solid Highlight; }
 }
 </style>
 <!--
@@ -3012,6 +3118,11 @@ SOFTWARE.
     <div id="start-trace" hidden>
      <h1><span data-fr="Au fil">Inside</span><br><em data-fr="de la nuit.">one night.</em></h1>
      <p class="lead" data-fr="Ouvrez votre ZIP Oura ou sleepmodel.csv. Retrouvez la dernière nuit avec des phases, des relevés de pouls ou de VFC, puis choisissez une autre date.">Open your Oura ZIP or sleepmodel.csv to see the latest night with stages, heart rate or HRV readings. Then pick any other date.</p>
+     <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
+    </div>
+    <div id="start-marks" hidden>
+     <h1><span data-fr="Marquez">Mark your</span><br><em data-fr="vos nuits.">nights.</em></h1>
+     <p class="lead" data-fr="Dormez-vous autant en voyage ? Marquez vos nuits sur un calendrier pour les comparer aux autres. Aucun nom de lieu à saisir.">Do you sleep as long away from home? Mark nights on a calendar to compare them with the rest. No need to name a place.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
     <div id="start-ranges" hidden>
@@ -3158,7 +3269,7 @@ SOFTWARE.
      <div class="pair" id="periods"></div>
      <label id="matched-box"><input type="checkbox" id="matched"><span data-fr="Garder les dates mesurées les deux années">Only dates measured in both years</span></label>
      <p class="hint" id="range-note"></p>
-     <button class="learn" id="choose-periods"><span data-fr="Choisir deux périodes">Choose two periods</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
+     <button class="learn" id="choose-periods"><span data-fr="Comparer des dates">Compare dates</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
     </section>
     <section>
      <div class="section-head"><h2 data-fr="Semaine et fin de semaine">Weekdays &amp; weekends</h2><span id="week-change"></span></div>
@@ -3427,7 +3538,52 @@ SOFTWARE.
  <div id="ranges-presets">
   <button class="secondary" id="ranges-week" data-fr="Deux semaines">Two weeks</button>
   <button class="secondary" id="ranges-month" data-fr="Deux fois 28 jours">Two 28-day periods</button>
+  <button class="secondary" id="ranges-marks" data-fr="Marquer des nuits">Mark nights</button>
+  <button class="simple" id="ranges-back" hidden data-fr="Comparer deux périodes">Compare two periods</button>
  </div>
+ <section id="mark-panel" hidden>
+  <div id="mark-settings">
+   <div>
+    <details id="mark-scope">
+     <summary><span data-fr="Changer les dates">Change dates</span> <span id="mark-span"></span></summary>
+     <div class="mark-buttons">
+      <button class="simple" id="mark-recent" data-fr="28 derniers jours">Last 28 days</button>
+      <button class="simple" id="mark-all" data-fr="Tout l’historique">All history</button>
+     </div>
+     <div class="mark-inputs">
+      <label><span data-fr="Du">From</span><input type="date" id="mark-from" autocomplete="off"></label>
+      <label><span data-fr="Au">Through</span><input type="date" id="mark-through" autocomplete="off"></label>
+     </div>
+    </details>
+    <p class="hint" data-fr="Marquez les réveils après une nuit en voyage, par exemple. Une date barrée n’a pas de nuit enregistrée.">Mark wake-up dates, for example after a night away. Crossed-out dates have no recorded night.</p>
+    <p class="hint" data-fr="Les marques restent dans ce bilan ouvert. Le lecteur ignore les étiquettes Oura.">Marks stay in this open report. The viewer ignores Oura tags.</p>
+   </div>
+   <div id="mark-calendar">
+    <div id="mark-months">
+     <button class="round" id="mark-prev" aria-label="Previous month"><svg aria-hidden="true"><use href="#forward"/></svg></button>
+     <label class="mark-menu">
+      <span id="mark-label" aria-hidden="true"></span>
+      <select id="mark-month" aria-label="Calendar month"></select>
+      <svg aria-hidden="true"><use href="#forward"/></svg>
+     </label>
+     <button class="round" id="mark-next" aria-label="Next month"><svg aria-hidden="true"><use href="#forward"/></svg></button>
+    </div>
+    <div id="mark-week" aria-hidden="true"></div>
+    <div id="mark-days" role="group" aria-label="Wake-up dates"></div>
+    <div class="mark-buttons">
+     <button class="secondary" id="mark-stretch" aria-pressed="false" data-fr="Marquer une période">Mark a range</button>
+     <button class="simple" id="mark-undo" data-fr="Annuler">Undo</button>
+     <button class="simple" id="mark-clear" data-fr="Tout démarquer">Clear all marks</button>
+    </div>
+    <div id="mark-instructions" role="status"></div>
+   </div>
+  </div>
+  <div id="mark-counts" role="status">
+   <div><strong data-fr="A · Autres nuits">A · Other nights</strong><span id="mark-other"></span></div>
+   <div><strong data-fr="B · Nuits marquées">B · Marked nights</strong><span id="mark-picked"></span></div>
+   <p id="mark-outside"></p>
+  </div>
+ </section>
  <div id="ranges-fields">
   <fieldset>
    <legend><strong>A</strong> <span data-fr="Première période">First period</span></legend>
@@ -3448,7 +3604,7 @@ SOFTWARE.
  </div>
  <p id="ranges-state" role="status"></p>
  <div id="ranges-result" hidden>
-  <p class="hint" data-fr="Chaque médiane indique le nombre de relevés sur les dates choisies. L’écart demande cinq relevés par période.">Each median shows readings out of calendar dates. A change needs five readings in each period.</p>
+  <p class="hint" data-fr="Chaque médiane indique le nombre de relevés sur les dates choisies. L’écart demande cinq relevés de chaque côté.">Each median shows readings out of calendar dates. A difference needs five readings on each side.</p>
   <table id="ranges-table" aria-label="Medians by period">
    <thead><tr>
     <th scope="col" data-fr="Mesure">Measure</th><th scope="col">A</th><th scope="col">B</th><th scope="col">B − A</th>
@@ -6531,12 +6687,35 @@ const OuraYear = (() => {
       for (const row of model.days.values()) if (row.day >= from && row.day <= to) nights.push(row);
       return { from, to, length, nights };
     }
-    const first = period(a, b);
-    const second = period(c, d);
+    return comparePeriods(period(a, b), period(c, d));
+  }
+
+  // Group by calendar date so every date belongs to exactly one side, even
+  // when there is no row. Never infer that an unmarked night lacks a habit.
+  function marked(model, bounds, marks) {
+    if (!Array.isArray(bounds) || bounds.length !== 2 || !bounds.every(validDay)) return { error: "dates" };
+    const [from, to] = bounds;
+    if (from > to) return { error: "order" };
+    const side = () => ({ from, to, dates: [], nights: [], length: 0 });
+    const first = side();
+    const second = side();
+    const end = Date.parse(to);
+    for (let stamp = Date.parse(from); stamp <= end; stamp += DAY) {
+      const day = iso(stamp);
+      const group = marks.has(day) ? second : first;
+      group.dates.push(day);
+      group.length++;
+      const row = model.days.get(day);
+      if (row) group.nights.push(row);
+    }
+    return { ...comparePeriods(first, second), outside: marks.size - second.length };
+  }
+
+  function comparePeriods(first, second) {
     const results = [];
     for (const key of metrics) {
-      const left = group(first.nights, key, a, b);
-      const right = group(second.nights, key, c, d);
+      const left = group(first.nights, key, first.from, first.to);
+      const right = group(second.nights, key, second.from, second.to);
       if (left.count || right.count) results.push({ key, ...compareGroups(key, left, right) });
     }
     return { first, second, results };
@@ -6574,6 +6753,7 @@ const OuraYear = (() => {
     comparison,
     comparisonOptions,
     ranges,
+    marked,
     latestRanges,
     delta,
     isClock,
@@ -7561,6 +7741,194 @@ const sleepLogPicker = ({ el, node, put }) => {
   };
 };
 
+// Marks are wake-up dates chosen by the reader. Only this open session has
+// them. No tags, notes or other columns from the source file enter the calendar.
+const markCalendar = ({ el, node, put }, model, fmt, span, prefs, refresh) => {
+  const { t, date, months } = fmt;
+  const get = (name) => el("mark-" + name);
+  const grid = get("days");
+  get("scope").open = window.matchMedia("(min-width: 826px)").matches;
+  const select = get("month");
+  const from = get("from");
+  const through = get("through");
+  const iso = (stamp) => new Date(stamp).toISOString().slice(0, 10);
+  const shift = (day, amount) => iso(Date.parse(day) + amount * 86400000);
+  const recentStart = shift(span[1], -27);
+  const recent = [recentStart < span[0] ? span[0] : recentStart, span[1]];
+  const month = (day) => day.slice(0, 7);
+  prefs.bounds ??= recent;
+  prefs.marks ??= new Set();
+  let range = false;
+  let start = null;
+  let cursor = prefs.cursor ?? prefs.bounds[1];
+  const on = new AbortController();
+  const bind = (n, event, fn) => get(n).addEventListener(event, fn, { signal: on.signal });
+  for (const input of [from, through]) {
+    input.min = "2000-01-01";
+    input.max = "2100-12-31";
+  }
+  const labels = t("Mo Tu We Th Fr Sa Su", "Lu Ma Me Je Ve Sa Di").split(" ");
+  get("week").replaceChildren(...labels.map((label) => node("span", label)));
+
+  function announce() {
+    const text = start
+      ? t("From " + date(start, true) + ". Choose the last date.", "Du " + date(start, true) + ". Choisissez la fin.")
+      : range ? t("Choose the first date.", "Choisissez la première date.") : "";
+    put("mark-instructions", text);
+    get("stretch").setAttribute("aria-pressed", String(range));
+    get("stretch").textContent = range
+      ? t("Cancel range", "Annuler la période") : t("Mark a range", "Marquer une période");
+    get("undo").disabled = !prefs.before;
+    get("clear").disabled = !prefs.marks.size;
+  }
+  function redraw(focus = false) {
+    const active = month(cursor);
+    select.value = active;
+    put("mark-label", select.selectedOptions[0].textContent);
+    get("prev").disabled = select.selectedIndex === 0;
+    get("next").disabled = select.selectedIndex === select.length - 1;
+    const first = active + "-01";
+    const weekday = (new Date(first).getUTCDay() + 6) % 7;
+    const contents = [];
+    const [lo, hi] = prefs.bounds;
+    for (let day = first; month(day) === active; day = shift(day, 1)) {
+      const button = node("button", String(Number(day.slice(-2))));
+      if (day === first) button.style.gridColumnStart = String(weekday + 1);
+      button.dataset.day = day;
+      button.disabled = day < lo || day > hi;
+      button.tabIndex = cursor === day ? 0 : -1;
+      const missing = !model.days.has(day);
+      button.classList.toggle("absent", missing);
+      button.classList.toggle("start", start === day);
+      button.setAttribute("aria-label", date(day, true) + (missing ? t(", no night", ", nuit absente") : ""));
+      button.setAttribute("aria-pressed", String(prefs.marks.has(day)));
+      contents.push(button);
+    }
+    prefs.cursor = cursor;
+    grid.replaceChildren(...contents);
+    announce();
+    if (focus) grid.querySelector('[tabindex="0"]').focus({ preventScroll: true });
+  }
+  function cancel() {
+    range = false;
+    start = null;
+  }
+  function update(next, focus) {
+    prefs.before = prefs.marks;
+    prefs.marks = next;
+    cancel();
+    redraw(focus);
+    refresh();
+  }
+  bind("days", "click", (event) => {
+    const day = event.target.dataset.day;
+    if (!day || event.target.disabled) return;
+    cursor = day;
+    if (range && !start) {
+      start = day;
+      redraw(true);
+      return;
+    }
+    const next = new Set(prefs.marks);
+    if (start) {
+      const [a, b] = [start, day].sort();
+      for (let d = a; d <= b; d = shift(d, 1)) next.add(d);
+    } else if (next.has(day)) next.delete(day);
+    else next.add(day);
+    update(next, true);
+  });
+  bind("days", "keydown", (event) => {
+    const step = { ArrowLeft: -1, ArrowUp: -7, ArrowRight: 1, ArrowDown: 7 };
+    if (!Object.hasOwn(step, event.key)) return;
+    event.preventDefault();
+    const day = shift(cursor, step[event.key]);
+    if (day < prefs.bounds[0] || day > prefs.bounds[1]) return;
+    cursor = day;
+    redraw(true);
+    document.activeElement.scrollIntoView({ block: "nearest" });
+  });
+  bind("stretch", "click", () => {
+    range = !range;
+    start = null;
+    redraw(true);
+  });
+  bind("undo", "click", () => {
+    const old = prefs.before;
+    prefs.before = null;
+    prefs.marks = old;
+    cancel();
+    redraw(true);
+    refresh();
+  });
+  bind("clear", "click", () => update(new Set(), true));
+
+  function turn(delta) {
+    const next = select.options[select.selectedIndex + delta].value + "-01";
+    cursor = next < prefs.bounds[0] ? prefs.bounds[0] : next;
+    redraw();
+    if (document.activeElement?.disabled) select.focus();
+  }
+  bind("month", "change", () => turn(0));
+  bind("prev", "click", () => turn(-1));
+  bind("next", "click", () => turn(1));
+  function dates(bounds) {
+    [from.value, through.value] = bounds;
+    cancel();
+    refresh();
+  }
+  for (const field of ["from", "through"]) bind(field, "input", () => {
+    cancel();
+    refresh();
+  });
+  bind("all", "click", () => dates(span));
+  bind("recent", "click", () => dates(recent));
+  [from.value, through.value] = prefs.bounds;
+
+  function read() {
+    const bounds = [from.value, through.value];
+    const report = OuraYear.marked(model, bounds, prefs.marks);
+    get("calendar").hidden = get("counts").hidden = Boolean(report.error);
+    if (report.error) {
+      select.replaceChildren();
+      grid.replaceChildren();
+      put("mark-label", "");
+      put("mark-span", t("Check both dates", "Vérifiez les deux dates"));
+      put("mark-other", "");
+      put("mark-picked", "");
+      put("mark-outside", "");
+      return report;
+    }
+    const [a, b] = bounds;
+    if (!select.length || a !== prefs.bounds[0] || b !== prefs.bounds[1]) {
+      prefs.bounds = bounds;
+      cursor = cursor < a || cursor > b ? b : cursor;
+      put("mark-span", fmt.span(a, b, true));
+      const options = [];
+      for (let i = Number(a.slice(0, 4)); i <= Number(b.slice(0, 4)); i++) {
+        for (let j = 0; j < 12; j++) {
+          const id = i + "-" + String(j + 1).padStart(2, "0");
+          if (id >= month(a) && id <= month(b)) options.push(new Option(months[j] + " " + i, id));
+        }
+      }
+      select.replaceChildren(...options);
+      redraw();
+    }
+    const n = report.outside;
+    put("mark-outside", n ? t("Marks outside these dates · ", "Marques hors de ces dates · ") + n : "");
+    return report;
+  }
+  function close() {
+    on.abort();
+    from.value = through.value = "";
+    grid.replaceChildren();
+    select.replaceChildren();
+    for (const id of ["other", "picked", "span", "instructions", "outside", "label"]) put("mark-" + id, "");
+    get("panel").hidden = true;
+    get("scope").open = false;
+  }
+  return { read, close };
+};
+
 // Keep date choices with this open report only. The offline file contains
 // neither a comparison nor a list of the dates the reader investigated.
 const periodPicker = ({ el, node, put }) => {
@@ -7568,7 +7936,7 @@ const periodPicker = ({ el, node, put }) => {
   const get = (id) => el("ranges-" + id);
   const inputs = ["a-start", "a-end", "b-start", "b-end"].map(el);
   const body = get("table").tBodies[0];
-  const chosen = new WeakMap();
+  let calendar = null;
   const select = get("key");
   const audit = get("audit");
   const list = get("list");
@@ -7585,6 +7953,8 @@ const periodPicker = ({ el, node, put }) => {
   box.onclose = () => {
     if (box.open) return;
     reset();
+    calendar?.close();
+    calendar = get("marks").onclick = get("back").onclick = null;
     for (const input of inputs) {
       input.value = "";
       input.oninput = null;
@@ -7595,9 +7965,11 @@ const periodPicker = ({ el, node, put }) => {
     get("week").onclick = get("month").onclick = null;
   };
 
-  return (model, fmt, twoSources) => {
+  return (model, fmt, twoSources, session, startMarked) => {
+    let marking = session.marking ?? startMarked;
     const { t, date, nights, span, groupValue, change, metricLabels } = fmt;
     const days = [...model.days.keys()].sort();
+    calendar = markCalendar({ el, node, put }, model, fmt, [days[0], days.at(-1)], session, render);
     const flags = healthFlags(model.apple, t);
     const weekly = OuraYear.latestRanges(model, 7);
     const longer = OuraYear.latestRanges(model, 28);
@@ -7605,6 +7977,10 @@ const periodPicker = ({ el, node, put }) => {
     let offset = 0;
     const source = twoSources ? t("First device only. ", "Premier appareil seulement. ") : "";
     put("ranges-extent", source + t("Nights available", "Nuits disponibles") + " · " + span(days[0], days.at(-1), true));
+    const labelFor = (code) => {
+      if (!marking) return code;
+      return code === "A" ? t("A · Other", "A · Autres") : t("B · Marked", "B · Marquées");
+    };
     function review() {
       list.replaceChildren();
       if (!audit.open || !report?.results?.length) return;
@@ -7614,9 +7990,9 @@ const periodPicker = ({ el, node, put }) => {
       const stop = Math.min(offset + size, length);
       for (const [code, part] of [["A", first], ["B", second]]) {
         const group = node("section", "");
-        group.append(node("h3", code + " · " + nights(part.nights.filter((r) => r[key] != null).length)));
+        group.append(node("h3", labelFor(code) + " · " + nights(part.nights.filter((r) => r[key] != null).length)));
         for (let i = offset; i < Math.min(stop, part.length); i++) {
-          const day = new Date(Date.parse(part.from) + i * 86400000).toISOString().slice(0, 10);
+          const day = part.dates?.[i] ?? new Date(Date.parse(part.from) + i * 86400000).toISOString().slice(0, 10);
           const line = node("div", "");
           const value = model.days.get(day)?.[key];
           const when = node("time", date(day, true));
@@ -7643,31 +8019,47 @@ const periodPicker = ({ el, node, put }) => {
 
     function render() {
       const bounds = inputs.map((input) => input.value);
-      report = OuraYear.ranges(model, bounds);
+      report = marking ? calendar.read() : OuraYear.ranges(model, bounds);
       offset = 0;
       reset();
       const state = (text) => put("ranges-state", text);
       for (const [id, preset] of [["week", weekly], ["month", longer]])
         get(id).setAttribute("aria-pressed", String(preset.every((day, i) => bounds[i] === day)));
       const { error, first, second, results } = report;
+      if (error === "dates" && marking) return state(t("Enter two dates from 2000 to 2100.", "Entrez les deux dates entre 2000 et 2100."));
       if (error === "dates") return state(t("Enter four dates from 2000 to 2100.", "Entrez les quatre dates entre 2000 et 2100."));
       if (error === "order") return state(t("A start date comes after its end date.", "Une date de début dépasse la date de fin."));
       if (error === "overlap") return state(t("B must start after the last day of A.", "B doit commencer après le dernier jour de A."));
-      chosen.set(model, bounds);
+      if (!marking) session.periods = bounds;
       function count(part) {
         const length = part.length;
         return nights(part.nights.length) + t(" in ", " sur ") + length +
           t(length === 1 ? " day" : " days", length === 1 ? " jour" : " jours");
       }
-      // Native date inputs follow the device locale even when the viewer does not.
-      for (const [id, part] of [["first", first], ["second", second]]) {
-        get(id).replaceChildren(node("span", span(part.from, part.to, true)), count(part));
+      if (marking) {
+        put("mark-other", count(first));
+        put("mark-picked", count(second));
+        if (!second.length) return state(t(
+          "Choose a date on the calendar to mark it. Choose it again to remove the mark.",
+          "Choisissez une date sur le calendrier pour la marquer. Touchez-la à nouveau pour la démarquer."));
+        if (!first.length) return state(t(
+          "Every date is marked. Remove a mark or widen the window.",
+          "Toutes les dates sont marquées. Démarquez une date ou élargissez la période."));
+      } else {
+        // Native date inputs follow the device locale even when the viewer does not.
+        for (const [id, part] of [["first", first], ["second", second]]) {
+          get(id).replaceChildren(node("span", span(part.from, part.to, true)), count(part));
+        }
       }
       if (!results.length) return state(t("No recorded nights on these dates.", "Aucune nuit enregistrée à ces dates."));
       if (!first.nights.length || !second.nights.length)
-        state(t("One period has no nights. Check its dates.", "Une période ne contient aucune nuit. Vérifiez ses dates."));
+        state(marking
+          ? t("One group has no recorded nights.", "L’un des groupes ne contient aucune nuit enregistrée.")
+          : t("One period has no nights. Check its dates.", "Une période ne contient aucune nuit. Vérifiez ses dates."));
       else if (results.every((r) => r.change == null))
-        state(t("Try longer periods to compare the medians.", "Essayez des périodes plus longues pour comparer les médianes."));
+        state(marking
+          ? t("A difference needs five readings in each group.", "Un écart demande cinq relevés par groupe.")
+          : t("Try longer periods to compare the medians.", "Essayez des périodes plus longues pour comparer les médianes."));
       const cell = (name, text, coverage) => {
         const entry = node("td", "");
         const label = node("span", name);
@@ -7685,8 +8077,8 @@ const periodPicker = ({ el, node, put }) => {
         const gap = difference != null ? change(key, difference) :
           ambiguous ? t("Varies", "Variable") : t("Too few readings", "Relevés insuffisants");
         tr.append(name,
-          cell("A", groupValue(key, earlier), earlier.count + " / " + first.length),
-          cell("B", groupValue(key, selected), selected.count + " / " + second.length),
+          cell(labelFor("A"), groupValue(key, earlier), earlier.count + " / " + first.length),
+          cell(labelFor("B"), groupValue(key, selected), selected.count + " / " + second.length),
           cell("B − A", gap));
         if (difference != null) tr.className = "comparable";
         select.append(new Option(metricLabels[key], key));
@@ -7706,7 +8098,27 @@ const periodPicker = ({ el, node, put }) => {
     }
     get("week").onclick = () => apply(weekly);
     get("month").onclick = () => apply(longer);
-    apply(chosen.get(model) ?? weekly);
+    function switchView(useMarks, focus) {
+      session.marking = marking = useMarks;
+      for (const id of ["fields", "week", "month", "marks", "extent"]) get(id).hidden = useMarks;
+      el("mark-panel").hidden = get("back").hidden = !useMarks;
+      put("ranges-title", useMarks
+        ? t("Marked nights", "Nuits marquées")
+        : t("Compare two periods", "Comparer deux périodes"));
+      const headings = get("table").tHead.rows[0].cells;
+      headings[1].textContent = labelFor("A");
+      headings[2].textContent = labelFor("B");
+      get("table").setAttribute("aria-label", useMarks
+        ? t("Medians by group", "Médianes par groupe") : t("Medians by period", "Médianes par période"));
+      audit.open = false;
+      if (useMarks) render();
+      else apply(session.periods ?? weekly);
+      if (focus) get("title").focus();
+      box.scrollTop = 0;
+    }
+    get("marks").onclick = () => switchView(true, true);
+    get("back").onclick = () => switchView(false, true);
+    switchView(marking, false);
     box.showModal();
     box.scrollTop = 0;
   };
@@ -9279,6 +9691,10 @@ const frenchLabels = {
   "Comparison period": "Période à comparer",
   "Measure to compare": "Mesure à comparer",
   "Medians by period": "Médianes par période",
+  "Previous month": "Mois précédent",
+  "Next month": "Mois suivant",
+  "Calendar month": "Mois affiché",
+  "Wake-up dates": "Dates de réveil",
   "Previous dates": "Dates précédentes",
   "Next dates": "Dates suivantes",
   "Difference by date": "Écart par date",
@@ -9293,6 +9709,7 @@ let startMode = "year";
 let fmt = YearFormat(fr);
 const t = (a, b) => fmt.t(a, b);
 let traces = null;
+let rangeChoices = {};
 let model = null,
   data = null,
   pin = -1,
@@ -9320,7 +9737,7 @@ function alertUser(message) {
 }
 function showStart(mode) {
   startMode = mode;
-  for (const name of ["year", "sheet", "log", "trace", "ranges"]) el("start-" + name).hidden = name !== mode;
+  for (const name of ["year", "sheet", "log", "trace", "ranges", "marks"]) el("start-" + name).hidden = name !== mode;
   el("to-trace").hidden = mode === "trace";
   el("to-sync").hidden = mode !== "year";
   el("to-sheet").hidden = mode === "sheet";
@@ -9340,6 +9757,7 @@ function showStart(mode) {
     year: t("Your year in sleep | Oura Ring export viewer", "Votre année de sommeil | Export Oura Ring"),
     sheet: t("Oura ZIP to Excel or CSV | Oura Dashboard", "Du ZIP Oura à Excel ou CSV | Oura Dashboard"),
     trace: t("Overnight heart rate and sleep stages | Oura Dashboard", "Pouls et phases de sommeil | Oura Dashboard"),
+    marks: t("Compare marked nights | Oura Dashboard", "Comparer les nuits marquées | Oura Dashboard"),
     ranges: t("Compare two periods of sleep | Oura Dashboard", "Comparer deux périodes de sommeil | Oura Dashboard"),
     log: t("Printable sleep log | Oura Dashboard", "Journal de sommeil à imprimer | Oura Dashboard"),
   }[mode];
@@ -10005,6 +10423,7 @@ function openReport(payload, saved) {
     fr = view.fr;
     translate();
   }
+  if (!editing) rangeChoices = {};
   model = next;
   traces = payload.traces instanceof Map ? payload.traces : null;
   el("trace-private").hidden = !traces;
@@ -10035,7 +10454,7 @@ function openReport(payload, saved) {
   window.scrollTo(0, 0);
   // Health attaches a second device immediately after opening the primary report.
   if (!saved && !editing && startMode === "log") queueMicrotask(openSleepLog);
-  if (!saved && !editing && startMode === "ranges") queueMicrotask(openRanges);
+  if (!saved && !editing && ["ranges", "marks"].includes(startMode)) queueMicrotask(openRanges);
   if (latestTrace) {
     selectDay(data.days.findIndex((d) => d.day === latestTrace));
     el("open-trace").focus({ preventScroll: true });
@@ -10053,6 +10472,7 @@ function clearReport() {
   sources.clear();
   relations.update(null, null, null);
   model = data = baseline = chosenBaseline = traces = null;
+  rangeChoices = {};
   traceView.clear();
   showTrace(null);
   el("trace-private").hidden = true;
@@ -10294,7 +10714,7 @@ action("quick-verified", () => {
 });
 const ranges = periodPicker({ el, node, put });
 function openRanges() {
-  if (model) ranges(model, fmt, !el("source-result").hidden);
+  if (model) ranges(model, fmt, !el("source-result").hidden, rangeChoices, startMode === "marks");
 }
 action("choose-periods", openRanges);
 const sleepLog = sleepLogPicker({ el, node, put });
@@ -10482,6 +10902,7 @@ function showGuide() {
     ["#sleep-log", "log"],
     ["#overnight", "trace"],
     ["#compare-dates", "ranges"],
+    ["#mark-nights", "marks"],
   ]).get(location.hash) ?? "year";
   if (startMode !== mode) {
     showStart(mode);

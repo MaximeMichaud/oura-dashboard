@@ -245,7 +245,7 @@ Le bilan HTML, le CSV des nuits et l’affiche utilisent uniquement A. **Effacer
 
 [Choisissez deux périodes](https://maximemichaud.github.io/oura-dashboard/?lang=fr#compare-dates)
 pour comparer vos nuits à la maison et en voyage. Si votre fichier est déjà ouvert, choisissez
-**Choisir deux périodes** sous la comparaison annuelle. Vous pouvez aussi utiliser
+**Comparer des dates** sous la comparaison annuelle. Vous pouvez aussi utiliser
 les nuits saisies à la main.
 
 1. Indiquez le premier séjour en **A** et le second en **B**. Les dates de réveil de début et
@@ -274,6 +274,34 @@ Les relevés manquants sont exclus. Un écart ne permet pas d’en déduire la c
 Le lecteur garde les dates choisies tant que ce bilan est ouvert. La copie HTML contient toutes
 les nuits du premier appareil, sans les réglages de cette comparaison. Pour imprimer une
 comparaison de **moyennes**, utilisez [Streamlit](exports.md#compare-two-periods).
+
+## Marquer des nuits
+
+Dormez-vous différemment après un entraînement le soir ? [Marquez les nuits qui suivent](https://maximemichaud.github.io/oura-dashboard/?lang=fr#mark-nights),
+même à plusieurs semaines d’intervalle. Dans un bilan ouvert, choisissez **Comparer des dates**
+puis **Marquer des nuits**.
+
+1. Ouvrez **Changer les dates**. Par défaut, le lecteur couvre les 28 derniers jours disponibles
+   ou moins si votre historique est plus court. Choisissez **Tout l’historique** ou vos propres dates.
+2. Marquez la date du réveil. Après une séance le 31 décembre au soir et une nuit qui se termine
+   le 1er janvier, choisissez le 1er janvier. Touchez à nouveau la date pour enlever la marque.
+   Au clavier, utilisez les flèches pour changer de date et la barre d’espace pour marquer la nuit.
+3. Pour un voyage, choisissez **Marquer une période**, puis les dates du premier et du dernier
+   réveil, même sur deux mois différents. **Annuler** défait la dernière modification.
+   **Tout démarquer** retire aussi les marques en dehors des dates affichées.
+4. Comparez les nuits marquées (**B**) aux autres nuits de cette période (**A**). Une date
+   barrée n’a pas de nuit. Si vous la marquez, elle compte comme date manquante dans le groupe B.
+   **Vérifier les dates comptées** indique les relevés utilisés. L’écart d’une mesure demande
+   cinq relevés dans chaque groupe.
+
+[![Sept dates marquées et 19 autres nuits en décembre](images/marked-nights-fr.png)](https://maximemichaud.github.io/oura-dashboard/?lang=fr#mark-nights)
+
+*Dans cet exemple fictif, pour les sept nuits marquées, le sommeil médian baisse de 12 minutes
+et la VFC médiane augmente de 8 ms. Deux des 21 autres dates sont sans nuit.*
+
+Seul le premier appareil compte ici. Le lecteur ignore les étiquettes Oura. Vous pourriez avoir
+oublié de marquer une nuit et l’écart ne permet pas d’en déduire la cause. Les marques
+disparaissent quand vous effacez le bilan ou quittez la page. Les fichiers enregistrés les excluent.
 
 ## Explorer les corrélations
 
