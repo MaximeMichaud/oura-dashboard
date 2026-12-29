@@ -524,12 +524,15 @@ def _show_export_form():
             key="oura_files",
             help=(
                 "Keep any dates in the names. You can also select dailysleep.csv, dailyreadiness.csv, "
-                "dailyactivity.csv and workout.csv from the same export. "
+                "dailyactivity.csv and workout.csv from the same export. Activity needs day and either steps or score. "
                 f"The picker rounds up per file. The combined limit is {MAX_MIB * 1024**2:,} bytes."
             ),
         )
         if not st.form_submit_button("Open selected CSVs"):
             return
+    if not uploads:
+        st.error("Choose sleepmodel.csv or sleep.csv. For a ZIP, expand ‘Open a ZIP on this device’ above.")
+        return
     ctx = get_script_run_ctx()
     try:
         if sum(upload.size for upload in uploads) > MAX_MIB * 1024**2:

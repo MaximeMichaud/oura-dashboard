@@ -351,7 +351,7 @@ activity records from the other files.
 | `sleepmodel.csv` or `sleep.csv` (required) | Main nights, naps, stages, breathing, nightly heart rate and HRV when present |
 | `dailysleep.csv` | Sleep score and contributors |
 | `dailyreadiness.csv` | Readiness score, contributors and temperature deviation |
-| `dailyactivity.csv` | Steps, time without the ring, activity totals and five-minute intervals if included |
+| `dailyactivity.csv` | Requires `day` and either `steps` or `score`. May also include time without the ring, activity totals and five-minute intervals. |
 | `workout.csv` | Workouts. Include `dailyactivity.csv` too for the home page comparison. |
 
 With just `sleepmodel.csv`, open **Overview** to [compare two periods](exports.md#compare-two-periods)

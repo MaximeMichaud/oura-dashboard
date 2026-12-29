@@ -186,6 +186,26 @@ def test_incomplete_or_invalid_date_ranges_are_not_file_aliases(label):
         ExportProvider([(f"sleep_{label}.csv", _csv(_sleep()))])
 
 
+@pytest.mark.parametrize("delimiter", [";", ",", "\t"])
+def test_activity_can_supply_scores_without_steps(delimiter):
+    files = [("sleepmodel.csv", _csv(_sleep()))]
+    activity = "dailyactivity_2023-11-01_2023-11-30.csv"
+    scores = _csv({"day": PREV, "score": 77}, {"day": DAY, "score": 82}, delimiter=delimiter)
+    provider = ExportProvider([*files, (activity, scores)])
+    assert provider.daily_export(PREV, DAY, ("activity_score", "steps")) == [
+        {"day": str(PREV), "activity_score": 77, "steps": None},
+        {"day": str(DAY), "activity_score": 82, "steps": None},
+    ]
+    assert provider.scores_trend(PREV, DAY).steps.isna().all()
+    assert provider.sleep_session(DAY)["total_sleep"] == _sleep()["total_sleep_duration"]
+    with pytest.raises(ExportError, match="steps or score"):
+        ExportProvider([*files, (activity, _csv({"day": DAY, "distance": 1200}, delimiter=delimiter))])
+    for other in ["steps", "score"]:
+        header = delimiter.join(["day", other]) + "\n"
+        with pytest.raises(ExportError, match="second header"):
+            ExportProvider([*files, (activity, scores.rstrip() + header.encode() + scores.splitlines()[-1])])
+
+
 def test_unpacked_aliases_are_the_same_file_even_if_the_date_ranges_do_not_overlap():
     for kind, data in _files():
         newer = kind.replace("sleepmodel.", "sleep.").replace(".csv", "_2026-01-01_2026-12-31.csv")

@@ -73,7 +73,8 @@ With [CSV files](setup.md#open-an-oura-export), the 7-day and 30-day options end
 and the last date in any open file. The final date in the files may be incomplete. When the CSV includes
 it, the panel flags that date. Choose **Sidebar dates** to end earlier.
 Opening the same files again cannot add new readings.
-A missing daily file leaves its columns empty. Include `dailyactivity.csv` to see steps.
+A missing daily file leaves its columns empty. If `dailyactivity.csv` has scores but no `steps` column,
+its scores are available and steps stay blank.
 
 The [terminal command](cli.md#choose-a-week-of-daily-readings) lists all ten columns, units and rules
 for zeros. For a ZIP alone, [choose dates and columns in your browser](sleep-year.md#export-daily-scores-and-steps)

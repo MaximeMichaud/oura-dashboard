@@ -26,11 +26,11 @@ FILES = {
     "workout.csv": "workout",
 }
 _REQUIRED = {
-    "sleep": {"day", "type", "total_sleep_duration"},
-    "daily_readiness": {"day", "score"},
-    "daily_sleep": {"day", "score"},
-    "daily_activity": {"day", "steps"},
-    "workout": {"day", "activity", "start_datetime", "end_datetime"},
+    "sleep": ({"day", "type", "total_sleep_duration"},),
+    "daily_readiness": ({"day", "score"},),
+    "daily_sleep": ({"day", "score"},),
+    "daily_activity": ({"day", "steps"}, {"day", "score"}),
+    "workout": ({"day", "activity", "start_datetime", "end_datetime"},),
 }
 _NUMERIC = {
     "sleep": (
@@ -249,10 +249,10 @@ def _records(lines: deque[str], delimiter: str, width: int, line: int):
         line += len(taken)
 
 
-def _repeats_header(text: str, delimiter: str, required: set[str]) -> bool:
+def _repeats_header(text: str, delimiter: str, required: tuple[set[str], ...]) -> bool:
     """Find the header of a second export, even glued to the last row of the first one."""
     names = {cell.strip('﻿" \t\r\n').lower() for cell in text.split(delimiter)}
-    return len(required - names) <= 1
+    return any(len(group - names) <= 1 for group in required)
 
 
 def _identity(endpoint: str, raw: dict[str, str], row: dict | None):
@@ -276,7 +276,7 @@ def _export_name(filename: str) -> str:
     return "sleepmodel.csv" if name == "sleep.csv" else name
 
 
-def _header(name: str, line: str, required: set[str]) -> tuple[str, int, list[str]]:
+def _header(name: str, line: str, required: tuple[set[str], ...]) -> tuple[str, int, list[str]]:
     """Choose the separator by the required column names, independently for each file."""
     if len(line) <= 8192:
         for delimiter in (";", ",", "\t"):
@@ -288,9 +288,11 @@ def _header(name: str, line: str, required: set[str]) -> tuple[str, int, list[st
             # Unnamed trailing columns are allowed if they stay empty.
             while fields and not fields[-1]:
                 fields.pop()
-            if "" not in fields and len(set(fields)) == len(fields) and required.issubset(fields):
+            if "" in fields or len(set(fields)) != len(fields):
+                continue
+            if any(group.issubset(fields) for group in required):
                 return delimiter, len(cells), fields
-    expected = ", ".join(sorted(required))
+    expected = "day and either steps or score" if len(required) > 1 else ", ".join(sorted(required[0]))
     raise ExportError(f"Check the header of {name}. Expected unique columns including {expected}.")
 
 

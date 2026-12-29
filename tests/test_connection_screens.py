@@ -121,7 +121,7 @@ def test_offline_viewer_is_prepared_only_on_request_and_leaves_csv_picker_ready(
     network.assert_not_called()
 
 
-@pytest.mark.parametrize("case", ["valid", "unsupported", "too large", "missing sleep"])
+@pytest.mark.parametrize("case", ["valid", "unsupported", "too large", "missing sleep", "empty"])
 def test_export_form_releases_every_upload_and_only_switches_on_success(monkeypatch, network, case):
     """Exercise Streamlit's upload manager, including files after the first rejected one."""
     from data import providers
@@ -155,6 +155,8 @@ if "provider" not in st.session_state:
         files = {"unrecognized.csv": b"private contents", **files}
     elif case == "missing sleep":
         files.pop("sleepmodel.csv")
+    elif case == "empty":
+        files.clear()
     elif case == "too large":
         # Each file fits the widget's individual limit. Together they exceed it.
         files = {name: data + b"\n" * (512 * 1024) for name, data in files.items()}
@@ -177,6 +179,7 @@ if "provider" not in st.session_state:
             "unsupported": "supported CSV files",
             "too large": "at most 1 MiB in total",
             "missing sleep": "Include sleepmodel.csv",
+            "empty": "Open a ZIP on this device",
         }
         assert expected[case] in page.error[0].value
         assert "private contents" not in page.error[0].value
