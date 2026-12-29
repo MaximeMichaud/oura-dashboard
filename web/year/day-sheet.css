@@ -75,6 +75,11 @@
   font-weight: 650;
   margin: 14px 0 8px;
 }
+#days-step-sum {
+  margin: 0 0 .8rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
 #days-count.error,
 #days-excluded,
 #days-error {

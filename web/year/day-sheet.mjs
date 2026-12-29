@@ -162,6 +162,7 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps }) => 
     get("picker").value = "";
     get("sleep").checked = false;
     get("step-totals").hidden = true;
+    showStepSum(null);
     get("units").hidden = true;
     get("format").value = "xlsx";
     for (const input of [first, last]) input.value = input.min = input.max = "";
@@ -295,6 +296,27 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps }) => 
 
   const chosenKeys = () => [...get("totals").querySelectorAll("input:checked")].map((box) => box.value);
 
+  // Sum just the selected cells. Other columns can have readings on more dates.
+  function showStepSum(plan) {
+    const output = get("step-sum");
+    output.hidden = true;
+    output.textContent = "";
+    if (!plan?.keys.includes("steps")) return;
+    const count = plan.counts[plan.keys.indexOf("steps")];
+    if (!count) return;
+    const sum = plan.rows.reduce((n, row) => n + (row.steps ?? 0), 0);
+    const number = n => n.toLocaleString(t("en-US", "fr-CA"));
+    output.textContent = Number.isSafeInteger(sum)
+      ? [
+          number(sum) + t(sum === 1 ? " step" : " steps", " pas"),
+          number(count) + " / " + number(plan.rows.length) +
+            (plan.rows.length === 1 ? t(" day recorded", " jour mesuré") : t(" days recorded", " jours mesurés")),
+          number(Math.round(sum / count)) + t(" per recorded day", " par jour mesuré"),
+        ].join(" · ")
+      : t("The step total is too large to add exactly.", "Le total des pas est trop grand pour un calcul exact.");
+    output.hidden = false;
+  }
+
   function update() {
     if (!data) return;
     const wanted = chosenKeys();
@@ -305,6 +327,7 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps }) => 
     get("table").replaceChildren();
     get("columns").hidden = !plan;
     get("sample").hidden = !plan?.keys.length;
+    showStepSum(plan);
     if (!plan) {
       get("count").textContent = t("Choose dates in order within ", "Choisissez des dates dans l’ordre, entre le ") +
         data.bounds.join(t(" to ", " et le ")) + ".";
@@ -323,10 +346,10 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps }) => 
     if (wanted.length) preview(0);
   }
 
-  function range(recent = false) {
+  function range(days) {
     const [lo, hi] = data.bounds;
-    const start = new Date(Date.parse(hi) - 29 * 86400000).toISOString().slice(0, 10);
-    first.value = recent && start > lo ? start : lo;
+    const start = days ? new Date(Date.parse(hi) - (days - 1) * 86400000).toISOString().slice(0, 10) : lo;
+    first.value = start > lo ? start : lo;
     last.value = hi;
     update();
   }
@@ -387,7 +410,8 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps }) => 
       update();
     };
   }
-  get("recent").onclick = () => range(true);
+  get("week").onclick = () => range(7);
+  get("recent").onclick = () => range(30);
   get("all").onclick = () => range();
   get("back").onclick = () => preview(page - pageSize);
   get("forward").onclick = () => preview(page + pageSize);

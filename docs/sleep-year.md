@@ -199,8 +199,9 @@ puts those same steps beside the sleep dated January 1.
 2. Choose **Open ZIP or CSVs**. Open your [Oura ZIP](#get-your-own-data) or select the
    original CSVs together from one person's `App Data` folder. Include `sleepmodel.csv`
    if you checked **Add nights**.
-3. Pick dates and columns. **Last 30 days** ends on the last date in the daily files
+3. Pick dates and columns. **Last 7 days** and **Last 30 days** end on the last date in the daily files
    or, if you added nights, on the last valid main sleep when that is later.
+   Keep **Steps** checked to see the total, recorded days and average for the selected dates.
    The number beside each column counts days with readings in your selection. For example,
    choose **Deselect all**, then check **Steps**, **Time asleep** and **HRV**.
 4. Check the preview. Your last day may be incomplete. Choose **Excel (XLSX)** or **CSV**,

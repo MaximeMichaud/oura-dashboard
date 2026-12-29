@@ -209,9 +209,10 @@ Les pas restent au 31 décembre, comme dans le fichier d’activité d’Oura.
 2. Choisissez **Ouvrir le ZIP ou les CSV**. Ouvrez votre [ZIP Oura](#obtenir-le-fichier)
    ou sélectionnez ensemble les CSV d’origine d’une même personne dans un seul dossier
    `App Data`. Incluez `sleepmodel.csv` si vous avez coché les nuits.
-3. Choisissez les dates et les colonnes. Les **30 derniers jours** se terminent à la
+3. Choisissez les dates et les colonnes. Les **7 derniers jours** et les **30 derniers jours** se terminent à la
    dernière date des fichiers quotidiens ou, si vous ajoutez les nuits, à la dernière
-   nuit principale valide si elle est plus récente. Le nombre à côté de chaque mesure indique combien
+   nuit principale valide si elle est plus récente. Gardez **Pas** coché pour voir le total, le nombre
+   de jours mesurés et la moyenne sur la période. Le nombre à côté de chaque mesure indique combien
    de jours la contiennent dans cette période. Essayez **Tout décocher**, puis cochez
    **Pas**, **Sommeil** et **VFC**.
 4. Vérifiez l’aperçu. Le dernier jour peut être incomplet. Choisissez **Excel (XLSX)**

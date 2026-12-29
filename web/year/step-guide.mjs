@@ -72,8 +72,8 @@ export function stepGuide({ t, viewer, arrow }) {
   <details open>
    <summary>${t("How can I check a specific week from my ZIP?", "Comment vérifier une semaine précise dans le ZIP ?")}</summary>
    <p>${t(
-     'Open <a href="' + viewer + '#daily-csv">Daily scores and steps</a> with the same ZIP. Select the first and last dates of the week to check the seven rows or save them in Excel. To total those steps here, paste the seven cells from Monday through Sunday into the first field.',
-     'Ouvrez <a href="' + viewer + '#daily-csv">Scores et pas par jour</a> avec le même ZIP. Choisissez la première et la dernière date de la semaine pour vérifier les sept lignes ou les ouvrir dans Excel. Dans la calculatrice ci-dessus, vous pouvez coller sept cellules, du lundi au dimanche.',
+     'Open <a href="' + viewer + '#daily-csv">Daily scores and steps</a> with the same ZIP. Select Last 7 days or choose your own dates. Keep Steps checked to see the total, recorded days and average above the table. The shortcut ends on the latest date in the files, which can be incomplete.',
+     'Ouvrez <a href="' + viewer + '#daily-csv">Scores et pas par jour</a> avec le même ZIP. Choisissez les 7 derniers jours ou vos propres dates. Gardez la case Pas cochée pour voir le total, les jours mesurés et la moyenne au-dessus du tableau. Le raccourci se termine à la dernière date des fichiers, qui peut être incomplète.',
    )}</p>
   </details>
   <details>

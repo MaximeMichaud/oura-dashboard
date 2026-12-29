@@ -259,6 +259,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await (await chooser).setFiles(ouraZip({ ...sample, "profile.csv": "private" }));
     await page.waitForSelector("#days-data");
     assert.equal(await page.innerText("#days-count"), "Jours avec mesures · 5 / 7");
+    const sum = async () => (await page.textContent("#days-step-sum")).replace(/[\s\u202f]+/g, " ");
+    assert.equal(await sum(), "13 000 pas · 3 / 7 jours mesurés · 4 333 par jour mesuré");
     assert.deepEqual(await page.locator("#days-totals strong").allTextContents(), ["1", "2", "5", "3"]);
     assert.match(await page.innerText("#days-issues"), /Pas · dates en conflit · 1/);
     assert.equal(await page.locator("#days-table time").count(), 7);
@@ -280,10 +282,15 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(full.toString(), expected.join("\n").replaceAll(",", ";") + "\n");
     await page.fill("#days-first", "2027-01-05");
     await page.fill("#days-last", "2027-01-04");
+    assert.equal(await sum(), "");
     assert.ok(await page.isDisabled("#days-save"));
     await page.fill("#days-last", "2027-01-05");
     assert.ok(await page.isDisabled("#days-save"));
     await page.fill("#days-first", "2027-01-03");
+    assert.equal(await sum(), "0 pas · 1 / 3 jours mesurés · 0 par jour mesuré");
+    await page.fill("#days-last", "2027-01-03");
+    assert.equal(await sum(), "0 pas · 1 / 1 jour mesuré · 0 par jour mesuré");
+    await page.fill("#days-last", "2027-01-05");
     await page.selectOption("#days-format", "csv");
     const subset = await download(page, "2027-01-03-2027-01-05.csv");
     assert.equal(subset.toString(), [expected[0], ...expected.slice(4, 7), ""].join("\n"));
@@ -364,6 +371,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.deepEqual([sheet[3].G, sheet[3].J, sheet[3].K, sheet[3].L], ["0", "47.5", "51", "0"]);
     assert.equal(Math.round(Number(sheet[3].M) * 1440), 445);
     await page.click("#days-none");
+    assert.equal(await page.textContent("#days-step-sum"), "");
+    assert.ok(await page.isHidden("#days-step-sum"));
     assert.ok(await page.isDisabled("#days-save"));
     assert.ok(await page.isHidden("#days-sample"));
     const box = (key) => page.locator('#days-totals input[value="' + key + '"]');
@@ -376,6 +385,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.fill("#days-last", "2027-01-02");
     await box("steps").check();
     assert.equal(await page.innerText("#days-count"), "Days with readings · 2 / 3");
+    assert.equal(await page.innerText("#days-step-sum"), "13,000 steps · 2 / 3 days recorded · 6,500 per recorded day");
     assert.doesNotMatch(await page.innerText("#days-table"), /7:00:30|51 bpm/);
     await page.selectOption("#days-format", "semicolon");
     assert.equal((await download(page, "sleep-2026-12-31-2027-01-02.csv")).toString(),
@@ -439,6 +449,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.click("#days-forward");
     assert.match(await page.innerText("#days-table"), /2024-02-29/);
     await page.click("#days-back");
+    await page.click("#days-week");
+    assert.equal(await page.inputValue("#days-first"), "2024-03-25");
+    assert.equal(await page.inputValue("#days-last"), "2024-03-31");
+    assert.equal(await page.textContent("#days-step-sum"), "");
     await page.click("#days-recent");
     assert.equal(await page.inputValue("#days-first"), "2024-03-02");
     await page.click("#days-all");
