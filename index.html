@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LqrlWaFkxTNlhfyeHOJcOVO2MXt7rgR6vtblbo/wJyU='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OzDmk3zpOD9j67ikMdtE00etLkl1wKtiGxetQPlefhw='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -4050,22 +4050,22 @@ th {
   }
 }
 
-#steps-dialog {
+.annual-file {
   width: min(94vw, 620px);
   max-width: 94vw;
   font-variant-numeric: tabular-nums;
   container-type: inline-size;
 }
-#steps-dialog.dragging {
+.annual-file.dragging {
   outline: 2px dashed var(--mint);
   outline-offset: 2px;
 }
-#steps-dialog .overline { padding-right: 44px; margin: 0; }
-#steps-title { padding-right: 36px; margin: .6rem 0; }
-#steps-title:focus, #steps-summary:focus { outline: none; }
-#steps-help a { color: var(--mint); }
-#steps-error, #steps-warnings { color: #fdd094; }
-#steps-warnings { font-size: .91rem; }
+.annual-file .overline { padding-right: 44px; margin: 0; }
+:is(#steps-title, #naps-title) { padding-right: 36px; margin: .6rem 0; }
+:is(#steps-title, #naps-title):focus, :is(#steps-summary, #naps-summary):focus { outline: none; }
+:is(#steps-help, #naps-help) a { color: var(--mint); }
+:is(#steps-error, #naps-error), :is(#steps-warnings, #naps-warnings) { color: #fdd094; }
+:is(#steps-warnings, #naps-warnings) { font-size: .91rem; }
 .steps-lead, .steps-links {
   display: flex;
   align-items: center;
@@ -4076,10 +4076,10 @@ th {
   justify-content: space-between;
   padding-top: .5rem;
 }
-.steps-lead label, #steps-summary span { color: var(--sub); font-size: .9rem; }
+.steps-lead label, :is(#steps-summary, #naps-summary) span { color: var(--sub); font-size: .9rem; }
 #poster-period-row { flex-wrap: wrap; }
 #poster-period { max-width: 100%; }
-#poster-period, #steps-year {
+#poster-period, :is(#steps-year, #naps-year) {
   display: block;
   min-height: 44px;
   padding: .5rem;
@@ -4088,56 +4088,97 @@ th {
   border-radius: .625rem;
   background: var(--bg);
 }
-#steps-summary { min-width: 0; }
-#steps-summary strong {
+:is(#steps-summary, #naps-summary) { min-width: 0; }
+:is(#steps-summary, #naps-summary) strong {
   display: block;
   font-weight: 650;
   font-size: clamp(1.5rem, 8cqi, 2.45rem);
   color: var(--mint);
   line-height: 1.18;
 }
-#steps-history { margin: .65rem 0; }
-#steps-months {
+#steps-history, #naps-caption { margin: .65rem 0; }
+.annual-months {
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
   text-align: end;
   font-size: .94rem;
 }
-#steps-months th, #steps-months td {
+.annual-months th, .annual-months td {
   padding: .37rem 0;
   border-bottom: 1px solid var(--line);
 }
-#steps-months thead th {
+.annual-months thead th {
   font-size: .85em;
   color: var(--sub);
   font-weight: 550;
   vertical-align: bottom;
 }
-#steps-months tr > :first-child { width: 18%; text-align: start; }
-#steps-months tr > :nth-child(2) { width: 18%; color: var(--sub); }
-#steps-months tr > :nth-child(3) { width: 40%; padding-left: 6%; }
-#steps-months tr > :last-child { padding-left: .5rem; }
-#steps-months td:nth-child(3) { font-weight: 640; }
-#steps-months i {
+.annual-months tr > :first-child { width: 18%; text-align: start; }
+.annual-months tr > :nth-child(2) { width: 18%; color: var(--sub); }
+.annual-months tr > :nth-child(3) { width: 40%; padding-left: 6%; }
+.annual-months tr > :last-child { padding-left: .5rem; }
+.annual-months td:nth-child(3) { font-weight: 640; }
+.annual-months i {
   display: block;
   height: 4px;
   background: var(--mint);
   border-radius: 3px;
   margin-top: .15em;
 }
-#steps-months .unread { color: var(--muted); }
-#steps-dialog details { margin-top: 1rem; }
+.annual-months .unread { color: var(--muted); }
+.annual-file details { margin-top: 1rem; }
 .steps-links {
   border-top: 1px solid var(--line);
   padding-top: .75rem;
   margin-top: 1.25rem;
 }
-#steps-status:empty { display: none; }
+:is(#steps-status, #naps-status):empty { display: none; }
 @container (max-width: 22rem) {
-  #steps-months { font-size: .86rem; }
-  #steps-months tr > :nth-child(2) { width: 20%; }
-  #steps-months tr > :nth-child(3) { width: 33%; padding-left: 2%; }
+  .annual-months { font-size: .86rem; }
+  .annual-months tr > :nth-child(2) { width: 20%; }
+  .annual-months tr > :nth-child(3) { width: 33%; padding-left: 2%; }
+}
+
+.naps-scroll { overflow-x: auto; }
+#naps-excluded { color: #fdd094; }
+#naps-months tr > :nth-child(3) { width: 32%; }
+#naps-months tr > :last-child { white-space: nowrap; }
+.naps-table {
+  max-height: 16rem;
+  overflow: auto;
+  margin-bottom: .75rem;
+}
+#naps-dates {
+  text-align: right;
+  border-collapse: collapse;
+  width: 100%;
+  font-size: .9rem;
+  white-space: nowrap;
+}
+#naps-dates th, #naps-dates td {
+  padding: .45rem;
+  border-bottom: 1px solid var(--line);
+}
+#naps-dates thead th {
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+}
+#naps-dates tr > :first-child { text-align: left; padding-left: 0; }
+#naps-dates tr > :last-child { padding-right: 0; }
+@container (max-width: 20rem) {
+  #naps-months { font-size: .78rem; }
+  #naps-months tr > :nth-child(3) { width: 28%; }
+  #naps-months tr > :last-child { padding-left: .15rem; }
+}
+#naps-list { display: none; }
+@container (max-width: 15rem) {
+  .naps-scroll { display: none; }
+  #naps-list { display: block; padding: 0; list-style: none; }
+  #naps-list li { padding: .5rem 0; border-bottom: 1px solid var(--line); }
+  #naps-list strong { color: var(--mint); display: block; }
+  #naps-list span { font-size: .9rem; }
 }
 
 #coverage-dialog {
@@ -4613,6 +4654,7 @@ SOFTWARE.
     <h2 data-fr="Combien d’heures ai-je dormi cette année ?">How many hours did I sleep this year?</h2>
     <p data-fr="Retrouvez vos totaux par mois. Fixez une durée et voyez combien de nuits de suite vous l’avez atteinte.">See your monthly totals. Pick a sleep duration and find your longest run of nights that reached it.</p>
     <a class="learn" id="totals-start" href="#sleep-totals"><span data-fr="Calculer mes heures de sommeil par mois">Add up my sleep by month</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" id="naps-start-link" href="#naps"><span data-fr="Compter mes siestes sur l’année">Count my naps this year</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="timing-start" href="#sleep-clock"><span data-fr="Voir mes horaires de coucher et de lever">See my bedtimes and wake-ups</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="calendar-start" href="#sleep-calendar"><span data-fr="Compter les nuits sur un calendrier">Count nights on a calendar</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="annual-guide" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-year-in-review/"><span data-fr="Où est mon bilan annuel Oura ?">Where is my Oura Year in Review?</span><svg aria-hidden="true"><use href="#external"/></svg></a>
@@ -5077,6 +5119,7 @@ SOFTWARE.
      <optgroup label="Sleep" data-label-fr="Sommeil">
       <option value="viewer" data-fr="Année de sommeil" selected>Sleep year</option>
       <option value="totals" data-fr="Sommeil par mois">Monthly sleep totals</option>
+      <option value="naps" data-fr="Siestes par mois et par an">Monthly and yearly naps</option>
       <option value="timing" data-fr="Horaires de sommeil">Sleep clock</option>
       <option value="calendar" data-fr="Calendrier de sommeil">Sleep calendar</option>
       <option value="night" data-fr="Détail d’une nuit">Inside one night</option>
@@ -5493,7 +5536,78 @@ SOFTWARE.
  </div>
  <p class="coverage-source" data-fr="Rien n’est envoyé. Fermer cette fenêtre efface le résultat.">Nothing is uploaded. Closing this window clears the check.</p>
 </dialog>
-<dialog id="steps-dialog" aria-labelledby="steps-title">
+<dialog id="naps-dialog" class="annual-file" aria-labelledby="naps-title">
+ <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ <p class="overline" data-fr="Export Oura · Siestes">Oura export · Naps</p>
+ <h2 id="naps-title" autofocus tabindex="-1" data-fr="Combien de siestes cette année ?">How many naps this year?</h2>
+ <div id="naps-start">
+  <p data-fr="Ouvrez votre ZIP Oura ou le fichier sleepmodel.csv. Retrouvez vos siestes par mois et le temps que vous avez passé à dormir pendant ces siestes.">Open your Oura ZIP or sleepmodel.csv. See your nap count by month and how much time you spent asleep during those naps.</p>
+  <input type="file" accept=".zip,.csv" id="naps-picker" hidden>
+  <button class="primary" id="naps-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir le ZIP ou le CSV de sommeil">Open ZIP or sleep CSV</span></button>
+  <p class="hint" data-fr="Seul le fichier de sommeil est extrait du ZIP. La lecture se fait sur votre appareil. Fermez cette fenêtre pour effacer les résultats.">Only the sleep file is extracted from the ZIP. Your file stays on this device. Close this window to clear the results.</p>
+  <details id="naps-help">
+   <summary data-fr="Obtenir mon export Oura">Get my Oura export</summary>
+   <p><span data-fr="Dans le menu du">In the menu at</span> <a href="https://membership.ouraring.com/" target="_blank" rel="noreferrer">Oura Membership Hub <svg aria-hidden="true"><use href="#external"/></svg></a><span data-fr=", choisissez « Exporter des données », puis « Demander vos données ».">, choose Export data, then Request your data.</span></p>
+   <p data-fr="Le délai peut aller jusqu’à dix jours. Au courriel de rappel, téléchargez le ZIP sur le portail, puis ouvrez-le ici.">Allow up to 10 days. When the reminder arrives, download the ZIP from the Hub and open it here.</p>
+  </details>
+ </div>
+ <p id="naps-error" role="alert" tabindex="-1" hidden></p>
+ <p id="naps-progress" role="status" hidden data-fr="Lecture sur votre appareil…">Reading on this device…</p>
+ <div id="naps-data" hidden>
+  <div class="steps-lead">
+   <div id="naps-summary" aria-live="polite" tabindex="-1"></div>
+   <label><span data-fr="Année">Year</span><select id="naps-year" autocomplete="off"></select></label>
+  </div>
+  <p id="naps-warnings" hidden></p>
+  <p id="naps-caption" class="hint" data-fr="Le lecteur compte les sommeils courts confirmés. Une partie de nuit fractionnée peut en faire partie.">Counts confirmed short sleeps. These can include part of a split night.</p>
+  <div class="naps-scroll" role="region" aria-label="Monthly naps" tabindex="0">
+  <table id="naps-months" class="annual-months" aria-describedby="naps-method">
+   <thead><tr>
+    <th scope="col" data-fr="Mois">Month</th>
+    <th scope="col" data-fr="Jours">Days</th>
+    <th scope="col" data-fr="Siestes">Naps</th>
+    <th scope="col" data-fr="Sommeil">Asleep</th>
+   </tr></thead>
+   <tbody></tbody>
+  </table>
+  </div>
+  <ul id="naps-list" aria-label="Monthly naps" aria-describedby="naps-method"></ul>
+  <p class="hint" id="naps-excluded" hidden data-fr="* Une ou plusieurs siestes ont été écartées. Vérifiez les dates ci-dessous.">* One or more naps were excluded. Check the dates below.</p>
+  <p class="hint" id="naps-method" data-fr="Jours avec une sieste comptée et durée cumulée en h:mm:ss. Un zéro indique qu’aucune sieste n’est comptée ce mois-ci. Un tiret indique l’absence de relevé utilisable.">Days with a counted nap and total time asleep in h:mm:ss. Zero means no naps counted that month. A dash means no usable reading.</p>
+  <details id="naps-detail">
+   <summary data-fr="Vérifier les dates">Check dates</summary>
+   <p class="hint" data-fr="Dates Oura avec au moins une sieste comptée ou écartée. Le CSV contient ces dates et les durées en secondes. Gardez-le privé.">Oura dates with a counted or excluded nap. The CSV contains these dates and durations in seconds. Keep it private.</p>
+   <div class="naps-table" role="region" aria-label="Nap dates" tabindex="0">
+    <table id="naps-dates">
+     <thead><tr>
+      <th scope="col" data-fr="Date">Date</th>
+      <th scope="col" data-fr="Siestes">Naps</th>
+      <th scope="col" data-fr="Sommeil">Asleep</th>
+      <th scope="col" data-fr="Écartées">Excluded</th>
+     </tr></thead>
+     <tbody></tbody>
+    </table>
+   </div>
+   <button class="secondary" id="naps-csv"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="CSV des siestes par date">Save nap dates as CSV</span></button>
+  </details>
+  <div class="days-actions">
+   <button class="primary" id="naps-poster"><svg aria-hidden="true"><use href="#card"/></svg><span data-fr="Aperçu de la carte annuelle PNG">Preview year card (PNG)</span></button>
+   <button class="secondary" id="naps-clear" data-fr="Effacer et ouvrir un autre fichier">Clear and open another file</button>
+  </div>
+ </div>
+ <details id="naps-rules">
+  <summary data-fr="Quelles siestes sont comptées ?">Which naps count?</summary>
+  <p data-fr="Le lecteur retient les types sleep et late_nap à la date attribuée par Oura. Une sieste en soirée peut compter pour le lendemain. Les entrées long_sleep, rest et deleted sont exclues. Le bilan des nuits reste inchangé.">The viewer uses sleep and late_nap on Oura’s assigned date. An evening nap can fall on the next day. It excludes long_sleep, rest and deleted. Nightly totals stay unchanged.</p>
+  <p data-fr="Chaque sieste doit avoir une durée de sommeil positive comprise dans un intervalle daté avec décalage UTC. Une plage horaire incertaine peut empêcher de vérifier les autres siestes du jour.">Each nap needs positive time asleep within a dated interval with UTC offsets. An uncertain interval can prevent checking other naps that day.</p>
+  <p data-fr="Un doublon identique compte une fois. Les siestes en conflit ou qui chevauchent une autre sieste ou un sommeil long sont écartées. Le total peut différer du bilan officiel d’Oura.">An identical interval counts once. Naps with conflicting records or overlaps with another nap or a long sleep are excluded. The count may differ from Oura’s own review.</p>
+ </details>
+ <div class="steps-links">
+  <button class="learn" id="naps-copy" data-fr="Copier le lien de l’outil vide">Copy link to the empty tool</button>
+  <button class="learn" id="naps-share" hidden data-fr="Partager l’outil vide">Share the empty tool</button>
+  <span class="hint" role="status" id="naps-status"></span>
+ </div>
+</dialog>
+<dialog id="steps-dialog" class="annual-file" aria-labelledby="steps-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <p class="overline" data-fr="Activité · Oura Ring">Activity · Oura Ring</p>
  <h2 id="steps-title" autofocus tabindex="-1" data-fr="Mes pas par mois et par an">My steps by month and year</h2>
@@ -5518,7 +5632,7 @@ SOFTWARE.
   </div>
   <p id="steps-history" class="hint"></p>
   <p id="steps-warnings" hidden></p>
-  <table id="steps-months" aria-describedby="steps-method">
+  <table id="steps-months" class="annual-months" aria-describedby="steps-method">
    <thead><tr>
     <th scope="col" data-fr="Mois">Month</th>
     <th scope="col" data-fr="Jours">Days</th>
@@ -6115,13 +6229,42 @@ const OuraRecords = (() => {
     while (cells.length > width && cells.at(-1).trim() === "") cells.pop();
   }
 
-  async function read(blob, timeline, { membershipOnly = false } = {}) {
+  async function sleepRows(blob, timeline, membershipOnly) {
     if (typeof blob?.arrayBuffer !== "function") throw new Error("Choose a CSV file.");
     if (blob.size > MAX_MIB * 1024 ** 2) throw new Error(`Choose a file of ${MAX_MIB} MiB or less.`);
     const text = decode(await bytes(blob));
     if (text.trim() === "") throw new Error("This file is empty.");
 
-    const { format, columns, width, records, delimiter } = open(text, timeline, membershipOnly);
+    return open(text, timeline, membershipOnly);
+  }
+
+  // Used only when someone asks for naps. Yield only the fields needed to
+  // check the sleep intervals. Don't retain raw rows, clock labels or comments.
+  async function episodes(blob) {
+    const { columns, width, records, delimiter } = await sleepRows(blob, null, true);
+    return (function* () {
+      for (const cells of records) {
+        trimPadding(cells, width);
+        if (cells.length !== width) {
+          yield null;
+          continue;
+        }
+        const value = (key) => columns[key] == null ? null : present(cells[columns[key]]);
+        const seconds = whole(value("sleep"), delimiter);
+        yield {
+          day: isoDay(value("day")),
+          type: value("type")?.toLowerCase(),
+          id: value("id"),
+          start: instant(value("start"))?.at,
+          end: instant(value("end"))?.at,
+          sleep: seconds > 0 && seconds <= DAY_SECONDS ? seconds : null,
+        };
+      }
+    })();
+  }
+
+  async function read(blob, timeline, { membershipOnly = false } = {}) {
+    const { format, columns, width, records, delimiter } = await sleepRows(blob, timeline, membershipOnly);
     const nights = new Map();
     const multiple = new Set();
     const unread = {};
@@ -6768,7 +6911,7 @@ const OuraRecords = (() => {
     return nights;
   }
 
-  return { read, csv, selectionCSV, daily, dayTable, device, deviceTemplate };
+  return { read, csv, selectionCSV, daily, dayTable, device, deviceTemplate, episodes };
 })();
 
 // A single main sleep. Time on the chart is always elapsed time from bedtime.
@@ -8253,6 +8396,101 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps }) => {
   };
 };
 
+// Both annual totals tools open a single file. Clear everything on close,
+// and never let a late read from a previous selection populate this one.
+const annualFilePicker = ({ get, t, address, read, summarize, display, issue, clear }) => {
+  const dialog = get("dialog");
+  let task;
+  const refresh = publicLinks({
+    copy: get("copy"), share: get("share"), status: get("status"), address,
+    copied: () => t("Link to the empty tool copied.", "Lien de l’outil vide copié."),
+    fallback: url => t("Copy this address", "Copiez cette adresse") + " · " + url,
+    unavailable: url => t("Copy this address", "Copiez cette adresse") + " · " + url,
+  });
+
+  function reset() {
+    task?.abort();
+    task = null;
+    dialog.classList.remove("dragging");
+    get("start").hidden = false;
+    get("error").hidden = get("progress").hidden = get("data").hidden = true;
+    get("picker").value = "";
+    for (const id of ["summary", "warnings", "error", "year"]) get(id).replaceChildren();
+    clear();
+    for (const details of dialog.querySelectorAll("details")) details.open = false;
+    refresh();
+  }
+
+  function focus(target) {
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "nearest" });
+  }
+
+  function fail(error) {
+    get("error").textContent = issue(error);
+    get("error").hidden = false;
+    focus(get("error"));
+  }
+
+  function showData(report, nested) {
+    display(report, nested);
+    get("start").hidden = true;
+    get("data").hidden = false;
+    dialog.scrollTop = 0;
+    focus(get("summary"));
+  }
+
+  async function load(files) {
+    if (!dialog.open || task || !get("data").hidden || !files.length) return;
+    const next = new AbortController();
+    task = next;
+    get("start").hidden = get("error").hidden = true;
+    get("progress").hidden = false;
+    try {
+      const data = await read(files, OuraArchive, OuraRecords, next.signal);
+      if (!dialog.open || next.signal.aborted) return;
+      get("progress").hidden = true;
+      showData(data, false);
+    } catch (error) {
+      if (!dialog.open || next.signal.aborted) return;
+      reset();
+      fail(error);
+    } finally {
+      if (task === next) task = null;
+    }
+  }
+
+  get("choose").onclick = () => get("picker").click();
+  get("picker").onchange = () => {
+    const files = Array.from(get("picker").files);
+    get("picker").value = "";
+    load(files);
+  };
+  get("clear").onclick = () => {
+    reset();
+    dialog.scrollTop = 0;
+    focus(get("choose"));
+  };
+  dialog.onclose = () => { if (!dialog.open) reset(); };
+  return {
+    show(series) {
+      reset();
+      dialog.showModal();
+      dialog.scrollTop = 0;
+      if (series) {
+        try {
+          showData(summarize(series), true);
+        } catch (error) {
+          get("start").hidden = true;
+          fail(error);
+        }
+      }
+    },
+    accepts: () => dialog.open && !task && !get("start").hidden,
+    load,
+  };
+};
+
 // Keep activity on Oura's own date, including days that have no sleep record.
 // Only a step series is needed. The picker can also reuse an open daily table.
 const StepTotals = (() => {
@@ -8327,32 +8565,7 @@ const stepPicker = ({ el, node, t, download, format, address }) => {
   const get = id => el("steps-" + id);
   const dialog = get("dialog"), select = get("year");
   const body = get("months").tBodies[0];
-  let task, report;
-  const refresh = publicLinks({
-    copy: get("copy"), share: get("share"), status: get("status"), address,
-    copied: () => t("Link to the empty tool copied.", "Lien de l’outil vide copié."),
-    fallback: url => t("Copy this address", "Copiez cette adresse") + " · " + url,
-    unavailable: url => t("Copy this address", "Copiez cette adresse") + " · " + url,
-  });
-
-  function reset() {
-    task?.abort();
-    task = report = null;
-    dialog.classList.remove("dragging");
-    get("start").hidden = false;
-    get("error").hidden = get("progress").hidden = get("data").hidden = true;
-    get("picker").value = "";
-    for (const id of ["summary", "history", "warnings", "error"]) get(id).replaceChildren();
-    select.replaceChildren();
-    body.replaceChildren();
-    for (const details of dialog.querySelectorAll("details")) details.open = false;
-    refresh();
-  }
-
-  function focus(target) {
-    target.focus({ preventScroll: true });
-    target.scrollIntoView({ block: "nearest" });
-  }
+  let report;
 
   function issue(error) {
     const messages = {
@@ -8370,12 +8583,10 @@ const stepPicker = ({ el, node, t, download, format, address }) => {
       AMBIGUOUS: t("This ZIP contains multiple daily files of the same type or from different folders. Extract and choose one dailyactivity.csv.",
         "Ce ZIP contient plusieurs fichiers quotidiens du même type ou de dossiers différents. Extrayez et choisissez un seul dailyactivity.csv."),
     };
-    get("error").textContent = messages[error.code] ?? t(
+    return messages[error.code] ?? t(
       "Could not read the activity data. Try the original dailyactivity.csv with day and steps columns.",
       "Lecture des données d’activité impossible. Essayez le dailyactivity.csv d’origine avec les colonnes day et steps.",
     );
-    get("error").hidden = false;
-    focus(get("error"));
   }
 
   const steps = n => t(n === 1 ? "step" : "steps", "pas");
@@ -8437,31 +8648,7 @@ const stepPicker = ({ el, node, t, download, format, address }) => {
     select.value = String(years[0]);
     get("clear").hidden = nested;
     get("return").hidden = !nested;
-    get("start").hidden = true;
-    get("data").hidden = false;
     render();
-    dialog.scrollTop = 0;
-    focus(get("summary"));
-  }
-
-  async function load(files) {
-    if (!dialog.open || task || report || !files.length) return;
-    const next = new AbortController();
-    task = next;
-    get("start").hidden = get("error").hidden = true;
-    get("progress").hidden = false;
-    try {
-      const data = await StepTotals.read(files, OuraArchive, OuraRecords, next.signal);
-      if (!dialog.open || next.signal.aborted) return;
-      get("progress").hidden = true;
-      display(data, false);
-    } catch (error) {
-      if (!dialog.open || next.signal.aborted) return;
-      reset();
-      issue(error);
-    } finally {
-      if (task === next) task = null;
-    }
   }
 
   select.onchange = render;
@@ -8470,33 +8657,17 @@ const stepPicker = ({ el, node, t, download, format, address }) => {
     const year = StepTotals.year(report, Number(select.value));
     if (year) download(new Blob([StepTotals.csv(year)], { type: "text/csv;charset=utf-8" }), "oura-steps-" + select.value + ".csv");
   };
-  get("choose").onclick = () => get("picker").click();
-  get("picker").onchange = () => {
-    const files = Array.from(get("picker").files);
-    get("picker").value = "";
-    load(files);
-  };
-  get("clear").onclick = () => {
-    reset();
-    dialog.scrollTop = 0;
-    focus(get("choose"));
-  };
   get("return").onclick = () => dialog.close();
-  dialog.onclose = () => { if (!dialog.open) reset(); };
   return {
-    show(series) {
-      reset();
-      dialog.showModal();
-      dialog.scrollTop = 0;
-      if (series) {
-        try {
-          display(StepTotals.summarize(series), true);
-        } catch (error) {
-          get("start").hidden = true;
-          issue(error);
-        }
-      }
-    },
+    ...annualFilePicker({
+      get, t, address, display, issue,
+      read: StepTotals.read, summarize: StepTotals.summarize,
+      clear() {
+        report = null;
+        get("history").replaceChildren();
+        body.replaceChildren();
+      },
+    }),
     cards() {
       const y = select.value;
       const year = report && StepTotals.year(report, Number(y));
@@ -8513,8 +8684,253 @@ const stepPicker = ({ el, node, t, download, format, address }) => {
       });
       return cards;
     },
-    accepts: () => dialog.open && !task && !report && !get("start").hidden,
-    load,
+  };
+};
+
+// The public Oura sleep types distinguish confirmed short sleeps ("sleep"
+// and "late_nap") from automatic long sleeps, rest and deleted records.
+// https://cloud.ouraring.com/v2/static/json/openapi-1.44.json · PublicSleepType
+// Use the day assigned in the file, even for naps after the 18:00 boundary.
+const NapTotals = (() => {
+  const isNap = type => type === "sleep" || type === "late_nap";
+  const error = code => Object.assign(new Error("Could not count naps."), { code });
+  const measured = row => row.sleep != null && timed(row) && row.sleep <= row.end - row.start;
+  const timed = row => row.end > row.start && row.end - row.start <= 86400;
+  const empty = day => ({ day, count: 0, seconds: 0, missing: 0, conflict: 0, overlap: 0 });
+
+  function summarize(records) {
+    const ids = new Map(), seen = new Map(), days = new Map();
+    const windows = [], uncertain = new Set();
+    let skipped = 0, copies = 0, rows = 0;
+    for (const row of records) {
+      if (++rows > 200000) throw error("LIMIT");
+      if (!row) {
+        skipped++;
+        continue;
+      }
+      const { id, type, day, sleep, start, end } = row;
+      const nap = isNap(type);
+      const main = type === "long_sleep";
+      const key = JSON.stringify([nap ? "nap" : type, day, sleep, start, end]);
+      // A deleted or rejected record with the same ID makes an earlier
+      // version uncertain. It is never a sleep interval in its own right.
+      if (id) {
+        if (!ids.has(id)) ids.set(id, key);
+        else if (ids.get(id) !== key) ids.set(id, null);
+      }
+      if (!main && !nap) {
+        if (type !== "rest" && type !== "deleted") skipped++;
+        continue;
+      }
+      if (!day) skipped++;
+      // Different IDs can describe the very same interval. Keep all IDs
+      // until conflicts are resolved, but never return one to the view.
+      if (timed(row) && seen.has(key)) {
+        const prior = seen.get(key);
+        if (id) prior.ids.push(id);
+        copies++;
+        continue;
+      }
+      const item = { row, key, ids: id ? [id] : [], nap, clash: false };
+      if (timed(row)) seen.set(key, item);
+      else if (day) uncertain.add(day);
+      windows.push(item);
+    }
+
+    // At most one comparison per interval after sorting. If an earlier
+    // interval overlaps this one, the one ending last does too. Any other
+    // active interval already crossed that one. Touching endpoints are fine.
+    const ordered = windows.filter(item => timed(item.row)).sort((a, b) => a.row.start - b.row.start);
+    let last;
+    for (const item of ordered) {
+      if (last && item.row.start < last.row.end) item.clash = last.clash = true;
+      if (!last || item.row.end > last.row.end) last = item;
+    }
+    for (const { row, key, ids: names, nap, clash } of windows) {
+      if (!row.day) continue;
+      const conflict = names.some(name => ids.get(name) !== key);
+      if (!nap && (!row.sleep || conflict)) {
+        skipped++;
+        continue;
+      }
+      if (!days.has(row.day)) days.set(row.day, empty(row.day));
+      if (!nap) continue;
+      const day = days.get(row.day);
+      if (conflict) day.conflict++;
+      else if (!measured(row) || uncertain.has(row.day)) day.missing++;
+      else if (clash) day.overlap++;
+      else {
+        day.count++;
+        day.seconds += row.sleep;
+      }
+    }
+    if (!days.size) throw error("EMPTY");
+    const dates = [...days.values()].sort((a, b) => a.day < b.day ? -1 : 1);
+    const years = [...new Set(dates.map(d => Number(d.day.slice(0, 4))))].reverse();
+    return { dates, years, skipped, copies };
+  }
+
+  function year(report, y) {
+    if (!report.years.includes(y)) return null;
+    const dates = report.dates.filter(d => d.day.startsWith(y + "-"));
+    function sum(list) {
+      const totals = { count: 0, seconds: 0, days: 0, missing: 0, conflict: 0, overlap: 0, recorded: list.length };
+      for (const day of list) {
+        if (day.count) totals.days++;
+        for (const field of ["count", "seconds", "missing", "conflict", "overlap"]) totals[field] += day[field];
+      }
+      totals.excluded = totals.missing + totals.conflict + totals.overlap;
+      return totals;
+    }
+    const months = Array.from({ length: 12 }, (_, i) => sum(dates.filter(d => Number(d.day.slice(5, 7)) === i + 1)));
+    return { y, ...sum(dates), months, dates: dates.filter(d => d.count || d.missing || d.conflict || d.overlap) };
+  }
+
+  function csv({ dates }) {
+    const lines = ["day,recorded_naps,nap_sleep_seconds,unchecked_time,conflicting_id,overlap"];
+    for (const d of dates) {
+      lines.push([d.day, d.count || "", d.seconds || "", d.missing, d.conflict, d.overlap].join(","));
+    }
+    return lines.join("\n") + "\n";
+  }
+
+  async function read(files, archive, records, signal) {
+    if (files.length !== 1) throw error("SELECTION");
+    let [file] = files;
+    if (/\.zip$/i.test(file.name)) file = await archive.read(file);
+    else if (!/\.csv$/i.test(file.name)) throw error("SELECTION");
+    signal?.throwIfAborted();
+    const rows = await records.episodes(file);
+    signal?.throwIfAborted();
+    return summarize(rows);
+  }
+
+  return { read, summarize, year, csv };
+})();
+
+// The nap count is independent from the main report. Only aggregated days
+// and exclusion counts survive parsing, for the lifetime of this dialog.
+const napPicker = ({ el, node, t, download, format, address }) => {
+  const get = id => el("naps-" + id);
+  const select = get("year"), months = get("months").tBodies[0], dates = get("dates").tBodies[0];
+  const number = n => n.toLocaleString(t("en-US", "fr-CA"));
+  const total = n => number(n) + t(n === 1 ? " nap" : " naps", n > 1 ? " siestes" : " sieste");
+  let report;
+
+  function issue(error) {
+    const explanations = {
+      SELECTION: t("Choose one Oura ZIP or the original sleep CSV.", "Choisissez un ZIP Oura ou le CSV de sommeil d’origine."),
+      EMPTY: t("No short or long sleep records found. Check the type and day columns in sleepmodel.csv.",
+        "Aucun sommeil court ou long trouvé. Vérifiez les colonnes type et day de sleepmodel.csv."),
+      LIMIT: t("Choose a sleep file with at most 200,000 rows.",
+        "Choisissez un fichier de sommeil de 200 000 lignes au maximum."),
+    };
+    return explanations[error.code] ?? yearFileMessage(error.message, t(false, true));
+  }
+
+  function notes(year) {
+    const warnings = [];
+    const note = (n, en, fr) => { if (n) warnings.push(t(en, fr) + " · " + number(n)); };
+    note(year.missing, "Uncertain times or durations", "Horaires ou durées à vérifier");
+    note(year.conflict, "Conflicting versions", "Versions en conflit");
+    note(year.overlap, "Overlapping intervals", "Chevauchements");
+    if (warnings.length) warnings.unshift(t("Naps excluded this year", "Siestes écartées cette année"));
+    note(report.skipped, "Other unusable rows in the file", "Autres lignes inutilisables du fichier");
+    note(report.copies, "Repeated rows in the file", "Lignes en double dans le fichier");
+    get("warnings").textContent = warnings.join(". ");
+    get("warnings").hidden = !warnings.length;
+  }
+
+  function render() {
+    const year = report && NapTotals.year(report, Number(select.value));
+    if (!year) return;
+    const { count, days, seconds, excluded } = year;
+    const label = count ? [
+      number(days) + t(days === 1 ? " day" : " days", days === 1 ? " jour" : " jours"),
+      SleepTotals.duration(seconds, format()) + t(" asleep", " de sommeil"),
+    ].join(" · ") : t("No naps counted in these records.", "Aucune sieste comptée dans ces relevés.");
+    get("summary").replaceChildren(
+      node("strong", !count && excluded ? t("Check dates", "Dates à vérifier") : total(count)),
+      node("span", label),
+    );
+    get("poster").hidden = !count;
+    notes(year);
+    months.replaceChildren();
+    const list = get("list");
+    list.replaceChildren();
+    const max = Math.max(...year.months.map(m => m.count));
+    for (const [i, m] of year.months.entries()) {
+      const row = months.insertRow();
+      const name = node("th", format().labels[i]);
+      name.scope = "row";
+      name.setAttribute("aria-label", format().months[i]);
+      row.append(name);
+      const known = m.count || (m.recorded && !m.excluded);
+      if (!known) row.className = "unread";
+      row.insertCell().textContent = known ? m.days : "–";
+      const value = row.insertCell();
+      value.textContent = (known ? number(m.count) : "–") + (m.excluded ? " *" : "");
+      if (m.count) {
+        const bar = node("i", "");
+        bar.style.width = (100 * m.count / max) + "%";
+        bar.setAttribute("aria-hidden", "true");
+        value.append(bar);
+      }
+      const duration = known ? SleepTotals.clock(m.seconds) : "–";
+      row.insertCell().textContent = duration;
+      // At high zoom, stack the same readings with their units.
+      const line = node("li", "");
+      const readings = known
+        ? [total(m.count), number(m.days) + t(m.days === 1 ? " day" : " days", m.days > 1 ? " jours" : " jour"), duration].join(" · ")
+        : "–";
+      line.append(node("strong", format().months[i]), node("span", readings + (m.excluded ? " *" : "")));
+      list.append(line);
+    }
+    get("excluded").hidden = !excluded;
+    get("detail").hidden = !year.dates.length;
+    get("detail").open = false;
+    dates.replaceChildren();
+    for (const d of year.dates) {
+      const row = dates.insertRow();
+      const date = node("th", d.day);
+      date.scope = "row";
+      row.append(date);
+      row.insertCell().textContent = d.count ? number(d.count) : "–";
+      row.insertCell().textContent = d.count ? SleepTotals.clock(d.seconds) : "–";
+      row.insertCell().textContent = number(d.missing + d.conflict + d.overlap);
+    }
+  }
+
+  function display(data) {
+    report = data;
+    select.replaceChildren(...report.years.map(y => new Option(y, y)));
+    render();
+  }
+
+  select.onchange = render;
+  get("csv").onclick = () => {
+    const year = report && NapTotals.year(report, Number(select.value));
+    if (!year?.dates.length) return;
+    download(new Blob([NapTotals.csv(year)], { type: "text/csv;charset=utf-8" }), "oura-naps-" + year.y + ".csv");
+  };
+  return {
+    ...annualFilePicker({
+      get, t, address, display, issue, read: NapTotals.read,
+      clear() {
+        report = null;
+        dates.replaceChildren();
+        months.replaceChildren();
+        get("list").replaceChildren();
+      },
+    }),
+    card() {
+      const year = report && NapTotals.year(report, Number(select.value));
+      if (!year?.count) return null;
+      return { year: year.y, count: number(year.count), label: t(
+        year.count === 1 ? "recorded nap" : "recorded naps",
+        year.count === 1 ? "sieste comptée" : "siestes comptées",
+      ) };
+    },
   };
 };
 
@@ -14069,6 +14485,46 @@ const YearArt = (() => {
     credit(ctx, text, link);
   }
 
+  // Only the year and count reach the canvas. The sky is decorative, so
+  // two histories with the same count in a year produce the same image.
+  function napPoster(canvas, { year, count, label, link }) {
+    const { ctx, text } = paper(canvas);
+    text("OURA DASHBOARD", 76, 18, "#aacfd4");
+    text(year, 146, 42, "#e2f9f4");
+    ctx.save();
+    ctx.translate(400, 411);
+    glow(ctx, 14, 0, 300, "#6182cd3d");
+    glow(ctx, -35, 28, 182, "#52dcc138");
+
+    for (let i = 0; i < 113; i++) {
+      const a = i * 2.4, r = Math.sqrt((i + 1) / 113);
+      const x = r * 334 * cos(a), y = r * 218 * sin(a);
+      if (Math.hypot(x, y) < 150) continue;
+      ctx.beginPath();
+      ctx.arc(x, y, 1 + (i % 4) / 3, 0, tau);
+      ctx.fillStyle = i % 5 ? "#9cc1df83" : "#e6faed";
+      ctx.fill();
+    }
+    const sky = ctx.createLinearGradient(-95, -108, 65, 126);
+    sky.addColorStop(0, "#bffff0");
+    sky.addColorStop(.55, "#87e5ee");
+    sky.addColorStop(1, "#a69efa");
+    ctx.fillStyle = sky;
+    ctx.fill(new Path2D("M-30 -128 A132 132 0 1 0 132 8 A113 113 0 0 1 -30 -128Z"));
+    for (const [x, y, size] of [[68, -72, 29], [15, -24, 10], [137, -122, 9], [-197, 38, 16], [223, 56, 12]]) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(size, size);
+      ctx.fillStyle = "#fff1c9";
+      ctx.fill(new Path2D("M0 -1 Q.08 -.08 .75 0 Q.08 .08 0 1 Q-.08 .08 -.75 0 Q-.08 -.08 0 -1"));
+      ctx.restore();
+    }
+    ctx.restore();
+    text(count, 777, 164, "#e8fffb", false, 660);
+    text(label, 859, 48, "#b2f8e9", true);
+    credit(ctx, text, link);
+  }
+
   // The arc represents a count, with no indication of which dates were
   // measured. Nothing in the footprints comes from the wearer's movements.
   function stepsPoster(canvas, { title, total, average, count, fraction, link }) {
@@ -14289,7 +14745,7 @@ const YearArt = (() => {
     ctx.fillText(String(year), 0, 18);
   }
 
-  return { hero, chart, clockChart, sleepClockPoster, poster, totalsPoster, stepsPoster, calendarPoster, dayAt, tone };
+  return { hero, chart, clockChart, sleepClockPoster, poster, totalsPoster, stepsPoster, napPoster, calendarPoster, dayAt, tone };
 })();
 
 // The same units and rounding are used in the chart, comparison, table and PNG.
@@ -14661,6 +15117,8 @@ const publicGroups = Array.from(all("#link-to optgroup"), (group) => [group, gro
 const originalLabels = Array.from(all("[aria-label]"), (node) => [node, node.getAttribute("aria-label")]);
 const frenchLabels = {
   Year: "Année",
+  "Nap dates": "Dates des siestes",
+  "Monthly naps": "Siestes par mois",
   Measure: "Mesure",
   "Previous period": "Période précédente",
   "Next period": "Période suivante",
@@ -14811,7 +15269,7 @@ for (const dialog of all("dialog"))
     if (e.target !== dialog || dialog.id === "quick-dialog") return;
     // Reopening a ZIP shrinks the dialog under the pointer. A second tap can hit the backdrop.
     if (dialog.id === "days-dialog" && !el("days-progress").hidden) return;
-    if (dialog.id === "steps-dialog" && !el("steps-progress").hidden) return;
+    if (dialog.classList.contains("annual-file") && dialog.querySelector('[id$="-progress"]:not([hidden])')) return;
     const rect = dialog.getBoundingClientRect();
     if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom)
       dialog.close();
@@ -14834,6 +15292,7 @@ const destinations = new Map([
   ["viewer", ""],
   ["reopen", "#reopen"],
   ["totals", "#sleep-totals"],
+  ["naps", "#naps"],
   ["calendar", "#sleep-calendar"],
   ["timing", "#sleep-clock"],
   ["source", "#compare-devices"],
@@ -15938,7 +16397,7 @@ el("picker").onchange = () => {
 window.addEventListener("dragover", (e) => {
   if (!e.dataTransfer.types.includes("Files")) return;
   e.preventDefault();
-  for (const [id, picker] of [["steps-dialog", steps], ["days-dialog", dailySheet], ["coverage-dialog", zipCheck]]) {
+  for (const [id, picker] of fileDialogs) {
     if (!el(id).open) continue;
     const ready = picker.accepts();
     e.dataTransfer.dropEffect = ready ? "copy" : "none";
@@ -15952,24 +16411,19 @@ window.addEventListener("dragover", (e) => {
 window.addEventListener("dragleave", (e) => {
   if (!e.relatedTarget) {
     el("drop").hidden = true;
-    el("steps-dialog").classList.remove("dragging");
-    el("days-dialog").classList.remove("dragging");
-    el("coverage-dialog").classList.remove("dragging");
+    for (const [id] of fileDialogs) el(id).classList.remove("dragging");
   }
 });
 window.addEventListener("drop", (e) => {
   e.preventDefault();
   el("drop").hidden = true;
-  el("steps-dialog").classList.remove("dragging");
-  el("days-dialog").classList.remove("dragging");
-  el("coverage-dialog").classList.remove("dragging");
+  for (const [id] of fileDialogs) el(id).classList.remove("dragging");
   if (!e.dataTransfer.files.length) return;
-  if (el("steps-dialog").open) {
-    if (steps.accepts()) steps.load(Array.from(e.dataTransfer.files));
+  for (const [id, picker] of fileDialogs) {
+    if (!el(id).open) continue;
+    if (picker.accepts()) picker.load(Array.from(e.dataTransfer.files));
     return;
   }
-  if (el("coverage-dialog").open) return zipCheck.load(Array.from(e.dataTransfer.files));
-  if (el("days-dialog").open) return dailySheet.load(Array.from(e.dataTransfer.files));
   el("help-dialog").close();
   loadFiles(Array.from(e.dataTransfer.files));
 });
@@ -16121,6 +16575,7 @@ function canSharePoster() {
 function posterFile() {
   const prefix = model?.demo ? "oura-demo-" : "oura-";
   const title = posterKind === "steps" ? `steps-${el("poster-period").value}.png`
+    : posterKind === "naps" ? `naps-${el("naps-year").value}.png`
     : posterKind === "totals" ? `sleep-totals-${data.year}.png`
     : posterKind === "timing" ? `sleep-clock-${data.year}.png`
     : posterKind === "calendar" ? `sleep-calendar-${data.year}.png`
@@ -16159,7 +16614,7 @@ function drawStepCard() {
 }
 el("poster-period").oninput = drawStepCard;
 el("poster-dialog").onclose = () => {
-  if (el("poster-dialog").open || posterKind !== "steps") return;
+  if (el("poster-dialog").open || !["steps", "naps"].includes(posterKind)) return;
   el("poster-period").replaceChildren();
   el("poster-period-row").hidden = true;
   put("poster-warning", "");
@@ -16179,6 +16634,14 @@ function showPoster(kind) {
     if (!cards.length) return;
     el("poster-period").replaceChildren(...cards.map(c => new Option(c.label, c.period)));
     drawStepCard();
+  } else if (kind === "naps") {
+    const card = naps.card();
+    if (!card) return;
+    YearArt.napPoster(el("print"), { ...card, link: "github.com/MaximeMichaud/oura-dashboard" });
+    put("poster-warning", card.year + " · " + card.count + " " + card.label + t(
+      ". Only the year and count are shown. Review the card before sharing.",
+      ". La carte indique uniquement l’année et le nombre de siestes. Vérifiez-la avant de la partager.",
+    ));
   } else if (kind === "totals") {
     const totals = SleepTotals.summarize(model, data.year);
     YearArt.totalsPoster(el("print"), {
@@ -16228,6 +16691,7 @@ function showPoster(kind) {
 action("poster", () => showPoster("art"));
 action("totals-poster", () => showPoster("totals"));
 action("steps-poster", () => showPoster("steps"));
+action("naps-poster", () => showPoster("naps"));
 action("timing-poster", () => showPoster("timing"));
 action("calendar-poster", () => showPoster("calendar"));
 el("detailed").onchange = () => {
@@ -16266,6 +16730,7 @@ action("share-poster", async () => {
   }
 });
 
+const naps = napPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("naps") });
 const steps = stepPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("steps") });
 const dailySheet = daySheetPicker({ el, node, t, download, format: () => fmt, openSteps: steps.show });
 const zipCheck = coveragePicker({
@@ -16280,6 +16745,9 @@ const zipCheck = coveragePicker({
     dailySheet.load([file], excluded);
   },
 });
+const fileDialogs = [
+  ["steps-dialog", steps], ["naps-dialog", naps], ["days-dialog", dailySheet], ["coverage-dialog", zipCheck],
+];
 action("check-missing", () => {
   alertUser("");
   zipCheck.show();
@@ -16325,7 +16793,7 @@ function chooseTool() {
       ["viewer", "#welcome", t("Sleep year", "Bilan annuel")],
       ...["export", "enter", "apple", "reopen", "coverage"].map(start),
     ]);
-    group(t("Sleep", "Sommeil"), ["totals", "timing", "calendar", "night", "stages"].map(start));
+    group(t("Sleep", "Sommeil"), ["totals", "naps", "timing", "calendar", "night", "stages"].map(start));
     group(t("Compare", "Comparer"), ["dates", "marks", "trends", "measures", "source"].map(start));
     group(t("Export", "Exporter"), ["sheet", "days", "steps", "log"].map(start));
   } else {
@@ -16377,6 +16845,7 @@ function showGuide() {
   // Only an exact match can preselect a tool. Build the link from its public key.
   previewAddress(routeKey());
   if (location.hash === "#step-totals") return steps.show();
+  if (location.hash === "#naps") return naps.show();
   if (location.hash === "#daily-csv") return dailySheet.show();
   if (location.hash === "#check-export") return zipCheck.show();
   const mode = startRoutes.get(location.hash) ?? "year";
