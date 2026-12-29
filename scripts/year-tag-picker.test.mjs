@@ -173,6 +173,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       ...ids.map(i => day(i) + ";tag_number_" + i + ";;WALK"),
       day(0) + ";tag_generic_morning_walk;;",
       day(2) + ";custom;Café à vélo;HIDDEN",
+      day(5) + ";custom;Cœur d’hiver;",
+      day(6) + ";custom;Œufs;",
+      day(7) + ";custom;Yoga soir;",
+      day(8) + ";custom;Yoga  soir;",
     ].join("\n");
     await page.goto(viewer.href.replace("lang=en", "lang=fr"));
     await page.setInputFiles("#picker", one("sleepmodel.csv", sleep));
@@ -180,6 +184,15 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await tag("picker").setInputFiles(one("enhancedtag.csv", csv));
     await tag("filter").waitFor();
     const filter = tag("filter");
+    for (const query of ["coeur d'hiver", "CŒUR", "oeufs"]) {
+      await filter.fill(query);
+      assert.equal(await tag("name").locator("option").count(), 2);
+    }
+    await filter.fill("yoga soir");
+    const options = await tag("name").locator("option").allTextContents();
+    assert.equal(options.length, 3);
+    assert.ok(options.some(text => text.includes("Yoga soir")));
+    assert.ok(options.some(text => text.includes("Yoga␣␣soir")));
     await filter.fill("velo CAFE");
     assert.equal(await tag("name").locator("option").count(), 2);
     assert.equal(await tag("name").inputValue(), "");
@@ -197,7 +210,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await tag("list").textContent(), "");
     assert.equal(await tag("months").textContent(), "");
     await filter.fill("walk");
-    assert.equal(await tag("matches").innerText(), "1 sur 18 tags");
+    assert.equal(await tag("matches").innerText(), "1 sur 22 tags");
     assert.equal(await tag("name").inputValue(), "");
     await tag("name").selectOption({ index: 1 });
     assert.equal(await tag("selected").textContent(), "tag_generic_morning_walk");

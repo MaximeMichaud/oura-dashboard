@@ -94,20 +94,21 @@ export const makeTagDates = (records) => {
         } else warnings.skipped++;
       }
       if (!tags.size) continue;
-      const end = legacy ? "" : value(row[column.end_day]);
-      if (end && end !== day) warnings.multiple++;
+      const end = legacy ? null : records.isoDay(value(row[column.end_day]));
+      const multiple = Boolean(end && end > day);
       const id = value(row[column.id]) || count;
       const keys = [...tags].sort();
       const previous = events.get(id);
-      if (!events.has(id)) events.set(id, { day, keys });
+      if (!events.has(id)) events.set(id, { day, keys, multiple });
       else if (previous && (previous.day !== day || JSON.stringify(previous.keys) !== JSON.stringify(keys))) {
         events.set(id, null);
         warnings.conflicts++;
-      }
+      } else if (previous && multiple) previous.multiple = true;
     }
     const options = new Map();
     for (const event of events.values()) {
       if (!event) continue;
+      if (event.multiple) warnings.multiple++;
       for (const key of event.keys) {
         if (!options.has(key)) options.set(key, new Set());
         options.get(key).add(event.day);

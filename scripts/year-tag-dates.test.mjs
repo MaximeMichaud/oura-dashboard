@@ -54,6 +54,25 @@ test("a separate choice for each file, distinct dates per tag and no inferred re
   assert.deepEqual((await reader.read(withBoth, legacy)).tags[0].dates, ["2027-01-04"]);
 });
 
+test("count a multi-day event once after excluding conflicting ids, even in reverse order", async () => {
+  const rows = [
+    "one;2026-12-31;tag_generic_trip;;2027-01-01;",
+    "one;2026-12-31;tag_generic_trip;;2027-01-01;",
+    "two;2026-12-31;tag_generic_trip;;;",
+    "two;2026-12-31;tag_generic_trip;;2027-01-02;",
+    "three;2027-01-04;tag_generic_trip;;2027-01-05;",
+    "three;2027-01-05;tag_generic_trip;;2027-01-06;",
+    "four;2027-01-08;tag_generic_trip;;invalid;",
+  ];
+  for (const list of [rows, [...rows].reverse()]) {
+    const file = csv(current, [header, ...list].join("\n"));
+    const { tags, warnings } = await reader.read(await sources(file), current);
+    assert.deepEqual(tags[0].dates, ["2026-12-31", "2027-01-08"]);
+    assert.equal(warnings.multiple, 2);
+    assert.equal(warnings.conflicts, 1);
+  }
+});
+
 test("a name without a code is reported, but a note by itself is not a tag", async () => {
   const file = [header,
     "a;2026-02-03;custom;SPORT;;", "b;2026-02-04;;SPORT;;private",

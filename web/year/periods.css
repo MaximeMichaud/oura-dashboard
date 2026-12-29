@@ -180,6 +180,7 @@
 #tag-count p { margin: 0; font-size: inherit; }
 #tag-list td span { display: none; }
 #tag-dialog #tag-selected, #tag-dialog #tag-count { color: var(--mint); }
+#tag-dialog #tag-selected { white-space: pre-wrap; }
 #tag-dialog table { white-space: normal; width: 100%; border-collapse: collapse; font-size: .93rem; text-align: left; }
 #tag-dialog th, #tag-dialog td { text-align: left; padding: 9px 5px; border-bottom: 1px solid #36505c; }
 #tag-dialog caption { text-align: left; font-weight: 650; margin-top: 8px; }

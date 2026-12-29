@@ -734,9 +734,9 @@ et **Nuits marquées**.
 [Ouvrez les dates des tags](https://maximemichaud.github.io/oura-dashboard/?lang=fr#tag-dates)
 (bêta). Choisissez votre ZIP ou les CSV de tags, puis un tag. Les fichiers de sommeil ne sont
 pas nécessaires. À partir de neuf tags, vous pouvez filtrer la liste par nom ou par code.
-Par exemple, `walk` retrouve un code qui contient ce mot. L’année la plus récente pour ce tag
-s’affiche en premier. Chaque ligne part
-du 1er du mois. Un trait clair indique une date de début, même si plusieurs événements ont
+Par exemple, `walk` retrouve un code qui contient ce mot. Dans la liste, ␣ signale la présence
+de plusieurs espaces de suite dans un nom. Vérifiez les dates si deux noms se ressemblent. L’année la plus récente
+pour ce tag s’affiche en premier. Chaque ligne part du 1er du mois. Un trait clair indique une date de début, même si plusieurs événements ont
 commencé ce jour-là. Les numéros sous la ligne donnent les jours correspondants.
 
 Une date absente indique seulement que ce tag n’a pas de début lisible ce jour-là dans
@@ -783,6 +783,8 @@ d’un même dossier. Le lecteur ne peut pas vérifier à qui appartiennent les 
 
 * Dans `tag.csv`, il faut `day` et `tags` (tableau JSON). Sélectionnez aussi `customtagtype.csv`
   pour relier chaque identifiant au format UUID à son nom grâce aux colonnes `id` et `name`.
+  Si deux identifiants de ce fichier ont le même nom, le lecteur les écarte tous les deux,
+  même si vous n’en avez utilisé qu’un.
 * Dans `enhancedtag.csv`, il faut `start_day` et `tag_type_code`. Un tag personnalisé demande
   le code `custom` et un nom dans `custom_name`. Un nom sans code compte comme ligne écartée.
   Le lecteur ignore les notes seules.

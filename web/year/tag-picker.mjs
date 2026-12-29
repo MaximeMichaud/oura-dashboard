@@ -141,7 +141,8 @@ export const tagPicker = ({ el, node, put, t, format, address }) => {
   }
 
   // Do not pass private labels to the public tools index.
-  const fold = text => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+  const fold = text => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "")
+    .replaceAll("œ", "oe").replaceAll("æ", "ae").replace(/[’‘]/gu, "'");
   function filterTags() {
     if (!tags) return;
     const query = fold(filter.value).trim().split(/\s+/u);
@@ -149,7 +150,9 @@ export const tagPicker = ({ el, node, put, t, format, address }) => {
     tags.forEach((tag, i) => {
       const text = fold(tag.name);
       if (!query.every(part => text.includes(part))) return;
-      const label = tag.custom ? t("Custom · ", "Personnel · ") + tag.name : tag.name;
+      // Native selects can collapse spaces. Keep the original name for the preview.
+      const visible = tag.name.replace(/\s{2,}/gu, run => "␣".repeat(run.length));
+      const label = tag.custom ? t("Custom · ", "Personnel · ") + visible : visible;
       options.push(new Option(label + " (" + tag.dates.length + ")", String(i)));
     });
     const count = options.length - 1;
