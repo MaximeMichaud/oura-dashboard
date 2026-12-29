@@ -1,0 +1,130 @@
+#choose-periods { margin-top: 6px; color: var(--mint); }
+#ranges-dialog {
+  width: min(94vw, 874px);
+  max-width: 94vw;
+  font-variant-numeric: tabular-nums;
+  --first: #c4b9ff;
+}
+#ranges-title {
+  width: fit-content;
+  max-width: calc(100% - 52px);
+  padding-right: 0;
+}
+#ranges-extent { margin: 4px 0 14px; }
+#ranges-presets, #ranges-pages, #ranges-audit label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+#ranges-presets button {
+  padding: 7px 16px;
+  font-size: .91rem;
+  min-height: 44px;
+}
+#ranges-presets button[aria-pressed="true"] {
+  background: var(--picked);
+  color: var(--mint);
+  border-color: var(--mint);
+}
+#ranges-fields, #ranges-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+#ranges-fields fieldset {
+  min-width: 0;
+  margin: 0;
+  border: 1px solid #395360;
+  padding: 8px 14px 10px;
+  border-radius: 16px;
+}
+#ranges-fields legend { padding-inline: 6px; font-weight: 550; }
+#ranges-fields strong { color: var(--first); margin-right: 6px; }
+#ranges-fields fieldset + fieldset strong { color: var(--mint); }
+#ranges-fields fieldset > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  gap: 10px;
+}
+#ranges-fields label, #ranges-audit label { font-size: .86rem; color: var(--sub); }
+#ranges-fields input, #ranges-key {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 1rem;
+  padding: 6px;
+  margin-top: 3px;
+}
+#ranges-fields p { font-size: .84rem; margin: 6px 0 0; }
+#ranges-fields p span { display: block; color: var(--ink); }
+#ranges-state { color: #ffda9a; }
+#ranges-state:empty { display: none; }
+#ranges-dialog .hint { font-size: .875rem; }
+#ranges-table { white-space: normal; table-layout: fixed; }
+#ranges-table th, #ranges-table td { padding: 9px 5px; }
+#ranges-table thead th:first-child { width: 26%; }
+#ranges-table thead th:last-child { width: 26%; }
+#ranges-table thead th:nth-child(2) { color: var(--first); }
+#ranges-table thead th:nth-child(3) { color: var(--mint); }
+#ranges-table td > span { display: none; }
+#ranges-table b { font-size: 1.02rem; font-weight: 540; }
+#ranges-table small { display: block; color: var(--muted); font-size: .8rem; }
+#ranges-table td:last-child b { color: var(--sub); font-size: .88rem; }
+#ranges-table .comparable td:last-child b { color: var(--mint); font-size: 1rem; }
+#ranges-table tr:first-child td { background: #162d36; }
+#ranges-table tr:first-child th[scope="row"] { background: #162d36; padding-left: 10px; }
+#ranges-audit { margin-top: 18px; }
+#ranges-audit summary { color: var(--mint); padding-block: 10px; }
+#ranges-key { width: auto; background: var(--bg); border: 1px solid #476372; border-radius: 8px; }
+#ranges-list h3 { font-size: 1rem; margin: 0 0 6px; color: var(--first); }
+#ranges-list section + section h3 { color: var(--mint); }
+#ranges-list section > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding-block: 8px;
+  font-size: .87rem;
+  border-bottom: 1px solid var(--line);
+  gap: 4px;
+}
+#ranges-list time { color: var(--sub); }
+#ranges-list small { width: 100%; color: #ffda9a; }
+#ranges-pages { justify-content: center; margin: 12px 0 0; }
+#ranges-prev svg { transform: rotate(180deg); }
+@media (max-width: 850px) {
+  #ranges-fields { grid-template-columns: 1fr; gap: 10px; }
+}
+@media (max-width: 650px) {
+  #ranges-dialog { padding: 18px 14px; }
+  #ranges-fields fieldset { padding: 5px 10px 8px; }
+  #ranges-list { grid-template-columns: 1fr; }
+  #ranges-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  #ranges-table, #ranges-table tbody { display: block; }
+  #ranges-table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: 10px;
+  }
+  #ranges-table th, #ranges-table td { text-align: left; padding: 6px 8px; }
+  #ranges-table th[scope="row"], #ranges-table td:last-child { grid-column: 1 / -1; }
+  #ranges-table th[scope="row"] { position: static; color: var(--ink); font-weight: 640; }
+  #ranges-table td > span {
+    display: inline-block;
+    margin-right: .5em;
+    font-weight: 600;
+    color: var(--sub);
+  }
+  #ranges-table td:nth-child(2) > span { color: var(--first); }
+  #ranges-table td:nth-child(3) > span { color: var(--mint); }
+}
+@media print {
+  body:has(#ranges-dialog[open]) > * { display: none !important; }
+}

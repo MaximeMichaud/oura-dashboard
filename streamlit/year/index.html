@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LsCvDU1stMEXg/ZCOIm1IouBaohFEpnTJZAsc3WRo5I='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pAP9hIYAns6MIGCekMsgVcv5PBxX2YScCo+9vq/2qK4='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -2799,6 +2799,137 @@ th {
   #trace-plot, #trace-rows table { font-size: .75rem; }
   #trace-rows :is(th, td) { padding-inline: .2rem; }
 }
+
+#choose-periods { margin-top: 6px; color: var(--mint); }
+#ranges-dialog {
+  width: min(94vw, 874px);
+  max-width: 94vw;
+  font-variant-numeric: tabular-nums;
+  --first: #c4b9ff;
+}
+#ranges-title {
+  width: fit-content;
+  max-width: calc(100% - 52px);
+  padding-right: 0;
+}
+#ranges-extent { margin: 4px 0 14px; }
+#ranges-presets, #ranges-pages, #ranges-audit label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+#ranges-presets button {
+  padding: 7px 16px;
+  font-size: .91rem;
+  min-height: 44px;
+}
+#ranges-presets button[aria-pressed="true"] {
+  background: var(--picked);
+  color: var(--mint);
+  border-color: var(--mint);
+}
+#ranges-fields, #ranges-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+#ranges-fields fieldset {
+  min-width: 0;
+  margin: 0;
+  border: 1px solid #395360;
+  padding: 8px 14px 10px;
+  border-radius: 16px;
+}
+#ranges-fields legend { padding-inline: 6px; font-weight: 550; }
+#ranges-fields strong { color: var(--first); margin-right: 6px; }
+#ranges-fields fieldset + fieldset strong { color: var(--mint); }
+#ranges-fields fieldset > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  gap: 10px;
+}
+#ranges-fields label, #ranges-audit label { font-size: .86rem; color: var(--sub); }
+#ranges-fields input, #ranges-key {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 1rem;
+  padding: 6px;
+  margin-top: 3px;
+}
+#ranges-fields p { font-size: .84rem; margin: 6px 0 0; }
+#ranges-fields p span { display: block; color: var(--ink); }
+#ranges-state { color: #ffda9a; }
+#ranges-state:empty { display: none; }
+#ranges-dialog .hint { font-size: .875rem; }
+#ranges-table { white-space: normal; table-layout: fixed; }
+#ranges-table th, #ranges-table td { padding: 9px 5px; }
+#ranges-table thead th:first-child { width: 26%; }
+#ranges-table thead th:last-child { width: 26%; }
+#ranges-table thead th:nth-child(2) { color: var(--first); }
+#ranges-table thead th:nth-child(3) { color: var(--mint); }
+#ranges-table td > span { display: none; }
+#ranges-table b { font-size: 1.02rem; font-weight: 540; }
+#ranges-table small { display: block; color: var(--muted); font-size: .8rem; }
+#ranges-table td:last-child b { color: var(--sub); font-size: .88rem; }
+#ranges-table .comparable td:last-child b { color: var(--mint); font-size: 1rem; }
+#ranges-table tr:first-child td { background: #162d36; }
+#ranges-table tr:first-child th[scope="row"] { background: #162d36; padding-left: 10px; }
+#ranges-audit { margin-top: 18px; }
+#ranges-audit summary { color: var(--mint); padding-block: 10px; }
+#ranges-key { width: auto; background: var(--bg); border: 1px solid #476372; border-radius: 8px; }
+#ranges-list h3 { font-size: 1rem; margin: 0 0 6px; color: var(--first); }
+#ranges-list section + section h3 { color: var(--mint); }
+#ranges-list section > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding-block: 8px;
+  font-size: .87rem;
+  border-bottom: 1px solid var(--line);
+  gap: 4px;
+}
+#ranges-list time { color: var(--sub); }
+#ranges-list small { width: 100%; color: #ffda9a; }
+#ranges-pages { justify-content: center; margin: 12px 0 0; }
+#ranges-prev svg { transform: rotate(180deg); }
+@media (max-width: 850px) {
+  #ranges-fields { grid-template-columns: 1fr; gap: 10px; }
+}
+@media (max-width: 650px) {
+  #ranges-dialog { padding: 18px 14px; }
+  #ranges-fields fieldset { padding: 5px 10px 8px; }
+  #ranges-list { grid-template-columns: 1fr; }
+  #ranges-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  #ranges-table, #ranges-table tbody { display: block; }
+  #ranges-table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: 10px;
+  }
+  #ranges-table th, #ranges-table td { text-align: left; padding: 6px 8px; }
+  #ranges-table th[scope="row"], #ranges-table td:last-child { grid-column: 1 / -1; }
+  #ranges-table th[scope="row"] { position: static; color: var(--ink); font-weight: 640; }
+  #ranges-table td > span {
+    display: inline-block;
+    margin-right: .5em;
+    font-weight: 600;
+    color: var(--sub);
+  }
+  #ranges-table td:nth-child(2) > span { color: var(--first); }
+  #ranges-table td:nth-child(3) > span { color: var(--mint); }
+}
+@media print {
+  body:has(#ranges-dialog[open]) > * { display: none !important; }
+}
 </style>
 <!--
 MIT License
@@ -2876,6 +3007,11 @@ SOFTWARE.
     <div id="start-trace" hidden>
      <h1><span data-fr="Au fil">Inside</span><br><em data-fr="de la nuit.">one night.</em></h1>
      <p class="lead" data-fr="Ouvrez votre ZIP Oura ou sleepmodel.csv. Retrouvez la dernière nuit avec des phases, des relevés de pouls ou de VFC, puis choisissez une autre date.">Open your Oura ZIP or sleepmodel.csv to see the latest night with stages, heart rate or HRV readings. Then pick any other date.</p>
+     <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
+    </div>
+    <div id="start-ranges" hidden>
+     <h1><span data-fr="Comparez">Compare</span><br><em data-fr="deux périodes.">two periods.</em></h1>
+     <p class="lead" data-fr="Avez-vous dormi plus longtemps en voyage ? Comparez les médianes de deux séjours ou de deux semaines, même si l’année a changé.">Did you sleep longer away from home? Compare two stays or two weeks of your own sleep, even across New Year.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
     <div id="start-log" hidden>
@@ -3014,6 +3150,7 @@ SOFTWARE.
      <div class="pair" id="periods"></div>
      <label id="matched-box"><input type="checkbox" id="matched"><span data-fr="Garder les dates mesurées les deux années">Only dates measured in both years</span></label>
      <p class="hint" id="range-note"></p>
+     <button class="learn" id="choose-periods"><span data-fr="Choisir deux périodes">Choose two periods</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
     </section>
     <section>
      <div class="section-head"><h2 data-fr="Semaine et fin de semaine">Weekdays &amp; weekends</h2><span id="week-change"></span></div>
@@ -3274,6 +3411,55 @@ SOFTWARE.
  <p class="hint" data-fr="Pour retrouver vos graphiques, ouvrez le fichier dans votre navigateur, même sans connexion.">Open the saved file in your browser to revisit the charts, even offline.</p>
  <button class="secondary" id="save-log" data-fr="Journal de sommeil sur une page (PDF)">One-page sleep log (PDF)</button>
  <button class="secondary" id="save-sheet"><span data-fr="Choisir les dates et les colonnes (XLSX ou CSV)">Choose dates and columns (XLSX or CSV)</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
+</dialog>
+<dialog id="ranges-dialog" aria-labelledby="ranges-title">
+ <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ <h2 id="ranges-title" tabindex="-1" autofocus data-fr="Comparer deux périodes">Compare two periods</h2>
+ <p id="ranges-extent" class="hint"></p>
+ <div id="ranges-presets">
+  <button class="secondary" id="ranges-week" data-fr="Deux semaines">Two weeks</button>
+  <button class="secondary" id="ranges-month" data-fr="Deux fois 28 jours">Two 28-day periods</button>
+ </div>
+ <div id="ranges-fields">
+  <fieldset>
+   <legend><strong>A</strong> <span data-fr="Première période">First period</span></legend>
+   <div>
+    <label><span data-fr="Du">From</span><input type="date" id="a-start" autocomplete="off"></label>
+    <label><span data-fr="Au">Through</span><input type="date" id="a-end" autocomplete="off"></label>
+   </div>
+   <p id="ranges-first"></p>
+  </fieldset>
+  <fieldset>
+   <legend><strong>B</strong> <span data-fr="Seconde période">Second period</span></legend>
+   <div>
+    <label><span data-fr="Du">From</span><input type="date" id="b-start" autocomplete="off"></label>
+    <label><span data-fr="Au">Through</span><input type="date" id="b-end" autocomplete="off"></label>
+   </div>
+   <p id="ranges-second"></p>
+  </fieldset>
+ </div>
+ <p id="ranges-state" role="status"></p>
+ <div id="ranges-result" hidden>
+  <p class="hint" data-fr="Chaque médiane indique le nombre de relevés sur les dates choisies. L’écart demande cinq relevés par période.">Each median shows readings out of calendar dates. A change needs five readings in each period.</p>
+  <table id="ranges-table" aria-label="Medians by period">
+   <thead><tr>
+    <th scope="col" data-fr="Mesure">Measure</th><th scope="col">A</th><th scope="col">B</th><th scope="col">B − A</th>
+   </tr></thead>
+   <tbody></tbody>
+  </table>
+  <p class="hint" id="ranges-clock" hidden data-fr="« Variable » signifie que les horaires sont trop dispersés pour donner une heure typique.">“Varies” means the times are too spread out for a typical hour.</p>
+  <details id="ranges-audit">
+   <summary data-fr="Vérifier les dates comptées">Check the dates counted</summary>
+   <label><span data-fr="Mesure">Measure</span> <select id="ranges-key"></select></label>
+   <div id="ranges-list"></div>
+   <div id="ranges-pages">
+    <button class="round" id="ranges-prev" aria-label="Previous dates"><svg aria-hidden="true"><use href="#forward"/></svg></button>
+    <span id="ranges-page" role="status"></span>
+    <button class="round" id="ranges-next" aria-label="Next dates"><svg aria-hidden="true"><use href="#forward"/></svg></button>
+   </div>
+  </details>
+  <p class="hint" data-fr="Les dates correspondent généralement au réveil. Les valeurs arrondies servent à calculer l’écart. Celui-ci ne permet pas d’en déduire une cause.">Dates usually refer to wake-up days. Changes use the rounded medians. A difference by itself can’t tell you what caused it.</p>
+ </div>
 </dialog>
 <dialog id="trace-dialog" aria-labelledby="trace-heading">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
@@ -6044,6 +6230,9 @@ const OuraYear = (() => {
     return Number.isFinite(n) && n >= min && n <= max ? n : null;
   }
 
+  const validDay = (day) => typeof day === "string" && /^(?:20\d\d|2100)-\d\d-\d\d$/.test(day) &&
+    Number.isFinite(Date.parse(day)) && iso(Date.parse(day)) === day;
+
   // The HTML export contains only numbers and ISO dates. Revalidate even a pre-filled file.
   function collection(data) {
     if (!data || !Array.isArray(data.nights) || data.nights.length > 40000) throw new Error("Invalid night data.");
@@ -6051,13 +6240,7 @@ const OuraYear = (() => {
     const byYear = new Map();
     for (const row of data.nights) {
       const day = row?.day;
-      if (
-        typeof day !== "string" ||
-        !/^20\d\d-\d\d-\d\d$|^2100-\d\d-\d\d$/.test(day) ||
-        !Number.isFinite(Date.parse(day)) ||
-        iso(Date.parse(day)) !== day ||
-        days.has(day)
-      ) {
+      if (!validDay(day) || days.has(day)) {
         throw new Error("Each main sleep needs a distinct, valid calendar date.");
       }
       const sleep = usable(row.sleep, 1, 86400);
@@ -6238,21 +6421,31 @@ const OuraYear = (() => {
     return isClock(key) && values.length && !typicalClock(values, center) ? null : center;
   }
 
+  function group(rows, key, from, to) {
+    const values = rows.map((r) => r[key]).filter((n) => n != null);
+    let value;
+    if (values.length && isClock(key)) {
+      const cut = clockStart(values);
+      value = median(values.map((n) => (n < cut ? n + 1440 : n)));
+    } else value = median(values);
+    const result = { from, to, count: values.length, median: value };
+    if (isClock(key)) result.ambiguous = values.length > 0 && !typicalClock(values, value);
+    return result;
+  }
+
+  function compareGroups(key, earlier, selected) {
+    const enough = earlier.count >= 5 && selected.count >= 5;
+    // A null change means either too few nights or, when this is true, no typical clock time.
+    const ambiguous = enough && [earlier, selected].some((period) => period.ambiguous);
+    const change = enough && !ambiguous ? delta(key, selected.median, earlier.median) : null;
+    return { earlier, selected, ambiguous, change };
+  }
+
   // Calendar comparisons use exactly the visible measurement span. In paired mode
   // a missing month/day on either side excludes both, including 29 February.
   function comparison(model, data, baseYear, paired = false) {
     const { key, year, first, last } = data;
-    function group(rows, from, to) {
-      const values = rows.map((r) => r[key]).filter((n) => n != null);
-      let value;
-      if (values.length && isClock(key)) {
-        const cut = clockStart(values);
-        value = median(values.map((n) => (n < cut ? n + 1440 : n)));
-      } else value = median(values);
-      const result = { from, to, count: values.length, median: value };
-      if (isClock(key)) result.ambiguous = values.length > 0 && !typicalClock(values, value);
-      return result;
-    }
+    const select = (rows, from, to) => group(rows, key, from, to);
     let earlier, selected;
     if (baseYear === null || baseYear === "history") {
       // History can span New Year's Day. Split elapsed dates, never the number
@@ -6270,12 +6463,12 @@ const OuraYear = (() => {
       if (span < 2) return null;
       const split = Date.parse(from) + Math.floor(span / 2) * DAY;
       const boundary = iso(split);
-      earlier = group(
+      earlier = select(
         rows.filter((r) => r.day < boundary),
         from,
         iso(split - DAY),
       );
-      selected = group(
+      selected = select(
         rows.filter((r) => r.day >= boundary),
         boundary,
         to,
@@ -6290,14 +6483,44 @@ const OuraYear = (() => {
         // A nonexistent Feb 29 has no label or substitute in the other year.
         return iso(Date.parse(date)) === date ? date : null;
       };
-      earlier = group(common(pick(baseYear), year), edges(first), edges(last));
-      selected = group(common(pick(year), baseYear), first, last);
+      earlier = select(common(pick(baseYear), year), edges(first), edges(last));
+      selected = select(common(pick(year), baseYear), first, last);
     }
-    const enough = earlier.count >= 5 && selected.count >= 5;
-    // A null change means either too few nights or, when this is true, no typical clock time.
-    const ambiguous = enough && [earlier, selected].some((period) => period.ambiguous);
-    const change = enough && !ambiguous ? delta(key, selected.median, earlier.median) : null;
-    return { earlier, selected, ambiguous, change };
+    return compareGroups(key, earlier, selected);
+  }
+
+  // Two spans of calendar dates can cross years or have a gap between
+  // them. Keep unrecorded dates in the denominator and out of the medians.
+  function ranges(model, bounds) {
+    if (!Array.isArray(bounds) || bounds.length !== 4 || !bounds.every(validDay)) return { error: "dates" };
+    const [a, b, c, d] = bounds;
+    if (a > b || c > d) return { error: "order" };
+    if (b >= c) return { error: "overlap" };
+    function period(from, to) {
+      const length = (Date.parse(to) - Date.parse(from)) / DAY + 1;
+      const nights = [];
+      for (const row of model.days.values()) if (row.day >= from && row.day <= to) nights.push(row);
+      return { from, to, length, nights };
+    }
+    const first = period(a, b);
+    const second = period(c, d);
+    const results = [];
+    for (const key of metrics) {
+      const left = group(first.nights, key, a, b);
+      const right = group(second.nights, key, c, d);
+      if (left.count || right.count) results.push({ key, ...compareGroups(key, left, right) });
+    }
+    return { first, second, results };
+  }
+
+  function latestRanges(model, size) {
+    if (![7, 28].includes(size)) throw new Error("Choose one or four weeks per period.");
+    let newest = "";
+    for (const day of model.days.keys()) if (day > newest) newest = day;
+    // Clamp the very first supported dates to the calendar rather than
+    // generating an input the viewer cannot read.
+    const start = Math.max(Date.UTC(2000, 0, 1), Date.parse(newest) - (2 * size - 1) * DAY);
+    return [0, size - 1, size, 2 * size - 1].map((i) => iso(start + i * DAY));
   }
 
   function comparisonOptions(model, data, choice) {
@@ -6321,6 +6544,8 @@ const OuraYear = (() => {
     describe,
     comparison,
     comparisonOptions,
+    ranges,
+    latestRanges,
     delta,
     isClock,
     isDuration: (key) => durations.includes(key),
@@ -7304,6 +7529,157 @@ const sleepLogPicker = ({ el, node, put }) => {
     document.title = el("log-title").textContent;
     dialog.showModal();
     dialog.scrollTop = 0;
+  };
+};
+
+// Keep date choices with this open report only. The offline file contains
+// neither a comparison nor a list of the dates the reader investigated.
+const periodPicker = ({ el, node, put }) => {
+  const box = el("ranges-dialog");
+  const get = (id) => el("ranges-" + id);
+  const inputs = ["a-start", "a-end", "b-start", "b-end"].map(el);
+  const body = get("table").tBodies[0];
+  const chosen = new WeakMap();
+  const select = get("key");
+  const audit = get("audit");
+  const list = get("list");
+  const prev = get("prev");
+  const next = get("next");
+  const size = 14;
+  const reset = () => {
+    body.replaceChildren();
+    list.replaceChildren();
+    select.replaceChildren();
+    for (const key of ["first", "second", "state", "page"]) put("ranges-" + key, "");
+    get("result").hidden = true;
+  };
+  box.onclose = () => {
+    if (box.open) return;
+    reset();
+    for (const input of inputs) {
+      input.value = "";
+      input.oninput = null;
+    }
+    put("ranges-extent", "");
+    audit.open = false;
+    audit.ontoggle = prev.onclick = next.onclick = select.onchange = null;
+    get("week").onclick = get("month").onclick = null;
+  };
+
+  return (model, fmt, twoSources) => {
+    const { t, date, nights, span, groupValue, change, metricLabels } = fmt;
+    const days = [...model.days.keys()].sort();
+    const flags = healthFlags(model.apple, t);
+    const weekly = OuraYear.latestRanges(model, 7);
+    const longer = OuraYear.latestRanges(model, 28);
+    let report;
+    let offset = 0;
+    const source = twoSources ? t("First device only. ", "Premier appareil seulement. ") : "";
+    put("ranges-extent", source + t("Nights available", "Nuits disponibles") + " · " + span(days[0], days.at(-1), true));
+    function review() {
+      list.replaceChildren();
+      if (!audit.open || !report?.results?.length) return;
+      const key = select.value;
+      const { first, second } = report;
+      const length = Math.max(first.length, second.length);
+      const stop = Math.min(offset + size, length);
+      for (const [code, part] of [["A", first], ["B", second]]) {
+        const group = node("section", "");
+        group.append(node("h3", code + " · " + nights(part.nights.filter((r) => r[key] != null).length)));
+        for (let i = offset; i < Math.min(stop, part.length); i++) {
+          const day = new Date(Date.parse(part.from) + i * 86400000).toISOString().slice(0, 10);
+          const line = node("div", "");
+          const value = model.days.get(day)?.[key];
+          const when = node("time", date(day, true));
+          when.dateTime = day;
+          line.append(when, node("span", value == null ? t("Missing", "Absente") : fmt.value(key, value)));
+          if (flags.has(day)) line.append(node("small", flags.get(day)));
+          group.append(line);
+        }
+        list.append(group);
+      }
+      get("pages").hidden = length <= size;
+      put("ranges-page", (offset + 1) + " – " + stop + " / " + length);
+      prev.disabled = !offset;
+      next.disabled = stop === length;
+    }
+    prev.onclick = () => { offset -= size; review(); };
+    next.onclick = () => { offset += size; review(); };
+    audit.ontoggle = review;
+    let measure;
+    select.onchange = () => {
+      measure = select.value;
+      review();
+    };
+
+    function render() {
+      const bounds = inputs.map((input) => input.value);
+      report = OuraYear.ranges(model, bounds);
+      offset = 0;
+      reset();
+      const state = (text) => put("ranges-state", text);
+      for (const [id, preset] of [["week", weekly], ["month", longer]])
+        get(id).setAttribute("aria-pressed", String(preset.every((day, i) => bounds[i] === day)));
+      const { error, first, second, results } = report;
+      if (error === "dates") return state(t("Enter four dates from 2000 to 2100.", "Entrez les quatre dates entre 2000 et 2100."));
+      if (error === "order") return state(t("A start date comes after its end date.", "Une date de début dépasse la date de fin."));
+      if (error === "overlap") return state(t("B must start after the last day of A.", "B doit commencer après le dernier jour de A."));
+      chosen.set(model, bounds);
+      function count(part) {
+        const length = part.length;
+        return nights(part.nights.length) + t(" in ", " sur ") + length +
+          t(length === 1 ? " day" : " days", length === 1 ? " jour" : " jours");
+      }
+      // Native date inputs follow the device locale even when the viewer does not.
+      for (const [id, part] of [["first", first], ["second", second]]) {
+        get(id).replaceChildren(node("span", span(part.from, part.to, true)), count(part));
+      }
+      if (!results.length) return state(t("No recorded nights on these dates.", "Aucune nuit enregistrée à ces dates."));
+      if (!first.nights.length || !second.nights.length)
+        state(t("One period has no nights. Check its dates.", "Une période ne contient aucune nuit. Vérifiez ses dates."));
+      else if (results.every((r) => r.change == null))
+        state(t("Try longer periods to compare the medians.", "Essayez des périodes plus longues pour comparer les médianes."));
+      const cell = (name, text, coverage) => {
+        const entry = node("td", "");
+        const label = node("span", name);
+        label.setAttribute("aria-hidden", "true");
+        entry.append(label, node("b", text));
+        if (coverage) entry.append(node("small", coverage));
+        return entry;
+      };
+      get("clock").hidden = !results.some((r) => r.earlier.ambiguous || r.selected.ambiguous);
+      for (const { key, earlier, selected, change: difference, ambiguous } of results) {
+        const tr = body.insertRow();
+        tr.dataset.measure = key;
+        const name = node("th", metricLabels[key]);
+        name.scope = "row";
+        const gap = difference != null ? change(key, difference) :
+          ambiguous ? t("Varies", "Variable") : t("Too few readings", "Relevés insuffisants");
+        tr.append(name,
+          cell("A", groupValue(key, earlier), earlier.count + " / " + first.length),
+          cell("B", groupValue(key, selected), selected.count + " / " + second.length),
+          cell("B − A", gap));
+        if (difference != null) tr.className = "comparable";
+        select.append(new Option(metricLabels[key], key));
+      }
+      if (results.some((r) => r.key === measure)) select.value = measure;
+      get("result").hidden = false;
+      review();
+    }
+    function apply(dates) {
+      inputs.forEach((input, i) => { input.value = dates[i]; });
+      render();
+    }
+    for (const input of inputs) {
+      input.min = "2000-01-01";
+      input.max = "2100-12-31";
+      input.oninput = render;
+    }
+    get("week").onclick = () => apply(weekly);
+    get("month").onclick = () => apply(longer);
+    apply(chosen.get(model) ?? weekly);
+    box.showModal();
+    box.scrollTop = 0;
   };
 };
 
@@ -8873,6 +9249,9 @@ const frenchLabels = {
   "Compare with": "Comparer avec",
   "Comparison period": "Période à comparer",
   "Measure to compare": "Mesure à comparer",
+  "Medians by period": "Médianes par période",
+  "Previous dates": "Dates précédentes",
+  "Next dates": "Dates suivantes",
   "Difference by date": "Écart par date",
   "Paired readings by date": "Paires de mesures par date",
   Close: "Fermer",
@@ -8912,7 +9291,7 @@ function alertUser(message) {
 }
 function showStart(mode) {
   startMode = mode;
-  for (const name of ["year", "sheet", "log", "trace"]) el("start-" + name).hidden = name !== mode;
+  for (const name of ["year", "sheet", "log", "trace", "ranges"]) el("start-" + name).hidden = name !== mode;
   el("to-trace").hidden = mode === "trace";
   el("to-sync").hidden = mode !== "year";
   el("to-sheet").hidden = mode === "sheet";
@@ -8929,6 +9308,7 @@ function showStart(mode) {
     year: t("Your year in sleep | Oura Ring export viewer", "Votre année de sommeil | Export Oura Ring"),
     sheet: t("Oura ZIP to Excel or CSV | Oura Dashboard", "Du ZIP Oura à Excel ou CSV | Oura Dashboard"),
     trace: t("Overnight heart rate and sleep stages | Oura Dashboard", "Pouls et phases de sommeil | Oura Dashboard"),
+    ranges: t("Compare two periods of sleep | Oura Dashboard", "Comparer deux périodes de sommeil | Oura Dashboard"),
     log: t("Printable sleep log | Oura Dashboard", "Journal de sommeil à imprimer | Oura Dashboard"),
   }[mode];
 }
@@ -9617,6 +9997,7 @@ function openReport(payload, saved) {
   window.scrollTo(0, 0);
   // Health attaches a second device immediately after opening the primary report.
   if (!saved && !editing && startMode === "log") queueMicrotask(openSleepLog);
+  if (!saved && !editing && startMode === "ranges") queueMicrotask(openRanges);
   if (latestTrace) {
     selectDay(data.days.findIndex((d) => d.day === latestTrace));
     el("open-trace").focus({ preventScroll: true });
@@ -9873,6 +10254,11 @@ action("quick-verified", () => {
   manualState(null);
   el("quick-edit").focus();
 });
+const ranges = periodPicker({ el, node, put });
+function openRanges() {
+  if (model) ranges(model, fmt, !el("source-result").hidden);
+}
+action("choose-periods", openRanges);
 const sleepLog = sleepLogPicker({ el, node, put });
 function openSleepLog() {
   if (!model || !data) return;
@@ -10057,6 +10443,7 @@ function showGuide() {
     ["#spreadsheet", "sheet"],
     ["#sleep-log", "log"],
     ["#overnight", "trace"],
+    ["#compare-dates", "ranges"],
   ]).get(location.hash) ?? "year";
   if (startMode !== mode) {
     showStart(mode);

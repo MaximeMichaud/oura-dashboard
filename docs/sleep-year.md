@@ -25,7 +25,8 @@ The viewer needs a recent browser with JavaScript. It works without Docker, an A
 or your Oura password. It never connects to your ring. For automatic imports, see
 [the separate OAuth setup](setup.md#authorize-oura).
 
-On Android, use the ZIP from Oura Membership Hub. The
+On Android, use the ZIP from Oura Membership Hub. If the file picker doesn’t show it under
+**Recent**, open the menu and look in **Downloads**. The
 [Health Connect backup](https://support.google.com/android/answer/15323271?hl=en)
 is a different format used to transfer records between Android devices. The viewer leaves that database unopened.
 
@@ -226,6 +227,38 @@ covers the selected measure and period, even when the table spans several pages.
 dates recorded by only one source, with blanks for missing values. All durations
 are in seconds. Keep this file private. The HTML report, nightly CSV and poster include only A.
 **Clear source B** removes the comparison from the tab.
+
+## Compare two periods
+
+[Pick two periods in your browser](https://maximemichaud.github.io/oura-dashboard/#compare-dates)
+to see how your sleep differed at home and away. If your file is already open, choose
+**Choose two periods** below the yearly comparison. This also works with nights
+you entered yourself.
+
+1. Set **A** to the earlier stay and **B** to the later one. Include the first and last waking
+   dates you want to count. You can leave a gap, use different lengths or cross New Year's Day.
+   The periods cannot overlap.
+2. Read each row separately. **6 / 7** means six values went into the median for seven dates.
+   You need at least five readings on each side to see the difference for that measure.
+3. Open **Check the dates counted** and pick a measure to see the values and the missing dates.
+
+[![Two weeks of sleep including one missing night and a 27-minute increase in median sleep](images/compare-periods.png)](https://maximemichaud.github.io/oura-dashboard/#compare-dates)
+
+*In this example with synthetic nights, median sleep went from 7 h 52 to 8 h 19.
+The second week had 27 minutes more sleep and 5 ms lower HRV at the median.*
+
+**Two weeks** compares consecutive seven-day periods ending on the latest night in your file.
+**Two 28-day periods** works the same way. Both use the whole file, even when you zoom into
+a month or change the year above the chart. With two devices open, only the first contributes.
+
+The change is B minus A using the displayed medians. Clock changes take the shorter path
+around midnight. For example, 23:50 to 00:10 is 20 minutes later. **Varies** means there is
+no typical time for that group. Missing readings stay out of the calculation.
+An observed change does not establish its cause.
+
+The viewer keeps your dates while this report is open. A saved HTML report contains all
+your nights from the first device and leaves out your comparison settings.
+For a printable comparison of **averages**, use [Streamlit](exports.md#compare-two-periods).
 
 ## Explore correlations
 

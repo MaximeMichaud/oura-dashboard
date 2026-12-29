@@ -61,6 +61,18 @@ try {
   });
   assert.ok(clip.y >= 0 && clip.y + clip.height <= page.viewportSize().height);
   await page.screenshot({ path: path("docs/images/sleep-year.png"), clip });
+  for (const suffix of ["", "-fr"]) {
+    if (suffix) await page.click("#language");
+    await page.click("#choose-periods");
+    assert.equal(await page.inputValue("#b-end"), through);
+    assert.ok(await page.isVisible('#ranges-table tr[data-measure="sleep"]'));
+    await page.mouse.move(0, 0);
+    await page.evaluate(() => document.activeElement.blur());
+    await page.locator("#ranges-dialog").screenshot({ path: path("docs/images/compare-periods" + suffix + ".png") });
+    await page.click("#ranges-dialog .close");
+  }
+  await page.click("#language");
+
   await page.locator("#relations summary").click();
   await page.selectOption("#relation-x", "wake");
   await page.locator("#relation-count", { hasText: count + " of " + count + " night" }).waitFor();

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* [Compare two periods](docs/sleep-year.md#compare-two-periods) in the offline viewer. Pick your own dates or two consecutive weeks and check which nights contributed to each median.
+
 * [Follow one night](docs/sleep-year.md#follow-heart-rate-and-sleep-stages-through-one-night) in the browser. Open your original Oura ZIP to see sleep stages alongside heart rate or HRV, including gaps and awake time. The overnight readings stay out of saved reports.
 
 * [Check one night of Oura and Apple Watch sleep](https://maximemichaud.github.io/oura-dashboard/oura-vs-apple-watch/) by entering the durations from both apps. Leave unknown readings blank.

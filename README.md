@@ -19,24 +19,26 @@ The screenshots use synthetic data. The viewer starts empty.*
 
 ## Quick start
 
-* **[Open your Oura ZIP](https://maximemichaud.github.io/oura-dashboard/)** to compare nights, scores and steps.
-  For sleep alone, you can also open a sleep CSV or an [Apple Health export](docs/sleep-year.md#use-an-apple-health-export).
-  For all current features offline, choose **Save offline HTML** before opening your data.
-  [Download v0.5.0](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.5.0/oura-sleep-viewer.html)
-  for the last release, which predates the overnight chart, PDF logs and comparisons of sleep stages between devices.
-* **[See when your heart rate peaked](https://maximemichaud.github.io/oura-dashboard/#overnight)** during a night.
-  Open your Oura ZIP and choose **Highest** to [see the sleep stage at that time](docs/sleep-year.md#follow-heart-rate-and-sleep-stages-through-one-night).
-* **[Convert your Oura ZIP to Excel or CSV](https://maximemichaud.github.io/oura-dashboard/#spreadsheet)** in your browser.
-  [Choose dates and measurements](docs/sleep-year.md#choose-dates-and-columns-xlsx-or-csv), even across years.
-  [Convert seconds to hours](https://maximemichaud.github.io/oura-dashboard/oura-export/) for a single reading.
-* **[Print a sleep log or save a PDF](https://maximemichaud.github.io/oura-dashboard/#sleep-log)** in the current web viewer.
-  [See a two-week example](docs/sleep-year.md#print-a-sleep-log). Choose up to 31 dates and keep missing days visible.
-* **[Explore sleep patterns and workouts](#connect-for-one-session)** in Streamlit. Run it with Docker
-  and select the CSV files from your Oura ZIP.
-* **[Read live data for one session](#connect-for-one-session)** with Docker, an Oura account and an OAuth app.
-* **[Sync automatically](#keep-your-history-on-your-server)** to track sleep, HRV, readiness, activity and stress
-  in Streamlit and Grafana. Your history stays in PostgreSQL.
-  The guided setup uses Docker Compose, Make, Python 3.10+, an Oura account and an OAuth app.
+The [browser viewer](https://maximemichaud.github.io/oura-dashboard/) reads your Oura ZIP,
+sleep CSV or [Apple Health export](docs/sleep-year.md#use-an-apple-health-export) on your device.
+Choose **Save offline HTML** for an empty copy with all current features.
+
+| What would you like to do? | Start here |
+| --- | --- |
+| See what changed on a trip | [Compare two periods](https://maximemichaud.github.io/oura-dashboard/#compare-dates) across all available sleep measures. |
+| Find the highest heart rate of the night | [Open your Oura ZIP](https://maximemichaud.github.io/oura-dashboard/#overnight) and choose **Highest** to [check the sleep stage at that moment](docs/sleep-year.md#follow-heart-rate-and-sleep-stages-through-one-night). |
+| Compare Oura Ring and Apple Watch | [Enter one night or use your Health export](https://maximemichaud.github.io/oura-dashboard/oura-vs-apple-watch/). |
+| Get your data into Excel | [Choose dates and columns for XLSX or CSV](https://maximemichaud.github.io/oura-dashboard/#spreadsheet) or [convert a single duration](https://maximemichaud.github.io/oura-dashboard/oura-export/). |
+| Print a sleep log or save a PDF | [Choose up to 31 dates](https://maximemichaud.github.io/oura-dashboard/#sleep-log). [See a two-week log](docs/sleep-year.md#print-a-sleep-log) with gaps left blank. |
+
+[Download the last release, v0.5.0](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.5.0/oura-sleep-viewer.html)
+for a fixed version of the viewer. It predates custom periods, the overnight chart, PDF logs and
+sleep stage comparisons between devices.
+
+**Want a self-hosted Oura dashboard?** Use Docker to [open your CSVs or connect for one session](#connect-for-one-session).
+For [automatic sync](#keep-your-history-on-your-server), the guided setup uses Docker Compose,
+Make, Python 3.10+, an Oura account and an OAuth app. Explore sleep, HRV, readiness, workouts
+and stress in Streamlit and Grafana. PostgreSQL stores the history on your server.
 
 For Gen3 and newer rings, [Oura requires an active membership for live API access](https://support.ouraring.com/hc/en-us/articles/4415266939155-The-Oura-API).
 You can still download your export and open it in either file reader without an active membership.
@@ -163,6 +165,12 @@ stopped sending readings. Delivery is off by default.
 ## Compare two periods
 
 Did you sleep longer away from home? Did your readiness change too?
+
+**In the browser**, [pick two date ranges](https://maximemichaud.github.io/oura-dashboard/#compare-dates)
+to compare **medians**. See which nights counted for each reading, [including missing days](docs/sleep-year.md#compare-two-periods).
+Choose **Include scores and steps** before opening your Oura ZIP to see readiness too.
+
+**In Streamlit**, compare **averages** and print a report.
 Open **Overview** → **Check missing days or compare periods**. Check the gaps first, then
 select **Compare periods** and choose the dates before and during the trip. Each average
 shows how many days contributed. A day with zero steps counts. An absent day stays missing.

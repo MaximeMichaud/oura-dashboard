@@ -34,6 +34,9 @@ export const OuraYear = (() => {
     return Number.isFinite(n) && n >= min && n <= max ? n : null;
   }
 
+  const validDay = (day) => typeof day === "string" && /^(?:20\d\d|2100)-\d\d-\d\d$/.test(day) &&
+    Number.isFinite(Date.parse(day)) && iso(Date.parse(day)) === day;
+
   // The HTML export contains only numbers and ISO dates. Revalidate even a pre-filled file.
   function collection(data) {
     if (!data || !Array.isArray(data.nights) || data.nights.length > 40000) throw new Error("Invalid night data.");
@@ -41,13 +44,7 @@ export const OuraYear = (() => {
     const byYear = new Map();
     for (const row of data.nights) {
       const day = row?.day;
-      if (
-        typeof day !== "string" ||
-        !/^20\d\d-\d\d-\d\d$|^2100-\d\d-\d\d$/.test(day) ||
-        !Number.isFinite(Date.parse(day)) ||
-        iso(Date.parse(day)) !== day ||
-        days.has(day)
-      ) {
+      if (!validDay(day) || days.has(day)) {
         throw new Error("Each main sleep needs a distinct, valid calendar date.");
       }
       const sleep = usable(row.sleep, 1, 86400);
@@ -228,21 +225,31 @@ export const OuraYear = (() => {
     return isClock(key) && values.length && !typicalClock(values, center) ? null : center;
   }
 
+  function group(rows, key, from, to) {
+    const values = rows.map((r) => r[key]).filter((n) => n != null);
+    let value;
+    if (values.length && isClock(key)) {
+      const cut = clockStart(values);
+      value = median(values.map((n) => (n < cut ? n + 1440 : n)));
+    } else value = median(values);
+    const result = { from, to, count: values.length, median: value };
+    if (isClock(key)) result.ambiguous = values.length > 0 && !typicalClock(values, value);
+    return result;
+  }
+
+  function compareGroups(key, earlier, selected) {
+    const enough = earlier.count >= 5 && selected.count >= 5;
+    // A null change means either too few nights or, when this is true, no typical clock time.
+    const ambiguous = enough && [earlier, selected].some((period) => period.ambiguous);
+    const change = enough && !ambiguous ? delta(key, selected.median, earlier.median) : null;
+    return { earlier, selected, ambiguous, change };
+  }
+
   // Calendar comparisons use exactly the visible measurement span. In paired mode
   // a missing month/day on either side excludes both, including 29 February.
   function comparison(model, data, baseYear, paired = false) {
     const { key, year, first, last } = data;
-    function group(rows, from, to) {
-      const values = rows.map((r) => r[key]).filter((n) => n != null);
-      let value;
-      if (values.length && isClock(key)) {
-        const cut = clockStart(values);
-        value = median(values.map((n) => (n < cut ? n + 1440 : n)));
-      } else value = median(values);
-      const result = { from, to, count: values.length, median: value };
-      if (isClock(key)) result.ambiguous = values.length > 0 && !typicalClock(values, value);
-      return result;
-    }
+    const select = (rows, from, to) => group(rows, key, from, to);
     let earlier, selected;
     if (baseYear === null || baseYear === "history") {
       // History can span New Year's Day. Split elapsed dates, never the number
@@ -260,12 +267,12 @@ export const OuraYear = (() => {
       if (span < 2) return null;
       const split = Date.parse(from) + Math.floor(span / 2) * DAY;
       const boundary = iso(split);
-      earlier = group(
+      earlier = select(
         rows.filter((r) => r.day < boundary),
         from,
         iso(split - DAY),
       );
-      selected = group(
+      selected = select(
         rows.filter((r) => r.day >= boundary),
         boundary,
         to,
@@ -280,14 +287,44 @@ export const OuraYear = (() => {
         // A nonexistent Feb 29 has no label or substitute in the other year.
         return iso(Date.parse(date)) === date ? date : null;
       };
-      earlier = group(common(pick(baseYear), year), edges(first), edges(last));
-      selected = group(common(pick(year), baseYear), first, last);
+      earlier = select(common(pick(baseYear), year), edges(first), edges(last));
+      selected = select(common(pick(year), baseYear), first, last);
     }
-    const enough = earlier.count >= 5 && selected.count >= 5;
-    // A null change means either too few nights or, when this is true, no typical clock time.
-    const ambiguous = enough && [earlier, selected].some((period) => period.ambiguous);
-    const change = enough && !ambiguous ? delta(key, selected.median, earlier.median) : null;
-    return { earlier, selected, ambiguous, change };
+    return compareGroups(key, earlier, selected);
+  }
+
+  // Two spans of calendar dates can cross years or have a gap between
+  // them. Keep unrecorded dates in the denominator and out of the medians.
+  function ranges(model, bounds) {
+    if (!Array.isArray(bounds) || bounds.length !== 4 || !bounds.every(validDay)) return { error: "dates" };
+    const [a, b, c, d] = bounds;
+    if (a > b || c > d) return { error: "order" };
+    if (b >= c) return { error: "overlap" };
+    function period(from, to) {
+      const length = (Date.parse(to) - Date.parse(from)) / DAY + 1;
+      const nights = [];
+      for (const row of model.days.values()) if (row.day >= from && row.day <= to) nights.push(row);
+      return { from, to, length, nights };
+    }
+    const first = period(a, b);
+    const second = period(c, d);
+    const results = [];
+    for (const key of metrics) {
+      const left = group(first.nights, key, a, b);
+      const right = group(second.nights, key, c, d);
+      if (left.count || right.count) results.push({ key, ...compareGroups(key, left, right) });
+    }
+    return { first, second, results };
+  }
+
+  function latestRanges(model, size) {
+    if (![7, 28].includes(size)) throw new Error("Choose one or four weeks per period.");
+    let newest = "";
+    for (const day of model.days.keys()) if (day > newest) newest = day;
+    // Clamp the very first supported dates to the calendar rather than
+    // generating an input the viewer cannot read.
+    const start = Math.max(Date.UTC(2000, 0, 1), Date.parse(newest) - (2 * size - 1) * DAY);
+    return [0, size - 1, size, 2 * size - 1].map((i) => iso(start + i * DAY));
   }
 
   function comparisonOptions(model, data, choice) {
@@ -311,6 +348,8 @@ export const OuraYear = (() => {
     describe,
     comparison,
     comparisonOptions,
+    ranges,
+    latestRanges,
     delta,
     isClock,
     isDuration: (key) => durations.includes(key),

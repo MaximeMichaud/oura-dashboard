@@ -16,6 +16,9 @@ const frenchLabels = {
   "Compare with": "Comparer avec",
   "Comparison period": "Période à comparer",
   "Measure to compare": "Mesure à comparer",
+  "Medians by period": "Médianes par période",
+  "Previous dates": "Dates précédentes",
+  "Next dates": "Dates suivantes",
   "Difference by date": "Écart par date",
   "Paired readings by date": "Paires de mesures par date",
   Close: "Fermer",
@@ -55,7 +58,7 @@ function alertUser(message) {
 }
 function showStart(mode) {
   startMode = mode;
-  for (const name of ["year", "sheet", "log", "trace"]) el("start-" + name).hidden = name !== mode;
+  for (const name of ["year", "sheet", "log", "trace", "ranges"]) el("start-" + name).hidden = name !== mode;
   el("to-trace").hidden = mode === "trace";
   el("to-sync").hidden = mode !== "year";
   el("to-sheet").hidden = mode === "sheet";
@@ -72,6 +75,7 @@ function showStart(mode) {
     year: t("Your year in sleep | Oura Ring export viewer", "Votre année de sommeil | Export Oura Ring"),
     sheet: t("Oura ZIP to Excel or CSV | Oura Dashboard", "Du ZIP Oura à Excel ou CSV | Oura Dashboard"),
     trace: t("Overnight heart rate and sleep stages | Oura Dashboard", "Pouls et phases de sommeil | Oura Dashboard"),
+    ranges: t("Compare two periods of sleep | Oura Dashboard", "Comparer deux périodes de sommeil | Oura Dashboard"),
     log: t("Printable sleep log | Oura Dashboard", "Journal de sommeil à imprimer | Oura Dashboard"),
   }[mode];
 }
@@ -760,6 +764,7 @@ function openReport(payload, saved) {
   window.scrollTo(0, 0);
   // Health attaches a second device immediately after opening the primary report.
   if (!saved && !editing && startMode === "log") queueMicrotask(openSleepLog);
+  if (!saved && !editing && startMode === "ranges") queueMicrotask(openRanges);
   if (latestTrace) {
     selectDay(data.days.findIndex((d) => d.day === latestTrace));
     el("open-trace").focus({ preventScroll: true });
@@ -1016,6 +1021,11 @@ action("quick-verified", () => {
   manualState(null);
   el("quick-edit").focus();
 });
+const ranges = periodPicker({ el, node, put });
+function openRanges() {
+  if (model) ranges(model, fmt, !el("source-result").hidden);
+}
+action("choose-periods", openRanges);
 const sleepLog = sleepLogPicker({ el, node, put });
 function openSleepLog() {
   if (!model || !data) return;
@@ -1200,6 +1210,7 @@ function showGuide() {
     ["#spreadsheet", "sheet"],
     ["#sleep-log", "log"],
     ["#overnight", "trace"],
+    ["#compare-dates", "ranges"],
   ]).get(location.hash) ?? "year";
   if (startMode !== mode) {
     showStart(mode);

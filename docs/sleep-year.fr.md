@@ -20,7 +20,8 @@ Le lecteur utilise les mesures présentes dans votre fichier. Vous n’avez beso
 La synchronisation automatique du [tableau de bord complet](setup.md#authorize-oura) demande un compte Oura
 et une application OAuth.
 
-Sur Android, utilisez le ZIP du portail Oura. La
+Sur Android, utilisez le ZIP du portail Oura. Si le fichier n’apparaît pas dans la liste
+des fichiers récents, ouvrez le menu et choisissez **Téléchargements**. La
 [sauvegarde Health Connect](https://support.google.com/android/answer/15323271?hl=fr)
 sert au transfert des données entre appareils Android. Le lecteur laisse cette base de données fermée.
 
@@ -239,6 +240,40 @@ expliquer une valeur absente si deux phases se chevauchent. Ces notes restent da
 plusieurs pages. Le fichier conserve les durées en secondes et laisse les valeurs manquantes
 vides, y compris lorsqu’une seule source a mesuré une nuit. Gardez ce fichier privé.
 Le bilan HTML, le CSV des nuits et l’affiche utilisent uniquement A. **Effacer la source B** retire la comparaison.
+
+## Comparer deux périodes
+
+[Choisissez deux périodes](https://maximemichaud.github.io/oura-dashboard/?lang=fr#compare-dates)
+pour comparer vos nuits à la maison et en voyage. Si votre fichier est déjà ouvert, choisissez
+**Choisir deux périodes** sous la comparaison annuelle. Vous pouvez aussi utiliser
+les nuits saisies à la main.
+
+1. Indiquez le premier séjour en **A** et le second en **B**. Les dates de réveil de début et
+   de fin sont incluses. Les périodes peuvent avoir des durées différentes, être séparées ou
+   franchir le Nouvel An. Elles ne doivent pas se chevaucher.
+2. Lisez chaque ligne séparément. **6 / 7** indique que la médiane repose sur six relevés pour
+   sept dates. Il faut au moins cinq relevés de chaque côté pour afficher l’écart d’une mesure.
+3. Ouvrez **Vérifier les dates comptées** et choisissez une mesure pour retrouver les valeurs
+   et les jours sans relevé.
+
+[![Deux semaines de sommeil avec une nuit manquante et une hausse de 27 minutes de la durée médiane](images/compare-periods-fr.png)](https://maximemichaud.github.io/oura-dashboard/?lang=fr#compare-dates)
+
+*Dans cet exemple fictif, la durée médiane du sommeil passe de 7 h 52 à 8 h 19.
+La seconde semaine compte 27 minutes de sommeil de plus et la VFC médiane baisse de 5 ms.*
+
+**Deux semaines** compare deux périodes consécutives de sept jours qui se terminent à la
+dernière nuit du fichier. **Deux fois 28 jours** suit la même règle. Le lecteur utilise tout
+l’historique, même si vous avez choisi un mois ou une autre année au-dessus du graphique.
+Si vous avez ouvert deux appareils, seul le premier compte ici.
+
+L’écart se calcule en soustrayant la médiane affichée en A de celle en B. Pour les horaires,
+le lecteur prend le chemin le plus court autour de minuit. Passer de 23 h 50 à 0 h 10 donne
+donc 20 minutes plus tard. **Variable** signifie qu’il n’y a pas d’heure typique pour ce groupe.
+Les relevés manquants sont exclus. Un écart ne permet pas d’en déduire la cause.
+
+Le lecteur garde les dates choisies tant que ce bilan est ouvert. La copie HTML contient toutes
+les nuits du premier appareil, sans les réglages de cette comparaison. Pour imprimer une
+comparaison de **moyennes**, utilisez [Streamlit](exports.md#compare-two-periods).
 
 ## Explorer les corrélations
 
