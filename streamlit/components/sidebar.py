@@ -106,6 +106,18 @@ def render_sidebar():
         <style>
         /* Keep small captions legible on light backgrounds. */
         [data-testid="stCaptionContainer"] { opacity: .8; }
+        /* Show all chosen CSV columns before a download, even on a phone. */
+        .st-key-daily_columns [data-testid="stMultiSelectTagsContainer"],
+        .st-key-daily_columns [role="group"] { max-height: none; }
+        .st-key-daily_columns [data-tag] {
+            background-color: #1e5b83;
+            color: white;
+            height: auto;
+            min-height: 1.5rem;
+        }
+        .st-key-daily_columns [data-tag] span[title] { white-space: normal; }
+        .st-key-daily_preview table { width: 100%; }
+        .st-key-daily_preview :is(th, td) { padding: .25rem .35rem; }
         /* The open sidebar can leave just 430px on a tablet. Size rows by the space
            they have and wrap six cards or four charts into balanced rows. */
         [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]

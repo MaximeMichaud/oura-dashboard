@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import sys
+from contextlib import nullcontext
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -17,7 +18,7 @@ import pytest
 from components import exports
 from data import providers
 from data.demo_provider import DemoProvider
-from data.local_exports import DATASETS, daily_csv, export_data
+from data.local_exports import DATASETS, daily_csv, daily_file, export_data
 from data.personal import night_readings
 from data.postgres_provider import PostgresProvider
 from sqlalchemy import create_engine, text
@@ -481,6 +482,19 @@ def test_postgres_daily_export_uses_one_main_night_and_keeps_activity_on_its_own
         subset, count, _ = export_data(cursor, "daily", START, END, ZONE, "json", columns=("steps", "deep_seconds"))
     assert count == 2
     assert strict_json(subset)[-1] == {"day": "2001-10-31", "steps": 9001, "deep_seconds": 0}
+
+
+def test_postgres_daily_picker_matches_the_terminal_bytes_and_column_order(database, monkeypatch):
+    columns = ("steps", "sleep_seconds", "hrv_ms", "readiness_score")
+    monkeypatch.setattr("data.postgres_provider.get_engine", lambda: Mock(connect=lambda: nullcontext(database)))
+    rows = PostgresProvider.daily_export.__wrapped__(PostgresProvider(), START, END, columns)
+    with database.connection.cursor() as cursor:
+        output, count, _ = export_data(cursor, "daily", START, END, ZONE, "csv", columns=columns)
+    assert count == 3
+    assert daily_file(rows, columns) == output
+    assert output.splitlines()[0] == "day,steps,sleep_seconds,hrv_ms,readiness_score"
+    assert output.splitlines()[1] == "2001-10-24,,25200,45.3,"
+    assert output.splitlines()[-1] == "2001-10-31,9001,24000,,"
 
 
 def test_postgres_nights_use_the_main_sleep_only(database):

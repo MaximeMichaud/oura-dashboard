@@ -360,6 +360,50 @@ def test_optional_refusals_leave_the_sleep_year_downloadable(oura, refused, monk
         assert oura.calls.count(endpoint) == 1
 
 
+@pytest.mark.parametrize(
+    ("endpoint", "label", "fields"),
+    [
+        ("daily_sleep", "sleep scores", ",79,74,6200"),
+        ("daily_readiness", "readiness", "81,,74,6200"),
+        ("daily_activity", "activity and steps", "81,79,,"),
+    ],
+)
+def test_daily_csv_explains_a_refusal_and_keeps_authorized_columns(oura, monkeypatch, endpoint, label, fields):
+    oura.refused = {endpoint}
+    send = Mock()
+    monkeypatch.setattr("components.exports._send_file", send)
+    app = _open(HOME, daily_export=True, daily_period="Last 7 full days")
+    app.multiselect(key="daily_columns").set_value(
+        ["sleep_score", "readiness_score", "activity_score", "steps", "sleep_seconds"]
+    ).run()
+    assert any(f"Oura declined access to {label}" in message.value for message in app.warning)
+    send.assert_not_called()
+    _checked(app.button(key="daily_save").click().run())
+    data = send.call_args.kwargs["data"]
+    assert data["name"] == "oura-daily-2026-05-13-2026-05-19.csv"
+    assert data["report"].splitlines() == [
+        "day,sleep_score,readiness_score,activity_score,steps,sleep_seconds",
+        *(f"2026-05-{day},{fields},25200" for day in range(13, 20)),
+    ]
+    assert oura.calls.count(endpoint) == 1
+
+
+def test_date_presets_distinguish_today_from_seven_completed_days(oura, monkeypatch):
+    send = Mock()
+    monkeypatch.setattr("components.exports._send_file", send)
+    app = _open(HOME, daily_export=True)
+    assert any("Today’s readings" in item.value for item in app.caption)
+    _checked(app.button(key="daily_save").click().run())
+    assert send.call_args.kwargs["data"]["name"].endswith("2026-05-20.csv")
+    _checked(app.radio(key="daily_period").set_value("Last 7 full days").run())
+    assert not any("Today’s readings" in item.value for item in app.caption)
+    _checked(app.button(key="daily_save").click().run())
+    data = send.call_args.kwargs["data"]
+    assert data["name"] == "oura-daily-2026-05-13-2026-05-19.csv"
+    assert data["report"].splitlines()[-1] == "2026-05-19,25200,52,6200"
+    assert len(data["report"].splitlines()) == 8
+
+
 def test_optional_daily_readings_never_invent_rest_days_and_can_be_retried(oura):
     oura.refused = {"daily_activity"}
     app = _open(HOME, check_scores=True, night_comparison="Workouts", sleep_year=True, sleep_year_daily=True)

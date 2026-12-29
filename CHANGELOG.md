@@ -4,6 +4,8 @@
 
 * [Export a week of readings](docs/cli.md#choose-a-week-of-daily-readings) with `./oura export daily`. Choose the columns and dates for a CSV or JSON file. Sleep, HRV, scores and steps stay on their Oura dates, including days without a night.
 
+* [Choose daily CSV columns on Home](docs/exports.md#choose-daily-csv-columns) from your files, a live Oura connection or the local database. Preview a day and see how many dates have each reading.
+
 * Open **Tools** → **Share the empty tool** to show a QR code for a public tool or guide. Neither the file name nor your readings are part of the link.
 * Keep the weekday with an Oura or Garmin time when moving back through the week. A rejected file drop leaves your report and any edits in place and explains what to do next.
 

@@ -15,7 +15,7 @@ import pandas as pd
 import requests
 
 import streamlit as st
-from data import heart_rate, ring
+from data import daily_export, heart_rate, ring
 
 _HISTORY_START = date(2000, 1, 1)
 
@@ -432,6 +432,40 @@ class ApiProvider:
     # ------------------------------------------------------------------
     # Trends
     # ------------------------------------------------------------------
+    def daily_export(self, start: date, end: date, columns: tuple[str, ...]) -> list[dict]:
+        """Read each requested collection once. File sessions have the same four collections."""
+        wanted = set(daily_export.checked_columns(columns))
+
+        def daily(name, *fields):
+            if wanted.isdisjoint(fields):
+                return {}
+            return {row["day"]: row for row in self._daily_rows(name, start, end)}
+
+        sleep = daily("daily_sleep", "sleep_score")
+        readiness = daily("daily_readiness", "readiness_score")
+        activity = daily("daily_activity", "activity_score", "steps")
+        nights = {}
+        if wanted.difference({"sleep_score", "readiness_score", "activity_score", "steps"}):
+            nights = _primary_sleep_by_day(self._fetch_cached("sleep", start, end))
+        readings = {}
+        for day in sleep.keys() | readiness.keys() | activity.keys() | nights.keys():
+            steps = activity.get(day, {})
+            night = nights.get(day, {})
+            readings[day] = daily_export.measurements(
+                sleep_score=sleep.get(day, {}).get("score"),
+                readiness_score=readiness.get(day, {}).get("score"),
+                activity_score=steps.get("score"),
+                steps=steps.get("steps"),
+                non_wear=steps.get("non_wear_time"),
+                sleep=night.get("total_sleep_duration"),
+                deep=night.get("deep_sleep_duration"),
+                light=night.get("light_sleep_duration"),
+                rem=night.get("rem_sleep_duration"),
+                hrv=night.get("average_hrv"),
+                low=night.get("lowest_heart_rate"),
+            )
+        return daily_export.calendar(start, end, readings, columns)
+
     def scores_trend(self, start: date, end: date, *, include_steps: bool = True) -> pd.DataFrame:
         sleep = self._daily_rows("daily_sleep", start, end)
         readiness = self._daily_rows("daily_readiness", start, end)

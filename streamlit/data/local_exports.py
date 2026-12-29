@@ -118,7 +118,7 @@ def export_data(
         columns = checked_columns(columns)
         rows = read_daily(cursor, start, end, columns)
         days = sum(any(row[name] is not None for name in columns) for row in rows)
-        return _render(rows, ("day", *columns), fmt), days, False
+        return daily_file(rows, columns, fmt), days, False
     if columns is not None:
         raise ValueError("Choose columns only for the daily export.")
     if dataset == "workouts":
@@ -231,6 +231,11 @@ def _records(values: pd.DataFrame) -> list[dict]:
 
 def _json(rows: list[dict]) -> str:
     return json.dumps(rows, ensure_ascii=False, allow_nan=False, indent=2) + "\n"
+
+
+def daily_file(rows: list[dict], columns: tuple[str, ...], fmt: str = "csv") -> str:
+    """Use the same ordered, selected fields in Streamlit and the terminal."""
+    return _render(rows, ("day", *columns), fmt)
 
 
 def _render(rows: list[dict], columns: tuple[str, ...], fmt: str) -> str:

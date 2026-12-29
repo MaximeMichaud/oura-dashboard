@@ -12,6 +12,7 @@ st.set_page_config(
     initial_sidebar_state="auto",
 )
 
+from components.daily_export import show_daily_export  # noqa: E402
 from components.personal import show_night_history, show_sync  # noqa: E402
 from components.sidebar import open_page, render_sidebar  # noqa: E402
 from components.year_report import show_sleep_year  # noqa: E402
@@ -115,6 +116,7 @@ show_night_history(get_provider(), st.session_state["start_date"], st.session_st
 open_page("2_Sleep", "Explore sleep stages and HRV", "bedtime")
 with optional_daily_readings():
     show_sleep_year(get_provider(), timezone)
+show_daily_export(get_provider(), timezone)
 
 st.subheader("Explore your data")
 # Let both modes finish normally so Streamlit clears the options of a collapsed year panel.

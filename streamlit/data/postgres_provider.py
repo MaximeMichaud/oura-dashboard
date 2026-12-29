@@ -11,6 +11,7 @@ from components.db import get_engine, query_df
 
 import streamlit as st
 from data import ring
+from data.daily_export import read_daily
 from data.heart_rate import HeartRateData, chart_interval, local_day_start, nightly_hrv
 from data.periods import read_dates
 
@@ -183,6 +184,11 @@ class PostgresProvider:
     # ------------------------------------------------------------------
     # Time-filtered trends
     # ------------------------------------------------------------------
+    @_cached_read()
+    def daily_export(self, start: date, end: date, columns: tuple[str, ...]) -> list[dict]:
+        with get_engine().connect() as connection, connection.connection.cursor() as cursor:
+            return read_daily(cursor, start, end, columns)
+
     @_cached_read()
     def period_readings(self, start: date, end: date) -> list[dict]:
         with get_engine().connect() as connection, connection.connection.cursor() as cursor:

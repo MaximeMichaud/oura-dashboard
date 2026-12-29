@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from uuid import uuid4
-
 from data.year_report import (
     YearNotes,
     YearPageError,
@@ -15,31 +13,12 @@ from data.year_report import (
 )
 
 import streamlit as st
+from components.exports import private_download
 from components.sidebar import _today_in_timezone
-
-# Send the selected report as data over this session's WebSocket. A Streamlit
-# media URL can be prefetched, cached and clicked after the options have changed.
-_send_file = st.components.v2.component(
-    "sleep_year_file",
-    js="""
-    export default function({data, parentElement}) {
-        if (parentElement.querySelector("a")) return;
-        const link = document.createElement("a");
-        link.hidden = true;
-        link.download = data.name;
-        const url = URL.createObjectURL(new Blob([data.report], {type: "text/html;charset=utf-8"}));
-        link.href = url;
-        parentElement.appendChild(link);
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }
-    """,
-)
 
 
 def _save_button(label: str, *, data: str, file_name: str) -> None:
-    if st.button(label, key="sleep_year_save", icon=":material/download:"):
-        _send_file(data={"report": data, "name": file_name}, key=f"sleep_year_file_{uuid4().hex}")
+    private_download(label, data=data, file_name=file_name, mime="text/html", key="sleep_year_save")
 
 
 def show_sleep_year(provider, timezone: str) -> None:

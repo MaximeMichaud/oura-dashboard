@@ -3,11 +3,40 @@
 import json
 import math
 from datetime import date
+from uuid import uuid4
 
 import pandas as pd
 from data.local_exports import daily_csv
 
 import streamlit as st
+
+# Send the selected file as data over this session's WebSocket. A Streamlit
+# media URL can be prefetched, cached and clicked after the options have changed.
+_send_file = st.components.v2.component(
+    "private_file",
+    js="""
+    export default function({data, parentElement}) {
+        if (parentElement.querySelector("a")) return;
+        const link = document.createElement("a");
+        link.hidden = true;
+        link.download = data.name;
+        const url = URL.createObjectURL(new Blob([data.report], {type: data.mime}));
+        link.href = url;
+        parentElement.appendChild(link);
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    """,
+)
+
+
+def private_download(label: str, *, data: str, file_name: str, mime: str, key: str) -> None:
+    """Send only the file matching the choices submitted with this click."""
+    if st.button(label, key=key, icon=":material/download:"):
+        _send_file(
+            data={"report": data, "name": file_name, "mime": f"{mime};charset=utf-8"},
+            key=f"{key}_file_{uuid4().hex}",
+        )
 
 
 def _prefix() -> str:

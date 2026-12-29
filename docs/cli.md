@@ -109,6 +109,9 @@ The command reads the local database. It doesn't contact Oura or request a ZIP.
 ./oura export daily --from 2026-12-01 --to 2026-12-07 --columns steps,activity_score --json
 ```
 
+For the same seven dates in Streamlit, open [Choose daily CSV columns](exports.md#choose-daily-csv-columns)
+and select **Last 7 full days**. Check that Streamlit and the importer use the same time zone.
+
 The first command writes `day,sleep_seconds,hrv_ms,steps` and seven rows to stdout.
 A date with no readings still has a row. The count on stderr includes a day only if
 at least one chosen measurement is present. Use [a private file](#save-a-private-copy) to keep it.

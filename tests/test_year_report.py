@@ -824,7 +824,7 @@ def test_streamlit_adds_stages_only_when_selected_without_reading_another_collec
 
 def test_only_clicking_save_sends_a_report_and_uses_the_submitted_options(home, monkeypatch):
     send = Mock()
-    monkeypatch.setattr(year_report, "_send_file", send)
+    monkeypatch.setattr("components.exports._send_file", send)
     app, _ = home(_export(*NIGHTS, *OTHERS), "export")
     app.toggle(key="sleep_year_previous").set_value(True).run()
     app.toggle(key="sleep_year_daily").set_value(True).run()
@@ -840,6 +840,7 @@ def test_only_clicking_save_sends_a_report_and_uses_the_submitted_options(home, 
     send.assert_called_once()
     sent = send.call_args.kwargs["data"]
     assert sent["name"] == "oura-sleep-year-2025.html"
+    assert sent["mime"] == "text/html;charset=utf-8"
     nights = _payload(sent["report"])["nights"]
     assert [n["day"] for n in nights] == ["2025-01-01"]
     assert all(set(night) == set(FIELDS) for night in nights)

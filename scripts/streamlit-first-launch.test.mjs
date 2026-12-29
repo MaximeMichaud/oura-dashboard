@@ -758,10 +758,7 @@ test("the first click still opens Your sleep year when comparison controls finis
   }
 });
 
-test("reopening the sleep year panel keeps the download in sync with the visible options", async (t) => {
-  const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
-  t.after(() => browser.close());
-  const page = await browser.newPage();
+async function delayWidgetChanges(page) {
   // Hold the option change until the next click to exercise the old button
   // deterministically, without depending on browser speed or a slow server.
   let hold = false;
@@ -773,6 +770,97 @@ test("reopening the sleep year panel keeps the download in sync with the visible
       else server.send(message);
     });
   });
+  return {
+    hold() { hold = true; },
+    async download(button) {
+      const pending = page.waitForEvent("download");
+      await button.click();
+      hold = false;
+      for (const send of pendingMessages.splice(0)) send();
+      const download = await pending;
+      assert.match(download.url(), /^blob:/);
+      return download;
+    },
+  };
+}
+
+test("a daily CSV keeps the dates, blanks and last column change on a phone", async (t) => {
+  const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 320, height: 840 } });
+  const changes = await delayWidgetChanges(page);
+  const main = page.getByTestId("stMain");
+  await page.goto(baseUrl);
+  await main.getByText("Open an Oura export (beta)", { exact: true }).click();
+  await selectFiles(main, [
+    file("sleepmodel.csv", [
+      "day;type;total_sleep_duration;average_hrv",
+      "2025-12-28;long_sleep;25230;51.25",
+      "2025-12-29;late_nap;3600;80",
+      "2026-01-01;long_sleep;24440;37",
+    ].join("\n")),
+    file("dailyactivity.csv", "day;steps;non_wear_time\n2025-12-28;0;40\n2025-12-31;8204;0\n2026-01-03;0;86400"),
+    file("dailyreadiness.csv", "day;score\n2026-01-03;83"),
+  ]);
+  const panel = main.locator(".st-key-daily_export");
+  const button = panel.getByRole("button", { name: "Download daily CSV", exact: true });
+  await panel.getByText("Choose daily CSV columns", { exact: true }).click();
+  await waitForExpandedContent(button);
+  await panel.getByText("Last 7 full days", { exact: true }).click();
+  await waitForExpandedContent(panel.getByText(/2025-12-28 to 2026-01-03/));
+  await panel.getByText("Preview values and coverage", { exact: true }).click();
+  const table = panel.getByRole("table");
+  await waitForExpandedContent(table);
+  assert.match(await table.innerText(), /24440/);
+  await panel.getByRole("combobox", { name: "Preview one date" }).click();
+  await page.getByRole("option", { name: "2025-12-28", exact: true }).click();
+  await waitForExpandedContent(table.filter({ hasText: "51.25" }));
+  assert.ok(await table.evaluate(el => el.scrollWidth <= el.parentElement.clientWidth + 1));
+  const first = await changes.download(button);
+  assert.equal(first.suggestedFilename(), "oura-daily-2025-12-28-2026-01-03.csv");
+  assert.deepEqual((await text(await first.createReadStream())).trim().split("\n"), [
+    "day,sleep_seconds,hrv_ms,steps",
+    "2025-12-28,25230,51.25,0",
+    "2025-12-29,,,",
+    "2025-12-30,,,",
+    "2025-12-31,,,8204",
+    "2026-01-01,24440,37,",
+    "2026-01-02,,,",
+    "2026-01-03,,,",
+  ]);
+  await waitForExpandedContent(button);
+  changes.hold();
+  await panel.getByRole("button", { name: "Remove Average HRV (ms)", exact: true }).click();
+  const second = await changes.download(button);
+  assert.deepEqual((await text(await second.createReadStream())).trim().split("\n"), [
+    "day,sleep_seconds,steps",
+    "2025-12-28,25230,0",
+    "2025-12-29,,",
+    "2025-12-30,,",
+    "2025-12-31,,8204",
+    "2026-01-01,24440,",
+    "2026-01-02,,",
+    "2026-01-03,,",
+  ]);
+  await waitForExpandedContent(button);
+  changes.hold();
+  await panel.getByText("Last 30 full days", { exact: true }).click();
+  const month = await changes.download(button);
+  assert.equal(month.suggestedFilename(), "oura-daily-2025-12-05-2026-01-03.csv");
+  assert.equal((await text(await month.createReadStream())).trim().split("\n").length, 31);
+  await waitForExpandedContent(panel.getByText(/2025-12-05 to 2026-01-03/));
+  await panel.getByRole("button", { name: "Clear all", exact: true }).click();
+  await panel.getByText(/Choose at least one measurement/).waitFor();
+  await button.waitFor({ state: "detached" });
+  assert.equal(await table.count(), 0);
+  assert.equal(await page.getByTestId("stException").count(), 0);
+});
+
+test("reopening the sleep year panel keeps the download in sync with the visible options", async (t) => {
+  const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const changes = await delayWidgetChanges(page);
   const main = page.getByTestId("stMain");
   await page.goto(baseUrl);
   await main.getByText("Open an Oura export (beta)", { exact: true }).click();
@@ -804,13 +892,8 @@ test("reopening the sleep year panel keeps the download in sync with the visible
     await open();
   };
   const checkFile = async (name, nights, stages) => {
-    const pending = page.waitForEvent("download");
-    await button.click();
-    hold = false;
-    for (const send of pendingMessages.splice(0)) send();
-    const download = await pending;
+    const download = await changes.download(button);
     assert.equal(download.suggestedFilename(), name);
-    assert.match(download.url(), /^blob:/);
     const html = await text(await download.createReadStream());
     const payload = JSON.parse(Buffer.from(html.match(/<template id="oura-year-data">([^<]+)/)[1], "base64"));
     assert.deepEqual(payload.nights.map(n => [n.day, n.sleepScore ?? null]), nights);
@@ -828,7 +911,7 @@ test("reopening the sleep year panel keeps the download in sync with the visible
   await stageOption.click();
   await waitForExpandedContent(main.getByText(/Light sleep: 1 · REM sleep: 2/));
   await checkFile("oura-sleep-year-2025-2026.html", both, [[14401, 7199], [null, 0]]);
-  hold = true;
+  changes.hold();
   await stageOption.click();
   await checkFile("oura-sleep-year-2025-2026.html", both);
   await stageOption.click();
@@ -843,13 +926,13 @@ test("reopening the sleep year panel keeps the download in sync with the visible
   await waitForExpandedContent(main.getByText(/Both years are in the file/));
   await scores.click();
   await waitForExpandedContent(main.getByText(/Sleep scores: 2/));
-  hold = true;
+  changes.hold();
   await previous.click();
   await checkFile("oura-sleep-year-2026.html", [["2026-01-01", 84]]);
-  hold = true;
+  changes.hold();
   await scores.click();
   await checkFile("oura-sleep-year-2026.html", [["2026-01-01", null]]);
-  hold = true;
+  changes.hold();
   await year.click();
   await page.getByRole("option", { name: "2025", exact: true }).click();
   await checkFile("oura-sleep-year-2025.html", [["2025-12-31", null]]);
