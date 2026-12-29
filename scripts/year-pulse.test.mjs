@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { OuraArchive } from "../web/year/archive.mjs";
 import { OuraRecords } from "../web/year/records.mjs";
-import { OuraPulse as pulse } from "../web/year/pulse.mjs";
+import { makePulseReader } from "../web/year/pulse.mjs";
+import { PulseTime } from "../web/year/pulse-time.mjs";
 import { ouraZip } from "./year-fixtures.mjs";
 
+const pulse = makePulseReader(PulseTime);
 const load = (file, options = {}) => pulse.read(file, { archive: OuraArchive, records: OuraRecords, ...options });
 const csv = s => new Blob([s]);
 const zip = items => new Blob([ouraZip(items).buffer]);

@@ -848,7 +848,8 @@ des nuits est facultatif. Pour situer les relevés par rapport aux phases de som
    Gardez ce fichier privé. **Effacer** et la fermeture de l’outil retirent les relevés.
    Le lien de l’outil vide ne contient ni heure, ni fichier, ni mesure.
 
-Le CSV conserve l’instant en temps universel dans `time_utc`, avec un `Z` final.
+Vous avez déjà le CSV ? [Convertissez un seul horodatage](https://maximemichaud.github.io/oura-dashboard/fr/frequence-cardiaque-oura-csv/)
+sans ouvrir de fichier. Le CSV conserve l’instant en temps universel dans `time_utc`, avec un `Z` final.
 Il donne aussi `time_local` et `utc_offset` dans le fuseau choisi, `bpm` et la catégorie Oura
 dans `source`. Les catégories `awake`, `workout`, `rest`, `sleep`, `live` et `session`
 sont conservées. Les autres deviennent `other`. Cette catégorie seule ne permet pas de

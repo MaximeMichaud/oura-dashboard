@@ -1,0 +1,17 @@
+.stamp input, .stamp select {
+ display: block; width: 100%; min-width: 0; padding: .65rem; border: 1px solid #749499;
+ border-radius: .65rem; background: #08171e; color: var(--ink); font-size: 1rem; min-height: 44px;
+}
+.stamp input[aria-invalid="true"] { border-color: #ffd794; }
+.stamp label { margin-top: 1rem; }
+.stamp output:not([hidden]) {
+ display: grid; padding-top: 1rem; margin: 1rem 0 .3rem; gap: .35rem;
+ border-top: 1px solid var(--line); font-size: .92rem; color: var(--quiet); font-variant-numeric: tabular-nums;
+}
+.stamp output strong {
+ display: block; font-weight: 530; font-size: clamp(1.24rem, 2.2vw, 1.72rem); color: var(--mint); line-height: 1.2;
+}
+.stamp #problem:empty { margin: 0; }
+.stamp #utc { font-size: .88rem; }
+.stamp #clear { margin-top: .35rem; }
+@media (max-width: 30rem) { .stamp h2 + p { margin: .85rem 0 1rem; } }

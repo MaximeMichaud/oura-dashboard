@@ -353,8 +353,10 @@ export const OuraArchive = (() => {
     if (zip) {
       const files = new Map();
       let folder;
+      let hasAndroidBackup = false;
       for await (const entry of listEntries(file)) {
         const name = entry.path.at(-1);
+        if (name === ANDROID_BACKUP) hasAndroidBackup = true;
         if (!/^heartrate(?:[ _(-].*)?\.csv$/.test(name)) continue;
         const match = /^heartrate(?:_(0|[1-9]\d{0,2}))?\.csv$/.exec(name);
         if (!match) throw fileError("PULSE_PARTS", "Unexpected name for a heart rate CSV.");
@@ -364,6 +366,7 @@ export const OuraArchive = (() => {
         if (folder !== location || files.has(index)) throw fileError("PULSE_COPIES", "Choose one original export.");
         files.set(index, entry);
       }
+      if (!files.size && hasAndroidBackup) throw androidBackup();
       if (!files.size) throw fileError("PULSE_MISSING", "This ZIP has no heartrate.csv.");
       numbered = !files.has(-1);
       if (!numbered && files.size > 1) throw fileError("PULSE_COPIES", "Choose one original export.");

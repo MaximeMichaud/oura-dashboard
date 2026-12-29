@@ -789,7 +789,8 @@ It also works without a sleep file. To line up heart rate with sleep stages, use
    **Clear** and closing the tool discard the readings. Copying the tool link includes
    no times, file or measurements.
 
-The CSV preserves the instant in `time_utc`, ending in `Z`. It also gives `time_local` and
+Already have the CSV? [Convert a single timestamp](https://maximemichaud.github.io/oura-dashboard/oura-heart-rate-csv/)
+without opening a file. The CSV preserves the instant in `time_utc`, ending in `Z`. It also gives `time_local` and
 `utc_offset` for the selected zone, `bpm` and Oura’s `source`. The tool keeps `awake`,
 `workout`, `rest`, `sleep`, `live` and `session`. Other labels become `other`.
 The labels alone cannot tell you when a night started or ended. [Oura describes gaps

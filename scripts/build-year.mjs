@@ -5,6 +5,7 @@ import { Script } from "node:vm";
 import { buildGuide, publicViewer } from "../web/year/guide-shell.mjs";
 import { destinations, publicSite } from "../web/year/public-targets.mjs";
 import { publicCodes } from "../web/year/public-codes.mjs";
+import { pulseGuide, pulsePaths } from "../web/year/pulse-guide.mjs";
 import { goalGuide, goalPaths } from "../web/year/goal-guide.mjs";
 import { healthGuide, healthPaths } from "../web/year/health-guide.mjs";
 import { garminGuide, garminPaths } from "../web/year/garmin-guide.mjs";
@@ -40,6 +41,7 @@ const modules = [
   "day-sheet.mjs",
   "annual-file.mjs",
   "step-totals.mjs",
+  "pulse-time.mjs",
   "pulse.mjs",
   "pulse-view.mjs",
   "naps.mjs",
@@ -104,6 +106,7 @@ for (const [paths, content, filename, styles, helpers = []] of [
   [annualPaths, annualGuide, null, css],
   [stagePaths, stageGuide, "stage-code.js", css + await source("stage-code.css")],
   [stepPaths, stepGuide, "week-steps.js", css + await source("week-steps.css")],
+  [pulsePaths, pulseGuide, "convert-time.js", css + await source("convert-time.css"), ["pulse-time.mjs"]],
   [goalPaths, goalGuide, "goal.js", css + await source("goal.css"), ["watch-duration.js"]],
   [healthPaths, healthGuide, "health-stages.js", css + await source("health-stages.css"), ["watch-duration.js"]],
   [watchPaths, watchGuide, "watch.js", css + await source("watch.css"), ["watch-duration.js"]],

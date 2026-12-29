@@ -123,3 +123,56 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.deepEqual(errors, []);
   });
 }
+
+for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " converts one Oura timestamp on the device and opens an empty heart rate tool", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, timezoneId: "America/Toronto", viewport: { width: 320, height: 658 } });
+    page.setDefaultTimeout(8000);
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    page.on("request", r => { if (/^https?:/.test(r.url())) errors.push(r.url()); });
+    for (const [lang, folder] of [["fr", "fr/frequence-cardiaque-oura-csv"], ["en", "oura-heart-rate-csv"]]) {
+      await page.goto(new URL(folder + "/index.html", viewer).href);
+      const field = page.locator("#stamp");
+      await field.waitFor();
+      assert.equal(await field.inputValue(), "");
+      assert.equal(await page.isVisible("#times"), false);
+      for (const [time, local, utc, offset] of [
+        ["2026-11-01T05:30Z", "2026-11-01 01:30:00", "2026-11-01 05:30:00", "-04:00"],
+        ["2026-11-01T06:30Z", "2026-11-01 01:30:00", "2026-11-01 06:30:00", "-05:00"],
+        ["2027-01-01T03:30:00.999999+02:00", "2026-12-31 20:30:00.999999", "2027-01-01 01:30:00.999999", "-05:00"],
+      ]) {
+        await field.fill(time);
+        assert.equal(await page.textContent("#local"), local);
+        assert.equal(await page.textContent("#utc"), utc + " UTC");
+        assert.equal(await page.textContent("#difference"), "America/Toronto · UTC" + offset);
+      }
+      await page.selectOption("#zone", "UTC");
+      assert.equal(await page.textContent("#local"), "2027-01-01 01:30:00.999999");
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      for (const invalid of ["2026-11-01T01:30", "2027-02-29T01:30Z", "2026-11-01T01:30Z;68;live"]) {
+        await field.fill(invalid);
+        assert.equal(await page.isVisible("#times"), false);
+        assert.doesNotMatch(await page.textContent("#times"), /2026|2027/);
+        assert.equal(await field.getAttribute("aria-invalid"), "true");
+        assert.match(await page.textContent("#problem"), lang === "fr" ? /décalage/ : /offset/);
+      }
+      await page.click("#clear");
+      assert.equal(await field.inputValue(), "");
+      assert.equal(await page.textContent("#problem"), "");
+      await field.fill("2027-01-02T01:55:00Z");
+      await field.press("Enter");
+      assert.equal(await page.evaluate(() => document.activeElement.id), "times");
+      await page.click("#convert");
+      await page.waitForSelector("#pulse-choose");
+      assert.equal(page.url(), viewer.href + "?lang=" + lang + "#heart-rate-csv");
+      assert.equal(await page.textContent("#pulse-summary"), "");
+      await page.goBack();
+      await field.waitFor();
+      assert.equal(await field.inputValue(), "");
+    }
+    assert.deepEqual(errors, []);
+  });
+}

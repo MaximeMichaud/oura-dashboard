@@ -215,6 +215,7 @@
     <p data-fr="Choisissez les dates et les mesures à garder. Le journal tient sur une page et peut couvrir jusqu’à 31 jours.">Choose the dates and readings to keep. Print up to 31 days on one page or work with dates and durations in a spreadsheet.</p>
     <a class="learn" id="spreadsheet-start" href="#spreadsheet"><span data-fr="Convertir mon export en Excel ou CSV">Convert my export to Excel or CSV</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="pulse-start-link" href="#heart-rate-csv"><span data-fr="Exporter mes relevés de fréquence cardiaque">Export heart rate readings by time</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" data-guide="stamp" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-heart-rate-csv/"><span data-fr="Lire un horodatage Oura à l’heure locale">Read one Oura timestamp in local time</span><svg aria-hidden="true"><use href="#external"/></svg></a>
     <a class="learn" id="steps-start-link" href="#step-totals"><span data-fr="Additionner mes pas par mois et par an">Count my steps by month and year</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="days-start-link" href="#daily-csv"><span data-fr="Scores et pas par jour (bêta)">Daily scores and steps (beta)</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="print-start" href="#sleep-log"><span data-fr="Imprimer mon journal ou créer un PDF">Print a sleep log or save a PDF</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
@@ -706,6 +707,7 @@
       <option value="trends" data-fr="Tendances">Trends over time</option>
       <option value="measures" data-fr="Deux mesures">Compare measures</option>
       <option value="watch" data-fr="Oura et Apple Watch">Oura vs. Apple Watch</option>
+      <option value="stamp" data-fr="Convertir une heure du CSV Oura">Convert an Oura timestamp</option>
       <option value="goal" data-fr="Comparer ma nuit à mon objectif">One-night sleep goal calculator</option>
       <option value="healthguide" data-fr="Additionner les phases dans Santé">Add up Apple Health stages</option>
       <option value="garmin" data-fr="Oura et Garmin">Oura vs. Garmin</option>
@@ -1260,6 +1262,7 @@
   <input type="file" accept=".zip,.csv" id="pulse-picker" hidden>
   <button class="primary" id="pulse-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir un ZIP Oura ou heartrate.csv">Open an Oura ZIP or heartrate.csv</span></button>
   <p class="hint" data-fr="Seul heartrate.csv ou ses parties numérotées sont lus dans le ZIP. Votre fichier reste sur cet appareil.">Only heartrate.csv or its numbered parts are read in the ZIP. Your file stays on this device.</p>
+  <a class="learn" data-guide="stamp" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-heart-rate-csv/"><span data-fr="Convertir un seul horodatage">Convert one timestamp</span><svg aria-hidden="true"><use href="#external"/></svg></a>
   <details id="pulse-help">
    <summary data-fr="Où trouver ce fichier ?">Where do I get this file?</summary>
    <p><a href="https://membership.ouraring.com/" rel="noreferrer" target="_blank">Oura Membership Hub <svg aria-hidden="true"><use href="#external"/></svg></a><span data-fr=" → Exporter des données → Demander vos données. Le délai peut aller jusqu’à dix jours. Ouvrez le ZIP ici ou cherchez heartrate.csv dans App Data."> → Export data → Request your data. Allow up to ten days. Open the ZIP here or look for heartrate.csv in App Data.</span></p>

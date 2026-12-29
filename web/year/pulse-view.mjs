@@ -1,5 +1,6 @@
 // A separate tool. Nothing here enters a sleep report or its downloads.
 export const pulsePicker = ({ el, node, t, download, address }) => {
+  const OuraPulse = makePulseReader(PulseTime);
   const get = id => el("pulse-" + id);
   const set = (id, text) => { get(id).textContent = text; };
   const canvas = get("dots"), slider = get("position"), zone = get("zone");
@@ -11,6 +12,7 @@ export const pulsePicker = ({ el, node, t, download, address }) => {
 
   function issue(error) {
     switch (error?.code) {
+      case "HEALTH_CONNECT": return yearFileMessage(error.message, t(false, true));
       case "PULSE_MISSING": return t(
         "No heartrate.csv or numbered parts in this ZIP. Check App Data in your original Oura download.",
         "Ni heartrate.csv ni partie numérotée dans ce ZIP. Vérifiez le dossier App Data de votre export Oura.",

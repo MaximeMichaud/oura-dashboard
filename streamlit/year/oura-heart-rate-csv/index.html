@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a141d">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VOqJa6q+E/oiORUKWHcCdmyYX+dBETw7hnKAwer/0qw='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<title>Export Oura heart rate to CSV with local times | Oura Dashboard</title>
+<meta name="description" content="Find Oura Ring heart rate readings for a workout, a night or a week. Open your ZIP offline and save the timestamps in UTC and the time zone you choose.">
+<link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/oura-heart-rate-csv/">
+<link rel="alternate" hreflang="en" href="https://maximemichaud.github.io/oura-dashboard/oura-heart-rate-csv/">
+<link rel="alternate" hreflang="fr" href="https://maximemichaud.github.io/oura-dashboard/fr/frequence-cardiaque-oura-csv/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Export Oura heart rate to CSV with local times">
+<meta property="og:description" content="Find Oura Ring heart rate readings for a workout, a night or a week. Open your ZIP offline and save the timestamps in UTC and the time zone you choose.">
+<meta property="og:url" content="https://maximemichaud.github.io/oura-dashboard/oura-heart-rate-csv/">
+<meta property="og:image" content="https://maximemichaud.github.io/oura-dashboard/oura-heart-rate-csv/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="Two clocks compare an Oura reading in UTC and local time.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='14' fill='%230a141d'/%3E%3Ccircle cx='24' cy='24' r='15' fill='none' stroke='%238debd5' stroke-width='4' stroke-dasharray='2 2'/%3E%3C/svg%3E">
+<style>
+* { box-sizing: border-box; }
+:root {
+ color-scheme: dark;
+ --ink: #f6f4ed;
+ --paper: #0a141d;
+ --line: #30434d;
+ --quiet: #b7c6cc;
+ --mint: #8debd5;
+ background: var(--paper);
+ color: var(--ink);
+ font: 100%/1.6 system-ui, sans-serif;
+}
+body {
+ margin: 0;
+ background: radial-gradient(ellipse at 78% 15%, #11313880, transparent 35rem);
+ overflow-wrap: anywhere;
+}
+a { color: var(--mint); text-underline-offset: .22em; }
+a:hover { color: white; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid #ffd794; outline-offset: 4px; }
+header, main, footer { width: min(90%, 70rem); margin-inline: auto; }
+header, footer { display: flex; align-items: center; gap: .5rem 1.75rem; flex-wrap: wrap; }
+header, .steps, .hero, .questions { border-bottom: 1px solid var(--line); }
+header { padding: 1.25rem 0; }
+header a, footer a { display: inline-flex; align-items: center; min-height: 44px; }
+header a { text-decoration: none; color: var(--quiet); }
+header a:hover { text-decoration: underline; }
+.brand { margin-right: auto; font-weight: 660; color: var(--ink); letter-spacing: -.02em; }
+.brand::before {
+ content: ""; width: 1.6rem; height: 1.6rem; margin-right: .7rem;
+ border: 4px dotted var(--mint); border-radius: 50%;
+}
+.hero, .questions { display: grid; gap: 8%; align-items: center; }
+.hero { grid-template-columns: 1.1fr 1fr; padding: clamp(2.5rem, 6vw, 5.75rem) 0; }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { line-height: 1.1; font-weight: 520; letter-spacing: -.04em; }
+h1 { font-size: clamp(2.5rem, 4.75vw, 4rem); }
+h1 em { display: block; color: var(--mint); font-family: Georgia, serif; }
+h2 { font-size: clamp(1.9rem, 3.3vw, 2.75rem); }
+p, footer { color: var(--quiet); }
+.eyebrow {
+ margin-bottom: 1rem; font-size: .8rem; font-weight: 700; text-transform: uppercase;
+ letter-spacing: .13em; color: var(--mint);
+}
+.lead { font-size: 1.14rem; max-width: 31rem; margin: 1.4rem 0 1.8rem; }
+#convert {
+ display: inline-flex; gap: 1.25rem; align-items: center; padding: .75rem 1.4rem;
+ text-decoration: none; border-radius: 2rem; background: var(--mint); color: #0a2323; font-weight: 700;
+}
+#convert:hover { background: #b8ffed; }
+#convert span { font-size: 1.4rem; line-height: 1; }
+.note { margin-top: .9rem; font-size: .88rem; }
+.calculator {
+ min-width: 0; background: #10222d; border: 1px solid #365660; border-radius: 1.5rem;
+ box-shadow: 0 1.5rem 5rem #0002; padding: clamp(1.25rem, 3.25vw, 2.5rem);
+}
+.calculator h2 + p { margin: 1.1rem 0 1.45rem; }
+.calculator h2 { font-size: clamp(1.45rem, 2vw, 1.72rem); font-weight: 590; }
+.calculator label { display: block; margin: 1.75rem 0 .5rem; color: var(--quiet); font-size: .92rem; }
+code { font-size: .94em; color: var(--ink); }
+.field { display: flex; align-items: center; gap: .75rem 1.25rem; }
+input {
+ width: 0; min-width: 6rem; flex: 1; padding: .5rem .85rem; border-radius: .65rem;
+ border: 1px solid #749499; font-size: 1.5rem; background: #08171e; font-variant-numeric: tabular-nums;
+}
+button {
+ min-height: 44px; background: none; padding: 0; border: 0;
+ font-size: .92rem; cursor: pointer; color: var(--mint); text-decoration: underline; text-underline-offset: .22em;
+}
+button:hover { color: white; }
+#problem { color: #ffd794; margin-top: .7rem; }
+[aria-invalid="true"] { border-color: #ffd794; }
+.readings {
+ display: grid; gap: 1rem; grid-template-columns: 1fr 1fr; font-variant-numeric: tabular-nums;
+ padding-top: 1.4rem; margin-top: 1.75rem; border-top: 1px solid var(--line);
+}
+.readings span { font-size: .88rem; color: var(--quiet); }
+.readings strong { display: block; color: var(--mint); font-size: clamp(1.46rem, 2.6vw, 2.25rem); font-weight: 540; letter-spacing: -.04em; }
+.steps, .questions { padding: clamp(2.5rem, 5.25vw, 5rem) 0; }
+ol {
+ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 5%;
+ margin: 2.5rem 0 0; padding: 0; list-style: none; counter-reset: steps;
+}
+li { counter-increment: steps; }
+h3 { font-size: 1.29rem; line-height: 1.35; font-weight: 630; letter-spacing: -.025em; }
+h3::before {
+ content: "0" counter(steps); display: block; font-size: .93rem;
+ color: var(--mint); margin-bottom: .6rem; letter-spacing: .06em;
+}
+li p, details p { margin: .85rem 0 0; }
+b { color: var(--ink); font-weight: 580; }
+.questions { grid-template-columns: .95fr 2fr; align-items: start; }
+details { padding: 1.25rem 0; border-bottom: 1px solid var(--line); }
+details:first-child { padding-top: 0; }
+details:last-child { border: 0; padding-bottom: 0; }
+summary { font-size: 1.13rem; font-weight: 620; cursor: pointer; }
+summary::marker { color: var(--mint); }
+.formula { display: block; width: fit-content; padding: .6rem 1rem; margin-top: .9rem; border-radius: .5rem; background: #182d38; }
+.related {
+ display: grid; align-items: center; grid-template-columns: .95fr 2fr; gap: 8%;
+ padding: 1.6rem 0; border-bottom: 1px solid var(--line);
+}
+.related h2 { font-size: 1.25rem; font-weight: 600; letter-spacing: -.025em; }
+.related a {
+ display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+ min-height: 44px; padding: .55rem 0; line-height: 1.4;
+}
+.related a + a { border-top: 1px solid var(--line); }
+.related a span { flex: none; }
+footer { padding: 1.65rem 0 2.75rem; font-size: .91rem; }
+footer > span { margin-right: auto; }
+#guide-status { flex-basis: 100%; min-width: 0; color: var(--ink); user-select: all; }
+#guide-status:empty { display: none; }
+footer a span { margin-left: .5rem; }
+@media (max-width: 62rem) {
+ .hero, .questions, .related { column-gap: 4%; }
+ .readings { gap: .7rem; }
+}
+@media (max-width: 52rem) {
+ header, main, footer { max-width: 37rem; }
+ .hero, ol, .questions { grid-template-columns: 1fr; gap: 2rem; }
+ .related { grid-template-columns: 1fr; gap: .8rem; }
+ .hero { padding-top: 2.4rem; }
+ ol { margin-top: 1.75rem; }
+ footer > span { width: 100%; }
+}
+@media (max-width: 31rem) {
+ header { padding: .65rem 0; gap: .3rem .9rem; font-size: .9rem; }
+ .brand::before { width: 1.15rem; height: 1.15rem; border-width: 3px; margin-right: .4rem; }
+ h1 { font-size: clamp(2rem, 9.7vw, 2.8rem); }
+ .lead { margin: 1rem 0 1.35rem; font-size: 1.03rem; }
+ .eyebrow { font-size: .74rem; }
+ .calculator { padding: 1.1rem; }
+ .calculator label { margin-top: 1.25rem; }
+ .field { flex-wrap: wrap; gap: 0 .9rem; }
+ .readings { padding-top: 1rem; margin-top: 1rem; }
+ .readings span { font-size: .81rem; }
+ .readings strong { font-size: clamp(1.25rem, 6.2vw, 1.7rem); }
+}
+@media (max-width: 22rem) {
+ header { gap: 0 .75rem; }
+ .brand::before { display: none; }
+ .calculator { padding: 1rem; }
+ .readings { gap: .5rem; }
+ .readings span { font-size: .76rem; }
+ #convert { padding-inline: 1rem; gap: .75rem; font-size: .95rem; }
+}
+.stamp input, .stamp select {
+ display: block; width: 100%; min-width: 0; padding: .65rem; border: 1px solid #749499;
+ border-radius: .65rem; background: #08171e; color: var(--ink); font-size: 1rem; min-height: 44px;
+}
+.stamp input[aria-invalid="true"] { border-color: #ffd794; }
+.stamp label { margin-top: 1rem; }
+.stamp output:not([hidden]) {
+ display: grid; padding-top: 1rem; margin: 1rem 0 .3rem; gap: .35rem;
+ border-top: 1px solid var(--line); font-size: .92rem; color: var(--quiet); font-variant-numeric: tabular-nums;
+}
+.stamp output strong {
+ display: block; font-weight: 530; font-size: clamp(1.24rem, 2.2vw, 1.72rem); color: var(--mint); line-height: 1.2;
+}
+.stamp #problem:empty { margin: 0; }
+.stamp #utc { font-size: .88rem; }
+.stamp #clear { margin-top: .35rem; }
+@media (max-width: 30rem) { .stamp h2 + p { margin: .85rem 0 1rem; } }
+</style>
+<!--
+MIT License
+
+Copyright (c) 2026 Maxime Michaud
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+</head>
+<body>
+<header>
+ <a class="brand" href="../index.html?lang=en">Oura Dashboard</a>
+ <a id="alternate" lang="fr" hreflang="fr" href="../fr/frequence-cardiaque-oura-csv/index.html">Français</a>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard">GitHub</a>
+</header>
+<main>
+<section class="hero">
+ <div>
+  <p class="eyebrow">Oura Ring · CSV export</p>
+  <h1>Oura heart rate <em>in local time</em></h1>
+  <p class="lead">Find a workout in your Oura ZIP. See each reading and save a CSV with both local time and UTC.</p>
+  <a id="convert" href="../index.html?lang=en#heart-rate-csv">Open the heart rate tool <span aria-hidden="true">→</span></a>
+  <p class="note">Beta · Your files stay on this device. No API key.</p>
+ </div>
+ <section class="calculator stamp" aria-labelledby="single">
+  <h2 id="single">What time was one reading?</h2>
+  <p>Copy just one <code>timestamp</code> from <code>heartrate.csv</code>. A final Z means UTC.</p>
+  <noscript>Turn on JavaScript to convert the time.</noscript>
+  <div id="check" hidden>
+   <label for="stamp">Date and time with Z or UTC offset</label>
+   <input id="stamp" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" inputmode="text" aria-describedby="problem" enterkeyhint="done">
+   <p id="problem" role="alert"></p>
+   <label for="zone">Time zone for this reading</label>
+   <select id="zone"></select>
+   <output for="stamp zone" id="times" tabindex="-1" hidden>
+    <span>Local time</span>
+    <strong id="local"></strong>
+    <span id="difference"></span>
+    <span id="utc"></span>
+   </output>
+   <button id="clear">Clear the time</button>
+  </div>
+ </section>
+</section>
+<section class="steps">
+ <h2>From your ring to a spreadsheet</h2>
+ <ol>
+  <li><h3>Get your Oura ZIP</h3>
+   <p>Sign in to <a href="https://membership.ouraring.com/">Membership Hub</a> and select <b>Export data</b>. <a href="https://support.ouraring.com/hc/en-us/articles/360025441594">Oura allows up to ten days</a> to prepare your download.</p>
+  </li>
+  <li><h3>Find the time window</h3>
+   <p>Open the ZIP or the <code>heartrate.csv</code> file in App Data. Choose the time zone where you were, then <b>Dates and times</b>. The last minute is included.</p>
+  </li>
+  <li><h3>Save the readings</h3>
+   <p>Select <b>Save CSV</b> for commas or <b>Semicolon CSV</b>. Each row has the instant in UTC, local time, UTC offset, bpm, source and a flag for shared instants. Keep the file private.</p>
+  </li>
+ </ol>
+</section>
+<section class="questions">
+ <h2>Reading the times</h2>
+ <div>
+  <details><summary>Why does a time appear twice?</summary>
+   <p>When clocks go back, the same local minute can refer to two instants. Check <code>utc_offset</code>. If two different readings share the very same instant, the tool marks both in amber and sets <code>same_instant</code> to 1. It keeps only one copy of identical readings.</p>
+  </details>
+  <details><summary>Why are there gaps?</summary>
+   <p>The tool shows the readings available in your file. Their spacing can vary. <a href="https://support.ouraring.com/hc/en-us/articles/4410656562579">Oura explains some common gaps</a>. If your CSV has a number in its name, open the ZIP to check for other parts. The file and its columns can vary by export.</p>
+  </details>
+  <details><summary>Can I see HRV and sleep stages?</summary>
+   <p>For heart rate variability or sleep stages, <a href="../index.html?lang=en#overnight">open one night</a> from your ZIP or <code>sleepmodel.csv</code>. Each series has its own CSV when present.</p>
+  </details>
+ </div>
+</section>
+<nav class="related" aria-labelledby="related-title">
+ <h2 id="related-title">More Oura guides</h2>
+ <div>
+  <a href="../oura-sleep-stages/">Find when Oura marked you awake <span aria-hidden="true">→</span></a>
+  <a href="../oura-export/">Convert Oura sleep data to Excel or CSV <span aria-hidden="true">→</span></a>
+ </div>
+</nav>
+</main>
+<footer>
+ <span>Independent project, unaffiliated with Oura.</span>
+ <button id="copy-guide" hidden>Copy guide link</button>
+ <button id="share-guide" hidden>Share link</button>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/sleep-year.md">Full guide</a>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard">View the source on GitHub <span aria-hidden="true">→</span></a>
+ <span id="guide-status" role="status"></span>
+</footer>
+<script>
+// Shared by the heart rate viewer and the one-timestamp converter.
+const PulseTime = (() => {
+  const second = 1000000, minute = 60 * second, day = 1440 * minute;
+
+  function fail(code) {
+    throw Object.assign(new Error(code), { code });
+  }
+
+  // Integer microseconds preserve the instant through parsing, sorting and CSV.
+  // Limit the accepted grammar so a bare clock never uses the computer's zone.
+  const iso = /^(20\d\d|2100)-(\d\d)-(\d\d)[T ]([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d)(?:\.(\d{1,6}))?)?(Z|([+-])(\d\d):?(\d\d))$/;
+  function instant(value) {
+    const m = iso.exec(value);
+    if (!m) return null;
+    const [, y, month, d, h, min, s = 0, fraction = "", , sign, hh = 0, mm = 0] = m;
+    const offset = Number(hh) * 60 + Number(mm);
+    if (offset > 840 || mm > 59 || (sign === "-" && !offset)) return null;
+    const date = Date.UTC(+y, month - 1, +d, +h, +min, +s);
+    const check = new Date(date);
+    if (check.getUTCMonth() !== month - 1 || check.getUTCDate() !== +d) return null;
+    return date * 1000 + Number(fraction.padEnd(6, "0")) - (sign === "-" ? -offset : offset) * minute;
+  }
+
+  function pad(n) { return String(n).padStart(2, "0"); }
+  function offsetText(offset) {
+    const n = Math.abs(offset);
+    return (offset < 0 ? "-" : "+") + pad(Math.floor(n / 60)) + ":" + pad(n % 60);
+  }
+  function clock(at) {
+    const base = new Date(Math.floor(at / 1000)).toISOString().slice(0, 19);
+    const fraction = String(at % second).padStart(6, "0").replace(/0+$/, "");
+    return base + (fraction ? "." + fraction : "");
+  }
+
+  function zone(name) {
+    let format;
+    try {
+      format = new Intl.DateTimeFormat("en-US", { timeZone: name, timeZoneName: "longOffset" });
+    } catch {
+      fail("PULSE_ZONE");
+    }
+    function offsetAt(at) {
+      if (name === "UTC") return 0;
+      const end = format.format(Math.floor(at / 1000)).split(" ").at(-1);
+      if (end === "GMT") return 0;
+      const match = /^GMT([+-])(\d\d):(\d\d)$/.exec(end);
+      if (!match) fail("PULSE_ZONE");
+      return (match[1] === "+" ? 1 : -1) * (60 * +match[2] + +match[3]);
+    }
+    function local(at) {
+      const offset = offsetAt(at);
+      return { time: clock(at + offset * minute), offset: offsetText(offset) };
+    }
+    // Try the offsets on both sides of a possible clock change. Round-trip
+    // each candidate so a skipped minute is never normalized to a different one.
+    function possibilities(wall) {
+      const offsets = new Set([offsetAt(wall - day), offsetAt(wall), offsetAt(wall + day)]);
+      return [...offsets].map(offset => ({ at: wall - offset * minute, offset }))
+        .filter(c => offsetAt(c.at) === c.offset)
+        .sort((a, b) => a.at - b.at)
+        .map(c => ({ at: c.at, label: "UTC" + offsetText(c.offset) }));
+    }
+    function edge(date, time, end) {
+      const wall = instant(date + "T" + (time || "00:00") + "Z");
+      if (wall === null || (time && !/^\d\d:\d\d$/.test(time))) fail("PULSE_DATE");
+      if (time) {
+        // A chosen last minute includes samples up to its very last microsecond.
+        return possibilities(wall).map(c => ({ ...c, at: c.at + (end ? minute : 0) }));
+      }
+      // A whole day can have 23 or 25 hours. In a zone that skipped midnight
+      // (or even a whole date), use the first real minute at or after midnight.
+      const midnight = wall + (end ? day : 0);
+      for (let i = 0; i <= 1440; i++) {
+        const choices = possibilities(midnight + i * minute);
+        if (choices.length) return [choices[0]];
+      }
+      fail("PULSE_DATE");
+    }
+    return { name, local, edge };
+  }
+
+  return { instant, zone, clock };
+})();
+{
+  const el = id => document.getElementById(id);
+  const t = (en, fr) => document.documentElement.lang === "fr" ? fr : en;
+  const stamp = el("stamp"), zone = el("zone");
+  const current = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  for (const name of new Set([current, "UTC", ...(Intl.supportedValuesOf?.("timeZone") ?? [])])) {
+    zone.add(new Option(name.replaceAll("_", " "), name));
+  }
+  function update() {
+    const value = stamp.value.trim();
+    const at = PulseTime.instant(value);
+    el("times").hidden = true;
+    for (const id of ["local", "difference", "utc", "problem"]) el(id).textContent = "";
+    stamp.setAttribute("aria-invalid", "false");
+    if (!value) return;
+    if (at === null) {
+      stamp.setAttribute("aria-invalid", "true");
+      el("problem").textContent = t(
+        "Enter one date and time ending in Z or an offset such as -05:00. Leave out the rest of the row.",
+        "Entrez une date et une heure terminées par Z ou un décalage comme -05:00. Retirez le reste de la ligne.",
+      );
+      return;
+    }
+    try {
+      const { time, offset } = PulseTime.zone(zone.value).local(at);
+      el("local").textContent = time.replace("T", " ");
+      el("difference").textContent = zone.value.replaceAll("_", " ") + " · UTC" + offset;
+      el("utc").textContent = PulseTime.clock(at).replace("T", " ") + " UTC";
+      el("times").hidden = false;
+    } catch {
+      el("problem").textContent = t("Choose another time zone or UTC.", "Choisissez un autre fuseau ou UTC.");
+    }
+  }
+
+  function clear() {
+    stamp.value = "";
+    zone.value = current;
+    update();
+  }
+
+  stamp.oninput = zone.onchange = update;
+  stamp.onkeydown = event => {
+    if (event.key === "Enter" && !event.isComposing && !el("times").hidden) el("times").focus();
+  };
+  el("clear").onclick = () => { clear(); stamp.focus(); };
+  window.addEventListener("pagehide", clear);
+  window.addEventListener("pageshow", clear);
+  el("check").hidden = false;
+}
+
+// Both the viewer and the guides supply a public destination. Never use the
+// current location: even a fragment or a local file name can contain private data.
+const publicLinks = ({ copy, share, status, address, copied, fallback, unavailable }) => {
+  let sequence = 0;
+  const refresh = () => {
+    sequence++;
+    status.textContent = "";
+    copy.hidden = false;
+    if (!share) return;
+    share.hidden = true;
+    if (window.isSecureContext && typeof navigator.share === "function") {
+      try {
+        share.hidden = !!navigator.canShare && !navigator.canShare({ url: address() });
+      } catch {
+        // Copying and manually selecting the address remain available.
+      }
+    }
+  };
+
+  copy.onclick = async () => {
+    const id = ++sequence;
+    const url = address();
+    try {
+      await navigator.clipboard.writeText(url);
+      if (id === sequence) status.textContent = copied();
+    } catch {
+      if (id === sequence) status.textContent = fallback(url);
+    }
+  };
+  if (share) share.onclick = async () => {
+    if (share.hidden || share.disabled) return;
+    const id = ++sequence;
+    const url = address();
+    status.textContent = "";
+    share.disabled = true;
+    try {
+      // The OS may resolve the promise when the menu opens. No delivery claim.
+      await navigator.share({ url });
+    } catch (error) {
+      if (id === sequence && error?.name !== "AbortError") status.textContent = unavailable(url);
+    } finally {
+      share.disabled = false;
+    }
+  };
+  window.addEventListener("pageshow", refresh);
+  refresh();
+  return refresh;
+};
+
+{
+  // A local archive has no server to resolve directory links.
+  if (location.protocol === "file:") {
+    for (const a of document.querySelectorAll(".related a")) a.href += "index.html";
+  }
+  const fr = document.documentElement.lang === "fr";
+  const link = document.querySelector('link[rel="canonical"]').href;
+  publicLinks({
+    copy: document.getElementById("copy-guide"),
+    share: document.getElementById("share-guide"),
+    status: document.getElementById("guide-status"),
+    address: () => link,
+    copied: () => fr ? "Lien copié sans vos saisies." : "Link copied without your entries.",
+    fallback: (url) => url,
+    unavailable: (url) => (fr ? "Partage indisponible. Copiez ce lien" : "Sharing unavailable. Copy this link") + " · " + url,
+  });
+}
+</script>
+</body>
+</html>

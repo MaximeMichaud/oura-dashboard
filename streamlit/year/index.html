@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rST7hx4AksCovxaIa7AuYRf44ZpPO/sjdEz178MHs8Y='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3xFmdQPUfHoJcwoFhQ1IFxUyEhnR0nbM7F3zgeyJvQw='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -5091,6 +5091,7 @@ SOFTWARE.
     <p data-fr="Choisissez les dates et les mesures à garder. Le journal tient sur une page et peut couvrir jusqu’à 31 jours.">Choose the dates and readings to keep. Print up to 31 days on one page or work with dates and durations in a spreadsheet.</p>
     <a class="learn" id="spreadsheet-start" href="#spreadsheet"><span data-fr="Convertir mon export en Excel ou CSV">Convert my export to Excel or CSV</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="pulse-start-link" href="#heart-rate-csv"><span data-fr="Exporter mes relevés de fréquence cardiaque">Export heart rate readings by time</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" data-guide="stamp" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-heart-rate-csv/"><span data-fr="Lire un horodatage Oura à l’heure locale">Read one Oura timestamp in local time</span><svg aria-hidden="true"><use href="#external"/></svg></a>
     <a class="learn" id="steps-start-link" href="#step-totals"><span data-fr="Additionner mes pas par mois et par an">Count my steps by month and year</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="days-start-link" href="#daily-csv"><span data-fr="Scores et pas par jour (bêta)">Daily scores and steps (beta)</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="print-start" href="#sleep-log"><span data-fr="Imprimer mon journal ou créer un PDF">Print a sleep log or save a PDF</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
@@ -5582,6 +5583,7 @@ SOFTWARE.
       <option value="trends" data-fr="Tendances">Trends over time</option>
       <option value="measures" data-fr="Deux mesures">Compare measures</option>
       <option value="watch" data-fr="Oura et Apple Watch">Oura vs. Apple Watch</option>
+      <option value="stamp" data-fr="Convertir une heure du CSV Oura">Convert an Oura timestamp</option>
       <option value="goal" data-fr="Comparer ma nuit à mon objectif">One-night sleep goal calculator</option>
       <option value="healthguide" data-fr="Additionner les phases dans Santé">Add up Apple Health stages</option>
       <option value="garmin" data-fr="Oura et Garmin">Oura vs. Garmin</option>
@@ -6136,6 +6138,7 @@ SOFTWARE.
   <input type="file" accept=".zip,.csv" id="pulse-picker" hidden>
   <button class="primary" id="pulse-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir un ZIP Oura ou heartrate.csv">Open an Oura ZIP or heartrate.csv</span></button>
   <p class="hint" data-fr="Seul heartrate.csv ou ses parties numérotées sont lus dans le ZIP. Votre fichier reste sur cet appareil.">Only heartrate.csv or its numbered parts are read in the ZIP. Your file stays on this device.</p>
+  <a class="learn" data-guide="stamp" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-heart-rate-csv/"><span data-fr="Convertir un seul horodatage">Convert one timestamp</span><svg aria-hidden="true"><use href="#external"/></svg></a>
   <details id="pulse-help">
    <summary data-fr="Où trouver ce fichier ?">Where do I get this file?</summary>
    <p><a href="https://membership.ouraring.com/" rel="noreferrer" target="_blank">Oura Membership Hub <svg aria-hidden="true"><use href="#external"/></svg></a><span data-fr=" → Exporter des données → Demander vos données. Le délai peut aller jusqu’à dix jours. Ouvrez le ZIP ici ou cherchez heartrate.csv dans App Data."> → Export data → Request your data. Allow up to ten days. Open the ZIP here or look for heartrate.csv in App Data.</span></p>
@@ -6694,8 +6697,10 @@ const OuraArchive = (() => {
     if (zip) {
       const files = new Map();
       let folder;
+      let hasAndroidBackup = false;
       for await (const entry of listEntries(file)) {
         const name = entry.path.at(-1);
+        if (name === ANDROID_BACKUP) hasAndroidBackup = true;
         if (!/^heartrate(?:[ _(-].*)?\.csv$/.test(name)) continue;
         const match = /^heartrate(?:_(0|[1-9]\d{0,2}))?\.csv$/.exec(name);
         if (!match) throw fileError("PULSE_PARTS", "Unexpected name for a heart rate CSV.");
@@ -6705,6 +6710,7 @@ const OuraArchive = (() => {
         if (folder !== location || files.has(index)) throw fileError("PULSE_COPIES", "Choose one original export.");
         files.set(index, entry);
       }
+      if (!files.size && hasAndroidBackup) throw androidBackup();
       if (!files.size) throw fileError("PULSE_MISSING", "This ZIP has no heartrate.csv.");
       numbered = !files.has(-1);
       if (!numbered && files.size > 1) throw fileError("PULSE_COPIES", "Choose one original export.");
@@ -9320,12 +9326,9 @@ const stepPicker = ({ el, node, t, download, format, address }) => {
   };
 };
 
-// Timestamped samples in Oura's heartrate CSV. Do not infer a cadence, remove
-// sleep, or treat any source label as evidence of what the wearer was doing.
-const OuraPulse = (() => {
-  const sources = ["awake", "workout", "rest", "sleep", "live", "session"];
+// Shared by the heart rate viewer and the one-timestamp converter.
+const PulseTime = (() => {
   const second = 1000000, minute = 60 * second, day = 1440 * minute;
-  const blockSize = 16384;
 
   function fail(code) {
     throw Object.assign(new Error(code), { code });
@@ -9344,6 +9347,77 @@ const OuraPulse = (() => {
     const check = new Date(date);
     if (check.getUTCMonth() !== month - 1 || check.getUTCDate() !== +d) return null;
     return date * 1000 + Number(fraction.padEnd(6, "0")) - (sign === "-" ? -offset : offset) * minute;
+  }
+
+  function pad(n) { return String(n).padStart(2, "0"); }
+  function offsetText(offset) {
+    const n = Math.abs(offset);
+    return (offset < 0 ? "-" : "+") + pad(Math.floor(n / 60)) + ":" + pad(n % 60);
+  }
+  function clock(at) {
+    const base = new Date(Math.floor(at / 1000)).toISOString().slice(0, 19);
+    const fraction = String(at % second).padStart(6, "0").replace(/0+$/, "");
+    return base + (fraction ? "." + fraction : "");
+  }
+
+  function zone(name) {
+    let format;
+    try {
+      format = new Intl.DateTimeFormat("en-US", { timeZone: name, timeZoneName: "longOffset" });
+    } catch {
+      fail("PULSE_ZONE");
+    }
+    function offsetAt(at) {
+      if (name === "UTC") return 0;
+      const end = format.format(Math.floor(at / 1000)).split(" ").at(-1);
+      if (end === "GMT") return 0;
+      const match = /^GMT([+-])(\d\d):(\d\d)$/.exec(end);
+      if (!match) fail("PULSE_ZONE");
+      return (match[1] === "+" ? 1 : -1) * (60 * +match[2] + +match[3]);
+    }
+    function local(at) {
+      const offset = offsetAt(at);
+      return { time: clock(at + offset * minute), offset: offsetText(offset) };
+    }
+    // Try the offsets on both sides of a possible clock change. Round-trip
+    // each candidate so a skipped minute is never normalized to a different one.
+    function possibilities(wall) {
+      const offsets = new Set([offsetAt(wall - day), offsetAt(wall), offsetAt(wall + day)]);
+      return [...offsets].map(offset => ({ at: wall - offset * minute, offset }))
+        .filter(c => offsetAt(c.at) === c.offset)
+        .sort((a, b) => a.at - b.at)
+        .map(c => ({ at: c.at, label: "UTC" + offsetText(c.offset) }));
+    }
+    function edge(date, time, end) {
+      const wall = instant(date + "T" + (time || "00:00") + "Z");
+      if (wall === null || (time && !/^\d\d:\d\d$/.test(time))) fail("PULSE_DATE");
+      if (time) {
+        // A chosen last minute includes samples up to its very last microsecond.
+        return possibilities(wall).map(c => ({ ...c, at: c.at + (end ? minute : 0) }));
+      }
+      // A whole day can have 23 or 25 hours. In a zone that skipped midnight
+      // (or even a whole date), use the first real minute at or after midnight.
+      const midnight = wall + (end ? day : 0);
+      for (let i = 0; i <= 1440; i++) {
+        const choices = possibilities(midnight + i * minute);
+        if (choices.length) return [choices[0]];
+      }
+      fail("PULSE_DATE");
+    }
+    return { name, local, edge };
+  }
+
+  return { instant, zone, clock };
+})();
+
+// Timestamped samples in Oura's heartrate CSV. Do not infer a cadence, remove
+// sleep, or treat any source label as evidence of what the wearer was doing.
+const makePulseReader = ({ instant, zone, clock }) => {
+  const sources = ["awake", "workout", "rest", "sleep", "live", "session"];
+  const blockSize = 16384;
+
+  function fail(code) {
+    throw Object.assign(new Error(code), { code });
   }
 
   function headings(line, csvRows) {
@@ -9449,64 +9523,6 @@ const OuraPulse = (() => {
     return { stats, first, last, blocks };
   }
 
-  function pad(n) { return String(n).padStart(2, "0"); }
-  function offsetText(offset) {
-    const n = Math.abs(offset);
-    return (offset < 0 ? "-" : "+") + pad(Math.floor(n / 60)) + ":" + pad(n % 60);
-  }
-  function clock(at) {
-    const base = new Date(Math.floor(at / 1000)).toISOString().slice(0, 19);
-    const fraction = String(at % second).padStart(6, "0").replace(/0+$/, "");
-    return base + (fraction ? "." + fraction : "");
-  }
-
-  function zone(name) {
-    let format;
-    try {
-      format = new Intl.DateTimeFormat("en-US", { timeZone: name, timeZoneName: "longOffset" });
-    } catch {
-      fail("PULSE_ZONE");
-    }
-    function offsetAt(at) {
-      if (name === "UTC") return 0;
-      const end = format.format(Math.floor(at / 1000)).split(" ").at(-1);
-      if (end === "GMT") return 0;
-      const match = /^GMT([+-])(\d\d):(\d\d)$/.exec(end);
-      if (!match) fail("PULSE_ZONE");
-      return (match[1] === "+" ? 1 : -1) * (60 * +match[2] + +match[3]);
-    }
-    function local(at) {
-      const offset = offsetAt(at);
-      return { time: clock(at + offset * minute), offset: offsetText(offset) };
-    }
-    // Try the offsets on both sides of a possible clock change. Round-trip
-    // each candidate so a skipped minute is never normalized to a different one.
-    function possibilities(wall) {
-      const offsets = new Set([offsetAt(wall - day), offsetAt(wall), offsetAt(wall + day)]);
-      return [...offsets].map(offset => ({ at: wall - offset * minute, offset }))
-        .filter(c => offsetAt(c.at) === c.offset)
-        .sort((a, b) => a.at - b.at)
-        .map(c => ({ at: c.at, label: "UTC" + offsetText(c.offset) }));
-    }
-    function edge(date, time, end) {
-      const wall = instant(date + "T" + (time || "00:00") + "Z");
-      if (wall === null || (time && !/^\d\d:\d\d$/.test(time))) fail("PULSE_DATE");
-      if (time) {
-        // A chosen last minute includes samples up to its very last microsecond.
-        return possibilities(wall).map(c => ({ ...c, at: c.at + (end ? minute : 0) }));
-      }
-      // A whole day can have 23 or 25 hours. In a zone that skipped midnight
-      // (or even a whole date), use the first real minute at or after midnight.
-      const midnight = wall + (end ? day : 0);
-      for (let i = 0; i <= 1440; i++) {
-        const choices = possibilities(midnight + i * minute);
-        if (choices.length) return [choices[0]];
-      }
-      fail("PULSE_DATE");
-    }
-    return { name, local, edge };
-  }
-
   function select(data, start, end) {
     if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || end <= start) fail("PULSE_RANGE");
     const rows = [];
@@ -9548,10 +9564,11 @@ const OuraPulse = (() => {
     return lines.join("\r\n") + "\r\n";
   }
   return { read, zone, select, csv, clock };
-})();
+};
 
 // A separate tool. Nothing here enters a sleep report or its downloads.
 const pulsePicker = ({ el, node, t, download, address }) => {
+  const OuraPulse = makePulseReader(PulseTime);
   const get = id => el("pulse-" + id);
   const set = (id, text) => { get(id).textContent = text; };
   const canvas = get("dots"), slider = get("position"), zone = get("zone");
@@ -9563,6 +9580,7 @@ const pulsePicker = ({ el, node, t, download, address }) => {
 
   function issue(error) {
     switch (error?.code) {
+      case "HEALTH_CONNECT": return yearFileMessage(error.message, t(false, true));
       case "PULSE_MISSING": return t(
         "No heartrate.csv or numbered parts in this ZIP. Check App Data in your original Oura download.",
         "Ni heartrate.csv ni partie numérotée dans ce ZIP. Vérifiez le dossier App Data de votre export Oura.",
@@ -16630,6 +16648,7 @@ const destinations = new Map([
   ["healthguide", ["apple-health-sleep-csv/", "fr/sommeil-apple-sante-csv/"]],
   ["annual", ["oura-year-in-review/", "fr/bilan-annuel-oura/"]],
   ["timeline", ["oura-sleep-stages/", "fr/phases-sommeil-oura/"]],
+  ["stamp", ["oura-heart-rate-csv/", "fr/frequence-cardiaque-oura-csv/"]],
   ["goal", ["oura-sleep-goal/", "fr/objectif-sommeil-oura/"]],
   ["week", ["oura-steps/", "fr/pas-oura/"]],
   ["desktop", ["oura-on-the-web/", "fr/oura-sur-ordinateur/"]],
@@ -16673,6 +16692,8 @@ const publicCodes = new Map([
   ["https://maximemichaud.github.io/oura-dashboard/fr/bilan-annuel-oura/","fxV7xT+IiioIduXpD90uRbun28UcRHSDDu6u4F9VVfUHINOCAMVMcpF0Vgm2G1NT0zdKGiVMErHUHJktW6rzszXX6KOKFczgrV1jFKfYWKancFt/oby62ZnHotiQztIZrUw+F/Mg0i36gt3s1a7cYrBy0ABTTjrJHr9K+0LYL84OsdwNFT8BBnMt4l+v41QM4iLJiF3ap/25y680ZXStLKrOIPaAivH3lhENAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/oura-sleep-stages/","f1lM2T/IJ8oKdnn9M92uoM6r21UY6nWDhtmo4F9VVfUH+PdmANHVxOnTUihHMSVRxWkLVRuxDsYkrx/OUfSPPda6a33z2aHOSSxfnRHx1nGLqWeZG6qmHJzunwT3J2IfTm5xa32DX6Mk6lnx+mqu03TEaW5WafPjgBtcpwNMLTNWsqa7E18Bqg8nwl89vVUI0gyt+F03EfC3y4Ld3Xa5OraBINH9pvbXIZfsAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/fr/phases-sommeil-oura/","f+Lg0j+IEw4Ldo2FEN2unCmn23W+K3WDKiW84F9VVfUH2PnpAH0SydYnY5gSUokbvuj4gk5ePjiFrXz2aTH6JVFeJQ3n7tnH587aOxzv9WE9VBC5udBhb0qsMPDptGf8dizDHmWEOuNU95Y08+dPcvWpd6122jaGtBEnZPTUfBwu0BS8+P8BLjo7xh9nVVUP+gSgGF2lfP+1qzUQLHaFQXH4IJySrvgXJnzSAQ=="],
+  ["https://maximemichaud.github.io/oura-dashboard/oura-heart-rate-csv/","f9XvwT+oL8oKdiXEO90uHVWt27WmQHWDVG2F4F9VVfUHUAa5APl1tTV9AQS+o0GbkD7ei3gjIq/FkJktUQuPPRb6457KH+17BPfpdrtaXPTmwtWoc9r629Y34Pdod33QPzrh+VmKm+NxrpQo3gM/TdUnQKCmbNPjTKVkKeBWVujoVx8Wuf8BPrkq2t8y+lQMmvDSCF3DYPmx666UT3ZRb+PUILNvov8XHxENAQ=="],
+  ["https://maximemichaud.github.io/oura-dashboard/fr/frequence-cardiaque-oura-csv/","f0740j+IOA4LdsWgFN2uCimn21WMC3WDRu644F9VVfUH6MbrAH0aysJn1joTVlUf2ah8GpSaejjepXT2Sfr6JdHapBz3nnTk58x4Ew9vlWeeVRLFL9dh71pnsPyJFGj8dnyMHmHEn/Lc/kZMw+dPQ6HMZ23F+xeG5DEAZPRavhQuFNcx8P8A8j47xp/zVFQP+jejGF3vWf+1K5mbLHbVRnX4IFzaqvi3LXTWAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/oura-sleep-goal/","f8500z+IHQ0LdiXhdN2uhC2j23WdCXWDwqq84F9VVfUH2MzoAH2+/MfHcj4AQP0F2K762alSNngnI/z2CbX+JZExvYzvXvj3589vGyl+teCVbhbpR7dhbV5qvDxZJ+r0dijTGmFEMH9V9l7FwuRN3Zz85632cQSSJGVAZvJIqFBulF8z+P8AUn4/xp/yTFUPGjeDGF2BKfu1650qrHWNJ3HQIFtenvh3rHzUAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/fr/objectif-sommeil-oura/","f9qhwj+IEw4JdkWEUN2u+Gmn21WkKXWD5qe44F9VVfUHGPPrAH14yceHF5+6Ug1Bvux+UUce9mhHqXz2Tfz6IRE+LJ32Ls3F58xKNVxvNTc2XBIB/9Ehb1arsPw5t2P8dgK9XmXE/vXE545Z8uVMR8LJd+2V3RaCNC0nYPTaZRwi2N248H8Asno/xh9nTVUPGgWjGF29DP+1KzsQLHadQXH4IJsevvhXpHzWAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/oura-steps/","f3H73D+oE/kKds2iG90uQVGt25WFYnWD9KKN4F9VVfUHcDGqAPn94DbdkKOkoxXh9nreUJvvLq/vHpktE8vLPZadeofKv8xIB/d/U+5d3OVH2NH4rb3824L9bPPYZPDYPxyxvV3KHW7ovtzJ7xA8yPpyQuA3xunnzLEDKeDKiqTgE1SZuf8ABv0q2l+241UMesLRCF3lNfuxKwYOT3V5CeX0IHAjov/3lREPAQ=="],

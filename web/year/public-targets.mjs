@@ -30,6 +30,7 @@ export const destinations = new Map([
   ["healthguide", ["apple-health-sleep-csv/", "fr/sommeil-apple-sante-csv/"]],
   ["annual", ["oura-year-in-review/", "fr/bilan-annuel-oura/"]],
   ["timeline", ["oura-sleep-stages/", "fr/phases-sommeil-oura/"]],
+  ["stamp", ["oura-heart-rate-csv/", "fr/frequence-cardiaque-oura-csv/"]],
   ["goal", ["oura-sleep-goal/", "fr/objectif-sommeil-oura/"]],
   ["week", ["oura-steps/", "fr/pas-oura/"]],
   ["desktop", ["oura-on-the-web/", "fr/oura-sur-ordinateur/"]],

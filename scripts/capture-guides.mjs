@@ -1,6 +1,7 @@
 // Recreate the guide link previews offline. The drawings contain no measurements.
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { pulsePaths } from "../web/year/pulse-guide.mjs";
 import { goalPaths } from "../web/year/goal-guide.mjs";
 import { healthPaths } from "../web/year/health-guide.mjs";
 import { garminPaths } from "../web/year/garmin-guide.mjs";
@@ -169,6 +170,18 @@ const healthSheet = `
  <path d="M79 342H138" stroke="#c5d5de" stroke-width="5" stroke-linecap="round"/>
 </g>`;
 
+const pairedClocks = `
+<g stroke-linecap="round">
+ ${[[138, 147, "#8debd5", -50], [322, 313, "#ffda9a", 61]].map(([x, y, ink, h]) => `
+ <g transform="translate(${x} ${y})">
+  <circle r="120" fill="#0d222c" stroke="#376362" stroke-width="3"/>
+  ${Array.from({ length: 60 }, (_, i) => `<path d="M0 -104V${i % 5 ? -98 : -89}" transform="rotate(${i * 6})" stroke="${i % 5 ? "#476775" : ink}" stroke-width="${i % 5 ? 2 : 4}"/>`).join("")}
+  <path d="M${h} -27L0 0L29 -68" fill="none" stroke="${ink}" stroke-width="8"/>
+  <circle r="8" fill="${ink}"/>
+ </g>`).join("")}
+ <path d="M300 70Q381 74 391 149M69 311Q79 386 160 390" fill="none" stroke="#a8dacf" stroke-width="9" stroke-dasharray="1 20"/>
+</g>`;
+
 const goalDial = `
 <g transform="translate(228 230)">
  <circle r="195" fill="#0a1d29" stroke="#376362" stroke-width="3"/>
@@ -190,6 +203,7 @@ const goalDial = `
 function render(fr, paths) {
   const t = (en, french) => fr ? french : en;
   const [title, detail, illustration] = new Map([
+    [pulsePaths, [t("Oura heart rate", "Votre pouls Oura"), t("in local time.", "à l’heure locale."), pairedClocks]],
     [goalPaths, [t("Your sleep", "Votre sommeil"), t("Your own goal.", "Votre objectif."), goalDial]],
     [healthPaths, [t("Apple Health<br>sleep", "Sommeil<br>Apple Santé"), t("to Excel or CSV.", "vers Excel ou CSV."), healthSheet]],
     [garminPaths, [t("Oura Ring<br>vs Garmin", "Oura Ring<br>et Garmin"), t("Night by night.", "Nuit par nuit."), fieldWatch]],
@@ -227,7 +241,7 @@ footer { bottom: 66px; color: #b7c6cc; font-weight: 520; font-size: 29px; }
 const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage({ offline: true, viewport: { width: 1200, height: 630 } });
-  for (const paths of [guidePaths, watchPaths, desktopPaths, membershipPaths, annualPaths, stagePaths, stepPaths, garminPaths, healthPaths, goalPaths]) {
+  for (const paths of [guidePaths, watchPaths, desktopPaths, membershipPaths, annualPaths, stagePaths, stepPaths, garminPaths, healthPaths, goalPaths, pulsePaths]) {
     for (const [lang, folder] of Object.entries(paths)) {
       await page.setContent(render(lang === "fr", paths));
       const fits = await page.evaluate(() => {

@@ -1,0 +1,95 @@
+export const pulsePaths = { en: "oura-heart-rate-csv/", fr: "fr/frequence-cardiaque-oura-csv/" };
+
+export function pulseGuide({ t, fr, viewer, arrow }) {
+  const title = t("Export Oura heart rate to CSV with local times", "Exporter la fréquence cardiaque Oura en CSV à l’heure locale");
+  const description = t(
+    "Find Oura Ring heart rate readings for a workout, a night or a week. Open your ZIP offline and save the timestamps in UTC and the time zone you choose.",
+    "Retrouvez les relevés de fréquence cardiaque Oura d’une séance, d’une nuit ou d’une semaine. Exportez-les hors ligne en heure locale et en UTC.",
+  );
+  const imageAlt = t(
+    "Two clocks compare an Oura reading in UTC and local time.",
+    "Deux cadrans indiquent un relevé Oura en temps universel et à l’heure locale.",
+  );
+  const help = "https://support.ouraring.com/hc/" + (fr ? "fr" : "en-us") + "/articles/";
+  const main = `<section class="hero">
+ <div>
+  <p class="eyebrow">${t("Oura Ring · CSV export", "Oura Ring · Export CSV")}</p>
+  <h1>${t("Oura heart rate", "Fréquence cardiaque Oura")} <em>${t("in local time", "à l’heure locale")}</em></h1>
+  <p class="lead">${t(
+    "Find a workout in your Oura ZIP. See each reading and save a CSV with both local time and UTC.",
+    "Retrouvez un entraînement dans votre ZIP Oura. Consultez chaque relevé et enregistrez un CSV avec l’heure locale et le temps universel.",
+  )}</p>
+  <a id="convert" href="${viewer}#heart-rate-csv">${t("Open the heart rate tool", "Ouvrir les relevés")} ${arrow}</a>
+  <p class="note">${t("Beta · Your files stay on this device. No API key.", "Bêta · Vos fichiers restent sur cet appareil. Aucune clé API.")}</p>
+ </div>
+ <section class="calculator stamp" aria-labelledby="single">
+  <h2 id="single">${t("What time was one reading?", "À quelle heure était ce relevé ?")}</h2>
+  <p>${t(
+    'Copy just one <code>timestamp</code> from <code>heartrate.csv</code>. A final Z means UTC.',
+    'Copiez une seule valeur de la colonne <code>timestamp</code> de <code>heartrate.csv</code>. Le Z final signifie UTC.',
+  )}</p>
+  <noscript>${t("Turn on JavaScript to convert the time.", "Activez JavaScript pour convertir l’heure.")}</noscript>
+  <div id="check" hidden>
+   <label for="stamp">${t("Date and time with Z or UTC offset", "Date et heure avec Z ou décalage UTC")}</label>
+   <input id="stamp" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" inputmode="text" aria-describedby="problem" enterkeyhint="done">
+   <p id="problem" role="alert"></p>
+   <label for="zone">${t("Time zone for this reading", "Fuseau pour ce relevé")}</label>
+   <select id="zone"></select>
+   <output for="stamp zone" id="times" tabindex="-1" hidden>
+    <span>${t("Local time", "Heure locale")}</span>
+    <strong id="local"></strong>
+    <span id="difference"></span>
+    <span id="utc"></span>
+   </output>
+   <button id="clear">${t("Clear the time", "Effacer l’heure")}</button>
+  </div>
+ </section>
+</section>
+<section class="steps">
+ <h2>${t("From your ring to a spreadsheet", "De la bague au tableur")}</h2>
+ <ol>
+  <li><h3>${t("Get your Oura ZIP", "Obtenir le ZIP Oura")}</h3>
+   <p>${t(
+    'Sign in to <a href="https://membership.ouraring.com/">Membership Hub</a> and select <b>Export data</b>. <a href="' + help + '360025441594">Oura allows up to ten days</a> to prepare your download.',
+    'Dans l’<a href="https://membership.ouraring.com/">Espace abonnement</a>, choisissez <b>Exporter des données</b>. <a href="' + help + '360025441594">Oura prévoit jusqu’à dix jours</a> pour préparer le fichier.',
+   )}</p>
+  </li>
+  <li><h3>${t("Find the time window", "Choisir les heures")}</h3>
+   <p>${t(
+    'Open the ZIP or the <code>heartrate.csv</code> file in App Data. Choose the time zone where you were, then <b>Dates and times</b>. The last minute is included.',
+    'Ouvrez le ZIP ou <code>heartrate.csv</code> dans App Data. Choisissez le fuseau du lieu où vous étiez, puis <b>Dates et heures</b>. La dernière minute est incluse.',
+   )}</p>
+  </li>
+  <li><h3>${t("Save the readings", "Enregistrer les relevés")}</h3>
+   <p>${t(
+    'Select <b>Save CSV</b> for commas or <b>Semicolon CSV</b>. Each row has the instant in UTC, local time, UTC offset, bpm, source and a flag for shared instants. Keep the file private.',
+    'Choisissez <b>Enregistrer le CSV</b> ou <b>CSV avec point-virgule</b>. Chaque ligne donne l’heure UTC, l’heure locale, le décalage, la fréquence, la source et un indicateur de relevés simultanés. Gardez le fichier privé.',
+   )}</p>
+  </li>
+ </ol>
+</section>
+<section class="questions">
+ <h2>${t("Reading the times", "Comprendre les heures")}</h2>
+ <div>
+  <details><summary>${t("Why does a time appear twice?", "Pourquoi une heure apparaît-elle deux fois ?")}</summary>
+   <p>${t(
+    'When clocks go back, the same local minute can refer to two instants. Check <code>utc_offset</code>. If two different readings share the very same instant, the tool marks both in amber and sets <code>same_instant</code> to 1. It keeps only one copy of identical readings.',
+    'Au retour à l’heure d’hiver, la même minute peut désigner deux instants. Comparez les valeurs <code>utc_offset</code>. L’outil indique en ambre les relevés différents d’un même instant et inscrit 1 dans <code>same_instant</code>. Il garde un seul exemplaire des relevés identiques.',
+   )}</p>
+  </details>
+  <details><summary>${t("Why are there gaps?", "Pourquoi des points manquent-ils ?")}</summary>
+   <p>${t(
+    'The tool shows the readings available in your file. Their spacing can vary. <a href="' + help + '4410656562579">Oura explains some common gaps</a>. If your CSV has a number in its name, open the ZIP to check for other parts. The file and its columns can vary by export.',
+    'L’outil montre les relevés du fichier. Leur espacement peut varier. <a href="' + help + '4410656562579">Oura explique certaines interruptions</a>. Si le nom du CSV comporte un numéro, ouvrez le ZIP pour retrouver les autres parties. Les fichiers et les colonnes peuvent varier selon l’export.',
+   )}</p>
+  </details>
+  <details><summary>${t("Can I see HRV and sleep stages?", "Puis-je aussi voir la VFC et les phases du sommeil ?")}</summary>
+   <p>${t(
+    'For heart rate variability or sleep stages, <a href="' + viewer + '#overnight">open one night</a> from your ZIP or <code>sleepmodel.csv</code>. Each series has its own CSV when present.',
+    'Pour la variabilité de la fréquence cardiaque ou les phases du sommeil, <a href="' + viewer + '#overnight">ouvrez une nuit</a> depuis le ZIP ou <code>sleepmodel.csv</code>. Chaque série disponible a son propre CSV.',
+   )}</p>
+  </details>
+ </div>
+</section>`;
+  return { title, description, imageAlt, main };
+}

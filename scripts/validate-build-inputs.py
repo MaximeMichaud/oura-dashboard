@@ -55,6 +55,8 @@ WEB_GUIDES = (
     "year/fr/sommeil-apple-sante-csv/index.html",
     "year/oura-sleep-goal/index.html",
     "year/fr/objectif-sommeil-oura/index.html",
+    "year/oura-heart-rate-csv/index.html",
+    "year/fr/frequence-cardiaque-oura-csv/index.html",
     "year/sitemap.xml",
     "year/oura-export/preview.png",
     "year/fr/export-oura/preview.png",
@@ -76,6 +78,8 @@ WEB_GUIDES = (
     "year/fr/sommeil-apple-sante-csv/preview.png",
     "year/oura-sleep-goal/preview.png",
     "year/fr/objectif-sommeil-oura/preview.png",
+    "year/oura-heart-rate-csv/preview.png",
+    "year/fr/frequence-cardiaque-oura-csv/preview.png",
 )
 APP_FILES = {
     "streamlit": (

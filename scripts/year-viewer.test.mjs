@@ -2060,7 +2060,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
           await tab.waitForSelector("#results");
           assert.equal(await tab.isVisible("#android-help"), false);
           await tab.click("#clear");
-          for (const [hash, id] of [["check-export", "coverage"], ["daily-csv", "days"], ["step-totals", "steps"], ["naps", "naps"]]) {
+          for (const [hash, id] of [["check-export", "coverage"], ["daily-csv", "days"], ["step-totals", "steps"], ["naps", "naps"], ["heart-rate-csv", "pulse"]]) {
             await tab.goto(home + "#" + hash);
             await tab.waitForSelector("#" + id + "-dialog[open]");
             await tab.setInputFiles("#" + id + (id === "coverage" ? "-file" : "-picker"), input);
