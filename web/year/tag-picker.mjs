@@ -69,6 +69,7 @@ export const tagPicker = ({ el, node, put, t, format, address }) => {
     historyFor(null);
     name.replaceChildren();
     filter.value = when.value = input.value = "";
+    get("whole").checked = false;
     set("matches", "");
     get("list").replaceChildren();
     for (const key of ["span", "message", "selected", "count", "page", "apply"]) set(key, "");
@@ -80,6 +81,7 @@ export const tagPicker = ({ el, node, put, t, format, address }) => {
     switch (error.code) {
       case "HEALTH_CONNECT": message = yearFileMessage(error.message, t(false, true)); break;
       case "TAG_MISSING": message = t("No tag.csv or enhancedtag.csv in App Data. Check the original ZIP.", "Ni tag.csv ni enhancedtag.csv dans App Data. Vérifiez le ZIP d’origine."); break;
+      case "TAG_FOLDER": message = t("The nights and tags are in different folders. No tags were read. Choose a single export from the same person.", "Les nuits et les tags se trouvent dans des dossiers différents. Aucun tag n’a été lu. Choisissez un seul export de la même personne."); break;
       case "TAG_COPIES": message = t("Several copies or folders. Choose one set of tag files.", "Plusieurs copies ou dossiers. Choisissez les fichiers de tags d’un seul export."); break;
       case "TAG_HEADER": message = t("Check the original headers. Use day and tags in tag.csv, start_day and tag_type_code in enhancedtag.csv, id and name in customtagtype.csv.", "Vérifiez les colonnes d’origine. Il faut day et tags dans tag.csv, start_day et tag_type_code dans enhancedtag.csv, id et name dans customtagtype.csv."); break;
       case "TAG_SIZE": message = t("This tag file is too large. Use up to 8 MiB per CSV, 40,000 events and 1,000 tags.", "Fichier trop volumineux. Limites de 8 Mio par CSV, 40 000 événements et 1 000 tags."); break;
@@ -118,16 +120,18 @@ export const tagPicker = ({ el, node, put, t, format, address }) => {
     set("count", "");
     preview = null;
     if (!comparison || !tag || !when.value) return;
-    const { nights, prefs } = comparison;
-    preview = reader.preview(tag.dates, Number(when.value), prefs.bounds, nights, prefs.marks);
+    const { nights, prefs, span } = comparison;
+    const bounds = get("whole").checked ? span : prefs.bounds;
+    preview = reader.preview(tag.dates, Number(when.value), bounds, nights, prefs.marks);
     const counts = new Map();
     for (const { state } of preview.rows) counts.set(state, (counts.get(state) || 0) + 1);
     for (const [state, label] of Object.entries(status)) {
       if (counts.has(state)) get("count").append(node("span", label + " · " + counts.get(state)));
     }
-    if (counts.has("outside")) get("count").append(node("p", t(
-      "To include other dates, change the period first.", "Pour inclure d’autres dates, changez d’abord la période.",
-    )));
+    if (counts.has("outside")) get("count").append(node("p",
+      !get("window").hidden && !get("whole").checked
+        ? t("Try your full sleep history to check earlier dates.", "Essayez tout votre historique pour vérifier d’autres dates.")
+        : t("Some dates fall outside the sleep file.", "Certaines dates sont hors du fichier de sommeil.")));
     const n = preview.add.length;
     set("apply", t("Add " + n + (n === 1 ? " mark" : " marks"), "Ajouter " + n + (n === 1 ? " marque" : " marques")));
     get("apply").disabled = !n;
@@ -189,14 +193,14 @@ export const tagPicker = ({ el, node, put, t, format, address }) => {
     return box.open && !get("start").hidden;
   }
 
-  async function load(files) {
+  async function load(files, options) {
     if (!files.length || !accepts()) return;
     const { signal } = cancel;
     get("start").hidden = true;
     get("retry").hidden = false;
     set("message", t("Checking files…", "Vérification des fichiers…"));
     try {
-      const next = await OuraArchive.tagFiles(files, signal);
+      const next = await OuraArchive.tagFiles(files, signal, options);
       if (signal.aborted || !box.open) return;
       sources = next;
       if (!sources.has("tag.csv")) return choose("enhancedtag.csv");
@@ -220,7 +224,12 @@ export const tagPicker = ({ el, node, put, t, format, address }) => {
       ? t("Mark nights by tag", "Marquer des nuits par tag")
       : t("When did I use this Oura tag?", "Quand ai-je utilisé ce tag Oura ?"));
     set("cancel", report ? t("Cancel", "Annuler") : t("Close", "Fermer"));
-    if (report) set("span", t("Nights in this period", "Nuits de la période") + " · " + format().span(...report.prefs.bounds, true));
+    const period = () => {
+      const bounds = get("whole").checked ? report.span : report.prefs.bounds;
+      set("span", t("Nights in this period", "Nuits de la période") + " · " + format().span(...bounds, true));
+    };
+    get("window").hidden = !report || (report.prefs.bounds[0] <= report.span[0] && report.prefs.bounds[1] >= report.span[1]);
+    if (report) period();
     status = {
       add: t("Add", "Ajouter"), marked: t("Already marked", "Déjà marquée"),
       missing: t("No night", "Sans relevé"), outside: t("Out of range", "Hors période"),
@@ -245,14 +254,19 @@ export const tagPicker = ({ el, node, put, t, format, address }) => {
     });
     listen("year", "change", listMonths);
     listen("when", "change", show);
+    listen("whole", "change", () => {
+      period();
+      show();
+    });
     listen("prev", "click", () => { offset -= size; page(); if (!offset) get("next").focus(); });
     listen("next", "click", () => { offset += size; page(); if (get("next").disabled) get("prev").focus(); });
     listen("apply", "click", () => {
       if (!preview?.add.length) return;
       const days = preview.add;
+      const whole = get("whole").checked;
       const { apply } = comparison;
       close();
-      apply(days);
+      apply(days, whole);
     });
     listen("cancel", "click", close);
     listen("retry", "click", () => {

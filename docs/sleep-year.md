@@ -699,17 +699,23 @@ Did you sleep longer after an evening workout? This beta can mark dates for you.
 [Oura dates a tag from the beginning of the event](https://support.ouraring.com/hc/en-us/articles/360038676993-Using-Tags),
 which can be a day earlier than the night in your report.
 
-1. [Open your sleep file](https://maximemichaud.github.io/oura-dashboard/#mark-nights).
-   Set the period. Use **Clear all marks** first if you want to study just this tag.
-2. Choose **Use an Oura tag (beta)**. Select the original ZIP again to read its tags on this device.
-   Check that it belongs to the person in the report. If there are two tag histories, choose one.
+1. Go to [Mark nights](https://maximemichaud.github.io/oura-dashboard/#mark-nights).
+   Check **Show my tags if I open an Oura ZIP (beta)**, then open the ZIP. This reads
+   nights and tags from the same `App Data` folder. Leave it unchecked for sleep alone.
+   If the ZIP contains two tag histories, choose one.
+2. The comparison starts with the last 28 dates in the file or the whole file if shorter.
+   For a custom period or a report that is already open, set the dates first, then choose
+   **Use an Oura tag (beta)** and pick the ZIP of the same person. To study one tag on
+   its own, clear any earlier marks.
 3. Choose a tag. Open **Start dates by month** to see when you used it, year by year,
    even outside the report window. Two workouts on one day count as one day. Only months
    with this tag appear.
 4. For an evening workout on December 31, choose **Next day** to mark January 1.
    For a tag already dated January 1 about that night, choose **Same date**.
-5. Check the dates and choose **Add**. Only recorded nights in the period get new marks.
-   Existing marks stay. Each date counts once. **Undo** removes the whole addition.
+5. If older dates fall outside the period, you can preview the whole sleep history.
+   Check the dates before you choose **Add**. Closing the preview changes nothing.
+   **Add** applies the period and marks only recorded nights. Each date counts once.
+   **Undo** removes the last set of marks and keeps the period.
 
 The viewer uses only the start dates in the file. It never fills in the days between two dates
 or infers repetitions. Check the preview against your app, especially if you work nights.

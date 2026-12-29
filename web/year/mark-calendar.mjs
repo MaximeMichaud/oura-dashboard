@@ -24,14 +24,20 @@ export const markCalendar = ({ el, node, put, tags }, model, fmt, span, prefs, r
     input.min = "2000-01-01";
     input.max = "2100-12-31";
   }
-  bind("tags", "click", () => tags.open({
-    nights: model.days, prefs,
-    apply(days) {
-      cursor = days.at(-1);
-      update(new Set([...prefs.marks, ...days]), false);
-      get("tags").focus();
-    },
-  }));
+  function openTags(zip) {
+    get("tags").focus({ preventScroll: true });
+    tags.open({
+      nights: model.days, prefs, span,
+      apply(days, whole) {
+        if (whole) [from.value, through.value] = span;
+        cursor = days.at(-1);
+        update(new Set([...prefs.marks, ...days]), false);
+        get("tags").focus();
+      },
+    });
+    if (zip) tags.load([zip], { besideSleep: true });
+  }
+  bind("tags", "click", () => openTags());
   const labels = t("Mo Tu We Th Fr Sa Su", "Lu Ma Me Je Ve Sa Di").split(" ");
   get("week").replaceChildren(...labels.map((label) => node("span", label)));
 
@@ -192,5 +198,5 @@ export const markCalendar = ({ el, node, put, tags }, model, fmt, span, prefs, r
     get("panel").hidden = true;
     get("scope").open = false;
   }
-  return { read, close };
+  return { read, close, openTags };
 };

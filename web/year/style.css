@@ -338,6 +338,7 @@ footer svg {
   margin: 0 0 14px;
   overflow-wrap: anywhere;
 }
+.intro .daily-option:not([hidden]) + .daily-option { margin-top: 0; }
 .daily-option:hover {
   color: var(--mint);
 }

@@ -25,6 +25,85 @@ const one = (name, body) => ({ name, mimeType: "text/csv", buffer: Buffer.from(b
 const privateText = /PRIVATE|HIDDEN|tag_generic_(tea|walk)/;
 
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " opens tags only by request, beside the selected sleep CSV, and previews the full history", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 360, height: 650 } });
+    page.setDefaultTimeout(8000);
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    page.on("request", r => { if (!r.url().startsWith("file:")) errors.push(r.url()); });
+    await page.goto(viewer.href);
+    const tag = id => page.locator("#tag-" + id);
+    const opt = page.locator("#include-tags");
+    const picker = page.locator("#picker");
+    const count = () => page.textContent("#mark-picked");
+    const full = Array.from({ length: 50 }, (_, i) => i - 34);
+    const history = ["day,type,total_sleep_duration", ...full.map(i => [day(i), "long_sleep", 25200].join(","))].join("\n");
+    const extra = ["start_day,tag_type_code", ...[-34, -33, -31, -30, -28, 10].map(i => day(i) + ",tag_generic_walk")].join("\n");
+    const data = ouraZip({ "sleepmodel.csv": history, "enhancedtag.csv": extra });
+    assert.equal(await opt.isChecked(), false);
+    await opt.check();
+    await page.goto(viewer.href.split("#")[0] + "#compare-dates");
+    await opt.waitFor({ state: "hidden" });
+    assert.equal(await opt.isChecked(), false);
+    await page.goto(viewer.href);
+    await opt.waitFor();
+    await opt.check();
+    await picker.setInputFiles(data);
+    const openPreview = async () => {
+      await tag("name").waitFor();
+      assert.equal(await tag("name").inputValue(), "");
+      assert.equal(await tag("when").inputValue(), "");
+      assert.equal(await tag("whole").isChecked(), false);
+      await tag("name").selectOption({ index: 1 });
+      await tag("when").selectOption("0");
+      assert.equal(await tag("apply").textContent(), "Add 1 mark");
+      await tag("whole").check();
+      assert.equal(await tag("apply").textContent(), "Add 6 marks");
+      assert.equal(await page.inputValue("#mark-from"), day(-12));
+      assert.equal(await count(), "0 nights in 0 days");
+    };
+    await openPreview();
+    await page.keyboard.press("Escape");
+    await tag("dialog").waitFor({ state: "hidden" });
+    assert.equal(await page.inputValue("#mark-from"), day(-12));
+    assert.equal(await count(), "0 nights in 0 days");
+    await page.locator("#mark-tags").press("Enter");
+    await tag("picker").setInputFiles(data);
+    await openPreview();
+    await tag("whole").uncheck();
+    assert.equal(await tag("apply").textContent(), "Add 1 mark");
+    await tag("whole").check();
+    await tag("apply").press("Enter");
+    assert.equal(await page.inputValue("#mark-from"), day(-34));
+    assert.equal(await count(), "6 nights in 6 days");
+    assert.equal(await page.textContent("#mark-other"), "44 nights in 44 days");
+    await page.locator("#mark-undo").press("Enter");
+    assert.equal(await count(), "0 nights in 0 days");
+    const closeReport = async () => {
+      await page.keyboard.press("Escape");
+      await page.locator("#clear").press("Enter");
+      await opt.waitFor();
+      assert.equal(await opt.isChecked(), false);
+    };
+    await closeReport();
+    await picker.setInputFiles(data);
+    await page.waitForSelector("#mark-panel");
+    assert.ok(await tag("dialog").isHidden());
+    assert.doesNotMatch(await page.content(), privateText);
+    await closeReport();
+    await opt.check();
+    await picker.setInputFiles(ouraZip({ "sleepmodel.csv": history, "B/App Data/enhancedtag.csv": extra }));
+    await page.waitForFunction(() => document.getElementById("tag-message").textContent.includes("different folders"));
+    assert.equal(await tag("name").locator("option").count(), 0);
+    assert.doesNotMatch(await page.content(), privateText);
+    await tag("cancel").press("Enter");
+    assert.equal(await count(), "0 nights in 0 days");
+    await closeReport();
+    assert.deepEqual(errors, []);
+  });
+
   test(engine + " filters a long list by code or name without selecting a result", async t => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());

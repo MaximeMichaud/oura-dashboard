@@ -92,6 +92,21 @@ test("no guesses for conflicts, invalid dates, short rows, unnamed tags or unsup
   assert.equal(res.warnings.unnamed, 1);
 });
 
+test("a combined ZIP requires exactly one matching sleep folder before reading any tag", async () => {
+  const together = (...files) => OuraArchive.tagFiles(files, undefined, { besideSleep: true });
+  for (const sleep of ["sleep.csv", "sleepmodel.csv", "SLEEPMODEL_2025-01-01_2026-12-31.CSV"]) {
+    const same = await together(zip({ [sleep]: "", [current]: enhanced }));
+    assert.deepEqual([...same.keys()], [current]);
+    await assert.rejects(together(zip({ [sleep]: "", ["Other/App Data/" + current]: enhanced })), { code: "TAG_FOLDER" });
+    await assert.rejects(together(zip({ ["Other/App Data/" + sleep]: "", [current]: enhanced })), { code: "TAG_FOLDER" });
+    await assert.rejects(together(zip({ [sleep]: "", ["B/App Data/" + sleep]: "", [current]: enhanced })), { code: "TAG_COPIES" });
+  }
+  await assert.rejects(together(zip({ [current]: enhanced })), { code: "TAG_FOLDER" });
+  await assert.rejects(together(csv(current, enhanced)), { code: "TAG_SELECTION" });
+  await assert.rejects(together(zip({ "sleepmodel.csv": "" })), { code: "TAG_MISSING" });
+  assert.equal((await sources(zip({ [current]: enhanced }))).size, 1);
+});
+
 test("refuse repeated files and columns, other folders, unknown formats, oversized files and cancelled reads", async () => {
   await assert.rejects(sources(csv(legacy, ""), csv("TAG.CSV", "")), { code: "TAG_COPIES" });
   await assert.rejects(sources(zip({ [current]: "", "other/App Data/tag.csv": "" })), { code: "TAG_COPIES" });

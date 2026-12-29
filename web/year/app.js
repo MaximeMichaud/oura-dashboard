@@ -109,6 +109,8 @@ function showStart(mode) {
   // Keep the choice while browsing tools. A tool with a hidden checkbox
   // must never read optional files, even on a return visit.
   el("include-daily").checked = dailyChoice && !sleepOnly && !reopen;
+  el("include-tags").closest("label").hidden = mode !== "marks";
+  if (mode !== "marks") el("include-tags").checked = false;
   updatePicker();
   document.title = {
     report: t("Reopen a sleep report | Oura Dashboard", "Rouvrir un bilan de sommeil | Oura Dashboard"),
@@ -987,7 +989,7 @@ action("quick-goal", () => {
   openPanel("calendar");
 });
 
-function openReport(payload, origin = "import") {
+function openReport(payload, origin = "import", tagZip = null) {
   const saved = origin === "report" || origin === "embedded";
   const next = OuraYear.collection(payload);
   const editing = model?.manual && next.manual;
@@ -1064,7 +1066,11 @@ function openReport(payload, origin = "import") {
   // Wait for Health to attach source B so the file picker can identify the included source.
   if (startTool && startMode === "sheet") queueMicrotask(openWorkbook);
   if (startTool && startMode === "log") queueMicrotask(openSleepLog);
-  if (startTool && ["ranges", "marks"].includes(startMode)) queueMicrotask(openRanges);
+  el("include-tags").checked = false;
+  if (startTool && ["ranges", "marks"].includes(startMode)) queueMicrotask(() => {
+    const calendar = openRanges();
+    if (tagZip) calendar?.openTags(tagZip);
+  });
   if (targetNight) {
     selectDay(data.days.findIndex((d) => d.day === targetNight));
     const opener = el(seekingStages ? "open-map" : "open-trace");
@@ -1279,6 +1285,7 @@ function reportError(code) {
 async function loadFiles(files) {
   if (model || busy || document.querySelector("dialog[open]")) return;
   const daily = el("include-daily").checked;
+  const withTags = startMode === "marks" && el("include-tags").checked;
   let reopen = startMode === "report" || (files.length === 1 && /\.html?$/i.test(files[0].name));
   if (!reopen && startMode === "year" && !daily && files.length === 1 && /^heartrate(?:_\d+)?\.csv$/i.test(files[0].name)) {
     alertUser("");
@@ -1333,7 +1340,7 @@ async function loadFiles(files) {
   el("tools").disabled = true;
   alertUser("");
   el("choose").disabled = true;
-  el("include-daily").disabled = true;
+  el("include-daily").disabled = el("include-tags").disabled = true;
   el("activity").hidden = false;
   put("activity", t("Reading on your device…", "Lecture sur votre appareil…"));
   let isZip = false;
@@ -1355,7 +1362,7 @@ async function loadFiles(files) {
       const open = isZip ? (key) => OuraArchive.readDaily(file, key) : group?.open;
       await DailyReadings.attach(payload, open, OuraRecords);
     }
-    openReport(payload);
+    openReport(payload, "import", withTags && isZip ? file : null);
   } catch (error) {
     if (reopen) return alertUser(reportError(error.code));
     if (error.code === "ASK_HEALTH") return offerHealth(file);
@@ -1365,7 +1372,7 @@ async function loadFiles(files) {
     busy = false;
     el("tools").disabled = false;
     el("choose").disabled = false;
-    el("include-daily").disabled = false;
+    el("include-daily").disabled = el("include-tags").disabled = false;
     el("activity").hidden = true;
     // Disabling the opener during a read can leave keyboard focus on the page.
     if (!el("notice").hidden && document.activeElement === document.body) {
@@ -1478,7 +1485,7 @@ action("quick-verified", () => {
 const tagHistory = tagPicker({ el, node, put, t, format: () => fmt, address: () => addressFor("tags") });
 const ranges = periodPicker({ el, node, put, tags: tagHistory, showPoster });
 function openRanges() {
-  if (model) ranges(model, fmt, !el("source-result").hidden, rangeChoices, startMode === "marks");
+  if (model) return ranges(model, fmt, !el("source-result").hidden, rangeChoices, startMode === "marks");
 }
 action("choose-periods", openRanges);
 const sleepLog = sleepLogPicker({ el, node, put });

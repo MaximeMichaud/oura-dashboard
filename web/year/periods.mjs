@@ -214,5 +214,6 @@ export const periodPicker = ({ el, node, put, tags, showPoster }) => {
     switchView(marking, false);
     box.showModal();
     box.scrollTop = 0;
+    if (marking) return calendar;
   };
 };

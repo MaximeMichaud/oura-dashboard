@@ -750,20 +750,24 @@ Dormez-vous plus longtemps après une séance de sport en soirée ? Cette foncti
 marquer les dates pour vous. [Oura date le tag du début de l’événement](https://support.ouraring.com/hc/fr/articles/360038676993-Utiliser-les-tags).
 La nuit peut donc figurer au lendemain dans le bilan.
 
-1. [Ouvrez votre fichier de sommeil](https://maximemichaud.github.io/oura-dashboard/?lang=fr#mark-nights).
-   Choisissez la période. Pour étudier ce seul tag, commencez par **Tout démarquer**.
-2. Choisissez **Utiliser un tag Oura (bêta)**. Sélectionnez de nouveau le ZIP d’origine pour lire
-   ses tags sur cet appareil. Vérifiez qu’il appartient à la personne du bilan.
-   S’il y a deux historiques de tags, choisissez-en un.
+1. Ouvrez [Marquer des nuits](https://maximemichaud.github.io/oura-dashboard/?lang=fr#mark-nights).
+   Cochez **Afficher mes tags si j’ouvre un ZIP Oura (bêta)**, puis ouvrez le ZIP.
+   Le lecteur prend les nuits et les tags dans le même dossier `App Data`. Laissez la case
+   vide pour lire le sommeil seul. S’il y a deux historiques de tags, choisissez-en un.
+2. La comparaison couvre les 28 derniers jours du fichier ou tout l’historique s’il est plus court.
+   Pour choisir une autre période ou si le bilan est déjà ouvert, réglez les dates, puis
+   choisissez **Utiliser un tag Oura (bêta)** et sélectionnez le ZIP de la même personne.
+   Pour étudier un seul tag, commencez par **Tout démarquer**.
 3. Sélectionnez un tag. **Dates de début par mois** indique les jours où il apparaît, année par
    année, même hors de la période du bilan. Deux séances le même jour comptent pour un seul jour.
    Seuls les mois avec ce tag sont affichés.
 4. Pour une séance le soir du 31 décembre, choisissez **Lendemain** afin
    de marquer le 1er janvier. Si le tag pour cette nuit porte déjà la date du 1er janvier,
    choisissez **Même date**.
-5. Vérifiez les dates et choisissez **Ajouter**. Seules les nuits enregistrées dans la période
-   reçoivent de nouvelles marques. Les marques précédentes restent. Chaque date compte une fois.
-   **Annuler** retire tout le dernier ajout.
+5. Pour inclure des dates plus anciennes, vous pouvez étendre l’aperçu à tout votre historique
+   de sommeil. Vérifiez les dates. Fermer l’aperçu ne change rien. **Ajouter** applique
+   la période et marque les nuits enregistrées. Chaque date compte une fois. **Annuler**
+   retire les dernières marques ajoutées et conserve la période.
 
 Le lecteur utilise les dates de début inscrites dans le fichier. Il ne complète pas les jours
 entre deux dates et ne déduit aucune répétition. Vérifiez l’aperçu dans votre appli, surtout

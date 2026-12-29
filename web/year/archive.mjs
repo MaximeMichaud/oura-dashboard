@@ -347,7 +347,7 @@ export const OuraArchive = (() => {
 
   // Reading the main sleep export never requests these files. Offer each tag
   // history separately, and inflate only the one the reader chooses.
-  async function tagFiles(inputs, signal) {
+  async function tagFiles(inputs, signal, { besideSleep = false } = {}) {
     const sources = new Map();
     const known = ["tag.csv", "enhancedtag.csv", "customtagtype.csv"];
     const add = (name, size, read) => {
@@ -360,8 +360,12 @@ export const OuraArchive = (() => {
     };
     const [first] = inputs;
     if (inputs.length === 1 && first.size >= 2 && (await bytes(first, 0, 2)).getUint16(0) === 0x504b) {
-      let folder;
+      let folder, sleepFolder;
       for await (const entry of listEntries(first)) {
+        if (besideSleep && entryName(entry.path) === TARGET) {
+          if (sleepFolder !== undefined) throw fileError("TAG_COPIES", "Multiple sleep files");
+          sleepFolder = folderOf(entry);
+        }
         const name = entry.path.at(-1);
         if (name === ANDROID_BACKUP) throw androidBackup();
         if (entry.path.at(-2) !== "app data" || !known.includes(name)) continue;
@@ -370,7 +374,12 @@ export const OuraArchive = (() => {
         folder = location;
         add(name, entry.size, () => readCsv(first, entry, signal));
       }
+      // A single ZIP can still hold several people's exports. Check exact paths
+      // before inflating any tag data, even when each CSV appears only once.
+      if (besideSleep && folder !== undefined && folder !== sleepFolder)
+        throw fileError("TAG_FOLDER", "Tags and sleep are in different folders");
     } else {
+      if (besideSleep) throw fileError("TAG_SELECTION", "Expected one sleep ZIP");
       for (const file of inputs) {
         const name = file.name?.toLowerCase();
         if (!known.includes(name)) throw fileError("TAG_SELECTION", "Unexpected file");

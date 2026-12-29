@@ -144,6 +144,7 @@
 #tag-dialog button:not(.close) { min-height: 44px; }
 #tag-dialog p:empty { display: none; }
 #tag-dialog label { display: grid; gap: 6px; font-size: .94rem; margin-top: 14px; }
+#tag-dialog #tag-window { grid-template-columns: auto 1fr; align-items: center; min-height: 44px; }
 #tag-dialog select, #tag-filter {
   min-width: 0;
   max-width: 100%;
