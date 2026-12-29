@@ -36,6 +36,17 @@ const frenchLabels = {
 };
 const lang = new URLSearchParams(location.search).get("lang");
 let fr = lang === "fr" || (lang !== "en" && navigator.language?.toLowerCase().startsWith("fr"));
+const startRoutes = new Map([
+  ["#reopen", "report"],
+  ["#spreadsheet", "sheet"],
+  ["#sleep-log", "log"],
+  ["#overnight", "trace"],
+  ["#sleep-totals", "totals"],
+  ["#sleep-calendar", "calendar"],
+  ["#compare-dates", "ranges"],
+  ["#mark-nights", "marks"],
+  ["#correlations", "correlations"],
+]);
 let startMode = "year";
 let fmt = YearFormat(fr);
 const t = (a, b) => fmt.t(a, b);
@@ -69,12 +80,10 @@ function alertUser(message, checkZip = false) {
 }
 function showStart(mode) {
   startMode = mode;
-  for (const name of ["year", "sheet", "log", "trace", "ranges", "marks", "correlations", "calendar", "totals", "report"]) el("start-" + name).hidden = name !== mode;
-  el("correlation-start").hidden = mode === "correlations";
+  for (const name of ["year", ...startRoutes.values()]) el("start-" + name).hidden = name !== mode;
   el("to-trace").hidden = mode === "trace";
   el("to-sync").hidden = mode !== "year";
-  el("to-sheet").hidden = mode === "sheet";
-  el("to-log").hidden = mode === "log";
+  for (const link of all(".questions a[href^='#']")) link.hidden = startRoutes.get(link.hash) === mode;
   const reopen = mode === "report";
   const sleepOnly = mode === "log" || mode === "trace";
   el("more-sources").hidden = reopen || mode === "trace";
@@ -1413,17 +1422,7 @@ function showGuide() {
   if (model || busy || document.querySelector("dialog[open]")) return;
   if (location.hash === "#daily-csv") return dailySheet.show();
   if (location.hash === "#check-export") return zipCheck.show();
-  const mode = new Map([
-    ["#reopen", "report"],
-    ["#spreadsheet", "sheet"],
-    ["#sleep-log", "log"],
-    ["#overnight", "trace"],
-    ["#sleep-totals", "totals"],
-    ["#sleep-calendar", "calendar"],
-    ["#compare-dates", "ranges"],
-    ["#mark-nights", "marks"],
-    ["#correlations", "correlations"],
-  ]).get(location.hash) ?? "year";
+  const mode = startRoutes.get(location.hash) ?? "year";
   if (startMode !== mode) {
     showStart(mode);
     window.scrollTo(0, 0);
@@ -1453,9 +1452,9 @@ if (embedded !== undefined) {
   showGuide();
 }
 // Following the same link after clearing a saved report won't fire hashchange.
-for (const id of ["spreadsheet-start", "days-start-link", "days-shortcut", "check-start", "totals-start", "print-start", "trace-start", "correlation-start"])
-  action(id, () => {
-    if (location.hash === el(id).hash) showGuide();
+for (const link of all(".questions a[href^='#'], #days-shortcut, #reopen-start"))
+  link.addEventListener("click", () => {
+    if (location.hash === link.hash) showGuide();
   });
 window.addEventListener("hashchange", showGuide);
 YearArt.hero(el("art"));

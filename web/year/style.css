@@ -612,7 +612,7 @@ footer svg {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 12px;
+  gap: 0;
 }
 .questions h2 {
   font-size: clamp(1.2rem, 2vw, 1.45rem);
@@ -621,14 +621,13 @@ footer svg {
 .questions p {
   font-size: 0.98rem;
   max-width: 54ch;
+  margin: 10px 0;
 }
 .questions .learn {
   text-align: left;
   color: var(--mint);
-  margin-top: auto;
   min-height: 44px;
 }
-.questions .learn + .learn { margin-top: 0; }
 .return a {
   display: inline-flex;
   align-items: center;

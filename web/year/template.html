@@ -65,7 +65,7 @@
     <p class="overline feature" data-fr="Pour votre bague Oura">For your Oura Ring</p>
     <div id="start-year">
      <h1><span data-fr="Votre année">Your year</span><br><em data-fr="de sommeil.">in sleep.</em></h1>
-     <p class="lead" data-fr="Visualisez chaque nuit mesurée par votre bague. Comparez sommeil, coucher et VFC aux mêmes dates d’une année à l’autre.">See every night your ring recorded. Compare sleep, bedtime and HRV on the same dates across years.</p>
+     <p class="lead" data-fr="Une première nuit suffit. Retrouvez vos heures de sommeil du mois ou comparez les mêmes dates d’une année à l’autre.">Start with one night. Add up a month of sleep or compare the same dates across two years.</p>
     </div>
     <div id="start-report" hidden>
      <h1><span data-fr="Rouvrir">Reopen</span><br><em data-fr="mon bilan.">my report.</em></h1>
@@ -134,36 +134,39 @@
    <button class="secondary" id="save-tool"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Enregistrer l’outil HTML">Save offline HTML</span></button>
   </div>
   <div class="questions">
-   <section id="to-sheet">
-    <h2 data-fr="Comment ouvrir mon ZIP Oura dans Excel ?">How do I open an Oura ZIP in Excel?</h2>
-    <p data-fr="Choisissez les nuits et les mesures à conserver. Les dates et les durées sont prêtes pour vos calculs dans Excel ou LibreOffice.">Pick the nights and measurements to keep. Dates and durations are ready to use in Excel or LibreOffice.</p>
-    <a class="learn" id="spreadsheet-start" href="#spreadsheet"><span data-fr="Convertir mon export en Excel ou CSV">Convert my export to Excel or CSV</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
-    <a class="learn" id="days-start-link" href="#daily-csv"><span data-fr="Scores et pas par jour (bêta)">Daily scores and steps (beta)</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
-    <a class="learn" id="seconds-guide" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-export/"><span data-fr="Convertir les secondes en heures">Convert seconds to hours</span><svg aria-hidden="true"><use href="#external"/></svg></a>
+   <section>
+    <h2 data-fr="Combien d’heures ai-je dormi cette année ?">How many hours did I sleep this year?</h2>
+    <p data-fr="Retrouvez vos totaux par mois. Fixez une durée et voyez combien de nuits de suite vous l’avez atteinte.">See your monthly totals. Pick a sleep duration and find your longest run of nights that reached it.</p>
+    <a class="learn" id="totals-start" href="#sleep-totals"><span data-fr="Calculer mes heures de sommeil par mois">Add up my sleep by month</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" id="calendar-start" href="#sleep-calendar"><span data-fr="Compter les nuits sur un calendrier">Count nights on a calendar</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" id="annual-guide" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-year-in-review/"><span data-fr="Où est mon bilan annuel Oura ?">Where is my Oura Year in Review?</span><svg aria-hidden="true"><use href="#external"/></svg></a>
    </section>
    <section>
-    <h2 data-fr="Ma montre et ma bague sont-elles d’accord ?">Do my watch and ring agree?</h2>
-    <p data-fr="Comparez votre Apple Watch et votre bague Oura sur les mêmes nuits. Un seul export Santé peut suffire pour comparer le sommeil total, profond ou paradoxal.">Compare your Apple Watch and Oura Ring on the same nights. One Apple Health export can show the differences in total, deep and REM sleep.</p>
-    <button class="learn" id="compare-help"><span data-fr="Où trouver ces nuits">Find these nights in Apple Health</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
-    <a class="learn" id="watch-guide" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-vs-apple-watch/"><span data-fr="Comparer une nuit sans fichier">Compare one night without a file</span><svg aria-hidden="true"><use href="#external"/></svg></a>
+    <h2 data-fr="Est-ce que je dors plus en vacances ?">Do I sleep longer on vacation?</h2>
+    <p data-fr="Comparez deux périodes ou marquez des nuits dispersées. Pour voir si un lever plus tardif va de pair avec une nuit plus longue, comparez les deux mesures.">Compare two stretches of time or mark individual nights away. You can also check whether later wake-ups go with longer sleep.</p>
+    <a class="learn" id="ranges-start" href="#compare-dates"><span data-fr="Comparer deux périodes">Compare two periods</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" id="marks-start" href="#mark-nights"><span data-fr="Marquer des nuits">Mark individual nights</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" id="correlation-start" href="#correlations"><span data-fr="Comparer deux mesures">Compare two measures</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
    </section>
    <section id="to-trace">
     <h2 data-fr="Est-ce que je dormais quand mon pouls était au plus haut ?">Was I asleep when my heart rate peaked?</h2>
     <p data-fr="Ouvrez votre ZIP Oura et touchez Maximum. Si la bague a enregistré les phases de sommeil, vous verrez celle qui correspond à ce relevé.">Open your Oura ZIP and select Highest. If the ring recorded sleep stages, you’ll see the stage at the time of that reading.</p>
     <a class="learn" id="trace-start" href="#overnight"><span data-fr="Explorer une nuit">Explore one night</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
-   </section>
-   <section id="to-log">
-    <h2 data-fr="Comment imprimer un mois de sommeil ?">Can I print a month of sleep?</h2>
-    <p data-fr="Retrouvez chaque nuit sur une page, avec la durée médiane et les dates sans mesure. Choisissez les détails à inclure dans le PDF.">See each night, the median and the missing dates on one page. Choose which details to include in the PDF.</p>
-    <a class="learn" id="totals-start" href="#sleep-totals"><span data-fr="Calculer mes heures de sommeil par mois">Add up my sleep by month</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
-    <a class="learn" id="annual-guide" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-year-in-review/"><span data-fr="Où est mon bilan annuel Oura ?">Where is my Oura Year in Review?</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
-    <a class="learn" id="print-start" href="#sleep-log"><span data-fr="Préparer mon journal de sommeil">Make a sleep log</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <button class="learn" id="export-help"><span data-fr="Comment obtenir un export Oura">How to get an Oura export</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
    </section>
    <section>
-    <h2 data-fr="Est-ce que je dors plus quand je me lève plus tard ?">Do I sleep longer when I wake up later?</h2>
-    <p data-fr="Ouvrez votre fichier et explorez les corrélations entre deux mesures. Chaque point correspond à une nuit. Choisissez un mois et enregistrez les paires en CSV.">Open your file and explore correlations between two measures. Each point represents one night. Pick a month and save the paired readings as CSV.</p>
-    <a class="learn" id="correlation-start" href="#correlations"><span data-fr="Comparer deux mesures">Compare two measures</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
-    <button class="learn" id="export-help"><span data-fr="Comment obtenir un export Oura">How to get an Oura export</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
+    <h2 data-fr="Ma montre et ma bague sont-elles d’accord ?">Do my watch and ring agree?</h2>
+    <p data-fr="Comparez votre Apple Watch et votre bague Oura sur les mêmes nuits. Un seul export Santé peut suffire pour comparer le sommeil total, profond ou paradoxal.">Compare your Apple Watch and Oura Ring on the same nights. One Apple Health export can show the differences in total, deep and REM sleep.</p>
+    <button class="learn" id="compare-help"><span data-fr="Trouver ces nuits dans Apple Santé">Find these nights in Apple Health</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
+    <a class="learn" id="watch-guide" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-vs-apple-watch/"><span data-fr="Comparer une nuit sans fichier">Compare one night without a file</span><svg aria-hidden="true"><use href="#external"/></svg></a>
+   </section>
+   <section id="to-sheet">
+    <h2 data-fr="Comment ouvrir mes nuits dans Excel ou les imprimer ?">Can I open my nights in Excel or print a log?</h2>
+    <p data-fr="Choisissez les dates et les mesures à garder. Le journal tient sur une page et peut couvrir jusqu’à 31 jours.">Choose the dates and readings to keep. Print up to 31 days on one page or work with dates and durations in a spreadsheet.</p>
+    <a class="learn" id="spreadsheet-start" href="#spreadsheet"><span data-fr="Convertir mon export en Excel ou CSV">Convert my export to Excel or CSV</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" id="days-start-link" href="#daily-csv"><span data-fr="Scores et pas par jour (bêta)">Daily scores and steps (beta)</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" id="print-start" href="#sleep-log"><span data-fr="Imprimer mon journal ou créer un PDF">Print a sleep log or save a PDF</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" id="seconds-guide" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-export/"><span data-fr="Convertir les secondes en heures">Convert seconds to hours</span><svg aria-hidden="true"><use href="#external"/></svg></a>
    </section>
    <section id="to-sync">
     <h2 data-fr="Faut-il demander un ZIP à chaque fois ?">Do I need a new ZIP every time?</h2>

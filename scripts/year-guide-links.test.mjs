@@ -51,6 +51,41 @@ function mockShareMenu() {
 }
 
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " opens the chosen calendar or comparison straight from the home page", async (t) => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 640, height: 360 } });
+    page.setDefaultTimeout(8000);
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("request", (r) => { if (!/^(?:data|file|blob):/.test(r.url())) errors.push(r.url()); });
+    const csv = ["day,type,total_sleep_duration",
+      ...Array.from({ length: 14 }, (_, i) => "2026-12-" + (18 + i) + ",long_sleep,25200")].join("\n");
+    for (const [mode, hash, view] of [
+      ["calendar", "#sleep-calendar", "#calendar[open]"],
+      ["marks", "#mark-nights", "#ranges-dialog[open] #mark-panel"],
+      ["ranges", "#compare-dates", "#ranges-dialog[open] #ranges-fields"],
+    ]) {
+      await page.goto(new URL("index.html?lang=fr", dir).href);
+      const link = page.locator("#" + mode + "-start");
+      assert.equal(await link.getAttribute("href"), hash);
+      await link.press("Enter");
+      await page.waitForSelector("#start-" + mode);
+      assert.equal(await link.isVisible(), false);
+      const choose = page.locator("#choose");
+      assert.ok(await choose.evaluate((button) => {
+        const { top, bottom } = button.getBoundingClientRect();
+        return document.activeElement === button && top >= 0 && bottom <= innerHeight + 1;
+      }));
+      const [picker] = await Promise.all([page.waitForEvent("filechooser"), page.keyboard.press("Enter")]);
+      await picker.setFiles({ name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+      await page.waitForSelector(view);
+      if (mode !== "calendar") await page.keyboard.press("Escape");
+      await page.click("#clear");
+    }
+    assert.deepEqual(errors, []);
+  });
+
   test(engine + " shares only a clean public link from a saved guide, including when copying fails", async (t) => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());
