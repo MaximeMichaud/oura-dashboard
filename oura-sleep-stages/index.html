@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uJPgHN0czKf4wlH29ehy9WYXM/aFBvLLNyvuO3R/AoI='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qRAq/eec8e2JK0f+CuL3vkw06dOgTuRq8k7lkEZG+us='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Export Oura sleep stages, heart rate and HRV to CSV | Oura Dashboard</title>
 <meta name="description" content="Find the times your Oura Ring marked you awake. Decode the sleep stage numbers in sleepmodel.csv or save timed readings from your ZIP, all on your device.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/oura-sleep-stages/">
@@ -414,6 +414,7 @@ const publicLinks = ({ copy, share, status, address, copied, fallback, unavailab
     sequence++;
     status.textContent = "";
     copy.hidden = false;
+    if (!share) return;
     share.hidden = true;
     if (window.isSecureContext && typeof navigator.share === "function") {
       try {
@@ -434,7 +435,7 @@ const publicLinks = ({ copy, share, status, address, copied, fallback, unavailab
       if (id === sequence) status.textContent = fallback(url);
     }
   };
-  share.onclick = async () => {
+  if (share) share.onclick = async () => {
     if (share.hidden || share.disabled) return;
     const id = ++sequence;
     const url = address();

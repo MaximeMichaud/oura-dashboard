@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2D1w1WlyBgrV70vYNhjMMo5hLnhOsYc4YgnQlj5FDtc='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mHxogqEuPh7dRbnaRWMkl+Ghf+XwTr0LdWK5EEcPjLk='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Oura Ring vs Garmin sleep comparison by night | Oura Dashboard</title>
 <meta name="description" content="Does your Garmin record more sleep than your Oura Ring? Compare up to seven nights by hand or match your Oura ZIP with Garmin Connect sleep files locally.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/oura-vs-garmin/">
@@ -698,6 +698,7 @@ const publicLinks = ({ copy, share, status, address, copied, fallback, unavailab
     sequence++;
     status.textContent = "";
     copy.hidden = false;
+    if (!share) return;
     share.hidden = true;
     if (window.isSecureContext && typeof navigator.share === "function") {
       try {
@@ -718,7 +719,7 @@ const publicLinks = ({ copy, share, status, address, copied, fallback, unavailab
       if (id === sequence) status.textContent = fallback(url);
     }
   };
-  share.onclick = async () => {
+  if (share) share.onclick = async () => {
     if (share.hidden || share.disabled) return;
     const id = ++sequence;
     const url = address();

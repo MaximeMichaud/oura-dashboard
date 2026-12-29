@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wF9gOWg26wgZ94Uwu17GAPTdcPDHa3UPBQI9xY2xa0g='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-FcQE1bm+0afndppxil9520K1Ra4gQfBSLl6FKWpt6oE='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -1178,6 +1178,15 @@ dialog .secondary {
   flex: 1 0 auto;
   margin-top: 0;
 }
+#poster-copy {
+  margin: 6px auto 0;
+  min-height: 44px;
+  color: var(--mint);
+}
+#poster-link-status {
+  overflow-wrap: anywhere;
+}
+#poster-link-status:empty,
 #poster-status:empty {
   margin: 0;
 }
@@ -6164,6 +6173,8 @@ SOFTWARE.
   <button class="secondary" id="share-poster" hidden><svg aria-hidden="true"><use href="#share"/></svg><span data-fr="Partager le PNG">Share PNG</span></button>
  </div>
  <p role="status" class="hint" id="poster-status"></p>
+ <button id="poster-copy" class="learn" data-fr="Copier le lien de l’outil vide">Copy link to the empty tool</button>
+ <p role="status" class="hint" id="poster-link-status"></p>
 </dialog>
 <!--OURA_YEAR_DATA-->
 <script>
@@ -15722,6 +15733,7 @@ const publicLinks = ({ copy, share, status, address, copied, fallback, unavailab
     sequence++;
     status.textContent = "";
     copy.hidden = false;
+    if (!share) return;
     share.hidden = true;
     if (window.isSecureContext && typeof navigator.share === "function") {
       try {
@@ -15742,7 +15754,7 @@ const publicLinks = ({ copy, share, status, address, copied, fallback, unavailab
       if (id === sequence) status.textContent = fallback(url);
     }
   };
-  share.onclick = async () => {
+  if (share) share.onclick = async () => {
     if (share.hidden || share.disabled) return;
     const id = ++sequence;
     const url = address();
@@ -17462,6 +17474,14 @@ function zoomPoster(zoom) {
 }
 action("zoom-poster", () => zoomPoster(!el("print-frame").classList.contains("zoomed")));
 let posterKind = "art";
+// A private report can open the preview from any starting URL.
+const refreshPosterLink = publicLinks({
+  copy: el("poster-copy"),
+  status: el("poster-link-status"),
+  address: () => addressFor(posterKind === "art" ? "viewer" : posterKind),
+  copied: () => t("Link to the empty tool copied.", "Lien de l’outil vide copié."),
+  fallback: url => t("Copy this address", "Copiez cette adresse") + " · " + url,
+});
 function drawStepCard() {
   const period = el("poster-period").value;
   const item = steps.cards().find(c => c.period === period);
@@ -17479,7 +17499,9 @@ function drawStepCard() {
 }
 el("poster-period").oninput = drawStepCard;
 el("poster-dialog").onclose = () => {
-  if (el("poster-dialog").open || !["steps", "naps"].includes(posterKind)) return;
+  if (el("poster-dialog").open) return;
+  refreshPosterLink();
+  if (!["steps", "naps"].includes(posterKind)) return;
   el("poster-period").replaceChildren();
   el("poster-period-row").hidden = true;
   put("poster-warning", "");
@@ -17489,6 +17511,7 @@ el("poster-dialog").onclose = () => {
 };
 function showPoster(kind) {
   posterKind = kind;
+  refreshPosterLink();
   el("detailed").checked = false;
   el("detailed").closest("label").hidden = kind !== "art";
   el("share-poster").hidden = !canSharePoster();

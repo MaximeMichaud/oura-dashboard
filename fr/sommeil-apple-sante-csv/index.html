@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-1ZgH4FH2ViFkbexrJsmauj1QYpIXhR0Jv3Hr6bYFk+k='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fWHmW63pmH7t7Rkir4QE6KILNDcKpcSD2etFMMYnmt8='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Sommeil Apple Santé vers Excel ou CSV | Oura et Apple Watch | Oura Dashboard</title>
 <meta name="description" content="Obtenez une ligne par nuit depuis Santé sur iPhone. Choisissez Oura ou l’Apple Watch, vérifiez les dates et exportez le sommeil et ses phases en Excel ou CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/fr/sommeil-apple-sante-csv/">
@@ -369,6 +369,7 @@ const publicLinks = ({ copy, share, status, address, copied, fallback, unavailab
     sequence++;
     status.textContent = "";
     copy.hidden = false;
+    if (!share) return;
     share.hidden = true;
     if (window.isSecureContext && typeof navigator.share === "function") {
       try {
@@ -389,7 +390,7 @@ const publicLinks = ({ copy, share, status, address, copied, fallback, unavailab
       if (id === sequence) status.textContent = fallback(url);
     }
   };
-  share.onclick = async () => {
+  if (share) share.onclick = async () => {
     if (share.hidden || share.disabled) return;
     const id = ++sequence;
     const url = address();

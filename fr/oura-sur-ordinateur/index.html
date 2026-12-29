@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jgEl+wxurJK4njfA0Wj1GeXw0D2j4lPc3m4l8UnO8vs='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xSblYaGk+gN08AL5TRLkX5QR5o7WU63YDXquojMrL4M='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Après Oura on the Web, comment voir mes nuits sur ordinateur ? | Oura Dashboard</title>
 <meta name="description" content="Ouvrez un ZIP Oura ou un ancien CSV de tendances hors ligne. Comparez sommeil et VFC, puis exportez vers Excel. On peut demander un ZIP sans abonnement actif.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/fr/oura-sur-ordinateur/">
@@ -375,6 +375,7 @@ const publicLinks = ({ copy, share, status, address, copied, fallback, unavailab
     sequence++;
     status.textContent = "";
     copy.hidden = false;
+    if (!share) return;
     share.hidden = true;
     if (window.isSecureContext && typeof navigator.share === "function") {
       try {
@@ -395,7 +396,7 @@ const publicLinks = ({ copy, share, status, address, copied, fallback, unavailab
       if (id === sequence) status.textContent = fallback(url);
     }
   };
-  share.onclick = async () => {
+  if (share) share.onclick = async () => {
     if (share.hidden || share.disabled) return;
     const id = ++sequence;
     const url = address();
