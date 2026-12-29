@@ -33,11 +33,12 @@ Check an old Trends CSV or request a fresh export, even without an active member
 | Compare nights after a late workout | [Mark the wake-up dates](https://maximemichaud.github.io/oura-dashboard/#mark-nights) and compare them with the rest. |
 | Find the highest heart rate of the night | [Open your Oura ZIP](https://maximemichaud.github.io/oura-dashboard/#overnight) and choose **Highest** to [check the sleep stage at that moment](docs/sleep-year.md#follow-heart-rate-and-sleep-stages-through-one-night). |
 | Compare Oura Ring and Apple Watch | [Enter one night or use your Health export](https://maximemichaud.github.io/oura-dashboard/oura-vs-apple-watch/). |
-| Get your data into Excel | [Choose dates and columns for XLSX or CSV](https://maximemichaud.github.io/oura-dashboard/#spreadsheet) or [convert a single duration](https://maximemichaud.github.io/oura-dashboard/oura-export/). |
+| See daily steps and all three scores | [Export one row per Oura day](https://maximemichaud.github.io/oura-dashboard/#daily-csv) to Excel or CSV, even without a night. [Check the supported columns](docs/sleep-year.md#export-daily-scores-and-steps) (beta). |
+| Get your nights into Excel | [Choose dates and columns for XLSX or CSV](https://maximemichaud.github.io/oura-dashboard/#spreadsheet) or [convert a single duration](https://maximemichaud.github.io/oura-dashboard/oura-export/). |
 | Print a sleep log or save a PDF | [Choose up to 31 dates](https://maximemichaud.github.io/oura-dashboard/#sleep-log). [See a two-week log](docs/sleep-year.md#print-a-sleep-log) with gaps left blank. |
 
 [Download the last release, v0.5.0](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.5.0/oura-sleep-viewer.html)
-for a fixed version of the viewer. It predates the sleep calendar, custom periods, marked nights, the overnight chart,
+for a fixed version of the viewer. It predates the daily score export, sleep calendar, custom periods, marked nights, overnight chart,
 PDF logs and sleep stage comparisons between devices.
 
 **Want a self-hosted Oura dashboard?** Use Docker to [open your CSVs or connect for one session](#connect-for-one-session).

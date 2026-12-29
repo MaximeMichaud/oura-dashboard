@@ -508,41 +508,63 @@ export const OuraRecords = (() => {
     ["steps", { day: "day", value: "steps", unworn: "non_wear_time" }],
   ]);
 
-  // One value per night. Both scores already have the date of their night. Steps are those of the day before,
-  // so they move to the next date. "skipped" counts rows, "conflicts" counts nights.
+  // Night comparisons associate the previous day's steps with the following sleep.
+  // A standalone daily table instead preserves the source dates, even without a night.
   async function daily(blob, kind) {
-    const names = DAILY.get(kind);
+    const series = await readDaily(blob, kind, null);
+    return series[kind];
+  }
+
+  async function dayTable(blob, kind) {
+    const days = new Set();
+    const series = await readDaily(blob, kind, days);
+    return { series, days };
+  }
+
+  async function readDaily(blob, kind, days) {
+    let names = DAILY.get(kind);
     if (!names) throw new Error("Choose sleepScore, readiness or steps.");
     if (typeof blob?.arrayBuffer !== "function") throw new Error("Choose a CSV file.");
     if (blob.size > MAX_MIB * 1024 ** 2) throw new Error(`Choose a file of ${MAX_MIB} MiB or less.`);
+    if (days && kind === "steps") names = { ...names, activityScore: "score" };
     const { columns, width, records, delimiter } = openDaily(decode(await bytes(blob)), names);
-
-    const values = new Map();
-    const disputed = new Set();
+    const series = {};
+    const fields = [];
+    for (const [key, index] of [[kind, columns.value], ["activityScore", columns.activityScore]]) {
+      if (index === undefined) continue;
+      const data = { values: new Map(), skipped: 0, conflicts: 0 };
+      series[key] = data;
+      fields.push({ key, positions: { ...columns, value: index }, data, disputed: new Set() });
+    }
     let rows = 0;
-    let skipped = 0;
     for (const cells of records) {
       rows += 1;
       if (rows > MAX_DAILY_ROWS)
         throw new Error("This daily CSV has more than 40,000 rows. Choose the original file.");
-      // Extra trailing separators are common in spreadsheet exports. In a comma-separated file,
-      // a split number such as 12,000 could instead have shifted every field after the reading.
-      if (delimiter !== "," || columns.value === width - 1) trimPadding(cells, width);
-      const value = cells.length === width ? dailyValue(cells, columns, delimiter, kind) : NaN;
-      if (value === null) continue;
+      // A split number like 12,000 in a comma-delimited file could shift the later columns.
+      if (delimiter !== "," || fields.every(({ positions }) => positions.value === width - 1))
+        trimPadding(cells, width);
       const day = isoDay(cells[columns.day]?.trim());
-      const night = day && kind === "steps" ? nextDay(day) : day;
-      if (Number.isNaN(value) || night === null) {
-        skipped += 1;
-      } else if (values.has(night) && values.get(night) !== value) {
-        // Nothing tells which value is right, so a later copy of either one cannot bring the night back.
-        disputed.add(night);
-      } else {
-        values.set(night, value);
+      if (day && cells.length === width) days?.add(day);
+      const date = !days && day && kind === "steps" ? nextDay(day) : day;
+      for (const { key, positions, data, disputed } of fields) {
+        const value = cells.length === width ? dailyValue(cells, positions, delimiter, key) : NaN;
+        if (value === null) continue;
+        if (Number.isNaN(value) || !date) {
+          data.skipped += 1;
+        } else if (data.values.has(date) && data.values.get(date) !== value) {
+          // A third copy cannot resolve a conflict, even if it matches the first.
+          disputed.add(date);
+        } else {
+          data.values.set(date, value);
+        }
       }
     }
-    for (const night of disputed) values.delete(night);
-    return { values, skipped, conflicts: disputed.size };
+    for (const { data, disputed } of fields) {
+      for (const date of disputed) data.values.delete(date);
+      data.conflicts = disputed.size;
+    }
+    return series;
   }
 
   function openDaily(text, names) {
@@ -555,7 +577,7 @@ export const OuraRecords = (() => {
         continue;
       }
       trimPadding(header);
-      if (!header.includes(names.day) || !header.includes(names.value)) continue;
+      if (!header.includes(names.day) || !(header.includes(names.value) || header.includes(names.activityScore))) continue;
       const columns = {};
       for (const [key, name] of Object.entries(names)) {
         const index = header.indexOf(name);
@@ -669,5 +691,5 @@ export const OuraRecords = (() => {
     return nights;
   }
 
-  return { read, csv, selectionCSV, daily, device, deviceTemplate };
+  return { read, csv, selectionCSV, daily, dayTable, device, deviceTemplate };
 })();

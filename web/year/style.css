@@ -889,6 +889,7 @@ dialog .secondary {
 #sheet-dialog #sheet-summary.error {
   color: #ffd390;
 }
+#days-save:disabled,
 #sheet-download:disabled {
   background: var(--line);
   color: var(--sub);
@@ -929,6 +930,7 @@ dialog .secondary {
 #apple-source,
 #apple-second,
 #sheet-format,
+#days-format,
 .relation-inputs select {
   display: block;
   width: 100%;

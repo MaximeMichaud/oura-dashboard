@@ -281,6 +281,26 @@ export const OuraArchive = (() => {
     return readCsv(file, entry).catch(explain);
   }
 
+  // A calendar export has no sleepmodel.csv anchor. Require one unambiguous
+  // folder for the three daily files. Leave every other ZIP member compressed.
+  async function dayFiles(file) {
+    const names = new Set(DAILY.values());
+    const decoder = new TextDecoder("utf-8", { fatal: true });
+    const files = new Map();
+    let folder;
+    for await (const entry of listEntries(file)) {
+      const name = entry.path.at(-1);
+      if (!names.has(name)) continue;
+      const full = decoder.decode(entry.name).replaceAll("\\", "/");
+      const path = full.slice(0, full.lastIndexOf("/") + 1);
+      folder ??= path;
+      if (folder !== path || files.has(name))
+        throw fileError("AMBIGUOUS", "Choose the original daily CSVs from just one export.");
+      files.set(name, () => readCsv(file, entry));
+    }
+    return files;
+  }
+
   async function readHealth(file, push, signal) {
     signal?.throwIfAborted();
     const zip = file.size >= 2 && (await bytes(file, 0, 2)).getUint16(0) === 0x504b;
@@ -297,5 +317,5 @@ export const OuraArchive = (() => {
     await consume(file, entry, push, signal);
   }
 
-  return { read, readDaily, readHealth, crc32 };
+  return { read, readDaily, dayFiles, readHealth, crc32 };
 })();

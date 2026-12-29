@@ -33,6 +33,11 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.goto(url.href);
       assert.equal(await page.locator('input[type="file"]').count(), 0);
       const start = new URL("index.html?lang=" + lang, dir).href;
+      await page.click("#daily-export");
+      await page.waitForSelector("#days-dialog[open]");
+      assert.equal(page.url(), start + "#daily-csv");
+      assert.equal(await page.locator("#days-table time").count(), 0);
+      await page.goto(url.href);
       for (const [source, hash] of [["zip", ""], ["health", "#apple-health"], ["none", "#oura-export"], ["trends", ""]]) {
         await page.check('input[value="' + source + '"]');
         const links = page.locator("#routes .start:visible");

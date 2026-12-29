@@ -541,6 +541,26 @@ const kinds = Object.keys(daily);
 const openDaily = (entries, kind) => OuraArchive.readDaily(new Blob([zip(entries)]), kind);
 const move = (entry, folder) => ({ ...entry, name: entry.name.replace("App Data/", folder) });
 
+test("the daily table opens only daily files and does not require a sleep file", async () => {
+  const entries = [
+    { ...sleep, crc: 1 }, { name: "App Data/profile.csv", data: "private", crc: 1 },
+    { ...daily.readiness, method: 8 }, { ...daily.steps, method: 0 },
+    move(daily.steps, "__MACOSX/"),
+  ];
+  for (const selected of [entries, entries.slice(2)]) {
+    const files = await OuraArchive.dayFiles(new Blob([zip(selected)]));
+    assert.deepEqual([...files.keys()].sort(), ["dailyactivity.csv", "dailyreadiness.csv"]);
+    assert.equal(await (await files.get("dailyactivity.csv")()).text(), daily.steps.data);
+    assert.equal(await (await files.get("dailyreadiness.csv")()).text(), daily.readiness.data);
+  }
+});
+
+test("the daily table never picks between duplicates or combines different ZIP folders", async () => {
+  for (const other of [daily.steps, move(daily.sleepScore, "Other/"), move(daily.sleepScore, "app data/")]) {
+    await assert.rejects(OuraArchive.dayFiles(new Blob([zip([daily.steps, other])])), { code: "AMBIGUOUS" });
+  }
+});
+
 test("opens each daily file beside sleepmodel.csv in the layouts people download or make", async () => {
   const layouts = [
     ["App Data/", "App Data/"],

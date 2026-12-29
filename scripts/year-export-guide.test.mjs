@@ -42,6 +42,10 @@ for (const [lang, folder] of Object.entries(links)) {
         if (!/^(?:data|file|blob):/.test(r.url())) errors.push(r.url());
       });
       await page.goto(guide.href);
+      await page.click("#daily-export");
+      await page.waitForSelector("#days-dialog[open]");
+      assert.equal(page.url(), new URL("index.html?lang=" + lang + "#daily-csv", root).href);
+      await page.goto(guide.href);
       const label = (id) => page.locator("#" + id).innerText();
       const field = page.locator("#seconds");
       const decimal = lang === "fr" ? "," : ".";

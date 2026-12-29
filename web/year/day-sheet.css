@@ -1,0 +1,154 @@
+#days-dialog {
+  width: min(94vw, 710px);
+  max-width: 94vw;
+  container-type: inline-size;
+}
+#days-dialog.dragging {
+  outline: 2px dashed var(--mint);
+  outline-offset: 2px;
+}
+#days-dialog h2 {
+  margin: 10px 0;
+  padding-right: 36px;
+  font-size: 1.77rem;
+}
+#days-dialog .overline {
+  padding-right: 44px;
+  margin: 0;
+  color: var(--mint);
+}
+#days-dialog .hint {
+  font-size: 0.9rem;
+  color: var(--sub);
+}
+#days-start ul {
+  list-style: none;
+  padding: 13px 18px;
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--mint);
+  font-size: 0.93rem;
+}
+#days-start li {
+  margin: 0;
+}
+#days-dialog a {
+  display: block;
+  margin-top: 1rem;
+}
+#days-data {
+  margin-top: 1.25rem;
+}
+.days-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+}
+.days-actions .learn {
+  min-height: 42px;
+}
+.days-actions label {
+  flex: 1 1 12rem;
+  font-size: 0.9rem;
+  min-width: 0;
+}
+#days-format {
+  margin: 4px 0 0;
+  font-size: 1rem;
+}
+#days-count {
+  color: var(--mint);
+  font-weight: 650;
+  margin: 14px 0 8px;
+}
+#days-count.error,
+#days-error {
+  color: #ffd390;
+}
+#days-count:focus,
+#days-error:focus {
+  outline-offset: 4px;
+}
+#days-issues {
+  border-left: 2px solid #edba7e;
+  padding-left: 12px;
+  white-space: pre-line;
+  font-size: 0.9rem;
+}
+#days-totals-title {
+  margin: 16px 0 6px;
+}
+#days-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(7em, 100%), 1fr));
+  gap: 6px;
+  margin-bottom: 13px;
+}
+#days-totals div {
+  padding: 8px 12px;
+  background: var(--bg);
+  border-radius: 10px;
+}
+#days-totals span,
+#days-table small {
+  display: block;
+  color: var(--sub);
+  font-size: 0.84rem;
+}
+#days-totals strong {
+  font-size: 1.32rem;
+}
+#days-save {
+  margin: 1.45rem 0 0;
+}
+#days-sample h3 {
+  margin: 0 auto 0 0;
+  font-size: 1rem;
+}
+#days-sample .simple {
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+}
+#days-sample .simple:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+#days-table {
+  font-variant-numeric: tabular-nums;
+  margin-block: 8px 14px;
+}
+#days-table div {
+  display: grid;
+  grid-template-columns: 7em repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  align-items: end;
+  font-size: 0.93rem;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--line);
+}
+#days-table span {
+  text-align: right;
+}
+#days-table b {
+  font-weight: 550;
+}
+#days-table time {
+  color: var(--mint);
+}
+@container (max-width: 33rem) {
+  #days-save {
+    margin-top: 8px;
+  }
+  #days-table div {
+    grid-template-columns: repeat(auto-fit, minmax(min(6em, 100%), 1fr));
+  }
+  #days-table time {
+    grid-column: 1 / -1;
+  }
+  #days-table span {
+    text-align: left;
+  }
+}

@@ -106,7 +106,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await status.textContent(), "");
     const links = {
       viewer: "", calendar: "#sleep-calendar", dates: "#compare-dates", marks: "#mark-nights", measures: "#correlations",
-      night: "#overnight", sheet: "#spreadsheet", log: "#sleep-log", enter: "#enter-nights",
+      night: "#overnight", sheet: "#spreadsheet", days: "#daily-csv", log: "#sleep-log", enter: "#enter-nights",
       export: "#oura-export", apple: "#apple-health", watch: paths[2], seconds: paths[0], desktop: paths[4],
     };
     const expected = [site];

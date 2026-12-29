@@ -69,6 +69,7 @@
     <div id="start-sheet" hidden>
      <h1><span data-fr="D’Oura à">Oura to</span><br><em data-fr="Excel ou CSV.">Excel or CSV.</em></h1>
      <p class="lead" data-fr="Ouvrez votre ZIP et choisissez les dates et les mesures à conserver. Vous aurez une ligne par nuit.">Open your ZIP and pick the dates and measurements to keep. Get one row per night.</p>
+     <a id="days-shortcut" href="#daily-csv" data-fr="Plutôt les scores et les pas par jour ? (bêta)">Want daily scores and steps instead? (beta)</a><br>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
     <div id="start-trace" hidden>
@@ -125,6 +126,7 @@
     <h2 data-fr="Comment ouvrir mon ZIP Oura dans Excel ?">How do I open an Oura ZIP in Excel?</h2>
     <p data-fr="Choisissez les nuits et les mesures à conserver. Les dates et les durées sont prêtes pour vos calculs dans Excel ou LibreOffice.">Pick the nights and measurements to keep. Dates and durations are ready to use in Excel or LibreOffice.</p>
     <a class="learn" id="spreadsheet-start" href="#spreadsheet"><span data-fr="Convertir mon export en Excel ou CSV">Convert my export to Excel or CSV</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" id="days-start-link" href="#daily-csv"><span data-fr="Scores et pas par jour (bêta)">Daily scores and steps (beta)</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="seconds-guide" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-export/"><span data-fr="Convertir les secondes en heures">Convert seconds to hours</span><svg aria-hidden="true"><use href="#external"/></svg></a>
    </section>
    <section>
@@ -424,7 +426,8 @@
      <option value="marks" data-fr="Nuits à marquer">Mark nights</option>
      <option value="measures" data-fr="Deux mesures">Compare measures</option>
      <option value="night" data-fr="Détail d’une nuit">Inside one night</option>
-     <option value="sheet" data-fr="Excel ou CSV">Excel or CSV</option>
+     <option value="sheet" data-fr="Excel ou CSV par nuit">Excel or CSV by night</option>
+     <option value="days" data-fr="Scores et pas par jour">Daily scores and steps</option>
      <option value="log" data-fr="Journal à imprimer">Print a sleep log</option>
      <option value="enter" data-fr="Saisie des nuits">Enter nights</option>
      <option value="export" data-fr="Obtenir le ZIP Oura">Get an Oura ZIP</option>
@@ -547,7 +550,7 @@
 <dialog id="privacy-dialog" aria-labelledby="privacy-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <h2 id="privacy-title" data-fr="Vos données restent ici">Your data stays here</h2>
- <p data-fr="Par défaut, le navigateur extrait seulement sleepmodel.csv du ZIP Oura. Si vous cochez l’option des scores et des pas, il lit aussi dailysleep.csv, dailyreadiness.csv et dailyactivity.csv dans le même dossier. Pour des CSV décompressés, sélectionnez les fichiers d’un seul export. Le lecteur ne vérifie pas à qui ils appartiennent.">By default your browser extracts only sleepmodel.csv from an Oura ZIP. If you opt into scores and steps, it also reads dailysleep.csv, dailyreadiness.csv and dailyactivity.csv in the same folder. When selecting extracted CSVs, use one export. The viewer cannot verify who they belong to.</p>
+ <p data-fr="Par défaut, le navigateur extrait seulement sleepmodel.csv du ZIP Oura. Si vous cochez l’option des scores et des pas, il lit aussi dailysleep.csv, dailyreadiness.csv et dailyactivity.csv dans le même dossier. L’export quotidien lit uniquement ces trois derniers fichiers. Pour des CSV décompressés, sélectionnez les fichiers d’un seul export. Le lecteur ne vérifie pas à qui ils appartiennent.">By default your browser extracts only sleepmodel.csv from an Oura ZIP. If you opt into scores and steps, it also reads dailysleep.csv, dailyreadiness.csv and dailyactivity.csv in the same folder. The daily export reads only those three daily files. When selecting extracted CSVs, use one export. The viewer cannot verify who they belong to.</p>
  <p data-fr="Avec Apple Santé, le navigateur parcourt le XML pour repérer les périodes de sommeil. L’outil traite votre fichier sur votre appareil, sans téléversement ni stockage dans le navigateur.">If you choose Apple Health, your browser scans the XML for sleep periods. The viewer processes your file on your device without uploads or browser storage.</p>
  <p data-fr="Lors du chargement de la page publique, GitHub Pages reçoit votre adresse IP. Pour une utilisation hors ligne, enregistrez l’outil vide et déconnectez-vous avant d’ouvrir votre export.">Opening the public page sends your IP address to GitHub Pages. To work offline, save an empty copy and disconnect before opening your export.</p>
  <p data-fr="Effacez la vue ou fermez l’onglet pour libérer vos données. Vos fichiers et téléchargements restent sur votre appareil. Si vous choisissez de partager une affiche, seule l’image affichée est transmise au menu de partage. Elle peut révéler des habitudes de sommeil.">Clear the view or close this tab to release your readings. Your original files and saved reports stay on your device. If you share a poster, only the image you see goes to the share menu. It can reveal sleep patterns.</p>
@@ -717,6 +720,65 @@
  <div id="log-scroll" role="region" aria-label="Print preview" hidden>
   <article id="log-page"></article>
  </div>
+</dialog>
+<dialog id="days-dialog" aria-labelledby="days-title">
+ <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ <p class="overline" data-fr="Export quotidien · Bêta">Daily export · Beta</p>
+ <h2 id="days-title" tabindex="-1" autofocus data-fr="Scores et pas par jour">Daily scores and steps</h2>
+ <p class="hint" data-fr="Une ligne par date Oura, même sans nuit. Les pas restent au jour de l’activité.">One row per Oura date, even without a night. Steps stay on the day of activity.</p>
+ <div id="days-start">
+  <p data-fr="Ouvrez votre ZIP Oura. Seuls ces trois CSV sont lus sur votre appareil.">Open your Oura ZIP. Only these three CSVs are read on your device.</p>
+  <ul>
+   <li><code>dailysleep.csv</code></li>
+   <li><code>dailyreadiness.csv</code></li>
+   <li><code>dailyactivity.csv</code></li>
+  </ul>
+  <p class="hint" data-fr="Vous avez déjà extrait le ZIP ? Sélectionnez un ou plusieurs de ces fichiers ensemble dans le même dossier App Data.">Already unzipped it? Select one or more of these files together from the same App Data folder.</p>
+  <input type="file" id="days-picker" accept=".zip,.csv" multiple hidden>
+  <button class="primary" id="days-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir le ZIP ou les CSV">Open ZIP or CSVs</span></button>
+  <a href="https://membership.ouraring.com/" rel="noreferrer" target="_blank" data-fr="Demander un export dans Oura Membership Hub">Request an export in Oura Membership Hub</a>
+ </div>
+ <p id="days-error" role="alert" tabindex="-1" hidden></p>
+ <p id="days-progress" role="status" hidden data-fr="Lecture sur votre appareil…">Reading on this device…</p>
+ <div id="days-data" hidden>
+  <div class="sheet-dates">
+   <label><span data-fr="Du">From</span><input type="date" id="days-first" autocomplete="off"></label>
+   <label><span data-fr="Au">Through</span><input type="date" id="days-last" autocomplete="off"></label>
+  </div>
+  <div class="days-actions">
+   <button class="learn" id="days-recent" data-fr="30 derniers jours">Last 30 days</button>
+   <button class="learn" id="days-all" data-fr="Toutes les dates">All dates</button>
+  </div>
+  <p id="days-count" tabindex="-1" role="status"></p>
+  <p id="days-totals-title" class="hint" data-fr="Nombre de jours par mesure">Days recorded for each measure</p>
+  <div id="days-totals"></div>
+  <div class="days-actions">
+   <label><span data-fr="Format du fichier">File format</span>
+    <select id="days-format" autocomplete="off">
+     <option value="xlsx">Excel (XLSX)</option>
+     <option value="csv" data-fr="CSV · virgule">CSV · comma</option>
+     <option value="semicolon" data-fr="CSV · point-virgule">CSV · semicolon</option>
+    </select>
+   </label>
+   <button class="primary" id="days-save"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Télécharger">Download</span></button>
+  </div>
+  <p class="hint" data-fr="Le dernier jour peut être incomplet. Les valeurs absentes, les scores à zéro et les valeurs en conflit restent vides.">The last day may be incomplete. Missing readings, zero scores and conflicting values stay blank.</p>
+  <p id="days-issues" hidden></p>
+  <section id="days-sample" aria-labelledby="days-page">
+   <div class="days-actions">
+    <h3 id="days-page" aria-live="polite"></h3>
+    <button class="simple" id="days-back" aria-label="Previous dates">←</button>
+    <button class="simple" id="days-forward" aria-label="Next dates">→</button>
+   </div>
+   <div id="days-table"></div>
+  </section>
+  <details>
+   <summary data-fr="Comment les pas sont-ils comptés ?">How are steps counted?</summary>
+   <p data-fr="Après 24 h de non-port signalé, les pas restent vides. Zéro pas compte si le fichier indique moins de 24 h sans bague. Sinon, ce zéro est écarté.">Steps stay blank after 24 hours of reported non-wear. Zero steps counts if the file reports under 24 hours without the ring. Otherwise that zero is omitted.</p>
+  </details>
+  <button class="secondary" id="days-clear" data-fr="Effacer et ouvrir un autre export">Clear and open another export</button>
+ </div>
+ <p class="hint" data-fr="Rien n’est envoyé. Fermer efface ces données de la page. Vos téléchargements restent sur votre appareil.">Nothing is uploaded. Closing clears these readings from the page. Your downloads stay on your device.</p>
 </dialog>
 <dialog id="sheet-dialog" aria-labelledby="sheet-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>

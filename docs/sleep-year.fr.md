@@ -58,6 +58,8 @@ inchangé. Le lecteur distingue vos saisies des relevés importés.
 
 ## Ajouter les scores et les pas
 
+Pour conserver la date indiquée par Oura, [exportez un tableau quotidien](#exporter-les-scores-et-les-pas-par-jour).
+
 **Est-ce que je dors plus après avoir beaucoup marché ?** Cochez **Lire aussi les scores et les pas**
 avant de choisir **Ouvrir mon export**. Vous pouvez le faire sur la page d’accueil
 ou dans [Obtenir mon fichier](https://maximemichaud.github.io/oura-dashboard/?lang=fr#oura-export).
@@ -98,6 +100,40 @@ les journées où vous avez marché le plus et le moins.
   du sommeil. Une corrélation peut donc refléter en partie la méthode de calcul du score.
 * **Enregistrer** conserve ces mesures avec les nuits. Le CSV annuel ajoute `sleep_score`,
   `readiness_score` et `previous_day_steps` quand ces mesures existent. Vous pouvez le rouvrir ici.
+
+## Exporter les scores et les pas par jour
+
+**Combien de pas avez-vous faits le 31 décembre, même si la nuit manque ?**
+[Ouvrez l’export quotidien (bêta)](https://maximemichaud.github.io/oura-dashboard/?lang=fr#daily-csv).
+Les pas restent au 31 décembre, comme dans le fichier d’activité d’Oura.
+[L’export par nuit](#ouvrir-les-nuits-dans-un-tableur) les place en regard de la nuit du 1er janvier.
+
+1. Choisissez **Ouvrir le ZIP ou les CSV**. Ouvrez votre [ZIP Oura](#obtenir-le-fichier)
+   ou sélectionnez ensemble un ou plusieurs fichiers d’origine du même dossier
+   `App Data`. Le lecteur lit uniquement les fichiers ci-dessous. Le fichier
+   `sleepmodel.csv` est inutile ici.
+2. Choisissez la période. Au départ, elle couvre tout l’export. **30 derniers jours**
+   se termine à la dernière date des fichiers. Vérifiez le nombre de jours par mesure
+   et l’aperçu. Le dernier jour peut encore être incomplet.
+3. Choisissez **Excel (XLSX)** ou un **CSV** à virgules ou à points-virgules,
+   puis **Télécharger**. Chaque date de la période a sa ligne, même sans mesure.
+
+| Fichier d’origine | Colonnes requises | Colonnes après `day` |
+| --- | --- | --- |
+| `dailysleep.csv` | `day`, `score` | `sleep_score` |
+| `dailyreadiness.csv` | `day`, `score` | `readiness_score` |
+| `dailyactivity.csv` | `day` et au moins une des deux colonnes `score` ou `steps` | `activity_score`, `steps` |
+
+La colonne reste vide si le fichier ou la mesure manque. Le lecteur conserve les
+scores de 1 à 100. Il écarte les pas à partir de 24 h de non-port signalé. Zéro pas
+compte seulement si `non_wear_time` indique moins de 86 400 secondes. Si deux valeurs
+se contredisent, seule la cellule en cause reste vide. Les avertissements couvrent
+tous les fichiers, même si vous réduisez la période.
+
+Cette bêta reconnaît les noms de colonnes ci-dessus. Comparez l’aperçu avec vos
+originaux, surtout si les en-têtes diffèrent. Utilisez un seul export d’une même
+personne. Fermer la fenêtre efface ce tableau du lecteur. Le téléchargement est
+prévu pour un tableur et ne permet pas de rouvrir un bilan de sommeil.
 
 ## Utiliser un export Apple Santé
 

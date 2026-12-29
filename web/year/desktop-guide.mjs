@@ -99,6 +99,13 @@ export function desktopGuide({ t, viewer, arrow }) {
      'Comparez <a href="' + viewer + '#correlations">deux mesures</a> comme le coucher et la durée du sommeil. Chaque point montre les deux valeurs d’une nuit. La corrélation de rang demande au moins 14 paires. Elle ne permet pas d’établir une cause.',
    )}</p>
   </details>
+  <details open>
+   <summary>${t("Can I export all three daily scores?", "Comment exporter les trois scores quotidiens ?")}</summary>
+   <p>${t(
+     'Use <a id="daily-export" href="' + viewer + '#daily-csv">daily scores and steps (beta)</a> with a new Oura ZIP. It combines sleep, readiness, activity and steps by Oura date, even on days without a night. Check the preview before saving as CSV or Excel. Missing values stay blank.',
+     'Ouvrez <a id="daily-export" href="' + viewer + '#daily-csv">les scores et les pas par jour (bêta)</a> avec un nouveau ZIP Oura. Vous retrouverez les scores de sommeil, de préparation et d’activité ainsi que les pas par date Oura, même les jours sans nuit. Vérifiez l’aperçu avant l’export CSV ou Excel. Les mesures absentes restent vides.',
+   )}</p>
+  </details>
   <details>
    <summary>${t("Can I get a smaller CSV or Excel file?", "Comment obtenir un fichier CSV ou Excel plus court ?")}</summary>
    <p>${t('Use <a href="' + viewer + '#spreadsheet">the spreadsheet export</a> to choose your dates and columns. For an overview on one page, <a href="' + viewer + '#sleep-log">print a sleep log</a> for up to 31 days.',

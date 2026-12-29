@@ -61,6 +61,8 @@ unchanged. The viewer keeps manual entries separate from imports.
 
 ## Add scores and steps
 
+For scores and steps on the date Oura recorded them, [export a daily table](#export-daily-scores-and-steps).
+
 **Did you sleep longer on nights after more walking?** Check **Include scores and steps**
 before choosing **Open my export**. You can do this on the start page or in
 [Get my Oura file](https://maximemichaud.github.io/oura-dashboard/#oura-export).
@@ -98,6 +100,38 @@ sleep differed on lower and higher step days.
   already reflects sleep. A correlation can partly reflect how a score is calculated.
 * **Save** keeps these readings with the nights. The annual CSV adds `sleep_score`,
   `readiness_score` and `previous_day_steps` when available. You can reopen it here.
+
+## Export daily scores and steps
+
+**Want the steps you took on December 31, even if there was no sleep record?**
+[Open the daily export (beta)](https://maximemichaud.github.io/oura-dashboard/#daily-csv).
+It keeps the dates in Oura’s daily files. The [nightly export](#save-your-nights-as-a-spreadsheet)
+puts those same steps beside the sleep dated January 1.
+
+1. Choose **Open ZIP or CSVs**. Open your [Oura ZIP](#get-your-own-data), or select
+   one or more original files together from the same `App Data` folder. Only the
+   files below are read. You don’t need `sleepmodel.csv`.
+2. Pick a date range. It starts with the whole export. **Last 30 days** ends at
+   the latest date in the files. Check the number of days with each measurement
+   and the preview before you download. Your last day may still be incomplete.
+3. Choose **Excel (XLSX)** or a comma or semicolon **CSV**, then **Download**.
+   Both include one row for every date in the range, including days with no readings.
+
+| Original file | Required columns | Output after `day` |
+| --- | --- | --- |
+| `dailysleep.csv` | `day`, `score` | `sleep_score` |
+| `dailyreadiness.csv` | `day`, `score` | `readiness_score` |
+| `dailyactivity.csv` | `day` and at least one of `score` or `steps` | `activity_score`, `steps` |
+
+A missing file or measure leaves an empty column. The viewer keeps scores from 1 to
+100. It leaves steps blank for 24 hours or more of reported non-wear. A zero step
+count needs a `non_wear_time` below 86,400 seconds. Conflicting values leave just
+that cell blank. The warnings cover all files, even after you narrow the dates.
+
+The beta recognizes these column names. Check the preview against your originals,
+especially if your export has different headers. Use files from one person and one
+export. Closing the window clears this table from the viewer. The downloaded file
+is for a spreadsheet and cannot reopen a sleep report.
 
 ## Use an Apple Health export
 

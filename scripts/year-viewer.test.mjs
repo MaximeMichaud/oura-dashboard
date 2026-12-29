@@ -301,8 +301,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         assert.equal(await tab.textContent("#sheet-history"), "");
         assert.equal(await tab.textContent("#sheet-alerts"), "");
         assert.ok(await tab.isVisible("#start-sheet"));
-        assert.ok(await tab.isVisible("#start-sheet a"));
-        await tab.click("#start-sheet a");
+        const summaryLink = tab.locator("#start-sheet a[href='#welcome']");
+        assert.ok(await summaryLink.isVisible());
+        await summaryLink.click();
         await tab.waitForSelector("#start-year");
         await tab.locator("#picker").setInputFiles(sleep);
         await tab.waitForSelector("#results");

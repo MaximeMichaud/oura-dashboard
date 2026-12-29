@@ -153,6 +153,7 @@ const destinations = new Map([
   ["measures", "#correlations"],
   ["night", "#overnight"],
   ["sheet", "#spreadsheet"],
+  ["days", "#daily-csv"],
   ["log", "#sleep-log"],
   ["enter", "#enter-nights"],
   ["export", "#oura-export"],
@@ -1061,17 +1062,28 @@ el("picker").onchange = () => {
 window.addEventListener("dragover", (e) => {
   if (!e.dataTransfer.types.includes("Files")) return;
   e.preventDefault();
+  if (el("days-dialog").open) {
+    const ready = dailySheet.accepts();
+    e.dataTransfer.dropEffect = ready ? "copy" : "none";
+    el("days-dialog").classList.toggle("dragging", ready);
+    return;
+  }
   const blocked = !!model || busy || !!document.querySelector("dialog[open]:not(#help-dialog)");
   e.dataTransfer.dropEffect = blocked ? "none" : "copy";
   el("drop").hidden = blocked;
 });
 window.addEventListener("dragleave", (e) => {
-  if (!e.relatedTarget) el("drop").hidden = true;
+  if (!e.relatedTarget) {
+    el("drop").hidden = true;
+    el("days-dialog").classList.remove("dragging");
+  }
 });
 window.addEventListener("drop", (e) => {
   e.preventDefault();
   el("drop").hidden = true;
+  el("days-dialog").classList.remove("dragging");
   if (!e.dataTransfer.files.length) return;
+  if (el("days-dialog").open) return dailySheet.load(Array.from(e.dataTransfer.files));
   el("help-dialog").close();
   loadFiles(Array.from(e.dataTransfer.files));
 });
@@ -1306,8 +1318,10 @@ action("share-poster", async () => {
   }
 });
 
+const dailySheet = daySheetPicker({ el, node, t, download });
 function showGuide() {
   if (model || busy || document.querySelector("dialog[open]")) return;
+  if (location.hash === "#daily-csv") return dailySheet.show();
   const mode = new Map([
     ["#spreadsheet", "sheet"],
     ["#sleep-log", "log"],
@@ -1347,7 +1361,7 @@ if (embedded !== undefined) {
   showGuide();
 }
 // Following the same link after clearing a saved report won't fire hashchange.
-for (const id of ["spreadsheet-start", "print-start", "trace-start", "correlation-start"])
+for (const id of ["spreadsheet-start", "days-start-link", "days-shortcut", "print-start", "trace-start", "correlation-start"])
   action(id, () => {
     if (location.hash === el(id).hash) showGuide();
   });

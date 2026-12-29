@@ -85,6 +85,11 @@ export function exportGuide({ t, viewer, arrow }) {
       "Open the XLSX or import the CSV as UTF-8 text. For <b>420,5 min</b>, separate columns with a semicolon and choose a language that uses a decimal comma, such as French. For <b>420.5 min</b>, choose a comma and English (US). Check that durations are numbers before averaging them.",
       "Ouvrez le fichier XLSX ou importez le CSV en texte UTF-8. Pour <b>420,5 min</b>, choisissez le point-virgule entre les colonnes et le français comme langue d’import. Pour <b>420.5 min</b>, choisissez la virgule et Anglais (États-Unis). Vérifiez que les durées sont des nombres avant de calculer une moyenne.",
     )}</p></details>
+   <details open><summary>${t("How do I keep steps on the day I walked?", "Comment garder les pas au jour de la marche ?")}</summary>
+    <p>${t(
+      'Open <a id="daily-export" href="' + viewer + '#daily-csv">daily scores and steps (beta)</a> with your Oura ZIP. December 31 steps stay on December 31. You get one row per date, even without a recorded night. Choose Excel or CSV after checking the preview.',
+      'Ouvrez <a id="daily-export" href="' + viewer + '#daily-csv">les scores et les pas par jour (bêta)</a> avec votre ZIP Oura. Les pas du 31 décembre restent au 31 décembre. Chaque date a sa ligne, même sans nuit enregistrée. Vérifiez l’aperçu et choisissez Excel ou CSV.',
+    )}</p></details>
    <details><summary>${t("Which night gets which measurements?", "Quelles mesures vont avec quelle nuit ?")}</summary>
     <p>${t(
       "Each Oura date uses the longest main sleep with a valid duration. A nap alone adds no row. Sleep and readiness scores use that date. Steps come from the previous day, so a January 1 row can include December 31 steps. Missing readings stay blank.",
