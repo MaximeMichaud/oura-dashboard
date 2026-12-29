@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LO12643wZP9eiq+cE41stMRD07Brbd8ESjw0n6Zb0/8='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-f8jIqKl7PuQzy+h0TEdG19NKDh3A/KtozR7/TE6enOA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -912,6 +912,7 @@ dialog .secondary {
 #sheet-dialog #sheet-summary.error {
   color: #ffd390;
 }
+#days-save:disabled,
 #sheet-download:disabled {
   background: var(--line);
   color: var(--sub);
@@ -952,6 +953,7 @@ dialog .secondary {
 #apple-source,
 #apple-second,
 #sheet-format,
+#days-format,
 .relation-inputs select {
   display: block;
   width: 100%;
@@ -3241,6 +3243,161 @@ th {
   #calendar .cal-short { background: ButtonText; forced-color-adjust: none; }
   #calendar-grid button[aria-expanded=true] { outline: 1px solid Highlight; }
 }
+
+#days-dialog {
+  width: min(94vw, 710px);
+  max-width: 94vw;
+  container-type: inline-size;
+}
+#days-dialog.dragging {
+  outline: 2px dashed var(--mint);
+  outline-offset: 2px;
+}
+#days-dialog h2 {
+  margin: 10px 0;
+  padding-right: 36px;
+  font-size: 1.77rem;
+}
+#days-dialog .overline {
+  padding-right: 44px;
+  margin: 0;
+  color: var(--mint);
+}
+#days-dialog .hint {
+  font-size: 0.9rem;
+  color: var(--sub);
+}
+#days-start ul {
+  list-style: none;
+  padding: 13px 18px;
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--mint);
+  font-size: 0.93rem;
+}
+#days-start li {
+  margin: 0;
+}
+#days-dialog a {
+  display: block;
+  margin-top: 1rem;
+}
+#days-data {
+  margin-top: 1.25rem;
+}
+.days-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+}
+.days-actions .learn {
+  min-height: 42px;
+}
+.days-actions label {
+  flex: 1 1 12rem;
+  font-size: 0.9rem;
+  min-width: 0;
+}
+#days-format {
+  margin: 4px 0 0;
+  font-size: 1rem;
+}
+#days-count {
+  color: var(--mint);
+  font-weight: 650;
+  margin: 14px 0 8px;
+}
+#days-count.error,
+#days-error {
+  color: #ffd390;
+}
+#days-count:focus,
+#days-error:focus {
+  outline-offset: 4px;
+}
+#days-issues {
+  border-left: 2px solid #edba7e;
+  padding-left: 12px;
+  white-space: pre-line;
+  font-size: 0.9rem;
+}
+#days-totals-title {
+  margin: 16px 0 6px;
+}
+#days-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(7em, 100%), 1fr));
+  gap: 6px;
+  margin-bottom: 13px;
+}
+#days-totals div {
+  padding: 8px 12px;
+  background: var(--bg);
+  border-radius: 10px;
+}
+#days-totals span,
+#days-table small {
+  display: block;
+  color: var(--sub);
+  font-size: 0.84rem;
+}
+#days-totals strong {
+  font-size: 1.32rem;
+}
+#days-save {
+  margin: 1.45rem 0 0;
+}
+#days-sample h3 {
+  margin: 0 auto 0 0;
+  font-size: 1rem;
+}
+#days-sample .simple {
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+}
+#days-sample .simple:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+#days-table {
+  font-variant-numeric: tabular-nums;
+  margin-block: 8px 14px;
+}
+#days-table div {
+  display: grid;
+  grid-template-columns: 7em repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  align-items: end;
+  font-size: 0.93rem;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--line);
+}
+#days-table span {
+  text-align: right;
+}
+#days-table b {
+  font-weight: 550;
+}
+#days-table time {
+  color: var(--mint);
+}
+@container (max-width: 33rem) {
+  #days-save {
+    margin-top: 8px;
+  }
+  #days-table div {
+    grid-template-columns: repeat(auto-fit, minmax(min(6em, 100%), 1fr));
+  }
+  #days-table time {
+    grid-column: 1 / -1;
+  }
+  #days-table span {
+    text-align: left;
+  }
+}
 </style>
 <!--
 MIT License
@@ -3313,6 +3470,7 @@ SOFTWARE.
     <div id="start-sheet" hidden>
      <h1><span data-fr="D’Oura à">Oura to</span><br><em data-fr="Excel ou CSV.">Excel or CSV.</em></h1>
      <p class="lead" data-fr="Ouvrez votre ZIP et choisissez les dates et les mesures à conserver. Vous aurez une ligne par nuit.">Open your ZIP and pick the dates and measurements to keep. Get one row per night.</p>
+     <a id="days-shortcut" href="#daily-csv" data-fr="Plutôt les scores et les pas par jour ? (bêta)">Want daily scores and steps instead? (beta)</a><br>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
     <div id="start-trace" hidden>
@@ -3369,6 +3527,7 @@ SOFTWARE.
     <h2 data-fr="Comment ouvrir mon ZIP Oura dans Excel ?">How do I open an Oura ZIP in Excel?</h2>
     <p data-fr="Choisissez les nuits et les mesures à conserver. Les dates et les durées sont prêtes pour vos calculs dans Excel ou LibreOffice.">Pick the nights and measurements to keep. Dates and durations are ready to use in Excel or LibreOffice.</p>
     <a class="learn" id="spreadsheet-start" href="#spreadsheet"><span data-fr="Convertir mon export en Excel ou CSV">Convert my export to Excel or CSV</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" id="days-start-link" href="#daily-csv"><span data-fr="Scores et pas par jour (bêta)">Daily scores and steps (beta)</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="seconds-guide" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-export/"><span data-fr="Convertir les secondes en heures">Convert seconds to hours</span><svg aria-hidden="true"><use href="#external"/></svg></a>
    </section>
    <section>
@@ -3668,7 +3827,8 @@ SOFTWARE.
      <option value="marks" data-fr="Nuits à marquer">Mark nights</option>
      <option value="measures" data-fr="Deux mesures">Compare measures</option>
      <option value="night" data-fr="Détail d’une nuit">Inside one night</option>
-     <option value="sheet" data-fr="Excel ou CSV">Excel or CSV</option>
+     <option value="sheet" data-fr="Excel ou CSV par nuit">Excel or CSV by night</option>
+     <option value="days" data-fr="Scores et pas par jour">Daily scores and steps</option>
      <option value="log" data-fr="Journal à imprimer">Print a sleep log</option>
      <option value="enter" data-fr="Saisie des nuits">Enter nights</option>
      <option value="export" data-fr="Obtenir le ZIP Oura">Get an Oura ZIP</option>
@@ -3791,7 +3951,7 @@ SOFTWARE.
 <dialog id="privacy-dialog" aria-labelledby="privacy-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <h2 id="privacy-title" data-fr="Vos données restent ici">Your data stays here</h2>
- <p data-fr="Par défaut, le navigateur extrait seulement sleepmodel.csv du ZIP Oura. Si vous cochez l’option des scores et des pas, il lit aussi dailysleep.csv, dailyreadiness.csv et dailyactivity.csv dans le même dossier. Pour des CSV décompressés, sélectionnez les fichiers d’un seul export. Le lecteur ne vérifie pas à qui ils appartiennent.">By default your browser extracts only sleepmodel.csv from an Oura ZIP. If you opt into scores and steps, it also reads dailysleep.csv, dailyreadiness.csv and dailyactivity.csv in the same folder. When selecting extracted CSVs, use one export. The viewer cannot verify who they belong to.</p>
+ <p data-fr="Par défaut, le navigateur extrait seulement sleepmodel.csv du ZIP Oura. Si vous cochez l’option des scores et des pas, il lit aussi dailysleep.csv, dailyreadiness.csv et dailyactivity.csv dans le même dossier. L’export quotidien lit uniquement ces trois derniers fichiers. Pour des CSV décompressés, sélectionnez les fichiers d’un seul export. Le lecteur ne vérifie pas à qui ils appartiennent.">By default your browser extracts only sleepmodel.csv from an Oura ZIP. If you opt into scores and steps, it also reads dailysleep.csv, dailyreadiness.csv and dailyactivity.csv in the same folder. The daily export reads only those three daily files. When selecting extracted CSVs, use one export. The viewer cannot verify who they belong to.</p>
  <p data-fr="Avec Apple Santé, le navigateur parcourt le XML pour repérer les périodes de sommeil. L’outil traite votre fichier sur votre appareil, sans téléversement ni stockage dans le navigateur.">If you choose Apple Health, your browser scans the XML for sleep periods. The viewer processes your file on your device without uploads or browser storage.</p>
  <p data-fr="Lors du chargement de la page publique, GitHub Pages reçoit votre adresse IP. Pour une utilisation hors ligne, enregistrez l’outil vide et déconnectez-vous avant d’ouvrir votre export.">Opening the public page sends your IP address to GitHub Pages. To work offline, save an empty copy and disconnect before opening your export.</p>
  <p data-fr="Effacez la vue ou fermez l’onglet pour libérer vos données. Vos fichiers et téléchargements restent sur votre appareil. Si vous choisissez de partager une affiche, seule l’image affichée est transmise au menu de partage. Elle peut révéler des habitudes de sommeil.">Clear the view or close this tab to release your readings. Your original files and saved reports stay on your device. If you share a poster, only the image you see goes to the share menu. It can reveal sleep patterns.</p>
@@ -3961,6 +4121,65 @@ SOFTWARE.
  <div id="log-scroll" role="region" aria-label="Print preview" hidden>
   <article id="log-page"></article>
  </div>
+</dialog>
+<dialog id="days-dialog" aria-labelledby="days-title">
+ <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ <p class="overline" data-fr="Export quotidien · Bêta">Daily export · Beta</p>
+ <h2 id="days-title" tabindex="-1" autofocus data-fr="Scores et pas par jour">Daily scores and steps</h2>
+ <p class="hint" data-fr="Une ligne par date Oura, même sans nuit. Les pas restent au jour de l’activité.">One row per Oura date, even without a night. Steps stay on the day of activity.</p>
+ <div id="days-start">
+  <p data-fr="Ouvrez votre ZIP Oura. Seuls ces trois CSV sont lus sur votre appareil.">Open your Oura ZIP. Only these three CSVs are read on your device.</p>
+  <ul>
+   <li><code>dailysleep.csv</code></li>
+   <li><code>dailyreadiness.csv</code></li>
+   <li><code>dailyactivity.csv</code></li>
+  </ul>
+  <p class="hint" data-fr="Vous avez déjà extrait le ZIP ? Sélectionnez un ou plusieurs de ces fichiers ensemble dans le même dossier App Data.">Already unzipped it? Select one or more of these files together from the same App Data folder.</p>
+  <input type="file" id="days-picker" accept=".zip,.csv" multiple hidden>
+  <button class="primary" id="days-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir le ZIP ou les CSV">Open ZIP or CSVs</span></button>
+  <a href="https://membership.ouraring.com/" rel="noreferrer" target="_blank" data-fr="Demander un export dans Oura Membership Hub">Request an export in Oura Membership Hub</a>
+ </div>
+ <p id="days-error" role="alert" tabindex="-1" hidden></p>
+ <p id="days-progress" role="status" hidden data-fr="Lecture sur votre appareil…">Reading on this device…</p>
+ <div id="days-data" hidden>
+  <div class="sheet-dates">
+   <label><span data-fr="Du">From</span><input type="date" id="days-first" autocomplete="off"></label>
+   <label><span data-fr="Au">Through</span><input type="date" id="days-last" autocomplete="off"></label>
+  </div>
+  <div class="days-actions">
+   <button class="learn" id="days-recent" data-fr="30 derniers jours">Last 30 days</button>
+   <button class="learn" id="days-all" data-fr="Toutes les dates">All dates</button>
+  </div>
+  <p id="days-count" tabindex="-1" role="status"></p>
+  <p id="days-totals-title" class="hint" data-fr="Nombre de jours par mesure">Days recorded for each measure</p>
+  <div id="days-totals"></div>
+  <div class="days-actions">
+   <label><span data-fr="Format du fichier">File format</span>
+    <select id="days-format" autocomplete="off">
+     <option value="xlsx">Excel (XLSX)</option>
+     <option value="csv" data-fr="CSV · virgule">CSV · comma</option>
+     <option value="semicolon" data-fr="CSV · point-virgule">CSV · semicolon</option>
+    </select>
+   </label>
+   <button class="primary" id="days-save"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Télécharger">Download</span></button>
+  </div>
+  <p class="hint" data-fr="Le dernier jour peut être incomplet. Les valeurs absentes, les scores à zéro et les valeurs en conflit restent vides.">The last day may be incomplete. Missing readings, zero scores and conflicting values stay blank.</p>
+  <p id="days-issues" hidden></p>
+  <section id="days-sample" aria-labelledby="days-page">
+   <div class="days-actions">
+    <h3 id="days-page" aria-live="polite"></h3>
+    <button class="simple" id="days-back" aria-label="Previous dates">←</button>
+    <button class="simple" id="days-forward" aria-label="Next dates">→</button>
+   </div>
+   <div id="days-table"></div>
+  </section>
+  <details>
+   <summary data-fr="Comment les pas sont-ils comptés ?">How are steps counted?</summary>
+   <p data-fr="Après 24 h de non-port signalé, les pas restent vides. Zéro pas compte si le fichier indique moins de 24 h sans bague. Sinon, ce zéro est écarté.">Steps stay blank after 24 hours of reported non-wear. Zero steps counts if the file reports under 24 hours without the ring. Otherwise that zero is omitted.</p>
+  </details>
+  <button class="secondary" id="days-clear" data-fr="Effacer et ouvrir un autre export">Clear and open another export</button>
+ </div>
+ <p class="hint" data-fr="Rien n’est envoyé. Fermer efface ces données de la page. Vos téléchargements restent sur votre appareil.">Nothing is uploaded. Closing clears these readings from the page. Your downloads stay on your device.</p>
 </dialog>
 <dialog id="sheet-dialog" aria-labelledby="sheet-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
@@ -4300,6 +4519,26 @@ const OuraArchive = (() => {
     return readCsv(file, entry).catch(explain);
   }
 
+  // A calendar export has no sleepmodel.csv anchor. Require one unambiguous
+  // folder for the three daily files. Leave every other ZIP member compressed.
+  async function dayFiles(file) {
+    const names = new Set(DAILY.values());
+    const decoder = new TextDecoder("utf-8", { fatal: true });
+    const files = new Map();
+    let folder;
+    for await (const entry of listEntries(file)) {
+      const name = entry.path.at(-1);
+      if (!names.has(name)) continue;
+      const full = decoder.decode(entry.name).replaceAll("\\", "/");
+      const path = full.slice(0, full.lastIndexOf("/") + 1);
+      folder ??= path;
+      if (folder !== path || files.has(name))
+        throw fileError("AMBIGUOUS", "Choose the original daily CSVs from just one export.");
+      files.set(name, () => readCsv(file, entry));
+    }
+    return files;
+  }
+
   async function readHealth(file, push, signal) {
     signal?.throwIfAborted();
     const zip = file.size >= 2 && (await bytes(file, 0, 2)).getUint16(0) === 0x504b;
@@ -4316,7 +4555,7 @@ const OuraArchive = (() => {
     await consume(file, entry, push, signal);
   }
 
-  return { read, readDaily, readHealth, crc32 };
+  return { read, readDaily, dayFiles, readHealth, crc32 };
 })();
 
 // Reads the main nights of one CSV, in memory. Nothing is stored, logged or sent.
@@ -4829,41 +5068,63 @@ const OuraRecords = (() => {
     ["steps", { day: "day", value: "steps", unworn: "non_wear_time" }],
   ]);
 
-  // One value per night. Both scores already have the date of their night. Steps are those of the day before,
-  // so they move to the next date. "skipped" counts rows, "conflicts" counts nights.
+  // Night comparisons associate the previous day's steps with the following sleep.
+  // A standalone daily table instead preserves the source dates, even without a night.
   async function daily(blob, kind) {
-    const names = DAILY.get(kind);
+    const series = await readDaily(blob, kind, null);
+    return series[kind];
+  }
+
+  async function dayTable(blob, kind) {
+    const days = new Set();
+    const series = await readDaily(blob, kind, days);
+    return { series, days };
+  }
+
+  async function readDaily(blob, kind, days) {
+    let names = DAILY.get(kind);
     if (!names) throw new Error("Choose sleepScore, readiness or steps.");
     if (typeof blob?.arrayBuffer !== "function") throw new Error("Choose a CSV file.");
     if (blob.size > MAX_MIB * 1024 ** 2) throw new Error(`Choose a file of ${MAX_MIB} MiB or less.`);
+    if (days && kind === "steps") names = { ...names, activityScore: "score" };
     const { columns, width, records, delimiter } = openDaily(decode(await bytes(blob)), names);
-
-    const values = new Map();
-    const disputed = new Set();
+    const series = {};
+    const fields = [];
+    for (const [key, index] of [[kind, columns.value], ["activityScore", columns.activityScore]]) {
+      if (index === undefined) continue;
+      const data = { values: new Map(), skipped: 0, conflicts: 0 };
+      series[key] = data;
+      fields.push({ key, positions: { ...columns, value: index }, data, disputed: new Set() });
+    }
     let rows = 0;
-    let skipped = 0;
     for (const cells of records) {
       rows += 1;
       if (rows > MAX_DAILY_ROWS)
         throw new Error("This daily CSV has more than 40,000 rows. Choose the original file.");
-      // Extra trailing separators are common in spreadsheet exports. In a comma-separated file,
-      // a split number such as 12,000 could instead have shifted every field after the reading.
-      if (delimiter !== "," || columns.value === width - 1) trimPadding(cells, width);
-      const value = cells.length === width ? dailyValue(cells, columns, delimiter, kind) : NaN;
-      if (value === null) continue;
+      // A split number like 12,000 in a comma-delimited file could shift the later columns.
+      if (delimiter !== "," || fields.every(({ positions }) => positions.value === width - 1))
+        trimPadding(cells, width);
       const day = isoDay(cells[columns.day]?.trim());
-      const night = day && kind === "steps" ? nextDay(day) : day;
-      if (Number.isNaN(value) || night === null) {
-        skipped += 1;
-      } else if (values.has(night) && values.get(night) !== value) {
-        // Nothing tells which value is right, so a later copy of either one cannot bring the night back.
-        disputed.add(night);
-      } else {
-        values.set(night, value);
+      if (day && cells.length === width) days?.add(day);
+      const date = !days && day && kind === "steps" ? nextDay(day) : day;
+      for (const { key, positions, data, disputed } of fields) {
+        const value = cells.length === width ? dailyValue(cells, positions, delimiter, key) : NaN;
+        if (value === null) continue;
+        if (Number.isNaN(value) || !date) {
+          data.skipped += 1;
+        } else if (data.values.has(date) && data.values.get(date) !== value) {
+          // A third copy cannot resolve a conflict, even if it matches the first.
+          disputed.add(date);
+        } else {
+          data.values.set(date, value);
+        }
       }
     }
-    for (const night of disputed) values.delete(night);
-    return { values, skipped, conflicts: disputed.size };
+    for (const { data, disputed } of fields) {
+      for (const date of disputed) data.values.delete(date);
+      data.conflicts = disputed.size;
+    }
+    return series;
   }
 
   function openDaily(text, names) {
@@ -4876,7 +5137,7 @@ const OuraRecords = (() => {
         continue;
       }
       trimPadding(header);
-      if (!header.includes(names.day) || !header.includes(names.value)) continue;
+      if (!header.includes(names.day) || !(header.includes(names.value) || header.includes(names.activityScore))) continue;
       const columns = {};
       for (const [key, name] of Object.entries(names)) {
         const index = header.indexOf(name);
@@ -4990,7 +5251,7 @@ const OuraRecords = (() => {
     return nights;
   }
 
-  return { read, csv, selectionCSV, daily, device, deviceTemplate };
+  return { read, csv, selectionCSV, daily, dayTable, device, deviceTemplate };
 })();
 
 // A single main sleep. Time on the chart is always elapsed time from bedtime.
@@ -5599,6 +5860,306 @@ const DailyReadings = (() => {
 
   return { selectCSVs, attach, render, incompleteFiles };
 })();
+
+// Same-day exports are separate from the sleep report. They never add activity
+// to a night, change a saved report or use a night as proof that a day exists.
+const DaySheet = (() => {
+  const files = {
+    sleepScore: "dailysleep.csv",
+    readiness: "dailyreadiness.csv",
+    steps: "dailyactivity.csv",
+  };
+  const keys = ["sleepScore", "readiness", "activityScore", "steps"];
+  const columns = ["day", "sleep_score", "readiness_score", "activity_score", "steps"];
+  const error = (code) => Object.assign(new Error("Could not read the daily export."), { code });
+
+  async function open(selection, archive) {
+    if (selection.length === 1 && /\.zip$/i.test(selection[0].name)) {
+      try {
+        const files = await archive.dayFiles(selection[0]);
+        if (!files.size) throw error("EMPTY");
+        return files;
+      } catch (e) {
+        throw error(["EMPTY", "AMBIGUOUS"].includes(e.code) ? e.code : "ZIP");
+      }
+    }
+    const found = new Map();
+    const allowed = Object.values(files);
+    if (!selection.length || selection.length > allowed.length) throw error("SELECTION");
+    for (const file of selection) {
+      const name = file.name.toLowerCase();
+      if (!allowed.includes(name) || found.has(name)) throw error("SELECTION");
+      found.set(name, () => file);
+    }
+    return found;
+  }
+
+  async function read(selection, archive, records, signal) {
+    const sources = await open(selection, archive);
+    const series = {};
+    let first, last;
+    for (const [kind, name] of Object.entries(files)) {
+      if (!sources.has(name)) continue;
+      if (signal?.aborted) return null;
+      let data;
+      try {
+        data = await records.dayTable(await sources.get(name)(), kind);
+      } catch {
+        throw error(kind);
+      }
+      Object.assign(series, data.series);
+      for (const day of data.days) {
+        if (!first || day < first) first = day;
+        if (!last || day > last) last = day;
+      }
+    }
+    if (!first) throw error("DATES");
+    return { series, bounds: [first, last] };
+  }
+
+  const iso = (time) => new Date(time).toISOString().slice(0, 10);
+  function select({ bounds, series }, first, last) {
+    if (!first || !last || first < bounds[0] || first > last || last > bounds[1]) return null;
+    const start = Date.parse(first), end = Date.parse(last);
+    if (!Number.isFinite(start) || !Number.isFinite(end) || iso(start) !== first || iso(end) !== last) return null;
+    const rows = [];
+    const counts = keys.map(() => 0);
+    let withData = 0;
+    for (let time = start; time <= end; time += 86400000) {
+      const day = iso(time);
+      const row = { day };
+      let measured = false;
+      keys.forEach((key, i) => {
+        const value = series[key]?.values.get(day);
+        if (value == null) return;
+        row[key] = value;
+        counts[i]++;
+        measured = true;
+      });
+      if (measured) withData++;
+      rows.push(row);
+    }
+    return { source: "oura", rows, keys, counts, withData };
+  }
+
+  function csv({ rows }, delimiter) {
+    const lines = [columns.join(delimiter)];
+    for (const row of rows) lines.push([row.day, ...keys.map((key) => row[key])].join(delimiter));
+    return lines.join("\n") + "\n";
+  }
+
+  return { files, keys, read, select, csv };
+})();
+
+// Only this dialog owns the joined days. Closing it also invalidates any unfinished read.
+const daySheetPicker = ({ el, node, t, download }) => {
+  const get = (id) => el("days-" + id);
+  const dialog = get("dialog");
+  const first = get("first"), last = get("last");
+  const pageSize = 7;
+  let task, data, plan, page;
+  const labels = () => ({
+    sleepScore: t("Sleep", "Sommeil"),
+    readiness: t("Readiness", "Préparation"),
+    activityScore: t("Activity", "Activité"),
+    steps: t("Steps", "Pas"),
+  });
+
+  function focus(control) {
+    control.focus({ preventScroll: true });
+    control.scrollIntoView({ block: "nearest" });
+  }
+
+  function reset() {
+    task?.abort();
+    task = data = plan = null;
+    dialog.classList.remove("dragging");
+    get("count").classList.remove("error");
+    get("start").hidden = false;
+    get("progress").hidden = get("data").hidden = get("error").hidden = true;
+    get("save").disabled = true;
+    get("picker").value = "";
+    get("format").value = "xlsx";
+    for (const input of [first, last]) input.value = input.min = input.max = "";
+    for (const id of ["table", "page", "count", "totals", "issues", "error"]) get(id).replaceChildren();
+    dialog.querySelector("details").open = false;
+  }
+
+  function problem(code) {
+    const file = DaySheet.files[code];
+    if (file) return t(
+      "Could not read " + file + ". Check the headers or select the other daily CSVs together.",
+      "Lecture impossible de " + file + ". Vérifiez les en-têtes ou sélectionnez ensemble les autres CSV quotidiens.",
+    );
+    if (code === "AMBIGUOUS") return t(
+      "More than one copy or folder. Pick the daily CSVs from just one App Data folder.",
+      "Plusieurs exemplaires ou dossiers. Sélectionnez les CSV quotidiens d’un seul dossier App Data.",
+    );
+    if (code === "ZIP") return t(
+      "Could not open this ZIP. Extract it first, then select the daily CSVs listed above.",
+      "Lecture du ZIP impossible. Décompressez-le et choisissez les CSV quotidiens indiqués.",
+    );
+    if (code === "DATES") return t(
+      "No usable dates. Use the original daily CSVs with dates in YYYY-MM-DD format.",
+      "Aucune date lisible. Utilisez les CSV quotidiens d’origine avec des dates au format AAAA-MM-JJ.",
+    );
+    return t(
+      "Choose one Oura ZIP or the original daily CSVs listed above. Leave sleepmodel.csv out.",
+      "Choisissez un seul ZIP Oura ou les CSV quotidiens indiqués, sans sleepmodel.csv.",
+    );
+  }
+
+  function issues() {
+    const names = labels();
+    const notes = [];
+    for (const key of DaySheet.keys) {
+      const item = data.series[key];
+      if (!item) notes.push(names[key] + t(" · column or file absent", " · colonne ou fichier absent"));
+      else {
+        if (item.skipped) notes.push(names[key] + t(" · discarded readings · ", " · valeurs écartées · ") + item.skipped);
+        if (item.conflicts) notes.push(names[key] + t(" · conflicting dates · ", " · dates en conflit · ") + item.conflicts);
+      }
+    }
+    get("issues").hidden = !notes.length;
+    get("issues").textContent = notes.length ? [t("Across the whole export", "Pour tout l’export"), ...notes].join("\n") : "";
+  }
+
+  function preview(index) {
+    page = index;
+    const rows = plan.rows.slice(index, index + pageSize);
+    get("page").textContent = t("Rows ", "Lignes ") + (index + 1) + "–" + (index + rows.length) + " / " + plan.rows.length;
+    get("back").disabled = !index;
+    get("forward").disabled = index + pageSize >= plan.rows.length;
+    const names = labels();
+    const block = get("table");
+    block.replaceChildren();
+    for (const row of rows) {
+      const day = node("div", "");
+      day.append(node("time", row.day));
+      for (const key of plan.keys) {
+        const value = node("span", "");
+        value.append(node("small", names[key]), node("b", row[key] ?? "–"));
+        day.append(value);
+      }
+      block.append(day);
+    }
+  }
+
+  function update() {
+    if (!data) return;
+    plan = DaySheet.select(data, first.value, last.value);
+    const valid = Boolean(plan?.withData);
+    get("save").disabled = !valid;
+    get("count").classList.toggle("error", !valid);
+    get("table").replaceChildren();
+    get("totals").replaceChildren();
+    get("totals-title").hidden = !plan;
+    get("sample").hidden = !plan;
+    if (!plan) {
+      get("count").textContent = t("Choose dates in order within ", "Choisissez des dates dans l’ordre, entre le ") +
+        data.bounds.join(t(" to ", " et le ")) + ".";
+      return;
+    }
+    const { rows, withData, counts } = plan;
+    get("count").textContent = withData
+      ? t("Days with readings · ", "Jours avec mesures · ") + withData + " / " + rows.length
+      : t("No readings on these dates.", "Aucune mesure à ces dates.");
+    const names = labels();
+    for (const [i, key] of plan.keys.entries()) {
+      const stat = node("div", "");
+      stat.append(node("span", names[key]), node("strong", counts[i]));
+      get("totals").append(stat);
+    }
+    preview(0);
+  }
+
+  function range(recent = false) {
+    const [lo, hi] = data.bounds;
+    const start = new Date(Date.parse(hi) - 29 * 86400000).toISOString().slice(0, 10);
+    first.value = recent && start > lo ? start : lo;
+    last.value = hi;
+    update();
+  }
+
+  async function load(files) {
+    if (!dialog.open || task || data || !files.length) return;
+    const next = new AbortController();
+    task = next;
+    get("start").hidden = get("error").hidden = true;
+    get("progress").hidden = false;
+    try {
+      const result = await DaySheet.read(files, OuraArchive, OuraRecords, next.signal);
+      if (!dialog.open || next.signal.aborted) return;
+      data = result;
+      for (const input of [first, last]) [input.min, input.max] = data.bounds;
+      issues();
+      range();
+      get("data").hidden = false;
+      dialog.scrollTop = 0;
+      focus(get("count"));
+    } catch (error) {
+      if (!dialog.open || next.signal.aborted) return;
+      reset();
+      get("error").textContent = problem(error.code);
+      get("error").hidden = false;
+      focus(get("error"));
+    } finally {
+      if (task === next) {
+        task = null;
+        get("progress").hidden = true;
+      }
+    }
+  }
+
+  get("choose").onclick = () => get("picker").click();
+  get("picker").onchange = () => {
+    const files = Array.from(get("picker").files);
+    get("picker").value = "";
+    load(files);
+  };
+  get("clear").onclick = () => {
+    reset();
+    dialog.scrollTop = 0;
+    focus(get("choose"));
+  };
+  first.oninput = last.oninput = first.onchange = last.onchange = update;
+  get("recent").onclick = () => range(true);
+  get("all").onclick = () => range();
+  get("back").onclick = () => preview(page - pageSize);
+  get("forward").onclick = () => preview(page + pageSize);
+  get("save").onclick = () => {
+    if (!data) return;
+    // Use the current input values even if the date picker has not fired an input event.
+    const chosen = DaySheet.select(data, first.value, last.value);
+    if (!chosen?.withData) {
+      update();
+      focus(get("count"));
+      return;
+    }
+    const name = "oura-daily-" + first.value + "-" + last.value;
+    const format = get("format").value;
+    if (format === "xlsx") {
+      const metricLabels = {
+        ...labels(), sleepScore: t("Sleep score", "Score de sommeil"),
+        readiness: t("Readiness score", "Score de préparation"), activityScore: t("Activity score", "Score d’activité"),
+      };
+      download(NightWorkbook.file(chosen, { t, metricLabels }, OuraArchive), name + ".xlsx");
+    } else {
+      const text = DaySheet.csv(chosen, format === "semicolon" ? ";" : ",");
+      download(new Blob([text], { type: "text/csv;charset=utf-8" }), name + ".csv");
+    }
+  };
+  dialog.onclose = () => { if (!dialog.open) reset(); };
+  return {
+    show() {
+      reset();
+      dialog.showModal();
+      dialog.scrollTop = 0;
+    },
+    accepts: () => dialog.open && !task && !data,
+    load,
+  };
+};
 
 // Reads the sleep records of an Apple Health export.xml piece by piece. The file can take gigabytes, so
 // only the sleep samples stay in memory. Nothing is stored, logged or sent.
@@ -10346,6 +10907,7 @@ const destinations = new Map([
   ["measures", "#correlations"],
   ["night", "#overnight"],
   ["sheet", "#spreadsheet"],
+  ["days", "#daily-csv"],
   ["log", "#sleep-log"],
   ["enter", "#enter-nights"],
   ["export", "#oura-export"],
@@ -11254,17 +11816,28 @@ el("picker").onchange = () => {
 window.addEventListener("dragover", (e) => {
   if (!e.dataTransfer.types.includes("Files")) return;
   e.preventDefault();
+  if (el("days-dialog").open) {
+    const ready = dailySheet.accepts();
+    e.dataTransfer.dropEffect = ready ? "copy" : "none";
+    el("days-dialog").classList.toggle("dragging", ready);
+    return;
+  }
   const blocked = !!model || busy || !!document.querySelector("dialog[open]:not(#help-dialog)");
   e.dataTransfer.dropEffect = blocked ? "none" : "copy";
   el("drop").hidden = blocked;
 });
 window.addEventListener("dragleave", (e) => {
-  if (!e.relatedTarget) el("drop").hidden = true;
+  if (!e.relatedTarget) {
+    el("drop").hidden = true;
+    el("days-dialog").classList.remove("dragging");
+  }
 });
 window.addEventListener("drop", (e) => {
   e.preventDefault();
   el("drop").hidden = true;
+  el("days-dialog").classList.remove("dragging");
   if (!e.dataTransfer.files.length) return;
+  if (el("days-dialog").open) return dailySheet.load(Array.from(e.dataTransfer.files));
   el("help-dialog").close();
   loadFiles(Array.from(e.dataTransfer.files));
 });
@@ -11499,8 +12072,10 @@ action("share-poster", async () => {
   }
 });
 
+const dailySheet = daySheetPicker({ el, node, t, download });
 function showGuide() {
   if (model || busy || document.querySelector("dialog[open]")) return;
+  if (location.hash === "#daily-csv") return dailySheet.show();
   const mode = new Map([
     ["#spreadsheet", "sheet"],
     ["#sleep-log", "log"],
@@ -11540,7 +12115,7 @@ if (embedded !== undefined) {
   showGuide();
 }
 // Following the same link after clearing a saved report won't fire hashchange.
-for (const id of ["spreadsheet-start", "print-start", "trace-start", "correlation-start"])
+for (const id of ["spreadsheet-start", "days-start-link", "days-shortcut", "print-start", "trace-start", "correlation-start"])
   action(id, () => {
     if (location.hash === el(id).hash) showGuide();
   });
