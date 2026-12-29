@@ -643,8 +643,9 @@ Les bilans ne contiennent pas ces séries détaillées.
   Par défaut, il extrait seulement `sleepmodel.csv` du ZIP Oura. L’option des scores et des pas
   ajoute [trois fichiers quotidiens](#ajouter-les-scores-et-les-pas).
 * Sous **Recommander l’outil**, en bas de la page, choisissez par exemple **Deux périodes**,
-  puis **Copier le lien de l’outil** pour transmettre [le comparateur vide](https://maximemichaud.github.io/oura-dashboard/#compare-dates).
-  Vous pouvez vérifier l’adresse publique sous le bouton. Elle ne contient ni chemin de fichier,
+  puis **Copier le lien public** pour transmettre [le comparateur vide](https://maximemichaud.github.io/oura-dashboard/#compare-dates).
+  Sur les appareils compatibles, **Partager le lien** ouvre le menu de partage avec la seule adresse publique.
+  Vous choisissez le destinataire. Vérifiez d’abord l’adresse sous les boutons. Elle ne contient ni chemin de fichier,
   ni date, ni sélection de nuits, ni mesure, même depuis un bilan privé. Si la copie est bloquée,
   sélectionnez l’adresse pour la copier vous-même.
 * **Enregistrer** crée un bilan HTML privé contenant **toutes les années ouvertes**, les dates et les mesures

@@ -6,6 +6,7 @@ let embedded = el("oura-year-data")?.content.textContent.trim();
 el("oura-year-data")?.replaceWith(document.createComment("OURA_YEAR_DATA"));
 const emptyPage = "<!doctype html>\n" + document.documentElement.outerHTML;
 const strings = Array.from(all("[data-fr]"), (node) => [node, node.textContent]);
+const publicGroups = Array.from(all("#link-to optgroup"), (group) => [group, group.label]);
 const originalLabels = Array.from(all("[aria-label]"), (node) => [node, node.getAttribute("aria-label")]);
 const frenchLabels = {
   Year: "Année",
@@ -106,6 +107,7 @@ function translate() {
   el("seconds-guide").href = addressFor("seconds");
   previewAddress();
   for (const [entry, english] of strings) entry.textContent = t(english, entry.dataset.fr);
+  for (const [group, label] of publicGroups) group.label = t(label, group.dataset.labelFr);
   for (const [entry, label] of originalLabels)
     entry.setAttribute("aria-label", t(label, frenchLabels[label] ?? label));
   put("help-names", el("csv-set").textContent);
@@ -144,11 +146,11 @@ for (const id of ["compare-help", "waiting-health"])
   });
 for (const id of ["privacy", "privacy-note"]) action(id, () => el("privacy-dialog").showModal());
 
-// Only these public destinations can reach the clipboard. Even a saved report can
-// have a private local path, query string, fragment or embedded measurements.
+// Copy or share only a public address, including from a private report.
 const publicSite = "https://maximemichaud.github.io/oura-dashboard/";
 const destinations = new Map([
   ["viewer", ""],
+  ["reopen", "#reopen"],
   ["totals", "#sleep-totals"],
   ["calendar", "#sleep-calendar"],
   ["dates", "#compare-dates"],
@@ -172,29 +174,24 @@ function addressFor(key) {
   const path = destinations.get(key) ?? "";
   return publicSite + (Array.isArray(path) ? t(...path) : path);
 }
-let copyRequest = 0;
+const publicTarget = () => addressFor(el("link-to").value);
+const refreshLinks = publicLinks({
+  copy: el("copy-public"),
+  share: el("share-public"),
+  status: el("copy-status"),
+  address: publicTarget,
+  copied: () => el("link-to").value === "viewer"
+    ? t("Link to the empty viewer copied.", "Lien du lecteur vide copié.")
+    : t("Public link copied.", "Lien public copié."),
+  fallback: (url) => t("Copy this address", "Copiez cette adresse") + " · " + url,
+  unavailable: (url) => t("Sharing unavailable. Copy this link", "Partage indisponible. Copiez ce lien") + " · " + url,
+});
 function previewAddress(reset = false) {
   if (reset) el("link-to").value = "viewer";
-  copyRequest++;
-  put("copy-status", "");
-  put("public-address", addressFor(el("link-to").value));
+  refreshLinks();
+  put("public-address", publicTarget());
 }
 el("link-to").onchange = () => previewAddress();
-action("copy-public", async () => {
-  const key = el("link-to").value;
-  const url = addressFor(key);
-  const request = ++copyRequest;
-  let message;
-  try {
-    await navigator.clipboard.writeText(url);
-    message = key === "viewer"
-      ? t("Link to the empty viewer copied.", "Lien du lecteur vide copié.")
-      : t("Public link copied.", "Lien public copié.");
-  } catch {
-    message = t("Copy this address", "Copiez cette adresse") + " · " + url;
-  }
-  if (request === copyRequest) put("copy-status", message);
-});
 
 function groupValue(stats) {
   return fmt.groupValue(data.key, stats);

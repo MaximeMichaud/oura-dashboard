@@ -90,7 +90,7 @@ on your device. Times can differ from the Oura app.
   to use new tools like the sleep calendar without your original ZIP. **Make a poster** creates a PNG
   with dates and numbers hidden by default. On supported devices, **Share PNG** opens the share
   menu with just that image. To recommend the tool, choose a starting point under **Share the tool**
-  and copy its public link. Your nights stay private. [File formats and privacy](docs/sleep-year.md#work-offline).
+  and copy its public link. On supported devices, **Share link** opens the share menu with just that URL. [File formats and privacy](docs/sleep-year.md#work-offline).
 
 Already running Streamlit? Open **Your sleep year** on the home page. Choose
 **Include previous year** and **Include light and REM sleep** to compare sleep stages

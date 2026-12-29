@@ -600,9 +600,10 @@ These detailed series aren’t saved in reports.
 * **Opening your file** processes it in the tab. There is no upload, analytics or browser storage.
   Select **Clear** to remove the readings from the view and open a different file.
 * **Share the tool** lets you choose a starting point at the foot of the page. For example,
-  select **Compare periods** and choose **Copy viewer link** to pass on the
+  select **Compare periods** and choose **Copy public link** to pass on the
   [empty comparison tool](https://maximemichaud.github.io/oura-dashboard/#compare-dates).
-  Check the public address under the button. It contains no file path, dates, selections or
+  On supported devices, **Share link** opens your device’s share menu with just the URL.
+  You choose the recipient. Check the address below the buttons first. It contains no file path, dates, selections or
   readings, even from a private report. If copying is blocked, select the address yourself.
 * **Save** downloads a private, **unencrypted** HTML report with all years you opened, including
   the dates and nightly measurements behind the chart. It also keeps your selected year, measure,

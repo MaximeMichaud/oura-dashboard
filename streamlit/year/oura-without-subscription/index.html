@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kJ0uFgV7XPCM0o3YuX0EqLBUf0GRIybznfY8vkwqpdw='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BV3pWk5TxCLaDPnd94dGzdSQwcA7UrQKxciiw16uqf4='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Can I export my Oura Ring data without a subscription? | Oura Dashboard</title>
 <meta name="description" content="Request an Oura ZIP after your membership ends. Check the last dates for sleep, HRV, scores and steps, then save a CSV or Excel file on your device.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/oura-without-subscription/">
@@ -242,26 +242,71 @@ SOFTWARE.
 <footer>
  <span>Independent project, unaffiliated with Oura.</span>
  <button id="copy-guide" hidden>Copy guide link</button>
+ <button id="share-guide" hidden>Share link</button>
  <a href="https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/sleep-year.md">Full guide</a>
  <a href="https://github.com/MaximeMichaud/oura-dashboard">View the source on GitHub <span aria-hidden="true">→</span></a>
  <span id="guide-status" role="status"></span>
 </footer>
-<script>// Copy the static public address even from a local file or a URL with extra parameters.
-{
-  const button = document.getElementById("copy-guide");
-  const notice = document.getElementById("guide-status");
-  const link = document.querySelector('link[rel="canonical"]').href;
-  const fr = document.documentElement.lang === "fr";
-  button.onclick = async () => {
-    try {
-      await navigator.clipboard.writeText(link);
-      notice.textContent = fr ? "Lien copié sans vos saisies." : "Link copied without your entries.";
-    } catch {
-      notice.textContent = link;
+<script>// Both the viewer and the guides supply a public destination. Never use the
+// current location: even a fragment or a local file name can contain private data.
+const publicLinks = ({ copy, share, status, address, copied, fallback, unavailable }) => {
+  let sequence = 0;
+  const refresh = () => {
+    sequence++;
+    status.textContent = "";
+    copy.hidden = false;
+    share.hidden = true;
+    if (window.isSecureContext && typeof navigator.share === "function") {
+      try {
+        share.hidden = !!navigator.canShare && !navigator.canShare({ url: address() });
+      } catch {
+        // Copying and manually selecting the address remain available.
+      }
     }
   };
-  window.addEventListener("pageshow", () => { notice.textContent = ""; });
-  button.hidden = false;
+
+  copy.onclick = async () => {
+    const id = ++sequence;
+    const url = address();
+    try {
+      await navigator.clipboard.writeText(url);
+      if (id === sequence) status.textContent = copied();
+    } catch {
+      if (id === sequence) status.textContent = fallback(url);
+    }
+  };
+  share.onclick = async () => {
+    if (share.hidden || share.disabled) return;
+    const id = ++sequence;
+    const url = address();
+    status.textContent = "";
+    share.disabled = true;
+    try {
+      // The OS may resolve the promise when the menu opens. No delivery claim.
+      await navigator.share({ url });
+    } catch (error) {
+      if (id === sequence && error?.name !== "AbortError") status.textContent = unavailable(url);
+    } finally {
+      share.disabled = false;
+    }
+  };
+  window.addEventListener("pageshow", refresh);
+  refresh();
+  return refresh;
+};
+
+{
+  const fr = document.documentElement.lang === "fr";
+  const link = document.querySelector('link[rel="canonical"]').href;
+  publicLinks({
+    copy: document.getElementById("copy-guide"),
+    share: document.getElementById("share-guide"),
+    status: document.getElementById("guide-status"),
+    address: () => link,
+    copied: () => fr ? "Lien copié sans vos saisies." : "Link copied without your entries.",
+    fallback: (url) => url,
+    unavailable: (url) => (fr ? "Partage indisponible. Copiez ce lien" : "Sharing unavailable. Copy this link") + " · " + url,
+  });
 }
 </script>
 </body>

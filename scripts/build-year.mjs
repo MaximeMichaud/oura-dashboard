@@ -45,6 +45,7 @@ const modules = [
   "source-view.mjs",
   "art.mjs",
   "format.mjs",
+  "public-links.js",
   "app.js",
 ];
 const parts = await Promise.all(modules.map(source));
@@ -71,7 +72,7 @@ if (
 const css = await source("export-guide.css");
 const pages = new Map([[target, html]]);
 const publicUrls = [publicViewer];
-const share = await source("guide-share.js");
+const share = await source("public-links.js") + "\n" + await source("guide-share.js");
 for (const [paths, content, filename, styles] of [
   [guidePaths, exportGuide, "seconds.js", css],
   [desktopPaths, desktopGuide, "desktop.js", css + await source("desktop.css")],

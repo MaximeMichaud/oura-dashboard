@@ -49,6 +49,7 @@ ${main}</main>
 <footer>
  <span>${t("Independent project, unaffiliated with Oura.", "Projet indépendant sans affiliation avec Oura.")}</span>
  <button id="copy-guide" hidden>${t("Copy guide link", "Copier le lien du guide")}</button>
+ <button id="share-guide" hidden>${t("Share link", "Partager le lien")}</button>
  <a href="${github}/blob/main/docs/sleep-year${fr ? ".fr" : ""}.md">${t("Full guide", "Guide complet")}</a>
  <a href="${github}">${t("View the source on GitHub", "Code source sur GitHub")} ${arrow}</a>
  <span id="guide-status" role="status"></span>

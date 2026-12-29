@@ -32,6 +32,24 @@ test("each canonical page has its own public preview and appears once in the sit
   assert.equal(seen.size, pages.length);
 });
 
+function mockShareMenu() {
+  window.shares = [];
+  Object.defineProperties(navigator, {
+    canShare: { value: () => {
+      if (window.shareMode === "bad") throw new Error("Unavailable");
+      return window.shareMode !== "unsupported";
+    } },
+    share: { value: async (payload) => {
+      window.shares.push(payload);
+      if (window.shareMode === "wait") {
+        await new Promise((resolve) => { window.resume = resolve; });
+        throw new Error("Stale");
+      }
+      if (window.shareMode) throw new DOMException("Simulated", window.shareMode);
+    } },
+  });
+}
+
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
   test(engine + " shares only a clean public link from a saved guide, including when copying fails", async (t) => {
     const browser = await playwright[engine].launch({ headless: true });
@@ -50,6 +68,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         } },
       });
     });
+    await page.addInitScript(mockShareMenu);
     for (const path of paths) {
       const guide = new URL(path + "index.html?name=private#07h02", dir);
       await page.goto(guide.href);
@@ -68,6 +87,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.match(await status.innerText(), path.startsWith("fr/") ? /Lien copié/ : /Link copied/);
       await copy.click();
       assert.equal(await status.innerText(), site + path);
+      assert.deepEqual(await page.evaluate(() => window.shares), []);
+      await page.locator("#share-guide").press("Enter");
+      assert.deepEqual(await page.evaluate(() => window.shares), [{ url: site + path }]);
+      assert.equal(await status.textContent(), "");
       if (route) assert.equal(await input.isChecked(), true);
       else if (interactive) assert.equal(await input.inputValue(), original);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -124,6 +147,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         } },
       });
     });
+    await page.addInitScript(mockShareMenu);
     await page.goto(new URL("index.html?name=private&lang=en#overnight", dir).href);
     const field = page.locator("#link-to");
     const copy = page.locator("#copy-public");
@@ -140,7 +164,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.locator("#results").waitFor();
     assert.equal(await status.textContent(), "");
     const links = {
-      viewer: "", totals: "#sleep-totals", calendar: "#sleep-calendar", dates: "#compare-dates", marks: "#mark-nights", measures: "#correlations",
+      viewer: "", reopen: "#reopen", totals: "#sleep-totals", calendar: "#sleep-calendar", dates: "#compare-dates", marks: "#mark-nights", measures: "#correlations",
       night: "#overnight", sheet: "#spreadsheet", days: "#daily-csv", coverage: "#check-export", log: "#sleep-log", enter: "#enter-nights",
       export: "#oura-export", apple: "#apple-health", watch: paths[2], seconds: paths[0], desktop: paths[4], membership: paths[6], annual: paths[8],
     };
@@ -174,6 +198,43 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await status.textContent(), "Copiez cette adresse · " + site + paths[3]);
     assert.deepEqual(await page.evaluate(() => window.copied), expected);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    const share = page.locator("#share-public");
+    assert.deepEqual(await page.evaluate(() => window.shares), []);
+    assert.equal(await field.locator("optgroup").first().getAttribute("label"), "Sommeil");
+    await share.press("Enter");
+    assert.deepEqual(await page.evaluate(() => window.shares), [{ url: site + paths[3] }]);
+    assert.equal(await status.textContent(), "");
+    await page.evaluate(() => { window.shareMode = "AbortError"; });
+    await share.click();
+    assert.equal(await status.textContent(), "");
+    await page.evaluate(() => { window.shareMode = "NotAllowedError"; });
+    await field.selectOption("dates");
+    await share.click();
+    assert.equal(await status.textContent(), "Partage indisponible. Copiez ce lien · " + site + "#compare-dates");
+    assert.deepEqual(await page.evaluate(() => window.copied), expected);
+    await page.evaluate(() => { window.shareMode = "wait"; });
+    await field.selectOption("enter");
+    await share.click();
+    assert.equal(await share.isDisabled(), true);
+    await field.selectOption("calendar");
+    await page.evaluate(() => window.resume());
+    await page.waitForSelector("#share-public:enabled");
+    assert.equal(await status.textContent(), "");
+    assert.equal(await page.textContent("#public-address"), site + "#sleep-calendar");
+    for (const mode of ["bad", "unsupported"]) {
+      await page.evaluate((value) => { window.shareMode = value; }, mode);
+      await field.selectOption("totals");
+      assert.ok(await share.isHidden());
+      assert.ok(await copy.isVisible());
+    }
+    await page.evaluate(() => { window.shareMode = ""; });
+    await field.selectOption("calendar");
+    await share.click();
+    assert.deepEqual(await page.evaluate(() => window.shares), [
+      { url: site + paths[3] }, { url: site + paths[3] }, { url: site + "#compare-dates" },
+      { url: site + "#enter-nights" }, { url: site + "#sleep-calendar" },
+    ]);
+    assert.deepEqual(await page.evaluate(() => window.copied), expected);
     await page.click("#clear");
     assert.equal(await field.inputValue(), "viewer");
     assert.equal(await page.textContent("#public-address"), site);

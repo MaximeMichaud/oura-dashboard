@@ -470,27 +470,39 @@
   <div class="public-link">
    <div class="actions">
     <select id="link-to" aria-label="Where to start" aria-describedby="link-help" autocomplete="off">
-     <option value="viewer" data-fr="Année de sommeil" selected>Sleep year</option>
-     <option value="totals" data-fr="Sommeil par mois">Monthly sleep totals</option>
-     <option value="calendar" data-fr="Calendrier de sommeil">Sleep calendar</option>
-     <option value="dates" data-fr="Deux périodes">Compare periods</option>
-     <option value="marks" data-fr="Nuits à marquer">Mark nights</option>
-     <option value="measures" data-fr="Deux mesures">Compare measures</option>
-     <option value="night" data-fr="Détail d’une nuit">Inside one night</option>
-     <option value="sheet" data-fr="Excel ou CSV par nuit">Excel or CSV by night</option>
-     <option value="coverage" data-fr="Vérifier le ZIP Oura">Check an Oura ZIP</option>
-     <option value="days" data-fr="Scores et pas par jour">Daily scores and steps</option>
-     <option value="log" data-fr="Journal à imprimer">Print a sleep log</option>
-     <option value="enter" data-fr="Saisie des nuits">Enter nights</option>
-     <option value="export" data-fr="Obtenir le ZIP Oura">Get an Oura ZIP</option>
-     <option value="apple" data-fr="Export Apple Santé">Open Apple Health</option>
-     <option value="watch" data-fr="Oura et Apple Watch">Oura vs. Apple Watch</option>
-     <option value="seconds" data-fr="Secondes en heures">Seconds to hours</option>
-     <option value="membership" data-fr="Oura sans abonnement">Oura without a subscription</option>
-     <option value="annual" data-fr="Bilan annuel Oura">Oura Year in Review</option>
-     <option value="desktop" data-fr="Oura sur ordinateur">After Oura on the Web</option>
+     <optgroup label="Sleep" data-label-fr="Sommeil">
+      <option value="viewer" data-fr="Année de sommeil" selected>Sleep year</option>
+      <option value="totals" data-fr="Sommeil par mois">Monthly sleep totals</option>
+      <option value="calendar" data-fr="Calendrier de sommeil">Sleep calendar</option>
+      <option value="night" data-fr="Détail d’une nuit">Inside one night</option>
+     </optgroup>
+     <optgroup label="Comparisons" data-label-fr="Comparaisons">
+      <option value="dates" data-fr="Deux périodes">Compare periods</option>
+      <option value="marks" data-fr="Nuits à marquer">Mark nights</option>
+      <option value="measures" data-fr="Deux mesures">Compare measures</option>
+      <option value="watch" data-fr="Oura et Apple Watch">Oura vs. Apple Watch</option>
+     </optgroup>
+     <optgroup label="Getting started" data-label-fr="Premiers pas">
+      <option value="export" data-fr="Obtenir le ZIP Oura">Get an Oura ZIP</option>
+      <option value="coverage" data-fr="Vérifier le ZIP Oura">Check an Oura ZIP</option>
+      <option value="apple" data-fr="Export Apple Santé">Open Apple Health</option>
+      <option value="enter" data-fr="Saisie des nuits">Enter nights</option>
+      <option value="reopen" data-fr="Rouvrir un bilan HTML">Reopen an HTML report</option>
+     </optgroup>
+     <optgroup label="Spreadsheets and PDF" data-label-fr="Tableurs et PDF">
+      <option value="sheet" data-fr="Excel ou CSV par nuit">Excel or CSV by night</option>
+      <option value="days" data-fr="Scores et pas par jour">Daily scores and steps</option>
+      <option value="seconds" data-fr="Secondes en heures">Seconds to hours</option>
+      <option value="log" data-fr="Journal à imprimer">Print a sleep log</option>
+     </optgroup>
+     <optgroup label="Oura guides" data-label-fr="Guides Oura">
+      <option value="annual" data-fr="Bilan annuel Oura">Oura Year in Review</option>
+      <option value="membership" data-fr="Oura sans abonnement">Oura without a subscription</option>
+      <option value="desktop" data-fr="Oura sur ordinateur">After Oura on the Web</option>
+     </optgroup>
     </select>
-    <button class="simple" id="copy-public" data-fr="Copier le lien de l’outil">Copy viewer link</button>
+    <button class="simple" id="copy-public" data-fr="Copier le lien public">Copy public link</button>
+    <button class="simple" id="share-public" data-fr="Partager le lien" hidden>Share link</button>
    </div>
    <div id="copy-status" role="status"></div>
    <div id="public-address" dir="ltr"></div>
