@@ -4,6 +4,9 @@
 
 ## Reproduce an issue without sharing personal data
 
+If this could expose data or compromise a dashboard, [report it privately](SECURITY.md).
+For a regular bug, your issue will be public.
+
 Start `make demo` and try the same page, time range and time zone. Include the steps, expected result,
 actual result and the version or commit in your [issue](https://github.com/MaximeMichaud/oura-dashboard/issues/new/choose).
 Use synthetic examples for missing days, naps or a time change. Keep your real measurements, exports,

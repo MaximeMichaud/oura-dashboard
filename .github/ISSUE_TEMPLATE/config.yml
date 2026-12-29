@@ -1,0 +1,4 @@
+contact_links:
+  - name: Report a vulnerability privately
+    url: https://github.com/MaximeMichaud/oura-dashboard/security/advisories/new
+    about: Use invented data. Leave out personal files, credentials and OAuth callback URLs.

@@ -4,6 +4,7 @@ body:
   - type: markdown
     attributes:
       value: |
+        **This issue is public.** For suspected vulnerabilities, [report privately](https://github.com/MaximeMichaud/oura-dashboard/security/advisories/new).
         For dashboard issues, try the same steps with `make demo`. For file import issues, share only the headers and a fabricated example.
         Omit personal readings, real exports, screenshots of your data, callback URLs, tokens and configuration files.
   - type: input
