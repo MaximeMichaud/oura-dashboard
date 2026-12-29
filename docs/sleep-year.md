@@ -1143,7 +1143,9 @@ These detailed series aren’t saved in reports.
 * **Opening the page** loads a single HTML file. [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)
   receives your IP address when you visit the public site. External links open only when you follow them.
 * **Opening your file** processes it in the tab. There is no upload, analytics or browser storage.
-  Select **Clear** to remove the readings from the view and open a different file.
+  Select **Clear** before handing over your device. **Back** can restore the open report
+  even after you leave the page. The tag picker and temporary marks reset when you leave.
+  Clearing the viewer does not delete downloaded files.
 * **Share the tool** starts with the public shortcut you followed. You can choose
   a different destination. For example, select **Compare periods** and **Copy public link** to pass on the
   [empty comparison tool](https://maximemichaud.github.io/oura-dashboard/#compare-dates).

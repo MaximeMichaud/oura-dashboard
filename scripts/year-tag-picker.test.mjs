@@ -25,6 +25,64 @@ const one = (name, body) => ({ name, mimeType: "text/csv", buffer: Buffer.from(b
 const privateText = /PRIVATE|HIDDEN|tag_generic_(tea|walk)/;
 
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " protects marks from a second tap through the tag picker and forgets them on page exit", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 390, height: 844 }, hasTouch: true });
+    page.setDefaultTimeout(6500);
+    await page.goto(viewer.href);
+    await page.setInputFiles("#picker", one("sleepmodel.csv", sleep));
+    await page.locator('#mark-days [data-day="2027-01-10"]').tap();
+    const preview = async () => {
+      await page.locator("#mark-tags").press("Enter");
+      await page.setInputFiles("#tag-picker", one("enhancedtag.csv",
+        "start_day;tag_type_code;custom_name\n2027-01-06;custom;PRIVATE\n2027-01-07;custom;PRIVATE"));
+      await page.selectOption("#tag-name", { index: 1 });
+      await page.selectOption("#tag-when", "0");
+      await page.waitForSelector("#tag-apply");
+    };
+    const count = () => page.textContent("#mark-picked");
+    await preview();
+    // The exact control underneath depends on the fonts and screen height.
+    // Replay the same spot on Clear then try Undo with the keyboard.
+    await page.evaluate(() => {
+      const tap = (id, x) => document.getElementById(id).dispatchEvent(new MouseEvent("click", {
+        bubbles: true, cancelable: true, detail: 1, clientX: x, clientY: 500,
+      }));
+      tap("tag-apply", 122);
+      tap("mark-clear", 124);
+    });
+    assert.equal(await count(), "3 nights in 3 days");
+    await page.locator("#mark-undo").press("Enter");
+    assert.equal(await count(), "1 night in 1 day");
+    await preview();
+    await page.locator("#tag-apply").tap();
+    await page.locator("#mark-clear").press("Enter");
+    assert.equal(await count(), "0 nights in 0 days");
+    await page.locator("#mark-undo").press("Enter");
+    assert.equal(await count(), "3 nights in 3 days");
+    await preview();
+    await page.evaluate(() => new Promise(resolve => {
+      window.addEventListener("hashchange", () => resolve(), { once: true });
+      location.hash = "#sleep-year";
+    }));
+    assert.equal(await count(), "3 nights in 3 days");
+    assert.equal(await page.textContent("#tag-selected"), "PRIVATE");
+    await page.evaluate(() => {
+      window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
+      window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+    });
+    await page.waitForSelector("#ranges-dialog", { state: "hidden" });
+    await page.waitForFunction(() => !document.getElementById("mark-days").childElementCount);
+    assert.doesNotMatch(await page.content(), /PRIVATE/);
+    await page.locator("#choose-periods").press("Enter");
+    await page.waitForSelector("#mark-panel");
+    assert.equal(await count(), "0 nights in 0 days");
+    assert.equal(await page.isDisabled("#mark-undo"), true);
+    await page.keyboard.press("Escape");
+    await page.locator("#clear").press("Enter");
+  });
+
   test(engine + " opens tags only by request, beside the selected sleep CSV, and previews the full history", async t => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());

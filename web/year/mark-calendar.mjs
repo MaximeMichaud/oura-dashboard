@@ -24,6 +24,22 @@ export const markCalendar = ({ el, node, put, tags }, model, fmt, span, prefs, r
     input.min = "2000-01-01";
     input.max = "2100-12-31";
   }
+  // A double tap can land on Clear or a date once the tag picker disappears.
+  // The second click can have detail 1 even on touch screens. Only guard the
+  // same spot on the newly exposed calendar, never a keyboard activation.
+  let lastTap;
+  el("tag-dialog").addEventListener("click", ({ detail, timeStamp, clientX, clientY }) => {
+    lastTap = detail ? { timeStamp, clientX, clientY } : null;
+  }, { signal: on.signal, capture: true });
+  el("ranges-dialog").addEventListener("click", event => {
+    const tap = lastTap;
+    lastTap = null;
+    if (event.detail && tap && event.timeStamp - tap.timeStamp < 500 &&
+        Math.hypot(event.clientX - tap.clientX, event.clientY - tap.clientY) <= 20) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }, { signal: on.signal, capture: true });
   function openTags(zip) {
     get("tags").focus({ preventScroll: true });
     tags.open({

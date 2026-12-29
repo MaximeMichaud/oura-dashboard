@@ -1265,7 +1265,9 @@ Les bilans ne contiennent pas ces séries détaillées.
   partage de l’appareil avec cette seule image. Choisissez une destination ou annulez. Le destinataire
   peut en conserver une copie. Si votre navigateur ne propose pas ce menu, utilisez **Enregistrer le PNG**
   pour garder l’image ou la joindre vous-même. Gardez le bilan HTML privé.
-* **Effacer** retire les données de la vue. Les fichiers déjà enregistrés restent sur votre appareil.
+* Choisissez **Effacer** avant de prêter votre appareil. Le bouton **Précédent** peut rouvrir
+  le bilan, même après avoir quitté la page. La liste des tags et les marques temporaires
+  s’effacent quand vous quittez la page. Vos fichiers téléchargés restent sur l’appareil.
 
 ## Lire le bilan
 

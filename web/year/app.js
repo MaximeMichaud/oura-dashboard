@@ -1362,7 +1362,7 @@ async function loadFiles(files) {
       const open = isZip ? (key) => OuraArchive.readDaily(file, key) : group?.open;
       await DailyReadings.attach(payload, open, OuraRecords);
     }
-    openReport(payload, "import", withTags && isZip ? file : null);
+    openReport(payload, "import", withTags && isZip && el("include-tags").checked ? file : null);
   } catch (error) {
     if (reopen) return alertUser(reportError(error.code));
     if (error.code === "ASK_HEALTH") return offerHealth(file);
@@ -1484,6 +1484,24 @@ action("quick-verified", () => {
 });
 const tagHistory = tagPicker({ el, node, put, t, format: () => fmt, address: () => addressFor("tags") });
 const ranges = periodPicker({ el, node, put, tags: tagHistory, showPoster });
+// Browsers may keep this exact page alive for Back. Drop the optional tag
+// selection and both sets of marks, without touching a report or manual entries.
+let returnToTags = false;
+window.addEventListener("pagehide", () => {
+  returnToTags = !model && el("tag-dialog").open;
+  tagHistory.close();
+  el("include-tags").checked = false;
+  if (posterKind === "marks") el("poster-dialog").close();
+  if (rangeChoices.marking || rangeChoices.marks?.size || rangeChoices.before?.size) {
+    el("ranges-dialog").close();
+    const { periods, marking } = rangeChoices;
+    rangeChoices = { periods, marking };
+  }
+});
+window.addEventListener("pageshow", event => {
+  if (event.persisted && returnToTags && !model && location.hash === "#tag-dates") tagHistory.open();
+  returnToTags = false;
+});
 function openRanges() {
   if (model) return ranges(model, fmt, !el("source-result").hidden, rangeChoices, startMode === "marks");
 }
