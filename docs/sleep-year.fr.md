@@ -722,7 +722,9 @@ disparaissent quand vous effacez le bilan ou quittez la page. Les fichiers enreg
 
 [Ouvrez les dates des tags](https://maximemichaud.github.io/oura-dashboard/?lang=fr#tag-dates)
 (bêta). Choisissez votre ZIP ou les CSV de tags, puis un tag. Les fichiers de sommeil ne sont
-pas nécessaires. L’année la plus récente pour ce tag s’affiche en premier. Chaque ligne part
+pas nécessaires. À partir de neuf tags, vous pouvez filtrer la liste par nom ou par code.
+Par exemple, `walk` retrouve un code qui contient ce mot. L’année la plus récente pour ce tag
+s’affiche en premier. Chaque ligne part
 du 1er du mois. Un trait clair indique une date de début, même si plusieurs événements ont
 commencé ce jour-là. Les numéros sous la ligne donnent les jours correspondants.
 

@@ -672,7 +672,9 @@ until you clear the report or leave the page. They stay out of saved files.
 
 [Open tag dates](https://maximemichaud.github.io/oura-dashboard/#tag-dates) (beta).
 Choose your ZIP or tag CSV files, then a tag. You don't need any sleep records.
-The latest year with this tag appears first. Each row starts on the first of the month.
+With nine or more tags, filter the list by name or code. For example, enter `walk` to find
+a code containing that word. The latest year with this tag appears first. Each row starts
+on the first of the month.
 A bright mark means an event started on that date, even if you used the tag several times
 that day. The numbers below the row list those days.
 

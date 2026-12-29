@@ -921,6 +921,12 @@
  </div>
  <p class="hint" id="tag-message" role="status"></p>
  <section id="tag-settings" hidden>
+  <div id="tag-search" hidden>
+   <label><span data-fr="Filtrer par nom ou par code">Filter by name or code</span>
+    <input type="search" id="tag-filter" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="160" dir="auto" aria-controls="tag-name" aria-describedby="tag-matches">
+   </label>
+   <p class="hint" id="tag-matches" role="status"></p>
+  </div>
   <label><span data-fr="Tag et nombre de dates">Tag and number of dates</span><select id="tag-name" autocomplete="off"></select></label>
   <p id="tag-selected" dir="auto"></p>
   <details id="tag-history" hidden>

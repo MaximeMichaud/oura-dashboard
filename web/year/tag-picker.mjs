@@ -6,6 +6,7 @@ export const tagPicker = ({ el, node, put, t, format, address }) => {
   const set = (key, text) => put("tag-" + key, text);
   const box = get("dialog"), input = get("picker"), name = get("name"), when = get("when");
   const size = 8;
+  const filter = get("filter");
   const refresh = publicLinks({
     copy: get("copy"), share: get("share"), status: get("status"), address,
     copied: () => t("Link to the empty tool copied.", "Lien de l’outil vide copié."),
@@ -67,7 +68,8 @@ export const tagPicker = ({ el, node, put, t, format, address }) => {
     refresh();
     historyFor(null);
     name.replaceChildren();
-    when.value = input.value = "";
+    filter.value = when.value = input.value = "";
+    set("matches", "");
     get("list").replaceChildren();
     for (const key of ["span", "message", "selected", "count", "page", "apply"]) set(key, "");
     for (const key of ["files", "settings", "preview", "retry"]) get(key).hidden = true;
@@ -134,6 +136,28 @@ export const tagPicker = ({ el, node, put, t, format, address }) => {
     get("preview").hidden = false;
   }
 
+  // Do not pass private labels to the public tools index.
+  const fold = text => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+  function filterTags() {
+    if (!tags) return;
+    const query = fold(filter.value).trim().split(/\s+/u);
+    const options = [new Option(t("Choose a tag", "Choisir un tag"), "")];
+    tags.forEach((tag, i) => {
+      const text = fold(tag.name);
+      if (!query.every(part => text.includes(part))) return;
+      const label = tag.custom ? t("Custom · ", "Personnel · ") + tag.name : tag.name;
+      options.push(new Option(label + " (" + tag.dates.length + ")", String(i)));
+    });
+    const count = options.length - 1;
+    name.replaceChildren(...options);
+    name.disabled = count === 0;
+    set("matches", !filter.value ? "" : count
+      ? count + t(" of ", " sur ") + tags.length + " tags"
+      : t("No match. Try a shorter word.", "Aucun résultat. Essayez un mot plus court."));
+    historyFor(null);
+    show();
+  }
+
   async function choose(file) {
     const { signal } = cancel;
     get("files").hidden = true;
@@ -152,13 +176,10 @@ export const tagPicker = ({ el, node, put, t, format, address }) => {
       if (!tags.length) notices.push(t("No usable tags with start dates.", "Aucun tag utilisable avec une date de début."));
       set("message", notices.join("\n"));
       if (!tags.length) return get("retry").focus();
-      name.add(new Option(t("Choose a tag", "Choisir un tag"), ""));
-      tags.forEach((tag, i) => {
-        const label = tag.custom ? t("Custom · ", "Personnel · ") + tag.name : tag.name;
-        name.add(new Option(label + " (" + tag.dates.length + ")", String(i)));
-      });
+      get("search").hidden = tags.length <= size;
+      filterTags();
       get("settings").hidden = false;
-      name.focus();
+      (get("search").hidden ? name : filter).focus();
     } catch (error) {
       if (!signal.aborted && box.open) failure(error);
     }
@@ -214,6 +235,10 @@ export const tagPicker = ({ el, node, put, t, format, address }) => {
     });
     listen("legacy", "click", () => choose("tag.csv"));
     listen("enhanced", "click", () => choose("enhancedtag.csv"));
+    listen("filter", "input", filterTags);
+    listen("filter", "keydown", event => {
+      if (event.key === "Enter" && !event.isComposing && !name.disabled) name.focus();
+    });
     listen("name", "change", () => {
       historyFor(tags[name.value]);
       show();

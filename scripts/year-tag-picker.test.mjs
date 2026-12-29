@@ -25,6 +25,57 @@ const one = (name, body) => ({ name, mimeType: "text/csv", buffer: Buffer.from(b
 const privateText = /PRIVATE|HIDDEN|tag_generic_(tea|walk)/;
 
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " filters a long list by code or name without selecting a result", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 530 } });
+    page.setDefaultTimeout(6000);
+    const tag = id => page.locator("#tag-" + id);
+    const csv = [
+      "start_day;tag_type_code;custom_name;comment",
+      ...ids.map(i => day(i) + ";tag_number_" + i + ";;WALK"),
+      day(0) + ";tag_generic_morning_walk;;",
+      day(2) + ";custom;Café à vélo;HIDDEN",
+    ].join("\n");
+    await page.goto(viewer.href.replace("lang=en", "lang=fr"));
+    await page.setInputFiles("#picker", one("sleepmodel.csv", sleep));
+    await page.click("#mark-tags");
+    await tag("picker").setInputFiles(one("enhancedtag.csv", csv));
+    await tag("filter").waitFor();
+    const filter = tag("filter");
+    await filter.fill("velo CAFE");
+    assert.equal(await tag("name").locator("option").count(), 2);
+    assert.equal(await tag("name").inputValue(), "");
+    await filter.press("Enter");
+    assert.ok(await tag("name").evaluate(el => el === document.activeElement));
+    await tag("name").selectOption({ index: 1 });
+    assert.equal(await tag("selected").textContent(), "Café à vélo");
+    await tag("when").selectOption("0");
+    assert.ok(await tag("preview").isVisible());
+    await filter.fill("HIDDEN");
+    assert.equal(await tag("name").isDisabled(), true);
+    assert.match(await tag("matches").innerText(), /Aucun/);
+    assert.ok(await tag("preview").isHidden());
+    assert.equal(await tag("selected").textContent(), "");
+    assert.equal(await tag("list").textContent(), "");
+    assert.equal(await tag("months").textContent(), "");
+    await filter.fill("walk");
+    assert.equal(await tag("matches").innerText(), "1 sur 18 tags");
+    assert.equal(await tag("name").inputValue(), "");
+    await tag("name").selectOption({ index: 1 });
+    assert.equal(await tag("selected").textContent(), "tag_generic_morning_walk");
+    await tag("apply").click();
+    assert.equal(await page.textContent("#mark-picked"), "1 nuit sur 1 jour");
+    assert.equal(await filter.inputValue(), "");
+    assert.doesNotMatch(await page.content(), /Café à vélo|tag_generic_morning_walk/);
+    await page.click("#mark-tags");
+    await tag("picker").setInputFiles(one("enhancedtag.csv", csv.split("\n").slice(0, 9).join("\n")));
+    await tag("name").waitFor();
+    assert.equal(await filter.isHidden(), true);
+    assert.equal(await tag("name").locator("option").count(), 9);
+    await tag("cancel").click();
+  });
+
   test(engine + " counts tag start dates without reading nights or exposing names in a link", async t => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());
