@@ -566,6 +566,10 @@ série dure 17 nuits, du 25 avril au 11 mai inclus.
 
 ### Mon objectif de sommeil sur 14 jours
 
+[Comparez une nuit à deux repères](https://maximemichaud.github.io/oura-dashboard/fr/objectif-sommeil-oura/).
+Indiquez votre temps de sommeil et votre objectif. Ajoutez le besoin estimé par Oura si vous le souhaitez.
+Le calculateur s’efface en quittant la page. Pour plusieurs nuits, utilisez le lecteur ci-dessous.
+
 [Saisissez une nuit](https://maximemichaud.github.io/oura-dashboard/?lang=fr#enter-nights),
 choisissez **Voir mon bilan**, puis **Comparer à mon objectif**. Avec un export,
 ouvrez le [calendrier de sommeil](https://maximemichaud.github.io/oura-dashboard/?lang=fr#sleep-calendar)

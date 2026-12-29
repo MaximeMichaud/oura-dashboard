@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-* [Compare sleep with your own goal](docs/sleep-year.md#how-close-did-i-get-to-my-sleep-goal) from one entered night or 14 dates in your report. See the time below and above your goal separately, even across New Year.
+* [Compare sleep with your own goal](docs/sleep-year.md#how-close-did-i-get-to-my-sleep-goal) from one entered night or 14 dates in your report. See the time below and above your goal separately, even across New Year. [Compare one night with your goal and Oura’s Sleep Need](https://maximemichaud.github.io/oura-dashboard/oura-sleep-goal/) without a file.
 
 * See separate main sleep records on the same Oura date, even without a heart rate or stage chart. Follow the end date to the record and see which sleep counts in the report.
 * [Check which date Oura used](docs/sleep-year.md#which-day-does-oura-use) when sleep ended the evening before. The viewer shows the recorded end date for that night and alongside a watch comparison, while keeping Oura’s date in the CSV.

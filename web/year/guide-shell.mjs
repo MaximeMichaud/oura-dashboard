@@ -1,6 +1,7 @@
 import { annualPaths } from "./annual-guide.mjs";
 import { desktopPaths } from "./desktop-guide.mjs";
 import { guidePaths as exportPaths } from "./export-guide.mjs";
+import { goalPaths } from "./goal-guide.mjs";
 import { healthPaths } from "./health-guide.mjs";
 import { garminPaths } from "./garmin-guide.mjs";
 import { membershipPaths } from "./membership-guide.mjs";
@@ -12,16 +13,18 @@ import { watchPaths } from "./watch-guide.mjs";
 const related = new Map([
   [annualPaths, [stepPaths, membershipPaths]],
   [stepPaths, [annualPaths, exportPaths]],
+  [goalPaths, [annualPaths, stagePaths]],
   [exportPaths, [stagePaths, desktopPaths]],
   [membershipPaths, [exportPaths, watchPaths]],
   [desktopPaths, [stepPaths, annualPaths]],
-  [stagePaths, [watchPaths, exportPaths]],
+  [stagePaths, [watchPaths, goalPaths]],
   [watchPaths, [garminPaths, healthPaths]],
   [healthPaths, [watchPaths, exportPaths]],
   [garminPaths, [watchPaths, desktopPaths]],
 ]);
 
 const labels = new Map([
+  [goalPaths, { en: "Compare one night with your sleep goal", fr: "Comparer une nuit à votre objectif de sommeil" }],
   [annualPaths, { en: "Add up your sleep for the year", fr: "Additionner les heures de sommeil de l’année" }],
   [stepPaths, { en: "Count steps by week, month or year", fr: "Compter les pas par semaine, mois ou année" }],
   [membershipPaths, { en: "Check your Oura ZIP after your subscription ends", fr: "Vérifier le contenu du ZIP après la fin de l’abonnement" }],

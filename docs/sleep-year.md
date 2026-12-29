@@ -528,6 +528,10 @@ lasted 17 nights, from April 25 through May 11.
 
 ### How close did I get to my sleep goal?
 
+[Check a single night against two targets](https://maximemichaud.github.io/oura-dashboard/oura-sleep-goal/).
+Enter the time asleep and your own goal. Add your Oura Sleep Need if you want to compare both.
+The calculator clears when you leave. For a longer period, use the viewer below.
+
 [Enter one night](https://maximemichaud.github.io/oura-dashboard/#enter-nights), choose **View my report**,
 then **Compare with my goal**. Or open your export in the [sleep calendar](https://maximemichaud.github.io/oura-dashboard/#sleep-calendar)
 and select **14-day goal**. Set **Nightly goal** to the duration you want to compare against.

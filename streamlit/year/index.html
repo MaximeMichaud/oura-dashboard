@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4eweyBW/55meWDdSbPn5Szdtr958zddaWROkOzHRbqQ='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wF9gOWg26wgZ94Uwu17GAPTdcPDHa3UPBQI9xY2xa0g='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -4972,6 +4972,7 @@ SOFTWARE.
     <a class="learn" id="totals-start" href="#sleep-totals"><span data-fr="Calculer mes heures de sommeil par mois">Add up my sleep by month</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="naps-start-link" href="#naps"><span data-fr="Compter mes siestes sur l’année">Count my naps this year</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="timing-start" href="#sleep-clock"><span data-fr="Voir mes horaires de coucher et de lever">See my bedtimes and wake-ups</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" data-guide="goal" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-sleep-goal/"><span data-fr="Comparer ma nuit à mon objectif et au besoin estimé par Oura">Check one night against my goal and Oura’s Sleep Need</span><svg aria-hidden="true"><use href="#external"/></svg></a>
     <a class="learn" id="calendar-start" href="#sleep-calendar"><span data-fr="Compter les nuits sur un calendrier">Count nights on a calendar</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="annual-guide" data-guide="annual" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-year-in-review/"><span data-fr="Où est mon bilan annuel Oura ?">Where is my Oura Year in Review?</span><svg aria-hidden="true"><use href="#external"/></svg></a>
    </section>
@@ -5493,6 +5494,7 @@ SOFTWARE.
       <option value="trends" data-fr="Tendances">Trends over time</option>
       <option value="measures" data-fr="Deux mesures">Compare measures</option>
       <option value="watch" data-fr="Oura et Apple Watch">Oura vs. Apple Watch</option>
+      <option value="goal" data-fr="Comparer ma nuit à mon objectif">One-night sleep goal calculator</option>
       <option value="healthguide" data-fr="Additionner les phases dans Santé">Add up Apple Health stages</option>
       <option value="garmin" data-fr="Oura et Garmin">Oura vs. Garmin</option>
      </optgroup>
@@ -15791,6 +15793,7 @@ const destinations = new Map([
   ["healthguide", ["apple-health-sleep-csv/", "fr/sommeil-apple-sante-csv/"]],
   ["annual", ["oura-year-in-review/", "fr/bilan-annuel-oura/"]],
   ["timeline", ["oura-sleep-stages/", "fr/phases-sommeil-oura/"]],
+  ["goal", ["oura-sleep-goal/", "fr/objectif-sommeil-oura/"]],
   ["week", ["oura-steps/", "fr/pas-oura/"]],
   ["desktop", ["oura-on-the-web/", "fr/oura-sur-ordinateur/"]],
   ["membership", ["oura-without-subscription/", "fr/oura-sans-abonnement/"]],
@@ -15832,6 +15835,8 @@ const publicCodes = new Map([
   ["https://maximemichaud.github.io/oura-dashboard/fr/bilan-annuel-oura/","fxV7xT+IiioIduXpD90uRbun28UcRHSDDu6u4F9VVfUHINOCAMVMcpF0Vgm2G1NT0zdKGiVMErHUHJktW6rzszXX6KOKFczgrV1jFKfYWKancFt/oby62ZnHotiQztIZrUw+F/Mg0i36gt3s1a7cYrBy0ABTTjrJHr9K+0LYL84OsdwNFT8BBnMt4l+v41QM4iLJiF3ap/25y680ZXStLKrOIPaAivH3lhENAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/oura-sleep-stages/","f1lM2T/IJ8oKdnn9M92uoM6r21UY6nWDhtmo4F9VVfUH+PdmANHVxOnTUihHMSVRxWkLVRuxDsYkrx/OUfSPPda6a33z2aHOSSxfnRHx1nGLqWeZG6qmHJzunwT3J2IfTm5xa32DX6Mk6lnx+mqu03TEaW5WafPjgBtcpwNMLTNWsqa7E18Bqg8nwl89vVUI0gyt+F03EfC3y4Ld3Xa5OraBINH9pvbXIZfsAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/fr/phases-sommeil-oura/","f+Lg0j+IEw4Ldo2FEN2unCmn23W+K3WDKiW84F9VVfUH2PnpAH0SydYnY5gSUokbvuj4gk5ePjiFrXz2aTH6JVFeJQ3n7tnH587aOxzv9WE9VBC5udBhb0qsMPDptGf8dizDHmWEOuNU95Y08+dPcvWpd6122jaGtBEnZPTUfBwu0BS8+P8BLjo7xh9nVVUP+gSgGF2lfP+1qzUQLHaFQXH4IJySrvgXJnzSAQ=="],
+  ["https://maximemichaud.github.io/oura-dashboard/oura-sleep-goal/","f8500z+IHQ0LdiXhdN2uhC2j23WdCXWDwqq84F9VVfUH2MzoAH2+/MfHcj4AQP0F2K762alSNngnI/z2CbX+JZExvYzvXvj3589vGyl+teCVbhbpR7dhbV5qvDxZJ+r0dijTGmFEMH9V9l7FwuRN3Zz85632cQSSJGVAZvJIqFBulF8z+P8AUn4/xp/yTFUPGjeDGF2BKfu1650qrHWNJ3HQIFtenvh3rHzUAQ=="],
+  ["https://maximemichaud.github.io/oura-dashboard/fr/objectif-sommeil-oura/","f9qhwj+IEw4JdkWEUN2u+Gmn21WkKXWD5qe44F9VVfUHGPPrAH14yceHF5+6Ug1Bvux+UUce9mhHqXz2Tfz6IRE+LJ32Ls3F58xKNVxvNTc2XBIB/9Ehb1arsPw5t2P8dgK9XmXE/vXE545Z8uVMR8LJd+2V3RaCNC0nYPTaZRwi2N248H8Asno/xh9nTVUPGgWjGF29DP+1KzsQLHadQXH4IJsevvhXpHzWAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/oura-steps/","f3H73D+oE/kKds2iG90uQVGt25WFYnWD9KKN4F9VVfUHcDGqAPn94DbdkKOkoxXh9nreUJvvLq/vHpktE8vLPZadeofKv8xIB/d/U+5d3OVH2NH4rb3824L9bPPYZPDYPxyxvV3KHW7ovtzJ7xA8yPpyQuA3xunnzLEDKeDKiqTgE1SZuf8ABv0q2l+241UMesLRCF3lNfuxKwYOT3V5CeX0IHAjov/3lREPAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/fr/pas-oura/","fzp1wz9IGA0Ldk3gNN2u9y2n2xWXKXWDQqu84F9VVfUHSMLoAH04/MGHJz0AUo3/2a74wrZSMpjHJfz2Fcv+JRHeu4z3hoX0189NQCn81cCbbhaVm7Zhb8BivPz5Vu30dlrHGmHE0HBV9l4kwuRNfL38Ue0TcYSCtH9AZvRQo1Aq1L0zeH8Ain4/xh/vzFUPKjaTGF2JKfy1q5YqLHVVJnHYIE2envgXqHTWAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/oura-on-the-web/","f4Z1wz+IPg0LdgXjdN2ugC2n21WfKXWDxqq44F9VVfUH6M7oAH3c/MfH1j2AQs1F2K76WaVSNngnI3z2CbH+IRG1tIzv1vn1589XOSluNWSWbhL5B7chbRpqvDxZr+r0diqTGmHENGZV70bVwuRN7vr89+1neQSSNAFAZvJMqFBu1NczeP8AEn47xh/yzFQPCjWDGF2lKfu165YqrHWtJ3HQIFtenvj3rPzQAQ=="],

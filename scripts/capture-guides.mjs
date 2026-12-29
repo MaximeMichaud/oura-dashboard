@@ -1,6 +1,7 @@
 // Recreate the guide link previews offline. The drawings contain no measurements.
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { goalPaths } from "../web/year/goal-guide.mjs";
 import { healthPaths } from "../web/year/health-guide.mjs";
 import { garminPaths } from "../web/year/garmin-guide.mjs";
 import { stepPaths } from "../web/year/step-guide.mjs";
@@ -168,22 +169,38 @@ const healthSheet = `
  <path d="M79 342H138" stroke="#c5d5de" stroke-width="5" stroke-linecap="round"/>
 </g>`;
 
+const goalDial = `
+<g transform="translate(228 230)">
+ <circle r="195" fill="#0a1d29" stroke="#376362" stroke-width="3"/>
+ <circle r="177" fill="none" stroke="#629490" stroke-width="14" stroke-dasharray="2.4 16.14"/>
+ <g fill="none" stroke-width="15">
+  <circle r="139" stroke="#284950"/>
+  <path d="M-98 98A139 139 0 1 1 138 -17" stroke="#8debd5" stroke-linecap="round"/>
+  <path d="M138 -17A139 139 0 0 1 95 101" stroke="#ffda9a" stroke-dasharray="4 9"/>
+ </g>
+ <g fill="#10222d" stroke-width="6">
+  <circle cx="138" cy="-17" r="13" stroke="#8debd5"/>
+  <circle cx="95" cy="101" r="13" stroke="#ffda9a"/>
+ </g>
+ <path d="M-8-77A80 80 0 1 0 78 20A69 69 0 0 1-8-77Z" fill="#8debd5"/>
+ <path d="M39-72V-28M17-50H61" stroke="#ffda9a" stroke-width="7" stroke-linecap="round"/>
+ <circle cx="61" cy="-12" r="4" fill="#ffda9a"/>
+</g>`;
+
 function render(fr, paths) {
-  const health = paths === healthPaths;
-  const pair = paths === garminPaths;
-  const walking = paths === stepPaths;
-  const timeline = paths === stagePaths;
-  const compare = paths === watchPaths;
-  const computer = paths === desktopPaths;
-  const account = paths === membershipPaths;
-  const annual = paths === annualPaths;
   const t = (en, french) => fr ? french : en;
-  const title = health ? t("Apple Health<br>sleep", "Sommeil<br>Apple Santé") : pair ? t("Oura Ring<br>vs Garmin", "Oura Ring<br>et Garmin") : walking ? t("Your Oura steps", "Vos pas Oura") : timeline ? t("Oura sleep", "Sommeil Oura") : annual ? t("Your Oura year", "Votre année") : account ? t("Your Oura data", "Vos données Oura") : computer ? t("Your Oura sleep", "Vos nuits Oura") : compare
-    ? t("Oura Ring<br>vs Apple Watch", "Oura Ring<br>et Apple Watch")
-    : t("Your Oura nights", "Vos nuits Oura");
-  const detail = health ? t("to Excel or CSV.", "vers Excel ou CSV.") : pair ? t("Night by night.", "Nuit par nuit.") : walking ? t("month by month.", "mois par mois.") : timeline ? t("stage by stage.", "phase par phase.") : annual ? t("in sleep.", "de sommeil Oura.") : account ? t("without a subscription.", "sans abonnement.") : computer ? t("on a computer.", "sur ordinateur.") : compare
-    ? t("Compare sleep.", "Comparer le sommeil.")
-    : t("in Excel or CSV.", "dans Excel ou en CSV.");
+  const [title, detail, illustration] = new Map([
+    [goalPaths, [t("Your sleep", "Votre sommeil"), t("Your own goal.", "Votre objectif."), goalDial]],
+    [healthPaths, [t("Apple Health<br>sleep", "Sommeil<br>Apple Santé"), t("to Excel or CSV.", "vers Excel ou CSV."), healthSheet]],
+    [garminPaths, [t("Oura Ring<br>vs Garmin", "Oura Ring<br>et Garmin"), t("Night by night.", "Nuit par nuit."), fieldWatch]],
+    [stepPaths, [t("Your Oura steps", "Vos pas Oura"), t("month by month.", "mois par mois."), steps]],
+    [stagePaths, [t("Oura sleep", "Sommeil Oura"), t("stage by stage.", "phase par phase."), stages]],
+    [annualPaths, [t("Your Oura year", "Votre année"), t("in sleep.", "de sommeil Oura."), year]],
+    [membershipPaths, [t("Your Oura data", "Vos données Oura"), t("without a subscription.", "sans abonnement."), history]],
+    [desktopPaths, [t("Your Oura sleep", "Vos nuits Oura"), t("on a computer.", "sur ordinateur."), desktop]],
+    [watchPaths, [t("Oura Ring<br>vs Apple Watch", "Oura Ring<br>et Apple Watch"), t("Compare sleep.", "Comparer le sommeil."), watch]],
+    [guidePaths, [t("Your Oura nights", "Vos nuits Oura"), t("in Excel or CSV.", "dans Excel ou en CSV."), sheet]],
+  ]).get(paths);
   return `<!doctype html><html lang="${fr ? "fr" : "en"}"><meta charset="utf-8">
 <style>
 body {
@@ -194,7 +211,7 @@ main { height: 630px; padding: 0 72px; display: flex; align-items: center; justi
 header, footer { position: absolute; display: flex; align-items: center; gap: 18px; }
 header { top: 62px; font-size: 32px; letter-spacing: -.7px; font-weight: 620; }
 header:before { content: ""; width: 34px; height: 34px; border: 6px dotted #8debd5; border-radius: 50%; }
-h1 { margin: 0; font-size: ${account && fr ? 66 : 78}px; line-height: 1.08; font-weight: 550; letter-spacing: -.05em; white-space: nowrap; }
+h1 { margin: 0; font-size: ${paths === membershipPaths && fr ? 66 : 78}px; line-height: 1.08; font-weight: 550; letter-spacing: -.05em; white-space: nowrap; }
 em { display: block; margin-top: 20px; color: #8debd5; font: italic 67px/1.04 "Liberation Serif", serif; letter-spacing: -.03em; }
 svg { width: 430px; flex: none; }
 footer { bottom: 66px; color: #b7c6cc; font-weight: 520; font-size: 29px; }
@@ -202,7 +219,7 @@ footer { bottom: 66px; color: #b7c6cc; font-weight: 520; font-size: 29px; }
 <main>
 <header>Oura Dashboard</header>
 <h1>${title}<em>${detail}</em></h1>
-<svg viewBox="0 0 460 460">${health ? healthSheet : pair ? fieldWatch : walking ? steps : timeline ? stages : annual ? year : account ? history : computer ? desktop : compare ? watch : sheet}</svg>
+<svg viewBox="0 0 460 460">${illustration}</svg>
 <footer>${t("Works offline", "Fonctionne hors ligne")}</footer>
 </main></html>`;
 }
@@ -210,7 +227,7 @@ footer { bottom: 66px; color: #b7c6cc; font-weight: 520; font-size: 29px; }
 const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage({ offline: true, viewport: { width: 1200, height: 630 } });
-  for (const paths of [guidePaths, watchPaths, desktopPaths, membershipPaths, annualPaths, stagePaths, stepPaths, garminPaths, healthPaths]) {
+  for (const paths of [guidePaths, watchPaths, desktopPaths, membershipPaths, annualPaths, stagePaths, stepPaths, garminPaths, healthPaths, goalPaths]) {
     for (const [lang, folder] of Object.entries(paths)) {
       await page.setContent(render(lang === "fr", paths));
       const fits = await page.evaluate(() => {

@@ -11,9 +11,9 @@ const site = "https://maximemichaud.github.io/oura-dashboard/";
 const paths = ["oura-export/", "fr/export-oura/", "oura-vs-apple-watch/", "fr/oura-et-apple-watch/", "oura-on-the-web/", "fr/oura-sur-ordinateur/",
   "oura-without-subscription/", "fr/oura-sans-abonnement/", "oura-year-in-review/", "fr/bilan-annuel-oura/",
   "oura-sleep-stages/", "fr/phases-sommeil-oura/", "oura-steps/", "fr/pas-oura/", "oura-vs-garmin/", "fr/oura-et-garmin/",
-  "apple-health-sleep-csv/", "fr/sommeil-apple-sante-csv/"];
+  "apple-health-sleep-csv/", "fr/sommeil-apple-sante-csv/", "oura-sleep-goal/", "fr/objectif-sommeil-oura/"];
 
-test("the welcome page links directly to all nine guides in the delivered HTML", async () => {
+test("the welcome page links directly to every guide in the delivered HTML", async () => {
   const html = await readFile(new URL("index.html", dir), "utf8");
   const welcome = html.split('<section id="welcome">')[1].split('<section id="results"')[0];
   const hrefs = [...welcome.matchAll(/<a [^>]*data-guide="[^"]+"[^>]*>/g)].map(([tag]) =>
@@ -427,7 +427,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.goto(guide.href);
       const route = await page.locator("#route").count() > 0;
       const input = page.locator(route ? 'input[value="health"]' : "textarea, input").first();
-      const original = /watch|garmin|apple/.test(path) ? "07:12" : "24567";
+      const original = /watch|garmin|apple|goal|objectif/.test(path) ? "07:12" : "24567";
       const interactive = !/subscription|abonnement|year-in-review|bilan-annuel/.test(path);
       assert.equal(await input.count(), interactive ? 1 : 0);
       if (route) await input.check();
@@ -612,7 +612,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     const links = {
       viewer: "", reopen: "#reopen", totals: "#sleep-totals", naps: "#naps", calendar: "#sleep-calendar", timing: "#sleep-clock", dates: "#compare-dates", source: "#compare-devices", marks: "#mark-nights", trends: "#sleep-trends", measures: "#correlations",
       night: "#overnight", stages: "#sleep-stages", sheet: "#spreadsheet", healthsheet: "#apple-spreadsheet", days: "#daily-csv", steps: "#step-totals", coverage: "#check-export", log: "#sleep-log", enter: "#enter-nights",
-      export: "#oura-export", apple: "#apple-health", watch: paths[2], garmin: paths[14], healthguide: paths[16], seconds: paths[0], desktop: paths[4], membership: paths[6], annual: paths[8], timeline: paths[10], week: paths[12],
+      export: "#oura-export", apple: "#apple-health", watch: paths[2], garmin: paths[14], healthguide: paths[16], goal: paths[18], seconds: paths[0], desktop: paths[4], membership: paths[6], annual: paths[8], timeline: paths[10], week: paths[12],
     };
     const expected = [site + "#overnight"];
     assert.equal(await field.locator("option").count(), Object.keys(links).length);
