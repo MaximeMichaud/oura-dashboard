@@ -713,8 +713,9 @@ The ZIP must contain an `App Data` folder. You can also choose the original CSV 
 one folder. The viewer cannot tell if extracted files belong to different people.
 
 * `tag.csv` needs `day` and `tags` (a JSON array). Choose `customtagtype.csv` with it
-  to match custom identifiers to names using `id` and `name`.
-* `enhancedtag.csv` needs `start_day` and `tag_type_code`. Custom tags need `custom_name`.
+  to match custom identifiers in UUID format to names using `id` and `name`.
+* `enhancedtag.csv` needs `start_day` and `tag_type_code`. Custom tags need the code `custom`
+  and a `custom_name`. A name without a code counts as a skipped row. Notes alone are ignored.
 * Preset codes start with `tag_`. Unrecognized codes, ambiguous custom names, invalid dates
   and conflicting versions of an event can leave dates out. The picker reports skips.
 * Use UTF-8 with semicolons, commas or tabs. Limits are 8 MiB per CSV, 40,000 events, 100 codes

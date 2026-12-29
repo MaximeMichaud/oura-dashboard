@@ -54,6 +54,30 @@ test("a separate choice for each file, distinct dates per tag and no inferred re
   assert.deepEqual((await reader.read(withBoth, legacy)).tags[0].dates, ["2027-01-04"]);
 });
 
+test("a name without a code is reported, but a note by itself is not a tag", async () => {
+  const file = [header,
+    "a;2026-02-03;custom;SPORT;;", "b;2026-02-04;;SPORT;;private",
+    "c;2026-02-05;null;UNUSED;;", "d;2026-02-06;;;;private", "e;2026-02-07;;null;;",
+  ].join("\n");
+  const result = await reader.read(await sources(csv(current, file)), current);
+  assert.deepEqual(result.tags, [{ name: "SPORT", custom: true, dates: ["2026-02-03"] }]);
+  assert.deepEqual(result.warnings, { skipped: 2, unnamed: 0, conflicts: 0, multiple: 0 });
+  assert.doesNotMatch(JSON.stringify(result), /UNUSED|private/);
+});
+
+test("canonically equivalent names agree, distinct catalog IDs still cannot share a name", async () => {
+  const file = [header, "a;2026-12-30;custom;CAFÉ;;", "b;2026-12-31;custom;CAFE\u0301;;",
+    "c;2027-01-01;custom;CAFE;;"].join("\n");
+  const result = await reader.read(await sources(csv(current, file)), current);
+  assert.equal(result.tags.length, 2);
+  assert.deepEqual(result.tags.find(t => t.name === "CAFÉ").dates, ["2026-12-30", "2026-12-31"]);
+  const names = "id;name\n" + id + ";CAFÉ\n" + id.slice(0, -1) + "2;CAFE\u0301";
+  const events = csv(legacy, 'day;tags\n2026-12-30;["' + id + '"]');
+  const conflict = await reader.read(await sources(events, csv(catalog, names)), legacy);
+  assert.deepEqual(conflict.tags, []);
+  assert.equal(conflict.warnings.unnamed, 1);
+});
+
 test("no guesses for conflicts, invalid dates, short rows, unnamed tags or unsupported lists", async () => {
   const input = [header, "1;2026-02-29;tag_generic_a;;;", "2;2026-01-02;tag_generic_b;;;",
     "2;2026-01-03;tag_generic_b;;;", "3;2026-02-18;custom;null;;private", "4;2026-02-04;tag_generic_c",

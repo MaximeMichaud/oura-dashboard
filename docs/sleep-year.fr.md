@@ -767,9 +767,10 @@ Le ZIP doit contenir un dossier `App Data`. Vous pouvez aussi sélectionner les 
 d’un même dossier. Le lecteur ne peut pas vérifier à qui appartiennent les fichiers extraits.
 
 * Dans `tag.csv`, il faut `day` et `tags` (tableau JSON). Sélectionnez aussi `customtagtype.csv`
-  pour retrouver les noms des tags personnalisés grâce aux colonnes `id` et `name`.
-* Dans `enhancedtag.csv`, il faut `start_day` et `tag_type_code`. Les tags personnalisés
-  nécessitent `custom_name`.
+  pour relier chaque identifiant au format UUID à son nom grâce aux colonnes `id` et `name`.
+* Dans `enhancedtag.csv`, il faut `start_day` et `tag_type_code`. Un tag personnalisé demande
+  le code `custom` et un nom dans `custom_name`. Un nom sans code compte comme ligne écartée.
+  Le lecteur ignore les notes seules.
 * Les codes prédéfinis commencent par `tag_`. Un code inconnu, un nom ambigu, une date invalide
   ou deux versions contradictoires d’un événement peuvent écarter des dates. Le lecteur le signale.
 * Utilisez des fichiers UTF-8 séparés par des points-virgules, des virgules ou des tabulations.

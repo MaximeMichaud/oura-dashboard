@@ -99,6 +99,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       "2026-02-01,custom,Private tag,Never show,",
       "2026-12-31,custom,Private tag,Never show,2027-01-01",
       "2026-01-01,tag_generic_walk,,Never show,",
+      "2026-01-02,,Private tag,Never show,",
+      "2026-01-03,,,Never show,",
     ].join("\n");
     for (const fr of [false, true]) {
       const url = viewer.href.split("?")[0] + "?lang=" + (fr ? "fr" : "en") + "#tag-dates";
@@ -108,6 +110,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.equal(await tag("standalone").isVisible(), true);
       await tag("picker").setInputFiles(ouraZip({ "enhancedtag.csv": history, "sleepmodel.csv": "not a sleep file" }));
       await tag("name").waitFor();
+      assert.match(await tag("message").innerText(), fr ? /Lignes ou codes écartés · 1/ : /Skipped rows or codes · 1/);
       const option = tag("name").locator("option").filter({ hasText: "Private tag" });
       await tag("name").selectOption(await option.getAttribute("value"));
       assert.ok(await tag("months").isVisible());

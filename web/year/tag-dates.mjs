@@ -33,7 +33,7 @@ export const makeTagDates = (records) => {
     const { column, rows, width } = await table(read, ["id", "name"], signal);
     for (const row of rows) {
       if (row.length !== width) fail("TAG_HEADER");
-      const id = value(row[column.id]).toLowerCase(), label = value(row[column.name]);
+      const id = value(row[column.id]).toLowerCase(), label = value(row[column.name]).normalize("NFC");
       if (!uuid.test(id) || !named(label)) continue;
       names.set(id, names.has(id) && names.get(id) !== label ? null : label);
       if (names.size > 40000) fail("TAG_SIZE");
@@ -67,7 +67,11 @@ export const makeTagDates = (records) => {
       }
       const day = records.isoDay(value(row[column[fields[0]]]));
       const raw = value(row[column[fields[1]]]);
-      if (!raw) continue;
+      if (!raw) {
+        // Oura also exports notes without a tag. A name alone cannot establish a tag.
+        if (!legacy && value(row[column.custom_name])) warnings.skipped++;
+        continue;
+      }
       let codes;
       if (legacy) {
         try { codes = JSON.parse(raw); } catch { codes = null; }
@@ -84,7 +88,7 @@ export const makeTagDates = (records) => {
       for (const code of codes) {
         if (standard.test(code)) tags.add(code);
         else if (legacy ? uuid.test(code) : code === "custom") {
-          const label = legacy ? names.get(code.toLowerCase()) : value(row[column.custom_name]);
+          const label = legacy ? names.get(code.toLowerCase()) : value(row[column.custom_name]).normalize("NFC");
           if (named(label)) tags.add("custom:" + label);
           else warnings.unnamed++;
         } else warnings.skipped++;

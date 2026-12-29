@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-y+uDu9cm2tpAUxPavt9BsUDFU14bOd9z2f1OCIF/wwI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NSwoomgm10FStxwHieBrViMwhNSHdCn1jl6RtRJILN8='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -14231,7 +14231,7 @@ const makeTagDates = (records) => {
     const { column, rows, width } = await table(read, ["id", "name"], signal);
     for (const row of rows) {
       if (row.length !== width) fail("TAG_HEADER");
-      const id = value(row[column.id]).toLowerCase(), label = value(row[column.name]);
+      const id = value(row[column.id]).toLowerCase(), label = value(row[column.name]).normalize("NFC");
       if (!uuid.test(id) || !named(label)) continue;
       names.set(id, names.has(id) && names.get(id) !== label ? null : label);
       if (names.size > 40000) fail("TAG_SIZE");
@@ -14265,7 +14265,11 @@ const makeTagDates = (records) => {
       }
       const day = records.isoDay(value(row[column[fields[0]]]));
       const raw = value(row[column[fields[1]]]);
-      if (!raw) continue;
+      if (!raw) {
+        // Oura also exports notes without a tag. A name alone cannot establish a tag.
+        if (!legacy && value(row[column.custom_name])) warnings.skipped++;
+        continue;
+      }
       let codes;
       if (legacy) {
         try { codes = JSON.parse(raw); } catch { codes = null; }
@@ -14282,7 +14286,7 @@ const makeTagDates = (records) => {
       for (const code of codes) {
         if (standard.test(code)) tags.add(code);
         else if (legacy ? uuid.test(code) : code === "custom") {
-          const label = legacy ? names.get(code.toLowerCase()) : value(row[column.custom_name]);
+          const label = legacy ? names.get(code.toLowerCase()) : value(row[column.custom_name]).normalize("NFC");
           if (named(label)) tags.add("custom:" + label);
           else warnings.unnamed++;
         } else warnings.skipped++;
