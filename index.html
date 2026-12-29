@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-f8jIqKl7PuQzy+h0TEdG19NKDh3A/KtozR7/TE6enOA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-R/V2zSvxGuxXtdYKfBqFl9rY76hsHIaltX/c7G0ktiY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -3398,6 +3398,115 @@ th {
     text-align: left;
   }
 }
+
+#coverage-dialog {
+  width: min(94vw, 730px);
+  max-width: 94vw;
+  container-type: inline-size;
+}
+#coverage-dialog .overline {
+  margin: 0 46px 20px 0;
+  color: var(--mint);
+}
+#coverage-dialog h2 {
+  font-size: 1.7rem;
+}
+#coverage-dialog.dragging {
+  outline: 2px dashed var(--mint);
+}
+#coverage-dialog .coverage-source {
+  color: var(--sub);
+  font-size: 0.9rem;
+}
+#coverage-input .coverage-source {
+  background: var(--bg);
+  padding: 12px 16px;
+  border-radius: 12px;
+}
+#coverage-input button,
+#coverage-links button {
+  margin: 5px 14px 5px 0;
+  max-width: 100%;
+}
+#coverage-filter:not([hidden]) {
+  display: flex;
+  align-items: end;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+}
+#coverage-filter label {
+  font-size: .9rem;
+  max-width: 100%;
+}
+#coverage-filter input {
+  display: block;
+  min-height: 44px;
+  width: min(14rem, 100%);
+  margin-top: 4px;
+  font-size: 1rem;
+  font-family: inherit;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid #496876;
+  border-radius: 10px;
+  padding: 6px 10px;
+}
+#coverage-filter button {
+  min-height: 44px;
+}
+#coverage-span {
+  text-wrap: balance;
+}
+#coverage-result {
+  color: var(--mint);
+  font-weight: 650;
+}
+#coverage-files p,
+#coverage-result.warn,
+#coverage-error {
+  color: #ffd390;
+}
+#coverage-files p {
+  font-size: .9rem;
+  border-left: 2px solid #edba7e;
+  padding-left: 12px;
+  margin-block: 6px;
+}
+#coverage-list {
+  font-variant-numeric: tabular-nums;
+}
+#coverage-list h3 {
+  font-size: .84rem;
+  color: var(--mint);
+  margin: 22px 0 7px;
+}
+#coverage-list article {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto minmax(15em, auto);
+  gap: 1em;
+  border-bottom: 1px solid var(--line);
+  font-size: .945rem;
+  padding-block: 8px;
+}
+#coverage-list span {
+  text-align: right;
+  color: var(--sub);
+  font-size: .88rem;
+}
+#coverage-list strong {
+  font-weight: 600;
+}
+@container (max-width: 36rem) {
+  #coverage-list article {
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+    gap: 3px;
+  }
+  #coverage-list span {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+}
 </style>
 <!--
 MIT License
@@ -3457,6 +3566,7 @@ SOFTWARE.
  </noscript>
  <input type="file" accept=".csv,.zip,text/csv,application/zip" id="picker" hidden>
  <div id="notice" role="alert" hidden></div>
+ <button class="learn" id="check-missing" hidden data-fr="Vérifier les autres fichiers du ZIP">Check other files in the ZIP</button>
  <div id="activity" role="status" hidden></div>
  <div id="drop" hidden></div>
  <section id="welcome">
@@ -3555,6 +3665,7 @@ SOFTWARE.
    <section id="to-sync">
     <h2 data-fr="Faut-il demander un ZIP à chaque fois ?">Do I need a new ZIP every time?</h2>
     <p data-fr="Vous pouvez rouvrir votre fichier aussi souvent que vous le souhaitez. Pour ajouter les nuits suivantes automatiquement, hébergez le tableau de bord avec Docker et connectez votre compte Oura.">Reopen your file as often as you like. For automatic updates as new nights arrive, run the dashboard with Docker and connect your Oura account.</p>
+    <a class="learn" id="check-start" href="#check-export"><span data-fr="Voir les dates disponibles dans mon ZIP">Check which dates my ZIP covers</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="desktop-guide" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-on-the-web/"><span data-fr="Après la fermeture d’Oura on the Web">After Oura on the Web closed</span><svg aria-hidden="true"><use href="#external"/></svg></a>
     <a class="learn" href="https://github.com/MaximeMichaud/oura-dashboard#keep-your-history-on-your-server" target="_blank" rel="noreferrer"><span data-fr="Voir le guide sur GitHub">See the setup guide on GitHub</span><svg aria-hidden="true"><use href="#external"/></svg></a>
    </section>
@@ -3828,6 +3939,7 @@ SOFTWARE.
      <option value="measures" data-fr="Deux mesures">Compare measures</option>
      <option value="night" data-fr="Détail d’une nuit">Inside one night</option>
      <option value="sheet" data-fr="Excel ou CSV par nuit">Excel or CSV by night</option>
+     <option value="coverage" data-fr="Vérifier le ZIP Oura">Check an Oura ZIP</option>
      <option value="days" data-fr="Scores et pas par jour">Daily scores and steps</option>
      <option value="log" data-fr="Journal à imprimer">Print a sleep log</option>
      <option value="enter" data-fr="Saisie des nuits">Enter nights</option>
@@ -3835,6 +3947,7 @@ SOFTWARE.
      <option value="apple" data-fr="Export Apple Santé">Open Apple Health</option>
      <option value="watch" data-fr="Oura et Apple Watch">Oura vs. Apple Watch</option>
      <option value="seconds" data-fr="Secondes en heures">Seconds to hours</option>
+     <option value="membership" data-fr="Oura sans abonnement">Oura without a subscription</option>
      <option value="desktop" data-fr="Oura sur ordinateur">After Oura on the Web</option>
     </select>
     <button class="simple" id="copy-public" data-fr="Copier le lien de l’outil">Copy viewer link</button>
@@ -3901,14 +4014,16 @@ SOFTWARE.
  <h2 id="help-title" data-fr="Obtenir mes données Oura">Get your Oura data</h2>
  <ol>
   <li><span data-fr="Connectez-vous au">Sign in to the</span> <a href="https://membership.ouraring.com/" rel="noreferrer" target="_blank">Oura Membership Hub <svg aria-hidden="true"><use href="#external"/></svg></a>. <span data-fr="Vous pouvez demander le fichier même sans abonnement actif.">You can request your file even without an active membership.</span></li>
-  <li data-fr="Dans le menu, sélectionnez « Exporter des données », puis « Demander vos données ». Le courriel d’Oura peut prendre jusqu’à dix jours.">In the menu, choose Export data, then Request your data. Oura will email you when it’s ready. It can take up to 10 days.</li>
+  <li data-fr="Dans le menu, sélectionnez « Exporter des données », puis « Demander vos données ». La préparation peut prendre jusqu’à dix jours. Oura vous préviendra par courriel.">In the menu, choose Export data, then Request your data. Oura will email you when it’s ready. It can take up to 10 days.</li>
   <li data-fr="Téléchargez le ZIP depuis le portail. Pour le sommeil seul, ouvrez le ZIP ou son fichier App Data/sleepmodel.csv.">Download the ZIP from the Hub. For sleep alone, open the ZIP or its App Data/sleepmodel.csv file.</li>
  </ol>
+ <p><span data-fr="Oura ne précise pas quelles mesures seront disponibles après la fin de votre abonnement.">Oura doesn’t specify which measurements you’ll get after your membership ends.</span> <a id="membership-guide" href="https://maximemichaud.github.io/oura-dashboard/oura-without-subscription/" target="_blank" rel="noreferrer"><span data-fr="Oura sans abonnement">Oura without a subscription</span> <svg aria-hidden="true"><use href="#external"/></svg></a></p>
  <p><a id="oura-guide" href="https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data" rel="noreferrer" target="_blank"><span data-fr="Guide officiel Oura">Oura’s export guide</span> <svg aria-hidden="true"><use href="#external"/></svg></a></p>
  <p data-fr="En attendant, vous pouvez utiliser les nuits que votre bague a déjà envoyées à Santé sur votre iPhone.">While you wait, you can use nights your ring has already sent to Health on your iPhone.</p>
  <button class="apple-link" id="quick-wait"><span data-fr="Saisir mes nuits sans fichier">Enter my nights without a file</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
  <button class="apple-link" id="waiting-health"><span data-fr="Ouvrir un export Apple Santé">Use an Apple Health export</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
  <h3 data-fr="Vous avez déjà un fichier ?">Already have a file?</h3>
+ <button class="apple-link" id="check-help"><span data-fr="Vérifier les dates de chaque mesure du ZIP">Check the dates for each measure in my ZIP</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
  <p data-fr="Vous pouvez aussi ouvrir le CSV des nuits d’Oura Dashboard ou un ancien export Trends avec la durée du sommeil, les heures de coucher et de lever et le temps au lit.">You can also open a nightly readings CSV from Oura Dashboard, or a legacy Trends CSV with sleep duration, bedtime, wake-up and total time in bed.</p>
  <label class="daily-option"><input type="checkbox" id="help-daily" autocomplete="off" aria-controls="help-selection"><span data-fr="Lire aussi les scores et les pas">Include scores and steps</span></label>
  <p class="formats" id="help-selection" hidden><span data-fr="ZIP décompressé ?">Already unzipped?</span> <span id="help-names"></span> <span data-fr="Gardez les noms d’origine. Sur Android, faites un appui long sur le premier fichier, puis touchez les autres. Sur ordinateur, maintenez Ctrl (⌘ sur Mac).">Keep the original names. On Android, touch and hold the first file, then tap the others. On a computer, hold Ctrl (⌘ on Mac).</span></p>
@@ -3951,7 +4066,7 @@ SOFTWARE.
 <dialog id="privacy-dialog" aria-labelledby="privacy-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <h2 id="privacy-title" data-fr="Vos données restent ici">Your data stays here</h2>
- <p data-fr="Par défaut, le navigateur extrait seulement sleepmodel.csv du ZIP Oura. Si vous cochez l’option des scores et des pas, il lit aussi dailysleep.csv, dailyreadiness.csv et dailyactivity.csv dans le même dossier. L’export quotidien lit uniquement ces trois derniers fichiers. Pour des CSV décompressés, sélectionnez les fichiers d’un seul export. Le lecteur ne vérifie pas à qui ils appartiennent.">By default your browser extracts only sleepmodel.csv from an Oura ZIP. If you opt into scores and steps, it also reads dailysleep.csv, dailyreadiness.csv and dailyactivity.csv in the same folder. The daily export reads only those three daily files. When selecting extracted CSVs, use one export. The viewer cannot verify who they belong to.</p>
+ <p data-fr="Par défaut, le navigateur extrait seulement sleepmodel.csv du ZIP Oura. Si vous cochez l’option des scores et des pas, il lit aussi dailysleep.csv, dailyreadiness.csv et dailyactivity.csv dans le même dossier. La vérification des dates lit ces quatre fichiers et l’export quotidien, uniquement les trois derniers. Pour des CSV décompressés, sélectionnez les fichiers d’un seul export. Le lecteur ne vérifie pas à qui ils appartiennent.">By default your browser extracts only sleepmodel.csv from an Oura ZIP. If you opt into scores and steps, it also reads dailysleep.csv, dailyreadiness.csv and dailyactivity.csv in the same folder. The date check reads those four files. The daily export reads only the three daily files. When selecting extracted CSVs, use one export. The viewer cannot verify who they belong to.</p>
  <p data-fr="Avec Apple Santé, le navigateur parcourt le XML pour repérer les périodes de sommeil. L’outil traite votre fichier sur votre appareil, sans téléversement ni stockage dans le navigateur.">If you choose Apple Health, your browser scans the XML for sleep periods. The viewer processes your file on your device without uploads or browser storage.</p>
  <p data-fr="Lors du chargement de la page publique, GitHub Pages reçoit votre adresse IP. Pour une utilisation hors ligne, enregistrez l’outil vide et déconnectez-vous avant d’ouvrir votre export.">Opening the public page sends your IP address to GitHub Pages. To work offline, save an empty copy and disconnect before opening your export.</p>
  <p data-fr="Effacez la vue ou fermez l’onglet pour libérer vos données. Vos fichiers et téléchargements restent sur votre appareil. Si vous choisissez de partager une affiche, seule l’image affichée est transmise au menu de partage. Elle peut révéler des habitudes de sommeil.">Clear the view or close this tab to release your readings. Your original files and saved reports stay on your device. If you share a poster, only the image you see goes to the share menu. It can reveal sleep patterns.</p>
@@ -4122,6 +4237,40 @@ SOFTWARE.
   <article id="log-page"></article>
  </div>
 </dialog>
+<dialog id="coverage-dialog" aria-labelledby="coverage-title">
+ <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ <p class="overline" data-fr="Votre historique Oura">Your Oura history</p>
+ <h2 id="coverage-title" tabindex="-1" autofocus data-fr="Que contient mon ZIP ?">What’s in my ZIP?</h2>
+ <div id="coverage-input">
+  <p data-fr="Vérifiez jusqu’à quelle date vous avez des nuits, de la VFC, des scores et des pas. Vous pourrez choisir une date de départ, par exemple la fin de votre abonnement.">Find the last date with sleep, HRV, scores or steps. You can check from any date, such as the end of a membership.</p>
+  <p class="coverage-source" data-fr="Seuls les fichiers sleepmodel.csv, dailysleep.csv, dailyreadiness.csv et dailyactivity.csv sont lus. Utilisez un seul export du portail Oura.">Only sleepmodel.csv, dailysleep.csv, dailyreadiness.csv and dailyactivity.csv are read. Use one export from Oura Membership Hub.</p>
+  <input type="file" id="coverage-file" accept=".zip" hidden>
+  <button class="primary" id="coverage-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Vérifier mon ZIP Oura">Check my Oura ZIP</span></button>
+  <button id="coverage-help" class="learn" data-fr="Obtenir mon ZIP">Get my ZIP</button>
+ </div>
+ <p id="coverage-error" tabindex="-1" role="alert" hidden></p>
+ <p id="coverage-progress" role="status" hidden data-fr="Lecture sur votre appareil…">Reading on this device…</p>
+ <div id="coverage-output" hidden>
+  <p id="coverage-span" tabindex="-1"></p>
+  <div id="coverage-filter">
+   <label><span data-fr="À partir du (inclus)">On or after</span><input type="date" id="coverage-since" min="2000-01-01" max="2100-12-31" autocomplete="off"></label>
+   <button class="learn" id="coverage-all" data-fr="Tout l’historique">All history</button>
+  </div>
+  <p role="status" id="coverage-result"></p>
+  <div id="coverage-list"></div>
+  <p class="coverage-source" id="coverage-note" data-fr="Chaque mesure compte au plus une fois par date. Les dates entre le premier et le dernier relevé peuvent avoir des lacunes. Les pas restent à la date d’activité.">Each measurement counts at most once per date. There can be gaps between the first and last dates. Steps stay on their activity date.</p>
+  <div id="coverage-files"></div>
+  <p class="coverage-source" data-fr="Ce résultat décrit ce que le lecteur a pu lire dans ce ZIP. Il ne permet pas de savoir pourquoi une mesure manque ni ce que contiendra un futur export.">This check shows what the viewer could read in this ZIP. It cannot tell you why something is missing or what a future export will contain.</p>
+  <div id="coverage-links">
+   <h3 data-fr="Ouvrir l’historique complet">Open the full history</h3>
+   <button class="primary" id="coverage-nights" data-fr="Voir mes nuits">View my nights</button>
+   <button class="secondary" id="coverage-days" data-fr="Scores et pas par jour (bêta)">Daily scores and steps (beta)</button>
+   <p class="coverage-source" data-fr="Le bilan de sommeil utilise uniquement sleepmodel.csv. Le tableau quotidien utilise les fichiers de scores disponibles.">The sleep report uses only sleepmodel.csv. The daily table uses the available daily files.</p>
+  </div>
+  <button class="learn" id="coverage-clear" data-fr="Effacer et vérifier un autre ZIP">Clear and check another ZIP</button>
+ </div>
+ <p class="coverage-source" data-fr="Rien n’est envoyé. Fermer cette fenêtre efface le résultat.">Nothing is uploaded. Closing this window clears the check.</p>
+</dialog>
 <dialog id="days-dialog" aria-labelledby="days-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <p class="overline" data-fr="Export quotidien · Bêta">Daily export · Beta</p>
@@ -4263,7 +4412,7 @@ const OuraArchive = (() => {
   const UNSUPPORTED = `This page cannot open this type of ZIP. Instead, ${BY_HAND}`;
   const ENCRYPTED = `This ZIP is protected by a password. Instead, ${BY_HAND}`;
   const OLD_BROWSER = `This browser cannot open compressed ZIP files. Update the browser, or ${BY_HAND}`;
-  const MISSING = "This ZIP has no sleepmodel.csv. Choose the complete ZIP downloaded from Oura Membership Hub.";
+  const MISSING = "This ZIP has no sleepmodel.csv. The sleep report needs that file. You can check for daily scores and steps separately.";
   const DUPLICATE =
     "This ZIP has more than one sleepmodel.csv. Unzip it on your computer and choose the one to use.";
   const TOO_LARGE = "sleepmodel.csv is over 64 MiB, the most this page can open.";
@@ -4393,6 +4542,7 @@ const OuraArchive = (() => {
         "HEALTH_CONNECT",
         "Health Connect backups are not supported. On Android, use the ZIP from Oura Membership Hub. Choose “Get my Oura file” for instructions.",
       );
+    if (!entry && type === "oura") throw fileError("NO_SLEEP_FILE", MISSING);
     check(entry, MISSING);
     return entry;
   }
@@ -4519,10 +4669,11 @@ const OuraArchive = (() => {
     return readCsv(file, entry).catch(explain);
   }
 
-  // A calendar export has no sleepmodel.csv anchor. Require one unambiguous
-  // folder for the three daily files. Leave every other ZIP member compressed.
-  async function dayFiles(file) {
+  // A calendar export has no sleepmodel.csv anchor. The optional coverage check
+  // reads up to four files from one folder. Leave all other members compressed.
+  async function dayFiles(file, includeNights = false) {
     const names = new Set(DAILY.values());
+    if (includeNights) names.add(TARGET);
     const decoder = new TextDecoder("utf-8", { fatal: true });
     const files = new Map();
     let folder;
@@ -4700,7 +4851,9 @@ const OuraRecords = (() => {
 
     if (nights.size === 0) {
       if (!skipped && format.source === "membership")
-        throw new Error("No main sleep in this export. Try a new export after your ring syncs a full night.");
+        throw Object.assign(new Error("No main sleep in this export. Try a new export after your ring syncs a full night."), {
+          code: "NO_MAIN_SLEEP",
+        });
       throw new Error(
         unproven > 0
           ? "The durations in this trends file do not match its bedtimes in seconds, so they cannot be read safely."
@@ -6159,6 +6312,251 @@ const daySheetPicker = ({ el, node, t, download }) => {
     accepts: () => dialog.open && !task && !data,
     load,
   };
+};
+
+// Dates with usable values in the four files supported here. This is independent
+// of the membership status, sync history and any other files in the archive.
+const ZipCoverage = (() => {
+  const nights = ["sleep", "deep", "light", "rem", "hrv", "low"];
+  const scores = ["sleepScore", "readiness", "activityScore", "steps"];
+  const sources = [
+    ["sleepmodel.csv", "sleep"],
+    ["dailysleep.csv", "sleepScore"],
+    ["dailyreadiness.csv", "readiness"],
+    ["dailyactivity.csv", "steps"],
+  ];
+
+  async function inspect(members, records, signal) {
+    const dates = Object.fromEntries([...nights, ...scores].map((key) => [key, []]));
+    const files = [];
+    for (const [name, key] of sources) {
+      if (signal?.aborted) return null;
+      if (!members.has(name)) {
+        files.push("missing");
+        continue;
+      }
+      try {
+        const blob = await members.get(name)();
+        if (signal?.aborted) return null;
+        if (key === "sleep") {
+          const report = await records.read(blob);
+          if (report.source !== "membership") {
+            files.push("unreadable");
+            continue;
+          }
+          for (const night of report.nights) {
+            for (const k of nights) if (night[k] != null) dates[k].push(night.day);
+          }
+          files.push(report.skipped || report.unread ? "partial" : "ok");
+        } else {
+          const { series } = await records.dayTable(blob, key);
+          let partial = false, hasData = false;
+          for (const [k, item] of Object.entries(series)) {
+            dates[k] = [...item.values.keys()];
+            if (item.skipped || item.conflicts) partial = true;
+            if (item.values.size) hasData = true;
+          }
+          files.push(partial ? "partial" : hasData ? "ok" : "empty");
+        }
+      } catch (error) {
+        files.push(error.code === "NO_MAIN_SLEEP" ? "empty" : "unreadable");
+      }
+    }
+    if (signal?.aborted) return null;
+    const edges = [];
+    for (const days of Object.values(dates)) {
+      if (!days.length) continue;
+      days.sort();
+      edges.push(days[0], days.at(-1));
+    }
+    edges.sort();
+    return {
+      dates, files,
+      bounds: edges.length ? [edges[0], edges.at(-1)] : [],
+      sleep: dates.sleep.length > 0,
+      daily: !files.slice(1).includes("unreadable") && scores.some((k) => dates[k].length > 0),
+    };
+  }
+
+  function rows(data, since = data.bounds[0]) {
+    if (!/^\d{4}-\d\d-\d\d$/.test(since ?? "") || since < "2000-01-01" || since > "2100-12-31") return null;
+    const date = Date.parse(since);
+    if (!Number.isFinite(date) || !new Date(date).toISOString().startsWith(since)) return null;
+    return Object.entries(data.dates).map(([key, days]) => {
+      const i = days.findIndex((day) => day >= since);
+      return {
+        key, count: i < 0 ? 0 : days.length - i, total: days.length,
+        first: i < 0 ? null : days[i], last: i < 0 ? null : days.at(-1),
+        before: i < 0 && days.length ? days.at(-1) : null,
+      };
+    });
+  }
+
+  return { sources, inspect, rows };
+})();
+
+// Keep the chosen ZIP in memory only while this dialog is open. The next tool
+// receives it on a button press and applies its normal file checks again.
+const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) => {
+  const get = (name) => el("coverage-" + name);
+  const dialog = get("dialog"), since = get("since");
+  let task, file, data;
+
+  function clear() {
+    task?.abort();
+    task = file = data = null;
+    dialog.classList.remove("dragging");
+    get("input").hidden = false;
+    get("file").value = since.value = "";
+    for (const name of ["output", "error", "progress"]) get(name).hidden = true;
+    for (const name of ["span", "files", "list", "error", "result"]) get(name).replaceChildren();
+    get("result").classList.remove("warn");
+  }
+  function focus(target) {
+    dialog.scrollTop = 0;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "nearest" });
+  }
+  function fail(message) {
+    clear();
+    get("error").textContent = message;
+    get("error").hidden = false;
+    focus(get("error"));
+  }
+
+  function draw() {
+    if (!data) return;
+    const list = get("list");
+    list.replaceChildren();
+    const rows = ZipCoverage.rows(data, since.value);
+    const result = get("result");
+    const any = rows?.some((row) => row.count);
+    get("note").hidden = !rows;
+    get("links").hidden = !rows || (!data.sleep && !data.daily);
+    result.classList.toggle("warn", !any);
+    if (!rows) {
+      result.textContent = t(
+        "Choose a valid date between 2000 and 2100.",
+        "Choisissez une date valide entre 2000 et 2100.",
+      );
+      return;
+    }
+    result.textContent = any
+      ? t("Dates with readings since ", "Dates avec mesures depuis le ") + since.value
+      : t("No readings on or after ", "Aucune mesure à partir du ") + since.value + ".";
+    const labels = {
+      ...format().metricLabels,
+      readiness: t("Readiness score", "Score de préparation"),
+      activityScore: t("Activity score", "Score d’activité"),
+      steps: t("Steps", "Pas"),
+    };
+    for (const { key, count, first, last, before } of rows) {
+      if (key === "sleep") list.append(node("h3", t("Main sleep", "Sommeil principal")));
+      if (key === "sleepScore") list.append(node("h3", t("Daily files", "Fichiers quotidiens")));
+      const amount = count + t(count === 1 ? " day" : " days", count < 2 ? " jour" : " jours");
+      const item = node("article", "");
+      const dates = before ? t("Last seen ", "Dernière mesure le ") + before
+        : !count ? t("No reading", "Aucune mesure")
+        : first === last ? first : first + " – " + last;
+      item.append(node("strong", labels[key]), node("b", amount), node("span", dates));
+      list.append(item);
+    }
+  }
+
+  function showData() {
+    const notes = {
+      unreadable: t("Could not read this file", "Lecture impossible"),
+      empty: t("No usable measurements", "Aucune mesure utilisable"),
+      missing: t("File absent", "Fichier absent"),
+      partial: t("Some rows or conflicting values were skipped", "Certaines lignes ou valeurs en conflit ont été écartées"),
+    };
+    for (const [i, state] of data.files.entries()) {
+      if (state !== "ok") get("files").append(node("p", ZipCoverage.sources[i][0] + " · " + notes[state]));
+    }
+    const hasData = data.bounds.length > 0;
+    get("span").textContent = hasData
+      ? t("Dates with readings · ", "Dates avec mesures · ") + [...new Set(data.bounds)].join(" – ")
+      : t("No usable measurements in these files.", "Aucune mesure utilisable dans ces fichiers.");
+    get("filter").hidden = get("links").hidden = get("note").hidden = !hasData;
+    get("nights").hidden = !data.sleep;
+    get("days").hidden = !data.daily;
+    if (hasData) {
+      since.value = data.bounds[0];
+      draw();
+    }
+    get("output").hidden = false;
+    focus(get("span"));
+  }
+
+  const accepts = () => dialog.open && !task && !data;
+  async function load(selection) {
+    if (!accepts() || !selection.length) return;
+    if (selection.length !== 1 || !/\.zip$/i.test(selection[0].name)) return fail(t(
+      "Choose one ZIP from Oura Membership Hub. Leave it compressed.",
+      "Choisissez un seul ZIP du portail Oura, sans le décompresser.",
+    ));
+    const next = new AbortController();
+    task = next;
+    get("input").hidden = get("error").hidden = true;
+    get("progress").hidden = false;
+    try {
+      const members = await OuraArchive.dayFiles(selection[0], true);
+      if (!dialog.open || next.signal.aborted) return;
+      if (!members.size) return fail(t(
+        "None of the four supported CSV files were found in this ZIP.",
+        "Aucun des quatre CSV pris en charge n’a été trouvé dans ce ZIP.",
+      ));
+      const result = await ZipCoverage.inspect(members, OuraRecords, next.signal);
+      if (!dialog.open || next.signal.aborted) return;
+      data = result;
+      file = selection[0];
+      showData();
+    } catch (error) {
+      if (!dialog.open || next.signal.aborted) return;
+      fail(error.code === "AMBIGUOUS" ? t(
+        "The ZIP contains duplicate files or different folders. Choose one original Oura export.",
+        "Le ZIP contient des doublons ou plusieurs dossiers. Prenez un seul export Oura d’origine.",
+      ) : t(
+        "Could not read the ZIP. Try the original file from Oura Membership Hub.",
+        "Lecture du ZIP impossible. Essayez le fichier d’origine du portail Oura.",
+      ));
+    } finally {
+      if (task === next) {
+        task = null;
+        get("progress").hidden = true;
+      }
+    }
+  }
+
+  get("choose").onclick = () => get("file").click();
+  get("file").onchange = () => {
+    const selection = Array.from(get("file").files);
+    get("file").value = "";
+    load(selection);
+  };
+  get("clear").onclick = () => {
+    clear();
+    focus(get("choose"));
+  };
+  get("help").onclick = () => {
+    dialog.close();
+    el("help-dialog").showModal();
+  };
+  since.oninput = since.onchange = draw;
+  get("all").onclick = () => {
+    since.value = data.bounds[0];
+    draw();
+  };
+  function use(open) {
+    const selected = file;
+    dialog.close();
+    clear();
+    if (selected) open(selected);
+  }
+  get("days").onclick = () => use(openDaily);
+  get("nights").onclick = () => use(openSleep);
+  dialog.onclose = () => { if (!dialog.open) clear(); };
+  return { show() { clear(); dialog.showModal(); dialog.scrollTop = 0; }, load, accepts };
 };
 
 // Reads the sleep records of an Apple Health export.xml piece by piece. The file can take gigabytes, so
@@ -10715,7 +11113,7 @@ const yearFileMessage = (message, french, selection = "") => {
     ],
     [
       "This ZIP has no",
-      "Le ZIP ne contient pas de fichier sleepmodel.csv. Choisissez l’archive complète du portail Oura.",
+      "Le ZIP ne contient pas de fichier sleepmodel.csv. Le bilan de sommeil demande ce fichier. Vous pouvez vérifier les scores et les pas séparément.",
     ],
     [
       "This ZIP is incomplete",
@@ -10814,9 +11212,10 @@ const node = (tag, text) => {
 const action = (id, fn) => {
   el(id).addEventListener("click", fn);
 };
-function alertUser(message) {
+function alertUser(message, checkZip = false) {
   put("notice", message);
   el("notice").hidden = !message;
+  el("check-missing").hidden = !checkZip;
   if (message) el("notice").scrollIntoView({ block: "nearest" });
 }
 function showStart(mode) {
@@ -10854,6 +11253,7 @@ function translate() {
   document.documentElement.lang = fr ? "fr" : "en";
   showStart(startMode);
   el("desktop-guide").href = addressFor("desktop");
+  el("membership-guide").href = addressFor("membership");
   el("watch-guide").href = addressFor("watch");
   el("seconds-guide").href = addressFor("seconds");
   previewAddress();
@@ -10908,6 +11308,7 @@ const destinations = new Map([
   ["night", "#overnight"],
   ["sheet", "#spreadsheet"],
   ["days", "#daily-csv"],
+  ["coverage", "#check-export"],
   ["log", "#sleep-log"],
   ["enter", "#enter-nights"],
   ["export", "#oura-export"],
@@ -10915,6 +11316,7 @@ const destinations = new Map([
   ["seconds", ["oura-export/", "fr/export-oura/"]],
   ["watch", ["oura-vs-apple-watch/", "fr/oura-et-apple-watch/"]],
   ["desktop", ["oura-on-the-web/", "fr/oura-sur-ordinateur/"]],
+  ["membership", ["oura-without-subscription/", "fr/oura-sans-abonnement/"]],
 ]);
 function addressFor(key) {
   const path = destinations.get(key) ?? "";
@@ -11781,9 +12183,10 @@ async function loadFiles(files) {
   el("include-daily").disabled = true;
   el("activity").hidden = false;
   put("activity", t("Reading on your device…", "Lecture sur votre appareil…"));
+  let isZip = false;
   try {
     const magic = new Uint8Array(await file.slice(0, 2).arrayBuffer());
-    const isZip = /\.zip$/i.test(file.name) || (magic[0] === 80 && magic[1] === 75);
+    isZip = /\.zip$/i.test(file.name) || (magic[0] === 80 && magic[1] === 75);
     if (group && isZip) return selectionError();
     const csv = isZip ? await OuraArchive.read(file) : file;
     const payload = await OuraRecords.read(csv, NightTrace);
@@ -11796,7 +12199,8 @@ async function loadFiles(files) {
     if (startMode === "sheet") workbook(model, data.year, false);
   } catch (error) {
     if (error.code === "ASK_HEALTH") return offerHealth(file);
-    alertUser(yearFileMessage(error.message, fr, selection));
+    const checkZip = isZip && ["NO_SLEEP_FILE", "NO_MAIN_SLEEP"].includes(error.code);
+    alertUser(yearFileMessage(error.message, fr, selection), checkZip);
   } finally {
     busy = false;
     el("choose").disabled = false;
@@ -11816,10 +12220,11 @@ el("picker").onchange = () => {
 window.addEventListener("dragover", (e) => {
   if (!e.dataTransfer.types.includes("Files")) return;
   e.preventDefault();
-  if (el("days-dialog").open) {
-    const ready = dailySheet.accepts();
+  for (const [id, picker] of [["days-dialog", dailySheet], ["coverage-dialog", zipCheck]]) {
+    if (!el(id).open) continue;
+    const ready = picker.accepts();
     e.dataTransfer.dropEffect = ready ? "copy" : "none";
-    el("days-dialog").classList.toggle("dragging", ready);
+    el(id).classList.toggle("dragging", ready);
     return;
   }
   const blocked = !!model || busy || !!document.querySelector("dialog[open]:not(#help-dialog)");
@@ -11830,13 +12235,16 @@ window.addEventListener("dragleave", (e) => {
   if (!e.relatedTarget) {
     el("drop").hidden = true;
     el("days-dialog").classList.remove("dragging");
+    el("coverage-dialog").classList.remove("dragging");
   }
 });
 window.addEventListener("drop", (e) => {
   e.preventDefault();
   el("drop").hidden = true;
   el("days-dialog").classList.remove("dragging");
+  el("coverage-dialog").classList.remove("dragging");
   if (!e.dataTransfer.files.length) return;
+  if (el("coverage-dialog").open) return zipCheck.load(Array.from(e.dataTransfer.files));
   if (el("days-dialog").open) return dailySheet.load(Array.from(e.dataTransfer.files));
   el("help-dialog").close();
   loadFiles(Array.from(e.dataTransfer.files));
@@ -12073,9 +12481,31 @@ action("share-poster", async () => {
 });
 
 const dailySheet = daySheetPicker({ el, node, t, download });
+const zipCheck = coveragePicker({
+  el, node, t, format: () => fmt,
+  openSleep(file) {
+    showStart("year");
+    el("include-daily").checked = false;
+    updatePicker();
+    loadFiles([file]);
+  },
+  openDaily(file) {
+    dailySheet.show();
+    dailySheet.load([file]);
+  },
+});
+action("check-missing", () => {
+  alertUser("");
+  zipCheck.show();
+});
+action("check-help", () => {
+  el("help-dialog").close();
+  zipCheck.show();
+});
 function showGuide() {
   if (model || busy || document.querySelector("dialog[open]")) return;
   if (location.hash === "#daily-csv") return dailySheet.show();
+  if (location.hash === "#check-export") return zipCheck.show();
   const mode = new Map([
     ["#spreadsheet", "sheet"],
     ["#sleep-log", "log"],
@@ -12115,7 +12545,7 @@ if (embedded !== undefined) {
   showGuide();
 }
 // Following the same link after clearing a saved report won't fire hashchange.
-for (const id of ["spreadsheet-start", "days-start-link", "days-shortcut", "print-start", "trace-start", "correlation-start"])
+for (const id of ["spreadsheet-start", "days-start-link", "days-shortcut", "check-start", "print-start", "trace-start", "correlation-start"])
   action(id, () => {
     if (location.hash === el(id).hash) showGuide();
   });
