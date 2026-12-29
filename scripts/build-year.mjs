@@ -74,6 +74,7 @@ const modules = [
   "format.mjs",
   "public-links.js",
   "public-targets.mjs",
+  "tool-search.mjs",
   "public-codes.mjs",
   "app.js",
 ];

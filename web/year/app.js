@@ -1814,26 +1814,67 @@ action("check-help", () => {
 });
 // Build the list on demand. Reuse the translated tool names, never the
 // report's selected dates, file name or private URL.
+const toolFilter = el("tool-filter");
+function filterTools() {
+  const query = toolFilter.value.trim();
+  const list = el("tools-list");
+  const matches = ToolSearch.search(list, query);
+  el("tool-count").classList.toggle("sr", !!matches.length);
+  put("tool-count", !query ? "" : !matches.length
+    ? t("No match. Try a shorter word or clear the search.", "Aucun résultat. Essayez un mot plus court ou effacez la recherche.")
+    : matches.length === 1 ? t("1 result", "1 résultat") : matches.length + t(" results", " résultats"));
+  list.scrollTop = 0;
+  return matches;
+}
+toolFilter.oninput = filterTools;
+toolFilter.onkeydown = event => {
+  if (event.isComposing) return;
+  if (event.key === "Escape" && toolFilter.value) {
+    event.preventDefault();
+    toolFilter.value = "";
+    filterTools();
+  } else if (event.key === "Enter") {
+    event.preventDefault();
+    const matches = filterTools();
+    // Never open another page just because a query found one guide.
+    if (matches.length === 1 && !matches[0].target) matches[0].click();
+    else matches[0]?.focus();
+  }
+};
+
 function chooseTool() {
   if (busy) return;
   const dialog = el("tools-dialog");
   const list = el("tools-list");
   list.replaceChildren();
   put("tools-title", model ? t("Explore this report", "Explorer ce bilan") : t("Choose a tool", "Choisir un outil"));
-  const label = (key) => el("link-to").querySelector('[value="' + key + '"]').textContent;
+  toolFilter.value = "";
+  toolFilter.placeholder = model ? t("Search this menu", "Filtrer ce menu") : t("Find a tool", "Chercher un outil");
+  const english = new Map(strings);
 
   const share = ["share", () => {
     el("link-to").focus({ preventScroll: true });
     el("recommend").scrollIntoView({ block: "center" });
   }, t("Share the empty tool", "Recommander l’outil vide")];
 
-  function group(title, items) {
+  function group(title, items, keywords = "") {
     const box = node("section", "");
     box.append(node("h3", title));
     for (const [key, go, name] of items) {
       if (!go) continue;
-      const item = node(typeof go === "string" ? "a" : "button", name ?? label(key));
+      const option = el("link-to").querySelector('[value="' + key + '"]');
+      const item = node(typeof go === "function" ? "button" : "a", name ?? option.textContent);
       item.dataset.tool = key;
+      ToolSearch.add(item, english.get(option), option?.dataset.fr, title + " " + keywords);
+      if (Array.isArray(go)) {
+        item.href = addressFor(key);
+        item.rel = "noreferrer";
+        item.target = "_blank";
+        item.setAttribute("aria-description", t("Opens in a new tab", "Ouvre un nouvel onglet"));
+        item.append(document.querySelector(".repo svg").cloneNode(true));
+        box.append(item);
+        continue;
+      }
       if (typeof go === "string") item.href = go;
       item.onclick = (event) => {
         // Only a new destination replaces a Back or Forward action waiting for Clear.
@@ -1856,8 +1897,10 @@ function chooseTool() {
       ...["export", "enter", "apple", "reopen", "coverage"].map(start), share,
     ]);
     group(t("Sleep", "Sommeil"), ["totals", "naps", "timing", "calendar", "night", "stages"].map(start));
-    group(t("Compare", "Comparer"), ["dates", "marks", "trends", "measures", "source"].map(start));
-    group(t("Export", "Exporter"), ["sheet", "days", "pulse", "steps", "crowns", "log"].map(start));
+    group(t("Compare", "Comparer"), ["dates", "marks", "trends", "measures", "source"].map(start), "comparison comparaison");
+    group(t("Export", "Exporter"), ["sheet", "healthsheet", "days", "pulse", "steps", "crowns", "log"].map(start));
+    group(t("Try without a file", "Essayer sans fichier"), ["goal", "week", "watch", "garmin", "healthguide"].map(start), "without a file sans fichier");
+    group(t("Oura guides", "Guides Oura"), ["seconds", "stamp", "timeline", "membership", "desktop", "annual"].map(start));
   } else {
     const panel = (id) => !el(id).hidden && (() => openPanel(id));
     const periods = (marking) => () => {
@@ -1874,7 +1917,7 @@ function chooseTool() {
       ["dates", periods(false)], ["marks", periods(true)], ["trends", panel("trends")],
       ["measures", panel("relations")],
       ["source", panel("source-comparison")],
-    ]);
+    ], "comparison comparaison");
     group(t("Export", "Exporter"), [
       ["sheet", () => el("night-sheet").click()], ["log", openSleepLog],
       ["poster", () => showPoster("art"), t("Year poster", "Affiche annuelle")],
@@ -1885,12 +1928,16 @@ function chooseTool() {
       share,
     ]);
   }
+  filterTools();
   dialog.showModal();
   dialog.scrollTop = 0;
 }
 action("tools", chooseTool);
 el("tools-dialog").onclose = () => {
-  if (!el("tools-dialog").open) el("tools-list").replaceChildren();
+  if (el("tools-dialog").open) return;
+  toolFilter.value = "";
+  put("tool-count", "");
+  el("tools-list").replaceChildren();
 };
 
 // Back or Forward can change the URL while a report, edit or file

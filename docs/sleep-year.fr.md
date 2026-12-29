@@ -10,8 +10,12 @@ dès la première nuit. Cinq nuits par semaine suffisent pour comparer les deux 
 et choisissez deux années. Le lecteur conserve par défaut les dates mesurées les deux années.
 Le graphique fonctionne dès la première nuit enregistrée.
 
-**Outils**, en haut de la page, ouvre directement la saisie, le calendrier, les comparaisons
-ou les exports. Une fois vos nuits chargées, ce menu propose les vues disponibles dans le
+Ouvrez **Outils** et recherchez un appareil, une mesure ou un format. Essayez `Garmin`,
+`VFC`, `Apple Excel` ou `tags`. Vous pouvez aussi saisir un nom comme `dailyactivity.csv`.
+La recherche reste sur votre appareil et s’efface à la fermeture du menu. Les guides
+s’ouvrent dans un nouvel onglet.
+
+Une fois vos nuits chargées, ce menu propose les vues disponibles dans le
 bilan. Vous pouvez passer du calendrier à une comparaison sans rouvrir votre fichier.
 Si vous utilisez les flèches du navigateur entre deux outils de cette page, fermez la
 boîte de dialogue pour retrouver l’outil choisi. Déposer un autre fichier sur un bilan

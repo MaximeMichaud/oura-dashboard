@@ -21,6 +21,7 @@ from 6 h 48 to 7 h 18. The viewer opens empty.*
 
 * **In your browser**, [open the viewer](https://maximemichaud.github.io/oura-dashboard/) and choose an Oura ZIP, sleep CSV or
   [Apple Health export](docs/sleep-year.md#use-an-apple-health-export). Or [reopen a saved report](https://maximemichaud.github.io/oura-dashboard/#reopen) from Streamlit or v0.5.0.
+  Search **Tools** for `Excel`, `tags` or `Garmin` to go straight to a task.
 * **While you wait for your ZIP**, use the sleep durations shown in your app, if available.
   Choose **Compare with my goal** after one night or enter five nights in each week to compare two weeks.
 * **For one session**, [start Streamlit](#connect-for-one-session) with Docker.

@@ -192,7 +192,7 @@
     <h2 data-fr="Est-ce que je dors plus en vacances ?">Do I sleep longer on vacation?</h2>
     <p data-fr="Comparez deux périodes ou marquez des nuits dispersées. Pour voir si un lever plus tardif va de pair avec une nuit plus longue, comparez les deux mesures.">Compare two stretches of time or mark individual nights away. You can also check whether later wake-ups go with longer sleep.</p>
     <a class="learn" id="ranges-start" href="#compare-dates"><span data-fr="Comparer deux périodes">Compare two periods</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
-    <a class="learn" id="marks-start" href="#mark-nights"><span data-fr="Marquer des nuits">Mark individual nights</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" id="marks-start" href="#mark-nights"><span data-fr="Marquer des nuits à la main ou par tag">Mark nights by hand or with a tag</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="trends-start" href="#sleep-trends"><span data-fr="Suivre mes tendances">See trends over time</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="correlation-start" href="#correlations"><span data-fr="Comparer deux mesures">Compare two measures</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
    </section>
@@ -704,7 +704,7 @@
      <optgroup label="Comparisons" data-label-fr="Comparaisons">
       <option value="source" data-fr="Deux appareils">Two devices</option>
       <option value="dates" data-fr="Deux périodes">Compare periods</option>
-      <option value="marks" data-fr="Nuits à marquer">Mark nights</option>
+      <option value="marks" data-fr="Nuits et tags">Mark nights or use tags</option>
       <option value="trends" data-fr="Tendances">Trends over time</option>
       <option value="measures" data-fr="Deux mesures">Compare measures</option>
       <option value="watch" data-fr="Oura et Apple Watch">Oura vs. Apple Watch</option>
@@ -761,8 +761,17 @@
 </dialog>
 <dialog id="tools-dialog" aria-labelledby="tools-title">
  <button class="simple round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
- <h2 id="tools-title"></h2>
- <div id="tools-list"></div>
+ <div class="tool-heading">
+  <h2 id="tools-title"></h2>
+  <label class="tool-search">
+   <span class="sr" data-fr="Rechercher un outil">Find a tool</span>
+   <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+   <input id="tool-filter" type="search" autocomplete="off" autocapitalize="off" spellcheck="false"
+    maxlength="80" aria-controls="tools-list" enterkeyhint="go">
+  </label>
+ </div>
+ <div id="tool-count" role="status"></div>
+ <div id="tools-list" tabindex="-1"></div>
 </dialog>
 <dialog id="discard-dialog" aria-labelledby="discard-title" aria-describedby="discard-note">
  <h2 id="discard-title" data-fr="Abandonner les modifications ?">Discard changes?</h2>

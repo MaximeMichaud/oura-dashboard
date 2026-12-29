@@ -10,7 +10,10 @@ with a single night. Five nights in each week let you compare two weeks.
 and choose **Time asleep**. Look at the count under each median. Only dates measured in both
 years count by default. You can start with a single night.
 
-Use **Tools** at the top to go straight to manual entry, a chart, a comparison or an export.
+Open **Tools** and search for what you have or want to do. Try `Garmin`, `Apple Excel`
+or `tags`. You can also search by a file name such as `dailyactivity.csv`. The search
+runs on your device and clears when you close the menu. Guides open in a new tab.
+
 Once you open your nights, the menu lists the views available in your report. You can go
 from the calendar to a comparison without opening your file again.
 If you use Back or Forward between tools on this page, close any open dialog to

@@ -1,0 +1,107 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import playwright from "playwright";
+import { publicSite, destinations } from "../web/year/public-targets.mjs";
+
+const viewer = new URL("../streamlit/year/index.html", import.meta.url);
+const results = page => page.locator("#tools-list [data-tool]:visible").evaluateAll(list => list.map(el => el.dataset.tool));
+
+for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " finds tools in both languages without searching private readings", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 568 } });
+    page.setDefaultTimeout(6000);
+    const problems = [];
+    page.on("pageerror", error => problems.push(error.message));
+    page.on("request", r => { if (!/^(file|data|blob):/.test(r.url())) problems.push(r.url()); });
+    const input = page.locator("#tool-filter");
+    async function open() {
+      await page.locator("#tools").press("Enter");
+      await page.waitForSelector("#tools-dialog[open]");
+      await page.keyboard.press("Tab");
+      assert.ok(await input.evaluate(el => el === document.activeElement));
+      assert.equal(await input.inputValue(), "");
+    }
+    for (const lang of ["en", "fr"]) {
+      const url = viewer.href + "?lang=" + lang;
+      await page.goto(url);
+      await open();
+      const all = await results(page);
+      assert.deepEqual(all.slice().sort(), [...destinations.keys(), "share"].sort());
+      for (const [key, paths] of destinations) {
+        if (!Array.isArray(paths)) continue;
+        const guide = page.locator('#tools-list [data-tool="' + key + '"]');
+        assert.equal(await guide.getAttribute("href"), publicSite + paths[lang === "fr" ? 1 : 0]);
+        assert.equal(await guide.getAttribute("target"), "_blank");
+        assert.equal(await guide.getAttribute("rel"), "noreferrer");
+        assert.equal(await guide.locator("use").getAttribute("href"), "#external");
+        assert.match(await guide.getAttribute("aria-description"), lang === "fr" ? /onglet/ : /new tab/);
+      }
+      for (const [query, key] of [
+        ["FREQUENCE cardiaque CSV", "pulse"], ["Oura triple crown", "crowns"],
+        ["étiquettes", "marks"], ["tag.csv", "marks"], ["corrélation", "measures"],
+        ["Oura sans abonnement", "membership"], ["sleep_stage", "stages"],
+        ["readiness", "days"], ["APPLE SANTE EXCEL", "healthsheet"],
+      ]) {
+        await input.fill(query);
+        assert.ok((await results(page)).includes(key), query);
+      }
+      await input.fill("HRV");
+      const hrv = await results(page);
+      assert.ok(hrv.includes("trends"));
+      await input.fill("vfc");
+      assert.deepEqual(await results(page), hrv);
+      await input.fill("private40793");
+      assert.deepEqual(await results(page), []);
+      assert.match(await page.innerText("#tool-count"), lang === "fr" ? /Aucun résultat/ : /No match/);
+      await input.press("Escape");
+      assert.deepEqual(await results(page), all);
+      await input.fill("sans abonnement");
+      await input.press("Enter");
+      assert.equal(await page.evaluate(() => document.activeElement.dataset.tool), "membership");
+      assert.equal(page.context().pages().length, 1);
+      await input.fill("apple excel");
+      await input.press("Enter");
+      await page.waitForSelector("#apple-dialog[open]");
+      assert.ok(await page.isVisible("#apple-sheet-intro"));
+      assert.equal(page.url(), url + "#apple-spreadsheet");
+      assert.equal(await page.textContent("#public-address"), publicSite + "#apple-spreadsheet");
+      await page.keyboard.press("Escape");
+      await page.waitForSelector("#start-sheet");
+
+      await page.goto(url);
+      await page.reload();
+      await page.setInputFiles("#picker", {
+        name: "private40793.csv", mimeType: "text/csv",
+        buffer: Buffer.from("id,day,type,total_sleep_duration\nprivate40793,2026-12-31,long_sleep,25000"),
+      });
+      await page.waitForSelector("#results");
+      await open();
+      const available = await results(page);
+      assert.ok(available.includes("marks"));
+      assert.equal(await page.locator("#tools-list [target]").count(), 0);
+      for (const term of ["25000", "private40793", "2026", "heartrate.csv"]) {
+        await input.fill(term);
+        assert.deepEqual(await results(page), []);
+      }
+      await input.fill("tags");
+      await input.press("Enter");
+      await page.waitForSelector("#mark-panel");
+      assert.ok(await page.isVisible("#mark-tags"));
+      assert.equal(await page.textContent("#public-address"), publicSite + "#mark-nights");
+      await page.keyboard.press("Escape");
+      await page.waitForSelector("#ranges-dialog", { state: "hidden" });
+      await open();
+      await input.fill("private40793");
+      await page.locator("#tools-dialog .close").click();
+      await page.waitForFunction(() => !document.querySelector("#tools-list").childElementCount);
+      assert.equal(await input.inputValue(), "");
+      assert.equal(await page.textContent("#tool-count"), "");
+      assert.equal(page.url(), url);
+      assert.ok(await page.isVisible("#results"));
+      await page.click("#clear");
+    }
+    assert.deepEqual(problems, []);
+  });
+}
