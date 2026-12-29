@@ -570,7 +570,7 @@ export const OuraRecords = (() => {
       const date = !days && day && kind === "steps" ? nextDay(day) : day;
       // Wear time applies to the date even when this row has no usable step count.
       const unworn = kind === "steps" && cells.length === width
-        ? whole(present(cells[columns.unworn] ?? ""), delimiter) : NaN;
+        ? nonWear(present(cells[columns.unworn] ?? ""), delimiter) : NaN;
       if (date && unworn >= DAY_SECONDS) off.add(date);
       for (const { key, index, data, disputed } of fields) {
         const value = cells.length === width ? dailyValue(cells[index], delimiter, key, unworn) : NaN;
@@ -632,6 +632,15 @@ export const OuraRecords = (() => {
     if (unworn >= DAY_SECONDS) return null;
     // Zero steps can also mean that the ring stayed off. Only a readable time without it settles that.
     return value > 0 || unworn >= 0 ? value : NaN;
+  }
+
+  function nonWear(text, delimiter) {
+    // Even the whole seconds establish a day off. Never use a fractional
+    // or ambiguous shorter duration to turn a missing step count into zero.
+    const parts = /^(\d{1,15})([.,])\d+$/.exec(text ?? "");
+    if (parts && (parts[2] === "." || delimiter !== ",") && Number(parts[1]) >= DAY_SECONDS)
+      return DAY_SECONDS;
+    return whole(text, delimiter);
   }
 
   // Three digits after a separator could be thousands: 12.000 must not become 12 steps.

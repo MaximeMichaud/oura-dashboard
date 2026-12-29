@@ -168,7 +168,7 @@ export const daySheetPicker = ({ el, node, t, download, format }) => {
     for (const info of dialog.querySelectorAll("details")) info.open = false;
   }
 
-  function problem({ code, duplicate }) {
+  function nightProblem(code) {
     const nightErrors = {
       MISSING_SLEEP: t("No sleepmodel.csv found.", "Le fichier sleepmodel.csv est absent."),
       NIGHT_CONFLICT: t("Two versions of a night disagree.", "Deux versions d’une nuit se contredisent."),
@@ -176,10 +176,14 @@ export const daySheetPicker = ({ el, node, t, download, format }) => {
       SHIFTED_ROWS: t("The sleep rows don’t match the header.", "Les lignes de sommeil ne correspondent pas à l’en-tête."),
       NIGHTS: t("Could not read the original Oura sleep CSV.", "Le CSV de sommeil Oura est illisible."),
     };
-    if (nightErrors[code]) return nightErrors[code] + t(
+    if (!nightErrors[code]) return null;
+    return nightErrors[code] + t(
       " Open the ZIP again with nights unchecked to use daily files only.",
       " Rouvrez le ZIP sans cocher les nuits pour utiliser uniquement les fichiers quotidiens.",
     );
+  }
+
+  function problem({ code, duplicate }) {
     const file = DaySheet.files[code];
     if (file) return t(
       "Could not read " + file + ". Check the headers or select the other daily CSVs together.",
@@ -221,6 +225,20 @@ export const daySheetPicker = ({ el, node, t, download, format }) => {
         if (item.skipped) notes.push(names[key] + t(" · discarded readings · ", " · valeurs écartées · ") + item.skipped);
         if (item.conflicts) notes.push(names[key] + t(" · conflicting dates · ", " · dates en conflit · ") + item.conflicts);
       }
+    }
+    if (data.nights) {
+      // Count only the selected main sleep for each date, never short sessions or naps.
+      const total = data.series.sleep.values.size;
+      const absent = [];
+      for (const key of data.keys) {
+        if (DaySheet.keys.includes(key)) continue;
+        const missing = total - data.series[key].values.size;
+        if (missing) absent.push(names[key] + " · " + missing + " / " + total);
+      }
+      if (absent.length) notes.push(t(
+        "Main nights with a missing or unusable reading",
+        "Nuits principales avec une mesure absente ou inutilisable",
+      ), absent.join("  ·  "));
     }
     get("issues").hidden = !notes.length;
     get("issues").textContent = notes.length ? [t("Across the whole export", "Pour tout l’export"), ...notes].join("\n") : "";
@@ -318,8 +336,8 @@ export const daySheetPicker = ({ el, node, t, download, format }) => {
     task = next;
     get("start").hidden = get("error").hidden = true;
     get("progress").hidden = false;
+    const includeNights = get("sleep").checked;
     try {
-      const includeNights = get("sleep").checked;
       const result = await DaySheet.read(files, OuraArchive, OuraRecords, next.signal, { excluded, includeNights });
       if (!dialog.open || next.signal.aborted) return;
       data = result;
@@ -332,8 +350,11 @@ export const daySheetPicker = ({ el, node, t, download, format }) => {
       focus(get(excluded.length ? "excluded" : "count"));
     } catch (error) {
       if (!dialog.open || next.signal.aborted) return;
+      const sleepError = nightProblem(error.code);
       reset();
-      get("error").textContent = problem(error);
+      // Only switch to daily files alone when the message tells the reader why.
+      get("sleep").checked = includeNights && !sleepError;
+      get("error").textContent = sleepError ?? problem(error);
       get("error").hidden = false;
       focus(get("error"));
     } finally {

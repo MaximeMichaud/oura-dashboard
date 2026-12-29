@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-sP8fX9eWmsGag9omHOWQUpHWaUbtdYpa0UQRI1OiYAE='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jdVwnpsjpryXpsKJJlWypa93FlcGOstAtqLK3tODNl8='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -6315,7 +6315,7 @@ const OuraRecords = (() => {
       const date = !days && day && kind === "steps" ? nextDay(day) : day;
       // Wear time applies to the date even when this row has no usable step count.
       const unworn = kind === "steps" && cells.length === width
-        ? whole(present(cells[columns.unworn] ?? ""), delimiter) : NaN;
+        ? nonWear(present(cells[columns.unworn] ?? ""), delimiter) : NaN;
       if (date && unworn >= DAY_SECONDS) off.add(date);
       for (const { key, index, data, disputed } of fields) {
         const value = cells.length === width ? dailyValue(cells[index], delimiter, key, unworn) : NaN;
@@ -6377,6 +6377,15 @@ const OuraRecords = (() => {
     if (unworn >= DAY_SECONDS) return null;
     // Zero steps can also mean that the ring stayed off. Only a readable time without it settles that.
     return value > 0 || unworn >= 0 ? value : NaN;
+  }
+
+  function nonWear(text, delimiter) {
+    // Even the whole seconds establish a day off. Never use a fractional
+    // or ambiguous shorter duration to turn a missing step count into zero.
+    const parts = /^(\d{1,15})([.,])\d+$/.exec(text ?? "");
+    if (parts && (parts[2] === "." || delimiter !== ",") && Number(parts[1]) >= DAY_SECONDS)
+      return DAY_SECONDS;
+    return whole(text, delimiter);
   }
 
   // Three digits after a separator could be thousands: 12.000 must not become 12 steps.
@@ -7658,7 +7667,7 @@ const daySheetPicker = ({ el, node, t, download, format }) => {
     for (const info of dialog.querySelectorAll("details")) info.open = false;
   }
 
-  function problem({ code, duplicate }) {
+  function nightProblem(code) {
     const nightErrors = {
       MISSING_SLEEP: t("No sleepmodel.csv found.", "Le fichier sleepmodel.csv est absent."),
       NIGHT_CONFLICT: t("Two versions of a night disagree.", "Deux versions d’une nuit se contredisent."),
@@ -7666,10 +7675,14 @@ const daySheetPicker = ({ el, node, t, download, format }) => {
       SHIFTED_ROWS: t("The sleep rows don’t match the header.", "Les lignes de sommeil ne correspondent pas à l’en-tête."),
       NIGHTS: t("Could not read the original Oura sleep CSV.", "Le CSV de sommeil Oura est illisible."),
     };
-    if (nightErrors[code]) return nightErrors[code] + t(
+    if (!nightErrors[code]) return null;
+    return nightErrors[code] + t(
       " Open the ZIP again with nights unchecked to use daily files only.",
       " Rouvrez le ZIP sans cocher les nuits pour utiliser uniquement les fichiers quotidiens.",
     );
+  }
+
+  function problem({ code, duplicate }) {
     const file = DaySheet.files[code];
     if (file) return t(
       "Could not read " + file + ". Check the headers or select the other daily CSVs together.",
@@ -7711,6 +7724,20 @@ const daySheetPicker = ({ el, node, t, download, format }) => {
         if (item.skipped) notes.push(names[key] + t(" · discarded readings · ", " · valeurs écartées · ") + item.skipped);
         if (item.conflicts) notes.push(names[key] + t(" · conflicting dates · ", " · dates en conflit · ") + item.conflicts);
       }
+    }
+    if (data.nights) {
+      // Count only the selected main sleep for each date, never short sessions or naps.
+      const total = data.series.sleep.values.size;
+      const absent = [];
+      for (const key of data.keys) {
+        if (DaySheet.keys.includes(key)) continue;
+        const missing = total - data.series[key].values.size;
+        if (missing) absent.push(names[key] + " · " + missing + " / " + total);
+      }
+      if (absent.length) notes.push(t(
+        "Main nights with a missing or unusable reading",
+        "Nuits principales avec une mesure absente ou inutilisable",
+      ), absent.join("  ·  "));
     }
     get("issues").hidden = !notes.length;
     get("issues").textContent = notes.length ? [t("Across the whole export", "Pour tout l’export"), ...notes].join("\n") : "";
@@ -7808,8 +7835,8 @@ const daySheetPicker = ({ el, node, t, download, format }) => {
     task = next;
     get("start").hidden = get("error").hidden = true;
     get("progress").hidden = false;
+    const includeNights = get("sleep").checked;
     try {
-      const includeNights = get("sleep").checked;
       const result = await DaySheet.read(files, OuraArchive, OuraRecords, next.signal, { excluded, includeNights });
       if (!dialog.open || next.signal.aborted) return;
       data = result;
@@ -7822,8 +7849,11 @@ const daySheetPicker = ({ el, node, t, download, format }) => {
       focus(get(excluded.length ? "excluded" : "count"));
     } catch (error) {
       if (!dialog.open || next.signal.aborted) return;
+      const sleepError = nightProblem(error.code);
       reset();
-      get("error").textContent = problem(error);
+      // Only switch to daily files alone when the message tells the reader why.
+      get("sleep").checked = includeNights && !sleepError;
+      get("error").textContent = sleepError ?? problem(error);
       get("error").hidden = false;
       focus(get("error"));
     } finally {

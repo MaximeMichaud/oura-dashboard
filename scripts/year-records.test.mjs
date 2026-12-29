@@ -643,7 +643,7 @@ test("zero steps count only when the ring was worn for a part of that day", asyn
   for (const unworn of ["0", "300", "300.0", "86399"])
     assert.deepEqual(await read(0, unworn), only({ [night]: 0 }), unworn);
   // Off for the whole day, which has 25 hours in autumn: there was nothing to measure.
-  for (const unworn of ["86400", "90000"])
+  for (const unworn of ["86400", "90000", "86400.000", "86400.01", "90000.5", "86400,5"])
     for (const steps of [0, 5000]) assert.deepEqual(await read(steps, unworn), only({}), `${steps} ${unworn}`);
   for (const unworn of ["", "null", "-1", "300.5", "12.000", "private"]) {
     assert.deepEqual(await read(0, unworn), only({}, 1), unworn);

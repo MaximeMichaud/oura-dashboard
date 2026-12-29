@@ -152,7 +152,8 @@ puts those same steps beside the sleep dated January 1.
 2. Choose **Open ZIP or CSVs**. Open your [Oura ZIP](#get-your-own-data) or select the
    original CSVs together from one person's `App Data` folder. Include `sleepmodel.csv`
    if you checked **Add nights**.
-3. Pick dates and columns. **Last 30 days** ends on the last date in the files you opened.
+3. Pick dates and columns. **Last 30 days** ends on the last date in the daily files
+   or, if you added nights, on the last valid main sleep when that is later.
    The number beside each column counts days with readings in your selection. For example,
    choose **Deselect all**, then check **Steps**, **Time asleep** and **HRV**.
 4. Check the preview. Your last day may be incomplete. Choose **Excel (XLSX)** or **CSV**,
@@ -166,12 +167,18 @@ puts those same steps beside the sleep dated January 1.
 | `dailyactivity.csv` | `day` and at least one of `score` or `steps` | `activity_score`, `steps` |
 
 With **Add nights**, the viewer uses the longest valid main sleep on each Oura date.
-A nap or a night without a duration adds no readings. The extra CSV columns are
+A nap or a night without a duration adds no readings. When two rows have the same
+ID, or both lack IDs and have the same date and times, conflicting totals stop the
+import. Use a single original export. The notes above the preview count missing
+or unusable values across all retained main nights, even outside your date range.
+
+The extra CSV columns are
 `sleep_seconds`, `deep_seconds`, `light_seconds`, `rem_seconds`, `hrv_ms`, `lowest_hr_bpm`,
 `bedtime_hh_mm` and `wake_time_hh_mm`. In Excel, durations are numeric and display as
 h:mm:ss. Times use a 24-hour clock. For CSV, choose commas with a decimal point
 (`47.5`) or semicolons with a decimal comma (`47,5`). If the sleep file is missing
-or unusable, reopen the ZIP with **Add nights** unchecked to export the daily files.
+or unusable, the viewer unchecks **Add nights** and explains how to reopen just
+the daily files. Selecting an unrelated file by mistake keeps the box checked.
 
 An absent daily file or measure leaves an empty column. The viewer keeps scores from 1 to
 100. It leaves steps blank for 24 hours or more of reported non-wear. A zero step

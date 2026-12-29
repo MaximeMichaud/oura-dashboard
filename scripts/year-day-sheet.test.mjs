@@ -84,6 +84,14 @@ test("steps stay blank when the same day is marked as fully unworn in another ro
   }
 });
 
+test("fractional seconds above a full day also keep steps blank on the activity date", async () => {
+  for (const value of ["86400.01", "90000.5", "86400,5", "86400.000"]) {
+    const data = await read({ "dailyactivity.csv": "day;steps;non_wear_time\n2027-01-01;4444;" + value });
+    assert.equal(data.series.steps.offDays, 1);
+    assert.equal(data.series.steps.values.size, 0);
+  }
+});
+
 test("an empty or unusable step count cannot hide a full day without the ring", async () => {
   const on = "2026-12-31;700;75;0";
   for (const empty of ["", "null", "None", "unreadable"]) {
@@ -288,6 +296,41 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.deepEqual(errors, []);
   });
 
+  test(engine + " keeps Add nights on a retry and warns about empty or unusable nightly fields", async (t) => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, locale: "fr-CA", viewport: { width: 320, height: 568 } });
+    page.setDefaultTimeout(7500);
+    await page.goto(viewer + "?lang=fr#daily-csv");
+    const optIn = page.locator("#days-sleep");
+    await optIn.check();
+    await page.setInputFiles("#days-picker", {
+      name: "heartrate.csv", mimeType: "text/csv", buffer: Buffer.from("day,bpm\n2027-01-01,54"),
+    });
+    await page.waitForSelector("#days-error");
+    assert.ok(await optIn.isChecked());
+    const nights = "day;type;total_sleep_duration;average_hrv;deep_sleep_duration\n" +
+      "2027-01-01;long_sleep;25200;40,250;0\n2027-01-02;long_sleep;24900;50;1230";
+    for (const [source, missing] of [[nights, 1], [nights.replace("average_hrv", "other"), 2]]) {
+      await page.setInputFiles("#days-picker", ouraZip({ ...sample, "sleepmodel.csv": source }));
+      await page.waitForSelector("#days-data");
+      const notes = await page.textContent("#days-issues");
+      assert.ok(notes.includes("VFC · " + missing + " / 2"), notes);
+      assert.ok(notes.includes("Pouls minimum · 2 / 2"));
+      assert.doesNotMatch(notes, /Sommeil profond/);
+      assert.equal(await page.locator("#days-totals input:checked").count(), 12);
+      await page.click("#days-clear");
+      assert.equal(await page.textContent("#days-issues"), "");
+      assert.ok(!(await optIn.isChecked()));
+      await optIn.check();
+    }
+    await page.keyboard.press("Escape");
+    await page.waitForSelector("#days-dialog", { state: "hidden" });
+    await page.goto(viewer + "?lang=en");
+    await page.goto(viewer + "?lang=en#daily-csv");
+    assert.ok(!(await optIn.isChecked()));
+  });
+
   test(engine + " exports only checked sleep and activity columns on their own dates", async (t) => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());
@@ -308,6 +351,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.setInputFiles("#days-picker", ouraZip(together));
     await page.waitForSelector("#days-data");
     assert.equal(await page.innerText("#days-count"), "Days with readings · 7 / 9");
+    assert.match(await page.textContent("#days-issues"), /HRV · 1 \/ 3/);
     assert.equal(await page.locator("#days-totals input:checked").count(), 12);
     assert.match(await page.innerText("#days-table"), /7:00:30/);
     assert.equal(await page.locator("#days-dialog").evaluate((d) => d.scrollWidth <= d.clientWidth), true);

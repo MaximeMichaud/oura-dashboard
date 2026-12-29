@@ -159,7 +159,8 @@ Les pas restent au 31 décembre, comme dans le fichier d’activité d’Oura.
    ou sélectionnez ensemble les CSV d’origine d’une même personne dans un seul dossier
    `App Data`. Incluez `sleepmodel.csv` si vous avez coché les nuits.
 3. Choisissez les dates et les colonnes. Les **30 derniers jours** se terminent à la
-   dernière date des fichiers ouverts. Le nombre à côté de chaque mesure indique combien
+   dernière date des fichiers quotidiens ou, si vous ajoutez les nuits, à la dernière
+   nuit principale valide si elle est plus récente. Le nombre à côté de chaque mesure indique combien
    de jours la contiennent dans cette période. Essayez **Tout décocher**, puis cochez
    **Pas**, **Sommeil** et **VFC**.
 4. Vérifiez l’aperçu. Le dernier jour peut être incomplet. Choisissez **Excel (XLSX)**
@@ -174,13 +175,19 @@ Les pas restent au 31 décembre, comme dans le fichier d’activité d’Oura.
 
 Si vous cochez les nuits, le lecteur retient le plus long sommeil principal valide
 de chaque date Oura. Les siestes et les nuits sans durée n’ajoutent aucune valeur.
+Si deux lignes ont le même identifiant ou, à défaut, la même date et les mêmes horaires,
+des totaux contradictoires bloquent la lecture. Utilisez un seul export d’origine.
+Les remarques au-dessus de l’aperçu comptent les valeurs absentes ou inutilisables
+sur l’ensemble des nuits retenues, même en dehors de la période choisie.
+
 Le CSV propose alors `sleep_seconds`, `deep_seconds`, `light_seconds`, `rem_seconds`,
 `hrv_ms`, `lowest_hr_bpm`, `bedtime_hh_mm` et `wake_time_hh_mm`. Dans Excel, les
 durées sont numériques et s’affichent en h:mm:ss. Les horaires sont au format 24 h.
 Pour un tableur en français, choisissez le CSV à points-virgules avec la virgule
 décimale (`47,5`). Le CSV à virgules utilise le point décimal (`47.5`). Si le
-fichier de sommeil manque ou est inutilisable, rouvrez le ZIP sans cocher les nuits
-pour exporter uniquement les fichiers quotidiens.
+fichier de sommeil manque ou est inutilisable, le lecteur décoche les nuits et
+explique comment rouvrir les fichiers quotidiens seuls. En cas de sélection d’un
+fichier sans rapport, la case reste cochée.
 
 La colonne reste vide si le fichier quotidien ou la mesure manque. Le lecteur conserve les
 scores de 1 à 100. Il écarte les pas à partir de 24 h de non-port signalé. Zéro pas
