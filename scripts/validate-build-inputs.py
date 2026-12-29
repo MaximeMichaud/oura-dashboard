@@ -34,11 +34,15 @@ WEB_GUIDES = (
     "year/fr/export-oura/index.html",
     "year/oura-vs-apple-watch/index.html",
     "year/fr/oura-et-apple-watch/index.html",
+    "year/oura-on-the-web/index.html",
+    "year/fr/oura-sur-ordinateur/index.html",
     "year/sitemap.xml",
     "year/oura-export/preview.png",
     "year/fr/export-oura/preview.png",
     "year/oura-vs-apple-watch/preview.png",
     "year/fr/oura-et-apple-watch/preview.png",
+    "year/oura-on-the-web/preview.png",
+    "year/fr/oura-sur-ordinateur/preview.png",
 )
 APP_FILES = {
     "streamlit": (

@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-paDF9zENKXcJmbollbGGKEEf4QRUuJBXWzLgz9y4rtI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ml4cF89o7jEIlDMuAoP3+sYlqBYmfZZCBQ7hma0DpOY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -262,18 +262,18 @@ footer svg {
 #choose {
   scroll-margin-block: 12px;
 }
-:is(#start-sheet, #start-log, #start-trace) a {
+[id^="start-"]:not(#start-year) a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   font-size: 0.94rem;
   color: var(--mint);
 }
-:is(#start-sheet, #start-log, #start-trace) a:hover,
+[id^="start-"]:not(#start-year) a:hover,
 .questions a.learn:hover {
   text-decoration: underline;
 }
-:is(#start-sheet, #start-log, #start-trace) h1 {
+[id^="start-"]:not(#start-year) h1 {
   font-size: min(6.35vw, 6rem);
 }
 .lead {
@@ -1862,10 +1862,10 @@ th {
   }
 }
 @media (max-width: 790px) {
-  :is(#start-sheet, #start-log, #start-trace) h1 {
+  [id^="start-"]:not(#start-year) h1 {
     font-size: min(9.1vw, 3.6rem);
   }
-  .intro:has(:is(#start-sheet, #start-log, #start-trace):not([hidden])) .cover {
+  .intro:has([id^="start-"]:not(#start-year):not([hidden])) .cover {
     width: min(35%, 9.375rem);
     margin-right: 0;
   }
@@ -3125,6 +3125,11 @@ SOFTWARE.
      <p class="lead" data-fr="Dormez-vous autant en voyage ? Marquez vos nuits sur un calendrier pour les comparer aux autres. Aucun nom de lieu à saisir.">Do you sleep as long away from home? Mark nights on a calendar to compare them with the rest. No need to name a place.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
+    <div id="start-correlations" hidden>
+     <h1><span data-fr="Croisez">Compare</span><br><em data-fr="deux mesures.">two measures.</em></h1>
+     <p class="lead" data-fr="Ouvrez votre ZIP Oura ou un ancien CSV de tendances. Choisissez deux mesures, par exemple l’heure du coucher et la durée du sommeil. Chaque point représente une nuit.">Open your Oura ZIP or an older Trends CSV. Pick two measures, such as bedtime and time asleep. Each point represents one night.</p>
+     <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
+    </div>
     <div id="start-ranges" hidden>
      <h1><span data-fr="Comparez">Compare</span><br><em data-fr="deux périodes.">two periods.</em></h1>
      <p class="lead" data-fr="Avez-vous dormi plus longtemps en voyage ? Comparez les médianes de deux séjours ou de deux semaines, même si l’année a changé.">Did you sleep longer away from home? Compare two stays or two weeks of your own sleep, even across New Year.</p>
@@ -3180,11 +3185,13 @@ SOFTWARE.
    <section>
     <h2 data-fr="Est-ce que je dors plus quand je me lève plus tard ?">Do I sleep longer when I wake up later?</h2>
     <p data-fr="Ouvrez votre fichier et explorez les corrélations entre deux mesures. Chaque point correspond à une nuit. Choisissez un mois et enregistrez les paires en CSV.">Open your file and explore correlations between two measures. Each point represents one night. Pick a month and save the paired readings as CSV.</p>
+    <a class="learn" id="correlation-start" href="#correlations"><span data-fr="Comparer deux mesures">Compare two measures</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <button class="learn" id="export-help"><span data-fr="Comment obtenir un export Oura">How to get an Oura export</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
    </section>
    <section id="to-sync">
     <h2 data-fr="Faut-il demander un ZIP à chaque fois ?">Do I need a new ZIP every time?</h2>
     <p data-fr="Vous pouvez rouvrir votre fichier aussi souvent que vous le souhaitez. Pour ajouter les nuits suivantes automatiquement, hébergez le tableau de bord avec Docker et connectez votre compte Oura.">Reopen your file as often as you like. For automatic updates as new nights arrive, run the dashboard with Docker and connect your Oura account.</p>
+    <a class="learn" id="desktop-guide" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-on-the-web/"><span data-fr="Après la fermeture d’Oura on the Web">After Oura on the Web closed</span><svg aria-hidden="true"><use href="#external"/></svg></a>
     <a class="learn" href="https://github.com/MaximeMichaud/oura-dashboard#keep-your-history-on-your-server" target="_blank" rel="noreferrer"><span data-fr="Voir le guide sur GitHub">See the setup guide on GitHub</span><svg aria-hidden="true"><use href="#external"/></svg></a>
    </section>
   </div>
@@ -3196,6 +3203,8 @@ SOFTWARE.
      <label class="year-picker"><select id="year" aria-label="Year"></select><svg aria-hidden="true"><use href="#forward"/></svg></label>
     </h1>
     <p id="coverage"></p>
+    <p id="relation-unavailable" class="hint" hidden data-fr="Il faut deux mesures dans la même année pour les comparer. La durée du sommeil reste visible ci-dessous.">To compare two measures, you need both in the same year. You can still see your time asleep below.</p>
+    <button class="learn" id="relation-jump" hidden data-fr="Aller aux corrélations">Go to correlations</button>
     <p id="trace-unavailable" class="hint" hidden>
      <span data-fr="Ce fichier donne des totaux par nuit, sans série utilisable pour le graphique.">This file has nightly totals but no usable overnight series.</span>
      <span id="trace-retry" data-fr="Pour voir le détail, ouvrez le ZIP Oura d’origine ou son fichier sleepmodel.csv avec les heures de coucher et de lever.">For a timeline, open your original Oura ZIP or its sleepmodel.csv with start and end times.</span>
@@ -9737,7 +9746,8 @@ function alertUser(message) {
 }
 function showStart(mode) {
   startMode = mode;
-  for (const name of ["year", "sheet", "log", "trace", "ranges", "marks"]) el("start-" + name).hidden = name !== mode;
+  for (const name of ["year", "sheet", "log", "trace", "ranges", "marks", "correlations"]) el("start-" + name).hidden = name !== mode;
+  el("correlation-start").hidden = mode === "correlations";
   el("to-trace").hidden = mode === "trace";
   el("to-sync").hidden = mode !== "year";
   el("to-sheet").hidden = mode === "sheet";
@@ -9757,6 +9767,7 @@ function showStart(mode) {
     year: t("Your year in sleep | Oura Ring export viewer", "Votre année de sommeil | Export Oura Ring"),
     sheet: t("Oura ZIP to Excel or CSV | Oura Dashboard", "Du ZIP Oura à Excel ou CSV | Oura Dashboard"),
     trace: t("Overnight heart rate and sleep stages | Oura Dashboard", "Pouls et phases de sommeil | Oura Dashboard"),
+    correlations: t("Oura sleep correlations | Oura Dashboard", "Corrélations du sommeil Oura | Oura Dashboard"),
     marks: t("Compare marked nights | Oura Dashboard", "Comparer les nuits marquées | Oura Dashboard"),
     ranges: t("Compare two periods of sleep | Oura Dashboard", "Comparer deux périodes de sommeil | Oura Dashboard"),
     log: t("Printable sleep log | Oura Dashboard", "Journal de sommeil à imprimer | Oura Dashboard"),
@@ -9766,6 +9777,7 @@ function translate() {
   fmt = YearFormat(fr, model?.apple);
   document.documentElement.lang = fr ? "fr" : "en";
   showStart(startMode);
+  el("desktop-guide").href = "https://maximemichaud.github.io/oura-dashboard/" + t("oura-on-the-web/", "fr/oura-sur-ordinateur/");
   el("watch-guide").href = "https://maximemichaud.github.io/oura-dashboard/" + t("oura-vs-apple-watch/", "fr/oura-et-apple-watch/");
   el("seconds-guide").href = "https://maximemichaud.github.io/oura-dashboard/" + t("oura-export/", "fr/export-oura/");
   for (const [entry, english] of strings) entry.textContent = t(english, entry.dataset.fr);
@@ -10337,6 +10349,8 @@ function render(focusMetric = false, savedRelation = null) {
   renderTable();
   sources.update(model, data.year, fmt);
   relations.update(model, data.year, fmt, savedRelation);
+  el("relation-unavailable").hidden = startMode !== "correlations" || !el("relations").hidden;
+  el("relation-jump").hidden = startMode !== "correlations" || el("relations").hidden;
   syncDate();
   draw();
 }
@@ -10407,6 +10421,15 @@ function currentView() {
   };
 }
 
+function showRelations() {
+  const panel = el("relations");
+  if (panel.hidden) return;
+  panel.open = true;
+  panel.querySelector("summary").focus({ preventScroll: true });
+  panel.scrollIntoView({ block: "start" });
+}
+action("relation-jump", showRelations);
+
 function openReport(payload, saved) {
   const next = OuraYear.collection(payload);
   const editing = model?.manual && next.manual;
@@ -10453,6 +10476,9 @@ function openReport(payload, saved) {
   el("report-title").focus({ preventScroll: true });
   window.scrollTo(0, 0);
   // Health attaches a second device immediately after opening the primary report.
+  // Don't scroll past warnings about unreadable nights, units or hidden clocks.
+  if (!saved && !editing && startMode === "correlations" && !document.querySelector("#results .banner:not([hidden])"))
+    showRelations();
   if (!saved && !editing && startMode === "log") queueMicrotask(openSleepLog);
   if (!saved && !editing && ["ranges", "marks"].includes(startMode)) queueMicrotask(openRanges);
   if (latestTrace) {
@@ -10903,6 +10929,7 @@ function showGuide() {
     ["#overnight", "trace"],
     ["#compare-dates", "ranges"],
     ["#mark-nights", "marks"],
+    ["#correlations", "correlations"],
   ]).get(location.hash) ?? "year";
   if (startMode !== mode) {
     showStart(mode);
@@ -10933,7 +10960,7 @@ if (embedded !== undefined) {
   showGuide();
 }
 // Following the same link after clearing a saved report won't fire hashchange.
-for (const id of ["spreadsheet-start", "print-start", "trace-start"])
+for (const id of ["spreadsheet-start", "print-start", "trace-start", "correlation-start"])
   action(id, () => {
     if (location.hash === el(id).hash) showGuide();
   });

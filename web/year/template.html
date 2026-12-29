@@ -81,6 +81,11 @@
      <p class="lead" data-fr="Dormez-vous autant en voyage ? Marquez vos nuits sur un calendrier pour les comparer aux autres. Aucun nom de lieu à saisir.">Do you sleep as long away from home? Mark nights on a calendar to compare them with the rest. No need to name a place.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
+    <div id="start-correlations" hidden>
+     <h1><span data-fr="Croisez">Compare</span><br><em data-fr="deux mesures.">two measures.</em></h1>
+     <p class="lead" data-fr="Ouvrez votre ZIP Oura ou un ancien CSV de tendances. Choisissez deux mesures, par exemple l’heure du coucher et la durée du sommeil. Chaque point représente une nuit.">Open your Oura ZIP or an older Trends CSV. Pick two measures, such as bedtime and time asleep. Each point represents one night.</p>
+     <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
+    </div>
     <div id="start-ranges" hidden>
      <h1><span data-fr="Comparez">Compare</span><br><em data-fr="deux périodes.">two periods.</em></h1>
      <p class="lead" data-fr="Avez-vous dormi plus longtemps en voyage ? Comparez les médianes de deux séjours ou de deux semaines, même si l’année a changé.">Did you sleep longer away from home? Compare two stays or two weeks of your own sleep, even across New Year.</p>
@@ -136,11 +141,13 @@
    <section>
     <h2 data-fr="Est-ce que je dors plus quand je me lève plus tard ?">Do I sleep longer when I wake up later?</h2>
     <p data-fr="Ouvrez votre fichier et explorez les corrélations entre deux mesures. Chaque point correspond à une nuit. Choisissez un mois et enregistrez les paires en CSV.">Open your file and explore correlations between two measures. Each point represents one night. Pick a month and save the paired readings as CSV.</p>
+    <a class="learn" id="correlation-start" href="#correlations"><span data-fr="Comparer deux mesures">Compare two measures</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <button class="learn" id="export-help"><span data-fr="Comment obtenir un export Oura">How to get an Oura export</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
    </section>
    <section id="to-sync">
     <h2 data-fr="Faut-il demander un ZIP à chaque fois ?">Do I need a new ZIP every time?</h2>
     <p data-fr="Vous pouvez rouvrir votre fichier aussi souvent que vous le souhaitez. Pour ajouter les nuits suivantes automatiquement, hébergez le tableau de bord avec Docker et connectez votre compte Oura.">Reopen your file as often as you like. For automatic updates as new nights arrive, run the dashboard with Docker and connect your Oura account.</p>
+    <a class="learn" id="desktop-guide" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-on-the-web/"><span data-fr="Après la fermeture d’Oura on the Web">After Oura on the Web closed</span><svg aria-hidden="true"><use href="#external"/></svg></a>
     <a class="learn" href="https://github.com/MaximeMichaud/oura-dashboard#keep-your-history-on-your-server" target="_blank" rel="noreferrer"><span data-fr="Voir le guide sur GitHub">See the setup guide on GitHub</span><svg aria-hidden="true"><use href="#external"/></svg></a>
    </section>
   </div>
@@ -152,6 +159,8 @@
      <label class="year-picker"><select id="year" aria-label="Year"></select><svg aria-hidden="true"><use href="#forward"/></svg></label>
     </h1>
     <p id="coverage"></p>
+    <p id="relation-unavailable" class="hint" hidden data-fr="Il faut deux mesures dans la même année pour les comparer. La durée du sommeil reste visible ci-dessous.">To compare two measures, you need both in the same year. You can still see your time asleep below.</p>
+    <button class="learn" id="relation-jump" hidden data-fr="Aller aux corrélations">Go to correlations</button>
     <p id="trace-unavailable" class="hint" hidden>
      <span data-fr="Ce fichier donne des totaux par nuit, sans série utilisable pour le graphique.">This file has nightly totals but no usable overnight series.</span>
      <span id="trace-retry" data-fr="Pour voir le détail, ouvrez le ZIP Oura d’origine ou son fichier sleepmodel.csv avec les heures de coucher et de lever.">For a timeline, open your original Oura ZIP or its sleepmodel.csv with start and end times.</span>

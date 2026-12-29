@@ -288,6 +288,9 @@ until you clear the report or leave the page. They stay out of saved files.
 
 ## Explore correlations
 
+[Open your file for a correlation chart](https://maximemichaud.github.io/oura-dashboard/#correlations).
+The viewer shows import warnings first and explains if the selected year has only one measure.
+
 Open **Explore correlations between two measures** below the monthly chart. Choose two
 measures from the same source. Try **Wake-up** and **Time asleep** for the selected year,
 then narrow the view to a month. Tap a point or use the arrow keys to check the date.
@@ -576,6 +579,13 @@ With PostgreSQL you can also [generate the same report from the terminal](cli.md
 A report from a test installation is marked as synthetic.
 
 ## Other formats and troubleshooting
+
+**Oura on the Web** [closed on October 5, 2026](https://support.ouraring.com/hc/en-us/articles/4409086524819-Oura-Membership).
+If you saved a Trends CSV, try the original file before editing it in a spreadsheet.
+[Check the five columns or request a new export](https://maximemichaud.github.io/oura-dashboard/oura-on-the-web/).
+The viewer checks each night against the elapsed time between the two timestamps, including
+their UTC offsets. It skips a night if that interval differs from time in bed by more than
+one second, or if time asleep exceeds time in bed.
 
 | File | What to choose |
 | --- | --- |

@@ -6,7 +6,7 @@ import playwright from "playwright";
 
 const dir = new URL("../streamlit/year/", import.meta.url);
 const site = "https://maximemichaud.github.io/oura-dashboard/";
-const paths = ["oura-export/", "fr/export-oura/", "oura-vs-apple-watch/", "fr/oura-et-apple-watch/"];
+const paths = ["oura-export/", "fr/export-oura/", "oura-vs-apple-watch/", "fr/oura-et-apple-watch/", "oura-on-the-web/", "fr/oura-sur-ordinateur/"];
 
 test("each canonical page has its own public preview and appears once in the sitemap", async () => {
   const xml = await readFile(new URL("sitemap.xml", dir), "utf8");
@@ -52,9 +52,11 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     for (const path of paths) {
       const guide = new URL(path + "index.html?name=private#07h02", dir);
       await page.goto(guide.href);
-      const input = page.locator("input").first();
+      const route = await page.locator("#route").count() > 0;
+      const input = page.locator(route ? 'input[value="health"]' : "input").first();
       const original = path.includes("watch") ? "07:12" : "24567";
-      await input.fill(original);
+      if (route) await input.check();
+      else await input.fill(original);
       const status = page.locator("#guide-status");
       const copy = page.locator("#copy-guide");
       assert.deepEqual(await page.evaluate(() => window.copied), []);
@@ -63,7 +65,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.match(await status.innerText(), path.startsWith("fr/") ? /Lien copié/ : /Link copied/);
       await copy.click();
       assert.equal(await status.innerText(), site + path);
-      assert.equal(await input.inputValue(), original);
+      if (route) assert.equal(await input.isChecked(), true);
+      else assert.equal(await input.inputValue(), original);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
     assert.deepEqual(errors, []);

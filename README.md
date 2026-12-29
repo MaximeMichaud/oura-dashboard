@@ -23,6 +23,9 @@ The [browser viewer](https://maximemichaud.github.io/oura-dashboard/) reads your
 sleep CSV or [Apple Health export](docs/sleep-year.md#use-an-apple-health-export) on your device.
 Choose **Save offline HTML** for an empty copy with all current features.
 
+**Used Oura on the Web?** [Find your way back to your sleep history](https://maximemichaud.github.io/oura-dashboard/oura-on-the-web/).
+Check an old Trends CSV or request a fresh export, even without an active membership.
+
 | What would you like to do? | Start here |
 | --- | --- |
 | See what changed on a trip | [Compare two periods](https://maximemichaud.github.io/oura-dashboard/#compare-dates) across all available sleep measures. |
@@ -33,8 +36,8 @@ Choose **Save offline HTML** for an empty copy with all current features.
 | Print a sleep log or save a PDF | [Choose up to 31 dates](https://maximemichaud.github.io/oura-dashboard/#sleep-log). [See a two-week log](docs/sleep-year.md#print-a-sleep-log) with gaps left blank. |
 
 [Download the last release, v0.5.0](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.5.0/oura-sleep-viewer.html)
-for a fixed version of the viewer. It predates custom periods, the overnight chart, PDF logs and
-sleep stage comparisons between devices.
+for a fixed version of the viewer. It predates custom periods, marked nights, the overnight chart,
+PDF logs and sleep stage comparisons between devices.
 
 **Want a self-hosted Oura dashboard?** Use Docker to [open your CSVs or connect for one session](#connect-for-one-session).
 For [automatic sync](#keep-your-history-on-your-server), the guided setup uses Docker Compose,
@@ -75,7 +78,7 @@ on your device. Times can differ from the Oura app.
 * **Do I sleep longer after a more active day?** Before opening your export, choose
   [Include scores and steps](docs/sleep-year.md#add-scores-and-steps). Plot the previous day’s steps
   against time asleep. See which dates have both readings and save the pairs as CSV.
-* **When I wake up later, do I sleep longer?** [Plot two measures together](docs/sleep-year.md#explore-correlations)
+* **When I wake up later, do I sleep longer?** [Plot two measures together](https://maximemichaud.github.io/oura-dashboard/#correlations)
   and inspect any night behind the result.
 * **Save offline HTML** gives you an empty viewer you can open while disconnected.
   **Save** keeps your private report, including all imported nights. **Make a poster** creates a PNG

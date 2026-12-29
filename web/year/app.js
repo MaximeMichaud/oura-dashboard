@@ -63,7 +63,8 @@ function alertUser(message) {
 }
 function showStart(mode) {
   startMode = mode;
-  for (const name of ["year", "sheet", "log", "trace", "ranges", "marks"]) el("start-" + name).hidden = name !== mode;
+  for (const name of ["year", "sheet", "log", "trace", "ranges", "marks", "correlations"]) el("start-" + name).hidden = name !== mode;
+  el("correlation-start").hidden = mode === "correlations";
   el("to-trace").hidden = mode === "trace";
   el("to-sync").hidden = mode !== "year";
   el("to-sheet").hidden = mode === "sheet";
@@ -83,6 +84,7 @@ function showStart(mode) {
     year: t("Your year in sleep | Oura Ring export viewer", "Votre année de sommeil | Export Oura Ring"),
     sheet: t("Oura ZIP to Excel or CSV | Oura Dashboard", "Du ZIP Oura à Excel ou CSV | Oura Dashboard"),
     trace: t("Overnight heart rate and sleep stages | Oura Dashboard", "Pouls et phases de sommeil | Oura Dashboard"),
+    correlations: t("Oura sleep correlations | Oura Dashboard", "Corrélations du sommeil Oura | Oura Dashboard"),
     marks: t("Compare marked nights | Oura Dashboard", "Comparer les nuits marquées | Oura Dashboard"),
     ranges: t("Compare two periods of sleep | Oura Dashboard", "Comparer deux périodes de sommeil | Oura Dashboard"),
     log: t("Printable sleep log | Oura Dashboard", "Journal de sommeil à imprimer | Oura Dashboard"),
@@ -92,6 +94,7 @@ function translate() {
   fmt = YearFormat(fr, model?.apple);
   document.documentElement.lang = fr ? "fr" : "en";
   showStart(startMode);
+  el("desktop-guide").href = "https://maximemichaud.github.io/oura-dashboard/" + t("oura-on-the-web/", "fr/oura-sur-ordinateur/");
   el("watch-guide").href = "https://maximemichaud.github.io/oura-dashboard/" + t("oura-vs-apple-watch/", "fr/oura-et-apple-watch/");
   el("seconds-guide").href = "https://maximemichaud.github.io/oura-dashboard/" + t("oura-export/", "fr/export-oura/");
   for (const [entry, english] of strings) entry.textContent = t(english, entry.dataset.fr);
@@ -663,6 +666,8 @@ function render(focusMetric = false, savedRelation = null) {
   renderTable();
   sources.update(model, data.year, fmt);
   relations.update(model, data.year, fmt, savedRelation);
+  el("relation-unavailable").hidden = startMode !== "correlations" || !el("relations").hidden;
+  el("relation-jump").hidden = startMode !== "correlations" || el("relations").hidden;
   syncDate();
   draw();
 }
@@ -733,6 +738,15 @@ function currentView() {
   };
 }
 
+function showRelations() {
+  const panel = el("relations");
+  if (panel.hidden) return;
+  panel.open = true;
+  panel.querySelector("summary").focus({ preventScroll: true });
+  panel.scrollIntoView({ block: "start" });
+}
+action("relation-jump", showRelations);
+
 function openReport(payload, saved) {
   const next = OuraYear.collection(payload);
   const editing = model?.manual && next.manual;
@@ -779,6 +793,9 @@ function openReport(payload, saved) {
   el("report-title").focus({ preventScroll: true });
   window.scrollTo(0, 0);
   // Health attaches a second device immediately after opening the primary report.
+  // Don't scroll past warnings about unreadable nights, units or hidden clocks.
+  if (!saved && !editing && startMode === "correlations" && !document.querySelector("#results .banner:not([hidden])"))
+    showRelations();
   if (!saved && !editing && startMode === "log") queueMicrotask(openSleepLog);
   if (!saved && !editing && ["ranges", "marks"].includes(startMode)) queueMicrotask(openRanges);
   if (latestTrace) {
@@ -1229,6 +1246,7 @@ function showGuide() {
     ["#overnight", "trace"],
     ["#compare-dates", "ranges"],
     ["#mark-nights", "marks"],
+    ["#correlations", "correlations"],
   ]).get(location.hash) ?? "year";
   if (startMode !== mode) {
     showStart(mode);
@@ -1259,7 +1277,7 @@ if (embedded !== undefined) {
   showGuide();
 }
 // Following the same link after clearing a saved report won't fire hashchange.
-for (const id of ["spreadsheet-start", "print-start", "trace-start"])
+for (const id of ["spreadsheet-start", "print-start", "trace-start", "correlation-start"])
   action(id, () => {
     if (location.hash === el(id).hash) showGuide();
   });

@@ -305,6 +305,10 @@ disparaissent quand vous effacez le bilan ou quittez la page. Les fichiers enreg
 
 ## Explorer les corrélations
 
+[Ouvrez votre fichier pour comparer deux mesures](https://maximemichaud.github.io/oura-dashboard/?lang=fr#correlations).
+Le lecteur présente en premier les avertissements d’import et indique si l’année choisie
+contient une seule mesure.
+
 Sous le graphique mensuel, dépliez **Explorer les corrélations entre deux mesures**. Essayez
 **Lever** et **Sommeil** sur l’année sélectionnée, puis sur un mois. Touchez un point ou utilisez
 les flèches pour retrouver la date. Les deux mesures viennent toujours de la même source.
@@ -574,6 +578,13 @@ correspond au temps de sommeil. Elle montre le total par phase pour cette date. 
   utilisent le fuseau sélectionné. Après un voyage, le réveil peut alors apparaître décalé.
 
 ## Formats et dépannage
+
+**Oura on the Web** [a fermé le 5 octobre 2026](https://support.ouraring.com/hc/fr/articles/4409086524819).
+Si vous aviez conservé un CSV de tendances, essayez le fichier d’origine avant de le modifier
+dans un tableur. [Vérifiez les cinq colonnes ou demandez un nouvel export](https://maximemichaud.github.io/oura-dashboard/fr/oura-sur-ordinateur/).
+Le lecteur tient compte des décalages UTC des deux horaires. Il écarte la nuit si leur
+écart diffère de plus d’une seconde du temps passé au lit ou si la durée de sommeil dépasse
+le temps passé au lit.
 
 Chaque CSV peut peser jusqu’à 64 Mio. En cas de ZIP protégé, de ZIP64 ou de format non pris en
 charge, décompressez le ZIP et [choisissez les CSV d’origine](#ajouter-les-scores-et-les-pas).

@@ -1,0 +1,78 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import playwright from "playwright";
+
+const dir = new URL("../streamlit/year/", import.meta.url);
+const guides = [["en", "oura-on-the-web/"], ["fr", "fr/oura-sur-ordinateur/"]];
+
+function trends(broken) {
+  const lines = ["Date,Total Sleep Time,Total Bedtime ,Bedtime Start,Bedtime End,Average HRV"];
+  for (let i = 1; i <= 15; i++) {
+    const day = "2026-09-" + String(i).padStart(2, "0");
+    const bed = broken && i === 9 ? 480 : 28800;
+    lines.push([day, 24000 + i * 60, bed, day + "T00:00:00-04:00", day + "T08:00:00-04:00", 36 + i].join(","));
+  }
+  return lines.join("\n");
+}
+
+for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " opens older Oura on the Web files from the desktop guide, keeping import warnings visible", async (t) => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 355, height: 650 } });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("request", (r) => { if (!/^(?:data|file|blob):/.test(r.url())) errors.push(r.url()); });
+    page.setDefaultTimeout(6000);
+    const open = async (csv) => {
+      await page.setInputFiles("#picker", { name: "sleep.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+      await page.locator("#results").waitFor();
+    };
+    for (const [lang, folder] of guides) {
+      const url = new URL(folder + "index.html", dir);
+      await page.goto(url.href);
+      assert.equal(await page.locator('input[type="file"]').count(), 0);
+      const start = new URL("index.html?lang=" + lang, dir).href;
+      for (const [source, hash] of [["zip", ""], ["health", "#apple-health"], ["none", "#oura-export"], ["trends", ""]]) {
+        await page.check('input[value="' + source + '"]');
+        const links = page.locator("#routes .start:visible");
+        assert.equal(await links.count(), 1);
+        assert.equal(await links.evaluate((a) => a.href), start + hash);
+      }
+      await page.click("#from-trends a.start");
+      await page.locator("#welcome").waitFor();
+      assert.equal(page.url(), start);
+      await open(trends(false));
+      assert.equal(await page.textContent("#center-value"), "6 h 48");
+      await page.click("#clear");
+      assert.equal(await page.locator("#desktop-guide").getAttribute("href"),
+        "https://maximemichaud.github.io/oura-dashboard/" + folder);
+
+      await page.goto(url.href);
+      await page.click('a[href$="#correlations"]');
+      await page.locator("#start-correlations").waitFor();
+      assert.equal(page.url(), start + "#correlations");
+      await open(trends(false));
+      await page.locator("#relation-x").waitFor();
+      assert.ok(await page.evaluate(() => document.activeElement.matches("#relations summary")));
+      await page.selectOption("#relation-x", "hrv");
+      await page.locator("#relation-score", { hasText: /\+1[.,]00/ }).waitFor();
+      await page.click("#clear");
+
+      await open(trends(true));
+      await page.locator("#skipped").waitFor();
+      assert.ok(await page.isHidden("#relation-x"));
+      assert.ok(await page.evaluate(() => document.querySelector("#skipped").getBoundingClientRect().top < innerHeight));
+      await page.click("#relation-jump");
+      await page.locator("#relation-count", { hasText: /14/ }).waitFor();
+      assert.match(await page.textContent("#relation-count"), /14/);
+      await page.click("#clear");
+
+      await open("day,type,total_sleep_duration\n2026-09-01,long_sleep,25200");
+      assert.ok(await page.isVisible("#relation-unavailable"));
+      assert.ok(await page.isHidden("#relation-jump"));
+      await page.click("#clear");
+    }
+    assert.deepEqual(errors, []);
+  });
+}

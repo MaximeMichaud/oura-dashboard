@@ -1,7 +1,8 @@
-// Recreate the four link previews offline. The drawings contain no measurements.
+// Recreate the guide link previews offline. The drawings contain no measurements.
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { guidePaths } from "../web/year/export-guide.mjs";
+import { desktopPaths } from "../web/year/desktop-guide.mjs";
 import { watchPaths } from "../web/year/watch-guide.mjs";
 
 const sheet = `
@@ -39,12 +40,26 @@ const watch = `
  <path d="M113 289Q139 280 165 289" fill="none" stroke-linecap="round" stroke-width="12"/>
 </g>`;
 
-function render(fr, compare) {
+const desktop = `
+<g transform="rotate(6 225 220)" stroke="#8debd5" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M182 284L171 377H287L276 284" fill="#16343c" stroke="#568784" stroke-width="5"/>
+ <path d="M134 377H324" fill="none" stroke-width="8"/>
+ <rect x="18" y="64" width="424" height="254" rx="24" fill="#102833" stroke-width="6"/>
+ <rect x="37" y="84" width="386" height="202" rx="9" fill="#0a141d" stroke="none"/>
+ <path d="M222 117A71 71 0 1 0 310 203A62 62 0 0 1 222 117" fill="#8debd5" stroke-width="3"/>
+ <path d="M281 118V158M261 138H301M147 110V126M139 118H155" stroke="#ffda9a" stroke-width="7"/>
+ <circle cx="337" cy="207" r="5" stroke="none" fill="#ffda9a"/>
+ <circle cx="230" cy="302" r="4" stroke="none" fill="#8debd5"/>
+</g>`;
+
+function render(fr, paths) {
+  const compare = paths === watchPaths;
+  const computer = paths === desktopPaths;
   const t = (en, french) => fr ? french : en;
-  const title = compare
+  const title = computer ? t("Your Oura sleep", "Vos nuits Oura") : compare
     ? t("Oura Ring<br>vs Apple Watch", "Oura Ring<br>et Apple Watch")
     : t("Your Oura nights", "Vos nuits Oura");
-  const detail = compare
+  const detail = computer ? t("on a computer.", "sur ordinateur.") : compare
     ? t("Compare sleep.", "Comparer le sommeil.")
     : t("in Excel or CSV.", "dans Excel ou en CSV.");
   return `<!doctype html><html lang="${fr ? "fr" : "en"}"><meta charset="utf-8">
@@ -65,7 +80,7 @@ footer { bottom: 66px; color: #b7c6cc; font-weight: 520; font-size: 29px; }
 <main>
 <header>Oura Dashboard</header>
 <h1>${title}<em>${detail}</em></h1>
-<svg viewBox="0 0 460 460">${compare ? watch : sheet}</svg>
+<svg viewBox="0 0 460 460">${computer ? desktop : compare ? watch : sheet}</svg>
 <footer>${t("Works offline", "Fonctionne hors ligne")}</footer>
 </main></html>`;
 }
@@ -73,9 +88,9 @@ footer { bottom: 66px; color: #b7c6cc; font-weight: 520; font-size: 29px; }
 const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage({ offline: true, viewport: { width: 1200, height: 630 } });
-  for (const paths of [guidePaths, watchPaths]) {
+  for (const paths of [guidePaths, watchPaths, desktopPaths]) {
     for (const [lang, folder] of Object.entries(paths)) {
-      await page.setContent(render(lang === "fr", paths === watchPaths));
+      await page.setContent(render(lang === "fr", paths));
       const fits = await page.evaluate(() => {
         const rect = (selector) => document.querySelector(selector).getBoundingClientRect();
         return rect("h1").right + 12 <= rect("svg").left && rect("svg").right <= innerWidth - 60

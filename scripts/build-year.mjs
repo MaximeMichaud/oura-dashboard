@@ -4,6 +4,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { Script } from "node:vm";
 import { buildGuide, publicViewer } from "../web/year/guide-shell.mjs";
 import { exportGuide, guidePaths } from "../web/year/export-guide.mjs";
+import { desktopGuide, desktopPaths } from "../web/year/desktop-guide.mjs";
 import { watchGuide, watchPaths } from "../web/year/watch-guide.mjs";
 
 const output = new URL("../streamlit/year/", import.meta.url);
@@ -66,6 +67,7 @@ const publicUrls = [publicViewer];
 const share = await source("guide-share.js");
 for (const [paths, content, filename, styles] of [
   [guidePaths, exportGuide, "seconds.js", css],
+  [desktopPaths, desktopGuide, "desktop.js", css + await source("desktop.css")],
   [watchPaths, watchGuide, "watch.js", css + await source("watch.css")],
 ]) {
   const js = "\n" + await source(filename) + "\n" + share;

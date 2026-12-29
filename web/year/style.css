@@ -239,18 +239,18 @@ footer svg {
 #choose {
   scroll-margin-block: 12px;
 }
-:is(#start-sheet, #start-log, #start-trace) a {
+[id^="start-"]:not(#start-year) a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   font-size: 0.94rem;
   color: var(--mint);
 }
-:is(#start-sheet, #start-log, #start-trace) a:hover,
+[id^="start-"]:not(#start-year) a:hover,
 .questions a.learn:hover {
   text-decoration: underline;
 }
-:is(#start-sheet, #start-log, #start-trace) h1 {
+[id^="start-"]:not(#start-year) h1 {
   font-size: min(6.35vw, 6rem);
 }
 .lead {
@@ -1839,10 +1839,10 @@ th {
   }
 }
 @media (max-width: 790px) {
-  :is(#start-sheet, #start-log, #start-trace) h1 {
+  [id^="start-"]:not(#start-year) h1 {
     font-size: min(9.1vw, 3.6rem);
   }
-  .intro:has(:is(#start-sheet, #start-log, #start-trace):not([hidden])) .cover {
+  .intro:has([id^="start-"]:not(#start-year):not([hidden])) .cover {
     width: min(35%, 9.375rem);
     margin-right: 0;
   }
