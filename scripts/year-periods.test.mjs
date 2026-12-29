@@ -208,6 +208,42 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.deepEqual(errors, []);
   });
 
+  check("keep an unfinished range on the same dates and undo only completed edits", async (page, errors) => {
+    await page.goto(new URL("../streamlit/year/index.html#mark-nights", import.meta.url).href);
+    await page.setInputFiles("#picker", {
+      name: "sleepmodel.csv", mimeType: "text/csv",
+      buffer: Buffer.from(["day,type,total_sleep_duration",
+        ...Array.from({ length: 40 }, (_, i) => day(i - 34) + ",long_sleep,25200")].join("\n")),
+    });
+    const pick = (i) => page.locator('#mark-days button[data-day="' + day(i) + '"]').click();
+    const start = page.locator("#mark-stretch");
+    const undo = page.locator("#mark-undo");
+    const count = () => page.textContent("#mark-picked");
+    await page.click("#mark-scope summary");
+    await start.click();
+    await pick(-2);
+    await page.click("#mark-recent");
+    assert.equal(await start.getAttribute("aria-pressed"), "true");
+    assert.match(await page.textContent("#mark-instructions"), /Choose the last date/);
+    await pick(4);
+    assert.equal(await count(), "7 nights in 7 days");
+    assert.equal(await undo.isEnabled(), true);
+    await start.click();
+    await pick(-16);
+    assert.equal(await undo.isDisabled(), true);
+    await start.click();
+    assert.equal(await count(), "7 nights in 7 days");
+    await start.click();
+    await pick(1);
+    await page.click("#mark-all");
+    assert.equal(await start.getAttribute("aria-pressed"), "false");
+    assert.equal(await page.textContent("#mark-instructions"), "");
+    assert.equal(await count(), "7 nights in 7 days");
+    await undo.click();
+    assert.equal(await count(), "0 nights in 0 days");
+    assert.deepEqual(errors, []);
+  });
+
   check("choose wake dates across years without copying marks to another report", async (page, errors) => {
     await page.goto(new URL("../streamlit/year/index.html#mark-nights", import.meta.url).href);
     const rows = sample().filter((_, i) => i !== 9);

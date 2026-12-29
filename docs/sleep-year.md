@@ -299,8 +299,8 @@ even if they were weeks apart. With a report open, choose **Compare dates** → 
    January 1, choose January 1. Pick it again to remove the mark. On a keyboard, use the
    arrows to move between dates and Space to mark a night.
 3. For a trip, choose **Mark a range** and pick the first and last wake-up dates, even in
-   different months. **Undo** reverses the last edit. **Clear all marks** also removes marks
-   outside the current window.
+   different months. **Cancel range** leaves your earlier marks intact. **Undo** reverses
+   the last completed edit. **Clear all marks** also removes marks outside the current window.
 4. Compare **B** (marked nights) with **A** (other nights in the window). Crossed-out dates
    have no night. Marking one keeps it in B as a missing date. **Check the dates counted**
    shows which readings contributed. A difference needs five readings per group for that measure.

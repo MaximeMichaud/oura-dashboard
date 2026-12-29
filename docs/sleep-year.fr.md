@@ -318,7 +318,8 @@ puis **Marquer des nuits**.
    le 1er janvier, choisissez le 1er janvier. Touchez à nouveau la date pour enlever la marque.
    Au clavier, utilisez les flèches pour changer de date et la barre d’espace pour marquer la nuit.
 3. Pour un voyage, choisissez **Marquer une période**, puis les dates du premier et du dernier
-   réveil, même sur deux mois différents. **Annuler** défait la dernière modification.
+   réveil, même sur deux mois différents. **Annuler la période** garde vos marques précédentes.
+   **Annuler** défait la dernière modification terminée.
    **Tout démarquer** retire aussi les marques en dehors des dates affichées.
 4. Comparez les nuits marquées (**B**) aux autres nuits de cette période (**A**). Une date
    barrée n’a pas de nuit. Si vous la marquez, elle compte comme date manquante dans le groupe B.

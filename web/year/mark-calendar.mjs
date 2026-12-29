@@ -35,7 +35,7 @@ export const markCalendar = ({ el, node, put }, model, fmt, span, prefs, refresh
     get("stretch").setAttribute("aria-pressed", String(range));
     get("stretch").textContent = range
       ? t("Cancel range", "Annuler la période") : t("Mark a range", "Marquer une période");
-    get("undo").disabled = !prefs.before;
+    get("undo").disabled = range || !prefs.before;
     get("clear").disabled = !prefs.marks.size;
   }
   function redraw(focus = false) {
@@ -130,13 +130,9 @@ export const markCalendar = ({ el, node, put }, model, fmt, span, prefs, refresh
   bind("next", "click", () => turn(1));
   function dates(bounds) {
     [from.value, through.value] = bounds;
-    cancel();
     refresh();
   }
-  for (const field of ["from", "through"]) bind(field, "input", () => {
-    cancel();
-    refresh();
-  });
+  for (const field of ["from", "through"]) bind(field, "input", refresh);
   bind("all", "click", () => dates(span));
   bind("recent", "click", () => dates(recent));
   [from.value, through.value] = prefs.bounds;
@@ -146,6 +142,7 @@ export const markCalendar = ({ el, node, put }, model, fmt, span, prefs, refresh
     const report = OuraYear.marked(model, bounds, prefs.marks);
     get("calendar").hidden = get("counts").hidden = Boolean(report.error);
     if (report.error) {
+      cancel();
       select.replaceChildren();
       grid.replaceChildren();
       put("mark-label", "");
@@ -157,6 +154,7 @@ export const markCalendar = ({ el, node, put }, model, fmt, span, prefs, refresh
     }
     const [a, b] = bounds;
     if (!select.length || a !== prefs.bounds[0] || b !== prefs.bounds[1]) {
+      cancel();
       prefs.bounds = bounds;
       cursor = cursor < a || cursor > b ? b : cursor;
       put("mark-span", fmt.span(a, b, true));
