@@ -342,7 +342,8 @@ positive and negative differences cancel. Neither tells you which device is more
 
 ### Compare Oura Ring and Garmin Connect
 
-1. Open your Oura ZIP, sleep CSV or saved HTML report. Expand **Compare with another device**.
+1. [Open your Oura ZIP, sleep CSV or saved HTML report](https://maximemichaud.github.io/oura-dashboard/#compare-devices).
+   If there are warnings, review them and choose **Add another device**.
 2. Unzip your [Garmin account export](https://support.garmin.com/en-US/?faq=W1TvTPW8JZ6LfJSfK512Q8).
    Under `DI_CONNECT/DI-Connect-Wellness`, find the files ending in `_sleepData.json`.
    Choose **Open Garmin nights** and select those files for one profile, keeping their original

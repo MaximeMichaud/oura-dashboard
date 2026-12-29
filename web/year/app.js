@@ -48,6 +48,7 @@ const startRoutes = new Map([
   ["#sleep-totals", "totals"],
   ["#sleep-calendar", "calendar"],
   ["#sleep-clock", "timing"],
+  ["#compare-devices", "source"],
   ["#compare-dates", "ranges"],
   ["#mark-nights", "marks"],
   ["#sleep-trends", "trends"],
@@ -115,6 +116,7 @@ function showStart(mode) {
     totals: t("Monthly and annual sleep totals | Oura Dashboard", "Sommeil par mois et par année | Oura Dashboard"),
     timing: t("Your sleep clock | Oura Dashboard", "Vos horaires de sommeil | Oura Dashboard"),
     calendar: t("Sleep calendar | Oura Dashboard", "Calendrier de sommeil | Oura Dashboard"),
+    source: t("Compare Oura Ring with another device | Oura Dashboard", "Comparer Oura à un autre appareil | Oura Dashboard"),
     ranges: t("Compare two periods of sleep | Oura Dashboard", "Comparer deux périodes de sommeil | Oura Dashboard"),
     log: t("Printable sleep log | Oura Dashboard", "Journal de sommeil à imprimer | Oura Dashboard"),
   }[mode];
@@ -182,6 +184,7 @@ const destinations = new Map([
   ["totals", "#sleep-totals"],
   ["calendar", "#sleep-calendar"],
   ["timing", "#sleep-clock"],
+  ["source", "#compare-devices"],
   ["dates", "#compare-dates"],
   ["marks", "#mark-nights"],
   ["trends", "#sleep-trends"],
@@ -220,12 +223,20 @@ const refreshLinks = publicLinks({
   fallback: (url) => t("Copy this address", "Copiez cette adresse") + " · " + url,
   unavailable: (url) => t("Sharing unavailable. Copy this link", "Partage indisponible. Copiez ce lien") + " · " + url,
 });
+let nextReportLink;
+function routeKey() {
+  const entry = Array.from(destinations).find(([, route]) => route === location.hash);
+  return entry?.[0] ?? "viewer";
+}
 function previewAddress(key) {
-  if (key) el("link-to").value = key;
+  if (key) {
+    el("link-to").value = key;
+    nextReportLink = undefined;
+  }
   refreshLinks();
   put("public-address", publicTarget());
 }
-el("link-to").onchange = () => previewAddress();
+el("link-to").onchange = () => previewAddress(el("link-to").value);
 
 function groupValue(stats) {
   return fmt.groupValue(data.key, stats);
@@ -920,7 +931,7 @@ function openReport(payload, origin = "import") {
     rangeChoices = {};
     calendarView.reset();
     clockView.reset();
-    previewAddress();
+    previewAddress(nextReportLink);
   }
   model = next;
   traces = payload.traces instanceof Map ? payload.traces : null;
@@ -961,6 +972,7 @@ function openReport(payload, origin = "import") {
     if (startMode === "calendar") openPanel("calendar");
     if (startMode === "timing") openPanel("timing");
     if (startMode === "totals") openPanel("totals");
+    if (startMode === "source") openPanel("source-comparison");
   }
   if (startTool && startMode === "log") queueMicrotask(openSleepLog);
   if (startTool && ["ranges", "marks"].includes(startMode)) queueMicrotask(openRanges);
@@ -980,6 +992,9 @@ action("clear", () => {
 });
 function clearReport() {
   previewAddress("viewer");
+  // The empty screen shares the home page. A new import can still open the
+  // same tool. Restore its public link unless the visitor chooses another.
+  if (startRoutes.get(location.hash) === startMode) nextReportLink = routeKey();
   calendarView.reset();
   clockView.reset();
   manualState(null);
@@ -1100,7 +1115,10 @@ action("help-pick", () => {
   }
   choose();
 });
-const sources = SourceView({ el, put, node, t, download, choose: () => offerHealth(null, true) });
+const sources = SourceView({
+  el, put, node, t, download, choose: () => offerHealth(null, true),
+  requested: () => startMode === "source",
+});
 const clockView = SleepClockView({ el, put, node, t, selectYear });
 const calendarView = CalendarView({ el, put, node, t, selectYear });
 const trends = TrendView({ el, node, t, download });
@@ -1168,6 +1186,10 @@ async function loadFiles(files) {
   if (model || busy || document.querySelector("dialog[open]")) return;
   const daily = el("include-daily").checked;
   let reopen = startMode === "report" || (files.length === 1 && /\.html?$/i.test(files[0].name));
+  if (!reopen && files.some((file) => /(^|_)sleepData\.json$/i.test(file.name))) return alertUser(t(
+    "Open your Oura export first. Under Compare with another device, choose Open Garmin nights.",
+    "Ouvrez d’abord votre export Oura. Sous Comparer avec un autre appareil, choisissez Ouvrir les nuits Garmin.",
+  ));
   if (reopen && files.length !== 1) return alertUser(reportError("NOT_REPORT"));
   const group = daily && files.length > 1 ? DailyReadings.selectCSVs(files, OuraArchive.csvName) : null;
   const selection = daily ? el("csv-set").textContent : "";
@@ -1651,7 +1673,7 @@ function chooseTool() {
       ...["export", "enter", "apple", "reopen", "coverage"].map(start),
     ]);
     group(t("Sleep", "Sommeil"), ["totals", "timing", "calendar", "night", "stages"].map(start));
-    group(t("Compare", "Comparer"), ["dates", "marks", "trends", "measures"].map(start));
+    group(t("Compare", "Comparer"), ["dates", "marks", "trends", "measures", "source"].map(start));
     group(t("Export", "Exporter"), ["sheet", "days", "steps", "log"].map(start));
   } else {
     const panel = (id) => !el(id).hidden && (() => openPanel(id));
@@ -1668,7 +1690,7 @@ function chooseTool() {
     group(t("Compare", "Comparer"), [
       ["dates", periods(false)], ["marks", periods(true)], ["trends", panel("trends")],
       ["measures", panel("relations")],
-      ["source", panel("source-comparison"), t("Two devices", "Deux appareils")],
+      ["source", panel("source-comparison")],
     ]);
     group(t("Export", "Exporter"), [
       ["sheet", () => el("night-sheet").click()], ["log", openSleepLog],
@@ -1700,8 +1722,7 @@ function showGuide() {
   pendingGuide = !!(model || busy || document.querySelector("dialog[open]"));
   if (pendingGuide) return;
   // Only an exact match can preselect a tool. Build the link from its public key.
-  const entry = Array.from(destinations).find(([, route]) => route === location.hash);
-  previewAddress(entry?.[0] ?? "viewer");
+  previewAddress(routeKey());
   if (location.hash === "#step-totals") return steps.show();
   if (location.hash === "#daily-csv") return dailySheet.show();
   if (location.hash === "#check-export") return zipCheck.show();

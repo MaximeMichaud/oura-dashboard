@@ -68,8 +68,9 @@ The viewer [estimates sleep from recorded intervals](docs/sleep-year.md#use-an-a
 on your device. Times can differ from the Oura app.
 
 [Compare Oura Ring and Garmin Connect](docs/sleep-year.md#compare-oura-ring-and-garmin-connect)
-with the sleep JSON files from your Garmin export. This beta compares time asleep on
-shared dates and explains which nights it skipped.
+with the sleep JSON files from your Garmin export.
+[Open your Oura file first](https://maximemichaud.github.io/oura-dashboard/#compare-devices).
+This beta compares time asleep on shared dates and explains which nights it skipped.
 
 </details>
 

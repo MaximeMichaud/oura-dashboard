@@ -365,8 +365,8 @@ ne permet de déterminer quel appareil est le plus précis.
 
 ### Comparer Oura Ring et Garmin Connect
 
-1. Ouvrez votre ZIP Oura, le CSV de sommeil ou le bilan HTML enregistré.
-   Dépliez **Comparer avec un autre appareil**.
+1. [Ouvrez votre ZIP Oura, le CSV de sommeil ou le bilan HTML enregistré](https://maximemichaud.github.io/oura-dashboard/?lang=fr#compare-devices).
+   Si le lecteur affiche des avertissements, lisez-les puis choisissez **Ajouter un autre appareil**.
 2. Décompressez [l’export de votre compte Garmin](https://support.garmin.com/fr-FR/?faq=W1TvTPW8JZ6LfJSfK512Q8).
    Dans `DI_CONNECT/DI-Connect-Wellness`, repérez les fichiers qui se terminent par `_sleepData.json`.
    Choisissez **Ouvrir les nuits Garmin** et sélectionnez les fichiers d’un seul profil, sans les

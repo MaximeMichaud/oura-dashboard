@@ -1,5 +1,5 @@
 // Source B exists only for this comparison. The report, poster and saved HTML use A.
-export const SourceView = ({ el, put, node, t, download, choose }) => {
+export const SourceView = ({ el, put, node, t, download, choose, requested }) => {
   const panel = el("source-comparison");
   const period = el("source-period");
   const metric = el("source-measure");
@@ -293,7 +293,11 @@ export const SourceView = ({ el, put, node, t, download, choose }) => {
     year = selected;
     fmt = format;
     panel.hidden = !primary || primary.demo;
-    el("source-jump").hidden = el("source-result").hidden = el("save-primary").hidden = !second;
+    el("source-result").hidden = el("save-primary").hidden = !second;
+    el("source-jump").hidden = panel.hidden || (!second && !requested());
+    put("source-jump-label", second
+      ? t("See differences between both sources", "Voir les écarts entre les deux sources")
+      : t("Add another device", "Ajouter un autre appareil"));
     el("source-intro").hidden = !!second;
     put(
       "source-title",

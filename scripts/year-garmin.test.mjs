@@ -176,7 +176,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       const [d] = await Promise.all([page.waitForEvent("download"), page.click(button)]);
       return readFile(await d.path(), "utf8");
     };
-    await page.goto(new URL("../streamlit/year/index.html", import.meta.url).href);
+    await page.goto(new URL("../streamlit/year/index.html#compare-devices", import.meta.url).href);
     const first = {
       name: "sleepmodel.csv", mimeType: "text/csv",
       buffer: Buffer.from("day,type,total_sleep_duration\n2026-12-31,long_sleep,25600\n2027-01-01,long_sleep,25200"),
@@ -200,8 +200,14 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await picker.setFiles(files);
     };
     const text = (id) => page.textContent("#" + id);
+    await page.waitForSelector("#start-source");
+    await page.locator("#picker").setInputFiles(records);
+    await page.waitForSelector("#notice");
+    assert.match(await text("notice"), /Oura export first/);
     await page.locator("#picker").setInputFiles(first);
-    await page.click("#source-title");
+    await page.waitForSelector("#source-comparison[open]");
+    assert.equal(await page.inputValue("#link-to"), "source");
+    assert.equal(await text("source-jump-label"), "Add another device");
     await choose([records, json([row], "someone")]);
     await page.waitForSelector("#garmin-error");
     assert.match(await text("garmin-error"), /one Garmin profile/);
@@ -242,6 +248,17 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await text("garmin-coverage"), "");
     assert.equal(await text("garmin-list"), "");
     assert.ok(await page.evaluate(() => !document.getElementById("garmin-file").files.length));
+    assert.equal(await page.inputValue("#link-to"), "viewer");
+    await page.setInputFiles("#picker", first);
+    await page.waitForSelector("#source-comparison[open]");
+    assert.equal(await page.inputValue("#link-to"), "source");
+    assert.equal(await text("garmin-list"), "");
+    assert.ok(await page.isHidden("#garmin-report"));
+    await page.click("#clear");
+    await page.selectOption("#link-to", "calendar");
+    await page.setInputFiles("#picker", first);
+    await page.waitForSelector("#source-comparison[open]");
+    assert.equal(await page.inputValue("#link-to"), "calendar");
     assert.deepEqual(errors, []);
   });
 }

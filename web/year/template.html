@@ -89,6 +89,11 @@
      <p class="lead" data-fr="Comparez les phases enregistrées par votre bague à la même heure ou après la même durée depuis le coucher. Ouvrez le ZIP Oura ou sleepmodel.csv avec les phases d’au moins deux nuits.">Compare the stages your ring recorded at the same hour or the same time after bed. Open your Oura ZIP or sleepmodel.csv with stage readings for at least two nights.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
+    <div id="start-source" hidden>
+     <h1><span data-fr="Deux appareils,">Two devices,</span><br><em data-fr="mêmes nuits.">same nights.</em></h1>
+     <p class="lead" data-fr="Ouvrez d’abord votre export Oura. Ajoutez ensuite les nuits de votre Apple Watch, de Garmin Connect ou d’une autre montre par CSV. Comparez les durées sur les mêmes dates.">Open your Oura export first. Then add sleep from Apple Watch, Garmin Connect or another watch’s CSV. Compare time asleep on matching dates.</p>
+     <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
+    </div>
     <div id="start-totals" hidden>
      <h1><span data-fr="Mon année">My year</span><br><em data-fr="en heures.">in hours.</em></h1>
      <p class="lead" data-fr="Combien d’heures avez-vous dormi cette année ? Retrouvez le total et la moyenne par nuit, mois par mois. Seules les nuits mesurées comptent.">How many hours did you sleep this year? See your total and average per night, month by month. Only recorded nights count.</p>
@@ -177,6 +182,7 @@
    <section>
     <h2 data-fr="Ma montre et ma bague sont-elles d’accord ?">Do my watch and ring agree?</h2>
     <p data-fr="Comparez votre Apple Watch et votre bague Oura sur les mêmes nuits. Un seul export Santé peut suffire pour comparer le sommeil total, profond ou paradoxal.">Compare your Apple Watch and Oura Ring on the same nights. One Apple Health export can show the differences in total, deep and REM sleep.</p>
+    <a class="learn" id="devices-start" href="#compare-devices"><span data-fr="Comparer Oura à une montre Garmin ou à un CSV">Compare Oura with Garmin or a watch CSV</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <button class="learn" id="compare-help"><span data-fr="Trouver ces nuits dans Apple Santé">Find these nights in Apple Health</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
     <a class="learn" id="watch-guide" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-vs-apple-watch/"><span data-fr="Comparer une nuit sans fichier">Compare one night without a file</span><svg aria-hidden="true"><use href="#external"/></svg></a>
    </section>
@@ -243,7 +249,7 @@
   </div>
   <p class="banner" id="demo" hidden data-fr="Données fictives de test. Ces nuits ne proviennent pas d’une bague.">Synthetic test data. These nights did not come from a ring.</p>
   <p class="banner" id="stored" hidden data-fr="Ce fichier contient des données personnelles. Le modifier ou effacer la vue laisse le fichier d’origine intact.">This file contains personal readings. Editing or clearing this view leaves the original file unchanged.</p>
-  <button class="simple" id="source-jump" hidden><span data-fr="Voir les écarts entre les deux sources">See differences between both sources</span> ↓</button>
+  <button class="simple" id="source-jump" hidden><span id="source-jump-label"></span> ↓</button>
   <p class="banner" id="apple-report" hidden></p>
   <p class="banner" id="hidden-clocks" hidden data-fr="Les heures du fichier sont en UTC. Certaines heures de coucher et de lever sont masquées car le décalage local est inconnu.">This file uses UTC. Some bedtimes and wake-up times are hidden because the local offset is unknown.</p>
   <p class="banner" id="assumed-clocks" hidden data-fr="Le décalage local de certaines nuits est inconnu. Les heures utilisent alors le fuseau choisi dans le tableau de bord et peuvent être décalées en voyage.">Some nights lack a confirmed local offset. Their times use the dashboard time zone and may be shifted during travel.</p>
@@ -621,6 +627,7 @@
       <option value="stages" data-fr="Phases de plusieurs nuits">Sleep stages across nights</option>
      </optgroup>
      <optgroup label="Comparisons" data-label-fr="Comparaisons">
+      <option value="source" data-fr="Deux appareils">Two devices</option>
       <option value="dates" data-fr="Deux périodes">Compare periods</option>
       <option value="marks" data-fr="Nuits à marquer">Mark nights</option>
       <option value="trends" data-fr="Tendances">Trends over time</option>
