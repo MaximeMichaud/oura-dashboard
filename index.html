@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NtwRGBqcOlamwl6HI2XN85nrhv8S736PCj4gMpjoMhQ='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-iYAtMt6pW6nR9rV4zWRuxSCRSXWMzhIAG87H6hlItPA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -16255,6 +16255,8 @@ function openReport(payload, origin = "import") {
     if (startMode === "totals") openPanel("totals");
     if (startMode === "source") openPanel("source-comparison");
   }
+  // Wait for Health to attach source B so the file picker can identify the included source.
+  if (startTool && startMode === "sheet") queueMicrotask(openWorkbook);
   if (startTool && startMode === "log") queueMicrotask(openSleepLog);
   if (startTool && ["ranges", "marks"].includes(startMode)) queueMicrotask(openRanges);
   if (targetNight) {
@@ -16528,7 +16530,6 @@ async function loadFiles(files) {
     if (!group && !isZip && /^\s*<!doctype html>/i.test(header)) reopen = true;
     if (reopen) {
       openReport(await SavedYear.read(file), "report");
-      if (startMode === "sheet") workbook(model, data.year, false);
       return;
     }
     if (group && isZip) return selectionError();
@@ -16540,7 +16541,6 @@ async function loadFiles(files) {
       await DailyReadings.attach(payload, open, OuraRecords);
     }
     openReport(payload);
-    if (startMode === "sheet") workbook(model, data.year, false);
   } catch (error) {
     if (reopen) return alertUser(reportError(error.code));
     if (error.code === "ASK_HEALTH") return offerHealth(file);
@@ -16676,12 +16676,12 @@ function openSleepLog() {
 }
 for (const id of ["save-log", "night-log"]) action(id, openSleepLog);
 const workbook = workbookPicker({ el, node, put, download, format: () => fmt });
-for (const id of ["save-sheet", "night-sheet"])
-  action(id, () => {
-    if (!model || !data) return;
-    el("save-dialog").close();
-    workbook(model, data.year, !el("source-result").hidden);
-  });
+function openWorkbook() {
+  if (!model || !data) return;
+  el("save-dialog").close();
+  workbook(model, data.year, !el("source-result").hidden);
+}
+for (const id of ["save-sheet", "night-sheet"]) action(id, openWorkbook);
 action("export", () => {
   put("file-info", fmt.nights(model.days.size) + " · " + model.years.join(", "));
   el("save-dialog").showModal();
