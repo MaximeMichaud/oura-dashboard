@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* [Open an Oura ZIP offline from standalone Streamlit](docs/setup.md#open-an-oura-export). Download the empty HTML viewer and choose your ZIP in the browser. Only the CSV option sends files to your Streamlit server.
+
 * [Open extracted Oura files in Streamlit](docs/setup.md#open-an-oura-export) with tabs, semicolons or commas. The reader accepts `sleep.csv` and two-date suffixes without renaming the files.
 
 * [Export a week of readings](docs/cli.md#choose-a-week-of-daily-readings) with `./oura export daily`. Choose the columns and dates for a CSV or JSON file. Sleep, HRV, scores and steps stay on their Oura dates, including days without a night.

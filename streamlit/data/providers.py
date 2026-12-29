@@ -414,6 +414,10 @@ def _show_connection_screen():
                 """
                 <style>
                 .st-key-oura_connect :is(h1, p) { font-family: system-ui, sans-serif; }
+                @media (max-width: 40rem) {
+                    [data-testid="stMainBlockContainer"]:has(.st-key-oura_connect) { padding-top: 4.25rem; }
+                    .st-key-oura_connect h1 { font-size: 1.5rem; padding-top: .25rem; }
+                }
                 /* Keep the inactive panel inert and out of the flow, but at its real
                    width. Otherwise the file chips rewrap during the next click. */
                 .st-key-connection_source { position: relative; }
@@ -442,7 +446,7 @@ def _show_connection_screen():
                 }
                 </style>
 
-                Use a live connection or an export.
+                Exports need no API setup.
                 """,
                 unsafe_allow_html=True,
             )
@@ -481,16 +485,35 @@ def _show_live_form():
 
 def _show_export_form():
     """Only the standalone connection screen accepts a file instead of credentials."""
+    with st.expander("Open a ZIP on this device", key="local_zip", on_change="rerun") as section:
+        if section.open:
+            from data.year_report import YearPageError, empty_viewer
+
+            st.write(
+                "Download the empty viewer and open the HTML file in a browser. "
+                "Choose your Oura ZIP there. It stays on this device, even when you use a remote dashboard."
+            )
+            try:
+                page = empty_viewer()
+            except YearPageError:
+                st.warning("The offline viewer is unavailable. You can still open the CSVs below.")
+            else:
+                st.download_button(
+                    "Download offline viewer",
+                    data=page,
+                    file_name="oura-sleep-viewer.html",
+                    mime="text/html",
+                    icon=":material/download:",
+                    on_click="ignore",
+                )
+
     st.write(
-        "Download your data from the [Oura Membership Hub](https://membership.ouraring.com/), "
-        "unzip it and select **sleepmodel.csv** or **sleep.csv** from App Data. Keep any dates in the name. "
-        "No API application is needed for files."
+        "**For this dashboard**, unzip your [Oura export](https://membership.ouraring.com/). "
+        "Choose **sleepmodel.csv** or **sleep.csv** in App Data."
     )
     st.caption(
-        "Optional files: dailysleep.csv, dailyreadiness.csv, dailyactivity.csv and workout.csv. "
-        f"Select up to {MAX_MIB} MiB ({MAX_MIB * 1024**2:,} bytes) in total. The picker rounds up per file. "
-        "Your files go to this Streamlit server. "
-        "Only use a server you trust. Readings stay in memory for this session and do not sync."
+        "This server receives the CSVs when you select them. Use a server you trust. "
+        f"Readings stay in memory for this session. Select up to {MAX_MIB} MiB in total."
     )
     with st.form("personal_export", clear_on_submit=True, border=False):
         uploads = st.file_uploader(
@@ -499,6 +522,11 @@ def _show_export_form():
             accept_multiple_files=True,
             max_upload_size=picker_limit_mb(MAX_MIB),
             key="oura_files",
+            help=(
+                "Keep any dates in the names. You can also select dailysleep.csv, dailyreadiness.csv, "
+                "dailyactivity.csv and workout.csv from the same export. "
+                f"The picker rounds up per file. The combined limit is {MAX_MIB * 1024**2:,} bytes."
+            ),
         )
         if not st.form_submit_button("Open selected CSVs"):
             return

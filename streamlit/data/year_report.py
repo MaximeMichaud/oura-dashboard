@@ -328,14 +328,22 @@ def _coverage(nights, labels):
     return " · ".join(f"{label}: {counts[name]}" for name, label in labels.items())
 
 
-def render_year(nights: list[dict], *, demo: bool, notes: YearNotes | None = None) -> str:
-    """Return the whole page. Base64 keeps the data inert, whatever the page does with it."""
+def empty_viewer() -> str:
+    """The shipped viewer only. Both the standalone download and personal reports start here."""
     try:
         page = TEMPLATE.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as error:
         raise YearPageError("The sleep year page is missing or unreadable.") from error
     if page.count(MARKER) != 1:
         raise YearPageError(f"The sleep year page must contain {MARKER} exactly once.")
+    if '<template id="oura-year-data">' in page:
+        raise YearPageError("The sleep year page already contains a report.")
+    return page
+
+
+def render_year(nights: list[dict], *, demo: bool, notes: YearNotes | None = None) -> str:
+    """Return the whole page. Base64 keeps the data inert, whatever the page does with it."""
+    page = empty_viewer()
     notes = notes if notes is not None else YearNotes()
     payload = {"source": "demo" if demo else "dashboard", "skipped": notes.skipped + notes.missing, "nights": nights}
     if notes.partial_import:

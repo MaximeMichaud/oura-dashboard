@@ -99,6 +99,28 @@ def _button(app, label):
     return next(button for button in app.button if button.label == label)
 
 
+@pytest.mark.parametrize("available", [True, False])
+def test_offline_viewer_is_prepared_only_on_request_and_leaves_csv_picker_ready(monkeypatch, network, available):
+    from data import year_report
+
+    viewer = Mock(return_value="<html></html>")
+    if not available:
+        viewer.side_effect = year_report.YearPageError("missing")
+    monkeypatch.setattr(year_report, "empty_viewer", viewer)
+    page = AppTest.from_string("from data.providers import _show_export_form\n_show_export_form()")
+    page.run()
+    assert not page.exception
+    viewer.assert_not_called()
+    page.session_state["local_zip"] = True
+    page.run()
+    assert not page.exception and page.file_uploader
+    viewer.assert_called_once_with()
+    assert bool(page.get("download_button")) == available
+    if not available:
+        assert "still open the CSVs" in page.warning[0].value
+    network.assert_not_called()
+
+
 @pytest.mark.parametrize("case", ["valid", "unsupported", "too large", "missing sleep"])
 def test_export_form_releases_every_upload_and_only_switches_on_success(monkeypatch, network, case):
     """Exercise Streamlit's upload manager, including files after the first rejected one."""

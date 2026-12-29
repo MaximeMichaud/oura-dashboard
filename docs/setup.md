@@ -331,16 +331,20 @@ following day must fall inside the selection. Comparing tags never requests step
 
 ## Open an Oura export
 
-This beta reads selected CSV files in a standalone session. You need access to your Oura account
-to [download your data](https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data).
-The file reader needs no API application, database or access token.
+[Request your Oura data](https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data)
+from the [Membership Hub](https://membership.ouraring.com/). Start [standalone Streamlit](#standalone-streamlit)
+without credentials or database settings. On **Connect your Oura Ring**, choose **Open an Oura export (beta)**.
+Both options work without an API application or access token.
 
-1. Request your data from the [Membership Hub](https://membership.ouraring.com/). Unzip the download on your computer.
-2. Start [standalone Streamlit](#standalone-streamlit) without any credentials or database settings.
-   On **Connect your Oura Ring**, choose **Open an Oura export (beta)**.
-3. In **App Data**, select **sleepmodel.csv** or **sleep.csv** and any optional files below from the same export.
-   Choose **Open selected CSVs**. Presets end on the last main night, up to today. Choose
-   **All history** to include earlier or later activity records from the other files.
+**To keep the ZIP on this device**, expand **Open a ZIP on this device** and choose **Download offline viewer**.
+Open `oura-sleep-viewer.html` in a browser. You can disconnect before choosing your ZIP in the
+[viewer](sleep-year.md). The downloaded page starts empty, even if you opened CSVs in an earlier session.
+
+**To use the Streamlit dashboard**, unzip the archive. In **App Data**, select **sleepmodel.csv** or
+**sleep.csv** and any optional files below from the same export. Selecting the CSVs sends them to your
+Streamlit server immediately, so use a server you trust. Choose **Open selected CSVs**.
+Presets end on the last main night, up to today. Choose **All history** to include earlier or later
+activity records from the other files.
 
 | File | Readings |
 | --- | --- |
@@ -378,8 +382,7 @@ available. Activity shows the recorded times as bars when the five durations are
 If parsing fails, try the original sleep file alone, then add optional files one by one.
 For a bug report, share column names and a fabricated example only.
 
-Files go to the Streamlit server. Run it on a machine you trust. Select only the listed files,
-never the entire archive. The dashboard keeps selected readings in session memory, makes no Oura
+The dashboard keeps the readings from the selected CSVs in session memory, makes no Oura
 requests in file mode and writes no rows to PostgreSQL. Choose **Clear files** in the sidebar
 to remove the session's readings and release its prepared downloads on the server. This does
 not delete saved files or clear your browser's cache. On a shared computer, use a private

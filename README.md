@@ -162,9 +162,12 @@ docker run --rm -p 127.0.0.1:8502:8501 ghcr.io/maximemichaud/oura-dashboard/stre
 
 Open [Streamlit](http://127.0.0.1:8502) on the same computer.
 
-* **Open an Oura export (beta)** to read a snapshot. Unzip your [Membership Hub](https://membership.ouraring.com/)
-  download and select `App Data/sleepmodel.csv` to compare sleep and HRV. [Four optional files](docs/setup.md#open-an-oura-export)
-  add scores, step counts and workouts. Use **Clear files** to end the session.
+* **Open an Oura export (beta)** gives you two choices for your [Membership Hub](https://membership.ouraring.com/) download.
+  * **Open a ZIP on this device** gives you an empty HTML viewer. Open the HTML file in your browser
+    and choose the ZIP there. The archive stays on your device.
+  * To explore sleep and HRV in Streamlit, unzip the archive and select `App Data/sleepmodel.csv`.
+    [Four optional files](docs/setup.md#open-an-oura-export) add scores, step counts and workouts.
+    The selected CSVs go to your Streamlit server. Use **Clear files** to end the session.
 * **Live connection** uses [OAuth 2.0](https://cloud.ouraring.com/docs/authentication). Register an
   application in the [Oura developer portal](https://developer.ouraring.com/) with the redirect URI
   `http://localhost:8765/callback` and the [requested scopes](docs/setup.md#authorize-oura).

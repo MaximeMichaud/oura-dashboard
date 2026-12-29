@@ -502,6 +502,17 @@ def test_page_without_exactly_one_marker_is_refused(template, content):
         render_year(EXPECTED, demo=False)
 
 
+def test_empty_download_and_new_reports_reject_an_existing_payload(template):
+    from data.year_report import YearPageError, empty_viewer
+
+    assert empty_viewer() == template.read_text(encoding="utf-8")
+    template.write_text(render_year(EXPECTED, demo=False) + MARKER, encoding="utf-8")
+    with pytest.raises(YearPageError, match="already contains a report"):
+        empty_viewer()
+    with pytest.raises(YearPageError, match="already contains a report"):
+        render_year([], demo=False)
+
+
 def test_the_page_shipped_with_the_dashboard_accepts_the_nights(monkeypatch):
     """Only its marker matters here. The page itself has its own tests."""
     monkeypatch.setattr("data.year_report.TEMPLATE", TEMPLATE)

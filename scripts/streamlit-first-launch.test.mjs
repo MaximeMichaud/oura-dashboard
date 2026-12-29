@@ -1,9 +1,10 @@
 // Run against an unconfigured Streamlit container. Never authorize a real account in this test.
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { text } from "node:stream/consumers";
 import test from "node:test";
 import axe from "axe-core";
+import { ouraZip } from "./year-fixtures.mjs";
 import { chromium } from "playwright";
 import { waitForExpandedContent } from "./streamlit-expander.mjs";
 
@@ -216,6 +217,55 @@ test("checking the live connection instructions keeps an unsubmitted file select
   await selected.waitFor();
   await main.getByRole("button", { name: "Open selected CSVs" }).click();
   await main.getByText(/Latest night · Oct 12, 2026/).waitFor();
+});
+
+test("the standalone viewer stays empty after Clear files and opens an Oura ZIP offline", async (t) => {
+  const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 360, height: 740 } });
+  const main = page.getByTestId("stMain");
+  const files = main.getByText("Open an Oura export (beta)", { exact: true });
+  const empty = readFileSync(new URL("../streamlit/year/index.html", import.meta.url), "utf8");
+  await page.goto(baseUrl);
+  await files.click();
+  const toggle = main.getByText("Open a ZIP on this device", { exact: true });
+  const getViewer = async () => {
+    await toggle.click();
+    const button = main.getByRole("button", { name: "Download offline viewer" });
+    await waitForExpandedContent(button);
+    const pending = page.waitForEvent("download");
+    await button.click();
+    const download = await pending;
+    assert.equal(download.suggestedFilename(), "oura-sleep-viewer.html");
+    const html = await text(await download.createReadStream());
+    assert.equal(html === empty, true, "the downloaded file must be the original empty page");
+    return html;
+  };
+  await getViewer();
+  await toggle.click();
+  await main.getByRole("button", { name: "Download offline viewer" }).waitFor({ state: "hidden" });
+  await selectFiles(main, [file("sleep.csv", "day;type;total_sleep_duration\n2026-10-12;long_sleep;25200")]);
+  await main.locator(".oura-night dt").first().waitFor();
+  await page.getByRole("button", { name: "Expand sidebar" }).click();
+  await page.getByRole("button", { name: "Clear files" }).click();
+  await files.waitFor();
+  const collapse = page.getByRole("button", { name: "Collapse sidebar" });
+  if (await collapse.isVisible()) await collapse.click();
+  await files.click();
+  const html = await getViewer();
+  const offline = await browser.newPage({ offline: true, locale: "en-US" });
+  const requests = [];
+  offline.on("request", (r) => requests.push(r.url()));
+  await offline.setContent(html);
+  await offline.waitForSelector("#welcome");
+  assert.equal(await offline.isVisible("#results"), false);
+  await offline.locator("#picker").setInputFiles(ouraZip({
+    "sleepmodel.csv": "day;type;total_sleep_duration\n2026-12-28;long_sleep;27000",
+  }));
+  await offline.waitForSelector("#results");
+  assert.equal(await offline.inputValue("#date"), "2026-12-28");
+  assert.match(await offline.innerText("#selected"), /7 h 30/);
+  assert.deepEqual(requests, []);
 });
 
 test("an older Oura export opens in one session, survives navigation and can be cleared", async (t) => {
