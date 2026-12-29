@@ -868,6 +868,8 @@ et choisissez **Enregistrer l’outil HTML** avant d’ouvrir votre export.
 Déconnectez-vous, ouvrez `oura-sleep-viewer.html` dans un navigateur récent, puis choisissez votre fichier.
 Cette copie inclut le calendrier, les comparaisons de dates au choix, le graphique de la nuit,
 le journal de sommeil et la comparaison des phases entre appareils.
+Vous pouvez aussi [héberger le lecteur vide](setup.md#host-the-empty-viewer) sur votre serveur
+avec un seul fichier HTML. Gardez vos bilans personnels hors du site.
 
 La [version v0.5.0](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.5.0/oura-sleep-viewer.html)
 précède ces fonctions. Les deux fichiers s’ouvrent sans données et sans serveur web.

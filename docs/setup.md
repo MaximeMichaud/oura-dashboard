@@ -9,6 +9,36 @@ Use this guide for a **new personal installation**. If you already have data, re
 installing anything. The ZIP stays on your device. Live data and automatic sync require
 a separate [Oura authorization](#authorize-oura).
 
+## Host the empty viewer
+
+One HTML file is enough for your own web server. It includes the viewer, charts, styles
+and license. This option works with files you open in your browser. For background sync
+and Grafana, use [guided setup](#guided-setup).
+
+* For a fixed version, download [the empty v0.5.0 viewer](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.5.0/oura-sleep-viewer.html)
+  and name it `index.html`. This release predates the [newer tools](sleep-year.md#work-offline).
+* For the version in your checkout, run the following commands at the root of this Git repository
+  on Linux or macOS. They create a new folder and copy just the committed viewer. Use a new
+  folder name if you already have one at this path.
+
+```bash
+mkdir "$HOME/oura-viewer" &&
+  git show HEAD:streamlit/year/index.html > "$HOME/oura-viewer/index.html"
+```
+
+Serve **only that empty file** as HTML from a directory on a web server you control,
+for example at `/oura/index.html`. Keep your working directory, personal reports and
+Oura downloads outside the site. Serve the file unchanged over HTTPS. Rewriting the
+embedded script can prevent it from running.
+
+To check the copy, load the page in a new tab. You should see **Open my export** (or its translation) with
+no personal readings. Disconnect from the network and open your export. Calculations
+and file downloads work in the tab. The host can log the page request. Help links and
+the link you can copy to recommend the tool still point at public sites.
+
+Replace the empty page to update it. With the current viewer from `main`, you can
+[open a v0.5.0 report](sleep-year.md#work-offline) without publishing it.
+
 ## Guided setup
 
 Use this option for a new Linux or macOS installation with Python 3.10 or newer, Make and

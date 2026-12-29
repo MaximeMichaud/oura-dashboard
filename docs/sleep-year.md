@@ -802,7 +802,8 @@ Open the [current viewer](https://maximemichaud.github.io/oura-dashboard/) and c
 **Save offline HTML** before opening any data. Disconnect and open `oura-sleep-viewer.html`
 in your browser. This copy includes the sleep calendar, custom comparisons, overnight chart,
 sleep log and comparisons of sleep stages across devices.
-You can also open [the viewer in a checkout](../streamlit/year/index.html) directly from disk.
+You can also open [the viewer in a checkout](../streamlit/year/index.html) directly from disk
+or [host the empty viewer](setup.md#host-the-empty-viewer) as a single page on your server.
 
 The [v0.5.0 download](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.5.0/oura-sleep-viewer.html)
 predates these features. Both files start empty and work without a web server.

@@ -59,6 +59,7 @@ Oura doesn’t specify which details are included after membership ends.
 
 Choose **Save offline HTML** in the [browser viewer](https://maximemichaud.github.io/oura-dashboard/) to download an empty
 copy with all the current tools. **Save** in an open report keeps your personal readings.
+You can also [host the empty viewer](docs/setup.md#host-the-empty-viewer) as a single HTML file.
 
 The [v0.5.0 HTML download](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.5.0/oura-sleep-viewer.html)
 is a fixed release. It predates the ZIP date check, daily scores export, monthly totals, sleep calendar,
