@@ -82,9 +82,9 @@ try {
   await phone.goto(new URL("../streamlit/year/index.html", import.meta.url).href);
   await openNights(phone);
   const mobileClip = await phone.evaluate(() => {
-    const top = document.querySelector("#results").getBoundingClientRect().top;
-    const bottom = document.querySelector(".scope").getBoundingClientRect().top;
-    return { x: 0, y: top, width: innerWidth, height: Math.ceil(bottom - top) };
+    const ring = document.querySelector("#dial").getBoundingClientRect();
+    const margin = (innerWidth - ring.width) / 2;
+    return { x: 0, y: Math.floor(ring.top - margin), width: innerWidth, height: Math.ceil(ring.height + 2 * margin) };
   });
   assert.ok(mobileClip.y >= 0 && mobileClip.y + mobileClip.height <= phone.viewportSize().height);
   await phone.screenshot({ path: path("docs/images/sleep-year-mobile.png"), clip: mobileClip });

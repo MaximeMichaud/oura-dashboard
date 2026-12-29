@@ -1,16 +1,11 @@
 # Oura Dashboard
 
-[![CI](https://github.com/MaximeMichaud/oura-dashboard/actions/workflows/ci.yaml/badge.svg)](https://github.com/MaximeMichaud/oura-dashboard/actions/workflows/ci.yaml)
-[![Release](https://img.shields.io/github/v/release/MaximeMichaud/oura-dashboard)](https://github.com/MaximeMichaud/oura-dashboard/releases)
-
-**How much did you sleep this year?** Open your Oura Ring ZIP or Apple Health export.
-See one night, add up a month or compare the same dates across years.
-Your file stays on your device. The viewer needs no installation or API key.
+**How much did you sleep this year?** Compare nights offline with your Oura Ring ZIP
+or Apple Health export. No upload, installation or API key.
 
 **[Open your sleep year](https://maximemichaud.github.io/oura-dashboard/)** · [Get your Oura ZIP](https://maximemichaud.github.io/oura-dashboard/#oura-export) · [Apple Health](https://maximemichaud.github.io/oura-dashboard/#apple-health) · [Self-host with Docker](#keep-your-history-on-your-server) · [Français](docs/sleep-year.fr.md)
 
-**Waiting for your ZIP?** If your app shows sleep durations, [enter a night by hand](https://maximemichaud.github.io/oura-dashboard/#enter-nights).
-With five nights in each of two weeks, you can compare them right away.
+No ZIP? You can [enter a night by hand](https://maximemichaud.github.io/oura-dashboard/#enter-nights).
 
 <a href="https://maximemichaud.github.io/oura-dashboard/">
   <picture>
@@ -26,10 +21,14 @@ from 6 h 48 to 7 h 18. The viewer opens empty.*
 
 * **In your browser**, [open the viewer](https://maximemichaud.github.io/oura-dashboard/) and choose an Oura ZIP, sleep CSV or
   [Apple Health export](docs/sleep-year.md#use-an-apple-health-export). Or [reopen a saved report](https://maximemichaud.github.io/oura-dashboard/#reopen) from Streamlit or v0.5.0.
+* **While you wait for your ZIP**, use the sleep durations shown in your app, if available.
+  Enter five nights in each of two weeks to compare them.
 * **For one session**, [start Streamlit](#connect-for-one-session) with Docker.
   Choose local CSVs or connect to Oura with OAuth.
 * **For automatic sync**, [set up Streamlit, Grafana and PostgreSQL](#keep-your-history-on-your-server).
   The importer runs every 30 minutes. [Live access requires a membership on Gen3 and newer rings](https://support.ouraring.com/hc/en-us/articles/4415266939155-The-Oura-API).
+
+If the viewer helps, **star this repository** to find it again when your next export arrives.
 
 ### Your year in sleep
 
@@ -387,7 +386,9 @@ Read the notes about replacing older measurements before starting.
 
 ## Releases and contributions
 
-If this helps you understand your own sleep, **star the repository** to find it again after your next export.
+[![CI](https://github.com/MaximeMichaud/oura-dashboard/actions/workflows/ci.yaml/badge.svg)](https://github.com/MaximeMichaud/oura-dashboard/actions/workflows/ci.yaml)
+[![Release](https://img.shields.io/github/v/release/MaximeMichaud/oura-dashboard)](https://github.com/MaximeMichaud/oura-dashboard/releases)
+
 Follow [GitHub releases](https://github.com/MaximeMichaud/oura-dashboard/releases) with **Watch** > **Custom** > **Releases**.
 See the [changelog](CHANGELOG.md) for the offline reader, spreadsheet exports and dashboard changes in 0.5.0.
 
