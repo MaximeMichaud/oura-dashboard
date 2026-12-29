@@ -422,12 +422,13 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       try {
         for (const fr of [false, true]) {
           await tab.goto(viewer.href + "?lang=" + (fr ? "fr" : "en"));
-          for (const [name, expected] of [
-            ["SECRET.XLSX", /XLSX.*LibreOffice/],
-            ["SECRET.html", fr ? /navigateur/ : /browser/],
+          for (const [name, contents, expected] of [
+            ["SECRET.XLSX", "PK", /XLSX.*LibreOffice/],
+            ["SECRET.html", "<!doctype html><title>Other page</title>", fr ? /navigateur/ : /browser/],
+            ["SECRET.html", "PK\u0003\u0004", fr ? /ZIP.*navigateur/ : /ZIP.*browser/],
           ]) {
             await tab.locator("#picker").setInputFiles({
-              name, mimeType: "application/octet-stream", buffer: Buffer.from("PK"),
+              name, mimeType: "application/octet-stream", buffer: Buffer.from(contents),
             });
             await tab.waitForSelector("#notice");
             assert.match(await tab.innerText("#notice"), expected);

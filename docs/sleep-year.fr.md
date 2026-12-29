@@ -335,6 +335,7 @@ Le cercle affiche la **médiane**, 7 h 18 min, pour les mêmes nuits.
 * **Créer ma carte annuelle** affiche un aperçu du PNG avec l’année, le nombre de nuits,
   le total et la moyenne. Les dates et le détail par mois restent privés. Avec une seule nuit,
   le total révèle sa durée. La carte utilise le bilan principal, même avec un deuxième appareil.
+  L’année figure dans le nom du fichier, par exemple `oura-sleep-totals-2026.png`.
 
 Vous cherchez [le bilan 2026 d’Oura](https://ouraring.com/blog/2026-year-in-review/) ?
 Dans le menu de l’onglet **Aujourd’hui**, choisissez **Rapports**, puis **Annuel**.
@@ -364,6 +365,7 @@ les durées en heures, minutes et secondes. Une nuit de 6 h 59 min 59 s peut aff
   **Séries de même longueur** pour vérifier toutes les dates.
 * **Aperçu du calendrier PNG** montre l’image avant l’enregistrement. On y voit l’année,
   la durée choisie, les nombres de nuits et la répartition par date, y compris les lacunes.
+  Le calendrier de 2026 s’enregistre sous le nom `oura-sleep-calendar-2026.png`.
   **Partager le PNG** transmet uniquement cette image à la destination choisie.
   Pour recommander le lecteur vide, choisissez plutôt **Calendrier de sommeil** sous
   **Recommander l’outil** et copiez le lien. La durée choisie reste dans l’onglet

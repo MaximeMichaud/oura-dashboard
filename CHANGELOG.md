@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Open a saved report even if the file manager added `.txt`. The viewer distinguishes a damaged copy from an empty tool and gives directions if you picked a ZIP. Calendar and sleep total images include the year in their filenames.
+
 * [Find your Oura Year in Review](https://maximemichaud.github.io/oura-dashboard/oura-year-in-review/) or build a summary from your own dates. Open the calendar, compare two periods or mark individual nights straight from the viewer’s home page.
 
 * Keep **Your sleep year** in place when the comparison controls first load in Streamlit, so a click can open the panel even on a slow connection.

@@ -857,7 +857,7 @@ function openReport(payload, origin = "import") {
   window.scrollTo(0, 0);
   // Health attaches a second device immediately after opening the primary report.
   // Don't scroll past warnings about unreadable nights, units or hidden clocks.
-  if (startTool && !document.querySelector("#results .banner:not([hidden]):not(#stored)")) {
+  if (startTool && !document.querySelector("#results .banner:not([hidden]):not(#stored):not(#manual)")) {
     if (startMode === "correlations") openPanel("relations");
     if (startMode === "calendar") openPanel("calendar");
     if (startMode === "totals") openPanel("totals");
@@ -1023,6 +1023,18 @@ function reportError(code) {
     "Choose a private HTML report up to 32 MiB.",
     "Choisissez un bilan HTML privé de 32 Mio maximum.",
   );
+  if (code === "ZIP" && startMode !== "report") return t(
+    "This file looks like a ZIP with an HTML extension. Choose the original ZIP or the HTML report saved in your browser.",
+    "Ce fichier semble être un ZIP avec une extension HTML. Choisissez le ZIP d’origine ou le bilan HTML enregistré dans votre navigateur.",
+  );
+  if (code === "ZIP") return t(
+    "This is a ZIP. Select “Open an Oura export instead” and choose the ZIP again.",
+    "Vous avez choisi un ZIP. Sélectionnez « Ouvrir plutôt un export Oura », puis choisissez à nouveau le ZIP.",
+  );
+  if (code !== "NOT_REPORT") return t(
+    "This report is incomplete or unreadable. Try another saved copy or reopen the original export.",
+    "Ce bilan est incomplet ou illisible. Essayez une autre copie ou rouvrez l’export d’origine.",
+  );
   return t(
     "Choose the HTML sleep report you saved in the browser or in Streamlit. You can also reopen the original export.",
     "Choisissez le bilan de sommeil HTML enregistré dans votre navigateur ou dans Streamlit. Vous pouvez aussi rouvrir l’export d’origine.",
@@ -1031,8 +1043,8 @@ function reportError(code) {
 async function loadFiles(files) {
   if (model || busy || document.querySelector("dialog[open]")) return;
   const daily = el("include-daily").checked;
-  const reopen = startMode === "report" || (files.length === 1 && /\.html?$/i.test(files[0].name));
-  if (reopen && files.length !== 1) return alertUser(reportError());
+  let reopen = startMode === "report" || (files.length === 1 && /\.html?$/i.test(files[0].name));
+  if (reopen && files.length !== 1) return alertUser(reportError("NOT_REPORT"));
   const group = daily && files.length > 1 ? DailyReadings.selectCSVs(files) : null;
   const selection = daily ? el("csv-set").textContent : "";
   function selectionError() {
@@ -1079,13 +1091,16 @@ async function loadFiles(files) {
   put("activity", t("Reading on your device…", "Lecture sur votre appareil…"));
   let isZip = false;
   try {
+    const header = await file.slice(0, 64).text();
+    isZip = header.startsWith("PK") || /\.zip$/i.test(file.name);
+    if (reopen && isZip) return alertUser(reportError("ZIP"));
+    // Some file managers add .txt or remove the suffix. Read HTML as text only.
+    if (!group && !isZip && /^\s*<!doctype html>/i.test(header)) reopen = true;
     if (reopen) {
       openReport(await SavedYear.read(file), "report");
       if (startMode === "sheet") workbook(model, data.year, false);
       return;
     }
-    const magic = new Uint8Array(await file.slice(0, 2).arrayBuffer());
-    isZip = /\.zip$/i.test(file.name) || (magic[0] === 80 && magic[1] === 75);
     if (group && isZip) return selectionError();
     const csv = isZip ? await OuraArchive.read(file) : file;
     const payload = await OuraRecords.read(csv, NightTrace);
@@ -1296,8 +1311,8 @@ function canSharePoster() {
 }
 function posterFile() {
   const prefix = model.demo ? "oura-demo-" : "oura-";
-  const title = posterKind === "totals" ? "sleep-totals.png"
-    : posterKind === "calendar" ? "sleep-calendar.png"
+  const title = posterKind === "totals" ? `sleep-totals-${data.year}.png`
+    : posterKind === "calendar" ? `sleep-calendar-${data.year}.png`
       : el("detailed").checked ? "sleep-details.png" : "sleep-poster.png";
   const name = prefix + title;
   // Encode at the click to keep the user gesture active, even on a busy browser.
@@ -1424,6 +1439,7 @@ function showGuide() {
   if (location.hash === "#check-export") return zipCheck.show();
   const mode = startRoutes.get(location.hash) ?? "year";
   if (startMode !== mode) {
+    alertUser("");
     showStart(mode);
     window.scrollTo(0, 0);
     const button = el("choose");

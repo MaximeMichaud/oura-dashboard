@@ -96,7 +96,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.ok(await page.isHidden("#detailed"));
       assert.match(await page.innerText("#poster-warning"), /moyenne/);
       const [filename, image] = await download("#save-poster");
-      assert.equal(filename, "oura-sleep-totals.png");
+      assert.equal(filename, "oura-sleep-totals-2026.png");
       assert.equal(image.readUInt32BE(16), 1600);
       assert.equal(image.readUInt32BE(20), 2000);
       await page.keyboard.press("Escape");

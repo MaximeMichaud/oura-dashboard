@@ -317,6 +317,7 @@ second. The ring chart shows the **median**, 7 h 18 min. Both use the same night
 * **Make a year card** previews a PNG with the year, night count, total sleep and average.
   No dates or monthly details are included. With a single night, the total reveals its duration.
   The card always uses the main report, even with a second device open.
+  The year in the filename helps you tell your cards apart, for example `oura-sleep-totals-2026.png`.
 
 Looking for [Oura’s 2026 Year in Review](https://ouraring.com/blog/2026-year-in-review/)?
 In the Oura app, open the menu on **Today** and choose **Reports** then **Yearly**.
@@ -347,6 +348,7 @@ and still fall one second short on the calendar.
   image to the destination you choose. To pass along the empty tool instead, choose
   **Sleep calendar** under **Share the tool** and copy the public link.
   Your chosen duration stays in the tab and resets when you reopen the report.
+  A calendar saved for 2026 is called `oura-sleep-calendar-2026.png`.
 
 In this synthetic example, 218 of 318 nights reached seven hours. The longest run
 lasted 17 nights, from April 25 through May 11.

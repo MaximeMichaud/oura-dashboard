@@ -72,7 +72,7 @@ try {
     await page.locator("#calendar-grid button").last().waitFor();
     await page.click("#calendar-poster");
     const [image] = await Promise.all([page.waitForEvent("download"), page.click("#save-poster")]);
-    assert.equal(image.suggestedFilename(), "oura-sleep-calendar.png");
+    assert.equal(image.suggestedFilename(), `oura-sleep-calendar-${year}.png`);
     await image.saveAs(path("docs/images/sleep-calendar" + suffix + ".png"));
     await page.click("#poster-dialog .close");
     await page.locator("#calendar > summary").click();

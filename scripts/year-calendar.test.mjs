@@ -103,7 +103,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.match(await page.textContent("#poster-warning"), /dates/);
     const before = await page.locator("#print").evaluate((canvas) => canvas.toDataURL().split(",")[1]);
     const [download] = await Promise.all([page.waitForEvent("download"), page.click("#save-poster")]);
-    assert.equal(download.suggestedFilename(), "oura-sleep-calendar.png");
+    assert.equal(download.suggestedFilename(), "oura-sleep-calendar-2028.png");
     const bytes = [];
     for await (const chunk of await download.createReadStream()) bytes.push(chunk);
     assert.ok(Buffer.concat(bytes).equals(Buffer.from(before, "base64")));

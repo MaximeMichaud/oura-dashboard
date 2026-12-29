@@ -40,6 +40,50 @@ test("read only the saved night data and keep the existing validation rules", as
 });
 
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " distinguishes a damaged report, a ZIP and a renamed copy", async (t) => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 360, height: 640 } });
+    page.setDefaultTimeout(8500);
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("request", (r) => { if (!/^(?:data|file|blob):/.test(r.url())) errors.push(r.url()); });
+    const damaged = html(report).slice(0, -32);
+    for (const lang of ["en", "fr"]) {
+      await page.goto(viewer + "?lang=" + lang + "#reopen");
+      await page.waitForSelector("#start-report");
+      await page.setInputFiles("#picker", file(damaged));
+      await page.waitForSelector("#notice");
+      assert.match(await page.innerText("#notice"), lang === "fr" ? /incomplet/ : /incomplete/);
+      assert.ok(await page.isHidden("#results"));
+      await page.setInputFiles("#picker", {
+        name: "private.zip", mimeType: "application/zip", buffer: Buffer.from("PK\u0003\u0004"),
+      });
+      await page.waitForFunction(() => document.getElementById("notice").innerText.includes("ZIP"));
+      assert.match(await page.innerText("#notice"), lang === "fr" ? /Ouvrir plutôt/ : /Open an Oura export instead/);
+      await page.locator("#start-report a").click();
+      await page.waitForSelector("#start-year");
+      assert.ok(await page.isHidden("#notice"));
+      await page.setInputFiles("#picker", {
+        name: lang === "fr" ? "private.html.txt" : "personal", mimeType: "text/plain",
+        buffer: Buffer.from("<!doctype html>\n" + html(report)),
+      });
+      await page.waitForSelector("#stored");
+      assert.equal(await page.inputValue("#year"), "2026");
+      await page.click("#clear");
+    }
+    const hand = { source: "manual", nights: [{ day: "2026-10-15", sleep: 27000 }] };
+    for (const [route, panel] of [["sleep-totals", "totals"], ["sleep-calendar", "calendar"]]) {
+      await page.goto(viewer + "?lang=en#" + route);
+      await page.waitForSelector("#start-" + panel);
+      await page.setInputFiles("#picker", file(html(hand)));
+      await page.waitForSelector("#manual");
+      assert.equal(await page.locator("#" + panel).evaluate((el) => el.open), true);
+      await page.click("#clear");
+    }
+    assert.deepEqual(errors, []);
+  });
+
   test(engine + " reopens a private report as data, never running the old page or keeping it in another copy", async (t) => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());

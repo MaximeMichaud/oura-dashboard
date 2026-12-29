@@ -23,7 +23,7 @@ export const SavedYear = (() => {
     if (file.size > 32 * 1024 ** 2) fail("TOO_BIG");
     const text = await file.text();
     const start = text.indexOf(startTag);
-    if (start < 0) fail(text.includes(empty) ? "EMPTY_VIEWER" : "INVALID_REPORT");
+    if (start < 0) fail(text.includes(empty) ? "EMPTY_VIEWER" : "NOT_REPORT");
     const offset = start + startTag.length;
     const end = text.indexOf(endTag, offset);
     if (end < 0 || text.includes(startTag, offset)) fail("INVALID_REPORT");
