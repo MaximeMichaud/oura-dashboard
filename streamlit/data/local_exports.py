@@ -12,10 +12,11 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
+from data.daily_export import checked_columns, read_daily
 from data.personal import night_readings
 from data.tag_insights import _tag_name
 
-DATASETS = ("nights", "overview", "activity", "workouts", "tags")
+DATASETS = ("daily", "nights", "overview", "activity", "workouts", "tags")
 FORMATS = ("csv", "json")
 
 NIGHT_COLUMNS = ("day", "sleep_minutes", "deep_minutes", "hrv_ms")
@@ -103,7 +104,9 @@ def daily_csv(frame: pd.DataFrame, columns: tuple[str, ...]) -> bytes:
     return daily_values(frame, columns).to_csv(index=False, lineterminator="\n").encode("utf-8")
 
 
-def export_data(cursor, dataset: str, start: date, end: date, timezone: str, fmt: str) -> tuple[str, int, bool]:
+def export_data(
+    cursor, dataset: str, start: date, end: date, timezone: str, fmt: str, *, columns: tuple[str, ...] | None = None
+) -> tuple[str, int, bool]:
     """Return the text, the number of days with exported data and whether private text was left out.
 
     Both dates are included. The cursor returns plain tuples, inside a transaction owned by the caller.
@@ -111,6 +114,13 @@ def export_data(cursor, dataset: str, start: date, end: date, timezone: str, fmt
     if dataset not in DATASETS or fmt not in FORMATS:
         raise ValueError("Unknown export dataset or format.")
     zone = ZoneInfo(timezone)
+    if dataset == "daily":
+        columns = checked_columns(columns)
+        rows = read_daily(cursor, start, end, columns)
+        days = sum(any(row[name] is not None for name in columns) for row in rows)
+        return _render(rows, ("day", *columns), fmt), days, False
+    if columns is not None:
+        raise ValueError("Choose columns only for the daily export.")
     if dataset == "workouts":
         return _export_workouts(cursor, start, end, zone, fmt)
     if dataset == "tags":

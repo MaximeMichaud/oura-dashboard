@@ -30,6 +30,10 @@ START, END = date(2001, 10, 24), date(2001, 10, 31)
 PRIVATE_NOTE = "PRIVATE-NOTE"
 
 HEADERS = {
+    "daily": (
+        "day,sleep_score,readiness_score,activity_score,steps,sleep_seconds,deep_seconds,"
+        "light_seconds,rem_seconds,hrv_ms,lowest_hr_bpm"
+    ),
     "nights": "day,sleep_minutes,deep_minutes,hrv_ms",
     "overview": "day,sleep_score,readiness_score,steps",
     "activity": "day,steps,active_calories,total_calories,distance_km,score",
@@ -85,7 +89,61 @@ def test_import_stays_silent_and_does_not_load_streamlit():
     assert tuple(HEADERS) == DATASETS
 
 
-@pytest.mark.parametrize("dataset", DATASETS)
+def test_daily_export_keeps_measured_zeros_and_leaves_out_of_range_cells_blank():
+    rows = [
+        (day(24), 91, 0, 70, 0, 86399, 25201, 0, 21100, 4101, Decimal("47.125"), 51),
+        (day(25), 99, 65, 100, 743, 86400, 86400, None, 0, 0, 0, 301),
+        (day(26), -1, 102, 3.5, 0, None, 86401, 20, 120, 1, 9, 99),
+        (day(27), None, 1, 94, 4500, None, None, 666, 33, 50, 44, 61),
+        (day(28), 0, 0, 0, 70, 90000.5, 3100, -1, 3101, 1.1, 1001, 0),
+        (day(29), 50, 80, 72, 0, 0, 3600, 800, 2800, 0, float("inf"), float("nan")),
+        (day(31), 75, 50, 86, 120, 1, 7200, 45, 6600, 555, 33, 46),
+    ]
+    result, days, comments = export(Cursor(*rows), "daily")
+    assert (days, comments) == (6, False)
+    assert result.splitlines() == [
+        HEADERS["daily"],
+        "2001-10-24,91,,70,0,25201,0,21100,4101,47.125,51",
+        "2001-10-25,99,65,100,,86400,,0,0,,",
+        "2001-10-26,,,,,,,,,,",
+        "2001-10-27,,1,94,4500,,,,,,",
+        "2001-10-28,,,,,3100,,,,,",
+        "2001-10-29,50,80,72,0,3600,800,2800,0,,",
+        "2001-10-30,,,,,,,,,,",
+        "2001-10-31,75,50,86,120,7200,45,6600,555,33,46",
+    ]
+    body = strict_json(export(Cursor(*rows), "daily", "json")[0])
+    assert [str(x) if x is not None else "" for row in body for x in row.values()] == [
+        cell for row in rows_of(result) for cell in row.values()
+    ]
+
+
+def test_daily_export_dates_remain_even_when_no_measurement_is_available():
+    header = HEADERS["daily"]
+    result, days, _ = export(Cursor(), "daily")
+    assert days == 0 and result.splitlines() == [
+        header,
+        *(day(n).isoformat() + "," * header.count(",") for n in range(24, 32)),
+    ]
+
+
+@pytest.mark.parametrize(
+    "dataset,columns",
+    [
+        ("activity", ("steps",)),
+        ("daily", ()),
+        ("daily", ("steps", "steps")),
+        ("daily", ("private_note",)),
+    ],
+)
+def test_column_errors_never_read_from_the_database(dataset, columns):
+    cursor = Cursor()
+    with pytest.raises(ValueError):
+        export_data(cursor, dataset, START, END, ZONE, "csv", columns=columns)
+    assert cursor.executed == 0
+
+
+@pytest.mark.parametrize("dataset", [name for name in DATASETS if name != "daily"])
 def test_empty_period_keeps_the_header_or_an_empty_list(dataset, capfd):
     assert export(Cursor(), dataset) == (HEADERS[dataset] + "\n", 0, False)
     assert export(Cursor(), dataset, "json") == ("[]\n", 0, False)
@@ -409,6 +467,22 @@ def test_postgres_daily_exports_equal_the_page_query(database, dataset, method):
     assert [record["day"] for record in records] == [row["day"] for row in rows_of(output)]
 
 
+def test_postgres_daily_export_uses_one_main_night_and_keeps_activity_on_its_own_date(database):
+    output, days, private = sql_export(database, "daily")
+    assert (days, private) == (3, False)
+    assert output.splitlines() == [
+        HEADERS["daily"],
+        "2001-10-24,80,,,,25200,5000,,,45.3,",
+        "2001-10-25,,75,,,,,,,,",
+        *(day(n).isoformat() + ",,,,,,,,,," for n in range(26, 31)),
+        "2001-10-31,,,88,9001,24000,0,,,,",
+    ]
+    with database.connection.cursor() as cursor:
+        subset, count, _ = export_data(cursor, "daily", START, END, ZONE, "json", columns=("steps", "deep_seconds"))
+    assert count == 2
+    assert strict_json(subset)[-1] == {"day": "2001-10-31", "steps": 9001, "deep_seconds": 0}
+
+
 def test_postgres_nights_use_the_main_sleep_only(database):
     output, days, private = sql_export(database, "nights")
     provider = PostgresProvider()
@@ -460,5 +534,8 @@ def test_postgres_empty_period_and_blank_labels_are_not_private_text(database):
     with database.connection.cursor() as cursor:
         for dataset in DATASETS:
             empty = date(2001, 6, 1)
-            assert export(cursor, dataset, start=empty, end=empty) == (HEADERS[dataset] + "\n", 0, False)
+            result = HEADERS[dataset] + "\n"
+            if dataset == "daily":
+                result += empty.isoformat() + ",,,,,,,,,,\n"
+            assert export(cursor, dataset, start=empty, end=empty) == (result, 0, False)
         assert export(cursor, "workouts", start=day(24), end=day(24))[2] is False

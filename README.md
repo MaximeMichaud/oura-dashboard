@@ -259,6 +259,7 @@ They make no calls to Oura and require no additional credentials.
 ./oura week --hrv-history             # Compare the last 7 finished days with the previous 7
 ./oura gaps --days 90                 # Find gaps and dates with 24+ hours of non-wear
 ./oura export activity --last 30      # Write the Activity CSV to stdout
+./oura export daily --last 7 --columns sleep_seconds,hrv_ms,steps
 (umask 077 && ./oura year --previous > "$HOME/oura-sleep-year.html")
 ```
 

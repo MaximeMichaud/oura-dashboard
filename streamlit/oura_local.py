@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import psycopg2
 from data import DEFAULT_TIMEZONE
+from data.daily_export import MEASURES, checked_columns
 from data.periods import DAY_COLUMNS, compare, gaps, read_dates
 from data.sync_health import status
 
@@ -18,7 +19,7 @@ MAX_DAYS = 366
 
 
 class RangeArgument(argparse.Action):
-    """Reject ambiguous dates before running an export or comparison."""
+    """Reject repeated arguments before running an export or comparison."""
 
     def __call__(self, parser, namespace, values, option_string=None):
         if getattr(namespace, self.dest, None) is not None:
@@ -61,7 +62,7 @@ def build_parser() -> argparse.ArgumentParser:
         ("nights", "Read daily scores, steps and primary sleep including dates without data"),
         ("week", "Compare the last 7 completed days with the previous 7"),
         ("compare", "Compare two completed periods with counts for each measure"),
-        ("export", "Write recorded nights, overview, activity, workouts or tags to CSV or JSON"),
+        ("export", "Write daily readings, nights, overview, activity, workouts or tags to CSV or JSON"),
         ("year", "Write a calendar year of main sleeps as one private HTML page that opens offline"),
     ]:
         cmd = commands.add_parser(name, help=label, description=label + ".", allow_abbrev=False)
@@ -82,7 +83,13 @@ def build_parser() -> argparse.ArgumentParser:
             continue
         formats = ("table", "json")
         if name == "export":
-            cmd.add_argument("dataset", type=dataset_name, help="nights, overview, activity, workouts or tags")
+            cmd.add_argument("dataset", type=dataset_name, help="daily, nights, overview, activity, workouts or tags")
+            cmd.add_argument(
+                "--columns",
+                action=RangeArgument,
+                metavar="NAME,NAME",
+                help="daily only. Keep the date and these readings in order (default all): " + ", ".join(MEASURES),
+            )
             cmd.add_argument("--last", type=int, action=RangeArgument, help="last 1 to 366 completed days (default 30)")
             cmd.add_argument(
                 "--from", dest="start", type=iso_day, action=RangeArgument, help="first Oura day, YYYY-MM-DD"
@@ -147,6 +154,13 @@ def validate(parser, args, today: date) -> None:
             parser.error("The second period must start after the first period ends.")
         return
     if args.command == "export":
+        if args.columns is not None:
+            if args.dataset != "daily":
+                parser.error("--columns requires export daily.")
+            try:
+                args.columns = checked_columns(tuple(name.strip() for name in args.columns.split(",")))
+            except ValueError as exc:
+                parser.error(str(exc))
         if args.start or args.end:
             if args.last is not None or not (args.start and args.end):
                 parser.error("Use --last alone or supply both --from and --to.")
@@ -185,7 +199,10 @@ def query(cursor, args, today: date, timezone: str) -> dict:
     if args.command == "export":
         from data.local_exports import export_data
 
-        output, count, comments = export_data(cursor, args.dataset, args.start, args.end, timezone, args.format)
+        selection = {"columns": args.columns} if args.columns is not None else {}
+        output, count, comments = export_data(
+            cursor, args.dataset, args.start, args.end, timezone, args.format, **selection
+        )
         return {"output": output, "days": count, "comments": comments}
     if args.command == "year":
         from data.year_report import YearNotes, YearPageError, daily_coverage, query_year, render_year, stage_coverage

@@ -91,6 +91,16 @@ def test_wrapper_leaves_the_following_dates_for_the_callers_loop(tmp_path, monke
         "compare --first 2025-01-10 2025-01-09 --second 2025-02-01 2025-02-26",
         "compare --first 2025-02-01 2025-02-28 --second 2025-02-28 2025-03-01",
         "compare --first 2025-02-01 2025-02-28 --second 2025-03-01 2025-03-09",
+        "export daily --columns=",
+        "export daily --columns steps,",
+        "export daily --columns ,steps",
+        "export daily --columns sleep_score,sleep_score",
+        "export daily --columns steps,day",
+        "export daily --columns tags",
+        "export daily --columns steps --columns hrv_ms",
+        "export daily --col steps",
+        "export daily --columns sleep_minutes",
+        "export activity --columns steps",
         "export sleep --last 3",
         "export overview --from 2025-03-07",
         "export activity --to 2025-03-09",
@@ -297,6 +307,53 @@ def test_week_rounds_sleep_once_and_compares_hrv_before_rounding_in_every_format
     html = capsys.readouterr().out
     assert html.count("<strong>7 h 01 min</strong>") == 2 and "No change" in html
     assert variation["text"] in html and "<strong>0.7</strong> ms" in html
+
+
+def test_custom_week_includes_blank_days_and_excludes_unchosen_fields(db, capsys):
+    db.fetchall.return_value = [
+        # First day has scores and a measured zero. The second has no readings.
+        (date(2025, 3, 2), 87, 91, 66, 0, 60, None, None, None, None, None, None),
+        # A new night after the gap. Steps are from that date, never the previous day.
+        (date(2025, 3, 4), 84, 77, 70, 8134, 0, 25230, 3100, 15000, 7130, 47.125, 52),
+        (date(2025, 3, 7), 80, 75, 77, 333, 86400, 24000, 0, 12000, 12000, None, 61),
+        (date(2025, 3, 8), 80, 88, 81, 0, None, 0, 321, 511, 20, 99, 63),
+    ]
+    assert cli.main("export daily --columns hrv_ms,steps,sleep_seconds --last 7".split()) == 0
+    output, progress = capsys.readouterr()
+    assert output.splitlines() == [
+        "day,hrv_ms,steps,sleep_seconds",
+        "2025-03-02,,0,",
+        "2025-03-03,,,",
+        "2025-03-04,47.125,8134,25230",
+        "2025-03-05,,,",
+        "2025-03-06,,,",
+        "2025-03-07,,,24000",
+        "2025-03-08,,,",
+    ]
+    assert "2025-03-02 to 2025-03-08 · Days with data: 3" in progress
+    db.execute.assert_called_once()
+    assert db.execute.call_args.args[1] == {"start": date(2025, 3, 2), "end": date(2025, 3, 8)}
+    assert cli.main(["export", "daily", "--last", "7", "--columns", "steps, hrv_ms", "--json"]) == 0
+    output, progress = capsys.readouterr()
+    rows = json.loads(output)
+    assert len(rows) == 7
+    assert all(list(row) == ["day", "steps", "hrv_ms"] for row in rows)
+    assert rows[0]["steps"] == 0
+    assert rows[2] == {"day": "2025-03-04", "steps": 8134, "hrv_ms": 47.125}
+    assert all(row["steps"] is None for row in rows[3:])
+    assert "Days with data: 2" in progress
+
+
+def test_daily_export_across_new_year_and_an_entire_leap_year(db, capsys):
+    db.fetchall.return_value = []
+    assert cli.main("export daily --columns steps --from 2023-12-31 --to 2024-01-01".split()) == 0
+    output, progress = capsys.readouterr()
+    assert output == "day,steps\n2023-12-31,\n2024-01-01,\n"
+    assert "Days with data: 0" in progress
+    assert cli.main("export daily --from 2024-01-01 --to 2024-12-31 --json".split()) == 0
+    rows = json.loads(capsys.readouterr().out)
+    assert (len(rows), rows[59]["day"], rows[-1]["day"]) == (366, "2024-02-29", "2024-12-31")
+    assert all(value is None for row in rows for key, value in row.items() if key != "day")
 
 
 def test_export_help_explains_the_limit_for_explicit_dates(db, capsys):

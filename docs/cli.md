@@ -29,6 +29,7 @@ Run `./oura --help` or `./oura export --help` for the installed version.
 | What changed this week? | `./oura week --hrv-history` | Last seven completed days against the previous seven, with counts per measure |
 | Can I choose two trips of different lengths? | `./oura compare --first 2026-02-01 2026-02-08 --second 2026-04-12 2026-04-21` | Two averages and their difference for each measure |
 | How did my sleep change year over year? | `./oura year --previous` | A private HTML report with the latest measured year and the previous calendar year |
+| Can I choose a week of sleep, steps and HRV? | [`./oura export daily --last 7 --columns sleep_seconds,steps,hrv_ms`](#choose-a-week-of-daily-readings) | Seven rows with steps on their Oura date |
 | Can I take the data to a spreadsheet? | `./oura export activity --last 30` | CSV with the same columns as the Activity download |
 
 `USER_TIMEZONE` determines today and the fallback clock for sleep times. It defaults to
@@ -97,6 +98,35 @@ preceding calendar day. A January 1 night uses December 31 steps, even without `
 You can combine `--daily` with `--stages`. The terminal counts the nights with each reading.
 [How the viewer handles daily readings](sleep-year.md#add-scores-and-steps).
 
+## Choose a week of daily readings
+
+With [automatic sync](setup.md#guided-setup), you can export the last seven completed
+dates whenever you need them. Use [`./oura status`](#read-the-import-status) to check the last sync.
+The command reads the local database. It doesn't contact Oura or request a ZIP.
+
+```bash
+./oura export daily --last 7 --columns sleep_seconds,hrv_ms,steps
+./oura export daily --from 2026-12-01 --to 2026-12-07 --columns steps,activity_score --json
+```
+
+The first command writes `day,sleep_seconds,hrv_ms,steps` and seven rows to stdout.
+A date with no readings still has a row. The count on stderr includes a day only if
+at least one chosen measurement is present. Use [a private file](#save-a-private-copy) to keep it.
+
+Leave out `--columns` for all ten measurements or give their names in the order you prefer.
+The file starts with `day`. Each score and step count stays on its Oura date.
+
+| Choose any of these columns | What counts |
+| --- | --- |
+| `sleep_score`, `readiness_score`, `activity_score` | Scores from 1 to 100, even on dates with no recorded night |
+| `steps` | A reported 24 hours or more without the ring leaves the cell blank. A zero counts only with known wear time. |
+| `sleep_seconds`, `deep_seconds`, `light_seconds`, `rem_seconds` | Seconds in that date's main sleep. A recorded zero for a stage counts. |
+| `hrv_ms`, `lowest_hr_bpm` | Average HRV in milliseconds and lowest heart rate in beats per minute for that same night |
+
+For a date with several main sleeps, the dashboard uses the longest one.
+A missing, zero or over-24-hour main sleep leaves its nightly readings blank. Naps are excluded.
+To compare steps with the **following** night instead, [save a sleep year](#save-your-sleep-year) with `--daily`.
+
 ## Save a private copy
 
 Use a private directory outside the checkout. Redirect stdout to a file. The export dates,
@@ -117,6 +147,7 @@ The files contain health information. A tag name or a workout time can identify 
 
 | `./oura export` dataset | Columns and units |
 | --- | --- |
+| [`daily`](#choose-a-week-of-daily-readings) | All selected dates. Choose scores, steps, sleep and stage durations **in seconds**, HRV and lowest heart rate |
 | `nights` | Date, sleep and deep sleep **in minutes**, HRV in ms. Like the home page, dates without any measured value are left out |
 | `overview` | Date, sleep score, readiness score and steps |
 | `activity` | Date, steps, active and total calories in kcal, equivalent walking distance in km and activity score |
