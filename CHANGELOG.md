@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Keep scores and steps separate when two folders in a ZIP have names that differ only in case. File names still accept upper or lower case.
+
 * [Compare sleep stages across nights](docs/sleep-year.md#compare-sleep-stages-across-nights) from an Oura ZIP. Align up to 28 dates by time since bedtime or local clock and inspect the stage under the marker.
 * Type a date from another year to open the right night. The arrows now cross New Year when both years are in the file.
 

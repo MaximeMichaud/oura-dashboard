@@ -98,7 +98,8 @@ avant de choisir **Ouvrir mon export**. Vous pouvez le faire sur la page d’acc
 ou dans [Obtenir mon fichier](https://maximemichaud.github.io/oura-dashboard/?lang=fr#oura-export).
 
 * **Vous avez encore le ZIP ?** Ouvrez-le tel quel. Le lecteur cherche trois CSV facultatifs
-  dans le même dossier que `sleepmodel.csv`.
+  dans le même dossier que `sleepmodel.csv`. Les majuscules du nom des fichiers peuvent changer.
+  Celles du dossier doivent correspondre exactement.
 * **Le ZIP est déjà décompressé ?** Dans `App Data`, sélectionnez en même temps `sleepmodel.csv`
   et un ou plusieurs des fichiers ci-dessous. Pour les pas seuls, choisissez `sleepmodel.csv`
   et `dailyactivity.csv`.

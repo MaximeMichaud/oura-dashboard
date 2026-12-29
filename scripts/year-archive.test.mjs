@@ -573,12 +573,24 @@ test("the daily table never picks between duplicates or combines different ZIP f
   }
 });
 
+test("daily readings cannot cross two export folders that differ only by case", async () => {
+  const source = move(sleep, "Home/App Data/");
+  const other = move(daily.sleepScore, "home/App Data/");
+  const same = move(daily.sleepScore, "Home/App Data/");
+  assert.equal(await openDaily([source, other], "sleepScore"), null);
+  for (const entries of [[source, same, other], [other, same, source]]) {
+    assert.equal(await (await openDaily(entries, "sleepScore")).text(), daily.sleepScore.data);
+    await assert.rejects(OuraArchive.dayFiles(new Blob([zip(entries)]), true), { code: "AMBIGUOUS" });
+  }
+});
+
 test("opens each daily file beside sleepmodel.csv in the layouts people download or make", async () => {
   const layouts = [
     ["App Data/", "App Data/"],
     ["", ""],
     ["Données Oura 2031/App Data/", "Données Oura 2031/App Data/"],
-    ["./App Data/", "app data/"],
+    ["./App Data/", "App Data/"],
+    ["./app data/", "app data/"],
     ["export\\App Data\\", "export/App Data/"],
   ];
   for (const [folder, dailyFolder] of layouts) {
@@ -623,7 +635,7 @@ test("a missing daily file is null, whatever has a similar name", async () => {
 });
 
 test("a daily file never comes from another folder than sleepmodel.csv", async () => {
-  const elsewhere = ["", "Jane/App Data/", "App Data/older/", "App Data 2/", "App Data/../Jane/"];
+  const elsewhere = ["", "APP DATA/", "Jane/App Data/", "App Data/older/", "App Data 2/", "App Data/../Jane/"];
   for (const kind of kinds) {
     for (const folder of elsewhere) {
       const stranger = { ...move(daily[kind], folder), data: "day;score\n2031-02-03;11\n" };
@@ -700,7 +712,7 @@ test("explains a daily file it cannot open without quoting the archive", async (
       "is over 64 MiB, the most this page can open.": [[mine, { ...entry, size: 64 * MIB + 1 }]],
       "appears more than once in this ZIP.": [
         [entry, mine, entry],
-        [mine, entry, { ...entry, name: entry.name.toUpperCase() }],
+        [mine, entry, { ...entry, name: folder + name.toUpperCase() }],
         [mine, entry, { ...entry, name: `./${entry.name.replaceAll("/", "\\")}` }],
       ],
     };

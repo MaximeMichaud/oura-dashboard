@@ -98,7 +98,7 @@ before choosing **Open my export**. You can do this on the start page or in
 [Get my Oura file](https://maximemichaud.github.io/oura-dashboard/#oura-export).
 
 * **Still have the ZIP?** Open it as is. The reader looks for three optional CSVs in the
-  same folder as `sleepmodel.csv`.
+  same folder as `sleepmodel.csv`. File names can be upper or lower case. Folder names must match exactly.
 * **Already unzipped it?** In `App Data`, select `sleepmodel.csv` and one or more of the files
   below in a single selection. For steps alone, select `sleepmodel.csv` and `dailyactivity.csv`.
   * On Android, touch and hold the first file, then tap the others. Check the file count

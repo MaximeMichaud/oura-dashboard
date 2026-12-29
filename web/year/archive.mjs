@@ -160,12 +160,20 @@ export const OuraArchive = (() => {
     return entry;
   }
 
-  // A ZIP may hold files from two people. Only the folder of sleepmodel.csv is the same export.
+  // Match file names without regard to case, but never collapse two distinct
+  // exports such as Home/App Data/ and home/App Data/ into one person's nights.
+  const folderDecoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+  function folderOf(entry) {
+    const full = folderDecoder.decode(entry.name).replaceAll("\\", "/");
+    return full.slice(0, full.lastIndexOf("/") + 1).split("/").filter((part) => part !== ".").join("/");
+  }
+
   async function findBeside(file, name) {
     const found = [];
     let source = null;
     for await (const entry of listEntries(file)) {
-      const folder = entry.path.slice(0, -1).join("/");
+      if (entry.path.at(-1) !== TARGET && entry.path.at(-1) !== name) continue;
+      const folder = folderOf(entry);
       if (entry.path.at(-1) === TARGET) {
         check(source === null, DUPLICATE);
         source = folder;
@@ -287,14 +295,12 @@ export const OuraArchive = (() => {
   async function dayFiles(file, includeNights = false) {
     const names = new Set(DAILY.values());
     if (includeNights) names.add(TARGET);
-    const decoder = new TextDecoder("utf-8", { fatal: true });
     const files = new Map();
     let folder;
     for await (const entry of listEntries(file)) {
       const name = entry.path.at(-1);
       if (!names.has(name)) continue;
-      const full = decoder.decode(entry.name).replaceAll("\\", "/");
-      const path = full.slice(0, full.lastIndexOf("/") + 1);
+      const path = folderOf(entry);
       folder ??= path;
       if (folder !== path || files.has(name))
         throw fileError("AMBIGUOUS", "Choose the original daily CSVs from just one export.");
