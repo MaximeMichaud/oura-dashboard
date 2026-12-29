@@ -544,6 +544,28 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
           assert.ok(delta < 2, `marker label is ${delta}px away at ${width}px, ${value}s`);
         }
       }
+      // In the stacked layout a tick may shift near an edge to stay inside
+      // the dialog. Its text must still touch the reading and fit one line.
+      for (const [width, scale] of [[280, 100], [320, 200]]) {
+        await page.setViewportSize({ width, height: 690 });
+        await page.evaluate((size) => { document.documentElement.style.fontSize = size + "%"; }, scale);
+        for (const value of ["30", "7200", await slider.getAttribute("max")]) {
+          await slider.fill(value);
+          const layout = await page.evaluate(() => {
+            const bar = document.querySelector(".map-bar");
+            const axis = document.getElementById("map-axis").getBoundingClientRect();
+            const text = document.getElementById("map-marker").getBoundingClientRect();
+            const x = bar.getBoundingClientRect().left + parseFloat(getComputedStyle(bar, "::after").left);
+            return {
+              missing: Math.max(text.left - x, x - text.right),
+              overflow: Math.max(axis.left - text.left, text.right - axis.right),
+              extra: axis.height - text.height,
+            };
+          });
+          assert.ok(layout.missing < 2 && layout.overflow < 2 && layout.extra < 2, JSON.stringify(layout));
+        }
+      }
+      await page.evaluate(() => document.documentElement.style.removeProperty("font-size"));
       await page.setViewportSize({ width: 1050, height: 970 });
       for (const [mode, seconds, stamp] of [["elapsed", "7200", "+2:00"], ["clock", "54000", "03:00"]]) {
         await page.selectOption("#map-mode", mode);

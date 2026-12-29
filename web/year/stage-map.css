@@ -148,7 +148,10 @@
 #map-axis {
   position: relative;
   display: flex;
+  margin-top: 6px;
   min-height: 1.4em;
+  /* Hidden tick labels still take up space. Keep each on one line. */
+  white-space: nowrap;
   color: var(--sub);
   font-size: .81rem;
 }
@@ -265,8 +268,18 @@
     grid-row: 2;
     grid-column: 1 / -1;
   }
+  /* The plot spans the entire dialog here. The same fraction of the
+     label and the plot meet at the reading, including at both edges. */
   #map-marker {
-    left: clamp(4.5ch, var(--at), 100% - 4.5ch);
+    transform: translateX(calc(-1 * var(--at)));
+  }
+  #map-marker::after {
+    content: "";
+    position: absolute;
+    left: var(--at);
+    top: 100%;
+    height: 5px;
+    border-left: 2px solid currentColor;
   }
   #map-controls input {
     height: 36px;
