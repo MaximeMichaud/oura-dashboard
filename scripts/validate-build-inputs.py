@@ -20,6 +20,8 @@ PERSONAL = (
     "My nights.XLSX",
     "Export (1).ZIP",
     "export (2).xml",
+    "sitemap.xml",
+    "streamlit/year/export.xml",
     "apple_health_export/exportar.xml",
     "oura-sleep-details (1).png",
     "oura-sleep-2026.html",
@@ -32,6 +34,11 @@ WEB_GUIDES = (
     "year/fr/export-oura/index.html",
     "year/oura-vs-apple-watch/index.html",
     "year/fr/oura-et-apple-watch/index.html",
+    "year/sitemap.xml",
+    "year/oura-export/preview.png",
+    "year/fr/export-oura/preview.png",
+    "year/oura-vs-apple-watch/preview.png",
+    "year/fr/oura-et-apple-watch/preview.png",
 )
 APP_FILES = {
     "streamlit": (

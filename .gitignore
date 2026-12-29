@@ -40,6 +40,7 @@ htmlcov/
 *.[xX][lL][sS][xX]
 *.[zZ][iI][pP]
 *.[xX][mM][lL]
+!/streamlit/year/sitemap.xml
 sleep_data.json
 oura-*.ics
 oura-*.html

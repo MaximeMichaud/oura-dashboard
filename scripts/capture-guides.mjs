@@ -1,0 +1,91 @@
+// Recreate the four link previews offline. The drawings contain no measurements.
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+import { guidePaths } from "../web/year/export-guide.mjs";
+import { watchPaths } from "../web/year/watch-guide.mjs";
+
+const sheet = `
+<g transform="rotate(6 235 240)">
+ <rect x="99" y="74" width="334" height="367" rx="24" fill="#102833" stroke="#47747b" stroke-width="3"/>
+ <g transform="translate(49 27)">
+  <rect width="340" height="377" rx="26" fill="#10222d" stroke="#8debd5" stroke-width="5"/>
+  <path d="M0 74H340M0 150H340M0 226H340M0 302H340M125 74V376" fill="none" stroke="#365660" stroke-width="3"/>
+  <g fill="#8debd5"><circle cx="35" cy="37" r="7"/><circle cx="61" cy="37" r="7"/><circle cx="87" cy="37" r="7"/></g>
+  <g stroke="#b7c6cc" stroke-width="9" stroke-linecap="round">
+   <path d="M34 112H91M34 188H73M34 264H84M34 340H93"/>
+  </g>
+  <g fill="#8debd5">
+   <rect x="151" y="100" width="118" height="24" rx="12"/>
+   <rect x="151" y="176" width="157" height="24" rx="12"/>
+   <rect x="151" y="252" width="91" height="24" rx="12"/>
+   <rect x="151" y="328" width="137" height="24" rx="12"/>
+  </g>
+ </g>
+</g>`;
+const watch = `
+<g transform="rotate(12 283 208)" fill="#102833" stroke="#8debd5" stroke-width="6">
+ <rect x="215" y="8" width="145" height="406" rx="45" stroke="#4d8a88"/>
+ <rect x="171" y="91" width="233" height="247" rx="60"/>
+ <path d="M420 154V191" stroke-width="11" stroke-linecap="round"/>
+ <rect x="188" y="108" width="199" height="213" rx="46" fill="#0a141d" stroke="none"/>
+ <path d="M286 145A67 67 0 1 0 353 232A57 57 0 0 1 286 145" fill="#8debd5" stroke-linejoin="round"/>
+ <path d="M335 143V175M319 159H351" stroke-linecap="round" stroke="#ffda9a"/>
+ <circle cx="314" cy="189" r="4" fill="#ffda9a" stroke="none"/>
+</g>
+<g transform="rotate(-25 139 330)" fill="#10222d" stroke-width="6" stroke="#ffda9a">
+ <ellipse cx="139" cy="334" rx="113" ry="96"/>
+ <ellipse cx="139" cy="334" rx="84" ry="69" fill="#0a141d" stroke="#c59c60"/>
+ <path d="M56 341Q139 230 222 341" fill="none" stroke="#c59c60" stroke-width="4"/>
+ <path d="M113 289Q139 280 165 289" fill="none" stroke-linecap="round" stroke-width="12"/>
+</g>`;
+
+function render(fr, compare) {
+  const t = (en, french) => fr ? french : en;
+  const title = compare
+    ? t("Oura Ring<br>vs Apple Watch", "Oura Ring<br>et Apple Watch")
+    : t("Your Oura nights", "Vos nuits Oura");
+  const detail = compare
+    ? t("Compare sleep.", "Comparer le sommeil.")
+    : t("in Excel or CSV.", "dans Excel ou en CSV.");
+  return `<!doctype html><html lang="${fr ? "fr" : "en"}"><meta charset="utf-8">
+<style>
+body {
+ margin: 0; color: #f6f4ed; background: radial-gradient(ellipse at 82% 37%, #14353e, #0a141d 58%);
+ font-family: system-ui, sans-serif;
+}
+main { height: 630px; padding: 0 72px; display: flex; align-items: center; justify-content: space-between; }
+header, footer { position: absolute; display: flex; align-items: center; gap: 18px; }
+header { top: 62px; font-size: 32px; letter-spacing: -.7px; font-weight: 620; }
+header:before { content: ""; width: 34px; height: 34px; border: 6px dotted #8debd5; border-radius: 50%; }
+h1 { margin: 0; font-size: 78px; line-height: 1.08; font-weight: 550; letter-spacing: -.05em; white-space: nowrap; }
+em { display: block; margin-top: 20px; color: #8debd5; font: italic 67px/1.04 "Liberation Serif", serif; letter-spacing: -.03em; }
+svg { width: 430px; flex: none; }
+footer { bottom: 66px; color: #b7c6cc; font-weight: 520; font-size: 29px; }
+</style>
+<main>
+<header>Oura Dashboard</header>
+<h1>${title}<em>${detail}</em></h1>
+<svg viewBox="0 0 460 460">${compare ? watch : sheet}</svg>
+<footer>${t("Works offline", "Fonctionne hors ligne")}</footer>
+</main></html>`;
+}
+
+const browser = await chromium.launch({ headless: true });
+try {
+  const page = await browser.newPage({ offline: true, viewport: { width: 1200, height: 630 } });
+  for (const paths of [guidePaths, watchPaths]) {
+    for (const [lang, folder] of Object.entries(paths)) {
+      await page.setContent(render(lang === "fr", paths === watchPaths));
+      const fits = await page.evaluate(() => {
+        const rect = (selector) => document.querySelector(selector).getBoundingClientRect();
+        return rect("h1").right + 12 <= rect("svg").left && rect("svg").right <= innerWidth - 60
+          && rect("header").bottom + 14 < rect("h1").top && rect("h1").bottom + 14 < rect("footer").top;
+      });
+      if (!fits) throw new Error("Check lettering and margins in " + folder);
+      const path = fileURLToPath(new URL("../streamlit/year/" + folder + "preview.png", import.meta.url));
+      await page.screenshot({ path });
+    }
+  }
+} finally {
+  await browser.close();
+}

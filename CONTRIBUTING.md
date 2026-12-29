@@ -116,18 +116,25 @@ it to `verify-main`. Check that both workflows pass on the exact commit before a
 `main`. A push to `verify-main` does not publish container images or update the site.
 
 For a site update, wait for CI on `main`. GitHub Pages serves the root of `gh-pages`, a subtree
-of `streamlit/year`. Inspect the candidate before publishing it. Only `.nojekyll`, `index.html`,
-`preview.png` and the four guide pages listed below belong there. The guides share
-`web/year/guide-shell.mjs` and `export-guide.css`. The spreadsheet guide uses `export-guide.mjs`
+of `streamlit/year`. Inspect the candidate before publishing it. Only `.nojekyll`, `sitemap.xml` and a pair of files
+(`index.html` and `preview.png`) in each of the five directories below belong there.
+The guides share `web/year/guide-shell.mjs`, `guide-share.js` and `export-guide.css`. The spreadsheet guide uses `export-guide.mjs`
 and `seconds.js`. The watch guide uses `watch-guide.mjs`, `watch.css` and `watch.js`.
-They run on GitHub Pages and stay out of the Streamlit image.
+They run on GitHub Pages and stay out of the Streamlit image. The sitemap lists only
+the five public addresses. To refresh the four guide previews, run `node scripts/capture-guides.mjs`
+and inspect the images. No personal files are needed.
 
 ```bash
 node scripts/build-year.mjs --check
 site=$(git subtree split --prefix=streamlit/year HEAD)
 git ls-tree -r --name-only "$site"
-for page in index.html oura-export/index.html fr/export-oura/index.html \
-  oura-vs-apple-watch/index.html fr/oura-et-apple-watch/index.html preview.png .nojekyll
+set -- .nojekyll sitemap.xml
+for dir in '' oura-export/ fr/export-oura/ oura-vs-apple-watch/ fr/oura-et-apple-watch/
+do
+  set -- "$@" "${dir}index.html" "${dir}preview.png"
+done
+test "$(git ls-tree -r --name-only "$site" | wc -l)" -eq "$#" || exit 1
+for page in "$@"
 do
   git show "$site:$page" | cmp - "streamlit/year/$page" || exit 1
 done

@@ -98,5 +98,9 @@ export function exportGuide({ t, viewer, arrow }) {
   </div>
  </section>
 `;
-  return { title, description, main };
+  const imageAlt = t(
+    "A spreadsheet beside the words Your Oura nights in Excel or CSV.",
+    "Un tableur et le titre Vos nuits Oura dans Excel ou en CSV.",
+  );
+  return { title, description, main, imageAlt };
 }

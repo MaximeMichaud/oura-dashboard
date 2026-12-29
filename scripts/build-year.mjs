@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { Script } from "node:vm";
-import { buildGuide } from "../web/year/guide-shell.mjs";
+import { buildGuide, publicViewer } from "../web/year/guide-shell.mjs";
 import { exportGuide, guidePaths } from "../web/year/export-guide.mjs";
 import { watchGuide, watchPaths } from "../web/year/watch-guide.mjs";
 
@@ -60,19 +60,29 @@ if (
   throw new Error("Check the sleep year template placeholders.");
 const css = await source("export-guide.css");
 const pages = new Map([[target, html]]);
+const publicUrls = [publicViewer];
+const share = await source("guide-share.js");
 for (const [paths, content, filename, styles] of [
   [guidePaths, exportGuide, "seconds.js", css],
   [watchPaths, watchGuide, "watch.js", css + await source("watch.css")],
 ]) {
-  const js = "\n" + await source(filename);
+  const js = "\n" + await source(filename) + "\n" + share;
   new Script(js, { filename });
   if (/<\/script/i.test(js)) throw new Error("A script contains an HTML closing tag.");
   const hash = createHash("sha256").update(js).digest("base64");
   for (const [lang, folder] of Object.entries(paths)) {
+    publicUrls.push(publicViewer + folder);
     const guide = buildGuide(lang, paths, content, styles, js, hash);
     pages.set(new URL(folder + "index.html", output), withNotice(guide));
   }
 }
+
+// Only canonical public pages belong here. Ignore local copies, queries and viewer state.
+pages.set(new URL("sitemap.xml", output), `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${publicUrls.map((url) => "  <url><loc>" + url + "</loc></url>").join("\n")}
+</urlset>
+`);
 
 const check = process.argv[2] === "--check";
 if (process.argv.length !== (check ? 3 : 2))

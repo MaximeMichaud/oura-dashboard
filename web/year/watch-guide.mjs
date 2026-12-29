@@ -105,5 +105,9 @@ export function watchGuide({ t, viewer, arrow }) {
   </div>
  </section>
 `;
-  return { title, description, main };
+  const imageAlt = t(
+    "An Oura ring and a watch beside the title Oura Ring vs Apple Watch. Compare sleep.",
+    "Une bague et une montre près du titre Oura Ring et Apple Watch. Comparer le sommeil.",
+  );
+  return { title, description, main, imageAlt };
 }

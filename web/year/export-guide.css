@@ -98,6 +98,8 @@ summary::marker { color: var(--mint); }
 .formula { display: block; width: fit-content; padding: .6rem 1rem; margin-top: .9rem; border-radius: .5rem; background: #182d38; }
 footer { padding: 1.65rem 0 2.75rem; font-size: .91rem; }
 footer > span { margin-right: auto; }
+#guide-status { flex-basis: 100%; min-width: 0; color: var(--ink); user-select: all; }
+#guide-status:empty { display: none; }
 footer a span { margin-left: .5rem; }
 @media (max-width: 62rem) {
  .hero, .questions { column-gap: 4%; }
