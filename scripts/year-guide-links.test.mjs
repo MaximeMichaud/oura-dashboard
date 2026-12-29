@@ -545,6 +545,73 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.deepEqual(errors, []);
   });
 
+  test(engine + " copies the empty tool for each card without attaching its image", async (t) => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 360, height: 640 } });
+    page.setDefaultTimeout(6000);
+    const problems = [];
+    page.on("pageerror", e => problems.push(e.message));
+    page.on("request", r => { if (!/^(?:file|data|blob):/.test(r.url())) problems.push(r.url()); });
+    await page.addInitScript(mockShareMenu);
+    await page.addInitScript(() => {
+      window.copied = [];
+      Object.defineProperty(navigator, "clipboard", { value: {
+        async writeText(url) {
+          if (window.copied.length) throw new Error("Clipboard unavailable");
+          window.copied.push(url);
+        },
+      } });
+    });
+    const csv = [
+      "id,day,type,total_sleep_duration,bedtime_start,bedtime_end",
+      "private,2026-12-31,long_sleep,25201,2026-12-30T22:30:00-05:00,2026-12-31T06:30:00-05:00",
+      "second,2026-12-31,late_nap,900,2026-12-31T15:00:00-05:00,2026-12-31T15:18:00-05:00",
+    ].join("\n");
+    const viewer = new URL("index.html?lang=fr&source=private", dir);
+    for (const [tool, hash] of [
+      ["totals", "#sleep-totals"], ["calendar", "#sleep-calendar"], ["timing", "#sleep-clock"],
+      ["naps", "#naps"], ["steps", "#step-totals"],
+    ]) {
+      await page.goto(viewer.href + hash);
+      await page.reload();
+      const other = tool === "naps" || tool === "steps";
+      await page.setInputFiles(other ? "#" + tool + "-picker" : "#picker", {
+        name: tool === "steps" ? "dailyactivity.csv" : "sleepmodel.csv",
+        mimeType: "text/csv",
+        buffer: Buffer.from(tool === "steps" ? "day,steps\n2026-12-31,6789" : csv),
+      });
+      const open = page.locator("#" + tool + "-poster");
+      await open.waitFor();
+      await open.press("Enter");
+      const copy = page.locator("#poster-copy");
+      const status = page.locator("#poster-link-status");
+      await copy.waitFor();
+      await copy.press("Enter");
+      assert.deepEqual(await page.evaluate(() => window.copied), [site + hash]);
+      assert.match(await status.innerText(), /Lien de l’outil vide copié/);
+      await copy.click();
+      await page.waitForFunction(url => document.querySelector("#poster-link-status").textContent.endsWith(url), site + hash);
+      assert.equal(await status.innerText(), "Copiez cette adresse · " + site + hash);
+      assert.deepEqual(await page.evaluate(() => window.shares), []);
+      assert.ok(await page.evaluate(() => {
+        const preview = document.querySelector("#poster-dialog");
+        return document.documentElement.scrollWidth <= innerWidth && preview.scrollWidth <= preview.clientWidth + 1;
+      }));
+      await page.keyboard.press("Escape");
+      await page.waitForSelector("#poster-dialog", { state: "hidden" });
+      if (tool === "calendar") {
+        await page.keyboard.press("Escape");
+        await page.click("#poster");
+        await copy.waitFor();
+        assert.equal(await status.innerText(), "");
+        await copy.press("Enter");
+        assert.equal(await status.innerText(), "Copiez cette adresse · " + site);
+      }
+    }
+    assert.deepEqual(problems, []);
+  });
+
   test(engine + " copies only the chosen starting point, never a file path, reading or saved view", async (t) => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());

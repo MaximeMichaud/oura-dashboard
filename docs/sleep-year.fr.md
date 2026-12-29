@@ -1089,6 +1089,9 @@ Les bilans ne contiennent pas ces séries détaillées.
   résultats. Choisissez **Zoom** pour agrandir l’aperçu et faites défiler l’affiche pour vérifier les détails.
   Le PNG contient toujours l’affiche entière. L’image sans dates ni chiffres s’appelle
   `oura-sleep-poster.png`. Le calendrier avec vos mesures s’appelle `oura-sleep-details.png`.
+  Pour que quelqu’un crée sa propre carte, choisissez **Copier le lien de l’outil vide**
+  dans l’aperçu. Le lien ouvre l’outil correspondant à la carte ou le lecteur pour une affiche.
+  Il ne contient ni fichier, ni date, ni réglage, ni mesure. Joignez-le à l’image ou envoyez-le seul.
   **Partager le PNG** ouvre le menu de
   partage de l’appareil avec cette seule image. Choisissez une destination ou annulez. Le destinataire
   peut en conserver une copie. Si votre navigateur ne propose pas ce menu, utilisez **Enregistrer le PNG**

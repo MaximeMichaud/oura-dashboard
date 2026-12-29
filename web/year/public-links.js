@@ -6,6 +6,7 @@ const publicLinks = ({ copy, share, status, address, copied, fallback, unavailab
     sequence++;
     status.textContent = "";
     copy.hidden = false;
+    if (!share) return;
     share.hidden = true;
     if (window.isSecureContext && typeof navigator.share === "function") {
       try {
@@ -26,7 +27,7 @@ const publicLinks = ({ copy, share, status, address, copied, fallback, unavailab
       if (id === sequence) status.textContent = fallback(url);
     }
   };
-  share.onclick = async () => {
+  if (share) share.onclick = async () => {
     if (share.hidden || share.disabled) return;
     const id = ++sequence;
     const url = address();

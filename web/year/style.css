@@ -1155,6 +1155,15 @@ dialog .secondary {
   flex: 1 0 auto;
   margin-top: 0;
 }
+#poster-copy {
+  margin: 6px auto 0;
+  min-height: 44px;
+  color: var(--mint);
+}
+#poster-link-status {
+  overflow-wrap: anywhere;
+}
+#poster-link-status:empty,
 #poster-status:empty {
   margin: 0;
 }

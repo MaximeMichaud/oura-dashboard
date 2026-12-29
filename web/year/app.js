@@ -1615,6 +1615,14 @@ function zoomPoster(zoom) {
 }
 action("zoom-poster", () => zoomPoster(!el("print-frame").classList.contains("zoomed")));
 let posterKind = "art";
+// A private report can open the preview from any starting URL.
+const refreshPosterLink = publicLinks({
+  copy: el("poster-copy"),
+  status: el("poster-link-status"),
+  address: () => addressFor(posterKind === "art" ? "viewer" : posterKind),
+  copied: () => t("Link to the empty tool copied.", "Lien de l’outil vide copié."),
+  fallback: url => t("Copy this address", "Copiez cette adresse") + " · " + url,
+});
 function drawStepCard() {
   const period = el("poster-period").value;
   const item = steps.cards().find(c => c.period === period);
@@ -1632,7 +1640,9 @@ function drawStepCard() {
 }
 el("poster-period").oninput = drawStepCard;
 el("poster-dialog").onclose = () => {
-  if (el("poster-dialog").open || !["steps", "naps"].includes(posterKind)) return;
+  if (el("poster-dialog").open) return;
+  refreshPosterLink();
+  if (!["steps", "naps"].includes(posterKind)) return;
   el("poster-period").replaceChildren();
   el("poster-period-row").hidden = true;
   put("poster-warning", "");
@@ -1642,6 +1652,7 @@ el("poster-dialog").onclose = () => {
 };
 function showPoster(kind) {
   posterKind = kind;
+  refreshPosterLink();
   el("detailed").checked = false;
   el("detailed").closest("label").hidden = kind !== "art";
   el("share-poster").hidden = !canSharePoster();

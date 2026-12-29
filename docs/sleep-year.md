@@ -1012,6 +1012,9 @@ These detailed series aren’t saved in reports.
   Zoom changes only the preview. The PNG always contains the entire poster.
   Look for `oura-sleep-poster.png` to share the design without dates or numbers.
   The calendar with your measurements is saved as `oura-sleep-details.png`.
+  To let someone make their own, use **Copy link to the empty tool** in the preview.
+  The link opens the tool for that card, or the main viewer for a poster. It contains
+  no file, dates, settings or readings. Paste it next to your image or share just the link.
   **Share PNG** opens the device’s share menu with only the preview image. Choose a destination
   or cancel. The destination can keep a copy. If the browser does not support sharing files,
   **Save PNG** lets you keep the image or attach it yourself. Keep the HTML report private.
