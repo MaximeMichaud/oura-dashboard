@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qDZ+l6j9FgPYyu9ppZtWgo1UafXYRxLKz1lilXT9eJ4='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NtwRGBqcOlamwl6HI2XN85nrhv8S736PCj4gMpjoMhQ='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -710,6 +710,19 @@ body:has(#phone-dialog[open]) > :not(#phone-dialog) { visibility: hidden; }
   height: auto;
   margin: 1rem auto;
   image-rendering: pixelated;
+}
+@media screen and (min-width: 600px) and (min-height: 790px) {
+  #phone-dialog { width: 510px; }
+  #phone-code { width: 450px; }
+}
+@media screen and (max-width: 469px) and (max-height: 415px) {
+  #phone-dialog[open] { display: flex; flex-direction: column; }
+  #phone-code {
+    order: -1;
+    flex: none;
+    width: min(100% - 46px, 78dvh, 270px);
+    margin: 0 0 1rem;
+  }
 }
 #phone-address {
   text-align: center;
@@ -5170,7 +5183,7 @@ SOFTWARE.
  <div class="more return" id="recommend" hidden>
   <div>
    <strong data-fr="Recommander l’outil">Share the tool</strong>
-   <p id="link-help" data-fr="Choisissez la page à partager. Vos données restent privées.">Choose a starting point. Your data stays private.</p>
+   <p id="link-help" data-fr="Choisissez la page à partager. Attendez que le code QR apparaisse avant de montrer votre écran.">Choose a page to share. Wait for the QR code before showing your screen.</p>
   </div>
   <div class="public-link">
    <div class="actions">
@@ -15435,8 +15448,8 @@ action("language", () => {
 for (const button of all("dialog .close")) button.onclick = () => button.closest("dialog").close();
 for (const dialog of all("dialog"))
   dialog.addEventListener("click", (e) => {
-    // The night editor has unsaved entries. A tap just outside it must not discard them.
-    if (e.target !== dialog || dialog.id === "quick-dialog") return;
+    // A stray tap must not discard an edit or expose a report while someone scans the code.
+    if (e.target !== dialog || dialog.id === "quick-dialog" || dialog.id === "phone-dialog") return;
     // Reopening a ZIP shrinks the dialog under the pointer. A second tap can hit the backdrop.
     if (dialog.id === "days-dialog" && !el("days-progress").hidden) return;
     if (dialog.classList.contains("annual-file") && dialog.querySelector('[id$="-progress"]:not([hidden])')) return;
@@ -16978,7 +16991,8 @@ function chooseTool() {
       item.dataset.tool = key;
       if (typeof go === "string") item.href = go;
       item.onclick = (event) => {
-        pendingGuide = false;
+        // Only a new destination replaces a Back or Forward action waiting for Clear.
+        if (typeof go === "string") pendingGuide = false;
         dialog.close();
         if (typeof go === "function") {
           if (destinations.has(key)) previewAddress(key);
