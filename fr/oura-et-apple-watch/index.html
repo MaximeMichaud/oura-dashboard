@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zRALDusNrqaYYVLZ08M6bIr3FQn2/DT0+R/CNwsLN7Q='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3WlAg+DNCs6zan0TWXPqL0C8/khCPU96leXxUrS1ZdI='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Comparer le sommeil sur Oura Ring et Apple Watch | Oura Dashboard</title>
 <meta name="description" content="Comparez vos durées de sommeil total, profond et paradoxal sur Oura Ring et Apple Watch. Saisissez une nuit ou ouvrez un export Apple Santé hors ligne.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/fr/oura-et-apple-watch/">
@@ -15,6 +15,12 @@
 <meta property="og:title" content="Comparer le sommeil sur Oura Ring et Apple Watch">
 <meta property="og:description" content="Comparez vos durées de sommeil total, profond et paradoxal sur Oura Ring et Apple Watch. Saisissez une nuit ou ouvrez un export Apple Santé hors ligne.">
 <meta property="og:url" content="https://maximemichaud.github.io/oura-dashboard/fr/oura-et-apple-watch/">
+<meta property="og:image" content="https://maximemichaud.github.io/oura-dashboard/fr/oura-et-apple-watch/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="Une bague et une montre près du titre Oura Ring et Apple Watch. Comparer le sommeil.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='14' fill='%230a141d'/%3E%3Ccircle cx='24' cy='24' r='15' fill='none' stroke='%238debd5' stroke-width='4' stroke-dasharray='2 2'/%3E%3C/svg%3E">
 <style>
 * { box-sizing: border-box; }
@@ -117,6 +123,8 @@ summary::marker { color: var(--mint); }
 .formula { display: block; width: fit-content; padding: .6rem 1rem; margin-top: .9rem; border-radius: .5rem; background: #182d38; }
 footer { padding: 1.65rem 0 2.75rem; font-size: .91rem; }
 footer > span { margin-right: auto; }
+#guide-status { flex-basis: 100%; min-width: 0; color: var(--ink); user-select: all; }
+#guide-status:empty { display: none; }
 footer a span { margin-left: .5rem; }
 @media (max-width: 62rem) {
  .hero, .questions { column-gap: 4%; }
@@ -282,8 +290,10 @@ SOFTWARE.
 </main>
 <footer>
  <span>Projet indépendant sans affiliation avec Oura.</span>
+ <button id="copy-guide" hidden>Copier le lien du guide</button>
  <a href="https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/sleep-year.fr.md">Guide complet</a>
  <a href="https://github.com/MaximeMichaud/oura-dashboard">Code source sur GitHub <span aria-hidden="true">→</span></a>
+ <span id="guide-status" role="status"></span>
 </footer>
 <script>
 // Compare one wake date in whole seconds. All fields are optional. Require
@@ -376,6 +386,24 @@ field("reset").onclick = () => {
 window.addEventListener("pagehide", clearDurations);
 window.addEventListener("pageshow", clearDurations);
 field("inputs").hidden = false;
+
+// Copy the static public address even from a local file or a URL with extra parameters.
+{
+  const button = document.getElementById("copy-guide");
+  const notice = document.getElementById("guide-status");
+  const link = document.querySelector('link[rel="canonical"]').href;
+  const fr = document.documentElement.lang === "fr";
+  button.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      notice.textContent = fr ? "Lien copié sans vos saisies." : "Link copied without your entries.";
+    } catch {
+      notice.textContent = link;
+    }
+  };
+  window.addEventListener("pageshow", () => { notice.textContent = ""; });
+  button.hidden = false;
+}
 </script>
 </body>
 </html>
