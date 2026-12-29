@@ -2,6 +2,9 @@
 
 [Home](../README.md) · [Setup](setup.md) · [Run an import](operations.md#cli-flags) · [File formats](exports.md)
 
+Only have an Oura ZIP? [Choose dates and columns in your browser](https://maximemichaud.github.io/oura-dashboard/#daily-csv)
+to get a daily CSV or Excel file without Docker. The ZIP stays on your device.
+
 Run `./oura` in the repository after your [Compose stack](../README.md#keep-your-history-on-your-server)
 has synced. It runs inside the existing Streamlit container, using the dashboard's read-only
 PostgreSQL login. Your computer needs Docker Compose and a shell. You can read the stored history
