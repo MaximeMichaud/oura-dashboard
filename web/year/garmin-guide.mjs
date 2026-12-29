@@ -10,7 +10,10 @@ export function garminGuide({ fr, t, viewer, arrow }) {
   const days = t(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
     ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]);
   const rows = days.map((day) => {
-    const input = device => `<input aria-label="${day} · ${device}" type="text" autocomplete="off" spellcheck="false" autocorrect="off" aria-describedby="units problem">`;
+    const input = device => `
+      <span class="entry-day" aria-hidden="true">${day.slice(0, 3)} · ${device}</span>
+      <input aria-label="${day} · ${device}" type="text" autocomplete="off" spellcheck="false" autocorrect="off" aria-describedby="units problem">
+      <span class="entry-error" aria-hidden="true"></span>`;
     return `<tr>
      <th scope="row"><abbr title="${day}">${day.slice(0, 3)}</abbr></th>
      <td>${input("Oura")}</td><td>${input("Garmin")}</td><td class="gap"></td>

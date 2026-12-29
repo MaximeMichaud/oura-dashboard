@@ -13,7 +13,9 @@ th { font-weight: 570; color: var(--quiet); }
 th:first-child { width: 14%; text-align: left; padding-left: 0; }
 th:last-child, .gap { text-align: right; padding-right: 0; }
 th:last-child { width: 27%; }
-abbr[title] { text-decoration: none; }
+abbr[title] { text-decoration: none; white-space: nowrap; }
+.entry-day, .entry-error { display: none; }
+.gap[data-more="invalid"] { color: #ffaca4; }
 .gap { font-size: .9rem; color: var(--quiet); }
 .gap[data-more="garmin"] { color: var(--mint); }
 .gap[data-more="oura"] { color: #ffd794; }
@@ -21,6 +23,7 @@ td input {
   display: block; width: 100%; min-width: 0; min-height: 44px; text-align: center;
   font-size: 1rem; padding: .45rem .1rem; border-radius: .45rem; outline-offset: 1px;
 }
+tbody tr, tbody td { scroll-margin-block: 6px; }
 .actions { text-align: right; }
 #count { color: var(--ink); font-size: .97rem; }
 #split { font-size: .9rem; text-wrap: pretty; }
@@ -66,4 +69,19 @@ td input {
   th, td, .gap { font-size: .875rem; line-height: 1.35; padding: .2rem 0; }
   tbody tr { padding: .2rem 0; border-top: 1px solid var(--line); }
   .gap { grid-area: 1 / 2; }
+}
+@container (14rem < width <= 22rem) {
+  tr:has(td:nth-child(2) input:focus) abbr::after { content: " · Oura"; }
+  tr:has(td:nth-child(3) input:focus) abbr::after { content: " · Garmin"; }
+}
+/* Give long durations a whole line when the text is enlarged. */
+@container (max-width: 14rem) {
+  thead th {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  }
+  tbody td:not(.gap) { grid-column: 1 / -1; }
+  .entry-day { display: block; text-align: left; color: var(--quiet); margin-bottom: .15rem; }
+  tbody tr { grid-template-columns: 2.4rem minmax(0, 1fr); }
+  .gap[data-more="invalid"] { visibility: hidden; }
+  input[aria-invalid="true"] + .entry-error { display: block; color: #ffaca4; padding-top: .28rem; }
 }

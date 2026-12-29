@@ -58,6 +58,32 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         assert.equal(await page.getByRole("columnheader").count(), 4);
         assert.equal(await page.getByRole("rowheader").count(), 7);
       }
+      // With a large text preference, 10 h 12 must not look like 10 h 1.
+      await page.setViewportSize({ width: 280, height: 320 });
+      await page.evaluate(() => document.documentElement.style.fontSize = "200%");
+      await fields.first().fill("10 h 12");
+      await fields.nth(1).fill("425 min");
+      assert.ok(await fields.evaluateAll(inputs => inputs.every(f => f.scrollWidth <= f.clientWidth + 1)));
+      await fields.first().fill("7,5");
+      await page.keyboard.press("Enter");
+      await page.waitForFunction(() => {
+        const tip = document.querySelector(".entry-error");
+        const r = tip.getBoundingClientRect();
+        return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight;
+      });
+      assert.match(await page.locator(".entry-error").first().innerText(), /7:05/);
+
+      await page.evaluate(() => document.documentElement.style.fontSize = "");
+      await page.setViewportSize({ width: 390, height: 480 });
+      await fields.last().focus();
+      for (let index = 12; index >= 0; index--) {
+        await page.keyboard.press("Shift+Tab");
+        await page.waitForFunction(i => {
+          const field = document.querySelectorAll("#week input")[i];
+          const row = field.closest("tr").getBoundingClientRect();
+          return document.activeElement === field && row.top >= -1 && row.bottom <= innerHeight + 1;
+        }, index);
+      }
       await fields.nth(1).fill("");
       await fields.first().fill("7:03");
       await fields.first().press("Enter");

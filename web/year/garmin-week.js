@@ -5,6 +5,7 @@
   const rows = [...document.querySelectorAll("tbody tr")];
   const fields = [...el("week").querySelectorAll("input")];
   const time = value => seconds(value, false);
+  const example = t("Try 7:05", "Ex. 7:05");
 
   function gap(value, signed) {
     if (!value) return "0 min";
@@ -38,6 +39,9 @@
         values.push(delta);
         cell.textContent = gap(delta, true);
         cell.dataset.more = delta > 0 ? "garmin" : delta < 0 ? "oura" : "same";
+      } else if (Number.isNaN(a) || Number.isNaN(b)) {
+        cell.textContent = example;
+        cell.dataset.more = "invalid";
       } else {
         cell.textContent = "–";
         cell.removeAttribute("data-more");
@@ -97,14 +101,29 @@
     update();
   }
 
+  function showReading(field) {
+    // Keep the weekday and difference with the input, including on reverse Tab.
+    const row = field.closest("tr");
+    const height = window.visualViewport?.height ?? innerHeight;
+    const context = row.offsetHeight + 12 <= height ? row : field.closest("td");
+    context.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+  }
+
   for (const [index, field] of fields.entries()) {
+    field.closest("td").querySelector(".entry-error").textContent = example;
+    field.addEventListener("focus", () => {
+      requestAnimationFrame(() => {
+        if (field === document.activeElement) showReading(field);
+      });
+    });
     field.addEventListener("input", update);
     field.addEventListener("paste", paste);
     field.addEventListener("keydown", event => {
       if (event.key !== "Enter" || event.isComposing) return;
       event.preventDefault();
       const next = fields[index + (event.shiftKey ? -1 : 1)];
-      if (next && !Number.isNaN(time(field.value))) {
+      if (Number.isNaN(time(field.value))) showReading(field);
+      else if (next) {
         next.focus();
         next.select();
       }
