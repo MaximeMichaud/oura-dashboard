@@ -870,7 +870,9 @@ des nuits est facultatif. Pour situer les relevés par rapport aux phases de som
    Choisissez le lieu où vous vous trouviez pendant la période qui vous intéresse.
    Le fuseau choisi s’applique à toute la vue.
 3. La vue s’ouvre au dernier jour du fichier. **7 jours** et **30 jours** se terminent à cette date.
-   Dans **Dates et heures**, précisez les deux dates et les heures à la minute près.
+   Si vous changez de fuseau, ces périodes suivent la dernière date locale. Si vous saisissez
+   vos propres limites dans **Dates et heures**, l’outil conserve les dates et les heures indiquées
+   et les interprète dans le nouveau fuseau.
    La dernière minute est incluse. Lors du retour à l’heure d’hiver, choisissez le décalage UTC
    si l’heure de début ou de fin se répète. Une minute sautée au printemps ne peut pas être choisie.
 4. Touchez un point ou parcourez les relevés avec les flèches du clavier sur le curseur.
@@ -883,8 +885,8 @@ des nuits est facultatif. Pour situer les relevés par rapport aux phases de som
 
 Vous avez déjà le CSV ? [Convertissez un seul horodatage](https://maximemichaud.github.io/oura-dashboard/fr/frequence-cardiaque-oura-csv/)
 sans ouvrir de fichier. Le CSV conserve l’instant en temps universel dans `time_utc`, avec un `Z` final.
-Il donne aussi `time_local` et `utc_offset` dans le fuseau choisi, `bpm` et la catégorie Oura
-dans `source`. Les catégories `awake`, `workout`, `rest`, `sleep`, `live` et `session`
+Il donne aussi `time_local` et `utc_offset` (par exemple `UTC+02:00`) dans le fuseau choisi,
+`bpm` et la catégorie Oura dans `source`. Les catégories `awake`, `workout`, `rest`, `sleep`, `live` et `session`
 sont conservées. Les autres deviennent `other`. Cette catégorie seule ne permet pas de
 déterminer le début ou la fin d’une nuit. [Oura décrit les interruptions dans son
 graphique de fréquence cardiaque](https://support.ouraring.com/hc/fr/articles/4410656562579).
@@ -898,7 +900,7 @@ Triez par `time_utc` pour garder l’ordre chronologique.
 L’outil attend un CSV UTF-8 avec `timestamp`, `bpm` et `source` sur la première ligne non vide.
 Il compte les lignes écartées si le nombre de colonnes diffère, si l’horodatage ou son décalage
 est absent ou invalide, ou si la fréquence n’est pas un entier de 1 à 65 535.
-L’heure doit porter un `Z` ou un décalage numérique et peut avoir jusqu’à six décimales de seconde.
+L’heure doit porter un `Z` ou un décalage numérique autre que `-00:00`. Elle peut avoir jusqu’à six décimales de seconde.
 La limite est de 128 Mio de CSV de fréquence cardiaque décompressés, quatre millions de relevés
 et 150 000 relevés par sélection avant retrait des copies. Au besoin, réduisez la période.
 Le contenu des exports Oura peut varier. Les essais de cet outil utilisent des fichiers fictifs.

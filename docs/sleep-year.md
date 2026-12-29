@@ -810,7 +810,8 @@ It also works without a sleep file. To line up heart rate with sleep stages, use
 2. Check **Display time zone**. It starts with your device’s zone when available. Choose
    where you were for the period you want. This setting applies to the whole view.
 3. Start with the last date in the file, or choose **7 days** or **30 days** ending on that date.
-   Under **Dates and times** you can enter both dates and narrow the range to the minute.
+   Changing the time zone moves these ranges to the last local date. If you enter your own
+   dates or times under **Dates and times**, they stay as entered in the new zone.
    The last minute is included. When clocks go back, choose the UTC offset for a repeated
    start or end time. A minute skipped in spring can’t be selected.
 4. Tap a point or move through the readings with the arrow keys on the slider. The plot
@@ -822,7 +823,7 @@ It also works without a sleep file. To line up heart rate with sleep stages, use
 
 Already have the CSV? [Convert a single timestamp](https://maximemichaud.github.io/oura-dashboard/oura-heart-rate-csv/)
 without opening a file. The CSV preserves the instant in `time_utc`, ending in `Z`. It also gives `time_local` and
-`utc_offset` for the selected zone, `bpm` and Oura’s `source`. The tool keeps `awake`,
+`utc_offset` (such as `UTC+02:00`) for the selected zone, `bpm` and Oura’s `source`. The tool keeps `awake`,
 `workout`, `rest`, `sleep`, `live` and `session`. Other labels become `other`.
 The labels alone cannot tell you when a night started or ended. [Oura describes gaps
 in its heart rate graph](https://support.ouraring.com/hc/en-us/articles/4410656562579-Heart-Rate-Graph).
@@ -835,7 +836,8 @@ instants. Sort by `time_utc` to keep them in order.
 The reader expects UTF-8 CSV with `timestamp`, `bpm` and `source` on the first nonempty
 line. It counts skipped rows if the column count differs, a time lacks a valid date
 or offset, or bpm is not a positive whole number up to 65,535. Timestamps need `Z`
-or a numeric offset and can have up to six fractional digits. It accepts up to 128 MiB
+or a numeric offset other than `-00:00` and can have up to six fractional digits.
+The reader accepts up to 128 MiB
 of uncompressed heart rate files, four million readings and 150,000 input readings per
 selection before copies are removed. For a large file, choose a shorter period.
 Oura’s export contents can vary. This tool has been tested with generated files.

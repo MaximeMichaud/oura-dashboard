@@ -9,6 +9,8 @@ export const pulsePicker = ({ el, node, t, download, address }) => {
   const count = n => n.toLocaleString(t("en-US", "fr-CA"));
   const plural = n => count(n) + (n === 1 ? t(" reading", " relevé") : t(" readings", " relevés"));
   let report, timeline, selection, limits, selected = 0;
+  // A short file can give all three presets the same dates in one time zone.
+  let recentDays = 0;
 
   function issue(error) {
     switch (error?.code) {
@@ -133,6 +135,7 @@ export const pulsePicker = ({ el, node, t, download, address }) => {
     get("clock").open = false;
   }
   function recent(n) {
+    recentDays = n;
     const latest = to.max;
     const start = new Date(Date.parse(latest) - (n - 1) * day).toISOString().slice(0, 10);
     from.value = start < from.min ? from.min : start;
@@ -194,6 +197,7 @@ export const pulsePicker = ({ el, node, t, download, address }) => {
           from.value > to.value) {
         resetOffset("start");
         resetOffset("end");
+        get("clock").open = true;
         return warn(t("Choose dates in the file and complete each time.", "Choisissez des dates du fichier et complétez les heures."));
       }
       const start = boundary("start", from.value);
@@ -331,15 +335,19 @@ export const pulsePicker = ({ el, node, t, download, address }) => {
     update();
     get("clock").querySelector("summary").focus();
   };
-  for (const input of [from, to, get("start-at"), get("end-at")]) input.oninput = update;
+  for (const input of [from, to, get("start-at"), get("end-at")]) {
+    input.oninput = () => {
+      recentDays = 0;
+      update();
+    };
+  }
   for (const key of ["start", "end"]) get(key + "-offset").onchange = update;
 
   zone.onchange = () => {
     if (!report) return;
-    const latest = from.value === to.max && to.value === to.max && !get("start-at").value && !get("end-at").value;
     try {
       setZone();
-      if (latest) recent(1);
+      if (recentDays) recent(recentDays);
       else update();
     } catch (error) {
       clearResult();
@@ -358,6 +366,7 @@ export const pulsePicker = ({ el, node, t, download, address }) => {
     get, t, address, read, display, issue,
     clear() {
       report = timeline = null;
+      recentDays = 0;
       clearResult();
       resetTimes();
       resetOffset("start");

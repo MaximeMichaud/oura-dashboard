@@ -21,6 +21,60 @@ const upload = ouraZip({
   "sleepmodel.csv": "unrelated and unreadable",
 });
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " keeps recent heart rate ranges on the last local day and respects manual dates", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, timezoneId: "Europe/London" });
+    page.setDefaultTimeout(8000);
+    const control = key => page.locator("#pulse-" + key);
+    const switchTo = place => control("zone").selectOption("Europe/" + place);
+    const dates = async (start, end) => {
+      assert.equal(await control("from").inputValue(), start);
+      assert.equal(await control("to").inputValue(), end);
+    };
+    await page.goto(viewer.href + "?lang=en#heart-rate-csv");
+    await control("picker").setInputFiles(ouraZip({ "heartrate.csv": header + [
+      "2026-05-01T12:00:00Z;57;awake",
+      "2026-05-12T12:00:00Z;58;awake",
+      "2026-06-04T12:00:00Z;59;awake",
+      "2026-06-08T12:00:00Z;70;awake",
+      "2026-06-10T22:30:00Z;130;live",
+    ].join("\n") }));
+    await control("result").waitFor();
+    await switchTo("Paris");
+    await dates("2026-06-11", "2026-06-11");
+    for (const [button, london, paris] of [["week", "2026-06-04", "2026-06-05"], ["month", "2026-05-12", "2026-05-13"]]) {
+      await control(button).click();
+      await switchTo("London");
+      await dates(london, "2026-06-10");
+      await switchTo("Paris");
+      await dates(paris, "2026-06-11");
+      const [file] = await Promise.all([page.waitForEvent("download"), control("csv").click()]);
+      const csv = await readFile(await file.path(), "utf8");
+      assert.equal(csv.trimEnd().split("\r\n").length, button === "week" ? 3 : 4);
+      assert.match(csv, /2026-06-10T22:30:00Z,2026-06-11T00:30:00,UTC\+02:00,130,live,0\r\n$/);
+    }
+
+    const summary = control("clock").locator("summary");
+    await summary.click();
+    await control("from").fill("2026-06-11");
+    await summary.click();
+    await switchTo("London");
+    await dates("2026-06-11", "2026-06-11");
+    assert.match(await control("issue").textContent(), /Choose dates/);
+    assert.equal(await control("from").isVisible(), true);
+    assert.equal(await control("csv").isVisible(), false);
+    await control("week").click();
+    await summary.click();
+    await control("start-at").fill("11:10");
+    await switchTo("Paris");
+    await dates("2026-06-04", "2026-06-10");
+    assert.equal(await control("start-at").inputValue(), "11:10");
+    await control("latest").click();
+    await switchTo("London");
+    await dates("2026-06-10", "2026-06-10");
+  });
+
   test(engine + " follows elapsed time through both clock changes, then clears the heart rate file", async t => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());
