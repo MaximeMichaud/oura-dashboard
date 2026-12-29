@@ -125,8 +125,8 @@ export function desktopGuide({ t, viewer, arrow }) {
   </details>
   <details>
    <summary>${t("Will a new night appear automatically?", "La nuit suivante apparaîtra-t-elle automatiquement ?")}</summary>
-   <p>${t('An export stops at the dates it contains. For automatic updates, <a href="' + docker + '">run Oura Dashboard with Docker</a> and authorize the <a href="' + api + '">Oura API</a>. Gen3 and newer rings require an active membership for API access.',
-     'Un export s’arrête aux dates qu’il contient. Pour des mises à jour automatiques, <a href="' + docker + '">lancez Oura Dashboard avec Docker</a> et autorisez l’accès à l’<a href="' + api + '">API Oura</a>. À partir de la Gen3, cet accès demande un abonnement actif.')}</p>
+   <p>${t('To add nights, request a fresh ZIP and open it on its own. Keep the previous ZIP until you <a id="check-new-zip" href="' + viewer + '#check-export">check the first and last dates</a> for each reading. For automatic updates, <a href="' + docker + '">run Oura Dashboard with Docker</a> and authorize the <a href="' + api + '">Oura API</a>. Gen3 and newer rings require an active membership for API access.',
+     'Pour ajouter des nuits, demandez un nouveau ZIP et ouvrez-le seul. Gardez le précédent le temps de <a id="check-new-zip" href="' + viewer + '#check-export">vérifier les premières et dernières dates</a> de chaque mesure. Pour des mises à jour automatiques, <a href="' + docker + '">lancez Oura Dashboard avec Docker</a> et autorisez l’accès à l’<a href="' + api + '">API Oura</a>. À partir de la Gen3, cet accès demande un abonnement actif.')}</p>
   </details>
  </div>
 </section>

@@ -50,6 +50,10 @@ si votre appli indique les durées de sommeil.
 
 ## Vérifier les dates du ZIP Oura
 
+Pour retrouver vos dernières nuits, demandez un nouveau ZIP et ouvrez-le seul. Gardez le précédent
+jusqu’à ce que vous ayez vérifié les premières et dernières dates de chaque mesure. Si une période
+semble manquer, ouvrez l’ancien ZIP séparément pour la vérifier. Le lecteur ne fusionne pas les exports.
+
 Vous pouvez [demander vos données sans abonnement](https://maximemichaud.github.io/oura-dashboard/fr/oura-sans-abonnement/).
 [Oura](https://support.ouraring.com/hc/fr/articles/4409086524819) ne précise pas quelles mesures
 vous obtiendrez pour les dates qui suivent la fin de votre abonnement.

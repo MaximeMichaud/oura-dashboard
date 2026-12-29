@@ -52,6 +52,10 @@ if your app shows time asleep.
 
 ## Check the dates in your Oura ZIP
 
+To see your latest nights, request a fresh ZIP and open it on its own. Keep the previous ZIP until
+you’ve checked the first and last dates for each measurement. If a period seems to be missing,
+open the older ZIP separately to check it. The viewer doesn’t merge exports.
+
 You can [request your data without a subscription](https://maximemichaud.github.io/oura-dashboard/oura-without-subscription/).
 [Oura](https://support.ouraring.com/hc/en-us/articles/4409086524819-Oura-Membership) doesn’t specify
 which measurements you’ll get for dates after your membership ends.

@@ -33,6 +33,12 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.goto(url.href);
       assert.equal(await page.locator('input[type="file"]').count(), 0);
       const start = new URL("index.html?lang=" + lang, dir).href;
+      const refresh = page.locator("#check-new-zip");
+      await page.locator("details").filter({ has: refresh }).locator("summary").click();
+      await refresh.click();
+      await page.waitForSelector("#coverage-choose");
+      assert.equal(page.url(), start + "#check-export");
+      await page.goto(url.href);
       await page.click("#daily-export");
       await page.waitForSelector("#days-dialog[open]");
       assert.equal(page.url(), start + "#daily-csv");
