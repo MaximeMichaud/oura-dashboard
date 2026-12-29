@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZJu0eDK2m50umRrNE1zaf+u4mPmHomMRE4+g+MvSCtQ='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-yO+YmnKgNIX+mVneHD6q/OFLL/xhZjvWAXUOX3VVVRY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -1769,6 +1769,10 @@ th {
 .relation-inputs {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
+.relation-options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: -12px;
+}
 .relation-body > .hint {
   grid-column: 1 / -1;
   margin: 0;
@@ -1801,6 +1805,9 @@ th {
 #relation-plot {
   margin: 0;
 }
+#relations:has(#relation-match:not([hidden])) output {
+  flex-direction: column;
+}
 #relation-plot canvas {
   height: clamp(245px, 30vw, 355px);
 }
@@ -1815,7 +1822,7 @@ th {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 12px;
   }
-  .relation-inputs label:last-child {
+  .relation-inputs:where(:not(.relation-options)) label:last-child {
     grid-column: 1 / -1;
     display: flex;
     gap: 12px;
@@ -4551,7 +4558,7 @@ SOFTWARE.
     </div>
     <div id="start-correlations" hidden>
      <h1><span data-fr="Croisez">Compare</span><br><em data-fr="deux mesures.">two measures.</em></h1>
-     <p class="lead" data-fr="Ouvrez votre ZIP Oura ou un ancien CSV de tendances. Choisissez une période et deux mesures, par exemple l’heure du coucher et la durée du sommeil. Chaque point représente une nuit.">Open your Oura ZIP or an older Trends CSV. Pick a date range and two measures, such as bedtime and time asleep. Each point represents one night.</p>
+     <p class="lead" data-fr="Ouvrez votre ZIP Oura ou un ancien CSV de tendances. Comparez le sommeil et la VFC de la même nuit ou de deux nuits consécutives. Choisissez la période et les mesures.">Open your Oura ZIP or an older Trends CSV. Compare sleep and HRV on the same night or on consecutive nights. Choose the dates and measures.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
     <div id="start-ranges" hidden>
@@ -4640,7 +4647,7 @@ SOFTWARE.
      <label class="year-picker"><select id="year" aria-label="Year"></select><svg aria-hidden="true"><use href="#forward"/></svg></label>
     </h1>
     <p id="coverage"></p>
-    <p id="relation-unavailable" class="hint" hidden data-fr="Il faut deux mesures sur une même nuit pour les comparer. La durée du sommeil reste visible ci-dessous.">To compare two measures, you need both on the same night. You can still see your time asleep below.</p>
+    <p id="relation-unavailable" class="hint" hidden data-fr="Il faut deux mesures différentes pour les comparer. La durée du sommeil reste visible ci-dessous.">To compare two measures, your file needs both. You can still see your time asleep below.</p>
     <button class="learn" id="totals-jump" data-fr="Voir les totaux par mois">See monthly totals</button>
     <button class="learn" id="timing-jump" hidden data-fr="Voir mes horaires de sommeil">Go to my sleep clock</button>
     <button class="learn" id="calendar-jump" hidden data-fr="Voir mon calendrier">Go to my calendar</button>
@@ -4883,9 +4890,24 @@ SOFTWARE.
   <details id="relations" hidden>
    <summary data-fr="Explorer les corrélations entre deux mesures">Explore correlations between two measures</summary>
    <div class="relation-inputs">
-    <label><span data-fr="Axe horizontal">Horizontal axis</span><select id="relation-x"></select></label>
-    <label><span data-fr="Axe vertical">Vertical axis</span><select id="relation-y"></select></label>
+    <label><span data-fr="Axe horizontal (X)">Horizontal axis (X)</span><select id="relation-x"></select></label>
+    <label><span data-fr="Axe vertical (Y)">Vertical axis (Y)</span><select id="relation-y"></select></label>
     <label><span data-fr="Période">Period</span><select id="relation-month"></select></label>
+   </div>
+   <div class="relation-inputs relation-options">
+    <label><span data-fr="Nuit de l’axe Y">Night on Y</span>
+     <select id="relation-offset" autocomplete="off">
+      <option value="0" data-fr="Même nuit">Same night</option>
+      <option value="1" data-fr="Nuit suivante">Next night</option>
+      <option value="-1" data-fr="Nuit précédente">Previous night</option>
+     </select>
+    </label>
+    <label><span data-fr="Corrélation">Correlation</span>
+     <select id="relation-method" autocomplete="off">
+      <option value="spearman" data-fr="Spearman · rangs">Spearman · ranks</option>
+      <option value="pearson" data-fr="Pearson · valeurs">Pearson · values</option>
+     </select>
+    </label>
    </div>
    <div id="relation-dates" hidden>
     <div class="sheet-dates">
@@ -4901,8 +4923,9 @@ SOFTWARE.
     <p id="relation-error" class="error" role="alert" hidden></p>
    </div>
    <div class="relation-body">
+    <p id="relation-match" class="hint" hidden></p>
     <p id="relation-scores" class="hint" hidden data-fr="Oura utilise des mesures de sommeil pour calculer ces scores. Les deux axes peuvent donc refléter en partie la même donnée.">Oura uses sleep measurements to calculate these scores. Both axes can partly reflect the same reading.</p>
-    <p id="relation-steps" class="hint" hidden data-fr="Chaque point associe une nuit aux pas de la veille. Une journée manquante reste vide.">Each point pairs a night with steps from the previous calendar day. Missing days stay blank.</p>
+    <p id="relation-steps" class="hint" hidden data-fr="Les pas sont attachés à la nuit qui suit le jour de marche. Chaque point indique aussi la date des pas.">Each step count belongs to the day before its linked night. Each point also shows the step date.</p>
     <div class="plot" id="relation-plot" hidden>
      <canvas tabindex="0" role="slider" aria-label="Paired readings by date" aria-valuemin="1" aria-describedby="relation-controls"></canvas>
      <output></output>
@@ -12501,7 +12524,7 @@ const TrendView = ({ el, node, t, download }) => {
   return { update };
 };
 
-// Two measures of the same nights. The coefficient only says how far their orders agree, never why.
+// Match sleep dates exactly. Neither coefficient establishes cause and effect.
 const NightRelations = (() => {
   const MIN_PAIRS = 14;
   // The limits of OuraYear.collection. Each column name of the CSV carries its unit.
@@ -12564,7 +12587,13 @@ const NightRelations = (() => {
   // Twice the average rank, centered on zero. Equal readings share it and the sums below stay exact.
   function ranks(values) {
     const sorted = [...values].sort((a, b) => a - b);
-    return values.map((n) => sorted.indexOf(n) + sorted.lastIndexOf(n) - sorted.length + 1);
+    const rank = new Map();
+    for (let i = 0; i < sorted.length; ) {
+      const start = i;
+      while (i < sorted.length && sorted[i] === sorted[start]) i++;
+      rank.set(sorted[start], start + i - sorted.length);
+    }
+    return values.map((n) => rank.get(n));
   }
 
   const product = (a, b) => a.reduce((sum, n, i) => sum + n * b[i], 0);
@@ -12584,16 +12613,33 @@ const NightRelations = (() => {
     return turns.some((n) => n !== turns[0]);
   }
 
-  function analyze(rows, x, y) {
+  const move = (day, offset) => new Date(Date.parse(day) + offset * 86400000).toISOString().slice(0, 10);
+  const stepsDay = (night) => move(night, -1);
+
+  function analyze(rows, x, y, offset = 0) {
     check(rows, x, y);
-    for (const row of rows)
+    if (![0, -1, 1].includes(offset)) throw invalid();
+    const byDay = new Map();
+    for (const row of rows) {
       for (const key of [x, y]) if (row[key] != null && !within(measures.get(key), row[key])) throw invalid();
-    const pairs = rows.filter((row) => row[x] != null && row[y] != null).sort((a, b) => (a.day < b.day ? -1 : 1));
-    const [a, b] = [x, y].map((key) => {
-      const values = pairs.map((row) => row[key]);
+      byDay.set(row.day, row);
+    }
+    // The caller has already restricted the dates. Both nights must be in that selection.
+    const left = [], right = [];
+    for (const row of [...rows].sort((a, b) => (a.day < b.day ? -1 : 1))) {
+      const other = offset ? byDay.get(move(row.day, offset)) : row;
+      if (row[x] == null || other?.[y] == null) continue;
+      left.push(row);
+      right.push(other);
+    }
+    function axis(source, key) {
+      const values = source.map((row) => row[key]);
       return measures.get(key).clock ? unfold(values) : { values, loose: false };
-    });
-    const points = pairs.map(({ day }, i) => ({ day, x: a.values[i], y: b.values[i] }));
+    }
+    const a = axis(left, x), b = axis(right, y);
+    const points = left.map(({ day }, i) => ({
+      day, ...(offset ? { otherDay: right[i].day } : {}), x: a.values[i], y: b.values[i],
+    }));
 
     // Spearman: the Pearson correlation of the ranks. A constant measure has no order to compare.
     const [u, v] = [ranks(a.values), ranks(b.values)];
@@ -12602,8 +12648,23 @@ const NightRelations = (() => {
     if (points.length < MIN_PAIRS) reason = "few";
     else if (spread === 0) reason = "constant";
     else if (a.loose || b.loose) reason = "clock";
-    else if ((measures.get(x).clock || measures.get(y).clock) && inconsistentOrder(pairs)) reason = "schedule";
-    return { points, rho: reason ? null : product(u, v) / Math.sqrt(spread), reason };
+    // Check bedtime and wake-up on the same night, even when comparing adjacent nights.
+    else if ((measures.get(x).clock && inconsistentOrder(left)) ||
+             (measures.get(y).clock && inconsistentOrder(right))) reason = "schedule";
+    return { points, rho: reason ? null : product(u, v) / Math.sqrt(spread), reason, ...(offset ? { offset } : {}) };
+  }
+
+  function pearson({ points, reason }) {
+    if (reason || points.length < MIN_PAIRS) return null;
+    // Center differences from the first reading to preserve small variations on a large baseline.
+    function center(axis) {
+      const values = points.map((p) => p[axis] - points[0][axis]);
+      const mean = values.reduce((s, n) => s + n, 0) / values.length;
+      return values.map((n) => n - mean);
+    }
+    const u = center("x"), v = center("y");
+    const spread = Math.sqrt(product(u, u) * product(v, v));
+    return spread ? Math.max(-1, Math.min(1, product(u, v) / spread)) : null;
   }
 
   function csv(result, x, y) {
@@ -12616,8 +12677,23 @@ const NightRelations = (() => {
       const minute = Math.round(n) % 1440;
       return [Math.floor(minute / 60), minute % 60].map((part) => String(part).padStart(2, "0")).join(":");
     };
-    const header = ["day", measures.get(x).column, measures.get(y).column];
-    const lines = points.map((point) => [point.day, cell(x, point.x), cell(y, point.y)]);
+    const { offset = 0 } = result;
+    if (![0, -1, 1].includes(offset)) throw invalid();
+    const stepDate = offset && (x === "steps" || y === "steps");
+    const header = [offset ? "x_night" : "day", measures.get(x).column];
+    if (offset) header.push("y_night");
+    header.push(measures.get(y).column);
+    if (stepDate) header.push("steps_day");
+    const lines = points.map((point) => {
+      const row = [point.day, cell(x, point.x)];
+      if (offset) {
+        if (point.otherDay !== move(point.day, offset)) throw invalid();
+        row.push(point.otherDay);
+      }
+      row.push(cell(y, point.y));
+      if (stepDate) row.push(stepsDay(x === "steps" ? point.day : point.otherDay));
+      return row;
+    });
     return [header, ...lines].map((line) => line.join(",") + "\n").join("");
   }
 
@@ -12630,7 +12706,10 @@ const NightRelations = (() => {
       ["y", y],
     ]) {
       if (!measures.get(key)?.clock) continue;
-      const sorted = points.map((p) => ({ day: p.day, value: p[axis] % 1440 })).sort((a, b) => a.value - b.value);
+      const sorted = points.map((p) => ({
+        day: axis === "y" ? p.otherDay ?? p.day : p.day,
+        value: p[axis] % 1440,
+      })).sort((a, b) => a.value - b.value);
       const times = sorted.map((p) => p.value);
       if (!unfold(times).loose) continue;
       for (const [i, point] of sorted.entries()) {
@@ -12643,15 +12722,17 @@ const NightRelations = (() => {
     return examples;
   }
 
-  return { analyze, csv, clockExamples, column: (key) => measures.get(key).column };
+  return { analyze, csv, pearson, stepsDay, clockExamples, column: (key) => measures.get(key).column };
 })();
 
-// Each point pairs measures on one sleep date. A custom period may cross the year boundary.
+// Match two measures within one period. A custom period may cross the year boundary.
 const RelationView = ({ el, put, node, t, download }) => {
   const panel = el("relations");
   const plot = PairedPlot(el("relation-plot"));
   const x = el("relation-x"),
     y = el("relation-y"),
+    offset = el("relation-offset"),
+    method = el("relation-method"),
     month = el("relation-month"),
     from = el("relation-from"),
     to = el("relation-to");
@@ -12675,7 +12756,8 @@ const RelationView = ({ el, put, node, t, download }) => {
     }
     if (!cut) return;
     el("relation-groups").hidden = false;
-    put("relation-median", t("Median", "Médiane") + " · " + fmt.metricLabels[y.value]);
+    const when = result.offset ? " · " + offset.selectedOptions[0].textContent : "";
+    put("relation-median", t("Median", "Médiane") + " · " + fmt.metricLabels[y.value] + when);
     for (const rows of [ordered.slice(0, cut), ordered.slice(cut)]) {
       const item = node("div", "");
       const lower = value(rows[0]),
@@ -12701,6 +12783,8 @@ const RelationView = ({ el, put, node, t, download }) => {
     el("relation-groups").hidden = true;
     el("relation-scores").hidden = true;
     el("relation-steps").hidden = true;
+    el("relation-match").hidden = true;
+    put("relation-match", "");
     el("relation-split").replaceChildren();
     for (const key of ["count", "score", "description", "median"]) put("relation-" + key, "");
     el("relation-download").hidden = true;
@@ -12731,18 +12815,32 @@ const RelationView = ({ el, put, node, t, download }) => {
       b = y.value;
     el("relation-scores").hidden = ![a, b].some((key) => key === "sleepScore" || key === "readiness");
     el("relation-steps").hidden = a !== "steps" && b !== "steps";
-    result = NightRelations.analyze(rows, a, b);
+    const shift = Number(offset.value);
+    const linear = method.value === "pearson";
+    if (shift) {
+      const direction = shift === 1
+        ? t("Y is from the next night.", "Y vient de la nuit suivante.")
+        : t("Y is from the previous night.", "Y vient de la nuit précédente.");
+      put("relation-match", direction + " " + t(
+        "Both night dates must be consecutive and inside the period.",
+        "Les deux dates doivent se suivre et être dans la période.",
+      ));
+      el("relation-match").hidden = false;
+    }
+    result = NightRelations.analyze(rows, a, b, shift);
     const { points, reason, rho } = result;
     el("relation-download").hidden = !points.length;
-    put(
-      "relation-count",
-      t(
-        points.length + " of " + fmt.nights(rows.length) + " with both readings",
-        "Paires disponibles · " + points.length + " sur " + fmt.nights(rows.length),
-      ),
-    );
+    const count = shift
+      ? t("Pairs", "Paires") + " · " + points.length + " · " + fmt.nights(rows.length)
+      : t(
+          points.length + " of " + fmt.nights(rows.length) + " with both readings",
+          "Paires disponibles · " + points.length + " sur " + fmt.nights(rows.length),
+        );
+    put("relation-count", count);
     const missing = {
-      few: t("At least 14 paired nights are needed.", "Il faut au moins 14 nuits avec les deux mesures."),
+      few: shift
+        ? t("At least 14 pairs of consecutive nights are needed.", "Il faut au moins 14 paires de nuits consécutives.")
+        : t("At least 14 paired nights are needed.", "Il faut au moins 14 nuits avec les deux mesures."),
       constant: t("One measure has the same value every night.", "Une mesure est identique chaque nuit."),
       schedule: t(
         "The start and end times suggest different sleep schedules. Their order on a clock could reverse the sign of the correlation.",
@@ -12768,17 +12866,22 @@ const RelationView = ({ el, put, node, t, download }) => {
       }
       put("relation-description", explanation);
     } else {
-      const shown = rho.toLocaleString(t("en-US", "fr-CA"), {
+      const coefficient = linear ? NightRelations.pearson(result) : rho;
+      const shown = coefficient.toLocaleString(t("en-US", "fr-CA"), {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
         signDisplay: "exceptZero",
       });
-      put("relation-score", "Spearman ρ " + shown);
+      put("relation-score", (linear ? "Pearson r " : "Spearman ρ ") + shown);
       put(
         "relation-description",
         t(
-          "A value near +1 means the two measures rise together. Near −1 they move in opposite directions. Near zero there is little agreement in their order.",
-          "Près de +1, les deux mesures augmentent ensemble. Près de −1, elles évoluent en sens opposé. Près de zéro, leurs classements concordent peu.",
+          linear
+            ? "Near +1, points follow a rising line. Near −1, they follow a falling line. A single extreme value can change r. Near zero, check the plot for a curve."
+            : "A value near +1 means the two measures rise together. Near −1 they move in opposite directions. Near zero there is little agreement in their order.",
+          linear
+            ? "Près de +1, les points suivent une droite montante. Près de −1, elle descend. Une seule valeur extrême peut changer r. Près de zéro, cherchez une courbe sur le graphique."
+            : "Près de +1, les deux mesures augmentent ensemble. Près de −1, elles évoluent en sens opposé. Près de zéro, leurs classements concordent peu.",
         ),
       );
       groups(points);
@@ -12787,12 +12890,19 @@ const RelationView = ({ el, put, node, t, download }) => {
       points,
       labelX: (n) => fmt.value(a, n),
       labelY: (n) => fmt.value(b, n),
-      describe: (p) =>
-        [
-          fmt.date(p.day, custom),
-          fmt.metricLabels[a] + " " + fmt.value(a, p.x),
-          fmt.metricLabels[b] + " " + fmt.value(b, p.y),
-        ].join(" · "),
+      describe: (p) => {
+        const when = (day, key, value) => {
+          const text = fmt.metricLabels[key] + " " + fmt.value(key, value);
+          return shift ? fmt.date(day, true) + " (" + text + ")" : text;
+        };
+        const fields = [when(p.day, a, p.x), when(p.otherDay ?? p.day, b, p.y)];
+        if (!shift) fields.unshift(fmt.date(p.day, custom));
+        if (a === "steps" || b === "steps") {
+          const night = a === "steps" ? p.day : (p.otherDay ?? p.day);
+          fields.push(t("Step date", "Date des pas") + " " + fmt.date(NightRelations.stepsDay(night), true));
+        }
+        return fields.join(" · ");
+      },
     });
   }
 
@@ -12801,6 +12911,8 @@ const RelationView = ({ el, put, node, t, download }) => {
     const period = Number(month.value);
     return {
       x: x.value, y: y.value, month: period, open: panel.open,
+      ...(Number(offset.value) ? { offset: Number(offset.value) } : {}),
+      ...(method.value === "pearson" ? { method: "pearson" } : {}),
       ...(period === CUSTOM && from.min ? { from: from.value, to: to.value } : {}),
     };
   }
@@ -12818,11 +12930,17 @@ const RelationView = ({ el, put, node, t, download }) => {
     panel.hidden = keys.length < 2;
     for (const field of [x, y, month]) field.replaceChildren();
     for (const field of [from, to]) field.value = field.min = field.max = "";
+    offset.value = "0";
+    method.value = "spearman";
     if (panel.hidden) {
       panel.open = false;
       return paint();
     }
     const valid = keys.includes(previous?.x) && keys.includes(previous?.y) && previous.x !== previous.y;
+    if (valid) {
+      if ([-1, 1].includes(previous.offset)) offset.value = String(previous.offset);
+      if (previous.method === "pearson") method.value = "pearson";
+    }
     const initial = ["steps", "bed", "hrv", "wake", "low", "deep", "rem", "light", "core", "readiness", "sleepScore"].find((key) =>
       keys.includes(key),
     );
@@ -12859,7 +12977,7 @@ const RelationView = ({ el, put, node, t, download }) => {
       paint();
     };
   }
-  panel.ontoggle = paint;
+  panel.ontoggle = offset.onchange = method.onchange = paint;
   month.onchange = () => update(current, year, fmt);
   for (const input of [from, to]) input.oninput = input.onchange = paint;
   function recent(count) {
@@ -12883,7 +13001,8 @@ const RelationView = ({ el, put, node, t, download }) => {
       : year + (m < 0 ? "" : "-" + String(m + 1).padStart(2, "0"));
     download(
       csv,
-      (current.demo ? "oura-demo-" : "oura-") + x.value + "-" + y.value + "-" + period + ".csv",
+      (current.demo ? "oura-demo-" : "oura-") + x.value + "-" + y.value +
+        (result.offset ? (result.offset === 1 ? "-next" : "-previous") : "") + "-" + period + ".csv",
     );
   };
   return { update, state };
