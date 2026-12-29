@@ -1,16 +1,17 @@
-// Ask for the tag file separately. The report never holds a file reference
-// or a tag name. Applying sends the chosen dates back as a single calendar edit.
-export const pickTaggedNights = ({ el, node, put }, fmt, nights, prefs, apply) => {
-  const { t } = fmt;
+// Read a single history, on its own or from the marking calendar. Only dates
+// cross back to the report, after the user chooses how to align them.
+export const tagPicker = ({ el, node, put, t, format, address }) => {
   const reader = makeTagDates(OuraRecords);
   const get = key => el("tag-" + key);
   const set = (key, text) => put("tag-" + key, text);
   const box = get("dialog"), input = get("picker"), name = get("name"), when = get("when");
   const size = 8;
-  const status = {
-    add: t("Add", "Ajouter"), marked: t("Already marked", "Déjà marquée"),
-    missing: t("No night", "Sans relevé"), outside: t("Out of range", "Hors période"),
-  };
+  const refresh = publicLinks({
+    copy: get("copy"), share: get("share"), status: get("status"), address,
+    copied: () => t("Link to the empty tool copied.", "Lien de l’outil vide copié."),
+    unavailable: () => t("Copy this address", "Copiez cette adresse"),
+  });
+  let comparison, status;
   let cancel, sources, tags, preview, offset;
 
   const history = get("history"), year = get("year"), months = get("months");
@@ -29,8 +30,19 @@ export const pickTaggedNights = ({ el, node, put }, fmt, nights, prefs, apply) =
     set("total", year.value + " · " + dayCount(dates.length));
     months.replaceChildren();
     for (const [month, days] of groups) {
-      const heading = node("dt", fmt.months[month] + " · " + dayCount(days.length));
-      months.append(heading, node("dd", days.join(", ")));
+      const heading = node("dt", format().months[month] + " · " + dayCount(days.length));
+      const line = node("span", "");
+      line.className = "tag-days";
+      line.setAttribute("aria-hidden", "true");
+      const last = new Date(Date.UTC(Number(year.value), month + 1, 0)).getUTCDate();
+      for (let i = 1; i <= last; i++) {
+        const cell = node("span", "");
+        if (days.includes(i)) cell.className = "present";
+        line.append(cell);
+      }
+      const list = node("dd", "");
+      list.append(line, days.join(", "));
+      months.append(heading, list);
     }
   }
   function historyFor(tag) {
@@ -42,6 +54,7 @@ export const pickTaggedNights = ({ el, node, put }, fmt, nights, prefs, apply) =
       history.open = false;
       return;
     }
+    if (!comparison) history.open = true;
     const years = new Set(tag.dates.map(day => day.slice(0, 4)));
     for (const y of [...years].reverse()) year.add(new Option(y, y));
     year.disabled = years.size === 1;
@@ -50,7 +63,8 @@ export const pickTaggedNights = ({ el, node, put }, fmt, nights, prefs, apply) =
 
   function reset() {
     cancel?.abort();
-    cancel = sources = tags = preview = null;
+    cancel = sources = tags = preview = comparison = null;
+    refresh();
     historyFor(null);
     name.replaceChildren();
     when.value = input.value = "";
@@ -69,7 +83,7 @@ export const pickTaggedNights = ({ el, node, put }, fmt, nights, prefs, apply) =
       case "TAG_SIZE": message = t("This tag file is too large. Use up to 8 MiB per CSV, 40,000 events and 1,000 tags.", "Fichier trop volumineux. Limites de 8 Mio par CSV, 40 000 événements et 1 000 tags."); break;
       default: message = t("Could not read these files. Choose one Oura ZIP or the original tag CSV files listed above.", "Lecture impossible. Choisissez un seul ZIP Oura ou les CSV de tags d’origine indiqués ci-dessus.");
     }
-    open();
+    open(comparison);
     set("message", message);
     get("choose").focus();
   }
@@ -101,7 +115,8 @@ export const pickTaggedNights = ({ el, node, put }, fmt, nights, prefs, apply) =
     get("list").replaceChildren();
     set("count", "");
     preview = null;
-    if (!tag || !when.value) return;
+    if (!comparison || !tag || !when.value) return;
+    const { nights, prefs } = comparison;
     preview = reader.preview(tag.dates, Number(when.value), prefs.bounds, nights, prefs.marks);
     const counts = new Map();
     for (const { state } of preview.rows) counts.set(state, (counts.get(state) || 0) + 1);
@@ -149,32 +164,53 @@ export const pickTaggedNights = ({ el, node, put }, fmt, nights, prefs, apply) =
     }
   }
 
-  function open() {
+  function accepts() {
+    return box.open && !get("start").hidden;
+  }
+
+  async function load(files) {
+    if (!files.length || !accepts()) return;
+    const { signal } = cancel;
+    get("start").hidden = true;
+    get("retry").hidden = false;
+    set("message", t("Checking files…", "Vérification des fichiers…"));
+    try {
+      const next = await OuraArchive.tagFiles(files, signal);
+      if (signal.aborted || !box.open) return;
+      sources = next;
+      if (!sources.has("tag.csv")) return choose("enhancedtag.csv");
+      if (!sources.has("enhancedtag.csv")) return choose("tag.csv");
+      set("message", "");
+      get("files").hidden = false;
+      get("legacy").focus();
+    } catch (error) {
+      if (!signal.aborted && box.open) failure(error);
+    }
+  }
+
+  function open(report = null) {
     reset();
-    set("span", t("Nights in this period", "Nuits de la période") + " · " + fmt.span(...prefs.bounds, true));
+    comparison = report;
+    get("align").hidden = !report;
+    get("standalone").hidden = !!report;
+    get("intro").hidden = !report;
+    get("share-links").hidden = !!report;
+    set("title", report
+      ? t("Mark nights by tag", "Marquer des nuits par tag")
+      : t("When did I use this Oura tag?", "Quand ai-je utilisé ce tag Oura ?"));
+    set("cancel", report ? t("Cancel", "Annuler") : t("Close", "Fermer"));
+    if (report) set("span", t("Nights in this period", "Nuits de la période") + " · " + format().span(...report.prefs.bounds, true));
+    status = {
+      add: t("Add", "Ajouter"), marked: t("Already marked", "Déjà marquée"),
+      missing: t("No night", "Sans relevé"), outside: t("Out of range", "Hors période"),
+    };
     cancel = new AbortController();
     const listen = (id, event, fn) => get(id).addEventListener(event, fn, { signal: cancel.signal });
     listen("choose", "click", () => input.click());
-    listen("picker", "change", async () => {
-      if (!input.files.length) return;
-      const { signal } = cancel;
+    listen("picker", "change", () => {
       const files = Array.from(input.files);
       input.value = "";
-      get("start").hidden = true;
-      get("retry").hidden = false;
-      set("message", t("Checking files…", "Vérification des fichiers…"));
-      try {
-        const next = await OuraArchive.tagFiles(files, signal);
-        if (signal.aborted || !box.open) return;
-        sources = next;
-        if (!sources.has("tag.csv")) return choose("enhancedtag.csv");
-        if (!sources.has("enhancedtag.csv")) return choose("tag.csv");
-        set("message", "");
-        get("files").hidden = false;
-        get("legacy").focus();
-      } catch (error) {
-        if (!signal.aborted && box.open) failure(error);
-      }
+      load(files);
     });
     listen("legacy", "click", () => choose("tag.csv"));
     listen("enhanced", "click", () => choose("enhancedtag.csv"));
@@ -189,12 +225,13 @@ export const pickTaggedNights = ({ el, node, put }, fmt, nights, prefs, apply) =
     listen("apply", "click", () => {
       if (!preview?.add.length) return;
       const days = preview.add;
+      const { apply } = comparison;
       close();
       apply(days);
     });
     listen("cancel", "click", close);
     listen("retry", "click", () => {
-      open();
+      open(comparison);
       get("choose").focus();
     });
     listen("dialog", "close", () => { if (!box.open) reset(); });
@@ -206,5 +243,5 @@ export const pickTaggedNights = ({ el, node, put }, fmt, nights, prefs, apply) =
     if (box.open) box.close();
     reset();
   }
-  return { open, close };
+  return { open, close, accepts, load };
 };

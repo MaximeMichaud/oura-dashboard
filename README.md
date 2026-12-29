@@ -21,7 +21,8 @@ from 6 h 48 to 7 h 18. The viewer opens empty.*
 
 * **In your browser**, [open the viewer](https://maximemichaud.github.io/oura-dashboard/) and choose an Oura ZIP, sleep CSV or
   [Apple Health export](docs/sleep-year.md#use-an-apple-health-export). Or [reopen a saved report](https://maximemichaud.github.io/oura-dashboard/#reopen) from Streamlit or v0.5.0.
-  Search **Tools** for `Excel`, `tags` or `Garmin` to go straight to a task.
+  Use **Tools** to find [Oura tags by month](https://maximemichaud.github.io/oura-dashboard/#tag-dates)
+  or [heart rate readings](https://maximemichaud.github.io/oura-dashboard/#heart-rate-csv) in your ZIP (both in beta).
 * **While you wait for your ZIP**, use the sleep durations shown in your app, if available.
   Choose **Compare with my goal** after one night or enter five nights in each week to compare two weeks.
 * **For one session**, [start Streamlit](#connect-for-one-session) with Docker.
@@ -86,6 +87,7 @@ This beta compares time asleep on shared dates and explains which nights it skip
 | Count nights with 7 hours of sleep or more | [Set any duration on your calendar](https://maximemichaud.github.io/oura-dashboard/#sleep-calendar) and [find your longest run](docs/sleep-year.md#count-nights-on-a-sleep-calendar). |
 | How has my HRV changed over several months? | [Plot sleep and HRV on the same dates](https://maximemichaud.github.io/oura-dashboard/#sleep-trends) by night, week or month. [See an example](docs/sleep-year.md#track-sleep-and-hrv-over-time). |
 | See what changed on a trip | [Compare two periods](https://maximemichaud.github.io/oura-dashboard/#compare-dates) across all available sleep measures. |
+| When did I use an Oura tag? | [Find every recorded start date](https://maximemichaud.github.io/oura-dashboard/#tag-dates) by month, even without sleep data. [How days count](docs/sleep-year.md#find-the-dates-of-an-oura-tag). |
 | Compare nights after workouts | [Mark nights](https://maximemichaud.github.io/oura-dashboard/#mark-nights) by hand or [choose an Oura tag](docs/sleep-year.md#compare-nights-with-an-oura-tag) (beta). Check the dates before comparing. |
 | Was I usually in REM at 3 a.m.? | [Compare my sleep stages](https://maximemichaud.github.io/oura-dashboard/#sleep-stages) across 7, 14 or 28 dates. [See an example](docs/sleep-year.md#compare-sleep-stages-across-nights). |
 | Get heart rate for a workout or a few hours | [Open the heart rate tool](https://maximemichaud.github.io/oura-dashboard/#heart-rate-csv) (beta). [Check one timestamp](https://maximemichaud.github.io/oura-dashboard/oura-heart-rate-csv/) or [export the readings in local time](docs/sleep-year.md#export-heart-rate-readings-by-time). |

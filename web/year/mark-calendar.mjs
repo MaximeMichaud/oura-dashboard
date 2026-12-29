@@ -1,6 +1,6 @@
 // Marks are wake-up dates chosen by the reader. Only this open session has
 // them. The optional tag picker sends confirmed dates without names or notes.
-export const markCalendar = ({ el, node, put }, model, fmt, span, prefs, refresh) => {
+export const markCalendar = ({ el, node, put, tags }, model, fmt, span, prefs, refresh) => {
   const { t, date, months } = fmt;
   const get = (name) => el("mark-" + name);
   const grid = get("days");
@@ -24,12 +24,14 @@ export const markCalendar = ({ el, node, put }, model, fmt, span, prefs, refresh
     input.min = "2000-01-01";
     input.max = "2100-12-31";
   }
-  const tags = pickTaggedNights({ el, node, put }, fmt, model.days, prefs, days => {
-    cursor = days.at(-1);
-    update(new Set([...prefs.marks, ...days]), false);
-    get("tags").focus();
-  });
-  bind("tags", "click", tags.open);
+  bind("tags", "click", () => tags.open({
+    nights: model.days, prefs,
+    apply(days) {
+      cursor = days.at(-1);
+      update(new Set([...prefs.marks, ...days]), false);
+      get("tags").focus();
+    },
+  }));
   const labels = t("Mo Tu We Th Fr Sa Su", "Lu Ma Me Je Ve Sa Di").split(" ");
   get("week").replaceChildren(...labels.map((label) => node("span", label)));
 

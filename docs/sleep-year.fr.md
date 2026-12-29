@@ -718,6 +718,19 @@ Seul le premier appareil compte ici. Vous pourriez avoir
 oublié de marquer une nuit et l’écart ne permet pas d’en déduire la cause. Les marques
 disparaissent quand vous effacez le bilan ou quittez la page. Les fichiers enregistrés les excluent.
 
+### Retrouver les dates d’un tag Oura
+
+[Ouvrez les dates des tags](https://maximemichaud.github.io/oura-dashboard/?lang=fr#tag-dates)
+(bêta). Choisissez votre ZIP ou les CSV de tags, puis un tag. Les fichiers de sommeil ne sont
+pas nécessaires. L’année la plus récente pour ce tag s’affiche en premier. Chaque ligne part
+du 1er du mois. Un trait clair indique une date de début, même si plusieurs événements ont
+commencé ce jour-là. Les numéros sous la ligne donnent les jours correspondants.
+
+Une date absente indique seulement que ce tag n’a pas de début lisible ce jour-là dans
+l’historique choisi. Une activité peut avoir eu lieu sans tag. Si un événement dure plusieurs jours,
+seul le premier compte. Les mois sans date de début sont masqués. Fermez la liste avant de montrer
+l’écran à quelqu’un. Le lien de l’outil vide ne contient ni nom de tag ni date.
+
 ### Comparer des nuits à partir d’un tag Oura
 
 Dormez-vous plus longtemps après une séance de sport en soirée ? Cette fonction bêta peut

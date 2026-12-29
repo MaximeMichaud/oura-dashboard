@@ -5,6 +5,7 @@ export const destinations = new Map([
   ["reopen", "#reopen"],
   ["totals", "#sleep-totals"],
   ["naps", "#naps"],
+  ["tags", "#tag-dates"],
   ["calendar", "#sleep-calendar"],
   ["timing", "#sleep-clock"],
   ["source", "#compare-devices"],

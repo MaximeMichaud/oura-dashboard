@@ -193,6 +193,7 @@
     <p data-fr="Comparez deux périodes ou marquez des nuits dispersées. Pour voir si un lever plus tardif va de pair avec une nuit plus longue, comparez les deux mesures.">Compare two stretches of time or mark individual nights away. You can also check whether later wake-ups go with longer sleep.</p>
     <a class="learn" id="ranges-start" href="#compare-dates"><span data-fr="Comparer deux périodes">Compare two periods</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="marks-start" href="#mark-nights"><span data-fr="Marquer des nuits à la main ou par tag">Mark nights by hand or with a tag</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" id="tags-start" href="#tag-dates"><span data-fr="Retrouver les dates d’un tag par mois (bêta)">Find tag dates by month (beta)</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="trends-start" href="#sleep-trends"><span data-fr="Suivre mes tendances">See trends over time</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="correlation-start" href="#correlations"><span data-fr="Comparer deux mesures">Compare two measures</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
    </section>
@@ -705,6 +706,7 @@
       <option value="source" data-fr="Deux appareils">Two devices</option>
       <option value="dates" data-fr="Deux périodes">Compare periods</option>
       <option value="marks" data-fr="Nuits et tags">Mark nights or use tags</option>
+      <option value="tags" data-fr="Dates des tags par mois (bêta)">Tag dates by month (beta)</option>
       <option value="trends" data-fr="Tendances">Trends over time</option>
       <option value="measures" data-fr="Deux mesures">Compare measures</option>
       <option value="watch" data-fr="Oura et Apple Watch">Oura vs. Apple Watch</option>
@@ -907,7 +909,8 @@
  <h2 id="tag-title" tabindex="-1" autofocus data-fr="Marquer des nuits par tag">Mark nights by tag</h2>
  <p class="hint" id="tag-span"></p>
  <section id="tag-start">
-  <p data-fr="Choisissez le ZIP Oura de la personne du bilan. L’outil lit uniquement les fichiers de tags sur cet appareil.">Choose the Oura ZIP for the person in this report. This tool reads only the tag files on this device.</p>
+  <p id="tag-standalone" data-fr="Bêta · Choisissez votre ZIP Oura ou vos CSV de tags. Retrouvez les dates de début d’un tag, même sans relevé de sommeil. Seuls les fichiers de tags sont lus, ici sur votre appareil.">Beta · Choose your Oura ZIP or tag CSV files. Find the start dates of a tag, even without sleep records. Only the tag files are read, here on your device.</p>
+  <p id="tag-intro" data-fr="Choisissez le ZIP Oura de la personne du bilan. L’outil lit uniquement les fichiers de tags sur cet appareil.">Choose the Oura ZIP for the person in this report. This tool reads only the tag files on this device.</p>
   <button class="primary" id="tag-choose" data-fr="Choisir le ZIP ou les CSV">Choose ZIP or CSV files</button>
   <input type="file" id="tag-picker" hidden accept=".csv,.zip" multiple autocomplete="off">
   <p class="hint" data-fr="Fichiers déjà extraits ? Choisissez tag.csv avec customtagtype.csv si disponible, ou enhancedtag.csv, dans un seul dossier App Data.">Already unzipped it? Choose tag.csv with customtagtype.csv if available, or enhancedtag.csv, from one App Data folder.</p>
@@ -922,19 +925,22 @@
   <p id="tag-selected" dir="auto"></p>
   <details id="tag-history" hidden>
    <summary data-fr="Dates de début par mois">Start dates by month</summary>
-   <p class="hint" data-fr="Tout l’historique choisi, même sans nuit enregistrée. Seuls les mois avec ce tag figurent ici. Plusieurs débuts le même jour comptent une fois.">The whole selected history, including days without sleep data. Only months with this tag appear. Multiple starts on one day count once.</p>
+   <p class="hint" data-fr="Tout l’historique choisi, même sans nuit enregistrée. Un trait clair par jour avec ce tag. Les mois sans ce tag sont masqués.">The whole selected history, even without sleep records. One bright mark per day with this tag. Months without it are hidden.</p>
    <label><span data-fr="Année du tag">Tag year</span><select id="tag-year" autocomplete="off"></select></label>
    <p id="tag-total" role="status"></p>
    <dl id="tag-months"></dl>
   </details>
-  <label><span data-fr="Quelle nuit marquer ?">Which night should be marked?</span>
-   <select id="tag-when" autocomplete="off">
-    <option value="" data-fr="Choisir">Choose</option>
-    <option value="0" data-fr="Même date">Same date</option>
-    <option value="1" data-fr="Lendemain">Next day</option>
-   </select>
-  </label>
-  <p class="hint" data-fr="Un tag posé avant de dormir le soir du 31 décembre ? Choisissez le lendemain pour marquer le 1er janvier. Seul le début de chaque événement compte.">Tagged an event before bed on December 31? Choose the next day to mark January 1. Only the start of each event counts.</p>
+  <div id="tag-align">
+   <label><span data-fr="Quelle nuit marquer ?">Which night should be marked?</span>
+    <select id="tag-when" autocomplete="off">
+     <option value="" data-fr="Choisir">Choose</option>
+     <option value="0" data-fr="Même date">Same date</option>
+     <option value="1" data-fr="Lendemain">Next day</option>
+    </select>
+   </label>
+   <p class="hint" data-fr="Un tag posé avant de dormir le soir du 31 décembre ? Choisissez le lendemain pour marquer le 1er janvier. Seul le début de chaque événement compte.">Tagged an event before bed on December 31? Choose the next day to mark January 1. Only the start of each event counts.</p>
+   <p class="hint" data-fr="Seules les marques confirmées restent dans le bilan ouvert.">Only the marks you confirm stay in the open report.</p>
+  </div>
  </section>
  <section id="tag-preview" hidden>
   <div id="tag-count" role="status"></div>
@@ -950,10 +956,15 @@
   </div>
   <button class="primary" id="tag-apply"></button>
  </section>
- <p class="hint" data-fr="Les noms s’affichent ici uniquement. Fermer efface cette liste. Seules les marques confirmées restent dans le bilan ouvert.">Names appear here only. Closing clears this list. Only the marks you confirm stay in the open report.</p>
+ <p class="hint" data-fr="Les noms s’affichent ici uniquement. Fermer efface cette liste.">Names appear here only. Closing clears this list.</p>
  <div class="tag-actions">
   <button class="secondary" id="tag-cancel" data-fr="Annuler">Cancel</button>
   <button class="simple" id="tag-retry" hidden data-fr="Changer de fichier">Change file</button>
+ </div>
+ <div id="tag-share-links" class="steps-links">
+  <button class="learn" id="tag-copy" data-fr="Copier le lien de l’outil vide">Copy link to the empty tool</button>
+  <button class="learn" id="tag-share" hidden data-fr="Partager l’outil vide">Share the empty tool</button>
+  <span class="hint" role="status" id="tag-status"></span>
  </div>
 </dialog>
 <dialog id="ranges-dialog" aria-labelledby="ranges-title">

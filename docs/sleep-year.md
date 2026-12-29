@@ -668,6 +668,19 @@ Only the first device contributes. An unmarked night could be
 one you forgot to mark, and the difference cannot tell you what caused it. Your marks last
 until you clear the report or leave the page. They stay out of saved files.
 
+### Find the dates of an Oura tag
+
+[Open tag dates](https://maximemichaud.github.io/oura-dashboard/#tag-dates) (beta).
+Choose your ZIP or tag CSV files, then a tag. You don't need any sleep records.
+The latest year with this tag appears first. Each row starts on the first of the month.
+A bright mark means an event started on that date, even if you used the tag several times
+that day. The numbers below the row list those days.
+
+A gap only means the selected history has no readable start for this tag on that day. You
+might have done the activity without tagging it. A multi-day event counts on its first
+day only. Months without a start date are hidden. Close the list before showing anyone
+your screen. The link to the empty tool contains no tag name or date.
+
 ### Compare nights with an Oura tag
 
 Did you sleep longer after an evening workout? This beta can mark dates for you.

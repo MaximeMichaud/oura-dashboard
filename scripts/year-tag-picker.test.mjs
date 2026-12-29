@@ -25,6 +25,88 @@ const one = (name, body) => ({ name, mimeType: "text/csv", buffer: Buffer.from(b
 const privateText = /PRIVATE|HIDDEN|tag_generic_(tea|walk)/;
 
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " counts tag start dates without reading nights or exposing names in a link", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({
+      offline: true, timezoneId: "Pacific/Kiritimati", viewport: { width: 320, height: 520 },
+    });
+    const errors = [];
+    page.setDefaultTimeout(6500);
+    page.on("pageerror", e => errors.push(e.message));
+    page.on("request", r => { if (!/^(file|data|blob):/.test(r.url())) errors.push(r.url()); });
+    await page.addInitScript(() => {
+      window.copied = [];
+      Object.defineProperty(navigator, "clipboard", { value: { writeText: url => window.copied.push(url) } });
+    });
+    const tag = id => page.locator("#tag-" + id);
+    const history = [
+      "start_day,tag_type_code,custom_name,comment,end_day",
+      "2024-02-29,custom,Private tag,Never show,2024-03-03",
+      "2026-02-28,custom,Private tag,Never show,",
+      "2026-02-28,custom,Private tag,Never show,",
+      "2026-02-01,custom,Private tag,Never show,",
+      "2026-12-31,custom,Private tag,Never show,2027-01-01",
+      "2026-01-01,tag_generic_walk,,Never show,",
+    ].join("\n");
+    for (const fr of [false, true]) {
+      const url = viewer.href.split("?")[0] + "?lang=" + (fr ? "fr" : "en") + "#tag-dates";
+      await page.goto(url);
+      await tag("dialog").waitFor();
+      assert.equal(await tag("intro").isVisible(), false);
+      assert.equal(await tag("standalone").isVisible(), true);
+      await tag("picker").setInputFiles(ouraZip({ "enhancedtag.csv": history, "sleepmodel.csv": "not a sleep file" }));
+      await tag("name").waitFor();
+      const option = tag("name").locator("option").filter({ hasText: "Private tag" });
+      await tag("name").selectOption(await option.getAttribute("value"));
+      assert.ok(await tag("months").isVisible());
+      assert.equal(await tag("when").isVisible(), false);
+      assert.equal(await tag("apply").isVisible(), false);
+      assert.equal(await tag("total").innerText(), fr ? "2026 · 3 jours" : "2026 · 3 days");
+      assert.deepEqual(await tag("months").locator("dd").allTextContents(), ["1, 28", "31"]);
+      assert.deepEqual(await tag("months").locator("dt").allTextContents(), fr
+        ? ["février · 2 jours", "décembre · 1 jour"] : ["February · 2 days", "December · 1 day"]);
+      await tag("year").selectOption("2024");
+      assert.equal(await tag("months").locator("dd").innerText(), "29");
+      assert.equal(await tag("months").locator(".tag-days span").count(), 29);
+      assert.equal(await tag("months").locator(".tag-days span.present:last-child").count(), 1);
+      assert.doesNotMatch(await page.content(), /Never show/);
+      await tag("copy").click();
+      assert.deepEqual(await page.evaluate(() => window.copied), ["https://maximemichaud.github.io/oura-dashboard/#tag-dates"]);
+      assert.equal(page.url(), url);
+      await tag("retry").click();
+      assert.equal(await tag("year").locator("option").count(), 0);
+      assert.equal(await tag("months").textContent(), "");
+      assert.doesNotMatch(await page.content(), /Private tag/);
+      // A dropped tag file is only accepted while the picker is waiting.
+      const drop = day => page.evaluate(day => {
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(new File(['day;tags\n' + day + ';["tag_generic_walk"]'], "tag.csv", { type: "text/csv" }));
+        const box = document.getElementById("tag-dialog");
+        const fire = type => box.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer }));
+        fire("dragover");
+        const accepted = box.classList.contains("dragging");
+        fire("drop");
+        return accepted;
+      }, day);
+      assert.equal(await drop("2020-01-02"), true);
+      await tag("name").waitFor();
+      await tag("name").selectOption({ index: 1 });
+      assert.equal(await drop("2020-03-09"), false);
+      assert.equal(await tag("months").locator("dd").innerText(), "2");
+      await page.keyboard.press("Escape");
+      await page.waitForFunction(() => !document.querySelector("#tag-name").options.length);
+      assert.equal(await tag("months").textContent(), "");
+      assert.doesNotMatch(await page.content(), /Private tag|tag_generic_walk/);
+      assert.ok(await page.isVisible("#welcome"));
+      await page.click("#tags-start");
+      await tag("choose").waitFor();
+      assert.ok(await tag("settings").isHidden());
+      await tag("cancel").click();
+    }
+    assert.deepEqual(errors, []);
+  });
+
   test(engine + " previews one tag history, adds confirmed dates and leaves names out of reports", async t => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());

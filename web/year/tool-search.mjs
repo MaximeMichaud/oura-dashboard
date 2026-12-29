@@ -18,6 +18,7 @@ export const ToolSearch = (() => {
     table: "tableau nights by date nuits par date",
     dates: "dates weeks comparer semaines",
     marks: "tags tag.csv enhancedtag.csv labels étiquettes marquer",
+    tags: "how often counts tag.csv enhancedtag.csv customtagtype.csv étiquettes combien de fois",
     trends: "hrv vfc steps pas bedtime wake coucher lever",
     measures: "correlations pearson spearman hrv vfc steps pas",
     source: "apple watch garmin connect compare comparer montre",

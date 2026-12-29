@@ -161,7 +161,15 @@
 #tag-dialog #tag-message { color: #ffda9a; white-space: pre-line; }
 #tag-history { margin: 14px 0; }
 #tag-history summary { color: var(--mint); padding-block: 10px; }
+#tag-total { color: var(--mint); margin: 8px 0 18px; font-weight: 600; }
 #tag-months { margin: 0 0 14px; }
+.tag-days { display: grid; grid-template-columns: repeat(31, 1fr); gap: 2px; margin: 8px 0 4px; align-items: center; }
+.tag-days span { height: 4px; background: #42616e; border-radius: 2px; }
+.tag-days .present { height: 14px; background: var(--mint); }
+@media (forced-colors: active) {
+  .tag-days span { border: 1px solid CanvasText; }
+  .tag-days .present { border-block-width: 7px; }
+}
 #tag-months dt { font-weight: 650; color: var(--ink); }
 #tag-months dd { margin: 4px 0 14px; color: var(--sub); line-height: 1.6; }
 #tag-preview { container-type: inline-size; }

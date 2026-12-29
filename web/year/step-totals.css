@@ -4,7 +4,7 @@
   font-variant-numeric: tabular-nums;
   container-type: inline-size;
 }
-.annual-file.dragging {
+.annual-file.dragging, #tag-dialog.dragging {
   outline: 2px dashed var(--mint);
   outline-offset: 2px;
 }

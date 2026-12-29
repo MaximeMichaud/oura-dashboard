@@ -1475,7 +1475,8 @@ action("quick-verified", () => {
   manualState(null);
   el("quick-edit").focus();
 });
-const ranges = periodPicker({ el, node, put });
+const tagHistory = tagPicker({ el, node, put, t, format: () => fmt, address: () => addressFor("tags") });
+const ranges = periodPicker({ el, node, put, tags: tagHistory });
 function openRanges() {
   if (model) ranges(model, fmt, !el("source-result").hidden, rangeChoices, startMode === "marks");
 }
@@ -1800,7 +1801,7 @@ const zipCheck = coveragePicker({
   },
 });
 const fileDialogs = [
-  ["pulse-dialog", pulse], ["crowns-dialog", crowns],
+  ["pulse-dialog", pulse], ["crowns-dialog", crowns], ["tag-dialog", tagHistory],
   ["steps-dialog", steps], ["naps-dialog", naps], ["days-dialog", dailySheet], ["coverage-dialog", zipCheck],
 ];
 action("check-missing", () => {
@@ -1896,7 +1897,7 @@ function chooseTool() {
       ...["export", "enter", "apple", "reopen", "coverage"].map(start), share,
     ]);
     group(t("Sleep", "Sommeil"), ["totals", "naps", "timing", "calendar", "night", "stages"].map(start));
-    group(t("Compare", "Comparer"), ["dates", "marks", "trends", "measures", "source"].map(start), "comparison comparaison");
+    group(t("Compare", "Comparer"), ["dates", "marks", "tags", "trends", "measures", "source"].map(start), "comparison comparaison");
     group(t("Export", "Exporter"), ["sheet", "healthsheet", "days", "pulse", "steps", "crowns", "log"].map(start));
     group(t("Try without a file", "Essayer sans fichier"), ["goal", "week", "watch", "garmin", "healthguide"].map(start), "without a file sans fichier");
     group(t("Oura guides", "Guides Oura"), ["seconds", "stamp", "timeline", "membership", "desktop", "annual"].map(start));
@@ -1952,6 +1953,7 @@ function showGuide() {
   if (location.hash === "#step-totals") return steps.show();
   if (location.hash === "#crowns") return crowns.show();
   if (location.hash === "#naps") return naps.show();
+  if (location.hash === "#tag-dates") return tagHistory.open();
   if (location.hash === "#heart-rate-csv") return pulse.show();
   if (location.hash === "#daily-csv") return dailySheet.show();
   if (location.hash === "#check-export") return zipCheck.show();

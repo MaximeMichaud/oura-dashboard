@@ -1,6 +1,6 @@
 // Keep date choices with this open report only. The offline file contains
 // neither a comparison nor a list of the dates the reader investigated.
-export const periodPicker = ({ el, node, put }) => {
+export const periodPicker = ({ el, node, put, tags }) => {
   const box = el("ranges-dialog");
   const get = (id) => el("ranges-" + id);
   const inputs = ["a-start", "a-end", "b-start", "b-end"].map(el);
@@ -38,7 +38,7 @@ export const periodPicker = ({ el, node, put }) => {
     let marking = session.marking ?? startMarked;
     const { t, date, nights, span, groupValue, change, metricLabels } = fmt;
     const days = [...model.days.keys()].sort();
-    calendar = markCalendar({ el, node, put }, model, fmt, [days[0], days.at(-1)], session, render);
+    calendar = markCalendar({ el, node, put, tags }, model, fmt, [days[0], days.at(-1)], session, render);
     const flags = healthFlags(model.apple, t);
     const weekly = OuraYear.latestRanges(model, 7);
     const longer = OuraYear.latestRanges(model, 28);
