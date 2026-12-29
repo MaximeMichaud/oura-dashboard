@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vEiGYb4PM0VC5vXT9EqqEgyTVncX3qRJUcYTjd/wWZA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uBic71KCRP6o8BWLN+icKt7jq7vS+w0CUxrM6xQd1Qc='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -3771,6 +3771,7 @@ SOFTWARE.
     <h2 data-fr="Comment imprimer un mois de sommeil ?">Can I print a month of sleep?</h2>
     <p data-fr="Retrouvez chaque nuit sur une page, avec la durée médiane et les dates sans mesure. Choisissez les détails à inclure dans le PDF.">See each night, the median and the missing dates on one page. Choose which details to include in the PDF.</p>
     <a class="learn" id="totals-start" href="#sleep-totals"><span data-fr="Calculer mes heures de sommeil par mois">Add up my sleep by month</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" id="annual-guide" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-year-in-review/"><span data-fr="Où est mon bilan annuel Oura ?">Where is my Oura Year in Review?</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="print-start" href="#sleep-log"><span data-fr="Préparer mon journal de sommeil">Make a sleep log</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
    </section>
    <section>
@@ -4101,6 +4102,7 @@ SOFTWARE.
      <option value="watch" data-fr="Oura et Apple Watch">Oura vs. Apple Watch</option>
      <option value="seconds" data-fr="Secondes en heures">Seconds to hours</option>
      <option value="membership" data-fr="Oura sans abonnement">Oura without a subscription</option>
+     <option value="annual" data-fr="Bilan annuel Oura">Oura Year in Review</option>
      <option value="desktop" data-fr="Oura sur ordinateur">After Oura on the Web</option>
     </select>
     <button class="simple" id="copy-public" data-fr="Copier le lien de l’outil">Copy viewer link</button>
@@ -11598,6 +11600,7 @@ function translate() {
   fmt = YearFormat(fr, model?.apple);
   document.documentElement.lang = fr ? "fr" : "en";
   showStart(startMode);
+  el("annual-guide").href = addressFor("annual");
   el("desktop-guide").href = addressFor("desktop");
   el("membership-guide").href = addressFor("membership");
   el("watch-guide").href = addressFor("watch");
@@ -11662,6 +11665,7 @@ const destinations = new Map([
   ["apple", "#apple-health"],
   ["seconds", ["oura-export/", "fr/export-oura/"]],
   ["watch", ["oura-vs-apple-watch/", "fr/oura-et-apple-watch/"]],
+  ["annual", ["oura-year-in-review/", "fr/bilan-annuel-oura/"]],
   ["desktop", ["oura-on-the-web/", "fr/oura-sur-ordinateur/"]],
   ["membership", ["oura-without-subscription/", "fr/oura-sans-abonnement/"]],
 ]);

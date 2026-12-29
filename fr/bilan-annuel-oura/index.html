@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a141d">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kJ0uFgV7XPCM0o3YuX0EqLBUf0GRIybznfY8vkwqpdw='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<title>Où trouver mon bilan annuel Oura et mes heures de sommeil ? | Oura Dashboard</title>
+<meta name="description" content="Retrouvez votre rapport annuel dans l’appli Oura. S’il manque, utilisez votre export pour compter vos nuits, additionner vos heures de sommeil et créer une carte.">
+<link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/fr/bilan-annuel-oura/">
+<link rel="alternate" hreflang="en" href="https://maximemichaud.github.io/oura-dashboard/oura-year-in-review/">
+<link rel="alternate" hreflang="fr" href="https://maximemichaud.github.io/oura-dashboard/fr/bilan-annuel-oura/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Où trouver mon bilan annuel Oura et mes heures de sommeil ?">
+<meta property="og:description" content="Retrouvez votre rapport annuel dans l’appli Oura. S’il manque, utilisez votre export pour compter vos nuits, additionner vos heures de sommeil et créer une carte.">
+<meta property="og:url" content="https://maximemichaud.github.io/oura-dashboard/fr/bilan-annuel-oura/">
+<meta property="og:image" content="https://maximemichaud.github.io/oura-dashboard/fr/bilan-annuel-oura/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="Un croissant de lune entouré de douze étoiles à côté du titre Votre année de sommeil Oura.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='14' fill='%230a141d'/%3E%3Ccircle cx='24' cy='24' r='15' fill='none' stroke='%238debd5' stroke-width='4' stroke-dasharray='2 2'/%3E%3C/svg%3E">
+<style>
+* { box-sizing: border-box; }
+:root {
+ color-scheme: dark;
+ --ink: #f6f4ed;
+ --paper: #0a141d;
+ --line: #30434d;
+ --quiet: #b7c6cc;
+ --mint: #8debd5;
+ background: var(--paper);
+ color: var(--ink);
+ font: 100%/1.6 system-ui, sans-serif;
+}
+body {
+ margin: 0;
+ background: radial-gradient(ellipse at 78% 15%, #11313880, transparent 35rem);
+ overflow-wrap: anywhere;
+}
+a { color: var(--mint); text-underline-offset: .22em; }
+a:hover { color: white; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid #ffd794; outline-offset: 4px; }
+header, main, footer { width: min(90%, 70rem); margin-inline: auto; }
+header, footer { display: flex; align-items: center; gap: .5rem 1.75rem; flex-wrap: wrap; }
+header, .steps, .hero, .questions { border-bottom: 1px solid var(--line); }
+header { padding: 1.25rem 0; }
+header a, footer a { display: inline-flex; align-items: center; min-height: 44px; }
+header a { text-decoration: none; color: var(--quiet); }
+header a:hover { text-decoration: underline; }
+.brand { margin-right: auto; font-weight: 660; color: var(--ink); letter-spacing: -.02em; }
+.brand::before {
+ content: ""; width: 1.6rem; height: 1.6rem; margin-right: .7rem;
+ border: 4px dotted var(--mint); border-radius: 50%;
+}
+.hero, .questions { display: grid; gap: 8%; align-items: center; }
+.hero { grid-template-columns: 1.1fr 1fr; padding: clamp(2.5rem, 6vw, 5.75rem) 0; }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { line-height: 1.1; font-weight: 520; letter-spacing: -.04em; }
+h1 { font-size: clamp(2.5rem, 4.75vw, 4rem); }
+h1 em { display: block; color: var(--mint); font-family: Georgia, serif; }
+h2 { font-size: clamp(1.9rem, 3.3vw, 2.75rem); }
+p, footer { color: var(--quiet); }
+.eyebrow {
+ margin-bottom: 1rem; font-size: .8rem; font-weight: 700; text-transform: uppercase;
+ letter-spacing: .13em; color: var(--mint);
+}
+.lead { font-size: 1.14rem; max-width: 31rem; margin: 1.4rem 0 1.8rem; }
+#convert {
+ display: inline-flex; gap: 1.25rem; align-items: center; padding: .75rem 1.4rem;
+ text-decoration: none; border-radius: 2rem; background: var(--mint); color: #0a2323; font-weight: 700;
+}
+#convert:hover { background: #b8ffed; }
+#convert span { font-size: 1.4rem; line-height: 1; }
+.note { margin-top: .9rem; font-size: .88rem; }
+.calculator {
+ min-width: 0; background: #10222d; border: 1px solid #365660; border-radius: 1.5rem;
+ box-shadow: 0 1.5rem 5rem #0002; padding: clamp(1.25rem, 3.25vw, 2.5rem);
+}
+.calculator h2 + p { margin: 1.1rem 0 1.45rem; }
+.calculator h2 { font-size: clamp(1.45rem, 2vw, 1.72rem); font-weight: 590; }
+.calculator label { display: block; margin: 1.75rem 0 .5rem; color: var(--quiet); font-size: .92rem; }
+code { font-size: .94em; color: var(--ink); }
+.field { display: flex; align-items: center; gap: .75rem 1.25rem; }
+input {
+ width: 0; min-width: 6rem; flex: 1; padding: .5rem .85rem; border-radius: .65rem;
+ border: 1px solid #749499; font-size: 1.5rem; background: #08171e; font-variant-numeric: tabular-nums;
+}
+button {
+ min-height: 44px; background: none; padding: 0; border: 0;
+ font-size: .92rem; cursor: pointer; color: var(--mint); text-decoration: underline; text-underline-offset: .22em;
+}
+button:hover { color: white; }
+#problem { color: #ffd794; margin-top: .7rem; }
+[aria-invalid="true"] { border-color: #ffd794; }
+.readings {
+ display: grid; gap: 1rem; grid-template-columns: 1fr 1fr; font-variant-numeric: tabular-nums;
+ padding-top: 1.4rem; margin-top: 1.75rem; border-top: 1px solid var(--line);
+}
+.readings span { font-size: .88rem; color: var(--quiet); }
+.readings strong { display: block; color: var(--mint); font-size: clamp(1.46rem, 2.6vw, 2.25rem); font-weight: 540; letter-spacing: -.04em; }
+.steps, .questions { padding: clamp(2.5rem, 5.25vw, 5rem) 0; }
+ol {
+ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 5%;
+ margin: 2.5rem 0 0; padding: 0; list-style: none; counter-reset: steps;
+}
+li { counter-increment: steps; }
+h3 { font-size: 1.29rem; line-height: 1.35; font-weight: 630; letter-spacing: -.025em; }
+h3::before {
+ content: "0" counter(steps); display: block; font-size: .93rem;
+ color: var(--mint); margin-bottom: .6rem; letter-spacing: .06em;
+}
+li p, details p { margin: .85rem 0 0; }
+b { color: var(--ink); font-weight: 580; }
+.questions { grid-template-columns: .95fr 2fr; align-items: start; }
+details { padding: 1.25rem 0; border-bottom: 1px solid var(--line); }
+details:first-child { padding-top: 0; }
+details:last-child { border: 0; padding-bottom: 0; }
+summary { font-size: 1.13rem; font-weight: 620; cursor: pointer; }
+summary::marker { color: var(--mint); }
+.formula { display: block; width: fit-content; padding: .6rem 1rem; margin-top: .9rem; border-radius: .5rem; background: #182d38; }
+footer { padding: 1.65rem 0 2.75rem; font-size: .91rem; }
+footer > span { margin-right: auto; }
+#guide-status { flex-basis: 100%; min-width: 0; color: var(--ink); user-select: all; }
+#guide-status:empty { display: none; }
+footer a span { margin-left: .5rem; }
+@media (max-width: 62rem) {
+ .hero, .questions { column-gap: 4%; }
+ .readings { gap: .7rem; }
+}
+@media (max-width: 52rem) {
+ header, main, footer { max-width: 37rem; }
+ .hero, ol, .questions { grid-template-columns: 1fr; gap: 2rem; }
+ .hero { padding-top: 2.4rem; }
+ ol { margin-top: 1.75rem; }
+ footer > span { width: 100%; }
+}
+@media (max-width: 31rem) {
+ header { padding: .65rem 0; gap: .3rem .9rem; font-size: .9rem; }
+ .brand::before { width: 1.15rem; height: 1.15rem; border-width: 3px; margin-right: .4rem; }
+ h1 { font-size: clamp(2rem, 9.7vw, 2.8rem); }
+ .lead { margin: 1rem 0 1.35rem; font-size: 1.03rem; }
+ .eyebrow { font-size: .74rem; }
+ .calculator { padding: 1.1rem; }
+ .calculator label { margin-top: 1.25rem; }
+ .field { flex-wrap: wrap; gap: 0 .9rem; }
+ .readings { padding-top: 1rem; margin-top: 1rem; }
+ .readings span { font-size: .81rem; }
+ .readings strong { font-size: clamp(1.25rem, 6.2vw, 1.7rem); }
+}
+@media (max-width: 22rem) {
+ header { gap: 0 .75rem; }
+ .brand::before { display: none; }
+ .calculator { padding: 1rem; }
+ .readings { gap: .5rem; }
+ .readings span { font-size: .76rem; }
+ #convert { padding-inline: 1rem; gap: .75rem; font-size: .95rem; }
+}
+</style>
+<!--
+MIT License
+
+Copyright (c) 2026 Maxime Michaud
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+</head>
+<body>
+<header>
+ <a class="brand" href="../../index.html?lang=fr">Oura Dashboard</a>
+ <a id="alternate" lang="en" hreflang="en" href="../../oura-year-in-review/index.html">English</a>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard">GitHub</a>
+</header>
+<main>
+<section class="hero">
+ <div>
+  <p class="eyebrow">Oura Ring · Rapport annuel</p>
+  <h1>Où est mon <em>bilan annuel Oura ?</em></h1>
+  <p class="lead">Dans l’appli Oura, ouvrez le menu en haut à gauche de l’onglet <b>Aujourd’hui</b>. Choisissez <b>Rapports</b>, puis <b>Annuel</b>. Vous y retrouverez le bilan même si vous avez fermé la carte en décembre.</p>
+  <a href="#missing">Pourquoi mon rapport manque-t-il ?</a>
+ </div>
+ <div class="calculator">
+  <h2>Combien d’heures ai-je dormi ?</h2>
+  <p>Ouvrez votre ZIP Oura ou votre CSV de sommeil pour voir le total, la moyenne et le nombre de nuits de chaque mois. Une seule nuit mesurée suffit.</p>
+  <a id="convert" href="../../index.html?lang=fr#sleep-totals">Calculer mon total <span aria-hidden="true">→</span></a>
+  <p class="note">Ce lecteur indépendant lit votre fichier sur votre appareil. Aucun envoi, aucune installation ni clé API.</p>
+ </div>
+</section>
+<section class="steps" id="missing">
+ <h2>Pourquoi mon bilan n’apparaît-il pas ?</h2>
+ <ol>
+  <li><h3>Vérifiez la date</h3>
+   <p>Oura affiche les bilans en décembre. Son <a href="https://support.ouraring.com/hc/fr/articles/360046061373">guide des rapports</a> précise que le compte doit être activé avant le 1er octobre. Une première bague reçue aux fêtes arrive donc trop tard pour le bilan de cette année-là.</p></li>
+  <li><h3>Comptez les nuits mesurées</h3>
+   <p>Oura demande <b>plus de 60 nuits</b> de données dans l’année. Un mois sans relevé n’en ajoute aucune. Si vous ouvrez un ancien export, le décompte s’arrête à sa dernière nuit mesurée.</p></li>
+  <li><h3>Vérifiez votre bague</h3>
+   <p>Les rapports sont disponibles avec une Gen2 ou, avec un abonnement actif, une Gen3 ou une bague plus récente. <a href="https://support.ouraring.com/hc/en-us/articles/360046061373" hreflang="en">Oura signale aussi</a> qu’une bague liée d’abord à un autre compte peut être exclue du bilan annuel.</p></li>
+ </ol>
+</section>
+<section class="questions">
+ <h2>Créez votre bilan de sommeil</h2>
+ <div>
+  <details open>
+   <summary>Puis-je commencer sans ZIP ?</summary>
+   <p>Si l’appli affiche vos durées de sommeil, <a href="../../index.html?lang=fr#enter-nights">saisissez vos nuits</a> à la date du réveil. Si Oura avait déjà transmis vos nuits à Santé sur iPhone, <a href="../../index.html?lang=fr#apple-health">ouvrez votre export Apple Santé</a> et choisissez Oura. Le score seul ne donne pas la durée.</p>
+   <p>Vous pouvez <a href="../../index.html?lang=fr#oura-export">demander votre ZIP à Oura</a>. Si vous avez déjà enregistré un bilan HTML ici, <a href="../../index.html?lang=fr#reopen">rouvrez-le dans le lecteur actuel</a>.</p>
+  </details>
+  <details>
+   <summary>Quelles nuits entrent dans le calcul ?</summary>
+   <p>Ouvrez <b>Détail par mois</b>, puis choisissez l’<b>Année du bilan</b>. Pour un ZIP Oura, le lecteur retient le plus long sommeil principal de chaque date avec une durée utilisable. Il écarte les siestes distinctes. Seules les nuits mesurées comptent dans la moyenne. Une date vide ne vaut jamais zéro.</p>
+   <p>Pour compter les nuits qui atteignent une durée de votre choix, ouvrez le <a href="../../index.html?lang=fr#sleep-calendar">calendrier de sommeil</a>.</p>
+  </details>
+  <details>
+   <summary>Puis-je partager le résultat sans les dates ?</summary>
+   <p>Sous <b>Détail par mois</b>, choisissez <b>Créer ma carte annuelle</b>. L’image PNG montre l’année, le nombre de nuits, le total et la moyenne. Avec une seule nuit, le total révèle sa durée. Vérifiez l’image avant de la partager. Gardez le ZIP et le bilan HTML privés.</p>
+  </details>
+ </div>
+</section>
+</main>
+<footer>
+ <span>Projet indépendant sans affiliation avec Oura.</span>
+ <button id="copy-guide" hidden>Copier le lien du guide</button>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/sleep-year.fr.md">Guide complet</a>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard">Code source sur GitHub <span aria-hidden="true">→</span></a>
+ <span id="guide-status" role="status"></span>
+</footer>
+<script>// Copy the static public address even from a local file or a URL with extra parameters.
+{
+  const button = document.getElementById("copy-guide");
+  const notice = document.getElementById("guide-status");
+  const link = document.querySelector('link[rel="canonical"]').href;
+  const fr = document.documentElement.lang === "fr";
+  button.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      notice.textContent = fr ? "Lien copié sans vos saisies." : "Link copied without your entries.";
+    } catch {
+      notice.textContent = link;
+    }
+  };
+  window.addEventListener("pageshow", () => { notice.textContent = ""; });
+  button.hidden = false;
+}
+</script>
+</body>
+</html>
