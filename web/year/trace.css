@@ -118,6 +118,12 @@
 }
 #trace-prev svg { transform: rotate(180deg); }
 #trace-extremes { margin-block: 12px; }
+#trace-csv, #map-csv {
+  margin-top: 14px;
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+}
 #trace-rows {
   border-top: 1px solid var(--line);
   margin: 16px 0;

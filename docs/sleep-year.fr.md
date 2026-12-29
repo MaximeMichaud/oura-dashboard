@@ -583,10 +583,36 @@ revient plusieurs fois, choisissez-le à nouveau pour parcourir ces heures.
   horaires coïncident. Le graphique suit le sommeil principal le plus long. À égalité,
   le premier identifiant dans l’ordre de tri l’emporte. Consultez la note si vous attendiez
   un autre tracé. Le lecteur n’emprunte jamais une série à un autre sommeil.
-* Le ZIP ou le CSV d’origine reste sur votre appareil. Le bilan HTML privé, le PDF, les fichiers
-  pour tableur et l’affiche ne contiennent pas ces séries. Rouvrez votre export Oura pour les revoir.
+* Le ZIP ou le CSV d’origine reste sur votre appareil. Le bilan HTML privé, le PDF, les tableaux
+  par nuit ou par jour et l’affiche omettent ces séries. Rouvrez votre export Oura pour les revoir.
   Les exports Apple Santé, les nuits saisies et les CSV de totaux par nuit ne donnent pas ce graphique.
   Dans le tableau de bord local, utilisez [Sleep dans Streamlit](exports.md#check-a-nighttime-reading).
+
+### Télécharger le pouls, la VFC ou les phases de la nuit en CSV
+
+[Ouvrez le détail d’une nuit](https://maximemichaud.github.io/oura-dashboard/?lang=fr#overnight)
+à partir de votre export Oura d’origine. Choisissez une date, puis **Pouls**, **VFC**
+ou **Phases** et **Télécharger le CSV** sous le graphique. Le fichier contient une seule
+mesure pour cette nuit. Pour les phases de plusieurs nuits, utilisez
+[le comparatif ci-dessous](#comparer-les-phases-de-plusieurs-nuits). Gardez ces fichiers
+privés. Ils contiennent les dates, les horaires et les relevés individuels.
+
+* `day` est la date de la nuit dans Oura, même avant minuit. Pour trier les relevés
+  d’une nuit, utilisez `elapsed_seconds`, le temps écoulé depuis le coucher en secondes.
+  L’heure locale `local_time` reste vide si elle est inconnue ou si le décalage UTC
+  change au cours de la nuit.
+* `heart_rate_bpm` ou `hrv_ms` garde une ligne par relevé entre le coucher et le lever,
+  y compris les cases vides. Un vrai zéro reste à zéro. `interval_seconds` donne le pas
+  de mesure en secondes. `assumed_start` vaut 1 si le graphique fait commencer la série
+  au coucher faute d’heure de départ.
+* `stage` indique la phase de sommeil profond (`deep`), léger (`light`), paradoxal
+  (`rem`) ou l’éveil (`awake`). Chaque ligne couvre un intervalle enregistré de 30 secondes
+  ou 5 minutes. Le dernier s’arrête au lever. `duration_seconds` en donne la durée.
+  `check_stages` vaut 1 pour les nuits marquées d’un astérisque dans le comparatif.
+* `multiple_main_sleeps` vaut 1 si la bague indique plusieurs sommeils principaux à cette
+  date. Seul celui retenu figure dans le CSV. La virgule sépare les colonnes et le point
+  marque les décimales. Ce fichier sert à l’analyse. Pour rouvrir le graphique, reprenez
+  votre export Oura.
 
 ## Comparer les phases de plusieurs nuits
 
@@ -619,8 +645,12 @@ Chaque ligne reprend la date du sommeil principal dans votre bilan.
   minutes conserve sa durée. Un point signale l’absence de relevé à cet instant. Choisissez
   une date avec un relevé pour examiner la phase, puis fermez le détail pour retrouver le repère.
 * Un astérisque signale des phases incomplètes ou incohérentes, ou plusieurs sommeils
-  principaux. Les séries de phases restent dans le lecteur ouvert. Pour les comparer
-  à nouveau, reprenez l’export d’origine. Le bilan HTML privé conserve les totaux par nuit.
+  principaux.
+* **Phases affichées · Télécharger le CSV** enregistre les intervalles de toutes les bandes
+  affichées, dans l’ordre depuis le coucher. Les dates sans bande sont omises. Choisissez
+  **Depuis le coucher** pour inclure les nuits sans heure locale connue ou avec changement
+  de décalage UTC. Le bilan HTML privé conserve les totaux par nuit. Pour comparer à nouveau
+  les phases, reprenez votre export Oura.
 
 ## Imprimer un journal de sommeil
 

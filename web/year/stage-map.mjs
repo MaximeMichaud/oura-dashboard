@@ -12,6 +12,12 @@ export const StageMap = (() => {
     return [...traces.keys()].filter((day) => traces.get(day)?.phases).sort();
   }
 
+  function checkStages(trace) {
+    if (!trace.phases) return false;
+    const { step, codes, rank, trimmed, excess } = trace.phases;
+    return Boolean(rank || trimmed || excess || step * codes.length < trace.length || trace.multiple);
+  }
+
   function windowRows(days, traces, end, count, clock) {
     const rows = [];
     for (let n = count - 1; n >= 0; n--) {
@@ -25,9 +31,7 @@ export const StageMap = (() => {
         rows.push({ day, missing: "clock" });
       } else {
         const start = clock ? seconds((trace.start + DAY / 2) % DAY) : 0;
-        const { step, codes, rank, trimmed, excess } = trace.phases;
-        const check = Boolean(rank || trimmed || excess || step * codes.length < trace.length || trace.multiple);
-        rows.push({ day, trace, start, check });
+        rows.push({ day, trace, start, check: checkStages(trace), hiddenClocks: !local(night, trace) });
       }
     }
     return rows;
@@ -66,5 +70,5 @@ export const StageMap = (() => {
     return parts;
   }
 
-  return { dates, shift, local, windowRows, layout, timeAt, segments };
+  return { dates, shift, local, checkStages, windowRows, layout, timeAt, segments };
 })();

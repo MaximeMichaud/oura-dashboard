@@ -479,8 +479,15 @@ function showStages(day) {
   if (complete && !addsUp)
     box.append(node("p", t("These stages don’t add up to time asleep.", "Le total des phases diffère de la durée du sommeil.")));
 }
-const traceView = NightTraceView({ el, node, put, t });
-const stageMap = StageMapView({ el, node, t, inspect: inspectNight });
+function downloadTrace(rows, key) {
+  const csv = NightTrace.csv(rows, key);
+  if (!csv) return;
+  const prefix = { pulse: "heart-rate", variability: "hrv", phases: "stages" }[key];
+  const dates = rows.length === 1 ? rows[0].day : rows[0].day + "_" + rows.at(-1).day;
+  download(new Blob([csv], { type: "text/csv;charset=utf-8" }), "oura-" + prefix + "-" + dates + ".csv");
+}
+const traceView = NightTraceView({ el, node, put, t, downloadTrace });
+const stageMap = StageMapView({ el, node, t, inspect: inspectNight, downloadTrace });
 let lastStageDate = null;
 // A month zoom starts at its first reading. The comparison looks back from
 // the latest stages in that view unless the person selected a specific night.
@@ -528,7 +535,7 @@ function inspectNight(day, anchor) {
   const night = model.days.get(day);
   if (!trace || trace.error) return;
   el("trace-map").hidden = !lastStageDate || el("map-dialog").open;
-  traceView.start(trace, fmt.date(day, true), night?.bed == null || night.wake == null, anchor);
+  traceView.start(trace, day, fmt.date(day, true), night?.bed == null || night.wake == null, anchor);
 }
 function openTrace() {
   inspectNight((data.days[pin] ?? initialDate()).day);

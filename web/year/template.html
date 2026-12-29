@@ -831,7 +831,8 @@
   <summary data-fr="Voir le tableau">Read as a table</summary>
   <div></div>
  </details>
- <p class="hint" data-fr="Les relevés de la nuit restent dans cet onglet. Pour les revoir, rouvrez votre export Oura d’origine.">Overnight readings stay in this tab. To see them again, reopen your original Oura export.</p>
+ <button class="secondary" id="trace-csv" aria-describedby="trace-csv-help"></button>
+ <p class="hint" id="trace-csv-help" data-fr="Ce CSV privé contient la date, les horaires et les relevés de la mesure choisie pour cette nuit. Le bilan HTML conserve les totaux par nuit.">This private CSV includes the date, times and readings for the selected measure on this night. The HTML report keeps nightly totals.</p>
 </dialog>
 <dialog id="map-dialog" aria-labelledby="map-heading">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
@@ -872,6 +873,8 @@
    <button id="map-forward" class="round"><svg aria-hidden="true"><use href="#forward"/></svg></button>
   </div>
   <div id="map-list" role="region" aria-labelledby="map-heading map-dates"></div>
+  <button class="secondary" id="map-csv" aria-describedby="map-csv-help" data-fr="Phases affichées · Télécharger le CSV">Visible stages · Download CSV</button>
+  <p class="hint" id="map-csv-help" data-fr="Ce CSV privé contient les dates et les horaires des phases de toutes les bandes affichées. Les dates sans bande sont omises.">This private CSV includes dates and times for every stage in the strips shown. Dates without a strip are omitted.</p>
  </div>
  <p class="hint" id="map-help" data-fr="Déplacez le curseur par pas de 30 secondes ou touchez une bande. Choisissez une date avec une phase connue pour examiner la nuit. Chaque ligne porte la date du bilan.">Move in 30-second steps or tap a strip. Choose a date with a recorded stage to inspect that night. Rows use the sleep dates in your report.</p>
  <p class="hint" id="map-note"></p>

@@ -541,10 +541,32 @@ more than once, select it again to step through those times.
   match. The chart follows the longest main sleep. Ties use the first ID in sort order.
   Check the note if you expected a different timeline. The viewer never borrows a series
   from another session.
-* The original ZIP or CSV stays on your device. The private HTML report, PDF, spreadsheets
-  and poster omit the timeline. Reopen your Oura export to see it again.
+* The original ZIP or CSV stays on your device. The private HTML report, PDF, nightly and daily
+  spreadsheets and poster omit the timeline. Reopen your Oura export to see it again.
   Apple Health, entered nights and CSVs of nightly totals do not supply this chart.
   For reports saved by the local dashboard, use [Sleep in Streamlit](exports.md#check-a-nighttime-reading).
+
+### Download overnight heart rate, HRV or stages as CSV
+
+Open the [overnight chart](https://maximemichaud.github.io/oura-dashboard/#overnight)
+from your original Oura export. Pick a date, select **Heart rate**, **HRV** or **Stages**,
+then choose **Download CSV** below the chart. The file contains one measure for that
+night. To get multiple nights of stages, use [the comparison below](#compare-sleep-stages-across-nights).
+Keep these files private. They include dates, times and individual readings.
+
+* `day` is the sleep date in Oura, even before midnight. `elapsed_seconds` counts from
+  bedtime. Use it to sort the file within each night. `local_time` is blank if local
+  times are unknown or the UTC offset changes during the night.
+* `heart_rate_bpm` or `hrv_ms` keeps one row per sample within the sleep window,
+  including blanks. A measured zero stays zero. `interval_seconds` is the sampling
+  interval. `assumed_start` is 1 if the series has no start timestamp and starts at
+  bedtime in the chart.
+* `stage` is `deep`, `light`, `rem` or `awake`. Each row covers one recorded interval
+  (30 seconds or 5 minutes), with `duration_seconds` cut short at wake-up if needed.
+  `check_stages` is 1 for the nights marked with an asterisk in the comparison.
+* `multiple_main_sleeps` is 1 if the ring recorded several main sleeps on that date.
+  Only the chosen session is included. The CSV uses commas and a decimal point.
+  To reopen a chart, use your Oura export. These files are for analysis.
 
 ## Compare sleep stages across nights
 
@@ -576,8 +598,10 @@ of the main sleep in your report.
   original length. A dot means no reading at the marker. Choose a date with a reading
   to inspect that stage, then close the detail to return to the same instant.
 * An asterisk flags an incomplete or inconsistent sequence or several main sleeps.
-  The stage sequences stay in the open viewer. Open the original export to compare
-  them again. A private HTML report keeps the nightly totals.
+* **Visible stages · Download CSV** exports the recorded intervals for all the strips
+  shown, in order from bedtime. It skips dates with no strip. Switch to **From bedtime**
+  to include nights with an unknown local time or an offset change. The private HTML
+  report keeps nightly totals. Reopen your Oura export to compare stages again.
 
 ## Print a sleep log
 

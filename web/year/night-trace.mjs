@@ -129,6 +129,39 @@ export const NightTrace = (() => {
     return at - rows[index].at <= rows[next].at - at ? index : next;
   }
 
+  // Build this file only on request, from the same in-bed slots as the chart.
+  // A sleep date is a label for the entire night, including times before midnight.
+  function csv(rows, key) {
+    const labels = ["", "deep", "light", "rem", "awake"];
+    const stages = key === "phases";
+    const field = key === "pulse" ? "heart_rate_bpm" : "hrv_ms";
+    const columns = stages ? "stage,duration_seconds,check_stages" : field + ",interval_seconds,assumed_start";
+    const lines = ["day,elapsed_seconds,local_time," + columns + ",multiple_main_sleeps"];
+    for (const { day, trace, hiddenClocks, check } of rows) {
+      const series = trace?.[key];
+      if (!series) continue;
+      const local = !hiddenClocks && trace.startOffset === trace.endOffset;
+      const count = stages ? series.codes.length : series.values.length;
+      for (let i = 0; i < count; i++) {
+        const at = stages ? i * series.step : series.offset + i * series.interval;
+        const elapsed = Math.round(at * 1e6);
+        const clock = local ? timeOfDay((Math.round(trace.start * 1e6) + elapsed) % 86400e6) : "";
+        const value = stages ? labels[series.codes[i]] : series.values[i];
+        const duration = stages ? Math.min(series.step, (Math.round(trace.length * 1e6) - elapsed) / 1e6) : series.interval;
+        lines.push([day, elapsed / 1e6, clock, value, duration,
+          Number(Boolean(stages ? check : series.assumed)), Number(Boolean(trace.multiple))].join(","));
+      }
+    }
+    return lines.length > 1 ? lines.join("\r\n") + "\r\n" : null;
+  }
+
+  function timeOfDay(us) {
+    const whole = Math.floor(us / 1e6);
+    const fraction = String(us % 1e6).padStart(6, "0").replace(/0+$/, "");
+    const time = [Math.floor(whole / 3600), Math.floor(whole / 60) % 60, whole % 60];
+    return time.map((n) => String(n).padStart(2, "0")).join(":") + (fraction && "." + fraction);
+  }
+
   function latest(traces) {
     let day = null;
     for (const [date, trace] of traces ?? [])
@@ -136,5 +169,5 @@ export const NightTrace = (() => {
     return day;
   }
 
-  return { columns, read, stageAt, runs, readings, locate, latest };
+  return { columns, read, stageAt, runs, readings, locate, latest, csv };
 })();

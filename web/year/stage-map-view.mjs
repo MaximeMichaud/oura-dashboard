@@ -1,5 +1,5 @@
 // Compare stage readings in the open export only. The private report stores nightly totals.
-export const StageMapView = ({ el, node, t, inspect }) => {
+export const StageMapView = ({ el, node, t, inspect, downloadTrace }) => {
   const get = (id) => el("map-" + id);
   const dialog = get("dialog");
   const end = get("end");
@@ -235,6 +235,9 @@ export const StageMapView = ({ el, node, t, inspect }) => {
     get("options-value").textContent = "";
   }
 
+  get("csv").onclick = () => {
+    if (dialog.open && visible) downloadTrace(visible.rows, "phases");
+  };
   get("prev").onclick = () => page(-1);
   get("next").onclick = () => page(1);
   get("back").onclick = () => move(Number(slider.value) - step);

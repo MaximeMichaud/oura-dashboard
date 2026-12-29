@@ -8,7 +8,7 @@ const stageLabels = (t) => ({ 1: t("Deep", "Profond"), 2: t("Light", "Léger"), 
 
 // The scrubber follows real sample slots, including nulls. The stages view
 // steps through continuous runs, so even a short awakening has a stop.
-export const NightTraceView = ({ el, node, put, t }) => {
+export const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
   const dialog = el("trace-dialog");
   const canvas = el("trace-chart");
   const table = el("trace-rows");
@@ -19,7 +19,7 @@ export const NightTraceView = ({ el, node, put, t }) => {
   const zone = (n) => "UTC" + (n < 0 ? "−" : "+") + time(Math.abs(n) * 60).slice(0, 5);
   let state = null;
 
-  function start(trace, date, hiddenClocks, anchor = null) {
+  function start(trace, day, date, hiddenClocks, anchor = null) {
     const labels = stageLabels(t);
     const names = { pulse: t("Heart rate", "Pouls"), variability: t("HRV", "VFC"), phases: t("Stages", "Phases") };
     const elapsed = hiddenClocks || trace.startOffset !== trace.endOffset;
@@ -28,7 +28,7 @@ export const NightTraceView = ({ el, node, put, t }) => {
       return elapsed ? "+" + time(seconds) : time(seconds % 86400);
     };
     const runs = NightTrace.runs(trace);
-    state = { trace, labels, names, clock, runs, elapsed, anchor };
+    state = { trace, day, labels, names, clock, runs, elapsed, anchor };
     put("trace-heading", date);
     put("trace-clock", elapsed
       ? t("Elapsed from bedtime (h:mm:ss)", "Temps depuis le coucher (h:mm:ss)") + " · " +
@@ -65,6 +65,7 @@ export const NightTraceView = ({ el, node, put, t }) => {
     const format = (n) => String(n).replace(".", t(".", ","));
     const value = (n) => n == null ? t("Missing", "Absente") : format(n) + " " + unit;
     Object.assign(state, { key, series, rows, low, high, value });
+    put("trace-csv", names[key] + " · " + t("Download CSV", "Télécharger le CSV"));
     for (const b of el("trace-choices").children) b.setAttribute("aria-pressed", b.dataset.trace === key);
     canvas.setAttribute("aria-label", names[key]);
     canvas.setAttribute("aria-valuemax", rows.length);
@@ -188,6 +189,12 @@ export const NightTraceView = ({ el, node, put, t }) => {
     body.querySelector("[aria-current]")?.removeAttribute("aria-current");
     body.querySelector("tbody")?.rows[state.index].setAttribute("aria-current", "true");
   }
+
+  el("trace-csv").onclick = () => {
+    if (!dialog.open || !state) return;
+    const { trace, day, elapsed, key } = state;
+    downloadTrace([{ trace, day, hiddenClocks: elapsed, check: StageMap.checkStages(trace) }], key);
+  };
 
   table.ontoggle = () => {
     if (!state || !table.open || body.firstChild) return;
@@ -349,7 +356,7 @@ export const NightTraceView = ({ el, node, put, t }) => {
     table.open = false;
     canvas.width = 0;
     for (const attr of ["aria-valuenow", "aria-valuemax", "aria-valuetext"]) canvas.removeAttribute(attr);
-    for (const suffix of ["heading", "clock", "choices", "time", "value", "phase", "shift", "labels", "limits", "ticks", "index", "note", "extremes"])
+    for (const suffix of ["heading", "clock", "choices", "time", "value", "phase", "shift", "labels", "limits", "csv", "ticks", "index", "note", "extremes"])
       el("trace-" + suffix).replaceChildren();
     body.replaceChildren();
   }
