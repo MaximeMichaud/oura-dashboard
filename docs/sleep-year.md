@@ -161,8 +161,15 @@ file. The ZIP stays on your device. Only the activity CSV is extracted.
    nearest whole step. Use the [daily table](#export-daily-scores-and-steps)
    for individual dates. You can also open the monthly totals from that table
    without choosing your ZIP again. The totals use the whole file.
+4. Choose **Preview month or year PNG** to make a card. Pick the whole year
+   or a month with readings. The arc shows the fraction of calendar days
+   measured. Check the image before saving or sharing. It shows the total,
+   average and day count, without listing dates. With one measured day the
+   total is that day's step count.
 
-[<img src="images/step-totals.png" width="468" alt="Monthly step counts in a synthetic 2026 example. April has no readings and May has 29.">](https://maximemichaud.github.io/oura-dashboard/#step-totals)
+[<img src="images/step-totals.png" width="406" alt="Monthly step counts in a synthetic 2026 example. April has no readings and May has 29.">](https://maximemichaud.github.io/oura-dashboard/#step-totals)
+
+[<img src="images/step-card.png" width="320" alt="Step card for a synthetic 2026 example with 315 of 365 days measured.">](https://maximemichaud.github.io/oura-dashboard/#step-totals)
 
 *Example with synthetic data through December 26, 2026. The 315 days with
 readings add up to 2,678,484 steps, an average of 8,503 per day.*

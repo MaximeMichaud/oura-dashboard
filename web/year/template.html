@@ -1031,6 +1031,7 @@
   <p class="hint" id="steps-method" data-fr="Jours avec un relevé sur les jours du mois. La moyenne ne compte que ces relevés. Un tiret indique une mesure absente. Le dernier jour peut être incomplet.">Days with a reading out of calendar days. The average uses only days with a reading. A dash means no reading. The last day may be incomplete.</p>
   <div class="days-actions">
    <button class="primary" id="steps-csv"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="CSV des 12 mois">Save 12 months as CSV</span></button>
+   <button class="secondary" id="steps-poster"><svg aria-hidden="true"><use href="#card"/></svg><span data-fr="Aperçu PNG du mois ou de l’année">Preview month or year PNG</span></button>
    <button class="secondary" id="steps-clear" data-fr="Effacer et ouvrir un autre fichier">Clear and open another file</button>
    <button class="secondary" id="steps-return" data-fr="Retour au tableau quotidien">Back to the daily table</button>
   </div>
@@ -1160,6 +1161,7 @@
    Zoom
   </button>
  </div>
+ <label id="poster-period-row" hidden><span data-fr="Période de la carte">Card dates</span><select id="poster-period" autocomplete="off"></select></label>
  <div id="print-frame" role="group" aria-label="Poster preview">
   <canvas id="print" width="1600" height="2000" role="img" aria-label="Poster preview"></canvas>
  </div>

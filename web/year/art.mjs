@@ -262,6 +262,61 @@ export const YearArt = (() => {
     credit(ctx, text, link);
   }
 
+  // The arc represents a count, with no indication of which dates were
+  // measured. Nothing in the footprints comes from the wearer's movements.
+  function stepsPoster(canvas, { title, total, average, count, fraction, link }) {
+    const { ctx, text } = paper(canvas);
+    text("OURA DASHBOARD", 75, 18, "#aacfd4");
+    text(title, 152, 62, "#f4fffd", true);
+    ctx.save();
+    ctx.translate(400, 461);
+    const ink = ctx.createLinearGradient(-194, -214, 200, 217);
+    ink.addColorStop(0, "#a0f8de");
+    ink.addColorStop(.55, "#87dcfc");
+    ink.addColorStop(1, "#b5a5fd");
+    const end = tau * fraction;
+    circle(ctx, 221, "#253f4a", 9);
+    ctx.beginPath();
+    ctx.arc(0, 0, 221, -Math.PI / 2, end - Math.PI / 2);
+    ctx.strokeStyle = ink;
+    ctx.stroke();
+    for (let i = 0; i < 120; i++)
+      line(ctx, tau * i / 120, 239, i % 10 ? 245 : 255, i % 10 ? 1.5 : 3, i / 120 < fraction ? ink : "#425867");
+    ctx.beginPath();
+    ctx.arc(221 * sin(end), -221 * cos(end), 8, 0, tau);
+    ctx.fillStyle = "#f4fffd";
+    ctx.fill();
+
+    const sole = new Path2D("M -7 -126 C 24 -128 53 -92 52 -57 C 50 -19 21 6 24 48 C 26 70 40 91 30 110 C 16 138 -33 130 -38 97 C -44 61 -27 35 -41 -14 C -63 -83 -42 -123 -7 -126 Z");
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(side * 68, -side * 33);
+      ctx.rotate(side * .18);
+      ctx.scale(-side, 1);
+      ctx.clip(sole);
+      const color = ctx.createLinearGradient(0, -125, 0, 132);
+      color.addColorStop(0, side > 0 ? "#adffe4" : "#89e5f1");
+      color.addColorStop(1, side > 0 ? "#76c9ff" : "#bba2ff");
+      ctx.fillStyle = color;
+      ctx.fill(sole);
+      ctx.strokeStyle = "#0e2530";
+      ctx.lineWidth = 6;
+      for (let y = -127; y < 149; y += 19) {
+        ctx.beginPath();
+        ctx.moveTo(-64, y);
+        ctx.lineTo(-5, y + 21);
+        ctx.lineTo(59, y - 7);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+    text(count, 758, 25, "#b9ccd2");
+    text(total, 837, 65);
+    text(average, 887, 28, "#97f4df");
+    credit(ctx, text, link);
+  }
+
   function calendarPoster(canvas, labels, calendar, content) {
     const { ctx, text } = paper(canvas);
     const mint = "#91f2d8";
@@ -427,5 +482,5 @@ export const YearArt = (() => {
     ctx.fillText(String(year), 0, 18);
   }
 
-  return { hero, chart, clockChart, sleepClockPoster, poster, totalsPoster, calendarPoster, dayAt, tone };
+  return { hero, chart, clockChart, sleepClockPoster, poster, totalsPoster, stepsPoster, calendarPoster, dayAt, tone };
 })();

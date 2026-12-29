@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-* [Total steps by month and year](docs/sleep-year.md#count-steps-by-month-and-year) from an Oura ZIP or `dailyactivity.csv`. See how many days contributed to each average and download the 12 months as CSV.
+* [Total steps by month and year](docs/sleep-year.md#count-steps-by-month-and-year) from an Oura ZIP or `dailyactivity.csv`. See how many days contributed to each average, save a month or year as a PNG and download the 12 months as CSV.
 
 * [See when you usually go to bed and wake up](https://maximemichaud.github.io/oura-dashboard/#sleep-clock) on a 24-hour clock. Check the counts for any half hour or save the year as a PNG.
 * Jump straight to a comparison, chart or export from **Tools**. An open report lists the tools available for its readings.

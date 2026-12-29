@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tbgCgrufl2lX+8YHAjK/VqX4X/R/B+1Fp59PtOST9rI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WK6m2HHNtaIdD5ZDeo00saFDYjPfBl8ALjI/kLPAVSE='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -4053,7 +4053,9 @@ th {
   padding-top: .5rem;
 }
 .steps-lead label, #steps-summary span { color: var(--sub); font-size: .9rem; }
-#steps-year {
+#poster-period-row { flex-wrap: wrap; }
+#poster-period { max-width: 100%; }
+#poster-period, #steps-year {
   display: block;
   min-height: 44px;
   padding: .5rem;
@@ -5459,6 +5461,7 @@ SOFTWARE.
   <p class="hint" id="steps-method" data-fr="Jours avec un relevé sur les jours du mois. La moyenne ne compte que ces relevés. Un tiret indique une mesure absente. Le dernier jour peut être incomplet.">Days with a reading out of calendar days. The average uses only days with a reading. A dash means no reading. The last day may be incomplete.</p>
   <div class="days-actions">
    <button class="primary" id="steps-csv"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="CSV des 12 mois">Save 12 months as CSV</span></button>
+   <button class="secondary" id="steps-poster"><svg aria-hidden="true"><use href="#card"/></svg><span data-fr="Aperçu PNG du mois ou de l’année">Preview month or year PNG</span></button>
    <button class="secondary" id="steps-clear" data-fr="Effacer et ouvrir un autre fichier">Clear and open another file</button>
    <button class="secondary" id="steps-return" data-fr="Retour au tableau quotidien">Back to the daily table</button>
   </div>
@@ -5588,6 +5591,7 @@ SOFTWARE.
    Zoom
   </button>
  </div>
+ <label id="poster-period-row" hidden><span data-fr="Période de la carte">Card dates</span><select id="poster-period" autocomplete="off"></select></label>
  <div id="print-frame" role="group" aria-label="Poster preview">
   <canvas id="print" width="1600" height="2000" role="img" aria-label="Poster preview"></canvas>
  </div>
@@ -8380,6 +8384,22 @@ const stepPicker = ({ el, node, t, download, format, address }) => {
           issue(error);
         }
       }
+    },
+    cards() {
+      const y = select.value;
+      const year = report && StepTotals.year(report, Number(y));
+      if (!year) return [];
+      const card = (period, label, { sum, count, mean }, days) => ({
+        period, label, fraction: count / days,
+        total: number(sum) + " " + steps(sum),
+        count: number(count) + " / " + number(days) + t(" days recorded", " jours mesurés"),
+        average: number(mean) + " " + steps(mean) + t("/day", "/jour"),
+      });
+      const cards = [card(y, y, year, year.months.reduce((sum, m) => sum + m.days, 0))];
+      year.months.forEach((m, i) => {
+        if (m.count) cards.push(card(m.month, format().months[i] + " " + y, m, m.days));
+      });
+      return cards;
     },
     accepts: () => dialog.open && !task && !report && !get("start").hidden,
     load,
@@ -13611,6 +13631,61 @@ const YearArt = (() => {
     credit(ctx, text, link);
   }
 
+  // The arc represents a count, with no indication of which dates were
+  // measured. Nothing in the footprints comes from the wearer's movements.
+  function stepsPoster(canvas, { title, total, average, count, fraction, link }) {
+    const { ctx, text } = paper(canvas);
+    text("OURA DASHBOARD", 75, 18, "#aacfd4");
+    text(title, 152, 62, "#f4fffd", true);
+    ctx.save();
+    ctx.translate(400, 461);
+    const ink = ctx.createLinearGradient(-194, -214, 200, 217);
+    ink.addColorStop(0, "#a0f8de");
+    ink.addColorStop(.55, "#87dcfc");
+    ink.addColorStop(1, "#b5a5fd");
+    const end = tau * fraction;
+    circle(ctx, 221, "#253f4a", 9);
+    ctx.beginPath();
+    ctx.arc(0, 0, 221, -Math.PI / 2, end - Math.PI / 2);
+    ctx.strokeStyle = ink;
+    ctx.stroke();
+    for (let i = 0; i < 120; i++)
+      line(ctx, tau * i / 120, 239, i % 10 ? 245 : 255, i % 10 ? 1.5 : 3, i / 120 < fraction ? ink : "#425867");
+    ctx.beginPath();
+    ctx.arc(221 * sin(end), -221 * cos(end), 8, 0, tau);
+    ctx.fillStyle = "#f4fffd";
+    ctx.fill();
+
+    const sole = new Path2D("M -7 -126 C 24 -128 53 -92 52 -57 C 50 -19 21 6 24 48 C 26 70 40 91 30 110 C 16 138 -33 130 -38 97 C -44 61 -27 35 -41 -14 C -63 -83 -42 -123 -7 -126 Z");
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(side * 68, -side * 33);
+      ctx.rotate(side * .18);
+      ctx.scale(-side, 1);
+      ctx.clip(sole);
+      const color = ctx.createLinearGradient(0, -125, 0, 132);
+      color.addColorStop(0, side > 0 ? "#adffe4" : "#89e5f1");
+      color.addColorStop(1, side > 0 ? "#76c9ff" : "#bba2ff");
+      ctx.fillStyle = color;
+      ctx.fill(sole);
+      ctx.strokeStyle = "#0e2530";
+      ctx.lineWidth = 6;
+      for (let y = -127; y < 149; y += 19) {
+        ctx.beginPath();
+        ctx.moveTo(-64, y);
+        ctx.lineTo(-5, y + 21);
+        ctx.lineTo(59, y - 7);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+    text(count, 758, 25, "#b9ccd2");
+    text(total, 837, 65);
+    text(average, 887, 28, "#97f4df");
+    credit(ctx, text, link);
+  }
+
   function calendarPoster(canvas, labels, calendar, content) {
     const { ctx, text } = paper(canvas);
     const mint = "#91f2d8";
@@ -13776,7 +13851,7 @@ const YearArt = (() => {
     ctx.fillText(String(year), 0, 18);
   }
 
-  return { hero, chart, clockChart, sleepClockPoster, poster, totalsPoster, calendarPoster, dayAt, tone };
+  return { hero, chart, clockChart, sleepClockPoster, poster, totalsPoster, stepsPoster, calendarPoster, dayAt, tone };
 })();
 
 // The same units and rounding are used in the chart, comparison, table and PNG.
@@ -15562,8 +15637,9 @@ function canSharePoster() {
   }
 }
 function posterFile() {
-  const prefix = model.demo ? "oura-demo-" : "oura-";
-  const title = posterKind === "totals" ? `sleep-totals-${data.year}.png`
+  const prefix = model?.demo ? "oura-demo-" : "oura-";
+  const title = posterKind === "steps" ? `steps-${el("poster-period").value}.png`
+    : posterKind === "totals" ? `sleep-totals-${data.year}.png`
     : posterKind === "timing" ? `sleep-clock-${data.year}.png`
     : posterKind === "calendar" ? `sleep-calendar-${data.year}.png`
       : el("detailed").checked ? "sleep-details.png" : "sleep-poster.png";
@@ -15584,13 +15660,44 @@ function zoomPoster(zoom) {
 }
 action("zoom-poster", () => zoomPoster(!el("print-frame").classList.contains("zoomed")));
 let posterKind = "art";
+function drawStepCard() {
+  const period = el("poster-period").value;
+  const item = steps.cards().find(c => c.period === period);
+  if (!item) return;
+  put("poster-status", "");
+  YearArt.stepsPoster(el("print"), {
+    ...item,
+    title: t("My steps · ", "Mes pas · ") + item.label,
+    link: "github.com/MaximeMichaud/oura-dashboard",
+  });
+  put("poster-warning", [item.label, item.total, item.count, item.average].join(" · ") + t(
+    ". The arc shows the share of days recorded. Check the card before sharing. With one day, the total is that day’s count.",
+    ". L’arc indique la part des jours mesurés. Vérifiez la carte avant de la partager. Avec un seul jour, le total révèle les pas de ce jour.",
+  ));
+}
+el("poster-period").oninput = drawStepCard;
+el("poster-dialog").onclose = () => {
+  if (el("poster-dialog").open || posterKind !== "steps") return;
+  el("poster-period").replaceChildren();
+  el("poster-period-row").hidden = true;
+  put("poster-warning", "");
+  put("poster-status", "");
+  el("print").width = el("print").width;
+  posterKind = "art";
+};
 function showPoster(kind) {
   posterKind = kind;
   el("detailed").checked = false;
   el("detailed").closest("label").hidden = kind !== "art";
   el("share-poster").hidden = !canSharePoster();
   put("poster-status", "");
-  if (kind === "totals") {
+  el("poster-period-row").hidden = kind !== "steps";
+  if (kind === "steps") {
+    const cards = steps.cards();
+    if (!cards.length) return;
+    el("poster-period").replaceChildren(...cards.map(c => new Option(c.label, c.period)));
+    drawStepCard();
+  } else if (kind === "totals") {
     const totals = SleepTotals.summarize(model, data.year);
     YearArt.totalsPoster(el("print"), {
       top: model.demo ? posterSource() : "OURA DASHBOARD",
@@ -15638,6 +15745,7 @@ function showPoster(kind) {
 }
 action("poster", () => showPoster("art"));
 action("totals-poster", () => showPoster("totals"));
+action("steps-poster", () => showPoster("steps"));
 action("timing-poster", () => showPoster("timing"));
 action("calendar-poster", () => showPoster("calendar"));
 el("detailed").onchange = () => {

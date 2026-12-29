@@ -25,7 +25,9 @@
   padding-top: .5rem;
 }
 .steps-lead label, #steps-summary span { color: var(--sub); font-size: .9rem; }
-#steps-year {
+#poster-period-row { flex-wrap: wrap; }
+#poster-period { max-width: 100%; }
+#poster-period, #steps-year {
   display: block;
   min-height: 44px;
   padding: .5rem;

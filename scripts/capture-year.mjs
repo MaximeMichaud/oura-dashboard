@@ -260,6 +260,11 @@ try {
     await view.evaluate(() => document.activeElement.blur());
     await view.mouse.move(0, 0);
     await dialog.screenshot({ path: path("docs/images/step-totals" + suffix + ".png") });
+    await view.click("#steps-poster");
+    assert.equal(await view.inputValue("#poster-period"), String(year));
+    const [card] = await Promise.all([view.waitForEvent("download"), view.click("#save-poster")]);
+    assert.equal(card.suggestedFilename(), `oura-steps-${year}.png`);
+    await card.saveAs(path("docs/images/step-card" + suffix + ".png"));
     await view.close();
   }
 } finally {

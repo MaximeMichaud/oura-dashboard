@@ -78,6 +78,83 @@ test("invalid activity files and ambiguous archives cannot produce a misleading 
 const viewer = new URL("../streamlit/year/index.html", import.meta.url);
 const site = "https://maximemichaud.github.io/oura-dashboard/";
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " step cards use just the selected period, number of days and totals", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 360, height: 680 } });
+    page.setDefaultTimeout(8000);
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    await page.addInitScript(() => {
+      Object.defineProperties(navigator, {
+        canShare: { value: () => true },
+        share: { value: async ({ files, ...rest }) => {
+          const image = files[0];
+          window.sent = {
+            count: files.length, rest, name: image.name, type: image.type,
+            same: await new Promise(resolve => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(reader.result === document.getElementById("print").toDataURL());
+              reader.readAsDataURL(image);
+            }),
+          };
+        } },
+      });
+    });
+    await page.goto(viewer.href + "?lang=en#step-totals");
+    const open = async data => {
+      await page.setInputFiles("#steps-picker", { name: "dailyactivity.csv", mimeType: "text/csv", buffer: Buffer.from(data) });
+      await page.waitForSelector("#steps-data");
+      await page.selectOption("#steps-year", "2026");
+      await page.locator("#steps-poster").press("Enter");
+      await page.waitForSelector("#poster-dialog[open]");
+    };
+    const download = async name => {
+      const saved = page.waitForEvent("download");
+      await page.locator("#save-poster").press("Enter");
+      const file = await saved;
+      assert.equal(file.suggestedFilename(), name);
+      const bytes = await readFile(await file.path());
+      assert.equal(bytes.readUInt32BE(16), 1600);
+      assert.equal(bytes.readUInt32BE(20), 2000);
+      return bytes;
+    };
+    const period = page.locator("#poster-period");
+    await open(csv);
+    assert.deepEqual(await period.locator("option").allTextContents(), ["2026", "January 2026", "December 2026"]);
+    assert.ok(await page.isHidden("#detailed"));
+    assert.match(await page.innerText("#poster-warning"), /1,009 steps.*3.*365.*336 steps/);
+    const year = await download("oura-steps-2026.png");
+    await period.selectOption("2026-01");
+    const jan = await download("oura-steps-2026-01.png");
+    assert.ok(!jan.equals(year));
+    assert.match(await page.innerText("#poster-warning"), /8 steps.*2.*31.*4 steps/);
+    await page.locator("#share-poster").press("Enter");
+    await page.waitForFunction(() => window.sent);
+    assert.deepEqual(await page.evaluate(() => window.sent), {
+      count: 1, rest: {}, type: "image/png", name: "oura-steps-2026-01.png", same: true,
+    });
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("#poster-period").options.length);
+    assert.equal(await page.textContent("#poster-warning"), "");
+    assert.equal(await page.evaluate(() => {
+      const c = document.getElementById("print");
+      return c.getContext("2d").getImageData(8, 8, 1, 1).data[1];
+    }), 0);
+    await page.locator("#steps-clear").press("Enter");
+    // Same aggregates, different dates, counts on those dates and completely different other months.
+    await open("day;steps\n2026-01-11;1\n2026-01-19;7\n2026-04-01;50000");
+    assert.equal(await period.inputValue(), "2026");
+    await period.selectOption("2026-01");
+    assert.deepEqual(await download("oura-steps-2026-01.png"), jan);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("#poster-period").options.length);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("#steps-year").options.length);
+    assert.doesNotMatch(await page.textContent("#poster-dialog"), /2026|January|April|50000/);
+    assert.deepEqual(errors, []);
+  });
+
   test(engine + " can check steps without sleep, switch years and share only the empty tool", async t => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());

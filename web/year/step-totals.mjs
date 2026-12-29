@@ -235,6 +235,22 @@ export const stepPicker = ({ el, node, t, download, format, address }) => {
         }
       }
     },
+    cards() {
+      const y = select.value;
+      const year = report && StepTotals.year(report, Number(y));
+      if (!year) return [];
+      const card = (period, label, { sum, count, mean }, days) => ({
+        period, label, fraction: count / days,
+        total: number(sum) + " " + steps(sum),
+        count: number(count) + " / " + number(days) + t(" days recorded", " jours mesurés"),
+        average: number(mean) + " " + steps(mean) + t("/day", "/jour"),
+      });
+      const cards = [card(y, y, year, year.months.reduce((sum, m) => sum + m.days, 0))];
+      year.months.forEach((m, i) => {
+        if (m.count) cards.push(card(m.month, format().months[i] + " " + y, m, m.days));
+      });
+      return cards;
+    },
     accepts: () => dialog.open && !task && !report && !get("start").hidden,
     load,
   };

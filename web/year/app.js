@@ -1424,8 +1424,9 @@ function canSharePoster() {
   }
 }
 function posterFile() {
-  const prefix = model.demo ? "oura-demo-" : "oura-";
-  const title = posterKind === "totals" ? `sleep-totals-${data.year}.png`
+  const prefix = model?.demo ? "oura-demo-" : "oura-";
+  const title = posterKind === "steps" ? `steps-${el("poster-period").value}.png`
+    : posterKind === "totals" ? `sleep-totals-${data.year}.png`
     : posterKind === "timing" ? `sleep-clock-${data.year}.png`
     : posterKind === "calendar" ? `sleep-calendar-${data.year}.png`
       : el("detailed").checked ? "sleep-details.png" : "sleep-poster.png";
@@ -1446,13 +1447,44 @@ function zoomPoster(zoom) {
 }
 action("zoom-poster", () => zoomPoster(!el("print-frame").classList.contains("zoomed")));
 let posterKind = "art";
+function drawStepCard() {
+  const period = el("poster-period").value;
+  const item = steps.cards().find(c => c.period === period);
+  if (!item) return;
+  put("poster-status", "");
+  YearArt.stepsPoster(el("print"), {
+    ...item,
+    title: t("My steps · ", "Mes pas · ") + item.label,
+    link: "github.com/MaximeMichaud/oura-dashboard",
+  });
+  put("poster-warning", [item.label, item.total, item.count, item.average].join(" · ") + t(
+    ". The arc shows the share of days recorded. Check the card before sharing. With one day, the total is that day’s count.",
+    ". L’arc indique la part des jours mesurés. Vérifiez la carte avant de la partager. Avec un seul jour, le total révèle les pas de ce jour.",
+  ));
+}
+el("poster-period").oninput = drawStepCard;
+el("poster-dialog").onclose = () => {
+  if (el("poster-dialog").open || posterKind !== "steps") return;
+  el("poster-period").replaceChildren();
+  el("poster-period-row").hidden = true;
+  put("poster-warning", "");
+  put("poster-status", "");
+  el("print").width = el("print").width;
+  posterKind = "art";
+};
 function showPoster(kind) {
   posterKind = kind;
   el("detailed").checked = false;
   el("detailed").closest("label").hidden = kind !== "art";
   el("share-poster").hidden = !canSharePoster();
   put("poster-status", "");
-  if (kind === "totals") {
+  el("poster-period-row").hidden = kind !== "steps";
+  if (kind === "steps") {
+    const cards = steps.cards();
+    if (!cards.length) return;
+    el("poster-period").replaceChildren(...cards.map(c => new Option(c.label, c.period)));
+    drawStepCard();
+  } else if (kind === "totals") {
     const totals = SleepTotals.summarize(model, data.year);
     YearArt.totalsPoster(el("print"), {
       top: model.demo ? posterSource() : "OURA DASHBOARD",
@@ -1500,6 +1532,7 @@ function showPoster(kind) {
 }
 action("poster", () => showPoster("art"));
 action("totals-poster", () => showPoster("totals"));
+action("steps-poster", () => showPoster("steps"));
 action("timing-poster", () => showPoster("timing"));
 action("calendar-poster", () => showPoster("calendar"));
 el("detailed").onchange = () => {
