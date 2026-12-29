@@ -1777,7 +1777,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.match(await label("#copy-status"), /empty viewer copied/);
       assert.deepEqual(await page.evaluate(() => window.copied), [url]);
       await page.click("#copy-public");
-      assert.equal(await label("#copy-status"), "Copy this address · " + url);
+      assert.equal(await label("#copy-status"), "Link not copied. Select and copy this address · " + url);
       await fit(320);
       await page.click("#privacy");
       const blank = await getDownload(page, "#offline-copy", root);

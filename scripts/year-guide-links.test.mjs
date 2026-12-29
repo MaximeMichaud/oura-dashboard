@@ -446,7 +446,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.deepEqual(await page.evaluate(() => window.copied), [site + path]);
       assert.match(await status.innerText(), path.startsWith("fr/") ? /Lien copié/ : /Link copied/);
       await copy.click();
-      assert.equal(await status.innerText(), site + path);
+      const instruction = path.startsWith("fr/")
+        ? "Lien non copié. Sélectionnez et copiez cette adresse"
+        : "Link not copied. Select and copy this address";
+      assert.equal(await status.innerText(), instruction + " · " + site + path);
       assert.deepEqual(await page.evaluate(() => window.shares), []);
       await page.locator("#share-guide").press("Enter");
       assert.deepEqual(await page.evaluate(() => window.shares), [{ url: site + path }]);
@@ -496,17 +499,40 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       const r = range.getBoundingClientRect();
       return [r.x + r.width / 2, r.y + r.height / 2];
     });
+    const selection = () => page.evaluate(() => getSelection().toString());
     await page.mouse.dblclick(...at);
-    assert.equal(await page.evaluate(() => getSelection().toString()), site + path);
+    assert.equal(await selection(), site + path);
+    await page.mouse.click(...at);
+    assert.equal(await selection(), site + path);
 
-    await page.locator("#copy-guide").press("Enter");
+    // A keyboard user can copy just the link, even after selecting all.
+    await page.locator("#star-guide").focus();
+    await page.keyboard.press("Tab");
+    assert.ok(await address.evaluate(el => el === document.activeElement));
+    assert.equal(await selection(), site + path);
+    await page.keyboard.press("Control+a");
+    assert.equal(await selection(), site + path);
+
+    const copy = page.locator("#copy-guide");
+    await copy.press("Enter");
     await page.waitForFunction(() => !!window.refuse);
     await page.evaluate(() => {
       scrollTo(0, 0);
       window.refuse();
     });
-    await page.waitForFunction(url => document.getElementById("guide-status").textContent === url, site + path);
+    await page.waitForFunction(url => document.getElementById("guide-status").textContent === url,
+      "Lien non copié. Sélectionnez et copiez cette adresse · " + site + path);
     assert.equal(await page.evaluate(() => scrollY), 0);
+
+    // A late permission refusal must not replace an address selected meanwhile.
+    await page.evaluate(() => { window.refuse = null; });
+    await copy.press("Enter");
+    await page.waitForFunction(() => !!window.refuse);
+    await address.press("Enter");
+    assert.equal(await selection(), site + path);
+    await page.evaluate(() => window.refuse());
+    assert.equal(await selection(), site + path);
+    assert.equal(await address.getAttribute("aria-readonly"), "true");
   });
 
   test(engine + " reads stage codes locally and sends the chart link to an empty overnight viewer", async (t) => {
@@ -678,7 +704,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.match(await status.innerText(), /Lien de l’outil vide copié/);
       await copy.click();
       await page.waitForFunction(url => document.querySelector("#poster-link-status").textContent.endsWith(url), site + hash);
-      assert.equal(await status.innerText(), "Copiez cette adresse · " + site + hash);
+      assert.equal(await status.innerText(), "Lien non copié. Sélectionnez et copiez cette adresse · " + site + hash);
       assert.deepEqual(await page.evaluate(() => window.shares), []);
       assert.ok(await page.evaluate(() => {
         const preview = document.querySelector("#poster-dialog");
@@ -692,7 +718,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await copy.waitFor();
         assert.equal(await status.innerText(), "");
         await copy.press("Enter");
-        assert.equal(await status.innerText(), "Copiez cette adresse · " + site);
+        assert.equal(await status.innerText(), "Lien non copié. Sélectionnez et copiez cette adresse · " + site);
         await checkSquare("art");
         await page.check("#detailed");
         await checkSquare("details");
@@ -798,7 +824,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await checkCode(site + paths[3]);
     await page.evaluate(() => { window.deny = true; });
     await copy.click();
-    assert.equal(await status.textContent(), "Copiez cette adresse · " + site + paths[3]);
+    assert.equal(await status.textContent(), "Lien non copié. Sélectionnez et copiez cette adresse · " + site + paths[3]);
     assert.deepEqual(await page.evaluate(() => window.copied), expected);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     const share = page.locator("#share-public");

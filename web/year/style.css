@@ -720,6 +720,8 @@ footer svg {
 #public-address {
   user-select: all;
 }
+.manual-address { cursor: text; }
+#copy-status:has(.manual-address) + #public-address { display: none; }
 #public-address { color: var(--muted); }
 /* Keep a private report out of view when someone else scans the link. */
 html:has(#phone-dialog[open]) { overflow: hidden; }

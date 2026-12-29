@@ -44,8 +44,8 @@ export function stepGuide({ t, viewer, arrow, sharing }) {
     </div>
     <p id="week-count" class="note"></p>
    </div>
-   <p class="note">${t("The average is rounded to the nearest step. The link below shares the empty calculator.",
-     "Moyenne arrondie au pas près. Le lien en bas de page ouvre une calculatrice vide.")}</p>
+   <p class="note">${t("The average is rounded to the nearest step. The guide link opens an empty calculator.",
+     "Moyenne arrondie au pas près. Le lien du guide ouvre une calculatrice vide.")}</p>
   </div>
  </section>
 </section>

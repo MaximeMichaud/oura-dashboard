@@ -1,6 +1,39 @@
+// Select only the public URL, even when the page also holds private readings.
+// Keep it inline so long links wrap at any zoom level.
+function manualAddress(url, fr) {
+  const value = document.createElement("span");
+  value.dir = "ltr";
+  value.className = "manual-address";
+  value.textContent = url;
+  value.tabIndex = 0;
+  value.setAttribute("role", "textbox");
+  value.setAttribute("aria-readonly", "true");
+  value.setAttribute("aria-label", fr ? "Adresse publique à copier" : "Public address to copy");
+  const select = () => window.getSelection()?.selectAllChildren(value);
+  value.onfocus = () => {
+    if (value.matches(":focus-visible")) select();
+  };
+  // Clicking a selected link again can collapse it after the click handler.
+  value.onmousedown = event => {
+    if (event.button === 0 && window.getSelection()?.containsNode(value, true)) {
+      event.preventDefault();
+      value.focus({ preventScroll: true });
+    }
+  };
+  value.onclick = value.ondblclick = select;
+  value.onkeydown = event => {
+    const all = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a";
+    if (all || event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      select();
+    }
+  };
+  return value;
+}
+
 // Both the viewer and the guides supply a public destination. Never use the
 // current location: even a fragment or a local file name can contain private data.
-const publicLinks = ({ copy, share, status, address, copied, fallback, unavailable }) => {
+const publicLinks = ({ copy, share, status, address, copied, unavailable }) => {
   let sequence = 0;
   const refresh = () => {
     sequence++;
@@ -23,20 +56,24 @@ const publicLinks = ({ copy, share, status, address, copied, fallback, unavailab
     return (text, url) => {
       if (id !== sequence) return;
       const { top, bottom } = button.getBoundingClientRect();
-      status.textContent = text;
-      if (url) {
-        // Let readers select just the address, without the surrounding instructions.
-        const value = document.createElement("span");
-        value.dir = "ltr";
-        value.className = "manual-address";
-        value.textContent = url;
-        // Firefox can select the separator on a second click at a line break.
-        value.ondblclick = () => window.getSelection()?.selectAllChildren(value);
-        status.append(text ? " · " : "", value);
+      const visible = bottom > 0 && top < innerHeight && Math.abs(top - initialTop) < 1;
+      const current = status.querySelector(".manual-address");
+      if (url && current?.textContent === url) {
+        // A second refusal can arrive while the reader is selecting the link.
+        // Updating the instruction must not remove the selected text node.
+        if (status.firstChild.data !== text) status.firstChild.data = text;
+        const active = document.activeElement;
+        const selection = window.getSelection();
+        if (visible && (active === button || active === document.body) && selection?.isCollapsed) {
+          selection.selectAllChildren(current);
+        }
+      } else {
+        status.textContent = text;
+        if (url) status.append(" · ", manualAddress(url, document.documentElement.lang === "fr"));
       }
       // Keep the answer visible at the foot of a small screen. A permission
       // prompt may finish after the reader has already scrolled elsewhere.
-      if (bottom > 0 && top < innerHeight && Math.abs(top - initialTop) < 1) {
+      if (visible) {
         status.scrollIntoView({ block: "nearest" });
       }
     };
@@ -48,7 +85,9 @@ const publicLinks = ({ copy, share, status, address, copied, fallback, unavailab
     try {
       await navigator.clipboard.writeText(url);
     } catch {
-      return announce(fallback(), url);
+      return announce(document.documentElement.lang === "fr"
+        ? "Lien non copié. Sélectionnez et copiez cette adresse"
+        : "Link not copied. Select and copy this address", url);
     }
     announce(copied());
   };

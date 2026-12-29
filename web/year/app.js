@@ -190,7 +190,6 @@ const refreshLinks = publicLinks({
   copied: () => el("link-to").value === "viewer"
     ? t("Link to the empty viewer copied.", "Lien du lecteur vide copié.")
     : t("Public link copied.", "Lien public copié."),
-  fallback: () => t("Copy this address", "Copiez cette adresse"),
   unavailable: () => t("Sharing unavailable. Copy this link", "Partage indisponible. Copiez ce lien"),
 });
 let nextReportLink;
@@ -1636,7 +1635,6 @@ const refreshPosterLink = publicLinks({
   status: el("poster-link-status"),
   address: () => addressFor(posterKind === "art" ? "viewer" : posterKind),
   copied: () => t("Link to the empty tool copied.", "Lien de l’outil vide copié."),
-  fallback: () => t("Copy this address", "Copiez cette adresse"),
 });
 function drawStepCard() {
   const period = el("poster-period").value;

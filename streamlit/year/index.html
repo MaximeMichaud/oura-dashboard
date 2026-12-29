@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-QxyBTyaVDqwx+R/Uca2CkD7uQfBZr+WTZdQ+Ij8zMF4='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mbAJ/FyJ6CweKaYYO+SkpNwOCIrumYYpRdayM9+21Qg='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -743,6 +743,8 @@ footer svg {
 #public-address {
   user-select: all;
 }
+.manual-address { cursor: text; }
+#copy-status:has(.manual-address) + #public-address { display: none; }
 #public-address { color: var(--muted); }
 /* Keep a private report out of view when someone else scans the link. */
 html:has(#phone-dialog[open]) { overflow: hidden; }
@@ -9288,7 +9290,6 @@ const annualFilePicker = ({ get, t, address, read, summarize, display, issue, cl
   const refresh = publicLinks({
     copy: get("copy"), share: get("share"), status: get("status"), address,
     copied: () => t("Link to the empty tool copied.", "Lien de l’outil vide copié."),
-    fallback: () => t("Copy this address", "Copiez cette adresse"),
     unavailable: () => t("Copy this address", "Copiez cette adresse"),
   });
 
@@ -17384,9 +17385,42 @@ const yearFileMessage = (message, french, selection = "", sleepProvided = false)
   return french ? entry[1] : message;
 };
 
+// Select only the public URL, even when the page also holds private readings.
+// Keep it inline so long links wrap at any zoom level.
+function manualAddress(url, fr) {
+  const value = document.createElement("span");
+  value.dir = "ltr";
+  value.className = "manual-address";
+  value.textContent = url;
+  value.tabIndex = 0;
+  value.setAttribute("role", "textbox");
+  value.setAttribute("aria-readonly", "true");
+  value.setAttribute("aria-label", fr ? "Adresse publique à copier" : "Public address to copy");
+  const select = () => window.getSelection()?.selectAllChildren(value);
+  value.onfocus = () => {
+    if (value.matches(":focus-visible")) select();
+  };
+  // Clicking a selected link again can collapse it after the click handler.
+  value.onmousedown = event => {
+    if (event.button === 0 && window.getSelection()?.containsNode(value, true)) {
+      event.preventDefault();
+      value.focus({ preventScroll: true });
+    }
+  };
+  value.onclick = value.ondblclick = select;
+  value.onkeydown = event => {
+    const all = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a";
+    if (all || event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      select();
+    }
+  };
+  return value;
+}
+
 // Both the viewer and the guides supply a public destination. Never use the
 // current location: even a fragment or a local file name can contain private data.
-const publicLinks = ({ copy, share, status, address, copied, fallback, unavailable }) => {
+const publicLinks = ({ copy, share, status, address, copied, unavailable }) => {
   let sequence = 0;
   const refresh = () => {
     sequence++;
@@ -17409,20 +17443,24 @@ const publicLinks = ({ copy, share, status, address, copied, fallback, unavailab
     return (text, url) => {
       if (id !== sequence) return;
       const { top, bottom } = button.getBoundingClientRect();
-      status.textContent = text;
-      if (url) {
-        // Let readers select just the address, without the surrounding instructions.
-        const value = document.createElement("span");
-        value.dir = "ltr";
-        value.className = "manual-address";
-        value.textContent = url;
-        // Firefox can select the separator on a second click at a line break.
-        value.ondblclick = () => window.getSelection()?.selectAllChildren(value);
-        status.append(text ? " · " : "", value);
+      const visible = bottom > 0 && top < innerHeight && Math.abs(top - initialTop) < 1;
+      const current = status.querySelector(".manual-address");
+      if (url && current?.textContent === url) {
+        // A second refusal can arrive while the reader is selecting the link.
+        // Updating the instruction must not remove the selected text node.
+        if (status.firstChild.data !== text) status.firstChild.data = text;
+        const active = document.activeElement;
+        const selection = window.getSelection();
+        if (visible && (active === button || active === document.body) && selection?.isCollapsed) {
+          selection.selectAllChildren(current);
+        }
+      } else {
+        status.textContent = text;
+        if (url) status.append(" · ", manualAddress(url, document.documentElement.lang === "fr"));
       }
       // Keep the answer visible at the foot of a small screen. A permission
       // prompt may finish after the reader has already scrolled elsewhere.
-      if (bottom > 0 && top < innerHeight && Math.abs(top - initialTop) < 1) {
+      if (visible) {
         status.scrollIntoView({ block: "nearest" });
       }
     };
@@ -17434,7 +17472,9 @@ const publicLinks = ({ copy, share, status, address, copied, fallback, unavailab
     try {
       await navigator.clipboard.writeText(url);
     } catch {
-      return announce(fallback(), url);
+      return announce(document.documentElement.lang === "fr"
+        ? "Lien non copié. Sélectionnez et copiez cette adresse"
+        : "Link not copied. Select and copy this address", url);
     }
     announce(copied());
   };
@@ -17740,7 +17780,6 @@ const refreshLinks = publicLinks({
   copied: () => el("link-to").value === "viewer"
     ? t("Link to the empty viewer copied.", "Lien du lecteur vide copié.")
     : t("Public link copied.", "Lien public copié."),
-  fallback: () => t("Copy this address", "Copiez cette adresse"),
   unavailable: () => t("Sharing unavailable. Copy this link", "Partage indisponible. Copiez ce lien"),
 });
 let nextReportLink;
@@ -19186,7 +19225,6 @@ const refreshPosterLink = publicLinks({
   status: el("poster-link-status"),
   address: () => addressFor(posterKind === "art" ? "viewer" : posterKind),
   copied: () => t("Link to the empty tool copied.", "Lien de l’outil vide copié."),
-  fallback: () => t("Copy this address", "Copiez cette adresse"),
 });
 function drawStepCard() {
   const period = el("poster-period").value;
