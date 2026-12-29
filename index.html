@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OpgdXGo0p2h3m7SvUw8BTIZyG6M9qfSzr/d6UbuEGrg='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5WD1/KfPhrlebjPFaTfJipQOCNQX4d7yQJ29RGTgg0E='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -4509,7 +4509,7 @@ SOFTWARE.
 <dialog id="privacy-dialog" aria-labelledby="privacy-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <h2 id="privacy-title" data-fr="Vos données restent ici">Your data stays here</h2>
- <p data-fr="Par défaut, le navigateur extrait seulement sleepmodel.csv du ZIP Oura. Si vous cochez l’option des scores et des pas, il lit aussi dailysleep.csv, dailyreadiness.csv et dailyactivity.csv dans le même dossier. La vérification des dates lit ces quatre fichiers et l’export quotidien, uniquement les trois derniers. Pour des CSV décompressés, sélectionnez les fichiers d’un seul export. Le lecteur ne vérifie pas à qui ils appartiennent.">By default your browser extracts only sleepmodel.csv from an Oura ZIP. If you opt into scores and steps, it also reads dailysleep.csv, dailyreadiness.csv and dailyactivity.csv in the same folder. The date check reads those four files. The daily export reads only the three daily files. When selecting extracted CSVs, use one export. The viewer cannot verify who they belong to.</p>
+ <p data-fr="Par défaut, le navigateur extrait seulement le CSV des nuits du ZIP Oura (sleepmodel.csv ou sleep.csv dans App Data). Si vous cochez l’option des scores et des pas, il lit aussi dailysleep.csv, dailyreadiness.csv et dailyactivity.csv dans le même dossier. La vérification des dates lit ces quatre fichiers et l’export quotidien, uniquement les trois derniers. Les noms de ces CSV peuvent aussi se terminer par deux dates. Pour des CSV décompressés, sélectionnez les fichiers d’un seul export. Le lecteur ne vérifie pas à qui ils appartiennent.">By default your browser opens only the sleep CSV in an Oura ZIP (sleepmodel.csv or sleep.csv in App Data). If you opt into scores and steps, it also reads dailysleep.csv, dailyreadiness.csv and dailyactivity.csv in the same folder. The date check reads those four files. The daily export reads only the three daily files. These CSV names can also end with two dates. When selecting extracted CSVs, use one export. The viewer cannot verify who they belong to.</p>
  <p data-fr="Avec Apple Santé, le navigateur parcourt le XML pour repérer les périodes de sommeil. L’outil traite votre fichier sur votre appareil, sans téléversement ni stockage dans le navigateur.">If you choose Apple Health, your browser scans the XML for sleep periods. The viewer processes your file on your device without uploads or browser storage.</p>
  <p data-fr="Lors du chargement de la page publique, GitHub Pages reçoit votre adresse IP. Pour une utilisation hors ligne, enregistrez l’outil vide et déconnectez-vous avant d’ouvrir votre export.">Opening the public page sends your IP address to GitHub Pages. To work offline, save an empty copy and disconnect before opening your export.</p>
  <p data-fr="Effacez la vue ou fermez l’onglet pour libérer vos données. Vos fichiers et téléchargements restent sur votre appareil. Si vous choisissez de partager une affiche, seule l’image affichée est transmise au menu de partage. Elle peut révéler des habitudes de sommeil.">Clear the view or close this tab to release your readings. Your original files and saved reports stay on your device. If you share a poster, only the image you see goes to the share menu. It can reveal sleep patterns.</p>
@@ -4729,7 +4729,7 @@ SOFTWARE.
  <h2 id="coverage-title" tabindex="-1" autofocus data-fr="Que contient mon ZIP ?">What’s in my ZIP?</h2>
  <div id="coverage-input">
   <p data-fr="Vérifiez jusqu’à quelle date vous avez des nuits, de la VFC, des scores et des pas. Vous pourrez choisir une date de départ, par exemple votre premier jour sans abonnement.">Find the last date with sleep, HRV, scores or steps. You can check from any date, such as your first day without a membership.</p>
-  <p class="coverage-source" data-fr="Seuls les fichiers sleepmodel.csv, dailysleep.csv, dailyreadiness.csv et dailyactivity.csv sont lus. Utilisez un seul export du portail Oura.">Only sleepmodel.csv, dailysleep.csv, dailyreadiness.csv and dailyactivity.csv are read. Use one export from Oura Membership Hub.</p>
+  <p class="coverage-source" data-fr="Le lecteur vérifie uniquement les nuits (sleepmodel.csv ou sleep.csv), dailysleep.csv, dailyreadiness.csv et dailyactivity.csv, même avec deux dates dans le nom. Choisissez un seul ZIP Oura.">The viewer checks only the sleep file (sleepmodel.csv or sleep.csv), dailysleep.csv, dailyreadiness.csv and dailyactivity.csv, including names with two dates. Choose one Oura ZIP.</p>
   <input type="file" id="coverage-file" accept=".zip" hidden>
   <button class="primary" id="coverage-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Vérifier mon ZIP Oura">Check my Oura ZIP</span></button>
   <button id="coverage-help" class="learn" data-fr="Obtenir mon ZIP">Get my ZIP</button>
@@ -4751,7 +4751,7 @@ SOFTWARE.
    <h3 data-fr="Ouvrir l’historique complet">Open the full history</h3>
    <button class="primary" id="coverage-nights" data-fr="Voir mes nuits">View my nights</button>
    <button class="secondary" id="coverage-days" data-fr="Scores et pas par jour (bêta)">Daily scores and steps (beta)</button>
-   <p class="coverage-source" data-fr="Le bilan de sommeil utilise uniquement sleepmodel.csv. Le tableau quotidien utilise les fichiers quotidiens lisibles.">The sleep report uses only sleepmodel.csv. The daily table uses the daily files the viewer could read.</p>
+   <p class="coverage-source" data-fr="Le bilan utilise uniquement le CSV des nuits. Le tableau quotidien utilise les fichiers quotidiens lisibles.">The sleep report uses only the sleep CSV. The daily table uses the daily files the viewer could read.</p>
   </div>
   <button class="learn" id="coverage-clear" data-fr="Effacer et vérifier un autre ZIP">Clear and check another ZIP</button>
  </div>
@@ -4873,7 +4873,7 @@ SOFTWARE.
 (() => {
 "use strict";
 // Read the ZIP directory and just one entry. Opening an Oura export reads only
-// sleepmodel.csv. A daily CSV and the Apple Health XML each require a separate user action.
+// its sleep CSV. A daily CSV and the Apple Health XML each require a separate user action.
 // The page also inlines this file as a classic script, so keep a single top-level declaration.
 const OuraArchive = (() => {
   const TARGET = "sleepmodel.csv";
@@ -4899,10 +4899,10 @@ const OuraArchive = (() => {
   const UNSUPPORTED = `This page cannot open this type of ZIP. Instead, ${BY_HAND}`;
   const ENCRYPTED = `This ZIP is protected by a password. Instead, ${BY_HAND}`;
   const OLD_BROWSER = `This browser cannot open compressed ZIP files. Update the browser, or ${BY_HAND}`;
-  const MISSING = "This ZIP has no sleepmodel.csv. The sleep report needs that file. You can check for daily scores and steps separately.";
+  const MISSING = "This ZIP has no sleepmodel.csv or supported sleep CSV in App Data. You can check for daily scores and steps separately.";
   const DUPLICATE =
-    "This ZIP has more than one sleepmodel.csv. Unzip it on your computer and choose the one to use.";
-  const TOO_LARGE = "sleepmodel.csv is over 64 MiB, the most this page can open.";
+    "This ZIP has more than one possible sleep CSV. Unzip it and choose one sleepmodel.csv or sleep.csv file.";
+  const TOO_LARGE = "The sleep CSV is over 64 MiB, the most this page can open.";
   const UNREADABLE = "The browser could not read this file. Check that it is still there and choose it again.";
 
   const CRC_TABLE = Uint32Array.from({ length: 256 }, (_, n) => {
@@ -4964,8 +4964,33 @@ const OuraArchive = (() => {
     return path.some((part) => part === "__macosx" || part.startsWith(".")) ? [] : path;
   }
 
-  function entryType(path) {
+  // Use the metric name internally, never an archive path or the dates from
+  // a filename. The CSV header determines the format and its rows give the dates.
+  function csvName(name) {
+    const lower = name.toLowerCase();
+    const match = /^(sleepmodel|sleep|dailysleep|dailyreadiness|dailyactivity)_(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})\.csv$/.exec(lower);
+    if (match) {
+      const [, kind, first, last] = match;
+      if (first > last || ![first, last].every(validDate)) return lower;
+      return kind === "sleep" ? TARGET : kind + ".csv";
+    }
+    return lower === "sleep.csv" ? TARGET : lower;
+  }
+
+  function validDate(date) {
+    const time = Date.parse(date);
+    return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === date;
+  }
+
+  // Keep accepting exact Oura names at the ZIP root. A generic sleep.csv
+  // elsewhere could belong to an unrelated app.
+  function entryName(path) {
     const file = path.at(-1);
+    return path.at(-2) === "app data" ? csvName(file) : file;
+  }
+
+  function entryType(path) {
+    const file = entryName(path);
     if (file === TARGET) return "oura";
     if (file === "health_connect_export.db") return "android";
     // The filename can be localized. A medical summary (export_cda.xml) isn't the record stream.
@@ -5046,13 +5071,14 @@ const OuraArchive = (() => {
     const found = [];
     let source = null;
     for await (const entry of listEntries(file)) {
-      if (entry.path.at(-1) !== TARGET && entry.path.at(-1) !== name) continue;
+      const metric = entryName(entry.path);
+      if (metric !== TARGET && metric !== name) continue;
       const folder = folderOf(entry);
-      if (entry.path.at(-1) === TARGET) {
+      if (metric === TARGET) {
         check(source === null, DUPLICATE);
         source = folder;
       }
-      if (entry.path.at(-1) === name) found.push({ folder, entry });
+      if (metric === name) found.push({ folder, entry });
     }
     check(source !== null, MISSING);
     return found.filter(({ folder }) => folder === source).map(({ entry }) => entry);
@@ -5172,7 +5198,7 @@ const OuraArchive = (() => {
     const files = new Map();
     let folder;
     for await (const entry of listEntries(file)) {
-      const name = entry.path.at(-1);
+      const name = entryName(entry.path);
       if (!names.has(name)) continue;
       const path = folderOf(entry);
       folder ??= path;
@@ -5199,7 +5225,7 @@ const OuraArchive = (() => {
     await consume(file, entry, push, signal);
   }
 
-  return { read, readDaily, dayFiles, readHealth, crc32 };
+  return { read, readDaily, dayFiles, readHealth, csvName, crc32 };
 })();
 
 // Reads the main nights of one CSV, in memory. Nothing is stored, logged or sent.
@@ -5280,26 +5306,30 @@ const OuraRecords = (() => {
     while (cells.length > width && cells.at(-1).trim() === "") cells.pop();
   }
 
-  async function read(blob, timeline) {
+  async function read(blob, timeline, { membershipOnly = false } = {}) {
     if (typeof blob?.arrayBuffer !== "function") throw new Error("Choose a CSV file.");
     if (blob.size > MAX_MIB * 1024 ** 2) throw new Error(`Choose a file of ${MAX_MIB} MiB or less.`);
     const text = decode(await bytes(blob));
     if (text.trim() === "") throw new Error("This file is empty.");
 
-    const { format, columns, width, records, delimiter } = open(text, timeline);
+    const { format, columns, width, records, delimiter } = open(text, timeline, membershipOnly);
     const nights = new Map();
     const multiple = new Set();
     const unread = {};
     const seen = new Map();
     let provenance;
     let skipped = 0;
+    let shifted = 0;
     let unproven = 0;
     for (const cells of records) {
       trimPadding(cells, width);
       if (cells.length !== width) {
         // The columns are shifted. Only leave the row out of the count when it is surely not a main sleep.
         const words = cells.map((cell) => cell.trim().toLowerCase());
-        if (words.includes("long_sleep") || !words.some((word) => OTHER_SLEEP.includes(word))) skipped += 1;
+        if (words.includes("long_sleep") || !words.some((word) => OTHER_SLEEP.includes(word))) {
+          skipped += 1;
+          shifted += 1;
+        }
         continue;
       }
       const row = {};
@@ -5345,6 +5375,10 @@ const OuraRecords = (() => {
     if (nights.size === 0) {
       const missing = "No main sleep with a YYYY-MM-DD date and a sleep duration was found in this file.";
       if (format.source === "membership") {
+        if (shifted && shifted === skipped)
+          throw Object.assign(new Error(
+            "The sleep rows have a different number of columns than the header. Try an unedited sleep CSV or another export.",
+          ), { code: "SHIFTED_ROWS" });
         const message = skipped ? missing : "No main sleep in this export. Try a new export after your ring syncs a full night.";
         throw Object.assign(new Error(message), { code: "NO_MAIN_SLEEP" });
       }
@@ -5394,7 +5428,12 @@ const OuraRecords = (() => {
   }
 
   // The right separator is the one that gives a known header.
-  function open(text, timeline) {
+  function open(text, timeline, membershipOnly) {
+    // A sleep file inside a ZIP must match the Oura export schema. Do not
+    // reinterpret an unrelated sleep.csv as a watch template or viewer file.
+    const required = membershipOnly
+      ? Object.values(FORMATS.find((format) => format.source === "membership").required)
+      : null;
     for (const delimiter of [";", ",", "\t"]) {
       const records = split(text, delimiter);
       let header;
@@ -5404,6 +5443,7 @@ const OuraRecords = (() => {
         continue;
       }
       trimPadding(header);
+      if (required && !required.every((name) => header.includes(name))) continue;
       if (header.length === 2 && header.includes("day") && header.includes("sleep_minutes"))
         throw new Error(
           "This is a comparison template. Open your Oura export first, then choose Compare with another device and Open filled CSV.",
@@ -5439,6 +5479,10 @@ const OuraRecords = (() => {
         );
       }
     }
+    if (membershipOnly)
+      throw new Error(
+        "The sleep CSV in this ZIP needs the Oura columns day, type and total_sleep_duration. Choose the original export or open a supported CSV on its own.",
+      );
     throw new Error(UNSUPPORTED);
   }
 
@@ -6706,12 +6750,12 @@ const DailyReadings = (() => {
 
   // Both scores use the column "score". Check the original names before opening any
   // file, and never infer the metric from column order or the order of selection.
-  function selectCSVs(selection) {
+  function selectCSVs(selection, csvName = (name) => name.toLowerCase()) {
     if (selection.length < 2 || selection.length > keys.length + 1) return null;
     const allowed = ["sleepmodel.csv", ...Object.values(files)];
     const byName = new Map();
     for (const file of selection) {
-      const name = file.name.toLowerCase();
+      const name = csvName(file.name);
       if (!allowed.includes(name) || byName.has(name)) return null;
       byName.set(name, file);
     }
@@ -6827,7 +6871,7 @@ const DaySheet = (() => {
     const allowed = Object.values(files);
     if (!selection.length || selection.length > allowed.length) throw error("SELECTION");
     for (const file of selection) {
-      const name = file.name.toLowerCase();
+      const name = archive ? archive.csvName(file.name) : file.name.toLowerCase();
       if (!allowed.includes(name) || found.has(name)) throw error("SELECTION");
       found.set(name, () => file);
     }
@@ -7157,6 +7201,7 @@ const ZipCoverage = (() => {
         }
       } catch (error) {
         if (error.code === "NO_MAIN_SLEEP") files.push("empty");
+        else if (error.code === "SHIFTED_ROWS") files.push("shifted");
         else if (error.code === "NIGHT_CONFLICT") files.push("conflict");
         else files.push("unreadable");
       }
@@ -7269,6 +7314,10 @@ const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) => {
       conflict: t(
         "Two versions of the same night disagree. No nights were counted from this file.",
         "Deux versions d’une même nuit se contredisent. Aucune nuit de ce fichier n’a été comptée.",
+      ),
+      shifted: t(
+        "The sleep rows don’t match the columns in the header.",
+        "Le nombre de colonnes des nuits ne correspond pas à l’en-tête.",
       ),
       empty: t("No usable measurements", "Aucune mesure utilisable"),
       missing: t("File absent", "Fichier absent"),
@@ -12103,6 +12152,10 @@ const yearFileMessage = (message, french, selection = "") => {
       "To reopen these nights",
       "Pour rouvrir ces nuits, exportez à nouveau le CSV en cochant « Sommeil ».",
     ],
+    [
+      "The sleep CSV in this ZIP",
+      "Le CSV des nuits de ce ZIP doit contenir les colonnes Oura day, type et total_sleep_duration. Choisissez l’export d’origine ou ouvrez directement un CSV compatible.",
+    ],
     ["This file is empty", "Le fichier est vide."],
     ["This file is not UTF-8", "Ouvrez le CSV d’origine en UTF-8, sans le réenregistrer dans un tableur."],
     [
@@ -12125,6 +12178,10 @@ const yearFileMessage = (message, french, selection = "") => {
       "Les durées du fichier Trends ne correspondent pas aux horaires en secondes. Utilisez le fichier d’origine avec les durées en secondes.",
     ],
     [
+      "The sleep rows have",
+      "Le nombre de colonnes des nuits ne correspond pas à l’en-tête. Essayez un CSV des nuits non modifié ou un autre export.",
+    ],
+    [
       "No main sleep in this export",
       "Aucune nuit principale dans cet export. Demandez un nouvel export après la synchronisation d’une nuit complète.",
     ],
@@ -12135,12 +12192,12 @@ const yearFileMessage = (message, french, selection = "") => {
     ],
     [
       "This ZIP has more",
-      "Ce ZIP contient plusieurs fichiers sleepmodel.csv. Décompressez-le.",
-      "This ZIP has more than one sleepmodel.csv. Unzip it first.",
+      "Ce ZIP contient plusieurs CSV de sommeil possibles. Décompressez-le et choisissez un seul fichier.",
+      "This ZIP has more than one possible sleep CSV. Unzip it and choose one file.",
     ],
     [
       "This ZIP has no",
-      "Le ZIP ne contient pas de fichier sleepmodel.csv. Le bilan de sommeil demande ce fichier. Vous pouvez vérifier les scores et les pas séparément.",
+      "Le ZIP ne contient ni sleepmodel.csv ni autre CSV de sommeil reconnu dans App Data. Vous pouvez vérifier les scores et les pas séparément.",
     ],
     [
       "This ZIP is incomplete",
@@ -12167,7 +12224,7 @@ const yearFileMessage = (message, french, selection = "") => {
       "Ce format ZIP n’est pas pris en charge. Décompressez le ZIP.",
       "This page cannot open this type of ZIP. Unzip it first.",
     ],
-    ["sleepmodel.csv is over", "Le fichier sleepmodel.csv dépasse la limite de 64 Mio."],
+    ["The sleep CSV is over", "Le CSV des nuits dépasse la limite de 64 Mio."],
     ["Choose a file of 64", "Le CSV dépasse la limite de 64 Mio."],
     ["The browser could not", "Impossible de lire ce fichier. Vérifiez sa disponibilité et réessayez."],
   ];
@@ -13322,7 +13379,7 @@ async function loadFiles(files) {
   const daily = el("include-daily").checked;
   let reopen = startMode === "report" || (files.length === 1 && /\.html?$/i.test(files[0].name));
   if (reopen && files.length !== 1) return alertUser(reportError("NOT_REPORT"));
-  const group = daily && files.length > 1 ? DailyReadings.selectCSVs(files) : null;
+  const group = daily && files.length > 1 ? DailyReadings.selectCSVs(files, OuraArchive.csvName) : null;
   const selection = daily ? el("csv-set").textContent : "";
   function selectionError() {
     let reason = t(
@@ -13332,7 +13389,7 @@ async function loadFiles(files) {
     if (files.length > 4)
       reason = t("Choose up to four CSVs at once.", "Choisissez au plus quatre CSV à la fois.");
     else {
-      const names = new Set(files.map((file) => file.name.toLowerCase()));
+      const names = new Set(files.map((file) => OuraArchive.csvName(file.name)));
       if (names.size < files.length)
         reason = t("Use one copy of each file.", "Utilisez un seul exemplaire de chaque fichier.");
       else if (!names.has("sleepmodel.csv") && [...names].every((name) => name.startsWith("daily")))
@@ -13380,7 +13437,7 @@ async function loadFiles(files) {
     }
     if (group && isZip) return selectionError();
     const csv = isZip ? await OuraArchive.read(file) : file;
-    const payload = await OuraRecords.read(csv, NightTrace);
+    const payload = await OuraRecords.read(csv, NightTrace, { membershipOnly: isZip });
     if (group && payload.source !== "membership") return selectionError();
     if (daily) {
       const open = isZip ? (key) => OuraArchive.readDaily(file, key) : group?.open;
@@ -13391,7 +13448,7 @@ async function loadFiles(files) {
   } catch (error) {
     if (reopen) return alertUser(reportError(error.code));
     if (error.code === "ASK_HEALTH") return offerHealth(file);
-    const checkZip = isZip && ["NO_SLEEP_FILE", "NO_MAIN_SLEEP", "NIGHT_CONFLICT"].includes(error.code);
+    const checkZip = isZip && ["NO_SLEEP_FILE", "NO_MAIN_SLEEP", "NIGHT_CONFLICT", "SHIFTED_ROWS"].includes(error.code);
     alertUser(yearFileMessage(error.message, fr, selection), checkZip);
   } finally {
     busy = false;
