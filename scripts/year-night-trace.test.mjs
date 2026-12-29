@@ -557,7 +557,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     });
     await t.test("a stage comparison link opens the last dated stages and keeps exact hours separate from elapsed time", async () => {
       await page.goto(new URL("../streamlit/year/index.html?lang=en#sleep-stages", import.meta.url).href);
-      assert.ok(await page.isVisible("#start-stages"));
+      // A fragment-only navigation can resolve before the browser fires
+      // hashchange. Check the new view before testing its other controls.
+      await page.waitForSelector("#start-stages");
       assert.ok(await page.isHidden("#include-daily"));
       assert.ok(await page.isHidden("#quick-start"));
       assert.ok(!((await page.getAttribute("#picker", "accept")).includes("html")));
@@ -617,6 +619,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await t.test("the stage marker follows the selected instant, even through an incomplete date", async () => {
       await page.setViewportSize({ width: 1050, height: 970 });
       await page.goto(new URL("../streamlit/year/index.html?lang=en", import.meta.url).href);
+      await page.waitForSelector("#start-year");
       const december = stageMapExample("2026-12-20").toString();
       const january = stageMapExample("2027-01-14").toString().split("\n").slice(1);
       // Stages are present but the start has no offset, or the reported sleep is too long.
