@@ -25,6 +25,16 @@ const members = (sample) => new Map(Object.entries(sample).map(([k, v]) => [k, a
 const scan = (sample) => ZipCoverage.inspect(members(sample), OuraRecords);
 const line = (data, key, first) => ZipCoverage.rows(data, first).find((r) => r.key === key);
 
+test("a wrong column count in every main sleep row is distinct from a missing duration", async () => {
+  const csv = "id;day;type;total_sleep_duration;average_hrv\n2026-12-31;long_sleep;25200;50";
+  await assert.rejects(OuraRecords.read(new Blob([csv])), { code: "SHIFTED_ROWS" });
+  const result = await scan({ ...source, "sleepmodel.csv": csv });
+  assert.equal(result.files[0], "shifted");
+  assert.ok(!result.sleep && result.daily);
+  const blank = await scan({ "sleepmodel.csv": csv.replace("2026-12-31;long_sleep;25200", "a;2026-12-31;long_sleep;") });
+  assert.equal(blank.files[0], "empty");
+});
+
 test("a ZIP check counts dates, keeps no values or notes and never shifts steps to a sleep date", async () => {
   const data = await scan(source);
   assert.deepEqual(data.bounds, ["2026-12-29", "2027-01-04"]);
@@ -111,6 +121,39 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     page.setDefaultTimeout(6000);
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("request", (r) => { if (!/^(?:data|file|blob):/.test(r.url())) errors.push(r.url()); });
+    for (const lang of ["en", "fr"]) {
+      await page.goto(viewer + "?lang=" + lang);
+      const sleep = "day;type;total_sleep_duration;note\n2027-01-01;long_sleep;25200;PRIVATE";
+      const selected = {
+        "sleep.csv": sleep,
+        "dailysleep_2026-12-31_2027-01-01.csv": "day;score\n2027-01-01;77",
+        "dailyactivity_2026-12-31_2027-01-01.csv": "day;score;steps\n2026-12-31;84;5432",
+      };
+      const loose = Object.entries(selected).map(([name, data]) => ({
+        name, mimeType: "text/csv", buffer: Buffer.from(data),
+      }));
+      for (const input of [ouraZip(selected), loose]) {
+        await page.check("#include-daily");
+        await page.setInputFiles("#picker", input);
+        await page.waitForSelector("#results");
+        await page.click("#night-table summary");
+        const download = page.waitForEvent("download");
+        await page.click("#night-download");
+        const [header, row] = (await readFile(await (await download).path(), "utf8")).trim().split(/\r?\n/);
+        const fields = Object.fromEntries(header.split(",").map((h, i) => [h, row.split(",")[i]]));
+        assert.deepEqual([fields.day, fields.sleep_score, fields.previous_day_steps], ["2027-01-01", "77", "5432"]);
+        assert.doesNotMatch(row, /PRIVATE/);
+        await page.click("#clear");
+      }
+      await page.setInputFiles("#picker", ouraZip({ "sleep.csv": "day,sleep_minutes\n2027-01-01,420" }));
+      await page.waitForSelector("#notice");
+      assert.match(await page.innerText("#notice"), /day, type .*total_sleep_duration/);
+      await page.setInputFiles("#picker", ouraZip({ "sleep.csv": "id;" + sleep }));
+      await page.waitForSelector("#check-missing");
+      assert.match(await page.innerText("#notice"), /columns than the header|nombre de colonnes/);
+      assert.doesNotMatch(await page.innerText("#notice"), /PRIVATE/);
+    }
+
     await page.goto(viewer + "?lang=fr#check-export");
     const choose = async (entries) => {
       const chooser = page.waitForEvent("filechooser");

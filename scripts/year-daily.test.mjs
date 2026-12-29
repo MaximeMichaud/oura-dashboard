@@ -1,6 +1,7 @@
 // One main night is required for every attached measurement. Synthetic data only.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { OuraArchive } from "../web/year/archive.mjs";
 import { DailyReadings } from "../web/year/daily.mjs";
 import { OuraRecords } from "../web/year/records.mjs";
 import { NightRelations } from "../web/year/relations.mjs";
@@ -14,6 +15,21 @@ const primary = () => ({
 });
 const attach = (payload, files) =>
   DailyReadings.attach(payload, (key) => files[key], OuraRecords);
+
+test("loose dated CSVs from the same download use the ZIP names and reject duplicate types", () => {
+  const sleep = { name: "sleep.csv" };
+  const score = { name: "DailySleep_2024-02-29_2024-03-01.CSV" };
+  const activity = { name: "dailyactivity_2024-01-01_2024-12-31.csv" };
+  const select = (...files) => DailyReadings.selectCSVs(files, OuraArchive.csvName);
+  const set = select(score, sleep, activity);
+  assert.equal(set.sleep, sleep);
+  assert.equal(set.open("sleepScore"), score);
+  assert.equal(set.open("steps"), activity);
+  assert.equal(set.open("readiness"), undefined);
+  assert.equal(select(sleep, score, { name: "dailysleep.csv" }), null);
+  assert.equal(select(sleep, score, { name: "sleepmodel.csv" }), null);
+  assert.equal(select(sleep, { name: "dailyactivity_2026-02-29_2026-03-01.csv" }), null);
+});
 
 test("join daily files before the year filter, with no forward fill or invented main sleep", async () => {
   const payload = primary();

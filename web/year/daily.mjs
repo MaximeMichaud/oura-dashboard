@@ -11,12 +11,12 @@ export const DailyReadings = (() => {
 
   // Both scores use the column "score". Check the original names before opening any
   // file, and never infer the metric from column order or the order of selection.
-  function selectCSVs(selection) {
+  function selectCSVs(selection, csvName = (name) => name.toLowerCase()) {
     if (selection.length < 2 || selection.length > keys.length + 1) return null;
     const allowed = ["sleepmodel.csv", ...Object.values(files)];
     const byName = new Map();
     for (const file of selection) {
-      const name = file.name.toLowerCase();
+      const name = csvName(file.name);
       if (!allowed.includes(name) || byName.has(name)) return null;
       byName.set(name, file);
     }

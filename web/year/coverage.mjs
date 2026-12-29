@@ -46,6 +46,7 @@ export const ZipCoverage = (() => {
         }
       } catch (error) {
         if (error.code === "NO_MAIN_SLEEP") files.push("empty");
+        else if (error.code === "SHIFTED_ROWS") files.push("shifted");
         else if (error.code === "NIGHT_CONFLICT") files.push("conflict");
         else files.push("unreadable");
       }
@@ -158,6 +159,10 @@ export const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) =>
       conflict: t(
         "Two versions of the same night disagree. No nights were counted from this file.",
         "Deux versions d’une même nuit se contredisent. Aucune nuit de ce fichier n’a été comptée.",
+      ),
+      shifted: t(
+        "The sleep rows don’t match the columns in the header.",
+        "Le nombre de colonnes des nuits ne correspond pas à l’en-tête.",
       ),
       empty: t("No usable measurements", "Aucune mesure utilisable"),
       missing: t("File absent", "Fichier absent"),

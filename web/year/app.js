@@ -1095,7 +1095,7 @@ async function loadFiles(files) {
   const daily = el("include-daily").checked;
   let reopen = startMode === "report" || (files.length === 1 && /\.html?$/i.test(files[0].name));
   if (reopen && files.length !== 1) return alertUser(reportError("NOT_REPORT"));
-  const group = daily && files.length > 1 ? DailyReadings.selectCSVs(files) : null;
+  const group = daily && files.length > 1 ? DailyReadings.selectCSVs(files, OuraArchive.csvName) : null;
   const selection = daily ? el("csv-set").textContent : "";
   function selectionError() {
     let reason = t(
@@ -1105,7 +1105,7 @@ async function loadFiles(files) {
     if (files.length > 4)
       reason = t("Choose up to four CSVs at once.", "Choisissez au plus quatre CSV à la fois.");
     else {
-      const names = new Set(files.map((file) => file.name.toLowerCase()));
+      const names = new Set(files.map((file) => OuraArchive.csvName(file.name)));
       if (names.size < files.length)
         reason = t("Use one copy of each file.", "Utilisez un seul exemplaire de chaque fichier.");
       else if (!names.has("sleepmodel.csv") && [...names].every((name) => name.startsWith("daily")))
@@ -1153,7 +1153,7 @@ async function loadFiles(files) {
     }
     if (group && isZip) return selectionError();
     const csv = isZip ? await OuraArchive.read(file) : file;
-    const payload = await OuraRecords.read(csv, NightTrace);
+    const payload = await OuraRecords.read(csv, NightTrace, { membershipOnly: isZip });
     if (group && payload.source !== "membership") return selectionError();
     if (daily) {
       const open = isZip ? (key) => OuraArchive.readDaily(file, key) : group?.open;
@@ -1164,7 +1164,7 @@ async function loadFiles(files) {
   } catch (error) {
     if (reopen) return alertUser(reportError(error.code));
     if (error.code === "ASK_HEALTH") return offerHealth(file);
-    const checkZip = isZip && ["NO_SLEEP_FILE", "NO_MAIN_SLEEP", "NIGHT_CONFLICT"].includes(error.code);
+    const checkZip = isZip && ["NO_SLEEP_FILE", "NO_MAIN_SLEEP", "NIGHT_CONFLICT", "SHIFTED_ROWS"].includes(error.code);
     alertUser(yearFileMessage(error.message, fr, selection), checkZip);
   } finally {
     busy = false;

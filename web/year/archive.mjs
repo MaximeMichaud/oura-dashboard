@@ -1,5 +1,5 @@
 // Read the ZIP directory and just one entry. Opening an Oura export reads only
-// sleepmodel.csv. A daily CSV and the Apple Health XML each require a separate user action.
+// its sleep CSV. A daily CSV and the Apple Health XML each require a separate user action.
 // The page also inlines this file as a classic script, so keep a single top-level declaration.
 export const OuraArchive = (() => {
   const TARGET = "sleepmodel.csv";
@@ -25,10 +25,10 @@ export const OuraArchive = (() => {
   const UNSUPPORTED = `This page cannot open this type of ZIP. Instead, ${BY_HAND}`;
   const ENCRYPTED = `This ZIP is protected by a password. Instead, ${BY_HAND}`;
   const OLD_BROWSER = `This browser cannot open compressed ZIP files. Update the browser, or ${BY_HAND}`;
-  const MISSING = "This ZIP has no sleepmodel.csv. The sleep report needs that file. You can check for daily scores and steps separately.";
+  const MISSING = "This ZIP has no sleepmodel.csv or supported sleep CSV in App Data. You can check for daily scores and steps separately.";
   const DUPLICATE =
-    "This ZIP has more than one sleepmodel.csv. Unzip it on your computer and choose the one to use.";
-  const TOO_LARGE = "sleepmodel.csv is over 64 MiB, the most this page can open.";
+    "This ZIP has more than one possible sleep CSV. Unzip it and choose one sleepmodel.csv or sleep.csv file.";
+  const TOO_LARGE = "The sleep CSV is over 64 MiB, the most this page can open.";
   const UNREADABLE = "The browser could not read this file. Check that it is still there and choose it again.";
 
   const CRC_TABLE = Uint32Array.from({ length: 256 }, (_, n) => {
@@ -90,8 +90,33 @@ export const OuraArchive = (() => {
     return path.some((part) => part === "__macosx" || part.startsWith(".")) ? [] : path;
   }
 
-  function entryType(path) {
+  // Use the metric name internally, never an archive path or the dates from
+  // a filename. The CSV header determines the format and its rows give the dates.
+  function csvName(name) {
+    const lower = name.toLowerCase();
+    const match = /^(sleepmodel|sleep|dailysleep|dailyreadiness|dailyactivity)_(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})\.csv$/.exec(lower);
+    if (match) {
+      const [, kind, first, last] = match;
+      if (first > last || ![first, last].every(validDate)) return lower;
+      return kind === "sleep" ? TARGET : kind + ".csv";
+    }
+    return lower === "sleep.csv" ? TARGET : lower;
+  }
+
+  function validDate(date) {
+    const time = Date.parse(date);
+    return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === date;
+  }
+
+  // Keep accepting exact Oura names at the ZIP root. A generic sleep.csv
+  // elsewhere could belong to an unrelated app.
+  function entryName(path) {
     const file = path.at(-1);
+    return path.at(-2) === "app data" ? csvName(file) : file;
+  }
+
+  function entryType(path) {
+    const file = entryName(path);
     if (file === TARGET) return "oura";
     if (file === "health_connect_export.db") return "android";
     // The filename can be localized. A medical summary (export_cda.xml) isn't the record stream.
@@ -172,13 +197,14 @@ export const OuraArchive = (() => {
     const found = [];
     let source = null;
     for await (const entry of listEntries(file)) {
-      if (entry.path.at(-1) !== TARGET && entry.path.at(-1) !== name) continue;
+      const metric = entryName(entry.path);
+      if (metric !== TARGET && metric !== name) continue;
       const folder = folderOf(entry);
-      if (entry.path.at(-1) === TARGET) {
+      if (metric === TARGET) {
         check(source === null, DUPLICATE);
         source = folder;
       }
-      if (entry.path.at(-1) === name) found.push({ folder, entry });
+      if (metric === name) found.push({ folder, entry });
     }
     check(source !== null, MISSING);
     return found.filter(({ folder }) => folder === source).map(({ entry }) => entry);
@@ -298,7 +324,7 @@ export const OuraArchive = (() => {
     const files = new Map();
     let folder;
     for await (const entry of listEntries(file)) {
-      const name = entry.path.at(-1);
+      const name = entryName(entry.path);
       if (!names.has(name)) continue;
       const path = folderOf(entry);
       folder ??= path;
@@ -325,5 +351,5 @@ export const OuraArchive = (() => {
     await consume(file, entry, push, signal);
   }
 
-  return { read, readDaily, dayFiles, readHealth, crc32 };
+  return { read, readDaily, dayFiles, readHealth, csvName, crc32 };
 })();

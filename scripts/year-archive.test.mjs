@@ -149,7 +149,7 @@ test("reads only the ZIP directory and the requested entry", async () => {
 
 test("refuses more than one possible sleepmodel.csv", async () => {
   for (const name of [sleep.name, "App Data/SLEEPMODEL.CSV", "older/App Data/sleepmodel.csv"]) {
-    await assert.rejects(open(zip([sleep, { ...sleep, name }])), /more than one sleepmodel\.csv/);
+    await assert.rejects(open(zip([sleep, { ...sleep, name }])), /more than one possible sleep CSV/);
   }
 });
 
@@ -565,6 +565,64 @@ test("the daily table opens only daily files and does not require a sleep file",
     assert.equal(await (await files.get("dailyactivity.csv")()).text(), daily.steps.data);
     assert.equal(await (await files.get("dailyreadiness.csv")()).text(), daily.readiness.data);
   }
+});
+
+test("recognizes a single alternate sleep file in App Data and the daily files beside it", async () => {
+  const names = [
+    "sleep.csv",
+    "SLEEP_2031-01-31_2031-02-10.CSV",
+    "sleepmodel_2031-02-03_2031-02-03.csv",
+  ];
+  for (const name of names) {
+    const night = { ...sleep, name: "April\\App Data\\" + name };
+    const score = { ...daily.sleepScore, name: "April/App Data/dailysleep_2031-01-31_2031-02-10.csv" };
+    const folder = move(daily.readiness, "April/App Data/");
+    const entries = [score, night, other, folder];
+    const blob = new Blob([zip(entries)]);
+    assert.equal(await (await OuraArchive.read(blob)).text(), CSV);
+    assert.equal(await (await OuraArchive.readDaily(blob, "sleepScore")).text(), score.data);
+    assert.equal(await (await OuraArchive.readDaily(blob, "readiness")).text(), folder.data);
+    const files = await OuraArchive.dayFiles(blob, true);
+    assert.deepEqual([...files.keys()].sort(), ["dailyreadiness.csv", "dailysleep.csv", "sleepmodel.csv"]);
+    assert.equal(await (await files.get("sleepmodel.csv")()).text(), CSV);
+    assert.equal(await (await files.get("dailysleep.csv")()).text(), score.data);
+    assert.equal((await OuraArchive.dayFiles(blob)).size, 2);
+  }
+});
+
+test("rejects ambiguous sleep and daily variants without disclosing folders or dates", async () => {
+  const alias = { ...sleep, name: "Private/App Data/sleep.csv" };
+  const original = move(sleep, "Private/App Data/");
+  const value = move(daily.steps, "Private/App Data/");
+  const dated = { ...daily.steps, name: "Private/App Data/dailyactivity_2031-02-03_2031-02-04.csv" };
+  for (const entries of [[alias, original], [original, alias], [alias, sleep]]) {
+    await assert.rejects(open(zip(entries)), (error) => {
+      assert.doesNotMatch(error.message, /Private|2031/);
+      return /more than one/.test(error.message);
+    });
+    await assert.rejects(OuraArchive.dayFiles(new Blob([zip(entries)]), true), { code: "AMBIGUOUS" });
+  }
+  await assert.rejects(openDaily([alias, value, dated], "steps"), /appears more than once/);
+  await assert.rejects(OuraArchive.dayFiles(new Blob([zip([dated, value])])), { code: "AMBIGUOUS" });
+  const other = { ...dated, name: dated.name.replace("Private/", "private/") };
+  assert.equal(await openDaily([alias, other], "steps"), null);
+  await assert.rejects(OuraArchive.dayFiles(new Blob([zip([alias, other])]), true), { code: "AMBIGUOUS" });
+});
+
+test("only App Data accepts alternates, with two complete, ordered calendar dates or no suffix", async () => {
+  const noise = [
+    "sleep.csv", "Exports/sleep.csv", "App Data/Other/sleep.csv",
+    "App Data/.sleep.csv", "App Data/sleep (1).csv", "App Data/sleep_2031-04-31_2031-05-31.csv",
+    "App Data/sleepmodel_2031-02-01_2031-01-31.csv", "App Data/sleepmodel_2031-01-31.csv",
+    "App Data/sleepmodel_2031-01-01_2031-02-29.csv", "App Data/sleep_2031-02-03_2031-02-04.csv.bak",
+    "dailysleep_2031-02-03_2031-02-04.csv", "App Data/dailysleep_2031-2-3_2031-2-4.csv",
+    "App Data/dailyactivity_2031-02-03_2031-03-00.csv", "App Data/dailysleep_Jane.csv",
+    "__MACOSX/App Data/sleep.csv", "other/.cache/App Data/sleep.csv",
+  ].map((name) => ({ name, data: "unrelated", crc: 1 }));
+  await assert.rejects(open(zip(noise)), { code: "NO_SLEEP_FILE" });
+  assert.equal((await OuraArchive.dayFiles(new Blob([zip(noise)]), true)).size, 0);
+  assert.equal(await text(zip([sleep, ...noise])), CSV);
+  assert.equal(await openDaily([sleep, ...noise], "sleepScore"), null);
 });
 
 test("the daily table never picks between duplicates or combines different ZIP folders", async () => {

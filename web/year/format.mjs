@@ -208,6 +208,10 @@ export const yearFileMessage = (message, french, selection = "") => {
       "To reopen these nights",
       "Pour rouvrir ces nuits, exportez à nouveau le CSV en cochant « Sommeil ».",
     ],
+    [
+      "The sleep CSV in this ZIP",
+      "Le CSV des nuits de ce ZIP doit contenir les colonnes Oura day, type et total_sleep_duration. Choisissez l’export d’origine ou ouvrez directement un CSV compatible.",
+    ],
     ["This file is empty", "Le fichier est vide."],
     ["This file is not UTF-8", "Ouvrez le CSV d’origine en UTF-8, sans le réenregistrer dans un tableur."],
     [
@@ -230,6 +234,10 @@ export const yearFileMessage = (message, french, selection = "") => {
       "Les durées du fichier Trends ne correspondent pas aux horaires en secondes. Utilisez le fichier d’origine avec les durées en secondes.",
     ],
     [
+      "The sleep rows have",
+      "Le nombre de colonnes des nuits ne correspond pas à l’en-tête. Essayez un CSV des nuits non modifié ou un autre export.",
+    ],
+    [
       "No main sleep in this export",
       "Aucune nuit principale dans cet export. Demandez un nouvel export après la synchronisation d’une nuit complète.",
     ],
@@ -240,12 +248,12 @@ export const yearFileMessage = (message, french, selection = "") => {
     ],
     [
       "This ZIP has more",
-      "Ce ZIP contient plusieurs fichiers sleepmodel.csv. Décompressez-le.",
-      "This ZIP has more than one sleepmodel.csv. Unzip it first.",
+      "Ce ZIP contient plusieurs CSV de sommeil possibles. Décompressez-le et choisissez un seul fichier.",
+      "This ZIP has more than one possible sleep CSV. Unzip it and choose one file.",
     ],
     [
       "This ZIP has no",
-      "Le ZIP ne contient pas de fichier sleepmodel.csv. Le bilan de sommeil demande ce fichier. Vous pouvez vérifier les scores et les pas séparément.",
+      "Le ZIP ne contient ni sleepmodel.csv ni autre CSV de sommeil reconnu dans App Data. Vous pouvez vérifier les scores et les pas séparément.",
     ],
     [
       "This ZIP is incomplete",
@@ -272,7 +280,7 @@ export const yearFileMessage = (message, french, selection = "") => {
       "Ce format ZIP n’est pas pris en charge. Décompressez le ZIP.",
       "This page cannot open this type of ZIP. Unzip it first.",
     ],
-    ["sleepmodel.csv is over", "Le fichier sleepmodel.csv dépasse la limite de 64 Mio."],
+    ["The sleep CSV is over", "Le CSV des nuits dépasse la limite de 64 Mio."],
     ["Choose a file of 64", "Le CSV dépasse la limite de 64 Mio."],
     ["The browser could not", "Impossible de lire ce fichier. Vérifiez sa disponibilité et réessayez."],
   ];

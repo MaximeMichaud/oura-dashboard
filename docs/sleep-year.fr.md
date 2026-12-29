@@ -17,6 +17,13 @@ Le graphique fonctionne dès la première nuit enregistrée.
    choisissez **Ouvrir mon export** ou déposez le ZIP sur la page. S’il est déjà décompressé,
    ouvrez `App Data/sleepmodel.csv`. Le lien de ce guide ouvre le lecteur en français.
 
+**Les noms diffèrent ?** Dans `App Data`, le lecteur accepte aussi `sleep.csv` et les noms
+suivis de deux dates, par exemple `sleepmodel_2026-01-01_2026-12-31.csv`. Le même suffixe
+est possible pour les trois CSV quotidiens. Le lecteur utilise les dates des lignes.
+Gardez les colonnes d’origine. Si plusieurs fichiers ont le même rôle, décompressez le ZIP
+et choisissez un fichier par type dans le même export. Le lecteur ne réunit pas les
+différentes parties d’un export.
+
 Le lecteur utilise les mesures présentes dans votre fichier. Vous n’avez besoin ni de Docker ni de clé API.
 La synchronisation automatique du [tableau de bord complet](setup.md#authorize-oura) demande un compte Oura
 et une application OAuth.
@@ -676,7 +683,7 @@ Les bilans ne contiennent pas ces séries détaillées.
 
 * La page publique est hébergée par [GitHub Pages](https://docs.github.com/fr/pages/getting-started-with-github-pages/what-is-github-pages),
   qui reçoit votre adresse IP lors de la visite. Votre navigateur traite le fichier sur votre appareil.
-  Par défaut, il extrait seulement `sleepmodel.csv` du ZIP Oura. L’option des scores et des pas
+  Par défaut, il extrait seulement le CSV des nuits du ZIP Oura. L’option des scores et des pas
   ajoute [trois fichiers quotidiens](#ajouter-les-scores-et-les-pas).
 * Sous **Recommander l’outil**, en bas de la page, choisissez par exemple **Deux périodes**,
   puis **Copier le lien public** pour transmettre [le comparateur vide](https://maximemichaud.github.io/oura-dashboard/#compare-dates).

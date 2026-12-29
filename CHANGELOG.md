@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Open a single `sleep.csv` or a sleep or daily CSV with two dates in its name under `App Data`. If the sleep rows have the wrong number of columns, the viewer explains why it cannot read them.
+
 * Keep scores and steps separate when two folders in a ZIP have names that differ only in case. File names still accept upper or lower case.
 
 * [Compare sleep stages across nights](docs/sleep-year.md#compare-sleep-stages-across-nights) from an Oura ZIP. Align up to 28 dates by time since bedtime or local clock and inspect the stage under the marker.

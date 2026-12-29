@@ -19,7 +19,13 @@ years count by default. You can start with a single night.
    You can only see measurements that are present in your export.
 3. [Open the viewer](https://maximemichaud.github.io/oura-dashboard/). Choose **Open my export**
    or drop the ZIP onto the page. By default it reads the directory and extracts only
-   `sleepmodel.csv`. If your browser unzipped the download, choose `App Data/sleepmodel.csv`.
+   the sleep CSV. If your browser unzipped the download, choose `App Data/sleepmodel.csv`.
+
+**Different file names?** In `App Data`, the viewer also accepts `sleep.csv` and file names
+with two dates, such as `sleepmodel_2026-01-01_2026-12-31.csv`. The same suffix works for
+the three daily CSVs. The viewer uses the dates in the rows. Keep the original columns.
+If you see several files of one type, unzip the archive and choose one file per type
+from the same export. The viewer doesn’t join parts of an export.
 
 The viewer needs a recent browser with JavaScript. It works without Docker, an API application
 or your Oura password. It never connects to your ring. For automatic imports, see

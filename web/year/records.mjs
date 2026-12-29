@@ -76,26 +76,30 @@ export const OuraRecords = (() => {
     while (cells.length > width && cells.at(-1).trim() === "") cells.pop();
   }
 
-  async function read(blob, timeline) {
+  async function read(blob, timeline, { membershipOnly = false } = {}) {
     if (typeof blob?.arrayBuffer !== "function") throw new Error("Choose a CSV file.");
     if (blob.size > MAX_MIB * 1024 ** 2) throw new Error(`Choose a file of ${MAX_MIB} MiB or less.`);
     const text = decode(await bytes(blob));
     if (text.trim() === "") throw new Error("This file is empty.");
 
-    const { format, columns, width, records, delimiter } = open(text, timeline);
+    const { format, columns, width, records, delimiter } = open(text, timeline, membershipOnly);
     const nights = new Map();
     const multiple = new Set();
     const unread = {};
     const seen = new Map();
     let provenance;
     let skipped = 0;
+    let shifted = 0;
     let unproven = 0;
     for (const cells of records) {
       trimPadding(cells, width);
       if (cells.length !== width) {
         // The columns are shifted. Only leave the row out of the count when it is surely not a main sleep.
         const words = cells.map((cell) => cell.trim().toLowerCase());
-        if (words.includes("long_sleep") || !words.some((word) => OTHER_SLEEP.includes(word))) skipped += 1;
+        if (words.includes("long_sleep") || !words.some((word) => OTHER_SLEEP.includes(word))) {
+          skipped += 1;
+          shifted += 1;
+        }
         continue;
       }
       const row = {};
@@ -141,6 +145,10 @@ export const OuraRecords = (() => {
     if (nights.size === 0) {
       const missing = "No main sleep with a YYYY-MM-DD date and a sleep duration was found in this file.";
       if (format.source === "membership") {
+        if (shifted && shifted === skipped)
+          throw Object.assign(new Error(
+            "The sleep rows have a different number of columns than the header. Try an unedited sleep CSV or another export.",
+          ), { code: "SHIFTED_ROWS" });
         const message = skipped ? missing : "No main sleep in this export. Try a new export after your ring syncs a full night.";
         throw Object.assign(new Error(message), { code: "NO_MAIN_SLEEP" });
       }
@@ -190,7 +198,12 @@ export const OuraRecords = (() => {
   }
 
   // The right separator is the one that gives a known header.
-  function open(text, timeline) {
+  function open(text, timeline, membershipOnly) {
+    // A sleep file inside a ZIP must match the Oura export schema. Do not
+    // reinterpret an unrelated sleep.csv as a watch template or viewer file.
+    const required = membershipOnly
+      ? Object.values(FORMATS.find((format) => format.source === "membership").required)
+      : null;
     for (const delimiter of [";", ",", "\t"]) {
       const records = split(text, delimiter);
       let header;
@@ -200,6 +213,7 @@ export const OuraRecords = (() => {
         continue;
       }
       trimPadding(header);
+      if (required && !required.every((name) => header.includes(name))) continue;
       if (header.length === 2 && header.includes("day") && header.includes("sleep_minutes"))
         throw new Error(
           "This is a comparison template. Open your Oura export first, then choose Compare with another device and Open filled CSV.",
@@ -235,6 +249,10 @@ export const OuraRecords = (() => {
         );
       }
     }
+    if (membershipOnly)
+      throw new Error(
+        "The sleep CSV in this ZIP needs the Oura columns day, type and total_sleep_duration. Choose the original export or open a supported CSV on its own.",
+      );
     throw new Error(UNSUPPORTED);
   }
 

@@ -24,7 +24,7 @@ export const DaySheet = (() => {
     const allowed = Object.values(files);
     if (!selection.length || selection.length > allowed.length) throw error("SELECTION");
     for (const file of selection) {
-      const name = file.name.toLowerCase();
+      const name = archive ? archive.csvName(file.name) : file.name.toLowerCase();
       if (!allowed.includes(name) || found.has(name)) throw error("SELECTION");
       found.set(name, () => file);
     }

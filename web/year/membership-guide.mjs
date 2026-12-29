@@ -53,8 +53,8 @@ export function membershipGuide({ t, viewer, arrow }) {
   <details open>
    <summary>${t("My sleep score is there, but where are my hours?", "J’ai mon score de sommeil. Où sont mes heures ?")}</summary>
    <p>${t(
-     'A sleep score alone cannot tell you how long you slept. <b>View my nights</b> needs a main sleep with a duration in <code>sleepmodel.csv</code>. A night can have a duration even if its stages, heart rate or HRV are missing.',
-     'Le score ne permet pas de calculer la durée du sommeil. <b>Voir mes nuits</b> demande un sommeil principal avec une durée dans <code>sleepmodel.csv</code>. La durée peut être présente même si les phases, le pouls ou la VFC manquent.',
+     'A sleep score alone cannot tell you how long you slept. <b>View my nights</b> needs a main sleep with a duration in the sleep CSV, usually <code>sleepmodel.csv</code>. A night can have a duration even if its stages, heart rate or HRV are missing.',
+     'Le score ne permet pas de calculer la durée du sommeil. <b>Voir mes nuits</b> demande un sommeil principal avec une durée dans le CSV des nuits, généralement <code>sleepmodel.csv</code>. La durée peut être présente même si les phases, le pouls ou la VFC manquent.',
    )}</p>
    <p>${t(
      'If the daily files contain scores or steps, <a href="' + viewer + '#daily-csv">save those dates to CSV or Excel</a> (beta). You can keep days without a sleep record. An empty cell means the viewer found no usable value.',

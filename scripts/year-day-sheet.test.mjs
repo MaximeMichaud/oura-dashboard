@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { OuraArchive } from "../web/year/archive.mjs";
 import playwright from "playwright";
 import { ouraZip } from "./year-fixtures.mjs";
 import { OuraRecords } from "../web/year/records.mjs";
@@ -34,6 +35,19 @@ const expected = [
   "2027-01-05,,,,",
   "2027-01-06,,75,71,",
 ];
+
+test("the daily export accepts dates in supported names but never uses them as the row dates", async () => {
+  const selected = files({
+    "dailyactivity_2026-01-01_2027-12-31.CSV": "day;score;steps\n2026-12-31;88;11212",
+    "dailyreadiness_2026-01-01_2027-12-31.csv": "day;score\n2027-01-01;75",
+  });
+  const data = await DaySheet.read(selected, OuraArchive, OuraRecords);
+  assert.deepEqual(data.bounds, ["2026-12-31", "2027-01-01"]);
+  assert.equal(data.series.steps.values.get("2026-12-31"), 11212);
+  assert.equal(data.series.readiness.values.get("2027-01-01"), 75);
+  const duplicate = files({ "dailyactivity.csv": "day;score;steps\n2026-12-31;88;11212" });
+  await assert.rejects(DaySheet.read([...duplicate, ...selected], OuraArchive, OuraRecords), { code: "SELECTION" });
+});
 
 test("use each Oura day even without a main sleep, and keep conflicts local to a column", async () => {
   const result = await read(sample);
