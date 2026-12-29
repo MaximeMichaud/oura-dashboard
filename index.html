@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-53Qs8FWaC8fqzwW7dOYBnf3ijzvaKSFDQFkt8vn0EfM='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-T5TmSG1HNX9SQr3X3C9yWigxaLo0m9LSQ/t7KXRSxNE='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -9679,15 +9679,22 @@ const AppleSleepXml = (() => {
       const name = value("sourceName");
       const start = instant(value("startDate"));
       const end = instant(value("endDate"));
-      if (!type || !name?.trim() || !start) {
+      if (!name?.trim()) {
         skipped += 1;
         return null;
       }
       let bucket = bySource.get(name);
       if (!bucket) {
         if (bySource.size === MAX_SOURCES || name.length > MAX_NAME) fail("LIMIT");
-        bucket = { samples: [], rejected: [] };
+        bucket = { samples: [], rejected: [], unplaced: 0 };
         bySource.set(copy(name), bucket);
+      }
+      // A damaged start still belongs to its source, but cannot mark a
+      // boundary of a rewritten night. Never attach it to a different device.
+      if (!type || !start) {
+        bucket.unplaced++;
+        skipped++;
+        return null;
       }
       samples += 1;
       if (samples > MAX_SAMPLES) fail("LIMIT");
@@ -9783,14 +9790,17 @@ const AppleSleepXml = (() => {
         if (!started || path.length > 0 || text !== "") fail("FORMAT");
         const sources = new Map();
         const rejected = new Map();
+        const skippedBySource = new Map();
         for (const [name, bucket] of bySource) {
+          const count = bucket.unplaced + bucket.rejected.length;
+          if (count) skippedBySource.set(name, count);
           if (bucket.samples.length) sources.set(name, bucket.samples);
           if (bucket.rejected.length) rejected.set(name, bucket.rejected);
         }
         bySource = null;
         zones.clear();
         stopped = new Error("This reader has already finished.");
-        return { sources, skipped, rejected };
+        return { sources, skipped, rejected, skippedBySource };
       }),
     };
   }
@@ -10279,7 +10289,7 @@ const AppleImport = (() => {
     let active = null;
     let pending = null;
     let options = [];
-    let skipped = 0;
+    let unassigned = 0;
     let comparing = false;
 
     function screen(name, msg = "") {
@@ -10306,7 +10316,7 @@ const AppleImport = (() => {
       dates.hidden = true;
       comparing = false;
       options = [];
-      skipped = 0;
+      unassigned = 0;
     }
     function offer(file, asComparison = false) {
       if (dialog.open) return;
@@ -10334,10 +10344,14 @@ const AppleImport = (() => {
       if (/\bApple\s*Watch\b/i.test(name)) return "watch";
       return "unknown";
     }
-    function describeSource(letter, { nights }) {
+    function describeSource(letter, { nights, skipped, zoned }) {
       if (!nights.length) return letter + " · " + t("No usable nights", "Aucune nuit utilisable");
       const fmt = format();
-      return letter + " · " + fmt.nights(nights.length) + " · " + fmt.span(nights[0].day, nights.at(-1).day, true);
+      return [
+        fmt.nights(nights.length) + " · " + fmt.span(nights[0].day, nights.at(-1).day, true),
+        healthSkipped(skipped, t),
+        !zoned && t("Some records lack a time zone.", "Certains relevés sont sans fuseau."),
+      ].filter(Boolean).map(line => letter + " · " + line).join("\n");
     }
     function previewDates() {
       if (source.value === "") return "";
@@ -10352,6 +10366,9 @@ const AppleImport = (() => {
           ? t("Shared wake dates", "Dates de réveil communes") + " · " + shared
           : t("No shared wake dates. Check your sources.", "Aucune date de réveil commune. Vérifiez les sources."));
       }
+      if (unassigned)
+        lines.push(t("Rows outside the listed sources", "Lignes sans source proposée") + " · " + unassigned +
+          t(". Excluded from reports.", ". Ces lignes restent hors du bilan."));
       return lines.join("\n");
     }
     function checkPair() {
@@ -10377,7 +10394,7 @@ const AppleImport = (() => {
       checkPair();
     }
     function collect(index) {
-      const { name, samples, rejected, report } = options[index];
+      const { name, samples, rejected, skipped, report } = options[index];
       if (report) return report;
       const { rows, revisions } = AppleWrites.select(name, samples, rejected);
       const result = AppleNights.collect(rows, { withFlags: true, withStages: true });
@@ -10439,13 +10456,16 @@ const AppleImport = (() => {
         );
         if (!dialog.open || controller.signal.aborted) return;
         const records = parser.finish();
-        skipped = records.skipped;
         options = [...records.sources]
           .filter(([, rows]) => rows.some((r) => r.stage !== "awake"))
           .sort(([a], [b]) => Number(AppleWrites.isRing(b)) - Number(AppleWrites.isRing(a)) || a.localeCompare(b))
-          .map(([name, samples]) => ({ name, samples, rejected: records.rejected.get(name) }));
+          .map(([name, samples]) => ({
+            name, samples, rejected: records.rejected.get(name), skipped: records.skippedBySource.get(name) ?? 0,
+          }));
+        // Only the chooser may mention rows with no name or no usable source.
+        unassigned = records.skipped - options.reduce((n, option) => n + option.skipped, 0);
         if (!options.length) {
-          screen("info", errorText(skipped ? "UNUSABLE" : "EMPTY", t));
+          screen("info", errorText(records.skipped ? "UNUSABLE" : "EMPTY", t));
           return;
         }
         source.replaceChildren(...options.map(({ name }, index) => new Option(name, String(index))));
@@ -11718,6 +11738,8 @@ const workbookPicker = ({ el, node, put, download, format }) => {
     el("sheet-primary").hidden = !twoSources;
     const warnings = ["skipped", "unused-cells", "check-minutes", "hidden-clocks", "assumed-clocks", "partial-import", "daily-zip"]
       .map(el).filter((item) => !item.hidden).map((item) => item.textContent);
+    const quality = model.apple && healthQuality(model.apple, t);
+    if (quality) warnings.push(quality);
     const incomplete = DailyReadings.incompleteFiles(model);
     if (incomplete.length) warnings.push(
       t("Missing or incomplete files", "Fichiers absents ou incomplets") + " · " + incomplete.join(", "),
@@ -14117,7 +14139,8 @@ const SourceView = ({ el, put, node, t, download, choose, requested }) => {
     const healthB = second.device !== "csv" && second.device !== "garmin";
     const notes = [current.apple, healthB ? second : null].map((meta, i) => {
       if (!meta) return "";
-      const note = healthQuality(meta, t);
+      const note = [healthSkipped(i ? second.skipped : current.skipped, t), healthQuality(meta, t)]
+        .filter(Boolean).join(". ");
       return note ? (i ? "B · " : "A · ") + note : "";
     });
     if (metric.hidden && healthB && !current.manual) {
@@ -14324,6 +14347,7 @@ const SourceView = ({ el, put, node, t, download, choose, requested }) => {
     second = {
       garmin: device === "garmin" ? { repeated, skipped, excluded } : null,
       zoned, revisions, overlaps, overlong, overlapDays, revisedDays, uncertainDays, extraDays, device, nights,
+      skipped: device === "garmin" ? 0 : skipped,
     };
     update(current, year, fmt);
     show();
@@ -15104,6 +15128,9 @@ const healthFlags = (meta, t) => {
   }
   return labels;
 };
+
+const healthSkipped = (count, t) =>
+  count ? t("Records or periods skipped", "Relevés ou périodes écartés") + " · " + count : "";
 
 const healthQuality = (meta, t) => {
   if (meta.fromCsv)
