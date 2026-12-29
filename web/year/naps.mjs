@@ -77,6 +77,16 @@ export const NapTotals = (() => {
     }
     if (!days.size) throw error("EMPTY");
     const dates = [...days.values()].sort((a, b) => a.day < b.day ? -1 : 1);
+    // An interval without usable times cannot be checked against a nap on
+    // the next or previous Oura day. Keep that nap and flag it for review.
+    if (uncertain.size) {
+      for (const date of dates) {
+        if (!date.count) continue;
+        const at = Date.parse(date.day + "T00:00:00Z");
+        const nearby = offset => uncertain.has(new Date(at + offset * 86400000).toISOString().slice(0, 10));
+        if (nearby(-1) || nearby(1)) date.checkNearby = true;
+      }
+    }
     const years = [...new Set(dates.map(d => Number(d.day.slice(0, 4))))].reverse();
     return { dates, years, skipped, copies };
   }
@@ -148,6 +158,10 @@ export const napPicker = ({ el, node, t, download, format, address }) => {
     if (warnings.length) warnings.unshift(t("Naps excluded this year", "Siestes écartées cette année"));
     note(report.skipped, "Other unusable rows in the file", "Autres lignes inutilisables du fichier");
     note(report.copies, "Repeated rows in the file", "Lignes en double dans le fichier");
+    if (year.dates.some(d => d.checkNearby)) warnings.push(t(
+      "Check the dates marked †. A counted nap may overlap a sleep record with missing or invalid times on the previous or next date.",
+      "Vérifiez les dates marquées †. Un chevauchement est possible avec un sommeil de la veille ou du lendemain dont les horaires manquent ou sont invalides.",
+    ));
     get("warnings").textContent = warnings.join(". ");
     get("warnings").hidden = !warnings.length;
   }
@@ -203,7 +217,8 @@ export const napPicker = ({ el, node, t, download, format, address }) => {
     dates.replaceChildren();
     for (const d of year.dates) {
       const row = dates.insertRow();
-      const date = node("th", d.day);
+      const date = node("th", d.day + (d.checkNearby ? " †" : ""));
+      if (d.checkNearby) date.setAttribute("aria-label", d.day + t(", possible overlap", ", chevauchement possible"));
       date.scope = "row";
       row.append(date);
       row.insertCell().textContent = d.count ? number(d.count) : "–";

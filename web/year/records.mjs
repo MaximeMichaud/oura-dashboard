@@ -280,7 +280,7 @@ export const OuraRecords = (() => {
     }
     if (membershipOnly)
       throw new Error(
-        "The sleep CSV in this ZIP needs the Oura columns day, type and total_sleep_duration. Choose the original export or open a supported CSV on its own.",
+        "The sleep CSV needs the Oura columns day, type and total_sleep_duration. Choose the original Oura export or its sleepmodel.csv.",
       );
     throw new Error(UNSUPPORTED);
   }

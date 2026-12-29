@@ -226,8 +226,8 @@ export const yearFileMessage = (message, french, selection = "", sleepProvided =
       "Pour rouvrir ces nuits, exportez à nouveau le CSV en cochant « Sommeil ».",
     ],
     [
-      "The sleep CSV in this ZIP",
-      "Le CSV des nuits de ce ZIP doit contenir les colonnes Oura day, type et total_sleep_duration. Choisissez l’export d’origine ou ouvrez directement un CSV compatible.",
+      "The sleep CSV needs the Oura columns",
+      "Le CSV de sommeil doit contenir les colonnes Oura day, type et total_sleep_duration. Choisissez l’export Oura d’origine ou son fichier sleepmodel.csv.",
     ],
     ["This file is empty", "Le fichier est vide."],
     ["This file is not UTF-8", "Ouvrez le CSV d’origine en UTF-8, sans le réenregistrer dans un tableur."],

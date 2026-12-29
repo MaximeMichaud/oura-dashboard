@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uPuUNnQY0VqGxuNRdveP1iFb3CglI/PG+i6iFIkuv1Q='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zMLUGTYwrNulduNnoYt958sjLTf9zcyaylvtPdDQo+M='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -5585,7 +5585,7 @@ SOFTWARE.
   </div>
   <ul id="naps-list" aria-label="Monthly naps" aria-describedby="naps-method"></ul>
   <p class="hint" id="naps-excluded" hidden data-fr="* Une ou plusieurs siestes ont été écartées. Vérifiez les dates ci-dessous.">* One or more naps were excluded. Check the dates below.</p>
-  <p class="hint" id="naps-method" data-fr="Jours avec une sieste comptée et durée cumulée en h:mm:ss. Un zéro indique qu’aucune sieste n’est comptée ce mois-ci. Un tiret indique l’absence de relevé utilisable.">Days with a counted nap and total time asleep in h:mm:ss. Zero means no naps counted that month. A dash means no usable reading.</p>
+  <p class="hint" id="naps-method" data-fr="Jours avec une sieste comptée et durée cumulée en h:mm:ss. Zéro indique un mois avec des relevés et aucune sieste signalée. Un tiret seul indique un mois sans relevé utilisable. « – * » indique que toutes les siestes ont été écartées.">Days with a counted nap and total time asleep in h:mm:ss. Zero means sleep records but no reported naps. A dash alone means no usable reading. “– *” means all reported naps were excluded.</p>
   <details id="naps-detail">
    <summary data-fr="Vérifier les dates">Check dates</summary>
    <p class="hint" data-fr="Dates Oura avec au moins une sieste comptée ou écartée. Le CSV contient ces dates et les durées en secondes. Gardez-le privé.">Oura dates with a counted or excluded nap. The CSV contains these dates and durations in seconds. Keep it private.</p>
@@ -5610,7 +5610,7 @@ SOFTWARE.
  <details id="naps-rules">
   <summary data-fr="Quelles siestes sont comptées ?">Which naps count?</summary>
   <p data-fr="Le lecteur retient les types sleep et late_nap à la date attribuée par Oura. Une sieste en soirée peut compter pour le lendemain. Les entrées long_sleep, rest et deleted sont exclues. Le bilan des nuits reste inchangé.">The viewer uses sleep and late_nap on Oura’s assigned date. An evening nap can fall on the next day. It excludes long_sleep, rest and deleted. Nightly totals stay unchanged.</p>
-  <p data-fr="Chaque sieste doit avoir une durée de sommeil positive comprise dans un intervalle daté avec décalage UTC. Une plage horaire incertaine peut empêcher de vérifier les autres siestes du jour.">Each nap needs positive time asleep within a dated interval with UTC offsets. An uncertain interval can prevent checking other naps that day.</p>
+  <p data-fr="Chaque sieste doit avoir une durée de sommeil positive comprise dans un intervalle de 24 h au maximum, avec décalage UTC. Une plage horaire incertaine peut empêcher de vérifier les autres siestes du jour.">Each nap needs positive time asleep within an interval of at most 24 hours with UTC offsets. An uncertain interval can prevent checking other naps that day.</p>
   <p data-fr="Un doublon identique compte une fois. Les siestes en conflit ou qui chevauchent une autre sieste ou un sommeil long sont écartées. Le total peut différer du bilan officiel d’Oura.">An identical interval counts once. Naps with conflicting records or overlaps with another nap or a long sleep are excluded. The count may differ from Oura’s own review.</p>
  </details>
  <div class="steps-links">
@@ -6445,7 +6445,7 @@ const OuraRecords = (() => {
     }
     if (membershipOnly)
       throw new Error(
-        "The sleep CSV in this ZIP needs the Oura columns day, type and total_sleep_duration. Choose the original export or open a supported CSV on its own.",
+        "The sleep CSV needs the Oura columns day, type and total_sleep_duration. Choose the original Oura export or its sleepmodel.csv.",
       );
     throw new Error(UNSUPPORTED);
   }
@@ -8778,6 +8778,16 @@ const NapTotals = (() => {
     }
     if (!days.size) throw error("EMPTY");
     const dates = [...days.values()].sort((a, b) => a.day < b.day ? -1 : 1);
+    // An interval without usable times cannot be checked against a nap on
+    // the next or previous Oura day. Keep that nap and flag it for review.
+    if (uncertain.size) {
+      for (const date of dates) {
+        if (!date.count) continue;
+        const at = Date.parse(date.day + "T00:00:00Z");
+        const nearby = offset => uncertain.has(new Date(at + offset * 86400000).toISOString().slice(0, 10));
+        if (nearby(-1) || nearby(1)) date.checkNearby = true;
+      }
+    }
     const years = [...new Set(dates.map(d => Number(d.day.slice(0, 4))))].reverse();
     return { dates, years, skipped, copies };
   }
@@ -8849,6 +8859,10 @@ const napPicker = ({ el, node, t, download, format, address }) => {
     if (warnings.length) warnings.unshift(t("Naps excluded this year", "Siestes écartées cette année"));
     note(report.skipped, "Other unusable rows in the file", "Autres lignes inutilisables du fichier");
     note(report.copies, "Repeated rows in the file", "Lignes en double dans le fichier");
+    if (year.dates.some(d => d.checkNearby)) warnings.push(t(
+      "Check the dates marked †. A counted nap may overlap a sleep record with missing or invalid times on the previous or next date.",
+      "Vérifiez les dates marquées †. Un chevauchement est possible avec un sommeil de la veille ou du lendemain dont les horaires manquent ou sont invalides.",
+    ));
     get("warnings").textContent = warnings.join(". ");
     get("warnings").hidden = !warnings.length;
   }
@@ -8904,7 +8918,8 @@ const napPicker = ({ el, node, t, download, format, address }) => {
     dates.replaceChildren();
     for (const d of year.dates) {
       const row = dates.insertRow();
-      const date = node("th", d.day);
+      const date = node("th", d.day + (d.checkNearby ? " †" : ""));
+      if (d.checkNearby) date.setAttribute("aria-label", d.day + t(", possible overlap", ", chevauchement possible"));
       date.scope = "row";
       row.append(date);
       row.insertCell().textContent = d.count ? number(d.count) : "–";
@@ -15000,8 +15015,8 @@ const yearFileMessage = (message, french, selection = "", sleepProvided = false)
       "Pour rouvrir ces nuits, exportez à nouveau le CSV en cochant « Sommeil ».",
     ],
     [
-      "The sleep CSV in this ZIP",
-      "Le CSV des nuits de ce ZIP doit contenir les colonnes Oura day, type et total_sleep_duration. Choisissez l’export d’origine ou ouvrez directement un CSV compatible.",
+      "The sleep CSV needs the Oura columns",
+      "Le CSV de sommeil doit contenir les colonnes Oura day, type et total_sleep_duration. Choisissez l’export Oura d’origine ou son fichier sleepmodel.csv.",
     ],
     ["This file is empty", "Le fichier est vide."],
     ["This file is not UTF-8", "Ouvrez le CSV d’origine en UTF-8, sans le réenregistrer dans un tableur."],

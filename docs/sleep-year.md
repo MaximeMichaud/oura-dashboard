@@ -461,12 +461,16 @@ date was left out.
   An evening nap can fall on the next day, even in a new year. The count may differ
   from Oura’s Year in Review. The main sleep report still excludes separate naps.
 * Each nap needs `total_sleep_duration` in whole seconds, greater than zero and no longer
-  than the interval from `bedtime_start` to `bedtime_end`. Both timestamps need a UTC
-  offset or `Z`. A missing or invalid interval can leave other naps on that date unchecked.
+  than the interval from `bedtime_start` to `bedtime_end`. That interval must be at most
+  24 hours. Both timestamps need a UTC offset or `Z`. An invalid or missing interval
+  prevents counting other naps on that Oura date. Under **Check dates**, † marks a
+  counted nap date with an uncertain interval on the previous or next date. Check
+  for a possible overlap before using the totals. This reminder only appears on screen.
 * Identical readings count once. Conflicting versions of an ID, overlapping naps and
   naps overlapping a long sleep are excluded. Intervals can touch. A star marks a
-  month with exclusions. A dash means no usable reading. Zero means the export has
-  sleep records for that month but no counted naps. Gaps in wear or an incomplete
+  month with exclusions. If all naps were excluded, the month shows `– *`, even
+  with valid long sleeps. A dash on its own means no usable reading. Zero means
+  sleep records but no reported naps. Gaps in wear or an incomplete
   export can lower the total.
 * **Preview year card** shows only the year and count. Anyone with the PNG can
   see both. The link to the empty tool carries neither. Close the nap window to

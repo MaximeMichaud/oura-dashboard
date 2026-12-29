@@ -493,14 +493,18 @@ le lecteur les a toutes écartées pour cette date.
   au Nouvel An. Le total peut différer du bilan annuel d’Oura. Le bilan des nuits
   continue d’exclure les siestes distinctes.
 * La durée `total_sleep_duration` doit être un nombre entier de secondes, positif et
-  compris dans l’intervalle entre `bedtime_start` et `bedtime_end`. Chaque horaire doit
-  avoir un décalage UTC ou la mention `Z`. Un intervalle manquant ou invalide peut
-  empêcher de vérifier les autres siestes de cette date.
+  compris dans l’intervalle entre `bedtime_start` et `bedtime_end`, limité à 24 h.
+  Chaque horaire doit avoir un décalage UTC ou la mention `Z`. Un intervalle manquant
+  ou invalide empêche de compter les autres siestes de cette date Oura. Sous **Vérifier
+  les dates**, † signale une date avec sieste comptée mais des horaires incertains la
+  veille ou le lendemain. Vérifiez le chevauchement possible avant d’utiliser les totaux.
+  Ce rappel apparaît uniquement à l’écran.
 * Un doublon identique compte une fois. Le lecteur écarte les versions en conflit d’un
   même identifiant et les siestes qui chevauchent une autre sieste ou un sommeil long.
   Les intervalles peuvent se toucher. Un astérisque signale un mois avec des exclusions.
-  Un tiret indique l’absence de relevé utilisable. Un zéro indique un mois avec des
-  relevés de sommeil et aucune sieste comptée. Un export incomplet ou une période
+  Si toutes les siestes ont été écartées, le mois affiche « – * », même en présence
+  de sommeils longs valides. Un tiret seul indique l’absence de relevé utilisable.
+  Un zéro indique un mois avec des relevés de sommeil et aucune sieste signalée. Un export incomplet ou une période
   sans bague peut réduire le total.
 * **Aperçu de la carte annuelle PNG** montre uniquement l’année et le nombre de siestes.
   Toute personne avec l’image voit ces deux éléments. Le lien vers l’outil vide

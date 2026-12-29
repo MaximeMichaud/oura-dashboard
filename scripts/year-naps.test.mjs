@@ -100,6 +100,24 @@ test("do not guess at missing offsets, invalid durations or shifted cells", asyn
   assert.equal(NapTotals.year(report, 2026).count, 0);
 });
 
+test("an uncertain interval on either adjacent Oura date flags the count without guessing an overlap", async () => {
+  const nap = "n;late_nap;2026-12-31;2026-12-31T22:10:00-04:00;2026-12-31T22:40:00-04:00;1000;";
+  const next = "l;long_sleep;2027-01-01;2026-12-31T22:00:00;2027-01-01T06:00:00;25000;";
+  for (const adjacent of ["2027-01-01", "2026-12-30", "2026-12-29"]) {
+    const row = next.replace("2027-01-01;", adjacent + ";");
+    for (const input of [[nap, row], [row, nap]]) {
+      const result = await count(input);
+      assert.deepEqual([result.count, result.seconds, result.excluded], [1, 1000, 0]);
+      assert.equal(!!result.dates[0].checkNearby, adjacent !== "2026-12-29");
+      assert.equal(NapTotals.csv(result).split("\n")[1], "2026-12-31,1,1000,0,0,0");
+    }
+  }
+  const certain = next.replaceAll(":00:00", ":00:00-04:00");
+  assert.equal((await count([nap, certain])).overlap, 1);
+  const same = await count([nap, next.replace("2027-01-01;", "2026-12-31;")]);
+  assert.deepEqual([same.count, same.missing], [0, 1]);
+});
+
 test("the duration is checked against elapsed seconds even if the clocks go back", async () => {
   const result = await count(["i;sleep;2026-11-01;2026-11-01T01:50:00-04:00;2026-11-01T01:15:00-05:00;1500;"]);
   assert.deepEqual([result.count, result.seconds], [1, 1500]);
@@ -184,6 +202,20 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.locator("#tools").press("Enter");
     await page.locator('[data-tool="naps"]').press("Enter");
     await page.waitForSelector("#naps-choose");
+    await page.setInputFiles("#naps-picker", {
+      name: "dailyactivity.csv", mimeType: "text/csv", buffer: Buffer.from("day,steps\n2026-12-31,10"),
+    });
+    await page.waitForSelector("#naps-error");
+    assert.doesNotMatch(await text("error"), /ce ZIP/);
+    assert.match(await text("error"), /sleepmodel\.csv/);
+    await open(file([noon, late.replaceAll("-05:00", "")]));
+    assert.deepEqual(await months.first().locator("td").allTextContents(), ["–", "– *", "–"]);
+    assert.match(await text("method"), /toutes.*écartées/);
+    await page.selectOption("#naps-year", "2026");
+    assert.match(await text("warnings"), /chevauchement.*possible/i);
+    assert.match(await page.textContent("#naps-dates tbody th"), /2026-12-31 †/);
+    await page.locator("#naps-clear").press("Enter");
+    assert.equal(await page.textContent("#naps-warnings"), "");
     await open(file([noon, later.replace("T17:00:00", "T16:59:59")]));
     assert.match(await text("warnings"), /Chevauchements · 2/);
     assert.ok(await page.isHidden("#naps-poster"));
