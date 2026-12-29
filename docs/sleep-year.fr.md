@@ -336,9 +336,11 @@ Le cercle affiche la **médiane**, 7 h 18 min, pour les mêmes nuits.
   le total et la moyenne. Les dates et le détail par mois restent privés. Avec une seule nuit,
   le total révèle sa durée. La carte utilise le bilan principal, même avec un deuxième appareil.
 
-Vous cherchez plutôt [le bilan 2026 d’Oura](https://ouraring.com/blog/2026-year-in-review/) ?
-Oura l’annonce dans les rapports de son application pour les membres avec environ 60 jours
-de données en 2026. Ce calcul indépendant utilise seulement les nuits ouvertes ici.
+Vous cherchez [le bilan 2026 d’Oura](https://ouraring.com/blog/2026-year-in-review/) ?
+Dans le menu de l’onglet **Aujourd’hui**, choisissez **Rapports**, puis **Annuel**.
+[Les conditions d’Oura](https://support.ouraring.com/hc/fr/articles/360046061373)
+prévoient notamment une activation avant le 1er octobre et plus de 60 nuits de données dans l’année.
+Le lecteur peut additionner les durées de votre fichier dès la première nuit mesurée.
 
 ## Compter les nuits sur un calendrier
 

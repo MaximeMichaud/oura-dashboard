@@ -318,9 +318,11 @@ second. The ring chart shows the **median**, 7 h 18 min. Both use the same night
   No dates or monthly details are included. With a single night, the total reveals its duration.
   The card always uses the main report, even with a second device open.
 
-Looking for Oura’s own recap? [Oura’s 2026 Year in Review](https://ouraring.com/blog/2026-year-in-review/)
-is in the Oura app under **Reports**. Oura describes it as available to members with about
-60 days of data that year. This independent calculation uses just the nights you open here.
+Looking for [Oura’s 2026 Year in Review](https://ouraring.com/blog/2026-year-in-review/)?
+In the Oura app, open the menu on **Today** and choose **Reports** then **Yearly**.
+[Oura’s requirements](https://support.ouraring.com/hc/en-us/articles/360046061373)
+include an October 1 activation cutoff and more than 60 nights of data that year.
+The viewer can add up the nights in your file from the first recorded night.
 
 ## Count nights on a sleep calendar
 

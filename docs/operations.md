@@ -467,11 +467,23 @@ only. Choose **Save & test** before importing.
    night you recognize. The **Night** list and charts should use your own history.
    Import the remaining files individually as needed.
 
-Keep the supplied UIDs for the **Overview** and **Sleep** shortcuts. They use
-`/d/oura-overview` and `/d/oura-sleep` at the server root. **All dashboards** lists
-views tagged `oura`. Data updates with your next sync. To update a dashboard's layout or
-SQL, export from the newer checkout to another directory and import again. Save any changes
-you made in Grafana first. This copies dashboards only. [Alerts](alerts.md) are separate.
+Keep the supplied UIDs for the **Overview** and **Sleep** shortcuts. **All dashboards**
+lists views tagged `oura`. Your next sync updates the readings automatically.
+[Alerts](alerts.md) are separate.
+
+### Update an imported dashboard
+
+To pick up a new layout or query, export the files from the newer checkout to a fresh
+directory. Before choosing **Import (Overwrite)** in Grafana, check two things.
+
+* **Custom panels.** Export your current dashboard as JSON or save a copy with a new name
+  and UID. Overwriting replaces the current version, including edits you saved in Grafana.
+* **Folder.** Select the dashboard’s current folder again and choose the same PostgreSQL
+  source. Grafana can default to the root folder, which may change who can see the dashboard.
+
+After importing, check the folder and open a night you know. If you overwrote a change,
+[restore an earlier version](https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/manage-version-history/)
+and check the folder separately.
 
 ## How to read the dashboards
 
