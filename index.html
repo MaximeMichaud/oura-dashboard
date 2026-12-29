@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3xFmdQPUfHoJcwoFhQ1IFxUyEhnR0nbM7F3zgeyJvQw='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-enZtOOa76bsvfuywgv+RVuL+1zcGFkT1YPicUV8+rKY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -4364,11 +4364,11 @@ th {
   outline-offset: 2px;
 }
 .annual-file .overline { padding-right: 44px; margin: 0; }
-:is(#steps-title, #naps-title) { padding-right: 36px; margin: .6rem 0; }
-:is(#steps-title, #naps-title):focus, :is(#steps-summary, #naps-summary):focus { outline: none; }
-:is(#steps-help, #naps-help) a { color: var(--mint); }
-:is(#steps-error, #naps-error), :is(#steps-warnings, #naps-warnings) { color: #fdd094; }
-:is(#steps-warnings, #naps-warnings) { font-size: .91rem; }
+:is(#steps-title, #naps-title, #crowns-title) { padding-right: 36px; margin: .6rem 0; }
+:is(#steps-title, #naps-title, #crowns-title):focus, :is(#steps-summary, #naps-summary, #crowns-summary):focus { outline: none; }
+:is(#steps-help, #naps-help, #crowns-help) a { color: var(--mint); }
+:is(#steps-error, #naps-error, #crowns-error), :is(#steps-warnings, #naps-warnings, #crowns-warnings) { color: #fdd094; }
+:is(#steps-warnings, #naps-warnings, #crowns-warnings) { font-size: .91rem; }
 .steps-lead, .steps-links {
   display: flex;
   align-items: center;
@@ -4379,10 +4379,10 @@ th {
   justify-content: space-between;
   padding-top: .5rem;
 }
-.steps-lead label, :is(#steps-summary, #naps-summary) span { color: var(--sub); font-size: .9rem; }
+.steps-lead label, :is(#steps-summary, #naps-summary, #crowns-summary) span { color: var(--sub); font-size: .9rem; }
 #poster-period-row { flex-wrap: wrap; }
 #poster-period { max-width: 100%; }
-#poster-period, :is(#steps-year, #naps-year) {
+#poster-period, :is(#steps-year, #naps-year, #crowns-year) {
   display: block;
   min-height: 44px;
   padding: .5rem;
@@ -4391,8 +4391,8 @@ th {
   border-radius: .625rem;
   background: var(--bg);
 }
-:is(#steps-summary, #naps-summary) { min-width: 0; }
-:is(#steps-summary, #naps-summary) strong {
+:is(#steps-summary, #naps-summary, #crowns-summary) { min-width: 0; }
+:is(#steps-summary, #naps-summary, #crowns-summary) strong {
   display: block;
   font-weight: 650;
   font-size: clamp(1.5rem, 8cqi, 2.45rem);
@@ -4436,7 +4436,7 @@ th {
   padding-top: .75rem;
   margin-top: 1.25rem;
 }
-:is(#steps-status, #naps-status):empty { display: none; }
+:is(#steps-status, #naps-status, #crowns-status):empty { display: none; }
 @container (max-width: 22rem) {
   .annual-months { font-size: .86rem; }
   .annual-months tr > :nth-child(2) { width: 20%; }
@@ -4482,6 +4482,54 @@ th {
   #naps-list li { padding: .5rem 0; border-bottom: 1px solid var(--line); }
   #naps-list strong { color: var(--mint); display: block; }
   #naps-list span { font-size: .9rem; }
+}
+
+#crowns-dialog { overflow-wrap: anywhere; }
+#crowns-title { padding-right: 0; hyphens: auto; }
+#crowns-list { display: none; }
+#crowns-ratio { margin: .65rem 0; }
+#crowns-sources {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
+  gap: .65rem;
+  margin: 0;
+}
+#crowns-sources > div {
+  border-top: 2px solid #8debd5;
+  padding: .6rem 0 .2rem;
+}
+#crowns-sources > div:nth-child(2) { border-color: #b5afff; }
+#crowns-sources > div:nth-child(3) { border-color: #ffd190; }
+#crowns-sources dt { color: var(--sub); font-size: .91rem; }
+#crowns-sources dd { font-size: clamp(1rem, 4.7cqi, 1.42rem); font-weight: 630; margin: .25rem 0 0; }
+#crowns-triple { margin: .6rem 0; color: #ffe0ad; }
+#crowns-dates { padding: 0; margin: 0; }
+#crowns-dates li {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: .5rem 0;
+  gap: .2rem 1rem;
+  border-bottom: 1px solid var(--line);
+}
+#crowns-months { margin-top: 1.25rem; }
+#crowns-months tr > :nth-child(2) { width: 16%; }
+#crowns-months tr > :nth-child(3) { padding-left: 2%; width: 34%; }
+#crowns-months tr > :last-child { padding-left: .35rem; }
+#crowns-months tbody td:last-child { color: #ffe0ad; }
+#crowns-months tbody .unread td { color: var(--muted); }
+@container (width < 21rem) {
+  #crowns-sources { display: block; }
+  #crowns-sources > div { display: flex; flex-wrap: wrap; justify-content: space-between; padding: .5rem 0; }
+  #crowns-sources dd { margin: 0; }
+  #crowns-months tr > :nth-child(3) { width: 36%; }
+}
+@container (max-width: 16rem) {
+  #crowns-months { display: none; }
+  #crowns-list { display: block; list-style: none; padding: 0; }
+  #crowns-list li { padding: .6rem 0; border-bottom: 1px solid var(--line); }
+  #crowns-list strong { display: block; color: var(--mint); }
+  #crowns-list span { font-size: .92rem; }
 }
 
 #pulse-dialog { width: min(94vw, 710px); overflow-wrap: anywhere; }
@@ -5057,6 +5105,7 @@ SOFTWARE.
     <h2 data-fr="Combien d’heures ai-je dormi cette année ?">How many hours did I sleep this year?</h2>
     <p data-fr="Retrouvez vos totaux par mois. Fixez une durée et voyez combien de nuits de suite vous l’avez atteinte.">See your monthly totals. Pick a sleep duration and find your longest run of nights that reached it.</p>
     <a class="learn" id="totals-start" href="#sleep-totals"><span data-fr="Calculer mes heures de sommeil par mois">Add up my sleep by month</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" id="crowns-start-link" href="#crowns"><span data-fr="Compter mes couronnes et mes journées à trois couronnes">Count crowns and find triple crown days</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="naps-start-link" href="#naps"><span data-fr="Compter mes siestes sur l’année">Count my naps this year</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="timing-start" href="#sleep-clock"><span data-fr="Voir mes horaires de coucher et de lever">See my bedtimes and wake-ups</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" data-guide="goal" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-sleep-goal/"><span data-fr="Comparer ma nuit à mon objectif et au besoin estimé par Oura">Check one night against my goal and Oura’s Sleep Need</span><svg aria-hidden="true"><use href="#external"/></svg></a>
@@ -5599,6 +5648,7 @@ SOFTWARE.
       <option value="sheet" data-fr="Excel ou CSV par nuit">Excel or CSV by night</option>
       <option value="healthsheet" data-fr="Apple Santé vers Excel ou CSV">Apple Health to Excel or CSV</option>
       <option value="pulse" data-fr="Fréquence cardiaque en CSV">Heart rate to CSV</option>
+      <option value="crowns" data-fr="Couronnes par mois et par an">Monthly and yearly crowns</option>
       <option value="steps" data-fr="Pas par mois et par an">Monthly and yearly steps</option>
       <option value="days" data-fr="Scores et pas par jour">Daily scores and steps</option>
       <option value="seconds" data-fr="Secondes en heures">Seconds to hours</option>
@@ -6076,6 +6126,59 @@ SOFTWARE.
   <span class="hint" role="status" id="naps-status"></span>
  </div>
 </dialog>
+<dialog id="crowns-dialog" class="annual-file" aria-labelledby="crowns-title">
+ <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ <p class="overline" data-fr="Export Oura · Scores">Oura export · Scores</p>
+ <h2 id="crowns-title" autofocus tabindex="-1" data-fr="Mes couronnes Oura">My Oura crowns</h2>
+ <div id="crowns-start">
+  <p data-fr="Retrouvez les jours où vous avez obtenu trois couronnes et vos totaux par mois. Chaque score de sommeil, de préparation ou d’activité de 85 ou plus donne une couronne.">Find your triple crown days and count crowns by month. Each Sleep, Readiness or Activity Score of 85 or higher earns a crown.</p>
+  <input type="file" id="crowns-picker" accept=".zip,.csv" multiple hidden>
+  <button class="primary" id="crowns-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir le ZIP ou les CSV de scores">Open ZIP or score CSVs</span></button>
+  <p class="hint" data-fr="Seuls les fichiers quotidiens sont lus sur votre appareil. Si vous les avez extraits, choisissez ensemble les fichiers d’un même export.">Only daily files are read on your device. If you extracted the CSVs, select them together from the same export.</p>
+  <p class="hint">dailysleep.csv · dailyreadiness.csv · dailyactivity.csv</p>
+  <p id="crowns-help"><a data-guide="seconds" href="https://maximemichaud.github.io/oura-dashboard/oura-export/" target="_blank" rel="noreferrer"><span data-fr="Obtenir mon export Oura">Get my Oura export</span> <svg aria-hidden="true"><use href="#external"/></svg></a></p>
+ </div>
+ <p id="crowns-error" role="alert" tabindex="-1" hidden></p>
+ <p id="crowns-progress" role="status" hidden data-fr="Lecture sur votre appareil…">Reading on this device…</p>
+ <div id="crowns-data" hidden>
+  <div class="steps-lead">
+   <div id="crowns-summary" aria-live="polite" tabindex="-1"></div>
+   <label><span data-fr="Année">Year</span><select id="crowns-year" autocomplete="off"></select></label>
+  </div>
+  <p class="hint" id="crowns-ratio" data-fr="Couronnes obtenues à partir de 85 points, sur les scores disponibles.">Crowns (85 or more) out of scores recorded.</p>
+  <dl id="crowns-sources" aria-describedby="crowns-ratio"></dl>
+  <p id="crowns-triple"></p>
+  <details id="crowns-details">
+   <summary data-fr="Quels jours ai-je eu trois couronnes ?">Which days had three crowns?</summary>
+   <p class="hint" data-fr="Sommeil · Préparation · Activité">Sleep · Readiness · Activity</p>
+   <ul id="crowns-dates"></ul>
+  </details>
+  <p id="crowns-warnings" hidden></p>
+  <div class="steps-links">
+   <button class="secondary" id="crowns-poster"><svg aria-hidden="true"><use href="#card"/></svg><span data-fr="Aperçu de la carte annuelle">Preview year card</span></button>
+   <button class="secondary" id="crowns-csv"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Scores et couronnes en CSV">Scores and crowns CSV</span></button>
+  </div>
+  <table id="crowns-months" class="annual-months" aria-describedby="crowns-method">
+   <thead><tr>
+    <th scope="col" data-fr="Mois">Month</th>
+    <th scope="col" data-fr="Jours">Days</th>
+    <th scope="col" data-fr="Couronnes">Crowns</th>
+    <th scope="col" data-fr="Triples">Triples</th>
+   </tr></thead>
+   <tbody></tbody>
+  </table>
+  <ul id="crowns-list" aria-describedby="crowns-method"></ul>
+  <p id="crowns-method" class="hint" data-fr="Un jour compte dès qu’il a un score. La dernière colonne indique les jours à trois couronnes sur les jours avec les trois scores. Un tiret indique un manque de données.">A day counts if it has at least one score. The last column shows triple crown days out of days with all three scores. A dash means there isn’t enough data.</p>
+  <p class="hint" data-fr="Le décompte suit les dates de l’export sur l’année civile. Le dernier jour peut être incomplet et le rapport annuel Oura peut couvrir une autre période.">Counts follow the dates in the file for the calendar year. The last day may be partial and Oura’s Yearly Report may cover a different period.</p>
+  <button class="secondary" id="crowns-clear" data-fr="Effacer et ouvrir un autre fichier">Clear and open another file</button>
+  <button class="secondary" id="crowns-return" data-fr="Retour au tableau quotidien">Back to the daily table</button>
+ </div>
+ <div class="steps-links">
+  <button class="learn" id="crowns-copy" data-fr="Copier le lien de l’outil vide">Copy link to the empty tool</button>
+  <button class="learn" id="crowns-share" hidden data-fr="Partager l’outil vide">Share the empty tool</button>
+  <span class="hint" role="status" id="crowns-status"></span>
+ </div>
+</dialog>
 <dialog id="steps-dialog" class="annual-file" aria-labelledby="steps-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <p class="overline" data-fr="Activité · Oura Ring">Activity · Oura Ring</p>
@@ -6267,6 +6370,7 @@ SOFTWARE.
   </div>
   <p class="hint" data-fr="Le dernier jour peut être incomplet. Les valeurs absentes, les scores à zéro et les valeurs en conflit restent vides.">The last day may be incomplete. Missing readings, zero scores and conflicting values stay blank.</p>
   <p id="days-issues" hidden></p>
+  <button class="learn" id="days-crowns" data-fr="Couronnes par mois et par an sur tout le fichier" hidden>Monthly and yearly crowns for the whole file</button>
   <button class="learn" id="days-step-totals" data-fr="Pas par mois et par an sur tout le fichier" hidden>Monthly and yearly steps for the whole file</button>
   <section id="days-sample" aria-labelledby="days-page">
    <div class="days-actions">
@@ -8701,8 +8805,30 @@ const DaySheet = (() => {
   return { files, keys, read, select, csv, value };
 })();
 
+const dailyFileProblem = ({ code, duplicate, message }, t, format) => {
+  if (code === "HEALTH_CONNECT") return yearFileMessage(message, t(false, true));
+  const file = DaySheet.files[code];
+  if (file) return t(
+    "Could not read " + file + ". Check the headers or select the other daily CSVs together.",
+    "Lecture impossible de " + file + ". Vérifiez les en-têtes ou sélectionnez ensemble les autres CSV quotidiens.",
+  );
+  if (code === "AMBIGUOUS") return format().csvConflict(duplicate);
+  if (code === "ZIP") return t(
+    "Could not open this ZIP. Extract it first, then select the daily CSVs listed above.",
+    "Lecture du ZIP impossible. Décompressez-le et choisissez les CSV quotidiens indiqués.",
+  );
+  if (code === "DATES") return t(
+    "No usable dates. Use the original daily CSVs with dates in YYYY-MM-DD format.",
+    "Aucune date lisible. Utilisez les CSV quotidiens d’origine avec des dates au format AAAA-MM-JJ.",
+  );
+  return t(
+    "Choose one Oura ZIP or the original daily CSVs. Leave sleepmodel.csv out unless you check Add nights.",
+    "Choisissez un ZIP Oura ou les CSV quotidiens d’origine. Pour inclure sleepmodel.csv, cochez d’abord Ajouter les nuits.",
+  );
+};
+
 // Only this dialog owns the joined days. Closing it also invalidates any unfinished read.
-const daySheetPicker = ({ el, node, t, download, format, openSteps }) => {
+const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }) => {
   const get = (id) => el("days-" + id);
   const dialog = get("dialog");
   const first = get("first"), last = get("last");
@@ -8733,7 +8859,7 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps }) => {
     get("save").disabled = true;
     get("picker").value = "";
     get("sleep").checked = false;
-    get("step-totals").hidden = true;
+    get("step-totals").hidden = get("crowns").hidden = true;
     showStepSum(null);
     get("units").hidden = true;
     get("format").value = "xlsx";
@@ -8754,28 +8880,6 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps }) => {
     return nightErrors[code] + t(
       " Open the ZIP again with nights unchecked to use daily files only.",
       " Rouvrez le ZIP sans cocher les nuits pour utiliser uniquement les fichiers quotidiens.",
-    );
-  }
-
-  function problem({ code, duplicate, message }) {
-    if (code === "HEALTH_CONNECT") return yearFileMessage(message, t(false, true));
-    const file = DaySheet.files[code];
-    if (file) return t(
-      "Could not read " + file + ". Check the headers or select the other daily CSVs together.",
-      "Lecture impossible de " + file + ". Vérifiez les en-têtes ou sélectionnez ensemble les autres CSV quotidiens.",
-    );
-    if (code === "AMBIGUOUS") return format().csvConflict(duplicate);
-    if (code === "ZIP") return t(
-      "Could not open this ZIP. Extract it first, then select the daily CSVs listed above.",
-      "Lecture du ZIP impossible. Décompressez-le et choisissez les CSV quotidiens indiqués.",
-    );
-    if (code === "DATES") return t(
-      "No usable dates. Use the original daily CSVs with dates in YYYY-MM-DD format.",
-      "Aucune date lisible. Utilisez les CSV quotidiens d’origine avec des dates au format AAAA-MM-JJ.",
-    );
-    return t(
-      "Choose one Oura ZIP or the original daily CSVs. Leave sleepmodel.csv out unless you check Add nights.",
-      "Choisissez un ZIP Oura ou les CSV quotidiens d’origine. Pour inclure sleepmodel.csv, cochez d’abord Ajouter les nuits.",
     );
   }
 
@@ -8949,6 +9053,7 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps }) => {
       if (!dialog.open || next.signal.aborted) return;
       data = result;
       get("step-totals").hidden = !data.series.steps?.values.size;
+      get("crowns").hidden = !CrownCounts.keys.some(key => data.series[key]?.values.size);
       for (const input of [first, last]) [input.min, input.max] = data.bounds;
       issues();
       options();
@@ -8962,7 +9067,7 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps }) => {
       reset();
       // Only switch to daily files alone when the message tells the reader why.
       get("sleep").checked = includeNights && !sleepError;
-      get("error").textContent = sleepError ?? problem(error);
+      get("error").textContent = sleepError ?? dailyFileProblem(error, t, format);
       get("error").hidden = false;
       focus(get("error"));
     } finally {
@@ -8973,6 +9078,7 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps }) => {
     }
   }
 
+  get("crowns").onclick = () => { if (data) openCrowns(data.series); };
   get("step-totals").onclick = () => { if (data?.series.steps?.values.size) openSteps(data.series.steps); };
   get("choose").onclick = () => get("picker").click();
   get("picker").onchange = () => {
@@ -9033,7 +9139,7 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps }) => {
   };
 };
 
-// The totals and heart rate tools open a single file. Clear everything on close,
+// These tools open one export at a time. Clear everything on close,
 // and never let a late read from a previous selection populate this one.
 const annualFilePicker = ({ get, t, address, read, summarize, display, issue, clear }) => {
   const dialog = get("dialog");
@@ -9125,6 +9231,201 @@ const annualFilePicker = ({ get, t, address, read, summarize, display, issue, cl
     },
     accepts: () => dialog.open && !task && !get("start").hidden,
     load,
+  };
+};
+
+// Count crowns from daily scores, without using nights, steps or the browser's
+// time zone. Each daily series has already resolved duplicate dates and conflicts.
+const CrownCounts = (() => {
+  const keys = ["sleepScore", "readiness", "activityScore"];
+  const earned = score => score >= 85;
+  const fail = () => Object.assign(new Error("No daily scores."), { code: "NO_SCORES" });
+
+  function summarize(series) {
+    const dates = new Set();
+    for (const key of keys) for (const day of series[key]?.values.keys() ?? []) dates.add(day);
+    if (!dates.size) throw fail();
+    const byYear = new Map();
+    for (const day of [...dates].sort()) {
+      const year = day.slice(0, 4);
+      if (!byYear.has(year)) byYear.set(year, []);
+      const scores = keys.map(key => series[key]?.values.get(day) ?? null);
+      const crowns = scores.filter(earned).length;
+      // Incomplete dates never become a negative answer to the three-score question.
+      const triple = scores.includes(null) ? null : crowns === 3;
+      byYear.get(year).push({ day, scores, crowns, triple });
+    }
+    const issues = keys.map(key => {
+      const source = series[key];
+      return source ? { skipped: source.skipped, conflicts: source.conflicts } : null;
+    });
+    return { byYear, issues };
+  }
+
+  function totals(rows) {
+    const sources = keys.map(() => ({ crowns: 0, count: 0 }));
+    let full = 0, triples = 0, crowns = 0;
+    for (const row of rows) {
+      crowns += row.crowns;
+      if (row.triple != null) full++;
+      if (row.triple) triples++;
+      row.scores.forEach((score, index) => {
+        if (score != null) sources[index].count++;
+        if (earned(score)) sources[index].crowns++;
+      });
+    }
+    return { crowns, count: rows.length, full, triples: full ? triples : null, sources };
+  }
+
+  function annual(report, year) {
+    const rows = report.byYear.get(year);
+    if (!rows) return null;
+    const months = Array.from({ length: 12 }, () => []);
+    for (const row of rows) months[Number(row.day.slice(5, 7)) - 1].push(row);
+    return { ...totals(rows), months: months.map(totals), rows, year };
+  }
+
+  function csv({ rows }) {
+    const lines = ["day,sleep_score,readiness_score,activity_score,crowns_observed,triple_crown"];
+    for (const { day, scores, crowns, triple } of rows)
+      lines.push([day, ...scores, crowns, triple == null ? "" : Number(triple)].join(","));
+    return lines.join("\n") + "\n";
+  }
+
+  return { keys, summarize, annual, csv };
+})();
+
+// The same picker handles the empty tool and a drill-down from the daily table.
+// Only aggregate counts and a year may reach the shareable image.
+const crownPicker = ({ el, node, t, download, format, address }) => {
+  const get = id => el("crowns-" + id);
+  const select = get("year");
+  const labels = () => [t("Sleep", "Sommeil"), t("Readiness", "Préparation"), t("Activity", "Activité")];
+  const ratio = (n, outOf) => outOf ? n + " / " + outOf : "–";
+  const unit = n => t(n === 1 ? "crown" : "crowns", n > 1 ? "couronnes" : "couronne");
+  const count = n => n.toLocaleString(t("en-US", "fr-CA")) + " " + unit(n);
+  const dates = n => n + t(n === 1 ? " date" : " dates", n > 1 ? " dates" : " date");
+  let report, result;
+
+  function render() {
+    result = CrownCounts.annual(report, select.value);
+    const { crowns, triples, full, count: recorded, sources, months, rows } = result;
+    const fmt = format();
+    get("summary").replaceChildren(
+      node("strong", count(crowns)),
+      node("span", fmt.span(rows[0].day, rows.at(-1).day, true) + " · " + dates(recorded)),
+    );
+    const fields = labels();
+    get("sources").replaceChildren(...sources.map(({ count, crowns }, i) => {
+      const item = node("div", "");
+      item.append(node("dt", fields[i]), node("dd", ratio(crowns, count)));
+      return item;
+    }));
+    get("triple").textContent = full ? t(
+      "All three crowns on " + triples + " of " + full + (full === 1 ? " date" : " dates") + " with all three scores.",
+      "Trois couronnes le même jour · " + ratio(triples, full) + " (jours avec les trois scores).",
+    ) : t("No date has all three scores. Triple crowns are unknown.",
+      "Aucune date ne réunit les trois scores. Impossible de compter les jours à trois couronnes.");
+    const details = get("details");
+    details.open = false;
+    details.hidden = !triples;
+    get("dates").replaceChildren(...rows.filter(row => row.triple).map(({ day, scores }) => {
+      const li = node("li", "");
+      li.append(node("b", fmt.date(day)), node("span", scores.join(" · ")));
+      return li;
+    }));
+    const body = get("months").tBodies[0];
+    body.replaceChildren();
+    const list = get("list");
+    list.replaceChildren();
+    const peak = Math.max(...months.map(m => m.crowns));
+    months.forEach((month, i) => {
+      const row = body.insertRow();
+      const name = node("th", fmt.labels[i]);
+      name.scope = "row";
+      name.setAttribute("aria-label", fmt.months[i]);
+      row.append(name);
+      if (!month.count) row.className = "unread";
+      row.insertCell().textContent = month.count || "–";
+      const cell = row.insertCell();
+      cell.textContent = month.count ? month.crowns : "–";
+      if (month.crowns) {
+        const bar = node("i", "");
+        bar.style.width = (100 * month.crowns / peak) + "%";
+        bar.setAttribute("aria-hidden", "true");
+        cell.append(bar);
+      }
+      const tripleDays = ratio(month.triples, month.full);
+      row.insertCell().textContent = tripleDays;
+      const item = node("li", "");
+      const summary = month.count
+        ? [count(month.crowns), dates(month.count), t("Triple crown days", "Jours à trois couronnes") + " · " + tripleDays].join(" · ")
+        : t("No scores", "Aucun score");
+      item.append(node("strong", fmt.months[i]), node("span", summary));
+      list.append(item);
+    });
+  }
+
+  function display(data, nested) {
+    report = data;
+    get("clear").hidden = nested;
+    get("return").hidden = !nested;
+    const problems = [];
+    const names = labels();
+    report.issues.forEach((issue, i) => {
+      const notes = [];
+      if (!issue) notes.push(t("no score column or file in use", "fichier ou colonne de score non disponible"));
+      if (issue?.skipped) notes.push(t("unusable rows", "lignes inutilisables") + " · " + issue.skipped);
+      if (issue?.conflicts) notes.push(t("conflicting dates", "dates en conflit") + " · " + issue.conflicts);
+      if (notes.length) problems.push(names[i] + " · " + notes.join(", ") + ".");
+    });
+    get("warnings").textContent = problems.length ? t("Across all years. ", "Toutes années confondues. ") + problems.join(" ") : "";
+    get("warnings").hidden = !problems.length;
+    select.replaceChildren(...[...report.byYear.keys()].reverse().map(year => new Option(year, year)));
+    render();
+  }
+
+  function clear() {
+    report = result = null;
+    for (const id of ["year", "sources", "triple", "dates", "list"]) get(id).replaceChildren();
+    get("months").tBodies[0].replaceChildren();
+  }
+  function issue(error) {
+    if (error.code === "NO_SCORES") return t(
+      "No usable scores. Look for a day and a score column in each daily file.",
+      "Aucun score utilisable. Vérifiez les colonnes day et score dans chaque fichier quotidien.",
+    );
+    if (error.code === "SELECTION" || error.code === "EMPTY") return t(
+      "Choose your Oura ZIP or one or more of the three daily CSVs above.",
+      "Choisissez votre ZIP Oura ou un ou plusieurs des trois CSV quotidiens indiqués.",
+    );
+    return dailyFileProblem(error, t, format);
+  }
+  select.onchange = render;
+  get("return").onclick = () => get("dialog").close();
+  get("csv").onclick = () => {
+    if (result) download(new Blob([CrownCounts.csv(result)], { type: "text/csv;charset=utf-8" }),
+      "oura-crowns-" + result.year + ".csv");
+  };
+  const picker = annualFilePicker({
+    get, t, address, display, issue, clear, summarize: CrownCounts.summarize,
+    async read(files, archive, records, signal) {
+      const data = await DaySheet.read(files, archive, records, signal);
+      return data && CrownCounts.summarize(data.series);
+    },
+  });
+  return {
+    ...picker,
+    card() {
+      if (!result) return null;
+      const { year, crowns, count: recorded, full, triples } = result;
+      return {
+        year, total: crowns, label: unit(crowns), dates: dates(recorded) + t(" with scores", " avec score"),
+        triple: full ? t("Three crowns", "Trois couronnes") + " · " + ratio(triples, full) : "",
+        caption: full ? t("Days with all three scores", "Jours avec les trois scores")
+          : t("No day has all three scores", "Aucun jour avec les trois scores"),
+      };
+    },
   };
 };
 
@@ -15981,6 +16282,51 @@ const YearArt = (() => {
     credit(text, link);
   }
 
+  // Decorative crown. Its shape never encodes scores, dates or missing days.
+  function crownPoster(canvas, { year, total, label, dates, triple, caption, link }) {
+    const { ctx, text } = paper(canvas);
+    text("OURA DASHBOARD", 133, 25, "#aacfd4");
+    text(year, 196, 47, "#f4fffd");
+    ctx.save();
+    ctx.translate(400, 352);
+    glow(ctx, 0, 0, 260, "#feb66127");
+    glow(ctx, -60, 80, 220, "#60f5cb1c");
+    // Folded facets alternate in front of a narrow satin band.
+    const gold = ctx.createLinearGradient(-128, -97, 102, 113);
+    gold.addColorStop(0, "#ffe5a3");
+    gold.addColorStop(.57, "#ffcd7c");
+    gold.addColorStop(1, "#cb835c");
+    ctx.fillStyle = gold;
+    ctx.fill(new Path2D("M-154 -59 L-63 -5 L0 -92 L63 -5 L154 -59 L119 66 Q0 44 -119 66Z"));
+    ctx.fillStyle = "#ad634d";
+    ctx.fill(new Path2D("M-154 -59 L-63 -5 L-98 61Z M154 -59 L63 -5 L98 61Z"));
+    ctx.fillStyle = "#fff1b6";
+    ctx.fill(new Path2D("M-98 61 L0 -92 L-25 55Z M154 -59 L119 66 L98 61Z"));
+    ctx.fillStyle = gold;
+    ctx.fill(new Path2D("M-116 78 Q0 57 116 78 L111 97 Q0 78 -111 97Z"));
+    for (const [x, y, r] of [[-158, -77, 9], [0, -112, 10], [158, -77, 9]]) {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, tau);
+      ctx.fillStyle = "#ffe6a0";
+      ctx.fill();
+    }
+    for (const [x, y, r] of [[-74, -83, 12], [97, -100, 16], [190, 45, 9], [-213, -7, 17], [228, -43, 6], [-160, 85, 6]]) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(r, r);
+      ctx.fillStyle = "#fff1c9";
+      ctx.fill(new Path2D("M0 -1 Q.08 -.08 .75 0 Q.08 .08 0 1 Q-.08 .08 -.75 0 Q-.08 -.08 0 -1"));
+      ctx.restore();
+    }
+    ctx.restore();
+    text(total, 597, 147, "#fff5da", false, 660);
+    text(label, 667, 53, "#ffe2ab", true);
+    text(dates, 714, 30, "#c0d2da");
+    if (triple) text(triple, 778, 38, "#9cf5df");
+    text(caption, triple ? 814 : 791, 26, "#c0d2da");
+    credit(text, link);
+  }
+
   // Only the year and count reach the canvas. The sky is decorative, so
   // two histories with the same count in a year produce the same image.
   function napPoster(canvas, { year, count, label, link }) {
@@ -16251,7 +16597,7 @@ const YearArt = (() => {
     ctx.fillText(String(year), 0, 18);
   }
 
-  return { hero, chart, clockChart, sleepClockPoster, poster, totalsPoster, stepsPoster, napPoster, calendarPoster, dayAt, tone };
+  return { hero, chart, clockChart, sleepClockPoster, poster, totalsPoster, stepsPoster, napPoster, crownPoster, calendarPoster, dayAt, tone };
 })();
 
 // The same units and rounding are used in the chart, comparison, table and PNG.
@@ -16636,6 +16982,7 @@ const destinations = new Map([
   ["healthsheet", "#apple-spreadsheet"],
   ["pulse", "#heart-rate-csv"],
   ["steps", "#step-totals"],
+  ["crowns", "#crowns"],
   ["days", "#daily-csv"],
   ["coverage", "#check-export"],
   ["log", "#sleep-log"],
@@ -16674,6 +17021,7 @@ const publicCodes = new Map([
   ["https://maximemichaud.github.io/oura-dashboard/#apple-spreadsheet","f01M3T/IFsoKdhn9M92uoM6v21Ua6nWDytms4F9VVfUH6PVmANGhxOkTViDHIyVzxWkJVxuxCoYsrx/OcbSPPZY2a33z2bHPSS1l+BFx1kSBKWOJWariGNjm3wy3p2IXTmwxa31D27uk4knh+mqs6gfEWC5za9PjsB1cpwMIIfMas667E18Bqg8jwt8kPVQI4g2N+F0VEfG3y4PdHXb5OraBINX9ovbXIZfOAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/#heart-rate-csv","f3Qhwj8IKT4LdlWHct2u1Wmn21WpK3WDKmS44F9VVfUH2PvrAH0YqcaHEpEqVsUfvqj6EUeePmjUrvT2MTK6IVFWNZX2DojG5MxYRnx/9RMwxBZdodFn692IcHQZXGX8dlRrXmFEvPvM/pZ48udO3dGpRi2X266SJFknIPDebpyiESS98P8Agjo7xh9x1VUPageAGF2ZfPm1KzYAbHWFQXfQIKlSmvhXJ3z2AQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/#step-totals","f4VN2T8IJMoIdjn6M92uec6r2xUb6nWDjtqo4F9VVfUHmPhmANHNxO+TciDHJ0ntxSkLnDyxTnZ3qx/OC0iPOZZadP3rmWXPWS3r8xHCVrCOqWNh76rmmJroX0RXZmMXTkZAa31D2KYk8kHU+Wqs8XjEf+5TZkPnQAlcoQdMIbMSe429m18ASg8jwl8gvVUI4g+d+F1pEfK3y4rtHXUhOrahIM99hvY3JpfsAQ=="],
+  ["https://maximemichaud.github.io/oura-dashboard/#crowns","fxf72D/oGvkKdt2ge90u8VGp29WJYnWDsKKN4F9VVfUH8DeqAPn34DbdtKyktKEj9hpanbzv5l+vHRktNbnLPdaRfIfa321IB/XLGu5dXIRM2NZsIb282w3UbPMYTvfYP2JSvV2K0G3optTc7BA9WrNyUuAgz+nmDLEDSeROhaSkUg6aOX8Blv0q2t+t41UMCsLRCF3tNfuxKwAOj3X5CeX0IFAjuv+XkZEpAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/#daily-csv","f8dM1T9IP8oJdqH5E92u7c6r23UP6nWDhtis4F9VVfUH+PRmANGpxO+zBiJHIEkzxWkLhhqxgpb9rB/OK7OPOZY+ev3zKdHMWS310xHy1hKNqWdNQaummsvCXwhHx2AXTjTda30DVask+lG9+mqsRyDE3+4za0PjMFFcoQFAN7Nac566G18AAg8jwt8jvVUIQg6d+F15EfK3S4jtHXX5OrahIOh9pvYXIJfOAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/#check-export","f7oh1j9IIj4Ldo2EUt2uRWmj2zW/C3WDbma04F9VVfUHmPTLAH1aqcbn9pCqUvXnvqj6iWGedshWqfT2E4m6IdGyKhX3pizExM1cI3x5NZU7RBJhD9An6U6icLQJ9WZ8dgb2XmVEue/M5x4R8tdNWa+pVC3X1S6SZEUnYPZSdJwuWb+68P8Azjo7xh9yVVQP6gSgGF2pfPm1qz6AbHU9QXfQIIJSnvj3IXz2AQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/#sleep-log","fzx12z8IAQ0IdtXjVN2uYy2j23WDCXWDzqmw4F9VVfUHKM3oAH0s/MFnxjWAUa1B2e762JBSejjFIvz2NzT+JdGyrIz/piD3189KYyls1cKabhapEbdhaZdEvPjp9+50diheGmHEXW1V9lZNwuRO6tX8Qa3idYSS9CdAJvYatVAu3S40eH8Awn4/xh/0zFUPmjSTGF3PKfy1q5cqbHWtJnHQIG6envg3rnTWAQ=="],
@@ -18313,6 +18661,7 @@ function canSharePoster() {
 function posterFile() {
   const prefix = model?.demo ? "oura-demo-" : "oura-";
   const title = posterKind === "steps" ? `steps-${el("poster-period").value}.png`
+    : posterKind === "crowns" ? `crowns-${el("crowns-year").value}.png`
     : posterKind === "naps" ? `naps-${el("naps-year").value}.png`
     : posterKind === "totals" ? `sleep-totals-${data.year}.png`
     : posterKind === "timing" ? `sleep-clock-${data.year}.png`
@@ -18362,7 +18711,7 @@ el("poster-period").oninput = drawStepCard;
 el("poster-dialog").onclose = () => {
   if (el("poster-dialog").open) return;
   refreshPosterLink();
-  if (!["steps", "naps"].includes(posterKind)) return;
+  if (!["steps", "naps", "crowns"].includes(posterKind)) return;
   el("poster-period").replaceChildren();
   el("poster-period-row").hidden = true;
   put("poster-warning", "");
@@ -18383,6 +18732,14 @@ function showPoster(kind) {
     if (!cards.length) return;
     el("poster-period").replaceChildren(...cards.map(c => new Option(c.label, c.period)));
     drawStepCard();
+  } else if (kind === "crowns") {
+    const card = crowns.card();
+    if (!card) return;
+    YearArt.crownPoster(el("print"), { ...card, link: posterAddress });
+    put("poster-warning", [card.year, card.total + " " + card.label, card.dates, card.triple, card.caption].filter(Boolean).join(" · ") + t(
+      ". With one date these counts describe that day. Check the image before sharing.",
+      ". Pour une seule date, ces chiffres décrivent cette journée. Vérifiez l’image avant de la partager.",
+    ));
   } else if (kind === "naps") {
     const card = naps.card();
     if (!card) return;
@@ -18443,6 +18800,7 @@ action("poster", () => showPoster("art"));
 action("totals-poster", () => showPoster("totals"));
 action("steps-poster", () => showPoster("steps"));
 action("naps-poster", () => showPoster("naps"));
+action("crowns-poster", () => showPoster("crowns"));
 action("timing-poster", () => showPoster("timing"));
 action("calendar-poster", () => showPoster("calendar"));
 el("detailed").onchange = () => {
@@ -18484,7 +18842,8 @@ action("share-poster", async () => {
 const pulse = pulsePicker({ el, node, t, download, address: () => addressFor("pulse") });
 const naps = napPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("naps") });
 const steps = stepPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("steps") });
-const dailySheet = daySheetPicker({ el, node, t, download, format: () => fmt, openSteps: steps.show });
+const crowns = crownPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("crowns") });
+const dailySheet = daySheetPicker({ el, node, t, download, format: () => fmt, openSteps: steps.show, openCrowns: crowns.show });
 const zipCheck = coveragePicker({
   el, node, t, format: () => fmt,
   openSleep(file) {
@@ -18498,7 +18857,7 @@ const zipCheck = coveragePicker({
   },
 });
 const fileDialogs = [
-  ["pulse-dialog", pulse],
+  ["pulse-dialog", pulse], ["crowns-dialog", crowns],
   ["steps-dialog", steps], ["naps-dialog", naps], ["days-dialog", dailySheet], ["coverage-dialog", zipCheck],
 ];
 action("check-missing", () => {
@@ -18554,7 +18913,7 @@ function chooseTool() {
     ]);
     group(t("Sleep", "Sommeil"), ["totals", "naps", "timing", "calendar", "night", "stages"].map(start));
     group(t("Compare", "Comparer"), ["dates", "marks", "trends", "measures", "source"].map(start));
-    group(t("Export", "Exporter"), ["sheet", "days", "pulse", "steps", "log"].map(start));
+    group(t("Export", "Exporter"), ["sheet", "days", "pulse", "steps", "crowns", "log"].map(start));
   } else {
     const panel = (id) => !el(id).hidden && (() => openPanel(id));
     const periods = (marking) => () => {
@@ -18601,6 +18960,7 @@ function showGuide() {
   // Only an exact match can preselect a tool. Build the link from its public key.
   previewAddress(routeKey());
   if (location.hash === "#step-totals") return steps.show();
+  if (location.hash === "#crowns") return crowns.show();
   if (location.hash === "#naps") return naps.show();
   if (location.hash === "#heart-rate-csv") return pulse.show();
   if (location.hash === "#daily-csv") return dailySheet.show();
