@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5WD1/KfPhrlebjPFaTfJipQOCNQX4d7yQJ29RGTgg0E='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YY6RvGOuUeYZzAC+AxfsEk5V467btRYo2/qJ9w/FtNU='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -2870,8 +2870,14 @@ th {
   font-size: .875rem;
   color: var(--sub);
 }
-#map-choices label:last-child {
+#map-choices label:first-child {
+  flex-basis: 10.8em;
+}
+#map-choices label:nth-child(3) {
   flex-basis: 12em;
+}
+#map-choices label:last-child {
+  flex-basis: 6em;
 }
 #map-choices :is(select, input) {
   display: block;
@@ -2886,7 +2892,7 @@ th {
   padding: 6px 8px;
   min-height: 40px;
 }
-#map-pager, #map-counts, #map-summary > div, #map-axis {
+#map-pager, #map-counts, #map-summary > div {
   display: flex;
   align-items: center;
   gap: 4px 12px;
@@ -2987,12 +2993,32 @@ th {
   height: 28px;
 }
 #map-axis {
+  position: relative;
+  display: flex;
+  min-height: 1.4em;
   color: var(--sub);
   font-size: .81rem;
-  justify-content: space-between;
 }
 #map-marker {
+  position: absolute;
+  left: var(--at);
+  transform: translateX(-50%);
   color: var(--mint);
+}
+#map-axis > span {
+  container: tick-space / inline-size;
+  overflow: clip;
+  flex: 0 0 var(--at);
+}
+#map-axis > span:last-child {
+  flex: 1;
+  text-align: right;
+}
+/* Leave room for the selected time when it approaches an endpoint. */
+@container tick-space (max-width: 10ch) {
+  #map-axis > span > span {
+    visibility: hidden;
+  }
 }
 @media (max-height: 310px) {
   #map-controls {
@@ -3044,10 +3070,13 @@ th {
   #map-choices label:nth-child(2) {
     flex-basis: 6em;
   }
+  #map-choices label:nth-child(3) {
+    flex-basis: 10em;
+  }
   #map-choices :is(select, input) {
     padding-inline: 4px;
   }
-  #map-pager, #map-summary > div, #map-axis, .map-grid {
+  #map-pager, #map-summary > div, .map-grid {
     column-gap: 6px;
   }
   #map-dates {
@@ -3076,11 +3105,15 @@ th {
     grid-template-columns: 42px minmax(0, 1fr) 42px;
     gap: 0;
   }
-  #map-axis {
-    justify-content: center;
+  #map-controls > div {
+    display: contents;
   }
-  #map-axis span {
-    display: none;
+  #map-axis {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  #map-marker {
+    left: clamp(4.5ch, var(--at), 100% - 4.5ch);
   }
   #map-controls input {
     height: 36px;
@@ -3957,6 +3990,11 @@ SOFTWARE.
      <p class="lead" data-fr="Ouvrez votre ZIP Oura ou sleepmodel.csv. Retrouvez la dernière nuit avec des phases, des relevés de pouls ou de VFC, puis choisissez une autre date ou comparez les phases de plusieurs nuits.">Open your Oura ZIP or sleepmodel.csv to see the latest night with stages, heart rate or HRV readings. Then pick another date or compare stages across nights.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
+    <div id="start-stages" hidden>
+     <h1><span data-fr="Mon sommeil">My sleep</span><br><em data-fr="à 3 h du matin.">at 3 a.m.</em></h1>
+     <p class="lead" data-fr="Comparez les phases enregistrées par votre bague à la même heure ou après la même durée depuis le coucher. Ouvrez le ZIP Oura ou sleepmodel.csv avec les phases d’au moins deux nuits.">Compare the stages your ring recorded at the same hour or the same time after bed. Open your Oura ZIP or sleepmodel.csv with stage readings for at least two nights.</p>
+     <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
+    </div>
     <div id="start-totals" hidden>
      <h1><span data-fr="Mon année">My year</span><br><em data-fr="en heures.">in hours.</em></h1>
      <p class="lead" data-fr="Combien d’heures avez-vous dormi cette année ? Retrouvez le total et la moyenne par nuit, mois par mois. Seules les nuits mesurées comptent.">How many hours did you sleep this year? See your total and average per night, month by month. Only recorded nights count.</p>
@@ -4026,6 +4064,7 @@ SOFTWARE.
     <h2 data-fr="Est-ce que je dormais quand mon pouls était au plus haut ?">Was I asleep when my heart rate peaked?</h2>
     <p data-fr="Ouvrez votre ZIP Oura et touchez Maximum. Si la bague a enregistré les phases de sommeil, vous verrez celle qui correspond à ce relevé.">Open your Oura ZIP and select Highest. If the ring recorded sleep stages, you’ll see the stage at the time of that reading.</p>
     <a class="learn" id="trace-start" href="#overnight"><span data-fr="Explorer une nuit">Explore one night</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" id="stages-start" href="#sleep-stages"><span data-fr="Comparer les phases à la même heure">Compare stages at the same hour</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <button class="learn" id="export-help"><span data-fr="Comment obtenir un export Oura">How to get an Oura export</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
    </section>
    <section>
@@ -4062,6 +4101,7 @@ SOFTWARE.
     <button class="learn" id="totals-jump" hidden data-fr="Voir les totaux par mois">See monthly totals</button>
     <button class="learn" id="calendar-jump" hidden data-fr="Voir mon calendrier">Go to my calendar</button>
     <button class="learn" id="relation-jump" hidden data-fr="Aller aux corrélations">Go to correlations</button>
+    <p id="map-unavailable" class="hint" hidden data-fr="Pour comparer les phases, il faut au moins deux nuits avec le détail des phases dans le ZIP Oura ou sleepmodel.csv. Les totaux par nuit ne suffisent pas.">To compare stages, open an Oura ZIP or sleepmodel.csv with stage readings for at least two nights. Nightly totals alone don’t show when each stage occurred.</p>
     <p id="trace-unavailable" class="hint" hidden>
      <span data-fr="Ce fichier donne des totaux par nuit, sans série utilisable pour le graphique.">This file has nightly totals but no usable overnight series.</span>
      <span id="trace-retry" data-fr="Pour voir le détail, ouvrez le ZIP Oura d’origine ou son fichier sleepmodel.csv avec les heures de coucher et de lever.">For a timeline, open your original Oura ZIP or its sleepmodel.csv with start and end times.</span>
@@ -4126,7 +4166,7 @@ SOFTWARE.
     <output id="selected" class="hint" for="date"></output>
     <div id="night-stages" hidden></div>
     <button id="open-trace" class="secondary" hidden data-fr="Explorer cette nuit">Explore this night</button>
-    <button id="open-map" class="secondary" hidden data-fr="Comparer les phases de plusieurs nuits">Compare stages across nights</button>
+    <button id="open-map" class="secondary" hidden></button>
     <p id="trace-issue" class="hint" hidden></p>
    </div>
    <div class="insights">
@@ -4366,6 +4406,7 @@ SOFTWARE.
       <option value="totals" data-fr="Sommeil par mois">Monthly sleep totals</option>
       <option value="calendar" data-fr="Calendrier de sommeil">Sleep calendar</option>
       <option value="night" data-fr="Détail d’une nuit">Inside one night</option>
+      <option value="stages" data-fr="Phases de plusieurs nuits">Sleep stages across nights</option>
      </optgroup>
      <optgroup label="Comparisons" data-label-fr="Comparaisons">
       <option value="dates" data-fr="Deux périodes">Compare periods</option>
@@ -4670,6 +4711,7 @@ SOFTWARE.
    <option value="elapsed" data-fr="Depuis le coucher">From bedtime</option>
    <option value="clock" data-fr="Heure locale">Local time</option>
   </select></label>
+  <label><span data-fr="Aller à">Jump to</span><select id="map-hour" autocomplete="off"></select></label>
   </div>
  </details>
  <div id="map-pager">
@@ -6476,7 +6518,8 @@ const StageMap = (() => {
       const trace = traces.get(day);
       const night = days.get(day);
       if (!trace?.phases) {
-        rows.push({ day, missing: night ? "stages" : "night" });
+        const missing = trace?.error ?? (trace?.unread?.includes("phases") ? "unreadable" : night ? "stages" : "night");
+        rows.push({ day, missing });
       } else if (clock && !local(night, trace)) {
         rows.push({ day, missing: "clock" });
       } else {
@@ -6533,11 +6576,15 @@ const StageMapView = ({ el, node, t, inspect }) => {
   const slider = get("slider");
   const period = get("days");
   const mode = get("mode");
+  const hour = get("hour");
   const list = get("list");
   const step = Number(slider.step);
   const pad = (n) => String(n).padStart(2, "0");
   let source = null;
   let visible = null;
+  // A segmented date input can emit empty or out-of-range years while typing.
+  // Keep the requested time independent of each temporary window's extent.
+  let requested = null;
 
   function time(second) {
     const clock = mode.value === "clock";
@@ -6546,18 +6593,20 @@ const StageMapView = ({ el, node, t, inspect }) => {
     return hour + ":" + pad(Math.floor(second / 60) % 60) + (second % 60 ? ":30" : "");
   }
 
-  function move(second) {
+  function move(second, remember = true) {
     if (!visible) return;
     const { rows, min, max } = visible;
     slider.value = Math.max(min, Math.min(max - step, Math.round(second / step) * step));
     const at = Number(slider.value);
+    if (remember) requested = at;
     const label = time(at);
+    hour.value = at % 3600 === 0 ? String(at) : "";
     slider.setAttribute("aria-valuetext", label);
     get("instant").textContent = label;
     get("marker").textContent = label;
     get("back").disabled = at === min;
     get("forward").disabled = at === max - step;
-    list.style.setProperty("--at", 100 * (at - min) / (max - min) + "%");
+    get("result").style.setProperty("--at", 100 * (at - min) / (max - min) + "%");
     const counts = [0, 0, 0, 0, 0];
     for (const row of rows) {
       const elapsed = StageMap.timeAt(row, at);
@@ -6565,6 +6614,10 @@ const StageMapView = ({ el, node, t, inspect }) => {
       counts[stage ?? 0]++;
       const name = stage ? source.labels[stage] : row.missing === "clock" ? t("No clock", "Sans heure")
         : row.missing === "night" ? t("No night", "Sans nuit")
+        : row.missing === "bounds" ? t("Check time", "Horaires")
+        : row.missing === "conflict" ? t("Conflict", "Conflit")
+        : row.missing === "unreadable" ? t("Unreadable", "Illisible")
+        : row.missing === "totals" ? t("Totals only", "Totaux")
         : row.missing === "stages" ? t("No stages", "Sans phases") : "·";
       row.value.textContent = name;
       if (row.trace) {
@@ -6621,15 +6674,17 @@ const StageMapView = ({ el, node, t, inspect }) => {
     visible = null;
     get("result").hidden = true;
     get("error").hidden = true;
+    hour.replaceChildren();
+    hour.disabled = true;
 
     for (const id of ["dates", "counts", "note", "instant", "axis", "coverage", "list", "error"])
       get(id).replaceChildren();
     slider.removeAttribute("aria-valuetext");
-    list.style.removeProperty("--at");
+    get("result").style.removeProperty("--at");
   }
 
-  function draw(keep = true) {
-    const previous = keep && visible ? Number(slider.value) : null;
+  function draw(keep = true, target = null) {
+    if (!keep) requested = target;
     resetRows();
     if (!source) return;
     get("options-value").textContent = period.selectedOptions[0].textContent + " · " + mode.selectedOptions[0].textContent;
@@ -6649,13 +6704,21 @@ const StageMapView = ({ el, node, t, inspect }) => {
     get("dates").textContent = source.fmt.span(rows[0].day, end.value, true);
     const bounds = StageMap.layout(rows);
     const notes = [];
+    if (rows.some((r) => r.missing === "bounds")) notes.push(t(
+      "Check time means a timestamp or UTC offset is missing, or the times don’t fit the sleep duration. Neither alignment can place those stages.",
+      "Horaires indique une heure ou un décalage UTC manquant, ou des heures incompatibles avec la durée de sommeil. Aucun des deux alignements ne peut placer ces phases.",
+    ));
+    if (rows.some((r) => r.missing === "conflict")) notes.push(t(
+      "Two copies of a night disagree on the timeline. Only the totals are available.",
+      "Deux versions d’une nuit se contredisent sur le déroulement. Seuls les totaux sont disponibles.",
+    ));
     if (rows.some((r) => r.missing === "clock")) notes.push(t(
       "Local time is unknown or the UTC offset changed. Switch to time from bedtime to include those nights.",
       "L’heure locale manque ou le décalage UTC a changé. Passez à la durée depuis le coucher pour inclure ces nuits.",
     ));
     if (!bounds) {
       get("error").hidden = false;
-      get("error").textContent = notes[0] || t(
+      get("error").textContent = notes.join(" ") || t(
         "No stage sequences on these dates. Try a different period.",
         "Aucune série de phases sur ces dates. Essayez une autre période.",
       );
@@ -6678,21 +6741,32 @@ const StageMapView = ({ el, node, t, inspect }) => {
       badge.style.setProperty("--key", color);
       get("counts").append(badge);
     }
+    const prompt = new Option(t("Hour", "Heure"), "");
+    prompt.disabled = true;
+    hour.add(prompt);
+    for (let at = min; at < max; at += 3600) hour.add(new Option(time(at), String(at)));
+    hour.disabled = false;
     slider.min = min;
     slider.max = max - step;
     slider.setAttribute("aria-label", mode.selectedOptions[0].textContent);
     const marker = node("b", "");
     marker.id = "map-marker";
     marker.setAttribute("aria-hidden", "true");
-    get("axis").append(node("span", time(min)), marker, node("span", time(max)));
+    const tick = (second) => {
+      const space = node("span", "");
+      space.append(node("span", time(second)));
+      return space;
+    };
+    get("axis").append(tick(min), marker, tick(max));
     for (const row of rows) showRow(row);
     get("result").hidden = false;
     const last = rows.filter((r) => r.trace).at(-1);
     const middle = (last.start + Math.min(last.trace.length, last.trace.phases.step * last.trace.phases.codes.length) / 2) % 86400;
-    move(previous != null && previous >= min && previous < max ? previous : middle);
+    const inView = requested != null && requested >= min && requested < max;
+    move(inView ? requested : middle, requested == null);
   }
 
-  function start(days, traces, through, fmt) {
+  function start(days, traces, through, fmt, fromLink = false) {
     const dates = [...days.keys()].sort();
     source = { days, traces, fmt, labels: stageLabels(t) };
     get("options").open = matchMedia("(min-width: 581px) and (min-height: 650px)").matches;
@@ -6700,10 +6774,15 @@ const StageMapView = ({ el, node, t, inspect }) => {
     end.min = dates[0];
     end.max = dates.at(-1);
     end.value = through;
-    mode.value = "elapsed";
+    // A link asks about the same local hour. Keep the usual elapsed view if
+    // none of these nights has a reliable clock, even when older nights do.
+    const clock = fromLink && StageMap.windowRows(days, traces, through, Number(period.value), true)
+      .some((row) => row.trace);
+    mode.value = clock ? "clock" : "elapsed";
     get("back").setAttribute("aria-label", t("30 seconds earlier", "30 secondes avant"));
     get("forward").setAttribute("aria-label", t("30 seconds later", "30 secondes après"));
-    draw(false);
+    // The clock axis starts at noon, so 03:00 is 15 hours into the plot.
+    draw(false, fromLink ? (clock ? 15 : 2) * 3600 : null);
     dialog.showModal();
     dialog.scrollTop = 0;
   }
@@ -6716,6 +6795,7 @@ const StageMapView = ({ el, node, t, inspect }) => {
 
   function clear() {
     source = null;
+    requested = null;
     resetRows();
     end.value = end.min = end.max = "";
     slider.min = slider.max = slider.value = "0";
@@ -6730,6 +6810,7 @@ const StageMapView = ({ el, node, t, inspect }) => {
   get("back").onclick = () => move(Number(slider.value) - step);
   get("forward").onclick = () => move(Number(slider.value) + step);
   slider.oninput = () => move(Number(slider.value));
+  hour.onchange = () => move(Number(hour.value));
   period.onchange = () => draw();
   mode.onchange = () => draw(false);
   end.oninput = end.onchange = () => draw();
@@ -12325,6 +12406,7 @@ const startRoutes = new Map([
   ["#spreadsheet", "sheet"],
   ["#sleep-log", "log"],
   ["#overnight", "trace"],
+  ["#sleep-stages", "stages"],
   ["#sleep-totals", "totals"],
   ["#sleep-calendar", "calendar"],
   ["#compare-dates", "ranges"],
@@ -12369,8 +12451,9 @@ function showStart(mode) {
   el("to-sync").hidden = mode !== "year";
   for (const link of all(".questions a[href^='#']")) link.hidden = startRoutes.get(link.hash) === mode;
   const reopen = mode === "report";
-  const sleepOnly = mode === "log" || mode === "trace";
-  el("more-sources").hidden = reopen || mode === "trace";
+  const needsTimeline = mode === "trace" || mode === "stages";
+  const sleepOnly = mode === "log" || needsTimeline;
+  el("more-sources").hidden = reopen || needsTimeline;
   for (const id of ["export-label", "instructions", "format-oura", "reopen-start"]) el(id).hidden = reopen;
   el("reopen-label").hidden = !reopen;
   for (const option of all(".daily-option")) option.hidden = sleepOnly || reopen;
@@ -12380,6 +12463,7 @@ function showStart(mode) {
     report: t("Reopen a sleep report | Oura Dashboard", "Rouvrir un bilan de sommeil | Oura Dashboard"),
     year: t("Your year in sleep | Oura Ring export viewer", "Votre année de sommeil | Export Oura Ring"),
     sheet: t("Oura ZIP to Excel or CSV | Oura Dashboard", "Du ZIP Oura à Excel ou CSV | Oura Dashboard"),
+    stages: t("Compare Oura sleep stages across nights | Oura Dashboard", "Comparer les phases de sommeil Oura | Oura Dashboard"),
     trace: t("Overnight heart rate and sleep stages | Oura Dashboard", "Pouls et phases de sommeil | Oura Dashboard"),
     correlations: t("Oura sleep correlations | Oura Dashboard", "Corrélations du sommeil Oura | Oura Dashboard"),
     marks: t("Compare marked nights | Oura Dashboard", "Comparer les nuits marquées | Oura Dashboard"),
@@ -12452,6 +12536,7 @@ const destinations = new Map([
   ["marks", "#mark-nights"],
   ["measures", "#correlations"],
   ["night", "#overnight"],
+  ["stages", "#sleep-stages"],
   ["sheet", "#spreadsheet"],
   ["days", "#daily-csv"],
   ["coverage", "#check-export"],
@@ -12756,11 +12841,19 @@ function showStages(day) {
 const traceView = NightTraceView({ el, node, put, t });
 const stageMap = StageMapView({ el, node, t, inspect: inspectNight });
 let lastStageDate = null;
+// A month zoom starts at its first reading. The comparison looks back from
+// the latest stages in that view unless the person selected a specific night.
+function throughStages(day, selected) {
+  if (selected && traces.get(day)?.phases) return day;
+  const dates = month < 0 ? data.days : data.months[month].days;
+  return dates.findLast((date) => traces.get(date.day)?.phases)?.day ?? lastStageDate;
+}
 function openStageMap() {
   if (!lastStageDate) return;
-  const day = el("date").value;
-  if (el("trace-dialog").open) el("trace-dialog").close();
-  stageMap.start(model.days, traces, traces.get(day)?.phases ? day : lastStageDate, fmt);
+  const inDetail = el("trace-dialog").open;
+  const through = throughStages(el("date").value, inDetail || pin >= 0);
+  if (inDetail) el("trace-dialog").close();
+  stageMap.start(model.days, traces, through, fmt);
 }
 action("open-map", openStageMap);
 action("trace-map", openStageMap);
@@ -12805,6 +12898,10 @@ function syncDate() {
   const { day, value } = chosen ?? initialDate();
   showStages(day);
   showTrace(day);
+  if (lastStageDate) {
+    const end = fmt.date(throughStages(day, pin >= 0), true);
+    put("open-map", t("Compare stages through " + end, "Comparer les phases jusqu’au " + end));
+  }
   if (el("date").value !== day) el("date").value = day;
   el("date").removeAttribute("aria-invalid");
   el("back").disabled = day === data.days[0].day && !model.byYear.has(data.year - 1);
@@ -13141,7 +13238,11 @@ function openReport(payload, origin = "import") {
   const startTool = origin !== "embedded" && !editing;
   const seekingTrace = startTool && startMode === "trace";
   const latestTrace = seekingTrace && NightTrace.latest(payload.traces);
-  const preferredYear = latestTrace ? Number(latestTrace.slice(0, 4)) : view?.year;
+  const seekingStages = startTool && startMode === "stages";
+  const stageDates = StageMap.dates(payload.traces);
+  const latestStages = stageDates.length > 1 ? stageDates.at(-1) : null;
+  const targetNight = seekingStages ? latestStages : latestTrace;
+  const preferredYear = targetNight ? Number(targetNight.slice(0, 4)) : view?.year;
   const year = next.years.includes(preferredYear) ? preferredYear : next.years[0];
   const metric = OuraYear.available(next, year).includes(view?.metric) ? view.metric : "sleep";
   data = OuraYear.describe(next, year, metric);
@@ -13156,8 +13257,8 @@ function openReport(payload, origin = "import") {
   }
   model = next;
   traces = payload.traces instanceof Map ? payload.traces : null;
-  const stageDates = StageMap.dates(traces);
-  lastStageDate = stageDates.length > 1 ? stageDates.at(-1) : null;
+  lastStageDate = latestStages;
+  el("map-unavailable").hidden = !seekingStages || Boolean(lastStageDate);
   el("open-map").hidden = !lastStageDate;
   el("trace-private").hidden = !traces;
   el("trace-unavailable").hidden = !seekingTrace || Boolean(latestTrace);
@@ -13194,11 +13295,13 @@ function openReport(payload, origin = "import") {
   }
   if (startTool && startMode === "log") queueMicrotask(openSleepLog);
   if (startTool && ["ranges", "marks"].includes(startMode)) queueMicrotask(openRanges);
-  if (latestTrace) {
-    selectDay(data.days.findIndex((d) => d.day === latestTrace));
-    el("open-trace").focus({ preventScroll: true });
-    el("open-trace").scrollIntoView({ block: "center" });
-    openTrace();
+  if (targetNight) {
+    selectDay(data.days.findIndex((d) => d.day === targetNight));
+    const opener = el(seekingStages ? "open-map" : "open-trace");
+    opener.focus({ preventScroll: true });
+    opener.scrollIntoView({ block: "center" });
+    if (seekingStages) stageMap.start(model.days, traces, targetNight, fmt, true);
+    else openTrace();
   }
 }
 
@@ -13218,9 +13321,10 @@ function clearReport() {
   stageMap.clear();
   lastStageDate = null;
   el("trace-map").hidden = el("open-map").hidden = true;
+  put("open-map", "");
   showTrace(null);
   el("trace-private").hidden = true;
-  el("trace-unavailable").hidden = true;
+  el("trace-unavailable").hidden = el("map-unavailable").hidden = true;
   el("other-year").onclick = null;
   el("totals-csv").onclick = null;
   el("totals-year").onchange = null;
@@ -13285,7 +13389,7 @@ function updatePicker() {
   el("picker").multiple = daily;
   const original = ".csv,.zip,text/csv,application/zip";
   const html = ".html,.htm,text/html";
-  const allFormats = !report && startMode !== "trace" && !daily;
+  const allFormats = !report && !["trace", "stages"].includes(startMode) && !daily;
   el("picker").accept = report ? html : allFormats ? original + "," + html : original;
   if (report) put("drop", t("Drop one saved HTML report", "Déposez un seul bilan HTML"));
   else if (daily) put("drop", t("Drop your Oura ZIP or CSVs", "Déposez le ZIP ou les CSV Oura"));
@@ -13399,7 +13503,7 @@ async function loadFiles(files) {
   }
   if (files.length !== 1 && !group) {
     if (daily) return selectionError();
-    if (startMode === "trace" || startMode === "log") return alertUser(t(
+    if (["trace", "stages", "log"].includes(startMode)) return alertUser(t(
       "Choose just the original Oura ZIP or sleepmodel.csv. Other Oura CSVs aren’t needed here.",
       "Choisissez uniquement le ZIP Oura d’origine ou sleepmodel.csv. Les autres CSV Oura sont inutiles ici.",
     ));
