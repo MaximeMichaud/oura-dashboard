@@ -417,6 +417,62 @@ returns. It does not delete stored tags that Oura no longer returns.
 Oura features such as Lab Uploads, Locate, metabolic lab results, meals, and GPS routes are not exposed by a public
 read endpoint in the [Oura V2 OpenAPI 1.44 schema](https://cloud.ouraring.com/v2/static/json/openapi-1.44.json).
 
+## Use an existing Grafana instance
+
+Already running a private Grafana server? Bring over one view or all eight. The panels
+query the same PostgreSQL history as this project's importer. You need a
+[working import](setup.md#check-your-first-import) with the [current schema](#upgrade-an-existing-installation).
+Opening a ZIP in your browser or selecting CSVs in Streamlit leaves the database untouched.
+If port 3000 is taken, [choose a free port](setup.md#guided-setup) for the bundled Grafana.
+
+**Use an organization where everyone can see your Oura history.**
+[Grafana viewers can query the data source](https://grafana.com/docs/grafana/latest/setup-grafana/configure-security/)
+beyond the panels you import. That can include profile details and tag comments.
+A dashboard folder alone does not restrict these queries.
+
+### Choose the database
+
+In your own Grafana, add a [PostgreSQL data source](https://grafana.com/docs/grafana/latest/datasources/postgres/configure/)
+or reuse one that connects to the same database with the read-only account below.
+You can keep your default data source and give this one any name.
+
+| Setting | Value |
+| --- | --- |
+| Host URL for Grafana running directly on the Docker host | `127.0.0.1:5432`, replacing `5432` with `POSTGRES_PORT` from your `.env` |
+| Database | `POSTGRES_DB` from `.env` (default `oura`) |
+| Username | `oura_grafana` |
+| Password | The value of `GRAFANA_DB_PASSWORD` from `.env` |
+
+In a Grafana container, `127.0.0.1` points to Grafana itself. If both containers
+already share a trusted private Docker network, use the PostgreSQL container's unique
+network alias and the internal port `5432`. Keep the host port bound to loopback.
+The bundled PostgreSQL server has TLS off. Use **disable** for a local, private connection
+only. Choose **Save & test** before importing.
+
+### Import the dashboard files
+
+1. From the project directory, use Python 3.10 or newer to write eight JSON files to a
+   **new** directory. The command reads the local dashboard definitions. It does not
+   connect to Grafana or PostgreSQL, read `.env` or include any readings.
+
+   ```bash
+   python3 scripts/export_grafana.py ~/oura-grafana
+   ```
+
+2. In your own Grafana, choose [**Dashboards → New → Import dashboard**](https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/import-dashboards/).
+   Upload `01-overview.json` from the new directory. For **DS_OURA**, select the PostgreSQL
+   source you tested. Choose **Import**. If you see a conflict, check the existing dashboard
+   before replacing it.
+3. Import `02-sleep.json` with the same source. Open **Sleep** from Overview and pick a
+   night you recognize. The **Night** list and charts should use your own history.
+   Import the remaining files individually as needed.
+
+Keep the supplied UIDs for the **Overview** and **Sleep** shortcuts. They use
+`/d/oura-overview` and `/d/oura-sleep` at the server root. **All dashboards** lists
+views tagged `oura`. Data updates with your next sync. To update a dashboard's layout or
+SQL, export from the newer checkout to another directory and import again. Save any changes
+you made in Grafana first. This copies dashboards only. [Alerts](alerts.md) are separate.
+
 ## How to read the dashboards
 
 In Grafana, **All dashboards** lists the other seven views. The steps charts in Overview and

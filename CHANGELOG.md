@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* [Import the eight dashboards into an existing Grafana instance](docs/operations.md#use-an-existing-grafana-instance). Choose the PostgreSQL connection for your Oura history without changing your default data source.
+
 * [Count nights on a calendar](docs/sleep-year.md#count-nights-on-a-sleep-calendar) for a duration you choose. Inspect monthly totals and consecutive nights, including ties, or save the calendar as a PNG.
 
 * [Copy a public link](docs/sleep-year.md#work-offline) straight to a tool or guide, even from a saved report. No private file names, dates or measurements are included.

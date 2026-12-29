@@ -271,7 +271,8 @@ depending on [which files you open](docs/setup.md#open-an-oura-export). Body, He
 Context and Ring use the API or a synced database.
 
 In Grafana, open **All dashboards** to switch between the eight views. **Overview** and **Sleep**
-also have shortcuts at the top.
+also have shortcuts at the top. If you already run Grafana, [import the eight dashboards](docs/operations.md#use-an-existing-grafana-instance)
+and select your own read-only connection to this project’s PostgreSQL database.
 
 ![Grafana Overview with sleep and readiness scores, steps and sleep phases in the Last 30 days view](docs/images/grafana.png)
 
