@@ -13,6 +13,8 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
   const canvas = el("trace-chart");
   const table = el("trace-rows");
   const body = table.querySelector("div");
+  const filter = el("trace-stage-filter");
+  const duration = (s) => s > 0 && s < 1 ? "< 1 s" : time(Math.round(s));
   const palette = stageColors;
   const two = (n) => String(n).padStart(2, "0");
   const time = (seconds) => [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, Math.floor(seconds) % 60].map(two).join(":");
@@ -65,7 +67,20 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
     const format = (n) => String(n).replace(".", t(".", ","));
     const value = (n) => n == null ? t("Missing", "Absente") : format(n) + " " + unit;
     Object.assign(state, { key, series, rows, low, high, value });
-    put("trace-csv", names[key] + " · " + t("Download CSV", "Télécharger le CSV"));
+    const allStages = t("All stages", "Toutes les phases");
+    put("trace-csv", (series ? names[key] : allStages) + " · " + t("Download CSV", "Télécharger le CSV"));
+    put("trace-table-title", series ? t("Read as a table", "Voir le tableau") :
+      t("See times by sleep stage", "Voir les horaires par phase"));
+    el("trace-filter").hidden = !!series;
+    filter.replaceChildren();
+    put("trace-total", "");
+    if (!series) {
+      filter.add(new Option(allStages, ""));
+      const present = new Set(rows.map((row) => row.stage));
+      for (const code of ["4", "3", "2", "1"]) {
+        if (present.has(code)) filter.add(new Option(labels[code], code));
+      }
+    }
     for (const b of el("trace-choices").children) b.setAttribute("aria-pressed", b.dataset.trace === key);
     canvas.setAttribute("aria-label", names[key]);
     canvas.setAttribute("aria-valuemax", rows.length);
@@ -162,7 +177,8 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
     put("trace-shift", shift);
     const when = clock(at) + (series ? "" : " – " + clock(end));
     const what = series ? value(reading) : labels[stage];
-    const phase = series && trace.phases ? labels[stage] || t("No stage", "Phase inconnue") : "";
+    const phase = !series ? t("Duration ", "Durée ") + duration(end - at) :
+      trace.phases ? labels[stage] || t("No stage", "Phase inconnue") : "";
     put("trace-time", when);
     put("trace-value", what);
     put("trace-phase", phase);
@@ -187,7 +203,7 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
 
   function mark() {
     body.querySelector("[aria-current]")?.removeAttribute("aria-current");
-    body.querySelector("tbody")?.rows[state.index].setAttribute("aria-current", "true");
+    body.querySelector('[data-row="' + state.index + '"]')?.setAttribute("aria-current", "true");
   }
 
   el("trace-csv").onclick = () => {
@@ -197,18 +213,27 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
   };
 
   table.ontoggle = () => {
-    if (!state || !table.open || body.firstChild) return;
+    if (table.open && !body.firstChild) drawTable();
+  };
+  filter.onchange = drawTable;
+
+  function drawTable() {
+    if (!state || !table.open) return;
     const { rows, value, clock, key, labels, names, series } = state;
+    const code = !series && filter.value;
+    let total = 0;
     const grid = node("table", "");
     const top = grid.createTHead().insertRow();
-    for (const label of [state.elapsed ? t("Elapsed", "Écoulé") : t("Time", "Heure"), series ? names[key] : t("End", "Fin"), t("Stage", "Phase")]) {
+    for (const label of [state.elapsed ? t("Elapsed", "Écoulé") : t("Time", "Heure"), series ? names[key] : t("End", "Fin"), code ? t("Duration", "Durée") : t("Stage", "Phase")]) {
       const th = node("th", label);
       th.scope = "col";
       top.append(th);
     }
     const items = grid.createTBody();
     for (const [i, row] of rows.entries()) {
+      if (code && row.stage !== code) continue;
       const tr = items.insertRow();
+      tr.dataset.row = i;
       const button = node("button", clock(row.at));
       button.onclick = () => {
         pick(i);
@@ -216,11 +241,19 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
       };
       tr.insertCell().append(button);
       tr.insertCell().textContent = series ? value(row.value) : clock(row.end);
-      tr.insertCell().textContent = labels[row.stage] ?? t("Unknown", "Inconnue");
+      if (code) {
+        total += row.end - row.at;
+        tr.insertCell().textContent = duration(row.end - row.at);
+      } else tr.insertCell().textContent = labels[row.stage] ?? t("Unknown", "Inconnue");
     }
-    body.append(grid);
+    const n = items.rows.length;
+    const count = t(n === 1 ? "1 stretch" : n + " stretches", n === 1 ? "1 plage" : n + " plages");
+    put("trace-total", code ? labels[code] + " · " + count + " · " + duration(total) : "");
+    if (code) grid.setAttribute("aria-labelledby", "trace-total");
+    body.replaceChildren(grid);
+    body.scrollTop = 0;
     mark();
-  };
+  }
 
   function timeTicks(width, x) {
     const { trace, clock, elapsed } = state;
@@ -354,6 +387,10 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
   function clear() {
     state = null;
     table.open = false;
+    filter.replaceChildren();
+    el("trace-filter").hidden = true;
+    put("trace-total", "");
+    put("trace-table-title", "");
     canvas.width = 0;
     for (const attr of ["aria-valuenow", "aria-valuemax", "aria-valuetext"]) canvas.removeAttribute(attr);
     for (const suffix of ["heading", "clock", "choices", "time", "value", "phase", "shift", "labels", "limits", "csv", "ticks", "index", "note", "extremes"])

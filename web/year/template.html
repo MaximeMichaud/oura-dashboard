@@ -828,11 +828,16 @@
  <p id="trace-note"></p>
  <button id="trace-map" class="secondary" hidden data-fr="Comparer les phases de plusieurs nuits">Compare stages across nights</button>
  <details id="trace-rows">
-  <summary data-fr="Voir le tableau">Read as a table</summary>
-  <div></div>
+  <summary id="trace-table-title"></summary>
+  <section id="trace-filter" hidden>
+   <label><span data-fr="Afficher">Show</span> <select id="trace-stage-filter" autocomplete="off"></select></label>
+   <p id="trace-total" role="status"></p>
+   <p class="hint" data-fr="Les relevés consécutifs d’une même phase sont regroupés. L’éveil peut inclure le début et la fin de la nuit. Touchez une heure de début pour situer la plage sur le graphique.">Consecutive readings of one stage form a stretch. Awake can include the start and end of the night. Choose a start time to find the stretch on the chart.</p>
+  </section>
+  <div role="region" aria-labelledby="trace-table-title" tabindex="0"></div>
  </details>
  <button class="secondary" id="trace-csv" aria-describedby="trace-csv-help"></button>
- <p class="hint" id="trace-csv-help" data-fr="Ce CSV privé contient la date, les horaires et les relevés de la mesure choisie pour cette nuit. Le bilan HTML conserve les totaux par nuit.">This private CSV includes the date, times and readings for the selected measure on this night. The HTML report keeps nightly totals.</p>
+ <p class="hint" id="trace-csv-help" data-fr="Ce CSV privé contient la date, les horaires et tous les relevés de la mesure choisie pour cette nuit, même si vous filtrez le tableau. Le bilan HTML conserve les totaux par nuit.">This private CSV includes the date, times and all readings of the chosen measure for this night, even when you filter the table. The HTML report keeps nightly totals.</p>
 </dialog>
 <dialog id="map-dialog" aria-labelledby="map-heading">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>

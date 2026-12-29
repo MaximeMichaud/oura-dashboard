@@ -523,6 +523,12 @@ more than once, select it again to step through those times.
   continuous stretch, including wakefulness at the start or end. The stage at the timestamp
   can change before the next reading. Changing views keeps your selected instant. When there’s
   no slot at that time, the chart identifies the nearest slot and shows its own time.
+* To find **when Oura marked you awake**, choose **Stages** → **See times by sleep stage**
+  → **Awake**. In the example, the three stretches total 50 minutes. Only one, 02:15 to
+  02:30, is between periods of sleep. The other two are at the start and end of the night.
+  Choose a start time to find that stretch on the chart. You can also select **Deep**,
+  **Light** or **REM** if present. The table groups adjacent readings of the same stage
+  and rounds durations to the nearest second. The separate CSV keeps all recorded stages.
 * The chart covers time in bed for the main sleep. Its scale follows the timestamps in the file.
   When the offset changes during the night or the local time is unknown, **+02:00:00** means
   two hours after bedtime. A series with no start time begins at bedtime, with a note.

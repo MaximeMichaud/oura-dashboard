@@ -564,6 +564,13 @@ revient plusieurs fois, choisissez-le à nouveau pour parcourir ces heures.
   La phase indiquée à l’heure du relevé peut changer avant le suivant. Le changement de vue
   conserve l’instant choisi. Si la série n’a pas de créneau à cet instant, le graphique
   signale le créneau le plus proche et indique son heure.
+* Pour retrouver **les heures où Oura indique un éveil**, choisissez **Phases** →
+  **Voir les horaires par phase** → **Éveil**. Dans l’exemple, les trois plages totalisent
+  50 minutes. Une seule, de 2 h 15 à 2 h 30, sépare deux périodes de sommeil. Les deux
+  autres sont au début et à la fin de la nuit. Choisissez une heure de début pour retrouver
+  la plage sur le graphique. Les choix **Profond**, **Léger** et **Paradoxal** dépendent
+  des phases présentes. Le tableau regroupe les relevés consécutifs d’une même phase et
+  arrondit les durées à la seconde. Le CSV distinct conserve toutes les phases enregistrées.
 * Le graphique couvre le temps passé au lit pour la nuit principale selon les heures du fichier.
   Si le décalage horaire change durant la nuit ou si l’heure locale est inconnue, **+02:00:00**
   signifie deux heures après le coucher. Si la série n’a pas d’heure de début, le lecteur

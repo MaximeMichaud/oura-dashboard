@@ -128,6 +128,27 @@
   border-top: 1px solid var(--line);
   margin: 16px 0;
 }
+#trace-filter label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+#trace-stage-filter {
+  flex: auto;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 6px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid #65818e;
+  border-radius: 9px;
+}
+#trace-total {
+  margin: 8px 0;
+  font-weight: 600;
+  color: var(--mint);
+}
 #trace-rows > div {
   max-height: 40vh;
   overflow: auto;

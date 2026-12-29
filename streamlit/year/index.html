@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uB0of9QVx7xdBZES7lZogXIaAB3nBqSEiVvdofiZvnA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Wd4f2hMZQVmSNSi8+ErwjxsxJ4CLIwXUQk7opEQQp/I='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -2800,6 +2800,27 @@ th {
   border-top: 1px solid var(--line);
   margin: 16px 0;
 }
+#trace-filter label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+#trace-stage-filter {
+  flex: auto;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 6px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid #65818e;
+  border-radius: 9px;
+}
+#trace-total {
+  margin: 8px 0;
+  font-weight: 600;
+  color: var(--mint);
+}
 #trace-rows > div {
   max-height: 40vh;
   overflow: auto;
@@ -4999,11 +5020,16 @@ SOFTWARE.
  <p id="trace-note"></p>
  <button id="trace-map" class="secondary" hidden data-fr="Comparer les phases de plusieurs nuits">Compare stages across nights</button>
  <details id="trace-rows">
-  <summary data-fr="Voir le tableau">Read as a table</summary>
-  <div></div>
+  <summary id="trace-table-title"></summary>
+  <section id="trace-filter" hidden>
+   <label><span data-fr="Afficher">Show</span> <select id="trace-stage-filter" autocomplete="off"></select></label>
+   <p id="trace-total" role="status"></p>
+   <p class="hint" data-fr="Les relevés consécutifs d’une même phase sont regroupés. L’éveil peut inclure le début et la fin de la nuit. Touchez une heure de début pour situer la plage sur le graphique.">Consecutive readings of one stage form a stretch. Awake can include the start and end of the night. Choose a start time to find the stretch on the chart.</p>
+  </section>
+  <div role="region" aria-labelledby="trace-table-title" tabindex="0"></div>
  </details>
  <button class="secondary" id="trace-csv" aria-describedby="trace-csv-help"></button>
- <p class="hint" id="trace-csv-help" data-fr="Ce CSV privé contient la date, les horaires et les relevés de la mesure choisie pour cette nuit. Le bilan HTML conserve les totaux par nuit.">This private CSV includes the date, times and readings for the selected measure on this night. The HTML report keeps nightly totals.</p>
+ <p class="hint" id="trace-csv-help" data-fr="Ce CSV privé contient la date, les horaires et tous les relevés de la mesure choisie pour cette nuit, même si vous filtrez le tableau. Le bilan HTML conserve les totaux par nuit.">This private CSV includes the date, times and all readings of the chosen measure for this night, even when you filter the table. The HTML report keeps nightly totals.</p>
 </dialog>
 <dialog id="map-dialog" aria-labelledby="map-heading">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
@@ -6512,6 +6538,8 @@ const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
   const canvas = el("trace-chart");
   const table = el("trace-rows");
   const body = table.querySelector("div");
+  const filter = el("trace-stage-filter");
+  const duration = (s) => s > 0 && s < 1 ? "< 1 s" : time(Math.round(s));
   const palette = stageColors;
   const two = (n) => String(n).padStart(2, "0");
   const time = (seconds) => [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, Math.floor(seconds) % 60].map(two).join(":");
@@ -6564,7 +6592,20 @@ const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
     const format = (n) => String(n).replace(".", t(".", ","));
     const value = (n) => n == null ? t("Missing", "Absente") : format(n) + " " + unit;
     Object.assign(state, { key, series, rows, low, high, value });
-    put("trace-csv", names[key] + " · " + t("Download CSV", "Télécharger le CSV"));
+    const allStages = t("All stages", "Toutes les phases");
+    put("trace-csv", (series ? names[key] : allStages) + " · " + t("Download CSV", "Télécharger le CSV"));
+    put("trace-table-title", series ? t("Read as a table", "Voir le tableau") :
+      t("See times by sleep stage", "Voir les horaires par phase"));
+    el("trace-filter").hidden = !!series;
+    filter.replaceChildren();
+    put("trace-total", "");
+    if (!series) {
+      filter.add(new Option(allStages, ""));
+      const present = new Set(rows.map((row) => row.stage));
+      for (const code of ["4", "3", "2", "1"]) {
+        if (present.has(code)) filter.add(new Option(labels[code], code));
+      }
+    }
     for (const b of el("trace-choices").children) b.setAttribute("aria-pressed", b.dataset.trace === key);
     canvas.setAttribute("aria-label", names[key]);
     canvas.setAttribute("aria-valuemax", rows.length);
@@ -6661,7 +6702,8 @@ const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
     put("trace-shift", shift);
     const when = clock(at) + (series ? "" : " – " + clock(end));
     const what = series ? value(reading) : labels[stage];
-    const phase = series && trace.phases ? labels[stage] || t("No stage", "Phase inconnue") : "";
+    const phase = !series ? t("Duration ", "Durée ") + duration(end - at) :
+      trace.phases ? labels[stage] || t("No stage", "Phase inconnue") : "";
     put("trace-time", when);
     put("trace-value", what);
     put("trace-phase", phase);
@@ -6686,7 +6728,7 @@ const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
 
   function mark() {
     body.querySelector("[aria-current]")?.removeAttribute("aria-current");
-    body.querySelector("tbody")?.rows[state.index].setAttribute("aria-current", "true");
+    body.querySelector('[data-row="' + state.index + '"]')?.setAttribute("aria-current", "true");
   }
 
   el("trace-csv").onclick = () => {
@@ -6696,18 +6738,27 @@ const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
   };
 
   table.ontoggle = () => {
-    if (!state || !table.open || body.firstChild) return;
+    if (table.open && !body.firstChild) drawTable();
+  };
+  filter.onchange = drawTable;
+
+  function drawTable() {
+    if (!state || !table.open) return;
     const { rows, value, clock, key, labels, names, series } = state;
+    const code = !series && filter.value;
+    let total = 0;
     const grid = node("table", "");
     const top = grid.createTHead().insertRow();
-    for (const label of [state.elapsed ? t("Elapsed", "Écoulé") : t("Time", "Heure"), series ? names[key] : t("End", "Fin"), t("Stage", "Phase")]) {
+    for (const label of [state.elapsed ? t("Elapsed", "Écoulé") : t("Time", "Heure"), series ? names[key] : t("End", "Fin"), code ? t("Duration", "Durée") : t("Stage", "Phase")]) {
       const th = node("th", label);
       th.scope = "col";
       top.append(th);
     }
     const items = grid.createTBody();
     for (const [i, row] of rows.entries()) {
+      if (code && row.stage !== code) continue;
       const tr = items.insertRow();
+      tr.dataset.row = i;
       const button = node("button", clock(row.at));
       button.onclick = () => {
         pick(i);
@@ -6715,11 +6766,19 @@ const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
       };
       tr.insertCell().append(button);
       tr.insertCell().textContent = series ? value(row.value) : clock(row.end);
-      tr.insertCell().textContent = labels[row.stage] ?? t("Unknown", "Inconnue");
+      if (code) {
+        total += row.end - row.at;
+        tr.insertCell().textContent = duration(row.end - row.at);
+      } else tr.insertCell().textContent = labels[row.stage] ?? t("Unknown", "Inconnue");
     }
-    body.append(grid);
+    const n = items.rows.length;
+    const count = t(n === 1 ? "1 stretch" : n + " stretches", n === 1 ? "1 plage" : n + " plages");
+    put("trace-total", code ? labels[code] + " · " + count + " · " + duration(total) : "");
+    if (code) grid.setAttribute("aria-labelledby", "trace-total");
+    body.replaceChildren(grid);
+    body.scrollTop = 0;
     mark();
-  };
+  }
 
   function timeTicks(width, x) {
     const { trace, clock, elapsed } = state;
@@ -6853,6 +6912,10 @@ const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
   function clear() {
     state = null;
     table.open = false;
+    filter.replaceChildren();
+    el("trace-filter").hidden = true;
+    put("trace-total", "");
+    put("trace-table-title", "");
     canvas.width = 0;
     for (const attr of ["aria-valuenow", "aria-valuemax", "aria-valuetext"]) canvas.removeAttribute(attr);
     for (const suffix of ["heading", "clock", "choices", "time", "value", "phase", "shift", "labels", "limits", "csv", "ticks", "index", "note", "extremes"])
