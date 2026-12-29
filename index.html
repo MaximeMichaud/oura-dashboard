@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qhoE6quvOUwG3R/34KK+kb8r04lBtPoUyxb5mEmi3ck='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-53Qs8FWaC8fqzwW7dOYBnf3ijzvaKSFDQFkt8vn0EfM='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -1240,6 +1240,43 @@ select option {
   font-size: 0.91rem;
   font-weight: 500;
   color: #c3d6e2;
+}
+#sleep-links .learn {
+  display: block;
+  margin: 8px auto 0;
+  text-align: center;
+  color: var(--mint);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#main-sleeps {
+  margin-top: 14px;
+  text-align: left;
+}
+#main-sleeps summary {
+  padding: 12px 0;
+}
+#main-sleeps[open] summary {
+  margin-bottom: 12px;
+}
+#main-sleeps .hint {
+  margin-bottom: 12px;
+}
+#main-ranges {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: .9rem;
+}
+#main-ranges li {
+  margin-bottom: 12px;
+}
+#main-ranges li:first-child strong {
+  color: var(--mint);
+}
+#main-ranges span {
+  display: block;
+  color: var(--muted);
 }
 #night-stages {
   --light-stage: #86c6fd;
@@ -4855,6 +4892,12 @@ SOFTWARE.
      <button class="simple" id="reset-view" data-fr="Médiane">Median</button>
     </div>
     <output id="selected" class="hint" for="date"></output>
+    <div id="sleep-links" hidden></div>
+    <details id="main-sleeps" hidden>
+     <summary id="main-count"></summary>
+     <p class="hint" id="main-choice"></p>
+     <ul id="main-ranges"></ul>
+    </details>
     <div id="night-stages" hidden></div>
     <button id="open-trace" class="secondary" hidden data-fr="Explorer cette nuit">Explore this night</button>
     <button id="open-map" class="secondary" hidden></button>
@@ -6366,7 +6409,7 @@ const OuraRecords = (() => {
   async function read(blob, timeline, { membershipOnly = false } = {}) {
     const { format, columns, width, records, delimiter } = await sleepRows(blob, timeline, membershipOnly);
     const nights = new Map();
-    const multiple = new Set();
+    const multiple = new Map();
     const unread = {};
     const seen = new Map();
     let provenance;
@@ -6420,7 +6463,11 @@ const OuraRecords = (() => {
         if (row.toClock && night.wake == null) unread.wake = (unread.wake || 0) + 1;
       }
       const other = nights.get(night.day);
-      if (other && (other.trace || night.trace)) multiple.add(night.day);
+      if (other && timeline && format.source === "membership") {
+        const group = multiple.get(night.day) ?? [other];
+        group.push(night);
+        multiple.set(night.day, group);
+      }
       if (!other || ranksBefore(night, other)) nights.set(night.day, night);
     }
 
@@ -6445,7 +6492,8 @@ const OuraRecords = (() => {
       // these separate from the summary rows used by HTML, CSV and XLSX.
       const traces = new Map();
       for (const [day, night] of nights) {
-        if (multiple.has(day)) traces.set(day, { ...(night.trace ?? { error: "totals" }), multiple: true });
+        if (multiple.get(day)?.some((entry) => entry.trace))
+          traces.set(day, { ...(night.trace ?? { error: "totals" }), multiple: true });
         else if (night.trace) traces.set(day, night.trace);
       }
       if (traces.size) result.traces = traces;
@@ -6454,9 +6502,23 @@ const OuraRecords = (() => {
       const otherEndDates = new Map();
       for (const { day, wake } of result.nights) {
         const end = nights.get(day).end;
-        if (end && wake != null && end.day !== day) otherEndDates.set(day, end.day);
+        if (end?.offset && wake != null && end.day !== day) otherEndDates.set(day, end.day);
       }
       if (otherEndDates.size) result.otherEndDates = otherEndDates;
+      // A shorter main sleep may have ended the previous evening. Keep each
+      // interval separate, without its ID or readings, in the original view only.
+      if (multiple.size) {
+        const local = (stamp) => stamp?.offset ? { day: stamp.day, clock: stamp.clock } : null;
+        result.mainSleeps = new Map();
+        for (const [day, group] of multiple) {
+          const winner = nights.get(day);
+          const ordered = [winner, ...group.filter((entry) => entry !== winner)];
+          result.mainSleeps.set(day, ordered.map(({ sleep, start, end }) => {
+            const valid = plausibleWindow(start, end, sleep);
+            return { sleep, start: valid ? local(start) : null, end: valid ? local(end) : null };
+          }));
+        }
+      }
     }
     if (Object.keys(unread).length) result.unread = unread;
     // Older Streamlit downloads identify synthetic records only in the filename.
@@ -6728,6 +6790,14 @@ const OuraRecords = (() => {
     return night.sleep !== other.sleep ? night.sleep > other.sleep : night.id < other.id;
   }
 
+  // A reversed window, a whole day in bed or more time asleep than in
+  // bed means at least one endpoint cannot be trusted.
+  function plausibleWindow(start, end, sleep) {
+    if (!start || !end) return true;
+    const window = end.at - start.at;
+    return window > 0 && window < DAY_SECONDS && window + 1 >= sleep;
+  }
+
   function finish(nights) {
     const moments = nights.flatMap(({ start, end }) => [start, end]).filter(Boolean);
     // Times converted to UTC look like a stay in London. A zero offset is only a local time when the file
@@ -6743,9 +6813,7 @@ const OuraRecords = (() => {
     const results = nights
       .sort((a, b) => (a.day < b.day ? -1 : 1))
       .map(({ day, sleep, deep, hrv, low, start, end, bed: localBed, wake: localWake, daily, stages }) => {
-        const window = start && end ? end.at - start.at : null;
-        // A window that is reversed, longer than a day or shorter than the sleep has at least one wrong end.
-        const plausible = window === null || (window > 0 && window < DAY_SECONDS && window + 1 >= sleep);
+        const plausible = plausibleWindow(start, end, sleep);
         const [bed, wake] = plausible ? [clock(start), clock(end)] : [null, null];
         return { day, sleep, deep, hrv, low, bed: localBed ?? bed, wake: localWake ?? wake, ...stages, ...daily };
       });
@@ -14149,6 +14217,10 @@ const SourceView = ({ el, put, node, t, download, choose, requested }) => {
     const flagsA = healthFlags(current.apple, t);
     for (const [day, end] of current.otherEndDates ?? [])
       flagsA.set(day, fmt.endDate(end));
+    for (const day of current.mainSleeps?.keys() ?? []) {
+      const label = t("Longest main sleep", "Sommeil principal le plus long");
+      flagsA.set(day, [label, flagsA.get(day)].filter(Boolean).join(" · "));
+    }
     const flagsB = healthFlags(second, t);
     const cell = (day, value, flags) => {
       const item = node("td", duration(value));
@@ -15913,9 +15985,85 @@ function showTrace(day) {
     "Seuls les totaux sont disponibles à cette date. Choisissez une autre nuit pour voir le graphique.",
   );
   el("open-trace").hidden = !trace || Boolean(issue);
-  if (trace?.multiple) issue = [mainSleepChoice(t), issue].filter(Boolean).join(" ");
+  showMainSleeps(day);
+  const group = model?.mainSleeps?.get(day);
+  if (group) {
+    const reason = group.some(({ sleep }, i) => i && sleep === group[0].sleep)
+      ? mainSleepChoice(t)
+      : t(
+        "Several main sleeps on this date. Only the longest counts. Records may overlap.",
+        "Plusieurs sommeils principaux à cette date. Seul le plus long compte. Les périodes peuvent se chevaucher.",
+      );
+    issue = [reason, issue].filter(Boolean).join(" ");
+  }
   el("trace-issue").hidden = !issue;
   put("trace-issue", issue);
+}
+// Find a sleep by its recorded end without changing the dates used in any totals.
+function linkEndDates(payload) {
+  const links = new Map();
+  const add = (day, end) => {
+    if (!end || end === day) return;
+    if (!links.has(end)) links.set(end, new Set());
+    links.get(end).add(day);
+  };
+  for (const [day, end] of payload.otherEndDates ?? []) add(day, end);
+  for (const [day, group] of payload.mainSleeps ?? []) {
+    for (const { end } of group) add(day, end?.day);
+  }
+  return links;
+}
+function showMainSleeps(day) {
+  const links = el("sleep-links");
+  links.replaceChildren();
+  for (const date of model?.endsOn?.get(day) ?? []) {
+    const label = fmt.date(date, true);
+    const link = node("button", model.days.has(day)
+      ? t("Another sleep ended this day. See ", "Un autre sommeil se termine ce jour-là. Voir le ") + label
+      : fmt.endDate(day) + " · " + t("See Oura date ", "Voir le relevé Oura du ") + label);
+    link.className = "learn";
+    link.onclick = () => {
+      const year = Number(date.slice(0, 4));
+      if (year === data.year) selectDay(data.days.findIndex((item) => item.day === date));
+      else selectYear(year, date);
+      el("date").focus();
+    };
+    links.append(link);
+  }
+  links.hidden = !links.childElementCount;
+
+  const box = el("main-sleeps");
+  const rows = el("main-ranges");
+  const group = model?.mainSleeps?.get(day);
+  box.hidden = !group;
+  if (box.dataset.day !== day) box.open = false;
+  box.dataset.day = group ? day : "";
+  rows.replaceChildren();
+  put("main-count", "");
+  put("main-choice", "");
+  if (!group) return;
+  put("main-count", group.length + t(" sleep records for this date", " périodes pour cette date"));
+  el("main-choice").hidden = group.every(({ start, end }) => start && end);
+  if (!el("main-choice").hidden) put("main-choice", t(
+    "Check the original CSV for missing or UTC times.",
+    "Consultez le CSV d’origine pour les heures absentes ou en UTC.",
+  ));
+  const stamp = (s) => s ? fmt.date(s.day, true) + " " + fmt.value("wake", s.clock) : t("unknown time", "heure inconnue");
+  const limit = 8;
+  for (const [i, { start, end, sleep }] of group.slice(0, limit).entries()) {
+    const row = node("li", "");
+    const label = i ? t("Excluded", "Écarté") : t("In report", "Retenu");
+    row.append(node("strong", label + " · " + SleepTotals.duration(sleep, fmt)));
+    const range = start && end && start.day === end.day
+      ? fmt.date(start.day, true) + " · " + fmt.value("bed", start.clock) + t(" to ", " à ") + fmt.value("wake", end.clock)
+      : stamp(start) + t(" to ", " à ") + stamp(end);
+    row.append(node("span", range));
+    rows.append(row);
+  }
+  if (group.length > limit) rows.append(node("li", t(
+    "See the original CSV for the remaining records.",
+    "Consultez le CSV d’origine pour les autres relevés.",
+  )));
 }
 function recordedEnd(day) {
   const end = model.otherEndDates?.get(day);
@@ -16010,6 +16158,7 @@ el("date").onchange = () => {
     field.setAttribute("aria-invalid", "true");
     put("selected", t("No nights recorded for " + year + ".", "Aucune nuit enregistrée en " + year + "."));
     el("night-stages").hidden = el("open-trace").hidden = el("trace-issue").hidden = true;
+    showMainSleeps(day);
     el("back").disabled = el("next").disabled = true;
     el("reset-view").disabled = false;
     return;
@@ -16304,6 +16453,8 @@ function openReport(payload, origin = "import") {
   model = next;
   // These dates belong to the original Oura file, outside the saved nightly totals.
   if (payload.otherEndDates instanceof Map) model.otherEndDates = payload.otherEndDates;
+  if (payload.mainSleeps instanceof Map) model.mainSleeps = payload.mainSleeps;
+  if (model.otherEndDates || model.mainSleeps) model.endsOn = linkEndDates(model);
   traces = payload.traces instanceof Map ? payload.traces : null;
   lastStageDate = latestStages;
   el("map-unavailable").hidden = !seekingStages || Boolean(lastStageDate);
