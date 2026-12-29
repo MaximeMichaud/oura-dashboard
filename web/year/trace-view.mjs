@@ -21,7 +21,7 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
   const zone = (n) => "UTC" + (n < 0 ? "−" : "+") + time(Math.abs(n) * 60).slice(0, 5);
   let state = null;
 
-  function start(trace, day, date, hiddenClocks, anchor = null) {
+  function start(trace, day, date, hiddenClocks, anchor = null, recordedEnd = "") {
     const labels = stageLabels(t);
     const names = { pulse: t("Heart rate", "Pouls"), variability: t("HRV", "VFC"), phases: t("Stages", "Phases") };
     const elapsed = hiddenClocks || trace.startOffset !== trace.endOffset;
@@ -32,10 +32,11 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
     const runs = NightTrace.runs(trace);
     state = { trace, day, labels, names, clock, runs, elapsed, anchor };
     put("trace-heading", date);
-    put("trace-clock", elapsed
+    const timing = elapsed
       ? t("Elapsed from bedtime (h:mm:ss)", "Temps depuis le coucher (h:mm:ss)") + " · " +
         (hiddenClocks ? t("Local time unknown", "Heure locale inconnue") : zone(trace.startOffset) + " → " + zone(trace.endOffset))
-      : clock(0) + " – " + clock(trace.length) + " · " + zone(trace.startOffset));
+      : clock(0) + " – " + clock(trace.length) + " · " + zone(trace.startOffset);
+    put("trace-clock", [timing, recordedEnd].filter(Boolean).join(" · "));
     el("trace-prev").setAttribute("aria-label", t("Previous reading or stage", "Relevé ou phase précédente"));
     el("trace-next").setAttribute("aria-label", t("Next reading or stage", "Relevé ou phase suivante"));
     const choices = el("trace-choices");

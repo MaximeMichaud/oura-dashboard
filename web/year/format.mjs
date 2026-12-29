@@ -82,7 +82,8 @@ export const YearFormat = (french, apple = false) => {
       "Décompressez le ZIP si nécessaire. Sélectionnez un exemplaire de chaque CSV d’un même dossier App Data.",
     ));
   }
-  return { t, nights, date, span, months, labels, value, groupValue, change, metricLabels, csvConflict };
+  const endDate = (day) => t("Ended on ", "Fin le ") + date(day, true);
+  return { t, nights, date, endDate, span, months, labels, value, groupValue, change, metricLabels, csvConflict };
 };
 
 export const healthFlags = (meta, t) => {

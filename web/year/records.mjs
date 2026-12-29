@@ -196,6 +196,14 @@ export const OuraRecords = (() => {
         else if (night.trace) traces.set(day, night.trace);
       }
       if (traces.size) result.traces = traces;
+      // A sleep ending in the evening may be assigned to tomorrow by Oura.
+      // Keep the date from the winning timestamp only when its clock is usable.
+      const otherEndDates = new Map();
+      for (const { day, wake } of result.nights) {
+        const end = nights.get(day).end;
+        if (end && wake != null && end.day !== day) otherEndDates.set(day, end.day);
+      }
+      if (otherEndDates.size) result.otherEndDates = otherEndDates;
     }
     if (Object.keys(unread).length) result.unread = unread;
     // Older Streamlit downloads identify synthetic records only in the filename.
@@ -428,7 +436,7 @@ export const OuraRecords = (() => {
     const offset = (sign === "-" ? -1 : 1) * (Number(offsetHour) * 60 + Number(offsetMinute));
     if (hour > 23 || minute > 59 || second >= 60 || offsetMinute > 59 || Math.abs(offset) > 14 * 60) return null;
     const clock = Number(hour) * 60 + Number(minute);
-    return { clock, offset, at: Date.parse(`${day}T00:00:00Z`) / 1000 + (clock - offset) * 60 + Number(second) };
+    return { day, clock, offset, at: Date.parse(`${day}T00:00:00Z`) / 1000 + (clock - offset) * 60 + Number(second) };
   }
 
   function provesSeconds({ sleep, inBed, start, end }) {

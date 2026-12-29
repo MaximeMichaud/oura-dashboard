@@ -170,6 +170,11 @@ export const SourceView = ({ el, put, node, t, download, choose, requested }) =>
     put("source-quality", notes.filter(Boolean).join(" "));
     const { rows, paired, onlyA, onlyB, median, absolute } = result;
     const notesB = [checkDates(rows, paired)];
+    if (rows.some(({ day }) => current.otherEndDates?.has(day)))
+      notesB.push(t(
+        "Some nights ended on a different date. Check the end dates in column A. Pairs and the CSV use the Oura date.",
+        "Certaines nuits se terminent à une autre date. Vérifiez les dates de fin en colonne A. Les paires et le CSV utilisent la date Oura.",
+      ));
     if (second.device === "csv" && second.nights.some((n) => n.sleep <= 24 * 60))
       notesB.push(
         t(
@@ -249,6 +254,8 @@ export const SourceView = ({ el, put, node, t, download, choose, requested }) =>
         [fmt.date(r.day, all), "A " + duration(r.a), "B " + duration(r.b), unit(r.y, true)].join(" · "),
     });
     const flagsA = healthFlags(current.apple, t);
+    for (const [day, end] of current.otherEndDates ?? [])
+      flagsA.set(day, fmt.endDate(end));
     const flagsB = healthFlags(second, t);
     const cell = (day, value, flags) => {
       const item = node("td", duration(value));

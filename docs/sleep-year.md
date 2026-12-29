@@ -308,7 +308,8 @@ CDA summary. If Health has only time in bed, use the Oura export instead.
 **How far apart are your ring and watch on nights you wore both?**
 [Check a single night](https://maximemichaud.github.io/oura-dashboard/oura-vs-apple-watch/) by
 entering durations from the two apps. For more nights, open your Oura ZIP or CSV,
-then expand **Compare with another device**. Your report is A. Choose how to add B.
+then expand **Compare with another device**. Your report is A. Check the [date used by Oura](#which-day-does-oura-use)
+if you sleep during the day or travel. Choose how to add B.
 
 * **Choose from Apple Health** lets you pick your watch from the Health ZIP or XML.
   Selecting Oura again could compare your ring with a copy of its own readings.
@@ -586,7 +587,7 @@ even if they were weeks apart. With a report open, choose **Compare dates** → 
 
 1. Use **Change dates** to set the window. It starts with up to 28 days ending on the latest
    night in your file. Pick **All history** or set your own dates to look further back.
-2. Mark the date you woke up. For a late workout on December 31 followed by sleep until
+2. Mark the date in the viewer. For Oura this is usually the day you woke up. For a late workout on December 31 followed by sleep until
    January 1, choose January 1. Pick it again to remove the mark. On a keyboard, use the
    arrows to move between dates and Space to mark a night.
 3. For a trip, choose **Mark a range** and pick the first and last wake-up dates, even in
@@ -711,6 +712,18 @@ Clock times alone cannot tell which way a shift moved if both times moved by mor
 than 12 hours. Compare one schedule at a time. The CSV keeps the actual clock times.
 A spreadsheet can reverse the sign if it sorts 00:10 before 23:50. For a cluster
 around midnight, count both times from the previous noon before recalculating.
+
+## Which day does Oura use?
+
+The viewer follows the `day` column of your Oura export. [Oura’s sleep day](https://support.ouraring.com/hc/en-us/articles/360025445574-Sleep-Score)
+runs from 6 pm to 6 pm. Sleep that ends after 6 pm can count toward the next day.
+For example, a sleep ending at 11 pm on December 31 can appear on January 1 of the next year.
+
+If the end timestamp gives a different date, look for **Ended on** beside the selected date,
+in the overnight chart or in column A when comparing two devices. Check that your watch recorded
+the same sleep. The viewer matches on the Oura date and keeps it in the CSV. It never moves the
+watch reading. The extra date requires a usable end time in the original Oura ZIP or sleep CSV.
+A saved HTML report keeps the nightly totals and the Oura date without this extra date.
 
 ## Follow heart rate and sleep stages through one night
 

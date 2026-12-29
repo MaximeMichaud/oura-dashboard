@@ -328,7 +328,8 @@ Si Santé indique uniquement le temps au lit, utilisez votre export Oura.
 Pour [comparer une nuit](https://maximemichaud.github.io/oura-dashboard/fr/oura-et-apple-watch/),
 saisissez les durées des deux applis. Pour plusieurs nuits, ouvrez le ZIP ou le CSV d’Oura,
 puis dépliez **Comparer avec un autre appareil**.
-Ce bilan est la source A. Choisissez comment ajouter la source B.
+Ce bilan est la source A. Si vous dormez le jour ou voyagez, vérifiez la [date utilisée par Oura](#la-date-de-sommeil-oura).
+Choisissez comment ajouter la source B.
 
 * **Choisir dans Apple Santé** permet de sélectionner votre montre dans le ZIP ou le XML Santé.
   Si vous sélectionnez Oura, vous risquez de comparer deux copies des mêmes mesures.
@@ -628,7 +629,7 @@ puis **Marquer des nuits**.
 
 1. Ouvrez **Changer les dates**. Par défaut, le lecteur couvre les 28 derniers jours disponibles
    ou moins si votre historique est plus court. Choisissez **Tout l’historique** ou vos propres dates.
-2. Marquez la date du réveil. Après une séance le 31 décembre au soir et une nuit qui se termine
+2. Marquez la date indiquée dans le lecteur. Chez Oura, c’est généralement la date du réveil. Après une séance le 31 décembre au soir et une nuit qui se termine
    le 1er janvier, choisissez le 1er janvier. Touchez à nouveau la date pour enlever la marque.
    Au clavier, utilisez les flèches pour changer de date et la barre d’espace pour marquer la nuit.
 3. Pour un voyage, choisissez **Marquer une période**, puis les dates du premier et du dernier
@@ -765,6 +766,18 @@ coefficient ou de langue. Quand les deux horaires se décalent de plus de
 Le CSV conserve les heures du cadran. Un tableur qui place 00 h 10 avant 23 h 50 peut
 inverser le signe. Pour des heures regroupées autour de minuit, comptez le temps écoulé
 depuis le midi précédent avant de refaire le calcul.
+
+## La date de sommeil Oura
+
+Le lecteur suit la colonne `day` de votre export. [La journée de sommeil d’Oura](https://support.ouraring.com/hc/fr/articles/360025445574)
+va de 18 h à 18 h. Un sommeil qui se termine après 18 h peut compter pour le lendemain.
+Par exemple, si vous vous réveillez le 31 décembre à 23 h, cherchez aussi le 1er janvier de l’année suivante.
+
+Si la date de fin diffère, la mention **Fin le** figure à côté de la date choisie, sur le graphique
+de la nuit et dans la colonne A lors d’une comparaison. Vérifiez que la montre a bien enregistré
+le même sommeil. Le lecteur garde la date Oura pour associer les relevés et pour le CSV. Il ne
+décale pas les relevés de la montre. La mention nécessite une heure de fin exploitable dans le ZIP
+Oura ou le CSV des nuits d’origine. Le bilan HTML conserve les totaux et la date Oura sans cette date de fin.
 
 ## Suivre le pouls et les phases de sommeil sur une nuit
 

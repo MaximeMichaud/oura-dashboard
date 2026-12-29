@@ -22,6 +22,24 @@ function file(...rows) {
 const read = (values) => OuraRecords.read(file({ ...night, ...values }), NightTrace);
 const trace = async (values) => (await read(values)).traces.get(day);
 
+test("the Oura day wins even when the recorded end is on the other side of New Year", async () => {
+  const shift = { ...night, bedtime_start: "2026-12-31T22:00:00-04:00", bedtime_end: "2026-12-31T23:00:00-04:00" };
+  const shorter = { ...night, id: "b", total_sleep_duration: 2400 };
+  for (const ordered of [[shorter, shift], [shift, shorter]]) {
+    const report = await OuraRecords.read(file(...ordered), NightTrace);
+    assert.deepEqual([...report.otherEndDates], [[day, "2026-12-31"]]);
+    assert.equal(report.nights[0].day, day);
+    assert.equal(report.nights[0].wake, 1380);
+  }
+  const total = await read({ ...shift, heart_rate: "", hrv: "", sleep_phase_5_min: "" });
+  assert.equal(total.traces, undefined);
+  assert.equal(total.otherEndDates.get(day), "2026-12-31");
+  assert.equal((await read({})).otherEndDates, undefined);
+  for (const end of ["", "2026-12-31T23:00:00", "2026-12-31T21:00:00-04:00", "2026-12-31T22:25:00-04:00"])
+    assert.equal((await read({ ...shift, bedtime_end: end })).otherEndDates, undefined);
+  assert.equal((await OuraRecords.read(file(shift))).otherEndDates, undefined);
+});
+
 test("the timeline belongs only to the winning Oura session, outside the export rows", async () => {
   const other = { ...night, id: "b", heart_rate: signal([111]) };
   const nap = { ...night, id: "nap", type: "sleep", total_sleep_duration: 3600 };
@@ -52,7 +70,8 @@ test("duplicate summaries survive conflicting timelines in either order, but dif
     const copy = { ...night, heart_rate };
     for (const rows of [[night, copy], [copy, night], [copy, night, copy]]) {
       const blob = file(...rows, next);
-      const { traces, ...daily } = await OuraRecords.read(blob, NightTrace);
+      const { traces, otherEndDates, ...daily } = await OuraRecords.read(blob, NightTrace);
+      assert.deepEqual([...otherEndDates], [[next.day, day]]);
       assert.deepEqual(daily, await OuraRecords.read(blob));
       assert.deepEqual(traces.get(day), { error: "conflict" });
       assert.equal(traces.get(next.day).pulse.values[0], 70);
@@ -461,6 +480,58 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.match(await page.textContent("#trace-clock"), /00:30:00/);
     await page.keyboard.press("Escape");
     assert.ok(await page.isHidden("#open-map"));
+    // Keep all page changes in the subtest queue from here on. Node 24.0-24.2
+    // can resume the parent before the child finishes navigating.
+    await t.test("show the recorded end beside its Oura date without moving a watch comparison", async () => {
+      for (const lang of ["en", "fr"]) {
+        const href = new URL("../streamlit/year/index.html?lang=" + lang, import.meta.url).href;
+        await page.goto(href);
+        const shift = file({
+          ...night, bedtime_start: "2026-12-31T22:00:00-04:00", bedtime_end: "2026-12-31T23:00:00-04:00",
+          heart_rate: "", hrv: "",
+        });
+        await page.setInputFiles("#picker", ouraZip({ "sleepmodel.csv": await shift.text() }));
+        await page.waitForSelector("#results");
+        const end = lang === "fr" ? /31 déc\. 2026/ : /Dec 31, 2026/;
+        assert.equal(await page.inputValue("#date"), day);
+        assert.match(await page.textContent("#selected"), end);
+        await page.click("#open-trace");
+        await page.waitForSelector("#trace-clock");
+        assert.match(await page.textContent("#trace-clock"), end);
+        assert.match(await page.textContent("#trace-heading"), /2027/);
+        assert.match(await page.textContent("#trace-clock"), /22:00:00.*23:00:00/);
+        await page.keyboard.press("Escape");
+        await page.click("#source-title");
+        await page.setInputFiles("#device-file", {
+          name: "watch.csv", mimeType: "text/csv", buffer: Buffer.from("day,sleep_minutes\n2026-12-31,120\n2027-01-01,70"),
+        });
+        await page.waitForSelector("#source-check");
+        assert.match(await page.textContent("#source-check"), /Oura/);
+        const row = page.locator("#source-rows tr");
+        assert.equal(await row.count(), 1);
+        assert.match(await row.locator("td").first().innerText(), end);
+        assert.match(await row.locator("td").last().textContent(), /\+20 min/);
+        const exportReady = page.waitForEvent("download");
+        await page.click("#source-download");
+        const comparison = await exportReady;
+        const csv = await readFile(await comparison.path(), "utf8");
+        assert.deepEqual(csv.trimEnd().split("\n").slice(1), ["2027-01-01,3000,4200,1200"]);
+        await comparison.delete();
+        await page.click("#export");
+        const pending = page.waitForEvent("download");
+        await page.click("#save-report");
+        const copy = await pending;
+        const html = await readFile(await copy.path(), "utf8");
+        const encoded = /<template id="oura-year-data">([^<]+)<\/template>/.exec(html)[1];
+        const data = JSON.parse(Buffer.from(encoded, "base64").toString());
+        assert.equal(data.nights[0].day, day);
+        assert.doesNotMatch(JSON.stringify(data), /2026-12-31|otherEndDates/);
+        await copy.delete();
+        await page.click("#clear");
+        for (const id of ["selected", "trace-clock", "source-rows", "source-check"])
+          assert.equal(await page.textContent("#" + id), "");
+      }
+    });
     await t.test("follow a stage from a two-week comparison to its night and back", async () => {
       await page.setViewportSize({ width: 320, height: 568 });
       await page.goto(new URL("../streamlit/year/index.html?lang=en#overnight", import.meta.url).href);
@@ -699,6 +770,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.click("#clear");
       assert.equal(await page.textContent("#open-map"), "");
     });
-    assert.deepEqual(errors, []);
+    await t.test("all overnight views stayed offline without page errors", () => {
+      assert.deepEqual(errors, []);
+    });
   });
 }

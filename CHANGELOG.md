@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* [Check which date Oura used](docs/sleep-year.md#which-day-does-oura-use) when sleep ended the evening before. The viewer shows the recorded end date for that night and alongside a watch comparison, while keeping Oura’s date in the CSV.
+
 * [Open an Oura ZIP offline from standalone Streamlit](docs/setup.md#open-an-oura-export). Download the empty HTML viewer and choose your ZIP in the browser. Only the CSV option sends files to your Streamlit server.
 
 * [Open extracted Oura files in Streamlit](docs/setup.md#open-an-oura-export) with tabs, semicolons or commas. The reader accepts `sleep.csv` and two-date suffixes without renaming the files.

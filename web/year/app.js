@@ -547,12 +547,16 @@ function showTrace(day) {
   el("trace-issue").hidden = !issue;
   put("trace-issue", issue);
 }
+function recordedEnd(day) {
+  const end = model.otherEndDates?.get(day);
+  return end ? fmt.endDate(end) : "";
+}
 function inspectNight(day, anchor) {
   const trace = traces?.get(day);
   const night = model.days.get(day);
   if (!trace || trace.error) return;
   el("trace-map").hidden = !lastStageDate || el("map-dialog").open;
-  traceView.start(trace, day, fmt.date(day, true), night?.bed == null || night.wake == null, anchor);
+  traceView.start(trace, day, fmt.date(day, true), night?.bed == null || night.wake == null, anchor, recordedEnd(day));
 }
 function openTrace() {
   inspectNight((data.days[pin] ?? initialDate()).day);
@@ -578,7 +582,8 @@ function syncDate() {
       fmt.date(day, true),
       fmt.metricLabels[data.key],
       value == null ? t("No reading", "Sans relevé") : fmt.value(data.key, value),
-    ].join(" · "),
+      recordedEnd(day),
+    ].filter(Boolean).join(" · "),
   );
 }
 function selectDay(index, event) {
@@ -927,6 +932,8 @@ function openReport(payload, origin = "import") {
     previewAddress(nextReportLink);
   }
   model = next;
+  // These dates belong to the original Oura file, outside the saved nightly totals.
+  if (payload.otherEndDates instanceof Map) model.otherEndDates = payload.otherEndDates;
   traces = payload.traces instanceof Map ? payload.traces : null;
   lastStageDate = latestStages;
   el("map-unavailable").hidden = !seekingStages || Boolean(lastStageDate);
