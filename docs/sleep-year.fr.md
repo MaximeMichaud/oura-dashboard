@@ -84,7 +84,7 @@ en attendant le ZIP.
    Chaque bouton couvre sept jours. **Annuler** garde les dates affichées.
 2. Choisissez une semaine. Pour chaque matin mesuré, indiquez les heures et les minutes
    de sommeil, sans le temps passé au lit à l’état éveillé. Pour sept heures pile, saisissez
-   `7` et `00`. Vous pouvez aussi coller `7 h 05` dans une case. Si la durée est inconnue,
+   `7` et `00`. Collez une seule durée à la fois, par exemple `7 h 05`. Si la durée est inconnue,
    laissez les deux cases vides.
 3. Choisissez **Voir mon bilan** pour garder vos saisies dans cet onglet. Une nuit suffit.
    Dès cinq nuits par semaine, **Deux semaines** compare les médianes, même si une semaine
@@ -157,7 +157,9 @@ les journées où vous avez marché le plus et le moins.
 **Combien de pas ai-je faits cette année et sur combien de jours mesurés ?**
 Vous attendez le fichier ? [Additionnez les pas de la semaine](https://maximemichaud.github.io/oura-dashboard/fr/pas-oura/).
 Saisissez les pas de chaque jour connu ou collez sept cellules dans « Lundi », une par ligne.
-Laissez les jours manquants vides. Un zéro compte comme un jour. La calculatrice arrondit
+Laissez les jours manquants vides. Si vous copiez une semaine sans mesure le dimanche,
+mettez un tiret (`-`) dans cette case pour distinguer la dernière ligne d’un retour à la ligne.
+Un zéro compte comme un jour. La calculatrice arrondit
 la moyenne au pas près et efface la saisie quand vous quittez la page. Le lien public
 ouvre une calculatrice vide.
 

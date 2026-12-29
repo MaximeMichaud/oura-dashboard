@@ -68,7 +68,18 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
         await page.locator("#reset-week").press("Enter");
       }
-      assert.ok(await paste(0, "0\n\n\n\n\n\n"));
+      // A final line ending can't distinguish six cells from a blank Sunday.
+      for (const sep of ["\r\n", "\r", "\n"]) {
+        assert.ok(await paste(0, week.slice(1).join(sep) + sep));
+        assert.deepEqual(await values(), empty);
+        assert.match(await page.textContent("#problem"), fr ? /dimanche/ : /Sunday/);
+        for (const last of ["-", sep]) {
+          assert.ok(await paste(0, week.slice(0, 6).join(sep) + sep + last));
+          assert.deepEqual(await values(), [...week.slice(0, 6), ""]);
+          await page.locator("#reset-week").press("Enter");
+        }
+      }
+      assert.ok(await paste(0, "0\n\n\n\n\n\n-"));
       assert.deepEqual(await results(), ["0", "0"]);
       await fields.nth(2).fill("24963");
       await page.locator("#convert").press("Enter");

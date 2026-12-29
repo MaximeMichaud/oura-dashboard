@@ -83,7 +83,7 @@ while you wait for the ZIP.
 1. To change the last wake-up date, edit **Through** and select **Show these weeks**.
    Each button covers seven days. **Cancel** keeps the dates you were viewing.
 2. Pick a week. Enter hours and minutes for each morning you have a reading for.
-   For exactly seven hours, enter `7` and `00`. You can also paste `7:05` into a field.
+   For exactly seven hours, enter `7` and `00`. Paste one duration at a time, such as `7:05`.
    Leave both boxes blank for a missing night. Use time asleep, excluding time awake in bed.
 3. Select **View my report** to keep your edits in this tab. You can start with one night.
    With at least five entries in each week, **Two weeks** compares the medians, even if
@@ -151,7 +151,9 @@ sleep differed on lower and higher step days.
 **How many steps did I take this year, and how many days did my ring record?**
 Waiting for your file? [Add up a week of steps](https://maximemichaud.github.io/oura-dashboard/oura-steps/).
 Enter the daily counts you have, or paste seven cells in Monday, one per line.
-Leave missing days blank. A zero counts as a day. The calculator rounds the average to the
+Leave missing days blank. When pasting a week with no Sunday reading, put a hyphen (`-`)
+in that cell so the last line can be distinguished from a line ending.
+A zero counts as a day. The calculator rounds the average to the
 nearest whole step and clears your entries when you leave. The public link opens it empty.
 
 [Open the step counter](https://maximemichaud.github.io/oura-dashboard/#step-totals)

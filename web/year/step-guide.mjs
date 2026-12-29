@@ -27,8 +27,8 @@ export function stepGuide({ t, viewer, arrow }) {
  <section class="calculator" aria-labelledby="week-title">
   <h2 id="week-title">${t("Add up a week of steps", "Mes pas de la semaine")}</h2>
   <p id="week-note">${t(
-    "No ZIP yet? Enter daily steps or paste seven cells into the Monday field. Leave missing days blank. Zero counts as a recorded day.",
-    "Sans ZIP, entrez vos pas ou collez sept cellules dans « Lundi ». Laissez les jours inconnus vides. Un zéro compte comme un jour mesuré.",
+    "No ZIP yet? Enter daily steps or paste seven cells into the Monday field. Leave missing days blank. If you copy a week with no reading for Sunday, put a hyphen (-) in that cell. Zero counts as a recorded day.",
+    "Sans ZIP, entrez vos pas ou collez sept cellules dans « Lundi ». Laissez les jours inconnus vides. Si vous copiez une semaine sans mesure le dimanche, mettez un tiret (-) dans cette case. Un zéro compte comme un jour mesuré.",
   )}</p>
   <noscript>${t("Enable JavaScript to use the calculator.", "Activez JavaScript pour faire le calcul.")}</noscript>
   <div id="week" hidden>

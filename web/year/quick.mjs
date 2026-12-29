@@ -200,7 +200,19 @@ export const QuickNights = (() => {
           update();
         };
         row.onpaste = (event) => {
-          const match = clock(event.clipboardData?.getData("text"));
+          const raw = event.clipboardData?.getData("text");
+          if (!raw) return;
+          // Accept one cell with its line ending. Never join adjacent cells
+          // into a time or move readings between dates on the descending list.
+          const value = raw.replace(/(?:\r\n?|\n)$/, "");
+          if (/[\t\r\n]/.test(value)) {
+            event.preventDefault();
+            row.append(el("quick-error"));
+            warn(t("No change. Paste one duration at a time, such as 7:05.",
+              "Aucun changement. Collez une seule durée à la fois, par exemple 7 h 05."));
+            return;
+          }
+          const match = clock(value);
           if (!match) return;
           event.preventDefault();
           h.value = match[1];

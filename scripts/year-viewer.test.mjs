@@ -1245,6 +1245,18 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
           }, value);
         }
         assert.equal(await tab.textContent("#quick-count"), "3 nights");
+        const multi = (raw) => boxes.first().evaluate((field, text) => {
+          const event = new Event("paste", { bubbles: true, cancelable: true });
+          Object.defineProperty(event, "clipboardData", { value: { getData: () => text } });
+          return !field.dispatchEvent(event);
+        }, raw);
+        for (const raw of ["7\r\n:05", "7\th15", "7:05\n6:15", "1\n2", "7:01\n\n"]) {
+          assert.ok(await multi(raw));
+          assert.match(await tab.textContent("#quick-error"), /one duration/);
+          assert.deepEqual(await boxes.evaluateAll(list => list.slice(0, 2).map(f => f.value)), ["7", "00"]);
+        }
+        assert.ok(await multi("7 h 00\r\n"));
+        assert.ok(await tab.isHidden("#quick-error"));
         await tab.evaluate(() => (document.documentElement.style.fontSize = "200%"));
         assert.ok(await tab.locator("#quick-rows time").evaluateAll((dates) =>
           dates.every((day) => day.clientWidth >= day.scrollWidth - 1 && day.nextElementSibling.clientWidth <= day.parentElement.clientWidth),

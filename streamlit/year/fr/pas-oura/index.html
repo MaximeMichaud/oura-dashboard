@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dOzPkrp88CCKkwgaRv1T3YLszdbywKqRFUQxFrqmXjo='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uBmRfLgYgVTx2w5bQp5JKjNIkGLftC/p2cVJv3XiNp4='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Total des pas Oura Ring par semaine, par mois et par an | Oura Dashboard</title>
 <meta name="description" content="Additionnez vos pas de la semaine ou ouvrez votre ZIP Oura pour les totaux par mois et par an. Vérifiez les jours mesurés et gardez une carte ou un CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/fr/pas-oura/">
@@ -220,7 +220,7 @@ SOFTWARE.
  </div>
  <section class="calculator" aria-labelledby="week-title">
   <h2 id="week-title">Mes pas de la semaine</h2>
-  <p id="week-note">Sans ZIP, entrez vos pas ou collez sept cellules dans « Lundi ». Laissez les jours inconnus vides. Un zéro compte comme un jour mesuré.</p>
+  <p id="week-note">Sans ZIP, entrez vos pas ou collez sept cellules dans « Lundi ». Laissez les jours inconnus vides. Si vous copiez une semaine sans mesure le dimanche, mettez un tiret (-) dans cette case. Un zéro compte comme un jour mesuré.</p>
   <noscript>Activez JavaScript pour faire le calcul.</noscript>
   <div id="week" hidden>
    <div id="week-days">
@@ -347,8 +347,10 @@ SOFTWARE.
     if (!text || !/[\r\n\t]/.test(text)) return;
     event.preventDefault();
     const lines = text.replace(/\r\n?/g, "\n").split("\n");
-    if (lines.length !== fields.length && !lines.at(-1)) lines.pop();
-    const cells = lines.length === 1 ? lines[0].split("\t") : lines;
+    // A trailing line ending terminates the last cell, even after six days.
+    if (lines.at(-1) === "") lines.pop();
+    const row = lines.length === 1 ? lines[0].split("\t") : lines;
+    const cells = row.map(value => row.length > 1 && value.trim() === "-" ? "" : value);
     const problem = get("problem");
     if (cells.length === 1 && !Number.isNaN(read(cells[0]))) {
       const field = event.currentTarget;
@@ -356,8 +358,8 @@ SOFTWARE.
       update();
     } else if (event.currentTarget !== fields[0] || cells.length !== fields.length ||
                cells.some(s => s.includes("\t") || Number.isNaN(read(s)))) {
-      problem.textContent = t("No change. Paste seven whole counts in Monday, one per row. Leave missing days blank.",
-        "Aucun changement. Collez sept nombres entiers dans Lundi, un par ligne. Laissez les jours manquants vides.");
+      problem.textContent = t("No change. Paste seven rows starting on Monday. If Sunday is blank, put a hyphen (-) in that cell before copying.",
+        "Aucun changement. Collez sept lignes à partir du lundi. Si le dimanche est vide, mettez un tiret (-) dans cette case avant de copier.");
     } else if (fields.some(field => field.value.trim())) {
       problem.textContent = t("Clear the current week before pasting a new one.",
         "Effacez la semaine en cours avant d’en coller une autre.");

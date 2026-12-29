@@ -55,8 +55,10 @@
     if (!text || !/[\r\n\t]/.test(text)) return;
     event.preventDefault();
     const lines = text.replace(/\r\n?/g, "\n").split("\n");
-    if (lines.length !== fields.length && !lines.at(-1)) lines.pop();
-    const cells = lines.length === 1 ? lines[0].split("\t") : lines;
+    // A trailing line ending terminates the last cell, even after six days.
+    if (lines.at(-1) === "") lines.pop();
+    const row = lines.length === 1 ? lines[0].split("\t") : lines;
+    const cells = row.map(value => row.length > 1 && value.trim() === "-" ? "" : value);
     const problem = get("problem");
     if (cells.length === 1 && !Number.isNaN(read(cells[0]))) {
       const field = event.currentTarget;
@@ -64,8 +66,8 @@
       update();
     } else if (event.currentTarget !== fields[0] || cells.length !== fields.length ||
                cells.some(s => s.includes("\t") || Number.isNaN(read(s)))) {
-      problem.textContent = t("No change. Paste seven whole counts in Monday, one per row. Leave missing days blank.",
-        "Aucun changement. Collez sept nombres entiers dans Lundi, un par ligne. Laissez les jours manquants vides.");
+      problem.textContent = t("No change. Paste seven rows starting on Monday. If Sunday is blank, put a hyphen (-) in that cell before copying.",
+        "Aucun changement. Collez sept lignes à partir du lundi. Si le dimanche est vide, mettez un tiret (-) dans cette case avant de copier.");
     } else if (fields.some(field => field.value.trim())) {
       problem.textContent = t("Clear the current week before pasting a new one.",
         "Effacez la semaine en cours avant d’en coller une autre.");
