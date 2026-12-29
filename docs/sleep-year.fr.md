@@ -393,7 +393,10 @@ contiennent peu de nuits avec des phases. Si vos nuits manquent, essayez le mod�
   dans la limite de 24 h. Le champ de sommeil paradoxal peut manquer si les autres durées
   couvrent déjà tout l’intervalle. Le lecteur n’ajoute aucune sieste d’une liste distincte.
 * Seule la durée du sommeil est comparée. Deux relevés de même date, intervalle et durée
-  comptent une fois. Les dates en conflit sont écartées. Le décompte des fichiers couvre
+  comptent une fois. Les dates en conflit sont écartées. Si deux dates restantes portent
+  exactement le même intervalle en GMT, le lecteur les écarte toutes les deux. Il écarte
+  aussi une date qui s’éloigne de plus d’un jour du réveil en GMT, sans jamais déplacer
+  la nuit vers une autre date. Le décompte des fichiers couvre
   toutes les années, même si le graphique montre un mois. Limites totales de 64 fichiers,
   64 Mio et 20 000 relevés.
 * **Effacer la source B** retire les nuits Garmin. Seul le CSV des écarts contient les deux appareils.

@@ -3,8 +3,8 @@
 export const GarminSleep = (() => {
   const confirmed = new Set(["AUTO_CONFIRMED_FINAL", "ENHANCED_CONFIRMED_FINAL"]);
   const limit = 64 * 1024 * 1024;
-  const fail = (code, skipped) => {
-    throw Object.assign(new Error("Cannot compare this Garmin export."), { code, skipped });
+  const fail = (code, skipped, fileIndex) => {
+    throw Object.assign(new Error("Cannot compare this Garmin export."), { code, skipped, fileIndex });
   };
   const validDay = (day) => typeof day === "string" && /^\d{4}-\d\d-\d\d$/.test(day) &&
     new Date(day).toJSON()?.slice(0, 10) === day;
@@ -30,6 +30,10 @@ export const GarminSleep = (() => {
       return "incomplete";
     const sleep = deep + light + rem;
     if (sleep <= 0 || sleep + awake !== end - start) return "incomplete";
+    // Use Garmin's calendar date even across a time-zone boundary. Flag
+    // impossible dates instead of shifting the night to the clock's UTC day.
+    const day = Date.parse(record.calendarDate) / 86400000;
+    if (Math.abs(day - Math.floor(end / 86400)) > 1) return "mismatch";
     return { start, end, sleep, copies: 1 };
   }
 
@@ -37,12 +41,14 @@ export const GarminSleep = (() => {
     if (!files.length || files.length > 64) fail("LIMIT");
     let bytes = 0;
     let profile;
-    for (const file of files) {
+    for (const [i, file] of files.entries()) {
       bytes += file.size;
       if (!Number.isSafeInteger(bytes) || bytes > limit) fail("LIMIT");
-      if (!/(^|_)sleepData\.json$/i.test(file.name)) fail("NAME");
+      if (!/(^|_)sleepData\.json$/i.test(file.name)) fail("NAME", undefined, i + 1);
       if (files.length > 1) {
-        const part = /^[^_]+_[^_]+_([^_]+)_sleepData\.json$/i.exec(file.name)?.[1];
+        // Only the first two underscores separate the export dates.
+        // Compare the entire remaining profile, including underscores and case.
+        const part = /^[^_]+_[^_]+_(.+)_sleepData\.json$/i.exec(file.name)?.[1];
         if (!part || (profile && profile !== part)) fail("PROFILE");
         profile = part;
       }
@@ -52,23 +58,24 @@ export const GarminSleep = (() => {
     const skipped = {};
     const omit = (key) => { skipped[key] = (skipped[key] || 0) + 1; };
     let count = 0;
-    for (const file of files) {
+    for (const [i, file] of files.entries()) {
+      const invalidFile = () => fail("FORMAT", undefined, i + 1);
       signal?.throwIfAborted();
-      const data = await file.arrayBuffer().catch(() => fail("FORMAT"));
+      const data = await file.arrayBuffer().catch(invalidFile);
       signal?.throwIfAborted();
       let rows;
       try {
         rows = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(data));
       } catch {
-        fail("FORMAT");
+        invalidFile();
       }
-      if (!Array.isArray(rows)) fail("FORMAT");
+      if (!Array.isArray(rows)) invalidFile();
       count += rows.length;
       if (count > 20000) fail("LIMIT");
       for (const record of rows) {
         if (!record || typeof record !== "object" || Array.isArray(record) ||
           !("sleepWindowConfirmationType" in record || "sleepStartTimestampGMT" in record ||
-            "sleepEndTimestampGMT" in record)) fail("FORMAT");
+            "sleepEndTimestampGMT" in record)) invalidFile();
         const day = record.calendarDate;
         if (!validDay(day) || day < "2000-01-01" || day > "2100-12-31") {
           omit("date");
@@ -81,6 +88,18 @@ export const GarminSleep = (() => {
           old.start === reading.start && old.end === reading.end) old.copies++;
         else if (old !== reading) days.set(day, "conflict");
       }
+    }
+    // Resolve duplicates within each date first. Among the remaining
+    // candidates one physical sleep interval may not supply two dates.
+    const windows = new Map();
+    for (const [day, value] of days) {
+      if (typeof value === "string") continue;
+      const key = value.start + "/" + value.end;
+      const other = windows.get(key);
+      if (other) {
+        days.set(other, "window");
+        days.set(day, "window");
+      } else windows.set(key, day);
     }
     const nights = [], excluded = [];
     let repeated = 0;

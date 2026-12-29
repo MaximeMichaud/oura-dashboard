@@ -87,8 +87,8 @@ export function garminGuide({ fr, t, viewer, arrow }) {
    <summary>${t("Why are some dates missing?", "Pourquoi certaines dates manquent-elles ?")}</summary>
    <p>${t("The Oura file contributes the main sleep for each date. For Garmin the reader needs a confirmed night with sleep stages and awake time that add up to the full interval. It counts deep, light and REM sleep and leaves out awake time. Older files can have very few usable dates.",
     "Le fichier Oura fournit le sommeil principal de chaque date. Pour Garmin, il faut une nuit confirmée dont les phases et l’éveil couvrent tout l’intervalle. Le lecteur additionne les sommeils profond, léger et paradoxal et exclut l’éveil. Les anciens fichiers peuvent avoir très peu de dates utilisables.")}</p>
-   <p>${t("Review <b>Skipped Garmin dates</b>. Conflicting dates stay blank and a nearby reading never replaces a missing one. You can still compare the durations you see in the apps above.",
-    "Consultez <b>Dates Garmin écartées</b>. Une date en conflit reste vide. Le lecteur ne reprend jamais la mesure d’un jour voisin. Vous pouvez toujours recopier les durées des applis dans le tableau ci-dessus.")}</p>
+   <p>${t("Review <b>Skipped Garmin dates</b>. The viewer skips conflicting dates and any shared interval assigned to two dates. A nearby reading never replaces a missing one. You can still compare the durations you see in the apps above.",
+    "Consultez <b>Dates Garmin écartées</b>. Le lecteur écarte les dates en conflit et les périodes identiques attribuées à deux dates. Il ne reprend jamais la mesure d’un jour voisin. Vous pouvez toujours recopier les durées des applis dans le tableau ci-dessus.")}</p>
   </details>
   <details>
    <summary>${t("Can I paste a week?", "Puis-je coller une semaine ?")}</summary>

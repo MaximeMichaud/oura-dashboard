@@ -120,6 +120,59 @@ test("an unverified record cannot silently certify a conflicting version of a ni
   }
 });
 
+test("matching profiles keep every underscore and distinct profiles never mix", async () => {
+  const named = (name, profile) => file([row], name.replace("private", profile));
+  const a = named(file([]).name, "camille_7");
+  const b = named(other, "camille_7");
+  assert.equal((await read(a, b)).repeated, 1);
+  for (const key of ["Camille_7", "camille", "camille_8", "7", "camille_7_extra"]) {
+    await assert.rejects(read(a, named(other, key)), { code: "PROFILE" });
+  }
+});
+
+test("one GMT window cannot become two comparisons or unlock a fifth matched date", async () => {
+  const days = ["2026-12-27", "2026-12-28", "2026-12-29"].map(day => ({
+    ...row, calendarDate: day, sleepStartTimestampGMT: day + "T10:00:00.0", sleepEndTimestampGMT: day + "T18:00:00.0",
+  }));
+  const copy = { ...row, calendarDate: "2026-12-31", sleepEndTimestampGMT: "2026-12-31T20:06:00Z" };
+  const first = [...days, copy, row].map(({ calendarDate: day }) => ({ day, sleep: 25200 }));
+  const a = file([...days, row, row]);
+  const b = file([copy], other);
+  for (const inputs of [[a, b], [b, a]]) {
+    const result = await read(...inputs);
+    assert.deepEqual(result.excluded, [["2026-12-31", "window"], ["2027-01-01", "window"]]);
+    assert.equal(result.skipped.window, 2);
+    assert.equal(result.repeated, 0);
+    const pairs = SourceDifferences.compare(first, result.nights, "all");
+    assert.equal(pairs.paired, 3);
+    assert.equal(pairs.median, null);
+    assert.equal(pairs.absolute, null);
+    assert.match(SourceDifferences.csv(pairs), /2026-12-31,25200,,\n2027-01-01,25200,,\n$/);
+  }
+  await assert.rejects(read(file([row, copy])), { code: "NONE", skipped: { window: 2 } });
+});
+
+test("a Garmin calendar day can differ from GMT by one day but not several months", async () => {
+  for (const day of ["2026-12-30", "2026-12-31", "2027-01-01"]) {
+    assert.deepEqual((await read(file([{ ...row, calendarDate: day }]))).nights, [{ day, sleep: 25970 }]);
+  }
+  for (const day of ["2026-12-29", "2027-01-02", "2027-04-01"]) {
+    const data = await read(file([row, { ...row, calendarDate: day }]));
+    assert.deepEqual(data.excluded, [[day, "mismatch"]]);
+    assert.deepEqual(data.nights, [{ day: "2027-01-01", sleep: 25970 }]);
+  }
+});
+
+test("a damaged file is identified by its position without its private name", async () => {
+  for (const bad of [file("{", other), file({}, other), file([null], other), file([{}], other)]) {
+    await assert.rejects(read(file([row]), bad), e => {
+      assert.deepEqual([e.code, e.fileIndex], ["FORMAT", 2]);
+      assert.doesNotMatch(JSON.stringify(e), /private/);
+      return true;
+    });
+  }
+});
+
 test("multiple input files need one profile suffix and a recognized sleep array in each", async () => {
   const second = file([row], other.replace("private", "other"));
   await assert.rejects(read(file([row]), second), { code: "PROFILE" });
@@ -208,6 +261,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.waitForSelector("#source-comparison[open]");
     assert.equal(await page.inputValue("#link-to"), "source");
     assert.equal(await text("source-jump-label"), "Add another device");
+    await choose([records, json({ wrong: true })]);
+    await page.waitForSelector("#garmin-error");
+    assert.match(await text("garmin-error"), /File 2 · Could not read/);
+    assert.doesNotMatch(await text("garmin-error"), /private|GarminConfidential/);
     await choose([records, json([row], "someone")]);
     await page.waitForSelector("#garmin-error");
     assert.match(await text("garmin-error"), /one Garmin profile/);
@@ -242,6 +299,15 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.ok(await page.evaluate(() => document.activeElement.id === "garmin-open"));
     assert.equal(await text("garmin-coverage"), "");
     assert.equal(await text("garmin-list"), "");
+    const rerun = json([{ ...row, calendarDate: "2026-12-31" },
+      { ...row, calendarDate: "2027-04-01" }, night("2027-01-02")], "private_42");
+    rerun.name = rerun.name.replace("2026-12-01_2027-01-31", "2027-02-01_2027-05-01");
+    await choose([json([row], "private_42"), rerun]);
+    await page.waitForSelector("#garmin-report");
+    assert.match(await text("garmin-coverage"), /fichiers · 1/);
+    assert.match(await text("garmin-list"), /2026-12-31 · Même période.*\n2027-01-01 · Même période.*\n2027-04-01 · Date trop/);
+    assert.doesNotMatch(await text("garmin-report"), /private_42/);
+    await page.click("#source-remove");
     await choose([records]);
     await page.waitForSelector("#garmin-report");
     await page.click("#clear");

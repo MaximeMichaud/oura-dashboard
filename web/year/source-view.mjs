@@ -366,6 +366,8 @@ export const SourceView = ({ el, put, node, t, download, choose, requested }) =>
   function garminReason(key) {
     switch (key) {
       case "unconfirmed": return t("Status not supported", "Statut non pris en charge");
+      case "window": return t("Same interval on different dates", "Même période sous plusieurs dates");
+      case "mismatch": return t("Date too far from wake time", "Date trop éloignée du réveil");
       case "conflict": return t("Conflicting records", "Relevés contradictoires");
       case "date": return t("Rows without a usable date", "Lignes sans date utilisable");
       case "incomplete": return t("Missing or inconsistent readings", "Mesures manquantes ou incohérentes");
@@ -376,7 +378,8 @@ export const SourceView = ({ el, put, node, t, download, choose, requested }) =>
     return Object.entries(skipped).map(([key, n]) => garminReason(key) + " · " + n).join(". ");
   }
 
-  function garminMessage({ code, skipped }) {
+  function garminMessage({ code, skipped, fileIndex }) {
+    const where = fileIndex ? t("File ", "Fichier ") + fileIndex + " · " : "";
     switch (code) {
       case "LIMIT": return t(
         "Choose up to 64 Garmin files at once, with at most 64 MiB and 20,000 records in total.",
@@ -386,15 +389,15 @@ export const SourceView = ({ el, put, node, t, download, choose, requested }) =>
         "Choose files for one Garmin profile. Keep their original names or try one file at a time.",
         "Choisissez les fichiers d’un seul profil Garmin. Gardez leurs noms d’origine ou essayez un seul fichier.",
       );
-      case "NAME": return t(
-        "Unzip the Garmin account export and choose the files ending in _sleepData.json.",
-        "Décompressez l’export du compte Garmin et choisissez les fichiers qui se terminent par _sleepData.json.",
+      case "NAME": return where + t(
+        "Check the filename. Choose the original files ending in _sleepData.json from the extracted Garmin export.",
+        "Vérifiez le nom du fichier. Choisissez les originaux qui se terminent par _sleepData.json dans l’export Garmin décompressé.",
       );
       case "NONE": return t(
         "No Garmin nights to compare. You can enter minutes asleep in the CSV template below.",
         "Aucune nuit Garmin à comparer. Vous pouvez saisir les minutes de sommeil dans le modèle CSV ci-dessous.",
       ) + " " + garminCounts(skipped);
-      default: return t(
+      default: return where + t(
         "Could not read the Garmin sleep data. Try one original _sleepData.json file at a time.",
         "Impossible de lire le sommeil Garmin. Essayez un fichier _sleepData.json d’origine à la fois.",
       );
@@ -459,7 +462,7 @@ export const SourceView = ({ el, put, node, t, download, choose, requested }) =>
     } catch (e) {
       if (reading !== pending) return;
       resetInput();
-      problem = { garmin, code: e.code, line: e.line, skipped: e.skipped };
+      problem = { garmin, code: e.code, line: e.line, skipped: e.skipped, fileIndex: e.fileIndex };
       describeProblem();
       (garmin ? el("garmin-open") : pick).focus({ preventScroll: true });
       (garmin ? el("garmin-error") : error).scrollIntoView({ block: "nearest" });

@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8xo8JZ8eqVeEZZUzN6NWKBrwKxqV7RSzVnaI+QJXG8Q='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RpNr3diDdxeH86sNCFiqWx8fRWq8fiAPOsrPm7/ab64='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -13082,8 +13082,8 @@ const RelationView = ({ el, put, node, t, download }) => {
 const GarminSleep = (() => {
   const confirmed = new Set(["AUTO_CONFIRMED_FINAL", "ENHANCED_CONFIRMED_FINAL"]);
   const limit = 64 * 1024 * 1024;
-  const fail = (code, skipped) => {
-    throw Object.assign(new Error("Cannot compare this Garmin export."), { code, skipped });
+  const fail = (code, skipped, fileIndex) => {
+    throw Object.assign(new Error("Cannot compare this Garmin export."), { code, skipped, fileIndex });
   };
   const validDay = (day) => typeof day === "string" && /^\d{4}-\d\d-\d\d$/.test(day) &&
     new Date(day).toJSON()?.slice(0, 10) === day;
@@ -13109,6 +13109,10 @@ const GarminSleep = (() => {
       return "incomplete";
     const sleep = deep + light + rem;
     if (sleep <= 0 || sleep + awake !== end - start) return "incomplete";
+    // Use Garmin's calendar date even across a time-zone boundary. Flag
+    // impossible dates instead of shifting the night to the clock's UTC day.
+    const day = Date.parse(record.calendarDate) / 86400000;
+    if (Math.abs(day - Math.floor(end / 86400)) > 1) return "mismatch";
     return { start, end, sleep, copies: 1 };
   }
 
@@ -13116,12 +13120,14 @@ const GarminSleep = (() => {
     if (!files.length || files.length > 64) fail("LIMIT");
     let bytes = 0;
     let profile;
-    for (const file of files) {
+    for (const [i, file] of files.entries()) {
       bytes += file.size;
       if (!Number.isSafeInteger(bytes) || bytes > limit) fail("LIMIT");
-      if (!/(^|_)sleepData\.json$/i.test(file.name)) fail("NAME");
+      if (!/(^|_)sleepData\.json$/i.test(file.name)) fail("NAME", undefined, i + 1);
       if (files.length > 1) {
-        const part = /^[^_]+_[^_]+_([^_]+)_sleepData\.json$/i.exec(file.name)?.[1];
+        // Only the first two underscores separate the export dates.
+        // Compare the entire remaining profile, including underscores and case.
+        const part = /^[^_]+_[^_]+_(.+)_sleepData\.json$/i.exec(file.name)?.[1];
         if (!part || (profile && profile !== part)) fail("PROFILE");
         profile = part;
       }
@@ -13131,23 +13137,24 @@ const GarminSleep = (() => {
     const skipped = {};
     const omit = (key) => { skipped[key] = (skipped[key] || 0) + 1; };
     let count = 0;
-    for (const file of files) {
+    for (const [i, file] of files.entries()) {
+      const invalidFile = () => fail("FORMAT", undefined, i + 1);
       signal?.throwIfAborted();
-      const data = await file.arrayBuffer().catch(() => fail("FORMAT"));
+      const data = await file.arrayBuffer().catch(invalidFile);
       signal?.throwIfAborted();
       let rows;
       try {
         rows = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(data));
       } catch {
-        fail("FORMAT");
+        invalidFile();
       }
-      if (!Array.isArray(rows)) fail("FORMAT");
+      if (!Array.isArray(rows)) invalidFile();
       count += rows.length;
       if (count > 20000) fail("LIMIT");
       for (const record of rows) {
         if (!record || typeof record !== "object" || Array.isArray(record) ||
           !("sleepWindowConfirmationType" in record || "sleepStartTimestampGMT" in record ||
-            "sleepEndTimestampGMT" in record)) fail("FORMAT");
+            "sleepEndTimestampGMT" in record)) invalidFile();
         const day = record.calendarDate;
         if (!validDay(day) || day < "2000-01-01" || day > "2100-12-31") {
           omit("date");
@@ -13160,6 +13167,18 @@ const GarminSleep = (() => {
           old.start === reading.start && old.end === reading.end) old.copies++;
         else if (old !== reading) days.set(day, "conflict");
       }
+    }
+    // Resolve duplicates within each date first. Among the remaining
+    // candidates one physical sleep interval may not supply two dates.
+    const windows = new Map();
+    for (const [day, value] of days) {
+      if (typeof value === "string") continue;
+      const key = value.start + "/" + value.end;
+      const other = windows.get(key);
+      if (other) {
+        days.set(other, "window");
+        days.set(day, "window");
+      } else windows.set(key, day);
     }
     const nights = [], excluded = [];
     let repeated = 0;
@@ -13636,6 +13655,8 @@ const SourceView = ({ el, put, node, t, download, choose, requested }) => {
   function garminReason(key) {
     switch (key) {
       case "unconfirmed": return t("Status not supported", "Statut non pris en charge");
+      case "window": return t("Same interval on different dates", "Même période sous plusieurs dates");
+      case "mismatch": return t("Date too far from wake time", "Date trop éloignée du réveil");
       case "conflict": return t("Conflicting records", "Relevés contradictoires");
       case "date": return t("Rows without a usable date", "Lignes sans date utilisable");
       case "incomplete": return t("Missing or inconsistent readings", "Mesures manquantes ou incohérentes");
@@ -13646,7 +13667,8 @@ const SourceView = ({ el, put, node, t, download, choose, requested }) => {
     return Object.entries(skipped).map(([key, n]) => garminReason(key) + " · " + n).join(". ");
   }
 
-  function garminMessage({ code, skipped }) {
+  function garminMessage({ code, skipped, fileIndex }) {
+    const where = fileIndex ? t("File ", "Fichier ") + fileIndex + " · " : "";
     switch (code) {
       case "LIMIT": return t(
         "Choose up to 64 Garmin files at once, with at most 64 MiB and 20,000 records in total.",
@@ -13656,15 +13678,15 @@ const SourceView = ({ el, put, node, t, download, choose, requested }) => {
         "Choose files for one Garmin profile. Keep their original names or try one file at a time.",
         "Choisissez les fichiers d’un seul profil Garmin. Gardez leurs noms d’origine ou essayez un seul fichier.",
       );
-      case "NAME": return t(
-        "Unzip the Garmin account export and choose the files ending in _sleepData.json.",
-        "Décompressez l’export du compte Garmin et choisissez les fichiers qui se terminent par _sleepData.json.",
+      case "NAME": return where + t(
+        "Check the filename. Choose the original files ending in _sleepData.json from the extracted Garmin export.",
+        "Vérifiez le nom du fichier. Choisissez les originaux qui se terminent par _sleepData.json dans l’export Garmin décompressé.",
       );
       case "NONE": return t(
         "No Garmin nights to compare. You can enter minutes asleep in the CSV template below.",
         "Aucune nuit Garmin à comparer. Vous pouvez saisir les minutes de sommeil dans le modèle CSV ci-dessous.",
       ) + " " + garminCounts(skipped);
-      default: return t(
+      default: return where + t(
         "Could not read the Garmin sleep data. Try one original _sleepData.json file at a time.",
         "Impossible de lire le sommeil Garmin. Essayez un fichier _sleepData.json d’origine à la fois.",
       );
@@ -13729,7 +13751,7 @@ const SourceView = ({ el, put, node, t, download, choose, requested }) => {
     } catch (e) {
       if (reading !== pending) return;
       resetInput();
-      problem = { garmin, code: e.code, line: e.line, skipped: e.skipped };
+      problem = { garmin, code: e.code, line: e.line, skipped: e.skipped, fileIndex: e.fileIndex };
       describeProblem();
       (garmin ? el("garmin-open") : pick).focus({ preventScroll: true });
       (garmin ? el("garmin-error") : error).scrollIntoView({ block: "nearest" });

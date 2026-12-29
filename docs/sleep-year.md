@@ -369,7 +369,10 @@ have few nights with stages. If your nights are missing, try the CSV template ab
   GMT interval exactly, up to 24 hours. An absent REM field is allowed only if the other
   fields already account for the interval. The viewer never adds entries from a separate nap list.
 * This comparison shows duration only. Records with the same date, interval and duration
-  count once. Conflicting dates are left out. The counts for files cover all years, even
+  count once. Conflicting dates are left out. If two remaining dates share the exact
+  same GMT interval, neither enters the comparison. The viewer also skips a calendar date
+  more than one day from the GMT wake date. It never reassigns the night to a different date.
+  The counts for files cover all years, even
   when the chart shows a month. Up to 64 files, 64 MiB and 20,000 records in total.
 * **Clear source B** clears the Garmin comparison. Only the differences CSV includes both devices.
   Your saved HTML report keeps A. Reopen the Garmin files to compare again.
