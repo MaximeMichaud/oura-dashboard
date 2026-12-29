@@ -3,6 +3,139 @@
   padding-bottom: 18px;
 }
 #calendar:not([open]) { padding-bottom: 0; }
+.calendar-view {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 20px;
+}
+.calendar-view button {
+  min-height: 42px;
+  padding: 7px 16px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  font-size: .94rem;
+}
+.calendar-view button:hover,
+.calendar-view [aria-pressed=true] {
+  color: var(--mint);
+  background: #183334;
+  border-color: #5fa69c;
+}
+#goal-date { min-width: 0; }
+#goal-end {
+  margin-top: 4px;
+  padding: 5px 8px;
+  font-size: 1rem;
+  min-height: 44px;
+  max-width: 100%;
+  min-width: 0;
+  border-color: #598191;
+}
+#goal-error { color: #ffd0b8; }
+#goal-differences {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+  margin: 18px 0;
+}
+#goal-differences dt { color: var(--sub); font-size: .88rem; }
+#goal-differences dd {
+  margin: 4px 0 0;
+  font-size: 1.1rem;
+  font-weight: 540;
+  font-variant-numeric: tabular-nums;
+}
+#goal-chart { container-type: inline-size; }
+#goal-one {
+  margin-block: 6px;
+  padding: clamp(14px, 4cqw, 36px);
+  border-radius: 16px;
+  background: var(--paper);
+}
+#goal-night { margin: 0 0 18px; font-weight: 530; }
+#goal-one > div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  color: var(--sub);
+  margin-top: 16px;
+}
+#goal-one b { color: var(--ink); }
+#goal-one > div::after {
+  content: "";
+  flex-basis: 100%;
+  height: 10px;
+  border-radius: 5px;
+  background: linear-gradient(to right, var(--mint) var(--actual), var(--line) var(--actual));
+}
+#goal-one > div:last-child::after {
+  background: linear-gradient(to right, #bfb1ff var(--target), var(--line) var(--target));
+}
+#goal-chart table {
+  table-layout: fixed;
+  font-size: .88rem;
+  font-variant-numeric: tabular-nums;
+}
+#goal-chart caption {
+  text-align: left;
+  white-space: normal;
+  padding-bottom: 8px;
+}
+#goal-chart th,
+#goal-chart td { padding: 7px 3px; }
+#goal-chart th { white-space: normal; }
+#goal-chart th:first-child { width: 6em; }
+#goal-chart thead th:nth-child(2) { width: 6em; }
+#goal-chart td[colspan] { color: var(--sub); }
+#goal-days b {
+  display: inline-block;
+  width: 6.3em;
+  font-weight: 530;
+}
+#goal-below,
+#goal-days .under { color: #bfb1ff; }
+#goal-above,
+#goal-days .over { color: var(--mint); }
+#goal-days span {
+  display: inline-block;
+  position: relative;
+  vertical-align: middle;
+  width: calc(100% - 7.3em);
+  height: 18px;
+  background: linear-gradient(var(--sub), var(--sub)) center / 1px 100% no-repeat;
+}
+#goal-days span::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  height: 8px;
+  width: max(2px, var(--size));
+  border-radius: 3px;
+  background: currentColor;
+}
+#goal-days .under span::before { transform: translateX(-100%); }
+#goal-days .equal span::before { width: 8px; transform: translateX(-50%); border-radius: 50%; }
+@container (width < 25rem) {
+  #goal-chart table { table-layout: auto; }
+  #goal-chart th:first-child,
+  #goal-chart thead th:nth-child(2),
+  #goal-days b { width: auto; }
+  #goal-days span { display: none; }
+}
+@container (width < 16rem) {
+  #goal-chart tr { display: grid; grid-template-columns: 1fr 1fr; }
+  #goal-chart th:first-child,
+  #goal-chart td[colspan] { grid-column: 1 / -1; border-bottom: none; padding-bottom: 0; }
+  #goal-chart td[colspan],
+  #goal-chart tr > :nth-child(2) { text-align: left; }
+}
+@media (forced-colors: active) {
+  .calendar-view [aria-pressed=true] { outline: 2px solid Highlight; }
+}
+
 .calendar-layout {
   display: grid;
   grid-template-columns: minmax(16rem, 0.85fr) minmax(0, 2fr);
@@ -45,6 +178,7 @@
   font-size: 1rem;
   color: var(--ink);
 }
+#goal-count,
 #calendar-count {
   font: italic clamp(1.9rem, 3.1vw, 2.65rem)/1.15 var(--serif);
   letter-spacing: -.035em;

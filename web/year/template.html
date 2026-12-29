@@ -102,7 +102,7 @@
     </div>
     <div id="start-calendar" hidden>
      <h1><span data-fr="Vos nuits">Count your</span><br><em data-fr="en un an.">nights.</em></h1>
-     <p class="lead" data-fr="Combien de nuits avez-vous dormi au moins 7 h ? Choisissez la durée et repérez la plus longue série sur votre calendrier.">How many nights did you sleep at least 7 hours? Pick your own duration and find your longest run on the calendar.</p>
+     <p class="lead" data-fr="Combien de nuits avez-vous atteint votre objectif ? Comparez 14 jours ou repérez votre plus longue série sur l’année.">How often did you reach your sleep goal? Check 14 days or find your longest run of the year.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
     <div id="start-timing" hidden>
@@ -239,6 +239,7 @@
   <div class="banner" id="manual" hidden>
    <span data-fr="Nuits saisies à la main">Entered by hand</span>
    <button id="quick-edit" class="learn" data-fr="Modifier mes nuits">Edit my nights</button>
+   <button id="quick-goal" class="learn" data-fr="Comparer à mon objectif">Compare with my goal</button>
   </div>
   <div class="banner" id="manual-unsaved" hidden role="status">
    <span data-fr="Vos saisies restent dans cet onglet. Téléchargez une copie pour les garder.">Your entries are only in this tab. Download a copy to keep them.</span>
@@ -348,33 +349,70 @@
    </div>
   </details>
   <details id="calendar">
-   <summary data-fr="Calendrier de sommeil et nuits consécutives">Sleep calendar and longest run</summary>
+   <summary data-fr="Calendrier de sommeil, séries et objectif">Sleep calendar, longest run and goal</summary>
+   <div class="calendar-view">
+    <button id="calendar-annual" aria-pressed="true" data-fr="Année">Year</button>
+    <button id="calendar-two-weeks" aria-pressed="false" data-fr="Objectif sur 14 jours">14-day goal</button>
+   </div>
    <div class="calendar-layout">
     <div>
      <div class="calendar-pick">
-      <label><span data-fr="Année du bilan">Report year</span><select id="calendar-year" autocomplete="off"></select></label>
+      <label id="calendar-year-pick"><span data-fr="Année du bilan">Report year</span><select id="calendar-year" autocomplete="off"></select></label>
+      <label id="goal-date" hidden><span data-fr="14 jours jusqu’au">14 days through</span><input type="date" id="goal-end" autocomplete="off" aria-describedby="goal-error"></label>
       <fieldset>
-       <legend data-fr="Au moins">At least</legend>
+       <legend data-fr="Objectif par nuit">Nightly goal</legend>
        <div>
         <label><select id="calendar-hours" aria-label="Hours asleep" autocomplete="off"></select> h</label>
         <label><select id="calendar-minutes" aria-label="Minutes asleep" autocomplete="off"></select> min</label>
        </div>
       </fieldset>
      </div>
-     <div role="status" aria-atomic="true">
-      <h2 id="calendar-count"></h2>
-      <p id="calendar-duration"></p>
-      <p id="calendar-longest"></p>
+     <div id="goal-results" hidden>
+      <button id="goal-latest" class="learn" data-fr="Dernière nuit mesurée">Latest recorded night</button>
+      <p id="goal-error" role="alert" hidden></p>
+      <div id="goal-summary" role="status" aria-atomic="true">
+       <h2 id="goal-count"></h2>
+       <p id="goal-range"></p>
+       <p id="goal-missing" class="hint"></p>
+       <dl id="goal-differences">
+        <div><dt data-fr="Temps en moins">Time below goal</dt><dd id="goal-below"></dd></div>
+        <div><dt data-fr="Temps en plus">Time above goal</dt><dd id="goal-above"></dd></div>
+       </dl>
+      </div>
+      <p class="hint" data-fr="Seul le sommeil principal compte. Les écarts en moins et en plus restent séparés. Le déficit de sommeil d’Oura suit un autre calcul.">Only the main sleep counts. Shorter and longer nights add up separately. Oura calculates Sleep Debt differently.</p>
      </div>
-     <details id="calendar-ties" hidden>
-      <summary id="calendar-all"></summary>
-      <ol id="calendar-runs"></ol>
-     </details>
-     <p class="hint" id="calendar-coverage"></p>
-     <button class="secondary" id="calendar-poster"><svg aria-hidden="true"><use href="#card"/></svg><span data-fr="Aperçu du calendrier PNG">Preview calendar PNG</span></button>
-     <p class="hint" data-fr="La durée de chaque nuit compte à la seconde près. Une date sans mesure interrompt la série et reste hors du total. Les séries repartent de zéro chaque année.">This counts time asleep to the second. Missing dates break a run and stay out of the total. Runs start over each year.</p>
+     <div id="calendar-results">
+      <div role="status" aria-atomic="true">
+       <h2 id="calendar-count"></h2>
+       <p id="calendar-duration"></p>
+       <p id="calendar-longest"></p>
+      </div>
+      <details id="calendar-ties" hidden>
+       <summary id="calendar-all"></summary>
+       <ol id="calendar-runs"></ol>
+      </details>
+      <p class="hint" id="calendar-coverage"></p>
+      <button class="secondary" id="calendar-poster"><svg aria-hidden="true"><use href="#card"/></svg><span data-fr="Aperçu du calendrier PNG">Preview calendar PNG</span></button>
+      <p class="hint" data-fr="La durée de chaque nuit compte à la seconde près. Une date sans mesure interrompt la série et reste hors du total. Les séries repartent de zéro chaque année.">This counts time asleep to the second. Missing dates break a run and stay out of the total. Runs start over each year.</p>
+     </div>
     </div>
-    <div>
+    <div id="goal-chart" hidden>
+     <div id="goal-one" hidden>
+      <h3 id="goal-night"></h3>
+      <div><span data-fr="Sommeil">Time asleep</span><b id="goal-value"></b></div>
+      <div><span data-fr="Objectif">Your goal</span><b id="goal-target"></b></div>
+     </div>
+     <table id="goal-table">
+      <caption id="goal-caption"></caption>
+      <thead><tr>
+       <th scope="col" data-fr="Date">Date</th>
+       <th scope="col" data-fr="Sommeil">Asleep</th>
+       <th scope="col" data-fr="Écart">Difference</th>
+      </tr></thead>
+      <tbody id="goal-days"></tbody>
+     </table>
+    </div>
+    <div id="calendar-chart">
      <div id="calendar-legend">
       <span><i class="cal-met"></i><span id="calendar-key"></span></span>
       <span><i class="cal-short"></i><span data-fr="Plus courte">Shorter</span></span>

@@ -988,6 +988,10 @@ action("relation-jump", () => openPanel("relations"));
 action("totals-jump", () => openPanel("totals"));
 action("timing-jump", () => openPanel("timing"));
 action("calendar-jump", () => openPanel("calendar"));
+action("quick-goal", () => {
+  calendarView.showGoal();
+  openPanel("calendar");
+});
 
 function openReport(payload, origin = "import") {
   const saved = origin === "report" || origin === "embedded";

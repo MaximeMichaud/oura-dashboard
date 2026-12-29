@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFile } from "node:fs/promises";
 import playwright from "playwright";
 import { OuraYear } from "../web/year/summary.mjs";
+import { QuickNights } from "../web/year/quick.mjs";
 import { SleepCalendar } from "../web/year/calendar.mjs";
 
 const nights = [
@@ -58,7 +60,74 @@ test("a full leap year makes a single run even across clock changes", () => {
   assert.ok(months.every((m) => m.total === m.days.length && m.total === m.atLeast));
 });
 
+test("each date counts once against a personal goal, with no offsetting or filling gaps", () => {
+  const end = "2029-01-01";
+  const dates = QuickNights.weeks(end).flat();
+  const audit = SleepCalendar.goal(records.days, dates, 8 * 3600);
+  assert.equal(audit.measured, 3);
+  assert.equal(audit.met, 2);
+  assert.equal(audit.below, 2400);
+  assert.equal(audit.above, 3401);
+  assert.deepEqual(audit.rows.map((d) => d.day), dates);
+  assert.deepEqual(audit.rows.map((d) => d.delta), [...Array(11).fill(null), -2400, 1201, 2200]);
+  const february = SleepCalendar.goal(records.days, QuickNights.weeks("2028-02-29").flat(), 25200);
+  assert.equal(february.measured, 3);
+  assert.equal(february.below, 1);
+  assert.equal(february.met, 2);
+  assert.equal(february.above, 5400);
+  const march = SleepCalendar.goal(records.days, QuickNights.weeks("2028-03-04").flat(), 25200);
+  assert.equal(march.rows.at(-1).delta, 0);
+  assert.equal(march.rows.at(-2).value, null);
+  assert.equal(march.rows.at(-3).delta, 0);
+  assert.equal(SleepCalendar.goal(records.days, QuickNights.weeks("2028-12-29").flat(), 25200).measured, 0);
+});
+
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " lets one manual night answer a goal without saving the goal or counting blank dates", async (t) => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, timezoneId: "America/Toronto", viewport: { width: 320, height: 640 } });
+    page.setDefaultTimeout(6500);
+    await page.clock.setFixedTime(new Date("2027-01-05T17:00:00Z"));
+    await page.goto(new URL("../streamlit/year/index.html?lang=fr#enter-nights", import.meta.url).href);
+    const fields = page.locator("#quick-rows input");
+    await fields.nth(0).fill("6");
+    await fields.nth(1).fill("45");
+    await page.click("#quick-view");
+    await page.locator("#quick-goal").press("Enter");
+    await page.waitForSelector("#goal-one");
+    assert.equal(await page.inputValue("#goal-end"), "2027-01-05");
+    const copy = async () => {
+      await page.click("#export");
+      const waiting = page.waitForEvent("download");
+      await page.click("#save-report");
+      const download = await waiting;
+      const html = await readFile(await download.path());
+      await download.delete();
+      return html;
+    };
+    const before = await copy();
+    await page.selectOption("#calendar-hours", "8");
+    assert.match(await page.textContent("#goal-count"), /1\s*h 15\s*min de moins/);
+    assert.match(await page.textContent("#goal-value"), /6\s*h 45\s*min/);
+    assert.ok(await page.isHidden("#goal-table"));
+    assert.equal(await page.locator("#goal-days tr").count(), 0);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await page.selectOption("#calendar-hours", "6");
+    assert.match(await page.textContent("#goal-count"), /45\s*min de plus/);
+    await page.selectOption("#calendar-minutes", "45");
+    assert.match(await page.textContent("#goal-count"), /Objectif atteint/);
+    assert.ok((await copy()).equals(before));
+    await page.click("#clear");
+    await page.click("#discard-confirm");
+    await page.waitForSelector("#results", { state: "hidden" });
+    assert.equal(await page.locator("#goal-one").evaluate((el) => el.style.cssText), "");
+    for (const id of ["night", "value", "target", "count", "range", "below", "above", "days"])
+      assert.equal(await page.textContent("#goal-" + id), "");
+    for (const prop of ["value", "min", "max"])
+      assert.equal(await page.locator("#goal-end").evaluate((el, key) => el[key], prop), "");
+  });
+
   test(engine + " audits every month and saves only the visible calendar as a PNG", async (t) => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());
@@ -80,6 +149,42 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     const label = (name) => page.textContent("#calendar-" + name);
     const months = page.locator("#calendar-grid button");
     await months.last().waitFor();
+    assert.equal(await label("count"), "1 of 1 night");
+    await page.click("#calendar-two-weeks");
+    assert.ok(await page.isHidden("#calendar-poster"));
+    assert.equal(await page.inputValue("#goal-end"), "2029-01-01");
+    const dates = page.locator("#goal-days tr");
+    await select("hours", 8);
+    assert.equal(await dates.count(), 14);
+    assert.equal(await page.textContent("#goal-count"), "2 of 3 nights");
+    assert.match(await page.innerText("#goal-below"), /40\s*min/);
+    assert.match(await page.innerText("#goal-above"), /56\s*min 41\s*s/);
+    assert.match(await page.innerText("#goal-missing"), /11/);
+    assert.equal(await dates.first().locator("time").getAttribute("datetime"), "2029-01-01");
+    assert.match(await dates.first().innerText(), /\+0:36:40/);
+    assert.match(await dates.nth(2).innerText(), /−0:40:00/);
+    assert.match(await dates.nth(3).innerText(), /No reading/);
+    await page.fill("#goal-end", "2028-02-29");
+    await select("hours", 7);
+    assert.equal(await page.textContent("#goal-count"), "2 of 3 nights");
+    assert.match(await page.innerText("#goal-below"), /1\s*s/);
+    await page.click("#language");
+    assert.equal(await page.inputValue("#goal-end"), "2028-02-29");
+    assert.equal(await page.textContent("#goal-count"), "2 sur 3 nuits");
+    assert.match(await dates.nth(2).innerText(), /−0:00:01/);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.fill("#goal-end", "2028-10-29");
+    assert.match(await page.textContent("#goal-count"), /Aucune mesure/);
+    assert.equal(await page.textContent("#goal-below"), "");
+    await page.fill("#goal-end", "");
+    assert.ok(await page.isVisible("#goal-error"));
+    assert.equal(await dates.count(), 0);
+    await page.click("#goal-latest");
+    assert.equal(await page.inputValue("#goal-end"), "2029-01-01");
+    await page.click("#language");
+    await page.click("#calendar-annual");
+    assert.ok(await page.isVisible("#calendar-poster"));
+    assert.equal(await page.inputValue("#year"), "2029");
     assert.equal(await label("count"), "1 of 1 night");
     await select("year", 2028);
     assert.equal(await page.inputValue("#year"), "2028");
@@ -129,6 +234,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await page.inputValue("#calendar-year"), "2029");
     assert.equal(await label("count"), "1 sur 1 nuit");
     await page.click("#clear");
+    assert.equal(await page.inputValue("#goal-end"), "");
+    assert.equal(await dates.count(), 0);
     assert.equal(await months.count(), 0);
     assert.equal(await rows.count(), 0);
     assert.equal(await label("longest"), "");

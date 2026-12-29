@@ -3,7 +3,8 @@
 [Ouvrir le bilan](https://maximemichaud.github.io/oura-dashboard/?lang=fr) · [Synchroniser ma bague](#synchroniser-ma-bague) · [English](sleep-year.md)
 
 **En attendant votre ZIP**, [saisissez vos nuits](https://maximemichaud.github.io/oura-dashboard/?lang=fr#enter-nights)
-si votre application indique les durées. Cinq nuits par semaine suffisent pour comparer les deux semaines.
+si votre application indique les durées. [Vérifiez votre objectif](#mon-objectif-de-sommeil-sur-14-jours)
+dès la première nuit. Cinq nuits par semaine suffisent pour comparer les deux semaines.
 
 **Avez-vous dormi plus longtemps qu’aux mêmes dates l’an dernier ?** Ouvrez votre export Oura
 et choisissez deux années. Le lecteur conserve par défaut les dates mesurées les deux années.
@@ -534,8 +535,8 @@ le lecteur les a toutes écartées pour cette date.
 ## Compter les nuits sur un calendrier
 
 [Ouvrez le calendrier de sommeil](https://maximemichaud.github.io/oura-dashboard/?lang=fr#sleep-calendar)
-ou dépliez **Calendrier de sommeil et nuits consécutives** dans votre bilan. Sous
-**Au moins**, choisissez une durée entre une minute et 24 heures. Les sept heures
+ou dépliez **Calendrier de sommeil, séries et objectif** dans votre bilan. Sous
+**Objectif par nuit**, choisissez une durée entre une minute et 24 heures. Les sept heures
 affichées au départ sont un exemple. Le choix de l’année vaut pour tout le bilan.
 
 Chaque ligne représente un mois. À droite, vous voyez combien de nuits ont atteint
@@ -562,6 +563,25 @@ Dans cet exemple fictif, 218 nuits sur 318 atteignent sept heures. La plus longu
 série dure 17 nuits, du 25 avril au 11 mai inclus.
 
 <img src="images/sleep-calendar-fr.png" width="480" alt="Calendrier fictif de 2026. La série se termine quand les mesures s’arrêtent le 12 mai.">
+
+### Mon objectif de sommeil sur 14 jours
+
+[Saisissez une nuit](https://maximemichaud.github.io/oura-dashboard/?lang=fr#enter-nights),
+choisissez **Voir mon bilan**, puis **Comparer à mon objectif**. Avec un export,
+ouvrez le [calendrier de sommeil](https://maximemichaud.github.io/oura-dashboard/?lang=fr#sleep-calendar)
+et choisissez **Objectif sur 14 jours**. Réglez **Objectif par nuit** sur la durée qui vous intéresse.
+
+* **14 jours jusqu’au** inclut la date choisie et les 13 dates précédentes, même au Nouvel An.
+  Ce choix ne modifie que cette vue. **Dernière nuit mesurée** ramène à la dernière mesure du fichier.
+* Avec une nuit, comparez votre durée à votre objectif. Dès la deuxième nuit, vous voyez les écarts
+  par date et le nombre de nuits qui atteignent l’objectif. Les dates sans mesure restent hors du calcul.
+* Pour un objectif de 8 h, deux nuits de 6 h 45 et 8 h 30 donnent 1 h 15 de moins et 30 minutes de plus.
+  Les deux totaux restent séparés. Seul le sommeil principal de la source A compte.
+
+L’objectif reste dans l’onglet et revient à sept heures à la réouverture du bilan. Il ne modifie
+aucun score Oura. Le [déficit de sommeil d’Oura](https://support.ouraring.com/hc/fr/articles/46233324892691)
+repose sur une estimation de vos besoins, inclut les courtes périodes de sommeil et accorde plus de
+poids aux jours récents.
 
 ## À quelle heure est-ce que je me couche le plus souvent ?
 

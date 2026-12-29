@@ -33,7 +33,25 @@ export const SleepCalendar = (() => {
     }
     return { months, total, atLeast, longest, runs, first, last };
   }
-  return { count };
+  // Compare only measured nights. Time above the goal on one night never
+  // erases a shortfall on another, and the period may cross New Year.
+  function goal(days, dates, threshold) {
+    let measured = 0, met = 0, below = 0, above = 0;
+    const rows = dates.map((day) => {
+      const value = days.get(day)?.sleep ?? null;
+      if (value == null) return { day, value, delta: null };
+      measured++;
+      const delta = value - threshold;
+      if (delta < 0) below -= delta;
+      else {
+        met++;
+        above += delta;
+      }
+      return { day, value, delta };
+    });
+    return { rows, measured, met, below, above };
+  }
+  return { count, goal };
 })();
 
 // A threshold changes only this open view. Reuse the report year and the existing
@@ -45,7 +63,8 @@ export const CalendarView = ({ el, t, node, put, selectYear }) => {
   const minutes = el("calendar-minutes");
   const grid = el("calendar-grid");
   const inspect = el("calendar-inspect");
-  let state = null, selected = -1;
+  const end = el("goal-end");
+  let state = null, selected = -1, twoWeeks = false, latest = "";
   const options = (n) => Array.from({ length: n }, (_, i) => new Option(String(i).padStart(2, "0"), String(i)));
   hours.replaceChildren(...options(25));
   minutes.replaceChildren(...options(60));
@@ -59,6 +78,9 @@ export const CalendarView = ({ el, t, node, put, selectYear }) => {
     panel.open = el("calendar-ties").open = false;
     el("calendar-ties").hidden = inspect.hidden = true;
     years.replaceChildren();
+    latest = end.value = end.min = end.max = "";
+    clearGoal();
+    switchPeriod(false);
     for (const id of ["count", "duration", "longest", "runs", "all", "key", "coverage", "grid", "days", "title"])
       el("calendar-" + id).replaceChildren();
   }
@@ -72,6 +94,16 @@ export const CalendarView = ({ el, t, node, put, selectYear }) => {
     if (state?.model !== model) {
       years.replaceChildren(...model.years.map((year) => new Option(String(year), String(year))));
       years.disabled = model.years.length === 1;
+      const ordered = [...model.days.keys()].sort();
+      end.min = ordered[0];
+      latest = end.max = ordered.at(-1);
+      if (model.weekEnd && model.weekEnd > end.max) end.max = model.weekEnd;
+      if (model.weekEnd && model.weekEnd < end.min) end.min = model.weekEnd;
+      el("goal-latest").hidden = end.min === end.max;
+    }
+    if (state?.model !== model || state?.year !== data.year) {
+      const last = data.days.filter((d) => d.row).at(-1).day;
+      end.value = model.weekEnd && QuickNights.weeks(model.weekEnd).flat().includes(last) ? model.weekEnd : last;
     }
     years.value = String(data.year);
     state = { model, year: data.year, days: data.days, fmt };
@@ -126,6 +158,95 @@ export const CalendarView = ({ el, t, node, put, selectYear }) => {
     return button;
   }
 
+  function switchPeriod(short) {
+    twoWeeks = short;
+    el("calendar-annual").setAttribute("aria-pressed", String(!short));
+    el("calendar-two-weeks").setAttribute("aria-pressed", String(short));
+    for (const key of ["year-pick", "results", "chart"]) el("calendar-" + key).hidden = short;
+    el("goal-date").hidden = el("goal-results").hidden = !short;
+    el("goal-chart").hidden = true;
+    render();
+  }
+
+  function clearGoal() {
+    for (const id of ["days", "caption", "count", "range", "missing", "above", "below", "error", "night", "value", "target"])
+      el("goal-" + id).replaceChildren();
+    el("goal-error").hidden = el("goal-chart").hidden = el("goal-summary").hidden = true;
+    el("goal-one").hidden = true;
+    el("goal-one").removeAttribute("style");
+    end.removeAttribute("aria-invalid");
+  }
+
+  function renderGoal(seconds, limit) {
+    clearGoal();
+    const { fmt, model } = state;
+    if (!end.value || !end.validity.valid) {
+      end.setAttribute("aria-invalid", "true");
+      el("goal-error").hidden = false;
+      put("goal-error", t("Choose a date in this range", "Choisissez une date dans cette période") +
+        " · " + fmt.span(end.min, end.max, true));
+      return;
+    }
+    const dates = QuickNights.weeks(end.value).flat();
+    const { measured, met, above, below, rows } = SleepCalendar.goal(model.days, dates, seconds);
+    el("goal-summary").hidden = false;
+    const total = (n) => SleepTotals.duration(Math.round(n), fmt) || "0 min";
+    const span = fmt.span(dates[0], end.value, true);
+    put("goal-range", t("At least ", "Au moins ") + limit + " · " + span);
+    const missing = dates.length - measured;
+    put("goal-missing", missing ? t("Dates without a reading", "Dates sans mesure") + " · " + missing : "");
+    el("goal-differences").hidden = measured < 2;
+    el("goal-chart").hidden = !measured;
+    el("goal-table").hidden = measured === 1;
+    if (measured === 1) {
+      const { day, value, delta } = rows.find((r) => r.value != null);
+      const single = el("goal-one");
+      single.hidden = false;
+      put("goal-count", delta === 0 ? t("Right on target", "Objectif atteint pile") :
+        total(Math.abs(delta)) + (delta < 0 ? t(" less", " de moins") : t(" more", " de plus")));
+      put("goal-range", t("Goal", "Objectif") + " · " + limit + " · " + span);
+      put("goal-night", fmt.nights(1) + " · " + fmt.date(day, true));
+      put("goal-value", total(value));
+      put("goal-target", total(seconds));
+      const longest = Math.max(value, seconds);
+      single.style.setProperty("--actual", value / longest * 100 + "%");
+      single.style.setProperty("--target", seconds / longest * 100 + "%");
+      return;
+    }
+    put("goal-count", measured
+      ? t(met + " of ", met + " sur ") + fmt.nights(measured)
+      : t("No readings", "Aucune mesure"));
+    if (!measured) return;
+    put("goal-below", total(below));
+    put("goal-above", total(above));
+    put("goal-caption", t("Compared with ", "Écart par rapport à ") + limit + " (h:mm:ss)");
+    const scale = Math.max(1, ...rows.map(({ delta }) => Math.abs(delta)));
+    for (const { day, value, delta } of rows.reverse()) {
+      const row = node("tr", "");
+      const date = node("th", "");
+      date.scope = "row";
+      const time = node("time", fmt.date(day));
+      time.dateTime = day;
+      date.append(time);
+      row.append(date);
+      if (delta == null) {
+        const empty = node("td", t("No reading", "Sans mesure"));
+        empty.colSpan = 2;
+        row.append(empty);
+      } else {
+        const diff = node("td", "");
+        const bar = node("span", "");
+        bar.setAttribute("aria-hidden", "true");
+        bar.style.setProperty("--size", Math.abs(delta) * 50 / scale + "%");
+        const sign = delta < 0 ? "−" : delta > 0 ? "+" : "";
+        diff.className = delta < 0 ? "under" : delta > 0 ? "over" : "equal";
+        diff.append(bar, node("b", sign + SleepLog.duration(Math.abs(delta))));
+        row.append(node("td", SleepLog.duration(value)), diff);
+      }
+      el("goal-days").append(row);
+    }
+  }
+
   function render() {
     if (!state || !panel.open) return;
     const h = Number(hours.value);
@@ -136,6 +257,7 @@ export const CalendarView = ({ el, t, node, put, selectYear }) => {
     const seconds = (h * 60 + Number(minutes.value)) * 60;
     const { fmt, days, year } = state;
     const limit = fmt.value("sleep", seconds);
+    if (twoWeeks) return renderGoal(seconds, limit);
     const calendar = SleepCalendar.count(days, seconds);
     Object.assign(state, { calendar, limit });
     const { total, atLeast, runs, longest, first, last } = calendar;
@@ -158,6 +280,18 @@ export const CalendarView = ({ el, t, node, put, selectYear }) => {
     grid.replaceChildren(...calendar.months.map(monthRow));
     inspectMonth(selected);
   }
+  function showGoal() {
+    // The manual editor can show an earlier fortnight or end on a blank day.
+    if (state.model.weekEnd) end.value = state.model.weekEnd;
+    switchPeriod(true);
+  }
+  el("calendar-annual").onclick = () => switchPeriod(false);
+  el("calendar-two-weeks").onclick = () => switchPeriod(true);
+  end.oninput = end.onchange = render;
+  el("goal-latest").onclick = () => {
+    end.value = latest;
+    render();
+  };
   panel.ontoggle = render;
   hours.onchange = minutes.onchange = render;
   years.onchange = () => selectYear(Number(years.value));
@@ -172,5 +306,5 @@ export const CalendarView = ({ el, t, node, put, selectYear }) => {
     el("calendar-axis").append(tick);
   }
   reset();
-  return { update, reset, current: () => state };
+  return { update, reset, showGoal, current: () => state };
 };

@@ -3,7 +3,8 @@
 [Open the viewer](https://maximemichaud.github.io/oura-dashboard/) · [Français](sleep-year.fr.md) · [Full dashboard](../README.md#quick-start)
 
 **Waiting for your ZIP?** [Enter your nights](https://maximemichaud.github.io/oura-dashboard/#enter-nights)
-if your app shows sleep duration. Five nights in each week let you compare two weeks.
+if your app shows sleep duration. [Check your own goal](#how-close-did-i-get-to-my-sleep-goal)
+with a single night. Five nights in each week let you compare two weeks.
 
 **Did you sleep longer than on the same dates last year?** Open an Oura export, select a year
 and choose **Time asleep**. Look at the count under each median. Only dates measured in both
@@ -499,7 +500,7 @@ date was left out.
 ## Count nights on a sleep calendar
 
 [Open your sleep calendar](https://maximemichaud.github.io/oura-dashboard/#sleep-calendar)
-or expand **Sleep calendar and longest run** in your report. Set **At least** to any duration
+or expand **Sleep calendar, longest run and goal** in your report. Set **Nightly goal** to any duration
 from one minute to 24 hours. Seven hours is just the starting value.
 Changing **Report year** changes the whole report.
 
@@ -524,6 +525,23 @@ In this synthetic example, 218 of 318 nights reached seven hours. The longest ru
 lasted 17 nights, from April 25 through May 11.
 
 <img src="images/sleep-calendar.png" width="480" alt="Calendar of synthetic nights in 2026. The run ends when the readings stop on May 12.">
+
+### How close did I get to my sleep goal?
+
+[Enter one night](https://maximemichaud.github.io/oura-dashboard/#enter-nights), choose **View my report**,
+then **Compare with my goal**. Or open your export in the [sleep calendar](https://maximemichaud.github.io/oura-dashboard/#sleep-calendar)
+and select **14-day goal**. Set **Nightly goal** to the duration you want to compare against.
+
+* **14 days through** includes the date you choose and the 13 dates before it, even across New Year.
+  The date affects only this view. **Latest recorded night** takes you to the last reading in the file.
+* With one night, compare its duration to your goal. With two or more, see each difference and
+  the number of nights that reached your goal. Missing nights stay out of the count.
+* For an 8-hour goal, 6 h 45 and 8 h 30 give 1 h 15 below and 30 minutes above.
+  The viewer adds up the two sides separately. Only the main sleep from source A counts.
+
+The goal stays in this tab. It resets when you reopen your report. It doesn’t change your Oura scores.
+[Oura’s Sleep Debt](https://support.ouraring.com/hc/en-us/articles/46233324892691-Sleep-Debt)
+uses an estimated sleep need, includes short sleep sessions and gives recent days more weight.
 
 ## When do I usually go to bed?
 
