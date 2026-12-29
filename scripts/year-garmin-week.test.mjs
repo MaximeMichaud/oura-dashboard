@@ -47,6 +47,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.deepEqual(await values(), empty);
       assert.equal(await page.locator("#result").isVisible(), false);
       assert.equal(await fields.first().getAttribute("aria-label"), fr ? "Lundi · Oura" : "Monday · Oura");
+      assert.match(await page.textContent("#units"), fr ? /changer de langue efface/ : /switching languages clears/);
+      await fields.first().fill("7 h 05 min");
+      assert.ok(await fields.first().evaluate(field => field.scrollWidth <= field.clientWidth + 1));
       await fields.first().fill("7:03");
       await fields.first().press("Enter");
       await page.keyboard.type(fr ? "7 h 5 min" : "7 hr 5 min");
@@ -89,8 +92,33 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.match(await page.textContent("#count"), /7\/7$/);
       await page.locator("#erase").press("Enter");
       assert.ok(await paste(1, garmin.join("\n")));
-      assert.ok(await paste(0, oura.join("\n")));
+      const firstColumn = await values();
+      // A final row separator is not evidence of an empty Sunday.
+      for (const sep of ["\n", "\r", "\r\n"]) {
+        assert.ok(await paste(0, oura.slice(0, 6).join(sep) + sep));
+        assert.deepEqual(await values(), firstColumn);
+        assert.deepEqual(await medians(), ["", ""]);
+        assert.match(await page.textContent("#problem"), fr ? /dimanche/i : /Sunday/);
+      }
+      assert.ok(await paste(0, [...oura.slice(0, 6), "-"].join("\n")));
+      assert.deepEqual(await values(), oura.flatMap((a, i) => [a, garmin[i]]));
       assert.match(await page.textContent("#count"), /4\/7/);
+
+      // Two final separators represent a real blank last row plus the terminator.
+      await page.locator("#erase").press("Enter");
+      assert.ok(await paste(0, oura.join("\r\n") + "\r\n"));
+      assert.ok(await paste(1, garmin.join("\n")));
+      assert.match(await page.textContent("#count"), /4\/7/);
+
+      await page.locator("#erase").press("Enter");
+      const weekTimes = ["6:00", "7:00", "8:00", "6:30", "7:30", "8:30", "9:00"];
+      await paste(0, weekTimes.join("\n"));
+      await paste(1, weekTimes.slice(1).join("\r\n") + "\r\n");
+      assert.deepEqual(await medians(), ["", ""]);
+      assert.match(await page.textContent("#count"), /0\/7/);
+      await paste(1, ["", ...weekTimes.slice(1)].join("\r\n") + "\r\n");
+      assert.deepEqual(await medians(), ["0 min", "0 min"]);
+      assert.match(await page.textContent("#count"), /6\/7/);
       await page.locator("#convert").press("Enter");
       await page.waitForSelector("#start-source");
       assert.equal(await page.getAttribute("#garmin-week", "href"), site + path);

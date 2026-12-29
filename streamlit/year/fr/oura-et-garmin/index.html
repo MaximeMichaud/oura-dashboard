@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zO2/Cg/5PWQoW9wqVLk7ymPg9L/Tr5JmO79lhsH79RU='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-d41kDjpIXxJmuAipMzthN2yIgITE8mQaVm/56RZ++io='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Oura Ring et Garmin, comparer le sommeil nuit par nuit | Oura Dashboard</title>
 <meta name="description" content="Votre montre Garmin compte-t-elle plus de sommeil que votre bague Oura ? Comparez jusqu’à sept nuits ici ou ouvrez les deux exports sur votre appareil.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/fr/oura-et-garmin/">
@@ -205,9 +205,17 @@ td input {
   th:last-child { width: 24%; }
 }
 @media (max-width: 22rem) {
-  td, th { padding: .2rem .14rem; }
+  .calculator { padding-inline: .5rem; }
+  td, th { padding: .2rem .08rem; }
+  th:first-child { width: 12%; }
+  th:last-child { width: 22%; }
+  td input { padding-inline: 0; }
   th, .gap { font-size: .77rem; }
   #result:not([hidden]) { grid-template-columns: 1fr; }
+}
+@media (max-width: 19rem) {
+  header, main, footer { width: calc(100% - .75rem); }
+  td input { letter-spacing: -.02em; }
 }
 </style>
 <!--
@@ -252,7 +260,7 @@ SOFTWARE.
  </div>
  <section class="calculator" aria-labelledby="week-title">
   <h2 id="week-title" tabindex="-1">Comparer une nuit ou une semaine</h2>
-  <p id="units">Entrez le sommeil du même jour de réveil, par exemple 7 h 05 ou 425 min. Laissez les cases sans mesure vides.</p>
+  <p id="units">Entrez le sommeil du même jour de réveil, par exemple 7 h 05 ou 425 min. Laissez les cases sans mesure vides. Quitter la page, la recharger ou changer de langue efface vos saisies.</p>
   <noscript>Activez JavaScript pour comparer vos mesures.</noscript>
   <div id="week" hidden>
    <p class="key"><span>+ Plus sur Garmin</span><span>− Plus sur Oura</span></p>
@@ -331,7 +339,7 @@ SOFTWARE.
   </details>
   <details>
    <summary>Puis-je coller une semaine ?</summary>
-   <p>Copiez sept lignes d’un tableur en commençant par lundi. Prévoyez une colonne par appareil, Oura à gauche. Collez les deux dans la première case Oura ou une seule dans la case du lundi correspondante. Gardez les cases vides à leur place et omettez les en-têtes.</p>
+   <p>Copiez sept lignes d’un tableur en commençant par lundi. Prévoyez une colonne par appareil, Oura à gauche. Collez les deux dans la première case Oura ou une seule dans la case du lundi correspondante. Gardez les cases vides à leur place et omettez les en-têtes. Dans une colonne seule, mettez un tiret (-) si le dimanche est vide pour le distinguer de la fin de la ligne du samedi.</p>
   </details>
  </div>
 </section>
@@ -518,18 +526,23 @@ const SourceDifferences = (() => {
     if (!raw || !/[\r\n\t]/.test(raw)) return;
     event.preventDefault();
     const lines = raw.replace(/\r\n?/g, "\n").split("\n");
-    if (lines.length !== 7 && !lines.at(-1)) lines.pop();
+    // A spreadsheet can terminate its last row with CRLF. Counting that
+    // separator as a day would match Tuesday to Monday after a six-row copy.
+    if (lines.at(-1) === "") lines.pop();
     const cells = lines.map(line => line.split("\t"));
     const start = fields.indexOf(event.target);
     const cols = cells[0].length;
     const single = cells.length === 1 && cols === 1;
     if (start < 0 || (!single && (lines.length !== 7 || start + cols > 2 ||
         cells.some(line => line.length !== cols)))) {
-      show("problem", t("Paste seven rows into Monday. For two columns, start in Oura.",
-        "Collez sept lignes dans les cases du lundi. Pour deux colonnes, commencez dans Oura."));
+      show("problem", t("Paste seven rows into Monday. For two columns, start in Oura. If Sunday is blank, put a hyphen (-) in that cell before copying.",
+        "Collez sept lignes à partir du lundi. Pour deux colonnes, commencez dans Oura. Si le dimanche est vide, mettez un tiret (-) dans cette case avant de copier."));
       return;
     }
-    const writes = cells.flatMap((line, i) => line.map((s, j) => [fields[start + 2 * i + j], s.trim()]));
+    const writes = cells.flatMap((line, i) => line.map((cell, j) => {
+      const value = cell.trim();
+      return [fields[start + 2 * i + j], !single && value === "-" ? "" : value];
+    }));
     if (!single && writes.some(([field]) => field.value.trim())) {
       show("problem", t("Paste into empty columns or clear the entries first.",
         "Collez dans des colonnes vides ou effacez d’abord les durées."));

@@ -31,8 +31,8 @@ export function garminGuide({ fr, t, viewer, arrow }) {
  </div>
  <section class="calculator" aria-labelledby="week-title">
   <h2 id="week-title" tabindex="-1">${t("Try one night or a week", "Comparer une nuit ou une semaine")}</h2>
-  <p id="units">${t("Enter time asleep for the same wake day, like 7:05 or 425 min. Leave missing readings blank.",
-    "Entrez le sommeil du même jour de réveil, par exemple 7 h 05 ou 425 min. Laissez les cases sans mesure vides.")}</p>
+  <p id="units">${t("Enter time asleep for the same wake day, like 7:05 or 425 min. Leave missing readings blank. Leaving this page, reloading or switching languages clears your entries.",
+    "Entrez le sommeil du même jour de réveil, par exemple 7 h 05 ou 425 min. Laissez les cases sans mesure vides. Quitter la page, la recharger ou changer de langue efface vos saisies.")}</p>
   <noscript>${t("Enable JavaScript to compare your readings.", "Activez JavaScript pour comparer vos mesures.")}</noscript>
   <div id="week" hidden>
    <p class="key"><span>${t("+ More on Garmin", "+ Plus sur Garmin")}</span><span>${t("− More on Oura", "− Plus sur Oura")}</span></p>
@@ -92,8 +92,8 @@ export function garminGuide({ fr, t, viewer, arrow }) {
   </details>
   <details>
    <summary>${t("Can I paste a week?", "Puis-je coller une semaine ?")}</summary>
-   <p>${t("Copy seven rows from a spreadsheet, Monday first. Use one column per device, Oura on the left. Paste both into the first Oura box, or one column into the corresponding Monday box. Keep blanks in place and omit headings.",
-     "Copiez sept lignes d’un tableur en commençant par lundi. Prévoyez une colonne par appareil, Oura à gauche. Collez les deux dans la première case Oura ou une seule dans la case du lundi correspondante. Gardez les cases vides à leur place et omettez les en-têtes.")}</p>
+   <p>${t("Copy seven rows from a spreadsheet, Monday first. Use one column per device, Oura on the left. Paste both into the first Oura box, or one column into the corresponding Monday box. Keep blanks in place and omit headings. In a single column, use a hyphen (-) for a blank Sunday so it cannot be mistaken for the end of Saturday’s row.",
+     "Copiez sept lignes d’un tableur en commençant par lundi. Prévoyez une colonne par appareil, Oura à gauche. Collez les deux dans la première case Oura ou une seule dans la case du lundi correspondante. Gardez les cases vides à leur place et omettez les en-têtes. Dans une colonne seule, mettez un tiret (-) si le dimanche est vide pour le distinguer de la fin de la ligne du samedi.")}</p>
   </details>
  </div>
 </section>

@@ -345,7 +345,10 @@ positive and negative differences cancel. Neither tells you which device is more
 **Without an export**, [compare one night or a week](https://maximemichaud.github.io/oura-dashboard/oura-vs-garmin/).
 Enter time asleep for the same wake day or paste seven spreadsheet rows starting on Monday,
 Oura on the left and Garmin on the right. You get the first difference from one pair. Both
-medians appear with five matching nights.
+medians appear with five matching nights. When you paste a single column with no
+Sunday reading, put a hyphen (`-`) in that cell before copying. A final line break
+alone does not count as a seventh row. Leaving the calculator, switching languages
+or reloading clears your entries. Opening the export comparison starts a fresh comparison.
 
 **With files**, you can cover several years.
 

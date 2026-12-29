@@ -369,6 +369,10 @@ ne permet de déterminer quel appareil est le plus précis.
 Recopiez le temps de sommeil du même jour de réveil. Vous pouvez aussi coller sept lignes
 d’un tableur à partir du lundi, Oura à gauche et Garmin à droite. La calculatrice donne
 l’écart dès la première paire et les deux médianes à partir de cinq nuits communes.
+Pour coller une colonne sans mesure le dimanche, mettez un tiret (`-`) dans cette case
+avant la copie. Un retour à la ligne final ne suffit pas pour former une septième ligne.
+Quitter la calculatrice, la recharger ou changer de langue efface vos saisies.
+La comparaison des exports démarre avec des cases vides.
 
 **Avec les fichiers**, vous pouvez couvrir plusieurs années.
 

@@ -44,7 +44,15 @@ td input {
   th:last-child { width: 24%; }
 }
 @media (max-width: 22rem) {
-  td, th { padding: .2rem .14rem; }
+  .calculator { padding-inline: .5rem; }
+  td, th { padding: .2rem .08rem; }
+  th:first-child { width: 12%; }
+  th:last-child { width: 22%; }
+  td input { padding-inline: 0; }
   th, .gap { font-size: .77rem; }
   #result:not([hidden]) { grid-template-columns: 1fr; }
+}
+@media (max-width: 19rem) {
+  header, main, footer { width: calc(100% - .75rem); }
+  td input { letter-spacing: -.02em; }
 }

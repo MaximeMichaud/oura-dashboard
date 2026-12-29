@@ -66,18 +66,23 @@
     if (!raw || !/[\r\n\t]/.test(raw)) return;
     event.preventDefault();
     const lines = raw.replace(/\r\n?/g, "\n").split("\n");
-    if (lines.length !== 7 && !lines.at(-1)) lines.pop();
+    // A spreadsheet can terminate its last row with CRLF. Counting that
+    // separator as a day would match Tuesday to Monday after a six-row copy.
+    if (lines.at(-1) === "") lines.pop();
     const cells = lines.map(line => line.split("\t"));
     const start = fields.indexOf(event.target);
     const cols = cells[0].length;
     const single = cells.length === 1 && cols === 1;
     if (start < 0 || (!single && (lines.length !== 7 || start + cols > 2 ||
         cells.some(line => line.length !== cols)))) {
-      show("problem", t("Paste seven rows into Monday. For two columns, start in Oura.",
-        "Collez sept lignes dans les cases du lundi. Pour deux colonnes, commencez dans Oura."));
+      show("problem", t("Paste seven rows into Monday. For two columns, start in Oura. If Sunday is blank, put a hyphen (-) in that cell before copying.",
+        "Collez sept lignes à partir du lundi. Pour deux colonnes, commencez dans Oura. Si le dimanche est vide, mettez un tiret (-) dans cette case avant de copier."));
       return;
     }
-    const writes = cells.flatMap((line, i) => line.map((s, j) => [fields[start + 2 * i + j], s.trim()]));
+    const writes = cells.flatMap((line, i) => line.map((cell, j) => {
+      const value = cell.trim();
+      return [fields[start + 2 * i + j], !single && value === "-" ? "" : value];
+    }));
     if (!single && writes.some(([field]) => field.value.trim())) {
       show("problem", t("Paste into empty columns or clear the entries first.",
         "Collez dans des colonnes vides ou effacez d’abord les durées."));
