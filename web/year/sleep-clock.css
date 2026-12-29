@@ -1,0 +1,76 @@
+#timing { scroll-margin-top: 1rem; }
+#timing[open] { padding-bottom: 1rem; }
+#timing .calendar-pick { margin: 1rem 0; }
+#timing:has(#timing-body[hidden]) :is(.timing-layout > div + div, #timing-table) { display: none; }
+#timing:has(#timing-body[hidden]) .timing-layout { display: block; }
+#timing h2 {
+  font: italic clamp(1.8rem, 3.4vw, 2.8rem)/1.1 var(--serif);
+  margin: 0 0 1.3rem;
+}
+.timing-layout {
+  display: grid;
+  grid-template-columns: minmax(0, .95fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 1.5rem 6%;
+  overflow-wrap: anywhere;
+}
+#timing-peaks {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+#timing-peaks h3 {
+  font-size: 1rem;
+  font-weight: 500;
+  margin: 0;
+  color: #bcadff;
+}
+#timing-peaks > div + div h3 { color: var(--mint); }
+#timing-peaks strong {
+  font-size: clamp(1.45rem, 2.65vw, 2rem);
+  font-weight: 500;
+  display: block;
+}
+#timing-peaks span { color: var(--sub); }
+#timing-chart {
+  display: block;
+  width: 100%;
+  max-width: 32rem;
+  margin: auto;
+  cursor: crosshair;
+}
+.timing-layout > div + div { text-align: center; }
+#timing-reading {
+  display: block;
+  color: var(--mint);
+  font-variant-numeric: tabular-nums;
+}
+#timing-slot {
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--mint);
+}
+#timing-table table {
+  margin: auto;
+  width: 100%;
+  max-width: 38rem;
+  min-width: 0;
+}
+#timing-table th, #timing-table td {
+  padding: .55rem .25rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#timing-table tr > :first-child { width: 40%; }
+#timing-table .peak {
+  color: var(--mint);
+  background: var(--picked);
+  font-weight: 650;
+}
+@media (max-width: 46rem) {
+  .timing-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

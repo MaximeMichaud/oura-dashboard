@@ -100,6 +100,14 @@ try {
     await image.saveAs(path("docs/images/sleep-calendar" + suffix + ".png"));
     await page.click("#poster-dialog .close");
     await page.locator("#calendar > summary").click();
+
+    await page.locator("#timing > summary").click();
+    await page.click("#timing-poster");
+    const [clock] = await Promise.all([page.waitForEvent("download"), page.click("#save-poster")]);
+    assert.equal(clock.suggestedFilename(), `oura-sleep-clock-${year}.png`);
+    await clock.saveAs(path("docs/images/sleep-clock" + suffix + ".png"));
+    await page.click("#poster-dialog .close");
+    await page.locator("#timing > summary").click();
     await page.click("#choose-periods");
     assert.equal(await page.inputValue("#b-end"), through);
     assert.ok(await page.isVisible('#ranges-table tr[data-measure="sleep"]'));

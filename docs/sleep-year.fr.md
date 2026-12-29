@@ -401,6 +401,32 @@ série dure 17 nuits, du 25 avril au 11 mai inclus.
 
 <img src="images/sleep-calendar-fr.png" width="480" alt="Calendrier fictif de 2026. La série se termine quand les mesures s’arrêtent le 12 mai.">
 
+## À quelle heure est-ce que je me couche le plus souvent ?
+
+[Ouvrez le cadran](https://maximemichaud.github.io/oura-dashboard/?lang=fr#sleep-clock)
+avec un ZIP Oura, un export Apple Santé ou un bilan qui contient des horaires.
+Si le fichier est déjà ouvert, choisissez **Mes horaires de sommeil sur 24 h**.
+Le choix de l’**Année du bilan** s’applique à tout le bilan.
+
+* Lisez le cadran dans le sens des aiguilles d’une montre, à partir de minuit.
+  Chaque trait compte les nuits d’une demi-heure. Le coucher et le lever
+  utilisent la même échelle. Pour Apple Santé, il s’agit du début et de la
+  fin estimés du sommeil.
+* Touchez un trait ou déplacez le curseur avec les flèches. **Voir les 48 créneaux**
+  donne les deux effectifs, y compris les ex æquo. L’année suit la date de la nuit.
+  Un coucher le 31 décembre peut donc compter pour le 1er janvier. Le cadran
+  reprend les heures locales du bilan. Si le lever manque, le coucher compte
+  quand même, et inversement. La durée seule ne donne aucun de ces horaires.
+* **Aperçu du cadran PNG** montre l’année, la répartition et les créneaux les plus
+  fréquents. Même sans dates précises, on peut reconnaître vos habitudes.
+  Pour transmettre l’outil vide, choisissez **Horaires de sommeil** sous
+  **Recommander l’outil**.
+
+Dans cet exemple fictif, 86 des 318 couchers ont eu lieu entre 23 h et 23 h 29.
+Le créneau de lever le plus fréquent va de 7 h à 7 h 29, avec 69 nuits.
+
+<img src="images/sleep-clock-fr.png" width="480" alt="Cadran de 2026 avec les couchers en violet autour de 23 h et les levers en vert autour de 7 h.">
+
 ## Comparer deux périodes
 
 [Choisissez deux périodes](https://maximemichaud.github.io/oura-dashboard/?lang=fr#compare-dates)

@@ -375,6 +375,31 @@ lasted 17 nights, from April 25 through May 11.
 
 <img src="images/sleep-calendar.png" width="480" alt="Calendar of synthetic nights in 2026. The run ends when the readings stop on May 12.">
 
+## When do I usually go to bed?
+
+[Open your sleep clock](https://maximemichaud.github.io/oura-dashboard/#sleep-clock)
+with an Oura ZIP, an Apple Health export or a saved report with times.
+If your file is already open, choose **My sleep clock**. Use **Report year**
+to switch years throughout the report.
+
+* Read clockwise from midnight. Each bar counts nights in one half hour.
+  The bars for bedtime and wake-up use the same scale. For Apple Health,
+  the two times are the estimated start and end of sleep.
+* Tap a bar or move the slider with the arrow keys. **See all 48 half hours**
+  gives both counts, including ties. The year follows the night’s date, so
+  a bedtime on December 31 may count toward January 1. The viewer uses
+  the local times shown in your report. A missing time is skipped on that
+  side only. Durations alone cannot supply either time.
+* **Preview clock PNG** shows the distribution, year and most frequent
+  half hours. It leaves out individual dates, but your routine can still
+  be recognizable. To share the empty tool, select **Sleep clock** under
+  **Share the tool**.
+
+In this synthetic example, 86 of 318 bedtimes fell between 23:00 and 23:29.
+The most frequent wake-up window was 07:00 to 07:29, with 69 nights.
+
+<img src="images/sleep-clock.png" width="480" alt="A 24-hour clock for 2026 with purple bars around 23:00 and green bars around 07:00.">
+
 ## Compare two periods
 
 [Pick two periods in your browser](https://maximemichaud.github.io/oura-dashboard/#compare-dates)

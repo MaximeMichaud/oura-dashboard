@@ -66,12 +66,14 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     page.on("filechooser", () => { opened++; });
     const csv = ["day,type,total_sleep_duration",
       ...Array.from({ length: 14 }, (_, i) => "2026-12-" + (18 + i) + ",long_sleep,25200")].join("\n");
-    for (const [mode, hash, view] of [
+    const tools = [
       ["trends", "#sleep-trends", "#trends[open]"],
       ["calendar", "#sleep-calendar", "#calendar[open]"],
+      ["timing", "#sleep-clock", "#timing[open]"],
       ["marks", "#mark-nights", "#ranges-dialog[open] #mark-panel"],
       ["ranges", "#compare-dates", "#ranges-dialog[open] #ranges-fields"],
-    ]) {
+    ];
+    for (const [mode, hash, view] of tools) {
       await page.goto(new URL("index.html?lang=fr", dir).href);
       const link = page.locator("#" + mode + "-start");
       assert.equal(await link.getAttribute("href"), hash);
@@ -89,7 +91,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       if (mode === "marks" || mode === "ranges") await page.keyboard.press("Escape");
       await page.click("#clear");
     }
-    assert.equal(opened, 4);
+    assert.equal(opened, tools.length);
     assert.deepEqual(errors, []);
   });
 
@@ -269,7 +271,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.click("#totals-jump");
     assert.equal(await page.locator("#totals").evaluate((panel) => panel.open), true);
     const links = {
-      viewer: "", reopen: "#reopen", totals: "#sleep-totals", calendar: "#sleep-calendar", dates: "#compare-dates", marks: "#mark-nights", trends: "#sleep-trends", measures: "#correlations",
+      viewer: "", reopen: "#reopen", totals: "#sleep-totals", calendar: "#sleep-calendar", timing: "#sleep-clock", dates: "#compare-dates", marks: "#mark-nights", trends: "#sleep-trends", measures: "#correlations",
       night: "#overnight", stages: "#sleep-stages", sheet: "#spreadsheet", days: "#daily-csv", coverage: "#check-export", log: "#sleep-log", enter: "#enter-nights",
       export: "#oura-export", apple: "#apple-health", watch: paths[2], seconds: paths[0], desktop: paths[4], membership: paths[6], annual: paths[8], timeline: paths[10],
     };
@@ -347,7 +349,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     // Only exact public destinations can set a default. Keep private fragments out.
     for (const [suffix, key] of [
       ["#sleep-totals", "totals"], ["#sleep-trends", "trends"], ["#compare-dates", "dates"],
-      ["#sleep-calendar", "calendar"], ["#sleep-stages", "stages"], ["#private", "viewer"],
+      ["#sleep-calendar", "calendar"], ["#sleep-clock", "timing"], ["#sleep-stages", "stages"], ["#private", "viewer"],
       ["#sleep-totals?2026-12-25", "viewer"], ["#overnight/secret", "viewer"],
     ]) {
       await page.goto(new URL("index.html?lang=fr&name=private" + suffix, dir).href);

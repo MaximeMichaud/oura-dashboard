@@ -98,6 +98,11 @@
      <p class="lead" data-fr="Combien de nuits avez-vous dormi au moins 7 h ? Choisissez la durée et repérez la plus longue série sur votre calendrier.">How many nights did you sleep at least 7 hours? Pick your own duration and find your longest run on the calendar.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
+    <div id="start-timing" hidden>
+     <h1><span data-fr="Votre rythme">Your sleep</span><br><em data-fr="de sommeil.">clock.</em></h1>
+     <p class="lead" data-fr="À quelle heure vous couchez-vous le plus souvent ? Retrouvez vos horaires de coucher et de lever sur un cadran de 24 h.">When do you usually go to bed? See your most frequent bedtimes and wake-ups on a 24-hour clock.</p>
+     <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
+    </div>
     <div id="start-marks" hidden>
      <h1><span data-fr="Marquez">Mark your</span><br><em data-fr="vos nuits.">nights.</em></h1>
      <p class="lead" data-fr="Dormez-vous autant en voyage ? Marquez vos nuits sur un calendrier pour les comparer aux autres. Aucun nom de lieu à saisir.">Do you sleep as long away from home? Mark nights on a calendar to compare them with the rest. No need to name a place.</p>
@@ -148,6 +153,7 @@
     <h2 data-fr="Combien d’heures ai-je dormi cette année ?">How many hours did I sleep this year?</h2>
     <p data-fr="Retrouvez vos totaux par mois. Fixez une durée et voyez combien de nuits de suite vous l’avez atteinte.">See your monthly totals. Pick a sleep duration and find your longest run of nights that reached it.</p>
     <a class="learn" id="totals-start" href="#sleep-totals"><span data-fr="Calculer mes heures de sommeil par mois">Add up my sleep by month</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" id="timing-start" href="#sleep-clock"><span data-fr="Voir mes horaires de coucher et de lever">See my bedtimes and wake-ups</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="calendar-start" href="#sleep-calendar"><span data-fr="Compter les nuits sur un calendrier">Count nights on a calendar</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="annual-guide" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-year-in-review/"><span data-fr="Où est mon bilan annuel Oura ?">Where is my Oura Year in Review?</span><svg aria-hidden="true"><use href="#external"/></svg></a>
    </section>
@@ -199,6 +205,7 @@
     <p id="coverage"></p>
     <p id="relation-unavailable" class="hint" hidden data-fr="Il faut deux mesures sur une même nuit pour les comparer. La durée du sommeil reste visible ci-dessous.">To compare two measures, you need both on the same night. You can still see your time asleep below.</p>
     <button class="learn" id="totals-jump" data-fr="Voir les totaux par mois">See monthly totals</button>
+    <button class="learn" id="timing-jump" hidden data-fr="Voir mes horaires de sommeil">Go to my sleep clock</button>
     <button class="learn" id="calendar-jump" hidden data-fr="Voir mon calendrier">Go to my calendar</button>
     <button class="learn" id="trend-jump" hidden data-fr="Voir les tendances">Go to trends</button>
     <button class="learn" id="relation-jump" hidden data-fr="Aller aux corrélations">Go to correlations</button>
@@ -367,6 +374,37 @@
      </div>
     </div>
    </div>
+  </details>
+  <details id="timing" hidden>
+   <summary data-fr="Mes horaires de sommeil sur 24 h">My sleep clock</summary>
+   <div class="timing-layout">
+    <div>
+     <div class="calendar-pick">
+      <label><span data-fr="Année du bilan">Report year</span><select id="timing-year" autocomplete="off"></select></label>
+     </div>
+     <p id="timing-empty" class="hint" hidden data-fr="Aucun horaire utilisable cette année. Il faut des heures de début ou de fin, en plus des durées. Essayez le ZIP Oura ou un export Apple Santé.">No usable times this year. This view needs start or end times as well as durations. Try an Oura ZIP or Apple Health export.</p>
+     <div id="timing-body" hidden>
+      <h2 data-fr="Vos créneaux les plus fréquents">Your most frequent half hours</h2>
+      <div id="timing-peaks"></div>
+      <p id="timing-coverage" class="hint"></p>
+      <button id="timing-poster" class="secondary"><svg aria-hidden="true"><use href="#card"/></svg><span data-fr="Aperçu du cadran PNG">Preview clock PNG</span></button>
+     </div>
+    </div>
+    <div>
+     <canvas id="timing-chart" aria-hidden="true"></canvas>
+     <label for="timing-slot" data-fr="Nuits par demi-heure">Nights per half hour</label>
+     <output id="timing-reading" for="timing-slot"></output>
+     <input type="range" min="0" max="47" step="1" value="0" id="timing-slot" autocomplete="off">
+     <p class="hint" data-fr="Minuit est en haut. Plus le trait est long, plus il compte de nuits. Touchez le cadran ou déplacez le curseur pour lire les deux chiffres.">Midnight is at the top. Longer bars mean more nights. Tap the clock or move the slider to read both counts.</p>
+    </div>
+   </div>
+   <details id="timing-table">
+    <summary data-fr="Voir les 48 créneaux">See all 48 half hours</summary>
+    <table>
+     <thead><tr><th scope="col" data-fr="Horaire">Time</th><th scope="col" id="timing-bed"></th><th scope="col" id="timing-wake"></th></tr></thead>
+     <tbody id="timing-counts"></tbody>
+    </table>
+   </details>
   </details>
   <details id="trends">
    <summary data-fr="Suivre une ou deux mesures dans le temps">Track one or two measures over time</summary>
@@ -542,6 +580,7 @@
      <optgroup label="Sleep" data-label-fr="Sommeil">
       <option value="viewer" data-fr="Année de sommeil" selected>Sleep year</option>
       <option value="totals" data-fr="Sommeil par mois">Monthly sleep totals</option>
+      <option value="timing" data-fr="Horaires de sommeil">Sleep clock</option>
       <option value="calendar" data-fr="Calendrier de sommeil">Sleep calendar</option>
       <option value="night" data-fr="Détail d’une nuit">Inside one night</option>
       <option value="stages" data-fr="Phases de plusieurs nuits">Sleep stages across nights</option>

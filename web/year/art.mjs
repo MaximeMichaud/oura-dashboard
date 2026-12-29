@@ -346,5 +346,86 @@ export const YearArt = (() => {
     credit(ctx, text, content.credit);
   }
 
-  return { hero, chart, poster, totalsPoster, calendarPoster, dayAt, tone };
+  const clockColors = { bed: "#bcadff", wake: "#83f0d3" };
+
+  // Midnight is at the top. Keep the same radial scale for both series.
+  function dial(ctx, counts) {
+    const r = 126, step = tau / 48;
+    const overlap = counts.bed.bins.some((n, i) => n && counts.wake.bins[i]);
+    ctx.save();
+    for (const radius of [r, 178, 230, 282]) circle(ctx, radius, "#314958", 1);
+    for (let i = 0; i < 48; i++) {
+      const a = i * step;
+      if (i % 6 === 0) line(ctx, a, r, 282, 1, "#354856");
+      line(ctx, a, 287, 287 + (i % 6 === 0 ? 13 : i % 2 ? 3 : 7), 2, "#6f8b99");
+      if (i % 6 === 0) {
+        ctx.fillStyle = "#d6e5ec";
+        ctx.textAlign = "center";
+        ctx.font = "500 24px system-ui, sans-serif";
+        ctx.fillText(String(i / 2).padStart(2, "0"), 322 * sin(a), -322 * cos(a) + 8);
+      }
+      for (const key of ["bed", "wake"]) {
+        const n = counts[key].bins[i];
+        if (!n) continue;
+        const length = 156 * n / counts.max;
+        ctx.save();
+        ctx.rotate(a + step / 2);
+        const width = overlap ? 6.5 : 12;
+        const x = !overlap ? -6 : key === "bed" ? -7.5 : 1;
+        const tone = ctx.createLinearGradient(0, -r, 0, -282);
+        tone.addColorStop(0, key === "bed" ? "#8088eb" : "#4ac7d0");
+        tone.addColorStop(1, clockColors[key]);
+        ctx.fillStyle = tone;
+        ctx.beginPath();
+        ctx.roundRect(x, -r - length, width, length, Math.min(2.5, length / 2));
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+
+  function sleepClockPoster(canvas, counts, content) {
+    const { ctx, text } = paper(canvas);
+    text(content.top, 51, 19, "#9dbfca");
+    text(content.title, 116, 60, "#f0f8fa", true);
+    ctx.save();
+    ctx.translate(400, 431);
+    ctx.scale(0.89, 0.89);
+    dial(ctx, counts);
+    ctx.restore();
+    text(String(content.year), 445, 53);
+    text(content.unit, 480, 19, "#b6c9d1", false, 154);
+    ctx.save();
+    text(content.caption, 763, 21, "#c5d4de");
+    ctx.translate(-183, 0);
+    for (const key of ["bed", "wake"]) {
+      const label = content[key];
+      text(label.title, 802, 24, clockColors[key], false, 330);
+      text(label.focus, 847, 38, "#f4f9ff", false, 343);
+      text(label.count, 882, 22, "#b5c8d2", false, 338);
+      ctx.translate(366, 0);
+    }
+    ctx.restore();
+    credit(ctx, text, content.credit);
+  }
+
+  function clockChart(canvas, counts, year, slot) {
+    const ctx = setup(canvas, 704);
+    ctx.translate(352, 352);
+    const step = tau / 48;
+    ctx.beginPath();
+    ctx.arc(0, 0, 285, slot * step - tau / 4, (slot + 1) * step - tau / 4);
+    ctx.arc(0, 0, 125, (slot + 1) * step - tau / 4, slot * step - tau / 4, true);
+    ctx.fillStyle = "#2b4556";
+    ctx.fill();
+    dial(ctx, counts);
+    line(ctx, step * (slot + 0.5), 108, 121, 5, "#f4faff");
+    ctx.fillStyle = "#f4faff";
+    ctx.font = "500 53px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(String(year), 0, 18);
+  }
+
+  return { hero, chart, clockChart, sleepClockPoster, poster, totalsPoster, calendarPoster, dayAt, tone };
 })();

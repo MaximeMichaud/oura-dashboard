@@ -47,6 +47,7 @@ const startRoutes = new Map([
   ["#sleep-stages", "stages"],
   ["#sleep-totals", "totals"],
   ["#sleep-calendar", "calendar"],
+  ["#sleep-clock", "timing"],
   ["#compare-dates", "ranges"],
   ["#mark-nights", "marks"],
   ["#sleep-trends", "trends"],
@@ -108,6 +109,7 @@ function showStart(mode) {
     correlations: t("Oura sleep correlations | Oura Dashboard", "Corrélations du sommeil Oura | Oura Dashboard"),
     marks: t("Compare marked nights | Oura Dashboard", "Comparer les nuits marquées | Oura Dashboard"),
     totals: t("Monthly and annual sleep totals | Oura Dashboard", "Sommeil par mois et par année | Oura Dashboard"),
+    timing: t("Your sleep clock | Oura Dashboard", "Vos horaires de sommeil | Oura Dashboard"),
     calendar: t("Sleep calendar | Oura Dashboard", "Calendrier de sommeil | Oura Dashboard"),
     ranges: t("Compare two periods of sleep | Oura Dashboard", "Comparer deux périodes de sommeil | Oura Dashboard"),
     log: t("Printable sleep log | Oura Dashboard", "Journal de sommeil à imprimer | Oura Dashboard"),
@@ -173,6 +175,7 @@ const destinations = new Map([
   ["reopen", "#reopen"],
   ["totals", "#sleep-totals"],
   ["calendar", "#sleep-calendar"],
+  ["timing", "#sleep-clock"],
   ["dates", "#compare-dates"],
   ["marks", "#mark-nights"],
   ["trends", "#sleep-trends"],
@@ -789,6 +792,8 @@ function render(focusMetric = false, savedRelation = null) {
   SleepTotals.render(model, year, fmt, { el, put, node, selectYear, download });
   calendarView.update(model, data, fmt);
   el("calendar-jump").hidden = startMode !== "calendar";
+  clockView.update(model, year, fmt, startMode === "timing");
+  el("timing-jump").hidden = startMode !== "timing";
   sources.update(model, data.year, fmt);
   trends.update(model, fmt);
   el("trend-jump").hidden = startMode !== "trends";
@@ -877,6 +882,7 @@ function openPanel(id) {
 action("trend-jump", () => openPanel("trends"));
 action("relation-jump", () => openPanel("relations"));
 action("totals-jump", () => openPanel("totals"));
+action("timing-jump", () => openPanel("timing"));
 action("calendar-jump", () => openPanel("calendar"));
 
 function openReport(payload, origin = "import") {
@@ -905,6 +911,7 @@ function openReport(payload, origin = "import") {
   if (!editing) {
     rangeChoices = {};
     calendarView.reset();
+    clockView.reset();
     previewAddress();
   }
   model = next;
@@ -944,6 +951,7 @@ function openReport(payload, origin = "import") {
     if (startMode === "trends") openPanel("trends");
     if (startMode === "correlations") openPanel("relations");
     if (startMode === "calendar") openPanel("calendar");
+    if (startMode === "timing") openPanel("timing");
     if (startMode === "totals") openPanel("totals");
   }
   if (startTool && startMode === "log") queueMicrotask(openSleepLog);
@@ -965,6 +973,7 @@ action("clear", () => {
 function clearReport() {
   previewAddress("viewer");
   calendarView.reset();
+  clockView.reset();
   manualState(null);
   sources.clear();
   trends.update(null, null);
@@ -1071,6 +1080,7 @@ function choose() {
 action("choose", choose);
 for (const button of all(".pick")) button.onclick = choose;
 const sources = SourceView({ el, put, node, t, download, choose: () => offerHealth(null, true) });
+const clockView = SleepClockView({ el, put, node, t, selectYear });
 const calendarView = CalendarView({ el, put, node, t, selectYear });
 const trends = TrendView({ el, node, t, download });
 const relations = RelationView({ el, put, node, t, download });
@@ -1406,6 +1416,7 @@ function canSharePoster() {
 function posterFile() {
   const prefix = model.demo ? "oura-demo-" : "oura-";
   const title = posterKind === "totals" ? `sleep-totals-${data.year}.png`
+    : posterKind === "timing" ? `sleep-clock-${data.year}.png`
     : posterKind === "calendar" ? `sleep-calendar-${data.year}.png`
       : el("detailed").checked ? "sleep-details.png" : "sleep-poster.png";
   const name = prefix + title;
@@ -1448,6 +1459,17 @@ function showPoster(kind) {
       "This card shows the year, number of nights, total and average sleep. The arc represents the average out of 24 hours.",
       "La carte indique l’année, le nombre de nuits, le total et la moyenne. L’arc représente la moyenne sur 24 h.",
     ));
+  } else if (kind === "timing") {
+    const { counts, content } = clockView.current();
+    YearArt.sleepClockPoster(el("print"), counts, {
+      ...content,
+      top: posterSource(),
+      credit: "github.com/MaximeMichaud/oura-dashboard",
+    });
+    put("poster-warning", t(
+      "This image shows the year, time distribution and counts. Your routine may be recognizable even without individual dates. Review it before sharing.",
+      "L’image indique l’année, la répartition des horaires et les effectifs. Même sans dates précises, on peut reconnaître vos habitudes. Vérifiez-la avant de la partager.",
+    ));
   } else if (kind === "calendar") {
     const { calendar: counts, limit } = calendarView.current();
     YearArt.calendarPoster(el("print"), fmt.labels, counts, {
@@ -1468,6 +1490,7 @@ function showPoster(kind) {
 }
 action("poster", () => showPoster("art"));
 action("totals-poster", () => showPoster("totals"));
+action("timing-poster", () => showPoster("timing"));
 action("calendar-poster", () => showPoster("calendar"));
 el("detailed").onchange = () => {
   put("poster-status", "");
