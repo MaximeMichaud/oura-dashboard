@@ -537,10 +537,17 @@ revient plusieurs fois, choisissez-le à nouveau pour parcourir ces heures.
 
 ## Comparer les phases de plusieurs nuits
 
-[Ouvrez votre ZIP Oura](https://maximemichaud.github.io/oura-dashboard/?lang=fr#overnight)
-et choisissez **Comparer les phases de plusieurs nuits**. Ce bouton apparaît dès que deux
-nuits ont une série de phases. Il figure aussi sous le cercle. Choisissez 7, 14 ou 28 jours
-et une date de fin. La période peut inclure le Nouvel An et s’arrête à la première nuit du fichier.
+[Ouvrez le graphique des phases](https://maximemichaud.github.io/oura-dashboard/?lang=fr#sleep-stages)
+avec votre ZIP Oura ou le CSV des nuits. Il faut au moins deux nuits avec le détail des
+phases. Le lien ouvre les 14 jours qui se terminent à la dernière nuit avec des phases.
+Le repère se place à 3 h du matin si cette heure figure sur l’axe local. Si aucune nuit
+n’a d’heure locale utilisable, le graphique s’ouvre sur **Depuis le coucher**.
+
+Dans **Dates et alignement**, choisissez 7, 14 ou 28 jours et une date de fin. **Aller à**
+place le repère sur une heure entière. La période peut inclure le Nouvel An et s’arrête
+à la première nuit du fichier. Le bouton sous le cercle
+indique la dernière date avec des phases dans la vue choisie ou, à défaut, dans le fichier.
+Pour terminer sur une nuit précise, sélectionnez une nuit avec des phases.
 
 ![Deux semaines de nuits fictives avec un repère deux heures après le coucher, une date sans nuit et une nuit sans phases.](images/overnight-stages-fr.png)
 
@@ -552,6 +559,9 @@ Chaque ligne reprend la date du sommeil principal dans votre bilan.
   voir quelle phase la bague indiquait à 3 h du matin. Une nuit dont l’heure locale est
   inconnue ou dont le décalage UTC change reste vide dans cette vue. Un sommeil de jour
   qui traverse midi peut apparaître aux deux extrémités.
+* **Horaires** signale une heure ou un décalage UTC manquant au coucher ou au lever,
+  ou des horaires incompatibles avec la durée du sommeil. Aucun des deux modes ne peut
+  placer les phases. Une nuit avec seulement les totaux porte la mention **Sans phases**.
 * Touchez une bande ou déplacez le curseur par pas de 30 secondes. Une phase de cinq
   minutes conserve sa durée. Un point signale l’absence de relevé à cet instant. Choisissez
   une date avec un relevé pour examiner la phase, puis fermez le détail pour retrouver le repère.

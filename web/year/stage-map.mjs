@@ -19,7 +19,8 @@ export const StageMap = (() => {
       const trace = traces.get(day);
       const night = days.get(day);
       if (!trace?.phases) {
-        rows.push({ day, missing: night ? "stages" : "night" });
+        const missing = trace?.error ?? (trace?.unread?.includes("phases") ? "unreadable" : night ? "stages" : "night");
+        rows.push({ day, missing });
       } else if (clock && !local(night, trace)) {
         rows.push({ day, missing: "clock" });
       } else {

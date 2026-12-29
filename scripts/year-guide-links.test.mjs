@@ -200,7 +200,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await status.textContent(), "");
     const links = {
       viewer: "", reopen: "#reopen", totals: "#sleep-totals", calendar: "#sleep-calendar", dates: "#compare-dates", marks: "#mark-nights", measures: "#correlations",
-      night: "#overnight", sheet: "#spreadsheet", days: "#daily-csv", coverage: "#check-export", log: "#sleep-log", enter: "#enter-nights",
+      night: "#overnight", stages: "#sleep-stages", sheet: "#spreadsheet", days: "#daily-csv", coverage: "#check-export", log: "#sleep-log", enter: "#enter-nights",
       export: "#oura-export", apple: "#apple-health", watch: paths[2], seconds: paths[0], desktop: paths[4], membership: paths[6], annual: paths[8],
     };
     const expected = [site];

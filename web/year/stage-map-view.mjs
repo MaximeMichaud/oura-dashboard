@@ -6,11 +6,15 @@ export const StageMapView = ({ el, node, t, inspect }) => {
   const slider = get("slider");
   const period = get("days");
   const mode = get("mode");
+  const hour = get("hour");
   const list = get("list");
   const step = Number(slider.step);
   const pad = (n) => String(n).padStart(2, "0");
   let source = null;
   let visible = null;
+  // A segmented date input can emit empty or out-of-range years while typing.
+  // Keep the requested time independent of each temporary window's extent.
+  let requested = null;
 
   function time(second) {
     const clock = mode.value === "clock";
@@ -19,18 +23,20 @@ export const StageMapView = ({ el, node, t, inspect }) => {
     return hour + ":" + pad(Math.floor(second / 60) % 60) + (second % 60 ? ":30" : "");
   }
 
-  function move(second) {
+  function move(second, remember = true) {
     if (!visible) return;
     const { rows, min, max } = visible;
     slider.value = Math.max(min, Math.min(max - step, Math.round(second / step) * step));
     const at = Number(slider.value);
+    if (remember) requested = at;
     const label = time(at);
+    hour.value = at % 3600 === 0 ? String(at) : "";
     slider.setAttribute("aria-valuetext", label);
     get("instant").textContent = label;
     get("marker").textContent = label;
     get("back").disabled = at === min;
     get("forward").disabled = at === max - step;
-    list.style.setProperty("--at", 100 * (at - min) / (max - min) + "%");
+    get("result").style.setProperty("--at", 100 * (at - min) / (max - min) + "%");
     const counts = [0, 0, 0, 0, 0];
     for (const row of rows) {
       const elapsed = StageMap.timeAt(row, at);
@@ -38,6 +44,10 @@ export const StageMapView = ({ el, node, t, inspect }) => {
       counts[stage ?? 0]++;
       const name = stage ? source.labels[stage] : row.missing === "clock" ? t("No clock", "Sans heure")
         : row.missing === "night" ? t("No night", "Sans nuit")
+        : row.missing === "bounds" ? t("Check time", "Horaires")
+        : row.missing === "conflict" ? t("Conflict", "Conflit")
+        : row.missing === "unreadable" ? t("Unreadable", "Illisible")
+        : row.missing === "totals" ? t("Totals only", "Totaux")
         : row.missing === "stages" ? t("No stages", "Sans phases") : "·";
       row.value.textContent = name;
       if (row.trace) {
@@ -94,15 +104,17 @@ export const StageMapView = ({ el, node, t, inspect }) => {
     visible = null;
     get("result").hidden = true;
     get("error").hidden = true;
+    hour.replaceChildren();
+    hour.disabled = true;
 
     for (const id of ["dates", "counts", "note", "instant", "axis", "coverage", "list", "error"])
       get(id).replaceChildren();
     slider.removeAttribute("aria-valuetext");
-    list.style.removeProperty("--at");
+    get("result").style.removeProperty("--at");
   }
 
-  function draw(keep = true) {
-    const previous = keep && visible ? Number(slider.value) : null;
+  function draw(keep = true, target = null) {
+    if (!keep) requested = target;
     resetRows();
     if (!source) return;
     get("options-value").textContent = period.selectedOptions[0].textContent + " · " + mode.selectedOptions[0].textContent;
@@ -122,13 +134,21 @@ export const StageMapView = ({ el, node, t, inspect }) => {
     get("dates").textContent = source.fmt.span(rows[0].day, end.value, true);
     const bounds = StageMap.layout(rows);
     const notes = [];
+    if (rows.some((r) => r.missing === "bounds")) notes.push(t(
+      "Check time means a timestamp or UTC offset is missing, or the times don’t fit the sleep duration. Neither alignment can place those stages.",
+      "Horaires indique une heure ou un décalage UTC manquant, ou des heures incompatibles avec la durée de sommeil. Aucun des deux alignements ne peut placer ces phases.",
+    ));
+    if (rows.some((r) => r.missing === "conflict")) notes.push(t(
+      "Two copies of a night disagree on the timeline. Only the totals are available.",
+      "Deux versions d’une nuit se contredisent sur le déroulement. Seuls les totaux sont disponibles.",
+    ));
     if (rows.some((r) => r.missing === "clock")) notes.push(t(
       "Local time is unknown or the UTC offset changed. Switch to time from bedtime to include those nights.",
       "L’heure locale manque ou le décalage UTC a changé. Passez à la durée depuis le coucher pour inclure ces nuits.",
     ));
     if (!bounds) {
       get("error").hidden = false;
-      get("error").textContent = notes[0] || t(
+      get("error").textContent = notes.join(" ") || t(
         "No stage sequences on these dates. Try a different period.",
         "Aucune série de phases sur ces dates. Essayez une autre période.",
       );
@@ -151,21 +171,32 @@ export const StageMapView = ({ el, node, t, inspect }) => {
       badge.style.setProperty("--key", color);
       get("counts").append(badge);
     }
+    const prompt = new Option(t("Hour", "Heure"), "");
+    prompt.disabled = true;
+    hour.add(prompt);
+    for (let at = min; at < max; at += 3600) hour.add(new Option(time(at), String(at)));
+    hour.disabled = false;
     slider.min = min;
     slider.max = max - step;
     slider.setAttribute("aria-label", mode.selectedOptions[0].textContent);
     const marker = node("b", "");
     marker.id = "map-marker";
     marker.setAttribute("aria-hidden", "true");
-    get("axis").append(node("span", time(min)), marker, node("span", time(max)));
+    const tick = (second) => {
+      const space = node("span", "");
+      space.append(node("span", time(second)));
+      return space;
+    };
+    get("axis").append(tick(min), marker, tick(max));
     for (const row of rows) showRow(row);
     get("result").hidden = false;
     const last = rows.filter((r) => r.trace).at(-1);
     const middle = (last.start + Math.min(last.trace.length, last.trace.phases.step * last.trace.phases.codes.length) / 2) % 86400;
-    move(previous != null && previous >= min && previous < max ? previous : middle);
+    const inView = requested != null && requested >= min && requested < max;
+    move(inView ? requested : middle, requested == null);
   }
 
-  function start(days, traces, through, fmt) {
+  function start(days, traces, through, fmt, fromLink = false) {
     const dates = [...days.keys()].sort();
     source = { days, traces, fmt, labels: stageLabels(t) };
     get("options").open = matchMedia("(min-width: 581px) and (min-height: 650px)").matches;
@@ -173,10 +204,15 @@ export const StageMapView = ({ el, node, t, inspect }) => {
     end.min = dates[0];
     end.max = dates.at(-1);
     end.value = through;
-    mode.value = "elapsed";
+    // A link asks about the same local hour. Keep the usual elapsed view if
+    // none of these nights has a reliable clock, even when older nights do.
+    const clock = fromLink && StageMap.windowRows(days, traces, through, Number(period.value), true)
+      .some((row) => row.trace);
+    mode.value = clock ? "clock" : "elapsed";
     get("back").setAttribute("aria-label", t("30 seconds earlier", "30 secondes avant"));
     get("forward").setAttribute("aria-label", t("30 seconds later", "30 secondes après"));
-    draw(false);
+    // The clock axis starts at noon, so 03:00 is 15 hours into the plot.
+    draw(false, fromLink ? (clock ? 15 : 2) * 3600 : null);
     dialog.showModal();
     dialog.scrollTop = 0;
   }
@@ -189,6 +225,7 @@ export const StageMapView = ({ el, node, t, inspect }) => {
 
   function clear() {
     source = null;
+    requested = null;
     resetRows();
     end.value = end.min = end.max = "";
     slider.min = slider.max = slider.value = "0";
@@ -203,6 +240,7 @@ export const StageMapView = ({ el, node, t, inspect }) => {
   get("back").onclick = () => move(Number(slider.value) - step);
   get("forward").onclick = () => move(Number(slider.value) + step);
   slider.oninput = () => move(Number(slider.value));
+  hour.onchange = () => move(Number(hour.value));
   period.onchange = () => draw();
   mode.onchange = () => draw(false);
   end.oninput = end.onchange = () => draw();

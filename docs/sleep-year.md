@@ -501,10 +501,17 @@ more than once, select it again to step through those times.
 
 ## Compare sleep stages across nights
 
-[Open your Oura ZIP](https://maximemichaud.github.io/oura-dashboard/#overnight) and choose
-**Compare stages across nights**. The button appears when at least two nights have stage
-sequences. You can also find it under the circle. Choose 7, 14 or 28 days and an end date.
-The rows can span New Year and stop at the first night in your file.
+[Open the stage chart](https://maximemichaud.github.io/oura-dashboard/#sleep-stages) with your Oura ZIP
+or sleep CSV. You need at least two nights with stage sequences. The link opens the most
+recent 14 dates through the last night with stages. It starts at 03:00 if that hour is on
+the local time axis. If none of the nights has a usable local clock, the chart starts
+in **From bedtime**.
+
+Under **Dates and alignment**, choose 7, 14 or 28 days and an end date. **Jump to** picks
+a whole hour. The rows can span New Year and stop at the first night in your file.
+The button under the circle shows the latest date with stages in the current view,
+or the last date with stages in your file when this view has none. Select a night
+with stages to end the comparison on that date.
 
 ![Two weeks of synthetic Oura nights with a marker two hours after bedtime, one missing date and one night without stages.](images/overnight-stages.png)
 
@@ -515,6 +522,9 @@ of the main sleep in your report.
 * **From bedtime** lines up the start of each night. Switch to **Local time** to ask
   “What stage did my ring record at 03:00?” A night with an unknown local clock or a
   change in UTC offset stays blank in that view. Daytime sleep can wrap across noon.
+* **Check time** means the start or end lacks a usable timestamp with a UTC offset,
+  or the recorded sleep doesn’t fit between them. Neither view can place the stages.
+  A night with totals alone shows **No stages**.
 * Tap a strip or move the slider in 30-second steps. A five-minute stage keeps its
   original length. A dot means no reading at the marker. Choose a date with a reading
   to inspect that stage, then close the detail to return to the same instant.

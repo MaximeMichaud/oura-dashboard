@@ -38,7 +38,7 @@ from 6 h 48 to 7 h 18. The viewer opens empty.*
 | Count nights with 7 hours of sleep or more | [Set any duration on your calendar](https://maximemichaud.github.io/oura-dashboard/#sleep-calendar) and [find your longest run](docs/sleep-year.md#count-nights-on-a-sleep-calendar). |
 | See what changed on a trip | [Compare two periods](https://maximemichaud.github.io/oura-dashboard/#compare-dates) across all available sleep measures. |
 | Compare nights after workouts | [Mark the wake-up dates](https://maximemichaud.github.io/oura-dashboard/#mark-nights) and compare them with the rest. |
-| Was I usually in REM at 3 a.m.? | [Line up sleep stages](docs/sleep-year.md#compare-sleep-stages-across-nights) by local time or time from bedtime for up to 28 dates. |
+| Was I usually in REM at 3 a.m.? | [Compare my sleep stages](https://maximemichaud.github.io/oura-dashboard/#sleep-stages) across 7, 14 or 28 dates. [See an example](docs/sleep-year.md#compare-sleep-stages-across-nights). |
 | Check a heart rate peak | [Open your Oura ZIP](https://maximemichaud.github.io/oura-dashboard/#overnight) and choose **Highest** to [check the sleep stage at that moment](docs/sleep-year.md#follow-heart-rate-and-sleep-stages-through-one-night). |
 | Compare Oura Ring and Apple Watch | [Enter one night or use your Health export](https://maximemichaud.github.io/oura-dashboard/oura-vs-apple-watch/). |
 | Export daily scores and steps | [Export one row per Oura day](https://maximemichaud.github.io/oura-dashboard/#daily-csv) to Excel or CSV, even without a night. [Check the supported columns](docs/sleep-year.md#export-daily-scores-and-steps) (beta). |
@@ -58,7 +58,7 @@ copy with all the current tools. **Save** in an open report keeps your personal 
 
 The [v0.5.0 HTML download](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.5.0/oura-sleep-viewer.html)
 is a fixed release. It predates the ZIP date check, daily scores export, monthly totals, sleep calendar,
-custom periods, marked nights, overnight chart, PDF logs and sleep stage comparisons between devices.
+custom periods, marked nights, overnight chart, PDF logs and sleep stage comparisons across nights or devices.
 
 </details>
 

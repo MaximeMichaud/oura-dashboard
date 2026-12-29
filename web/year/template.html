@@ -83,6 +83,11 @@
      <p class="lead" data-fr="Ouvrez votre ZIP Oura ou sleepmodel.csv. Retrouvez la dernière nuit avec des phases, des relevés de pouls ou de VFC, puis choisissez une autre date ou comparez les phases de plusieurs nuits.">Open your Oura ZIP or sleepmodel.csv to see the latest night with stages, heart rate or HRV readings. Then pick another date or compare stages across nights.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
+    <div id="start-stages" hidden>
+     <h1><span data-fr="Mon sommeil">My sleep</span><br><em data-fr="à 3 h du matin.">at 3 a.m.</em></h1>
+     <p class="lead" data-fr="Comparez les phases enregistrées par votre bague à la même heure ou après la même durée depuis le coucher. Ouvrez le ZIP Oura ou sleepmodel.csv avec les phases d’au moins deux nuits.">Compare the stages your ring recorded at the same hour or the same time after bed. Open your Oura ZIP or sleepmodel.csv with stage readings for at least two nights.</p>
+     <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
+    </div>
     <div id="start-totals" hidden>
      <h1><span data-fr="Mon année">My year</span><br><em data-fr="en heures.">in hours.</em></h1>
      <p class="lead" data-fr="Combien d’heures avez-vous dormi cette année ? Retrouvez le total et la moyenne par nuit, mois par mois. Seules les nuits mesurées comptent.">How many hours did you sleep this year? See your total and average per night, month by month. Only recorded nights count.</p>
@@ -152,6 +157,7 @@
     <h2 data-fr="Est-ce que je dormais quand mon pouls était au plus haut ?">Was I asleep when my heart rate peaked?</h2>
     <p data-fr="Ouvrez votre ZIP Oura et touchez Maximum. Si la bague a enregistré les phases de sommeil, vous verrez celle qui correspond à ce relevé.">Open your Oura ZIP and select Highest. If the ring recorded sleep stages, you’ll see the stage at the time of that reading.</p>
     <a class="learn" id="trace-start" href="#overnight"><span data-fr="Explorer une nuit">Explore one night</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" id="stages-start" href="#sleep-stages"><span data-fr="Comparer les phases à la même heure">Compare stages at the same hour</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <button class="learn" id="export-help"><span data-fr="Comment obtenir un export Oura">How to get an Oura export</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
    </section>
    <section>
@@ -188,6 +194,7 @@
     <button class="learn" id="totals-jump" hidden data-fr="Voir les totaux par mois">See monthly totals</button>
     <button class="learn" id="calendar-jump" hidden data-fr="Voir mon calendrier">Go to my calendar</button>
     <button class="learn" id="relation-jump" hidden data-fr="Aller aux corrélations">Go to correlations</button>
+    <p id="map-unavailable" class="hint" hidden data-fr="Pour comparer les phases, il faut au moins deux nuits avec le détail des phases dans le ZIP Oura ou sleepmodel.csv. Les totaux par nuit ne suffisent pas.">To compare stages, open an Oura ZIP or sleepmodel.csv with stage readings for at least two nights. Nightly totals alone don’t show when each stage occurred.</p>
     <p id="trace-unavailable" class="hint" hidden>
      <span data-fr="Ce fichier donne des totaux par nuit, sans série utilisable pour le graphique.">This file has nightly totals but no usable overnight series.</span>
      <span id="trace-retry" data-fr="Pour voir le détail, ouvrez le ZIP Oura d’origine ou son fichier sleepmodel.csv avec les heures de coucher et de lever.">For a timeline, open your original Oura ZIP or its sleepmodel.csv with start and end times.</span>
@@ -252,7 +259,7 @@
     <output id="selected" class="hint" for="date"></output>
     <div id="night-stages" hidden></div>
     <button id="open-trace" class="secondary" hidden data-fr="Explorer cette nuit">Explore this night</button>
-    <button id="open-map" class="secondary" hidden data-fr="Comparer les phases de plusieurs nuits">Compare stages across nights</button>
+    <button id="open-map" class="secondary" hidden></button>
     <p id="trace-issue" class="hint" hidden></p>
    </div>
    <div class="insights">
@@ -492,6 +499,7 @@
       <option value="totals" data-fr="Sommeil par mois">Monthly sleep totals</option>
       <option value="calendar" data-fr="Calendrier de sommeil">Sleep calendar</option>
       <option value="night" data-fr="Détail d’une nuit">Inside one night</option>
+      <option value="stages" data-fr="Phases de plusieurs nuits">Sleep stages across nights</option>
      </optgroup>
      <optgroup label="Comparisons" data-label-fr="Comparaisons">
       <option value="dates" data-fr="Deux périodes">Compare periods</option>
@@ -796,6 +804,7 @@
    <option value="elapsed" data-fr="Depuis le coucher">From bedtime</option>
    <option value="clock" data-fr="Heure locale">Local time</option>
   </select></label>
+  <label><span data-fr="Aller à">Jump to</span><select id="map-hour" autocomplete="off"></select></label>
   </div>
  </details>
  <div id="map-pager">

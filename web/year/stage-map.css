@@ -23,8 +23,14 @@
   font-size: .875rem;
   color: var(--sub);
 }
-#map-choices label:last-child {
+#map-choices label:first-child {
+  flex-basis: 10.8em;
+}
+#map-choices label:nth-child(3) {
   flex-basis: 12em;
+}
+#map-choices label:last-child {
+  flex-basis: 6em;
 }
 #map-choices :is(select, input) {
   display: block;
@@ -39,7 +45,7 @@
   padding: 6px 8px;
   min-height: 40px;
 }
-#map-pager, #map-counts, #map-summary > div, #map-axis {
+#map-pager, #map-counts, #map-summary > div {
   display: flex;
   align-items: center;
   gap: 4px 12px;
@@ -140,12 +146,32 @@
   height: 28px;
 }
 #map-axis {
+  position: relative;
+  display: flex;
+  min-height: 1.4em;
   color: var(--sub);
   font-size: .81rem;
-  justify-content: space-between;
 }
 #map-marker {
+  position: absolute;
+  left: var(--at);
+  transform: translateX(-50%);
   color: var(--mint);
+}
+#map-axis > span {
+  container: tick-space / inline-size;
+  overflow: clip;
+  flex: 0 0 var(--at);
+}
+#map-axis > span:last-child {
+  flex: 1;
+  text-align: right;
+}
+/* Leave room for the selected time when it approaches an endpoint. */
+@container tick-space (max-width: 10ch) {
+  #map-axis > span > span {
+    visibility: hidden;
+  }
 }
 @media (max-height: 310px) {
   #map-controls {
@@ -197,10 +223,13 @@
   #map-choices label:nth-child(2) {
     flex-basis: 6em;
   }
+  #map-choices label:nth-child(3) {
+    flex-basis: 10em;
+  }
   #map-choices :is(select, input) {
     padding-inline: 4px;
   }
-  #map-pager, #map-summary > div, #map-axis, .map-grid {
+  #map-pager, #map-summary > div, .map-grid {
     column-gap: 6px;
   }
   #map-dates {
@@ -229,11 +258,15 @@
     grid-template-columns: 42px minmax(0, 1fr) 42px;
     gap: 0;
   }
-  #map-axis {
-    justify-content: center;
+  #map-controls > div {
+    display: contents;
   }
-  #map-axis span {
-    display: none;
+  #map-axis {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  #map-marker {
+    left: clamp(4.5ch, var(--at), 100% - 4.5ch);
   }
   #map-controls input {
     height: 36px;

@@ -28,7 +28,7 @@ test("missing dates, totals without stages and missing clocks stay separate acro
   assert.deepEqual(StageMap.dates(null), []);
   const rows = (clock) => StageMap.windowRows(days, traces, "2027-01-02", 6, clock);
   assert.deepEqual(rows(false).map((r) => at(r, 30)), [null, null, null, "1", "2", "4"]);
-  assert.deepEqual(rows(true).map((r) => r.missing), ["stages", "night", "stages", "clock", "clock", undefined]);
+  assert.deepEqual(rows(true).map((r) => r.missing), ["stages", "night", "bounds", "clock", "clock", undefined]);
   assert.deepEqual(StageMap.layout(rows(true)), { min: 43200, max: 46800 });
   assert.equal(StageMap.layout(rows(true).slice(0, 5)), null);
   assert.equal(StageMap.shift("2028-03-01", -1), "2028-02-29");

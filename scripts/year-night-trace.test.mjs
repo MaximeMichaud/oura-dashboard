@@ -452,6 +452,125 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.equal(await page.textContent("#map-dates"), "");
       assert.ok(await page.isHidden("#open-map"));
     });
+    await t.test("a stage comparison link opens the last dated stages and keeps exact hours separate from elapsed time", async () => {
+      await page.goto(new URL("../streamlit/year/index.html?lang=en#sleep-stages", import.meta.url).href);
+      assert.ok(await page.isVisible("#start-stages"));
+      assert.ok(await page.isHidden("#include-daily"));
+      assert.ok(await page.isHidden("#quick-start"));
+      assert.ok(!((await page.getAttribute("#picker", "accept")).includes("html")));
+      const timeline = stageMapExample("2026-12-31").toString();
+      const extra = "2027-01-01;long_sleep;2026-12-31T22:00:00-05:00;2027-01-01T05:00:00-05:00;24000;12000;6000;6000;";
+      await page.setInputFiles("#picker", ouraZip({ "sleepmodel.csv": timeline + "\n" + extra }));
+      await page.waitForSelector("#map-dialog");
+      assert.equal(await page.inputValue("#date"), "2026-12-31");
+      assert.equal(await page.inputValue("#year"), "2026");
+      assert.equal(await page.inputValue("#map-end"), "2026-12-31");
+      assert.equal(await page.inputValue("#map-mode"), "clock");
+      assert.equal(await page.textContent("#map-instant"), "03:00");
+      assert.equal(await page.textContent("#map-coverage"), "Stage recorded on 12 of 14 dates");
+      const counts = page.locator("#map-counts span");
+      assert.deepEqual(await counts.allTextContents(), ["Deep 3", "Light 9", "REM 0", "Awake 0"]);
+      await page.click("#map-options summary");
+      const hour = page.locator("#map-hour");
+      assert.equal(await hour.locator("option:checked").textContent(), "03:00");
+      await hour.selectOption({ label: "00:00" });
+      assert.equal(await page.textContent("#map-instant"), "00:00");
+      assert.deepEqual(await counts.allTextContents(), ["Deep 3", "Light 7", "REM 0", "Awake 0"]);
+      await page.click("#map-back");
+      assert.equal(await page.textContent("#map-instant"), "23:59:30");
+      assert.equal(await hour.inputValue(), "");
+      await page.click("#map-forward");
+      assert.equal(await hour.locator("option:checked").textContent(), "00:00");
+      await page.selectOption("#map-mode", "elapsed");
+      await hour.selectOption({ label: "+2:00" });
+      assert.deepEqual(await counts.allTextContents(), ["Deep 1", "Light 5", "REM 6", "Awake 0"]);
+      await page.keyboard.press("Escape");
+      await page.waitForSelector("#map-dialog", { state: "hidden" });
+      assert.equal(await page.evaluate(() => document.activeElement.id), "open-map");
+      await page.click("#clear");
+      assert.equal(await hour.locator("option").count(), 0);
+
+      // Times in UTC with no local offset cannot be lined up by clock time.
+      await open(new Blob([timeline.replaceAll("-05:00", "Z")]));
+      await page.waitForSelector("#map-dialog");
+      assert.equal(await page.inputValue("#map-mode"), "elapsed");
+      assert.equal(await page.textContent("#map-instant"), "+2:00");
+      assert.ok(await page.isVisible("#map-result"));
+      await page.keyboard.press("Escape");
+      await page.click("#clear");
+      await page.click("#language");
+      await open(file(night));
+      await page.waitForSelector("#results");
+      assert.ok(await page.isHidden("#map-dialog"));
+      assert.ok(await page.isVisible("#map-unavailable"));
+      assert.match(await page.textContent("#map-unavailable"), /deux nuits/i);
+      assert.ok(await page.isVisible("#open-trace"));
+      await page.click("#clear");
+      await page.click("#start-stages a");
+      await page.waitForSelector("#start-year");
+      await page.click("#stages-start");
+      await page.waitForSelector("#start-stages");
+    });
+    await t.test("the stage marker follows the selected instant, even through an incomplete date", async () => {
+      await page.setViewportSize({ width: 1050, height: 970 });
+      await page.goto(new URL("../streamlit/year/index.html?lang=en", import.meta.url).href);
+      const december = stageMapExample("2026-12-20").toString();
+      const january = stageMapExample("2027-01-14").toString().split("\n").slice(1);
+      // Stages are present but the start has no offset, or the reported sleep is too long.
+      january[1] = january[1].replace("-05:00;", ";");
+      const bad = january[2].split(";");
+      bad[4] = "80000";
+      january[2] = bad.join(";");
+      await open(new Blob([[december, ...january].join("\n")]));
+      await page.waitForSelector("#open-map");
+      assert.equal(await page.inputValue("#date"), "2027-01-01");
+      assert.match(await page.textContent("#open-map"), /Jan 14, 2027/);
+      await page.click("#open-map");
+      assert.equal(await page.inputValue("#map-end"), "2027-01-14");
+      const slider = page.locator("#map-slider");
+      const labels = page.locator("#map-list .map-grid > span:last-child");
+      assert.deepEqual((await labels.allTextContents()).slice(1, 3), ["Check time", "Check time"]);
+      assert.match(await page.textContent("#map-note"), /UTC offset/);
+      for (const width of [1050, 390, 320]) {
+        await page.setViewportSize({ width, height: 970 });
+        for (const value of ["150", "7200", "18000", await slider.getAttribute("max")]) {
+          await slider.fill(value);
+          const delta = await page.evaluate(() => {
+            const bar = document.querySelector(".map-bar").getBoundingClientRect();
+            const text = document.getElementById("map-marker").getBoundingClientRect();
+            const offset = parseFloat(getComputedStyle(document.querySelector(".map-bar"), "::after").left);
+            return Math.abs(text.x + text.width / 2 - (bar.x + offset));
+          });
+          assert.ok(delta < 2, `marker label is ${delta}px away at ${width}px, ${value}s`);
+        }
+      }
+      await page.setViewportSize({ width: 1050, height: 970 });
+      for (const [mode, seconds, stamp] of [["elapsed", "7200", "+2:00"], ["clock", "54000", "03:00"]]) {
+        await page.selectOption("#map-mode", mode);
+        await slider.fill(seconds);
+        const ending = page.locator("#map-end");
+        if (engine === "chromium") {
+          await page.locator("#map-options summary").focus();
+          await page.keyboard.press("Tab");
+          await page.keyboard.type("12122026"); // Same date in month-first and day-first locales.
+        } else {
+          await ending.fill("");
+          await ending.fill("2026-12-12");
+        }
+        assert.equal(await ending.inputValue(), "2026-12-12");
+        assert.equal(await page.textContent("#map-instant"), stamp);
+        await ending.fill("2027-01-14");
+        assert.equal(await page.textContent("#map-instant"), stamp);
+      }
+      await page.keyboard.press("Escape");
+      await page.fill("#date", "2027-01-12");
+      assert.match(await page.textContent("#open-map"), /Jan 12, 2027/);
+      await page.click("#open-map");
+      assert.equal(await page.inputValue("#map-end"), "2027-01-12");
+      await page.keyboard.press("Escape");
+      await page.click("#clear");
+      assert.equal(await page.textContent("#open-map"), "");
+    });
     assert.deepEqual(errors, []);
   });
 }

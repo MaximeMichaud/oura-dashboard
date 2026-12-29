@@ -41,6 +41,7 @@ const startRoutes = new Map([
   ["#spreadsheet", "sheet"],
   ["#sleep-log", "log"],
   ["#overnight", "trace"],
+  ["#sleep-stages", "stages"],
   ["#sleep-totals", "totals"],
   ["#sleep-calendar", "calendar"],
   ["#compare-dates", "ranges"],
@@ -85,8 +86,9 @@ function showStart(mode) {
   el("to-sync").hidden = mode !== "year";
   for (const link of all(".questions a[href^='#']")) link.hidden = startRoutes.get(link.hash) === mode;
   const reopen = mode === "report";
-  const sleepOnly = mode === "log" || mode === "trace";
-  el("more-sources").hidden = reopen || mode === "trace";
+  const needsTimeline = mode === "trace" || mode === "stages";
+  const sleepOnly = mode === "log" || needsTimeline;
+  el("more-sources").hidden = reopen || needsTimeline;
   for (const id of ["export-label", "instructions", "format-oura", "reopen-start"]) el(id).hidden = reopen;
   el("reopen-label").hidden = !reopen;
   for (const option of all(".daily-option")) option.hidden = sleepOnly || reopen;
@@ -96,6 +98,7 @@ function showStart(mode) {
     report: t("Reopen a sleep report | Oura Dashboard", "Rouvrir un bilan de sommeil | Oura Dashboard"),
     year: t("Your year in sleep | Oura Ring export viewer", "Votre année de sommeil | Export Oura Ring"),
     sheet: t("Oura ZIP to Excel or CSV | Oura Dashboard", "Du ZIP Oura à Excel ou CSV | Oura Dashboard"),
+    stages: t("Compare Oura sleep stages across nights | Oura Dashboard", "Comparer les phases de sommeil Oura | Oura Dashboard"),
     trace: t("Overnight heart rate and sleep stages | Oura Dashboard", "Pouls et phases de sommeil | Oura Dashboard"),
     correlations: t("Oura sleep correlations | Oura Dashboard", "Corrélations du sommeil Oura | Oura Dashboard"),
     marks: t("Compare marked nights | Oura Dashboard", "Comparer les nuits marquées | Oura Dashboard"),
@@ -168,6 +171,7 @@ const destinations = new Map([
   ["marks", "#mark-nights"],
   ["measures", "#correlations"],
   ["night", "#overnight"],
+  ["stages", "#sleep-stages"],
   ["sheet", "#spreadsheet"],
   ["days", "#daily-csv"],
   ["coverage", "#check-export"],
@@ -472,11 +476,19 @@ function showStages(day) {
 const traceView = NightTraceView({ el, node, put, t });
 const stageMap = StageMapView({ el, node, t, inspect: inspectNight });
 let lastStageDate = null;
+// A month zoom starts at its first reading. The comparison looks back from
+// the latest stages in that view unless the person selected a specific night.
+function throughStages(day, selected) {
+  if (selected && traces.get(day)?.phases) return day;
+  const dates = month < 0 ? data.days : data.months[month].days;
+  return dates.findLast((date) => traces.get(date.day)?.phases)?.day ?? lastStageDate;
+}
 function openStageMap() {
   if (!lastStageDate) return;
-  const day = el("date").value;
-  if (el("trace-dialog").open) el("trace-dialog").close();
-  stageMap.start(model.days, traces, traces.get(day)?.phases ? day : lastStageDate, fmt);
+  const inDetail = el("trace-dialog").open;
+  const through = throughStages(el("date").value, inDetail || pin >= 0);
+  if (inDetail) el("trace-dialog").close();
+  stageMap.start(model.days, traces, through, fmt);
 }
 action("open-map", openStageMap);
 action("trace-map", openStageMap);
@@ -521,6 +533,10 @@ function syncDate() {
   const { day, value } = chosen ?? initialDate();
   showStages(day);
   showTrace(day);
+  if (lastStageDate) {
+    const end = fmt.date(throughStages(day, pin >= 0), true);
+    put("open-map", t("Compare stages through " + end, "Comparer les phases jusqu’au " + end));
+  }
   if (el("date").value !== day) el("date").value = day;
   el("date").removeAttribute("aria-invalid");
   el("back").disabled = day === data.days[0].day && !model.byYear.has(data.year - 1);
@@ -857,7 +873,11 @@ function openReport(payload, origin = "import") {
   const startTool = origin !== "embedded" && !editing;
   const seekingTrace = startTool && startMode === "trace";
   const latestTrace = seekingTrace && NightTrace.latest(payload.traces);
-  const preferredYear = latestTrace ? Number(latestTrace.slice(0, 4)) : view?.year;
+  const seekingStages = startTool && startMode === "stages";
+  const stageDates = StageMap.dates(payload.traces);
+  const latestStages = stageDates.length > 1 ? stageDates.at(-1) : null;
+  const targetNight = seekingStages ? latestStages : latestTrace;
+  const preferredYear = targetNight ? Number(targetNight.slice(0, 4)) : view?.year;
   const year = next.years.includes(preferredYear) ? preferredYear : next.years[0];
   const metric = OuraYear.available(next, year).includes(view?.metric) ? view.metric : "sleep";
   data = OuraYear.describe(next, year, metric);
@@ -872,8 +892,8 @@ function openReport(payload, origin = "import") {
   }
   model = next;
   traces = payload.traces instanceof Map ? payload.traces : null;
-  const stageDates = StageMap.dates(traces);
-  lastStageDate = stageDates.length > 1 ? stageDates.at(-1) : null;
+  lastStageDate = latestStages;
+  el("map-unavailable").hidden = !seekingStages || Boolean(lastStageDate);
   el("open-map").hidden = !lastStageDate;
   el("trace-private").hidden = !traces;
   el("trace-unavailable").hidden = !seekingTrace || Boolean(latestTrace);
@@ -910,11 +930,13 @@ function openReport(payload, origin = "import") {
   }
   if (startTool && startMode === "log") queueMicrotask(openSleepLog);
   if (startTool && ["ranges", "marks"].includes(startMode)) queueMicrotask(openRanges);
-  if (latestTrace) {
-    selectDay(data.days.findIndex((d) => d.day === latestTrace));
-    el("open-trace").focus({ preventScroll: true });
-    el("open-trace").scrollIntoView({ block: "center" });
-    openTrace();
+  if (targetNight) {
+    selectDay(data.days.findIndex((d) => d.day === targetNight));
+    const opener = el(seekingStages ? "open-map" : "open-trace");
+    opener.focus({ preventScroll: true });
+    opener.scrollIntoView({ block: "center" });
+    if (seekingStages) stageMap.start(model.days, traces, targetNight, fmt, true);
+    else openTrace();
   }
 }
 
@@ -934,9 +956,10 @@ function clearReport() {
   stageMap.clear();
   lastStageDate = null;
   el("trace-map").hidden = el("open-map").hidden = true;
+  put("open-map", "");
   showTrace(null);
   el("trace-private").hidden = true;
-  el("trace-unavailable").hidden = true;
+  el("trace-unavailable").hidden = el("map-unavailable").hidden = true;
   el("other-year").onclick = null;
   el("totals-csv").onclick = null;
   el("totals-year").onchange = null;
@@ -1001,7 +1024,7 @@ function updatePicker() {
   el("picker").multiple = daily;
   const original = ".csv,.zip,text/csv,application/zip";
   const html = ".html,.htm,text/html";
-  const allFormats = !report && startMode !== "trace" && !daily;
+  const allFormats = !report && !["trace", "stages"].includes(startMode) && !daily;
   el("picker").accept = report ? html : allFormats ? original + "," + html : original;
   if (report) put("drop", t("Drop one saved HTML report", "Déposez un seul bilan HTML"));
   else if (daily) put("drop", t("Drop your Oura ZIP or CSVs", "Déposez le ZIP ou les CSV Oura"));
@@ -1115,7 +1138,7 @@ async function loadFiles(files) {
   }
   if (files.length !== 1 && !group) {
     if (daily) return selectionError();
-    if (startMode === "trace" || startMode === "log") return alertUser(t(
+    if (["trace", "stages", "log"].includes(startMode)) return alertUser(t(
       "Choose just the original Oura ZIP or sleepmodel.csv. Other Oura CSVs aren’t needed here.",
       "Choisissez uniquement le ZIP Oura d’origine ou sleepmodel.csv. Les autres CSV Oura sont inutiles ici.",
     ));
