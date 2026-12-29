@@ -583,18 +583,34 @@ in 2025. The scatter plot uses all 318 because it pairs two readings from the sa
 **Save paired readings CSV** contains the points in the current view, with dates, units in
 the headers and clock times in 24-hour format.
 
+**Does my HRV tend to be higher after a longer night?** Choose **Time asleep** on X and
+**HRV** on Y. Start with **Same night**. Change **Night on Y** to **Next night** to pair
+sleep on December 31 with HRV on January 1. **Previous night** pairs that sleep with
+HRV on December 30. Choose a period containing both dates. A missing night breaks the pair.
+Check the dates and counts each time. The set of nights can change with the setting.
+
+In the shifted CSV, `x_night` and `y_night` are the two night dates. If you include
+**Previous day’s steps**, `steps_day` gives the calendar day before the night on that axis.
+For example, with steps on X, **Same night** already pairs Monday’s steps with Tuesday’s
+sleep. **Next night** moves Y one more day, to Wednesday.
+
+Under **Correlation**, choose which question you want to ask.
+
 * **Spearman's ρ** compares how the two measures rank the nights. A value near +1 means
   higher values tend to go together. Near −1, the order tends to reverse. A value near
   zero can still hide a curved pattern. This cannot establish cause and effect.
-* The viewer withholds ρ for fewer than 14 pairs, a constant measure or ambiguous clock
+* **Pearson’s r** measures how closely the points follow a straight line. A rising
+  line gives a positive value and a falling line a negative one. A single outlier can
+  change r. Compare the chart with the ranks before drawing a conclusion.
+* The viewer withholds both coefficients for fewer than 14 pairs, a constant measure or ambiguous clock
   order. For readability it can also split nights into two groups by the horizontal
   measure. Matching displayed values stay together, so group sizes can differ. Each
-  group needs five readings. The group medians do not enter the calculation of ρ.
+  group needs five readings. The group medians do not enter either calculation.
 
 For example, compare seven nights from 22:00 to 05:00 with seven from 09:00 to 17:30.
 On a clock, 09:00 is 11 hours after 22:00, but 17:30 is closer to 05:00 in the
 opposite direction. The viewer checks nights with both times recorded. If these
-two orders conflict, it keeps the points and CSV but hides ρ and the group comparison.
+two orders conflict, it keeps the points and CSV but hides the coefficient and the group comparison.
 Clock times alone cannot tell which way a shift moved if both times moved by more
 than 12 hours. Check the dates of the points when your schedule changes.
 

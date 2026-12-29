@@ -102,8 +102,8 @@ export function desktopGuide({ t, viewer, arrow }) {
   <details open>
    <summary>${t("Where can I find correlations?", "Où retrouver les corrélations ?")}</summary>
    <p>${t(
-     'Open <a href="' + viewer + '#correlations">two measurements</a>, such as bedtime and time asleep. Each point shows the two values on one night. Choose dates across years, or try the last 30 or 90 days. A rank correlation needs at least 14 pairs. It cannot tell you what caused a change.',
-     'Comparez <a href="' + viewer + '#correlations">deux mesures</a> comme le coucher et la durée du sommeil. Chaque point montre les deux valeurs d’une nuit. Choisissez des dates sur plusieurs années ou les 30 ou 90 derniers jours. La corrélation de rang demande au moins 14 paires. Elle ne permet pas d’établir une cause.',
+     'Open <a href="' + viewer + '#correlations">two measurements</a>, such as sleep and HRV. Choose the same night, the night before or the next night. Try the last 30 or 90 days. Compare the values with Pearson’s r or their ranks with Spearman’s ρ. Both need 14 pairs. Neither can tell you what caused a change.',
+     'Comparez <a href="' + viewer + '#correlations">deux mesures</a> comme le sommeil et la VFC. Choisissez la même nuit, la nuit précédente ou la suivante sur les 30 ou 90 derniers jours. Comparez les valeurs avec le r de Pearson ou leurs rangs avec le ρ de Spearman. Chaque méthode demande 14 paires. Aucune ne permet d’établir une cause.',
    )}</p>
   </details>
   <details open>

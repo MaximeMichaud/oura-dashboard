@@ -110,6 +110,8 @@ on your device. Times can differ from the Oura app.
 * **When I wake up later, do I sleep longer?** [Plot two measures together](https://maximemichaud.github.io/oura-dashboard/#correlations)
   for a month, the last 90 days or dates across years. Check any night behind the result or save
   the paired readings as CSV.
+* **What about the next night?** Pair sleep with HRV on the following calendar day.
+  [Compare Pearson and Spearman correlations](docs/sleep-year.md#explore-correlations) and check both dates on each point.
 
 </details>
 

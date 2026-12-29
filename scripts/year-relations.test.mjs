@@ -360,3 +360,80 @@ test("only paired dates can supply evidence about the order of a night", () => {
   assert.equal(analyze(rows.slice(0, 13), "wake", "sleep").reason, "few");
   assert.equal(analyze(rows.map((r) => ({ ...r, hrv: 48 })), "wake", "hrv").reason, "constant");
 });
+
+test("the vertical measure can come from exactly one calendar day before or after", () => {
+  const rows = [
+    { day: "2027-01-03", sleep: 26000, hrv: 99 },
+    { day: "2026-12-31", sleep: 24500, hrv: 41, steps: 0 },
+    { day: "2027-01-01", sleep: 25555, hrv: 44 },
+    { day: "2026-12-30", hrv: null, sleep: 26400 },
+  ];
+  const before = structuredClone(rows);
+  const result = analyze(rows, "hrv", "sleep", 1);
+  assert.deepEqual(result.points, [{ day: "2026-12-31", otherDay: "2027-01-01", x: 41, y: 25555 }]);
+  assert.equal(csv(result, "hrv", "sleep"), "x_night,hrv_ms,y_night,sleep_seconds\n2026-12-31,41,2027-01-01,25555\n");
+  assert.equal(
+    csv(analyze(rows, "sleep", "hrv", -1), "sleep", "hrv"),
+    "x_night,sleep_seconds,y_night,hrv_ms\n2027-01-01,25555,2026-12-31,41\n",
+  );
+  assert.equal(
+    csv(analyze(rows, "sleep", "steps", -1), "sleep", "steps"),
+    "x_night,sleep_seconds,y_night,previous_day_steps,steps_day\n2027-01-01,25555,2026-12-31,0,2026-12-30\n",
+  );
+  assert.equal(
+    csv(analyze(rows, "steps", "sleep", -1), "steps", "sleep"),
+    "x_night,previous_day_steps,y_night,sleep_seconds,steps_day\n2026-12-31,0,2026-12-30,26400,2026-12-30\n",
+  );
+  assert.deepEqual(rows, before);
+  for (const offset of [-2, 2, null, "1", NaN]) assert.throws(() => analyze(rows, "hrv", "sleep", offset));
+  for (const otherDay of ["2026-12-30", "2027-01-03", "=1+1", undefined]) {
+    const wrong = { ...result.points[0], otherDay };
+    assert.throws(() => csv({ ...result, points: [wrong] }, "hrv", "sleep"));
+  }
+});
+
+test("Pearson and Spearman use the same points, including a leap day, and distinct calculations", () => {
+  const rows = series({ hrv: HRV, low: LOW, bed: BED });
+  const { pearson } = NightRelations;
+  // Python statistics.correlation on HRV and LOW, with the ends trimmed for each alignment.
+  for (const [offset, expected] of [[0, -0.9585137797581224], [1, 0.28180190151589257], [-1, 0.3907804484823205]]) {
+    const result = analyze(rows, "hrv", "low", offset);
+    const pairs = HRV.flatMap((x, i) => LOW[i + offset] == null ? [] : [[x, LOW[i + offset]]]);
+    assert.deepEqual(result.points.map((p) => [p.x, p.y]), pairs);
+    near(result.rho, spearman(pairs.map(([x]) => x), pairs.map(([, y]) => y)));
+    near(pearson(result), expected);
+    near(pearson(analyze(rows, "low", "hrv", -offset)), expected);
+  }
+  near(pearson(analyze(rows, "bed", "hrv")), -0.3339547545835352);
+  const high = rows.map((r, i) => ({ ...r, steps: Number.MAX_SAFE_INTEGER - i, hrv: i + 1 }));
+  near(pearson(analyze(high, "steps", "hrv")), -1);
+});
+
+test("both coefficients withhold results for short histories, constants and ambiguous clocks", () => {
+  const rows = series({ hrv: HRV, low: LOW });
+  const { pearson } = NightRelations;
+  assert.equal(analyze(rows.slice(1), "hrv", "low", -1).reason, null);
+  const mixed = shifts(1050);
+  mixed.push({ ...mixed.at(-1), day: "2027-01-15" });
+  for (const [result, reason] of [
+    [analyze(rows.slice(2), "hrv", "low", -1), "few"],
+    [analyze(rows, "hrv", "sleep", 1), "constant"],
+    [analyze(mixed, "sleep", "wake", 1), "schedule"],
+    [analyze(mixed, "wake", "sleep", -1), "schedule"],
+    [analyze(mixed.map((r, i) => ({ ...r, wake: i * 90 })), "sleep", "wake", 1), "clock"],
+  ]) {
+    assert.equal(result.reason, reason);
+    assert.equal(result.rho, null);
+    assert.equal(pearson(result), null);
+  }
+  // A real shift in both hours on adjacent dates does not make either night's own schedule contradictory.
+  const nights = rows.map((r, i) => ({ ...r, wake: i % 2 ? 300 : 480, bed: i % 2 ? 60 : 1320 }));
+  near(pearson(analyze(nights, "bed", "wake", 1)), 1);
+});
+
+test("a vertical clock outlier is located on its own night", () => {
+  const rows = series({ hrv: HRV, wake: HRV.map((_, i) => i === 8 ? 1065 : 320 + i * 4) });
+  const result = analyze(rows, "hrv", "wake", 1);
+  assert.equal(result.reason, "clock");
+  assert.deepEqual(NightRelations.clockExamples(result.points, "hrv", "wake"), [{ day: date(8), value: 1065, key: "wake" }]);
+});

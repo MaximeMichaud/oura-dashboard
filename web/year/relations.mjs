@@ -1,4 +1,4 @@
-// Two measures of the same nights. The coefficient only says how far their orders agree, never why.
+// Match sleep dates exactly. Neither coefficient establishes cause and effect.
 export const NightRelations = (() => {
   const MIN_PAIRS = 14;
   // The limits of OuraYear.collection. Each column name of the CSV carries its unit.
@@ -61,7 +61,13 @@ export const NightRelations = (() => {
   // Twice the average rank, centered on zero. Equal readings share it and the sums below stay exact.
   function ranks(values) {
     const sorted = [...values].sort((a, b) => a - b);
-    return values.map((n) => sorted.indexOf(n) + sorted.lastIndexOf(n) - sorted.length + 1);
+    const rank = new Map();
+    for (let i = 0; i < sorted.length; ) {
+      const start = i;
+      while (i < sorted.length && sorted[i] === sorted[start]) i++;
+      rank.set(sorted[start], start + i - sorted.length);
+    }
+    return values.map((n) => rank.get(n));
   }
 
   const product = (a, b) => a.reduce((sum, n, i) => sum + n * b[i], 0);
@@ -81,16 +87,33 @@ export const NightRelations = (() => {
     return turns.some((n) => n !== turns[0]);
   }
 
-  function analyze(rows, x, y) {
+  const move = (day, offset) => new Date(Date.parse(day) + offset * 86400000).toISOString().slice(0, 10);
+  const stepsDay = (night) => move(night, -1);
+
+  function analyze(rows, x, y, offset = 0) {
     check(rows, x, y);
-    for (const row of rows)
+    if (![0, -1, 1].includes(offset)) throw invalid();
+    const byDay = new Map();
+    for (const row of rows) {
       for (const key of [x, y]) if (row[key] != null && !within(measures.get(key), row[key])) throw invalid();
-    const pairs = rows.filter((row) => row[x] != null && row[y] != null).sort((a, b) => (a.day < b.day ? -1 : 1));
-    const [a, b] = [x, y].map((key) => {
-      const values = pairs.map((row) => row[key]);
+      byDay.set(row.day, row);
+    }
+    // The caller has already restricted the dates. Both nights must be in that selection.
+    const left = [], right = [];
+    for (const row of [...rows].sort((a, b) => (a.day < b.day ? -1 : 1))) {
+      const other = offset ? byDay.get(move(row.day, offset)) : row;
+      if (row[x] == null || other?.[y] == null) continue;
+      left.push(row);
+      right.push(other);
+    }
+    function axis(source, key) {
+      const values = source.map((row) => row[key]);
       return measures.get(key).clock ? unfold(values) : { values, loose: false };
-    });
-    const points = pairs.map(({ day }, i) => ({ day, x: a.values[i], y: b.values[i] }));
+    }
+    const a = axis(left, x), b = axis(right, y);
+    const points = left.map(({ day }, i) => ({
+      day, ...(offset ? { otherDay: right[i].day } : {}), x: a.values[i], y: b.values[i],
+    }));
 
     // Spearman: the Pearson correlation of the ranks. A constant measure has no order to compare.
     const [u, v] = [ranks(a.values), ranks(b.values)];
@@ -99,8 +122,23 @@ export const NightRelations = (() => {
     if (points.length < MIN_PAIRS) reason = "few";
     else if (spread === 0) reason = "constant";
     else if (a.loose || b.loose) reason = "clock";
-    else if ((measures.get(x).clock || measures.get(y).clock) && inconsistentOrder(pairs)) reason = "schedule";
-    return { points, rho: reason ? null : product(u, v) / Math.sqrt(spread), reason };
+    // Check bedtime and wake-up on the same night, even when comparing adjacent nights.
+    else if ((measures.get(x).clock && inconsistentOrder(left)) ||
+             (measures.get(y).clock && inconsistentOrder(right))) reason = "schedule";
+    return { points, rho: reason ? null : product(u, v) / Math.sqrt(spread), reason, ...(offset ? { offset } : {}) };
+  }
+
+  function pearson({ points, reason }) {
+    if (reason || points.length < MIN_PAIRS) return null;
+    // Center differences from the first reading to preserve small variations on a large baseline.
+    function center(axis) {
+      const values = points.map((p) => p[axis] - points[0][axis]);
+      const mean = values.reduce((s, n) => s + n, 0) / values.length;
+      return values.map((n) => n - mean);
+    }
+    const u = center("x"), v = center("y");
+    const spread = Math.sqrt(product(u, u) * product(v, v));
+    return spread ? Math.max(-1, Math.min(1, product(u, v) / spread)) : null;
   }
 
   function csv(result, x, y) {
@@ -113,8 +151,23 @@ export const NightRelations = (() => {
       const minute = Math.round(n) % 1440;
       return [Math.floor(minute / 60), minute % 60].map((part) => String(part).padStart(2, "0")).join(":");
     };
-    const header = ["day", measures.get(x).column, measures.get(y).column];
-    const lines = points.map((point) => [point.day, cell(x, point.x), cell(y, point.y)]);
+    const { offset = 0 } = result;
+    if (![0, -1, 1].includes(offset)) throw invalid();
+    const stepDate = offset && (x === "steps" || y === "steps");
+    const header = [offset ? "x_night" : "day", measures.get(x).column];
+    if (offset) header.push("y_night");
+    header.push(measures.get(y).column);
+    if (stepDate) header.push("steps_day");
+    const lines = points.map((point) => {
+      const row = [point.day, cell(x, point.x)];
+      if (offset) {
+        if (point.otherDay !== move(point.day, offset)) throw invalid();
+        row.push(point.otherDay);
+      }
+      row.push(cell(y, point.y));
+      if (stepDate) row.push(stepsDay(x === "steps" ? point.day : point.otherDay));
+      return row;
+    });
     return [header, ...lines].map((line) => line.join(",") + "\n").join("");
   }
 
@@ -127,7 +180,10 @@ export const NightRelations = (() => {
       ["y", y],
     ]) {
       if (!measures.get(key)?.clock) continue;
-      const sorted = points.map((p) => ({ day: p.day, value: p[axis] % 1440 })).sort((a, b) => a.value - b.value);
+      const sorted = points.map((p) => ({
+        day: axis === "y" ? p.otherDay ?? p.day : p.day,
+        value: p[axis] % 1440,
+      })).sort((a, b) => a.value - b.value);
       const times = sorted.map((p) => p.value);
       if (!unfold(times).loose) continue;
       for (const [i, point] of sorted.entries()) {
@@ -140,5 +196,5 @@ export const NightRelations = (() => {
     return examples;
   }
 
-  return { analyze, csv, clockExamples, column: (key) => measures.get(key).column };
+  return { analyze, csv, pearson, stepsDay, clockExamples, column: (key) => measures.get(key).column };
 })();

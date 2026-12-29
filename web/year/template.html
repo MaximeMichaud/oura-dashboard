@@ -116,7 +116,7 @@
     </div>
     <div id="start-correlations" hidden>
      <h1><span data-fr="Croisez">Compare</span><br><em data-fr="deux mesures.">two measures.</em></h1>
-     <p class="lead" data-fr="Ouvrez votre ZIP Oura ou un ancien CSV de tendances. Choisissez une période et deux mesures, par exemple l’heure du coucher et la durée du sommeil. Chaque point représente une nuit.">Open your Oura ZIP or an older Trends CSV. Pick a date range and two measures, such as bedtime and time asleep. Each point represents one night.</p>
+     <p class="lead" data-fr="Ouvrez votre ZIP Oura ou un ancien CSV de tendances. Comparez le sommeil et la VFC de la même nuit ou de deux nuits consécutives. Choisissez la période et les mesures.">Open your Oura ZIP or an older Trends CSV. Compare sleep and HRV on the same night or on consecutive nights. Choose the dates and measures.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
     <div id="start-ranges" hidden>
@@ -205,7 +205,7 @@
      <label class="year-picker"><select id="year" aria-label="Year"></select><svg aria-hidden="true"><use href="#forward"/></svg></label>
     </h1>
     <p id="coverage"></p>
-    <p id="relation-unavailable" class="hint" hidden data-fr="Il faut deux mesures sur une même nuit pour les comparer. La durée du sommeil reste visible ci-dessous.">To compare two measures, you need both on the same night. You can still see your time asleep below.</p>
+    <p id="relation-unavailable" class="hint" hidden data-fr="Il faut deux mesures différentes pour les comparer. La durée du sommeil reste visible ci-dessous.">To compare two measures, your file needs both. You can still see your time asleep below.</p>
     <button class="learn" id="totals-jump" data-fr="Voir les totaux par mois">See monthly totals</button>
     <button class="learn" id="timing-jump" hidden data-fr="Voir mes horaires de sommeil">Go to my sleep clock</button>
     <button class="learn" id="calendar-jump" hidden data-fr="Voir mon calendrier">Go to my calendar</button>
@@ -448,9 +448,24 @@
   <details id="relations" hidden>
    <summary data-fr="Explorer les corrélations entre deux mesures">Explore correlations between two measures</summary>
    <div class="relation-inputs">
-    <label><span data-fr="Axe horizontal">Horizontal axis</span><select id="relation-x"></select></label>
-    <label><span data-fr="Axe vertical">Vertical axis</span><select id="relation-y"></select></label>
+    <label><span data-fr="Axe horizontal (X)">Horizontal axis (X)</span><select id="relation-x"></select></label>
+    <label><span data-fr="Axe vertical (Y)">Vertical axis (Y)</span><select id="relation-y"></select></label>
     <label><span data-fr="Période">Period</span><select id="relation-month"></select></label>
+   </div>
+   <div class="relation-inputs relation-options">
+    <label><span data-fr="Nuit de l’axe Y">Night on Y</span>
+     <select id="relation-offset" autocomplete="off">
+      <option value="0" data-fr="Même nuit">Same night</option>
+      <option value="1" data-fr="Nuit suivante">Next night</option>
+      <option value="-1" data-fr="Nuit précédente">Previous night</option>
+     </select>
+    </label>
+    <label><span data-fr="Corrélation">Correlation</span>
+     <select id="relation-method" autocomplete="off">
+      <option value="spearman" data-fr="Spearman · rangs">Spearman · ranks</option>
+      <option value="pearson" data-fr="Pearson · valeurs">Pearson · values</option>
+     </select>
+    </label>
    </div>
    <div id="relation-dates" hidden>
     <div class="sheet-dates">
@@ -466,8 +481,9 @@
     <p id="relation-error" class="error" role="alert" hidden></p>
    </div>
    <div class="relation-body">
+    <p id="relation-match" class="hint" hidden></p>
     <p id="relation-scores" class="hint" hidden data-fr="Oura utilise des mesures de sommeil pour calculer ces scores. Les deux axes peuvent donc refléter en partie la même donnée.">Oura uses sleep measurements to calculate these scores. Both axes can partly reflect the same reading.</p>
-    <p id="relation-steps" class="hint" hidden data-fr="Chaque point associe une nuit aux pas de la veille. Une journée manquante reste vide.">Each point pairs a night with steps from the previous calendar day. Missing days stay blank.</p>
+    <p id="relation-steps" class="hint" hidden data-fr="Les pas sont attachés à la nuit qui suit le jour de marche. Chaque point indique aussi la date des pas.">Each step count belongs to the day before its linked night. Each point also shows the step date.</p>
     <div class="plot" id="relation-plot" hidden>
      <canvas tabindex="0" role="slider" aria-label="Paired readings by date" aria-valuemin="1" aria-describedby="relation-controls"></canvas>
      <output></output>

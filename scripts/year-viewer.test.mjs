@@ -3013,6 +3013,59 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       }
     });
 
+    await t.test("adjacent dates and Pearson survive the CSV, language change and private copy", async () => {
+      const day = (i) => new Date(Date.UTC(2026, 11, 23 + i)).toISOString().slice(0, 10);
+      const rows = ["day,type,total_sleep_duration,average_hrv"];
+      for (let i = 0; i < 18; i++) if (i !== 6) rows.push([day(i), "long_sleep", (390 + i * i) * 60, i + 25].join(","));
+      const file = { name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(rows.join("\n")) };
+      await page.goto(viewer.href + "#correlations");
+      await read(file);
+      await page.waitForSelector("#relation-month");
+      assert.equal(await page.inputValue("#relation-offset"), "0");
+      assert.equal(await page.inputValue("#relation-method"), "spearman");
+      await page.selectOption("#relation-month", "-2");
+      await page.selectOption("#relation-offset", "1");
+      assert.match(await label("#relation-score"), /Spearman ρ \+1\.00/);
+      assert.match(await label("#relation-count"), /15.*17 nights/);
+      await page.selectOption("#relation-method", "pearson");
+      assert.match(await label("#relation-score"), /Pearson r \+0\.9[0-9]/);
+      const chart = page.locator("#relation-plot canvas");
+      await chart.press("Home");
+      assert.match(await chart.getAttribute("aria-valuetext"), /Dec 23, 2026.*25 ms.*Dec 24, 2026/);
+      await chart.press("End");
+      assert.match(await chart.getAttribute("aria-valuetext"), /Jan 8, 2027.*Jan 9, 2027/);
+      const expected = ["x_night,hrv_ms,y_night,sleep_seconds"];
+      for (let i = 0; i < 17; i++) {
+        if (i !== 5 && i !== 6) expected.push([day(i), 25 + i, day(i + 1), (390 + (i + 1) ** 2) * 60].join(","));
+      }
+      const saved = await getDownload(page, "#relation-download", root);
+      assert.equal(saved.name, "oura-hrv-sleep-next-2026-12-23-2027-01-09.csv");
+      assert.equal(saved.bytes.toString(), expected.join("\n") + "\n");
+      await page.fill("#relation-to", day(15));
+      assert.match(await label("#relation-description"), /14 pairs/);
+      await page.fill("#relation-to", day(17));
+      await page.click("#language");
+      assert.match(await label("#relation-score"), /Pearson r \+0,9/);
+      for (const width of [280, 390, 1150]) await fit(width);
+      await page.click("#export");
+      const report = await getDownload(page, "#save-report", root);
+      await page.goto(pathToFileURL(report.path).href);
+      await page.waitForSelector("#relation-plot");
+      assert.equal(await page.inputValue("#relation-offset"), "1");
+      assert.equal(await page.inputValue("#relation-method"), "pearson");
+      assert.deepEqual((await getDownload(page, "#relation-download", root)).bytes, saved.bytes);
+      await page.selectOption("#relation-offset", "-1");
+      await chart.press("Home");
+      assert.match(await chart.getAttribute("aria-valuetext"), /24 déc.*2026.*26 ms.*23 déc.*2026/);
+      await page.click("#clear");
+      await page.goto(viewer.href + "#correlations");
+      await read(file);
+      await page.waitForSelector("#relation-method");
+      assert.equal(await page.inputValue("#relation-method"), "spearman");
+      assert.equal(await page.inputValue("#relation-offset"), "0");
+      await page.click("#clear");
+    });
+
     await t.test("recent correlations end on the last night even when its year has only durations", async () => {
       const end = Date.UTC(2027, 0, 2);
       const day = (n) => new Date(end - n * 86400000).toISOString().slice(0, 10);

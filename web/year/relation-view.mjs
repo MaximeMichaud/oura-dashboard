@@ -1,9 +1,11 @@
-// Each point pairs measures on one sleep date. A custom period may cross the year boundary.
+// Match two measures within one period. A custom period may cross the year boundary.
 export const RelationView = ({ el, put, node, t, download }) => {
   const panel = el("relations");
   const plot = PairedPlot(el("relation-plot"));
   const x = el("relation-x"),
     y = el("relation-y"),
+    offset = el("relation-offset"),
+    method = el("relation-method"),
     month = el("relation-month"),
     from = el("relation-from"),
     to = el("relation-to");
@@ -27,7 +29,8 @@ export const RelationView = ({ el, put, node, t, download }) => {
     }
     if (!cut) return;
     el("relation-groups").hidden = false;
-    put("relation-median", t("Median", "Médiane") + " · " + fmt.metricLabels[y.value]);
+    const when = result.offset ? " · " + offset.selectedOptions[0].textContent : "";
+    put("relation-median", t("Median", "Médiane") + " · " + fmt.metricLabels[y.value] + when);
     for (const rows of [ordered.slice(0, cut), ordered.slice(cut)]) {
       const item = node("div", "");
       const lower = value(rows[0]),
@@ -53,6 +56,8 @@ export const RelationView = ({ el, put, node, t, download }) => {
     el("relation-groups").hidden = true;
     el("relation-scores").hidden = true;
     el("relation-steps").hidden = true;
+    el("relation-match").hidden = true;
+    put("relation-match", "");
     el("relation-split").replaceChildren();
     for (const key of ["count", "score", "description", "median"]) put("relation-" + key, "");
     el("relation-download").hidden = true;
@@ -83,18 +88,32 @@ export const RelationView = ({ el, put, node, t, download }) => {
       b = y.value;
     el("relation-scores").hidden = ![a, b].some((key) => key === "sleepScore" || key === "readiness");
     el("relation-steps").hidden = a !== "steps" && b !== "steps";
-    result = NightRelations.analyze(rows, a, b);
+    const shift = Number(offset.value);
+    const linear = method.value === "pearson";
+    if (shift) {
+      const direction = shift === 1
+        ? t("Y is from the next night.", "Y vient de la nuit suivante.")
+        : t("Y is from the previous night.", "Y vient de la nuit précédente.");
+      put("relation-match", direction + " " + t(
+        "Both night dates must be consecutive and inside the period.",
+        "Les deux dates doivent se suivre et être dans la période.",
+      ));
+      el("relation-match").hidden = false;
+    }
+    result = NightRelations.analyze(rows, a, b, shift);
     const { points, reason, rho } = result;
     el("relation-download").hidden = !points.length;
-    put(
-      "relation-count",
-      t(
-        points.length + " of " + fmt.nights(rows.length) + " with both readings",
-        "Paires disponibles · " + points.length + " sur " + fmt.nights(rows.length),
-      ),
-    );
+    const count = shift
+      ? t("Pairs", "Paires") + " · " + points.length + " · " + fmt.nights(rows.length)
+      : t(
+          points.length + " of " + fmt.nights(rows.length) + " with both readings",
+          "Paires disponibles · " + points.length + " sur " + fmt.nights(rows.length),
+        );
+    put("relation-count", count);
     const missing = {
-      few: t("At least 14 paired nights are needed.", "Il faut au moins 14 nuits avec les deux mesures."),
+      few: shift
+        ? t("At least 14 pairs of consecutive nights are needed.", "Il faut au moins 14 paires de nuits consécutives.")
+        : t("At least 14 paired nights are needed.", "Il faut au moins 14 nuits avec les deux mesures."),
       constant: t("One measure has the same value every night.", "Une mesure est identique chaque nuit."),
       schedule: t(
         "The start and end times suggest different sleep schedules. Their order on a clock could reverse the sign of the correlation.",
@@ -120,17 +139,22 @@ export const RelationView = ({ el, put, node, t, download }) => {
       }
       put("relation-description", explanation);
     } else {
-      const shown = rho.toLocaleString(t("en-US", "fr-CA"), {
+      const coefficient = linear ? NightRelations.pearson(result) : rho;
+      const shown = coefficient.toLocaleString(t("en-US", "fr-CA"), {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
         signDisplay: "exceptZero",
       });
-      put("relation-score", "Spearman ρ " + shown);
+      put("relation-score", (linear ? "Pearson r " : "Spearman ρ ") + shown);
       put(
         "relation-description",
         t(
-          "A value near +1 means the two measures rise together. Near −1 they move in opposite directions. Near zero there is little agreement in their order.",
-          "Près de +1, les deux mesures augmentent ensemble. Près de −1, elles évoluent en sens opposé. Près de zéro, leurs classements concordent peu.",
+          linear
+            ? "Near +1, points follow a rising line. Near −1, they follow a falling line. A single extreme value can change r. Near zero, check the plot for a curve."
+            : "A value near +1 means the two measures rise together. Near −1 they move in opposite directions. Near zero there is little agreement in their order.",
+          linear
+            ? "Près de +1, les points suivent une droite montante. Près de −1, elle descend. Une seule valeur extrême peut changer r. Près de zéro, cherchez une courbe sur le graphique."
+            : "Près de +1, les deux mesures augmentent ensemble. Près de −1, elles évoluent en sens opposé. Près de zéro, leurs classements concordent peu.",
         ),
       );
       groups(points);
@@ -139,12 +163,19 @@ export const RelationView = ({ el, put, node, t, download }) => {
       points,
       labelX: (n) => fmt.value(a, n),
       labelY: (n) => fmt.value(b, n),
-      describe: (p) =>
-        [
-          fmt.date(p.day, custom),
-          fmt.metricLabels[a] + " " + fmt.value(a, p.x),
-          fmt.metricLabels[b] + " " + fmt.value(b, p.y),
-        ].join(" · "),
+      describe: (p) => {
+        const when = (day, key, value) => {
+          const text = fmt.metricLabels[key] + " " + fmt.value(key, value);
+          return shift ? fmt.date(day, true) + " (" + text + ")" : text;
+        };
+        const fields = [when(p.day, a, p.x), when(p.otherDay ?? p.day, b, p.y)];
+        if (!shift) fields.unshift(fmt.date(p.day, custom));
+        if (a === "steps" || b === "steps") {
+          const night = a === "steps" ? p.day : (p.otherDay ?? p.day);
+          fields.push(t("Step date", "Date des pas") + " " + fmt.date(NightRelations.stepsDay(night), true));
+        }
+        return fields.join(" · ");
+      },
     });
   }
 
@@ -153,6 +184,8 @@ export const RelationView = ({ el, put, node, t, download }) => {
     const period = Number(month.value);
     return {
       x: x.value, y: y.value, month: period, open: panel.open,
+      ...(Number(offset.value) ? { offset: Number(offset.value) } : {}),
+      ...(method.value === "pearson" ? { method: "pearson" } : {}),
       ...(period === CUSTOM && from.min ? { from: from.value, to: to.value } : {}),
     };
   }
@@ -170,11 +203,17 @@ export const RelationView = ({ el, put, node, t, download }) => {
     panel.hidden = keys.length < 2;
     for (const field of [x, y, month]) field.replaceChildren();
     for (const field of [from, to]) field.value = field.min = field.max = "";
+    offset.value = "0";
+    method.value = "spearman";
     if (panel.hidden) {
       panel.open = false;
       return paint();
     }
     const valid = keys.includes(previous?.x) && keys.includes(previous?.y) && previous.x !== previous.y;
+    if (valid) {
+      if ([-1, 1].includes(previous.offset)) offset.value = String(previous.offset);
+      if (previous.method === "pearson") method.value = "pearson";
+    }
     const initial = ["steps", "bed", "hrv", "wake", "low", "deep", "rem", "light", "core", "readiness", "sleepScore"].find((key) =>
       keys.includes(key),
     );
@@ -211,7 +250,7 @@ export const RelationView = ({ el, put, node, t, download }) => {
       paint();
     };
   }
-  panel.ontoggle = paint;
+  panel.ontoggle = offset.onchange = method.onchange = paint;
   month.onchange = () => update(current, year, fmt);
   for (const input of [from, to]) input.oninput = input.onchange = paint;
   function recent(count) {
@@ -235,7 +274,8 @@ export const RelationView = ({ el, put, node, t, download }) => {
       : year + (m < 0 ? "" : "-" + String(m + 1).padStart(2, "0"));
     download(
       csv,
-      (current.demo ? "oura-demo-" : "oura-") + x.value + "-" + y.value + "-" + period + ".csv",
+      (current.demo ? "oura-demo-" : "oura-") + x.value + "-" + y.value +
+        (result.offset ? (result.offset === 1 ? "-next" : "-previous") : "") + "-" + period + ".csv",
     );
   };
   return { update, state };

@@ -625,20 +625,37 @@ Dans cet exemple, les 318 nuits de 2026 ont les deux mesures. Seules 290 ont aus
 même nuit. **Enregistrer les paires CSV** conserve les points affichés, les dates, les unités
 dans les en-têtes et les heures au format 24 heures.
 
+**Ma VFC est-elle souvent plus élevée après une longue nuit ?** Choisissez **Sommeil**
+sur l’axe X et **VFC** sur l’axe Y. Commencez par **Même nuit**. Sous **Nuit de l’axe Y**,
+sélectionnez **Nuit suivante** pour associer le sommeil du 31 décembre à la VFC du
+1er janvier. **Nuit précédente** l’associe à la VFC du 30 décembre. Les deux dates doivent
+être dans la période. Une nuit manquante interrompt la paire. Vérifiez les dates et le
+nombre de paires après chaque changement, car les nuits retenues peuvent varier.
+
+Avec un décalage, le CSV indique les deux dates dans `x_night` et `y_night`. Pour les
+**Pas de la veille**, `steps_day` donne le jour qui précède la nuit de cet axe.
+Par exemple, avec les pas sur X, **Même nuit** associe déjà les pas du lundi au sommeil
+du mardi. **Nuit suivante** décale Y d’un jour de plus, au mercredi.
+
+Sous **Corrélation**, choisissez la méthode adaptée à votre question.
+
 * **Le coefficient de Spearman ρ** compare le classement des nuits selon les deux mesures.
   Près de +1, les valeurs élevées vont souvent de pair. Près de −1, le classement tend à
   s’inverser. Une valeur proche de zéro peut masquer une relation en courbe. Une corrélation
   ne suffit pas à établir une cause.
-* Le lecteur masque ρ sous 14 paires, si une mesure est constante ou si l’ordre des heures
+* **Le coefficient de Pearson r** mesure à quel point les valeurs suivent une droite.
+  Une pente positive donne un r positif et une pente négative un r négatif. Une seule
+  valeur extrême peut modifier r. Regardez le graphique et comparez avec les rangs.
+* Le lecteur masque les deux coefficients sous 14 paires, si une mesure est constante ou si l’ordre des heures
   est ambigu. Il peut aussi répartir les nuits en deux groupes selon la mesure horizontale.
   Les valeurs affichées identiques restent ensemble, ce qui peut donner des groupes de tailles
-  différentes. Il faut cinq nuits par groupe. Les médianes des groupes n’entrent pas dans le calcul de ρ.
+  différentes. Il faut cinq nuits par groupe. Les médianes des groupes n’entrent dans aucun des deux calculs.
 
 Par exemple, comparez sept nuits de 22 h à 5 h et sept périodes de sommeil de 9 h
 à 17 h 30. Sur le cadran, 9 h arrive 11 h après 22 h. Entre 5 h et 17 h 30, le trajet
 le plus court va dans l’autre sens. Le lecteur vérifie les nuits où les deux heures
 sont connues. Si ces classements se contredisent, il conserve les points et le CSV
-mais masque ρ et la comparaison des groupes. Quand les deux horaires se décalent de
+mais masque le coefficient et la comparaison des groupes. Quand les deux horaires se décalent de
 plus de 12 h, les heures seules ne donnent pas le sens du décalage. Vérifiez la date
 des points si vos horaires changent.
 
