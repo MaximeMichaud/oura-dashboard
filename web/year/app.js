@@ -1406,7 +1406,6 @@ function editingDrop() {
   dropTimer = setTimeout(hideDropHint, 4000);
   return true;
 }
-el("quick-dialog").addEventListener("close", hideDropHint);
 for (const type of ["pointerdown", "keydown"])
   window.addEventListener(type, () => {
     if (!el("drop").hidden || !el("quick-drop").hidden) hideDropHint();

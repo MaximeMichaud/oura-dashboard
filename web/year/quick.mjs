@@ -378,6 +378,8 @@ export const QuickNights = (() => {
     }
     dialog.addEventListener("close", () => {
       if (dialog.open) return;
+      // A new drag over the report can precede this queued event.
+      el("quick-drop").hidden = true;
       // A second Escape or a system back gesture can close a dialog even
       // when cancel was prevented. Keep the draft until the user decides.
       if (edits.size) {

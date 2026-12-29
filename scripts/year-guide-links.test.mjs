@@ -274,14 +274,22 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await boxes.first().fill("7");
       await boxes.nth(1).fill("10");
       // A browser may reject an external drop without dispatching a drop event.
-      const reject = async id => page.evaluate(target => {
+      const reject = async (id, finishEntry = false) => page.evaluate(async ({ target, finishEntry }) => {
+        let closed;
+        if (finishEntry) {
+          const editor = document.getElementById("quick-dialog");
+          closed = new Promise(resolve => editor.addEventListener("close", resolve, { once: true }));
+          document.getElementById("quick-view").click();
+          if (editor.open) throw new Error("Entry editor did not close");
+        }
         const node = document.getElementById(target);
         const drag = new Event("dragover", { bubbles: true, cancelable: true });
         Object.defineProperty(drag, "dataTransfer", { value: { types: ["Files"] } });
         node.dispatchEvent(drag);
         node.dispatchEvent(new Event("dragleave", { bubbles: true }));
+        if (closed) await closed;
         return drag.dataTransfer.dropEffect;
-      }, id);
+      }, { target: id, finishEntry });
       assert.equal(await reject("quick-dialog"), "none");
       assert.match(await page.innerText("#quick-drop"), /Finish entering/);
       assert.ok(await page.isVisible("#quick-drop"));
@@ -297,6 +305,14 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await enter("clear");
       await page.waitForSelector("#discard-dialog[open]");
       await enter("discard-keep");
+      assert.equal(await page.innerText("#selected"), day);
+
+      // The close event can arrive after a new drag over the completed report.
+      await enter("quick-edit");
+      await page.waitForSelector("#quick-dialog[open]");
+      assert.equal(await reject("results", true), "none");
+      assert.ok(await page.isVisible("#drop"));
+      assert.match(await page.innerText("#drop"), /save your entries/);
       assert.equal(await page.innerText("#selected"), day);
     });
     assert.deepEqual(problems, []);
