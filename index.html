@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Wd4f2hMZQVmSNSi8+ErwjxsxJ4CLIwXUQk7opEQQp/I='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-t8G1FRrUBqR2AngR5r7wVJZcnpBdx0Lqsn3i+4Js0ew='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -4356,6 +4356,7 @@ SOFTWARE.
     <p data-fr="Ouvrez votre ZIP Oura et touchez Maximum. Si la bague a enregistré les phases de sommeil, vous verrez celle qui correspond à ce relevé.">Open your Oura ZIP and select Highest. If the ring recorded sleep stages, you’ll see the stage at the time of that reading.</p>
     <a class="learn" id="trace-start" href="#overnight"><span data-fr="Explorer une nuit">Explore one night</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="stages-start" href="#sleep-stages"><span data-fr="Comparer les phases à la même heure">Compare stages at the same hour</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" id="timeline-guide" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-sleep-stages/"><span data-fr="Déchiffrer les phases et exporter les relevés">Read stage codes and export readings</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <button class="learn" id="export-help"><span data-fr="Comment obtenir un export Oura">How to get an Oura export</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
    </section>
    <section>
@@ -4758,6 +4759,7 @@ SOFTWARE.
       <option value="log" data-fr="Journal à imprimer">Print a sleep log</option>
      </optgroup>
      <optgroup label="Oura guides" data-label-fr="Guides Oura">
+      <option value="timeline" data-fr="Déchiffrer les phases de sommeil Oura">Read Oura sleep stage codes</option>
       <option value="annual" data-fr="Bilan annuel Oura">Oura Year in Review</option>
       <option value="membership" data-fr="Oura sans abonnement">Oura without a subscription</option>
       <option value="desktop" data-fr="Oura sur ordinateur">After Oura on the Web</option>
@@ -13342,6 +13344,7 @@ function translate() {
   document.documentElement.lang = fr ? "fr" : "en";
   showStart(startMode);
   el("annual-guide").href = addressFor("annual");
+  el("timeline-guide").href = addressFor("timeline");
   el("desktop-guide").href = addressFor("desktop");
   el("membership-guide").href = addressFor("membership");
   el("watch-guide").href = addressFor("watch");
@@ -13412,6 +13415,7 @@ const destinations = new Map([
   ["seconds", ["oura-export/", "fr/export-oura/"]],
   ["watch", ["oura-vs-apple-watch/", "fr/oura-et-apple-watch/"]],
   ["annual", ["oura-year-in-review/", "fr/bilan-annuel-oura/"]],
+  ["timeline", ["oura-sleep-stages/", "fr/phases-sommeil-oura/"]],
   ["desktop", ["oura-on-the-web/", "fr/oura-sur-ordinateur/"]],
   ["membership", ["oura-without-subscription/", "fr/oura-sans-abonnement/"]],
 ]);
