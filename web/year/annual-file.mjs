@@ -6,8 +6,8 @@ export const annualFilePicker = ({ get, t, address, read, summarize, display, is
   const refresh = publicLinks({
     copy: get("copy"), share: get("share"), status: get("status"), address,
     copied: () => t("Link to the empty tool copied.", "Lien de l’outil vide copié."),
-    fallback: url => t("Copy this address", "Copiez cette adresse") + " · " + url,
-    unavailable: url => t("Copy this address", "Copiez cette adresse") + " · " + url,
+    fallback: () => t("Copy this address", "Copiez cette adresse"),
+    unavailable: () => t("Copy this address", "Copiez cette adresse"),
   });
 
   function reset() {

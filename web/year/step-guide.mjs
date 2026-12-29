@@ -1,6 +1,6 @@
 export const stepPaths = { en: "oura-steps/", fr: "fr/pas-oura/" };
 
-export function stepGuide({ t, viewer, arrow }) {
+export function stepGuide({ t, viewer, arrow, sharing }) {
   const title = t("Oura Ring step totals by week, month and year",
     "Total des pas Oura Ring par semaine, par mois et par an");
   const description = t(
@@ -49,6 +49,7 @@ export function stepGuide({ t, viewer, arrow }) {
   </div>
  </section>
 </section>
+${sharing}
 <section class="steps">
  <h2>${t("Find your steps for a month or year", "Retrouver les pas d’un mois ou d’une année")}</h2>
  <ol>

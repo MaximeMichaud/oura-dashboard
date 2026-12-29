@@ -1,6 +1,6 @@
 export const goalPaths = { en: "oura-sleep-goal/", fr: "fr/objectif-sommeil-oura/" };
 
-export function goalGuide({ t, fr, viewer, arrow }) {
+export function goalGuide({ t, fr, viewer, arrow, sharing }) {
   const title = t("Oura sleep goal calculator | Compare your target and Sleep Need",
     "Objectif de sommeil Oura | Comparer votre durée et votre besoin");
   const description = t(
@@ -50,6 +50,7 @@ export function goalGuide({ t, fr, viewer, arrow }) {
   <p class="note">${t("Check the past 14 days with an Oura export or enter nights by hand.", "Vérifiez les 14 derniers jours avec un export Oura ou saisissez vos nuits à la main.")}</p>
  </div>
 </section>
+${sharing}
 <section class="steps">
  <h2>${t("Compare the same night two ways", "Deux repères pour une même nuit")}</h2>
  <ol>

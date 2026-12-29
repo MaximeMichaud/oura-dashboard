@@ -714,6 +714,10 @@ footer svg {
   overflow-wrap: anywhere;
   margin-top: 4px;
   font-size: .86rem;
+  scroll-margin-block: .75rem;
+}
+.manual-address,
+#public-address {
   user-select: all;
 }
 #public-address { color: var(--muted); }

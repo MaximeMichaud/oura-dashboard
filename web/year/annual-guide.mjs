@@ -1,6 +1,6 @@
 export const annualPaths = { en: "oura-year-in-review/", fr: "fr/bilan-annuel-oura/" };
 
-export function annualGuide({ t, viewer, arrow }) {
+export function annualGuide({ t, viewer, arrow, sharing }) {
   const title = t("Where is my Oura Year in Review? Find your sleep totals",
     "Où trouver mon bilan annuel Oura et mes heures de sommeil ?");
   const description = t(
@@ -30,6 +30,7 @@ export function annualGuide({ t, viewer, arrow }) {
     "Ce lecteur indépendant lit votre fichier sur votre appareil. Aucun envoi, aucune installation ni clé API.")}</p>
  </div>
 </section>
+${sharing}
 <section class="steps" id="missing">
  <h2>${t("Why can’t I see my Yearly Report?", "Pourquoi mon bilan n’apparaît-il pas ?")}</h2>
  <ol>

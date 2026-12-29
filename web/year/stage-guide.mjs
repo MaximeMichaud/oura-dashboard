@@ -1,6 +1,6 @@
 export const stagePaths = { en: "oura-sleep-stages/", fr: "fr/phases-sommeil-oura/" };
 
-export function stageGuide({ t, viewer, arrow }) {
+export function stageGuide({ t, viewer, arrow, sharing }) {
   const title = t("Export Oura sleep stages, heart rate and HRV to CSV",
     "Exporter les phases de sommeil, le pouls et la VFC Oura en CSV");
   const description = t(
@@ -54,6 +54,7 @@ export function stageGuide({ t, viewer, arrow }) {
   <p class="note">${t("Calculated here. The guide link never includes your entries.", "Calcul sur cet appareil. Le lien du guide exclut vos saisies.")}</p>
  </section>
 </section>
+${sharing}
 <section class="steps">
  <h2>${t("How to export timed readings", "Exporter les relevés avec leurs horaires")}</h2>
  <ol>

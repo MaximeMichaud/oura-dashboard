@@ -434,7 +434,13 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       if (route) await input.check();
       else if (interactive) await input.fill(original);
       const status = page.locator("#guide-status");
-      const copy = page.locator("#copy-guide");
+      const copy = page.locator(".hero + .guide-links #copy-guide");
+      assert.ok(await copy.isVisible(), path);
+      const project = page.locator(".guide-links #star-guide");
+      assert.equal(await project.getAttribute("href"), "https://github.com/MaximeMichaud/oura-dashboard");
+      assert.equal(await project.getAttribute("rel"), "noreferrer");
+      assert.equal(await project.getAttribute("target"), "_blank");
+      assert.match(await project.innerText(), path.startsWith("fr/") ? /étoile sur GitHub/ : /Star the project on GitHub/);
       assert.deepEqual(await page.evaluate(() => window.copied), []);
       await copy.press("Enter");
       assert.deepEqual(await page.evaluate(() => window.copied), [site + path]);
@@ -453,6 +459,54 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
     assert.deepEqual(errors, []);
+  });
+
+  test(engine + " keeps a refused share in view and lets you select the address alone", async (t) => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 360, height: 640 } });
+    page.setDefaultTimeout(6000);
+    await page.addInitScript(() => {
+      Object.defineProperties(navigator, {
+        share: { value: async () => { throw new Error("Unavailable"); } },
+        canShare: { value: () => true },
+        clipboard: { value: {
+          writeText: () => new Promise((_, reject) => {
+            window.refuse = () => reject(new Error("Refused"));
+          }),
+        } },
+      });
+    });
+    const path = "fr/objectif-sommeil-oura/";
+    await page.goto(new URL(path + "index.html?private=123#personal", dir).href);
+    const share = page.locator("#share-guide");
+    await share.evaluate(el => el.scrollIntoView({ block: "end" }));
+    await share.press("Enter");
+    const address = page.locator("#guide-status .manual-address");
+    assert.equal(await address.innerText(), site + path);
+    assert.ok(await address.evaluate(el => {
+      const { top, bottom } = el.getBoundingClientRect();
+      return top >= 0 && bottom <= innerHeight + 1;
+    }));
+    // An inline address can wrap. Click a character instead of the centre of the bounding box.
+    const at = await address.evaluate(el => {
+      const range = document.createRange();
+      range.setStart(el.firstChild, 11);
+      range.setEnd(el.firstChild, 12);
+      const r = range.getBoundingClientRect();
+      return [r.x + r.width / 2, r.y + r.height / 2];
+    });
+    await page.mouse.dblclick(...at);
+    assert.equal(await page.evaluate(() => getSelection().toString()), site + path);
+
+    await page.locator("#copy-guide").press("Enter");
+    await page.waitForFunction(() => !!window.refuse);
+    await page.evaluate(() => {
+      scrollTo(0, 0);
+      window.refuse();
+    });
+    await page.waitForFunction(url => document.getElementById("guide-status").textContent === url, site + path);
+    assert.equal(await page.evaluate(() => scrollY), 0);
   });
 
   test(engine + " reads stage codes locally and sends the chart link to an empty overnight viewer", async (t) => {

@@ -1,6 +1,6 @@
 export const guidePaths = { en: "oura-export/", fr: "fr/export-oura/" };
 
-export function exportGuide({ t, viewer, arrow }) {
+export function exportGuide({ t, viewer, arrow, sharing }) {
   const support = "https://support.ouraring.com/hc/" + t("en-us", "fr") + "/articles/360025441594";
   const excel = "https://support.microsoft.com/" + t("en-gb", "fr-fr") + "/excel/review-guidelines-for-customizing-a-number-format";
   const title = t("Convert your Oura Ring export to Excel or CSV", "Convertir un export Oura Ring en Excel ou CSV");
@@ -34,6 +34,7 @@ export function exportGuide({ t, viewer, arrow }) {
    <noscript>${t("Enable JavaScript to change the example.", "Activez JavaScript pour modifier l’exemple.")}</noscript>
   </section>
  </section>
+ ${sharing}
  <section class="steps">
   <h2>${t("From Oura ZIP to spreadsheet", "Du ZIP Oura au tableur")}</h2>
   <ol>

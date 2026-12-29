@@ -51,7 +51,16 @@ export function buildGuide(lang, guidePaths, content, css, js, digest) {
   const viewer = root + "index.html?lang=" + lang;
   const github = "https://github.com/MaximeMichaud/oura-dashboard";
   const arrow = '<span aria-hidden="true">→</span>';
-  const { title, description, main, imageAlt } = content({ fr, t, viewer, arrow });
+  const sharing = `<div class="guide-links">
+ <div class="guide-actions">
+  <button id="copy-guide" hidden>${t("Copy guide link", "Copier le lien du guide")}</button>
+  <button id="share-guide" hidden>${t("Share link", "Partager le lien")}</button>
+  <span class="clean-link">${t("Your entries stay out of the link.", "Le lien ne contient aucune saisie.")}</span>
+ </div>
+ <a id="star-guide" href="${github}" target="_blank" rel="noreferrer"><span aria-hidden="true">☆</span><span>${t("Star the project on GitHub", "Ajouter une étoile sur GitHub")}</span></a>
+ <span id="guide-status" role="status"></span>
+</div>`;
+  const { title, description, main, imageAlt } = content({ fr, t, viewer, arrow, sharing });
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -83,7 +92,7 @@ ${css}</style>
 <header>
  <a class="brand" href="${viewer}">Oura Dashboard</a>
  <a id="alternate" lang="${other}" hreflang="${other}" href="${root + guidePaths[other]}index.html">${t("Français", "English")}</a>
- <a href="${github}">GitHub</a>
+ <a href="${github}" target="_blank" rel="noreferrer">GitHub</a>
 </header>
 <main>
 ${main}
@@ -96,11 +105,8 @@ ${related.get(guidePaths).map(path => `  <a href="${root + path[lang]}">${labels
 </main>
 <footer>
  <span>${t("Independent project, unaffiliated with Oura.", "Projet indépendant sans affiliation avec Oura.")}</span>
- <button id="copy-guide" hidden>${t("Copy guide link", "Copier le lien du guide")}</button>
- <button id="share-guide" hidden>${t("Share link", "Partager le lien")}</button>
  <a href="${github}/blob/main/docs/sleep-year${fr ? ".fr" : ""}.md">${t("Full guide", "Guide complet")}</a>
- <a href="${github}">${t("View the source on GitHub", "Code source sur GitHub")} ${arrow}</a>
- <span id="guide-status" role="status"></span>
+ <a href="${github}/tree/main/web/year" target="_blank" rel="noreferrer">${t("View the source on GitHub", "Code source sur GitHub")} ${arrow}</a>
 </footer>
 <script>${js}</script>
 </body>

@@ -1,6 +1,6 @@
 export const garminPaths = { en: "oura-vs-garmin/", fr: "fr/oura-et-garmin/" };
 
-export function garminGuide({ fr, t, viewer, arrow }) {
+export function garminGuide({ fr, t, viewer, arrow, sharing }) {
   const title = t("Oura Ring vs Garmin sleep comparison by night", "Oura Ring et Garmin, comparer le sommeil nuit par nuit");
   const description = t(
     "Does your Garmin record more sleep than your Oura Ring? Compare up to seven nights by hand or match your Oura ZIP with Garmin Connect sleep files locally.",
@@ -52,10 +52,11 @@ export function garminGuide({ fr, t, viewer, arrow }) {
      <p>${t("Median absolute difference", "Écart absolu médian")}<strong id="distance"></strong></p>
     </div>
    </div>
-   <p class="note">${t("Medians need five matching nights. Only the empty page is shared.", "Les médianes demandent cinq nuits communes. Le lien partagé ouvre la page vide.")}</p>
+   <p class="note">${t("Medians need five matching nights.", "Il faut cinq nuits communes pour calculer les médianes.")}</p>
   </div>
  </section>
 </section>
+${sharing}
 <section class="steps">
  <h2>${t("Compare your Oura and Garmin exports", "Comparer les exports Oura et Garmin")}</h2>
  <ol>

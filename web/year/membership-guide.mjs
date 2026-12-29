@@ -1,6 +1,6 @@
 export const membershipPaths = { en: "oura-without-subscription/", fr: "fr/oura-sans-abonnement/" };
 
-export function membershipGuide({ t, viewer, arrow }) {
+export function membershipGuide({ t, viewer, arrow, sharing }) {
   const title = t("Can I export my Oura Ring data without a subscription?",
     "Comment exporter mes données Oura Ring sans abonnement ?");
   const description = t(
@@ -33,6 +33,7 @@ export function membershipGuide({ t, viewer, arrow }) {
     "Le lecteur vérifie jusqu’à quatre CSV sur votre appareil. Aucun envoi, aucune clé API ni installation.")}</p>
  </div>
 </section>
+${sharing}
 <section class="steps" id="get-zip">
  <h2>${t("Where to find your export", "Où trouver votre export")}</h2>
  <ol>

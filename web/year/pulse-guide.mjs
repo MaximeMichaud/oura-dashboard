@@ -1,6 +1,6 @@
 export const pulsePaths = { en: "oura-heart-rate-csv/", fr: "fr/frequence-cardiaque-oura-csv/" };
 
-export function pulseGuide({ t, fr, viewer, arrow }) {
+export function pulseGuide({ t, fr, viewer, arrow, sharing }) {
   const title = t("Export Oura heart rate to CSV with local times", "Exporter la fréquence cardiaque Oura en CSV à l’heure locale");
   const description = t(
     "Find Oura Ring heart rate readings for a workout, a night or a week. Open your ZIP offline and save the timestamps in UTC and the time zone you choose.",
@@ -45,6 +45,7 @@ export function pulseGuide({ t, fr, viewer, arrow }) {
   </div>
  </section>
 </section>
+${sharing}
 <section class="steps">
  <h2>${t("From your ring to a spreadsheet", "De la bague au tableur")}</h2>
  <ol>

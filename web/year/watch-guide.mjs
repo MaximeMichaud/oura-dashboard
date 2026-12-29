@@ -1,6 +1,6 @@
 export const watchPaths = { en: "oura-vs-apple-watch/", fr: "fr/oura-et-apple-watch/" };
 
-export function watchGuide({ t, viewer, arrow }) {
+export function watchGuide({ t, viewer, arrow, sharing }) {
   const title = t("Oura Ring vs Apple Watch sleep comparison", "Comparer le sommeil sur Oura Ring et Apple Watch");
   const description = t(
     "Compare time asleep, deep sleep and REM on your own Oura Ring and Apple Watch. Enter one night or open an Apple Health export to compare many nights offline.",
@@ -47,6 +47,7 @@ export function watchGuide({ t, viewer, arrow }) {
    <noscript>${t("Enable JavaScript to calculate the difference here.", "Activez JavaScript pour calculer les écarts ici.")}</noscript>
   </section>
  </section>
+ ${sharing}
  <section class="steps">
   <h2>${t("Use your Apple Health history", "Utiliser votre historique Santé")}</h2>
   <ol>

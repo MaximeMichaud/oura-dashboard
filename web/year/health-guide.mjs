@@ -1,6 +1,6 @@
 export const healthPaths = { en: "apple-health-sleep-csv/", fr: "fr/sommeil-apple-sante-csv/" };
 
-export function healthGuide({ t, fr, viewer, arrow }) {
+export function healthGuide({ t, fr, viewer, arrow, sharing }) {
   const title = t("Apple Health sleep to Excel or CSV | Oura and Apple Watch",
     "Sommeil Apple Santé vers Excel ou CSV | Oura et Apple Watch");
   const description = t(
@@ -51,6 +51,7 @@ export function healthGuide({ t, fr, viewer, arrow }) {
     "Additionnez les trois durées pour vérifier le total, ou activez JavaScript pour le calculer ici.")}</noscript>
  </section>
 </section>
+${sharing}
 <section class="steps">
  <h2>${t("From iPhone to spreadsheet", "De l’iPhone au tableur")}</h2>
  <ol>

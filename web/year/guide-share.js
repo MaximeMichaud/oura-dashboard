@@ -11,7 +11,7 @@
     status: document.getElementById("guide-status"),
     address: () => link,
     copied: () => fr ? "Lien copié sans vos saisies." : "Link copied without your entries.",
-    fallback: (url) => url,
-    unavailable: (url) => (fr ? "Partage indisponible. Copiez ce lien" : "Sharing unavailable. Copy this link") + " · " + url,
+    fallback: () => "",
+    unavailable: () => fr ? "Partage indisponible. Copiez ce lien" : "Sharing unavailable. Copy this link",
   });
 }

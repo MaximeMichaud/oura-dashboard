@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Kxkv4sToh723N4sks1k+VnIfg9kg1ow5y8noCgi6rdk='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9gZYdZJvwOoD6GH6n0Ck5lTOLRcBz8IXZGLxNlwvghg='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -737,6 +737,10 @@ footer svg {
   overflow-wrap: anywhere;
   margin-top: 4px;
   font-size: .86rem;
+  scroll-margin-block: .75rem;
+}
+.manual-address,
+#public-address {
   user-select: all;
 }
 #public-address { color: var(--muted); }
@@ -9147,8 +9151,8 @@ const annualFilePicker = ({ get, t, address, read, summarize, display, issue, cl
   const refresh = publicLinks({
     copy: get("copy"), share: get("share"), status: get("status"), address,
     copied: () => t("Link to the empty tool copied.", "Lien de l’outil vide copié."),
-    fallback: url => t("Copy this address", "Copiez cette adresse") + " · " + url,
-    unavailable: url => t("Copy this address", "Copiez cette adresse") + " · " + url,
+    fallback: () => t("Copy this address", "Copiez cette adresse"),
+    unavailable: () => t("Copy this address", "Copiez cette adresse"),
   });
 
   function reset() {
@@ -16938,27 +16942,52 @@ const publicLinks = ({ copy, share, status, address, copied, fallback, unavailab
     }
   };
 
-  copy.onclick = async () => {
+  const feedback = (button) => {
     const id = ++sequence;
+    const initialTop = button.getBoundingClientRect().top;
+    return (text, url) => {
+      if (id !== sequence) return;
+      const { top, bottom } = button.getBoundingClientRect();
+      status.textContent = text;
+      if (url) {
+        // Let readers select just the address, without the surrounding instructions.
+        const value = document.createElement("span");
+        value.dir = "ltr";
+        value.className = "manual-address";
+        value.textContent = url;
+        // Firefox can select the separator on a second click at a line break.
+        value.ondblclick = () => window.getSelection()?.selectAllChildren(value);
+        status.append(text ? " · " : "", value);
+      }
+      // Keep the answer visible at the foot of a small screen. A permission
+      // prompt may finish after the reader has already scrolled elsewhere.
+      if (bottom > 0 && top < innerHeight && Math.abs(top - initialTop) < 1) {
+        status.scrollIntoView({ block: "nearest" });
+      }
+    };
+  };
+
+  copy.onclick = async () => {
+    const announce = feedback(copy);
     const url = address();
     try {
       await navigator.clipboard.writeText(url);
-      if (id === sequence) status.textContent = copied();
     } catch {
-      if (id === sequence) status.textContent = fallback(url);
+      return announce(fallback(), url);
     }
+    announce(copied());
   };
   if (share) share.onclick = async () => {
     if (share.hidden || share.disabled) return;
-    const id = ++sequence;
     const url = address();
     status.textContent = "";
+    const announce = feedback(share);
     share.disabled = true;
     try {
       // The OS may resolve the promise when the menu opens. No delivery claim.
       await navigator.share({ url });
     } catch (error) {
-      if (id === sequence && error?.name !== "AbortError") status.textContent = unavailable(url);
+      if (error?.name !== "AbortError") announce(unavailable(), url);
     } finally {
       share.disabled = false;
     }
@@ -17250,8 +17279,8 @@ const refreshLinks = publicLinks({
   copied: () => el("link-to").value === "viewer"
     ? t("Link to the empty viewer copied.", "Lien du lecteur vide copié.")
     : t("Public link copied.", "Lien public copié."),
-  fallback: (url) => t("Copy this address", "Copiez cette adresse") + " · " + url,
-  unavailable: (url) => t("Sharing unavailable. Copy this link", "Partage indisponible. Copiez ce lien") + " · " + url,
+  fallback: () => t("Copy this address", "Copiez cette adresse"),
+  unavailable: () => t("Sharing unavailable. Copy this link", "Partage indisponible. Copiez ce lien"),
 });
 let nextReportLink;
 function routeKey() {
@@ -18696,7 +18725,7 @@ const refreshPosterLink = publicLinks({
   status: el("poster-link-status"),
   address: () => addressFor(posterKind === "art" ? "viewer" : posterKind),
   copied: () => t("Link to the empty tool copied.", "Lien de l’outil vide copié."),
-  fallback: url => t("Copy this address", "Copiez cette adresse") + " · " + url,
+  fallback: () => t("Copy this address", "Copiez cette adresse"),
 });
 function drawStepCard() {
   const period = el("poster-period").value;

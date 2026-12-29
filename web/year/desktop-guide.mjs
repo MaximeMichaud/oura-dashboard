@@ -1,6 +1,6 @@
 export const desktopPaths = { en: "oura-on-the-web/", fr: "fr/oura-sur-ordinateur/" };
 
-export function desktopGuide({ t, viewer, arrow }) {
+export function desktopGuide({ t, viewer, arrow, sharing }) {
   const title = t("After Oura on the Web, how can I see my sleep on a computer?",
     "Après Oura on the Web, comment voir mes nuits sur ordinateur ?");
   const description = t(
@@ -56,6 +56,7 @@ export function desktopGuide({ t, viewer, arrow }) {
   <p class="note">${t("The viewer reads files on your device. No upload, installation or API key.", "Le lecteur lit les fichiers sur votre appareil. Aucun envoi, aucune installation ni clé API.")}</p>
  </div>
 </section>
+${sharing}
 <section class="steps" id="request">
  <h2>${t("Get an Oura export without a membership", "Obtenir un export Oura sans abonnement")}</h2>
  <p class="explain">${t(
