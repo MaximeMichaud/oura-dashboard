@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fv7bOql9GR7pGeJeVHqX1WJKoVZVBPWdEMd8IOzXvUY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-QM/Y0tQoBTfqe97dPXxtqk04cpTolTWNQpJrKc2CRLc='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -834,14 +834,27 @@ dialog .secondary {
 #sheet-alerts {
   white-space: pre-line;
 }
+#relation-dates {
+  margin-bottom: 18px;
+}
+.relation-presets {
+  margin-block: 10px;
+}
+#relation-range {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 #sheet-period,
+.relation-presets,
 .sheet-dates {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px 16px;
 }
-#sheet-period button {
+#sheet-period button,
+.relation-presets button {
   color: var(--mint);
   min-height: 36px;
 }
@@ -3714,7 +3727,7 @@ SOFTWARE.
     </div>
     <div id="start-correlations" hidden>
      <h1><span data-fr="Croisez">Compare</span><br><em data-fr="deux mesures.">two measures.</em></h1>
-     <p class="lead" data-fr="Ouvrez votre ZIP Oura ou un ancien CSV de tendances. Choisissez deux mesures, par exemple l’heure du coucher et la durée du sommeil. Chaque point représente une nuit.">Open your Oura ZIP or an older Trends CSV. Pick two measures, such as bedtime and time asleep. Each point represents one night.</p>
+     <p class="lead" data-fr="Ouvrez votre ZIP Oura ou un ancien CSV de tendances. Choisissez une période et deux mesures, par exemple l’heure du coucher et la durée du sommeil. Chaque point représente une nuit.">Open your Oura ZIP or an older Trends CSV. Pick a date range and two measures, such as bedtime and time asleep. Each point represents one night.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
     <div id="start-ranges" hidden>
@@ -3798,7 +3811,7 @@ SOFTWARE.
      <label class="year-picker"><select id="year" aria-label="Year"></select><svg aria-hidden="true"><use href="#forward"/></svg></label>
     </h1>
     <p id="coverage"></p>
-    <p id="relation-unavailable" class="hint" hidden data-fr="Il faut deux mesures dans la même année pour les comparer. La durée du sommeil reste visible ci-dessous.">To compare two measures, you need both in the same year. You can still see your time asleep below.</p>
+    <p id="relation-unavailable" class="hint" hidden data-fr="Il faut deux mesures sur une même nuit pour les comparer. La durée du sommeil reste visible ci-dessous.">To compare two measures, you need both on the same night. You can still see your time asleep below.</p>
     <button class="learn" id="totals-jump" hidden data-fr="Voir les totaux par mois">See monthly totals</button>
     <button class="learn" id="calendar-jump" hidden data-fr="Voir mon calendrier">Go to my calendar</button>
     <button class="learn" id="relation-jump" hidden data-fr="Aller aux corrélations">Go to correlations</button>
@@ -3971,7 +3984,20 @@ SOFTWARE.
    <div class="relation-inputs">
     <label><span data-fr="Axe horizontal">Horizontal axis</span><select id="relation-x"></select></label>
     <label><span data-fr="Axe vertical">Vertical axis</span><select id="relation-y"></select></label>
-    <label><span id="relation-year"></span><select id="relation-month"></select></label>
+    <label><span data-fr="Période">Period</span><select id="relation-month"></select></label>
+   </div>
+   <div id="relation-dates" hidden>
+    <div class="sheet-dates">
+     <label><span data-fr="Du">From</span><input type="date" id="relation-from" autocomplete="off" required></label>
+     <label><span data-fr="Au">Through</span><input type="date" id="relation-to" autocomplete="off" required></label>
+    </div>
+    <div class="relation-presets">
+     <button id="relation-history" data-fr="Tout l’historique">All dates</button>
+     <button id="relation-recent" data-fr="30 derniers jours">Last 30 days</button>
+     <button id="relation-quarter" data-fr="90 derniers jours">Last 90 days</button>
+    </div>
+    <p id="relation-range" aria-live="polite"></p>
+    <p id="relation-error" class="error" role="alert" hidden></p>
    </div>
    <div class="relation-body">
     <p id="relation-scores" class="hint" hidden data-fr="Oura utilise des mesures de sommeil pour calculer ces scores. Les deux axes peuvent donc refléter en partie la même donnée.">Oura uses sleep measurements to calculate these scores. Both axes can partly reflect the same reading.</p>
@@ -7969,7 +7995,7 @@ const OuraYear = (() => {
   }
 
   function available(model, year) {
-    const nights = model.byYear.get(year);
+    const nights = year === undefined ? [...model.days.values()] : model.byYear.get(year);
     return metrics.filter((key) => nights?.some((night) => night[key] != null));
   }
 
@@ -10178,13 +10204,16 @@ const NightRelations = (() => {
   return { analyze, csv, clockExamples };
 })();
 
-// An optional view of the selected year. Paired readings always come from the same night.
+// Each point pairs measures on one sleep date. A custom period may cross the year boundary.
 const RelationView = ({ el, put, node, t, download }) => {
   const panel = el("relations");
   const plot = PairedPlot(el("relation-plot"));
   const x = el("relation-x"),
     y = el("relation-y"),
-    month = el("relation-month");
+    month = el("relation-month"),
+    from = el("relation-from"),
+    to = el("relation-to");
+  const CUSTOM = -2;
   let current = null,
     year = null,
     fmt = null,
@@ -10232,10 +10261,30 @@ const RelationView = ({ el, put, node, t, download }) => {
     el("relation-steps").hidden = true;
     el("relation-split").replaceChildren();
     for (const key of ["count", "score", "description", "median"]) put("relation-" + key, "");
-    if (!panel.open || panel.hidden || !current) return plot(null);
-    const all = current.byYear.get(year);
+    el("relation-download").hidden = true;
     const m = Number(month.value);
-    const rows = m < 0 ? all : all.filter((r) => Number(r.day.slice(5, 7)) === m + 1);
+    const custom = m === CUSTOM;
+    el("relation-dates").hidden = !custom;
+    el("relation-error").hidden = true;
+    put("relation-error", "");
+    put("relation-range", "");
+    if (!panel.open || panel.hidden || !current) return plot(null);
+    if (custom && (!from.validity.valid || !to.validity.valid || from.value > to.value)) {
+      put("relation-error", t(
+        "Choose dates in order between " + from.min + " and " + to.max + ".",
+        "Choisissez les dates dans l’ordre, du " + from.min + " au " + to.max + ".",
+      ));
+      el("relation-error").hidden = false;
+      return plot(null);
+    }
+    if (custom) {
+      const length = (Date.parse(to.value) - Date.parse(from.value)) / 86400000 + 1;
+      const unit = length === 1 ? t("day", "jour") : t("days", "jours");
+      put("relation-range", fmt.span(from.value, to.value, true) + " · " + length + " " + unit);
+    }
+    const rows = custom
+      ? [...current.days.values()].filter((r) => from.value <= r.day && r.day <= to.value)
+      : current.byYear.get(year).filter((r) => m < 0 || Number(r.day.slice(5, 7)) === m + 1);
     const a = x.value,
       b = y.value;
     el("relation-scores").hidden = ![a, b].some((key) => key === "sleepScore" || key === "readiness");
@@ -10269,7 +10318,7 @@ const RelationView = ({ el, put, node, t, download }) => {
         const examples = NightRelations.clockExamples(points, a, b);
         if (examples.length) {
           const dates = examples.map(
-            ({ day, key, value }) => fmt.date(day) + " · " + fmt.metricLabels[key] + " " + fmt.value(key, value),
+            ({ day, key, value }) => fmt.date(day, custom) + " · " + fmt.metricLabels[key] + " " + fmt.value(key, value),
           );
           explanation += " " + t("Check these readings", "Vérifiez ces relevés") + " · " + dates.join(", ") + ".";
         }
@@ -10298,7 +10347,7 @@ const RelationView = ({ el, put, node, t, download }) => {
       labelY: (n) => fmt.value(b, n),
       describe: (p) =>
         [
-          fmt.date(p.day),
+          fmt.date(p.day, custom),
           fmt.metricLabels[a] + " " + fmt.value(a, p.x),
           fmt.metricLabels[b] + " " + fmt.value(b, p.y),
         ].join(" · "),
@@ -10307,18 +10356,26 @@ const RelationView = ({ el, put, node, t, download }) => {
 
   function state() {
     if (panel.hidden) return undefined;
-    return { x: x.value, y: y.value, month: Number(month.value), open: panel.open };
+    const period = Number(month.value);
+    return {
+      x: x.value, y: y.value, month: period, open: panel.open,
+      ...(period === CUSTOM && from.min ? { from: from.value, to: to.value } : {}),
+    };
   }
+
   function update(model, selected, format, restore) {
     const previous = restore ?? state();
-    const m = selected === year || restore ? previous?.month : -1;
+    let period = selected === year || restore ? previous?.month : -1;
     current = model;
     year = selected;
     fmt = format;
-    const keys = current ? OuraYear.available(model, selected) : [];
+    const annual = current ? OuraYear.available(model, selected) : [];
+    // A new year can start with just sleep durations even if earlier nights have both readings.
+    if (annual.length < 2) period = CUSTOM;
+    const keys = current && period === CUSTOM ? OuraYear.available(model) : annual;
     panel.hidden = keys.length < 2;
     for (const field of [x, y, month]) field.replaceChildren();
-    put("relation-year", current ? String(year) : "");
+    for (const field of [from, to]) field.value = field.min = field.max = "";
     if (panel.hidden) {
       panel.open = false;
       return paint();
@@ -10330,11 +10387,22 @@ const RelationView = ({ el, put, node, t, download }) => {
     for (const field of [x, y]) field.replaceChildren(...keys.map((k) => new Option(fmt.metricLabels[k], k)));
     x.value = valid ? previous.x : initial;
     y.value = valid ? previous.y : "sleep";
-    month.replaceChildren(
-      new Option(t("All months", "Tous les mois"), "-1"),
-      ...fmt.months.map((label, i) => new Option(label, String(i))),
-    );
-    month.value = String(Number.isInteger(m) && m >= 0 && m < 12 ? m : -1);
+    const custom = new Option(t("Choose dates", "Choisir les dates"), String(CUSTOM));
+    month.append(custom);
+    if (annual.length >= 2) {
+      month.prepend(new Option(String(year), "-1"));
+      month.append(...fmt.months.map((label, i) => new Option(label + " " + year, String(i))));
+    }
+    month.value = String(Number.isInteger(period) && period >= CUSTOM && period < 12 ? period : -1);
+    if (period === CUSTOM) {
+      const dates = [...current.days.keys()].sort();
+      for (const field of [from, to]) {
+        field.min = dates[0];
+        field.max = dates.at(-1);
+      }
+      from.value = typeof previous?.from === "string" ? previous.from : from.min;
+      to.value = typeof previous?.to === "string" ? previous.to : to.max;
+    }
     // Older reports saved the selections only when the panel was open.
     if (restore && valid) panel.open = restore.open !== false;
     paint();
@@ -10350,14 +10418,30 @@ const RelationView = ({ el, put, node, t, download }) => {
     };
   }
   panel.ontoggle = paint;
-  month.onchange = paint;
+  month.onchange = () => update(current, year, fmt);
+  for (const input of [from, to]) input.oninput = input.onchange = paint;
+  function recent(count) {
+    const start = new Date(Date.parse(to.max) - (count - 1) * 86400000).toISOString().slice(0, 10);
+    from.value = start < from.min ? from.min : start;
+    to.value = to.max;
+    paint();
+  }
+  el("relation-history").onclick = () => {
+    from.value = from.min;
+    to.value = to.max;
+    paint();
+  };
+  el("relation-recent").onclick = () => recent(30);
+  el("relation-quarter").onclick = () => recent(90);
   el("relation-download").onclick = () => {
     if (!result?.points.length) return;
     const csv = new Blob([NightRelations.csv(result, x.value, y.value)], { type: "text/csv;charset=utf-8" });
-    const suffix = Number(month.value) < 0 ? "" : "-" + String(Number(month.value) + 1).padStart(2, "0");
+    const m = Number(month.value);
+    const period = m === CUSTOM ? from.value + "-" + to.value
+      : year + (m < 0 ? "" : "-" + String(m + 1).padStart(2, "0"));
     download(
       csv,
-      (current.demo ? "oura-demo-" : "oura-") + x.value + "-" + y.value + "-" + year + suffix + ".csv",
+      (current.demo ? "oura-demo-" : "oura-") + x.value + "-" + y.value + "-" + period + ".csv",
     );
   };
   return { update, state };

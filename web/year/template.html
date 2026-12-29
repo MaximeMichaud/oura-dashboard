@@ -100,7 +100,7 @@
     </div>
     <div id="start-correlations" hidden>
      <h1><span data-fr="Croisez">Compare</span><br><em data-fr="deux mesures.">two measures.</em></h1>
-     <p class="lead" data-fr="Ouvrez votre ZIP Oura ou un ancien CSV de tendances. Choisissez deux mesures, par exemple l’heure du coucher et la durée du sommeil. Chaque point représente une nuit.">Open your Oura ZIP or an older Trends CSV. Pick two measures, such as bedtime and time asleep. Each point represents one night.</p>
+     <p class="lead" data-fr="Ouvrez votre ZIP Oura ou un ancien CSV de tendances. Choisissez une période et deux mesures, par exemple l’heure du coucher et la durée du sommeil. Chaque point représente une nuit.">Open your Oura ZIP or an older Trends CSV. Pick a date range and two measures, such as bedtime and time asleep. Each point represents one night.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
     <div id="start-ranges" hidden>
@@ -184,7 +184,7 @@
      <label class="year-picker"><select id="year" aria-label="Year"></select><svg aria-hidden="true"><use href="#forward"/></svg></label>
     </h1>
     <p id="coverage"></p>
-    <p id="relation-unavailable" class="hint" hidden data-fr="Il faut deux mesures dans la même année pour les comparer. La durée du sommeil reste visible ci-dessous.">To compare two measures, you need both in the same year. You can still see your time asleep below.</p>
+    <p id="relation-unavailable" class="hint" hidden data-fr="Il faut deux mesures sur une même nuit pour les comparer. La durée du sommeil reste visible ci-dessous.">To compare two measures, you need both on the same night. You can still see your time asleep below.</p>
     <button class="learn" id="totals-jump" hidden data-fr="Voir les totaux par mois">See monthly totals</button>
     <button class="learn" id="calendar-jump" hidden data-fr="Voir mon calendrier">Go to my calendar</button>
     <button class="learn" id="relation-jump" hidden data-fr="Aller aux corrélations">Go to correlations</button>
@@ -357,7 +357,20 @@
    <div class="relation-inputs">
     <label><span data-fr="Axe horizontal">Horizontal axis</span><select id="relation-x"></select></label>
     <label><span data-fr="Axe vertical">Vertical axis</span><select id="relation-y"></select></label>
-    <label><span id="relation-year"></span><select id="relation-month"></select></label>
+    <label><span data-fr="Période">Period</span><select id="relation-month"></select></label>
+   </div>
+   <div id="relation-dates" hidden>
+    <div class="sheet-dates">
+     <label><span data-fr="Du">From</span><input type="date" id="relation-from" autocomplete="off" required></label>
+     <label><span data-fr="Au">Through</span><input type="date" id="relation-to" autocomplete="off" required></label>
+    </div>
+    <div class="relation-presets">
+     <button id="relation-history" data-fr="Tout l’historique">All dates</button>
+     <button id="relation-recent" data-fr="30 derniers jours">Last 30 days</button>
+     <button id="relation-quarter" data-fr="90 derniers jours">Last 90 days</button>
+    </div>
+    <p id="relation-range" aria-live="polite"></p>
+    <p id="relation-error" class="error" role="alert" hidden></p>
    </div>
    <div class="relation-body">
     <p id="relation-scores" class="hint" hidden data-fr="Oura utilise des mesures de sommeil pour calculer ces scores. Les deux axes peuvent donc refléter en partie la même donnée.">Oura uses sleep measurements to calculate these scores. Both axes can partly reflect the same reading.</p>

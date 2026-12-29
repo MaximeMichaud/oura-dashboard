@@ -442,12 +442,21 @@ disparaissent quand vous effacez le bilan ou quittez la page. Les fichiers enreg
 ## Explorer les corrélations
 
 [Ouvrez votre fichier pour comparer deux mesures](https://maximemichaud.github.io/oura-dashboard/?lang=fr#correlations).
-Le lecteur présente en premier les avertissements d’import et indique si l’année choisie
-contient une seule mesure.
+Le lecteur présente d’abord les avertissements d’import et indique si le fichier ne contient
+qu’une seule mesure.
 
 Sous le graphique mensuel, dépliez **Explorer les corrélations entre deux mesures**. Essayez
 **Lever** et **Sommeil** sur l’année sélectionnée, puis sur un mois. Touchez un point ou utilisez
 les flèches pour retrouver la date. Les deux mesures viennent toujours de la même source.
+
+Sous **Période**, cliquez sur **Choisir les dates** pour passer d’une année à la suivante.
+Par exemple, sept nuits avec les deux mesures en décembre et sept en janvier suffisent
+ensemble pour atteindre le minimum de 14 paires. Les deux dates sont incluses. Les
+raccourcis **30 derniers jours** et **90 derniers jours** se terminent à la dernière nuit
+du fichier. **Tout l’historique** revient à la première nuit. Si l’année choisie n’indique
+que des durées de sommeil, le graphique s’ouvre sur tout l’historique disponible.
+La période s’applique au graphique, aux médianes par groupe et au CSV des paires.
+L’année en haut du bilan reste inchangée.
 
 ![Heure du lever et durée du sommeil sur 318 nuits fictives de 2026](images/sleep-correlations.png)
 
@@ -652,7 +661,7 @@ Les bilans ne contiennent pas ces séries détaillées.
   sélectionnez l’adresse pour la copier vous-même.
 * **Enregistrer** crée un bilan HTML privé contenant **toutes les années ouvertes**, les dates et les mesures
   des nuits. Il conserve aussi la langue, la mesure, l’année, la comparaison, le niveau de zoom et la
-  nuit sélectionnée. Les deux mesures et le mois du graphique de corrélation sont conservés même si
+  nuit sélectionnée. Les deux mesures et la période du graphique de corrélation sont conservés même si
   la section est repliée. Le fichier n’est pas chiffré. Les commentaires et identifiants de la bague sont exclus.
 * **Créer une affiche** produit une image PNG. Par défaut, les traits sont classés par valeur, sans date
   ni chiffre. Leur répartition peut révéler des habitudes. Une option ajoute le calendrier, l’année et les

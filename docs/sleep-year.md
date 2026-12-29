@@ -416,11 +416,18 @@ until you clear the report or leave the page. They stay out of saved files.
 ## Explore correlations
 
 [Open your file for a correlation chart](https://maximemichaud.github.io/oura-dashboard/#correlations).
-The viewer shows import warnings first and explains if the selected year has only one measure.
+The viewer shows import warnings first and tells you if there is only one measure in the file.
 
 Open **Explore correlations between two measures** below the monthly chart. Choose two
 measures from the same source. Try **Wake-up** and **Time asleep** for the selected year,
 then narrow the view to a month. Tap a point or use the arrow keys to check the date.
+
+Under **Period**, select **Choose dates** to cross New Year. For example, seven paired
+nights in December and seven in January meet the 14-pair minimum together. Both dates
+are included. **Last 30 days** and **Last 90 days** end on the most recent night in the
+file. **All dates** goes back to the first night. If only sleep duration is available
+in the selected year, the chart starts with all dates that you opened. The dates here
+affect the chart, group medians and paired CSV. The year at the top stays the same.
 
 ![Wake-up time and sleep duration on 318 synthetic nights in 2026](images/sleep-correlations.png)
 
@@ -609,7 +616,7 @@ These detailed series aren’t saved in reports.
   readings, even from a private report. If copying is blocked, select the address yourself.
 * **Save** downloads a private, **unencrypted** HTML report with all years you opened, including
   the dates and nightly measurements behind the chart. It also keeps your selected year, measure,
-  comparison, language, zoom and selected night. The two measures and month in the correlation
+  comparison, language, zoom and selected night. The two measures and period in the correlation
   panel are saved even when the panel is closed. The report leaves out the original files, source
   names, record IDs and comments. Close the tab when finished. Clearing the view leaves files on disk.
 * **Make a poster** creates a PNG. By default, strokes are arranged by value. The image omits

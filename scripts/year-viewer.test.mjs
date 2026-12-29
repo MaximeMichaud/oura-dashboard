@@ -2934,6 +2934,108 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.ok(!(await page.isVisible("#relations")));
     });
 
+    await t.test("a correlation can span New Year without changing the year, dates or paired CSV", async () => {
+      const start = Date.UTC(2026, 11, 23);
+      const dates = Array.from({ length: 18 }, (_, i) => new Date(start + i * 86400000).toISOString().slice(0, 10));
+      const rows = [];
+      // One night is absent. A different night has no HRV. Keep both controls outside the range.
+      for (const [i, day] of dates.entries()) {
+        if (i === 5) continue;
+        rows.push([day, 400 + i, 40 + i, i === 9 ? "" : 63 - i].join(","));
+      }
+      const file = { name: "dates.csv", mimeType: "text/csv", buffer: Buffer.from("day,sleep_minutes,deep_minutes,hrv_ms\n" + rows.reverse().join("\n")) };
+      await page.goto(viewer.href + "#correlations");
+      await read(file);
+      await page.waitForSelector("#relation-month");
+      assert.equal(await page.inputValue("#year"), "2027");
+      await page.selectOption("#relation-x", "hrv");
+      assert.match(await label("#relation-description"), /14 paired nights/);
+      await page.selectOption("#relation-month", "-2");
+      assert.equal(await page.inputValue("#relation-from"), dates[0]);
+      assert.equal(await page.inputValue("#relation-to"), dates[17]);
+      await page.fill("#relation-from", dates[1]);
+      await page.fill("#relation-to", dates[16]);
+      assert.match(await label("#relation-count"), /14 of 15 nights/);
+      assert.equal(await label("#relation-range"), "Dec 24, 2026 – Jan 8, 2027 · 16 days");
+      assert.match(await label("#relation-score"), /−1\.00|-1\.00/);
+      const plot = page.locator("#relation-plot canvas");
+      await plot.press("Home");
+      assert.match(await plot.getAttribute("aria-valuetext"), /Dec 24, 2026/);
+      await plot.press("End");
+      assert.match(await plot.getAttribute("aria-valuetext"), /Jan 8, 2027/);
+      const expected = ["day,hrv_ms,sleep_seconds"];
+      for (let i = 1; i <= 16; i++) {
+        if (i !== 5 && i !== 9) expected.push([dates[i], 63 - i, (400 + i) * 60].join(","));
+      }
+      const saved = await getDownload(page, "#relation-download", root);
+      assert.equal(saved.name, "oura-hrv-sleep-2026-12-24-2027-01-08.csv");
+      assert.equal(saved.bytes.toString(), expected.join("\n") + "\n");
+      await page.fill("#relation-to", dates[15]);
+      assert.match(await label("#relation-description"), /14 paired nights/);
+      for (const invalid of ["", dates[0], "2027-01-15"]) {
+        await page.fill("#relation-to", invalid);
+        assert.equal(await label("#relation-count"), "");
+        assert.equal(await label("#relation-score"), "");
+        assert.ok(await page.isHidden("#relation-download"));
+        assert.ok(await page.isHidden("#relation-plot"));
+        assert.ok(await page.isVisible("#relation-error"));
+        assert.equal(await label("#relation-range"), "");
+      }
+      await page.fill("#relation-to", dates[16]);
+      await page.click("#language");
+      assert.match(await label("#relation-score"), /1,00/);
+      for (const width of [280, 320, 390, 720, 1150]) await fit(width);
+      await page.click("#export");
+      const report = await getDownload(page, "#save-report", root);
+      await page.goto(pathToFileURL(report.path).href);
+      await page.waitForSelector("#relation-plot");
+      assert.equal(await page.inputValue("#relation-from"), dates[1]);
+      assert.equal(await page.inputValue("#relation-to"), dates[16]);
+      assert.match(await label("#relation-count"), /14 sur 15 nuits/);
+      assert.deepEqual((await getDownload(page, "#relation-download", root)).bytes, saved.bytes);
+      await page.click("#relation-history");
+      assert.match(await label("#relation-count"), /16 sur 17 nuits/);
+      await page.selectOption("#relation-month", "0");
+      assert.ok(await page.isHidden("#relation-dates"));
+      assert.match(await label("#relation-count"), /8 sur 9 nuits/);
+      assert.equal(await page.inputValue("#year"), "2027");
+      await page.click("#clear");
+      for (const field of ["#relation-from", "#relation-to"]) {
+        assert.deepEqual(await page.locator(field).evaluate((e) => [e.value, e.min, e.max]), ["", "", ""]);
+      }
+    });
+
+    await t.test("recent correlations end on the last night even when its year has only durations", async () => {
+      const end = Date.UTC(2027, 0, 2);
+      const day = (n) => new Date(end - n * 86400000).toISOString().slice(0, 10);
+      const csv = ["day,sleep_minutes,deep_minutes,hrv_ms"];
+      for (let n = 96; n >= 0; n--) {
+        if (n !== 15) csv.push([day(n), 370 + n, "", n < 2 ? "" : 50 + n].join(","));
+      }
+      await page.goto(viewer.href + "#correlations");
+      await read({ name: "history.csv", mimeType: "text/csv", buffer: Buffer.from(csv.join("\n")) });
+      await page.waitForSelector("#relation-plot");
+      assert.equal(await page.inputValue("#relation-month"), "-2");
+      assert.match(await label("#relation-count"), /94 of 96 nights/);
+      for (const [choice, days] of [["recent", 30], ["quarter", 90]]) {
+        await page.click("#relation-" + choice);
+        assert.equal(await page.inputValue("#relation-from"), day(days - 1));
+        assert.equal(await page.inputValue("#relation-to"), day(0));
+        assert.ok((await label("#relation-range")).endsWith("Jan 2, 2027 · " + days + " days"));
+        assert.equal(await label("#relation-count"), (days - 3) + " of " + (days - 1) + " nights with both readings");
+        assert.match(await label("#relation-score"), /\+1\.00/);
+      }
+      await page.selectOption("#year", "2026");
+      assert.ok(await page.isHidden("#relation-dates"));
+      assert.equal(await page.inputValue("#relation-month"), "-1");
+      assert.match(await label("#relation-count"), /94 of 94 nights/);
+      await page.selectOption("#relation-month", "-2");
+      await page.fill("#relation-from", day(0));
+      assert.ok(await page.isHidden("#relation-download"));
+      assert.match(await label("#relation-count"), /0 of 1 night /);
+      await page.click("#clear");
+    });
+
     await t.test("alternating shifts keep every point and CSV time without a misleading correlation", async () => {
       await page.goto(viewer.href);
       const rows = ["day,sleep_minutes,deep_minutes,hrv_ms,start_hh_mm,end_hh_mm,viewer_source"];

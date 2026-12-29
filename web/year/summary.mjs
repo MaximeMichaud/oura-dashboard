@@ -143,7 +143,7 @@ export const OuraYear = (() => {
   }
 
   function available(model, year) {
-    const nights = model.byYear.get(year);
+    const nights = year === undefined ? [...model.days.values()] : model.byYear.get(year);
     return metrics.filter((key) => nights?.some((night) => night[key] != null));
   }
 

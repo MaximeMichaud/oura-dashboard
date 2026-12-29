@@ -93,7 +93,8 @@ on your device. Times can differ from the Oura app.
   [Include scores and steps](docs/sleep-year.md#add-scores-and-steps). Plot the previous day’s steps
   against time asleep. See which dates have both readings and save the pairs as CSV.
 * **When I wake up later, do I sleep longer?** [Plot two measures together](https://maximemichaud.github.io/oura-dashboard/#correlations)
-  and inspect any night behind the result.
+  for a month, the last 90 days or dates across years. Check any night behind the result or save
+  the paired readings as CSV.
 * **Save offline HTML** gives you an empty viewer you can open while disconnected.
   **Save** keeps your private report, including all imported nights. [Reopen an older report](https://maximemichaud.github.io/oura-dashboard/#reopen)
   to use new tools like the sleep calendar without your original ZIP. **Make a poster** creates a PNG

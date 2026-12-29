@@ -811,14 +811,27 @@ dialog .secondary {
 #sheet-alerts {
   white-space: pre-line;
 }
+#relation-dates {
+  margin-bottom: 18px;
+}
+.relation-presets {
+  margin-block: 10px;
+}
+#relation-range {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 #sheet-period,
+.relation-presets,
 .sheet-dates {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px 16px;
 }
-#sheet-period button {
+#sheet-period button,
+.relation-presets button {
   color: var(--mint);
   min-height: 36px;
 }

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* [Explore sleep correlations](docs/sleep-year.md#explore-correlations) across years or over the last 30 or 90 days in your file. The chart and paired CSV use the same dates.
+
 * Open a saved report even if the file manager added `.txt`. The viewer distinguishes a damaged copy from an empty tool and gives directions if you picked a ZIP. Calendar and sleep total images include the year in their filenames.
 
 * [Find your Oura Year in Review](https://maximemichaud.github.io/oura-dashboard/oura-year-in-review/) or build a summary from your own dates. Open the calendar, compare two periods or mark individual nights straight from the viewer’s home page.
