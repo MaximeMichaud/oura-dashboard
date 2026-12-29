@@ -719,11 +719,21 @@ The viewer follows the `day` column of your Oura export. [Oura’s sleep day](ht
 runs from 6 pm to 6 pm. Sleep that ends after 6 pm can count toward the next day.
 For example, a sleep ending at 11 pm on December 31 can appear on January 1 of the next year.
 
-If the end timestamp gives a different date, look for **Ended on** beside the selected date,
-in the overnight chart or in column A when comparing two devices. Check that your watch recorded
-the same sleep. The viewer matches on the Oura date and keeps it in the CSV. It never moves the
-watch reading. The extra date requires a usable end time in the original Oura ZIP or sleep CSV.
-A saved HTML report keeps the nightly totals and the Oura date without this extra date.
+Open the original Oura ZIP or sleep CSV. Under the ring chart, select the day the sleep ended
+if that year is in your report. If Oura filed it under another date, follow the link to that date.
+**Ended on** also appears next to the selected sleep, on its overnight chart and in column A of a watch comparison
+when the selected sleep ends on a different date. Check that your watch recorded the same sleep.
+The comparison and CSV still use the Oura date.
+
+If Oura lists multiple main sleeps on one day, expand **sleep records for this date**.
+For example, you may see 3 h 12 asleep in the afternoon and 6 h 30 overnight. The report uses
+6 h 30. The records can overlap, so the viewer never adds their durations together. Naps stay
+in the [nap counter](https://maximemichaud.github.io/oura-dashboard/#naps).
+
+These details come from the original file. The extra dates require a usable time with a
+nonzero UTC offset. A UTC timestamp alone cannot tell the viewer which local day you woke up on.
+The list shows up to eight records, with the one used in the report first. A saved HTML report
+keeps the selected sleep and its Oura date without the other periods or extra dates.
 
 ## Follow heart rate and sleep stages through one night
 

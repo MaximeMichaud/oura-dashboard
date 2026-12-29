@@ -113,7 +113,7 @@ export const OuraRecords = (() => {
   async function read(blob, timeline, { membershipOnly = false } = {}) {
     const { format, columns, width, records, delimiter } = await sleepRows(blob, timeline, membershipOnly);
     const nights = new Map();
-    const multiple = new Set();
+    const multiple = new Map();
     const unread = {};
     const seen = new Map();
     let provenance;
@@ -167,7 +167,11 @@ export const OuraRecords = (() => {
         if (row.toClock && night.wake == null) unread.wake = (unread.wake || 0) + 1;
       }
       const other = nights.get(night.day);
-      if (other && (other.trace || night.trace)) multiple.add(night.day);
+      if (other && timeline && format.source === "membership") {
+        const group = multiple.get(night.day) ?? [other];
+        group.push(night);
+        multiple.set(night.day, group);
+      }
       if (!other || ranksBefore(night, other)) nights.set(night.day, night);
     }
 
@@ -192,7 +196,8 @@ export const OuraRecords = (() => {
       // these separate from the summary rows used by HTML, CSV and XLSX.
       const traces = new Map();
       for (const [day, night] of nights) {
-        if (multiple.has(day)) traces.set(day, { ...(night.trace ?? { error: "totals" }), multiple: true });
+        if (multiple.get(day)?.some((entry) => entry.trace))
+          traces.set(day, { ...(night.trace ?? { error: "totals" }), multiple: true });
         else if (night.trace) traces.set(day, night.trace);
       }
       if (traces.size) result.traces = traces;
@@ -201,9 +206,23 @@ export const OuraRecords = (() => {
       const otherEndDates = new Map();
       for (const { day, wake } of result.nights) {
         const end = nights.get(day).end;
-        if (end && wake != null && end.day !== day) otherEndDates.set(day, end.day);
+        if (end?.offset && wake != null && end.day !== day) otherEndDates.set(day, end.day);
       }
       if (otherEndDates.size) result.otherEndDates = otherEndDates;
+      // A shorter main sleep may have ended the previous evening. Keep each
+      // interval separate, without its ID or readings, in the original view only.
+      if (multiple.size) {
+        const local = (stamp) => stamp?.offset ? { day: stamp.day, clock: stamp.clock } : null;
+        result.mainSleeps = new Map();
+        for (const [day, group] of multiple) {
+          const winner = nights.get(day);
+          const ordered = [winner, ...group.filter((entry) => entry !== winner)];
+          result.mainSleeps.set(day, ordered.map(({ sleep, start, end }) => {
+            const valid = plausibleWindow(start, end, sleep);
+            return { sleep, start: valid ? local(start) : null, end: valid ? local(end) : null };
+          }));
+        }
+      }
     }
     if (Object.keys(unread).length) result.unread = unread;
     // Older Streamlit downloads identify synthetic records only in the filename.
@@ -475,6 +494,14 @@ export const OuraRecords = (() => {
     return night.sleep !== other.sleep ? night.sleep > other.sleep : night.id < other.id;
   }
 
+  // A reversed window, a whole day in bed or more time asleep than in
+  // bed means at least one endpoint cannot be trusted.
+  function plausibleWindow(start, end, sleep) {
+    if (!start || !end) return true;
+    const window = end.at - start.at;
+    return window > 0 && window < DAY_SECONDS && window + 1 >= sleep;
+  }
+
   function finish(nights) {
     const moments = nights.flatMap(({ start, end }) => [start, end]).filter(Boolean);
     // Times converted to UTC look like a stay in London. A zero offset is only a local time when the file
@@ -490,9 +517,7 @@ export const OuraRecords = (() => {
     const results = nights
       .sort((a, b) => (a.day < b.day ? -1 : 1))
       .map(({ day, sleep, deep, hrv, low, start, end, bed: localBed, wake: localWake, daily, stages }) => {
-        const window = start && end ? end.at - start.at : null;
-        // A window that is reversed, longer than a day or shorter than the sleep has at least one wrong end.
-        const plausible = window === null || (window > 0 && window < DAY_SECONDS && window + 1 >= sleep);
+        const plausible = plausibleWindow(start, end, sleep);
         const [bed, wake] = plausible ? [clock(start), clock(end)] : [null, null];
         return { day, sleep, deep, hrv, low, bed: localBed ?? bed, wake: localWake ?? wake, ...stages, ...daily };
       });

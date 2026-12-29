@@ -40,6 +40,39 @@ test("the Oura day wins even when the recorded end is on the other side of New Y
   assert.equal((await OuraRecords.read(file(shift))).otherEndDates, undefined);
 });
 
+test("the short sleep is still visible on a split Oura day without any time series", async () => {
+  const first = { ...night, heart_rate: "", hrv: "", sleep_phase_5_min: "",
+    bedtime_start: "2027-01-01T01:00:00-05:00", bedtime_end: "2027-01-01T08:00:00-05:00", total_sleep_duration: 23400 };
+  const evening = { ...first, id: "private-id", bedtime_start: "2026-12-31T15:30:00-05:00",
+    bedtime_end: "2026-12-31T19:05:00-05:00", total_sleep_duration: 11520 };
+  const extra = [{ ...evening, id: "nap", type: "late_nap" }, { ...evening, id: "bad", total_sleep_duration: 0 }];
+  for (const rows of [[evening, first], [first, evening]]) {
+    const blob = file(...rows, ...extra, { ...evening, comment: "private-comment" });
+    const { mainSleeps, ...report } = await OuraRecords.read(blob, NightTrace);
+    assert.deepEqual(report, await OuraRecords.read(blob));
+    assert.equal(report.nights[0].sleep, 23400);
+    assert.equal(report.otherEndDates, undefined);
+    assert.deepEqual(mainSleeps.get(day), [
+      { sleep: 23400, start: { day, clock: 60 }, end: { day, clock: 480 } },
+      { sleep: 11520, start: { day: "2026-12-31", clock: 930 }, end: { day: "2026-12-31", clock: 1145 } },
+    ]);
+  }
+  const cases = [
+    ["2026-12-31T14:30:00Z", "2026-12-31T19:00:00Z"],
+    ["2026-12-31T15:30:00+00:00", "2026-12-31T19:00:00+00:00"],
+    ["2026-12-31T15:30:00", "2026-12-31T19:00:00"],
+    ["2026-12-31T19:30:00-05:00", "2026-12-31T19:00:00-05:00"],
+    ["2026-12-31T18:30:00-05:00", "2026-12-31T19:00:00-05:00"],
+  ];
+  for (const [bedtime_start, bedtime_end] of cases) {
+    const second = { ...evening, bedtime_start, bedtime_end };
+    const group = await OuraRecords.read(file(first, second), NightTrace);
+    assert.deepEqual(group.mainSleeps.get(day)[1], { sleep: 11520, start: null, end: null });
+    const single = await OuraRecords.read(file(second, { ...first, day: "2027-01-02", bedtime_end: "" }), NightTrace);
+    assert.equal(single.otherEndDates, undefined);
+  }
+});
+
 test("the timeline belongs only to the winning Oura session, outside the export rows", async () => {
   const other = { ...night, id: "b", heart_rate: signal([111]) };
   const nap = { ...night, id: "nap", type: "sleep", total_sleep_duration: 3600 };
@@ -48,7 +81,8 @@ test("the timeline belongs only to the winning Oura session, outside the export 
   for (const list of [rows, [...rows].reverse()]) {
     const blob = file(...list);
     const payload = await OuraRecords.read(blob, NightTrace);
-    const { traces, ...daily } = payload;
+    const { traces, mainSleeps, ...daily } = payload;
+    assert.equal(mainSleeps.get(day).length, 3);
     assert.deepEqual(daily, await OuraRecords.read(blob));
     assert.deepEqual([...traces.keys()], [day]);
     assert.equal(traces.get(day).pulse.values[0], 70);
@@ -532,6 +566,53 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
           assert.equal(await page.textContent("#" + id), "");
       }
     });
+    await t.test("find an excluded evening sleep from its end date even without a timeline", async () => {
+      const main = { ...night, heart_rate: "", hrv: "", sleep_phase_5_min: "",
+        bedtime_start: "2027-01-01T01:00:00-05:00", bedtime_end: "2027-01-01T08:00:00-05:00", total_sleep_duration: 23400 };
+      const split = file(
+        { ...main, id: "evening", comment: "undisclosed", total_sleep_duration: 11520,
+          bedtime_start: "2026-12-31T15:30:00-05:00", bedtime_end: "2026-12-31T19:05:00-05:00" },
+        { ...main, id: "older", day: "2026-12-30", bedtime_start: "", bedtime_end: "" },
+        main,
+      );
+      for (const lang of ["en", "fr"]) {
+        await page.goto(new URL("../streamlit/year/index.html?lang=" + lang, import.meta.url).href);
+        await open(split);
+        await page.waitForSelector("#results");
+        await page.fill("#date", "2026-12-31");
+        assert.match(await page.textContent("#selected"), /No reading|Sans relevé/);
+        assert.match(await page.textContent("#sleep-links"), /2027/);
+        assert.ok(await page.isHidden("#main-sleeps"));
+        await page.locator("#sleep-links button").press("Enter");
+        assert.equal(await page.inputValue("#date"), day);
+        assert.equal(await page.evaluate(() => document.activeElement.id), "date");
+        assert.match(await page.textContent("#selected"), /6 h 30/);
+        assert.doesNotMatch(await page.textContent("#selected"), /2026/);
+        assert.ok(await page.isHidden("#open-trace"));
+        assert.ok(await page.isHidden("#sleep-links"));
+        await page.click("#main-count");
+        const rows = page.locator("#main-ranges li");
+        assert.equal(await rows.count(), 2);
+        assert.match(await rows.first().innerText(), /6\s*h\s*30\s*min.*01:00.*08:00/s);
+        assert.match(await rows.last().innerText(), /3\s*h\s*12\s*min.*2026.*15:30.*19:05/s);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await page.click("#export");
+        const waiting = page.waitForEvent("download");
+        await page.click("#save-report");
+        const saved = await waiting;
+        const html = await readFile(await saved.path(), "utf8");
+        const encoded = /<template id="oura-year-data">([^<]+)<\/template>/.exec(html)[1];
+        const data = JSON.parse(Buffer.from(encoded, "base64").toString());
+        assert.deepEqual(data.nights.map((n) => n.sleep), [23400, 23400]);
+        assert.doesNotMatch(JSON.stringify(data), /11520|2026-12-31|mainSleeps|endsOn|undisclosed/);
+        await saved.delete();
+        await page.click("#clear");
+        for (const id of ["main-ranges", "main-count", "main-choice", "sleep-links"])
+          assert.equal(await page.textContent("#" + id), "");
+        assert.doesNotMatch(await page.locator("#main-sleeps").evaluate((box) => box.outerHTML), /2026|2027/);
+      }
+    });
+
     await t.test("follow a stage from a two-week comparison to its night and back", async () => {
       await page.setViewportSize({ width: 320, height: 568 });
       await page.goto(new URL("../streamlit/year/index.html?lang=en#overnight", import.meta.url).href);

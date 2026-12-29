@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* See separate main sleep records on the same Oura date, even without a heart rate or stage chart. Follow the end date to the record and see which sleep counts in the report.
 * [Check which date Oura used](docs/sleep-year.md#which-day-does-oura-use) when sleep ended the evening before. The viewer shows the recorded end date for that night and alongside a watch comparison, while keeping Oura’s date in the CSV.
 
 * [Open an Oura ZIP offline from standalone Streamlit](docs/setup.md#open-an-oura-export). Download the empty HTML viewer and choose your ZIP in the browser. Only the CSV option sends files to your Streamlit server.

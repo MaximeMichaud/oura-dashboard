@@ -543,9 +543,85 @@ function showTrace(day) {
     "Seuls les totaux sont disponibles à cette date. Choisissez une autre nuit pour voir le graphique.",
   );
   el("open-trace").hidden = !trace || Boolean(issue);
-  if (trace?.multiple) issue = [mainSleepChoice(t), issue].filter(Boolean).join(" ");
+  showMainSleeps(day);
+  const group = model?.mainSleeps?.get(day);
+  if (group) {
+    const reason = group.some(({ sleep }, i) => i && sleep === group[0].sleep)
+      ? mainSleepChoice(t)
+      : t(
+        "Several main sleeps on this date. Only the longest counts. Records may overlap.",
+        "Plusieurs sommeils principaux à cette date. Seul le plus long compte. Les périodes peuvent se chevaucher.",
+      );
+    issue = [reason, issue].filter(Boolean).join(" ");
+  }
   el("trace-issue").hidden = !issue;
   put("trace-issue", issue);
+}
+// Find a sleep by its recorded end without changing the dates used in any totals.
+function linkEndDates(payload) {
+  const links = new Map();
+  const add = (day, end) => {
+    if (!end || end === day) return;
+    if (!links.has(end)) links.set(end, new Set());
+    links.get(end).add(day);
+  };
+  for (const [day, end] of payload.otherEndDates ?? []) add(day, end);
+  for (const [day, group] of payload.mainSleeps ?? []) {
+    for (const { end } of group) add(day, end?.day);
+  }
+  return links;
+}
+function showMainSleeps(day) {
+  const links = el("sleep-links");
+  links.replaceChildren();
+  for (const date of model?.endsOn?.get(day) ?? []) {
+    const label = fmt.date(date, true);
+    const link = node("button", model.days.has(day)
+      ? t("Another sleep ended this day. See ", "Un autre sommeil se termine ce jour-là. Voir le ") + label
+      : fmt.endDate(day) + " · " + t("See Oura date ", "Voir le relevé Oura du ") + label);
+    link.className = "learn";
+    link.onclick = () => {
+      const year = Number(date.slice(0, 4));
+      if (year === data.year) selectDay(data.days.findIndex((item) => item.day === date));
+      else selectYear(year, date);
+      el("date").focus();
+    };
+    links.append(link);
+  }
+  links.hidden = !links.childElementCount;
+
+  const box = el("main-sleeps");
+  const rows = el("main-ranges");
+  const group = model?.mainSleeps?.get(day);
+  box.hidden = !group;
+  if (box.dataset.day !== day) box.open = false;
+  box.dataset.day = group ? day : "";
+  rows.replaceChildren();
+  put("main-count", "");
+  put("main-choice", "");
+  if (!group) return;
+  put("main-count", group.length + t(" sleep records for this date", " périodes pour cette date"));
+  el("main-choice").hidden = group.every(({ start, end }) => start && end);
+  if (!el("main-choice").hidden) put("main-choice", t(
+    "Check the original CSV for missing or UTC times.",
+    "Consultez le CSV d’origine pour les heures absentes ou en UTC.",
+  ));
+  const stamp = (s) => s ? fmt.date(s.day, true) + " " + fmt.value("wake", s.clock) : t("unknown time", "heure inconnue");
+  const limit = 8;
+  for (const [i, { start, end, sleep }] of group.slice(0, limit).entries()) {
+    const row = node("li", "");
+    const label = i ? t("Excluded", "Écarté") : t("In report", "Retenu");
+    row.append(node("strong", label + " · " + SleepTotals.duration(sleep, fmt)));
+    const range = start && end && start.day === end.day
+      ? fmt.date(start.day, true) + " · " + fmt.value("bed", start.clock) + t(" to ", " à ") + fmt.value("wake", end.clock)
+      : stamp(start) + t(" to ", " à ") + stamp(end);
+    row.append(node("span", range));
+    rows.append(row);
+  }
+  if (group.length > limit) rows.append(node("li", t(
+    "See the original CSV for the remaining records.",
+    "Consultez le CSV d’origine pour les autres relevés.",
+  )));
 }
 function recordedEnd(day) {
   const end = model.otherEndDates?.get(day);
@@ -640,6 +716,7 @@ el("date").onchange = () => {
     field.setAttribute("aria-invalid", "true");
     put("selected", t("No nights recorded for " + year + ".", "Aucune nuit enregistrée en " + year + "."));
     el("night-stages").hidden = el("open-trace").hidden = el("trace-issue").hidden = true;
+    showMainSleeps(day);
     el("back").disabled = el("next").disabled = true;
     el("reset-view").disabled = false;
     return;
@@ -934,6 +1011,8 @@ function openReport(payload, origin = "import") {
   model = next;
   // These dates belong to the original Oura file, outside the saved nightly totals.
   if (payload.otherEndDates instanceof Map) model.otherEndDates = payload.otherEndDates;
+  if (payload.mainSleeps instanceof Map) model.mainSleeps = payload.mainSleeps;
+  if (model.otherEndDates || model.mainSleeps) model.endsOn = linkEndDates(model);
   traces = payload.traces instanceof Map ? payload.traces : null;
   lastStageDate = latestStages;
   el("map-unavailable").hidden = !seekingStages || Boolean(lastStageDate);

@@ -773,11 +773,22 @@ Le lecteur suit la colonne `day` de votre export. [La journée de sommeil d’Ou
 va de 18 h à 18 h. Un sommeil qui se termine après 18 h peut compter pour le lendemain.
 Par exemple, si vous vous réveillez le 31 décembre à 23 h, cherchez aussi le 1er janvier de l’année suivante.
 
-Si la date de fin diffère, la mention **Fin le** figure à côté de la date choisie, sur le graphique
-de la nuit et dans la colonne A lors d’une comparaison. Vérifiez que la montre a bien enregistré
-le même sommeil. Le lecteur garde la date Oura pour associer les relevés et pour le CSV. Il ne
-décale pas les relevés de la montre. La mention nécessite une heure de fin exploitable dans le ZIP
-Oura ou le CSV des nuits d’origine. Le bilan HTML conserve les totaux et la date Oura sans cette date de fin.
+Ouvrez le ZIP Oura ou le CSV des nuits d’origine. Sous le graphique circulaire, choisissez
+le jour où le sommeil s’est terminé si cette année figure dans le bilan. Si Oura l’a rattaché
+à une autre date, suivez le lien vers cette date. La mention **Fin le** apparaît aussi à côté du
+sommeil retenu, sur le graphique
+de la nuit et dans la colonne A d’une comparaison si ce sommeil se termine à une autre date.
+Vérifiez que votre montre a bien enregistré le même sommeil. La comparaison et le CSV gardent la date Oura.
+
+Si Oura inscrit plusieurs sommeils principaux à la même date, dépliez **périodes pour cette date**.
+Par exemple, si vous avez dormi 3 h 12 l’après-midi et 6 h 30 la nuit, le bilan retient 6 h 30.
+Les périodes peuvent se chevaucher. Le lecteur ne les additionne jamais. Les siestes ont leur
+[propre compteur](https://maximemichaud.github.io/oura-dashboard/?lang=fr#naps).
+
+Ces précisions viennent du fichier d’origine. Les dates supplémentaires exigent une heure
+exploitable avec un décalage UTC non nul. Une heure UTC seule ne permet pas de connaître votre
+date locale de réveil. La liste affiche jusqu’à huit périodes, en commençant par celle du bilan.
+Le bilan HTML garde le sommeil retenu et sa date Oura, sans les autres périodes ni les dates supplémentaires.
 
 ## Suivre le pouls et les phases de sommeil sur une nuit
 

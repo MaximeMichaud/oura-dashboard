@@ -1218,6 +1218,43 @@ select option {
   font-weight: 500;
   color: #c3d6e2;
 }
+#sleep-links .learn {
+  display: block;
+  margin: 8px auto 0;
+  text-align: center;
+  color: var(--mint);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#main-sleeps {
+  margin-top: 14px;
+  text-align: left;
+}
+#main-sleeps summary {
+  padding: 12px 0;
+}
+#main-sleeps[open] summary {
+  margin-bottom: 12px;
+}
+#main-sleeps .hint {
+  margin-bottom: 12px;
+}
+#main-ranges {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: .9rem;
+}
+#main-ranges li {
+  margin-bottom: 12px;
+}
+#main-ranges li:first-child strong {
+  color: var(--mint);
+}
+#main-ranges span {
+  display: block;
+  color: var(--muted);
+}
 #night-stages {
   --light-stage: #86c6fd;
   --deep-stage: #b4a6ff;

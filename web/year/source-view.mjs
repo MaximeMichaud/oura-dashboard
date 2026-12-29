@@ -256,6 +256,10 @@ export const SourceView = ({ el, put, node, t, download, choose, requested }) =>
     const flagsA = healthFlags(current.apple, t);
     for (const [day, end] of current.otherEndDates ?? [])
       flagsA.set(day, fmt.endDate(end));
+    for (const day of current.mainSleeps?.keys() ?? []) {
+      const label = t("Longest main sleep", "Sommeil principal le plus long");
+      flagsA.set(day, [label, flagsA.get(day)].filter(Boolean).join(" · "));
+    }
     const flagsB = healthFlags(second, t);
     const cell = (day, value, flags) => {
       const item = node("td", duration(value));
