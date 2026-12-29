@@ -948,6 +948,7 @@ dialog .secondary {
   border-left: 2px solid var(--mint);
 }
 #apple-error,
+#garmin-error,
 #device-error {
   color: #ffccab;
 }
@@ -1642,9 +1643,20 @@ th {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+#garmin-format,
+#garmin-error,
 #device-format,
 #device-error {
   margin: 14px 0 0;
+}
+#garmin-report p {
+  margin: 8px 0;
+}
+#garmin-list {
+  max-height: 14rem;
+  overflow: auto;
+  padding: 0.5rem;
+  white-space: pre-line;
 }
 #source-result .section-head {
   flex-wrap: wrap;

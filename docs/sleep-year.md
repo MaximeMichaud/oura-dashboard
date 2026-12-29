@@ -296,6 +296,8 @@ then expand **Compare with another device**. Your report is A. Choose how to add
   A private HTML report now remembers whether A was recognized as a ring or an Apple Watch,
   so the Oura warning still works after reopening it. Old reports and CSVs may lack this
   information. Check both sources before interpreting a zero difference.
+* **Open Garmin nights** compares [Garmin Connect sleep files](#compare-oura-ring-and-garmin-connect)
+  by date, excluding time awake.
 * **Download CSV template** gives you the dates from your first night through your last,
   including days without a reading. Fill in your watch’s minutes asleep, excluding time
   awake in bed. Leave missing readings blank. Save as UTF-8 CSV and choose **Open filled CSV**.
@@ -337,6 +339,32 @@ recorded more sleep. For instance, 7 h 20 from A and 7 h 35 from B gives +15 min
 With at least five pairs the viewer shows the median of those differences and the median
 of their absolute values. The second figure shows how far apart the devices are even when
 positive and negative differences cancel. Neither tells you which device is more accurate.
+
+### Compare Oura Ring and Garmin Connect
+
+1. Open your Oura ZIP, sleep CSV or saved HTML report. Expand **Compare with another device**.
+2. Unzip your [Garmin account export](https://support.garmin.com/en-US/?faq=W1TvTPW8JZ6LfJSfK512Q8).
+   Under `DI_CONNECT/DI-Connect-Wellness`, find the files ending in `_sleepData.json`.
+   Choose **Open Garmin nights** and select those files for one profile, keeping their original
+   names. The viewer does not need your whole Garmin archive or a Garmin login.
+3. Check **Skipped Garmin dates** and compare a few nights with Garmin Connect.
+   Choose **All years** to include a trip or week spanning New Year.
+   A positive difference means Garmin recorded more time asleep.
+
+**Beta.** This reader follows [reported file layouts](https://blog.runalyze.com/allgemein-en/import-your-garmin-history/)
+and [examples of missing fields](https://github.com/fiddur/aurboda/issues/2091).
+It has been tested with generated files. Some [older histories](https://github.com/luketmoss/thrive/issues/160)
+have few nights with stages. If your nights are missing, try the CSV template above.
+
+* The date comes from `calendarDate`. Only `AUTO_CONFIRMED_FINAL` and `ENHANCED_CONFIRMED_FINAL`
+  qualify. Sleep is deep + light + REM in seconds. This sum plus awake time must match the
+  GMT interval exactly, up to 24 hours. An absent REM field is allowed only if the other
+  fields already account for the interval. The viewer never adds entries from a separate nap list.
+* This comparison shows duration only. Records with the same date, interval and duration
+  count once. Conflicting dates are left out. The counts for files cover all years, even
+  when the chart shows a month. Up to 64 files, 64 MiB and 20,000 records in total.
+* **Clear source B** clears the Garmin comparison. Only the differences CSV includes both devices.
+  Your saved HTML report keeps A. Reopen the Garmin files to compare again.
 
 ### Compare sleep stages on Oura Ring and Apple Watch
 

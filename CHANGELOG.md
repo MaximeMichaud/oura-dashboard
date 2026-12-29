@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* [Compare Oura and Garmin sleep durations](docs/sleep-year.md#compare-oura-ring-and-garmin-connect) locally. The beta reads extracted Garmin sleep JSON files, lists skipped dates and keeps the watch readings out of your saved HTML report.
+
 * [Compare two measures](docs/sleep-year.md#explore-correlations) on the same night or one calendar day apart. Choose Spearman’s rank correlation or Pearson’s linear correlation. Check both dates in the chart and paired CSV.
 
 * [Total steps by month and year](docs/sleep-year.md#count-steps-by-month-and-year) from an Oura ZIP or `dailyactivity.csv`. See how many days contributed to each average, save a month or year as a PNG and download the 12 months as CSV. In the [daily table](https://maximemichaud.github.io/oura-dashboard/#daily-csv), keep Steps selected to check any week or date range. Without a ZIP, [add up a week](https://maximemichaud.github.io/oura-dashboard/oura-steps/) by hand.

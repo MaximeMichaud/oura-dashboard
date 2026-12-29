@@ -510,6 +510,15 @@
     <p data-fr="Comparez vos nuits (A) avec celles d’un autre appareil (B). Si les deux indiquent les phases, vous pouvez aussi comparer le sommeil profond et le sommeil paradoxal. Les deux séries restent séparées.">Compare your sleep (A) with another device (B), night by night. If both devices have sleep stages, you can compare deep and REM sleep too. The two records stay separate.</p>
     <button type="button" class="secondary" id="source-add" data-fr="Choisir dans Apple Santé">Choose from Apple Health</button>
     <div class="device-option">
+     <h3>Garmin Connect · <span data-fr="Bêta">Beta</span></h3>
+     <p id="garmin-guide" data-fr="Décompressez l’export de votre compte Garmin. Dans DI_CONNECT/DI-Connect-Wellness, choisissez les fichiers qui se terminent par _sleepData.json pour une seule personne.">Unzip your Garmin account export. In DI_CONNECT/DI-Connect-Wellness, choose the files ending in _sleepData.json for one person.</p>
+     <input type="file" accept=".json,application/json" id="garmin-file" multiple hidden>
+     <button type="button" class="secondary" id="garmin-open" aria-describedby="garmin-guide garmin-format" data-fr="Ouvrir les nuits Garmin">Open Garmin nights</button>
+     <p id="garmin-format" class="hint" data-fr="Durée du sommeil uniquement. Les nuits sans phases complètes peuvent manquer. Jusqu’à 64 fichiers et 64 Mio au total.">Time asleep only. Nights without a full set of readings may be missing. Up to 64 files and 64 MiB in total.</p>
+     <p id="garmin-progress" role="status" hidden data-fr="Lecture des nuits Garmin…">Reading Garmin nights…</p>
+     <p id="garmin-error" role="alert" hidden></p>
+    </div>
+    <div class="device-option">
      <h3 data-fr="Ou utilisez les durées de votre montre">Or use your watch’s sleep times</h3>
      <p id="device-guide" data-fr="Le modèle ne contient que des dates. Dans sleep_minutes, indiquez les minutes de sommeil par date de réveil (405 pour 6 h 45). Laissez les nuits sans mesure vides.">The template contains dates only. Fill in sleep_minutes with minutes asleep by wake date (405 for 6 h 45 min). Leave unmeasured nights blank.</p>
      <div class="actions">
@@ -530,6 +539,14 @@
      </div>
     </div>
     <p id="source-labels"></p>
+    <div id="garmin-report" class="hint" hidden>
+     <p id="garmin-coverage"></p>
+     <p data-fr="La durée additionne les phases de sommeil et exclut l’éveil. Vérifiez quelques dates dans Garmin Connect, surtout en voyage ou si vous avez fait une sieste.">Time asleep adds up the sleep stages and excludes time awake. Check a few dates in Garmin Connect, especially after travel or a nap.</p>
+     <details id="garmin-skips" hidden>
+      <summary id="garmin-why" data-fr="Dates Garmin écartées">Skipped Garmin dates</summary>
+      <div id="garmin-list" tabindex="0" role="region" aria-labelledby="garmin-why"></div>
+     </details>
+    </div>
     <p class="hint" id="source-same-ring" hidden data-fr="Les deux sources semblent provenir d’Oura. Pour comparer avec votre montre, effacez la source B et choisissez la montre dans Santé.">Both sources appear to be from Oura. To compare with your watch, clear source B and select the watch in Health.</p>
     <p class="hint" id="source-check" hidden></p>
     <div class="pair" id="source-stats" aria-live="polite"></div>

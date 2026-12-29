@@ -28,6 +28,7 @@ export const SourceView = ({ el, put, node, t, download, choose }) => {
   }
 
   function origin(device) {
+    if (device === "garmin") return "Garmin Connect";
     if (device === "csv") return t("Device CSV", "CSV de l’appareil");
     if (device === "ring") return t("Oura in Apple Health", "Oura dans Apple Santé");
     if (device === "watch") return t("Apple Watch in Apple Health", "Apple Watch dans Apple Santé");
@@ -152,12 +153,13 @@ export const SourceView = ({ el, put, node, t, download, choose }) => {
     const key = metric.value;
     result = SourceDifferences.compare(first, second.nights, all ? "all" : year, all ? -1 : Number(period.value), key);
     el("source-stage").hidden = key === "sleep";
-    const notes = [current.apple, second].map((meta, i) => {
-      if (!meta || meta.device === "csv") return "";
+    const healthB = second.device !== "csv" && second.device !== "garmin";
+    const notes = [current.apple, healthB ? second : null].map((meta, i) => {
+      if (!meta) return "";
       const note = healthQuality(meta, t);
       return note ? (i ? "B · " : "A · ") + note : "";
     });
-    if (metric.hidden && second.device !== "csv" && !current.manual) {
+    if (metric.hidden && healthB && !current.manual) {
       const hasStages = (n) => ["deep", "rem", "core", "light"].some((field) => n[field] != null);
       for (const [name, rows] of [["A", [...current.days.values()]], ["B", second.nights]]) {
         if (!rows.some(hasStages)) notes.push(name + t(
@@ -189,7 +191,7 @@ export const SourceView = ({ el, put, node, t, download, choose }) => {
       const two = (v) => String(v).padStart(2, "0");
       return Math.floor(n / 3600) + ":" + two(Math.floor(n / 60) % 60) + ":" + two(n % 60);
     };
-    el("source-caveat").hidden = !(current.apple || second.device !== "csv");
+    el("source-caveat").hidden = !(current.apple || healthB);
     el("device-caveat").hidden = !el("source-caveat").hidden;
     const labelA = current.manual
       ? t("Your entries", "Votre saisie")
@@ -300,6 +302,7 @@ export const SourceView = ({ el, put, node, t, download, choose }) => {
         : t("Compare with another device", "Comparer avec un autre appareil"),
     );
     describeProblem();
+    garminReport();
     period.replaceChildren();
     metric.hidden = true;
     metric.replaceChildren();
@@ -341,7 +344,9 @@ export const SourceView = ({ el, put, node, t, download, choose }) => {
     resetInput();
     const { zoned, revisions, overlaps, overlong, overlapDays, revisedDays, uncertainDays, extraDays, device } = report;
     const nights = report.nights.map(({ day, sleep, deep, core, rem }) => ({ day, sleep, deep, core, rem }));
+    const { repeated, skipped, excluded } = report;
     second = {
+      garmin: device === "garmin" ? { repeated, skipped, excluded } : null,
       zoned, revisions, overlaps, overlong, overlapDays, revisedDays, uncertainDays, extraDays, device, nights,
     };
     update(current, year, fmt);
@@ -354,16 +359,75 @@ export const SourceView = ({ el, put, node, t, download, choose }) => {
     panel.open = false;
     update(null, null, null);
   }
+  function garminReason(key) {
+    switch (key) {
+      case "unconfirmed": return t("Status not supported", "Statut non pris en charge");
+      case "conflict": return t("Conflicting records", "Relevés contradictoires");
+      case "date": return t("Rows without a usable date", "Lignes sans date utilisable");
+      case "incomplete": return t("Missing or inconsistent readings", "Mesures manquantes ou incohérentes");
+    }
+  }
+
+  function garminCounts(skipped = {}) {
+    return Object.entries(skipped).map(([key, n]) => garminReason(key) + " · " + n).join(". ");
+  }
+
+  function garminMessage({ code, skipped }) {
+    switch (code) {
+      case "LIMIT": return t(
+        "Choose up to 64 Garmin files at once, with at most 64 MiB and 20,000 records in total.",
+        "Choisissez jusqu’à 64 fichiers Garmin à la fois, pour un total de 64 Mio et 20 000 relevés au maximum.",
+      );
+      case "PROFILE": return t(
+        "Choose files for one Garmin profile. Keep their original names or try one file at a time.",
+        "Choisissez les fichiers d’un seul profil Garmin. Gardez leurs noms d’origine ou essayez un seul fichier.",
+      );
+      case "NAME": return t(
+        "Unzip the Garmin account export and choose the files ending in _sleepData.json.",
+        "Décompressez l’export du compte Garmin et choisissez les fichiers qui se terminent par _sleepData.json.",
+      );
+      case "NONE": return t(
+        "No Garmin nights to compare. You can enter minutes asleep in the CSV template below.",
+        "Aucune nuit Garmin à comparer. Vous pouvez saisir les minutes de sommeil dans le modèle CSV ci-dessous.",
+      ) + " " + garminCounts(skipped);
+      default: return t(
+        "Could not read the Garmin sleep data. Try one original _sleepData.json file at a time.",
+        "Impossible de lire le sommeil Garmin. Essayez un fichier _sleepData.json d’origine à la fois.",
+      );
+    }
+  }
+
+  function garminReport() {
+    const meta = second?.garmin;
+    el("garmin-report").hidden = !meta;
+    el("garmin-skips").hidden = !meta?.excluded.length;
+    if (!meta) el("garmin-skips").open = false;
+    put("garmin-coverage", meta ? [
+      t("Garmin nights across all files", "Nuits Garmin dans tous les fichiers") + " · " + second.nights.length,
+      meta.repeated && t("Duplicates counted once", "Doublons comptés une seule fois") + " · " + meta.repeated,
+      garminCounts(meta.skipped),
+    ].filter(Boolean).join(". ") : "");
+    put("garmin-list", meta ? meta.excluded.map(([day, why]) => day + " · " + garminReason(why)).join("\n") : "");
+  }
+
+  function setBusy(busy, garmin = false) {
+    pick.disabled = el("source-add").disabled = el("garmin-open").disabled = busy;
+    el("garmin-progress").hidden = !busy || !garmin;
+  }
+
   function resetInput() {
+    reading?.abort();
     reading = problem = null;
-    input.value = "";
-    pick.disabled = el("source-add").disabled = false;
+    input.value = el("garmin-file").value = "";
+    setBusy(false);
     describeProblem();
   }
 
   function describeProblem() {
-    error.hidden = !problem;
-    error.textContent = problem ? deviceMessage(problem, t) : "";
+    error.hidden = !problem || problem.garmin;
+    error.textContent = error.hidden ? "" : deviceMessage(problem, t);
+    el("garmin-error").hidden = !problem?.garmin;
+    put("garmin-error", problem?.garmin ? garminMessage(problem) : "");
   }
 
   el("device-template").onclick = () => {
@@ -372,25 +436,29 @@ export const SourceView = ({ el, put, node, t, download, choose }) => {
     download(new Blob([csv], { type: "text/csv;charset=utf-8" }), "sleep-comparison-template.csv");
   };
   pick.onclick = () => input.click();
-  input.onchange = async () => {
-    const file = input.files[0];
-    input.value = "";
-    if (!file || reading || !current || current.demo || second) return;
+  el("garmin-open").onclick = () => el("garmin-file").click();
+  input.onchange = el("garmin-file").onchange = async ({ target }) => {
+    const files = Array.from(target.files);
+    target.value = "";
+    if (!files.length || reading || !current || current.demo || second) return;
+    const garmin = target !== input;
     problem = null;
     describeProblem();
-    pick.disabled = el("source-add").disabled = true;
+    setBusy(true, garmin);
     // A read can finish after Clear or after a different person opens a file.
-    const pending = (reading = OuraRecords.device(file));
+    const pending = (reading = new AbortController());
     try {
-      const nights = await pending;
-      if (reading === pending) add({ device: "csv", nights });
+      const data = garmin
+        ? await GarminSleep.read(files, pending.signal)
+        : { nights: await OuraRecords.device(files[0]) };
+      if (reading === pending) add({ device: garmin ? "garmin" : "csv", ...data });
     } catch (e) {
       if (reading !== pending) return;
       resetInput();
-      problem = { code: e.code, line: e.line };
+      problem = { garmin, code: e.code, line: e.line, skipped: e.skipped };
       describeProblem();
-      pick.focus({ preventScroll: true });
-      error.scrollIntoView({ block: "nearest" });
+      (garmin ? el("garmin-open") : pick).focus({ preventScroll: true });
+      (garmin ? el("garmin-error") : error).scrollIntoView({ block: "nearest" });
     }
   };
   panel.ontoggle = paint;
@@ -419,7 +487,7 @@ export const SourceView = ({ el, put, node, t, download, choose }) => {
     download(file, "oura-" + result.measure + "-differences-" + scope + ".csv");
   };
   el("source-remove").onclick = () => {
-    const retry = second?.device === "csv" ? "device-open" : "source-add";
+    const retry = second?.garmin ? "garmin-open" : second?.device === "csv" ? "device-open" : "source-add";
     second = null;
     update(current, year, fmt);
     if (panel.hidden) panel.open = false;

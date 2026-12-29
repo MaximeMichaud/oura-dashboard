@@ -48,6 +48,7 @@ const modules = [
   "trends.mjs",
   "relations.mjs",
   "relation-view.mjs",
+  "garmin.mjs",
   "source-differences.mjs",
   "source-view.mjs",
   "art.mjs",

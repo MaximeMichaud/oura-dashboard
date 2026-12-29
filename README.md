@@ -45,7 +45,7 @@ from 6 h 48 to 7 h 18. The viewer opens empty.*
 link to the empty tool. Keep your HTML report private.*
 
 <details>
-<summary>Oura ZIP, Trends CSV and Apple Watch</summary>
+<summary>Oura ZIP, Trends CSV, Apple Watch and Garmin</summary>
 
 Sign in to [Oura Membership Hub](https://membership.ouraring.com/) and choose **Export data** →
 **Request your data**. [Oura can take up to ten days to prepare it](https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data).
@@ -66,6 +66,10 @@ on one night by entering the two durations or across your history with a single 
 to see which device recorded more on each date.
 The viewer [estimates sleep from recorded intervals](docs/sleep-year.md#use-an-apple-health-export)
 on your device. Times can differ from the Oura app.
+
+[Compare Oura Ring and Garmin Connect](docs/sleep-year.md#compare-oura-ring-and-garmin-connect)
+with the sleep JSON files from your Garmin export. This beta compares time asleep on
+shared dates and explains which nights it skipped.
 
 </details>
 

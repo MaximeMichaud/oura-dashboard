@@ -316,6 +316,8 @@ Ce bilan est la source A. Choisissez comment ajouter la source B.
   Pour vous en avertir même après réouverture, le bilan HTML privé retient si A a été
   reconnu comme une bague ou une Apple Watch. Les anciens bilans et les CSV peuvent manquer
   de cette information. Vérifiez les deux sources avant d’interpréter un écart nul.
+* **Ouvrir les nuits Garmin** compare les [durées de sommeil de Garmin Connect](#comparer-oura-ring-et-garmin-connect)
+  par date, en excluant l’éveil.
 * **Télécharger le modèle CSV** donne une ligne par date de la première à la dernière nuit,
   même les jours sans mesure. Indiquez les minutes de sommeil de la montre, en excluant le temps
   éveillé au lit. Laissez les mesures absentes vides. Enregistrez en CSV UTF-8, puis choisissez
@@ -360,6 +362,35 @@ B a enregistré plus de sommeil. Par exemple, 7 h 20 sur A et 7 h 35 sur B donne
 À partir de cinq paires, le lecteur indique la médiane des écarts et la médiane de leurs valeurs
 absolues. La seconde montre l’ampleur des écarts même si leur signe change. Aucune des deux
 ne permet de déterminer quel appareil est le plus précis.
+
+### Comparer Oura Ring et Garmin Connect
+
+1. Ouvrez votre ZIP Oura, le CSV de sommeil ou le bilan HTML enregistré.
+   Dépliez **Comparer avec un autre appareil**.
+2. Décompressez [l’export de votre compte Garmin](https://support.garmin.com/fr-FR/?faq=W1TvTPW8JZ6LfJSfK512Q8).
+   Dans `DI_CONNECT/DI-Connect-Wellness`, repérez les fichiers qui se terminent par `_sleepData.json`.
+   Choisissez **Ouvrir les nuits Garmin** et sélectionnez les fichiers d’un seul profil, sans les
+   renommer. Le lecteur n’a besoin ni de l’archive Garmin complète ni de vos identifiants.
+3. Consultez **Dates Garmin écartées** et vérifiez quelques nuits dans Garmin Connect.
+   Choisissez **Toutes les années** pour inclure une semaine à cheval sur le Nouvel An.
+   Un écart positif indique que Garmin a mesuré plus de sommeil.
+
+**Bêta.** Ce lecteur s’appuie sur [l’organisation rapportée des fichiers](https://blog.runalyze.com/allgemein-en/import-your-garmin-history/)
+et des [observations sur les champs absents](https://github.com/fiddur/aurboda/issues/2091).
+Les essais utilisent des fichiers fictifs. Certains [anciens historiques](https://github.com/luketmoss/thrive/issues/160)
+contiennent peu de nuits avec des phases. Si vos nuits manquent, essayez le modèle CSV ci-dessus.
+
+* La date vient de `calendarDate`. Seuls les statuts `AUTO_CONFIRMED_FINAL` et
+  `ENHANCED_CONFIRMED_FINAL` sont retenus. Le lecteur additionne les secondes de sommeil profond,
+  léger et paradoxal. Avec l’éveil, ce total doit correspondre exactement à l’intervalle en GMT,
+  dans la limite de 24 h. Le champ de sommeil paradoxal peut manquer si les autres durées
+  couvrent déjà tout l’intervalle. Le lecteur n’ajoute aucune sieste d’une liste distincte.
+* Seule la durée du sommeil est comparée. Deux relevés de même date, intervalle et durée
+  comptent une fois. Les dates en conflit sont écartées. Le décompte des fichiers couvre
+  toutes les années, même si le graphique montre un mois. Limites totales de 64 fichiers,
+  64 Mio et 20 000 relevés.
+* **Effacer la source B** retire les nuits Garmin. Seul le CSV des écarts contient les deux appareils.
+  Le bilan HTML garde A. Rouvrez les fichiers Garmin pour refaire la comparaison.
 
 ### Comparer les phases de sommeil de la bague Oura et de l’Apple Watch
 
