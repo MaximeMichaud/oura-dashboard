@@ -529,6 +529,16 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         const end = lang === "fr" ? /31 déc\. 2026/ : /Dec 31, 2026/;
         assert.equal(await page.inputValue("#date"), day);
         assert.match(await page.textContent("#selected"), end);
+        await page.fill("#date", "2026-12-31");
+        for (const next of [lang === "en" ? "fr" : "en", lang]) {
+          await page.click("#language");
+          assert.equal(await page.inputValue("#date"), "2026-12-31");
+          assert.match(await page.textContent("#selected"), next === "fr" ? /Aucune nuit/ : /No nights/);
+          assert.match(await page.textContent("#sleep-links"), next === "fr" ? /Fin le/ : /Ended on/);
+        }
+        await page.click("#sleep-links button");
+        assert.equal(await page.inputValue("#date"), day);
+        assert.ok(await page.isHidden("#main-sleeps"));
         await page.click("#open-trace");
         await page.waitForSelector("#trace-clock");
         assert.match(await page.textContent("#trace-clock"), end);
@@ -581,7 +591,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await page.waitForSelector("#results");
         await page.fill("#date", "2026-12-31");
         assert.match(await page.textContent("#selected"), /No reading|Sans relevé/);
-        assert.match(await page.textContent("#sleep-links"), /2027/);
+        assert.match(await page.textContent("#sleep-links"), /Excluded sleep.*2027|Sommeil écarté.*2027/);
         assert.ok(await page.isHidden("#main-sleeps"));
         await page.locator("#sleep-links button").press("Enter");
         assert.equal(await page.inputValue("#date"), day);
@@ -590,7 +600,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         assert.doesNotMatch(await page.textContent("#selected"), /2026/);
         assert.ok(await page.isHidden("#open-trace"));
         assert.ok(await page.isHidden("#sleep-links"));
-        await page.click("#main-count");
+        assert.equal(await page.locator("#main-sleeps").evaluate((box) => box.open), true);
         const rows = page.locator("#main-ranges li");
         assert.equal(await rows.count(), 2);
         assert.match(await rows.first().innerText(), /6\s*h\s*30\s*min.*01:00.*08:00/s);

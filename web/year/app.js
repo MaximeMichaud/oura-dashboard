@@ -150,7 +150,7 @@ function translate() {
     "https://support.ouraring.com/hc/fr/articles/360025441594",
   );
   el("language").setAttribute("aria-label", t("FR · Afficher en français", "EN · Switch to English"));
-  if (model) render();
+  if (model) render({ keepDate: true });
 }
 action("language", () => {
   fr = !fr;
@@ -576,14 +576,17 @@ function showMainSleeps(day) {
   links.replaceChildren();
   for (const date of model?.endsOn?.get(day) ?? []) {
     const label = fmt.date(date, true);
-    const link = node("button", model.days.has(day)
-      ? t("Another sleep ended this day. See ", "Un autre sommeil se termine ce jour-là. Voir le ") + label
-      : fmt.endDate(day) + " · " + t("See Oura date ", "Voir le relevé Oura du ") + label);
+    const excluded = model.otherEndDates?.get(date) !== day;
+    const title = excluded
+      ? t("Excluded sleep", "Sommeil écarté") + " · " + fmt.endDate(day)
+      : model.days.has(day) ? t("Another sleep ended this day", "Un autre sommeil se termine ce jour-là") : fmt.endDate(day);
+    const link = node("button", title + " · " + t("See Oura date ", "Voir le relevé Oura du ") + label);
     link.className = "learn";
     link.onclick = () => {
       const year = Number(date.slice(0, 4));
       if (year === data.year) selectDay(data.days.findIndex((item) => item.day === date));
       else selectYear(year, date);
+      if (excluded) el("main-sleeps").open = true;
       el("date").focus();
     };
     links.append(link);
@@ -603,16 +606,17 @@ function showMainSleeps(day) {
   put("main-count", group.length + t(" sleep records for this date", " périodes pour cette date"));
   el("main-choice").hidden = group.every(({ start, end }) => start && end);
   if (!el("main-choice").hidden) put("main-choice", t(
-    "Check the original CSV for missing or UTC times.",
-    "Consultez le CSV d’origine pour les heures absentes ou en UTC.",
+    "Some local times can’t be confirmed. Check the dates, times and UTC offsets in the original CSV.",
+    "Certains horaires locaux sont incertains. Vérifiez les dates, les heures et les décalages UTC dans le CSV d’origine.",
   ));
-  const stamp = (s) => s ? fmt.date(s.day, true) + " " + fmt.value("wake", s.clock) : t("unknown time", "heure inconnue");
+  const stamp = (s) => s ? fmt.date(s.day, true) + " " + fmt.value("wake", s.clock) : t("local time unknown", "heure locale inconnue");
   const limit = 8;
   for (const [i, { start, end, sleep }] of group.slice(0, limit).entries()) {
     const row = node("li", "");
     const label = i ? t("Excluded", "Écarté") : t("In report", "Retenu");
     row.append(node("strong", label + " · " + SleepTotals.duration(sleep, fmt)));
-    const range = start && end && start.day === end.day
+    const range = !start && !end ? t("Local times unknown", "Horaires locaux inconnus")
+      : start && end && start.day === end.day
       ? fmt.date(start.day, true) + " · " + fmt.value("bed", start.clock) + t(" to ", " à ") + fmt.value("wake", end.clock)
       : stamp(start) + t(" to ", " à ") + stamp(end);
     row.append(node("span", range));
@@ -699,6 +703,16 @@ action("reset-view", (event) => selectDay(-1, event));
 function enteredYear() {
   return el("date").valueAsDate?.getUTCFullYear() ?? 0;
 }
+function showMissingYear() {
+  const field = el("date");
+  const year = enteredYear();
+  field.setAttribute("aria-invalid", "true");
+  put("selected", t("No nights recorded for " + year + ".", "Aucune nuit enregistrée en " + year + "."));
+  el("night-stages").hidden = el("open-trace").hidden = el("trace-issue").hidden = true;
+  showMainSleeps(field.value);
+  el("back").disabled = el("next").disabled = true;
+  el("reset-view").disabled = false;
+}
 el("date").onchange = () => {
   if (!data) return;
   const field = el("date");
@@ -713,12 +727,7 @@ el("date").onchange = () => {
   if (!model.byYear.has(year)) {
     pin = hover = -1;
     draw();
-    field.setAttribute("aria-invalid", "true");
-    put("selected", t("No nights recorded for " + year + ".", "Aucune nuit enregistrée en " + year + "."));
-    el("night-stages").hidden = el("open-trace").hidden = el("trace-issue").hidden = true;
-    showMainSleeps(day);
-    el("back").disabled = el("next").disabled = true;
-    el("reset-view").disabled = false;
+    showMissingYear();
     return;
   }
   if (year !== data.year) selectYear(year, day);
@@ -792,7 +801,7 @@ function renderYearContext() {
   el("other-year").onclick = () => selectYear(target);
 }
 
-function render(focusMetric = false, savedRelation = null) {
+function render({ focusMetric = false, savedRelation = null, keepDate = false } = {}) {
   const keys = OuraYear.available(model, data.year);
   el("metrics").replaceChildren(
     ...keys.map((key) => {
@@ -801,7 +810,7 @@ function render(focusMetric = false, savedRelation = null) {
       button.onclick = () => {
         data = OuraYear.describe(model, data.year, key);
         hover = -1;
-        render(true);
+        render({ focusMetric: true });
       };
       return button;
     }),
@@ -894,7 +903,8 @@ function render(focusMetric = false, savedRelation = null) {
   relations.update(model, data.year, fmt, savedRelation);
   el("relation-unavailable").hidden = startMode !== "correlations" || !el("relations").hidden;
   el("relation-jump").hidden = startMode !== "correlations" || el("relations").hidden;
-  syncDate();
+  if (keepDate && el("date").hasAttribute("aria-invalid")) showMissingYear();
+  else syncDate();
   draw();
 }
 el("year").onchange = () => selectYear(Number(el("year").value));
@@ -1040,7 +1050,7 @@ function openReport(payload, origin = "import") {
   el("matched").checked = view?.matched !== false;
   el("welcome").hidden = true;
   el("results").hidden = false;
-  render(false, view?.relation);
+  render({ savedRelation: view?.relation });
   el("report-title").focus({ preventScroll: true });
   window.scrollTo(0, 0);
   // Health attaches a second device immediately after opening the primary report.

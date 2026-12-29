@@ -778,10 +778,11 @@ va de 18 h à 18 h. Un sommeil qui se termine après 18 h peut compter pour le l
 Par exemple, si vous vous réveillez le 31 décembre à 23 h, cherchez aussi le 1er janvier de l’année suivante.
 
 Ouvrez le ZIP Oura ou le CSV des nuits d’origine. Sous le graphique circulaire, choisissez
-le jour où le sommeil s’est terminé si cette année figure dans le bilan. Si Oura l’a rattaché
-à une autre date, suivez le lien vers cette date. La mention **Fin le** apparaît aussi à côté du
-sommeil retenu, sur le graphique
-de la nuit et dans la colonne A d’une comparaison si ce sommeil se termine à une autre date.
+le jour où le sommeil s’est terminé ou tapez la date, même si cette année ne figure pas dans le bilan.
+Si Oura l’a rattaché à une autre date, suivez le lien vers cette date. **Sommeil écarté** ouvre la
+liste des périodes pour vous montrer laquelle a été retenue. La mention **Fin le** apparaît aussi
+à côté du sommeil retenu, sur le graphique de la nuit et dans la colonne A d’une comparaison
+si ce sommeil se termine à une autre date.
 Vérifiez que votre montre a bien enregistré le même sommeil. La comparaison et le CSV gardent la date Oura.
 
 Si Oura inscrit plusieurs sommeils principaux à la même date, dépliez **périodes pour cette date**.
