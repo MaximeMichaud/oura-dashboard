@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-i2lBF0qoc894IBG87LIGO+Ce9EGHe84pqm+3SwSN984='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vLSACCghCuv7C2dDJm++O250O7sbO2ntTaiRUX4ac8I='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -4648,8 +4648,8 @@ SOFTWARE.
      <a href="#welcome" data-fr="Ouvrir plutôt un export Oura">Open an Oura export instead</a>
     </div>
     <div id="start-sheet" hidden>
-     <h1><span data-fr="D’Oura à">Oura to</span><br><em data-fr="Excel ou CSV.">Excel or CSV.</em></h1>
-     <p class="lead" data-fr="Ouvrez votre ZIP et choisissez les dates et les mesures à conserver. Vous aurez une ligne par nuit.">Open your ZIP and pick the dates and measurements to keep. Get one row per night.</p>
+     <h1><span data-fr="Vos nuits en">Your nights in</span><br><em data-fr="Excel ou CSV.">Excel or CSV.</em></h1>
+     <p class="lead" data-fr="Ouvrez un export Oura ou Apple Santé, puis choisissez les dates et les mesures à conserver. Vous aurez une ligne par nuit.">Open an Oura or Apple Health export and pick the dates and measurements to keep. Get one row per night.</p>
      <a id="days-shortcut" href="#daily-csv" data-fr="Plutôt les scores et les pas par jour ? (bêta)">Want daily scores and steps instead? (beta)</a><br>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
@@ -5222,6 +5222,7 @@ SOFTWARE.
      </optgroup>
      <optgroup label="Spreadsheets and PDF" data-label-fr="Tableurs et PDF">
       <option value="sheet" data-fr="Excel ou CSV par nuit">Excel or CSV by night</option>
+      <option value="healthsheet" data-fr="Apple Santé vers Excel ou CSV">Apple Health to Excel or CSV</option>
       <option value="steps" data-fr="Pas par mois et par an">Monthly and yearly steps</option>
       <option value="days" data-fr="Scores et pas par jour">Daily scores and steps</option>
       <option value="seconds" data-fr="Secondes en heures">Seconds to hours</option>
@@ -5333,7 +5334,8 @@ SOFTWARE.
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <h2 id="apple-title" data-fr="Sommeil dans Apple Santé">Sleep in Apple Health</h2>
  <div id="apple-info">
-  <p data-fr="Si votre bague enregistre déjà le sommeil dans Santé, vous pouvez utiliser ces relevés en attendant votre export Oura.">If your ring already saves sleep to Apple Health, you can use those readings while waiting for your Oura export.</p>
+  <p id="apple-sheet-intro" hidden data-fr="Créez un fichier Excel ou CSV avec une ligne par nuit. Choisissez la bague ou la montre, les dates et les mesures avant de télécharger le fichier.">Get one row per night in Excel or CSV. Choose a ring or watch, dates and readings before downloading.</p>
+  <p id="apple-year-intro" data-fr="Si votre bague enregistre déjà le sommeil dans Santé, vous pouvez utiliser ces relevés en attendant votre export Oura.">If your ring already saves sleep to Apple Health, you can use those readings while waiting for your Oura export.</p>
   <ol>
    <li data-fr="Sur l’iPhone, ouvrez Santé et touchez votre photo ou vos initiales.">Open Health on your iPhone and tap your picture or initials.</li>
    <li data-fr="Choisissez « Exporter toutes les données Santé » et enregistrez le ZIP dans Fichiers.">Choose “Export All Health Data” and save the ZIP to Files.</li>
@@ -5350,6 +5352,7 @@ SOFTWARE.
   <button class="secondary" id="apple-stop" data-fr="Annuler">Cancel</button>
  </div>
  <div id="apple-choose" hidden>
+  <p id="apple-sheet-help" hidden data-fr="Le tableau contiendra uniquement les nuits de la première source (A). Comparez une autre source à l’écran si vous le souhaitez. Les noms restent dans cette fenêtre.">Only nights from the first source (A) go into the spreadsheet. Optionally compare a second source on screen. Names stay in this dialog.</p>
   <p id="apple-primary-help" data-fr="Choisissez Oura pour les nuits enregistrées par votre bague. Le premier choix (A) sert au bilan. Les noms restent dans cette fenêtre.">Choose Oura for the nights recorded by your ring. The first choice (A) is used for the report. Names stay in this dialog.</p>
   <p id="apple-comparison-help" hidden data-fr="Vos nuits actuelles restent la source A. Choisissez une autre source B à comparer, par exemple votre montre. Son nom reste dans cette fenêtre.">Your current nights stay as source A. Pick a different source B, such as your watch. Its name stays in this dialog.</p>
   <label for="apple-source" data-fr="Source du sommeil">Sleep source</label>
@@ -10188,7 +10191,7 @@ const AppleImport = (() => {
     );
   }
 
-  function setup({ el, t, openReport, compare, ready, clearNotice, primaryIsRing, primaryDays, format }) {
+  function setup({ el, t, openReport, compare, ready, clearNotice, primaryIsRing, primaryDays, format, forSheet }) {
     const dialog = el("apple-dialog");
     const source = el("apple-source");
     const second = el("apple-second");
@@ -10233,7 +10236,11 @@ const AppleImport = (() => {
       clearNotice();
       pending = file;
       comparing = asComparison;
-      el("apple-primary-help").hidden = comparing;
+      const sheet = !comparing && forSheet();
+      el("apple-sheet-intro").hidden = !sheet;
+      el("apple-year-intro").hidden = sheet || comparing;
+      el("apple-sheet-help").hidden = !sheet;
+      el("apple-primary-help").hidden = comparing || sheet;
       el("apple-comparison-help").hidden = !comparing;
       el("apple-show").textContent = comparing
         ? t("Compare sleep", "Comparer le sommeil")
@@ -15280,6 +15287,7 @@ const destinations = new Map([
   ["night", "#overnight"],
   ["stages", "#sleep-stages"],
   ["sheet", "#spreadsheet"],
+  ["healthsheet", "#apple-spreadsheet"],
   ["steps", "#step-totals"],
   ["days", "#daily-csv"],
   ["coverage", "#check-export"],
@@ -15313,6 +15321,7 @@ const publicCodes = new Map([
   ["https://maximemichaud.github.io/oura-dashboard/#overnight","f6R02z8IAQ0IdrXlVN2uYy2j23WDCXWDCqmw4F9VVfUHOM7oAH0c/MHnYz2AVa1H2a76GpBSfjjFIvz2F3T+JVE6pYz3vhH218xJMil81cOZbhKZU7chbVFAvHTp9+50digaGmEE3WRV7s5sweRM4eL84e3HfoSS1AdAZvYcuVDq3aY0+H8Agn4/xp/kzFUPqjaTGF2pKfy1q58qbHWNJnHQIGKejvi3rnT2AQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/#sleep-stages","f34g0j9IIj4Ldu2GUt2uAWmn2xW/C3WDbma44F9VVfUHmPbrAH0sqcZnU5CqUuWHvuj6D2GedohWqfT2M826IVG+IpX+Pi3E5M9HdHxp9SAxRBZhDdAn6UyqcPxJ/Wb8dgbyXmVEsf/M9x4Q8tdOWOupVK1C1S6SZGEnYPYQcJwiWb+68P8Azjo7xh9jVVQP+gagGF25fPm1KzaAbHVdQXfQIIJSmvh3IXzWAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/#spreadsheet","f8FM2T8IFsoKdln4M92uOc6v2zUb6nWDitqk4F9VVfUHqPlGANHvxO9TViHHI2mpxSkNWDixBnb/qx/OK0iPORbSbf3jAVXNWSzx0RFilhWMqWNRqarmmBjsXwwX5mOXTkZAa32DVKYk6snU+Gqs8n7Eby5nZkPjUEtcoQdIIbMaO429G18ATg8jwl8gvVUI4g+d+F0dEfK3S4PtHXVBOrahIMd9gva3JpfsAQ=="],
+  ["https://maximemichaud.github.io/oura-dashboard/#apple-spreadsheet","f01M3T/IFsoKdhn9M92uoM6v21Ua6nWDytms4F9VVfUH6PVmANGhxOkTViDHIyVzxWkJVxuxCoYsrx/OcbSPPZY2a33z2bHPSS1l+BFx1kSBKWOJWariGNjm3wy3p2IXTmwxa31D27uk4knh+mqs6gfEWC5za9PjsB1cpwMIIfMas667E18Bqg8jwt8kPVQI4g2N+F0VEfG3y4PdHXb5OraBINX9ovbXIZfOAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/#step-totals","f4VN2T8IJMoIdjn6M92uec6r2xUb6nWDjtqo4F9VVfUHmPhmANHNxO+TciDHJ0ntxSkLnDyxTnZ3qx/OC0iPOZZadP3rmWXPWS3r8xHCVrCOqWNh76rmmJroX0RXZmMXTkZAa31D2KYk8kHU+Wqs8XjEf+5TZkPnQAlcoQdMIbMSe429m18ASg8jwl8gvVUI4g+d+F1pEfK3y4rtHXUhOrahIM99hvY3JpfsAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/#daily-csv","f8dM1T9IP8oJdqH5E92u7c6r23UP6nWDhtis4F9VVfUH+PRmANGpxO+zBiJHIEkzxWkLhhqxgpb9rB/OK7OPOZY+ev3zKdHMWS310xHy1hKNqWdNQaummsvCXwhHx2AXTjTda30DVask+lG9+mqsRyDE3+4za0PjMFFcoQFAN7Nac566G18AAg8jwt8jvVUIQg6d+F15EfK3S4jtHXX5OrahIOh9pvYXIJfOAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/#check-export","f7oh1j9IIj4Ldo2EUt2uRWmj2zW/C3WDbma04F9VVfUHmPTLAH1aqcbn9pCqUvXnvqj6iWGedshWqfT2E4m6IdGyKhX3pizExM1cI3x5NZU7RBJhD9An6U6icLQJ9WZ8dgb2XmVEue/M5x4R8tdNWa+pVC3X1S6SZEUnYPZSdJwuWb+68P8Azjo7xh9yVVQP6gSgGF2pfPm1qz6AbHU9QXfQIIJSnvj3IXz2AQ=="],
@@ -15384,6 +15393,7 @@ let fr = lang === "fr" || (lang !== "en" && navigator.language?.toLowerCase().st
 const startRoutes = new Map([
   ["#reopen", "report"],
   ["#spreadsheet", "sheet"],
+  ["#apple-spreadsheet", "sheet"],
   ["#sleep-log", "log"],
   ["#overnight", "trace"],
   ["#sleep-stages", "stages"],
@@ -15450,7 +15460,7 @@ function showStart(mode) {
   document.title = {
     report: t("Reopen a sleep report | Oura Dashboard", "Rouvrir un bilan de sommeil | Oura Dashboard"),
     year: t("Your year in sleep | Oura Ring export viewer", "Votre année de sommeil | Export Oura Ring"),
-    sheet: t("Oura ZIP to Excel or CSV | Oura Dashboard", "Du ZIP Oura à Excel ou CSV | Oura Dashboard"),
+    sheet: t("Sleep to Excel or CSV | Oura Dashboard", "Sommeil vers Excel ou CSV | Oura Dashboard"),
     stages: t("Compare Oura sleep stages across nights | Oura Dashboard", "Comparer les phases de sommeil Oura | Oura Dashboard"),
     trace: t("Overnight heart rate and sleep stages | Oura Dashboard", "Pouls et phases de sommeil | Oura Dashboard"),
     trends: t("Oura sleep and HRV trends | Oura Dashboard", "Tendances du sommeil et de la VFC Oura | Oura Dashboard"),
@@ -16460,6 +16470,7 @@ const calendarView = CalendarView({ el, put, node, t, selectYear });
 const trends = TrendView({ el, node, t, download });
 const relations = RelationView({ el, put, node, t, download });
 const offerHealth = AppleImport.setup({
+  forSheet: () => startMode === "sheet",
   el,
   t,
   openReport,
@@ -17123,7 +17134,7 @@ function showGuide() {
     button.focus({ preventScroll: true });
     button.scrollIntoView({ block: "nearest" });
   }
-  if (location.hash === "#apple-health") offerHealth(null);
+  if (location.hash === "#apple-health" || location.hash === "#apple-spreadsheet") offerHealth(null);
   if (location.hash === "#enter-nights") enterNights(null);
   if (location.hash === "#oura-export") el("help-dialog").showModal();
 }
