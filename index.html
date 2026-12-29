@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-aKgNMV07KUKuS+omNwJuPYNgfZ0V7fVM10nLYY/9DQw='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fv7bOql9GR7pGeJeVHqX1WJKoVZVBPWdEMd8IOzXvUY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -5417,7 +5417,7 @@ const OuraRecords = (() => {
       if (index === undefined) continue;
       const data = { values: new Map(), skipped: 0, conflicts: 0 };
       series[key] = data;
-      fields.push({ key, positions: { ...columns, value: index }, data, disputed: new Set() });
+      fields.push({ key, index, data, disputed: new Set() });
     }
     const off = new Set();
     let rows = 0;
@@ -5426,17 +5426,17 @@ const OuraRecords = (() => {
       if (rows > MAX_DAILY_ROWS)
         throw new Error("This daily CSV has more than 40,000 rows. Choose the original file.");
       // A split number like 12,000 in a comma-delimited file could shift the later columns.
-      if (delimiter !== "," || fields.every(({ positions }) => positions.value === width - 1))
+      if (delimiter !== "," || fields.every(({ index }) => index === width - 1))
         trimPadding(cells, width);
       const day = isoDay(cells[columns.day]?.trim());
       if (day && cells.length === width) days?.add(day);
       const date = !days && day && kind === "steps" ? nextDay(day) : day;
-      for (const { key, positions, data, disputed } of fields) {
-        const value = cells.length === width ? dailyValue(cells, positions, delimiter, key) : NaN;
-        if (value === OFF_ALL_DAY) {
-          if (date) off.add(date);
-          continue;
-        }
+      // Wear time applies to the date even when this row has no usable step count.
+      const unworn = kind === "steps" && cells.length === width
+        ? whole(present(cells[columns.unworn] ?? ""), delimiter) : NaN;
+      if (date && unworn >= DAY_SECONDS) off.add(date);
+      for (const { key, index, data, disputed } of fields) {
+        const value = cells.length === width ? dailyValue(cells[index], delimiter, key, unworn) : NaN;
         if (value === null) continue;
         if (Number.isNaN(value) || !date) {
           data.skipped += 1;
@@ -5484,17 +5484,15 @@ const OuraRecords = (() => {
     throw new Error("This is not the expected daily CSV. Choose the original file from Oura's App Data folder.");
   }
 
-  const OFF_ALL_DAY = Symbol("off all day");
-  // A reading, OFF_ALL_DAY, null for no reading, or NaN for an unusable row.
-  function dailyValue(cells, columns, delimiter, kind) {
-    const text = present(cells[columns.value]);
+  // A reading, null for no reading, or NaN for an unusable row.
+  function dailyValue(cell, delimiter, kind, unworn) {
+    const text = present(cell);
     if (text === null) return null;
     const value = whole(text, delimiter);
     // Oura scores start at 1, so a zero is a missing measurement.
     if (kind !== "steps") return value === 0 ? null : value <= 100 ? value : NaN;
-    const unworn = whole(present(cells[columns.unworn] ?? ""), delimiter);
     if (Number.isNaN(value)) return NaN;
-    if (unworn >= DAY_SECONDS) return OFF_ALL_DAY;
+    if (unworn >= DAY_SECONDS) return null;
     // Zero steps can also mean that the ring stayed off. Only a readable time without it settles that.
     return value > 0 || unworn >= 0 ? value : NaN;
   }
@@ -11702,6 +11700,8 @@ for (const dialog of all("dialog"))
   dialog.addEventListener("click", (e) => {
     // The night editor has unsaved entries. A tap just outside it must not discard them.
     if (e.target !== dialog || dialog.id === "quick-dialog") return;
+    // Reopening a ZIP shrinks the dialog under the pointer. A second tap can hit the backdrop.
+    if (dialog.id === "days-dialog" && !el("days-progress").hidden) return;
     const rect = dialog.getBoundingClientRect();
     if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom)
       dialog.close();
