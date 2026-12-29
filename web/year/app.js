@@ -1124,6 +1124,8 @@ const offerHealth = AppleImport.setup({
   openReport,
   compare: sources.add,
   ready: () => !model && !busy,
+  format: () => fmt,
+  primaryDays: () => model.days,
   primaryIsRing: () => !!model && !model.manual && (!model.apple || model.device === "ring"),
   clearNotice: () => alertUser(""),
 });

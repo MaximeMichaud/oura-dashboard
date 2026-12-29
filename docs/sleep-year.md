@@ -253,8 +253,14 @@ you can use those records while you wait. This is an alternative for the browser
 2. Choose [Use an Apple Health export](https://maximemichaud.github.io/oura-dashboard/#apple-health).
    Choose the ZIP or the extracted `export.xml`. The browser scans that XML on your device and
    keeps only sleep intervals. For extra privacy, [save the empty viewer first](#work-offline).
-3. Choose a primary source, such as Oura. You can also [compare it to a watch](#compare-two-sources).
-   **See my nights** opens the report. The saved HTML omits source names and raw intervals.
+3. Choose a sleep source. Check the number of nights and the first and last wake dates.
+   If you switched watches, this can help you find the one with recent nights. You can also
+   [compare two sources](#compare-two-sources). Check how many wake dates they share before
+   you choose **See my nights**. The saved HTML omits source names and raw intervals.
+
+For a spreadsheet, start with [Excel or CSV](https://maximemichaud.github.io/oura-dashboard/#spreadsheet)
+and choose **Use an Apple Health export**. After **See my nights**, choose dates and columns.
+Only the first source (A) goes into the spreadsheet.
 
 The viewer **estimates** sleep from the selected source. It joins sleep segments up to
 90 minutes apart. Gaps and awake time add nothing, and overlapping seconds count only once.

@@ -269,8 +269,14 @@ dans le navigateur.
    Sélectionnez le ZIP ou le fichier XML principal extrait de l’archive. Le navigateur parcourt le XML
    sur votre appareil et ne retient que les périodes de sommeil. Vous pouvez aussi utiliser
    [le lecteur hors ligne](#garder-le-contrôle-de-vos-données).
-3. Choisissez une source principale, par exemple Oura, puis **Voir mes nuits**. Vous pouvez aussi
-   [la comparer à une montre](#comparer-deux-sources). Le bilan exclut les noms des sources et les relevés bruts.
+3. Choisissez une source. Vérifiez le nombre de nuits et les dates du premier et du dernier réveil.
+   Si vous avez changé de montre, ces dates vous aident à repérer la plus récente. Pour
+   [comparer deux sources](#comparer-deux-sources), vérifiez le nombre de dates de réveil communes
+   avant de choisir **Voir mes nuits**. Le bilan exclut les noms des sources et les relevés bruts.
+
+Pour créer un tableau, commencez par [Excel ou CSV](https://maximemichaud.github.io/oura-dashboard/?lang=fr#spreadsheet)
+et choisissez **Ouvrir un export Apple Santé**. Après **Voir mes nuits**, choisissez les dates et les colonnes.
+Le tableau contient seulement les nuits de la première source (A).
 
 Le lecteur **estime** le temps de sommeil en regroupant les phases espacées de 90 minutes ou moins.
 Les intervalles sans mesure et les éveils n’ajoutent aucune durée. Chaque seconde compte une seule fois.

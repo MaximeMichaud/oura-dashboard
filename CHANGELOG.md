@@ -6,6 +6,7 @@
 
 * [Choose daily CSV columns on Home](docs/exports.md#choose-daily-csv-columns) from your files, a live Oura connection or the local database. Preview a day and see how many dates have each reading.
 
+* Check the nights and shared wake dates for Apple Health sources before opening a report. The [Excel and CSV shortcut](https://maximemichaud.github.io/oura-dashboard/#spreadsheet) now opens the column picker for Health exports and manually entered nights too.
 * Open **Tools** → **Share the empty tool** to show a QR code for a public tool or guide. Neither the file name nor your readings are part of the link.
 * Keep the weekday with an Oura or Garmin time when moving back through the week. A rejected file drop leaves your report and any edits in place and explains what to do next.
 

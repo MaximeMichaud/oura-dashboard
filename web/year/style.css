@@ -993,6 +993,12 @@ dialog .secondary {
 #apple-dialog {
   width: min(92vw, 510px);
 }
+#apple-dates {
+  white-space: pre-line;
+  font-variant-numeric: tabular-nums;
+  padding-block: 8px;
+  border-block: 1px solid var(--line);
+}
 .apple-progress {
   color: var(--mint);
   display: flex;

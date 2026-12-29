@@ -39,12 +39,13 @@ export const AppleImport = (() => {
     );
   }
 
-  function setup({ el, t, openReport, compare, ready, clearNotice, primaryIsRing }) {
+  function setup({ el, t, openReport, compare, ready, clearNotice, primaryIsRing, primaryDays, format }) {
     const dialog = el("apple-dialog");
     const source = el("apple-source");
     const second = el("apple-second");
     const fileInput = el("apple-file");
     const error = el("apple-error");
+    const dates = el("apple-dates");
     let active = null;
     let pending = null;
     let options = [];
@@ -71,6 +72,8 @@ export const AppleImport = (() => {
       source.replaceChildren();
       second.replaceChildren();
       el("apple-same-ring").hidden = true;
+      dates.textContent = "";
+      dates.hidden = true;
       comparing = false;
       options = [];
       skipped = 0;
@@ -91,24 +94,48 @@ export const AppleImport = (() => {
     }
     // A name can identify a person. Only a generic device category leaves the chooser.
     function device(index) {
-      const name = options[index]?.[0];
+      const name = options[index]?.name;
       if (!name) return "unknown";
       if (AppleWrites.isRing(name)) return "ring";
       if (/\bApple\s*Watch\b/i.test(name)) return "watch";
       return "unknown";
+    }
+    function describeSource(letter, { nights }) {
+      if (!nights.length) return letter + " · " + t("No usable nights", "Aucune nuit utilisable");
+      const fmt = format();
+      return letter + " · " + fmt.nights(nights.length) + " · " + fmt.span(nights[0].day, nights.at(-1).day, true);
+    }
+    function previewDates() {
+      if (source.value === "") return "";
+      const selected = collect(Number(source.value));
+      const lines = [describeSource(comparing ? "B" : "A", selected)];
+      if (comparing || second.value !== "") {
+        const a = comparing ? primaryDays() : new Set(selected.nights.map(night => night.day));
+        const b = comparing ? selected : collect(Number(second.value));
+        if (!comparing) lines.push(describeSource("B", b));
+        const shared = b.nights.filter(night => a.has(night.day)).length;
+        lines.push(shared
+          ? t("Shared wake dates", "Dates de réveil communes") + " · " + shared
+          : t("No shared wake dates. Check your sources.", "Aucune date de réveil commune. Vérifiez les sources."));
+      }
+      return lines.join("\n");
     }
     function checkPair() {
       const a = comparing ? primaryIsRing() : device(source.value) === "ring";
       const b = comparing ? source.value : second.value;
       el("apple-show").disabled = source.value === "";
       el("apple-same-ring").hidden = !a || device(b) !== "ring";
+      error.textContent = "";
+      error.hidden = true;
+      dates.textContent = previewDates();
+      dates.hidden = !dates.textContent;
     }
     function listOtherSources() {
       const keep = second.value;
       second.replaceChildren(new Option(t("No second source", "Aucune autre source"), ""));
       el("apple-second-choice").hidden = comparing || options.length < 2;
       if (!comparing) {
-        for (const [index, [name]] of options.entries()) {
+        for (const [index, { name }] of options.entries()) {
           if (index !== Number(source.value))
             second.append(new Option(name, String(index), false, keep === String(index)));
         }
@@ -116,9 +143,11 @@ export const AppleImport = (() => {
       checkPair();
     }
     function collect(index) {
-      const { rows, revisions } = AppleWrites.select(...options[index]);
+      const { name, samples, rejected, report } = options[index];
+      if (report) return report;
+      const { rows, revisions } = AppleWrites.select(name, samples, rejected);
       const result = AppleNights.collect(rows, { withFlags: true, withStages: true });
-      return {
+      const summary = {
         ...result,
         source: "apple-health",
         device: device(index),
@@ -126,6 +155,9 @@ export const AppleImport = (() => {
         revisions,
         zoned: rows.every((s) => s.zoned || !AppleNights.readable(s)),
       };
+      // Reuse the very same nights for the preview and the report. Drop the raw samples.
+      options[index] = { name, report: summary };
+      return summary;
     }
     function show() {
       if (source.value === "" || !options[source.value]) return;
@@ -176,13 +208,13 @@ export const AppleImport = (() => {
         skipped = records.skipped;
         options = [...records.sources]
           .filter(([, rows]) => rows.some((r) => r.stage !== "awake"))
-          .map(([name, rows]) => [name, rows, records.rejected.get(name)])
-          .sort(([a], [b]) => Number(AppleWrites.isRing(b)) - Number(AppleWrites.isRing(a)) || a.localeCompare(b));
+          .sort(([a], [b]) => Number(AppleWrites.isRing(b)) - Number(AppleWrites.isRing(a)) || a.localeCompare(b))
+          .map(([name, samples]) => ({ name, samples, rejected: records.rejected.get(name) }));
         if (!options.length) {
           screen("info", errorText(skipped ? "UNUSABLE" : "EMPTY", t));
           return;
         }
-        source.replaceChildren(...options.map(([name], index) => new Option(name, String(index))));
+        source.replaceChildren(...options.map(({ name }, index) => new Option(name, String(index))));
         if (comparing) {
           const prompt = new Option(t("Choose source B", "Choisissez la source B"), "");
           prompt.disabled = true;

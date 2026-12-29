@@ -1933,6 +1933,62 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await fit(1280);
     });
 
+    await t.test("a Health export shows each selected source’s usable nights before opening the report", async () => {
+      const tab = await context.newPage();
+      tab.setDefaultTimeout(5000);
+      const nights = [
+        ["Oura Personal", "2026-12-29", "2026-12-30"],
+        ["Oura Personal", "2026-12-31", "2027-01-01"],
+        ["Oura Personal", "2026-12-31", "2027-01-01"],
+        ["Private Watch", "2026-12-31", "2027-01-01"],
+        ["Private Watch", "2027-01-01", "2027-01-02"],
+        ["Earlier Watch", "2024-02-28", "2024-02-29"],
+      ].map(([device, start, end]) =>
+        '<Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="' + device + '" ' +
+        'value="HKCategoryValueSleepAnalysisAsleepCore" startDate="' + start + ' 22:00:00 +1300" ' +
+        'endDate="' + end + ' 05:30:00 +1300"/>');
+      const input = { name: "private.xml", mimeType: "application/xml",
+        buffer: Buffer.from("<HealthData>" + nights.join("") + "</HealthData>") };
+      const summary = tab.locator("#apple-dates");
+      try {
+        await tab.setViewportSize({ width: 320, height: 590 });
+        for (const lang of ["en", "fr"]) {
+          await tab.goto(viewer.href + "?lang=" + lang + "#apple-health");
+          await tab.setInputFiles("#apple-file", input);
+          await tab.waitForSelector("#apple-source");
+          assert.match(await summary.innerText(), lang === "en"
+            ? /A · 2 nights · Dec 30, 2026.*Jan 1, 2027/ : /A · 2 nuits · 30 déc.*2026.*1 janv.*2027/);
+          await tab.selectOption("#apple-second", "1");
+          assert.match(await summary.innerText(), lang === "en" ? /B · 1 night · Feb 29, 2024/ : /B · 1 nuit · 29 févr/);
+          assert.match(await summary.innerText(), lang === "en" ? /No shared wake dates/ : /Aucune date de réveil commune/);
+          await tab.selectOption("#apple-second", "2");
+          assert.match(await summary.innerText(), lang === "en" ? /Shared wake dates · 1/ : /Dates de réveil communes · 1/);
+          assert.doesNotMatch(await summary.innerText(), /Watch|Personal|private|2024/);
+          assert.ok(await summary.evaluate(el => el.scrollWidth <= el.clientWidth));
+          await tab.selectOption("#apple-source", "2");
+          assert.equal(await tab.inputValue("#apple-second"), "");
+          assert.doesNotMatch(await summary.innerText(), /2026|B ·/);
+          await tab.selectOption("#apple-source", "0");
+          await tab.click("#apple-show");
+          await tab.waitForSelector("#results");
+          assert.equal(await summary.textContent(), "");
+          await tab.click("#source-comparison summary");
+          await tab.click("#source-add");
+          await tab.setInputFiles("#apple-file", input);
+          await tab.waitForSelector("#apple-source");
+          assert.equal(await summary.textContent(), "");
+          await tab.selectOption("#apple-source", "2");
+          assert.match(await summary.innerText(), /B · 2 (nights|nuits)/);
+          assert.match(await summary.innerText(), lang === "en" ? /Shared wake dates · 1/ : /Dates de réveil communes · 1/);
+          await tab.keyboard.press("Escape");
+          await tab.waitForFunction(() => !document.getElementById("apple-dates").textContent);
+          await tab.click("#clear");
+        }
+      } finally {
+        await tab.close();
+      }
+    });
+
     await t.test("Apple Health groups the year by wake date and keeps the prior year reachable", async () => {
       const nights = [
         ["2026-12-29", "2026-12-30"],
