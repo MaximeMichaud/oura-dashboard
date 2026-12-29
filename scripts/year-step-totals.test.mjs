@@ -179,12 +179,16 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.setInputFiles("#steps-picker", ouraZip({ "dailysleep.csv": "day,score\n2025-01-01,66" }));
     await page.waitForSelector("#steps-error");
     assert.match(await page.innerText("#steps-error"), /absent/);
+    await page.setInputFiles("#steps-picker", {
+      name: "dailyactivity (1).csv", mimeType: "text/csv", buffer: Buffer.from(csv),
+    });
+    await page.waitForFunction(() => document.getElementById("steps-error").textContent.includes("numéro de copie"));
     const upload = { name: "private.zip", mimeType: "application/zip", buffer: ouraZip({ "dailyactivity.csv": csv }).buffer };
     await page.setInputFiles("#steps-picker", upload);
     await page.waitForSelector("#steps-data");
     assert.equal(await page.inputValue("#steps-year"), "2027");
     assert.equal(await page.innerText("#steps-summary strong"), "0 pas");
-    assert.match(await page.innerText("#steps-warnings"), /non-port · 2.*conflit · 1.*inutilisables · 1/);
+    assert.match(await page.innerText("#steps-warnings"), /non-port · 2.*conflit · 1.*inutilisables · 1.*à la fois/);
     const totals = async () => page.locator("#steps-months tbody td:nth-child(3)").allTextContents();
     assert.equal((await totals())[0], "0");
     await page.selectOption("#steps-year", "2026");

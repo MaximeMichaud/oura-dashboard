@@ -228,6 +228,10 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps }) => 
         if (item.conflicts) notes.push(names[key] + t(" · conflicting dates · ", " · dates en conflit · ") + item.conflicts);
       }
     }
+    if (data.series.steps?.offDays && data.series.steps.conflicts) notes.push(t(
+      "A date can count toward both non-wear and conflicting steps.",
+      "Une date peut compter à la fois pour le non-port et pour un conflit de pas.",
+    ));
     if (data.nights) {
       // Count only the selected main sleep for each date, never short sessions or naps.
       const total = data.series.sleep.values.size;
@@ -303,9 +307,14 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps }) => 
     output.textContent = "";
     if (!plan?.keys.includes("steps")) return;
     const count = plan.counts[plan.keys.indexOf("steps")];
-    if (!count) return;
-    const sum = plan.rows.reduce((n, row) => n + (row.steps ?? 0), 0);
     const number = n => n.toLocaleString(t("en-US", "fr-CA"));
+    if (!count) {
+      output.textContent = t("No step readings", "Aucun relevé de pas") + " · 0 / " +
+        number(plan.rows.length) + (plan.rows.length === 1 ? t(" day", " jour") : t(" days", " jours"));
+      output.hidden = false;
+      return;
+    }
+    const sum = plan.rows.reduce((n, row) => n + (row.steps ?? 0), 0);
     output.textContent = Number.isSafeInteger(sum)
       ? [
           number(sum) + t(sum === 1 ? " step" : " steps", " pas"),
@@ -336,12 +345,13 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps }) => 
     const { rows, withData } = plan;
     get("count").textContent = !wanted.length
       ? t("Choose at least one column.", "Choisissez au moins une colonne.")
-      : withData ? t("Days with readings · ", "Jours avec mesures · ") + withData + " / " + rows.length
+      : withData ? t("Days with any selected reading · ", "Jours avec au moins une mesure choisie · ") + withData + " / " + rows.length
       : t("No readings on these dates.", "Aucune mesure à ces dates.");
     // Keep the checkbox and its keyboard focus. Show counts even for columns left out.
     for (const [i, stat] of get("totals").querySelectorAll("strong").entries()) {
       const values = data.series[data.keys[i]]?.values;
-      stat.textContent = values ? rows.reduce((n, row) => n + Number(values.has(row.day)), 0) : 0;
+      const count = values ? rows.reduce((n, row) => n + Number(values.has(row.day)), 0) : 0;
+      stat.textContent = count + (count === 1 ? t(" day", " jour") : t(" days", " jours"));
     }
     if (wanted.length) preview(0);
   }

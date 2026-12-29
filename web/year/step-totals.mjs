@@ -101,7 +101,10 @@ export const stepPicker = ({ el, node, t, download, format, address }) => {
 
   function issue(error) {
     const messages = {
-      SELECTION: t("Choose one Oura ZIP or dailyactivity.csv.", "Choisissez un ZIP Oura ou dailyactivity.csv."),
+      SELECTION: t(
+        "Choose one Oura ZIP or an activity CSV with its original name, such as dailyactivity.csv. Remove any copy number like (1).",
+        "Choisissez un ZIP Oura ou le CSV d’activité sous son nom d’origine, par exemple dailyactivity.csv. Retirez tout numéro de copie comme (1).",
+      ),
       MISSING: t("No dailyactivity.csv in this ZIP. Try the original Oura export.",
         "Le fichier dailyactivity.csv est absent du ZIP. Essayez l’export Oura d’origine."),
       NO_STEPS: t("No steps column in dailyactivity.csv.", "La colonne steps est absente de dailyactivity.csv."),
@@ -162,6 +165,10 @@ export const stepPicker = ({ el, node, t, download, format, address }) => {
     if (offDays) notes.push(t("Dates with at least 24 hours of non-wear", "Jours avec au moins 24 h de non-port") + " · " + number(offDays));
     if (conflicts) notes.push(t("Conflicting dates", "Dates en conflit") + " · " + number(conflicts));
     if (skipped) notes.push(t("Unusable rows", "Lignes inutilisables") + " · " + number(skipped));
+    if (offDays && conflicts) notes.push(t(
+      "A date can count toward both non-wear and conflicting steps.",
+      "Une date peut compter à la fois pour le non-port et pour un conflit de pas.",
+    ));
     get("warnings").textContent = notes.length ? t("Across the file. ", "Sur tout le fichier. ") + notes.join(". ") : "";
     get("warnings").hidden = !notes.length;
     const dates = format().span(total.first, total.last, true);
