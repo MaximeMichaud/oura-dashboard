@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-iCMkXWq3+ftt4xiMHUiN8gc8nGUIhN4P3+Ncy4UTS1U='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-sP8fX9eWmsGag9omHOWQUpHWaUbtdYpa0UQRI1OiYAE='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -3589,6 +3589,83 @@ th {
   #calendar-grid button[aria-expanded=true] { outline: 1px solid Highlight; }
 }
 
+#timing { scroll-margin-top: 1rem; }
+#timing[open] { padding-bottom: 1rem; }
+#timing .calendar-pick { margin: 1rem 0; }
+#timing:has(#timing-body[hidden]) :is(.timing-layout > div + div, #timing-table) { display: none; }
+#timing:has(#timing-body[hidden]) .timing-layout { display: block; }
+#timing h2 {
+  font: italic clamp(1.8rem, 3.4vw, 2.8rem)/1.1 var(--serif);
+  margin: 0 0 1.3rem;
+}
+.timing-layout {
+  display: grid;
+  grid-template-columns: minmax(0, .95fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 1.5rem 6%;
+  overflow-wrap: anywhere;
+}
+#timing-peaks {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+#timing-peaks h3 {
+  font-size: 1rem;
+  font-weight: 500;
+  margin: 0;
+  color: #bcadff;
+}
+#timing-peaks > div + div h3 { color: var(--mint); }
+#timing-peaks strong {
+  font-size: clamp(1.45rem, 2.65vw, 2rem);
+  font-weight: 500;
+  display: block;
+}
+#timing-peaks span { color: var(--sub); }
+#timing-chart {
+  display: block;
+  width: 100%;
+  max-width: 32rem;
+  margin: auto;
+  cursor: crosshair;
+}
+.timing-layout > div + div { text-align: center; }
+#timing-reading {
+  display: block;
+  color: var(--mint);
+  font-variant-numeric: tabular-nums;
+}
+#timing-slot {
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--mint);
+}
+#timing-table table {
+  margin: auto;
+  width: 100%;
+  max-width: 38rem;
+  min-width: 0;
+}
+#timing-table th, #timing-table td {
+  padding: .55rem .25rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#timing-table tr > :first-child { width: 40%; }
+#timing-table .peak {
+  color: var(--mint);
+  background: var(--picked);
+  font-weight: 650;
+}
+@media (max-width: 46rem) {
+  .timing-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 #totals {
   container-type: inline-size;
   scroll-margin-top: 1rem;
@@ -4291,6 +4368,11 @@ SOFTWARE.
      <p class="lead" data-fr="Combien de nuits avez-vous dormi au moins 7 h ? Choisissez la durée et repérez la plus longue série sur votre calendrier.">How many nights did you sleep at least 7 hours? Pick your own duration and find your longest run on the calendar.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
+    <div id="start-timing" hidden>
+     <h1><span data-fr="Votre rythme">Your sleep</span><br><em data-fr="de sommeil.">clock.</em></h1>
+     <p class="lead" data-fr="À quelle heure vous couchez-vous le plus souvent ? Retrouvez vos horaires de coucher et de lever sur un cadran de 24 h.">When do you usually go to bed? See your most frequent bedtimes and wake-ups on a 24-hour clock.</p>
+     <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
+    </div>
     <div id="start-marks" hidden>
      <h1><span data-fr="Marquez">Mark your</span><br><em data-fr="vos nuits.">nights.</em></h1>
      <p class="lead" data-fr="Dormez-vous autant en voyage ? Marquez vos nuits sur un calendrier pour les comparer aux autres. Aucun nom de lieu à saisir.">Do you sleep as long away from home? Mark nights on a calendar to compare them with the rest. No need to name a place.</p>
@@ -4341,6 +4423,7 @@ SOFTWARE.
     <h2 data-fr="Combien d’heures ai-je dormi cette année ?">How many hours did I sleep this year?</h2>
     <p data-fr="Retrouvez vos totaux par mois. Fixez une durée et voyez combien de nuits de suite vous l’avez atteinte.">See your monthly totals. Pick a sleep duration and find your longest run of nights that reached it.</p>
     <a class="learn" id="totals-start" href="#sleep-totals"><span data-fr="Calculer mes heures de sommeil par mois">Add up my sleep by month</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" id="timing-start" href="#sleep-clock"><span data-fr="Voir mes horaires de coucher et de lever">See my bedtimes and wake-ups</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="calendar-start" href="#sleep-calendar"><span data-fr="Compter les nuits sur un calendrier">Count nights on a calendar</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="annual-guide" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-year-in-review/"><span data-fr="Où est mon bilan annuel Oura ?">Where is my Oura Year in Review?</span><svg aria-hidden="true"><use href="#external"/></svg></a>
    </section>
@@ -4392,6 +4475,7 @@ SOFTWARE.
     <p id="coverage"></p>
     <p id="relation-unavailable" class="hint" hidden data-fr="Il faut deux mesures sur une même nuit pour les comparer. La durée du sommeil reste visible ci-dessous.">To compare two measures, you need both on the same night. You can still see your time asleep below.</p>
     <button class="learn" id="totals-jump" data-fr="Voir les totaux par mois">See monthly totals</button>
+    <button class="learn" id="timing-jump" hidden data-fr="Voir mes horaires de sommeil">Go to my sleep clock</button>
     <button class="learn" id="calendar-jump" hidden data-fr="Voir mon calendrier">Go to my calendar</button>
     <button class="learn" id="trend-jump" hidden data-fr="Voir les tendances">Go to trends</button>
     <button class="learn" id="relation-jump" hidden data-fr="Aller aux corrélations">Go to correlations</button>
@@ -4560,6 +4644,37 @@ SOFTWARE.
      </div>
     </div>
    </div>
+  </details>
+  <details id="timing" hidden>
+   <summary data-fr="Mes horaires de sommeil sur 24 h">My sleep clock</summary>
+   <div class="timing-layout">
+    <div>
+     <div class="calendar-pick">
+      <label><span data-fr="Année du bilan">Report year</span><select id="timing-year" autocomplete="off"></select></label>
+     </div>
+     <p id="timing-empty" class="hint" hidden data-fr="Aucun horaire utilisable cette année. Il faut des heures de début ou de fin, en plus des durées. Essayez le ZIP Oura ou un export Apple Santé.">No usable times this year. This view needs start or end times as well as durations. Try an Oura ZIP or Apple Health export.</p>
+     <div id="timing-body" hidden>
+      <h2 data-fr="Vos créneaux les plus fréquents">Your most frequent half hours</h2>
+      <div id="timing-peaks"></div>
+      <p id="timing-coverage" class="hint"></p>
+      <button id="timing-poster" class="secondary"><svg aria-hidden="true"><use href="#card"/></svg><span data-fr="Aperçu du cadran PNG">Preview clock PNG</span></button>
+     </div>
+    </div>
+    <div>
+     <canvas id="timing-chart" aria-hidden="true"></canvas>
+     <label for="timing-slot" data-fr="Nuits par demi-heure">Nights per half hour</label>
+     <output id="timing-reading" for="timing-slot"></output>
+     <input type="range" min="0" max="47" step="1" value="0" id="timing-slot" autocomplete="off">
+     <p class="hint" data-fr="Minuit est en haut. Plus le trait est long, plus il compte de nuits. Touchez le cadran ou déplacez le curseur pour lire les deux chiffres.">Midnight is at the top. Longer bars mean more nights. Tap the clock or move the slider to read both counts.</p>
+    </div>
+   </div>
+   <details id="timing-table">
+    <summary data-fr="Voir les 48 créneaux">See all 48 half hours</summary>
+    <table>
+     <thead><tr><th scope="col" data-fr="Horaire">Time</th><th scope="col" id="timing-bed"></th><th scope="col" id="timing-wake"></th></tr></thead>
+     <tbody id="timing-counts"></tbody>
+    </table>
+   </details>
   </details>
   <details id="trends">
    <summary data-fr="Suivre une ou deux mesures dans le temps">Track one or two measures over time</summary>
@@ -4735,6 +4850,7 @@ SOFTWARE.
      <optgroup label="Sleep" data-label-fr="Sommeil">
       <option value="viewer" data-fr="Année de sommeil" selected>Sleep year</option>
       <option value="totals" data-fr="Sommeil par mois">Monthly sleep totals</option>
+      <option value="timing" data-fr="Horaires de sommeil">Sleep clock</option>
       <option value="calendar" data-fr="Calendrier de sommeil">Sleep calendar</option>
       <option value="night" data-fr="Détail d’une nuit">Inside one night</option>
       <option value="stages" data-fr="Phases de plusieurs nuits">Sleep stages across nights</option>
@@ -10700,6 +10816,151 @@ const CalendarView = ({ el, t, node, put, selectYear }) => {
   return { update, reset, current: () => state };
 };
 
+// Keep only half-hour counts. A bedtime or a wake-up can be missing independently.
+const SleepClock = (() => {
+  const time = (minutes) =>
+    String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0");
+  const range = (i) => time(30 * i) + "–" + time(30 * i + 29);
+
+  function count(nights, key) {
+    const bins = Array(48).fill(0);
+    let total = 0;
+    for (const night of nights) {
+      if (night[key] == null) continue;
+      bins[Math.floor(night[key] / 30)]++;
+      total++;
+    }
+    const top = Math.max(...bins);
+    const peaks = [];
+    if (top) bins.forEach((n, i) => { if (n === top) peaks.push(i); });
+    return { bins, total, peaks };
+  }
+
+  function summarize(model, year) {
+    const nights = model.byYear.get(year);
+    if (!nights?.length) return null;
+    const bed = count(nights, "bed");
+    const wake = count(nights, "wake");
+    const max = Math.max(...bed.bins, ...wake.bins);
+    return max ? { bed, wake, max } : null;
+  }
+
+  return { summarize, range };
+})();
+
+// The report year follows the night, even if its bedtime was on New Year's Eve.
+const SleepClockView = ({ el, t, put, node, selectYear }) => {
+  const panel = el("timing");
+  const picker = el("timing-year");
+  const canvas = el("timing-chart");
+  const slot = el("timing-slot");
+  let chart = null;
+
+  function summary(series, title, fmt) {
+    const n = series.peaks.length;
+    if (!n) return { title, focus: t("No times", "Sans horaire"), count: "" };
+    const first = series.peaks[0];
+    const focus = n === 1 ? SleepClock.range(first) : n + t(" slots tied", " ex æquo");
+    const count = series.bins[first] + t(" of ", " sur ") + fmt.nights(series.total) + (n === 1 ? "" : t(" each", " chacun"));
+    return { title, focus, count };
+  }
+
+  function inspect(i) {
+    if (!chart) return;
+    const { counts, content } = chart;
+    const range = SleepClock.range(i);
+    const label = (key) => content[key].title + " · " + (counts[key].total ? counts[key].bins[i] : t("No times", "Sans horaire"));
+    const reading = label("bed") + " / " + label("wake");
+    put("timing-reading", range + " · " + reading);
+    slot.value = String(i);
+    slot.setAttribute("aria-valuetext", range + ", " + reading);
+    YearArt.clockChart(canvas, counts, content.year, i);
+  }
+
+  function clear() {
+    chart = null;
+    canvas.width = 0;
+    slot.value = "0";
+    slot.removeAttribute("aria-valuetext");
+    el("timing-body").hidden = true;
+    el("timing-table").open = false;
+    el("timing-counts").replaceChildren();
+    el("timing-peaks").replaceChildren();
+    put("timing-reading", "");
+    put("timing-coverage", "");
+  }
+
+  function reset() {
+    clear();
+    picker.replaceChildren();
+    panel.open = false;
+    panel.hidden = true;
+  }
+
+  function update(model, year, fmt, direct) {
+    if (!picker.length) {
+      const hasTimes = model.years.some((y) => model.byYear.get(y).some((r) => r.bed != null || r.wake != null));
+      panel.hidden = !direct && !hasTimes;
+      if (panel.hidden) return;
+      picker.replaceChildren(...model.years.map((y) => new Option(String(y), String(y))));
+      picker.disabled = picker.length === 1;
+    }
+    picker.value = String(year);
+    const counts = SleepClock.summarize(model, year);
+    el("timing-empty").hidden = Boolean(counts);
+    if (!counts) return clear();
+    const content = {
+      year,
+      title: t("My sleep clock", "Mon rythme de sommeil"),
+      unit: t("Half hours", "Par demi-heure"),
+      caption: t("Most frequent half hours", "Créneaux les plus fréquents"),
+      bed: summary(counts.bed, fmt.metricLabels.bed, fmt),
+      wake: summary(counts.wake, fmt.metricLabels.wake, fmt),
+    };
+    const sameYear = chart?.content.year === year;
+    chart = { counts, content };
+    el("timing-body").hidden = false;
+    put("timing-coverage", fmt.nights(model.byYear.get(year).length) + t(
+      " in the report. Each time is counted separately when available.",
+      " dans le bilan. Chaque horaire disponible compte séparément.",
+    ));
+    el("timing-peaks").replaceChildren(...["bed", "wake"].map((key) => {
+      const { title, focus, count } = content[key];
+      const group = document.createElement("div");
+      group.append(node("h3", title), node("strong", focus), node("span", count));
+      return group;
+    }));
+    put("timing-bed", content.bed.title);
+    put("timing-wake", content.wake.title);
+    el("timing-counts").replaceChildren(...counts.bed.bins.map((_, i) => {
+      const row = document.createElement("tr");
+      const th = node("th", SleepClock.range(i));
+      th.scope = "row";
+      row.append(th);
+      for (const key of ["bed", "wake"]) {
+        const { total, bins, peaks } = counts[key];
+        const cell = node("td", total ? String(bins[i]) : "–");
+        if (peaks.includes(i)) cell.className = "peak";
+        row.append(cell);
+      }
+      return row;
+    }));
+    inspect(sameYear ? Number(slot.value) : counts.bed.peaks[0] ?? counts.wake.peaks[0]);
+  }
+
+  picker.onchange = () => selectYear(Number(picker.value));
+  slot.oninput = () => inspect(Number(slot.value));
+  canvas.onclick = (event) => {
+    const box = canvas.getBoundingClientRect();
+    const x = (event.clientX - box.left) / box.width - 0.5;
+    const y = (event.clientY - box.top) / box.height - 0.5;
+    if (Math.hypot(x, y) < 0.16) return;
+    const angle = Math.atan2(x, -y);
+    inspect((Math.floor(angle * 24 / Math.PI) + 48) % 48);
+  };
+  return { update, reset, current: () => chart };
+};
+
 // Use all recorded sleep in the report year, even with a zoom or a sparse metric selected.
 const SleepTotals = (() => {
   const two = (n) => String(n).padStart(2, "0");
@@ -12865,7 +13126,88 @@ const YearArt = (() => {
     credit(ctx, text, content.credit);
   }
 
-  return { hero, chart, poster, totalsPoster, calendarPoster, dayAt, tone };
+  const clockColors = { bed: "#bcadff", wake: "#83f0d3" };
+
+  // Midnight is at the top. Keep the same radial scale for both series.
+  function dial(ctx, counts) {
+    const r = 126, step = tau / 48;
+    const overlap = counts.bed.bins.some((n, i) => n && counts.wake.bins[i]);
+    ctx.save();
+    for (const radius of [r, 178, 230, 282]) circle(ctx, radius, "#314958", 1);
+    for (let i = 0; i < 48; i++) {
+      const a = i * step;
+      if (i % 6 === 0) line(ctx, a, r, 282, 1, "#354856");
+      line(ctx, a, 287, 287 + (i % 6 === 0 ? 13 : i % 2 ? 3 : 7), 2, "#6f8b99");
+      if (i % 6 === 0) {
+        ctx.fillStyle = "#d6e5ec";
+        ctx.textAlign = "center";
+        ctx.font = "500 24px system-ui, sans-serif";
+        ctx.fillText(String(i / 2).padStart(2, "0"), 322 * sin(a), -322 * cos(a) + 8);
+      }
+      for (const key of ["bed", "wake"]) {
+        const n = counts[key].bins[i];
+        if (!n) continue;
+        const length = 156 * n / counts.max;
+        ctx.save();
+        ctx.rotate(a + step / 2);
+        const width = overlap ? 6.5 : 12;
+        const x = !overlap ? -6 : key === "bed" ? -7.5 : 1;
+        const tone = ctx.createLinearGradient(0, -r, 0, -282);
+        tone.addColorStop(0, key === "bed" ? "#8088eb" : "#4ac7d0");
+        tone.addColorStop(1, clockColors[key]);
+        ctx.fillStyle = tone;
+        ctx.beginPath();
+        ctx.roundRect(x, -r - length, width, length, Math.min(2.5, length / 2));
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+
+  function sleepClockPoster(canvas, counts, content) {
+    const { ctx, text } = paper(canvas);
+    text(content.top, 51, 19, "#9dbfca");
+    text(content.title, 116, 60, "#f0f8fa", true);
+    ctx.save();
+    ctx.translate(400, 431);
+    ctx.scale(0.89, 0.89);
+    dial(ctx, counts);
+    ctx.restore();
+    text(String(content.year), 445, 53);
+    text(content.unit, 480, 19, "#b6c9d1", false, 154);
+    ctx.save();
+    text(content.caption, 763, 21, "#c5d4de");
+    ctx.translate(-183, 0);
+    for (const key of ["bed", "wake"]) {
+      const label = content[key];
+      text(label.title, 802, 24, clockColors[key], false, 330);
+      text(label.focus, 847, 38, "#f4f9ff", false, 343);
+      text(label.count, 882, 22, "#b5c8d2", false, 338);
+      ctx.translate(366, 0);
+    }
+    ctx.restore();
+    credit(ctx, text, content.credit);
+  }
+
+  function clockChart(canvas, counts, year, slot) {
+    const ctx = setup(canvas, 704);
+    ctx.translate(352, 352);
+    const step = tau / 48;
+    ctx.beginPath();
+    ctx.arc(0, 0, 285, slot * step - tau / 4, (slot + 1) * step - tau / 4);
+    ctx.arc(0, 0, 125, (slot + 1) * step - tau / 4, slot * step - tau / 4, true);
+    ctx.fillStyle = "#2b4556";
+    ctx.fill();
+    dial(ctx, counts);
+    line(ctx, step * (slot + 0.5), 108, 121, 5, "#f4faff");
+    ctx.fillStyle = "#f4faff";
+    ctx.font = "500 53px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(String(year), 0, 18);
+  }
+
+  return { hero, chart, clockChart, sleepClockPoster, poster, totalsPoster, calendarPoster, dayAt, tone };
 })();
 
 // The same units and rounding are used in the chart, comparison, table and PNG.
@@ -13274,6 +13616,7 @@ const startRoutes = new Map([
   ["#sleep-stages", "stages"],
   ["#sleep-totals", "totals"],
   ["#sleep-calendar", "calendar"],
+  ["#sleep-clock", "timing"],
   ["#compare-dates", "ranges"],
   ["#mark-nights", "marks"],
   ["#sleep-trends", "trends"],
@@ -13335,6 +13678,7 @@ function showStart(mode) {
     correlations: t("Oura sleep correlations | Oura Dashboard", "Corrélations du sommeil Oura | Oura Dashboard"),
     marks: t("Compare marked nights | Oura Dashboard", "Comparer les nuits marquées | Oura Dashboard"),
     totals: t("Monthly and annual sleep totals | Oura Dashboard", "Sommeil par mois et par année | Oura Dashboard"),
+    timing: t("Your sleep clock | Oura Dashboard", "Vos horaires de sommeil | Oura Dashboard"),
     calendar: t("Sleep calendar | Oura Dashboard", "Calendrier de sommeil | Oura Dashboard"),
     ranges: t("Compare two periods of sleep | Oura Dashboard", "Comparer deux périodes de sommeil | Oura Dashboard"),
     log: t("Printable sleep log | Oura Dashboard", "Journal de sommeil à imprimer | Oura Dashboard"),
@@ -13400,6 +13744,7 @@ const destinations = new Map([
   ["reopen", "#reopen"],
   ["totals", "#sleep-totals"],
   ["calendar", "#sleep-calendar"],
+  ["timing", "#sleep-clock"],
   ["dates", "#compare-dates"],
   ["marks", "#mark-nights"],
   ["trends", "#sleep-trends"],
@@ -14016,6 +14361,8 @@ function render(focusMetric = false, savedRelation = null) {
   SleepTotals.render(model, year, fmt, { el, put, node, selectYear, download });
   calendarView.update(model, data, fmt);
   el("calendar-jump").hidden = startMode !== "calendar";
+  clockView.update(model, year, fmt, startMode === "timing");
+  el("timing-jump").hidden = startMode !== "timing";
   sources.update(model, data.year, fmt);
   trends.update(model, fmt);
   el("trend-jump").hidden = startMode !== "trends";
@@ -14104,6 +14451,7 @@ function openPanel(id) {
 action("trend-jump", () => openPanel("trends"));
 action("relation-jump", () => openPanel("relations"));
 action("totals-jump", () => openPanel("totals"));
+action("timing-jump", () => openPanel("timing"));
 action("calendar-jump", () => openPanel("calendar"));
 
 function openReport(payload, origin = "import") {
@@ -14132,6 +14480,7 @@ function openReport(payload, origin = "import") {
   if (!editing) {
     rangeChoices = {};
     calendarView.reset();
+    clockView.reset();
     previewAddress();
   }
   model = next;
@@ -14171,6 +14520,7 @@ function openReport(payload, origin = "import") {
     if (startMode === "trends") openPanel("trends");
     if (startMode === "correlations") openPanel("relations");
     if (startMode === "calendar") openPanel("calendar");
+    if (startMode === "timing") openPanel("timing");
     if (startMode === "totals") openPanel("totals");
   }
   if (startTool && startMode === "log") queueMicrotask(openSleepLog);
@@ -14192,6 +14542,7 @@ action("clear", () => {
 function clearReport() {
   previewAddress("viewer");
   calendarView.reset();
+  clockView.reset();
   manualState(null);
   sources.clear();
   trends.update(null, null);
@@ -14298,6 +14649,7 @@ function choose() {
 action("choose", choose);
 for (const button of all(".pick")) button.onclick = choose;
 const sources = SourceView({ el, put, node, t, download, choose: () => offerHealth(null, true) });
+const clockView = SleepClockView({ el, put, node, t, selectYear });
 const calendarView = CalendarView({ el, put, node, t, selectYear });
 const trends = TrendView({ el, node, t, download });
 const relations = RelationView({ el, put, node, t, download });
@@ -14633,6 +14985,7 @@ function canSharePoster() {
 function posterFile() {
   const prefix = model.demo ? "oura-demo-" : "oura-";
   const title = posterKind === "totals" ? `sleep-totals-${data.year}.png`
+    : posterKind === "timing" ? `sleep-clock-${data.year}.png`
     : posterKind === "calendar" ? `sleep-calendar-${data.year}.png`
       : el("detailed").checked ? "sleep-details.png" : "sleep-poster.png";
   const name = prefix + title;
@@ -14675,6 +15028,17 @@ function showPoster(kind) {
       "This card shows the year, number of nights, total and average sleep. The arc represents the average out of 24 hours.",
       "La carte indique l’année, le nombre de nuits, le total et la moyenne. L’arc représente la moyenne sur 24 h.",
     ));
+  } else if (kind === "timing") {
+    const { counts, content } = clockView.current();
+    YearArt.sleepClockPoster(el("print"), counts, {
+      ...content,
+      top: posterSource(),
+      credit: "github.com/MaximeMichaud/oura-dashboard",
+    });
+    put("poster-warning", t(
+      "This image shows the year, time distribution and counts. Your routine may be recognizable even without individual dates. Review it before sharing.",
+      "L’image indique l’année, la répartition des horaires et les effectifs. Même sans dates précises, on peut reconnaître vos habitudes. Vérifiez-la avant de la partager.",
+    ));
   } else if (kind === "calendar") {
     const { calendar: counts, limit } = calendarView.current();
     YearArt.calendarPoster(el("print"), fmt.labels, counts, {
@@ -14695,6 +15059,7 @@ function showPoster(kind) {
 }
 action("poster", () => showPoster("art"));
 action("totals-poster", () => showPoster("totals"));
+action("timing-poster", () => showPoster("timing"));
 action("calendar-poster", () => showPoster("calendar"));
 el("detailed").onchange = () => {
   put("poster-status", "");
