@@ -61,6 +61,7 @@ export const CalendarView = ({ el, t, node, put, selectYear }) => {
   const years = el("calendar-year");
   const hours = el("calendar-hours");
   const minutes = el("calendar-minutes");
+  let preferredMinutes = "0";
   const grid = el("calendar-grid");
   const inspect = el("calendar-inspect");
   const end = el("goal-end");
@@ -74,7 +75,7 @@ export const CalendarView = ({ el, t, node, put, selectYear }) => {
     selected = -1;
     minutes.disabled = minutes.options[0].disabled = false;
     hours.value = "7";
-    minutes.value = "0";
+    preferredMinutes = minutes.value = "0";
     panel.open = el("calendar-ties").open = false;
     el("calendar-ties").hidden = inspect.hidden = true;
     years.replaceChildren();
@@ -250,10 +251,11 @@ export const CalendarView = ({ el, t, node, put, selectYear }) => {
   function render() {
     if (!state || !panel.open) return;
     const h = Number(hours.value);
-    if (h === 24) minutes.value = "0";
+    // Typing 08 can select 00 first. Clamp the display at either end of
+    // the range without replacing minutes the user chose for other hours.
     minutes.disabled = h === 24;
     minutes.options[0].disabled = h === 0;
-    if (h === 0 && minutes.value === "0") minutes.value = "1";
+    minutes.value = h === 24 ? "0" : h === 0 && preferredMinutes === "0" ? "1" : preferredMinutes;
     const seconds = (h * 60 + Number(minutes.value)) * 60;
     const { fmt, days, year } = state;
     const limit = fmt.value("sleep", seconds);
@@ -293,7 +295,11 @@ export const CalendarView = ({ el, t, node, put, selectYear }) => {
     render();
   };
   panel.ontoggle = render;
-  hours.onchange = minutes.onchange = render;
+  hours.onchange = render;
+  minutes.onchange = () => {
+    preferredMinutes = minutes.value;
+    render();
+  };
   years.onchange = () => selectYear(Number(years.value));
   el("calendar-back").onclick = () => {
     const button = grid.children[selected];
