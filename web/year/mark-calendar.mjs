@@ -1,5 +1,5 @@
 // Marks are wake-up dates chosen by the reader. Only this open session has
-// them. No tags, notes or other columns from the source file enter the calendar.
+// them. The optional tag picker sends confirmed dates without names or notes.
 export const markCalendar = ({ el, node, put }, model, fmt, span, prefs, refresh) => {
   const { t, date, months } = fmt;
   const get = (name) => el("mark-" + name);
@@ -24,6 +24,12 @@ export const markCalendar = ({ el, node, put }, model, fmt, span, prefs, refresh
     input.min = "2000-01-01";
     input.max = "2100-12-31";
   }
+  const tags = pickTaggedNights({ el, node, put }, fmt, model.days, prefs, days => {
+    cursor = days.at(-1);
+    update(new Set([...prefs.marks, ...days]), false);
+    get("tags").focus();
+  });
+  bind("tags", "click", tags.open);
   const labels = t("Mo Tu We Th Fr Sa Su", "Lu Ma Me Je Ve Sa Di").split(" ");
   get("week").replaceChildren(...labels.map((label) => node("span", label)));
 
@@ -35,6 +41,7 @@ export const markCalendar = ({ el, node, put }, model, fmt, span, prefs, refresh
     get("stretch").setAttribute("aria-pressed", String(range));
     get("stretch").textContent = range
       ? t("Cancel range", "Annuler la période") : t("Mark a range", "Marquer une période");
+    get("tags").disabled = range;
     get("undo").disabled = range || !prefs.before;
     get("clear").disabled = !prefs.marks.size;
   }
@@ -143,6 +150,7 @@ export const markCalendar = ({ el, node, put }, model, fmt, span, prefs, refresh
     get("calendar").hidden = get("counts").hidden = Boolean(report.error);
     if (report.error) {
       cancel();
+      get("tags").disabled = true;
       select.replaceChildren();
       grid.replaceChildren();
       put("mark-label", "");
@@ -173,6 +181,7 @@ export const markCalendar = ({ el, node, put }, model, fmt, span, prefs, refresh
     return report;
   }
   function close() {
+    tags.close();
     on.abort();
     from.value = through.value = "";
     grid.replaceChildren();

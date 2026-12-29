@@ -1,0 +1,175 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import playwright from "playwright";
+import { ouraZip } from "./year-fixtures.mjs";
+
+const viewer = new URL("../streamlit/year/index.html?lang=en#mark-nights", import.meta.url);
+const day = i => new Date(Date.UTC(2026, 11, 30 + i)).toISOString().slice(0, 10);
+const ids = Array.from({ length: 16 }, (_, i) => i);
+const sleep = [
+  "id;day;type;total_sleep_duration",
+  ...ids.filter(i => i !== 2).map(i => ["night" + i, day(i), "long_sleep", i <= 6 ? 27000 : 23400].join(";")),
+].join("\n");
+const tags = [
+  "id;start_day;tag_type_code;custom_name;end_day;comment",
+  ...ids.map(i => ["day" + i, day(i), "tag_generic_walk", "", "", "PRIVATE NOTE"].join(";")),
+  ...[-1, 0, 1, 2, 3, 4, 5, 15].map(i => ["c" + i, day(i), "custom", "<PRIVATE NAME>", day(i + 1), ""].join(";")),
+].join("\n");
+const files = ouraZip({
+  "sleepmodel.csv": sleep,
+  "enhancedtag.csv": tags,
+  "tag.csv": 'day,tags,text\n2027-01-08,"[""tag_generic_tea""]",HIDDEN',
+});
+const one = (name, body) => ({ name, mimeType: "text/csv", buffer: Buffer.from(body) });
+const privateText = /PRIVATE|HIDDEN|tag_generic_(tea|walk)/;
+
+for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " previews one tag history, adds confirmed dates and leaves names out of reports", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, timezoneId: "Pacific/Auckland", viewport: { width: 360, height: 640 } });
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    page.on("request", req => { if (/^https?:/.test(req.url())) errors.push(req.url()); });
+    page.setDefaultTimeout(7000);
+    const tag = id => page.locator("#tag-" + id);
+    const marks = () => page.textContent("#mark-picked");
+    const clean = async () => {
+      await tag("dialog").waitFor({ state: "hidden" });
+      await page.waitForFunction(() => !document.getElementById("tag-name").options.length);
+      assert.doesNotMatch(await page.content(), privateText);
+      assert.equal(page.url(), viewer.href);
+    };
+    await page.goto(viewer.href);
+    await page.setInputFiles("#picker", files);
+    await page.waitForSelector("#mark-panel");
+    await clean();
+    await page.click("#mark-stretch");
+    assert.equal(await page.isDisabled("#mark-tags"), true);
+    await page.click("#mark-stretch");
+    await page.click('#mark-days button[data-day="' + day(3) + '"]');
+    assert.equal(await marks(), "1 night in 1 day");
+    await page.locator("#mark-tags").press("Enter");
+    await tag("picker").setInputFiles(files);
+    await tag("files").waitFor();
+    assert.doesNotMatch(await page.content(), privateText);
+    await tag("enhanced").click();
+    await tag("settings").waitFor();
+    assert.equal(await tag("name").inputValue(), "");
+    assert.equal(await tag("when").inputValue(), "");
+    assert.doesNotMatch(await tag("dialog").textContent(), /PRIVATE NOTE|tag_generic_tea|HIDDEN/);
+    const pick = async text => {
+      const index = await tag("name").locator("option").evaluateAll((items, s) => items.find(o => o.text.includes(s)).value, text);
+      await tag("name").selectOption(index);
+    };
+    await pick("tag_generic_walk");
+    assert.equal(await tag("preview").isVisible(), false);
+    await tag("when").selectOption("0");
+    await tag("next").click();
+    assert.match(await tag("page").textContent(), /9–16/);
+    await pick("PRIVATE NAME");
+    assert.equal(await tag("selected").textContent(), "<PRIVATE NAME>");
+    assert.equal(await tag("dialog").locator("private").count(), 0);
+    assert.equal(await tag("pages").isVisible(), false);
+    assert.equal(await tag("list").locator("tr").count(), 8);
+    assert.match(await tag("list").locator("tr").first().textContent(), /Out of range/);
+    await tag("when").selectOption("1");
+    const cells = tag("list").locator("tr");
+    assert.deepEqual(await cells.nth(2).locator("td").evaluateAll(cells => cells.map(cell => cell.lastChild.textContent)), ["2026-12-31", "2027-01-01", "No night"]);
+    assert.deepEqual(await cells.nth(3).locator("td").evaluateAll(cells => cells.map(cell => cell.lastChild.textContent)), ["2027-01-01", "2027-01-02", "Already marked"]);
+    assert.equal(await tag("apply").textContent(), "Add 5 marks");
+    assert.equal(await marks(), "1 night in 1 day");
+    assert.equal(await tag("dialog").evaluate(d => d.scrollWidth <= d.clientWidth), true);
+    await tag("apply").press("Enter");
+    await clean();
+    assert.equal(await marks(), "6 nights in 6 days");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "mark-tags");
+    assert.equal(await page.isVisible("#ranges-result"), true);
+    await page.click("#mark-undo");
+    assert.equal(await marks(), "1 night in 1 day");
+
+    await page.click("#mark-tags");
+    await tag("picker").setInputFiles(one("tag.csv", "day;text\n2026-12-31;HIDDEN"));
+    await page.waitForFunction(() => document.getElementById("tag-message").textContent.includes("headers"));
+    await tag("picker").setInputFiles(files);
+    await tag("legacy").click();
+    await tag("settings").waitFor();
+    assert.match(await tag("name").textContent(), /tag_generic_tea/);
+    assert.doesNotMatch(await tag("dialog").textContent(), /PRIVATE|HIDDEN/);
+    await pick("tag_generic_tea");
+    await tag("when").selectOption("1");
+    await page.keyboard.press("Escape");
+    await clean();
+    assert.equal(await marks(), "1 night in 1 day");
+    await page.keyboard.press("Escape");
+    await page.click("#export");
+    const [file] = await Promise.all([page.waitForEvent("download"), page.click("#save-report")]);
+    const report = await readFile(await file.path(), "utf8");
+    assert.doesNotMatch(report, privateText);
+    const data = /<template id="oura-year-data">([^<]+)<\/template>/.exec(report)[1];
+    assert.doesNotMatch(Buffer.from(data, "base64").toString(), /marks|PRIVATE|HIDDEN|tag_generic/);
+    await page.click("#clear");
+    await page.setInputFiles("#picker", one("sleepmodel.csv", sleep));
+    await page.waitForSelector("#mark-panel");
+    assert.equal(await marks(), "0 nights in 0 days");
+    await clean();
+    assert.deepEqual(errors, []);
+  });
+
+  test(engine + " discards a cancelled tag read before another person chooses a tag", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, timezoneId: "Pacific/Pago_Pago", viewport: { width: 320, height: 540 } });
+    page.setDefaultTimeout(7000);
+    await page.goto(viewer.href.replace("?lang=en", "?lang=fr"));
+    const tag = id => page.locator("#tag-" + id);
+    const open = async () => {
+      await page.setInputFiles("#picker", one("sleepmodel.csv", sleep));
+      await page.click("#mark-tags");
+      await tag("dialog").waitFor();
+    };
+    await open();
+    await page.evaluate(() => {
+      const old = File.prototype.arrayBuffer;
+      File.prototype.arrayBuffer = function () {
+        if (this.name !== "enhancedtag.csv") return old.call(this);
+        File.prototype.arrayBuffer = old;
+        return new Promise(resolve => {
+          window.finishFirst = () => old.call(this).then(resolve);
+        });
+      };
+    });
+    await tag("picker").setInputFiles(one("enhancedtag.csv", tags));
+    await page.waitForFunction(() => typeof window.finishFirst === "function");
+    await tag("cancel").click();
+    await page.keyboard.press("Escape");
+    await page.click("#clear");
+    await open();
+    const id = "ab00cafe-0001-0002-0003-000000000004";
+    await tag("picker").setInputFiles([
+      one("tag.csv", 'day;tags\n2026-12-31;["' + id + '"]'),
+      one("customtagtype.csv", "id;name\n" + id + ";Balade"),
+    ]);
+    await tag("name").waitFor();
+    await page.evaluate(() => window.finishFirst());
+    await tag("name").selectOption({ index: 1 });
+    await tag("when").selectOption("0");
+    assert.equal(await tag("selected").textContent(), "Balade");
+    assert.equal(await tag("apply").textContent(), "Ajouter 1 marque");
+    await page.evaluate(() => document.documentElement.style.fontSize = "200%");
+    assert.equal(await tag("dialog").evaluate(d => d.scrollWidth <= d.clientWidth), true);
+    assert.doesNotMatch(await page.content(), privateText);
+    await tag("retry").click();
+    assert.doesNotMatch(await page.content(), /Balade/);
+    await tag("picker").setInputFiles(one("tag.csv", 'day;tags\n2026-12-31;["tag_generic_walk"]'));
+    await tag("name").waitFor();
+    assert.equal(await tag("when").inputValue(), "");
+    await tag("name").selectOption({ index: 1 });
+    await tag("when").selectOption("1");
+    assert.match(await tag("count").textContent(), /Sans relevé/);
+    assert.equal(await tag("apply").isDisabled(), true);
+    await tag("cancel").click();
+    assert.equal(await page.textContent("#mark-picked"), "0 nuit sur 0 jour");
+  });
+}

@@ -112,7 +112,7 @@
     </div>
     <div id="start-marks" hidden>
      <h1><span data-fr="Marquez">Mark your</span><br><em data-fr="vos nuits.">nights.</em></h1>
-     <p class="lead" data-fr="Dormez-vous autant en voyage ? Marquez vos nuits sur un calendrier pour les comparer aux autres. Aucun nom de lieu à saisir.">Do you sleep as long away from home? Mark nights on a calendar to compare them with the rest. No need to name a place.</p>
+     <p class="lead" data-fr="Dormez-vous autant en voyage ? Ouvrez votre fichier de sommeil et marquez les nuits à la main ou avec un tag Oura (bêta).">Do you sleep as long away from home? Open your sleep file, then mark nights by hand or with an Oura tag (beta).</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
     <div id="start-trends" hidden>
@@ -873,6 +873,7 @@
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <h2 id="privacy-title" data-fr="Vos données restent ici">Your data stays here</h2>
  <p data-fr="Par défaut, le navigateur extrait seulement le CSV des nuits du ZIP Oura (sleepmodel.csv ou sleep.csv dans App Data). Si vous cochez l’option des scores et des pas, il lit aussi dailysleep.csv, dailyreadiness.csv et dailyactivity.csv dans le même dossier. La vérification des dates lit ces quatre fichiers. L’export quotidien lit les trois fichiers de scores et, si vous le demandez, les nuits. Les noms de ces CSV peuvent aussi se terminer par deux dates. Pour des CSV décompressés, sélectionnez les fichiers d’un seul export. Le lecteur ne vérifie pas à qui ils appartiennent.">By default your browser opens only the sleep CSV in an Oura ZIP (sleepmodel.csv or sleep.csv in App Data). If you opt into scores and steps, it also reads dailysleep.csv, dailyreadiness.csv and dailyactivity.csv in the same folder. The date check reads those four files. The daily export opens the three daily files and optionally the sleep file. These CSV names can also end with two dates. When selecting extracted CSVs, use one export. The viewer cannot verify who they belong to.</p>
+ <p data-fr="Pour marquer des nuits à partir d’un tag, sélectionnez de nouveau votre ZIP. Seul ce sélecteur lit les fichiers de tags. Fermer le sélecteur efface les noms. Le bilan enregistré ne contient ni nom de tag ni marque.">To mark nights from a tag, select your ZIP again. Only this picker reads tag files. Closing it clears the names. The saved report contains no tag names or marks.</p>
  <p data-fr="Seul l’outil de fréquence cardiaque ouvre heartrate.csv ou ses parties numérotées dans le ZIP. Ouvrir un de ces CSV directement depuis l’accueil lance aussi cet outil.">Only the heart rate tool opens heartrate.csv or its numbered parts in a ZIP. Selecting one of those CSVs on the welcome screen also opens this tool.</p>
  <p data-fr="Avec Apple Santé, le navigateur parcourt le XML pour repérer les périodes de sommeil. L’outil traite votre fichier sur votre appareil, sans téléversement ni stockage dans le navigateur.">If you choose Apple Health, your browser scans the XML for sleep periods. The viewer processes your file on your device without uploads or browser storage.</p>
  <p data-fr="Lors du chargement de la page publique, GitHub Pages reçoit votre adresse IP. Pour une utilisation hors ligne, enregistrez l’outil vide et déconnectez-vous avant d’ouvrir votre export.">Opening the public page sends your IP address to GitHub Pages. To work offline, save an empty copy and disconnect before opening your export.</p>
@@ -891,6 +892,53 @@
  <p class="hint" data-fr="Ouvrez ce fichier dans votre navigateur, même hors ligne. Si vous ne voyez qu’un aperçu, choisissez « Rouvrir un bilan HTML enregistré » dans le lecteur.">Open the saved file in your browser, even offline. If you only see a preview, choose Reopen a saved HTML report in the viewer.</p>
  <button class="secondary" id="save-log" data-fr="Journal de sommeil sur une page (PDF)">One-page sleep log (PDF)</button>
  <button class="secondary" id="save-sheet"><span data-fr="Choisir les dates et les colonnes (XLSX ou CSV)">Choose dates and columns (XLSX or CSV)</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
+</dialog>
+<dialog id="tag-dialog" aria-labelledby="tag-title">
+ <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ <h2 id="tag-title" tabindex="-1" autofocus data-fr="Marquer des nuits par tag">Mark nights by tag</h2>
+ <p class="hint" id="tag-span"></p>
+ <section id="tag-start">
+  <p data-fr="Choisissez le ZIP Oura de la personne du bilan. L’outil lit uniquement les fichiers de tags sur cet appareil.">Choose the Oura ZIP for the person in this report. This tool reads only the tag files on this device.</p>
+  <button class="primary" id="tag-choose" data-fr="Choisir le ZIP ou les CSV">Choose ZIP or CSV files</button>
+  <input type="file" id="tag-picker" hidden accept=".csv,.zip" multiple autocomplete="off">
+  <p class="hint" data-fr="Fichiers déjà extraits ? Choisissez tag.csv avec customtagtype.csv si disponible, ou enhancedtag.csv, dans un seul dossier App Data.">Already unzipped it? Choose tag.csv with customtagtype.csv if available, or enhancedtag.csv, from one App Data folder.</p>
+ </section>
+ <div id="tag-files" hidden>
+  <p data-fr="Ce dossier contient deux historiques de tags. Choisissez-en un seul.">This folder has two tag histories. Choose one to read.</p>
+  <div class="tag-actions"><button class="secondary" id="tag-legacy">tag.csv</button><button class="secondary" id="tag-enhanced">enhancedtag.csv</button></div>
+ </div>
+ <p class="hint" id="tag-message" role="status"></p>
+ <section id="tag-settings" hidden>
+  <label><span data-fr="Tag et nombre de dates">Tag and number of dates</span><select id="tag-name" autocomplete="off"></select></label>
+  <p id="tag-selected" dir="auto"></p>
+  <label><span data-fr="Quelle nuit marquer ?">Which night should be marked?</span>
+   <select id="tag-when" autocomplete="off">
+    <option value="" data-fr="Choisir">Choose</option>
+    <option value="0" data-fr="Même date">Same date</option>
+    <option value="1" data-fr="Lendemain">Next day</option>
+   </select>
+  </label>
+  <p class="hint" data-fr="Un tag posé avant de dormir le soir du 31 décembre ? Choisissez le lendemain pour marquer le 1er janvier. Seul le début de chaque événement compte.">Tagged an event before bed on December 31? Choose the next day to mark January 1. Only the start of each event counts.</p>
+ </section>
+ <section id="tag-preview" hidden>
+  <div id="tag-count" role="status"></div>
+  <table>
+   <caption data-fr="Vérifier les dates avant de les ajouter">Check the dates before adding them</caption>
+   <thead id="tag-head"><tr><th scope="col" data-fr="Tag">Tag</th><th scope="col" data-fr="Nuit">Night</th><th scope="col" data-fr="Marque">Mark</th></tr></thead>
+   <tbody id="tag-list"></tbody>
+  </table>
+  <div id="tag-pages" class="tag-actions" hidden>
+   <button class="simple" id="tag-prev" data-fr="Précédentes">Previous</button>
+   <span id="tag-page" role="status"></span>
+   <button class="simple" id="tag-next" data-fr="Suivantes">Next</button>
+  </div>
+  <button class="primary" id="tag-apply"></button>
+ </section>
+ <p class="hint" data-fr="Les noms s’affichent ici uniquement. Fermer efface cette liste. Seules les marques confirmées restent dans le bilan ouvert.">Names appear here only. Closing clears this list. Only the marks you confirm stay in the open report.</p>
+ <div class="tag-actions">
+  <button class="secondary" id="tag-cancel" data-fr="Annuler">Cancel</button>
+  <button class="simple" id="tag-retry" hidden data-fr="Changer de fichier">Change file</button>
+ </div>
 </dialog>
 <dialog id="ranges-dialog" aria-labelledby="ranges-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
@@ -917,7 +965,8 @@
      </div>
     </details>
     <p class="hint" data-fr="Marquez les réveils après une nuit en voyage, par exemple. Une date barrée n’a pas de nuit enregistrée.">Mark wake-up dates, for example after a night away. Crossed-out dates have no recorded night.</p>
-    <p class="hint" data-fr="Les marques restent dans ce bilan ouvert. Le lecteur ignore les étiquettes Oura.">Marks stay in this open report. The viewer ignores Oura tags.</p>
+    <button id="mark-tags" class="secondary" data-fr="Utiliser un tag Oura (bêta)">Use an Oura tag (beta)</button>
+    <p class="hint" data-fr="Les marques restent dans le bilan ouvert.">Marks stay in this open report.</p>
    </div>
    <div id="mark-calendar">
     <div id="mark-months">

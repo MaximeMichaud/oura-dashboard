@@ -1,0 +1,100 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { ouraZip } from "./year-fixtures.mjs";
+import { OuraArchive } from "../web/year/archive.mjs";
+import { OuraRecords } from "../web/year/records.mjs";
+import { makeTagDates } from "../web/year/tag-dates.mjs";
+
+const reader = makeTagDates(OuraRecords);
+const zip = data => new File([ouraZip(data).buffer], "download.zip");
+const csv = (name, text) => new File([text], name);
+const sources = (...files) => OuraArchive.tagFiles(files);
+const id = "000000aa-1234-4321-9876-000000000001";
+const legacy = "tag.csv", current = "enhancedtag.csv", catalog = "customtagtype.csv";
+const quote = x => '"' + x.replaceAll('"', '""') + '"';
+const names = "id\tname\n" + id + "\tMorning walk";
+const header = "id;start_day;tag_type_code;custom_name;end_day;comment";
+const enhanced = [
+  header, "a;2026-12-31;tag_generic_tea;;2027-01-02;private note",
+  "b;2026-12-31;tag_generic_tea;;;second private note",
+  "c;2027-01-02;custom;Tea;;", "d;2027-01-03;;comment only;;private note",
+].join("\n");
+
+for (const sep of [";", ",", "\t"]) {
+  test("legacy tag dates come from day, with optional custom labels and no notes, separator " + JSON.stringify(sep), async () => {
+    const cells = ['["tag_generic_tea","' + id.toUpperCase() + '"]', '["tag_generic_tea"]'];
+    const text = "\uFEFF" + [
+      ["id", "day", "migrated_note_id", "tags", "text", "timestamp"],
+      ...cells.map((tags, i) => ["r" + i, "2024-02-29", "private", sep === "," ? quote(tags) : tags,
+        quote("private\nnote"), "2024-03-01T00:20:00Z"]),
+    ].map(row => row.join(sep)).join("\r\n");
+    const data = await reader.read(await sources(zip({ [legacy]: text, [catalog]: names })), legacy);
+    assert.equal(data.tags.length, 2);
+    assert.deepEqual(data.tags.find(x => x.custom), { name: "Morning walk", custom: true, dates: ["2024-02-29"] });
+    assert.deepEqual(data.tags.find(x => !x.custom).dates, ["2024-02-29"]);
+    assert.doesNotMatch(JSON.stringify(data), /private|000000aa|migrated/i);
+    const solo = await reader.read(await sources(csv(legacy, text)), legacy);
+    assert.equal(solo.tags.length, 1);
+    assert.equal(solo.warnings.unnamed, 1);
+    assert.doesNotMatch(JSON.stringify(solo), /private|000000aa|Morning walk/i);
+  });
+}
+
+test("a separate choice for each file, distinct dates per tag and no inferred repeat days", async () => {
+  const all = await sources(zip({ [legacy]: "day;tags\n2027-01-04;[\"tag_generic_tea\"]", [current]: enhanced,
+    [catalog]: "bad,header", "sleepmodel.csv": "unreadable" }));
+  assert.equal(all.size, 3);
+  const result = await reader.read(all, current);
+  assert.deepEqual(result.tags.find(tag => !tag.custom).dates, ["2026-12-31"]);
+  assert.deepEqual(result.tags.find(tag => tag.custom).dates, ["2027-01-02"]);
+  assert.equal(result.warnings.multiple, 1);
+  assert.doesNotMatch(JSON.stringify(result), /private|comment|2027-01-04/);
+  await assert.rejects(reader.read(all, legacy), { code: "TAG_HEADER" });
+  const withBoth = await sources(csv(current, enhanced), csv(legacy, 'day;tags\n2027-01-04;["tag_generic_tea"]'));
+  assert.deepEqual((await reader.read(withBoth, legacy)).tags[0].dates, ["2027-01-04"]);
+});
+
+test("no guesses for conflicts, invalid dates, short rows, unnamed tags or unsupported lists", async () => {
+  const input = [header, "1;2026-02-29;tag_generic_a;;;", "2;2026-01-02;tag_generic_b;;;",
+    "2;2026-01-03;tag_generic_b;;;", "3;2026-02-18;custom;null;;private", "4;2026-02-04;tag_generic_c",
+    "5;2026-01-03;tag_generic_d;;;", "5;2026-01-03;tag_generic_d;;;"].join("\n");
+  const data = await reader.read(await sources(csv(current, input)), current);
+  assert.deepEqual(data.tags, [{ name: "tag_generic_d", custom: false, dates: ["2026-01-03"] }]);
+  assert.deepEqual(data.warnings, { skipped: 2, unnamed: 1, conflicts: 1, multiple: 0 });
+  const text = "day;tags\n2026-02-28;[\"" + id + "\"]\n2026-03-01;['tag_generic_tea']";
+  const res = await reader.read(await sources(csv(legacy, text), csv(catalog, names + "\n" + id + "\tAnother")), legacy);
+  assert.deepEqual(res.tags, []);
+  assert.equal(res.warnings.skipped, 1);
+  assert.equal(res.warnings.unnamed, 1);
+});
+
+test("refuse repeated files and columns, other folders, unknown formats, oversized files and cancelled reads", async () => {
+  await assert.rejects(sources(csv(legacy, ""), csv("TAG.CSV", "")), { code: "TAG_COPIES" });
+  await assert.rejects(sources(zip({ [current]: "", "other/App Data/tag.csv": "" })), { code: "TAG_COPIES" });
+  await assert.rejects(sources(zip({ [legacy]: "", "TAG.CSV": "" })), { code: "TAG_COPIES" });
+  await assert.rejects(sources(zip({ "unrelated/tag.csv": "" })), { code: "TAG_MISSING" });
+  await assert.rejects(sources(csv("sleepmodel.csv", "")), { code: "TAG_SELECTION" });
+  await assert.rejects(sources(zip({ "health_connect_export.db": "" })), { code: "HEALTH_CONNECT" });
+  for (const h of ["day;text", "day;day;tags", "day;tags;tags", "timestamp,tags"]) {
+    await assert.rejects(reader.read(await sources(csv(legacy, h)), legacy), { code: "TAG_HEADER" });
+  }
+  const oversized = csv(current, new Uint8Array(8 * 1024 * 1024 + 1));
+  await assert.rejects(reader.read(await sources(oversized), current), { code: "TAG_SIZE" });
+  const abort = new AbortController();
+  const files = await OuraArchive.tagFiles([zip({ [current]: enhanced })], abort.signal);
+  abort.abort();
+  await assert.rejects(reader.read(files, current, abort.signal), { name: "AbortError" });
+});
+
+test("mapping uses calendar dates and never modifies a prior selection", () => {
+  const days = ["2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02"];
+  const args = [[days[1], days[4]], new Set([days[1], days[2], days[4]]), new Set([days[2]])];
+  assert.throws(() => reader.preview(days, null, ...args), { code: "TAG_ALIGNMENT" });
+  const tomorrow = reader.preview(days, 1, ...args);
+  assert.deepEqual(tomorrow.rows.map(x => x.state), ["add", "marked", "missing", "add", "outside"]);
+  assert.deepEqual(tomorrow.add, [days[1], days[4]]);
+  assert.equal(tomorrow.rows[2].night, "2027-01-01");
+  assert.deepEqual(reader.preview(days, 0, ...args).rows.map(x => x.state), ["outside", "add", "marked", "missing", "add"]);
+  assert.deepEqual([...args[2]], [days[2]]);
+  assert.equal(reader.preview(["2024-02-28"], 1, ...args).rows[0].night, "2024-02-29");
+});

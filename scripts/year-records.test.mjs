@@ -85,8 +85,11 @@ test("the page can inline the module as a plain script", async () => {
     "device",
     "deviceTemplate",
     "episodes",
+    "isoDay",
     "csvRows",
   ]);
+  assert.equal(OuraRecords.isoDay("2024-02-29"), "2024-02-29");
+  assert.equal(OuraRecords.isoDay("2026-02-29"), null);
   assert.deepEqual([...OuraRecords.csvRows('"a;b";"a""b";c', ";")], [["a;b", 'a"b', "c"]]);
   assert.doesNotMatch(source, /\b(fetch|XMLHttpRequest|sendBeacon|WebSocket|localStorage|indexedDB|console)\b/);
 });

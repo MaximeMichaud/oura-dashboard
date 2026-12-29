@@ -296,10 +296,10 @@ export const OuraArchive = (() => {
     return entry;
   }
 
-  async function readCsv(file, entry) {
+  async function readCsv(file, entry, signal) {
     check(checkEntry(entry).size <= MAX_CSV, TOO_LARGE);
     const chunks = [];
-    await consume(file, entry, (chunk) => chunks.push(chunk));
+    await consume(file, entry, (chunk) => chunks.push(chunk), signal);
     return new Blob(chunks, { type: "text/csv" });
   }
 
@@ -343,6 +343,43 @@ export const OuraArchive = (() => {
     }
     if (!files.size && hasAndroidBackup) throw androidBackup();
     return files;
+  }
+
+  // Reading the main sleep export never requests these files. Offer each tag
+  // history separately, and inflate only the one the reader chooses.
+  async function tagFiles(inputs, signal) {
+    const sources = new Map();
+    const known = ["tag.csv", "enhancedtag.csv", "customtagtype.csv"];
+    const add = (name, size, read) => {
+      if (sources.has(name)) throw fileError("TAG_COPIES", "Repeated tag file");
+      sources.set(name, async () => {
+        signal?.throwIfAborted();
+        if (size > 8 * MIB) throw fileError("TAG_SIZE", "Tag file too large");
+        return read();
+      });
+    };
+    const [first] = inputs;
+    if (inputs.length === 1 && first.size >= 2 && (await bytes(first, 0, 2)).getUint16(0) === 0x504b) {
+      let folder;
+      for await (const entry of listEntries(first)) {
+        const name = entry.path.at(-1);
+        if (name === ANDROID_BACKUP) throw androidBackup();
+        if (entry.path.at(-2) !== "app data" || !known.includes(name)) continue;
+        const location = folderOf(entry);
+        if (folder !== undefined && folder !== location) throw fileError("TAG_COPIES", "Multiple tag folders");
+        folder = location;
+        add(name, entry.size, () => readCsv(first, entry, signal));
+      }
+    } else {
+      for (const file of inputs) {
+        const name = file.name?.toLowerCase();
+        if (!known.includes(name)) throw fileError("TAG_SELECTION", "Unexpected file");
+        add(name, file.size, () => file);
+      }
+    }
+    signal?.throwIfAborted();
+    if (!sources.has("tag.csv") && !sources.has("enhancedtag.csv")) throw fileError("TAG_MISSING", "Missing tag CSV");
+    return sources;
   }
 
   // Only the heart rate tool requests these entries. A large export can split a
@@ -406,5 +443,5 @@ export const OuraArchive = (() => {
     await consume(file, entry, push, signal);
   }
 
-  return { read, readDaily, dayFiles, pulseFiles, readHealth, csvName, crc32 };
+  return { read, readDaily, dayFiles, tagFiles, pulseFiles, readHealth, csvName, crc32 };
 })();

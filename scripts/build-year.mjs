@@ -59,6 +59,8 @@ const modules = [
   "calendar.mjs",
   "sleep-clock.mjs",
   "totals.mjs",
+  "tag-dates.mjs",
+  "tag-picker.mjs",
   "mark-calendar.mjs",
   "periods.mjs",
   "paired-plot.mjs",

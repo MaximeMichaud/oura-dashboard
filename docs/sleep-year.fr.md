@@ -710,9 +710,54 @@ puis **Marquer des nuits**.
 *Dans cet exemple fictif, pour les sept nuits marquées, le sommeil médian baisse de 12 minutes
 et la VFC médiane augmente de 8 ms. Deux des 21 autres dates sont sans nuit.*
 
-Seul le premier appareil compte ici. Le lecteur ignore les étiquettes Oura. Vous pourriez avoir
+Seul le premier appareil compte ici. Vous pourriez avoir
 oublié de marquer une nuit et l’écart ne permet pas d’en déduire la cause. Les marques
 disparaissent quand vous effacez le bilan ou quittez la page. Les fichiers enregistrés les excluent.
+
+### Comparer des nuits à partir d’un tag Oura
+
+Dormez-vous plus longtemps après une séance de sport en soirée ? Cette fonction bêta peut
+marquer les dates pour vous. [Oura date le tag du début de l’événement](https://support.ouraring.com/hc/fr/articles/360038676993-Utiliser-les-tags).
+La nuit peut donc figurer au lendemain dans le bilan.
+
+1. [Ouvrez votre fichier de sommeil](https://maximemichaud.github.io/oura-dashboard/?lang=fr#mark-nights).
+   Choisissez la période. Pour étudier ce seul tag, commencez par **Tout démarquer**.
+2. Choisissez **Utiliser un tag Oura (bêta)**. Sélectionnez de nouveau le ZIP d’origine pour lire
+   ses tags sur cet appareil. Vérifiez qu’il appartient à la personne du bilan.
+   S’il y a deux historiques de tags, choisissez-en un.
+3. Sélectionnez un tag. Pour une séance le soir du 31 décembre, choisissez **Lendemain** afin
+   de marquer le 1er janvier. Si le tag pour cette nuit porte déjà la date du 1er janvier,
+   choisissez **Même date**.
+4. Vérifiez les dates et choisissez **Ajouter**. Seules les nuits enregistrées dans la période
+   reçoivent de nouvelles marques. Les marques précédentes restent. Chaque date compte une fois.
+   **Annuler** retire tout le dernier ajout.
+
+Le lecteur utilise les dates de début inscrites dans le fichier. Il ne complète pas les jours
+entre deux dates et ne déduit aucune répétition. Vérifiez l’aperçu dans votre appli, surtout
+si vous travaillez de nuit. Fermer le sélecteur efface les noms et l’aperçu. Le lecteur
+n’utilise jamais les commentaires comme noms de tags. Les marques et les noms de tags restent
+absents du bilan enregistré et des téléchargements.
+
+<details>
+<summary>Fichiers de tags reconnus et limites</summary>
+
+Le ZIP doit contenir un dossier `App Data`. Vous pouvez aussi sélectionner les CSV d’origine
+d’un même dossier. Le lecteur ne peut pas vérifier à qui appartiennent les fichiers extraits.
+
+* Dans `tag.csv`, il faut `day` et `tags` (tableau JSON). Sélectionnez aussi `customtagtype.csv`
+  pour retrouver les noms des tags personnalisés grâce aux colonnes `id` et `name`.
+* Dans `enhancedtag.csv`, il faut `start_day` et `tag_type_code`. Les tags personnalisés
+  nécessitent `custom_name`.
+* Les codes prédéfinis commencent par `tag_`. Un code inconnu, un nom ambigu, une date invalide
+  ou deux versions contradictoires d’un événement peuvent écarter des dates. Le lecteur le signale.
+* Utilisez des fichiers UTF-8 séparés par des points-virgules, des virgules ou des tabulations.
+  Les limites sont de 8 Mio par CSV, 40 000 événements, 100 codes par événement, 100 000 codes
+  au total et 1 000 tags distincts.
+
+Le format des exports peut varier. Les essais utilisent des fichiers fictifs. Vous pouvez toujours
+marquer les dates à la main sur le calendrier sans ouvrir de fichier de tags.
+
+</details>
 
 ## Suivre le sommeil et la VFC dans le temps
 

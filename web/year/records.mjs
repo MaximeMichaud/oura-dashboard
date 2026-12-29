@@ -791,5 +791,5 @@ export const OuraRecords = (() => {
     return nights;
   }
 
-  return { read, csv, selectionCSV, daily, dayTable, device, deviceTemplate, episodes, csvRows: split };
+  return { read, csv, selectionCSV, daily, dayTable, device, deviceTemplate, episodes, isoDay, csvRows: split };
 })();

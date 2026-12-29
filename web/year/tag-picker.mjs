@@ -1,0 +1,170 @@
+// Ask for the tag file separately. The report never holds a file reference
+// or a tag name. Applying sends the chosen dates back as a single calendar edit.
+export const pickTaggedNights = ({ el, node, put }, fmt, nights, prefs, apply) => {
+  const { t } = fmt;
+  const reader = makeTagDates(OuraRecords);
+  const get = key => el("tag-" + key);
+  const set = (key, text) => put("tag-" + key, text);
+  const box = get("dialog"), input = get("picker"), name = get("name"), when = get("when");
+  const size = 8;
+  const status = {
+    add: t("Add", "Ajouter"), marked: t("Already marked", "Déjà marquée"),
+    missing: t("No night", "Sans relevé"), outside: t("Out of range", "Hors période"),
+  };
+  let cancel, sources, tags, preview, offset;
+
+  function reset() {
+    cancel?.abort();
+    cancel = sources = tags = preview = null;
+    name.replaceChildren();
+    when.value = input.value = "";
+    get("list").replaceChildren();
+    for (const key of ["span", "message", "selected", "count", "page", "apply"]) set(key, "");
+    for (const key of ["files", "settings", "preview", "retry"]) get(key).hidden = true;
+    get("start").hidden = false;
+  }
+  function failure(error) {
+    let message;
+    switch (error.code) {
+      case "HEALTH_CONNECT": message = yearFileMessage(error.message, t(false, true)); break;
+      case "TAG_MISSING": message = t("No tag.csv or enhancedtag.csv in App Data. Check the original ZIP.", "Ni tag.csv ni enhancedtag.csv dans App Data. Vérifiez le ZIP d’origine."); break;
+      case "TAG_COPIES": message = t("Several copies or folders. Choose one set of tag files.", "Plusieurs copies ou dossiers. Choisissez les fichiers de tags d’un seul export."); break;
+      case "TAG_HEADER": message = t("Check the original headers. Use day and tags in tag.csv, start_day and tag_type_code in enhancedtag.csv, id and name in customtagtype.csv.", "Vérifiez les colonnes d’origine. Il faut day et tags dans tag.csv, start_day et tag_type_code dans enhancedtag.csv, id et name dans customtagtype.csv."); break;
+      case "TAG_SIZE": message = t("This tag file is too large. Use up to 8 MiB per CSV, 40,000 events and 1,000 tags.", "Fichier trop volumineux. Limites de 8 Mio par CSV, 40 000 événements et 1 000 tags."); break;
+      default: message = t("Could not read these files. Choose one Oura ZIP or the original tag CSV files listed above.", "Lecture impossible. Choisissez un seul ZIP Oura ou les CSV de tags d’origine indiqués ci-dessus.");
+    }
+    open();
+    set("message", message);
+    get("choose").focus();
+  }
+  function page() {
+    const list = get("list");
+    list.replaceChildren();
+    const end = Math.min(offset + size, preview.rows.length);
+    for (const { day, night, state } of preview.rows.slice(offset, end)) {
+      const tr = node("tr", "");
+      const outcome = node("td", status[state]);
+      outcome.className = "tag-" + state;
+      tr.append(node("td", day), node("td", night), outcome);
+      for (const [i, cell] of [...tr.cells].entries()) {
+        const label = node("span", get("head").rows[0].cells[i].textContent);
+        label.setAttribute("aria-hidden", "true");
+        cell.prepend(label);
+      }
+      list.append(tr);
+    }
+    get("pages").hidden = preview.rows.length <= size;
+    get("prev").disabled = offset === 0;
+    get("next").disabled = end === preview.rows.length;
+    set("page", (offset + 1) + "–" + end + " / " + preview.rows.length);
+  }
+  function show() {
+    const tag = tags?.[name.value];
+    set("selected", tag ? tag.name : "");
+    get("preview").hidden = true;
+    get("list").replaceChildren();
+    set("count", "");
+    preview = null;
+    if (!tag || !when.value) return;
+    preview = reader.preview(tag.dates, Number(when.value), prefs.bounds, nights, prefs.marks);
+    const counts = new Map();
+    for (const { state } of preview.rows) counts.set(state, (counts.get(state) || 0) + 1);
+    for (const [state, label] of Object.entries(status)) {
+      if (counts.has(state)) get("count").append(node("span", label + " · " + counts.get(state)));
+    }
+    if (counts.has("outside")) get("count").append(node("p", t(
+      "To include other dates, change the period first.", "Pour inclure d’autres dates, changez d’abord la période.",
+    )));
+    const n = preview.add.length;
+    set("apply", t("Add " + n + (n === 1 ? " mark" : " marks"), "Ajouter " + n + (n === 1 ? " marque" : " marques")));
+    get("apply").disabled = !n;
+    offset = 0;
+    page();
+    get("preview").hidden = false;
+  }
+
+  async function choose(file) {
+    const { signal } = cancel;
+    get("files").hidden = true;
+    set("message", t("Reading tags…", "Lecture des tags…"));
+    try {
+      const result = await reader.read(sources, file, signal);
+      if (signal.aborted || !box.open) return;
+      sources = null;
+      tags = result.tags;
+      const { skipped, conflicts, unnamed, multiple } = result.warnings;
+      const notices = [file];
+      if (skipped) notices.push(t("Skipped rows or codes", "Lignes ou codes écartés") + " · " + skipped);
+      if (conflicts) notices.push(t("Conflicting events skipped", "Événements contradictoires écartés") + " · " + conflicts);
+      if (unnamed) notices.push(t("Custom tags without a unique name skipped", "Tags personnalisés sans nom unique écartés") + " · " + unnamed);
+      if (multiple) notices.push(t("Events ending on another date", "Événements se terminant un autre jour") + " · " + multiple);
+      if (!tags.length) notices.push(t("No usable tags with start dates.", "Aucun tag utilisable avec une date de début."));
+      set("message", notices.join("\n"));
+      if (!tags.length) return get("retry").focus();
+      name.add(new Option(t("Choose a tag", "Choisir un tag"), ""));
+      tags.forEach((tag, i) => {
+        const label = tag.custom ? t("Custom · ", "Personnel · ") + tag.name : tag.name;
+        name.add(new Option(label + " (" + tag.dates.length + ")", String(i)));
+      });
+      get("settings").hidden = false;
+      name.focus();
+    } catch (error) {
+      if (!signal.aborted && box.open) failure(error);
+    }
+  }
+
+  function open() {
+    reset();
+    set("span", t("Nights in this period", "Nuits de la période") + " · " + fmt.span(...prefs.bounds, true));
+    cancel = new AbortController();
+    const listen = (id, event, fn) => get(id).addEventListener(event, fn, { signal: cancel.signal });
+    listen("choose", "click", () => input.click());
+    listen("picker", "change", async () => {
+      if (!input.files.length) return;
+      const { signal } = cancel;
+      const files = Array.from(input.files);
+      input.value = "";
+      get("start").hidden = true;
+      get("retry").hidden = false;
+      set("message", t("Checking files…", "Vérification des fichiers…"));
+      try {
+        const next = await OuraArchive.tagFiles(files, signal);
+        if (signal.aborted || !box.open) return;
+        sources = next;
+        if (!sources.has("tag.csv")) return choose("enhancedtag.csv");
+        if (!sources.has("enhancedtag.csv")) return choose("tag.csv");
+        set("message", "");
+        get("files").hidden = false;
+        get("legacy").focus();
+      } catch (error) {
+        if (!signal.aborted && box.open) failure(error);
+      }
+    });
+    listen("legacy", "click", () => choose("tag.csv"));
+    listen("enhanced", "click", () => choose("enhancedtag.csv"));
+    listen("name", "change", show);
+    listen("when", "change", show);
+    listen("prev", "click", () => { offset -= size; page(); if (!offset) get("next").focus(); });
+    listen("next", "click", () => { offset += size; page(); if (get("next").disabled) get("prev").focus(); });
+    listen("apply", "click", () => {
+      if (!preview?.add.length) return;
+      const days = preview.add;
+      close();
+      apply(days);
+    });
+    listen("cancel", "click", close);
+    listen("retry", "click", () => {
+      open();
+      get("choose").focus();
+    });
+    listen("dialog", "close", () => { if (!box.open) reset(); });
+    if (!box.open) box.showModal();
+    box.scrollTop = 0;
+  }
+
+  function close() {
+    if (box.open) box.close();
+    reset();
+  }
+  return { open, close };
+};

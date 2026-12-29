@@ -133,6 +133,57 @@
   body:has(#ranges-dialog[open]) > * { display: none !important; }
 }
 
+#mark-tags { margin-top: 6px; font-size: .94rem; min-height: 44px; }
+#tag-dialog {
+  width: min(94vw, 576px);
+  max-width: 94vw;
+  font-variant-numeric: tabular-nums;
+}
+#tag-dialog .hint { font-size: .9rem; line-height: 1.5; }
+#tag-dialog button:not(.close) { min-height: 44px; }
+#tag-dialog p:empty { display: none; }
+#tag-dialog label { display: grid; gap: 6px; font-size: .94rem; margin-top: 14px; }
+#tag-dialog select {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  min-height: 46px;
+  padding: 7px;
+  border: 1px solid #507383;
+  border-radius: 10px;
+  background: #142935;
+  color: var(--ink);
+  font: inherit;
+}
+#tag-dialog .tag-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
+#tag-dialog .simple { color: var(--mint); }
+#tag-dialog .simple:disabled { color: var(--muted); }
+#tag-dialog #tag-message { color: #ffda9a; white-space: pre-line; }
+#tag-preview { container-type: inline-size; }
+#tag-count { display: flex; flex-wrap: wrap; gap: 6px; font-size: .9rem; }
+#tag-count span { padding: 5px 9px; background: #18333d; border-radius: 8px; }
+#tag-count p { margin: 0; font-size: inherit; }
+#tag-list td span { display: none; }
+#tag-dialog #tag-selected, #tag-dialog #tag-count { color: var(--mint); }
+#tag-dialog table { white-space: normal; width: 100%; border-collapse: collapse; font-size: .93rem; text-align: left; }
+#tag-dialog th, #tag-dialog td { text-align: left; padding: 9px 5px; border-bottom: 1px solid #36505c; }
+#tag-dialog caption { text-align: left; font-weight: 650; margin-top: 8px; }
+#tag-dialog #tag-apply { margin: 16px 0 0; }
+#tag-list .tag-add { color: var(--mint); }
+@media (max-width: 32rem) {
+  #tag-dialog { padding: 18px 14px; }
+  #tag-dialog table { font-size: .86rem; }
+  #tag-dialog td, #tag-dialog th { padding: 7px 3px; }
+}
+
+@container (max-width: 18rem) {
+  #tag-dialog table, #tag-dialog caption, #tag-list { display: block; }
+  #tag-head { position: absolute; overflow: hidden; clip-path: inset(50%); width: 1px; height: 1px; }
+  #tag-list tr { display: block; padding: 8px 0; border-block-end: 1px solid #36505c; }
+  #tag-dialog #tag-list td { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; padding: 3px 0; border: 0; }
+  #tag-list td span { display: inline; color: var(--sub); }
+}
+
 #mark-settings, #mark-counts {
   display: grid;
   grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);

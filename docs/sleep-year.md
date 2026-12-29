@@ -661,9 +661,48 @@ even if they were weeks apart. With a report open, choose **Compare dates** → 
 *In this synthetic example the seven marked nights had 12 minutes less sleep and 8 ms
 higher HRV at the median. Two of the other 21 dates had no night.*
 
-Only the first device contributes. The viewer ignores Oura tags. An unmarked night could be
+Only the first device contributes. An unmarked night could be
 one you forgot to mark, and the difference cannot tell you what caused it. Your marks last
 until you clear the report or leave the page. They stay out of saved files.
+
+### Compare nights with an Oura tag
+
+Did you sleep longer after an evening workout? This beta can mark dates for you.
+[Oura dates a tag from the beginning of the event](https://support.ouraring.com/hc/en-us/articles/360038676993-Using-Tags),
+which can be a day earlier than the night in your report.
+
+1. [Open your sleep file](https://maximemichaud.github.io/oura-dashboard/#mark-nights).
+   Set the period. Use **Clear all marks** first if you want to study just this tag.
+2. Choose **Use an Oura tag (beta)**. Select the original ZIP again to read its tags on this device.
+   Check that it belongs to the person in the report. If there are two tag histories, choose one.
+3. Choose a tag. For an evening workout on December 31, choose **Next day** to mark January 1.
+   For a tag already dated January 1 about that night, choose **Same date**.
+4. Check the dates and choose **Add**. Only recorded nights in the period get new marks.
+   Existing marks stay. Each date counts once. **Undo** removes the whole addition.
+
+The viewer uses only the start dates in the file. It never fills in the days between two dates
+or infers repetitions. Check the preview against your app, especially if you work nights.
+Closing the picker discards the tag names and the preview. The viewer never uses notes as
+labels. The report and its downloads contain no tag names or marks.
+
+<details>
+<summary>Supported tag files and limits</summary>
+
+The ZIP must contain an `App Data` folder. You can also choose the original CSV files from
+one folder. The viewer cannot tell if extracted files belong to different people.
+
+* `tag.csv` needs `day` and `tags` (a JSON array). Choose `customtagtype.csv` with it
+  to match custom identifiers to names using `id` and `name`.
+* `enhancedtag.csv` needs `start_day` and `tag_type_code`. Custom tags need `custom_name`.
+* Preset codes start with `tag_`. Unrecognized codes, ambiguous custom names, invalid dates
+  and conflicting versions of an event can leave dates out. The picker reports skips.
+* Use UTF-8 with semicolons, commas or tabs. Limits are 8 MiB per CSV, 40,000 events, 100 codes
+  per event, 100,000 codes overall and 1,000 different tags.
+
+Export formats can vary. These layouts were tested with synthetic files. You can always
+mark individual dates on the calendar without opening a tag file.
+
+</details>
 
 ## Track sleep and HRV over time
 

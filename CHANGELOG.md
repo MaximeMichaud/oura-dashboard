@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* [Compare nights by Oura tag](docs/sleep-year.md#compare-nights-with-an-oura-tag) in the offline viewer (beta). Preview the same date or the next day before adding marks. Names and marks stay out of saved reports.
+
 * [Count Oura crowns](docs/sleep-year.md#how-many-oura-crowns-did-i-earn) from daily scores in the ZIP. Check triple crown dates, export the scores as CSV or make a card with just the year and counts.
 
 * [Explore Oura heart rate readings](docs/sleep-year.md#export-heart-rate-readings-by-time) beyond the sleep window. Choose a time zone and save the selected minutes or days as CSV. This separate beta tool reads only the heart rate files in your ZIP.

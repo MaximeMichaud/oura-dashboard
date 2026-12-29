@@ -103,7 +103,7 @@ export const periodPicker = ({ el, node, put }) => {
       function count(part) {
         const length = part.length;
         return nights(part.nights.length) + t(" in ", " sur ") + length +
-          t(length === 1 ? " day" : " days", length === 1 ? " jour" : " jours");
+          t(length === 1 ? " day" : " days", length < 2 ? " jour" : " jours");
       }
       if (marking) {
         put("mark-other", count(first));
