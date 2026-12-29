@@ -1,0 +1,244 @@
+// Dates with usable values in the four files supported here. This is independent
+// of the membership status, sync history and any other files in the archive.
+export const ZipCoverage = (() => {
+  const nights = ["sleep", "deep", "light", "rem", "hrv", "low"];
+  const scores = ["sleepScore", "readiness", "activityScore", "steps"];
+  const sources = [
+    ["sleepmodel.csv", "sleep"],
+    ["dailysleep.csv", "sleepScore"],
+    ["dailyreadiness.csv", "readiness"],
+    ["dailyactivity.csv", "steps"],
+  ];
+
+  async function inspect(members, records, signal) {
+    const dates = Object.fromEntries([...nights, ...scores].map((key) => [key, []]));
+    const files = [];
+    for (const [name, key] of sources) {
+      if (signal?.aborted) return null;
+      if (!members.has(name)) {
+        files.push("missing");
+        continue;
+      }
+      try {
+        const blob = await members.get(name)();
+        if (signal?.aborted) return null;
+        if (key === "sleep") {
+          const report = await records.read(blob);
+          if (report.source !== "membership") {
+            files.push("unreadable");
+            continue;
+          }
+          for (const night of report.nights) {
+            for (const k of nights) if (night[k] != null) dates[k].push(night.day);
+          }
+          files.push(report.skipped || report.unread ? "partial" : "ok");
+        } else {
+          const { series } = await records.dayTable(blob, key);
+          let partial = false, hasData = false;
+          for (const [k, item] of Object.entries(series)) {
+            dates[k] = [...item.values.keys()];
+            if (item.skipped || item.conflicts) partial = true;
+            if (item.values.size) hasData = true;
+          }
+          files.push(partial ? "partial" : hasData ? "ok" : "empty");
+        }
+      } catch (error) {
+        files.push(error.code === "NO_MAIN_SLEEP" ? "empty" : "unreadable");
+      }
+    }
+    if (signal?.aborted) return null;
+    const edges = [];
+    for (const days of Object.values(dates)) {
+      if (!days.length) continue;
+      days.sort();
+      edges.push(days[0], days.at(-1));
+    }
+    edges.sort();
+    return {
+      dates, files,
+      bounds: edges.length ? [edges[0], edges.at(-1)] : [],
+      sleep: dates.sleep.length > 0,
+      daily: !files.slice(1).includes("unreadable") && scores.some((k) => dates[k].length > 0),
+    };
+  }
+
+  function rows(data, since = data.bounds[0]) {
+    if (!/^\d{4}-\d\d-\d\d$/.test(since ?? "") || since < "2000-01-01" || since > "2100-12-31") return null;
+    const date = Date.parse(since);
+    if (!Number.isFinite(date) || !new Date(date).toISOString().startsWith(since)) return null;
+    return Object.entries(data.dates).map(([key, days]) => {
+      const i = days.findIndex((day) => day >= since);
+      return {
+        key, count: i < 0 ? 0 : days.length - i, total: days.length,
+        first: i < 0 ? null : days[i], last: i < 0 ? null : days.at(-1),
+        before: i < 0 && days.length ? days.at(-1) : null,
+      };
+    });
+  }
+
+  return { sources, inspect, rows };
+})();
+
+// Keep the chosen ZIP in memory only while this dialog is open. The next tool
+// receives it on a button press and applies its normal file checks again.
+export const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) => {
+  const get = (name) => el("coverage-" + name);
+  const dialog = get("dialog"), since = get("since");
+  let task, file, data;
+
+  function clear() {
+    task?.abort();
+    task = file = data = null;
+    dialog.classList.remove("dragging");
+    get("input").hidden = false;
+    get("file").value = since.value = "";
+    for (const name of ["output", "error", "progress"]) get(name).hidden = true;
+    for (const name of ["span", "files", "list", "error", "result"]) get(name).replaceChildren();
+    get("result").classList.remove("warn");
+  }
+  function focus(target) {
+    dialog.scrollTop = 0;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "nearest" });
+  }
+  function fail(message) {
+    clear();
+    get("error").textContent = message;
+    get("error").hidden = false;
+    focus(get("error"));
+  }
+
+  function draw() {
+    if (!data) return;
+    const list = get("list");
+    list.replaceChildren();
+    const rows = ZipCoverage.rows(data, since.value);
+    const result = get("result");
+    const any = rows?.some((row) => row.count);
+    get("note").hidden = !rows;
+    get("links").hidden = !rows || (!data.sleep && !data.daily);
+    result.classList.toggle("warn", !any);
+    if (!rows) {
+      result.textContent = t(
+        "Choose a valid date between 2000 and 2100.",
+        "Choisissez une date valide entre 2000 et 2100.",
+      );
+      return;
+    }
+    result.textContent = any
+      ? t("Dates with readings since ", "Dates avec mesures depuis le ") + since.value
+      : t("No readings on or after ", "Aucune mesure à partir du ") + since.value + ".";
+    const labels = {
+      ...format().metricLabels,
+      readiness: t("Readiness score", "Score de préparation"),
+      activityScore: t("Activity score", "Score d’activité"),
+      steps: t("Steps", "Pas"),
+    };
+    for (const { key, count, first, last, before } of rows) {
+      if (key === "sleep") list.append(node("h3", t("Main sleep", "Sommeil principal")));
+      if (key === "sleepScore") list.append(node("h3", t("Daily files", "Fichiers quotidiens")));
+      const amount = count + t(count === 1 ? " day" : " days", count < 2 ? " jour" : " jours");
+      const item = node("article", "");
+      const dates = before ? t("Last seen ", "Dernière mesure le ") + before
+        : !count ? t("No reading", "Aucune mesure")
+        : first === last ? first : first + " – " + last;
+      item.append(node("strong", labels[key]), node("b", amount), node("span", dates));
+      list.append(item);
+    }
+  }
+
+  function showData() {
+    const notes = {
+      unreadable: t("Could not read this file", "Lecture impossible"),
+      empty: t("No usable measurements", "Aucune mesure utilisable"),
+      missing: t("File absent", "Fichier absent"),
+      partial: t("Some rows or conflicting values were skipped", "Certaines lignes ou valeurs en conflit ont été écartées"),
+    };
+    for (const [i, state] of data.files.entries()) {
+      if (state !== "ok") get("files").append(node("p", ZipCoverage.sources[i][0] + " · " + notes[state]));
+    }
+    const hasData = data.bounds.length > 0;
+    get("span").textContent = hasData
+      ? t("Dates with readings · ", "Dates avec mesures · ") + [...new Set(data.bounds)].join(" – ")
+      : t("No usable measurements in these files.", "Aucune mesure utilisable dans ces fichiers.");
+    get("filter").hidden = get("links").hidden = get("note").hidden = !hasData;
+    get("nights").hidden = !data.sleep;
+    get("days").hidden = !data.daily;
+    if (hasData) {
+      since.value = data.bounds[0];
+      draw();
+    }
+    get("output").hidden = false;
+    focus(get("span"));
+  }
+
+  const accepts = () => dialog.open && !task && !data;
+  async function load(selection) {
+    if (!accepts() || !selection.length) return;
+    if (selection.length !== 1 || !/\.zip$/i.test(selection[0].name)) return fail(t(
+      "Choose one ZIP from Oura Membership Hub. Leave it compressed.",
+      "Choisissez un seul ZIP du portail Oura, sans le décompresser.",
+    ));
+    const next = new AbortController();
+    task = next;
+    get("input").hidden = get("error").hidden = true;
+    get("progress").hidden = false;
+    try {
+      const members = await OuraArchive.dayFiles(selection[0], true);
+      if (!dialog.open || next.signal.aborted) return;
+      if (!members.size) return fail(t(
+        "None of the four supported CSV files were found in this ZIP.",
+        "Aucun des quatre CSV pris en charge n’a été trouvé dans ce ZIP.",
+      ));
+      const result = await ZipCoverage.inspect(members, OuraRecords, next.signal);
+      if (!dialog.open || next.signal.aborted) return;
+      data = result;
+      file = selection[0];
+      showData();
+    } catch (error) {
+      if (!dialog.open || next.signal.aborted) return;
+      fail(error.code === "AMBIGUOUS" ? t(
+        "The ZIP contains duplicate files or different folders. Choose one original Oura export.",
+        "Le ZIP contient des doublons ou plusieurs dossiers. Prenez un seul export Oura d’origine.",
+      ) : t(
+        "Could not read the ZIP. Try the original file from Oura Membership Hub.",
+        "Lecture du ZIP impossible. Essayez le fichier d’origine du portail Oura.",
+      ));
+    } finally {
+      if (task === next) {
+        task = null;
+        get("progress").hidden = true;
+      }
+    }
+  }
+
+  get("choose").onclick = () => get("file").click();
+  get("file").onchange = () => {
+    const selection = Array.from(get("file").files);
+    get("file").value = "";
+    load(selection);
+  };
+  get("clear").onclick = () => {
+    clear();
+    focus(get("choose"));
+  };
+  get("help").onclick = () => {
+    dialog.close();
+    el("help-dialog").showModal();
+  };
+  since.oninput = since.onchange = draw;
+  get("all").onclick = () => {
+    since.value = data.bounds[0];
+    draw();
+  };
+  function use(open) {
+    const selected = file;
+    dialog.close();
+    clear();
+    if (selected) open(selected);
+  }
+  get("days").onclick = () => use(openDaily);
+  get("nights").onclick = () => use(openSleep);
+  dialog.onclose = () => { if (!dialog.open) clear(); };
+  return { show() { clear(); dialog.showModal(); dialog.scrollTop = 0; }, load, accepts };
+};

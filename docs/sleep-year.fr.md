@@ -11,7 +11,8 @@ Le graphique fonctionne dès la première nuit enregistrée.
 1. Connectez-vous au [portail Oura](https://membership.ouraring.com/) avec votre compte Oura.
 2. Dans le menu, choisissez **Exporter des données**, puis **Demander vos données**.
    [Oura indique](https://support.ouraring.com/hc/fr/articles/360025441594) que la demande est
-   possible même sans abonnement actif. Le courriel peut mettre jusqu’à dix jours à arriver.
+   possible même sans abonnement actif. La préparation peut prendre jusqu’à dix jours.
+   Oura vous préviendra par courriel.
 3. Téléchargez le ZIP depuis le portail. Dans [le lecteur](https://maximemichaud.github.io/oura-dashboard/?lang=fr),
    choisissez **Ouvrir mon export** ou déposez le ZIP sur la page. S’il est déjà décompressé,
    ouvrez `App Data/sleepmodel.csv`. Le lien de ce guide ouvre le lecteur en français.
@@ -25,10 +26,36 @@ des fichiers récents, ouvrez le menu et choisissez **Téléchargements**. La
 [sauvegarde Health Connect](https://support.google.com/android/answer/15323271?hl=fr)
 sert au transfert des données entre appareils Android. Le lecteur laisse cette base de données fermée.
 
+## Vérifier les dates du ZIP Oura
+
+Vous pouvez [demander vos données sans abonnement](https://maximemichaud.github.io/oura-dashboard/fr/oura-sans-abonnement/).
+[Oura](https://support.ouraring.com/hc/fr/articles/4409086524819) ne précise pas quelles mesures
+vous obtiendrez pour les dates qui suivent la fin de votre abonnement.
+
+1. [Vérifiez votre ZIP](https://maximemichaud.github.io/oura-dashboard/?lang=fr#check-export).
+   Sélectionnez un seul ZIP original du portail Oura. Le lecteur ouvre jusqu’à quatre CSV dans votre navigateur.
+2. Choisissez une date de début, par exemple votre premier jour sans abonnement. Chaque ligne donne
+   le nombre de jours avec une mesure depuis cette date incluse, ainsi que le premier et le dernier
+   jour mesurés. Il peut y avoir des lacunes. Si toutes les mesures précèdent la date choisie,
+   la dernière date connue reste visible.
+3. Sous les dates, vérifiez les avis de fichiers absents ou illisibles, de lignes écartées et de
+   valeurs en conflit. **Voir mes nuits** et **Scores et pas par jour** ouvrent tout l’historique
+   disponible. Le filtre de date ne s’applique qu’à la vérification. Fermer la fenêtre efface le résultat.
+
+Pour chaque date de `sleepmodel.csv`, le lecteur retient le sommeil principal le plus long avec
+une durée valide. Il y lit la durée, les phases de sommeil profond, léger et paradoxal, la VFC
+et le pouls minimum. Les trois scores et les pas gardent les dates de `dailysleep.csv`,
+`dailyreadiness.csv` et `dailyactivity.csv`. Un score de sommeil peut exister sans nuit et ne donne pas
+sa durée. Si vous avez déjà extrait les fichiers quotidiens, utilisez
+[l’export par jour](#exporter-les-scores-et-les-pas-par-jour).
+
+Cette vérification porte sur les données lisibles dans ce ZIP. Elle ne permet pas de connaître la
+cause d’une lacune, l’état de votre abonnement ou le contenu d’un autre ZIP.
+
 ## Saisir mes nuits sans fichier
 
-[Recopiez vos nuits](https://maximemichaud.github.io/oura-dashboard/?lang=fr#enter-nights)
-en attendant le ZIP. La durée de sommeil indiquée dans votre appli suffit.
+Si votre appli affiche les durées de sommeil, [recopiez vos nuits](https://maximemichaud.github.io/oura-dashboard/?lang=fr#enter-nights)
+en attendant le ZIP.
 
 1. Pour changer la dernière date de réveil, modifiez **Jusqu’au** et choisissez **Voir ces semaines**.
    Chaque bouton couvre sept jours. **Annuler** garde les dates affichées.

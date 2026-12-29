@@ -1,3 +1,17 @@
+import { execFileSync } from "node:child_process";
+
+export const ouraZip = (entries) => ({
+  name: "export.zip", mimeType: "application/zip",
+  buffer: execFileSync("python3", ["-c", `
+import io, json, sys, zipfile
+data = io.BytesIO()
+with zipfile.ZipFile(data, 'w', zipfile.ZIP_DEFLATED) as z:
+    for name, contents in json.load(sys.stdin).items():
+        z.writestr('App Data/' + name, contents)
+sys.stdout.buffer.write(data.getvalue())
+`], { input: JSON.stringify(entries) }),
+});
+
 // Two overlapping sets of stages from one fictional night, exported in winter.
 export function revisedNightXml(withVersion = false) {
   const parts = ["<HealthData>"];

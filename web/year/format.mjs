@@ -245,7 +245,7 @@ export const yearFileMessage = (message, french, selection = "") => {
     ],
     [
       "This ZIP has no",
-      "Le ZIP ne contient pas de fichier sleepmodel.csv. Choisissez l’archive complète du portail Oura.",
+      "Le ZIP ne contient pas de fichier sleepmodel.csv. Le bilan de sommeil demande ce fichier. Vous pouvez vérifier les scores et les pas séparément.",
     ],
     [
       "This ZIP is incomplete",

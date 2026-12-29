@@ -30,10 +30,34 @@ On Android, use the ZIP from Oura Membership Hub. If the file picker doesn’t s
 [Health Connect backup](https://support.google.com/android/answer/15323271?hl=en)
 is a different format used to transfer records between Android devices. The viewer leaves that database unopened.
 
+## Check the dates in your Oura ZIP
+
+You can [request your data without a subscription](https://maximemichaud.github.io/oura-dashboard/oura-without-subscription/).
+[Oura](https://support.ouraring.com/hc/en-us/articles/4409086524819-Oura-Membership) doesn’t specify
+which measurements you’ll get for dates after your membership ends.
+
+1. [Check your ZIP](https://maximemichaud.github.io/oura-dashboard/#check-export). Select one original
+   ZIP from Membership Hub. This check runs in your browser and opens up to four CSV files.
+2. Choose a start date, for example the first day without a subscription. Each row gives the number
+   of dates with a reading from that day onward, plus the first and last. There may be gaps.
+   When all readings predate your selection, you’ll see the last known date.
+3. Look below the dates for missing files, unreadable files, skipped rows or conflicting values.
+   **View my nights** and **Daily scores and steps** reopen the full available history. The date
+   filter applies only to the check. Closing it clears the result.
+
+Sleep duration, deep, light and REM sleep, HRV and lowest heart rate come from the longest valid
+main sleep on each date in `sleepmodel.csv`. The three scores and steps use the dates in
+`dailysleep.csv`, `dailyreadiness.csv` and `dailyactivity.csv`. A score can exist without a
+night. A sleep score alone won’t tell you how long you slept. For daily files you already
+extracted, use [the daily export](#export-daily-scores-and-steps).
+
+This checks what the viewer can read. It can’t identify the cause of a gap, determine your
+membership status or predict the contents of another ZIP.
+
 ## Enter nights without a file
 
-[Enter your nights](https://maximemichaud.github.io/oura-dashboard/#enter-nights) while
-you wait for the ZIP. You only need the time asleep shown in your app.
+If your app shows sleep durations, [enter your nights](https://maximemichaud.github.io/oura-dashboard/#enter-nights)
+while you wait for the ZIP.
 
 1. To change the last wake-up date, edit **Through** and select **Show these weeks**.
    Each button covers seven days. **Cancel** keeps the dates you were viewing.

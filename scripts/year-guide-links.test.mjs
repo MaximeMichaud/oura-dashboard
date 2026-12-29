@@ -6,7 +6,8 @@ import playwright from "playwright";
 
 const dir = new URL("../streamlit/year/", import.meta.url);
 const site = "https://maximemichaud.github.io/oura-dashboard/";
-const paths = ["oura-export/", "fr/export-oura/", "oura-vs-apple-watch/", "fr/oura-et-apple-watch/", "oura-on-the-web/", "fr/oura-sur-ordinateur/"];
+const paths = ["oura-export/", "fr/export-oura/", "oura-vs-apple-watch/", "fr/oura-et-apple-watch/", "oura-on-the-web/", "fr/oura-sur-ordinateur/",
+  "oura-without-subscription/", "fr/oura-sans-abonnement/"];
 
 test("each canonical page has its own public preview and appears once in the sitemap", async () => {
   const xml = await readFile(new URL("sitemap.xml", dir), "utf8");
@@ -55,8 +56,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       const route = await page.locator("#route").count() > 0;
       const input = page.locator(route ? 'input[value="health"]' : "input").first();
       const original = path.includes("watch") ? "07:12" : "24567";
+      const interactive = !/subscription|abonnement/.test(path);
+      assert.equal(await input.count(), interactive ? 1 : 0);
       if (route) await input.check();
-      else await input.fill(original);
+      else if (interactive) await input.fill(original);
       const status = page.locator("#guide-status");
       const copy = page.locator("#copy-guide");
       assert.deepEqual(await page.evaluate(() => window.copied), []);
@@ -66,7 +69,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await copy.click();
       assert.equal(await status.innerText(), site + path);
       if (route) assert.equal(await input.isChecked(), true);
-      else assert.equal(await input.inputValue(), original);
+      else if (interactive) assert.equal(await input.inputValue(), original);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
     assert.deepEqual(errors, []);
@@ -106,8 +109,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await status.textContent(), "");
     const links = {
       viewer: "", calendar: "#sleep-calendar", dates: "#compare-dates", marks: "#mark-nights", measures: "#correlations",
-      night: "#overnight", sheet: "#spreadsheet", days: "#daily-csv", log: "#sleep-log", enter: "#enter-nights",
-      export: "#oura-export", apple: "#apple-health", watch: paths[2], seconds: paths[0], desktop: paths[4],
+      night: "#overnight", sheet: "#spreadsheet", days: "#daily-csv", coverage: "#check-export", log: "#sleep-log", enter: "#enter-nights",
+      export: "#oura-export", apple: "#apple-health", watch: paths[2], seconds: paths[0], desktop: paths[4], membership: paths[6],
     };
     const expected = [site];
     assert.equal(await field.locator("option").count(), Object.keys(links).length);
@@ -119,11 +122,16 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       expected.push(site + suffix);
       assert.deepEqual(await page.evaluate(() => window.copied), expected);
     }
+    await field.selectOption("desktop");
     await page.click("#language");
     assert.equal(await status.textContent(), "");
     assert.equal(await page.textContent("#public-address"), site + paths[5]);
     await copy.click();
     expected.push(site + paths[5]);
+    await field.selectOption("membership");
+    assert.equal(await page.textContent("#public-address"), site + paths[7]);
+    await copy.click();
+    expected.push(site + paths[7]);
     await field.selectOption("watch");
     await page.evaluate(() => { window.deny = true; });
     await copy.click();

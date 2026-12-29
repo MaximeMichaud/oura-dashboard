@@ -59,8 +59,8 @@ export function desktopGuide({ t, viewer, arrow }) {
 <section class="steps" id="request">
  <h2>${t("Get an Oura export without a membership", "Obtenir un export Oura sans abonnement")}</h2>
  <p class="explain">${t(
-   'You can <a href="' + download + '">request a copy from Oura</a> even without an active membership. The viewer can show only what your file contains.',
-   'Vous pouvez <a href="' + download + '">demander une copie à Oura</a> même sans abonnement actif. Le lecteur peut afficher uniquement les mesures présentes dans le fichier.',
+   'You can <a href="' + download + '">request a copy from Oura</a> even without an active membership. Oura doesn’t specify which measurements you’ll receive after it ends. <a href="' + viewer + '#check-export">Check the dates for each measurement</a>.',
+   'Vous pouvez <a href="' + download + '">demander une copie à Oura</a> même sans abonnement actif. Oura ne précise pas quelles mesures vous obtiendrez après son expiration. <a href="' + viewer + '#check-export">Vérifiez les dates pour chaque mesure</a>.',
  )}</p>
  <ol>
   <li>
@@ -113,8 +113,8 @@ export function desktopGuide({ t, viewer, arrow }) {
   </details>
   <details>
    <summary>${t("What if the app only shows three scores?", "Et si l’application affiche seulement trois scores ?")}</summary>
-   <p>${t('Without an active <a href="' + membership + '">Oura membership</a>, Gen3 and newer rings show daily scores for sleep, readiness and activity in the app. Those numbers alone cannot give you hours asleep. Gen2 does not require a membership.',
-     'Sans <a href="' + membership + '">abonnement Oura actif</a>, pour la Gen3 et les modèles plus récents, l’application affiche les scores de sommeil, de préparation et d’activité. Ces scores ne donnent pas la durée du sommeil. La Gen2 ne nécessite aucun abonnement.')}</p>
+   <p>${t('Without an active <a href="' + membership + '">Oura membership</a>, Gen3 and newer rings show daily scores for sleep, readiness and activity in the app. Oura doesn’t say how far back you can browse them. Those numbers alone cannot give you hours asleep. Gen2 does not require a membership.',
+     'Sans <a href="' + membership + '">abonnement Oura actif</a>, pour la Gen3 et les modèles plus récents, l’application affiche les scores quotidiens de sommeil, de préparation et d’activité. Oura ne précise pas jusqu’où remonte cet affichage. Ces scores ne donnent pas la durée du sommeil. La Gen2 ne nécessite aucun abonnement.')}</p>
   </details>
   <details>
    <summary>${t("Will a new night appear automatically?", "La nuit suivante apparaîtra-t-elle automatiquement ?")}</summary>

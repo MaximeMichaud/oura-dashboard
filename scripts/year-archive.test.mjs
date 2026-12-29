@@ -75,6 +75,18 @@ function zip(entries, end = {}) {
 const open = (buffer) => OuraArchive.read(new Blob([buffer]));
 const text = async (buffer) => (await open(buffer)).text();
 
+test("the date check won't join nights and scores from different exports", async () => {
+  const daily = { name: "App Data/dailysleep.csv", data: "day;score\n2026-12-31;42" };
+  const inspect = (...entries) => OuraArchive.dayFiles(new Blob([zip(entries)]), true);
+  const files = await inspect(sleep, daily, other);
+  assert.deepEqual([...files.keys()].sort(), ["dailysleep.csv", "sleepmodel.csv"]);
+  assert.equal(await (await files.get("sleepmodel.csv")()).text(), CSV);
+  await assert.rejects(inspect(daily, { ...sleep, name: "another/" + sleep.name }), { code: "AMBIGUOUS" });
+  await assert.rejects(inspect(daily, sleep, sleep), { code: "AMBIGUOUS" });
+  await assert.rejects(open(zip([daily])), { code: "NO_SLEEP_FILE" });
+  assert.equal((await inspect(other)).size, 0);
+});
+
 test("returns sleepmodel.csv from the layouts people download or make", async () => {
   for (const name of [
     "App Data/sleepmodel.csv",

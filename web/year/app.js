@@ -60,9 +60,10 @@ const node = (tag, text) => {
 const action = (id, fn) => {
   el(id).addEventListener("click", fn);
 };
-function alertUser(message) {
+function alertUser(message, checkZip = false) {
   put("notice", message);
   el("notice").hidden = !message;
+  el("check-missing").hidden = !checkZip;
   if (message) el("notice").scrollIntoView({ block: "nearest" });
 }
 function showStart(mode) {
@@ -100,6 +101,7 @@ function translate() {
   document.documentElement.lang = fr ? "fr" : "en";
   showStart(startMode);
   el("desktop-guide").href = addressFor("desktop");
+  el("membership-guide").href = addressFor("membership");
   el("watch-guide").href = addressFor("watch");
   el("seconds-guide").href = addressFor("seconds");
   previewAddress();
@@ -154,6 +156,7 @@ const destinations = new Map([
   ["night", "#overnight"],
   ["sheet", "#spreadsheet"],
   ["days", "#daily-csv"],
+  ["coverage", "#check-export"],
   ["log", "#sleep-log"],
   ["enter", "#enter-nights"],
   ["export", "#oura-export"],
@@ -161,6 +164,7 @@ const destinations = new Map([
   ["seconds", ["oura-export/", "fr/export-oura/"]],
   ["watch", ["oura-vs-apple-watch/", "fr/oura-et-apple-watch/"]],
   ["desktop", ["oura-on-the-web/", "fr/oura-sur-ordinateur/"]],
+  ["membership", ["oura-without-subscription/", "fr/oura-sans-abonnement/"]],
 ]);
 function addressFor(key) {
   const path = destinations.get(key) ?? "";
@@ -1027,9 +1031,10 @@ async function loadFiles(files) {
   el("include-daily").disabled = true;
   el("activity").hidden = false;
   put("activity", t("Reading on your device…", "Lecture sur votre appareil…"));
+  let isZip = false;
   try {
     const magic = new Uint8Array(await file.slice(0, 2).arrayBuffer());
-    const isZip = /\.zip$/i.test(file.name) || (magic[0] === 80 && magic[1] === 75);
+    isZip = /\.zip$/i.test(file.name) || (magic[0] === 80 && magic[1] === 75);
     if (group && isZip) return selectionError();
     const csv = isZip ? await OuraArchive.read(file) : file;
     const payload = await OuraRecords.read(csv, NightTrace);
@@ -1042,7 +1047,8 @@ async function loadFiles(files) {
     if (startMode === "sheet") workbook(model, data.year, false);
   } catch (error) {
     if (error.code === "ASK_HEALTH") return offerHealth(file);
-    alertUser(yearFileMessage(error.message, fr, selection));
+    const checkZip = isZip && ["NO_SLEEP_FILE", "NO_MAIN_SLEEP"].includes(error.code);
+    alertUser(yearFileMessage(error.message, fr, selection), checkZip);
   } finally {
     busy = false;
     el("choose").disabled = false;
@@ -1062,10 +1068,11 @@ el("picker").onchange = () => {
 window.addEventListener("dragover", (e) => {
   if (!e.dataTransfer.types.includes("Files")) return;
   e.preventDefault();
-  if (el("days-dialog").open) {
-    const ready = dailySheet.accepts();
+  for (const [id, picker] of [["days-dialog", dailySheet], ["coverage-dialog", zipCheck]]) {
+    if (!el(id).open) continue;
+    const ready = picker.accepts();
     e.dataTransfer.dropEffect = ready ? "copy" : "none";
-    el("days-dialog").classList.toggle("dragging", ready);
+    el(id).classList.toggle("dragging", ready);
     return;
   }
   const blocked = !!model || busy || !!document.querySelector("dialog[open]:not(#help-dialog)");
@@ -1076,13 +1083,16 @@ window.addEventListener("dragleave", (e) => {
   if (!e.relatedTarget) {
     el("drop").hidden = true;
     el("days-dialog").classList.remove("dragging");
+    el("coverage-dialog").classList.remove("dragging");
   }
 });
 window.addEventListener("drop", (e) => {
   e.preventDefault();
   el("drop").hidden = true;
   el("days-dialog").classList.remove("dragging");
+  el("coverage-dialog").classList.remove("dragging");
   if (!e.dataTransfer.files.length) return;
+  if (el("coverage-dialog").open) return zipCheck.load(Array.from(e.dataTransfer.files));
   if (el("days-dialog").open) return dailySheet.load(Array.from(e.dataTransfer.files));
   el("help-dialog").close();
   loadFiles(Array.from(e.dataTransfer.files));
@@ -1319,9 +1329,31 @@ action("share-poster", async () => {
 });
 
 const dailySheet = daySheetPicker({ el, node, t, download });
+const zipCheck = coveragePicker({
+  el, node, t, format: () => fmt,
+  openSleep(file) {
+    showStart("year");
+    el("include-daily").checked = false;
+    updatePicker();
+    loadFiles([file]);
+  },
+  openDaily(file) {
+    dailySheet.show();
+    dailySheet.load([file]);
+  },
+});
+action("check-missing", () => {
+  alertUser("");
+  zipCheck.show();
+});
+action("check-help", () => {
+  el("help-dialog").close();
+  zipCheck.show();
+});
 function showGuide() {
   if (model || busy || document.querySelector("dialog[open]")) return;
   if (location.hash === "#daily-csv") return dailySheet.show();
+  if (location.hash === "#check-export") return zipCheck.show();
   const mode = new Map([
     ["#spreadsheet", "sheet"],
     ["#sleep-log", "log"],
@@ -1361,7 +1393,7 @@ if (embedded !== undefined) {
   showGuide();
 }
 // Following the same link after clearing a saved report won't fire hashchange.
-for (const id of ["spreadsheet-start", "days-start-link", "days-shortcut", "print-start", "trace-start", "correlation-start"])
+for (const id of ["spreadsheet-start", "days-start-link", "days-shortcut", "check-start", "print-start", "trace-start", "correlation-start"])
   action(id, () => {
     if (location.hash === el(id).hash) showGuide();
   });

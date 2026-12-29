@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import playwright from "playwright";
+import { ouraZip } from "./year-fixtures.mjs";
 import { OuraRecords } from "../web/year/records.mjs";
 import { DaySheet } from "../web/year/day-sheet.mjs";
 
@@ -93,17 +94,6 @@ test("different people or different export types must never be joined by folder 
 
 const viewer = new URL("../streamlit/year/index.html", import.meta.url).href;
 const upload = (name, contents) => ({ name, mimeType: "text/csv", buffer: Buffer.from(contents) });
-const archive = (entries) => ({
-  name: "export.zip", mimeType: "application/zip",
-  buffer: execFileSync("python3", ["-c", `
-import io, json, sys, zipfile
-data = io.BytesIO()
-with zipfile.ZipFile(data, 'w', zipfile.ZIP_DEFLATED) as z:
-    for name, contents in json.load(sys.stdin).items():
-        z.writestr('App Data/' + name, contents)
-sys.stdout.buffer.write(data.getvalue())
-`], { input: JSON.stringify(entries) }),
-});
 
 async function download(page, name) {
   const result = page.waitForEvent("download");
@@ -128,7 +118,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await page.textContent("#days-title"), "Scores et pas par jour");
     const chooser = page.waitForEvent("filechooser");
     await page.click("#days-choose");
-    await (await chooser).setFiles(archive({ ...sample, "profile.csv": "private" }));
+    await (await chooser).setFiles(ouraZip({ ...sample, "profile.csv": "private" }));
     await page.waitForSelector("#days-data");
     assert.equal(await page.innerText("#days-count"), "Jours avec mesures · 5 / 7");
     assert.deepEqual(await page.locator("#days-totals strong").allTextContents(), ["1", "2", "5", "3"]);

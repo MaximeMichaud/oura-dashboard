@@ -43,8 +43,8 @@ export function exportGuide({ t, viewer, arrow }) {
       'Connectez-vous à <a href="https://membership.ouraring.com/">l’espace abonnement Oura</a>. Choisissez <b>Exporter des données</b>, puis <b>Demander vos données</b>.',
     )}</p>
     <p>${t(
-      'An Oura account is enough, even without an active membership. The ZIP can take up to <a href="' + support + '">10 days</a> to arrive.',
-      'Un compte Oura suffit, même sans abonnement actif. Le ZIP peut prendre jusqu’à <a href="' + support + '">dix jours</a> à arriver.',
+      'Oura can take <a href="' + support + '">up to 10 days</a> to prepare your export. If your membership has ended, <a href="' + viewer + '#check-export">check which dates your ZIP covers</a>.',
+      'Oura peut prendre <a href="' + support + '">jusqu’à dix jours</a> pour préparer votre export. Si votre abonnement a pris fin, <a href="' + viewer + '#check-export">vérifiez les dates de votre ZIP</a>.',
     )}</p></li>
    <li><h3>${t("Choose your nights", "Choisir vos nuits")}</h3>
     <p>${t(

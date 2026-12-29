@@ -25,7 +25,7 @@ export const OuraArchive = (() => {
   const UNSUPPORTED = `This page cannot open this type of ZIP. Instead, ${BY_HAND}`;
   const ENCRYPTED = `This ZIP is protected by a password. Instead, ${BY_HAND}`;
   const OLD_BROWSER = `This browser cannot open compressed ZIP files. Update the browser, or ${BY_HAND}`;
-  const MISSING = "This ZIP has no sleepmodel.csv. Choose the complete ZIP downloaded from Oura Membership Hub.";
+  const MISSING = "This ZIP has no sleepmodel.csv. The sleep report needs that file. You can check for daily scores and steps separately.";
   const DUPLICATE =
     "This ZIP has more than one sleepmodel.csv. Unzip it on your computer and choose the one to use.";
   const TOO_LARGE = "sleepmodel.csv is over 64 MiB, the most this page can open.";
@@ -155,6 +155,7 @@ export const OuraArchive = (() => {
         "HEALTH_CONNECT",
         "Health Connect backups are not supported. On Android, use the ZIP from Oura Membership Hub. Choose “Get my Oura file” for instructions.",
       );
+    if (!entry && type === "oura") throw fileError("NO_SLEEP_FILE", MISSING);
     check(entry, MISSING);
     return entry;
   }
@@ -281,10 +282,11 @@ export const OuraArchive = (() => {
     return readCsv(file, entry).catch(explain);
   }
 
-  // A calendar export has no sleepmodel.csv anchor. Require one unambiguous
-  // folder for the three daily files. Leave every other ZIP member compressed.
-  async function dayFiles(file) {
+  // A calendar export has no sleepmodel.csv anchor. The optional coverage check
+  // reads up to four files from one folder. Leave all other members compressed.
+  async function dayFiles(file, includeNights = false) {
     const names = new Set(DAILY.values());
+    if (includeNights) names.add(TARGET);
     const decoder = new TextDecoder("utf-8", { fatal: true });
     const files = new Map();
     let folder;

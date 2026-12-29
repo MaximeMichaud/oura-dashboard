@@ -117,12 +117,13 @@ it to `verify-main`. Check that both workflows pass on the exact commit before a
 
 For a site update, wait for CI on `main`. GitHub Pages serves the root of `gh-pages`, a subtree
 of `streamlit/year`. Inspect the candidate before publishing it. Only `.nojekyll`, `sitemap.xml` and a pair of files
-(`index.html` and `preview.png`) in each of the seven directories below belong there.
+(`index.html` and `preview.png`) in each of the nine directories below belong there.
 The guides share `web/year/guide-shell.mjs`, `guide-share.js` and `export-guide.css`. The spreadsheet guide uses `export-guide.mjs`
 and `seconds.js`. The watch guide uses `watch-guide.mjs`, `watch.css` and `watch.js`.
 The computer guide uses `desktop-guide.mjs`, `desktop.css` and `desktop.js`.
+The membership guide in `membership-guide.mjs` works without JavaScript except for copying its public link.
 They run on GitHub Pages and stay out of the Streamlit image. The sitemap lists only
-the seven public addresses. To refresh the six guide previews, run `node scripts/capture-guides.mjs`
+the nine public addresses. To refresh the eight guide previews, run `node scripts/capture-guides.mjs`
 and inspect the images. No personal files are needed.
 
 ```bash
@@ -131,7 +132,7 @@ site=$(git subtree split --prefix=streamlit/year HEAD)
 git ls-tree -r --name-only "$site"
 set -- .nojekyll sitemap.xml
 for dir in '' oura-export/ fr/export-oura/ oura-vs-apple-watch/ fr/oura-et-apple-watch/ \
-  oura-on-the-web/ fr/oura-sur-ordinateur/
+  oura-on-the-web/ fr/oura-sur-ordinateur/ oura-without-subscription/ fr/oura-sans-abonnement/
 do
   set -- "$@" "${dir}index.html" "${dir}preview.png"
 done

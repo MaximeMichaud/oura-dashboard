@@ -2,6 +2,7 @@
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { guidePaths } from "../web/year/export-guide.mjs";
+import { membershipPaths } from "../web/year/membership-guide.mjs";
 import { desktopPaths } from "../web/year/desktop-guide.mjs";
 import { watchPaths } from "../web/year/watch-guide.mjs";
 
@@ -40,6 +41,25 @@ const watch = `
  <path d="M113 289Q139 280 165 289" fill="none" stroke-linecap="round" stroke-width="12"/>
 </g>`;
 
+const history = `
+<g transform="rotate(-6 183 221)" stroke-linejoin="round">
+ <path d="M50 103 Q50 82 71 82 H157 L193 121 H360 Q380 121 380 141 V336 H50Z" fill="#102833" stroke="#568784" stroke-width="5"/>
+ <path d="M42 169 H369 Q389 169 389 189 L369 344 Q367 364 346 364 H72 Q53 364 51 344 L24 189 Q22 169 42 169Z" fill="#13343d" stroke="#8debd5" stroke-width="6"/>
+ <path d="M71 216 H148" stroke="#8debd5" stroke-linecap="round" stroke-width="10"/>
+</g>
+<g transform="rotate(8 283 280)" stroke="#8debd5" stroke-width="6" stroke-linecap="round">
+ <rect x="166" y="153" width="248" height="242" rx="29" fill="#0a141d"/>
+ <path d="M166 215 H414 M227 133 V173 M353 133 V173"/>
+ <g fill="#8debd5" stroke="none">
+  <circle cx="219" cy="260" r="10"/><circle cx="267" cy="260" r="10"/><circle cx="316" cy="260" r="10"/><circle cx="364" cy="260" r="10"/>
+  <circle cx="219" cy="305" r="10"/><circle cx="267" cy="305" r="10"/>
+  <circle cx="219" cy="350" r="10"/><circle cx="267" cy="350" r="10"/>
+ </g>
+ <g stroke="#ffda9a" stroke-linejoin="round">
+  <circle cx="365" cy="350" r="63" fill="#122a31"/>
+  <path d="M334 351L356 372L395 327" stroke-width="10" fill="none"/>
+ </g>
+</g>`;
 const desktop = `
 <g transform="rotate(6 225 220)" stroke="#8debd5" stroke-linecap="round" stroke-linejoin="round">
  <path d="M182 284L171 377H287L276 284" fill="#16343c" stroke="#568784" stroke-width="5"/>
@@ -55,11 +75,12 @@ const desktop = `
 function render(fr, paths) {
   const compare = paths === watchPaths;
   const computer = paths === desktopPaths;
+  const account = paths === membershipPaths;
   const t = (en, french) => fr ? french : en;
-  const title = computer ? t("Your Oura sleep", "Vos nuits Oura") : compare
+  const title = account ? t("Your Oura data", "Vos données Oura") : computer ? t("Your Oura sleep", "Vos nuits Oura") : compare
     ? t("Oura Ring<br>vs Apple Watch", "Oura Ring<br>et Apple Watch")
     : t("Your Oura nights", "Vos nuits Oura");
-  const detail = computer ? t("on a computer.", "sur ordinateur.") : compare
+  const detail = account ? t("without a subscription.", "sans abonnement.") : computer ? t("on a computer.", "sur ordinateur.") : compare
     ? t("Compare sleep.", "Comparer le sommeil.")
     : t("in Excel or CSV.", "dans Excel ou en CSV.");
   return `<!doctype html><html lang="${fr ? "fr" : "en"}"><meta charset="utf-8">
@@ -72,7 +93,7 @@ main { height: 630px; padding: 0 72px; display: flex; align-items: center; justi
 header, footer { position: absolute; display: flex; align-items: center; gap: 18px; }
 header { top: 62px; font-size: 32px; letter-spacing: -.7px; font-weight: 620; }
 header:before { content: ""; width: 34px; height: 34px; border: 6px dotted #8debd5; border-radius: 50%; }
-h1 { margin: 0; font-size: 78px; line-height: 1.08; font-weight: 550; letter-spacing: -.05em; white-space: nowrap; }
+h1 { margin: 0; font-size: ${account && fr ? 66 : 78}px; line-height: 1.08; font-weight: 550; letter-spacing: -.05em; white-space: nowrap; }
 em { display: block; margin-top: 20px; color: #8debd5; font: italic 67px/1.04 "Liberation Serif", serif; letter-spacing: -.03em; }
 svg { width: 430px; flex: none; }
 footer { bottom: 66px; color: #b7c6cc; font-weight: 520; font-size: 29px; }
@@ -80,7 +101,7 @@ footer { bottom: 66px; color: #b7c6cc; font-weight: 520; font-size: 29px; }
 <main>
 <header>Oura Dashboard</header>
 <h1>${title}<em>${detail}</em></h1>
-<svg viewBox="0 0 460 460">${computer ? desktop : compare ? watch : sheet}</svg>
+<svg viewBox="0 0 460 460">${account ? history : computer ? desktop : compare ? watch : sheet}</svg>
 <footer>${t("Works offline", "Fonctionne hors ligne")}</footer>
 </main></html>`;
 }
@@ -88,7 +109,7 @@ footer { bottom: 66px; color: #b7c6cc; font-weight: 520; font-size: 29px; }
 const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage({ offline: true, viewport: { width: 1200, height: 630 } });
-  for (const paths of [guidePaths, watchPaths, desktopPaths]) {
+  for (const paths of [guidePaths, watchPaths, desktopPaths, membershipPaths]) {
     for (const [lang, folder] of Object.entries(paths)) {
       await page.setContent(render(lang === "fr", paths));
       const fits = await page.evaluate(() => {

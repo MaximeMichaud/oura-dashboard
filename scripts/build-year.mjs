@@ -4,6 +4,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { Script } from "node:vm";
 import { buildGuide, publicViewer } from "../web/year/guide-shell.mjs";
 import { exportGuide, guidePaths } from "../web/year/export-guide.mjs";
+import { membershipGuide, membershipPaths } from "../web/year/membership-guide.mjs";
 import { desktopGuide, desktopPaths } from "../web/year/desktop-guide.mjs";
 import { watchGuide, watchPaths } from "../web/year/watch-guide.mjs";
 
@@ -22,6 +23,7 @@ const modules = [
   "trace-view.mjs",
   "daily.mjs",
   "day-sheet.mjs",
+  "coverage.mjs",
   "apple-xml.mjs",
   "apple-writes.mjs",
   "apple-nights.mjs",
@@ -50,7 +52,7 @@ const script =
 new Script(script, { filename: "year.js" });
 if (/<\/script/i.test(script)) throw new Error("A script contains an HTML closing tag.");
 const digest = createHash("sha256").update(script).digest("base64");
-const styles = (await Promise.all(["style.css", "sleep-log.css", "trace.css", "periods.css", "calendar.css", "day-sheet.css"].map(source))).join("\n");
+const styles = (await Promise.all(["style.css", "sleep-log.css", "trace.css", "periods.css", "calendar.css", "day-sheet.css", "coverage.css"].map(source))).join("\n");
 const html = withNotice(await source("template.html"))
   .replace("__DIGEST__", digest)
   .replace(/<style>\s*\/\*__STYLES__\*\/\s*<\/style>/, () => "<style>\n" + styles + "</style>")
@@ -70,10 +72,11 @@ const share = await source("guide-share.js");
 for (const [paths, content, filename, styles] of [
   [guidePaths, exportGuide, "seconds.js", css],
   [desktopPaths, desktopGuide, "desktop.js", css + await source("desktop.css")],
+  [membershipPaths, membershipGuide, null, css],
   [watchPaths, watchGuide, "watch.js", css + await source("watch.css")],
 ]) {
-  const js = "\n" + await source(filename) + "\n" + share;
-  new Script(js, { filename });
+  const js = filename ? "\n" + await source(filename) + "\n" + share : share;
+  new Script(js, { filename: filename ?? "guide-share.js" });
   if (/<\/script/i.test(js)) throw new Error("A script contains an HTML closing tag.");
   const hash = createHash("sha256").update(js).digest("base64");
   for (const [lang, folder] of Object.entries(paths)) {
