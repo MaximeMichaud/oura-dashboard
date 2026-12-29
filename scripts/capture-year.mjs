@@ -63,6 +63,11 @@ try {
   await page.screenshot({ path: path("docs/images/sleep-year.png"), clip });
   for (const suffix of ["", "-fr"]) {
     if (suffix) await page.click("#language");
+    await page.locator("#totals > summary").click();
+    await page.mouse.move(0, 0);
+    await page.evaluate(() => document.activeElement.blur());
+    await page.locator("#totals").screenshot({ path: path("docs/images/sleep-totals" + suffix + ".png") });
+    await page.locator("#totals > summary").click();
     await page.locator("#calendar > summary").click();
     await page.locator("#calendar-grid button").last().waitFor();
     await page.click("#calendar-poster");

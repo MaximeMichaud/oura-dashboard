@@ -1452,8 +1452,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.equal(await label("#center-caption"), "No reading");
       await page.selectOption("#scope", "2");
       await page.click("#night-table summary");
-      await page.waitForSelector("tbody tr");
-      assert.equal(await page.locator("tbody tr").count(), 11);
+      const records = page.locator("#night-table tbody tr");
+      await records.first().waitFor();
+      assert.equal(await records.count(), 11);
       const csv = await getDownload(page, "#night-download", root);
       assert.equal(csv.name, "oura-nights-2024.csv");
       assert.equal(csv.bytes.toString().trim().split("\n").length, 12);

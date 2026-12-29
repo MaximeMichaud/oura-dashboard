@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-1NEdq8HIFLeewfBC3hd+JDQzhWnmh95haol6J2atjAU='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-oZ0rSCGie0ecy8eyuRDo1YkKA/ufSDIDXxxCZoVna5g='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -3256,6 +3256,95 @@ th {
   #calendar-grid button[aria-expanded=true] { outline: 1px solid Highlight; }
 }
 
+#totals {
+  container-type: inline-size;
+  scroll-margin-top: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+#totals[open] summary { margin-bottom: 12px; }
+#totals summary span:last-child { color: var(--mint); }
+.totals-layout {
+  display: grid;
+  grid-template-columns: minmax(16rem, 4fr) minmax(26rem, 6fr);
+  align-items: start;
+  gap: 12px clamp(24px, 5vw, 70px);
+  overflow-wrap: anywhere;
+  padding-bottom: 12px;
+}
+.totals-picker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: .95rem;
+}
+.totals-picker select {
+  min-height: 44px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+#totals-span {
+  margin: 14px 0;
+  color: var(--sub);
+}
+#totals dl { margin: 22px 0; }
+#totals dt { color: var(--sub); }
+#totals dd {
+  line-height: 1.15;
+  margin: 4px 0 18px;
+  font-size: clamp(1.55rem, 3vw, 2.15rem);
+  letter-spacing: -.045em;
+}
+#totals-sum { color: var(--mint); }
+#totals .hint { margin: 14px 0; }
+#totals .actions { justify-content: flex-start; flex-wrap: wrap; }
+#totals .actions button { height: auto; min-height: 44px; max-width: 100%; white-space: normal; }
+.totals-months { container-type: inline-size; }
+#totals :is(td, th) {
+  position: relative;
+  padding: 10px 6px;
+  white-space: normal;
+}
+#totals thead { position: static; }
+#totals td:last-child i {
+  position: absolute;
+  bottom: 3px;
+  right: 0;
+  height: 2px;
+  background-color: var(--mint);
+}
+/* Compare the actual panel width with both columns and the largest gap.
+   A larger root font can exhaust the space even on a wide viewport. */
+@container (max-width: calc(42rem + 70px)) {
+  .totals-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 23rem) {
+  #totals table { font-size: .85rem; }
+  #totals :is(td, th) { padding-inline: 3px; }
+}
+@container (max-width: 18rem) {
+  #totals table, #totals tbody { display: block; }
+  #totals thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  #totals tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-bottom: 1px solid var(--line);
+  }
+  #totals :is(td, th) { border: 0; padding: 5px 0; }
+  #totals td:first-of-type::before { content: "Nights · "; }
+  #totals:lang(fr) td:first-of-type::before { content: "Nuits · "; }
+  #totals td:nth-of-type(2) { text-align: left; }
+  #totals td:not(:first-of-type)::before {
+    color: var(--sub);
+    display: block;
+    content: "Total";
+  }
+  #totals td:last-child::before { content: "Average"; }
+  #totals:lang(fr) td:last-child::before { content: "Moyenne"; }
+  #totals td:last-child i { bottom: 2px; }
+}
+
 #days-dialog {
   width: min(94vw, 710px);
   max-width: 94vw;
@@ -3605,6 +3694,11 @@ SOFTWARE.
      <p class="lead" data-fr="Ouvrez votre ZIP Oura ou sleepmodel.csv. Retrouvez la dernière nuit avec des phases, des relevés de pouls ou de VFC, puis choisissez une autre date.">Open your Oura ZIP or sleepmodel.csv to see the latest night with stages, heart rate or HRV readings. Then pick any other date.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
+    <div id="start-totals" hidden>
+     <h1><span data-fr="Mon année">My year</span><br><em data-fr="en heures.">in hours.</em></h1>
+     <p class="lead" data-fr="Combien d’heures avez-vous dormi cette année ? Retrouvez le total et la moyenne par nuit, mois par mois. Seules les nuits mesurées comptent.">How many hours did you sleep this year? See your total and average per night, month by month. Only recorded nights count.</p>
+     <a href="#welcome" data-fr="Voir d’abord mon année de sommeil">Show my sleep year first</a>
+    </div>
     <div id="start-calendar" hidden>
      <h1><span data-fr="Vos nuits">Count your</span><br><em data-fr="en un an.">nights.</em></h1>
      <p class="lead" data-fr="Combien de nuits avez-vous dormi au moins 7 h ? Choisissez la durée et repérez la plus longue série sur votre calendrier.">How many nights did you sleep at least 7 hours? Pick your own duration and find your longest run on the calendar.</p>
@@ -3672,6 +3766,7 @@ SOFTWARE.
    <section id="to-log">
     <h2 data-fr="Comment imprimer un mois de sommeil ?">Can I print a month of sleep?</h2>
     <p data-fr="Retrouvez chaque nuit sur une page, avec la durée médiane et les dates sans mesure. Choisissez les détails à inclure dans le PDF.">See each night, the median and the missing dates on one page. Choose which details to include in the PDF.</p>
+    <a class="learn" id="totals-start" href="#sleep-totals"><span data-fr="Calculer mes heures de sommeil par mois">Add up my sleep by month</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="print-start" href="#sleep-log"><span data-fr="Préparer mon journal de sommeil">Make a sleep log</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
    </section>
    <section>
@@ -3697,6 +3792,7 @@ SOFTWARE.
     </h1>
     <p id="coverage"></p>
     <p id="relation-unavailable" class="hint" hidden data-fr="Il faut deux mesures dans la même année pour les comparer. La durée du sommeil reste visible ci-dessous.">To compare two measures, you need both in the same year. You can still see your time asleep below.</p>
+    <button class="learn" id="totals-jump" hidden data-fr="Voir les totaux par mois">See monthly totals</button>
     <button class="learn" id="calendar-jump" hidden data-fr="Voir mon calendrier">Go to my calendar</button>
     <button class="learn" id="relation-jump" hidden data-fr="Aller aux corrélations">Go to correlations</button>
     <p id="trace-unavailable" class="hint" hidden>
@@ -3785,6 +3881,40 @@ SOFTWARE.
     </section>
    </div>
   </div>
+  <details id="totals">
+   <summary><span id="totals-label"></span> · <span data-fr="Détail par mois">Monthly totals</span></summary>
+   <div class="totals-layout">
+    <div>
+     <label class="totals-picker"><span data-fr="Année du bilan">Report year</span> <select id="totals-year" autocomplete="off"></select></label>
+     <div id="totals-facts" aria-live="polite" aria-atomic="true">
+      <p id="totals-span"></p>
+      <dl>
+       <dt data-fr="Sommeil cumulé">Total time asleep</dt><dd id="totals-sum"></dd>
+       <dt data-fr="Moyenne par nuit mesurée">Average per recorded night</dt><dd id="totals-mean"></dd>
+      </dl>
+     </div>
+     <p class="hint" data-fr="Une durée par date du bilan, en heures, minutes et secondes. La moyenne divise le total par le nombre de nuits mesurées. Les dates vides ne comptent pas.">One duration per report date, in hours, minutes and seconds. The average divides the total by the number of recorded nights. Dates without readings don’t count.</p>
+     <div class="actions">
+      <button id="totals-poster" class="primary"><svg aria-hidden="true"><use href="#card"/></svg><span data-fr="Créer ma carte annuelle">Make a year card</span></button>
+      <button id="totals-csv" class="secondary"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="CSV mensuel en secondes">Monthly CSV in seconds</span></button>
+     </div>
+     <p class="hint" data-fr="La carte indique seulement l’année, le nombre de nuits, le total et la moyenne. Vérifiez l’aperçu avant de la partager.">The card shows only the year, night count, total and average. Check the preview before sharing.</p>
+    </div>
+    <div class="totals-months">
+     <table>
+      <caption class="sr" data-fr="Sommeil par mois, en heures, minutes et secondes">Sleep by month in hours, minutes and seconds</caption>
+      <thead><tr>
+       <th scope="col" data-fr="Mois">Month</th>
+       <th scope="col" data-fr="Nuits">Nights</th>
+       <th scope="col" data-fr="Sommeil">Time asleep</th>
+       <th scope="col" data-fr="Moyenne">Average</th>
+      </tr></thead>
+      <tbody id="totals-rows"></tbody>
+     </table>
+     <p class="hint" data-fr="Durées en h:mm:ss. La barre situe la moyenne sur 24 h. Un tiret indique un mois sans mesure.">Times are in h:mm:ss. Bars show the average out of 24 hours. A dash means the month has no recorded sleep.</p>
+    </div>
+   </div>
+  </details>
   <details id="calendar">
    <summary data-fr="Calendrier de sommeil et nuits consécutives">Sleep calendar and longest run</summary>
    <div class="calendar-layout">
@@ -3951,6 +4081,7 @@ SOFTWARE.
    <div class="actions">
     <select id="link-to" aria-label="Where to start" aria-describedby="link-help" autocomplete="off">
      <option value="viewer" data-fr="Année de sommeil" selected>Sleep year</option>
+     <option value="totals" data-fr="Sommeil par mois">Monthly sleep totals</option>
      <option value="calendar" data-fr="Calendrier de sommeil">Sleep calendar</option>
      <option value="dates" data-fr="Deux périodes">Compare periods</option>
      <option value="marks" data-fr="Nuits à marquer">Mark nights</option>
@@ -9208,6 +9339,88 @@ const CalendarView = ({ el, t, node, put, selectYear }) => {
   return { update, reset, current: () => state };
 };
 
+// Use all recorded sleep in the report year, even with a zoom or a sparse metric selected.
+const SleepTotals = (() => {
+  const two = (n) => String(n).padStart(2, "0");
+  function clock(seconds) {
+    if (seconds == null) return "–";
+    return Math.floor(seconds / 3600) + ":" + two(Math.floor(seconds / 60) % 60) + ":" + two(seconds % 60);
+  }
+
+  function duration(seconds, fmt) {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor(seconds / 60) % 60;
+    const parts = [];
+    if (hours) parts.push(hours.toLocaleString(fmt.t("en-US", "fr-CA")) + " h");
+    if (minutes) parts.push(minutes + " min");
+    if (seconds % 60) parts.push((seconds % 60) + " s");
+    return parts.join(" ");
+  }
+
+  function summarize(model, year) {
+    const nights = model.byYear.get(year);
+    const months = Array.from({ length: 12 }, () => ({ count: 0, seconds: 0 }));
+    let first = nights[0].day, last = first, total = 0;
+    for (const { day, sleep } of nights) {
+      if (day < first) first = day;
+      if (day > last) last = day;
+      const month = months[Number(day.slice(5, 7)) - 1];
+      month.count++;
+      month.seconds += sleep;
+      total += sleep;
+    }
+    // Round only after adding the original durations. Every night has the same weight.
+    const stats = ({ count, seconds }) => ({
+      count,
+      seconds: count ? Math.round(seconds) : null,
+      mean: count ? Math.round(seconds / count) : null,
+    });
+    return {
+      year, first, last,
+      ...stats({ count: nights.length, seconds: total }),
+      months: months.map(stats),
+    };
+  }
+
+  function csv({ year, months }) {
+    const rows = months.map(({ count, seconds, mean }, i) => [year + "-" + two(i + 1), count, seconds, mean].join(","));
+    return ["month,recorded_nights,total_sleep_seconds,mean_sleep_seconds", ...rows, ""].join("\r\n");
+  }
+
+  function render(model, year, fmt, { el, put, node, selectYear, download }) {
+    const totals = summarize(model, year);
+    const picker = el("totals-year");
+    picker.replaceChildren(...model.years.map((y) => new Option(String(y), String(y))));
+    picker.value = String(year);
+    picker.disabled = model.years.length === 1;
+    picker.onchange = () => selectYear(Number(picker.value));
+    put("totals-span", fmt.span(totals.first, totals.last) + " · " + fmt.nights(totals.count));
+    const total = duration(totals.seconds, fmt);
+    put("totals-sum", total);
+    put("totals-mean", duration(totals.mean, fmt));
+    put("totals-label", fmt.t("Time asleep in ", "Sommeil en ") + year + " · " + total);
+    const rows = totals.months.map(({ count, seconds, mean }, i) => {
+      const row = node("tr", "");
+      const label = node("th", fmt.months[i]);
+      label.scope = "row";
+      const average = node("td", clock(mean));
+      if (mean != null) {
+        const bar = node("i", "");
+        bar.style.width = (mean / 86400) * 100 + "%";
+        average.append(bar);
+      }
+      row.append(label, node("td", count), node("td", clock(seconds)), average);
+      return row;
+    });
+    el("totals-rows").replaceChildren(...rows);
+    el("totals-csv").onclick = () => download(
+      new Blob([csv(totals)], { type: "text/csv;charset=utf-8" }),
+      (model.demo ? "oura-demo-" : "oura-") + "sleep-months-" + year + ".csv",
+    );
+  }
+  return { clock, duration, summarize, csv, render };
+})();
+
 // Marks are wake-up dates chosen by the reader. Only this open session has
 // them. No tags, notes or other columns from the source file enter the calendar.
 const markCalendar = ({ el, node, put }, model, fmt, span, prefs, refresh) => {
@@ -10831,6 +11044,44 @@ const YearArt = (() => {
     text(label, 959, 20, "#adbec7");
   }
 
+  // Draw only from the annual aggregates. No mark encodes a particular night.
+  function totalsPoster(canvas, { top, title, clock, count, average, mean, caption, total, link }) {
+    const { ctx, text } = paper(canvas);
+    text(top, 77, 18, "#aacfd4");
+    text(title, 151, 62, "#f4fffd", true);
+    ctx.save();
+    ctx.translate(400, 473);
+    const accent = ctx.createLinearGradient(0, -244, 224, 176);
+    accent.addColorStop(0, "#93f6dc");
+    accent.addColorStop(0.53, "#7ed5ef");
+    accent.addColorStop(1, "#b2a8ff");
+    const end = tau * (mean / 86400);
+    // The arc covers a fraction of a day, starting at the top.
+    circle(ctx, 222, "#213644", 1);
+    for (let i = 0; i < 288; i++) {
+      const a = tau * i / 288;
+      const h = i % 12 === 0;
+      const length = h ? 34 : i % 3 === 0 ? 22 : 15;
+      line(ctx, a, 226, 226 + length, h ? 2.4 : 1.65, a < end ? accent : "#435967");
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, 210, -Math.PI / 2, end - Math.PI / 2);
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = accent;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(210 * sin(end), -210 * cos(end), 8, 0, tau);
+    ctx.fillStyle = "#f6eee0";
+    ctx.fill();
+    ctx.restore();
+    text(average, 418, 22, "#b9ccd2", false, 347);
+    text(clock, 502, 62, "#f9fcfe", false, 369);
+    text(count, 565, 26, "#97f4df", false, 340);
+    text(caption, 791, 22, "#c0d2da");
+    text(total, 863, 49);
+    credit(ctx, text, link);
+  }
+
   function calendarPoster(canvas, labels, calendar, content) {
     const { ctx, text } = paper(canvas);
     const mint = "#91f2d8";
@@ -10915,7 +11166,7 @@ const YearArt = (() => {
     credit(ctx, text, content.credit);
   }
 
-  return { hero, chart, poster, calendarPoster, dayAt, tone };
+  return { hero, chart, poster, totalsPoster, calendarPoster, dayAt, tone };
 })();
 
 // The same units and rounding are used in the chart, comparison, table and PNG.
@@ -11272,7 +11523,7 @@ function alertUser(message, checkZip = false) {
 }
 function showStart(mode) {
   startMode = mode;
-  for (const name of ["year", "sheet", "log", "trace", "ranges", "marks", "correlations", "calendar", "report"]) el("start-" + name).hidden = name !== mode;
+  for (const name of ["year", "sheet", "log", "trace", "ranges", "marks", "correlations", "calendar", "totals", "report"]) el("start-" + name).hidden = name !== mode;
   el("correlation-start").hidden = mode === "correlations";
   el("to-trace").hidden = mode === "trace";
   el("to-sync").hidden = mode !== "year";
@@ -11293,6 +11544,7 @@ function showStart(mode) {
     trace: t("Overnight heart rate and sleep stages | Oura Dashboard", "Pouls et phases de sommeil | Oura Dashboard"),
     correlations: t("Oura sleep correlations | Oura Dashboard", "Corrélations du sommeil Oura | Oura Dashboard"),
     marks: t("Compare marked nights | Oura Dashboard", "Comparer les nuits marquées | Oura Dashboard"),
+    totals: t("Monthly and annual sleep totals | Oura Dashboard", "Sommeil par mois et par année | Oura Dashboard"),
     calendar: t("Sleep calendar | Oura Dashboard", "Calendrier de sommeil | Oura Dashboard"),
     ranges: t("Compare two periods of sleep | Oura Dashboard", "Comparer deux périodes de sommeil | Oura Dashboard"),
     log: t("Printable sleep log | Oura Dashboard", "Journal de sommeil à imprimer | Oura Dashboard"),
@@ -11351,6 +11603,7 @@ for (const id of ["privacy", "privacy-note"]) action(id, () => el("privacy-dialo
 const publicSite = "https://maximemichaud.github.io/oura-dashboard/";
 const destinations = new Map([
   ["viewer", ""],
+  ["totals", "#sleep-totals"],
   ["calendar", "#sleep-calendar"],
   ["dates", "#compare-dates"],
   ["marks", "#mark-nights"],
@@ -11908,6 +12161,8 @@ function render(focusMetric = false, savedRelation = null) {
   renderInsights();
   DailyReadings.render(model, data.year, { el, node, t, put });
   renderTable();
+  SleepTotals.render(model, year, fmt, { el, put, node, selectYear, download });
+  el("totals-jump").hidden = startMode !== "totals";
   calendarView.update(model, data, fmt);
   el("calendar-jump").hidden = startMode !== "calendar";
   sources.update(model, data.year, fmt);
@@ -11992,6 +12247,7 @@ function openPanel(id) {
   panel.scrollIntoView({ block: "start" });
 }
 action("relation-jump", () => openPanel("relations"));
+action("totals-jump", () => openPanel("totals"));
 action("calendar-jump", () => openPanel("calendar"));
 
 function openReport(payload, origin = "import") {
@@ -12051,6 +12307,7 @@ function openReport(payload, origin = "import") {
   if (startTool && !document.querySelector("#results .banner:not([hidden]):not(#stored)")) {
     if (startMode === "correlations") openPanel("relations");
     if (startMode === "calendar") openPanel("calendar");
+    if (startMode === "totals") openPanel("totals");
   }
   if (startTool && startMode === "log") queueMicrotask(openSleepLog);
   if (startTool && ["ranges", "marks"].includes(startMode)) queueMicrotask(openRanges);
@@ -12079,6 +12336,8 @@ function clearReport() {
   el("trace-private").hidden = true;
   el("trace-unavailable").hidden = true;
   el("other-year").onclick = null;
+  el("totals-csv").onclick = null;
+  el("totals-year").onchange = null;
   el("year-context").hidden = true;
   fmt = YearFormat(fr);
   pin = hover = month = -1;
@@ -12088,6 +12347,12 @@ function clearReport() {
     "scope",
     "metrics",
     "coverage",
+    "totals-label",
+    "totals-year",
+    "totals-span",
+    "totals-sum",
+    "totals-mean",
+    "totals-rows",
     "file-count",
     "other-year",
     "center-label",
@@ -12478,9 +12743,9 @@ function canSharePoster() {
 }
 function posterFile() {
   const prefix = model.demo ? "oura-demo-" : "oura-";
-  const title = el("detailed").closest("label").hidden
-    ? "sleep-calendar.png"
-    : el("detailed").checked ? "sleep-details.png" : "sleep-poster.png";
+  const title = posterKind === "totals" ? "sleep-totals.png"
+    : posterKind === "calendar" ? "sleep-calendar.png"
+      : el("detailed").checked ? "sleep-details.png" : "sleep-poster.png";
   const name = prefix + title;
   // Encode at the click to keep the user gesture active, even on a busy browser.
   const png = el("print").toDataURL("image/png");
@@ -12497,12 +12762,31 @@ function zoomPoster(zoom) {
   frame.scrollTop = (frame.scrollHeight - frame.clientHeight) / 2;
 }
 action("zoom-poster", () => zoomPoster(!el("print-frame").classList.contains("zoomed")));
-function showPoster(calendar) {
+let posterKind = "art";
+function showPoster(kind) {
+  posterKind = kind;
   el("detailed").checked = false;
-  el("detailed").closest("label").hidden = calendar;
+  el("detailed").closest("label").hidden = kind !== "art";
   el("share-poster").hidden = !canSharePoster();
   put("poster-status", "");
-  if (calendar) {
+  if (kind === "totals") {
+    const totals = SleepTotals.summarize(model, data.year);
+    YearArt.totalsPoster(el("print"), {
+      top: model.demo ? posterSource() : "OURA DASHBOARD",
+      title: t("My sleep in ", "Mon sommeil en ") + data.year,
+      mean: totals.mean,
+      clock: SleepTotals.duration(totals.mean, fmt),
+      count: fmt.nights(totals.count),
+      average: t("Average per night", "Moyenne par nuit"),
+      caption: t("Total time asleep", "Sommeil cumulé"),
+      total: SleepTotals.duration(totals.seconds, fmt),
+      link: "github.com/MaximeMichaud/oura-dashboard",
+    });
+    put("poster-warning", t(
+      "This card shows the year, number of nights, total and average sleep. The arc represents the average out of 24 hours.",
+      "La carte indique l’année, le nombre de nuits, le total et la moyenne. L’arc représente la moyenne sur 24 h.",
+    ));
+  } else if (kind === "calendar") {
     const { calendar: counts, limit } = calendarView.current();
     YearArt.calendarPoster(el("print"), fmt.labels, counts, {
       top: posterSource(),
@@ -12520,8 +12804,9 @@ function showPoster(calendar) {
   el("poster-dialog").showModal();
   zoomPoster(false);
 }
-action("poster", () => showPoster(false));
-action("calendar-poster", () => showPoster(true));
+action("poster", () => showPoster("art"));
+action("totals-poster", () => showPoster("totals"));
+action("calendar-poster", () => showPoster("calendar"));
 el("detailed").onchange = () => {
   put("poster-status", "");
   drawPoster();
@@ -12589,6 +12874,7 @@ function showGuide() {
     ["#spreadsheet", "sheet"],
     ["#sleep-log", "log"],
     ["#overnight", "trace"],
+    ["#sleep-totals", "totals"],
     ["#sleep-calendar", "calendar"],
     ["#compare-dates", "ranges"],
     ["#mark-nights", "marks"],
@@ -12623,7 +12909,7 @@ if (embedded !== undefined) {
   showGuide();
 }
 // Following the same link after clearing a saved report won't fire hashchange.
-for (const id of ["spreadsheet-start", "days-start-link", "days-shortcut", "check-start", "print-start", "trace-start", "correlation-start"])
+for (const id of ["spreadsheet-start", "days-start-link", "days-shortcut", "check-start", "totals-start", "print-start", "trace-start", "correlation-start"])
   action(id, () => {
     if (location.hash === el(id).hash) showGuide();
   });

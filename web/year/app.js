@@ -68,7 +68,7 @@ function alertUser(message, checkZip = false) {
 }
 function showStart(mode) {
   startMode = mode;
-  for (const name of ["year", "sheet", "log", "trace", "ranges", "marks", "correlations", "calendar", "report"]) el("start-" + name).hidden = name !== mode;
+  for (const name of ["year", "sheet", "log", "trace", "ranges", "marks", "correlations", "calendar", "totals", "report"]) el("start-" + name).hidden = name !== mode;
   el("correlation-start").hidden = mode === "correlations";
   el("to-trace").hidden = mode === "trace";
   el("to-sync").hidden = mode !== "year";
@@ -89,6 +89,7 @@ function showStart(mode) {
     trace: t("Overnight heart rate and sleep stages | Oura Dashboard", "Pouls et phases de sommeil | Oura Dashboard"),
     correlations: t("Oura sleep correlations | Oura Dashboard", "Corrélations du sommeil Oura | Oura Dashboard"),
     marks: t("Compare marked nights | Oura Dashboard", "Comparer les nuits marquées | Oura Dashboard"),
+    totals: t("Monthly and annual sleep totals | Oura Dashboard", "Sommeil par mois et par année | Oura Dashboard"),
     calendar: t("Sleep calendar | Oura Dashboard", "Calendrier de sommeil | Oura Dashboard"),
     ranges: t("Compare two periods of sleep | Oura Dashboard", "Comparer deux périodes de sommeil | Oura Dashboard"),
     log: t("Printable sleep log | Oura Dashboard", "Journal de sommeil à imprimer | Oura Dashboard"),
@@ -147,6 +148,7 @@ for (const id of ["privacy", "privacy-note"]) action(id, () => el("privacy-dialo
 const publicSite = "https://maximemichaud.github.io/oura-dashboard/";
 const destinations = new Map([
   ["viewer", ""],
+  ["totals", "#sleep-totals"],
   ["calendar", "#sleep-calendar"],
   ["dates", "#compare-dates"],
   ["marks", "#mark-nights"],
@@ -704,6 +706,8 @@ function render(focusMetric = false, savedRelation = null) {
   renderInsights();
   DailyReadings.render(model, data.year, { el, node, t, put });
   renderTable();
+  SleepTotals.render(model, year, fmt, { el, put, node, selectYear, download });
+  el("totals-jump").hidden = startMode !== "totals";
   calendarView.update(model, data, fmt);
   el("calendar-jump").hidden = startMode !== "calendar";
   sources.update(model, data.year, fmt);
@@ -788,6 +792,7 @@ function openPanel(id) {
   panel.scrollIntoView({ block: "start" });
 }
 action("relation-jump", () => openPanel("relations"));
+action("totals-jump", () => openPanel("totals"));
 action("calendar-jump", () => openPanel("calendar"));
 
 function openReport(payload, origin = "import") {
@@ -847,6 +852,7 @@ function openReport(payload, origin = "import") {
   if (startTool && !document.querySelector("#results .banner:not([hidden]):not(#stored)")) {
     if (startMode === "correlations") openPanel("relations");
     if (startMode === "calendar") openPanel("calendar");
+    if (startMode === "totals") openPanel("totals");
   }
   if (startTool && startMode === "log") queueMicrotask(openSleepLog);
   if (startTool && ["ranges", "marks"].includes(startMode)) queueMicrotask(openRanges);
@@ -875,6 +881,8 @@ function clearReport() {
   el("trace-private").hidden = true;
   el("trace-unavailable").hidden = true;
   el("other-year").onclick = null;
+  el("totals-csv").onclick = null;
+  el("totals-year").onchange = null;
   el("year-context").hidden = true;
   fmt = YearFormat(fr);
   pin = hover = month = -1;
@@ -884,6 +892,12 @@ function clearReport() {
     "scope",
     "metrics",
     "coverage",
+    "totals-label",
+    "totals-year",
+    "totals-span",
+    "totals-sum",
+    "totals-mean",
+    "totals-rows",
     "file-count",
     "other-year",
     "center-label",
@@ -1274,9 +1288,9 @@ function canSharePoster() {
 }
 function posterFile() {
   const prefix = model.demo ? "oura-demo-" : "oura-";
-  const title = el("detailed").closest("label").hidden
-    ? "sleep-calendar.png"
-    : el("detailed").checked ? "sleep-details.png" : "sleep-poster.png";
+  const title = posterKind === "totals" ? "sleep-totals.png"
+    : posterKind === "calendar" ? "sleep-calendar.png"
+      : el("detailed").checked ? "sleep-details.png" : "sleep-poster.png";
   const name = prefix + title;
   // Encode at the click to keep the user gesture active, even on a busy browser.
   const png = el("print").toDataURL("image/png");
@@ -1293,12 +1307,31 @@ function zoomPoster(zoom) {
   frame.scrollTop = (frame.scrollHeight - frame.clientHeight) / 2;
 }
 action("zoom-poster", () => zoomPoster(!el("print-frame").classList.contains("zoomed")));
-function showPoster(calendar) {
+let posterKind = "art";
+function showPoster(kind) {
+  posterKind = kind;
   el("detailed").checked = false;
-  el("detailed").closest("label").hidden = calendar;
+  el("detailed").closest("label").hidden = kind !== "art";
   el("share-poster").hidden = !canSharePoster();
   put("poster-status", "");
-  if (calendar) {
+  if (kind === "totals") {
+    const totals = SleepTotals.summarize(model, data.year);
+    YearArt.totalsPoster(el("print"), {
+      top: model.demo ? posterSource() : "OURA DASHBOARD",
+      title: t("My sleep in ", "Mon sommeil en ") + data.year,
+      mean: totals.mean,
+      clock: SleepTotals.duration(totals.mean, fmt),
+      count: fmt.nights(totals.count),
+      average: t("Average per night", "Moyenne par nuit"),
+      caption: t("Total time asleep", "Sommeil cumulé"),
+      total: SleepTotals.duration(totals.seconds, fmt),
+      link: "github.com/MaximeMichaud/oura-dashboard",
+    });
+    put("poster-warning", t(
+      "This card shows the year, number of nights, total and average sleep. The arc represents the average out of 24 hours.",
+      "La carte indique l’année, le nombre de nuits, le total et la moyenne. L’arc représente la moyenne sur 24 h.",
+    ));
+  } else if (kind === "calendar") {
     const { calendar: counts, limit } = calendarView.current();
     YearArt.calendarPoster(el("print"), fmt.labels, counts, {
       top: posterSource(),
@@ -1316,8 +1349,9 @@ function showPoster(calendar) {
   el("poster-dialog").showModal();
   zoomPoster(false);
 }
-action("poster", () => showPoster(false));
-action("calendar-poster", () => showPoster(true));
+action("poster", () => showPoster("art"));
+action("totals-poster", () => showPoster("totals"));
+action("calendar-poster", () => showPoster("calendar"));
 el("detailed").onchange = () => {
   put("poster-status", "");
   drawPoster();
@@ -1385,6 +1419,7 @@ function showGuide() {
     ["#spreadsheet", "sheet"],
     ["#sleep-log", "log"],
     ["#overnight", "trace"],
+    ["#sleep-totals", "totals"],
     ["#sleep-calendar", "calendar"],
     ["#compare-dates", "ranges"],
     ["#mark-nights", "marks"],
@@ -1419,7 +1454,7 @@ if (embedded !== undefined) {
   showGuide();
 }
 // Following the same link after clearing a saved report won't fire hashchange.
-for (const id of ["spreadsheet-start", "days-start-link", "days-shortcut", "check-start", "print-start", "trace-start", "correlation-start"])
+for (const id of ["spreadsheet-start", "days-start-link", "days-shortcut", "check-start", "totals-start", "print-start", "trace-start", "correlation-start"])
   action(id, () => {
     if (location.hash === el(id).hash) showGuide();
   });

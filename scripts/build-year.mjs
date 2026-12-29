@@ -34,6 +34,7 @@ const modules = [
   "workbook.mjs",
   "sleep-log.mjs",
   "calendar.mjs",
+  "totals.mjs",
   "mark-calendar.mjs",
   "periods.mjs",
   "paired-plot.mjs",
@@ -53,7 +54,7 @@ const script =
 new Script(script, { filename: "year.js" });
 if (/<\/script/i.test(script)) throw new Error("A script contains an HTML closing tag.");
 const digest = createHash("sha256").update(script).digest("base64");
-const styles = (await Promise.all(["style.css", "sleep-log.css", "trace.css", "periods.css", "calendar.css", "day-sheet.css", "coverage.css"].map(source))).join("\n");
+const styles = (await Promise.all(["style.css", "sleep-log.css", "trace.css", "periods.css", "calendar.css", "totals.css", "day-sheet.css", "coverage.css"].map(source))).join("\n");
 const html = withNotice(await source("template.html"))
   .replace("__DIGEST__", digest)
   .replace(/<style>\s*\/\*__STYLES__\*\/\s*<\/style>/, () => "<style>\n" + styles + "</style>")

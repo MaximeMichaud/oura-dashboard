@@ -286,6 +286,36 @@ dates recorded by only one source, with blanks for missing values. All durations
 are in seconds. Keep this file private. The HTML report, nightly CSV and poster include only A.
 **Clear source B** removes the comparison from the tab.
 
+## Monthly and annual sleep totals
+
+[How many hours did I sleep this year?](https://maximemichaud.github.io/oura-dashboard/#sleep-totals)
+Open your export, a private HTML report or your own entries. In an open report,
+expand **Monthly totals** below the chart. Pick **Report year** for a different year.
+
+[![Monthly breakdown of 318 synthetic nights in 2026](images/sleep-totals.png)](https://maximemichaud.github.io/oura-dashboard/#sleep-totals)
+
+In this example the 318 recorded nights add up to 2,329 h 46 min 10 s.
+Dividing by 318 gives an average of 7 h 19 min 35 s, rounded to the nearest
+second. The ring chart shows the **median**, 7 h 18 min. Both use the same nights.
+
+* A single night is enough. Blank dates add nothing to the count or the total.
+  Each night carries the same weight, including in a month with only one reading.
+  Zooming or switching to HRV leaves the totals for the full year in view.
+* The report date decides the month. The Oura ZIP reader counts one main sleep per date
+  and excludes separate naps. Other sources follow their own [night selection rules](#use-an-apple-health-export).
+  The dates in a partial export can end before December 31.
+* **Monthly CSV in seconds** saves twelve rows. A month with no reading has a count of
+  zero and empty durations. To display the total as a duration in Excel or Calc,
+  enter `=C2/86400` in E2 if C2 has a value and apply the format `[h]:mm:ss`.
+  The brackets keep hours above 24. Leave E blank wherever C is blank.
+* **Make a year card** previews a PNG with the year, night count, total sleep and average.
+  No dates or monthly details are included. With a single night, the total reveals its duration.
+  The card always uses the main report, even with a second device open.
+
+Looking for Oura’s own recap? [Oura’s 2026 Year in Review](https://ouraring.com/blog/2026-year-in-review/)
+is in the Oura app under **Reports**. Oura describes it as available to members with about
+60 days of data that year. This independent calculation uses just the nights you open here.
+
 ## Count nights on a sleep calendar
 
 [Open your sleep calendar](https://maximemichaud.github.io/oura-dashboard/#sleep-calendar)

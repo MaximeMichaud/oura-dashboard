@@ -83,6 +83,11 @@
      <p class="lead" data-fr="Ouvrez votre ZIP Oura ou sleepmodel.csv. Retrouvez la dernière nuit avec des phases, des relevés de pouls ou de VFC, puis choisissez une autre date.">Open your Oura ZIP or sleepmodel.csv to see the latest night with stages, heart rate or HRV readings. Then pick any other date.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
+    <div id="start-totals" hidden>
+     <h1><span data-fr="Mon année">My year</span><br><em data-fr="en heures.">in hours.</em></h1>
+     <p class="lead" data-fr="Combien d’heures avez-vous dormi cette année ? Retrouvez le total et la moyenne par nuit, mois par mois. Seules les nuits mesurées comptent.">How many hours did you sleep this year? See your total and average per night, month by month. Only recorded nights count.</p>
+     <a href="#welcome" data-fr="Voir d’abord mon année de sommeil">Show my sleep year first</a>
+    </div>
     <div id="start-calendar" hidden>
      <h1><span data-fr="Vos nuits">Count your</span><br><em data-fr="en un an.">nights.</em></h1>
      <p class="lead" data-fr="Combien de nuits avez-vous dormi au moins 7 h ? Choisissez la durée et repérez la plus longue série sur votre calendrier.">How many nights did you sleep at least 7 hours? Pick your own duration and find your longest run on the calendar.</p>
@@ -150,6 +155,7 @@
    <section id="to-log">
     <h2 data-fr="Comment imprimer un mois de sommeil ?">Can I print a month of sleep?</h2>
     <p data-fr="Retrouvez chaque nuit sur une page, avec la durée médiane et les dates sans mesure. Choisissez les détails à inclure dans le PDF.">See each night, the median and the missing dates on one page. Choose which details to include in the PDF.</p>
+    <a class="learn" id="totals-start" href="#sleep-totals"><span data-fr="Calculer mes heures de sommeil par mois">Add up my sleep by month</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="print-start" href="#sleep-log"><span data-fr="Préparer mon journal de sommeil">Make a sleep log</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
    </section>
    <section>
@@ -175,6 +181,7 @@
     </h1>
     <p id="coverage"></p>
     <p id="relation-unavailable" class="hint" hidden data-fr="Il faut deux mesures dans la même année pour les comparer. La durée du sommeil reste visible ci-dessous.">To compare two measures, you need both in the same year. You can still see your time asleep below.</p>
+    <button class="learn" id="totals-jump" hidden data-fr="Voir les totaux par mois">See monthly totals</button>
     <button class="learn" id="calendar-jump" hidden data-fr="Voir mon calendrier">Go to my calendar</button>
     <button class="learn" id="relation-jump" hidden data-fr="Aller aux corrélations">Go to correlations</button>
     <p id="trace-unavailable" class="hint" hidden>
@@ -263,6 +270,40 @@
     </section>
    </div>
   </div>
+  <details id="totals">
+   <summary><span id="totals-label"></span> · <span data-fr="Détail par mois">Monthly totals</span></summary>
+   <div class="totals-layout">
+    <div>
+     <label class="totals-picker"><span data-fr="Année du bilan">Report year</span> <select id="totals-year" autocomplete="off"></select></label>
+     <div id="totals-facts" aria-live="polite" aria-atomic="true">
+      <p id="totals-span"></p>
+      <dl>
+       <dt data-fr="Sommeil cumulé">Total time asleep</dt><dd id="totals-sum"></dd>
+       <dt data-fr="Moyenne par nuit mesurée">Average per recorded night</dt><dd id="totals-mean"></dd>
+      </dl>
+     </div>
+     <p class="hint" data-fr="Une durée par date du bilan, en heures, minutes et secondes. La moyenne divise le total par le nombre de nuits mesurées. Les dates vides ne comptent pas.">One duration per report date, in hours, minutes and seconds. The average divides the total by the number of recorded nights. Dates without readings don’t count.</p>
+     <div class="actions">
+      <button id="totals-poster" class="primary"><svg aria-hidden="true"><use href="#card"/></svg><span data-fr="Créer ma carte annuelle">Make a year card</span></button>
+      <button id="totals-csv" class="secondary"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="CSV mensuel en secondes">Monthly CSV in seconds</span></button>
+     </div>
+     <p class="hint" data-fr="La carte indique seulement l’année, le nombre de nuits, le total et la moyenne. Vérifiez l’aperçu avant de la partager.">The card shows only the year, night count, total and average. Check the preview before sharing.</p>
+    </div>
+    <div class="totals-months">
+     <table>
+      <caption class="sr" data-fr="Sommeil par mois, en heures, minutes et secondes">Sleep by month in hours, minutes and seconds</caption>
+      <thead><tr>
+       <th scope="col" data-fr="Mois">Month</th>
+       <th scope="col" data-fr="Nuits">Nights</th>
+       <th scope="col" data-fr="Sommeil">Time asleep</th>
+       <th scope="col" data-fr="Moyenne">Average</th>
+      </tr></thead>
+      <tbody id="totals-rows"></tbody>
+     </table>
+     <p class="hint" data-fr="Durées en h:mm:ss. La barre situe la moyenne sur 24 h. Un tiret indique un mois sans mesure.">Times are in h:mm:ss. Bars show the average out of 24 hours. A dash means the month has no recorded sleep.</p>
+    </div>
+   </div>
+  </details>
   <details id="calendar">
    <summary data-fr="Calendrier de sommeil et nuits consécutives">Sleep calendar and longest run</summary>
    <div class="calendar-layout">
@@ -429,6 +470,7 @@
    <div class="actions">
     <select id="link-to" aria-label="Where to start" aria-describedby="link-help" autocomplete="off">
      <option value="viewer" data-fr="Année de sommeil" selected>Sleep year</option>
+     <option value="totals" data-fr="Sommeil par mois">Monthly sleep totals</option>
      <option value="calendar" data-fr="Calendrier de sommeil">Sleep calendar</option>
      <option value="dates" data-fr="Deux périodes">Compare periods</option>
      <option value="marks" data-fr="Nuits à marquer">Mark nights</option>

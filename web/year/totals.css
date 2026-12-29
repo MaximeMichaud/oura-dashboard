@@ -1,0 +1,88 @@
+#totals {
+  container-type: inline-size;
+  scroll-margin-top: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+#totals[open] summary { margin-bottom: 12px; }
+#totals summary span:last-child { color: var(--mint); }
+.totals-layout {
+  display: grid;
+  grid-template-columns: minmax(16rem, 4fr) minmax(26rem, 6fr);
+  align-items: start;
+  gap: 12px clamp(24px, 5vw, 70px);
+  overflow-wrap: anywhere;
+  padding-bottom: 12px;
+}
+.totals-picker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: .95rem;
+}
+.totals-picker select {
+  min-height: 44px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+#totals-span {
+  margin: 14px 0;
+  color: var(--sub);
+}
+#totals dl { margin: 22px 0; }
+#totals dt { color: var(--sub); }
+#totals dd {
+  line-height: 1.15;
+  margin: 4px 0 18px;
+  font-size: clamp(1.55rem, 3vw, 2.15rem);
+  letter-spacing: -.045em;
+}
+#totals-sum { color: var(--mint); }
+#totals .hint { margin: 14px 0; }
+#totals .actions { justify-content: flex-start; flex-wrap: wrap; }
+#totals .actions button { height: auto; min-height: 44px; max-width: 100%; white-space: normal; }
+.totals-months { container-type: inline-size; }
+#totals :is(td, th) {
+  position: relative;
+  padding: 10px 6px;
+  white-space: normal;
+}
+#totals thead { position: static; }
+#totals td:last-child i {
+  position: absolute;
+  bottom: 3px;
+  right: 0;
+  height: 2px;
+  background-color: var(--mint);
+}
+/* Compare the actual panel width with both columns and the largest gap.
+   A larger root font can exhaust the space even on a wide viewport. */
+@container (max-width: calc(42rem + 70px)) {
+  .totals-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 23rem) {
+  #totals table { font-size: .85rem; }
+  #totals :is(td, th) { padding-inline: 3px; }
+}
+@container (max-width: 18rem) {
+  #totals table, #totals tbody { display: block; }
+  #totals thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  #totals tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-bottom: 1px solid var(--line);
+  }
+  #totals :is(td, th) { border: 0; padding: 5px 0; }
+  #totals td:first-of-type::before { content: "Nights · "; }
+  #totals:lang(fr) td:first-of-type::before { content: "Nuits · "; }
+  #totals td:nth-of-type(2) { text-align: left; }
+  #totals td:not(:first-of-type)::before {
+    color: var(--sub);
+    display: block;
+    content: "Total";
+  }
+  #totals td:last-child::before { content: "Average"; }
+  #totals:lang(fr) td:last-child::before { content: "Moyenne"; }
+  #totals td:last-child i { bottom: 2px; }
+}

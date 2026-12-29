@@ -1,0 +1,143 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { readFile } from "node:fs/promises";
+import playwright from "playwright";
+import { OuraYear } from "../web/year/summary.mjs";
+import { SleepTotals } from "../web/year/totals.mjs";
+
+const nights = [
+  { day: "2026-12-31", sleep: 28803, deep: 4403 },
+  { day: "2026-01-01", sleep: 21600, hrv: 48 },
+  { day: "2027-01-01", sleep: 25200 },
+  { day: "2026-01-31", sleep: 21601, hrv: 63 },
+  { day: "2024-02-29", sleep: 1 },
+  { day: "2024-03-01", sleep: 86400 },
+];
+
+test("sum all recorded time asleep in one year, weight by night and keep empty months blank", () => {
+  const model = OuraYear.collection({ nights });
+  const totals = SleepTotals.summarize(model, 2026);
+  assert.equal(totals.count, 3);
+  assert.equal(totals.seconds, 72004);
+  assert.equal(totals.mean, 24001);
+  assert.equal(totals.first, "2026-01-01");
+  assert.equal(totals.last, "2026-12-31");
+  assert.equal(totals.months.length, 12);
+  assert.deepEqual(totals.months[0], { count: 2, seconds: 43201, mean: 21601 });
+  assert.deepEqual(totals.months[10], { count: 0, seconds: null, mean: null });
+  assert.deepEqual(totals.months[11], { count: 1, seconds: 28803, mean: 28803 });
+  const leap = SleepTotals.summarize(model, 2024);
+  assert.equal(leap.months[1].seconds, 1);
+  assert.equal(leap.months[2].seconds, 86400);
+  assert.equal(leap.seconds, 86401);
+  assert.equal(leap.mean, 43201);
+  assert.equal(SleepTotals.clock(leap.seconds), "24:00:01");
+  assert.equal(SleepTotals.clock(1), "0:00:01");
+  const lines = SleepTotals.csv(totals).trimEnd().split(/\r?\n/);
+  assert.equal(lines.length, 13);
+  assert.equal(lines[0], "month,recorded_nights,total_sleep_seconds,mean_sleep_seconds");
+  assert.equal(lines[1], "2026-01,2,43201,21601");
+  assert.equal(lines[2], "2026-02,0,,");
+  assert.equal(lines[12], "2026-12,1,28803,28803");
+});
+
+test("a full leap year can total 8,784 hours without wrapping to a time of day", () => {
+  const nights = Array.from({ length: 366 }, (_, i) => ({
+    day: new Date(Date.UTC(2024, 0, i + 1)).toISOString().slice(0, 10), sleep: 86400,
+  }));
+  const all = SleepTotals.summarize(OuraYear.collection({ nights }), 2024);
+  assert.equal(SleepTotals.clock(all.seconds), "8784:00:00");
+  assert.equal(all.count, 366);
+  assert.equal(all.months[1].count, 29);
+  assert.equal(all.mean, 86400);
+});
+
+for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " totals follow the year, stay independent of zoom and reveal only aggregates on the card", async (t) => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 640 } });
+    const errors = [];
+    page.setDefaultTimeout(7100);
+    page.on("pageerror", (err) => errors.push(err.message));
+    page.on("request", (r) => { if (!/^(file|data|blob):/.test(r.url())) errors.push(r.url()); });
+    const viewer = new URL("../streamlit/year/index.html", import.meta.url).href;
+    await page.goto(viewer + "?lang=en#sleep-totals");
+    const upload = async (rows) => {
+      const csv = ["day;type;total_sleep_duration;average_hrv;id", ...rows.map((r, i) =>
+        [r.day, "long_sleep", r.sleep, r.hrv ?? "", "secret-" + i].join(";"))].join("\n");
+      await page.setInputFiles("#picker", { name: "private.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+      await page.waitForSelector("#totals[open]");
+    };
+    const download = async (id) => {
+      const promise = page.waitForEvent("download");
+      await page.click(id);
+      const item = await promise;
+      return [item.suggestedFilename(), await readFile(await item.path())];
+    };
+    await upload(nights);
+    assert.equal(await page.inputValue("#totals-year"), "2027");
+    await page.selectOption("#totals-year", "2026");
+    assert.equal(await page.inputValue("#year"), "2026");
+    assert.equal(await page.innerText("#totals-sum"), "20 h 4 s");
+    assert.equal(await page.innerText("#totals-mean"), "6 h 40 min 1 s");
+    assert.equal(await page.locator("#totals-rows tr").count(), 12);
+    assert.deepEqual(await page.locator("#totals-rows tr").nth(1).locator("td").allTextContents(), ["0", "–", "–"]);
+    await page.getByRole("button", { name: "HRV", exact: true }).first().click();
+    await page.selectOption("#scope", "0");
+    assert.equal(await page.innerText("#totals-sum"), "20 h 4 s");
+    await page.click("#language");
+    assert.match(await page.innerText("#totals"), /janvier/i);
+    const [name, bytes] = await download("#totals-csv");
+    assert.equal(name, "oura-sleep-months-2026.csv");
+    assert.equal(bytes.toString(), SleepTotals.csv(SleepTotals.summarize(OuraYear.collection({ nights }), 2026)));
+    const card = async () => {
+      await page.click("#totals-poster");
+      assert.ok(await page.isHidden("#detailed"));
+      assert.match(await page.innerText("#poster-warning"), /moyenne/);
+      const [filename, image] = await download("#save-poster");
+      assert.equal(filename, "oura-sleep-totals.png");
+      assert.equal(image.readUInt32BE(16), 1600);
+      assert.equal(image.readUInt32BE(20), 2000);
+      await page.keyboard.press("Escape");
+      return image;
+    };
+    const first = await card();
+    assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+    await page.setViewportSize({ width: 1160, height: 810 });
+    assert.ok(await page.evaluate(() => {
+      document.documentElement.style.fontSize = "200%";
+      return document.documentElement.scrollWidth <= innerWidth;
+    }), "both columns fit or stack with an enlarged root font");
+    await page.evaluate(() => document.documentElement.style.removeProperty("font-size"));
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.click("#clear");
+    assert.equal(await page.innerText("#totals-rows"), "");
+    assert.doesNotMatch(await page.textContent("#totals"), /20\s*h|2026|6\s*h 40/);
+    await upload([{ day: "2026-07-01", sleep: 20001 }, { day: "2026-07-02", sleep: 20000 },
+      { day: "2026-07-08", sleep: 32003 }]);
+    // A different distribution with the very same count and sum must give the exact same PNG.
+    assert.ok((await card()).equals(first));
+    await page.click("#clear");
+    const saved = await readFile(new URL("../streamlit/year/index.html", import.meta.url), "utf8");
+    const encoded = Buffer.from(JSON.stringify({
+      source: "apple-health", device: "watch", nights: [
+        { day: "2026-06-01", sleep: 25001 }, { day: "2026-07-01", sleep: 23000 }, { day: "2026-07-02", sleep: 24003 },
+      ],
+    })).toString("base64");
+    await page.setInputFiles("#picker", {
+      name: "private-report.html", mimeType: "text/html",
+      buffer: Buffer.from(saved.replace("<!--OURA_YEAR_DATA-->", '<template id="oura-year-data">' + encoded + '</template>')),
+    });
+    await page.waitForSelector("#stored");
+    // Read the Apple Health notice before jumping to the totals.
+    assert.ok(await page.isVisible("#apple-report"));
+    assert.equal(await page.locator("#totals").evaluate((el) => el.open), false);
+    await page.click("#totals-jump");
+    assert.ok((await card()).equals(first));
+    await page.click("#clear");
+    await upload([{ day: "2026-07-01", sleep: 1000 }]);
+    assert.equal((await card()).equals(first), false);
+    assert.deepEqual(errors, []);
+  });
+}

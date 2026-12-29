@@ -28,6 +28,7 @@ Check the columns in a saved Trends CSV or request a fresh export.
 
 | What would you like to do? | Start here |
 | --- | --- |
+| How many hours did I sleep this year? | [Add up your recorded nights](https://maximemichaud.github.io/oura-dashboard/#sleep-totals) and [see the average per month](docs/sleep-year.md#monthly-and-annual-sleep-totals). Save a card without individual dates. |
 | Count nights with at least 7 hours of sleep | [Set any duration on your calendar](https://maximemichaud.github.io/oura-dashboard/#sleep-calendar) and [find your longest run](docs/sleep-year.md#count-nights-on-a-sleep-calendar). |
 | See what changed on a trip | [Compare two periods](https://maximemichaud.github.io/oura-dashboard/#compare-dates) across all available sleep measures. |
 | Compare nights after a late workout | [Mark the wake-up dates](https://maximemichaud.github.io/oura-dashboard/#mark-nights) and compare them with the rest. |

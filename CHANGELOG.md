@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* [Add up your sleep by month and year](docs/sleep-year.md#monthly-and-annual-sleep-totals). Save a CSV with twelve monthly rows or make a year card that leaves out dates and individual nights.
+
 * [Reopen a private HTML report](https://maximemichaud.github.io/oura-dashboard/#reopen) with the latest viewer, even when a phone shows only a file preview. Make a calendar or print a sleep log from nights saved with v0.5.0 or Streamlit.
 
 * [Check which dates an Oura ZIP covers](docs/sleep-year.md#check-the-dates-in-your-oura-zip), including after a membership ends. See the first and last usable dates for each measure and open daily scores even when the sleep file is missing.

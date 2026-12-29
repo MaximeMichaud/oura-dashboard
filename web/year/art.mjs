@@ -224,6 +224,44 @@ export const YearArt = (() => {
     text(label, 959, 20, "#adbec7");
   }
 
+  // Draw only from the annual aggregates. No mark encodes a particular night.
+  function totalsPoster(canvas, { top, title, clock, count, average, mean, caption, total, link }) {
+    const { ctx, text } = paper(canvas);
+    text(top, 77, 18, "#aacfd4");
+    text(title, 151, 62, "#f4fffd", true);
+    ctx.save();
+    ctx.translate(400, 473);
+    const accent = ctx.createLinearGradient(0, -244, 224, 176);
+    accent.addColorStop(0, "#93f6dc");
+    accent.addColorStop(0.53, "#7ed5ef");
+    accent.addColorStop(1, "#b2a8ff");
+    const end = tau * (mean / 86400);
+    // The arc covers a fraction of a day, starting at the top.
+    circle(ctx, 222, "#213644", 1);
+    for (let i = 0; i < 288; i++) {
+      const a = tau * i / 288;
+      const h = i % 12 === 0;
+      const length = h ? 34 : i % 3 === 0 ? 22 : 15;
+      line(ctx, a, 226, 226 + length, h ? 2.4 : 1.65, a < end ? accent : "#435967");
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, 210, -Math.PI / 2, end - Math.PI / 2);
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = accent;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(210 * sin(end), -210 * cos(end), 8, 0, tau);
+    ctx.fillStyle = "#f6eee0";
+    ctx.fill();
+    ctx.restore();
+    text(average, 418, 22, "#b9ccd2", false, 347);
+    text(clock, 502, 62, "#f9fcfe", false, 369);
+    text(count, 565, 26, "#97f4df", false, 340);
+    text(caption, 791, 22, "#c0d2da");
+    text(total, 863, 49);
+    credit(ctx, text, link);
+  }
+
   function calendarPoster(canvas, labels, calendar, content) {
     const { ctx, text } = paper(canvas);
     const mint = "#91f2d8";
@@ -308,5 +346,5 @@ export const YearArt = (() => {
     credit(ctx, text, content.credit);
   }
 
-  return { hero, chart, poster, calendarPoster, dayAt, tone };
+  return { hero, chart, poster, totalsPoster, calendarPoster, dayAt, tone };
 })();

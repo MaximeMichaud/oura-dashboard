@@ -304,6 +304,36 @@ plusieurs pages. Le fichier conserve les durées en secondes et laisse les valeu
 vides, y compris lorsqu’une seule source a mesuré une nuit. Gardez ce fichier privé.
 Le bilan HTML, le CSV des nuits et l’affiche utilisent uniquement A. **Effacer la source B** retire la comparaison.
 
+## Sommeil par mois et par année
+
+[Combien d’heures ai-je dormi cette année ?](https://maximemichaud.github.io/oura-dashboard/?lang=fr#sleep-totals)
+Ouvrez votre export, un bilan HTML privé ou vos propres saisies. Si le bilan est déjà ouvert,
+dépliez **Détail par mois** sous le graphique. Pour changer d’année, utilisez **Année du bilan**.
+
+[![Détail par mois de 318 nuits fictives de 2026](images/sleep-totals-fr.png)](https://maximemichaud.github.io/oura-dashboard/?lang=fr#sleep-totals)
+
+Dans cet exemple, les 318 nuits mesurées représentent 2 329 h 46 min 10 s de sommeil.
+En divisant par 318, on obtient une moyenne de 7 h 19 min 35 s, arrondie à la seconde.
+Le cercle affiche la **médiane**, 7 h 18 min, pour les mêmes nuits.
+
+* Une nuit suffit. Les dates sans mesure restent hors du calcul. Chaque nuit a le même
+  poids, même dans un mois avec une seule mesure. Un zoom ou le passage à la VFC conserve
+  les totaux de sommeil de l’année entière.
+* La date du bilan détermine le mois. Pour le ZIP Oura, le lecteur retient un sommeil
+  principal par date et écarte les siestes distinctes. Les autres sources suivent leurs
+  propres règles. Les dates d’un export partiel peuvent s’arrêter avant le 31 décembre.
+* **CSV mensuel en secondes** donne douze lignes. Les mois sans mesure ont un compte
+  de zéro et des durées vides. Pour afficher le total sous forme de durée dans Excel ou Calc,
+  saisissez `=C2/86400` en E2 si C2 contient une valeur et choisissez le format `[h]:mm:ss`.
+  Les crochets permettent de dépasser 24 heures. Laissez E vide quand C est vide.
+* **Créer ma carte annuelle** affiche un aperçu du PNG avec l’année, le nombre de nuits,
+  le total et la moyenne. Les dates et le détail par mois restent privés. Avec une seule nuit,
+  le total révèle sa durée. La carte utilise le bilan principal, même avec un deuxième appareil.
+
+Vous cherchez plutôt [le bilan 2026 d’Oura](https://ouraring.com/blog/2026-year-in-review/) ?
+Oura l’annonce dans les rapports de son application pour les membres avec environ 60 jours
+de données en 2026. Ce calcul indépendant utilise seulement les nuits ouvertes ici.
+
 ## Compter les nuits sur un calendrier
 
 [Ouvrez le calendrier de sommeil](https://maximemichaud.github.io/oura-dashboard/?lang=fr#sleep-calendar)
