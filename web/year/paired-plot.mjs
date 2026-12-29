@@ -142,7 +142,9 @@ export const PairedPlot = (container) => {
   }
   canvas.onclick = pick;
   canvas.onpointermove = (event) => {
-    if (event.pointerType === "mouse") pick(event);
+    // Focusing the plot can scroll it under a stationary mouse in WebKit.
+    // Only a real move or a click should replace a keyboard selection.
+    if (event.pointerType === "mouse" && (event.movementX || event.movementY)) pick(event);
   };
   // Resizing changes the bitmap, not the selected night. Keep layout writes
   // out of ResizeObserver delivery and leave the live readout alone.

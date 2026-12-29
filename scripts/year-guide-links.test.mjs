@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import playwright from "playwright";
+import { overnightExample } from "./year-fixtures.mjs";
 
 const dir = new URL("../streamlit/year/", import.meta.url);
 const site = "https://maximemichaud.github.io/oura-dashboard/";
@@ -52,6 +53,101 @@ function mockShareMenu() {
 }
 
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+
+  test(engine + " keeps the selected tool and file picker in sync with browser history", async (t) => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 360, height: 620 } });
+    page.setDefaultTimeout(5500);
+    const problems = [];
+    page.on("pageerror", e => problems.push(e.message));
+    page.on("request", r => { if (!/^(?:data|blob|file):/.test(r.url())) problems.push(r.url()); });
+    page.on("filechooser", () => {});
+    const enter = id => page.locator("#" + id).press("Enter");
+    const go = async key => {
+      await enter("tools");
+      await page.locator('#tools-list [data-tool="' + key + '"]').press("Enter");
+      await page.waitForSelector("#tools-dialog", { state: "hidden" });
+    };
+    const start = route => page.goto(new URL("index.html?lang=en#" + route, dir).href);
+    const file = { name: "sleepmodel.csv", mimeType: "text/csv", buffer: overnightExample("2026-12-31") };
+    await t.test("a Back action during the menu takes effect on close", async () => {
+      await start("sleep-totals");
+      await go("night");
+      await page.waitForSelector("#start-trace");
+      await enter("tools");
+      await page.goBack();
+      await page.waitForURL("**#sleep-totals");
+      await page.keyboard.press("Escape");
+      await page.waitForSelector("#start-totals");
+      await page.goForward();
+      await page.waitForSelector("#start-trace");
+      await enter("tools");
+      await page.goBack();
+      await page.locator("#tools-list [data-tool=calendar]").press("Enter");
+      await page.waitForSelector("#start-calendar");
+      assert.equal(new URL(page.url()).hash, "#sleep-calendar");
+    });
+    await t.test("Back during an open night leaves it intact until Clear", async () => {
+      await start("welcome");
+      await page.waitForSelector("#start-year");
+      await go("night");
+      await page.waitForSelector("#start-trace");
+      await page.setInputFiles("#picker", file);
+      await page.waitForSelector("#trace-dialog[open]");
+      await page.goBack();
+      await page.waitForURL("**#welcome");
+      assert.ok(await page.isVisible("#trace-dialog"));
+      await page.keyboard.press("Escape");
+      await page.waitForSelector("#results");
+      assert.equal(await page.inputValue("#date"), "2026-12-31");
+      await enter("clear");
+      await page.waitForSelector("#start-year");
+      assert.match(await page.getAttribute("#picker", "accept"), /html/);
+    });
+    await t.test("reselecting the same view keeps focus on the file button", async () => {
+      await start("welcome");
+      await go("viewer");
+      assert.equal(await page.evaluate(() => document.activeElement.id), "choose");
+    });
+    await t.test("the export button in help leaves saved-report mode", async () => {
+      await start("reopen");
+      await page.waitForSelector("#start-report");
+      await go("coverage");
+      await page.waitForSelector("#coverage-help");
+      await enter("coverage-help");
+      await page.waitForSelector("#help-dialog[open]");
+      const dialog = page.waitForEvent("filechooser");
+      await enter("help-dialog .pick");
+      const chooser = await dialog;
+      assert.match(await chooser.element().getAttribute("accept"), /\.zip/);
+      await chooser.setFiles(file);
+      await page.waitForSelector("#results");
+      await enter("clear");
+      await page.waitForSelector("#start-year");
+    });
+    await t.test("a hidden option stays off until the user goes back, and Clear forgets it", async () => {
+      await start("welcome");
+      await page.waitForSelector("#start-year");
+      await page.check("#include-daily");
+      await go("night");
+      await page.waitForSelector("#start-trace");
+      assert.ok(!await page.isChecked("#include-daily"));
+      assert.ok(!await page.locator("#picker").evaluate(input => input.multiple));
+      await enter("start-trace a");
+      await page.waitForSelector("#start-year");
+      assert.ok(await page.isChecked("#include-daily"));
+      await page.setInputFiles("#picker", file);
+      await page.waitForSelector("#results");
+      await enter("clear");
+      await go("night");
+      await page.waitForSelector("#start-trace");
+      await enter("start-trace a");
+      await page.waitForSelector("#start-year");
+      assert.ok(!await page.isChecked("#include-daily"));
+    });
+    assert.deepEqual(problems, []);
+  });
 
   test(engine + " lets a keyboard user go straight from a tool to another view of the same nights", async (t) => {
     const browser = await playwright[engine].launch({ headless: true });

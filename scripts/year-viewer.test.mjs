@@ -2798,7 +2798,15 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.match(await label("#source-plot output"), /Mar 1A 7 h 00B 7 h 15\+15 min/);
       await plot.press("ArrowRight");
       assert.match(await label("#source-plot output"), /Mar 2/);
-      await plot.hover({ position: { x: (await plot.boundingBox()).width - 8, y: 100 } });
+      // Layout and focus changes can generate a stationary mouse event
+      // as the canvas scrolls under a pointer parked over the previous dialog.
+      const box = await plot.boundingBox();
+      await plot.dispatchEvent("pointermove", {
+        pointerType: "mouse", movementX: 0, movementY: 0,
+        clientX: Math.round(box.x + box.width - 10), clientY: Math.round(box.y + 90),
+      });
+      assert.match(await label("#source-plot output"), /Mar 2/);
+      await plot.hover({ position: { x: box.width - 8, y: 100 } });
       assert.match(await label("#source-plot output"), /Mar 8/);
       await plot.tap({ position: { x: 2, y: 100 } });
       assert.equal(await plot.getAttribute("aria-valuenow"), "1");

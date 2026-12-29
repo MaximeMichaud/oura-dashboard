@@ -54,6 +54,8 @@ const startRoutes = new Map([
   ["#correlations", "correlations"],
 ]);
 let startMode = "year";
+let pendingGuide = false;
+let dailyChoice = false;
 let fmt = YearFormat(fr);
 const t = (a, b) => fmt.t(a, b);
 let traces = null;
@@ -97,7 +99,9 @@ function showStart(mode) {
   for (const id of ["export-label", "instructions", "format-oura", "reopen-start"]) el(id).hidden = reopen;
   el("reopen-label").hidden = !reopen;
   for (const id of ["include-daily", "help-daily"]) el(id).closest("label").hidden = sleepOnly || reopen;
-  if (sleepOnly || reopen) el("include-daily").checked = false;
+  // Keep the choice while browsing tools. A tool with a hidden checkbox
+  // must never read optional files, even on a return visit.
+  el("include-daily").checked = dailyChoice && !sleepOnly && !reopen;
   updatePicker();
   document.title = {
     report: t("Reopen a sleep report | Oura Dashboard", "Rouvrir un bilan de sommeil | Oura Dashboard"),
@@ -1041,12 +1045,14 @@ function clearReport() {
   renderTable();
   el("date").value = el("date").min = el("date").max = "";
   el("date").removeAttribute("aria-invalid");
+  dailyChoice = false;
   el("matched").checked = el("detailed").checked = el("include-daily").checked = false;
   updatePicker();
   el("results").hidden = true;
   el("welcome").hidden = false;
   window.scrollTo(0, 0);
   el("choose").focus();
+  resumeGuide();
 }
 function updatePicker() {
   const daily = el("include-daily").checked;
@@ -1070,7 +1076,8 @@ function updatePicker() {
 for (const id of ["include-daily", "help-daily"])
   el(id).onchange = () => {
     alertUser("");
-    el("include-daily").checked = el(id).checked;
+    dailyChoice = el(id).checked;
+    el("include-daily").checked = dailyChoice;
     updatePicker();
   };
 updatePicker();
@@ -1080,7 +1087,17 @@ function choose() {
   el("picker").click();
 }
 action("choose", choose);
-for (const button of all(".pick")) button.onclick = choose;
+action("help-pick", () => {
+  // The export guide can open over the HTML-only picker.
+  if (startMode === "report") {
+    dailyChoice = false;
+    alertUser("");
+    showStart("year");
+    previewAddress("viewer");
+    location.hash = "#welcome";
+  }
+  choose();
+});
 const sources = SourceView({ el, put, node, t, download, choose: () => offerHealth(null, true) });
 const clockView = SleepClockView({ el, put, node, t, selectYear });
 const calendarView = CalendarView({ el, put, node, t, selectYear });
@@ -1233,6 +1250,7 @@ async function loadFiles(files) {
     if (!el("notice").hidden && document.activeElement === document.body) {
       el("choose").focus({ preventScroll: true });
     }
+    resumeGuide();
   }
 }
 el("picker").onchange = () => {
@@ -1576,9 +1594,8 @@ const dailySheet = daySheetPicker({ el, node, t, download, format: () => fmt, op
 const zipCheck = coveragePicker({
   el, node, t, format: () => fmt,
   openSleep(file) {
+    dailyChoice = false;
     showStart("year");
-    el("include-daily").checked = false;
-    updatePicker();
     loadFiles([file]);
   },
   openDaily(file, excluded) {
@@ -1612,12 +1629,13 @@ function chooseTool() {
       const item = node(typeof go === "string" ? "a" : "button", name ?? label(key));
       item.dataset.tool = key;
       if (typeof go === "string") item.href = go;
-      item.onclick = () => {
+      item.onclick = (event) => {
+        pendingGuide = false;
         dialog.close();
         if (typeof go === "function") {
           if (destinations.has(key)) previewAddress(key);
           go();
-        } else if (location.hash === go) showGuide();
+        } else repeatLink(event, go);
       };
       box.append(item);
     }
@@ -1671,8 +1689,14 @@ el("tools-dialog").onclose = () => {
   if (!el("tools-dialog").open) el("tools-list").replaceChildren();
 };
 
+// Back or Forward can change the URL while a report, edit or file
+// operation still owns the screen. Apply the latest destination once free.
+function resumeGuide() {
+  if (pendingGuide) showGuide();
+}
 function showGuide() {
-  if (model || busy || document.querySelector("dialog[open]")) return;
+  pendingGuide = !!(model || busy || document.querySelector("dialog[open]"));
+  if (pendingGuide) return;
   // Only an exact match can preselect a tool. Build the link from its public key.
   const entry = Array.from(destinations).find(([, route]) => route === location.hash);
   previewAddress(entry?.[0] ?? "viewer");
@@ -1709,10 +1733,15 @@ if (embedded !== undefined) {
 } else {
   showGuide();
 }
-// Following the same link after clearing a saved report won't fire hashchange.
-for (const link of all(".questions a[href^='#'], #days-shortcut, #reopen-start"))
-  link.addEventListener("click", () => {
-    if (location.hash === link.hash) showGuide();
-  });
+// Following the current fragment won't fire hashchange. A second native
+// jump to #welcome would also take focus back from the file button.
+function repeatLink(event, hash) {
+  if (location.hash !== hash || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  showGuide();
+}
+for (const link of all(".questions a[href^='#'], #days-shortcut, #reopen-start, a[href='#welcome']"))
+  link.addEventListener("click", event => repeatLink(event, link.hash));
+document.addEventListener("close", resumeGuide, true);
 window.addEventListener("hashchange", showGuide);
 YearArt.hero(el("art"));

@@ -12,6 +12,8 @@ years count by default. You can start with a single night.
 Use **Tools** at the top to go straight to manual entry, a chart, a comparison or an export.
 Once you open your nights, the menu lists the views available in your report. You can go
 from the calendar to a comparison without opening your file again.
+If you use Back or Forward between tools on this page, close any open dialog to
+see the new tool. An open report stays in place until you choose **Clear**.
 
 [![Sleep year showing measured nights and the difference on matching dates, with synthetic test records](images/sleep-year.png)](https://maximemichaud.github.io/oura-dashboard/)
 

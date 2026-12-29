@@ -12,6 +12,9 @@ Le graphique fonctionne dès la première nuit enregistrée.
 **Outils**, en haut de la page, ouvre directement la saisie, le calendrier, les comparaisons
 ou les exports. Une fois vos nuits chargées, ce menu propose les vues disponibles dans le
 bilan. Vous pouvez passer du calendrier à une comparaison sans rouvrir votre fichier.
+Si vous utilisez les flèches du navigateur entre deux outils de cette page, fermez la
+boîte de dialogue pour retrouver l’outil choisi. Un bilan ouvert reste à l’écran
+jusqu’à ce que vous choisissiez **Effacer**.
 
 ## Obtenir le fichier
 
