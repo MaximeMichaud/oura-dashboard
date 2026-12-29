@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { Script } from "node:vm";
 import { buildGuide, publicViewer } from "../web/year/guide-shell.mjs";
+import { stepGuide, stepPaths } from "../web/year/step-guide.mjs";
 import { stageGuide, stagePaths } from "../web/year/stage-guide.mjs";
 import { annualGuide, annualPaths } from "../web/year/annual-guide.mjs";
 import { exportGuide, guidePaths } from "../web/year/export-guide.mjs";
@@ -85,6 +86,7 @@ for (const [paths, content, filename, styles] of [
   [membershipPaths, membershipGuide, null, css],
   [annualPaths, annualGuide, null, css],
   [stagePaths, stageGuide, "stage-code.js", css + await source("stage-code.css")],
+  [stepPaths, stepGuide, "week-steps.js", css + await source("week-steps.css")],
   [watchPaths, watchGuide, "watch.js", css + await source("watch.css")],
 ]) {
   const js = filename ? "\n" + await source(filename) + "\n" + share : share;

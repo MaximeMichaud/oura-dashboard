@@ -155,6 +155,12 @@ les journées où vous avez marché le plus et le moins.
 ## Compter les pas par mois et par an
 
 **Combien de pas ai-je faits cette année et sur combien de jours mesurés ?**
+Vous attendez le fichier ? [Additionnez les pas de la semaine](https://maximemichaud.github.io/oura-dashboard/fr/pas-oura/).
+Saisissez les pas de chaque jour connu ou collez sept cellules dans « Lundi », une par ligne.
+Laissez les jours manquants vides. Un zéro compte comme un jour. La calculatrice arrondit
+la moyenne au pas près et efface la saisie quand vous quittez la page. Le lien public
+ouvre une calculatrice vide.
+
 [Ouvrez le compteur de pas](https://maximemichaud.github.io/oura-dashboard/?lang=fr#step-totals)
 et choisissez le ZIP Oura ou son fichier `dailyactivity.csv`. Aucun fichier de
 sommeil n’est nécessaire. Le ZIP reste sur votre appareil. Seul le CSV

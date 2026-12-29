@@ -1,0 +1,18 @@
+#week { container-type: inline-size; }
+#week-days {
+ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem .65rem;
+ align-items: end;
+}
+#week-days label { margin: 0; font-size: .88rem; overflow-wrap: anywhere; }
+#week-days input {
+ display: block; width: 100%; min-width: 0; min-height: 44px; margin-top: .25rem;
+ font-size: 1.05rem; padding: .5rem .44rem;
+}
+#week .readings strong { overflow-wrap: anywhere; }
+#problem:empty { display: none; }
+@container (min-width: 24rem) {
+ #week-days { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container (max-width: 13rem) {
+ #week-days, #week .readings { grid-template-columns: 1fr; }
+}

@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a141d">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dOzPkrp88CCKkwgaRv1T3YLszdbywKqRFUQxFrqmXjo='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<title>Total des pas Oura Ring par semaine, par mois et par an | Oura Dashboard</title>
+<meta name="description" content="Additionnez vos pas de la semaine ou ouvrez votre ZIP Oura pour les totaux par mois et par an. Vérifiez les jours mesurés et gardez une carte ou un CSV.">
+<link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/fr/pas-oura/">
+<link rel="alternate" hreflang="en" href="https://maximemichaud.github.io/oura-dashboard/oura-steps/">
+<link rel="alternate" hreflang="fr" href="https://maximemichaud.github.io/oura-dashboard/fr/pas-oura/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Total des pas Oura Ring par semaine, par mois et par an">
+<meta property="og:description" content="Additionnez vos pas de la semaine ou ouvrez votre ZIP Oura pour les totaux par mois et par an. Vérifiez les jours mesurés et gardez une carte ou un CSV.">
+<meta property="og:url" content="https://maximemichaud.github.io/oura-dashboard/fr/pas-oura/">
+<meta property="og:image" content="https://maximemichaud.github.io/oura-dashboard/fr/pas-oura/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="Deux empreintes de chaussures dans un cercle sur le compteur de pas Oura.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='14' fill='%230a141d'/%3E%3Ccircle cx='24' cy='24' r='15' fill='none' stroke='%238debd5' stroke-width='4' stroke-dasharray='2 2'/%3E%3C/svg%3E">
+<style>
+* { box-sizing: border-box; }
+:root {
+ color-scheme: dark;
+ --ink: #f6f4ed;
+ --paper: #0a141d;
+ --line: #30434d;
+ --quiet: #b7c6cc;
+ --mint: #8debd5;
+ background: var(--paper);
+ color: var(--ink);
+ font: 100%/1.6 system-ui, sans-serif;
+}
+body {
+ margin: 0;
+ background: radial-gradient(ellipse at 78% 15%, #11313880, transparent 35rem);
+ overflow-wrap: anywhere;
+}
+a { color: var(--mint); text-underline-offset: .22em; }
+a:hover { color: white; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid #ffd794; outline-offset: 4px; }
+header, main, footer { width: min(90%, 70rem); margin-inline: auto; }
+header, footer { display: flex; align-items: center; gap: .5rem 1.75rem; flex-wrap: wrap; }
+header, .steps, .hero, .questions { border-bottom: 1px solid var(--line); }
+header { padding: 1.25rem 0; }
+header a, footer a { display: inline-flex; align-items: center; min-height: 44px; }
+header a { text-decoration: none; color: var(--quiet); }
+header a:hover { text-decoration: underline; }
+.brand { margin-right: auto; font-weight: 660; color: var(--ink); letter-spacing: -.02em; }
+.brand::before {
+ content: ""; width: 1.6rem; height: 1.6rem; margin-right: .7rem;
+ border: 4px dotted var(--mint); border-radius: 50%;
+}
+.hero, .questions { display: grid; gap: 8%; align-items: center; }
+.hero { grid-template-columns: 1.1fr 1fr; padding: clamp(2.5rem, 6vw, 5.75rem) 0; }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { line-height: 1.1; font-weight: 520; letter-spacing: -.04em; }
+h1 { font-size: clamp(2.5rem, 4.75vw, 4rem); }
+h1 em { display: block; color: var(--mint); font-family: Georgia, serif; }
+h2 { font-size: clamp(1.9rem, 3.3vw, 2.75rem); }
+p, footer { color: var(--quiet); }
+.eyebrow {
+ margin-bottom: 1rem; font-size: .8rem; font-weight: 700; text-transform: uppercase;
+ letter-spacing: .13em; color: var(--mint);
+}
+.lead { font-size: 1.14rem; max-width: 31rem; margin: 1.4rem 0 1.8rem; }
+#convert {
+ display: inline-flex; gap: 1.25rem; align-items: center; padding: .75rem 1.4rem;
+ text-decoration: none; border-radius: 2rem; background: var(--mint); color: #0a2323; font-weight: 700;
+}
+#convert:hover { background: #b8ffed; }
+#convert span { font-size: 1.4rem; line-height: 1; }
+.note { margin-top: .9rem; font-size: .88rem; }
+.calculator {
+ min-width: 0; background: #10222d; border: 1px solid #365660; border-radius: 1.5rem;
+ box-shadow: 0 1.5rem 5rem #0002; padding: clamp(1.25rem, 3.25vw, 2.5rem);
+}
+.calculator h2 + p { margin: 1.1rem 0 1.45rem; }
+.calculator h2 { font-size: clamp(1.45rem, 2vw, 1.72rem); font-weight: 590; }
+.calculator label { display: block; margin: 1.75rem 0 .5rem; color: var(--quiet); font-size: .92rem; }
+code { font-size: .94em; color: var(--ink); }
+.field { display: flex; align-items: center; gap: .75rem 1.25rem; }
+input {
+ width: 0; min-width: 6rem; flex: 1; padding: .5rem .85rem; border-radius: .65rem;
+ border: 1px solid #749499; font-size: 1.5rem; background: #08171e; font-variant-numeric: tabular-nums;
+}
+button {
+ min-height: 44px; background: none; padding: 0; border: 0;
+ font-size: .92rem; cursor: pointer; color: var(--mint); text-decoration: underline; text-underline-offset: .22em;
+}
+button:hover { color: white; }
+#problem { color: #ffd794; margin-top: .7rem; }
+[aria-invalid="true"] { border-color: #ffd794; }
+.readings {
+ display: grid; gap: 1rem; grid-template-columns: 1fr 1fr; font-variant-numeric: tabular-nums;
+ padding-top: 1.4rem; margin-top: 1.75rem; border-top: 1px solid var(--line);
+}
+.readings span { font-size: .88rem; color: var(--quiet); }
+.readings strong { display: block; color: var(--mint); font-size: clamp(1.46rem, 2.6vw, 2.25rem); font-weight: 540; letter-spacing: -.04em; }
+.steps, .questions { padding: clamp(2.5rem, 5.25vw, 5rem) 0; }
+ol {
+ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 5%;
+ margin: 2.5rem 0 0; padding: 0; list-style: none; counter-reset: steps;
+}
+li { counter-increment: steps; }
+h3 { font-size: 1.29rem; line-height: 1.35; font-weight: 630; letter-spacing: -.025em; }
+h3::before {
+ content: "0" counter(steps); display: block; font-size: .93rem;
+ color: var(--mint); margin-bottom: .6rem; letter-spacing: .06em;
+}
+li p, details p { margin: .85rem 0 0; }
+b { color: var(--ink); font-weight: 580; }
+.questions { grid-template-columns: .95fr 2fr; align-items: start; }
+details { padding: 1.25rem 0; border-bottom: 1px solid var(--line); }
+details:first-child { padding-top: 0; }
+details:last-child { border: 0; padding-bottom: 0; }
+summary { font-size: 1.13rem; font-weight: 620; cursor: pointer; }
+summary::marker { color: var(--mint); }
+.formula { display: block; width: fit-content; padding: .6rem 1rem; margin-top: .9rem; border-radius: .5rem; background: #182d38; }
+footer { padding: 1.65rem 0 2.75rem; font-size: .91rem; }
+footer > span { margin-right: auto; }
+#guide-status { flex-basis: 100%; min-width: 0; color: var(--ink); user-select: all; }
+#guide-status:empty { display: none; }
+footer a span { margin-left: .5rem; }
+@media (max-width: 62rem) {
+ .hero, .questions { column-gap: 4%; }
+ .readings { gap: .7rem; }
+}
+@media (max-width: 52rem) {
+ header, main, footer { max-width: 37rem; }
+ .hero, ol, .questions { grid-template-columns: 1fr; gap: 2rem; }
+ .hero { padding-top: 2.4rem; }
+ ol { margin-top: 1.75rem; }
+ footer > span { width: 100%; }
+}
+@media (max-width: 31rem) {
+ header { padding: .65rem 0; gap: .3rem .9rem; font-size: .9rem; }
+ .brand::before { width: 1.15rem; height: 1.15rem; border-width: 3px; margin-right: .4rem; }
+ h1 { font-size: clamp(2rem, 9.7vw, 2.8rem); }
+ .lead { margin: 1rem 0 1.35rem; font-size: 1.03rem; }
+ .eyebrow { font-size: .74rem; }
+ .calculator { padding: 1.1rem; }
+ .calculator label { margin-top: 1.25rem; }
+ .field { flex-wrap: wrap; gap: 0 .9rem; }
+ .readings { padding-top: 1rem; margin-top: 1rem; }
+ .readings span { font-size: .81rem; }
+ .readings strong { font-size: clamp(1.25rem, 6.2vw, 1.7rem); }
+}
+@media (max-width: 22rem) {
+ header { gap: 0 .75rem; }
+ .brand::before { display: none; }
+ .calculator { padding: 1rem; }
+ .readings { gap: .5rem; }
+ .readings span { font-size: .76rem; }
+ #convert { padding-inline: 1rem; gap: .75rem; font-size: .95rem; }
+}
+#week { container-type: inline-size; }
+#week-days {
+ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem .65rem;
+ align-items: end;
+}
+#week-days label { margin: 0; font-size: .88rem; overflow-wrap: anywhere; }
+#week-days input {
+ display: block; width: 100%; min-width: 0; min-height: 44px; margin-top: .25rem;
+ font-size: 1.05rem; padding: .5rem .44rem;
+}
+#week .readings strong { overflow-wrap: anywhere; }
+#problem:empty { display: none; }
+@container (min-width: 24rem) {
+ #week-days { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container (max-width: 13rem) {
+ #week-days, #week .readings { grid-template-columns: 1fr; }
+}
+</style>
+<!--
+MIT License
+
+Copyright (c) 2026 Maxime Michaud
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+</head>
+<body>
+<header>
+ <a class="brand" href="../../index.html?lang=fr">Oura Dashboard</a>
+ <a id="alternate" lang="en" hreflang="en" href="../../oura-steps/index.html">English</a>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard">GitHub</a>
+</header>
+<main>
+<section class="hero">
+ <div>
+  <p class="eyebrow">Oura Ring · dailyactivity.csv</p>
+  <h1>Combien de pas <em>ai-je faits ?</em></h1>
+  <p class="lead">Ouvrez votre ZIP Oura pour voir vos pas par mois, par année et sur tout l’historique. Retrouvez le nombre de jours mesurés, même sans données de sommeil.</p>
+  <a id="convert" href="../../index.html?lang=fr#step-totals">Voir les totaux de pas <span aria-hidden="true">→</span></a>
+  <p class="note">Votre fichier reste sur cet appareil. Sans installation ni clé API.</p>
+  <p><a href="../../index.html?lang=fr#oura-export">Comment obtenir le ZIP <span aria-hidden="true">→</span></a></p>
+ </div>
+ <section class="calculator" aria-labelledby="week-title">
+  <h2 id="week-title">Mes pas de la semaine</h2>
+  <p id="week-note">Sans ZIP, entrez vos pas ou collez sept cellules dans « Lundi ». Laissez les jours inconnus vides. Un zéro compte comme un jour mesuré.</p>
+  <noscript>Activez JavaScript pour faire le calcul.</noscript>
+  <div id="week" hidden>
+   <div id="week-days">
+    <label><span>Lundi</span><input type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" aria-describedby="problem"></label>
+    <label><span>Mardi</span><input type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" aria-describedby="problem"></label>
+    <label><span>Mercredi</span><input type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" aria-describedby="problem"></label>
+    <label><span>Jeudi</span><input type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" aria-describedby="problem"></label>
+    <label><span>Vendredi</span><input type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" aria-describedby="problem"></label>
+    <label><span>Samedi</span><input type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" aria-describedby="problem"></label>
+    <label><span>Dimanche</span><input type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" aria-describedby="problem"></label>
+    <button id="reset-week" type="button">Effacer</button>
+   </div>
+   <div role="status" aria-atomic="true">
+    <p id="problem"></p>
+    <div class="readings">
+     <span>Total des pas<strong id="week-total"></strong></span>
+     <span>Moyenne par jour<strong id="week-average"></strong></span>
+    </div>
+    <p id="week-count" class="note"></p>
+   </div>
+   <p class="note">Moyenne arrondie au pas près. Le lien en bas de page ouvre une calculatrice vide.</p>
+  </div>
+ </section>
+</section>
+<section class="steps">
+ <h2>Retrouver les pas d’un mois ou d’une année</h2>
+ <ol>
+  <li><h3>Choisissez votre export</h3>
+   <p>Ouvrez le ZIP de l’Espace abonnement Oura. Si vous l’avez déjà décompressé, choisissez <code>dailyactivity.csv</code> dans App Data. Le lecteur utilise les colonnes day et steps.</p>
+  </li>
+  <li><h3>Vérifiez les jours</h3>
+   <p>Choisissez l’année. Si un mois affiche 25/31, le total et la moyenne portent sur 25 jours. Le lecteur additionne les pas relevés. Multiplier une moyenne arrondie par 31 risquerait de compter des jours sans mesure.</p>
+  </li>
+  <li><h3>Gardez une carte ou un CSV</h3>
+   <p>Enregistrez les 12 mois en CSV ou affichez une carte PNG du mois ou de l’année. Elle montre le total, la moyenne par jour et le nombre de jours mesurés. Vérifiez-la avant de la partager.</p>
+  </li>
+ </ol>
+</section>
+<section class="questions">
+ <h2>Vérifier le total</h2>
+ <div>
+  <details open>
+   <summary>Comment vérifier une semaine précise dans le ZIP ?</summary>
+   <p>Ouvrez <a href="../../index.html?lang=fr#daily-csv">Scores et pas par jour</a> avec le même ZIP. Choisissez la première et la dernière date de la semaine pour vérifier les sept lignes ou les ouvrir dans Excel. Dans la calculatrice ci-dessus, vous pouvez coller sept cellules, du lundi au dimanche.</p>
+  </details>
+  <details>
+   <summary>Que deviennent les jours absents et les zéros ?</summary>
+   <p>Dans l’export, chaque date compte une fois. Les mesures contradictoires et les jours avec au moins 24 h de non-port restent vides. Le lecteur garde un zéro si le fichier indique aussi que la bague a été portée. La dernière journée peut être incomplète.</p>
+  </details>
+  <details>
+   <summary>Pourquoi les dates du bilan de sommeil diffèrent-elles ?</summary>
+   <p>Le compteur utilise la date du fichier d’activité Oura. Les pas du 31 décembre comptent en décembre. Pour les comparer au sommeil qui suit, le bilan de sommeil les place sur la ligne de la nuit datée du 1er janvier.</p>
+  </details>
+  <details>
+   <summary>Où chercher les chiffres dans l’application ?</summary>
+   <p>Consultez la rubrique Activité pour les pas du jour. Oura indique que le <a href="https://support.ouraring.com/hc/fr/articles/360025576833">suivi des pas</a> et les <a href="https://support.ouraring.com/hc/fr/articles/360055983614">tendances</a> sont proposés avec la Gen2 et avec les bagues plus récentes sur abonnement actif. Après son expiration, vous pouvez encore <a href="../oura-sans-abonnement/index.html">vérifier le contenu du ZIP</a>.</p>
+  </details>
+ </div>
+</section>
+</main>
+<footer>
+ <span>Projet indépendant sans affiliation avec Oura.</span>
+ <button id="copy-guide" hidden>Copier le lien du guide</button>
+ <button id="share-guide" hidden>Partager le lien</button>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/sleep-year.fr.md">Guide complet</a>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard">Code source sur GitHub <span aria-hidden="true">→</span></a>
+ <span id="guide-status" role="status"></span>
+</footer>
+<script>
+(() => {
+  const fr = document.documentElement.lang === "fr";
+  const t = (english, french) => fr ? french : english;
+  const get = (id) => document.getElementById(id);
+  const fields = [...get("week-days").querySelectorAll("input")];
+  const format = new Intl.NumberFormat(t("en-US", "fr-FR")).format;
+
+  function read(raw) {
+    const value = raw.trim();
+    if (!value) return null;
+    const groups = fr ? /^\d{1,3}(?:[ \u00a0\u202f]\d{3})+$/ : /^\d{1,3}(?:,\d{3})+$/;
+    if (!/^\d+$/.test(value) && !groups.test(value)) return NaN;
+    const n = Number(value.replace(/\D/g, ""));
+    return Number.isSafeInteger(n) ? n : NaN;
+  }
+
+  function update() {
+    let count = 0;
+    let total = 0;
+    let problem = "";
+    for (const field of fields) {
+      const n = read(field.value);
+      if (Number.isNaN(n)) {
+        const day = field.previousElementSibling.textContent;
+        problem ||= t("For " + day + ", enter a whole number of steps or leave the field blank.",
+          "Pour " + day.toLowerCase() + ", entrez un nombre entier de pas ou laissez la case vide.");
+        field.setAttribute("aria-invalid", "true");
+      } else {
+        field.removeAttribute("aria-invalid");
+        if (n !== null) {
+          count++;
+          total += n;
+        }
+      }
+    }
+    if (!Number.isSafeInteger(total)) problem ||= t("The total is too large.", "Le total est trop élevé.");
+    get("problem").textContent = problem;
+    const show = count && !problem;
+    get("week-total").textContent = show ? format(total) : "–";
+    get("week-average").textContent = show ? format(Math.round(total / count)) : "–";
+    get("week-count").textContent = problem ? "" : t(
+      count + (count === 1 ? " day entered out of 7" : " days entered out of 7"),
+      count + (count === 1 ? " jour saisi sur 7" : " jours saisis sur 7"),
+    );
+  }
+
+  function clear() {
+    for (const field of fields) field.value = "";
+    update();
+  }
+
+  // A single-line input would silently join several rows into one number.
+  function paste(event) {
+    const text = event.clipboardData?.getData("text/plain");
+    if (!text || !/[\r\n\t]/.test(text)) return;
+    event.preventDefault();
+    const lines = text.replace(/\r\n?/g, "\n").split("\n");
+    if (lines.length !== fields.length && !lines.at(-1)) lines.pop();
+    const cells = lines.length === 1 ? lines[0].split("\t") : lines;
+    const problem = get("problem");
+    if (cells.length === 1 && !Number.isNaN(read(cells[0]))) {
+      const field = event.currentTarget;
+      field.setRangeText(cells[0].trim(), field.selectionStart, field.selectionEnd, "end");
+      update();
+    } else if (event.currentTarget !== fields[0] || cells.length !== fields.length ||
+               cells.some(s => s.includes("\t") || Number.isNaN(read(s)))) {
+      problem.textContent = t("No change. Paste seven whole counts in Monday, one per row. Leave missing days blank.",
+        "Aucun changement. Collez sept nombres entiers dans Lundi, un par ligne. Laissez les jours manquants vides.");
+    } else if (fields.some(field => field.value.trim())) {
+      problem.textContent = t("Clear the current week before pasting a new one.",
+        "Effacez la semaine en cours avant d’en coller une autre.");
+    } else {
+      fields.forEach((field, i) => { field.value = cells[i].trim(); });
+      update();
+    }
+  }
+
+  fields.forEach((field, i) => {
+    field.addEventListener("input", update);
+    field.addEventListener("paste", paste);
+    field.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" || event.isComposing || !fields[i + 1]) return;
+      event.preventDefault();
+      fields[i + 1].focus();
+      fields[i + 1].select();
+    });
+  });
+  get("reset-week").onclick = () => {
+    clear();
+    fields[0].focus();
+  };
+  window.addEventListener("pagehide", clear);
+  window.addEventListener("pageshow", (event) => { if (event.persisted) clear(); });
+  clear();
+  get("week").hidden = false;
+})();
+
+// Both the viewer and the guides supply a public destination. Never use the
+// current location: even a fragment or a local file name can contain private data.
+const publicLinks = ({ copy, share, status, address, copied, fallback, unavailable }) => {
+  let sequence = 0;
+  const refresh = () => {
+    sequence++;
+    status.textContent = "";
+    copy.hidden = false;
+    share.hidden = true;
+    if (window.isSecureContext && typeof navigator.share === "function") {
+      try {
+        share.hidden = !!navigator.canShare && !navigator.canShare({ url: address() });
+      } catch {
+        // Copying and manually selecting the address remain available.
+      }
+    }
+  };
+
+  copy.onclick = async () => {
+    const id = ++sequence;
+    const url = address();
+    try {
+      await navigator.clipboard.writeText(url);
+      if (id === sequence) status.textContent = copied();
+    } catch {
+      if (id === sequence) status.textContent = fallback(url);
+    }
+  };
+  share.onclick = async () => {
+    if (share.hidden || share.disabled) return;
+    const id = ++sequence;
+    const url = address();
+    status.textContent = "";
+    share.disabled = true;
+    try {
+      // The OS may resolve the promise when the menu opens. No delivery claim.
+      await navigator.share({ url });
+    } catch (error) {
+      if (id === sequence && error?.name !== "AbortError") status.textContent = unavailable(url);
+    } finally {
+      share.disabled = false;
+    }
+  };
+  window.addEventListener("pageshow", refresh);
+  refresh();
+  return refresh;
+};
+
+{
+  const fr = document.documentElement.lang === "fr";
+  const link = document.querySelector('link[rel="canonical"]').href;
+  publicLinks({
+    copy: document.getElementById("copy-guide"),
+    share: document.getElementById("share-guide"),
+    status: document.getElementById("guide-status"),
+    address: () => link,
+    copied: () => fr ? "Lien copié sans vos saisies." : "Link copied without your entries.",
+    fallback: (url) => url,
+    unavailable: (url) => (fr ? "Partage indisponible. Copiez ce lien" : "Sharing unavailable. Copy this link") + " · " + url,
+  });
+}
+</script>
+</body>
+</html>

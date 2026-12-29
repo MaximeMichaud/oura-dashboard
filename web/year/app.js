@@ -125,6 +125,7 @@ function translate() {
   showStart(startMode);
   el("annual-guide").href = addressFor("annual");
   el("timeline-guide").href = addressFor("timeline");
+  el("week-guide").href = addressFor("week");
   el("desktop-guide").href = addressFor("desktop");
   el("membership-guide").href = addressFor("membership");
   el("watch-guide").href = addressFor("watch");
@@ -199,6 +200,7 @@ const destinations = new Map([
   ["watch", ["oura-vs-apple-watch/", "fr/oura-et-apple-watch/"]],
   ["annual", ["oura-year-in-review/", "fr/bilan-annuel-oura/"]],
   ["timeline", ["oura-sleep-stages/", "fr/phases-sommeil-oura/"]],
+  ["week", ["oura-steps/", "fr/pas-oura/"]],
   ["desktop", ["oura-on-the-web/", "fr/oura-sur-ordinateur/"]],
   ["membership", ["oura-without-subscription/", "fr/oura-sans-abonnement/"]],
 ]);

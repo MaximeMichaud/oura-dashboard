@@ -1,6 +1,7 @@
 // Recreate the guide link previews offline. The drawings contain no measurements.
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { stepPaths } from "../web/year/step-guide.mjs";
 import { stagePaths } from "../web/year/stage-guide.mjs";
 import { annualPaths } from "../web/year/annual-guide.mjs";
 import { guidePaths } from "../web/year/export-guide.mjs";
@@ -105,17 +106,32 @@ const stages = `
 <path d="M60 355H400" stroke="#65818e" stroke-width="4" stroke-linecap="round"/>
 <circle cx="261" cy="355" r="9" fill="#91f2d8"/>`;
 
+const footprint = `<path d="M-7-126C24-128 53-92 52-57C50-19 21 6 24 48C26 70 40 91 30 110C16 138 -33 130 -38 97C-44 61 -27 35 -41-14C-63-83 -42-123 -7-126Z"/>`;
+const steps = `<defs>
+ <linearGradient id="trail" x2=".25" y2="1"><stop stop-color="#adffe4"/><stop offset="1" stop-color="#76c9ff"/></linearGradient>
+ <linearGradient id="print" x2=".75" y2="1"><stop stop-color="#89e5f1"/><stop offset="1" stop-color="#bba2ff"/></linearGradient>
+ <clipPath id="sole">${footprint}</clipPath>
+ <g id="treads" clip-path="url(#sole)" fill="none" stroke="#0e2530" stroke-width="6">
+  ${Array.from({ length: 15 }, (_, i) => `<path d="M-64 ${-127 + i * 19}l59 21 69-21"/>`).join("")}
+ </g>
+</defs>
+<circle cx="230" cy="230" r="196" fill="none" stroke="url(#print)" stroke-width="8"/>
+<circle cx="230" cy="230" r="217" fill="none" stroke="#618b99" stroke-width="13" stroke-dasharray="2 9.36"/>
+<g transform="translate(169 260) rotate(-10) scale(.93)" fill="url(#print)">${footprint}<use href="#treads"/></g>
+<g transform="translate(291 200) rotate(10) scale(-.93 .93)" fill="url(#trail)">${footprint}<use href="#treads"/></g>`;
+
 function render(fr, paths) {
+  const walking = paths === stepPaths;
   const timeline = paths === stagePaths;
   const compare = paths === watchPaths;
   const computer = paths === desktopPaths;
   const account = paths === membershipPaths;
   const annual = paths === annualPaths;
   const t = (en, french) => fr ? french : en;
-  const title = timeline ? t("Oura sleep", "Sommeil Oura") : annual ? t("Your Oura year", "Votre année") : account ? t("Your Oura data", "Vos données Oura") : computer ? t("Your Oura sleep", "Vos nuits Oura") : compare
+  const title = walking ? t("Your Oura steps", "Vos pas Oura") : timeline ? t("Oura sleep", "Sommeil Oura") : annual ? t("Your Oura year", "Votre année") : account ? t("Your Oura data", "Vos données Oura") : computer ? t("Your Oura sleep", "Vos nuits Oura") : compare
     ? t("Oura Ring<br>vs Apple Watch", "Oura Ring<br>et Apple Watch")
     : t("Your Oura nights", "Vos nuits Oura");
-  const detail = timeline ? t("stage by stage.", "phase par phase.") : annual ? t("in sleep.", "de sommeil Oura.") : account ? t("without a subscription.", "sans abonnement.") : computer ? t("on a computer.", "sur ordinateur.") : compare
+  const detail = walking ? t("month by month.", "mois par mois.") : timeline ? t("stage by stage.", "phase par phase.") : annual ? t("in sleep.", "de sommeil Oura.") : account ? t("without a subscription.", "sans abonnement.") : computer ? t("on a computer.", "sur ordinateur.") : compare
     ? t("Compare sleep.", "Comparer le sommeil.")
     : t("in Excel or CSV.", "dans Excel ou en CSV.");
   return `<!doctype html><html lang="${fr ? "fr" : "en"}"><meta charset="utf-8">
@@ -136,7 +152,7 @@ footer { bottom: 66px; color: #b7c6cc; font-weight: 520; font-size: 29px; }
 <main>
 <header>Oura Dashboard</header>
 <h1>${title}<em>${detail}</em></h1>
-<svg viewBox="0 0 460 460">${timeline ? stages : annual ? year : account ? history : computer ? desktop : compare ? watch : sheet}</svg>
+<svg viewBox="0 0 460 460">${walking ? steps : timeline ? stages : annual ? year : account ? history : computer ? desktop : compare ? watch : sheet}</svg>
 <footer>${t("Works offline", "Fonctionne hors ligne")}</footer>
 </main></html>`;
 }
@@ -144,7 +160,7 @@ footer { bottom: 66px; color: #b7c6cc; font-weight: 520; font-size: 29px; }
 const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage({ offline: true, viewport: { width: 1200, height: 630 } });
-  for (const paths of [guidePaths, watchPaths, desktopPaths, membershipPaths, annualPaths, stagePaths]) {
+  for (const paths of [guidePaths, watchPaths, desktopPaths, membershipPaths, annualPaths, stagePaths, stepPaths]) {
     for (const [lang, folder] of Object.entries(paths)) {
       await page.setContent(render(lang === "fr", paths));
       const fits = await page.evaluate(() => {

@@ -9,7 +9,7 @@ const dir = new URL("../streamlit/year/", import.meta.url);
 const site = "https://maximemichaud.github.io/oura-dashboard/";
 const paths = ["oura-export/", "fr/export-oura/", "oura-vs-apple-watch/", "fr/oura-et-apple-watch/", "oura-on-the-web/", "fr/oura-sur-ordinateur/",
   "oura-without-subscription/", "fr/oura-sans-abonnement/", "oura-year-in-review/", "fr/bilan-annuel-oura/",
-  "oura-sleep-stages/", "fr/phases-sommeil-oura/"];
+  "oura-sleep-stages/", "fr/phases-sommeil-oura/", "oura-steps/", "fr/pas-oura/"];
 
 test("each canonical page has its own public preview and appears once in the sitemap", async () => {
   const xml = await readFile(new URL("sitemap.xml", dir), "utf8");
@@ -424,7 +424,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     const links = {
       viewer: "", reopen: "#reopen", totals: "#sleep-totals", calendar: "#sleep-calendar", timing: "#sleep-clock", dates: "#compare-dates", marks: "#mark-nights", trends: "#sleep-trends", measures: "#correlations",
       night: "#overnight", stages: "#sleep-stages", sheet: "#spreadsheet", days: "#daily-csv", steps: "#step-totals", coverage: "#check-export", log: "#sleep-log", enter: "#enter-nights",
-      export: "#oura-export", apple: "#apple-health", watch: paths[2], seconds: paths[0], desktop: paths[4], membership: paths[6], annual: paths[8], timeline: paths[10],
+      export: "#oura-export", apple: "#apple-health", watch: paths[2], seconds: paths[0], desktop: paths[4], membership: paths[6], annual: paths[8], timeline: paths[10], week: paths[12],
     };
     const expected = [site + "#overnight"];
     assert.equal(await field.locator("option").count(), Object.keys(links).length);
