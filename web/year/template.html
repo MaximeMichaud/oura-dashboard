@@ -920,6 +920,13 @@
  <section id="tag-settings" hidden>
   <label><span data-fr="Tag et nombre de dates">Tag and number of dates</span><select id="tag-name" autocomplete="off"></select></label>
   <p id="tag-selected" dir="auto"></p>
+  <details id="tag-history" hidden>
+   <summary data-fr="Dates de début par mois">Start dates by month</summary>
+   <p class="hint" data-fr="Tout l’historique choisi, même sans nuit enregistrée. Seuls les mois avec ce tag figurent ici. Plusieurs débuts le même jour comptent une fois.">The whole selected history, including days without sleep data. Only months with this tag appear. Multiple starts on one day count once.</p>
+   <label><span data-fr="Année du tag">Tag year</span><select id="tag-year" autocomplete="off"></select></label>
+   <p id="tag-total" role="status"></p>
+   <dl id="tag-months"></dl>
+  </details>
   <label><span data-fr="Quelle nuit marquer ?">Which night should be marked?</span>
    <select id="tag-when" autocomplete="off">
     <option value="" data-fr="Choisir">Choose</option>

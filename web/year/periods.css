@@ -159,6 +159,11 @@
 #tag-dialog .simple { color: var(--mint); }
 #tag-dialog .simple:disabled { color: var(--muted); }
 #tag-dialog #tag-message { color: #ffda9a; white-space: pre-line; }
+#tag-history { margin: 14px 0; }
+#tag-history summary { color: var(--mint); padding-block: 10px; }
+#tag-months { margin: 0 0 14px; }
+#tag-months dt { font-weight: 650; color: var(--ink); }
+#tag-months dd { margin: 4px 0 14px; color: var(--sub); line-height: 1.6; }
 #tag-preview { container-type: inline-size; }
 #tag-count { display: flex; flex-wrap: wrap; gap: 6px; font-size: .9rem; }
 #tag-count span { padding: 5px 9px; background: #18333d; border-radius: 8px; }

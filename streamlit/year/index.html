@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ow5ZyJ/XWuBjHPimMB96lCUt2iKfWItDzuxyx5H2lpw='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5UuZYiTT7zZyu2haogTNLREbg1i14Ifp2nVLqdnSAMw='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -3654,6 +3654,11 @@ th {
 #tag-dialog .simple { color: var(--mint); }
 #tag-dialog .simple:disabled { color: var(--muted); }
 #tag-dialog #tag-message { color: #ffda9a; white-space: pre-line; }
+#tag-history { margin: 14px 0; }
+#tag-history summary { color: var(--mint); padding-block: 10px; }
+#tag-months { margin: 0 0 14px; }
+#tag-months dt { font-weight: 650; color: var(--ink); }
+#tag-months dd { margin: 4px 0 14px; color: var(--sub); line-height: 1.6; }
 #tag-preview { container-type: inline-size; }
 #tag-count { display: flex; flex-wrap: wrap; gap: 6px; font-size: .9rem; }
 #tag-count span { padding: 5px 9px; background: #18333d; border-radius: 8px; }
@@ -5964,6 +5969,13 @@ SOFTWARE.
  <section id="tag-settings" hidden>
   <label><span data-fr="Tag et nombre de dates">Tag and number of dates</span><select id="tag-name" autocomplete="off"></select></label>
   <p id="tag-selected" dir="auto"></p>
+  <details id="tag-history" hidden>
+   <summary data-fr="Dates de début par mois">Start dates by month</summary>
+   <p class="hint" data-fr="Tout l’historique choisi, même sans nuit enregistrée. Seuls les mois avec ce tag figurent ici. Plusieurs débuts le même jour comptent une fois.">The whole selected history, including days without sleep data. Only months with this tag appear. Multiple starts on one day count once.</p>
+   <label><span data-fr="Année du tag">Tag year</span><select id="tag-year" autocomplete="off"></select></label>
+   <p id="tag-total" role="status"></p>
+   <dl id="tag-months"></dl>
+  </details>
   <label><span data-fr="Quelle nuit marquer ?">Which night should be marked?</span>
    <select id="tag-when" autocomplete="off">
     <option value="" data-fr="Choisir">Choose</option>
@@ -14309,9 +14321,45 @@ const pickTaggedNights = ({ el, node, put }, fmt, nights, prefs, apply) => {
   };
   let cancel, sources, tags, preview, offset;
 
+  const history = get("history"), year = get("year"), months = get("months");
+  const dayCount = n => n + (n === 1 ? t(" day", " jour") : t(" days", " jours"));
+
+  // Start dates are unique and sorted. Keep them independent of the selected
+  // sleep window and any shift chosen for comparing nights.
+  function listMonths() {
+    const dates = tags[name.value].dates.filter(day => day.startsWith(year.value));
+    const groups = new Map();
+    for (const day of dates) {
+      const month = Number(day.slice(5, 7)) - 1;
+      if (!groups.has(month)) groups.set(month, []);
+      groups.get(month).push(Number(day.slice(8)));
+    }
+    set("total", year.value + " · " + dayCount(dates.length));
+    months.replaceChildren();
+    for (const [month, days] of groups) {
+      const heading = node("dt", fmt.months[month] + " · " + dayCount(days.length));
+      months.append(heading, node("dd", days.join(", ")));
+    }
+  }
+  function historyFor(tag) {
+    history.hidden = !tag;
+    year.replaceChildren();
+    months.replaceChildren();
+    set("total", "");
+    if (!tag) {
+      history.open = false;
+      return;
+    }
+    const years = new Set(tag.dates.map(day => day.slice(0, 4)));
+    for (const y of [...years].reverse()) year.add(new Option(y, y));
+    year.disabled = years.size === 1;
+    listMonths();
+  }
+
   function reset() {
     cancel?.abort();
     cancel = sources = tags = preview = null;
+    historyFor(null);
     name.replaceChildren();
     when.value = input.value = "";
     get("list").replaceChildren();
@@ -14438,7 +14486,11 @@ const pickTaggedNights = ({ el, node, put }, fmt, nights, prefs, apply) => {
     });
     listen("legacy", "click", () => choose("tag.csv"));
     listen("enhanced", "click", () => choose("enhancedtag.csv"));
-    listen("name", "change", show);
+    listen("name", "change", () => {
+      historyFor(tags[name.value]);
+      show();
+    });
+    listen("year", "change", listMonths);
     listen("when", "change", show);
     listen("prev", "click", () => { offset -= size; page(); if (!offset) get("next").focus(); });
     listen("next", "click", () => { offset += size; page(); if (get("next").disabled) get("prev").focus(); });

@@ -13,9 +13,45 @@ export const pickTaggedNights = ({ el, node, put }, fmt, nights, prefs, apply) =
   };
   let cancel, sources, tags, preview, offset;
 
+  const history = get("history"), year = get("year"), months = get("months");
+  const dayCount = n => n + (n === 1 ? t(" day", " jour") : t(" days", " jours"));
+
+  // Start dates are unique and sorted. Keep them independent of the selected
+  // sleep window and any shift chosen for comparing nights.
+  function listMonths() {
+    const dates = tags[name.value].dates.filter(day => day.startsWith(year.value));
+    const groups = new Map();
+    for (const day of dates) {
+      const month = Number(day.slice(5, 7)) - 1;
+      if (!groups.has(month)) groups.set(month, []);
+      groups.get(month).push(Number(day.slice(8)));
+    }
+    set("total", year.value + " · " + dayCount(dates.length));
+    months.replaceChildren();
+    for (const [month, days] of groups) {
+      const heading = node("dt", fmt.months[month] + " · " + dayCount(days.length));
+      months.append(heading, node("dd", days.join(", ")));
+    }
+  }
+  function historyFor(tag) {
+    history.hidden = !tag;
+    year.replaceChildren();
+    months.replaceChildren();
+    set("total", "");
+    if (!tag) {
+      history.open = false;
+      return;
+    }
+    const years = new Set(tag.dates.map(day => day.slice(0, 4)));
+    for (const y of [...years].reverse()) year.add(new Option(y, y));
+    year.disabled = years.size === 1;
+    listMonths();
+  }
+
   function reset() {
     cancel?.abort();
     cancel = sources = tags = preview = null;
+    historyFor(null);
     name.replaceChildren();
     when.value = input.value = "";
     get("list").replaceChildren();
@@ -142,7 +178,11 @@ export const pickTaggedNights = ({ el, node, put }, fmt, nights, prefs, apply) =
     });
     listen("legacy", "click", () => choose("tag.csv"));
     listen("enhanced", "click", () => choose("enhancedtag.csv"));
-    listen("name", "change", show);
+    listen("name", "change", () => {
+      historyFor(tags[name.value]);
+      show();
+    });
+    listen("year", "change", listMonths);
     listen("when", "change", show);
     listen("prev", "click", () => { offset -= size; page(); if (!offset) get("next").focus(); });
     listen("next", "click", () => { offset += size; page(); if (get("next").disabled) get("prev").focus(); });

@@ -729,10 +729,13 @@ La nuit peut donc figurer au lendemain dans le bilan.
 2. Choisissez **Utiliser un tag Oura (bêta)**. Sélectionnez de nouveau le ZIP d’origine pour lire
    ses tags sur cet appareil. Vérifiez qu’il appartient à la personne du bilan.
    S’il y a deux historiques de tags, choisissez-en un.
-3. Sélectionnez un tag. Pour une séance le soir du 31 décembre, choisissez **Lendemain** afin
+3. Sélectionnez un tag. **Dates de début par mois** indique les jours où il apparaît, année par
+   année, même hors de la période du bilan. Deux séances le même jour comptent pour un seul jour.
+   Seuls les mois avec ce tag sont affichés.
+4. Pour une séance le soir du 31 décembre, choisissez **Lendemain** afin
    de marquer le 1er janvier. Si le tag pour cette nuit porte déjà la date du 1er janvier,
    choisissez **Même date**.
-4. Vérifiez les dates et choisissez **Ajouter**. Seules les nuits enregistrées dans la période
+5. Vérifiez les dates et choisissez **Ajouter**. Seules les nuits enregistrées dans la période
    reçoivent de nouvelles marques. Les marques précédentes restent. Chaque date compte une fois.
    **Annuler** retire tout le dernier ajout.
 

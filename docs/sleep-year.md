@@ -678,9 +678,12 @@ which can be a day earlier than the night in your report.
    Set the period. Use **Clear all marks** first if you want to study just this tag.
 2. Choose **Use an Oura tag (beta)**. Select the original ZIP again to read its tags on this device.
    Check that it belongs to the person in the report. If there are two tag histories, choose one.
-3. Choose a tag. For an evening workout on December 31, choose **Next day** to mark January 1.
+3. Choose a tag. Open **Start dates by month** to see when you used it, year by year,
+   even outside the report window. Two workouts on one day count as one day. Only months
+   with this tag appear.
+4. For an evening workout on December 31, choose **Next day** to mark January 1.
    For a tag already dated January 1 about that night, choose **Same date**.
-4. Check the dates and choose **Add**. Only recorded nights in the period get new marks.
+5. Check the dates and choose **Add**. Only recorded nights in the period get new marks.
    Existing marks stay. Each date counts once. **Undo** removes the whole addition.
 
 The viewer uses only the start dates in the file. It never fills in the days between two dates
