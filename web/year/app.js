@@ -129,14 +129,7 @@ function translate() {
   fmt = YearFormat(fr, model?.apple);
   document.documentElement.lang = fr ? "fr" : "en";
   showStart(startMode);
-  el("annual-guide").href = addressFor("annual");
-  el("timeline-guide").href = addressFor("timeline");
-  el("week-guide").href = addressFor("week");
-  el("desktop-guide").href = addressFor("desktop");
-  el("membership-guide").href = addressFor("membership");
-  el("watch-guide").href = addressFor("watch");
-  el("garmin-week").href = addressFor("garmin");
-  el("seconds-guide").href = addressFor("seconds");
+  for (const link of all("a[data-guide]")) link.href = addressFor(link.dataset.guide);
   previewAddress();
   for (const [entry, english] of strings) entry.textContent = t(english, entry.dataset.fr);
   for (const [group, label] of publicGroups) group.label = t(label, group.dataset.labelFr);

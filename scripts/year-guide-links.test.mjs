@@ -13,6 +13,14 @@ const paths = ["oura-export/", "fr/export-oura/", "oura-vs-apple-watch/", "fr/ou
   "oura-sleep-stages/", "fr/phases-sommeil-oura/", "oura-steps/", "fr/pas-oura/", "oura-vs-garmin/", "fr/oura-et-garmin/",
   "apple-health-sleep-csv/", "fr/sommeil-apple-sante-csv/"];
 
+test("the welcome page links directly to all nine guides in the delivered HTML", async () => {
+  const html = await readFile(new URL("index.html", dir), "utf8");
+  const welcome = html.split('<section id="welcome">')[1].split('<section id="results"')[0];
+  const hrefs = [...welcome.matchAll(/<a [^>]*data-guide="[^"]+"[^>]*>/g)].map(([tag]) =>
+    tag.match(/ href="([^"]+)"/)?.[1]);
+  assert.deepEqual(new Set(hrefs), new Set(paths.filter(p => !p.startsWith("fr/")).map(p => site + p)));
+});
+
 test("all guides are reachable through same-language links without JavaScript or private parameters", async () => {
   const routes = new Map();
   for (const path of paths) {
@@ -99,6 +107,26 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     };
     const start = route => page.goto(new URL("index.html?lang=en#" + route, dir).href);
     const file = { name: "sleepmodel.csv", mimeType: "text/csv", buffer: overnightExample("2026-12-31") };
+    await t.test("the four no-file calculators open the public pages in the chosen language", async () => {
+      await start("welcome");
+      for (const lang of ["en", "fr", "en"]) {
+        if (await page.getAttribute("html", "lang") !== lang) await enter("language");
+        const links = page.locator("#welcome [data-guide]");
+        const expected = paths.filter(p => p.startsWith("fr/") === (lang === "fr"));
+        const targets = await links.evaluateAll(items => items.map(link => link.href));
+        assert.deepEqual(new Set(targets), new Set(expected.map(p => site + p)));
+        const tools = page.locator(".by-hand a");
+        assert.deepEqual(await tools.evaluateAll(items => items.map(link => link.dataset.guide)),
+          ["week", "watch", "garmin", "healthguide"]);
+        for (const link of await tools.all()) {
+          assert.ok(await link.isVisible());
+          assert.equal(await link.getAttribute("rel"), "noreferrer");
+          assert.equal(await link.getAttribute("target"), "_blank");
+        }
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      }
+    });
+
     await t.test("a Back action during the menu takes effect on close", async () => {
       await start("sleep-totals");
       await go("night");

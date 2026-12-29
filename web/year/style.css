@@ -588,6 +588,51 @@ footer svg {
     border: 2px solid CanvasText;
   }
 }
+.by-hand {
+  border-top: 1px solid var(--line);
+  padding: 24px 0;
+}
+.by-hand h2 {
+  font-size: 1.07rem;
+  line-height: 1.3;
+}
+.by-hand div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 8px 16px;
+  margin-top: 12px;
+}
+@media (min-width: 31rem) {
+  .by-hand div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 64rem) {
+  .by-hand div { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.by-hand a {
+  display: grid;
+  align-content: start;
+  grid-template-columns: auto 1fr;
+  padding: 7px 0;
+  color: var(--mint);
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+.by-hand strong {
+  font-weight: 570;
+}
+.by-hand svg {
+  width: 1em;
+  align-self: center;
+  margin-left: 4px;
+}
+.by-hand span {
+  grid-column: 1 / -1;
+  color: var(--sub);
+  margin-top: 4px;
+}
+.by-hand a:hover strong {
+  text-decoration: underline;
+}
 .more {
   border-block: 1px solid var(--line);
   padding: 25px 0;
