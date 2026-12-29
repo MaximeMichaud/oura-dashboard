@@ -80,7 +80,7 @@
     </div>
     <div id="start-trace" hidden>
      <h1><span data-fr="Au fil">Inside</span><br><em data-fr="de la nuit.">one night.</em></h1>
-     <p class="lead" data-fr="Ouvrez votre ZIP Oura ou sleepmodel.csv. Retrouvez la dernière nuit avec des phases, des relevés de pouls ou de VFC, puis choisissez une autre date.">Open your Oura ZIP or sleepmodel.csv to see the latest night with stages, heart rate or HRV readings. Then pick any other date.</p>
+     <p class="lead" data-fr="Ouvrez votre ZIP Oura ou sleepmodel.csv. Retrouvez la dernière nuit avec des phases, des relevés de pouls ou de VFC, puis choisissez une autre date ou comparez les phases de plusieurs nuits.">Open your Oura ZIP or sleepmodel.csv to see the latest night with stages, heart rate or HRV readings. Then pick another date or compare stages across nights.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
     <div id="start-totals" hidden>
@@ -252,6 +252,7 @@
     <output id="selected" class="hint" for="date"></output>
     <div id="night-stages" hidden></div>
     <button id="open-trace" class="secondary" hidden data-fr="Explorer cette nuit">Explore this night</button>
+    <button id="open-map" class="secondary" hidden data-fr="Comparer les phases de plusieurs nuits">Compare stages across nights</button>
     <p id="trace-issue" class="hint" hidden></p>
    </div>
    <div class="insights">
@@ -772,11 +773,54 @@
  <p class="hint" id="trace-help" data-fr="Touchez le graphique ou utilisez les flèches pour avancer d’un relevé ou d’une phase.">Tap the chart or use the arrows to step through readings or stages.</p>
  <div id="trace-extremes"></div>
  <p id="trace-note"></p>
+ <button id="trace-map" class="secondary" hidden data-fr="Comparer les phases de plusieurs nuits">Compare stages across nights</button>
  <details id="trace-rows">
   <summary data-fr="Voir le tableau">Read as a table</summary>
   <div></div>
  </details>
  <p class="hint" data-fr="Les relevés de la nuit restent dans cet onglet. Pour les revoir, rouvrez votre export Oura d’origine.">Overnight readings stay in this tab. To see them again, reopen your original Oura export.</p>
+</dialog>
+<dialog id="map-dialog" aria-labelledby="map-heading">
+ <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ <h2 id="map-heading" tabindex="-1" autofocus data-fr="Les phases d’une nuit à l’autre">Sleep stages across nights</h2>
+ <details id="map-options">
+  <summary><span data-fr="Dates et alignement">Dates and alignment</span><span id="map-options-value"></span></summary>
+  <div id="map-choices">
+  <label><span data-fr="Jusqu’au">Through</span><input type="date" id="map-end" autocomplete="off" required></label>
+  <label><span data-fr="Période">Period</span><select id="map-days" autocomplete="off">
+   <option value="7" data-fr="7 jours">7 days</option>
+   <option value="14" selected data-fr="14 jours">14 days</option>
+   <option value="28" data-fr="28 jours">28 days</option>
+  </select></label>
+  <label><span data-fr="Alignement">Align by</span><select id="map-mode" autocomplete="off">
+   <option value="elapsed" data-fr="Depuis le coucher">From bedtime</option>
+   <option value="clock" data-fr="Heure locale">Local time</option>
+  </select></label>
+  </div>
+ </details>
+ <div id="map-pager">
+  <button id="map-prev" data-fr="Avant">Earlier</button>
+  <span id="map-dates"></span>
+  <button id="map-next" data-fr="Après">Later</button>
+ </div>
+ <p class="error" id="map-error" role="alert" hidden></p>
+ <div id="map-result" hidden>
+  <div id="map-summary" aria-live="polite" aria-atomic="true">
+   <div><strong id="map-instant"></strong> <span id="map-coverage"></span></div>
+   <div id="map-counts"></div>
+  </div>
+  <div class="map-grid" id="map-controls">
+   <button id="map-back" class="round"><svg aria-hidden="true"><use href="#forward"/></svg></button>
+   <div>
+    <input id="map-slider" type="range" step="30" aria-describedby="map-help" autocomplete="off">
+    <div id="map-axis"></div>
+   </div>
+   <button id="map-forward" class="round"><svg aria-hidden="true"><use href="#forward"/></svg></button>
+  </div>
+  <div id="map-list" role="region" aria-labelledby="map-heading map-dates"></div>
+ </div>
+ <p class="hint" id="map-help" data-fr="Déplacez le curseur par pas de 30 secondes ou touchez une bande. Choisissez une date avec une phase connue pour examiner la nuit. Chaque ligne porte la date du bilan.">Move in 30-second steps or tap a strip. Choose a date with a recorded stage to inspect that night. Rows use the sleep dates in your report.</p>
+ <p class="hint" id="map-note"></p>
 </dialog>
 <dialog id="log-dialog" aria-labelledby="log-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>

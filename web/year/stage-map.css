@@ -1,0 +1,246 @@
+#open-map, #trace-map {
+  display: block;
+  margin: 10px auto 0;
+  max-width: 100%;
+  white-space: normal;
+}
+#map-dialog {
+  width: min(96vw, 860px);
+  max-width: 96vw;
+  font-variant-numeric: tabular-nums;
+  --map-side: 6em;
+}
+#map-choices {
+  display: flex;
+  align-items: end;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  margin: 12px 0 6px;
+}
+#map-choices label {
+  flex: 1 1 8em;
+  min-width: 0;
+  font-size: .875rem;
+  color: var(--sub);
+}
+#map-choices label:last-child {
+  flex-basis: 12em;
+}
+#map-choices :is(select, input) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-top: 4px;
+  background: var(--bg);
+  font-size: 1rem;
+  color: var(--ink);
+  border: 1px solid #598191;
+  border-radius: 9px;
+  padding: 6px 8px;
+  min-height: 40px;
+}
+#map-pager, #map-counts, #map-summary > div, #map-axis {
+  display: flex;
+  align-items: center;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+}
+#map-pager {
+  justify-content: space-between;
+  text-align: center;
+  font-size: .875rem;
+}
+#map-pager button, .map-grid button {
+  color: var(--mint);
+  min-height: 36px;
+}
+#map-pager button:disabled, .map-grid button:disabled {
+  color: var(--sub);
+  opacity: .6;
+}
+#map-summary {
+  padding: 8px 12px 12px;
+  background: var(--bg);
+  border-radius: 12px;
+}
+#map-instant {
+  color: var(--mint);
+  font-size: 1.45rem;
+  letter-spacing: -.035em;
+}
+#map-counts span::before {
+  content: "";
+  display: inline-block;
+  width: .67em;
+  height: .67em;
+  margin-right: .35em;
+  background: var(--key);
+  border-radius: 2px;
+}
+#map-coverage, #map-counts, #map-dialog .hint {
+  font-size: .875rem;
+}
+#map-result {
+  container-type: inline-size;
+}
+#map-options {
+  border: 0;
+  margin-block: 6px;
+}
+#map-options summary {
+  padding: 6px 0;
+  font-size: .9rem;
+  color: var(--mint);
+}
+#map-options-value {
+  display: block;
+  color: var(--sub);
+}
+#map-options[open] #map-options-value {
+  display: none;
+}
+#map-list button {
+  scroll-margin-block: 6rem 1rem;
+}
+.map-grid {
+  display: grid;
+  grid-template-columns: var(--map-side) minmax(0, 1fr) var(--map-side);
+  align-items: center;
+  gap: 8px;
+  font-size: .875rem;
+}
+#map-list .map-grid:nth-child(2n) {
+  background: #ffffff06;
+}
+#map-list button, #map-list .map-grid > span:first-child {
+  text-align: left;
+}
+#map-list .map-grid > span:last-child {
+  text-align: right;
+}
+#map-controls {
+  padding-block: 5px;
+  position: sticky;
+  top: -28px;
+  z-index: 1;
+  background: var(--paper);
+}
+#map-controls .round {
+  justify-self: center;
+}
+#map-back svg {
+  transform: rotate(180deg);
+}
+#map-slider {
+  display: block;
+  width: 100%;
+  margin: 0;
+  min-width: 0;
+  accent-color: var(--mint);
+  height: 28px;
+}
+#map-axis {
+  color: var(--sub);
+  font-size: .81rem;
+  justify-content: space-between;
+}
+#map-marker {
+  color: var(--mint);
+}
+@media (max-height: 310px) {
+  #map-controls {
+    position: static;
+  }
+}
+.map-bar {
+  position: relative;
+  background: var(--bg);
+  border-radius: 4px;
+  margin-block: 4px;
+}
+.map-bar canvas {
+  width: 100%;
+  height: 24px;
+  display: block;
+  border-radius: inherit;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.map-bar::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  left: var(--at);
+  border-left: 2px solid white;
+  box-shadow: 0 0 0 1px #102335;
+  pointer-events: none;
+}
+#map-dialog .hint {
+  margin-top: 8px;
+  color: var(--sub);
+}
+@media (max-width: 580px) {
+  #map-dialog {
+    --map-side: 5em;
+    padding: 15px 12px;
+  }
+  #map-controls {
+    top: -15px;
+  }
+  #map-choices {
+    column-gap: 8px;
+  }
+  #map-choices label:first-child {
+    flex-basis: 10em;
+  }
+  #map-choices label:nth-child(2) {
+    flex-basis: 6em;
+  }
+  #map-choices :is(select, input) {
+    padding-inline: 4px;
+  }
+  #map-pager, #map-summary > div, #map-axis, .map-grid {
+    column-gap: 6px;
+  }
+  #map-dates {
+    flex-basis: 100%;
+    order: -1;
+    margin-top: 6px;
+  }
+  .map-grid {
+    font-size: .8rem;
+  }
+  #map-axis {
+    font-size: .72rem;
+  }
+}
+@container (max-width: 16rem) {
+  #map-list .map-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 0 4px;
+  }
+  #map-list .map-bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin-block: 0 8px;
+  }
+  #map-controls {
+    grid-template-columns: 42px minmax(0, 1fr) 42px;
+    gap: 0;
+  }
+  #map-axis {
+    justify-content: center;
+  }
+  #map-axis span {
+    display: none;
+  }
+  #map-controls input {
+    height: 36px;
+  }
+}
+@media (forced-colors: active) {
+  #map-counts span::before, .map-bar::after {
+    forced-color-adjust: none;
+  }
+}

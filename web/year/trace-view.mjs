@@ -3,6 +3,9 @@ const mainSleepChoice = (t) => t(
   "Plusieurs sommeils principaux à cette date. Le plus long est retenu. À égalité, le premier identifiant dans l’ordre de tri l’emporte.",
 );
 
+const stageColors = { 1: "#b4a6ff", 2: "#86c6fd", 3: "#91f2d8", 4: "#ffb18d" };
+const stageLabels = (t) => ({ 1: t("Deep", "Profond"), 2: t("Light", "Léger"), 3: t("REM", "Paradoxal"), 4: t("Awake", "Éveil") });
+
 // The scrubber follows real sample slots, including nulls. The stages view
 // steps through continuous runs, so even a short awakening has a stop.
 export const NightTraceView = ({ el, node, put, t }) => {
@@ -10,14 +13,14 @@ export const NightTraceView = ({ el, node, put, t }) => {
   const canvas = el("trace-chart");
   const table = el("trace-rows");
   const body = table.querySelector("div");
-  const palette = { 1: "#b4a6ff", 2: "#86c6fd", 3: "#91f2d8", 4: "#ffb18d" };
+  const palette = stageColors;
   const two = (n) => String(n).padStart(2, "0");
   const time = (seconds) => [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, Math.floor(seconds) % 60].map(two).join(":");
   const zone = (n) => "UTC" + (n < 0 ? "−" : "+") + time(Math.abs(n) * 60).slice(0, 5);
   let state = null;
 
-  function start(trace, date, hiddenClocks) {
-    const labels = { 1: t("Deep", "Profond"), 2: t("Light", "Léger"), 3: t("REM", "Paradoxal"), 4: t("Awake", "Éveil") };
+  function start(trace, date, hiddenClocks, anchor = null) {
+    const labels = stageLabels(t);
     const names = { pulse: t("Heart rate", "Pouls"), variability: t("HRV", "VFC"), phases: t("Stages", "Phases") };
     const elapsed = hiddenClocks || trace.startOffset !== trace.endOffset;
     const clock = (at) => {
@@ -25,7 +28,7 @@ export const NightTraceView = ({ el, node, put, t }) => {
       return elapsed ? "+" + time(seconds) : time(seconds % 86400);
     };
     const runs = NightTrace.runs(trace);
-    state = { trace, labels, names, clock, runs, elapsed };
+    state = { trace, labels, names, clock, runs, elapsed, anchor };
     put("trace-heading", date);
     put("trace-clock", elapsed
       ? t("Elapsed from bedtime (h:mm:ss)", "Temps depuis le coucher (h:mm:ss)") + " · " +
@@ -44,7 +47,7 @@ export const NightTraceView = ({ el, node, put, t }) => {
     }
     dialog.showModal();
     dialog.scrollTop = 0;
-    choose(choices.firstChild.dataset.trace);
+    choose(anchor == null ? choices.firstChild.dataset.trace : "phases");
   }
 
   function choose(key) {

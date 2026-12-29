@@ -3,7 +3,7 @@
 import { strict as assert } from "node:assert";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
-import { comparisonExample, overnightExample, screenshotExample } from "./year-fixtures.mjs";
+import { comparisonExample, overnightExample, screenshotExample, stageMapExample } from "./year-fixtures.mjs";
 
 const { through, year, count, previousCount, paired, buffer } = screenshotExample(process.argv.slice(2));
 
@@ -194,6 +194,23 @@ try {
     const dialog = page.locator("#trace-dialog");
     assert.ok(await dialog.evaluate((box) => box.clientHeight >= box.scrollHeight));
     await dialog.screenshot({ path: path("docs/images/overnight" + suffix + ".png") });
+
+    // Visiting the same fragment keeps the previously opened file.
+    await page.reload();
+    await page.locator("#picker").setInputFiles({
+      name: "sleepmodel.csv", mimeType: "text/csv", buffer: stageMapExample(through),
+    });
+    await page.click("#trace-map");
+    await page.locator("#map-slider").fill("7200");
+    assert.deepEqual(await page.locator("#map-counts span").allTextContents(), suffix
+      ? ["Profond 1", "Léger 5", "Paradoxal 6", "Éveil 0"] : ["Deep 1", "Light 5", "REM 6", "Awake 0"]);
+    assert.equal(await page.locator("#map-list .map-grid").count(), 14);
+    assert.equal(await page.locator("#map-list button:enabled").count(), 12);
+    await page.evaluate(() => document.activeElement.blur());
+    await page.mouse.move(0, 0);
+    const map = page.locator("#map-dialog");
+    assert.ok(await map.evaluate((box) => box.clientHeight >= box.scrollHeight));
+    await map.screenshot({ path: path("docs/images/overnight-stages" + suffix + ".png") });
   }
 } finally {
   await browser.close();

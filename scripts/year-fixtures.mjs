@@ -154,3 +154,30 @@ export function overnightExample(day) {
   };
   return Buffer.from([Object.keys(row).join(";"), Object.values(row).join(";")].join("\n"));
 }
+
+// Fourteen calendar dates for the guide. One day is absent, another has totals only.
+export function stageMapExample(through) {
+  const rows = [];
+  for (let i = 0; i < 14; i++) {
+    if (i === 3) continue;
+    const wake = Date.parse(through) - (13 - i) * 86400000;
+    const stamp = (ms) => new Date(ms).toISOString().slice(0, 19) + "-05:00";
+    const start = wake + (-90 + (i * 35) % 115) * 60000;
+    const phases = [
+      "4".repeat(1 + i % 3), "2".repeat(5 + (i * 7) % 8), "1".repeat(5 + i % 5),
+      "2".repeat(3 + i % 5), "3".repeat(3 + i % 4), "2".repeat(7 + (i * 3) % 5),
+      "1".repeat(4 + i % 8), "2".repeat(5 + i % 4), "4".repeat((i * 5) % 3),
+      "2".repeat(7), "3".repeat(4 + i % 6), "2".repeat(5 + (i * 7) % 9),
+      "1".repeat(i % 4), "2".repeat(8), "3".repeat(6 + (i * 7) % 8), "22", "4".repeat(i % 2),
+    ].join("");
+    const duration = (code) => 300 * (phases.split(code).length - 1);
+    rows.push({
+      day: stamp(wake).slice(0, 10), type: "long_sleep",
+      bedtime_start: stamp(start), bedtime_end: stamp(start + phases.length * 300000),
+      total_sleep_duration: duration("1") + duration("2") + duration("3"),
+      light_sleep_duration: duration("2"), deep_sleep_duration: duration("1"), rem_sleep_duration: duration("3"),
+      sleep_phase_5_min: i === 7 ? "" : phases,
+    });
+  }
+  return Buffer.from([Object.keys(rows[0]).join(";"), ...rows.map((row) => Object.values(row).join(";"))].join("\n"));
+}

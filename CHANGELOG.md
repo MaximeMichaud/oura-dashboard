@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+* [Compare sleep stages across nights](docs/sleep-year.md#compare-sleep-stages-across-nights) from an Oura ZIP. Align up to 28 dates by time since bedtime or local clock and inspect the stage under the marker.
+* Type a date from another year to open the right night. The arrows now cross New Year when both years are in the file.
+
 * [Explore sleep correlations](docs/sleep-year.md#explore-correlations) across years or over the last 30 or 90 days in your file. The chart and paired CSV use the same dates.
 
 * Open a saved report even if the file manager added `.txt`. The viewer distinguishes a damaged copy from an empty tool and gives directions if you picked a ZIP. Calendar and sleep total images include the year in their filenames.

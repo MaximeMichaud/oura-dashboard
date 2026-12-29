@@ -38,6 +38,7 @@ from 6 h 48 to 7 h 18. The viewer opens empty.*
 | Count nights with 7 hours of sleep or more | [Set any duration on your calendar](https://maximemichaud.github.io/oura-dashboard/#sleep-calendar) and [find your longest run](docs/sleep-year.md#count-nights-on-a-sleep-calendar). |
 | See what changed on a trip | [Compare two periods](https://maximemichaud.github.io/oura-dashboard/#compare-dates) across all available sleep measures. |
 | Compare nights after workouts | [Mark the wake-up dates](https://maximemichaud.github.io/oura-dashboard/#mark-nights) and compare them with the rest. |
+| Was I usually in REM at 3 a.m.? | [Line up sleep stages](docs/sleep-year.md#compare-sleep-stages-across-nights) by local time or time from bedtime for up to 28 dates. |
 | Check a heart rate peak | [Open your Oura ZIP](https://maximemichaud.github.io/oura-dashboard/#overnight) and choose **Highest** to [check the sleep stage at that moment](docs/sleep-year.md#follow-heart-rate-and-sleep-stages-through-one-night). |
 | Compare Oura Ring and Apple Watch | [Enter one night or use your Health export](https://maximemichaud.github.io/oura-dashboard/oura-vs-apple-watch/). |
 | Export daily scores and steps | [Export one row per Oura day](https://maximemichaud.github.io/oura-dashboard/#daily-csv) to Excel or CSV, even without a night. [Check the supported columns](docs/sleep-year.md#export-daily-scores-and-steps) (beta). |

@@ -493,6 +493,29 @@ more than once, select it again to step through those times.
   Apple Health, entered nights and CSVs of nightly totals do not supply this chart.
   For reports saved by the local dashboard, use [Sleep in Streamlit](exports.md#check-a-nighttime-reading).
 
+## Compare sleep stages across nights
+
+[Open your Oura ZIP](https://maximemichaud.github.io/oura-dashboard/#overnight) and choose
+**Compare stages across nights**. The button appears when at least two nights have stage
+sequences. You can also find it under the circle. Choose 7, 14 or 28 days and an end date.
+The rows can span New Year and stop at the first night in your file.
+
+![Two weeks of synthetic Oura nights with a marker two hours after bedtime, one missing date and one night without stages.](images/overnight-stages.png)
+
+Two hours after bedtime in this example, the ring recorded **REM on 6 of the 12 nights**
+with a reading. One date has no night and one has only totals. Each row uses the date
+of the main sleep in your report.
+
+* **From bedtime** lines up the start of each night. Switch to **Local time** to ask
+  “What stage did my ring record at 03:00?” A night with an unknown local clock or a
+  change in UTC offset stays blank in that view. Daytime sleep can wrap across noon.
+* Tap a strip or move the slider in 30-second steps. A five-minute stage keeps its
+  original length. A dot means no reading at the marker. Choose a date with a reading
+  to inspect that stage, then close the detail to return to the same instant.
+* An asterisk flags an incomplete or inconsistent sequence or several main sleeps.
+  The stage sequences stay in the open viewer. Open the original export to compare
+  them again. A private HTML report keeps the nightly totals.
+
 ## Print a sleep log
 
 [Make a sleep log](https://maximemichaud.github.io/oura-dashboard/#sleep-log) from your Oura ZIP,

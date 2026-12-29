@@ -470,6 +470,16 @@ function showStages(day) {
     box.append(node("p", t("These stages don’t add up to time asleep.", "Le total des phases diffère de la durée du sommeil.")));
 }
 const traceView = NightTraceView({ el, node, put, t });
+const stageMap = StageMapView({ el, node, t, inspect: inspectNight });
+let lastStageDate = null;
+function openStageMap() {
+  if (!lastStageDate) return;
+  const day = el("date").value;
+  if (el("trace-dialog").open) el("trace-dialog").close();
+  stageMap.start(model.days, traces, traces.get(day)?.phases ? day : lastStageDate, fmt);
+}
+action("open-map", openStageMap);
+action("trace-map", openStageMap);
 function showTrace(day) {
   const trace = traces?.get(day);
   let issue = "";
@@ -495,12 +505,15 @@ function showTrace(day) {
   el("trace-issue").hidden = !issue;
   put("trace-issue", issue);
 }
-function openTrace() {
-  const day = (data.days[pin] ?? initialDate()).day;
+function inspectNight(day, anchor) {
   const trace = traces?.get(day);
   const night = model.days.get(day);
-  if (trace && !trace.error)
-    traceView.start(trace, fmt.date(day, true), night?.bed == null || night.wake == null);
+  if (!trace || trace.error) return;
+  el("trace-map").hidden = !lastStageDate || el("map-dialog").open;
+  traceView.start(trace, fmt.date(day, true), night?.bed == null || night.wake == null, anchor);
+}
+function openTrace() {
+  inspectNight((data.days[pin] ?? initialDate()).day);
 }
 action("open-trace", openTrace);
 function syncDate() {
@@ -859,6 +872,9 @@ function openReport(payload, origin = "import") {
   }
   model = next;
   traces = payload.traces instanceof Map ? payload.traces : null;
+  const stageDates = StageMap.dates(traces);
+  lastStageDate = stageDates.length > 1 ? stageDates.at(-1) : null;
+  el("open-map").hidden = !lastStageDate;
   el("trace-private").hidden = !traces;
   el("trace-unavailable").hidden = !seekingTrace || Boolean(latestTrace);
   el("trace-retry").hidden = Boolean(traces?.size);
@@ -915,6 +931,9 @@ function clearReport() {
   model = data = baseline = chosenBaseline = traces = null;
   rangeChoices = {};
   traceView.clear();
+  stageMap.clear();
+  lastStageDate = null;
+  el("trace-map").hidden = el("open-map").hidden = true;
   showTrace(null);
   el("trace-private").hidden = true;
   el("trace-unavailable").hidden = true;

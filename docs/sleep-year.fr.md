@@ -527,6 +527,30 @@ revient plusieurs fois, choisissez-le à nouveau pour parcourir ces heures.
   Les exports Apple Santé, les nuits saisies et les CSV de totaux par nuit ne donnent pas ce graphique.
   Dans le tableau de bord local, utilisez [Sleep dans Streamlit](exports.md#check-a-nighttime-reading).
 
+## Comparer les phases de plusieurs nuits
+
+[Ouvrez votre ZIP Oura](https://maximemichaud.github.io/oura-dashboard/?lang=fr#overnight)
+et choisissez **Comparer les phases de plusieurs nuits**. Ce bouton apparaît dès que deux
+nuits ont une série de phases. Il figure aussi sous le cercle. Choisissez 7, 14 ou 28 jours
+et une date de fin. La période peut inclure le Nouvel An et s’arrête à la première nuit du fichier.
+
+![Deux semaines de nuits fictives avec un repère deux heures après le coucher, une date sans nuit et une nuit sans phases.](images/overnight-stages-fr.png)
+
+Dans cet exemple, deux heures après le coucher, la bague indique du **sommeil paradoxal
+sur 6 des 12 nuits** avec un relevé. Une date n’a aucune nuit et une autre n’a que des totaux.
+Chaque ligne reprend la date du sommeil principal dans votre bilan.
+
+* **Depuis le coucher** aligne le début de chaque nuit. Passez à **Heure locale** pour
+  voir quelle phase la bague indiquait à 3 h du matin. Une nuit dont l’heure locale est
+  inconnue ou dont le décalage UTC change reste vide dans cette vue. Un sommeil de jour
+  qui traverse midi peut apparaître aux deux extrémités.
+* Touchez une bande ou déplacez le curseur par pas de 30 secondes. Une phase de cinq
+  minutes conserve sa durée. Un point signale l’absence de relevé à cet instant. Choisissez
+  une date avec un relevé pour examiner la phase, puis fermez le détail pour retrouver le repère.
+* Un astérisque signale des phases incomplètes ou incohérentes, ou plusieurs sommeils
+  principaux. Les séries de phases restent dans le lecteur ouvert. Pour les comparer
+  à nouveau, reprenez l’export d’origine. Le bilan HTML privé conserve les totaux par nuit.
+
 ## Imprimer un journal de sommeil
 
 [Préparez votre journal](https://maximemichaud.github.io/oura-dashboard/?lang=fr#sleep-log) à partir
