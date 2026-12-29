@@ -1,6 +1,7 @@
 // Rebuild the public link preview and the documentation images. Only generated fixtures
 // enter the viewer. There is no option to open an owner's export or database.
 import { strict as assert } from "node:assert";
+import { writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { comparisonExample, overnightExample, screenshotExample, stageMapExample } from "./year-fixtures.mjs";
@@ -8,6 +9,20 @@ import { comparisonExample, overnightExample, screenshotExample, stageMapExample
 const { through, year, count, previousCount, paired, buffer } = screenshotExample(process.argv.slice(2));
 
 const path = (name) => fileURLToPath(new URL("../" + name, import.meta.url));
+// Keep the three linked README previews small, using the same canvas as Save PNG.
+async function preview(page, name) {
+  const png = await page.locator("#print").evaluate((poster) => {
+    const thumbnail = document.createElement("canvas");
+    thumbnail.width = 440;
+    thumbnail.height = 550;
+    const ctx = thumbnail.getContext("2d");
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(poster, 0, 0, thumbnail.width, thumbnail.height);
+    return thumbnail.toDataURL("image/png").split(",")[1];
+  });
+  await writeFile(path("docs/images/card-" + name + ".png"), png, "base64");
+}
+
 const browser = await chromium.launch({ headless: true });
 try {
   const settings = { offline: true, locale: "en-US", timezoneId: "America/Toronto" };
@@ -98,6 +113,7 @@ try {
     const [image] = await Promise.all([page.waitForEvent("download"), page.click("#save-poster")]);
     assert.equal(image.suggestedFilename(), `oura-sleep-calendar-${year}.png`);
     await image.saveAs(path("docs/images/sleep-calendar" + suffix + ".png"));
+    if (!suffix) await preview(page, "calendar");
     await page.click("#poster-dialog .close");
     await page.locator("#calendar > summary").click();
 
@@ -106,6 +122,7 @@ try {
     const [clock] = await Promise.all([page.waitForEvent("download"), page.click("#save-poster")]);
     assert.equal(clock.suggestedFilename(), `oura-sleep-clock-${year}.png`);
     await clock.saveAs(path("docs/images/sleep-clock" + suffix + ".png"));
+    if (!suffix) await preview(page, "clock");
     await page.click("#poster-dialog .close");
     await page.locator("#timing > summary").click();
     await page.click("#choose-periods");
@@ -265,6 +282,7 @@ try {
     const [card] = await Promise.all([view.waitForEvent("download"), view.click("#save-poster")]);
     assert.equal(card.suggestedFilename(), `oura-steps-${year}.png`);
     await card.saveAs(path("docs/images/step-card" + suffix + ".png"));
+    if (!suffix) await preview(view, "steps");
     await view.close();
   }
 } finally {

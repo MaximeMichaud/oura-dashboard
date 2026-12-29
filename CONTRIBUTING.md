@@ -112,7 +112,7 @@ Regenerate the link preview and README screenshots only from the synthetic fixtu
 screenshots, use `node scripts/capture-year.mjs 2026-12-26`. Check both the desktop and mobile
 README images. Check the displayed years and
 the printed night and pair counts against the README and both language guides. Compress the files losslessly with
-`oxipng -o 3 --strip safe streamlit/year/preview.png docs/images/sleep-year*.png docs/images/sleep-correlations.png docs/images/sleep-trends*.png docs/images/sleep-log*.png docs/images/compare-deep*.png docs/images/compare-periods*.png docs/images/marked-nights*.png docs/images/sleep-calendar*.png docs/images/sleep-totals*.png docs/images/overnight*.png`.
+`oxipng -o 3 --strip safe streamlit/year/preview.png docs/images/sleep-year*.png docs/images/sleep-correlations.png docs/images/sleep-trends*.png docs/images/sleep-log*.png docs/images/compare-deep*.png docs/images/compare-periods*.png docs/images/marked-nights*.png docs/images/sleep-calendar*.png docs/images/sleep-clock*.png docs/images/card-*.png docs/images/step-*.png docs/images/sleep-totals*.png docs/images/overnight*.png`.
 Do not put a report with personal readings into `streamlit/year/`.
 
 Maintainers can run the existing CI and security checks on a release candidate by pushing
