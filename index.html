@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+3PtBf8Te01YpLwnSlfnRvcaiNZTjiSqJaNl+IEcKzo='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xP3szgiCmSNkYbQ/hbWIuZRPme7+hVYlO7CNnhOCUwo='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -3055,6 +3055,192 @@ th {
 @media (forced-colors: active) {
   #mark-days button[aria-pressed="true"] { border: 3px solid Highlight; }
 }
+
+#calendar {
+  scroll-margin-top: 1rem;
+  padding-bottom: 18px;
+}
+#calendar:not([open]) { padding-bottom: 0; }
+.calendar-layout {
+  display: grid;
+  grid-template-columns: minmax(16rem, 0.85fr) minmax(0, 2fr);
+  gap: 22px clamp(20px, 4vw, 68px);
+  overflow-wrap: anywhere;
+}
+.calendar-layout > div { min-width: 0; }
+.calendar-pick,
+.calendar-pick fieldset > div,
+#calendar-legend,
+#calendar-legend > span {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.calendar-pick {
+  color: var(--sub);
+  align-items: end;
+  font-size: .9rem;
+}
+.calendar-pick fieldset,
+.calendar-pick legend {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+.calendar-pick label > span { display: block; }
+.calendar-pick fieldset > div { gap: 6px 10px; }
+.calendar-pick select {
+  max-width: 100%;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid #598191;
+  border-radius: 9px;
+  margin-top: 4px;
+  min-height: 44px;
+  background: var(--bg);
+  padding: 5px 6px;
+  font-size: 1rem;
+  color: var(--ink);
+}
+#calendar-count {
+  font: italic clamp(1.9rem, 3.1vw, 2.65rem)/1.15 var(--serif);
+  letter-spacing: -.035em;
+  margin: 26px 0 5px;
+  color: var(--mint);
+}
+#calendar-longest { color: var(--ink); }
+#calendar-poster { max-width: 100%; margin-bottom: 16px; }
+#calendar-ties summary {
+  padding-block: 10px 14px;
+  font-size: .9rem;
+}
+#calendar-runs {
+  margin: 0 0 16px;
+  padding-left: 1.8rem;
+  columns: 2 8rem;
+  font-size: .88rem;
+  color: var(--sub);
+}
+#calendar-legend {
+  font-size: .9rem;
+  gap: 6px 18px;
+  margin-bottom: 6px;
+}
+#calendar-legend > span { gap: 7px; }
+#calendar-hint { margin-bottom: 12px; }
+#calendar i {
+  display: block;
+  box-sizing: border-box;
+  width: min(100%, .8rem);
+  aspect-ratio: 1;
+  justify-self: center;
+}
+#calendar-legend i { width: .8rem; }
+#calendar .cal-met {
+  background: var(--mint);
+  border-radius: 50%;
+}
+#calendar .cal-short {
+  background: #b2a3ff;
+  transform: scaleY(.43);
+}
+#calendar .cal-missing { border: 1px solid #637786; }
+.calendar-numbers,
+#calendar-grid button {
+  display: grid;
+  grid-template-columns: 3.1em 1fr 4.4em;
+  align-items: center;
+  gap: min(.6rem, 1.6%);
+  font-size: .86rem;
+  font-weight: 540;
+  color: var(--sub);
+  width: 100%;
+  min-height: 34px;
+  padding: 4px;
+  border-radius: 7px;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+#calendar-grid button:hover,
+#calendar-grid button[aria-expanded=true] {
+  background: var(--picked);
+  color: var(--ink);
+}
+#calendar-grid button > span:first-child { letter-spacing: .03em; }
+#calendar-axis,
+#calendar-grid button > span:nth-child(2) {
+  display: grid;
+  grid-template-columns: repeat(31, minmax(0, 1fr));
+  gap: min(4px, .44%);
+  align-items: center;
+}
+.calendar-numbers { color: var(--muted); min-height: 0; }
+#calendar-axis { grid-column: 2; }
+#calendar-axis span {
+  justify-self: center;
+  white-space: nowrap;
+  font-size: .76rem;
+  font-weight: 440;
+}
+#calendar-axis span:first-child { justify-self: start; }
+#calendar-axis span:last-child { justify-self: end; }
+#calendar-grid button > span:last-child { text-align: right; }
+#calendar-inspect { margin-block: 18px; }
+#calendar-title {
+  padding: 12px 0;
+  scroll-margin-block: 12px;
+}
+#calendar-title::first-letter { text-transform: uppercase; }
+#calendar-days {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+#calendar-days li {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.5fr;
+  align-items: center;
+  gap: 4px 8px;
+  padding-block: 9px;
+  border-top: 1px solid var(--line);
+  font-size: .88rem;
+}
+#calendar-days span {
+  text-align: right;
+  color: var(--sub);
+}
+#calendar-back { margin-top: 8px; }
+@media (max-width: 59rem) {
+  .calendar-layout { grid-template-columns: 1fr; }
+  #calendar-grid button { min-height: 40px; }
+}
+@container (width < 34rem) {
+  .calendar-numbers {
+    display: block;
+    padding: 0;
+    margin: 1rem 0 0;
+    border-bottom: 1px solid var(--line);
+  }
+  #calendar-grid button {
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 0;
+    padding: 4px 0 9px;
+    min-height: 46px;
+  }
+  #calendar-grid button > span:nth-child(2) { grid-area: 2 / 1 / 3 / -1; }
+}
+@container (width < 18rem) {
+  #calendar-days li { grid-template-columns: 1fr 1fr; }
+  #calendar-days span { grid-column: 1 / -1; text-align: left; }
+  #calendar-days b { text-align: right; }
+}
+@media (forced-colors: active) {
+  #calendar .cal-met,
+  #calendar .cal-short { background: ButtonText; forced-color-adjust: none; }
+  #calendar-grid button[aria-expanded=true] { outline: 1px solid Highlight; }
+}
 </style>
 <!--
 MIT License
@@ -3132,6 +3318,11 @@ SOFTWARE.
     <div id="start-trace" hidden>
      <h1><span data-fr="Au fil">Inside</span><br><em data-fr="de la nuit.">one night.</em></h1>
      <p class="lead" data-fr="Ouvrez votre ZIP Oura ou sleepmodel.csv. Retrouvez la dernière nuit avec des phases, des relevés de pouls ou de VFC, puis choisissez une autre date.">Open your Oura ZIP or sleepmodel.csv to see the latest night with stages, heart rate or HRV readings. Then pick any other date.</p>
+     <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
+    </div>
+    <div id="start-calendar" hidden>
+     <h1><span data-fr="Vos nuits">Count your</span><br><em data-fr="en un an.">nights.</em></h1>
+     <p class="lead" data-fr="Combien de nuits avez-vous dormi au moins 7 h ? Choisissez la durée et repérez la plus longue série sur votre calendrier.">How many nights did you sleep at least 7 hours? Pick your own duration and find your longest run on the calendar.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
     <div id="start-marks" hidden>
@@ -3218,6 +3409,7 @@ SOFTWARE.
     </h1>
     <p id="coverage"></p>
     <p id="relation-unavailable" class="hint" hidden data-fr="Il faut deux mesures dans la même année pour les comparer. La durée du sommeil reste visible ci-dessous.">To compare two measures, you need both in the same year. You can still see your time asleep below.</p>
+    <button class="learn" id="calendar-jump" hidden data-fr="Voir mon calendrier">Go to my calendar</button>
     <button class="learn" id="relation-jump" hidden data-fr="Aller aux corrélations">Go to correlations</button>
     <p id="trace-unavailable" class="hint" hidden>
      <span data-fr="Ce fichier donne des totaux par nuit, sans série utilisable pour le graphique.">This file has nightly totals but no usable overnight series.</span>
@@ -3305,6 +3497,50 @@ SOFTWARE.
     </section>
    </div>
   </div>
+  <details id="calendar">
+   <summary data-fr="Calendrier de sommeil et nuits consécutives">Sleep calendar and longest run</summary>
+   <div class="calendar-layout">
+    <div>
+     <div class="calendar-pick">
+      <label><span data-fr="Année du bilan">Report year</span><select id="calendar-year" autocomplete="off"></select></label>
+      <fieldset>
+       <legend data-fr="Au moins">At least</legend>
+       <div>
+        <label><select id="calendar-hours" aria-label="Hours asleep" autocomplete="off"></select> h</label>
+        <label><select id="calendar-minutes" aria-label="Minutes asleep" autocomplete="off"></select> min</label>
+       </div>
+      </fieldset>
+     </div>
+     <div role="status" aria-atomic="true">
+      <h2 id="calendar-count"></h2>
+      <p id="calendar-duration"></p>
+      <p id="calendar-longest"></p>
+     </div>
+     <details id="calendar-ties" hidden>
+      <summary id="calendar-all"></summary>
+      <ol id="calendar-runs"></ol>
+     </details>
+     <p class="hint" id="calendar-coverage"></p>
+     <button class="secondary" id="calendar-poster"><svg aria-hidden="true"><use href="#card"/></svg><span data-fr="Aperçu du calendrier PNG">Preview calendar PNG</span></button>
+     <p class="hint" data-fr="La durée de chaque nuit compte à la seconde près. Une date sans mesure interrompt la série et reste hors du total. Les séries repartent de zéro chaque année.">This counts time asleep to the second. Missing dates break a run and stay out of the total. Runs start over each year.</p>
+    </div>
+    <div>
+     <div id="calendar-legend">
+      <span><i class="cal-met"></i><span id="calendar-key"></span></span>
+      <span><i class="cal-short"></i><span data-fr="Plus courte">Shorter</span></span>
+      <span><i class="cal-missing"></i><span data-fr="Sans mesure">No reading</span></span>
+     </div>
+     <p id="calendar-hint" class="hint" data-fr="Une colonne par jour du mois. Choisissez un mois pour voir les durées exactes.">One column per day of the month. Pick a month to check exact durations.</p>
+     <div class="calendar-numbers" aria-hidden="true"><div id="calendar-axis"></div></div>
+     <div id="calendar-grid" role="group" aria-describedby="calendar-hint" aria-label="Sleep by month"></div>
+     <div id="calendar-inspect" hidden>
+      <h3 id="calendar-title" tabindex="-1"></h3>
+      <ol id="calendar-days"></ol>
+      <button id="calendar-back" class="learn" data-fr="Revenir au calendrier">Back to calendar</button>
+     </div>
+    </div>
+   </div>
+  </details>
   <details id="relations" hidden>
    <summary data-fr="Explorer les corrélations entre deux mesures">Explore correlations between two measures</summary>
    <div class="relation-inputs">
@@ -3427,6 +3663,7 @@ SOFTWARE.
    <div class="actions">
     <select id="link-to" aria-label="Where to start" aria-describedby="link-help" autocomplete="off">
      <option value="viewer" data-fr="Année de sommeil" selected>Sleep year</option>
+     <option value="calendar" data-fr="Calendrier de sommeil">Sleep calendar</option>
      <option value="dates" data-fr="Deux périodes">Compare periods</option>
      <option value="marks" data-fr="Nuits à marquer">Mark nights</option>
      <option value="measures" data-fr="Deux mesures">Compare measures</option>
@@ -7783,6 +8020,183 @@ const sleepLogPicker = ({ el, node, put }) => {
   };
 };
 
+// Iterate through the viewer's complete calendar, including days without a reading.
+// The selected metric can be sparse. Only the duration from the main night counts.
+const SleepCalendar = (() => {
+  function count(days, threshold) {
+    const months = Array.from({ length: 12 }, () => ({ days: [], total: 0, atLeast: 0 }));
+    let total = 0, atLeast = 0, longest = 0, length = 0;
+    let first, last, start;
+    const runs = [];
+    for (const { day, month, row } of days) {
+      const value = row?.sleep ?? null;
+      const met = value == null ? null : value >= threshold;
+      const group = months[month];
+      group.days.push({ day, value, met });
+      if (value != null) {
+        first ??= day;
+        last = day;
+        total++;
+        group.total++;
+      }
+      if (!met) {
+        length = 0;
+        continue;
+      }
+      group.atLeast++;
+      atLeast++;
+      if (!length) start = day;
+      length++;
+      if (length > longest) {
+        longest = length;
+        runs.length = 0;
+      }
+      if (length === longest) runs.push([start, day]);
+    }
+    return { months, total, atLeast, longest, runs, first, last };
+  }
+  return { count };
+})();
+
+// A threshold changes only this open view. Reuse the report year and the existing
+// night selection so counts still match when the chart shows HRV or a single month.
+const CalendarView = ({ el, t, node, put, selectYear }) => {
+  const panel = el("calendar");
+  const years = el("calendar-year");
+  const hours = el("calendar-hours");
+  const minutes = el("calendar-minutes");
+  const grid = el("calendar-grid");
+  const inspect = el("calendar-inspect");
+  let state = null, selected = -1;
+  const options = (n) => Array.from({ length: n }, (_, i) => new Option(String(i).padStart(2, "0"), String(i)));
+  hours.replaceChildren(...options(25));
+  minutes.replaceChildren(...options(60));
+
+  function reset() {
+    state = null;
+    selected = -1;
+    minutes.disabled = minutes.options[0].disabled = false;
+    hours.value = "7";
+    minutes.value = "0";
+    panel.open = el("calendar-ties").open = false;
+    el("calendar-ties").hidden = inspect.hidden = true;
+    years.replaceChildren();
+    for (const id of ["count", "duration", "longest", "runs", "all", "key", "coverage", "grid", "days", "title"])
+      el("calendar-" + id).replaceChildren();
+  }
+
+  function update(model, data, fmt) {
+    if (state?.model === model && state.year === data.year && state.fmt === fmt) return;
+    if (state?.year !== data.year) {
+      selected = -1;
+      el("calendar-ties").open = false;
+    }
+    if (state?.model !== model) {
+      years.replaceChildren(...model.years.map((year) => new Option(String(year), String(year))));
+      years.disabled = model.years.length === 1;
+    }
+    years.value = String(data.year);
+    state = { model, year: data.year, days: data.days, fmt };
+    if (panel.open) render();
+  }
+
+  function inspectMonth(index) {
+    selected = index;
+    Array.from(grid.children).forEach((button, i) => button.setAttribute("aria-expanded", String(i === index)));
+    inspect.hidden = index < 0;
+    const list = el("calendar-days");
+    list.replaceChildren();
+    if (inspect.hidden) {
+      put("calendar-title", "");
+      return;
+    }
+    const { fmt, year, calendar } = state;
+    put("calendar-title", fmt.months[index] + " " + year + " · " + t("Time asleep", "Sommeil") + " (h:mm:ss)");
+    for (const { day, met, value } of calendar.months[index].days) {
+      const row = node("li", "");
+      const time = node("time", fmt.date(day));
+      time.dateTime = day;
+      const label = met === null ? t("No reading", "Sans mesure") :
+        met ? t("At least ", "Au moins ") + state.limit : t("Shorter", "Plus courte");
+      row.append(time, node("b", value == null ? "" : SleepLog.duration(value)), node("span", label));
+      list.append(row);
+    }
+  }
+
+  function monthRow(group, i) {
+    const { fmt, limit } = state;
+    const button = node("button", "");
+    button.setAttribute("aria-controls", "calendar-inspect");
+    const hits = group.total ? group.atLeast + " / " + group.total : "–";
+    const counts = group.total ? t(
+      group.atLeast + " of " + fmt.nights(group.total) + " at least " + limit,
+      group.atLeast + " sur " + fmt.nights(group.total) + " d’au moins " + limit,
+    ) : t("No readings", "Aucune mesure");
+    button.setAttribute("aria-description", fmt.months[i] + ", " + counts);
+    const cells = node("span", "");
+    cells.setAttribute("aria-hidden", "true");
+    for (const { met } of group.days) {
+      const mark = node("i", "");
+      mark.className = met == null ? "cal-missing" : met ? "cal-met" : "cal-short";
+      cells.append(mark);
+    }
+    button.append(node("span", fmt.labels[i]), cells, node("span", hits));
+    button.onclick = () => {
+      inspectMonth(selected === i ? -1 : i);
+      if (selected !== -1) el("calendar-title").focus();
+    };
+    return button;
+  }
+
+  function render() {
+    if (!state || !panel.open) return;
+    const h = Number(hours.value);
+    if (h === 24) minutes.value = "0";
+    minutes.disabled = h === 24;
+    minutes.options[0].disabled = h === 0;
+    if (h === 0 && minutes.value === "0") minutes.value = "1";
+    const seconds = (h * 60 + Number(minutes.value)) * 60;
+    const { fmt, days, year } = state;
+    const limit = fmt.value("sleep", seconds);
+    const calendar = SleepCalendar.count(days, seconds);
+    Object.assign(state, { calendar, limit });
+    const { total, atLeast, runs, longest, first, last } = calendar;
+    put("calendar-count", t(atLeast + " of ", atLeast + " sur ") + fmt.nights(total));
+    put("calendar-duration", t("At least ", "Au moins ") + limit + " · " + year);
+    put("calendar-key", t("At least ", "Au moins ") + limit);
+    put("calendar-coverage", t("Recorded span", "Période mesurée") + " · " + fmt.span(first, last, true));
+    const dates = (pair) => fmt.span(...pair);
+    let best = "";
+    if (longest) {
+      best = t("Longest run", "Plus longue série") + " · " + fmt.nights(longest);
+      if (runs.length === 1) best += " · " + dates(runs[0]);
+    }
+    put("calendar-longest", best);
+    const ties = el("calendar-ties");
+    ties.hidden = runs.length < 2;
+    if (ties.hidden) ties.open = false;
+    put("calendar-all", t("Equally long runs", "Séries de même longueur") + " · " + runs.length);
+    el("calendar-runs").replaceChildren(...(ties.hidden ? [] : runs.map((p) => node("li", dates(p)))));
+    grid.replaceChildren(...calendar.months.map(monthRow));
+    inspectMonth(selected);
+  }
+  panel.ontoggle = render;
+  hours.onchange = minutes.onchange = render;
+  years.onchange = () => selectYear(Number(years.value));
+  el("calendar-back").onclick = () => {
+    const button = grid.children[selected];
+    inspectMonth(-1);
+    button?.focus();
+  };
+  for (const day of [1, 5, 10, 15, 20, 25, 31]) {
+    const tick = node("span", String(day));
+    tick.style.gridColumn = String(day);
+    el("calendar-axis").append(tick);
+  }
+  reset();
+  return { update, reset, current: () => state };
+};
+
 // Marks are wake-up dates chosen by the reader. Only this open session has
 // them. No tags, notes or other columns from the source file enter the calendar.
 const markCalendar = ({ el, node, put }, model, fmt, span, prefs, refresh) => {
@@ -9378,7 +9792,7 @@ const YearArt = (() => {
     ctx.restore();
   }
 
-  function poster(canvas, data, labels, content, detailed) {
+  function paper(canvas) {
     // Fixed PNG size, independent of device density or browser zoom.
     canvas.width = 1600;
     canvas.height = 2000;
@@ -9399,6 +9813,73 @@ const YearArt = (() => {
       if (width > max) ctx.font = font(Math.floor((size * max) / width));
       ctx.fillText(str, 400, y);
     }
+    return { ctx, text };
+  }
+
+  function credit(ctx, text, label) {
+    ctx.fillStyle = "#35505e";
+    ctx.fillRect(54, 916, 692, 1);
+    text(label, 959, 20, "#adbec7");
+  }
+
+  function calendarPoster(canvas, labels, calendar, content) {
+    const { ctx, text } = paper(canvas);
+    const mint = "#91f2d8";
+    const muted = "#a9c3d1";
+    const x = (day) => 126 + (day - 1) * 20.3;
+    text(content.top, 60, 18, "#a8ddda");
+    text(content.title, 140, 72, "#ffffff", true);
+    text(content.result, 196, 33, mint);
+    function mark(cx, cy, met) {
+      if (met == null) {
+        ctx.strokeStyle = "#647988";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(cx - 5.5, cy - 5.5, 11, 11);
+      } else if (met) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, 7, 0, 2 * Math.PI);
+        ctx.fillStyle = mint;
+        ctx.fill();
+      } else {
+        ctx.fillStyle = "#b5a7ff";
+        ctx.fillRect(cx - 6, cy - 2.5, 12, 5);
+      }
+    }
+    ctx.font = "500 20px system-ui, sans-serif";
+    const widths = content.key.map((s) => ctx.measureText(s).width);
+    const gap = 34, space = widths.reduce((a, b) => a + b + 24, gap * 2);
+    let left = (800 - space) / 2;
+    ctx.textAlign = "left";
+    content.key.forEach((label, i) => {
+      mark(left + 7, 250, [true, false, null][i]);
+      ctx.fillStyle = "#dbe5ea";
+      ctx.fillText(label, left + 24, 257);
+      left += widths[i] + 24 + gap;
+    });
+    ctx.textAlign = "center";
+    ctx.font = "500 17px system-ui, sans-serif";
+    for (const day of [1, 5, 10, 15, 20, 25, 31]) {
+      ctx.fillStyle = muted;
+      ctx.fillText(String(day), x(day), 307);
+    }
+    for (const [month, group] of calendar.months.entries()) {
+      const y = 343 + month * 41;
+      if (month % 2 === 0) {
+        ctx.fillStyle = "#afd5f008";
+        ctx.fillRect(38, y - 20, 724, 40);
+      }
+      ctx.font = "600 18px system-ui, sans-serif";
+      ctx.fillStyle = muted;
+      ctx.textAlign = "left";
+      ctx.fillText(labels[month], 51, y + 6);
+      group.days.forEach(({ met }, day) => mark(x(day + 1), y, met));
+    }
+    text(content.run, 873, 26, "#d8e6ea");
+    credit(ctx, text, content.credit);
+  }
+
+  function poster(canvas, data, labels, content, detailed) {
+    const { ctx, text } = paper(canvas);
     text(content.top, 76, 19, "#a8ddda");
     text(content.title, 149, 65, "#ffffff", true);
     ctx.save();
@@ -9422,12 +9903,10 @@ const YearArt = (() => {
       text(content.label, 515, 28, "#e0eeee", false, 244);
       text(content.distribution, 869, 21, "#bbced1");
     }
-    ctx.fillStyle = "#35505e";
-    ctx.fillRect(54, 916, 692, 1);
-    text(content.credit, 959, 20, "#adbec7");
+    credit(ctx, text, content.credit);
   }
 
-  return { hero, chart, poster, dayAt, tone };
+  return { hero, chart, poster, calendarPoster, dayAt, tone };
 })();
 
 // The same units and rounding are used in the chart, comparison, table and PNG.
@@ -9743,6 +10222,9 @@ const frenchLabels = {
   "Paired readings by date": "Paires de mesures par date",
   Close: "Fermer",
   "Poster preview": "Aperçu de l’affiche",
+  "Hours asleep": "Heures de sommeil",
+  "Minutes asleep": "Minutes de sommeil",
+  "Sleep by month": "Sommeil par mois",
   "Where to start": "Point de départ",
   "Print preview": "Aperçu avant impression",
 };
@@ -9780,7 +10262,7 @@ function alertUser(message) {
 }
 function showStart(mode) {
   startMode = mode;
-  for (const name of ["year", "sheet", "log", "trace", "ranges", "marks", "correlations"]) el("start-" + name).hidden = name !== mode;
+  for (const name of ["year", "sheet", "log", "trace", "ranges", "marks", "correlations", "calendar"]) el("start-" + name).hidden = name !== mode;
   el("correlation-start").hidden = mode === "correlations";
   el("to-trace").hidden = mode === "trace";
   el("to-sync").hidden = mode !== "year";
@@ -9803,6 +10285,7 @@ function showStart(mode) {
     trace: t("Overnight heart rate and sleep stages | Oura Dashboard", "Pouls et phases de sommeil | Oura Dashboard"),
     correlations: t("Oura sleep correlations | Oura Dashboard", "Corrélations du sommeil Oura | Oura Dashboard"),
     marks: t("Compare marked nights | Oura Dashboard", "Comparer les nuits marquées | Oura Dashboard"),
+    calendar: t("Sleep calendar | Oura Dashboard", "Calendrier de sommeil | Oura Dashboard"),
     ranges: t("Compare two periods of sleep | Oura Dashboard", "Comparer deux périodes de sommeil | Oura Dashboard"),
     log: t("Printable sleep log | Oura Dashboard", "Journal de sommeil à imprimer | Oura Dashboard"),
   }[mode];
@@ -9859,6 +10342,7 @@ for (const id of ["privacy", "privacy-note"]) action(id, () => el("privacy-dialo
 const publicSite = "https://maximemichaud.github.io/oura-dashboard/";
 const destinations = new Map([
   ["viewer", ""],
+  ["calendar", "#sleep-calendar"],
   ["dates", "#compare-dates"],
   ["marks", "#mark-nights"],
   ["measures", "#correlations"],
@@ -10412,6 +10896,8 @@ function render(focusMetric = false, savedRelation = null) {
   renderInsights();
   DailyReadings.render(model, data.year, { el, node, t, put });
   renderTable();
+  calendarView.update(model, data, fmt);
+  el("calendar-jump").hidden = startMode !== "calendar";
   sources.update(model, data.year, fmt);
   relations.update(model, data.year, fmt, savedRelation);
   el("relation-unavailable").hidden = startMode !== "correlations" || !el("relations").hidden;
@@ -10486,14 +10972,15 @@ function currentView() {
   };
 }
 
-function showRelations() {
-  const panel = el("relations");
+function openPanel(id) {
+  const panel = el(id);
   if (panel.hidden) return;
   panel.open = true;
   panel.querySelector("summary").focus({ preventScroll: true });
   panel.scrollIntoView({ block: "start" });
 }
-action("relation-jump", showRelations);
+action("relation-jump", () => openPanel("relations"));
+action("calendar-jump", () => openPanel("calendar"));
 
 function openReport(payload, saved) {
   const next = OuraYear.collection(payload);
@@ -10513,6 +11000,7 @@ function openReport(payload, saved) {
   }
   if (!editing) {
     rangeChoices = {};
+    calendarView.reset();
     previewAddress(true);
   }
   model = next;
@@ -10545,8 +11033,10 @@ function openReport(payload, saved) {
   window.scrollTo(0, 0);
   // Health attaches a second device immediately after opening the primary report.
   // Don't scroll past warnings about unreadable nights, units or hidden clocks.
-  if (!saved && !editing && startMode === "correlations" && !document.querySelector("#results .banner:not([hidden])"))
-    showRelations();
+  if (!saved && !editing && !document.querySelector("#results .banner:not([hidden])")) {
+    if (startMode === "correlations") openPanel("relations");
+    if (startMode === "calendar") openPanel("calendar");
+  }
   if (!saved && !editing && startMode === "log") queueMicrotask(openSleepLog);
   if (!saved && !editing && ["ranges", "marks"].includes(startMode)) queueMicrotask(openRanges);
   if (latestTrace) {
@@ -10563,6 +11053,7 @@ action("clear", () => {
 });
 function clearReport() {
   previewAddress(true);
+  calendarView.reset();
   manualState(null);
   sources.clear();
   relations.update(null, null, null);
@@ -10644,6 +11135,7 @@ function choose() {
 action("choose", choose);
 for (const button of all(".pick")) button.onclick = choose;
 const sources = SourceView({ el, put, node, t, download, choose: () => offerHealth(null, true) });
+const calendarView = CalendarView({ el, put, node, t, selectYear });
 const relations = RelationView({ el, put, node, t, download });
 const offerHealth = AppleImport.setup({
   el,
@@ -10860,6 +11352,12 @@ action("save-report", () => {
   }
 });
 
+function posterSource() {
+  if (model.demo) return t("SYNTHETIC TEST DATA", "DONNÉES FICTIVES DE TEST");
+  if (model.apple) return t("APPLE HEALTH · ESTIMATE", "APPLE SANTÉ · ESTIMATION");
+  if (model.manual) return t("ENTERED BY HAND", "SAISIE MANUELLE");
+  return "OURA DASHBOARD";
+}
 function drawPoster() {
   const detailed = el("detailed").checked;
   const comparison = changeStats();
@@ -10885,13 +11383,7 @@ function drawPoster() {
     data,
     fmt.labels,
     {
-      top: model.demo
-        ? t("SYNTHETIC TEST DATA", "DONNÉES FICTIVES DE TEST")
-        : model.apple
-          ? t("APPLE HEALTH · ESTIMATE", "APPLE SANTÉ · ESTIMATION")
-          : model.manual
-            ? t("ENTERED BY HAND", "SAISIE MANUELLE")
-            : "OURA DASHBOARD",
+      top: posterSource(),
       title: detailed ? title + " · " + data.year : title,
       label: fmt.metricLabels[data.key],
       value: groupValue({ median: data.median, count: data.valid.length }),
@@ -10929,7 +11421,10 @@ function canSharePoster() {
 }
 function posterFile() {
   const prefix = model.demo ? "oura-demo-" : "oura-";
-  const name = prefix + (el("detailed").checked ? "sleep-details.png" : "sleep-poster.png");
+  const title = el("detailed").closest("label").hidden
+    ? "sleep-calendar.png"
+    : el("detailed").checked ? "sleep-details.png" : "sleep-poster.png";
+  const name = prefix + title;
   // Encode at the click to keep the user gesture active, even on a busy browser.
   const png = el("print").toDataURL("image/png");
   if (!png.startsWith("data:image/png;base64,")) throw new Error("PNG unavailable");
@@ -10945,14 +11440,31 @@ function zoomPoster(zoom) {
   frame.scrollTop = (frame.scrollHeight - frame.clientHeight) / 2;
 }
 action("zoom-poster", () => zoomPoster(!el("print-frame").classList.contains("zoomed")));
-action("poster", () => {
+function showPoster(calendar) {
   el("detailed").checked = false;
+  el("detailed").closest("label").hidden = calendar;
   el("share-poster").hidden = !canSharePoster();
   put("poster-status", "");
-  drawPoster();
+  if (calendar) {
+    const { calendar: counts, limit } = calendarView.current();
+    YearArt.calendarPoster(el("print"), fmt.labels, counts, {
+      top: posterSource(),
+      title: t("My sleep in ", "Mon sommeil en ") + data.year,
+      result: el("calendar-count").textContent + " · " + el("calendar-key").textContent,
+      key: [t("At least ", "Au moins ") + limit, t("Shorter", "Plus courte"), t("No reading", "Sans mesure")],
+      run: el("calendar-longest").textContent || t("Recorded span", "Période mesurée") + " · " + fmt.span(counts.first, counts.last),
+      credit: "github.com/MaximeMichaud/oura-dashboard",
+    });
+    put("poster-warning", t(
+      "This calendar shows the year and which dates reached your chosen duration or have no reading. Check it before sharing.",
+      "L’image indique l’année, les dates qui atteignent la durée choisie et les jours sans mesure. Vérifiez-la avant de la partager.",
+    ));
+  } else drawPoster();
   el("poster-dialog").showModal();
   zoomPoster(false);
-});
+}
+action("poster", () => showPoster(false));
+action("calendar-poster", () => showPoster(true));
 el("detailed").onchange = () => {
   put("poster-status", "");
   drawPoster();
@@ -10995,6 +11507,7 @@ function showGuide() {
     ["#spreadsheet", "sheet"],
     ["#sleep-log", "log"],
     ["#overnight", "trace"],
+    ["#sleep-calendar", "calendar"],
     ["#compare-dates", "ranges"],
     ["#mark-nights", "marks"],
     ["#correlations", "correlations"],
