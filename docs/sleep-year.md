@@ -45,6 +45,12 @@ which measurements you’ll get for dates after your membership ends.
    **View my nights** and **Daily scores and steps** reopen the full available history. The date
    filter applies only to the check. Closing it clears the result.
 
+A sleep file with no usable main duration is listed separately from an unreadable CSV.
+If two versions of the same night disagree, the viewer leaves out the entire sleep file.
+If a daily CSV can’t be read, choose **Open readable daily files only** to use the others.
+The daily table names each excluded file. A date with at least 24 hours of non-wear has
+no step count, even if another row for that date reports steps.
+
 Sleep duration, deep, light and REM sleep, HRV and lowest heart rate come from the longest valid
 main sleep on each date in `sleepmodel.csv`. The three scores and steps use the dates in
 `dailysleep.csv`, `dailyreadiness.csv` and `dailyactivity.csv`. A score can exist without a

@@ -1091,7 +1091,7 @@ async function loadFiles(files) {
   } catch (error) {
     if (reopen) return alertUser(reportError(error.code));
     if (error.code === "ASK_HEALTH") return offerHealth(file);
-    const checkZip = isZip && ["NO_SLEEP_FILE", "NO_MAIN_SLEEP"].includes(error.code);
+    const checkZip = isZip && ["NO_SLEEP_FILE", "NO_MAIN_SLEEP", "NIGHT_CONFLICT"].includes(error.code);
     alertUser(yearFileMessage(error.message, fr, selection), checkZip);
   } finally {
     busy = false;
@@ -1397,9 +1397,9 @@ const zipCheck = coveragePicker({
     updatePicker();
     loadFiles([file]);
   },
-  openDaily(file) {
+  openDaily(file, excluded) {
     dailySheet.show();
-    dailySheet.load([file]);
+    dailySheet.load([file], excluded);
   },
 });
 action("check-missing", () => {

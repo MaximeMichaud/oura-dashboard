@@ -42,6 +42,12 @@ vous obtiendrez pour les dates qui suivent la fin de votre abonnement.
    valeurs en conflit. **Voir mes nuits** et **Scores et pas par jour** ouvrent tout l’historique
    disponible. Le filtre de date ne s’applique qu’à la vérification. Fermer la fenêtre efface le résultat.
 
+Le lecteur distingue un CSV illisible d’un fichier sans durée de sommeil principal utilisable.
+Si deux versions d’une même nuit se contredisent, il écarte tout le fichier de sommeil.
+Si un CSV quotidien est illisible, choisissez **Ouvrir les CSV quotidiens lisibles** pour
+utiliser les autres. Le tableau indique les fichiers exclus. À partir de 24 h de non-port,
+les pas restent vides pour la date, même si une autre ligne indique un nombre de pas.
+
 Pour chaque date de `sleepmodel.csv`, le lecteur retient le sommeil principal le plus long avec
 une durée valide. Il y lit la durée, les phases de sommeil profond, léger et paradoxal, la VFC
 et le pouls minimum. Les trois scores et les pas gardent les dates de `dailysleep.csv`,

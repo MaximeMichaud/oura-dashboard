@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFile } from "node:fs/promises";
 import playwright from "playwright";
 import { ouraZip } from "./year-fixtures.mjs";
 import { OuraRecords } from "../web/year/records.mjs";
@@ -55,13 +56,34 @@ test("invalid CSVs have their own warning, and a good daily file works even with
   assert.ok(!data.sleep && data.daily);
   const bad = await scan({ ...source, "dailyreadiness.csv": "day,steps\n2026-12-31,42" });
   assert.equal(bad.files[2], "unreadable");
-  assert.ok(bad.sleep && !bad.daily);
+  assert.ok(bad.sleep && bad.daily);
+  assert.deepEqual(bad.excluded, ["dailyreadiness.csv"]);
+  assert.equal(bad.offDays, 1);
   assert.equal(line(bad, "steps").count, 2);
   assert.equal(line(bad, "sleep").count, 4);
   const empty = await scan({ "sleepmodel.csv": nights.split("\n")[0], "dailyactivity.csv": "day,score\n2024-01-01,0" });
   assert.deepEqual(empty.files, ["empty", "missing", "missing", "empty"]);
   assert.deepEqual(empty.bounds, []);
   assert.ok(!empty.sleep && !empty.daily);
+});
+
+test("a readable sleep file without a usable duration is distinct from a conflicting night or broken CSV", async () => {
+  const header = "id;day;type;total_sleep_duration;average_hrv\n";
+  const row = "a;2026-12-31;long_sleep;";
+  for (const duration of ["0", "", "86401"]) {
+    const data = await scan({ ...source, "sleepmodel.csv": header + row + duration + ";50" });
+    assert.equal(data.files[0], "empty");
+    assert.ok(!data.sleep && data.daily);
+    assert.equal(line(data, "hrv").count, 0);
+  }
+  const sleep = nights + "\n" + nights.split("\n")[1].replace("25678", "25679");
+  const conflict = await scan({ ...source, "sleepmodel.csv": sleep });
+  assert.equal(conflict.files[0], "conflict");
+  assert.ok(!conflict.sleep && conflict.daily);
+  assert.equal(line(conflict, "sleep").count, 0);
+  const bad = await scan({ "dailyactivity.csv": "", "dailyreadiness.csv": "day,steps\n2027-01-02,700" });
+  assert.deepEqual(bad.excluded, ["dailyreadiness.csv", "dailyactivity.csv"]);
+  assert.equal(bad.daily, false);
 });
 
 test("closing a ZIP check stops before the next file and discards a suspended result", async () => {
@@ -99,8 +121,43 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.waitForSelector("#coverage-error");
     assert.match(await page.innerText("#coverage-error"), /quatre CSV/);
     assert.ok(await page.locator("#coverage-error").evaluate((e) => e === document.activeElement));
+    const broken = {
+      ...source,
+      "sleepmodel.csv": nights + "\n" + nights.split("\n")[1].replace("25678", "25679"),
+      "dailyreadiness.csv": "day,steps\n2027-01-02,700",
+    };
+    await choose(broken);
+    await page.waitForSelector("#coverage-output");
+    assert.match(await page.innerText("#coverage-files"), /Deux versions/);
+    assert.match(await page.innerText("#coverage-files"), /dailyreadiness\.csv · Lecture impossible/);
+    assert.match(await page.innerText("#coverage-files"), /24 h de non-port · 1/);
+    assert.ok(await page.isHidden("#coverage-nights"));
+    assert.match(await page.innerText("#coverage-days"), /CSV quotidiens lisibles/);
+    await page.click("#coverage-days");
+    await page.waitForSelector("#days-excluded");
+    assert.match(await page.innerText("#days-excluded"), /dailyreadiness\.csv/);
+    assert.doesNotMatch(await page.innerText("#days-issues"), /préparation/i);
+    assert.ok(await page.locator("#days-excluded").evaluate((p) => document.activeElement === p));
+    await page.selectOption("#days-format", "csv");
+    const pending = page.waitForEvent("download");
+    await page.click("#days-save");
+    const file = await pending;
+    assert.equal(await readFile(await file.path(), "utf8"), [
+      "day,sleep_score,readiness_score,activity_score,steps",
+      "2026-12-31,56,,94,23456",
+      "2027-01-01,,,,",
+      "2027-01-02,,,,0",
+      "2027-01-03,71,,,",
+      "",
+    ].join("\n"));
+    await page.keyboard.press("Escape");
+    await page.waitForSelector("#days-dialog", { state: "hidden" });
+    await page.click("#check-start");
+    await page.waitForSelector("#coverage-choose");
     await choose(source);
     await page.waitForSelector("#coverage-output");
+    assert.match(await page.innerText("#coverage-days"), /Scores et pas/);
+    assert.equal(await page.textContent("#days-excluded"), "");
     assert.equal(await page.inputValue("#coverage-since"), "2026-12-29");
     await page.fill("#coverage-since", "2027-01-01");
     const rows = page.locator("#coverage-list article");
@@ -146,6 +203,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.ok(await page.isHidden("#coverage-nights"));
     await page.click("#coverage-days");
     await page.waitForSelector("#days-data");
+    assert.ok(await page.isHidden("#days-excluded"));
     assert.match(await page.innerText("#days-table"), /3350|3,350/);
     assert.doesNotMatch(await page.textContent("#coverage-dialog"), /2026-12-31/);
     await page.keyboard.press("Escape");

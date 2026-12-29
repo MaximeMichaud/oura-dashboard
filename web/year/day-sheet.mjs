@@ -31,12 +31,12 @@ export const DaySheet = (() => {
     return found;
   }
 
-  async function read(selection, archive, records, signal) {
+  async function read(selection, archive, records, signal, excluded = []) {
     const sources = await open(selection, archive);
     const series = {};
     let first, last;
     for (const [kind, name] of Object.entries(files)) {
-      if (!sources.has(name)) continue;
+      if (!sources.has(name) || excluded.includes(name)) continue;
       if (signal?.aborted) return null;
       let data;
       try {
@@ -51,7 +51,7 @@ export const DaySheet = (() => {
       }
     }
     if (!first) throw error("DATES");
-    return { series, bounds: [first, last] };
+    return { series, bounds: [first, last], excluded };
   }
 
   const iso = (time) => new Date(time).toISOString().slice(0, 10);
@@ -113,6 +113,8 @@ export const daySheetPicker = ({ el, node, t, download }) => {
     dialog.classList.remove("dragging");
     get("count").classList.remove("error");
     get("start").hidden = false;
+    get("excluded").hidden = true;
+    get("excluded").textContent = "";
     get("progress").hidden = get("data").hidden = get("error").hidden = true;
     get("save").disabled = true;
     get("picker").value = "";
@@ -149,10 +151,16 @@ export const daySheetPicker = ({ el, node, t, download }) => {
   function issues() {
     const names = labels();
     const notes = [];
+    if (data.excluded.length) {
+      get("excluded").textContent = t("Unreadable files excluded · ", "Fichiers illisibles exclus · ") + data.excluded.join(", ");
+      get("excluded").hidden = false;
+    }
     for (const key of DaySheet.keys) {
+      if (data.excluded.includes(DaySheet.files[key === "activityScore" ? "steps" : key])) continue;
       const item = data.series[key];
       if (!item) notes.push(names[key] + t(" · column or file absent", " · colonne ou fichier absent"));
       else {
+        if (item.offDays) notes.push(t("Dates with at least 24 hours of non-wear · ", "Dates avec au moins 24 h de non-port · ") + item.offDays);
         if (item.skipped) notes.push(names[key] + t(" · discarded readings · ", " · valeurs écartées · ") + item.skipped);
         if (item.conflicts) notes.push(names[key] + t(" · conflicting dates · ", " · dates en conflit · ") + item.conflicts);
       }
@@ -218,14 +226,14 @@ export const daySheetPicker = ({ el, node, t, download }) => {
     update();
   }
 
-  async function load(files) {
+  async function load(files, excluded = []) {
     if (!dialog.open || task || data || !files.length) return;
     const next = new AbortController();
     task = next;
     get("start").hidden = get("error").hidden = true;
     get("progress").hidden = false;
     try {
-      const result = await DaySheet.read(files, OuraArchive, OuraRecords, next.signal);
+      const result = await DaySheet.read(files, OuraArchive, OuraRecords, next.signal, excluded);
       if (!dialog.open || next.signal.aborted) return;
       data = result;
       for (const input of [first, last]) [input.min, input.max] = data.bounds;
@@ -233,7 +241,7 @@ export const daySheetPicker = ({ el, node, t, download }) => {
       range();
       get("data").hidden = false;
       dialog.scrollTop = 0;
-      focus(get("count"));
+      focus(get(excluded.length ? "excluded" : "count"));
     } catch (error) {
       if (!dialog.open || next.signal.aborted) return;
       reset();

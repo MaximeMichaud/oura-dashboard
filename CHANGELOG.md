@@ -6,7 +6,7 @@
 
 * [Reopen a private HTML report](https://maximemichaud.github.io/oura-dashboard/#reopen) with the latest viewer, even when a phone shows only a file preview. Make a calendar or print a sleep log from nights saved with v0.5.0 or Streamlit.
 
-* [Check which dates an Oura ZIP covers](docs/sleep-year.md#check-the-dates-in-your-oura-zip), including after a membership ends. See the first and last usable dates for each measure and open daily scores even when the sleep file is missing.
+* [Check which dates an Oura ZIP covers](docs/sleep-year.md#check-the-dates-in-your-oura-zip), including after a membership ends. See the first and last usable dates for each measure and open readable daily files even when a different file is missing or damaged.
 
 * [Export daily sleep, readiness and activity scores and steps](docs/sleep-year.md#export-daily-scores-and-steps) to Excel or CSV from an Oura ZIP, even without a recorded night. This beta keeps steps on their original date.
 

@@ -63,14 +63,18 @@
   margin: 14px 0 8px;
 }
 #days-count.error,
+#days-excluded,
 #days-error {
   color: #ffd390;
 }
 #days-count:focus,
+#days-excluded:focus,
 #days-error:focus {
   outline-offset: 4px;
 }
+#days-excluded,
 #days-issues {
+  overflow-wrap: anywhere;
   border-left: 2px solid #edba7e;
   padding-left: 12px;
   white-space: pre-line;

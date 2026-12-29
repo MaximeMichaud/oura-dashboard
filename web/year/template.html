@@ -780,7 +780,7 @@
  <p class="overline" data-fr="Votre historique Oura">Your Oura history</p>
  <h2 id="coverage-title" tabindex="-1" autofocus data-fr="Que contient mon ZIP ?">What’s in my ZIP?</h2>
  <div id="coverage-input">
-  <p data-fr="Vérifiez jusqu’à quelle date vous avez des nuits, de la VFC, des scores et des pas. Vous pourrez choisir une date de départ, par exemple la fin de votre abonnement.">Find the last date with sleep, HRV, scores or steps. You can check from any date, such as the end of a membership.</p>
+  <p data-fr="Vérifiez jusqu’à quelle date vous avez des nuits, de la VFC, des scores et des pas. Vous pourrez choisir une date de départ, par exemple votre premier jour sans abonnement.">Find the last date with sleep, HRV, scores or steps. You can check from any date, such as your first day without a membership.</p>
   <p class="coverage-source" data-fr="Seuls les fichiers sleepmodel.csv, dailysleep.csv, dailyreadiness.csv et dailyactivity.csv sont lus. Utilisez un seul export du portail Oura.">Only sleepmodel.csv, dailysleep.csv, dailyreadiness.csv and dailyactivity.csv are read. Use one export from Oura Membership Hub.</p>
   <input type="file" id="coverage-file" accept=".zip" hidden>
   <button class="primary" id="coverage-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Vérifier mon ZIP Oura">Check my Oura ZIP</span></button>
@@ -803,7 +803,7 @@
    <h3 data-fr="Ouvrir l’historique complet">Open the full history</h3>
    <button class="primary" id="coverage-nights" data-fr="Voir mes nuits">View my nights</button>
    <button class="secondary" id="coverage-days" data-fr="Scores et pas par jour (bêta)">Daily scores and steps (beta)</button>
-   <p class="coverage-source" data-fr="Le bilan de sommeil utilise uniquement sleepmodel.csv. Le tableau quotidien utilise les fichiers de scores disponibles.">The sleep report uses only sleepmodel.csv. The daily table uses the available daily files.</p>
+   <p class="coverage-source" data-fr="Le bilan de sommeil utilise uniquement sleepmodel.csv. Le tableau quotidien utilise les fichiers quotidiens lisibles.">The sleep report uses only sleepmodel.csv. The daily table uses the daily files the viewer could read.</p>
   </div>
   <button class="learn" id="coverage-clear" data-fr="Effacer et vérifier un autre ZIP">Clear and check another ZIP</button>
  </div>
@@ -837,6 +837,7 @@
    <button class="learn" id="days-recent" data-fr="30 derniers jours">Last 30 days</button>
    <button class="learn" id="days-all" data-fr="Toutes les dates">All dates</button>
   </div>
+  <p id="days-excluded" tabindex="-1" hidden></p>
   <p id="days-count" tabindex="-1" role="status"></p>
   <p id="days-totals-title" class="hint" data-fr="Nombre de jours par mesure">Days recorded for each measure</p>
   <div id="days-totals"></div>

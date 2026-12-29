@@ -139,15 +139,14 @@ export const OuraRecords = (() => {
     }
 
     if (nights.size === 0) {
-      if (!skipped && format.source === "membership")
-        throw Object.assign(new Error("No main sleep in this export. Try a new export after your ring syncs a full night."), {
-          code: "NO_MAIN_SLEEP",
-        });
-      throw new Error(
-        unproven > 0
-          ? "The durations in this trends file do not match its bedtimes in seconds, so they cannot be read safely."
-          : "No main sleep with a YYYY-MM-DD date and a sleep duration was found in this file.",
-      );
+      const missing = "No main sleep with a YYYY-MM-DD date and a sleep duration was found in this file.";
+      if (format.source === "membership") {
+        const message = skipped ? missing : "No main sleep in this export. Try a new export after your ring syncs a full night.";
+        throw Object.assign(new Error(message), { code: "NO_MAIN_SLEEP" });
+      }
+      throw new Error(unproven > 0
+        ? "The durations in this trends file do not match its bedtimes in seconds, so they cannot be read safely."
+        : missing);
     }
     const source = provenance === "oura" || !provenance ? format.source : provenance;
     const result = { source, ...finish([...nights.values()]), skipped };
@@ -412,7 +411,8 @@ export const OuraRecords = (() => {
         return true;
       }
     } else if (JSON.stringify(previous) === JSON.stringify(night)) return true;
-    throw new Error("This file has two different versions of the same night. Choose a single original CSV.");
+    const error = new Error("This file has two different versions of the same night. Choose a single original CSV.");
+    throw Object.assign(error, { code: "NIGHT_CONFLICT" });
   }
 
   // Longest sleep first, then the identifier, like the main session everywhere else in this project.
@@ -538,6 +538,7 @@ export const OuraRecords = (() => {
       series[key] = data;
       fields.push({ key, positions: { ...columns, value: index }, data, disputed: new Set() });
     }
+    const off = new Set();
     let rows = 0;
     for (const cells of records) {
       rows += 1;
@@ -551,6 +552,10 @@ export const OuraRecords = (() => {
       const date = !days && day && kind === "steps" ? nextDay(day) : day;
       for (const { key, positions, data, disputed } of fields) {
         const value = cells.length === width ? dailyValue(cells, positions, delimiter, key) : NaN;
+        if (value === OFF_ALL_DAY) {
+          if (date) off.add(date);
+          continue;
+        }
         if (value === null) continue;
         if (Number.isNaN(value) || !date) {
           data.skipped += 1;
@@ -562,7 +567,12 @@ export const OuraRecords = (() => {
         }
       }
     }
-    for (const { data, disputed } of fields) {
+    for (const { key, data, disputed } of fields) {
+      // A second row cannot establish a step count on a date also marked as fully unworn.
+      if (key === "steps" && off.size) {
+        for (const date of off) if (data.values.has(date)) disputed.add(date);
+        if (days) data.offDays = off.size;
+      }
       for (const date of disputed) data.values.delete(date);
       data.conflicts = disputed.size;
     }
@@ -593,7 +603,8 @@ export const OuraRecords = (() => {
     throw new Error("This is not the expected daily CSV. Choose the original file from Oura's App Data folder.");
   }
 
-  // The measurement, null when there is none, or NaN when the row cannot be trusted.
+  const OFF_ALL_DAY = Symbol("off all day");
+  // A reading, OFF_ALL_DAY, null for no reading, or NaN for an unusable row.
   function dailyValue(cells, columns, delimiter, kind) {
     const text = present(cells[columns.value]);
     if (text === null) return null;
@@ -602,7 +613,7 @@ export const OuraRecords = (() => {
     if (kind !== "steps") return value === 0 ? null : value <= 100 ? value : NaN;
     const unworn = whole(present(cells[columns.unworn] ?? ""), delimiter);
     if (Number.isNaN(value)) return NaN;
-    if (unworn >= DAY_SECONDS) return null;
+    if (unworn >= DAY_SECONDS) return OFF_ALL_DAY;
     // Zero steps can also mean that the ring stayed off. Only a readable time without it settles that.
     return value > 0 || unworn >= 0 ? value : NaN;
   }

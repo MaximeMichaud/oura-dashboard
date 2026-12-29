@@ -51,6 +51,23 @@ test("use each Oura day even without a main sleep, and keep conflicts local to a
   assert.equal(overnight.values.get("2027-01-01"), 8000);
 });
 
+test("steps stay blank when the same day is marked as fully unworn in another row", async () => {
+  const off = "2026-12-31;700;75;86400";
+  const on = "2026-12-31;800;75;0";
+  const header = "day;steps;score;non_wear_time";
+  for (const rows of [[off, on], [on, off], [on, off, on], [off, off, on]]) {
+    const csv = [header, ...rows, "2027-01-01;0;80;60"].join("\n");
+    const data = await read({ "dailyactivity.csv": csv });
+    assert.equal(data.series.steps.offDays, 1);
+    assert.equal(data.series.steps.conflicts, 1);
+    assert.deepEqual([...data.series.steps.values], [["2027-01-01", 0]]);
+    assert.equal(data.series.activityScore.values.get("2026-12-31"), 75);
+    const overnight = await OuraRecords.daily(new Blob([csv]), "steps");
+    assert.equal(overnight.conflicts, 1);
+    assert.deepEqual([...overnight.values], [["2027-01-02", 0]]);
+  }
+});
+
 test("date filters are inclusive and reject impossible dates", async () => {
   const data = await read(sample);
   const select = (a, b = a) => DaySheet.select(data, a, b);

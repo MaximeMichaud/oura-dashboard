@@ -13,6 +13,7 @@ export const ZipCoverage = (() => {
   async function inspect(members, records, signal) {
     const dates = Object.fromEntries([...nights, ...scores].map((key) => [key, []]));
     const files = [];
+    let offDays = 0;
     for (const [name, key] of sources) {
       if (signal?.aborted) return null;
       if (!members.has(name)) {
@@ -37,13 +38,16 @@ export const ZipCoverage = (() => {
           let partial = false, hasData = false;
           for (const [k, item] of Object.entries(series)) {
             dates[k] = [...item.values.keys()];
+            if (k === "steps") offDays = item.offDays ?? 0;
             if (item.skipped || item.conflicts) partial = true;
             if (item.values.size) hasData = true;
           }
           files.push(partial ? "partial" : hasData ? "ok" : "empty");
         }
       } catch (error) {
-        files.push(error.code === "NO_MAIN_SLEEP" ? "empty" : "unreadable");
+        if (error.code === "NO_MAIN_SLEEP") files.push("empty");
+        else if (error.code === "NIGHT_CONFLICT") files.push("conflict");
+        else files.push("unreadable");
       }
     }
     if (signal?.aborted) return null;
@@ -55,10 +59,11 @@ export const ZipCoverage = (() => {
     }
     edges.sort();
     return {
-      dates, files,
+      dates, files, offDays,
       bounds: edges.length ? [edges[0], edges.at(-1)] : [],
       sleep: dates.sleep.length > 0,
-      daily: !files.slice(1).includes("unreadable") && scores.some((k) => dates[k].length > 0),
+      daily: scores.some((k) => dates[k].length > 0),
+      excluded: sources.slice(1).filter((_, i) => files[i + 1] === "unreadable").map(([name]) => name),
     };
   }
 
@@ -150,6 +155,10 @@ export const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) =>
   function showData() {
     const notes = {
       unreadable: t("Could not read this file", "Lecture impossible"),
+      conflict: t(
+        "Two versions of the same night disagree. No nights were counted from this file.",
+        "Deux versions d’une même nuit se contredisent. Aucune nuit de ce fichier n’a été comptée.",
+      ),
       empty: t("No usable measurements", "Aucune mesure utilisable"),
       missing: t("File absent", "Fichier absent"),
       partial: t("Some rows or conflicting values were skipped", "Certaines lignes ou valeurs en conflit ont été écartées"),
@@ -157,6 +166,10 @@ export const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) =>
     for (const [i, state] of data.files.entries()) {
       if (state !== "ok") get("files").append(node("p", ZipCoverage.sources[i][0] + " · " + notes[state]));
     }
+    if (data.offDays) get("files").append(node("p", t(
+      "Steps excluded on dates with at least 24 hours of non-wear · ",
+      "Pas écartés pour les dates avec au moins 24 h de non-port · ",
+    ) + data.offDays));
     const hasData = data.bounds.length > 0;
     get("span").textContent = hasData
       ? t("Dates with readings · ", "Dates avec mesures · ") + [...new Set(data.bounds)].join(" – ")
@@ -164,6 +177,9 @@ export const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) =>
     get("filter").hidden = get("links").hidden = get("note").hidden = !hasData;
     get("nights").hidden = !data.sleep;
     get("days").hidden = !data.daily;
+    get("days").textContent = data.excluded.length
+      ? t("Open readable daily files only (beta)", "Ouvrir les CSV quotidiens lisibles (bêta)")
+      : t("Daily scores and steps (beta)", "Scores et pas par jour (bêta)");
     if (hasData) {
       since.value = data.bounds[0];
       draw();
@@ -237,7 +253,11 @@ export const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) =>
     clear();
     if (selected) open(selected);
   }
-  get("days").onclick = () => use(openDaily);
+  get("days").onclick = () => {
+    if (!data?.daily) return;
+    const excluded = data.excluded;
+    use((selected) => openDaily(selected, excluded));
+  };
   get("nights").onclick = () => use(openSleep);
   dialog.onclose = () => { if (!dialog.open) clear(); };
   return { show() { clear(); dialog.showModal(); dialog.scrollTop = 0; }, load, accepts };
