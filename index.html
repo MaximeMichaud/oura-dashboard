@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-S85gBgIgf8V678tIcxXuJAJAOUR7IPBm09Yx+kRb/0Q='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nRdr3DqviHKzE/UuB+AXLETjg5QDqtI5/S7yKQYyWd4='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -5295,7 +5295,7 @@ const OuraArchive = (() => {
     };
     const [entry, duplicate] = await findBeside(file, name).catch(explain);
     if (!entry) return null;
-    check(!duplicate, `${name} appears more than once in this ZIP.`);
+    if (duplicate) throw fileError("AMBIGUOUS", `${name} appears more than once in this ZIP.`);
     check(entry.size <= MAX_CSV, `${name} is over 64 MiB, the most this page can open.`);
     return readCsv(file, entry).catch(explain);
   }
@@ -5312,8 +5312,11 @@ const OuraArchive = (() => {
       if (!names.has(name)) continue;
       const path = folderOf(entry);
       folder ??= path;
-      if (folder !== path || files.has(name))
+      if (folder !== path)
         throw fileError("AMBIGUOUS", "Choose the original daily CSVs from just one export.");
+      // Only the canonical type from the allowlist can reach the message, never an archive path.
+      if (files.has(name))
+        throw Object.assign(fileError("AMBIGUOUS", "More than one copy of a CSV."), { duplicate: name });
       files.set(name, () => readCsv(file, entry));
     }
     return files;
@@ -6932,8 +6935,8 @@ const DailyReadings = (() => {
           if (values.has(night.day)) night[key] = values.get(night.day);
         }
         daily[key] = { status: "ok", skipped, conflicts };
-      } catch {
-        daily[key] = { status: "unreadable" };
+      } catch (error) {
+        daily[key] = { status: error.code === "AMBIGUOUS" ? "duplicate" : "unreadable" };
       }
     }
     payload.daily = daily;
@@ -6963,7 +6966,12 @@ const DailyReadings = (() => {
         );
         if (info.skipped) parts.push(t("Skipped rows", "Lignes ignorées") + " · " + info.skipped);
         if (info.conflicts) parts.push(t("Conflicting dates", "Dates en conflit") + " · " + info.conflicts);
-      } else if (info?.status === "unreadable")
+      } else if (info?.status === "duplicate")
+        parts.push(t(
+          "More than one copy. To add this reading, unzip the export and select one copy of each CSV together.",
+          "Plusieurs exemplaires. Pour ajouter cette mesure, décompressez le ZIP et sélectionnez ensemble un seul exemplaire de chaque CSV.",
+        ));
+      else if (info?.status === "unreadable")
         parts.push(t("Could not read this file", "Impossible de lire ce fichier"));
       else parts.push(t("Not included in the import", "Absent des fichiers importés"));
       list.append(node("li", parts.join(" · ")));
@@ -7019,16 +7027,18 @@ const DaySheet = (() => {
         if (!files.size) throw error("EMPTY");
         return files;
       } catch (e) {
-        throw error(["EMPTY", "AMBIGUOUS"].includes(e.code) ? e.code : "ZIP");
+        if (e.code === "AMBIGUOUS") throw e;
+        throw error(e.code === "EMPTY" ? "EMPTY" : "ZIP");
       }
     }
     const found = new Map();
     const allowed = Object.values(files);
     if (includeNights) allowed.push(sleepFile);
-    if (!selection.length || selection.length > allowed.length) throw error("SELECTION");
+    if (!selection.length) throw error("SELECTION");
     for (const file of selection) {
       const name = archive ? archive.csvName(file.name) : file.name.toLowerCase();
-      if (!allowed.includes(name) || found.has(name)) throw error("SELECTION");
+      if (!allowed.includes(name)) throw error("SELECTION");
+      if (found.has(name)) throw Object.assign(error("AMBIGUOUS"), { duplicate: name });
       found.set(name, () => file);
     }
     return found;
@@ -7162,7 +7172,7 @@ const daySheetPicker = ({ el, node, t, download, format }) => {
     for (const info of dialog.querySelectorAll("details")) info.open = false;
   }
 
-  function problem(code) {
+  function problem({ code, duplicate }) {
     const nightErrors = {
       MISSING_SLEEP: t("No sleepmodel.csv found.", "Le fichier sleepmodel.csv est absent."),
       NIGHT_CONFLICT: t("Two versions of a night disagree.", "Deux versions d’une nuit se contredisent."),
@@ -7179,10 +7189,7 @@ const daySheetPicker = ({ el, node, t, download, format }) => {
       "Could not read " + file + ". Check the headers or select the other daily CSVs together.",
       "Lecture impossible de " + file + ". Vérifiez les en-têtes ou sélectionnez ensemble les autres CSV quotidiens.",
     );
-    if (code === "AMBIGUOUS") return t(
-      "More than one copy or folder. Pick the daily CSVs from just one App Data folder.",
-      "Plusieurs exemplaires ou dossiers. Sélectionnez les CSV quotidiens d’un seul dossier App Data.",
-    );
+    if (code === "AMBIGUOUS") return format().csvConflict(duplicate);
     if (code === "ZIP") return t(
       "Could not open this ZIP. Extract it first, then select the daily CSVs listed above.",
       "Lecture du ZIP impossible. Décompressez-le et choisissez les CSV quotidiens indiqués.",
@@ -7330,7 +7337,7 @@ const daySheetPicker = ({ el, node, t, download, format }) => {
     } catch (error) {
       if (!dialog.open || next.signal.aborted) return;
       reset();
-      get("error").textContent = problem(error.code);
+      get("error").textContent = problem(error);
       get("error").hidden = false;
       focus(get("error"));
     } finally {
@@ -7619,10 +7626,7 @@ const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) => {
       showData();
     } catch (error) {
       if (!dialog.open || next.signal.aborted) return;
-      fail(error.code === "AMBIGUOUS" ? t(
-        "The ZIP contains duplicate files or different folders. Choose one original Oura export.",
-        "Le ZIP contient des doublons ou plusieurs dossiers. Prenez un seul export Oura d’origine.",
-      ) : t(
+      fail(error.code === "AMBIGUOUS" ? format().csvConflict(error.duplicate, true) : t(
         "Could not read the ZIP. Try the original file from Oura Membership Hub.",
         "Lecture du ZIP impossible. Essayez le fichier d’origine du portail Oura.",
       ));
@@ -8825,7 +8829,7 @@ const OuraYear = (() => {
     const daily = {};
     for (const key of dailyKeys) {
       const file = data.daily?.[key];
-      if (data.source === "apple-health" || !["ok", "absent", "unreadable"].includes(file?.status)) continue;
+      if (data.source === "apple-health" || !["ok", "absent", "unreadable", "duplicate"].includes(file?.status)) continue;
       daily[key] = { status: file.status };
       if (file.status === "ok") {
         daily[key].skipped = Math.min(40000, count(file.skipped));
@@ -12259,7 +12263,20 @@ const YearFormat = (french, apple = false) => {
           : t("less", "de moins");
     return minutes(amount) + " " + direction;
   }
-  return { t, nights, date, span, months, labels, value, groupValue, change, metricLabels };
+  function csvConflict(duplicate, checking = false) {
+    const reason = duplicate ? t(
+      "More than one CSV matches " + duplicate + ". ",
+      "Plusieurs CSV correspondent à " + duplicate + ". ",
+    ) : t("The files are in different folders. ", "Les fichiers sont dans des dossiers différents. ");
+    return reason + (checking ? t(
+      "Choose one original ZIP. Or unzip it, close this check and open one copy of each CSV from the same App Data folder.",
+      "Choisissez un seul ZIP d’origine. Sinon, décompressez-le, fermez cette fenêtre et ouvrez un exemplaire de chaque CSV d’un même dossier App Data.",
+    ) : t(
+      "Extract any ZIP first. Select one copy of each CSV from the same App Data folder.",
+      "Décompressez le ZIP si nécessaire. Sélectionnez un exemplaire de chaque CSV d’un même dossier App Data.",
+    ));
+  }
+  return { t, nights, date, span, months, labels, value, groupValue, change, metricLabels, csvConflict };
 };
 
 const healthFlags = (meta, t) => {
@@ -12380,13 +12397,17 @@ const deviceMessage = ({ code, line }, t) => {
 };
 
 // The reader messages use fixed phrases. Do not display filenames or raw exceptions.
-const yearFileMessage = (message, french, selection = "") => {
+const yearFileMessage = (message, french, selection = "", sleepProvided = false) => {
   // An extracted ZIP can supply scores and steps too. Reuse the visible list of
   // original names so a retry never silently drops the optional files.
   const files = selection || (french ? "Choisissez App Data/sleepmodel.csv." : "Choose App Data/sleepmodel.csv.");
   const failure = french
     ? "Fichier illisible. Réessayez avec le ZIP Oura ou ses fichiers décompressés. " + files
     : "Could not read this file. Try the Oura ZIP or the extracted files. " + files;
+  if (sleepProvided && message?.startsWith("This is not a supported sleep CSV"))
+    return french
+      ? "Le CSV de sommeil doit contenir les colonnes Oura day, type et total_sleep_duration. Sélectionnez le fichier d’origine."
+      : "The sleep CSV needs the Oura columns day, type and total_sleep_duration. Select the original file.";
   if (selection && message?.startsWith("This is not a supported sleep CSV"))
     return (french ? "Il faut le fichier des nuits. " : "Include the sleep file. ") + selection;
   const errors = [
@@ -13718,7 +13739,8 @@ async function loadFiles(files) {
     if (reopen) return alertUser(reportError(error.code));
     if (error.code === "ASK_HEALTH") return offerHealth(file);
     const checkZip = isZip && ["NO_SLEEP_FILE", "NO_MAIN_SLEEP", "NIGHT_CONFLICT", "SHIFTED_ROWS"].includes(error.code);
-    alertUser(yearFileMessage(error.message, fr, selection), checkZip);
+    const sleepProvided = daily && !isZip && OuraArchive.csvName(file.name) === "sleepmodel.csv";
+    alertUser(yearFileMessage(error.message, fr, selection, sleepProvided), checkZip);
   } finally {
     busy = false;
     el("choose").disabled = false;
