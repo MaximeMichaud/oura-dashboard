@@ -75,6 +75,7 @@ export const stepPicker = ({ el, node, t, download, format, address }) => {
   let report;
 
   function issue(error) {
+    if (error.code === "HEALTH_CONNECT") return yearFileMessage(error.message, t(false, true));
     const messages = {
       SELECTION: t(
         "Choose one Oura ZIP or an activity CSV with its original name, such as dailyactivity.csv. Remove any copy number like (1).",

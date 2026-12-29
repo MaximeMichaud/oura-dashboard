@@ -260,8 +260,8 @@ export const yearFileMessage = (message, french, selection = "", sleepProvided =
     ],
     ["No main sleep", "Aucune nuit principale avec une durée et une date au format AAAA-MM-JJ."],
     [
-      "Health Connect backups",
-      "Les sauvegardes Health Connect ne sont pas prises en charge. Sur Android, utilisez le ZIP du portail Oura. Choisissez « Obtenir mon fichier » pour voir les étapes.",
+      "This is a Health Connect backup",
+      "Ce ZIP est une sauvegarde Santé Connect (Health Connect). Pour lire vos données Oura, demandez un export dans le portail Oura et téléchargez le ZIP fourni par Oura.",
     ],
     [
       "This ZIP has more",

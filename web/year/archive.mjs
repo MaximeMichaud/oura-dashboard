@@ -115,10 +115,11 @@ export const OuraArchive = (() => {
     return path.at(-2) === "app data" ? csvName(file) : file;
   }
 
+  const ANDROID_BACKUP = "health_connect_export.db";
   function entryType(path) {
     const file = entryName(path);
     if (file === TARGET) return "oura";
-    if (file === "health_connect_export.db") return "android";
+    if (file === ANDROID_BACKUP) return "android";
     // The filename can be localized. A medical summary (export_cda.xml) isn't the record stream.
     if (
       file === "export.xml" ||
@@ -161,6 +162,13 @@ export const OuraArchive = (() => {
     check(at === size, DAMAGED);
   }
 
+  function androidBackup() {
+    return fileError(
+      "HEALTH_CONNECT",
+      "This is a Health Connect backup. To read your Oura data, choose Export data in Oura Membership Hub and download the Oura ZIP.",
+    );
+  }
+
   async function findEntry(file, type) {
     let entry = null;
     let hasHealth = false;
@@ -175,11 +183,7 @@ export const OuraArchive = (() => {
       }
     }
     if (!entry && type === "oura" && hasHealth) throw fileError("ASK_HEALTH", MISSING);
-    if (!entry && type === "oura" && hasAndroidBackup)
-      throw fileError(
-        "HEALTH_CONNECT",
-        "Health Connect backups are not supported. On Android, use the ZIP from Oura Membership Hub. Choose “Get my Oura file” for instructions.",
-      );
+    if (!entry && type === "oura" && hasAndroidBackup) throw androidBackup();
     if (!entry && type === "oura") throw fileError("NO_SLEEP_FILE", MISSING);
     check(entry, MISSING);
     return entry;
@@ -323,8 +327,10 @@ export const OuraArchive = (() => {
     if (includeNights) names.add(TARGET);
     const files = new Map();
     let folder;
+    let hasAndroidBackup = false;
     for await (const entry of listEntries(file)) {
       const name = entryName(entry.path);
+      if (name === ANDROID_BACKUP) hasAndroidBackup = true;
       if (!names.has(name)) continue;
       const path = folderOf(entry);
       folder ??= path;
@@ -335,6 +341,7 @@ export const OuraArchive = (() => {
         throw Object.assign(fileError("AMBIGUOUS", "More than one copy of a CSV."), { duplicate: name });
       files.set(name, () => readCsv(file, entry));
     }
+    if (!files.size && hasAndroidBackup) throw androidBackup();
     return files;
   }
 

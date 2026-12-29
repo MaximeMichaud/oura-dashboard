@@ -218,6 +218,7 @@ export const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) =>
       showData();
     } catch (error) {
       if (!dialog.open || next.signal.aborted) return;
+      if (error.code === "HEALTH_CONNECT") return fail(yearFileMessage(error.message, t(false, true)));
       fail(error.code === "AMBIGUOUS" ? format().csvConflict(error.duplicate, true) : t(
         "Could not read the ZIP. Try the original file from Oura Membership Hub.",
         "Lecture du ZIP impossible. Essayez le fichier d’origine du portail Oura.",

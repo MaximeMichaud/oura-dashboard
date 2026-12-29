@@ -443,7 +443,8 @@ test("a Health Connect backup directs Android users to their Oura ZIP without op
     assert.ok(b <= start || a >= start + compressed.length);
     return slice(a, b);
   };
-  await assert.rejects(OuraArchive.read(blob), { code: "HEALTH_CONNECT", message: /Oura Membership Hub/ });
+  for (const read of [OuraArchive.read, OuraArchive.dayFiles, (file) => OuraArchive.dayFiles(file, true)])
+    await assert.rejects(read(blob), { code: "HEALTH_CONNECT", message: /Oura Membership Hub/ });
   assert.equal(await text(zip([backup, sleep])), CSV);
 });
 

@@ -23,7 +23,7 @@ export const DaySheet = (() => {
         if (!files.size) throw error("EMPTY");
         return files;
       } catch (e) {
-        if (e.code === "AMBIGUOUS") throw e;
+        if (e.code === "AMBIGUOUS" || e.code === "HEALTH_CONNECT") throw e;
         throw error(e.code === "EMPTY" ? "EMPTY" : "ZIP");
       }
     }
@@ -185,7 +185,8 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps }) => 
     );
   }
 
-  function problem({ code, duplicate }) {
+  function problem({ code, duplicate, message }) {
+    if (code === "HEALTH_CONNECT") return yearFileMessage(message, t(false, true));
     const file = DaySheet.files[code];
     if (file) return t(
       "Could not read " + file + ". Check the headers or select the other daily CSVs together.",

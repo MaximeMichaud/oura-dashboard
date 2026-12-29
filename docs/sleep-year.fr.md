@@ -44,6 +44,9 @@ Sur Android, utilisez le ZIP du portail Oura. Si le fichier n’apparaît pas da
 des fichiers récents, ouvrez le menu et choisissez **Téléchargements**. La
 [sauvegarde Health Connect](https://support.google.com/android/answer/15323271?hl=fr)
 sert au transfert des données entre appareils Android. Le lecteur laisse cette base de données fermée.
+Si vous avez choisi cette sauvegarde, touchez **Comment obtenir le ZIP Oura** à l’accueil.
+En attendant, vous pouvez [saisir vos nuits](https://maximemichaud.github.io/oura-dashboard/?lang=fr#enter-nights)
+si votre appli indique les durées de sommeil.
 
 ## Vérifier les dates du ZIP Oura
 

@@ -1933,6 +1933,57 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await fit(1280);
     });
 
+    await t.test("an Android backup points to the Oura ZIP in every Oura file picker", async () => {
+      const script = [
+        "import sys, zipfile",
+        "with zipfile.ZipFile(sys.stdout.buffer,'w',compression=zipfile.ZIP_DEFLATED) as z:",
+        "    z.writestr('health_connect_export.db','private backup')",
+      ].join("\n");
+      const input = {
+        name: "private.zip", mimeType: "application/zip", buffer: execFileSync("python3", ["-c", script]),
+      };
+      const tab = await context.newPage();
+      tab.setDefaultTimeout(5000);
+      try {
+        await tab.setViewportSize({ width: 320, height: 460 });
+        for (const lang of ["en", "fr"]) {
+          const home = viewer.href + "?lang=" + lang;
+          const check = async (selector) => {
+            const alert = tab.locator(selector);
+            await alert.waitFor();
+            assert.match(await alert.innerText(), lang === "fr" ? /Health Connect.*portail Oura/ : /Health Connect.*Oura Membership Hub/);
+            assert.doesNotMatch(await alert.innerText(), /private/);
+          };
+          await tab.goto(home);
+          await tab.setInputFiles("#picker", input);
+          await check("#notice");
+          assert.equal(await tab.isVisible("#check-missing"), false);
+          await tab.click("#android-help");
+          await tab.waitForSelector("#help-dialog[open]");
+          await tab.click("#quick-wait");
+          await tab.waitForSelector("#quick-dialog[open]");
+          await tab.keyboard.press("Escape");
+          await tab.waitForSelector("#quick-dialog", { state: "hidden" });
+          await tab.setInputFiles("#picker", zipSleepCSV([
+            "day;type;total_sleep_duration", "2026-12-30;long_sleep;26520",
+          ]));
+          await tab.waitForSelector("#results");
+          assert.equal(await tab.isVisible("#android-help"), false);
+          await tab.click("#clear");
+          for (const [hash, id] of [["check-export", "coverage"], ["daily-csv", "days"], ["step-totals", "steps"], ["naps", "naps"]]) {
+            await tab.goto(home + "#" + hash);
+            await tab.waitForSelector("#" + id + "-dialog[open]");
+            await tab.setInputFiles("#" + id + (id === "coverage" ? "-file" : "-picker"), input);
+            await check("#" + id + "-error");
+            await tab.keyboard.press("Escape");
+            await tab.waitForSelector("#" + id + "-dialog", { state: "hidden" });
+          }
+        }
+      } finally {
+        await tab.close();
+      }
+    });
+
     await t.test("a Health export shows each selected source’s usable nights before opening the report", async () => {
       const tab = await context.newPage();
       tab.setDefaultTimeout(5000);

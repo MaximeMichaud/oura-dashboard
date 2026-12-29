@@ -83,10 +83,11 @@ const node = (tag, text) => {
 const action = (id, fn) => {
   el(id).addEventListener("click", fn);
 };
-function alertUser(message, checkZip = false) {
+function alertUser(message, zipError) {
   put("notice", message);
   el("notice").hidden = !message;
-  el("check-missing").hidden = !checkZip;
+  el("check-missing").hidden = !["NO_SLEEP_FILE", "NO_MAIN_SLEEP", "NIGHT_CONFLICT", "SHIFTED_ROWS"].includes(zipError);
+  el("android-help").hidden = zipError !== "HEALTH_CONNECT";
   if (message) el("notice").scrollIntoView({ block: "nearest" });
 }
 function showStart(mode) {
@@ -167,7 +168,7 @@ for (const dialog of all("dialog"))
     if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom)
       dialog.close();
   });
-for (const id of ["instructions", "export-help"])
+for (const id of ["instructions", "export-help", "android-help"])
   action(id, () => {
     if (!model && !busy) el("help-dialog").showModal();
   });
@@ -1256,9 +1257,8 @@ async function loadFiles(files) {
   } catch (error) {
     if (reopen) return alertUser(reportError(error.code));
     if (error.code === "ASK_HEALTH") return offerHealth(file);
-    const checkZip = isZip && ["NO_SLEEP_FILE", "NO_MAIN_SLEEP", "NIGHT_CONFLICT", "SHIFTED_ROWS"].includes(error.code);
     const sleepProvided = daily && !isZip && OuraArchive.csvName(file.name) === "sleepmodel.csv";
-    alertUser(yearFileMessage(error.message, fr, selection, sleepProvided), checkZip);
+    alertUser(yearFileMessage(error.message, fr, selection, sleepProvided), isZip && error.code);
   } finally {
     busy = false;
     el("tools").disabled = false;

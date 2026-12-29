@@ -46,6 +46,9 @@ On Android, use the ZIP from Oura Membership Hub. If the file picker doesn’t s
 **Recent**, open the menu and look in **Downloads**. The
 [Health Connect backup](https://support.google.com/android/answer/15323271?hl=en)
 is a different format used to transfer records between Android devices. The viewer leaves that database unopened.
+If you chose it by mistake, select **How to get the Oura ZIP** on the home screen.
+While you wait, [enter your nights](https://maximemichaud.github.io/oura-dashboard/#enter-nights)
+if your app shows time asleep.
 
 ## Check the dates in your Oura ZIP
 
