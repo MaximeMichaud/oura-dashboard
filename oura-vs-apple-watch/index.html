@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7XgV1SxhQUKOvRLf3HEYMR3z3LQ+aU3G+Br4lCSap3k='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OnV+C+LJAF4GQMiUyPYl29xWyaDmg5uo7GTcpMnTitQ='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Oura Ring vs Apple Watch sleep comparison | Oura Dashboard</title>
 <meta name="description" content="Compare time asleep, deep sleep and REM on your own Oura Ring and Apple Watch. Enter one night or open an Apple Health export to compare many nights offline.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/oura-vs-apple-watch/">
@@ -298,13 +298,7 @@ SOFTWARE.
  <span id="guide-status" role="status"></span>
 </footer>
 <script>
-// Compare one wake date in whole seconds. All fields are optional. Require
-// explicit units so a bare 7 cannot silently turn into seven minutes.
-const field = (id) => document.getElementById(id);
-const t = (en, fr) => document.documentElement.lang === "fr" ? fr : en;
-const inputs = [...document.querySelectorAll("#inputs input")];
-const names = ["sleep", "deep", "rem"];
-
+// Accept an explicit duration. Bare numbers have no unit. Only stages can be zero.
 function seconds(raw, allowZero) {
   const value = raw.trim();
   if (!value) return null;
@@ -321,6 +315,12 @@ function seconds(raw, allowZero) {
   } else return NaN;
   return duration <= 86400 && (allowZero || duration > 0) ? duration : NaN;
 }
+// Compare one wake date in whole seconds. All fields are optional. Require
+// explicit units so a bare 7 cannot silently turn into seven minutes.
+const field = (id) => document.getElementById(id);
+const t = (en, fr) => document.documentElement.lang === "fr" ? fr : en;
+const inputs = [...document.querySelectorAll("#inputs input")];
+const names = ["sleep", "deep", "rem"];
 
 function difference(a, b) {
   if (!Number.isFinite(a) || !Number.isFinite(b)) return "";
