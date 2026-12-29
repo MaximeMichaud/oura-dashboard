@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-oZ0rSCGie0ecy8eyuRDo1YkKA/ufSDIDXxxCZoVna5g='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vEiGYb4PM0VC5vXT9EqqEgyTVncX3qRJUcYTjd/wWZA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -3410,14 +3410,18 @@ th {
   margin: 14px 0 8px;
 }
 #days-count.error,
+#days-excluded,
 #days-error {
   color: #ffd390;
 }
 #days-count:focus,
+#days-excluded:focus,
 #days-error:focus {
   outline-offset: 4px;
 }
+#days-excluded,
 #days-issues {
+  overflow-wrap: anywhere;
   border-left: 2px solid #edba7e;
   padding-left: 12px;
   white-space: pre-line;
@@ -4391,7 +4395,7 @@ SOFTWARE.
  <p class="overline" data-fr="Votre historique Oura">Your Oura history</p>
  <h2 id="coverage-title" tabindex="-1" autofocus data-fr="Que contient mon ZIP ?">What’s in my ZIP?</h2>
  <div id="coverage-input">
-  <p data-fr="Vérifiez jusqu’à quelle date vous avez des nuits, de la VFC, des scores et des pas. Vous pourrez choisir une date de départ, par exemple la fin de votre abonnement.">Find the last date with sleep, HRV, scores or steps. You can check from any date, such as the end of a membership.</p>
+  <p data-fr="Vérifiez jusqu’à quelle date vous avez des nuits, de la VFC, des scores et des pas. Vous pourrez choisir une date de départ, par exemple votre premier jour sans abonnement.">Find the last date with sleep, HRV, scores or steps. You can check from any date, such as your first day without a membership.</p>
   <p class="coverage-source" data-fr="Seuls les fichiers sleepmodel.csv, dailysleep.csv, dailyreadiness.csv et dailyactivity.csv sont lus. Utilisez un seul export du portail Oura.">Only sleepmodel.csv, dailysleep.csv, dailyreadiness.csv and dailyactivity.csv are read. Use one export from Oura Membership Hub.</p>
   <input type="file" id="coverage-file" accept=".zip" hidden>
   <button class="primary" id="coverage-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Vérifier mon ZIP Oura">Check my Oura ZIP</span></button>
@@ -4414,7 +4418,7 @@ SOFTWARE.
    <h3 data-fr="Ouvrir l’historique complet">Open the full history</h3>
    <button class="primary" id="coverage-nights" data-fr="Voir mes nuits">View my nights</button>
    <button class="secondary" id="coverage-days" data-fr="Scores et pas par jour (bêta)">Daily scores and steps (beta)</button>
-   <p class="coverage-source" data-fr="Le bilan de sommeil utilise uniquement sleepmodel.csv. Le tableau quotidien utilise les fichiers de scores disponibles.">The sleep report uses only sleepmodel.csv. The daily table uses the available daily files.</p>
+   <p class="coverage-source" data-fr="Le bilan de sommeil utilise uniquement sleepmodel.csv. Le tableau quotidien utilise les fichiers quotidiens lisibles.">The sleep report uses only sleepmodel.csv. The daily table uses the daily files the viewer could read.</p>
   </div>
   <button class="learn" id="coverage-clear" data-fr="Effacer et vérifier un autre ZIP">Clear and check another ZIP</button>
  </div>
@@ -4448,6 +4452,7 @@ SOFTWARE.
    <button class="learn" id="days-recent" data-fr="30 derniers jours">Last 30 days</button>
    <button class="learn" id="days-all" data-fr="Toutes les dates">All dates</button>
   </div>
+  <p id="days-excluded" tabindex="-1" hidden></p>
   <p id="days-count" tabindex="-1" role="status"></p>
   <p id="days-totals-title" class="hint" data-fr="Nombre de jours par mesure">Days recorded for each measure</p>
   <div id="days-totals"></div>
@@ -4999,15 +5004,14 @@ const OuraRecords = (() => {
     }
 
     if (nights.size === 0) {
-      if (!skipped && format.source === "membership")
-        throw Object.assign(new Error("No main sleep in this export. Try a new export after your ring syncs a full night."), {
-          code: "NO_MAIN_SLEEP",
-        });
-      throw new Error(
-        unproven > 0
-          ? "The durations in this trends file do not match its bedtimes in seconds, so they cannot be read safely."
-          : "No main sleep with a YYYY-MM-DD date and a sleep duration was found in this file.",
-      );
+      const missing = "No main sleep with a YYYY-MM-DD date and a sleep duration was found in this file.";
+      if (format.source === "membership") {
+        const message = skipped ? missing : "No main sleep in this export. Try a new export after your ring syncs a full night.";
+        throw Object.assign(new Error(message), { code: "NO_MAIN_SLEEP" });
+      }
+      throw new Error(unproven > 0
+        ? "The durations in this trends file do not match its bedtimes in seconds, so they cannot be read safely."
+        : missing);
     }
     const source = provenance === "oura" || !provenance ? format.source : provenance;
     const result = { source, ...finish([...nights.values()]), skipped };
@@ -5272,7 +5276,8 @@ const OuraRecords = (() => {
         return true;
       }
     } else if (JSON.stringify(previous) === JSON.stringify(night)) return true;
-    throw new Error("This file has two different versions of the same night. Choose a single original CSV.");
+    const error = new Error("This file has two different versions of the same night. Choose a single original CSV.");
+    throw Object.assign(error, { code: "NIGHT_CONFLICT" });
   }
 
   // Longest sleep first, then the identifier, like the main session everywhere else in this project.
@@ -5398,6 +5403,7 @@ const OuraRecords = (() => {
       series[key] = data;
       fields.push({ key, positions: { ...columns, value: index }, data, disputed: new Set() });
     }
+    const off = new Set();
     let rows = 0;
     for (const cells of records) {
       rows += 1;
@@ -5411,6 +5417,10 @@ const OuraRecords = (() => {
       const date = !days && day && kind === "steps" ? nextDay(day) : day;
       for (const { key, positions, data, disputed } of fields) {
         const value = cells.length === width ? dailyValue(cells, positions, delimiter, key) : NaN;
+        if (value === OFF_ALL_DAY) {
+          if (date) off.add(date);
+          continue;
+        }
         if (value === null) continue;
         if (Number.isNaN(value) || !date) {
           data.skipped += 1;
@@ -5422,7 +5432,12 @@ const OuraRecords = (() => {
         }
       }
     }
-    for (const { data, disputed } of fields) {
+    for (const { key, data, disputed } of fields) {
+      // A second row cannot establish a step count on a date also marked as fully unworn.
+      if (key === "steps" && off.size) {
+        for (const date of off) if (data.values.has(date)) disputed.add(date);
+        if (days) data.offDays = off.size;
+      }
       for (const date of disputed) data.values.delete(date);
       data.conflicts = disputed.size;
     }
@@ -5453,7 +5468,8 @@ const OuraRecords = (() => {
     throw new Error("This is not the expected daily CSV. Choose the original file from Oura's App Data folder.");
   }
 
-  // The measurement, null when there is none, or NaN when the row cannot be trusted.
+  const OFF_ALL_DAY = Symbol("off all day");
+  // A reading, OFF_ALL_DAY, null for no reading, or NaN for an unusable row.
   function dailyValue(cells, columns, delimiter, kind) {
     const text = present(cells[columns.value]);
     if (text === null) return null;
@@ -5462,7 +5478,7 @@ const OuraRecords = (() => {
     if (kind !== "steps") return value === 0 ? null : value <= 100 ? value : NaN;
     const unworn = whole(present(cells[columns.unworn] ?? ""), delimiter);
     if (Number.isNaN(value)) return NaN;
-    if (unworn >= DAY_SECONDS) return null;
+    if (unworn >= DAY_SECONDS) return OFF_ALL_DAY;
     // Zero steps can also mean that the ring stayed off. Only a readable time without it settles that.
     return value > 0 || unworn >= 0 ? value : NaN;
   }
@@ -6196,12 +6212,12 @@ const DaySheet = (() => {
     return found;
   }
 
-  async function read(selection, archive, records, signal) {
+  async function read(selection, archive, records, signal, excluded = []) {
     const sources = await open(selection, archive);
     const series = {};
     let first, last;
     for (const [kind, name] of Object.entries(files)) {
-      if (!sources.has(name)) continue;
+      if (!sources.has(name) || excluded.includes(name)) continue;
       if (signal?.aborted) return null;
       let data;
       try {
@@ -6216,7 +6232,7 @@ const DaySheet = (() => {
       }
     }
     if (!first) throw error("DATES");
-    return { series, bounds: [first, last] };
+    return { series, bounds: [first, last], excluded };
   }
 
   const iso = (time) => new Date(time).toISOString().slice(0, 10);
@@ -6278,6 +6294,8 @@ const daySheetPicker = ({ el, node, t, download }) => {
     dialog.classList.remove("dragging");
     get("count").classList.remove("error");
     get("start").hidden = false;
+    get("excluded").hidden = true;
+    get("excluded").textContent = "";
     get("progress").hidden = get("data").hidden = get("error").hidden = true;
     get("save").disabled = true;
     get("picker").value = "";
@@ -6314,10 +6332,16 @@ const daySheetPicker = ({ el, node, t, download }) => {
   function issues() {
     const names = labels();
     const notes = [];
+    if (data.excluded.length) {
+      get("excluded").textContent = t("Unreadable files excluded · ", "Fichiers illisibles exclus · ") + data.excluded.join(", ");
+      get("excluded").hidden = false;
+    }
     for (const key of DaySheet.keys) {
+      if (data.excluded.includes(DaySheet.files[key === "activityScore" ? "steps" : key])) continue;
       const item = data.series[key];
       if (!item) notes.push(names[key] + t(" · column or file absent", " · colonne ou fichier absent"));
       else {
+        if (item.offDays) notes.push(t("Dates with at least 24 hours of non-wear · ", "Dates avec au moins 24 h de non-port · ") + item.offDays);
         if (item.skipped) notes.push(names[key] + t(" · discarded readings · ", " · valeurs écartées · ") + item.skipped);
         if (item.conflicts) notes.push(names[key] + t(" · conflicting dates · ", " · dates en conflit · ") + item.conflicts);
       }
@@ -6383,14 +6407,14 @@ const daySheetPicker = ({ el, node, t, download }) => {
     update();
   }
 
-  async function load(files) {
+  async function load(files, excluded = []) {
     if (!dialog.open || task || data || !files.length) return;
     const next = new AbortController();
     task = next;
     get("start").hidden = get("error").hidden = true;
     get("progress").hidden = false;
     try {
-      const result = await DaySheet.read(files, OuraArchive, OuraRecords, next.signal);
+      const result = await DaySheet.read(files, OuraArchive, OuraRecords, next.signal, excluded);
       if (!dialog.open || next.signal.aborted) return;
       data = result;
       for (const input of [first, last]) [input.min, input.max] = data.bounds;
@@ -6398,7 +6422,7 @@ const daySheetPicker = ({ el, node, t, download }) => {
       range();
       get("data").hidden = false;
       dialog.scrollTop = 0;
-      focus(get("count"));
+      focus(get(excluded.length ? "excluded" : "count"));
     } catch (error) {
       if (!dialog.open || next.signal.aborted) return;
       reset();
@@ -6478,6 +6502,7 @@ const ZipCoverage = (() => {
   async function inspect(members, records, signal) {
     const dates = Object.fromEntries([...nights, ...scores].map((key) => [key, []]));
     const files = [];
+    let offDays = 0;
     for (const [name, key] of sources) {
       if (signal?.aborted) return null;
       if (!members.has(name)) {
@@ -6502,13 +6527,16 @@ const ZipCoverage = (() => {
           let partial = false, hasData = false;
           for (const [k, item] of Object.entries(series)) {
             dates[k] = [...item.values.keys()];
+            if (k === "steps") offDays = item.offDays ?? 0;
             if (item.skipped || item.conflicts) partial = true;
             if (item.values.size) hasData = true;
           }
           files.push(partial ? "partial" : hasData ? "ok" : "empty");
         }
       } catch (error) {
-        files.push(error.code === "NO_MAIN_SLEEP" ? "empty" : "unreadable");
+        if (error.code === "NO_MAIN_SLEEP") files.push("empty");
+        else if (error.code === "NIGHT_CONFLICT") files.push("conflict");
+        else files.push("unreadable");
       }
     }
     if (signal?.aborted) return null;
@@ -6520,10 +6548,11 @@ const ZipCoverage = (() => {
     }
     edges.sort();
     return {
-      dates, files,
+      dates, files, offDays,
       bounds: edges.length ? [edges[0], edges.at(-1)] : [],
       sleep: dates.sleep.length > 0,
-      daily: !files.slice(1).includes("unreadable") && scores.some((k) => dates[k].length > 0),
+      daily: scores.some((k) => dates[k].length > 0),
+      excluded: sources.slice(1).filter((_, i) => files[i + 1] === "unreadable").map(([name]) => name),
     };
   }
 
@@ -6615,6 +6644,10 @@ const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) => {
   function showData() {
     const notes = {
       unreadable: t("Could not read this file", "Lecture impossible"),
+      conflict: t(
+        "Two versions of the same night disagree. No nights were counted from this file.",
+        "Deux versions d’une même nuit se contredisent. Aucune nuit de ce fichier n’a été comptée.",
+      ),
       empty: t("No usable measurements", "Aucune mesure utilisable"),
       missing: t("File absent", "Fichier absent"),
       partial: t("Some rows or conflicting values were skipped", "Certaines lignes ou valeurs en conflit ont été écartées"),
@@ -6622,6 +6655,10 @@ const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) => {
     for (const [i, state] of data.files.entries()) {
       if (state !== "ok") get("files").append(node("p", ZipCoverage.sources[i][0] + " · " + notes[state]));
     }
+    if (data.offDays) get("files").append(node("p", t(
+      "Steps excluded on dates with at least 24 hours of non-wear · ",
+      "Pas écartés pour les dates avec au moins 24 h de non-port · ",
+    ) + data.offDays));
     const hasData = data.bounds.length > 0;
     get("span").textContent = hasData
       ? t("Dates with readings · ", "Dates avec mesures · ") + [...new Set(data.bounds)].join(" – ")
@@ -6629,6 +6666,9 @@ const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) => {
     get("filter").hidden = get("links").hidden = get("note").hidden = !hasData;
     get("nights").hidden = !data.sleep;
     get("days").hidden = !data.daily;
+    get("days").textContent = data.excluded.length
+      ? t("Open readable daily files only (beta)", "Ouvrir les CSV quotidiens lisibles (bêta)")
+      : t("Daily scores and steps (beta)", "Scores et pas par jour (bêta)");
     if (hasData) {
       since.value = data.bounds[0];
       draw();
@@ -6702,7 +6742,11 @@ const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) => {
     clear();
     if (selected) open(selected);
   }
-  get("days").onclick = () => use(openDaily);
+  get("days").onclick = () => {
+    if (!data?.daily) return;
+    const excluded = data.excluded;
+    use((selected) => openDaily(selected, excluded));
+  };
   get("nights").onclick = () => use(openSleep);
   dialog.onclose = () => { if (!dialog.open) clear(); };
   return { show() { clear(); dialog.showModal(); dialog.scrollTop = 0; }, load, accepts };
@@ -12546,7 +12590,7 @@ async function loadFiles(files) {
   } catch (error) {
     if (reopen) return alertUser(reportError(error.code));
     if (error.code === "ASK_HEALTH") return offerHealth(file);
-    const checkZip = isZip && ["NO_SLEEP_FILE", "NO_MAIN_SLEEP"].includes(error.code);
+    const checkZip = isZip && ["NO_SLEEP_FILE", "NO_MAIN_SLEEP", "NIGHT_CONFLICT"].includes(error.code);
     alertUser(yearFileMessage(error.message, fr, selection), checkZip);
   } finally {
     busy = false;
@@ -12852,9 +12896,9 @@ const zipCheck = coveragePicker({
     updatePicker();
     loadFiles([file]);
   },
-  openDaily(file) {
+  openDaily(file, excluded) {
     dailySheet.show();
-    dailySheet.load([file]);
+    dailySheet.load([file], excluded);
   },
 });
 action("check-missing", () => {
