@@ -499,8 +499,11 @@ fichier HTML dans un navigateur où JavaScript est activé. Vous pouvez rester h
   qui reçoit votre adresse IP lors de la visite. Votre navigateur traite le fichier sur votre appareil.
   Par défaut, il extrait seulement `sleepmodel.csv` du ZIP Oura. L’option des scores et des pas
   ajoute [trois fichiers quotidiens](#ajouter-les-scores-et-les-pas).
-* **Copier le lien de l’outil** copie uniquement [l’adresse publique](https://maximemichaud.github.io/oura-dashboard/),
-  même depuis un bilan privé. Les visiteurs ouvrent un lecteur vide.
+* Sous **Recommander l’outil**, en bas de la page, choisissez par exemple **Deux périodes**,
+  puis **Copier le lien de l’outil** pour transmettre [le comparateur vide](https://maximemichaud.github.io/oura-dashboard/#compare-dates).
+  Vous pouvez vérifier l’adresse publique sous le bouton. Elle ne contient ni chemin de fichier,
+  ni date, ni sélection de nuits, ni mesure, même depuis un bilan privé. Si la copie est bloquée,
+  sélectionnez l’adresse pour la copier vous-même.
 * **Enregistrer** crée un bilan HTML privé contenant **toutes les années ouvertes**, les dates et les mesures
   des nuits. Il conserve aussi la langue, la mesure, l’année, la comparaison, le niveau de zoom et la
   nuit sélectionnée. Les deux mesures et le mois du graphique de corrélation sont conservés même si

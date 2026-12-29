@@ -359,17 +359,36 @@
    <p data-fr="Les valeurs centrales sont des médianes. Les écarts utilisent leurs valeurs arrondies et sont masqués si un groupe a moins de cinq nuits. Les samedis et dimanches du tableau comptent comme jours de fin de semaine.">The central values are medians. Changes use the rounded medians and are hidden with fewer than five readings in either group. Weekend nights are those dated Saturday or Sunday in the table.</p>
    <p data-fr="Les comparaisons sont descriptives. Elles n’établissent aucun lien de cause à effet.">Comparisons describe your records. They cannot tell you what caused a change.</p>
   </details>
-  <div class="more return">
-   <div><strong data-fr="Revenez avec votre prochain export">Come back with your next export</strong>
-    <p data-fr="Retrouvez l’outil sur GitHub ou copiez son adresse publique. Le lien ouvre un lecteur vide.">Find the project again on GitHub or copy the public link. It opens an empty viewer.</p>
-   </div>
+ </section>
+ <div class="more return" id="recommend" hidden>
+  <div>
+   <strong data-fr="Recommander l’outil">Share the tool</strong>
+   <p id="link-help" data-fr="Choisissez la page à partager. Vos données restent privées.">Choose a starting point. Your data stays private.</p>
+  </div>
+  <div class="public-link">
    <div class="actions">
-    <a class="secondary" href="https://github.com/MaximeMichaud/oura-dashboard" target="_blank" rel="noreferrer"><svg aria-hidden="true"><use href="#star"/></svg> <span data-fr="Ajouter une étoile sur GitHub">Star on GitHub</span></a>
+    <select id="link-to" aria-label="Where to start" aria-describedby="link-help" autocomplete="off">
+     <option value="viewer" data-fr="Année de sommeil" selected>Sleep year</option>
+     <option value="dates" data-fr="Deux périodes">Compare periods</option>
+     <option value="marks" data-fr="Nuits à marquer">Mark nights</option>
+     <option value="measures" data-fr="Deux mesures">Compare measures</option>
+     <option value="night" data-fr="Détail d’une nuit">Inside one night</option>
+     <option value="sheet" data-fr="Excel ou CSV">Excel or CSV</option>
+     <option value="log" data-fr="Journal à imprimer">Print a sleep log</option>
+     <option value="enter" data-fr="Saisie des nuits">Enter nights</option>
+     <option value="export" data-fr="Obtenir le ZIP Oura">Get an Oura ZIP</option>
+     <option value="apple" data-fr="Export Apple Santé">Open Apple Health</option>
+     <option value="watch" data-fr="Oura et Apple Watch">Oura vs. Apple Watch</option>
+     <option value="seconds" data-fr="Secondes en heures">Seconds to hours</option>
+     <option value="desktop" data-fr="Oura sur ordinateur">After Oura on the Web</option>
+    </select>
     <button class="simple" id="copy-public" data-fr="Copier le lien de l’outil">Copy viewer link</button>
    </div>
    <div id="copy-status" role="status"></div>
+   <div id="public-address" dir="ltr"></div>
   </div>
- </section>
+  <a class="secondary" href="https://github.com/MaximeMichaud/oura-dashboard" target="_blank" rel="noreferrer"><svg aria-hidden="true"><use href="#star"/></svg> <span data-fr="Ajouter une étoile sur GitHub">Star on GitHub</span></a>
+ </div>
 </main>
 <footer class="wrap">
  <p data-fr="Projet indépendant sans affiliation avec Oura.">An independent project, unaffiliated with Oura.</p>

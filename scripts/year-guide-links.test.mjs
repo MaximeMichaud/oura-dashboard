@@ -71,4 +71,69 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     }
     assert.deepEqual(errors, []);
   });
+
+  test(engine + " copies only the chosen starting point, never a file path, reading or saved view", async (t) => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 580 } });
+    page.setDefaultTimeout(6000);
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("request", (r) => { if (!/^(?:data|file|blob):/.test(r.url())) errors.push(r.url()); });
+    await page.addInitScript(() => {
+      window.copied = [];
+      Object.defineProperty(navigator, "clipboard", {
+        value: { writeText: async (s) => {
+          if (window.deny) throw new Error("Clipboard unavailable");
+          window.copied.push(s);
+        } },
+      });
+    });
+    await page.goto(new URL("index.html?name=private&lang=en#overnight", dir).href);
+    const field = page.locator("#link-to");
+    const copy = page.locator("#copy-public");
+    const status = page.locator("#copy-status");
+    assert.equal(await field.inputValue(), "viewer");
+    await copy.click();
+    assert.deepEqual(await page.evaluate(() => window.copied), [site]);
+
+    await page.setInputFiles("#picker", {
+      name: "private-health-file.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from("day,type,total_sleep_duration\n2026-12-25,long_sleep,28739"),
+    });
+    await page.locator("#results").waitFor();
+    assert.equal(await status.textContent(), "");
+    const links = {
+      viewer: "", dates: "#compare-dates", marks: "#mark-nights", measures: "#correlations",
+      night: "#overnight", sheet: "#spreadsheet", log: "#sleep-log", enter: "#enter-nights",
+      export: "#oura-export", apple: "#apple-health", watch: paths[2], seconds: paths[0], desktop: paths[4],
+    };
+    const expected = [site];
+    assert.equal(await field.locator("option").count(), Object.keys(links).length);
+    for (const [key, suffix] of Object.entries(links)) {
+      await field.selectOption(key);
+      assert.equal(await status.textContent(), "");
+      assert.equal(await page.textContent("#public-address"), site + suffix);
+      await copy.click();
+      expected.push(site + suffix);
+      assert.deepEqual(await page.evaluate(() => window.copied), expected);
+    }
+    await page.click("#language");
+    assert.equal(await status.textContent(), "");
+    assert.equal(await page.textContent("#public-address"), site + paths[5]);
+    await copy.click();
+    expected.push(site + paths[5]);
+    await field.selectOption("watch");
+    await page.evaluate(() => { window.deny = true; });
+    await copy.click();
+    assert.equal(await status.textContent(), "Copiez cette adresse · " + site + paths[3]);
+    assert.deepEqual(await page.evaluate(() => window.copied), expected);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.click("#clear");
+    assert.equal(await field.inputValue(), "viewer");
+    assert.equal(await page.textContent("#public-address"), site);
+    assert.equal(await status.textContent(), "");
+    assert.deepEqual(errors, []);
+  });
 }

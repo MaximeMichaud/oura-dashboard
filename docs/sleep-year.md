@@ -466,8 +466,11 @@ in a browser with JavaScript enabled. You can stay offline.
   receives your IP address when you visit the public site. External links open only when you follow them.
 * **Opening your file** processes it in the tab. There is no upload, analytics or browser storage.
   Select **Clear** to remove the readings from the view and open a different file.
-* **Copy viewer link** copies only [the public address](https://maximemichaud.github.io/oura-dashboard/),
-  even from a private report. Anyone opening the link starts with an empty viewer.
+* **Share the tool** lets you choose a starting point at the foot of the page. For example,
+  select **Compare periods** and choose **Copy viewer link** to pass on the
+  [empty comparison tool](https://maximemichaud.github.io/oura-dashboard/#compare-dates).
+  Check the public address under the button. It contains no file path, dates, selections or
+  readings, even from a private report. If copying is blocked, select the address yourself.
 * **Save** downloads a private, **unencrypted** HTML report with all years you opened, including
   the dates and nightly measurements behind the chart. It also keeps your selected year, measure,
   comparison, language, zoom and selected night. The two measures and month in the correlation

@@ -649,19 +649,33 @@ footer svg {
   gap: 16px 24px;
   flex-wrap: wrap;
 }
-.return > div:first-child {
-  flex: 1 1 25rem;
+#welcome:not([hidden]) ~ .return { border-top: 0; }
+.return > div:first-child { flex: 1 1 18rem; }
+.public-link {
+  flex: 2 1 28rem;
+  min-width: 0;
 }
-.return .actions {
-  gap: 6px 16px;
+.return .actions { gap: 6px 16px; }
+#link-to {
   max-width: 100%;
+  min-height: 44px;
+  border: 1px solid #598191;
+  border-radius: 10px;
+  padding: 6px 10px;
+  background: var(--bg);
+  text-overflow: ellipsis;
 }
-#copy-status {
-  flex-basis: 100%;
+#copy-status,
+#public-address {
   overflow-wrap: anywhere;
-  color: var(--mint);
+  margin-top: 4px;
+  font-size: .86rem;
+  user-select: all;
 }
-#copy-status:empty {
+#public-address { color: var(--muted); }
+#copy-status { color: var(--mint); }
+#copy-status:empty,
+#copy-status:not(:empty) + #public-address {
   display: none;
 }
 footer {

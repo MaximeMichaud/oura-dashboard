@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ml4cF89o7jEIlDMuAoP3+sYlqBYmfZZCBQ7hma0DpOY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+3PtBf8Te01YpLwnSlfnRvcaiNZTjiSqJaNl+IEcKzo='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -672,19 +672,33 @@ footer svg {
   gap: 16px 24px;
   flex-wrap: wrap;
 }
-.return > div:first-child {
-  flex: 1 1 25rem;
+#welcome:not([hidden]) ~ .return { border-top: 0; }
+.return > div:first-child { flex: 1 1 18rem; }
+.public-link {
+  flex: 2 1 28rem;
+  min-width: 0;
 }
-.return .actions {
-  gap: 6px 16px;
+.return .actions { gap: 6px 16px; }
+#link-to {
   max-width: 100%;
+  min-height: 44px;
+  border: 1px solid #598191;
+  border-radius: 10px;
+  padding: 6px 10px;
+  background: var(--bg);
+  text-overflow: ellipsis;
 }
-#copy-status {
-  flex-basis: 100%;
+#copy-status,
+#public-address {
   overflow-wrap: anywhere;
-  color: var(--mint);
+  margin-top: 4px;
+  font-size: .86rem;
+  user-select: all;
 }
-#copy-status:empty {
+#public-address { color: var(--muted); }
+#copy-status { color: var(--mint); }
+#copy-status:empty,
+#copy-status:not(:empty) + #public-address {
   display: none;
 }
 footer {
@@ -3403,17 +3417,36 @@ SOFTWARE.
    <p data-fr="Les valeurs centrales sont des médianes. Les écarts utilisent leurs valeurs arrondies et sont masqués si un groupe a moins de cinq nuits. Les samedis et dimanches du tableau comptent comme jours de fin de semaine.">The central values are medians. Changes use the rounded medians and are hidden with fewer than five readings in either group. Weekend nights are those dated Saturday or Sunday in the table.</p>
    <p data-fr="Les comparaisons sont descriptives. Elles n’établissent aucun lien de cause à effet.">Comparisons describe your records. They cannot tell you what caused a change.</p>
   </details>
-  <div class="more return">
-   <div><strong data-fr="Revenez avec votre prochain export">Come back with your next export</strong>
-    <p data-fr="Retrouvez l’outil sur GitHub ou copiez son adresse publique. Le lien ouvre un lecteur vide.">Find the project again on GitHub or copy the public link. It opens an empty viewer.</p>
-   </div>
+ </section>
+ <div class="more return" id="recommend" hidden>
+  <div>
+   <strong data-fr="Recommander l’outil">Share the tool</strong>
+   <p id="link-help" data-fr="Choisissez la page à partager. Vos données restent privées.">Choose a starting point. Your data stays private.</p>
+  </div>
+  <div class="public-link">
    <div class="actions">
-    <a class="secondary" href="https://github.com/MaximeMichaud/oura-dashboard" target="_blank" rel="noreferrer"><svg aria-hidden="true"><use href="#star"/></svg> <span data-fr="Ajouter une étoile sur GitHub">Star on GitHub</span></a>
+    <select id="link-to" aria-label="Where to start" aria-describedby="link-help" autocomplete="off">
+     <option value="viewer" data-fr="Année de sommeil" selected>Sleep year</option>
+     <option value="dates" data-fr="Deux périodes">Compare periods</option>
+     <option value="marks" data-fr="Nuits à marquer">Mark nights</option>
+     <option value="measures" data-fr="Deux mesures">Compare measures</option>
+     <option value="night" data-fr="Détail d’une nuit">Inside one night</option>
+     <option value="sheet" data-fr="Excel ou CSV">Excel or CSV</option>
+     <option value="log" data-fr="Journal à imprimer">Print a sleep log</option>
+     <option value="enter" data-fr="Saisie des nuits">Enter nights</option>
+     <option value="export" data-fr="Obtenir le ZIP Oura">Get an Oura ZIP</option>
+     <option value="apple" data-fr="Export Apple Santé">Open Apple Health</option>
+     <option value="watch" data-fr="Oura et Apple Watch">Oura vs. Apple Watch</option>
+     <option value="seconds" data-fr="Secondes en heures">Seconds to hours</option>
+     <option value="desktop" data-fr="Oura sur ordinateur">After Oura on the Web</option>
+    </select>
     <button class="simple" id="copy-public" data-fr="Copier le lien de l’outil">Copy viewer link</button>
    </div>
    <div id="copy-status" role="status"></div>
+   <div id="public-address" dir="ltr"></div>
   </div>
- </section>
+  <a class="secondary" href="https://github.com/MaximeMichaud/oura-dashboard" target="_blank" rel="noreferrer"><svg aria-hidden="true"><use href="#star"/></svg> <span data-fr="Ajouter une étoile sur GitHub">Star on GitHub</span></a>
+ </div>
 </main>
 <footer class="wrap">
  <p data-fr="Projet indépendant sans affiliation avec Oura.">An independent project, unaffiliated with Oura.</p>
@@ -9710,6 +9743,7 @@ const frenchLabels = {
   "Paired readings by date": "Paires de mesures par date",
   Close: "Fermer",
   "Poster preview": "Aperçu de l’affiche",
+  "Where to start": "Point de départ",
   "Print preview": "Aperçu avant impression",
 };
 const lang = new URLSearchParams(location.search).get("lang");
@@ -9777,9 +9811,10 @@ function translate() {
   fmt = YearFormat(fr, model?.apple);
   document.documentElement.lang = fr ? "fr" : "en";
   showStart(startMode);
-  el("desktop-guide").href = "https://maximemichaud.github.io/oura-dashboard/" + t("oura-on-the-web/", "fr/oura-sur-ordinateur/");
-  el("watch-guide").href = "https://maximemichaud.github.io/oura-dashboard/" + t("oura-vs-apple-watch/", "fr/oura-et-apple-watch/");
-  el("seconds-guide").href = "https://maximemichaud.github.io/oura-dashboard/" + t("oura-export/", "fr/export-oura/");
+  el("desktop-guide").href = addressFor("desktop");
+  el("watch-guide").href = addressFor("watch");
+  el("seconds-guide").href = addressFor("seconds");
+  previewAddress();
   for (const [entry, english] of strings) entry.textContent = t(english, entry.dataset.fr);
   for (const [entry, label] of originalLabels)
     entry.setAttribute("aria-label", t(label, frenchLabels[label] ?? label));
@@ -9796,7 +9831,6 @@ function translate() {
 action("language", () => {
   fr = !fr;
   alertUser("");
-  put("copy-status", "");
   translate();
 });
 for (const button of all("dialog .close")) button.onclick = () => button.closest("dialog").close();
@@ -9820,19 +9854,50 @@ for (const id of ["compare-help", "waiting-health"])
   });
 for (const id of ["privacy", "privacy-note"]) action(id, () => el("privacy-dialog").showModal());
 
-// A saved report may be open from a private path. Share only the public viewer address.
+// Only these public destinations can reach the clipboard. Even a saved report can
+// have a private local path, query string, fragment or embedded measurements.
+const publicSite = "https://maximemichaud.github.io/oura-dashboard/";
+const destinations = new Map([
+  ["viewer", ""],
+  ["dates", "#compare-dates"],
+  ["marks", "#mark-nights"],
+  ["measures", "#correlations"],
+  ["night", "#overnight"],
+  ["sheet", "#spreadsheet"],
+  ["log", "#sleep-log"],
+  ["enter", "#enter-nights"],
+  ["export", "#oura-export"],
+  ["apple", "#apple-health"],
+  ["seconds", ["oura-export/", "fr/export-oura/"]],
+  ["watch", ["oura-vs-apple-watch/", "fr/oura-et-apple-watch/"]],
+  ["desktop", ["oura-on-the-web/", "fr/oura-sur-ordinateur/"]],
+]);
+function addressFor(key) {
+  const path = destinations.get(key) ?? "";
+  return publicSite + (Array.isArray(path) ? t(...path) : path);
+}
+let copyRequest = 0;
+function previewAddress(reset = false) {
+  if (reset) el("link-to").value = "viewer";
+  copyRequest++;
+  put("copy-status", "");
+  put("public-address", addressFor(el("link-to").value));
+}
+el("link-to").onchange = () => previewAddress();
 action("copy-public", async () => {
-  const url = "https://maximemichaud.github.io/oura-dashboard/";
-  const current = model;
-  if (!current) return;
+  const key = el("link-to").value;
+  const url = addressFor(key);
+  const request = ++copyRequest;
   let message;
   try {
     await navigator.clipboard.writeText(url);
-    message = t("Link to the empty viewer copied.", "Lien du lecteur vide copié.");
+    message = key === "viewer"
+      ? t("Link to the empty viewer copied.", "Lien du lecteur vide copié.")
+      : t("Public link copied.", "Lien public copié.");
   } catch {
     message = t("Copy this address", "Copiez cette adresse") + " · " + url;
   }
-  if (model === current) put("copy-status", message);
+  if (request === copyRequest) put("copy-status", message);
 });
 
 function groupValue(stats) {
@@ -10446,7 +10511,10 @@ function openReport(payload, saved) {
     fr = view.fr;
     translate();
   }
-  if (!editing) rangeChoices = {};
+  if (!editing) {
+    rangeChoices = {};
+    previewAddress(true);
+  }
   model = next;
   traces = payload.traces instanceof Map ? payload.traces : null;
   el("trace-private").hidden = !traces;
@@ -10494,6 +10562,7 @@ action("clear", () => {
   else clearReport();
 });
 function clearReport() {
+  previewAddress(true);
   manualState(null);
   sources.clear();
   relations.update(null, null, null);
@@ -10537,7 +10606,6 @@ function clearReport() {
     "apple-counts",
     "apple-report",
     "file-info",
-    "copy-status",
     "poster-warning",
     "poster-status",
   ])
@@ -10942,6 +11010,7 @@ function showGuide() {
   if (location.hash === "#enter-nights") enterNights(null);
   if (location.hash === "#oura-export") el("help-dialog").showModal();
 }
+el("recommend").hidden = false;
 translate();
 if (embedded !== undefined) {
   try {

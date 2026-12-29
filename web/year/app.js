@@ -27,6 +27,7 @@ const frenchLabels = {
   "Paired readings by date": "Paires de mesures par date",
   Close: "Fermer",
   "Poster preview": "Aperçu de l’affiche",
+  "Where to start": "Point de départ",
   "Print preview": "Aperçu avant impression",
 };
 const lang = new URLSearchParams(location.search).get("lang");
@@ -94,9 +95,10 @@ function translate() {
   fmt = YearFormat(fr, model?.apple);
   document.documentElement.lang = fr ? "fr" : "en";
   showStart(startMode);
-  el("desktop-guide").href = "https://maximemichaud.github.io/oura-dashboard/" + t("oura-on-the-web/", "fr/oura-sur-ordinateur/");
-  el("watch-guide").href = "https://maximemichaud.github.io/oura-dashboard/" + t("oura-vs-apple-watch/", "fr/oura-et-apple-watch/");
-  el("seconds-guide").href = "https://maximemichaud.github.io/oura-dashboard/" + t("oura-export/", "fr/export-oura/");
+  el("desktop-guide").href = addressFor("desktop");
+  el("watch-guide").href = addressFor("watch");
+  el("seconds-guide").href = addressFor("seconds");
+  previewAddress();
   for (const [entry, english] of strings) entry.textContent = t(english, entry.dataset.fr);
   for (const [entry, label] of originalLabels)
     entry.setAttribute("aria-label", t(label, frenchLabels[label] ?? label));
@@ -113,7 +115,6 @@ function translate() {
 action("language", () => {
   fr = !fr;
   alertUser("");
-  put("copy-status", "");
   translate();
 });
 for (const button of all("dialog .close")) button.onclick = () => button.closest("dialog").close();
@@ -137,19 +138,50 @@ for (const id of ["compare-help", "waiting-health"])
   });
 for (const id of ["privacy", "privacy-note"]) action(id, () => el("privacy-dialog").showModal());
 
-// A saved report may be open from a private path. Share only the public viewer address.
+// Only these public destinations can reach the clipboard. Even a saved report can
+// have a private local path, query string, fragment or embedded measurements.
+const publicSite = "https://maximemichaud.github.io/oura-dashboard/";
+const destinations = new Map([
+  ["viewer", ""],
+  ["dates", "#compare-dates"],
+  ["marks", "#mark-nights"],
+  ["measures", "#correlations"],
+  ["night", "#overnight"],
+  ["sheet", "#spreadsheet"],
+  ["log", "#sleep-log"],
+  ["enter", "#enter-nights"],
+  ["export", "#oura-export"],
+  ["apple", "#apple-health"],
+  ["seconds", ["oura-export/", "fr/export-oura/"]],
+  ["watch", ["oura-vs-apple-watch/", "fr/oura-et-apple-watch/"]],
+  ["desktop", ["oura-on-the-web/", "fr/oura-sur-ordinateur/"]],
+]);
+function addressFor(key) {
+  const path = destinations.get(key) ?? "";
+  return publicSite + (Array.isArray(path) ? t(...path) : path);
+}
+let copyRequest = 0;
+function previewAddress(reset = false) {
+  if (reset) el("link-to").value = "viewer";
+  copyRequest++;
+  put("copy-status", "");
+  put("public-address", addressFor(el("link-to").value));
+}
+el("link-to").onchange = () => previewAddress();
 action("copy-public", async () => {
-  const url = "https://maximemichaud.github.io/oura-dashboard/";
-  const current = model;
-  if (!current) return;
+  const key = el("link-to").value;
+  const url = addressFor(key);
+  const request = ++copyRequest;
   let message;
   try {
     await navigator.clipboard.writeText(url);
-    message = t("Link to the empty viewer copied.", "Lien du lecteur vide copié.");
+    message = key === "viewer"
+      ? t("Link to the empty viewer copied.", "Lien du lecteur vide copié.")
+      : t("Public link copied.", "Lien public copié.");
   } catch {
     message = t("Copy this address", "Copiez cette adresse") + " · " + url;
   }
-  if (model === current) put("copy-status", message);
+  if (request === copyRequest) put("copy-status", message);
 });
 
 function groupValue(stats) {
@@ -763,7 +795,10 @@ function openReport(payload, saved) {
     fr = view.fr;
     translate();
   }
-  if (!editing) rangeChoices = {};
+  if (!editing) {
+    rangeChoices = {};
+    previewAddress(true);
+  }
   model = next;
   traces = payload.traces instanceof Map ? payload.traces : null;
   el("trace-private").hidden = !traces;
@@ -811,6 +846,7 @@ action("clear", () => {
   else clearReport();
 });
 function clearReport() {
+  previewAddress(true);
   manualState(null);
   sources.clear();
   relations.update(null, null, null);
@@ -854,7 +890,6 @@ function clearReport() {
     "apple-counts",
     "apple-report",
     "file-info",
-    "copy-status",
     "poster-warning",
     "poster-status",
   ])
@@ -1259,6 +1294,7 @@ function showGuide() {
   if (location.hash === "#enter-nights") enterNights(null);
   if (location.hash === "#oura-export") el("help-dialog").showModal();
 }
+el("recommend").hidden = false;
 translate();
 if (embedded !== undefined) {
   try {

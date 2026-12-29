@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* [Copy a public link](docs/sleep-year.md#work-offline) straight to a tool or guide, even from a saved report. No private file names, dates or measurements are included.
+
 * [Find your sleep history after Oura on the Web](https://maximemichaud.github.io/oura-dashboard/oura-on-the-web/). Check the columns in a Trends CSV, request a fresh ZIP or go straight to the [correlation chart](https://maximemichaud.github.io/oura-dashboard/#correlations).
 
 * [Mark nights on a calendar](docs/sleep-year.md#mark-nights) to compare scattered dates with the rest of your nights. Your marks stay in the open report.
