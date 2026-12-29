@@ -1487,7 +1487,10 @@ const ranges = periodPicker({ el, node, put, tags: tagHistory, showPoster });
 // Browsers may keep this exact page alive for Back. Drop the optional tag
 // selection and both sets of marks, without touching a report or manual entries.
 let returnToTags = false;
-window.addEventListener("pagehide", () => {
+window.addEventListener("pagehide", event => {
+  // A discarded document needs no cleanup. Don't move focus or close a
+  // dialog as WebKit tears the tab down.
+  if (!event.persisted) return;
   returnToTags = !model && el("tag-dialog").open;
   tagHistory.close();
   el("include-tags").checked = false;

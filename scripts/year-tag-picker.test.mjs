@@ -68,6 +68,17 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     }));
     assert.equal(await count(), "3 nights in 3 days");
     assert.equal(await page.textContent("#tag-selected"), "PRIVATE");
+    // A tab that is being destroyed must not call dialog.close() or move focus.
+    const closes = await page.evaluate(() => {
+      const dialog = document.getElementById("tag-dialog");
+      let calls = 0;
+      const close = dialog.close;
+      dialog.close = () => { calls++; };
+      window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: false }));
+      dialog.close = close;
+      return calls;
+    });
+    assert.equal(closes, 0);
     await page.evaluate(() => {
       window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
       window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
