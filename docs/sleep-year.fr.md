@@ -340,7 +340,8 @@ Vous cherchez [le bilan 2026 d’Oura](https://ouraring.com/blog/2026-year-in-re
 Dans le menu de l’onglet **Aujourd’hui**, choisissez **Rapports**, puis **Annuel**.
 [Les conditions d’Oura](https://support.ouraring.com/hc/fr/articles/360046061373)
 prévoient notamment une activation avant le 1er octobre et plus de 60 nuits de données dans l’année.
-Le lecteur peut additionner les durées de votre fichier dès la première nuit mesurée.
+[Si votre rapport manque](https://maximemichaud.github.io/oura-dashboard/fr/bilan-annuel-oura/),
+vous pouvez additionner les durées de votre fichier dès la première nuit mesurée.
 
 ## Compter les nuits sur un calendrier
 

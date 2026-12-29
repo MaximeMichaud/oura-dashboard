@@ -322,7 +322,8 @@ Looking for [Oura’s 2026 Year in Review](https://ouraring.com/blog/2026-year-i
 In the Oura app, open the menu on **Today** and choose **Reports** then **Yearly**.
 [Oura’s requirements](https://support.ouraring.com/hc/en-us/articles/360046061373)
 include an October 1 activation cutoff and more than 60 nights of data that year.
-The viewer can add up the nights in your file from the first recorded night.
+[If the report is missing](https://maximemichaud.github.io/oura-dashboard/oura-year-in-review/),
+you can add up the nights in your own file from the first recorded night.
 
 ## Count nights on a sleep calendar
 

@@ -1,6 +1,7 @@
 // Recreate the guide link previews offline. The drawings contain no measurements.
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { annualPaths } from "../web/year/annual-guide.mjs";
 import { guidePaths } from "../web/year/export-guide.mjs";
 import { membershipPaths } from "../web/year/membership-guide.mjs";
 import { desktopPaths } from "../web/year/desktop-guide.mjs";
@@ -72,15 +73,32 @@ const desktop = `
  <circle cx="230" cy="302" r="4" stroke="none" fill="#8debd5"/>
 </g>`;
 
+// One star for each month. No values or individual dates are encoded.
+const year = `
+<g transform="translate(230 230)">
+ <circle r="188" stroke="#438188" stroke-width="2" fill="#0e222e" stroke-dasharray="3 13.41"/>
+ <circle r="151" stroke="#2e5662" stroke-width="2" fill="none"/>
+ <circle r="119" stroke="#47787e" stroke-width="2" fill="none"/>
+ ${Array.from({ length: 12 }, (_, i) =>
+    `<g transform="rotate(${i * 30}) translate(0 -188)">
+      <circle r="17" fill="#102630"/>
+      <path d="M0 -20Q2 -3 17 0Q2 3 0 20Q-2 3 -17 0Q-2 -3 0 -20" fill="${i % 3 === 0 ? "#ffda9a" : "#8debd5"}"/>
+    </g>`).join("")}
+ <path d="M-10 -88A89 89 0 1 0 88 10A74 74 0 0 1 -10 -88" fill="#8debd5"/>
+ <path d="M39 -79Q42 -52 63 -49Q42 -46 39 -19Q36 -46 15 -49Q36 -52 39 -79" fill="#ffda9a"/>
+ <circle cx="72" cy="-20" r="5" fill="#ffda9a"/>
+</g>`;
+
 function render(fr, paths) {
   const compare = paths === watchPaths;
   const computer = paths === desktopPaths;
   const account = paths === membershipPaths;
+  const annual = paths === annualPaths;
   const t = (en, french) => fr ? french : en;
-  const title = account ? t("Your Oura data", "Vos données Oura") : computer ? t("Your Oura sleep", "Vos nuits Oura") : compare
+  const title = annual ? t("Your Oura year", "Votre année") : account ? t("Your Oura data", "Vos données Oura") : computer ? t("Your Oura sleep", "Vos nuits Oura") : compare
     ? t("Oura Ring<br>vs Apple Watch", "Oura Ring<br>et Apple Watch")
     : t("Your Oura nights", "Vos nuits Oura");
-  const detail = account ? t("without a subscription.", "sans abonnement.") : computer ? t("on a computer.", "sur ordinateur.") : compare
+  const detail = annual ? t("in sleep.", "de sommeil Oura.") : account ? t("without a subscription.", "sans abonnement.") : computer ? t("on a computer.", "sur ordinateur.") : compare
     ? t("Compare sleep.", "Comparer le sommeil.")
     : t("in Excel or CSV.", "dans Excel ou en CSV.");
   return `<!doctype html><html lang="${fr ? "fr" : "en"}"><meta charset="utf-8">
@@ -101,7 +119,7 @@ footer { bottom: 66px; color: #b7c6cc; font-weight: 520; font-size: 29px; }
 <main>
 <header>Oura Dashboard</header>
 <h1>${title}<em>${detail}</em></h1>
-<svg viewBox="0 0 460 460">${account ? history : computer ? desktop : compare ? watch : sheet}</svg>
+<svg viewBox="0 0 460 460">${annual ? year : account ? history : computer ? desktop : compare ? watch : sheet}</svg>
 <footer>${t("Works offline", "Fonctionne hors ligne")}</footer>
 </main></html>`;
 }
@@ -109,7 +127,7 @@ footer { bottom: 66px; color: #b7c6cc; font-weight: 520; font-size: 29px; }
 const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage({ offline: true, viewport: { width: 1200, height: 630 } });
-  for (const paths of [guidePaths, watchPaths, desktopPaths, membershipPaths]) {
+  for (const paths of [guidePaths, watchPaths, desktopPaths, membershipPaths, annualPaths]) {
     for (const [lang, folder] of Object.entries(paths)) {
       await page.setContent(render(lang === "fr", paths));
       const fits = await page.evaluate(() => {

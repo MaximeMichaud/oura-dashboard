@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { Script } from "node:vm";
 import { buildGuide, publicViewer } from "../web/year/guide-shell.mjs";
+import { annualGuide, annualPaths } from "../web/year/annual-guide.mjs";
 import { exportGuide, guidePaths } from "../web/year/export-guide.mjs";
 import { membershipGuide, membershipPaths } from "../web/year/membership-guide.mjs";
 import { desktopGuide, desktopPaths } from "../web/year/desktop-guide.mjs";
@@ -75,6 +76,7 @@ for (const [paths, content, filename, styles] of [
   [guidePaths, exportGuide, "seconds.js", css],
   [desktopPaths, desktopGuide, "desktop.js", css + await source("desktop.css")],
   [membershipPaths, membershipGuide, null, css],
+  [annualPaths, annualGuide, null, css],
   [watchPaths, watchGuide, "watch.js", css + await source("watch.css")],
 ]) {
   const js = filename ? "\n" + await source(filename) + "\n" + share : share;

@@ -38,6 +38,8 @@ WEB_GUIDES = (
     "year/fr/oura-sur-ordinateur/index.html",
     "year/oura-without-subscription/index.html",
     "year/fr/oura-sans-abonnement/index.html",
+    "year/oura-year-in-review/index.html",
+    "year/fr/bilan-annuel-oura/index.html",
     "year/sitemap.xml",
     "year/oura-export/preview.png",
     "year/fr/export-oura/preview.png",
@@ -47,6 +49,8 @@ WEB_GUIDES = (
     "year/fr/oura-sur-ordinateur/preview.png",
     "year/oura-without-subscription/preview.png",
     "year/fr/oura-sans-abonnement/preview.png",
+    "year/oura-year-in-review/preview.png",
+    "year/fr/bilan-annuel-oura/preview.png",
 )
 APP_FILES = {
     "streamlit": (

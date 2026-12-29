@@ -1,0 +1,78 @@
+export const annualPaths = { en: "oura-year-in-review/", fr: "fr/bilan-annuel-oura/" };
+
+export function annualGuide({ t, viewer, arrow }) {
+  const title = t("Where is my Oura Year in Review? Find your sleep totals",
+    "Où trouver mon bilan annuel Oura et mes heures de sommeil ?");
+  const description = t(
+    "Find Oura’s Yearly Report in the app. If it’s missing, use your export to count recorded nights, add up sleep by month and make a private year card.",
+    "Retrouvez votre rapport annuel dans l’appli Oura. S’il manque, utilisez votre export pour compter vos nuits, additionner vos heures de sommeil et créer une carte.",
+  );
+  const imageAlt = t("A crescent moon inside a circle of twelve stars beside the words Your Oura year in sleep.",
+    "Un croissant de lune entouré de douze étoiles à côté du titre Votre année de sommeil Oura.");
+  const reports = "https://support.ouraring.com/hc/" + t("en-us", "fr") + "/articles/360046061373";
+  const main = `<section class="hero">
+ <div>
+  <p class="eyebrow">${t("Oura Ring · Yearly Report", "Oura Ring · Rapport annuel")}</p>
+  <h1>${t("Where is my Oura <em>Year in Review?</em>", "Où est mon <em>bilan annuel Oura ?</em>")}</h1>
+  <p class="lead">${t(
+    'In the Oura app, open the menu at the top left of <b>Today</b>. Choose <b>Reports</b>, then <b>Yearly</b>. You can find the report there even if you dismissed the card in December.',
+    'Dans l’appli Oura, ouvrez le menu en haut à gauche de l’onglet <b>Aujourd’hui</b>. Choisissez <b>Rapports</b>, puis <b>Annuel</b>. Vous y retrouverez le bilan même si vous avez fermé la carte en décembre.',
+  )}</p>
+  <a href="#missing">${t("Why is my report missing?", "Pourquoi mon rapport manque-t-il ?")}</a>
+ </div>
+ <div class="calculator">
+  <h2>${t("How many hours did I sleep?", "Combien d’heures ai-je dormi ?")}</h2>
+  <p>${t("Open your Oura ZIP or sleep CSV to see your total, average and night count for each month. Even one recorded night is enough to start.",
+    "Ouvrez votre ZIP Oura ou votre CSV de sommeil pour voir le total, la moyenne et le nombre de nuits de chaque mois. Une seule nuit mesurée suffit.")}</p>
+  <a id="convert" href="${viewer}#sleep-totals">${t("Add up my sleep", "Calculer mon total")} ${arrow}</a>
+  <p class="note">${t("This independent viewer reads your file on your device. No upload, installation or API key.",
+    "Ce lecteur indépendant lit votre fichier sur votre appareil. Aucun envoi, aucune installation ni clé API.")}</p>
+ </div>
+</section>
+<section class="steps" id="missing">
+ <h2>${t("Why can’t I see my Yearly Report?", "Pourquoi mon bilan n’apparaît-il pas ?")}</h2>
+ <ol>
+  <li><h3>${t("Check the date", "Vérifiez la date")}</h3>
+   <p>${t('Oura shows yearly reports in December. Its <a href="' + reports + '">report guide</a> lists an October 1 cutoff for account activation. If you got your first ring for the holidays, you may have started too late for that year.',
+     'Oura affiche les bilans en décembre. Son <a href="' + reports + '">guide des rapports</a> précise que le compte doit être activé avant le 1er octobre. Une première bague reçue aux fêtes arrive donc trop tard pour le bilan de cette année-là.')}</p></li>
+  <li><h3>${t("Count recorded nights", "Comptez les nuits mesurées")}</h3>
+   <p>${t('Oura asks for <b>more than 60 nights</b> of data that year. A month with no readings contributes nothing. The count in an older export stops at its last recorded night.',
+     'Oura demande <b>plus de 60 nuits</b> de données dans l’année. Un mois sans relevé n’en ajoute aucune. Si vous ouvrez un ancien export, le décompte s’arrête à sa dernière nuit mesurée.')}</p></li>
+  <li><h3>${t("Check your ring", "Vérifiez votre bague")}</h3>
+   <p>${t('Reports are available on Gen2 and, with an active membership, Gen3 and newer rings. <a href="' + reports + '">Oura also warns</a> that a ring first linked to another account may miss the yearly report.',
+     'Les rapports sont disponibles avec une Gen2 ou, avec un abonnement actif, une Gen3 ou une bague plus récente. <a href="https://support.ouraring.com/hc/en-us/articles/360046061373" hreflang="en">Oura signale aussi</a> qu’une bague liée d’abord à un autre compte peut être exclue du bilan annuel.')}</p></li>
+ </ol>
+</section>
+<section class="questions">
+ <h2>${t("Make your own sleep recap", "Créez votre bilan de sommeil")}</h2>
+ <div>
+  <details open>
+   <summary>${t("Can I start without the ZIP?", "Puis-je commencer sans ZIP ?")}</summary>
+   <p>${t(
+     'If the app shows your sleep durations, <a href="' + viewer + '#enter-nights">enter your nights</a> by wake date. If Oura already sent your sleep to Health on iPhone, <a href="' + viewer + '#apple-health">open your Apple Health export</a> and choose Oura. A sleep score alone can’t tell you the duration.',
+     'Si l’appli affiche vos durées de sommeil, <a href="' + viewer + '#enter-nights">saisissez vos nuits</a> à la date du réveil. Si Oura avait déjà transmis vos nuits à Santé sur iPhone, <a href="' + viewer + '#apple-health">ouvrez votre export Apple Santé</a> et choisissez Oura. Le score seul ne donne pas la durée.',
+   )}</p>
+   <p>${t('You can <a href="' + viewer + '#oura-export">request your ZIP from Oura</a>. Already saved an HTML report here? <a href="' + viewer + '#reopen">Reopen it in the current viewer</a>.',
+     'Vous pouvez <a href="' + viewer + '#oura-export">demander votre ZIP à Oura</a>. Si vous avez déjà enregistré un bilan HTML ici, <a href="' + viewer + '#reopen">rouvrez-le dans le lecteur actuel</a>.')}</p>
+  </details>
+  <details>
+   <summary>${t("What counts toward the total?", "Quelles nuits entrent dans le calcul ?")}</summary>
+   <p>${t(
+     'Open <b>Monthly totals</b> and choose <b>Report year</b>. For an Oura ZIP, the viewer adds the longest main sleep on each date with a usable duration. Separate naps stay out. The average uses only recorded nights. Missing dates never count as zero.',
+     'Ouvrez <b>Détail par mois</b>, puis choisissez l’<b>Année du bilan</b>. Pour un ZIP Oura, le lecteur retient le plus long sommeil principal de chaque date avec une durée utilisable. Il écarte les siestes distinctes. Seules les nuits mesurées comptent dans la moyenne. Une date vide ne vaut jamais zéro.',
+   )}</p>
+   <p>${t('To count nights that reached a duration of your choice, open the <a href="' + viewer + '#sleep-calendar">sleep calendar</a>.',
+     'Pour compter les nuits qui atteignent une durée de votre choix, ouvrez le <a href="' + viewer + '#sleep-calendar">calendrier de sommeil</a>.')}</p>
+  </details>
+  <details>
+   <summary>${t("Can I share the result without the dates?", "Puis-je partager le résultat sans les dates ?")}</summary>
+   <p>${t(
+     'Under <b>Monthly totals</b>, choose <b>Make a year card</b>. The PNG shows the year, count, total and average. With one night the total reveals its duration. Preview the image before sharing. Keep the ZIP and your private HTML report to yourself.',
+     'Sous <b>Détail par mois</b>, choisissez <b>Créer ma carte annuelle</b>. L’image PNG montre l’année, le nombre de nuits, le total et la moyenne. Avec une seule nuit, le total révèle sa durée. Vérifiez l’image avant de la partager. Gardez le ZIP et le bilan HTML privés.',
+   )}</p>
+  </details>
+ </div>
+</section>
+`;
+  return { title, description, main, imageAlt };
+}

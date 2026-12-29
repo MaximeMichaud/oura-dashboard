@@ -7,7 +7,7 @@ import playwright from "playwright";
 const dir = new URL("../streamlit/year/", import.meta.url);
 const site = "https://maximemichaud.github.io/oura-dashboard/";
 const paths = ["oura-export/", "fr/export-oura/", "oura-vs-apple-watch/", "fr/oura-et-apple-watch/", "oura-on-the-web/", "fr/oura-sur-ordinateur/",
-  "oura-without-subscription/", "fr/oura-sans-abonnement/"];
+  "oura-without-subscription/", "fr/oura-sans-abonnement/", "oura-year-in-review/", "fr/bilan-annuel-oura/"];
 
 test("each canonical page has its own public preview and appears once in the sitemap", async () => {
   const xml = await readFile(new URL("sitemap.xml", dir), "utf8");
@@ -56,7 +56,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       const route = await page.locator("#route").count() > 0;
       const input = page.locator(route ? 'input[value="health"]' : "input").first();
       const original = path.includes("watch") ? "07:12" : "24567";
-      const interactive = !/subscription|abonnement/.test(path);
+      const interactive = !/subscription|abonnement|year-in-review|bilan-annuel/.test(path);
       assert.equal(await input.count(), interactive ? 1 : 0);
       if (route) await input.check();
       else if (interactive) await input.fill(original);
@@ -71,6 +71,38 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       if (route) assert.equal(await input.isChecked(), true);
       else if (interactive) assert.equal(await input.inputValue(), original);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
+    assert.deepEqual(errors, []);
+  });
+
+  test(engine + " opens monthly totals from the yearly report guide with one recorded night", async (t) => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 560 } });
+    page.setDefaultTimeout(7000);
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("request", (r) => { if (!/^(?:data|file|blob):/.test(r.url())) errors.push(r.url()); });
+    for (const [lang, path] of [["en", paths[8]], ["fr", paths[9]]]) {
+      await page.goto(new URL(path + "index.html", dir).href);
+      assert.equal(await page.locator('input[type="file"]').count(), 0);
+      await page.locator('a[href="#missing"]').press("Enter");
+      assert.ok(page.url().endsWith("#missing"));
+      assert.equal(await page.locator("#missing li").count(), 3);
+      await page.locator("#convert").press("Enter");
+      await page.waitForSelector("#start-totals");
+      assert.equal(page.url(), new URL("index.html?lang=" + lang + "#sleep-totals", dir).href);
+      assert.equal(await page.getAttribute("html", "lang"), lang);
+      assert.equal(await page.getAttribute("#annual-guide", "href"), site + path);
+      await page.setInputFiles("#picker", {
+        name: "sleepmodel.csv",
+        mimeType: "text/csv",
+        buffer: Buffer.from("day,type,total_sleep_duration\n2026-12-31,long_sleep,25201"),
+      });
+      await page.waitForSelector("#totals[open]");
+      assert.equal(await page.inputValue("#totals-year"), "2026");
+      assert.equal(await page.innerText("#totals-sum"), "7 h 1 s");
+      assert.equal(await page.innerText("#totals-mean"), await page.innerText("#totals-sum"));
     }
     assert.deepEqual(errors, []);
   });
@@ -110,7 +142,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     const links = {
       viewer: "", totals: "#sleep-totals", calendar: "#sleep-calendar", dates: "#compare-dates", marks: "#mark-nights", measures: "#correlations",
       night: "#overnight", sheet: "#spreadsheet", days: "#daily-csv", coverage: "#check-export", log: "#sleep-log", enter: "#enter-nights",
-      export: "#oura-export", apple: "#apple-health", watch: paths[2], seconds: paths[0], desktop: paths[4], membership: paths[6],
+      export: "#oura-export", apple: "#apple-health", watch: paths[2], seconds: paths[0], desktop: paths[4], membership: paths[6], annual: paths[8],
     };
     const expected = [site];
     assert.equal(await field.locator("option").count(), Object.keys(links).length);
@@ -132,6 +164,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await page.textContent("#public-address"), site + paths[7]);
     await copy.click();
     expected.push(site + paths[7]);
+    await field.selectOption("annual");
+    assert.equal(await page.textContent("#public-address"), site + paths[9]);
+    await copy.click();
+    expected.push(site + paths[9]);
     await field.selectOption("watch");
     await page.evaluate(() => { window.deny = true; });
     await copy.click();
