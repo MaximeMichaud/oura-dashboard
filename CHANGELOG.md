@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Keep **Your sleep year** in place when the comparison controls first load in Streamlit, so a click can open the panel even on a slow connection.
+
 * [Add up your sleep by month and year](docs/sleep-year.md#monthly-and-annual-sleep-totals). Save a CSV with twelve monthly rows or make a year card that leaves out dates and individual nights.
 
 * [Reopen a private HTML report](https://maximemichaud.github.io/oura-dashboard/#reopen) with the latest viewer, even when a phone shows only a file preview. Make a calendar or print a sleep log from nights saved with v0.5.0 or Streamlit.

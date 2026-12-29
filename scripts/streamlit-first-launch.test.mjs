@@ -718,6 +718,46 @@ test("a score without a detailed night keeps the custom dates from home to Sleep
   assert.equal(await page.getByTestId("stException").count(), 0);
 });
 
+test("the first click still opens Your sleep year when comparison controls finish loading", async (t) => {
+  const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const main = page.getByTestId("stMain");
+  // On a cold start the JS for each comparison control arrives separately.
+  // Keep the pointer down while those controls replace their placeholders.
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const delayed = new Set();
+  await page.route(/\/(Selectbox|ButtonGroup)\.[^/]+\.js(?:\?.*)?$/, async (route) => {
+    delayed.add(new URL(route.request().url()).pathname.split("/").pop().split(".")[0]);
+    await gate;
+    await route.continue();
+  });
+  try {
+    await page.goto(baseUrl);
+    await main.getByText("Open an Oura export (beta)", { exact: true }).click();
+    await selectFiles(main, [file("sleepmodel.csv", [
+      "day;type;total_sleep_duration", "2025-12-31;long_sleep;25200", "2026-01-01;long_sleep;27000",
+    ].join("\n"))]);
+    const title = main.getByText("Your sleep year", { exact: true });
+    await title.waitFor();
+    await title.evaluate((e) => e.scrollIntoView({ block: "end", behavior: "instant" }));
+    const box = await title.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    release();
+    await main.locator(".st-key-night_comparison [role=radio]").first().waitFor();
+    await main.locator(".st-key-night_measure input").waitFor({ state: "attached" });
+    const loaded = await title.boundingBox();
+    await page.mouse.up();
+    assert.deepEqual([...delayed].sort(), ["ButtonGroup", "Selectbox"]);
+    assert.ok(Math.abs(loaded.y - box.y) <= 1, `panel moved ${loaded.y - box.y}px during the click`);
+    await waitForExpandedContent(main.getByRole("button", { name: /Download your sleep year/ }));
+  } finally {
+    release();
+  }
+});
+
 test("reopening the sleep year panel keeps the download in sync with the visible options", async (t) => {
   const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
   t.after(() => browser.close());

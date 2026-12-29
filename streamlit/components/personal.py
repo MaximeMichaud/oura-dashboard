@@ -64,7 +64,10 @@ def _latest(nights: pd.DataFrame) -> None:
     st.html(
         """
         <style>
-        .st-key-night_comparison { width: 100%; container-type: inline-size; }
+        /* Reserve the height of the loaded controls so the first click on Your sleep year
+           still lands there when the browser replaces the two loading placeholders. */
+        .st-key-night_comparison { width: 100%; container-type: inline-size; min-height: 3.75rem; }
+        .st-key-night_measure { min-height: 4.25rem; }
         .st-key-night_comparison [role="radio"] {
           padding-inline: clamp(.25rem, (100cqi - 14rem) / 6, 1rem);
         }
