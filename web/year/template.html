@@ -38,6 +38,7 @@
 <header class="wrap top">
  <div class="brand"><svg aria-hidden="true"><use href="#orbit"/></svg>Oura Dashboard</div>
  <nav>
+  <button id="tools" aria-haspopup="dialog" aria-controls="tools-dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg><span data-fr="Outils">Tools</span></button>
   <button id="language" lang="fr" aria-label="FR · Afficher en français">FR</button>
   <button id="privacy"><svg aria-hidden="true"><use href="#lock"/></svg><span data-fr="Confidentialité">Privacy</span></button>
   <a href="https://github.com/MaximeMichaud/oura-dashboard" class="repo" rel="noreferrer" target="_blank">GitHub <svg aria-hidden="true"><use href="#external"/></svg></a>
@@ -625,6 +626,11 @@
  <p data-fr="Projet indépendant sans affiliation avec Oura.">An independent project, unaffiliated with Oura.</p>
  <a href="https://github.com/MaximeMichaud/oura-dashboard#keep-your-history-on-your-server" target="_blank" rel="noreferrer"><span data-fr="Héberger le tableau et synchroniser">Self-host the dashboard &amp; sync</span> <svg aria-hidden="true"><use href="#external"/></svg></a>
 </footer>
+<dialog id="tools-dialog" aria-labelledby="tools-title">
+ <button class="simple round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ <h2 id="tools-title"></h2>
+ <div id="tools-list"></div>
+</dialog>
 <dialog id="discard-dialog" aria-labelledby="discard-title" aria-describedby="discard-note">
  <h2 id="discard-title" data-fr="Abandonner les modifications ?">Discard changes?</h2>
  <p id="discard-note" data-fr="Vos modifications ne sont pas enregistrées. Vous perdrez les durées et les corrections que vous venez de saisir.">These changes are unsaved. You will lose the entries and corrections you just made.</p>

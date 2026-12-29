@@ -1187,6 +1187,7 @@ async function loadFiles(files) {
   ));
   if (!reopen && /\.xml$/i.test(file.name)) return offerHealth(file);
   busy = true;
+  el("tools").disabled = true;
   alertUser("");
   el("choose").disabled = true;
   el("include-daily").disabled = true;
@@ -1222,6 +1223,7 @@ async function loadFiles(files) {
     alertUser(yearFileMessage(error.message, fr, selection, sleepProvided), checkZip);
   } finally {
     busy = false;
+    el("tools").disabled = false;
     el("choose").disabled = false;
     el("include-daily").disabled = false;
     el("activity").hidden = true;
@@ -1550,6 +1552,83 @@ action("check-help", () => {
   el("help-dialog").close();
   zipCheck.show();
 });
+// Build the list on demand. Reuse the translated tool names, never the
+// report's selected dates, file name or private URL.
+function chooseTool() {
+  if (busy) return;
+  const dialog = el("tools-dialog");
+  const list = el("tools-list");
+  list.replaceChildren();
+  put("tools-title", model ? t("Explore this report", "Explorer ce bilan") : t("Choose a tool", "Choisir un outil"));
+  const label = (key) => el("link-to").querySelector('[value="' + key + '"]').textContent;
+
+  function group(title, items) {
+    const box = node("section", "");
+    box.append(node("h3", title));
+    for (const [key, go, name] of items) {
+      if (!go) continue;
+      const item = node(typeof go === "string" ? "a" : "button", name ?? label(key));
+      item.dataset.tool = key;
+      if (typeof go === "string") item.href = go;
+      item.onclick = () => {
+        dialog.close();
+        if (typeof go === "function") {
+          if (destinations.has(key)) previewAddress(key);
+          go();
+        } else if (location.hash === go) showGuide();
+      };
+      box.append(item);
+    }
+    if (box.childElementCount > 1) list.append(box);
+  }
+
+  if (!model) {
+    const start = (key) => [key, destinations.get(key)];
+    group(t("Get started", "Premiers pas"), [
+      ["viewer", "#welcome", t("Sleep year", "Bilan annuel")],
+      ...["export", "enter", "apple", "reopen", "coverage"].map(start),
+    ]);
+    group(t("Sleep", "Sommeil"), ["totals", "timing", "calendar", "night", "stages"].map(start));
+    group(t("Compare", "Comparer"), ["dates", "marks", "trends", "measures"].map(start));
+    group(t("Export", "Exporter"), ["sheet", "days", "log"].map(start));
+  } else {
+    const panel = (id) => !el(id).hidden && (() => openPanel(id));
+    const periods = (marking) => () => {
+      rangeChoices.marking = marking;
+      openRanges();
+    };
+    group(t("Sleep", "Sommeil"), [
+      ["totals", panel("totals")], ["timing", panel("timing")],
+      ["calendar", panel("calendar")], ["night", !el("open-trace").hidden && openTrace],
+      ["stages", lastStageDate && openStageMap],
+      ["table", panel("night-table"), t("Nights by date", "Nuits par date")],
+    ]);
+    group(t("Compare", "Comparer"), [
+      ["dates", periods(false)], ["marks", periods(true)], ["trends", panel("trends")],
+      ["measures", panel("relations")],
+      ["source", panel("source-comparison"), t("Two devices", "Deux appareils")],
+    ]);
+    group(t("Export", "Exporter"), [
+      ["sheet", () => el("night-sheet").click()], ["log", openSleepLog],
+      ["poster", () => showPoster("art"), t("Year poster", "Affiche annuelle")],
+      ["save", () => el("export").click(), t("Private HTML report", "Bilan HTML privé")],
+    ]);
+    group(t("About this report", "À propos du bilan"), [
+      ["method", panel("method"), t("How it works", "Détail des calculs")],
+      ["share", () => {
+        el("link-to").focus({ preventScroll: true });
+        el("recommend").scrollIntoView({ block: "center" });
+      }, t("Share the empty tool", "Recommander l’outil vide")],
+    ]);
+  }
+  dialog.showModal();
+  dialog.scrollTop = 0;
+}
+action("tools", chooseTool);
+el("tools-dialog").onclose = () => {
+  if (!el("tools-dialog").open) el("tools-list").replaceChildren();
+};
+
 function showGuide() {
   if (model || busy || document.querySelector("dialog[open]")) return;
   // Only an exact match can preselect a tool. Build the link from its public key.
@@ -1558,7 +1637,7 @@ function showGuide() {
   if (location.hash === "#daily-csv") return dailySheet.show();
   if (location.hash === "#check-export") return zipCheck.show();
   const mode = startRoutes.get(location.hash) ?? "year";
-  if (startMode !== mode) {
+  if (startMode !== mode || location.hash === "#welcome" || startRoutes.has(location.hash)) {
     alertUser("");
     showStart(mode);
     window.scrollTo(0, 0);

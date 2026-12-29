@@ -52,6 +52,61 @@ function mockShareMenu() {
 }
 
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+
+  test(engine + " lets a keyboard user go straight from a tool to another view of the same nights", async (t) => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 568 } });
+    page.setDefaultTimeout(8000);
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("request", (r) => { if (!/^(?:data|file|blob):/.test(r.url())) errors.push(r.url()); });
+    page.on("download", () => errors.push("unexpected download"));
+    await page.goto(new URL("index.html?lang=fr", dir).href);
+    async function go(key) {
+      await page.locator("#tools").press("Enter");
+      await page.waitForSelector("#tools-dialog[open]");
+      assert.equal(await page.locator("#tools-dialog").evaluate((d) => d.scrollWidth <= d.clientWidth), true);
+      assert.doesNotMatch(await page.textContent("#tools-dialog"), /2026|2027|private-name/);
+      await page.locator('#tools-list [data-tool="' + key + '"]').press("Enter");
+      await page.waitForSelector("#tools-dialog", { state: "hidden" });
+    }
+    await go("days");
+    await page.waitForSelector("#days-dialog[open]");
+    await page.keyboard.press("Escape");
+    await go("calendar");
+    await page.waitForSelector("#start-calendar");
+    await page.setInputFiles("#picker", {
+      name: "private-name.csv", mimeType: "text/csv",
+      buffer: Buffer.from("day,type,total_sleep_duration\n2026-12-31,long_sleep,25200\n2027-01-01,long_sleep,25800"),
+    });
+    await page.waitForSelector("#calendar[open]");
+    const original = page.url();
+    await go("totals");
+    assert.equal(await page.evaluate(() => document.activeElement.closest("details").id), "totals");
+    assert.equal(await page.textContent("#public-address"), site + "#sleep-totals");
+    for (const key of ["marks", "dates"]) {
+      await go(key);
+      await page.waitForSelector(key === "marks" ? "#mark-panel" : "#ranges-fields");
+      await page.keyboard.press("Escape");
+    }
+    await go("sheet");
+    await page.waitForSelector("#sheet-dialog[open]");
+    await page.keyboard.press("Escape");
+    await go("share");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "link-to");
+    assert.equal(await page.textContent("#public-address"), site + "#spreadsheet");
+    assert.equal(page.url(), original);
+    assert.equal(await page.inputValue("#year"), "2027");
+    await page.click("#clear");
+    await page.locator("#tools").press("Enter");
+    assert.equal(await page.locator("[data-tool=save]").count(), 0);
+    await page.keyboard.press("Escape");
+    await page.waitForSelector("#tools-dialog", { state: "hidden" });
+    assert.equal(await page.evaluate(() => document.activeElement.id), "tools");
+    assert.deepEqual(errors, []);
+  });
+
   test(engine + " opens the chosen calendar or comparison straight from the home page", async (t) => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());

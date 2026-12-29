@@ -25,7 +25,8 @@ from 6 h 48 to 7 h 18. The viewer opens empty.*
 ## Quick start
 
 * **Have an export?** [Open the viewer](https://maximemichaud.github.io/oura-dashboard/) and choose your Oura ZIP, sleep CSV
-  or [Apple Health export](docs/sleep-year.md#use-an-apple-health-export). To work offline,
+  or [Apple Health export](docs/sleep-year.md#use-an-apple-health-export). **Tools** takes you straight
+  to a chart, comparison or spreadsheet. To work offline,
   choose **Save offline HTML** before opening your file.
 * **Already have a report?** [Reopen a private HTML copy](https://maximemichaud.github.io/oura-dashboard/#reopen)
   from Streamlit or v0.5.0 to use the latest tools. You can also [check an old Oura on the Web CSV](https://maximemichaud.github.io/oura-dashboard/oura-on-the-web/).

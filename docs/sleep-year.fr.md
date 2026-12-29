@@ -9,6 +9,10 @@ si votre application indique les durées. Cinq nuits par semaine suffisent pour 
 et choisissez deux années. Le lecteur conserve par défaut les dates mesurées les deux années.
 Le graphique fonctionne dès la première nuit enregistrée.
 
+**Outils**, en haut de la page, ouvre directement la saisie, le calendrier, les comparaisons
+ou les exports. Une fois vos nuits chargées, ce menu propose les vues disponibles dans le
+bilan. Vous pouvez passer du calendrier à une comparaison sans rouvrir votre fichier.
+
 ## Obtenir le fichier
 
 1. Connectez-vous au [portail Oura](https://membership.ouraring.com/) avec votre compte Oura.

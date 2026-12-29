@@ -9,6 +9,10 @@ if your app shows sleep duration. Five nights in each week let you compare two w
 and choose **Time asleep**. Look at the count under each median. Only dates measured in both
 years count by default. You can start with a single night.
 
+Use **Tools** at the top to go straight to manual entry, a chart, a comparison or an export.
+Once you open your nights, the menu lists the views available in your report. You can go
+from the calendar to a comparison without opening your file again.
+
 [![Sleep year showing measured nights and the difference on matching dates, with synthetic test records](images/sleep-year.png)](https://maximemichaud.github.io/oura-dashboard/)
 
 *The screenshot uses synthetic records to protect personal data. The viewer opens with no readings.*
