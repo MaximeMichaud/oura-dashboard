@@ -3115,7 +3115,11 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         mimeType: "text/csv",
         buffer: sleepYearExample("2026-12-26").buffer,
       });
-      await page.locator("#relations summary").press("Enter");
+      // The file picker returns before the CSV has been read. Pressing Enter on
+      // a hidden summary sends the key to the page instead of opening the panel.
+      const summary = page.locator("#relations summary");
+      await summary.waitFor({ state: "visible" });
+      await summary.press("Enter");
       const chart = page.locator("#relation-plot canvas");
       await chart.waitFor({ state: "visible" });
       await chart.press("Home");
