@@ -110,7 +110,7 @@ The command reads the local database. It doesn't contact Oura or request a ZIP.
 ```
 
 For the same seven dates in Streamlit, open [Choose daily CSV columns](exports.md#choose-daily-csv-columns)
-and select **Last 7 full days**. Check that Streamlit and the importer use the same time zone.
+and select **Previous 7 days**. Check that Streamlit and the importer use the same time zone.
 
 The first command writes `day,sleep_seconds,hrv_ms,steps` and seven rows to stdout.
 A date with no readings still has a row. The count on stderr includes a day only if

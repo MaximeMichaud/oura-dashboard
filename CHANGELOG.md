@@ -13,7 +13,7 @@
 
 * [Export a week of readings](docs/cli.md#choose-a-week-of-daily-readings) with `./oura export daily`. Choose the columns and dates for a CSV or JSON file. Sleep, HRV, scores and steps stay on their Oura dates, including days without a night.
 
-* [Choose daily CSV columns on Home](docs/exports.md#choose-daily-csv-columns) from your files, a live Oura connection or the local database. Preview a day and see how many dates have each reading.
+* [Choose daily CSV columns on Home](docs/exports.md#choose-daily-csv-columns) from your files, a live Oura connection or the local database. Preview a day, see how many dates have each reading and check whether the file ends on a potentially incomplete day.
 
 * [Add up Apple Watch sleep stages](https://maximemichaud.github.io/oura-dashboard/apple-health-sleep-csv/) or [open a Health ZIP or XML](https://maximemichaud.github.io/oura-dashboard/#apple-spreadsheet) to export one row per night to Excel or CSV.
 * The Apple Health spreadsheet now shows time zone warnings, and the saved report counts skipped readings only for the device you selected.

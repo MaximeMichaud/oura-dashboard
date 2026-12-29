@@ -89,7 +89,8 @@ def test_only_submitted_dates_and_columns_leave_the_button(home):
     app.session_state["daily_export"] = True
     app.run()
     assert not app.exception
-    app.radio(key="daily_period").set_value("Last 7 full days").run()
+    app.radio(key="daily_period").set_value("Previous 7 days").run()
+    assert any("2027-01-03 may be incomplete" in item.value for item in app.caption)
     app.multiselect(key="daily_columns").set_value(["sleep_seconds", "hrv_ms", "steps", "rem_seconds"]).run()
     send.assert_not_called()
     # Change two choices and request the file in the same run.
@@ -112,6 +113,7 @@ def test_only_submitted_dates_and_columns_leave_the_button(home):
     ]
     assert any("4 of 7 dates" in item.value for item in app.caption)
     app.radio(key="daily_period").set_value("Sidebar dates").run()
+    assert not any("2027-01-03 may be incomplete" in item.value for item in app.caption)
     app.button(key="daily_save").click().run()
     second = send.call_args.kwargs["data"]
     assert second["name"] == "oura-daily-2026-12-03-2027-01-02.csv"
@@ -124,7 +126,7 @@ def test_the_preview_displays_one_day_without_changing_the_export_period(home):
     app, _, send = home
     app.session_state["daily_export"] = True
     app.run()
-    app.radio(key="daily_period").set_value("Last 7 full days").run()
+    app.radio(key="daily_period").set_value("Previous 7 days").run()
     app.session_state["daily_preview"] = True
     app.run()
     assert not app.exception

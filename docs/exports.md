@@ -56,8 +56,8 @@ A [live connection](setup.md#standalone-streamlit) reads from Oura. With [automa
 check the latest import and use the readings already on your server. Both paths can give you
 a new week without waiting for another export from Oura.
 
-1. Pick **Last 7 full days** for exactly seven rows ending yesterday in the dashboard time zone.
-   On January 1, 2027, this covers December 25 through 31. **Last 30 full days** works the same way.
+1. Pick **Previous 7 days** for exactly seven rows ending yesterday in the dashboard time zone.
+   On January 1, 2027, this covers December 25 through 31. **Previous 30 days** works the same way.
    **Sidebar dates** follows the current selection and may include today.
 2. Keep **Time asleep (s)**, **Average HRV (ms)** and **Steps** or pick other columns.
    The date comes first, followed by your choices in order. Steps for December 31 stay on December 31.
@@ -67,8 +67,12 @@ a new week without waiting for another export from Oura.
 4. Choose **Download daily CSV**. Readings use a decimal point. A gap leaves a blank cell,
    even on dates when all measurements are missing. Keep the downloaded file private.
 
-With [CSV files](setup.md#open-an-oura-export), the two full-day options end at the earlier of yesterday
-and the last date in any open file. Opening the same files again cannot add new readings.
+Closing the panel or leaving the page resets the period and columns. Check both before downloading.
+
+With [CSV files](setup.md#open-an-oura-export), the 7-day and 30-day options end at the earlier of yesterday
+and the last date in any open file. The final date in the files may be incomplete. When the CSV includes
+it, the panel flags that date. Choose **Sidebar dates** to end earlier.
+Opening the same files again cannot add new readings.
 A missing daily file leaves its columns empty. Include `dailyactivity.csv` to see steps.
 
 The [terminal command](cli.md#choose-a-week-of-daily-readings) lists all ten columns, units and rules

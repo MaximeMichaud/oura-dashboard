@@ -859,8 +859,9 @@ test("a daily CSV keeps the dates, blanks and last column change on a phone", as
   const button = panel.getByRole("button", { name: "Download daily CSV", exact: true });
   await panel.getByText("Choose daily CSV columns", { exact: true }).click();
   await waitForExpandedContent(button);
-  await panel.getByText("Last 7 full days", { exact: true }).click();
+  await panel.getByText("Previous 7 days", { exact: true }).click();
   await waitForExpandedContent(panel.getByText(/2025-12-28 to 2026-01-03/));
+  await waitForExpandedContent(panel.getByText(/2026-01-03 may be incomplete/));
   await panel.getByText("Preview values and coverage", { exact: true }).click();
   const table = panel.getByRole("table");
   await waitForExpandedContent(table);
@@ -897,7 +898,7 @@ test("a daily CSV keeps the dates, blanks and last column change on a phone", as
   ]);
   await waitForExpandedContent(button);
   changes.hold();
-  await panel.getByText("Last 30 full days", { exact: true }).click();
+  await panel.getByText("Previous 30 days", { exact: true }).click();
   const month = await changes.download(button);
   assert.equal(month.suggestedFilename(), "oura-daily-2025-12-05-2026-01-03.csv");
   assert.equal((await text(await month.createReadStream())).trim().split("\n").length, 31);

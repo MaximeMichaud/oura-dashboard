@@ -175,7 +175,7 @@ Open [Streamlit](http://127.0.0.1:8502) on the same computer.
 
 Check **Timezone** in the sidebar. Standalone Streamlit starts with your browser's time zone when available.
 Need a CSV every week? On **Home**, [choose your columns](docs/exports.md#choose-daily-csv-columns)
-and **Last 7 full days**. A live connection can read new days. Files cover only the dates you imported.
+and **Previous 7 days**. A live connection can read new days. Files cover only the dates you imported.
 
 ### Keep your history on your server
 

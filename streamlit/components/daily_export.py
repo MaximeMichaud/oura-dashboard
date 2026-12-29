@@ -10,7 +10,7 @@ import streamlit as st
 from components import sidebar
 from components.exports import private_download
 
-_PERIODS = {"Sidebar dates": None, "Last 7 full days": 7, "Last 30 full days": 30}
+_PERIODS = {"Sidebar dates": None, "Previous 7 days": 7, "Previous 30 days": 30}
 _DAILY_LABELS = {"daily_sleep": "sleep scores", "daily_readiness": "readiness", "daily_activity": "activity and steps"}
 
 
@@ -54,7 +54,9 @@ def show_daily_export(provider, timezone: str) -> None:
         length = (end - start).days + 1
         st.markdown(f"**{start} to {end}** · {length} {'day' if length == 1 else 'days'}")
         st.caption("Steps stay on their Oura date. Sleep and heart readings come from the main night. No naps.")
-        if end == today:
+        if st.session_state["provider_mode"] == "export" and end == provider.last_day:
+            st.caption(f"The last date in your files is included. Readings for {end} may be incomplete.")
+        elif end == today:
             st.caption("Today’s readings may still change.")
         columns = tuple(
             st.multiselect(

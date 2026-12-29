@@ -372,7 +372,7 @@ def test_daily_csv_explains_a_refusal_and_keeps_authorized_columns(oura, monkeyp
     oura.refused = {endpoint}
     send = Mock()
     monkeypatch.setattr("components.exports._send_file", send)
-    app = _open(HOME, daily_export=True, daily_period="Last 7 full days")
+    app = _open(HOME, daily_export=True, daily_period="Previous 7 days")
     app.multiselect(key="daily_columns").set_value(
         ["sleep_score", "readiness_score", "activity_score", "steps", "sleep_seconds"]
     ).run()
@@ -395,7 +395,7 @@ def test_date_presets_distinguish_today_from_seven_completed_days(oura, monkeypa
     assert any("Today’s readings" in item.value for item in app.caption)
     _checked(app.button(key="daily_save").click().run())
     assert send.call_args.kwargs["data"]["name"].endswith("2026-05-20.csv")
-    _checked(app.radio(key="daily_period").set_value("Last 7 full days").run())
+    _checked(app.radio(key="daily_period").set_value("Previous 7 days").run())
     assert not any("Today’s readings" in item.value for item in app.caption)
     _checked(app.button(key="daily_save").click().run())
     data = send.call_args.kwargs["data"]
