@@ -638,6 +638,13 @@ without saying earlier or later when they differ by exactly 12 hours or the two
 clocks disagree on the order of bedtime and wake-up. Missing readings stay out of the calculation.
 An observed change does not establish its cause.
 
+With five recorded nights on each side, choose **Preview my sleep comparison** below
+the table. The image shows the two sleep medians, the nights counted out of the dates
+selected and the difference. It works for [marked nights](#mark-nights) too. The two arcs
+use the same 24-hour scale. Check the figures before sharing. Dates, tag names and other
+measurements stay out of the PNG. **Copy link to the empty tool** opens the same comparison
+for someone to use with their own nights.
+
 The viewer keeps your dates while this report is open. A saved HTML report contains all
 your nights from the first device and leaves out your comparison settings.
 For a printable comparison of **averages**, use [Streamlit](exports.md#compare-two-periods).
@@ -667,6 +674,9 @@ higher HRV at the median. Two of the other 21 dates had no night.*
 Only the first device contributes. An unmarked night could be
 one you forgot to mark, and the difference cannot tell you what caused it. Your marks last
 until you clear the report or leave the page. They stay out of saved files.
+
+To share the two medians without naming what you marked, use
+[the comparison card](#compare-two-periods). The labels are **Other nights** and **Marked nights**.
 
 ### Find the dates of an Oura tag
 

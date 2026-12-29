@@ -1476,7 +1476,7 @@ action("quick-verified", () => {
   el("quick-edit").focus();
 });
 const tagHistory = tagPicker({ el, node, put, t, format: () => fmt, address: () => addressFor("tags") });
-const ranges = periodPicker({ el, node, put, tags: tagHistory });
+const ranges = periodPicker({ el, node, put, tags: tagHistory, showPoster });
 function openRanges() {
   if (model) ranges(model, fmt, !el("source-result").hidden, rangeChoices, startMode === "marks");
 }
@@ -1608,6 +1608,7 @@ function posterFile() {
   const title = posterKind === "steps" ? `steps-${el("poster-period").value}.png`
     : posterKind === "crowns" ? `crowns-${el("crowns-year").value}.png`
     : posterKind === "naps" ? `naps-${el("naps-year").value}.png`
+    : ["dates", "marks"].includes(posterKind) ? "sleep-comparison.png"
     : posterKind === "totals" ? `sleep-totals-${data.year}.png`
     : posterKind === "timing" ? `sleep-clock-${data.year}.png`
     : posterKind === "calendar" ? `sleep-calendar-${data.year}.png`
@@ -1655,7 +1656,7 @@ el("poster-period").oninput = drawStepCard;
 el("poster-dialog").onclose = () => {
   if (el("poster-dialog").open) return;
   refreshPosterLink();
-  if (!["steps", "naps", "crowns"].includes(posterKind)) return;
+  if (!["steps", "naps", "crowns", "dates", "marks"].includes(posterKind)) return;
   el("poster-period").replaceChildren();
   el("poster-period-row").hidden = true;
   put("poster-warning", "");
@@ -1663,7 +1664,7 @@ el("poster-dialog").onclose = () => {
   el("print").width = el("print").width;
   posterKind = "art";
 };
-function showPoster(kind) {
+function showPoster(kind, comparison) {
   posterKind = kind;
   refreshPosterLink();
   el("detailed").checked = false;
@@ -1676,6 +1677,13 @@ function showPoster(kind) {
     if (!cards.length) return;
     el("poster-period").replaceChildren(...cards.map(c => new Option(c.label, c.period)));
     drawStepCard();
+  } else if (kind === "dates" || kind === "marks") {
+    YearArt.comparisonPoster(el("print"), { ...comparison, source: posterSource(), link: posterAddress });
+    const groups = comparison.groups.map(g => g.label + " · " + g.value + " · " + g.count);
+    put("poster-warning", sourceNote() + [comparison.title, ...groups, comparison.change, comparison.scale].join(". ") + t(
+      ". Review the figures before sharing. The image leaves out dates, tags and individual nights.",
+      ". Vérifiez les chiffres avant de partager. Les dates, les tags et le détail des nuits restent privés.",
+    ));
   } else if (kind === "crowns") {
     const card = crowns.card();
     if (!card) return;

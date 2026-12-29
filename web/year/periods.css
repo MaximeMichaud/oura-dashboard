@@ -62,6 +62,7 @@
 #ranges-state { color: #ffda9a; }
 #ranges-state:empty { display: none; }
 #ranges-dialog .hint { font-size: .875rem; }
+#ranges-poster { margin-top: 14px; min-height: 44px; max-width: 100%; }
 #ranges-table { white-space: normal; table-layout: fixed; }
 #ranges-table th, #ranges-table td { padding: 9px 5px; }
 #ranges-table thead th:first-child { width: 26%; }

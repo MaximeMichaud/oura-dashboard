@@ -685,6 +685,13 @@ Si l’écart atteint exactement 12 heures ou si les deux cadrans donnent des or
 incompatibles pour le coucher et le lever, **Sens incertain** remplace l’écart.
 Les deux heures restent visibles. Les relevés manquants sont exclus. Un écart ne permet pas d’en déduire la cause.
 
+À partir de cinq nuits mesurées de chaque côté, choisissez **Voir ma carte de comparaison**
+sous le tableau. L’image indique les deux durées médianes, le nombre de nuits comptées
+sur les dates choisies et l’écart. Elle fonctionne aussi pour les [nuits marquées](#marquer-des-nuits).
+Un tour complet représente 24 h sur les deux cadrans. Vérifiez les chiffres avant le partage.
+Les dates, les noms de tags et les autres mesures restent hors du PNG.
+**Copier le lien de l’outil vide** donne accès au même outil pour comparer ses propres nuits.
+
 Le lecteur garde les dates choisies tant que ce bilan est ouvert. La copie HTML contient toutes
 les nuits du premier appareil, sans les réglages de cette comparaison. Pour imprimer une
 comparaison de **moyennes**, utilisez [Streamlit](exports.md#compare-two-periods).
@@ -717,6 +724,10 @@ et la VFC médiane augmente de 8 ms. Deux des 21 autres dates sont sans nuit.*
 Seul le premier appareil compte ici. Vous pourriez avoir
 oublié de marquer une nuit et l’écart ne permet pas d’en déduire la cause. Les marques
 disparaissent quand vous effacez le bilan ou quittez la page. Les fichiers enregistrés les excluent.
+
+Pour montrer les deux médianes sans indiquer ce que vous avez marqué, choisissez
+[la carte de comparaison](#comparer-deux-périodes). Les groupes s’appellent **Autres nuits**
+et **Nuits marquées**.
 
 ### Retrouver les dates d’un tag Oura
 

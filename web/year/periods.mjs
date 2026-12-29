@@ -1,6 +1,6 @@
 // Keep date choices with this open report only. The offline file contains
 // neither a comparison nor a list of the dates the reader investigated.
-export const periodPicker = ({ el, node, put, tags }) => {
+export const periodPicker = ({ el, node, put, tags, showPoster }) => {
   const box = el("ranges-dialog");
   const get = (id) => el("ranges-" + id);
   const inputs = ["a-start", "a-end", "b-start", "b-end"].map(el);
@@ -17,6 +17,8 @@ export const periodPicker = ({ el, node, put, tags }) => {
     list.replaceChildren();
     select.replaceChildren();
     for (const key of ["first", "second", "state", "page"]) put("ranges-" + key, "");
+    get("poster").onclick = null;
+    get("poster").hidden = true;
     get("result").hidden = true;
   };
   box.onclose = () => {
@@ -155,6 +157,26 @@ export const periodPicker = ({ el, node, put, tags }) => {
         select.append(new Option(metricLabels[key], key));
       }
       if (results.some((r) => r.key === measure)) select.value = measure;
+      const sleep = results.find(r => r.key === "sleep");
+      if (sleep?.change != null) {
+        // Pass only the two aggregates and their coverage. Dates and tag labels stay here.
+        const group = (label, stats, length) => ({
+          label, value: groupValue("sleep", stats), minutes: Math.round(stats.median / 60),
+          count: stats.count + t(" of " + length + " nights", " nuits sur " + length),
+        });
+        const card = {
+          title: t("My median sleep", "Durée médiane de sommeil"),
+          groups: [
+            group(marking ? t("Other nights", "Autres nuits") : t("Earlier period", "Première période"), sleep.earlier, first.length),
+            group(marking ? t("Marked nights", "Nuits marquées") : t("Later period", "Seconde période"), sleep.selected, second.length),
+          ],
+          caption: marking ? t("On marked nights", "Les nuits marquées") : t("In the later period", "En seconde période"),
+          change: change("sleep", sleep.change),
+          scale: t("One full circle is 24 hours", "Un tour complet représente 24 h"),
+        };
+        get("poster").onclick = () => showPoster(marking ? "marks" : "dates", card);
+        get("poster").hidden = false;
+      }
       get("result").hidden = false;
       review();
     }

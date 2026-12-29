@@ -159,6 +159,67 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await fn(page, errors);
   });
 
+  check("comparison cards show two medians and counts without dates, tag names or night details", async (page, errors) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "clipboard", { value: {
+        writeText: async url => { window.lastURL = url; },
+      } });
+      window.printed = [];
+      const draw = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function (text, ...args) {
+        if (this.canvas.id === "print") window.printed.push(text);
+        return draw.call(this, text, ...args);
+      };
+    });
+    await page.goto(new URL("../streamlit/year/index.html?lang=en#compare-dates", import.meta.url).href);
+    const csv = ["day;type;total_sleep_duration;average_hrv",
+      ...sample().filter((_, i) => i !== 9).map(r => [r.day, "long_sleep", r.sleep, r.hrv].join(";"))];
+    await page.setInputFiles("#picker", {
+      name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(csv.join("\n")),
+    });
+    const poster = page.locator("#ranges-poster");
+    const checkCard = async (hash, labels, coverage) => {
+      await page.evaluate(() => { window.printed = []; window.lastURL = null; });
+      await poster.press("Enter");
+      await page.waitForSelector("#poster-dialog[open]");
+      assert.equal(await page.isVisible("#detailed"), false);
+      const printed = await page.evaluate(() => window.printed);
+      assert.deepEqual(printed, [
+        "OURA DASHBOARD", "My median sleep",
+        labels[0], "6 h 40", coverage[0], labels[1], "7 h 40", coverage[1],
+        labels[2], "1 h 00 longer", "One full circle is 24 hours", "maximemichaud.github.io/oura-dashboard",
+      ]);
+      await page.locator("#poster-copy").press("Enter");
+      await page.waitForFunction(() => window.lastURL);
+      assert.equal(await page.evaluate(() => window.lastURL), "https://maximemichaud.github.io/oura-dashboard/" + hash);
+      const [png] = await Promise.all([page.waitForEvent("download"), page.locator("#save-poster").press("Enter")]);
+      assert.equal(png.suggestedFilename(), "oura-sleep-comparison.png");
+      const bytes = await readFile(await png.path());
+      assert.equal(bytes.readUInt32BE(16), 1600);
+      assert.equal(bytes.readUInt32BE(20), 2000);
+      await page.keyboard.press("Escape");
+      await page.waitForFunction(() => !document.getElementById("poster-warning").textContent);
+      assert.equal(await page.evaluate(() => document.activeElement.id), "ranges-poster");
+      assert.equal(await page.evaluate(() => document.getElementById("print").getContext("2d").getImageData(0, 0, 1, 1).data[0]), 0);
+    };
+    await checkCard("#compare-dates", ["Earlier period", "Later period", "In the later period"], ["7 of 7 nights", "6 of 7 nights"]);
+    await page.fill("#b-end", day(11));
+    assert.ok(await poster.isHidden());
+    await page.locator("#ranges-week").press("Enter");
+    await page.locator("#ranges-marks").press("Enter");
+    assert.ok(await poster.isHidden());
+    await page.locator("#mark-tags").press("Enter");
+    const tags = ["start_day,tag_type_code,custom_name", ...sample().slice(7).map(r => r.day + ",custom,PERSONAL")];
+    await page.setInputFiles("#tag-picker", { name: "enhancedtag.csv", mimeType: "text/csv", buffer: Buffer.from(tags.join("\n")) });
+    await page.selectOption("#tag-name", { index: 1 });
+    await page.selectOption("#tag-when", "0");
+    await page.locator("#tag-apply").press("Enter");
+    await checkCard("#mark-nights", ["Other nights", "Marked nights", "On marked nights"], ["7 of 8 nights", "6 of 6 nights"]);
+    await page.locator("#mark-clear").press("Enter");
+    assert.ok(await poster.isHidden());
+    assert.deepEqual(errors, []);
+  });
+
   check("an uncertain clock direction never replaces the measured medians with a false change", async (page, errors) => {
     await page.goto(new URL("../streamlit/year/index.html?lang=en#compare-dates", import.meta.url).href);
     const rows = sample().map(({ day: date, sleep }, i) => [

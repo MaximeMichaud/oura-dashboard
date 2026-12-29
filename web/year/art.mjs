@@ -228,6 +228,43 @@ export const YearArt = (() => {
     text(label, 881, 26, "#bad3dc");
   }
 
+  // Two complete turns each represent 24 h. Use the same rounded minutes as the table.
+  function comparisonPoster(canvas, { source, title, groups, change, caption, scale, link }) {
+    const { ctx, text } = paper(canvas);
+    text(source, 136, 25, "#aacfd4");
+    text(title, 212, 58, "#f4fffd", true);
+    groups.forEach(({ label, value, count, minutes }, i) => {
+      const color = i ? "#84f3d0" : "#c8bdff";
+      ctx.save();
+      ctx.translate(i ? 181 : -181, 0);
+      text(label, 296, 32, color, false, 336);
+      text(value, 491, 48, "#f5fcff", false, 215);
+      text(count, 681, 29, "#c6dce6", false, 328);
+      ctx.translate(400, 474);
+      ctx.lineCap = "round";
+      glow(ctx, 0, 0, 211, i ? "#30847738" : "#6045bc30");
+      for (let h = 0; h < 24; h++)
+        line(ctx, tau * h / 24, 152, h % 6 ? 155 : 161, h % 6 ? 2 : 3.5, h % 6 ? "#547180" : color);
+      const arc = (fraction, paint) => {
+        ctx.beginPath();
+        ctx.arc(0, 0, 134, -tau / 4, tau * (fraction - .25));
+        ctx.lineWidth = 14;
+        ctx.strokeStyle = paint;
+        ctx.stroke();
+      };
+      arc(1, "#203848");
+      const gradient = ctx.createLinearGradient(0, -134, 0, 134);
+      gradient.addColorStop(0, color);
+      gradient.addColorStop(1, i ? "#2caba3" : "#8274db");
+      if (minutes) arc(minutes / 1440, gradient);
+      ctx.restore();
+    });
+    text(caption, 748, 28, "#bcd6e0");
+    text(change, 800, 46, "#f4fffd");
+    text(scale, 842, 25, "#aacfd4");
+    credit(text, link);
+  }
+
   // Draw only from the annual aggregates. No mark encodes a particular night.
   function totalsPoster(canvas, { top, title, clock, count, average, mean, caption, total, link }) {
     const { ctx, text } = paper(canvas);
@@ -582,5 +619,5 @@ export const YearArt = (() => {
     ctx.fillText(String(year), 0, 18);
   }
 
-  return { hero, chart, clockChart, sleepClockPoster, poster, totalsPoster, stepsPoster, napPoster, crownPoster, calendarPoster, dayAt, tone };
+  return { hero, chart, clockChart, sleepClockPoster, poster, totalsPoster, comparisonPoster, stepsPoster, napPoster, crownPoster, calendarPoster, dayAt, tone };
 })();
