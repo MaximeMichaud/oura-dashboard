@@ -282,11 +282,15 @@ Pour changer de nuit, fermez le graphique, choisissez une date sous le cercle, p
 
 Dans cet exemple, **Maximum** sélectionne 2 h 25. La bague indique **Éveil** à cet instant.
 Il manque cinq relevés de pouls. Les interruptions restent visibles à leur place.
+Passez à la **VFC** pour lire **52 ms** à la même heure. Si le minimum ou le maximum
+revient plusieurs fois, choisissez-le à nouveau pour parcourir ces heures.
 
 * Passez du **Pouls** à la **VFC** ou aux **Phases** selon les données disponibles.
   Utilisez les flèches ou **Voir le tableau** pour choisir un relevé précis. Dans **Phases**,
   chaque pas correspond à une période continue, y compris l’éveil au début ou à la fin de la nuit.
-  La phase indiquée à l’heure du relevé peut changer avant le suivant.
+  La phase indiquée à l’heure du relevé peut changer avant le suivant. Le changement de vue
+  conserve l’instant choisi. Si la série n’a pas de créneau à cet instant, le graphique
+  signale le créneau le plus proche et indique son heure.
 * Le graphique couvre le temps passé au lit pour la nuit principale selon les heures du fichier.
   Si le décalage horaire change durant la nuit ou si l’heure locale est inconnue, **+02:00:00**
   signifie deux heures après le coucher. Si la série n’a pas d’heure de début, le lecteur
@@ -295,7 +299,11 @@ Il manque cinq relevés de pouls. Les interruptions restent visibles à leur pla
   Un zéro enregistré dans la série reste un zéro. Le minimum peut différer du bilan nocturne
   d’Oura. Pour les phases, le lecteur vérifie si la série couvre le temps endormi, puis le temps
   au lit, avec une tolérance de cinq minutes. À égalité, il privilégie les phases de 30 secondes
-  sur celles de cinq minutes. Une fin de nuit sans phase reste vide.
+  sur celles de cinq minutes. Une fin de nuit sans phase reste vide. Une note signale si le
+  total des phases dépasse le temps de sommeil ou si la série ne couvre qu’une partie de la nuit.
+  Le minimum et le maximum portent uniquement sur les relevés affichés.
+* Si deux copies d’une même nuit diffèrent uniquement par leurs séries, le lecteur conserve
+  les totaux et écarte ce graphique. En cas de totaux contradictoires, utilisez un seul CSV d’origine.
 * Le ZIP ou le CSV d’origine reste sur votre appareil. Le bilan HTML privé, le PDF, les fichiers
   pour tableur et l’affiche ne contiennent pas ces séries. Rouvrez votre export Oura pour les revoir.
   Les exports Apple Santé, les nuits saisies et les CSV de totaux par nuit ne donnent pas ce graphique.

@@ -403,13 +403,23 @@ function showStages(day) {
 const traceView = NightTraceView({ el, node, put, t });
 function showTrace(day) {
   const trace = traces?.get(day);
-  const issue = trace?.error;
+  let issue = "";
+  if (trace?.error === "bounds") issue = t(
+    "Can’t align this night’s readings. Check the start and end times in the original file.",
+    "Impossible d’aligner ces relevés. Vérifiez les heures de début et de fin dans le fichier d’origine.",
+  );
+  else if (trace?.error === "conflict") issue = t(
+    "Two copies agree on this night’s totals but differ on its timeline. Only the totals are shown.",
+    "Les deux versions de cette nuit donnent les mêmes totaux mais des séries différentes. Seuls les totaux sont affichés.",
+  );
+  else if (trace?.error) issue = t("No usable overnight series for this date.", "Aucune série de relevés utilisable à cette date.");
+  else if (traces && !trace && model?.days.has(day)) issue = t(
+    "This date has totals only. Choose another night to see the chart.",
+    "Seuls les totaux sont disponibles à cette date. Choisissez une autre nuit pour voir le graphique.",
+  );
   el("open-trace").hidden = !trace || Boolean(issue);
   el("trace-issue").hidden = !issue;
-  put("trace-issue", !issue ? "" : issue === "bounds"
-    ? t("Can’t align this night’s readings. Check the start and end times in the original file.",
-        "Impossible d’aligner ces relevés. Vérifiez les heures de début et de fin dans le fichier d’origine.")
-    : t("No usable overnight series for this date.", "Aucune série de relevés utilisable à cette date."));
+  put("trace-issue", issue);
 }
 function openTrace() {
   const day = (data.days[pin] ?? initialDate()).day;
@@ -901,6 +911,10 @@ async function loadFiles(files) {
   }
   if (files.length !== 1 && !group) {
     if (daily) return selectionError();
+    if (startMode === "trace" || startMode === "log") return alertUser(t(
+      "Choose just the original Oura ZIP or sleepmodel.csv. Other Oura CSVs aren’t needed here.",
+      "Choisissez uniquement le ZIP Oura d’origine ou sleepmodel.csv. Les autres CSV Oura sont inutiles ici.",
+    ));
     alertUser(
       t(
         "Choose one ZIP or sleep CSV at a time. For several Oura CSVs, check “Include scores and steps” first.",

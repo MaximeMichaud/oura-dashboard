@@ -266,11 +266,14 @@ close the chart, choose a date under the circle and select **Explore this night*
 
 In this example, **Highest** selects 02:25. The ring marked **Awake** at that instant.
 Five heart rate readings are missing. Each gap stays in its original place.
+Switch to **HRV** to read **52 ms** at the same time. If the same maximum or minimum occurs
+more than once, select it again to step through those times.
 
 * Switch between **Heart rate**, **HRV** and **Stages** when available. Use the arrows or
   **Read as a table** to select an individual reading. In **Stages**, each step covers one
   continuous stretch, including wakefulness at the start or end. The stage at the timestamp
-  can change before the next reading.
+  can change before the next reading. Changing views keeps your selected instant. When there’s
+  no slot at that time, the chart identifies the nearest slot and shows its own time.
 * The chart covers time in bed for the main sleep. Its scale follows the timestamps in the file.
   When the offset changes during the night or the local time is unknown, **+02:00:00** means
   two hours after bedtime. A series with no start time begins at bedtime, with a note.
@@ -278,7 +281,11 @@ Five heart rate readings are missing. Each gap stays in its original place.
   It preserves recorded zeros in a series. The lowest sample can differ from Oura's
   nightly summary. For stages, it checks coverage of time asleep and time in bed, with
   five minutes of tolerance, then prefers 30-second stages over five-minute stages on a tie.
-  A short sequence leaves the remaining time unclassified.
+  A short sequence leaves the remaining time unclassified. Check the note below the chart
+  if the stages add up to more than time asleep or the series covers only part of the night.
+  The minimum and maximum come only from the readings shown.
+* If two copies of a session disagree only on the timeline, the viewer keeps the nightly
+  totals and leaves out that chart. Conflicting totals still require a single original CSV.
 * The original ZIP or CSV stays on your device. The private HTML report, PDF, spreadsheets
   and poster omit the timeline. Reopen your Oura export to see it again.
   Apple Health, entered nights and CSVs of nightly totals do not supply this chart.

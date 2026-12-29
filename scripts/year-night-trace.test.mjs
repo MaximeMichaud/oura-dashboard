@@ -37,7 +37,23 @@ test("the timeline belongs only to the winning Oura session, outside the export 
   }
   const noData = { ...night, heart_rate: "", hrv: "", sleep_phase_5_min: "" };
   assert.equal((await OuraRecords.read(file(noData, other), NightTrace)).traces, undefined);
-  await assert.rejects(OuraRecords.read(file(night, { ...other, id: night.id }), NightTrace), /two different versions/);
+});
+
+test("duplicate summaries survive conflicting timelines in either order, but different totals are unsafe", async () => {
+  const next = { ...night, day: "2027-01-02", id: "b" };
+  for (const heart_rate of ["", signal([111])]) {
+    const copy = { ...night, heart_rate };
+    for (const rows of [[night, copy], [copy, night], [copy, night, copy]]) {
+      const blob = file(...rows, next);
+      const { traces, ...daily } = await OuraRecords.read(blob, NightTrace);
+      assert.deepEqual(daily, await OuraRecords.read(blob));
+      assert.deepEqual(traces.get(day), { error: "conflict" });
+      assert.equal(traces.get(next.day).pulse.values[0], 70);
+    }
+  }
+  for (const changes of [{ total_sleep_duration: 3400 }, { type: "deleted" }, { bedtime_end: "" }]) {
+    await assert.rejects(OuraRecords.read(file(night, { ...night, ...changes }), NightTrace), /two different versions/);
+  }
 });
 
 test("awake edges, exact boundaries, zero, shifted samples and missing points retain their own times", async () => {
@@ -180,6 +196,13 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.click("#trace-extremes button:first-child");
     assert.equal(await page.textContent("#trace-value"), "50 bpm");
     assert.equal(await page.textContent("#trace-time"), "23:50:00");
+    await chart.hover({ position: { x: 18, y: 10 } });
+    assert.equal(await page.textContent("#trace-time"), "23:50:00");
+    await page.click("button[data-trace=phases]");
+    await page.click("button[data-trace=variability]");
+    assert.equal(await page.textContent("#trace-time"), "23:50:00");
+    assert.equal(await page.textContent("#trace-value"), "0 ms");
+    await page.click("button[data-trace=pulse]");
     await chart.press("Home");
     for (let i = 0; i < 5; i++) await chart.press("ArrowRight");
     assert.equal(await page.textContent("#trace-value"), "Missing");
@@ -198,6 +221,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.waitForSelector("#trace-dialog", { state: "hidden" });
     await page.fill("#date", "2027-01-02");
     await page.waitForSelector("#open-trace", { state: "hidden" });
+    assert.match(await page.textContent("#trace-issue"), /totals only/i);
     await page.click("#export");
     assert.ok(await page.isVisible("#trace-private"));
     const wait = page.waitForEvent("download");
@@ -226,6 +250,13 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     const open = async (blob) => page.setInputFiles("#picker", {
       name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(await blob.arrayBuffer()),
     });
+    await page.evaluate(() => {
+      const dataTransfer = new DataTransfer();
+      for (const name of ["sleepmodel.csv", "dailysleep.csv"]) dataTransfer.items.add(new File(["x"], name));
+      document.body.dispatchEvent(new DragEvent("drop", { dataTransfer, bubbles: true, cancelable: true }));
+    });
+    assert.match(await page.textContent("#notice"), /sleepmodel\.csv/);
+    assert.doesNotMatch(await page.textContent("#notice"), /scores/i);
     await open(file(older, unusable));
     await page.waitForSelector("#trace-dialog");
     assert.equal(await page.textContent("#trace-value"), "72 bpm");
@@ -244,6 +275,40 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.waitForSelector("#trace-unavailable");
     assert.equal(await page.isVisible("#trace-dialog"), false);
     await page.click("#clear");
+    await open(file(night, { ...night, heart_rate: "" }));
+    await page.waitForSelector("#trace-issue");
+    assert.match(await page.textContent("#trace-issue"), /deux versions/i);
+    await page.click("#clear");
+    await open(file({
+      ...night, total_sleep_duration: 2200, sleep_phase_5_min: "2".repeat(12),
+      heart_rate: signal([70, 70, null, 56, 60, 70, 58, 53, 52, 51, 50, 70]), hrv: signal([10, 20, 30]),
+    }));
+    await page.waitForSelector("#trace-dialog");
+    assert.match(await page.textContent("#trace-note"), /dépassent/);
+    await page.setViewportSize({ width: 568, height: 320 });
+    const highest = page.locator("#trace-extremes button:last-child");
+    assert.match(await highest.innerText(), /4 fois/);
+    await highest.click();
+    assert.equal(await page.textContent("#trace-time"), "23:30:00");
+    await highest.click();
+    assert.equal(await page.textContent("#trace-time"), "23:35:00");
+    const visible = () => page.evaluate(() => {
+      const box = (id) => document.getElementById("trace-" + id).getBoundingClientRect();
+      const dialog = box("dialog");
+      return box("readout").top >= dialog.top && box("controls").bottom <= dialog.bottom;
+    });
+    assert.ok(await visible());
+    await chart.press("End");
+    await page.click("button[data-trace=variability]");
+    assert.equal(await page.textContent("#trace-time"), "23:40:00");
+    assert.match(await page.textContent("#trace-shift"), /00:25:00/);
+    assert.match(await page.textContent("#trace-note"), /partie de la nuit/);
+    await page.click("button[data-trace=pulse]");
+    assert.equal(await page.textContent("#trace-time"), "00:25:00");
+    assert.equal(await page.textContent("#trace-shift"), "");
+    await page.keyboard.press("Escape");
+    await page.click("#clear");
+    await page.setViewportSize({ width: 320, height: 640 });
     await page.click("#start-trace a");
     await page.waitForSelector("#start-year");
     assert.ok(await page.isVisible("#quick-start"));

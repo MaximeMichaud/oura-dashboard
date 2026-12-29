@@ -45,7 +45,9 @@ export const NightTraceView = ({ el, node, put, t }) => {
   function choose(key) {
     if (state.key === key) return;
     const { trace, names, labels, clock } = state;
-    const old = state.rows?.[state.index]?.at;
+    // Keep the instant across views. A long stage or a series with different
+    // sampling times must not silently move the user's selection on return.
+    const old = state.anchor;
     const series = key !== "phases" ? trace[key] : null;
     const rows = NightTrace.readings(trace, key);
     const unit = key === "pulse" ? "bpm" : "ms";
@@ -80,12 +82,18 @@ export const NightTraceView = ({ el, node, put, t }) => {
     shortcuts.replaceChildren();
     const notes = [];
     if (series) {
+      let ties = false;
       for (const [name, v] of [[t("Lowest", "Minimum"), low], [t("Highest", "Maximum"), high]]) {
-        const index = series.values.indexOf(v);
-        const button = node("button", name + " · " + value(v) + " · " + clock(rows[index].at));
+        const matches = rows.flatMap((row, i) => row.value === v ? [i] : []);
+        const count = matches.length;
+        if (count > 1) ties = true;
+        const when = count === 1 ? clock(rows[matches[0]].at) : count + t(" times", " fois");
+        const button = node("button", name + " · " + value(v) + " · " + when);
+        let last = -1;
         button.onclick = () => {
-          pick(index);
-          canvas.focus();
+          last = matches[last] === state.index ? (last + 1) % count : 0;
+          pick(matches[last]);
+          focusSelection();
         };
         shortcuts.append(button);
       }
@@ -94,6 +102,12 @@ export const NightTraceView = ({ el, node, put, t }) => {
       notes.push(rows.length === 1 ? t("One reading.", "Un seul relevé.") :
         t(`${n} of ${rows.length} readings, ${step} apart.`,
           `${n} ${n > 1 ? "relevés" : "relevé"} sur ${rows.length} à ${step} d’intervalle.`));
+      if (series.offset >= series.interval || rows.at(-1).at + series.interval < trace.length - .000001)
+        notes.push(t("These readings and extremes cover only part of the night.",
+          "Ces relevés et leurs extrêmes couvrent seulement une partie de la nuit."));
+      if (ties)
+        notes.push(t("Select a tied value again to visit the next time.",
+          "En cas d’égalité, choisissez de nouveau la valeur pour voir l’heure suivante."));
       if (series.assumed)
         notes.push(t("The series has no start time. Its first slot is placed at bedtime.",
           "L’heure de début de la série manque. Le premier créneau est placé au coucher."));
@@ -105,6 +119,9 @@ export const NightTraceView = ({ el, node, put, t }) => {
       notes.push(t("Stages recorded every " + step + ".", "Phases enregistrées toutes les " + step + "."));
       if (series) notes.push(t("The stage is the one at the timestamp. It can change between readings.",
         "La phase est celle de l’instant indiqué. Elle peut changer entre deux relevés."));
+      if (trace.phases.excess)
+        notes.push(t("The recorded sleep stages add up to more than the reported time asleep.",
+          "Les durées des phases de sommeil dépassent le temps de sommeil indiqué."));
       if (trace.phases.rank || state.runs.at(-1).end < trace.length)
         notes.push(t("The stage sequence may be incomplete.", "La série de phases semble incomplète."));
     }
@@ -114,13 +131,20 @@ export const NightTraceView = ({ el, node, put, t }) => {
     table.open = false;
     body.replaceChildren();
     const found = old == null ? -1 : NightTrace.locate(rows, old);
-    pick(found < 0 ? 0 : found);
+    pick(found >= 0 ? found : old > rows.at(-1).at ? rows.length - 1 : 0, old);
   }
 
-  function pick(index) {
+  function pick(index, anchor) {
     const { rows, series, value, clock, labels, trace } = state;
     state.index = index = Math.max(0, Math.min(index, rows.length - 1));
     const { at, end, value: reading, stage } = rows[index];
+    state.anchor = anchor ?? at;
+    const shifted = series ? Math.abs(state.anchor - at) > .000001 : state.anchor < at || state.anchor >= end;
+    const shift = shifted ? t(
+      "No slot at " + clock(state.anchor) + ". Showing the nearest one.",
+      "Aucun créneau à " + clock(state.anchor) + ". Le plus proche est affiché.",
+    ) : "";
+    put("trace-shift", shift);
     const when = clock(at) + (series ? "" : " – " + clock(end));
     const what = series ? value(reading) : labels[stage];
     const phase = series && trace.phases ? labels[stage] || t("No stage", "Phase inconnue") : "";
@@ -129,12 +153,21 @@ export const NightTraceView = ({ el, node, put, t }) => {
     put("trace-phase", phase);
     put("trace-index", index + 1 + " / " + rows.length);
     canvas.setAttribute("aria-valuenow", index + 1);
-    canvas.setAttribute("aria-valuetext", [when, what, phase].filter(Boolean).join(" · "));
+    canvas.setAttribute("aria-valuetext", [when, what, phase, shift].filter(Boolean).join(" · "));
     const buttons = [el("trace-prev"), el("trace-next")];
     buttons[0].disabled = index === 0;
     buttons[1].disabled = index === rows.length - 1;
     mark();
     draw();
+  }
+
+  function focusSelection() {
+    canvas.focus({ preventScroll: true });
+    const top = el("trace-readout").getBoundingClientRect().top;
+    const bottom = el("trace-controls").getBoundingClientRect().bottom;
+    const rect = dialog.getBoundingClientRect();
+    if (top < rect.top + 3 || bottom > rect.bottom - 3)
+      dialog.scrollTop += top - rect.top - Math.max(4, (rect.height - (bottom - top)) / 2);
   }
 
   function mark() {
@@ -158,7 +191,7 @@ export const NightTraceView = ({ el, node, put, t }) => {
       const button = node("button", clock(row.at));
       button.onclick = () => {
         pick(i);
-        canvas.focus();
+        focusSelection();
       };
       tr.insertCell().append(button);
       tr.insertCell().textContent = series ? value(row.value) : clock(row.end);
@@ -248,7 +281,7 @@ export const NightTraceView = ({ el, node, put, t }) => {
       }
     }
     const current = rows[index];
-    const bar = x(series ? current.at : (current.at + current.end) / 2);
+    const bar = x(series || state.anchor >= current.end ? current.at : state.anchor);
     if (!series) {
       g.fillStyle = "#ffffff20";
       g.fillRect(x(current.at), 0, x(current.end) - x(current.at), height);
@@ -263,7 +296,7 @@ export const NightTraceView = ({ el, node, put, t }) => {
   function move(delta) {
     const button = document.activeElement;
     pick(state.index + delta);
-    if (button.disabled) canvas.focus();
+    if (button.disabled || button === canvas) focusSelection();
   }
   el("trace-prev").onclick = () => move(-1);
   el("trace-next").onclick = () => move(1);
@@ -285,11 +318,13 @@ export const NightTraceView = ({ el, node, put, t }) => {
       if (Math.abs(at - rows[0].at) <= scale * 5) index = 0;
       else if (Math.abs(at - rows.at(-1).at) <= scale * 5) index = rows.length - 1;
     }
-    if (index >= 0 && index !== state.index) pick(index);
+    if (index >= 0) pick(index, series ? undefined : at);
   }
-  canvas.onpointerdown = hit;
+  // A tap commits only after release, so a vertical swipe or a mouse
+  // crossing the plot on the way to another control leaves the time alone.
+  canvas.onclick = hit;
   canvas.onpointermove = (event) => {
-    if (event.buttons === 1 || event.pointerType === "mouse") hit(event);
+    if (event.buttons === 1 && event.pointerType === "mouse") hit(event);
   };
   new ResizeObserver(draw).observe(canvas);
 
@@ -298,7 +333,7 @@ export const NightTraceView = ({ el, node, put, t }) => {
     table.open = false;
     canvas.width = 0;
     for (const attr of ["aria-valuenow", "aria-valuemax", "aria-valuetext"]) canvas.removeAttribute(attr);
-    for (const suffix of ["heading", "clock", "choices", "time", "value", "phase", "labels", "limits", "ticks", "index", "note", "extremes"])
+    for (const suffix of ["heading", "clock", "choices", "time", "value", "phase", "shift", "labels", "limits", "ticks", "index", "note", "extremes"])
       el("trace-" + suffix).replaceChildren();
     body.replaceChildren();
   }

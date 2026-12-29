@@ -53,6 +53,11 @@
   color: var(--mint);
 }
 #trace-phase { color: var(--sub); }
+#trace-shift:not(:empty) {
+  width: 100%;
+  color: #ffda9a;
+  font-size: .85rem;
+}
 #trace-plot {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
@@ -145,6 +150,13 @@
   text-underline-offset: .2em;
   margin: 0;
   padding: .3rem 0;
+}
+@media (max-height: 460px) {
+  #trace-readout { min-height: 0; margin-bottom: 3px; }
+  #trace-plot { line-height: 1.25; }
+  #trace-labels > div, #trace-chart { height: 5rem; }
+  #trace-labels:has(> div + div) + #trace-chart { height: 11rem; }
+  #trace-controls { margin-top: 3px; }
 }
 @media (max-width: 450px) {
   #trace-dialog { padding: 17px 14px; }

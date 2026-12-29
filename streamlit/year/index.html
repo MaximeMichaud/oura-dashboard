@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WvjJkR+Q6QIhE5JzaTERBw4EpXps1WgAAPYqJu5sU48='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LsCvDU1stMEXg/ZCOIm1IouBaohFEpnTJZAsc3WRo5I='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -2685,6 +2685,11 @@ th {
   color: var(--mint);
 }
 #trace-phase { color: var(--sub); }
+#trace-shift:not(:empty) {
+  width: 100%;
+  color: #ffda9a;
+  font-size: .85rem;
+}
 #trace-plot {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
@@ -2777,6 +2782,13 @@ th {
   text-underline-offset: .2em;
   margin: 0;
   padding: .3rem 0;
+}
+@media (max-height: 460px) {
+  #trace-readout { min-height: 0; margin-bottom: 3px; }
+  #trace-plot { line-height: 1.25; }
+  #trace-labels > div, #trace-chart { height: 5rem; }
+  #trace-labels:has(> div + div) + #trace-chart { height: 11rem; }
+  #trace-controls { margin-top: 3px; }
 }
 @media (max-width: 450px) {
   #trace-dialog { padding: 17px 14px; }
@@ -3272,6 +3284,7 @@ SOFTWARE.
   <span id="trace-time"></span>
   <strong id="trace-value"></strong>
   <span id="trace-phase"></span>
+  <span id="trace-shift"></span>
  </div>
  <div id="trace-plot">
   <div id="trace-labels" aria-hidden="true"></div>
@@ -4062,7 +4075,8 @@ const OuraRecords = (() => {
     return sleep <= inBed && Math.abs(end.at - start.at - inBed) <= 1;
   }
 
-  // The same record twice counts once. Two versions of one record leave no way to know which is right.
+  // Two copies can agree on the entire summary but disagree on the optional timeline.
+  // Keep the totals in that case. Never splice samples or prefer whichever copy came last.
   function repeated(seen, row, night, source) {
     let key = night?.day;
     if (source === "membership")
@@ -4074,10 +4088,16 @@ const OuraRecords = (() => {
       seen.set(key, source === "trends" && night ? { ...night } : night);
       return false;
     }
-    if (JSON.stringify(seen.get(key)) !== JSON.stringify(night)) {
-      throw new Error("This file has two different versions of the same night. Choose a single original CSV.");
-    }
-    return true;
+    const previous = seen.get(key);
+    if (previous?.trace !== undefined && night?.trace !== undefined) {
+      const { trace: first, ...left } = previous;
+      const { trace: second, ...right } = night;
+      if (JSON.stringify(left) === JSON.stringify(right)) {
+        if (JSON.stringify(first) !== JSON.stringify(second)) previous.trace = { error: "conflict" };
+        return true;
+      }
+    } else if (JSON.stringify(previous) === JSON.stringify(night)) return true;
+    throw new Error("This file has two different versions of the same night. Choose a single original CSV.");
   }
 
   // Longest sleep first, then the identifier, like the main session everywhere else in this project.
@@ -4365,7 +4385,7 @@ const NightTrace = (() => {
     const scored = codes.replaceAll("4", "").length * step - (codes.endsWith("4") ? 0 : Math.max(0, stop - length));
     const short = scored + 300 < sleep;
     const early = stop + 300 < length;
-    return { codes, step, rank: Number(short) * 2 + Number(early) };
+    return { codes, step, rank: Number(short) * 2 + Number(early), excess: scored > sleep + 300 };
   }
 
   // Use the Oura file reader's numeric ceiling. In particular, an empty
@@ -4524,7 +4544,9 @@ const NightTraceView = ({ el, node, put, t }) => {
   function choose(key) {
     if (state.key === key) return;
     const { trace, names, labels, clock } = state;
-    const old = state.rows?.[state.index]?.at;
+    // Keep the instant across views. A long stage or a series with different
+    // sampling times must not silently move the user's selection on return.
+    const old = state.anchor;
     const series = key !== "phases" ? trace[key] : null;
     const rows = NightTrace.readings(trace, key);
     const unit = key === "pulse" ? "bpm" : "ms";
@@ -4559,12 +4581,18 @@ const NightTraceView = ({ el, node, put, t }) => {
     shortcuts.replaceChildren();
     const notes = [];
     if (series) {
+      let ties = false;
       for (const [name, v] of [[t("Lowest", "Minimum"), low], [t("Highest", "Maximum"), high]]) {
-        const index = series.values.indexOf(v);
-        const button = node("button", name + " · " + value(v) + " · " + clock(rows[index].at));
+        const matches = rows.flatMap((row, i) => row.value === v ? [i] : []);
+        const count = matches.length;
+        if (count > 1) ties = true;
+        const when = count === 1 ? clock(rows[matches[0]].at) : count + t(" times", " fois");
+        const button = node("button", name + " · " + value(v) + " · " + when);
+        let last = -1;
         button.onclick = () => {
-          pick(index);
-          canvas.focus();
+          last = matches[last] === state.index ? (last + 1) % count : 0;
+          pick(matches[last]);
+          focusSelection();
         };
         shortcuts.append(button);
       }
@@ -4573,6 +4601,12 @@ const NightTraceView = ({ el, node, put, t }) => {
       notes.push(rows.length === 1 ? t("One reading.", "Un seul relevé.") :
         t(`${n} of ${rows.length} readings, ${step} apart.`,
           `${n} ${n > 1 ? "relevés" : "relevé"} sur ${rows.length} à ${step} d’intervalle.`));
+      if (series.offset >= series.interval || rows.at(-1).at + series.interval < trace.length - .000001)
+        notes.push(t("These readings and extremes cover only part of the night.",
+          "Ces relevés et leurs extrêmes couvrent seulement une partie de la nuit."));
+      if (ties)
+        notes.push(t("Select a tied value again to visit the next time.",
+          "En cas d’égalité, choisissez de nouveau la valeur pour voir l’heure suivante."));
       if (series.assumed)
         notes.push(t("The series has no start time. Its first slot is placed at bedtime.",
           "L’heure de début de la série manque. Le premier créneau est placé au coucher."));
@@ -4584,6 +4618,9 @@ const NightTraceView = ({ el, node, put, t }) => {
       notes.push(t("Stages recorded every " + step + ".", "Phases enregistrées toutes les " + step + "."));
       if (series) notes.push(t("The stage is the one at the timestamp. It can change between readings.",
         "La phase est celle de l’instant indiqué. Elle peut changer entre deux relevés."));
+      if (trace.phases.excess)
+        notes.push(t("The recorded sleep stages add up to more than the reported time asleep.",
+          "Les durées des phases de sommeil dépassent le temps de sommeil indiqué."));
       if (trace.phases.rank || state.runs.at(-1).end < trace.length)
         notes.push(t("The stage sequence may be incomplete.", "La série de phases semble incomplète."));
     }
@@ -4593,13 +4630,20 @@ const NightTraceView = ({ el, node, put, t }) => {
     table.open = false;
     body.replaceChildren();
     const found = old == null ? -1 : NightTrace.locate(rows, old);
-    pick(found < 0 ? 0 : found);
+    pick(found >= 0 ? found : old > rows.at(-1).at ? rows.length - 1 : 0, old);
   }
 
-  function pick(index) {
+  function pick(index, anchor) {
     const { rows, series, value, clock, labels, trace } = state;
     state.index = index = Math.max(0, Math.min(index, rows.length - 1));
     const { at, end, value: reading, stage } = rows[index];
+    state.anchor = anchor ?? at;
+    const shifted = series ? Math.abs(state.anchor - at) > .000001 : state.anchor < at || state.anchor >= end;
+    const shift = shifted ? t(
+      "No slot at " + clock(state.anchor) + ". Showing the nearest one.",
+      "Aucun créneau à " + clock(state.anchor) + ". Le plus proche est affiché.",
+    ) : "";
+    put("trace-shift", shift);
     const when = clock(at) + (series ? "" : " – " + clock(end));
     const what = series ? value(reading) : labels[stage];
     const phase = series && trace.phases ? labels[stage] || t("No stage", "Phase inconnue") : "";
@@ -4608,12 +4652,21 @@ const NightTraceView = ({ el, node, put, t }) => {
     put("trace-phase", phase);
     put("trace-index", index + 1 + " / " + rows.length);
     canvas.setAttribute("aria-valuenow", index + 1);
-    canvas.setAttribute("aria-valuetext", [when, what, phase].filter(Boolean).join(" · "));
+    canvas.setAttribute("aria-valuetext", [when, what, phase, shift].filter(Boolean).join(" · "));
     const buttons = [el("trace-prev"), el("trace-next")];
     buttons[0].disabled = index === 0;
     buttons[1].disabled = index === rows.length - 1;
     mark();
     draw();
+  }
+
+  function focusSelection() {
+    canvas.focus({ preventScroll: true });
+    const top = el("trace-readout").getBoundingClientRect().top;
+    const bottom = el("trace-controls").getBoundingClientRect().bottom;
+    const rect = dialog.getBoundingClientRect();
+    if (top < rect.top + 3 || bottom > rect.bottom - 3)
+      dialog.scrollTop += top - rect.top - Math.max(4, (rect.height - (bottom - top)) / 2);
   }
 
   function mark() {
@@ -4637,7 +4690,7 @@ const NightTraceView = ({ el, node, put, t }) => {
       const button = node("button", clock(row.at));
       button.onclick = () => {
         pick(i);
-        canvas.focus();
+        focusSelection();
       };
       tr.insertCell().append(button);
       tr.insertCell().textContent = series ? value(row.value) : clock(row.end);
@@ -4727,7 +4780,7 @@ const NightTraceView = ({ el, node, put, t }) => {
       }
     }
     const current = rows[index];
-    const bar = x(series ? current.at : (current.at + current.end) / 2);
+    const bar = x(series || state.anchor >= current.end ? current.at : state.anchor);
     if (!series) {
       g.fillStyle = "#ffffff20";
       g.fillRect(x(current.at), 0, x(current.end) - x(current.at), height);
@@ -4742,7 +4795,7 @@ const NightTraceView = ({ el, node, put, t }) => {
   function move(delta) {
     const button = document.activeElement;
     pick(state.index + delta);
-    if (button.disabled) canvas.focus();
+    if (button.disabled || button === canvas) focusSelection();
   }
   el("trace-prev").onclick = () => move(-1);
   el("trace-next").onclick = () => move(1);
@@ -4764,11 +4817,13 @@ const NightTraceView = ({ el, node, put, t }) => {
       if (Math.abs(at - rows[0].at) <= scale * 5) index = 0;
       else if (Math.abs(at - rows.at(-1).at) <= scale * 5) index = rows.length - 1;
     }
-    if (index >= 0 && index !== state.index) pick(index);
+    if (index >= 0) pick(index, series ? undefined : at);
   }
-  canvas.onpointerdown = hit;
+  // A tap commits only after release, so a vertical swipe or a mouse
+  // crossing the plot on the way to another control leaves the time alone.
+  canvas.onclick = hit;
   canvas.onpointermove = (event) => {
-    if (event.buttons === 1 || event.pointerType === "mouse") hit(event);
+    if (event.buttons === 1 && event.pointerType === "mouse") hit(event);
   };
   new ResizeObserver(draw).observe(canvas);
 
@@ -4777,7 +4832,7 @@ const NightTraceView = ({ el, node, put, t }) => {
     table.open = false;
     canvas.width = 0;
     for (const attr of ["aria-valuenow", "aria-valuemax", "aria-valuetext"]) canvas.removeAttribute(attr);
-    for (const suffix of ["heading", "clock", "choices", "time", "value", "phase", "labels", "limits", "ticks", "index", "note", "extremes"])
+    for (const suffix of ["heading", "clock", "choices", "time", "value", "phase", "shift", "labels", "limits", "ticks", "index", "note", "extremes"])
       el("trace-" + suffix).replaceChildren();
     body.replaceChildren();
   }
@@ -9205,13 +9260,23 @@ function showStages(day) {
 const traceView = NightTraceView({ el, node, put, t });
 function showTrace(day) {
   const trace = traces?.get(day);
-  const issue = trace?.error;
+  let issue = "";
+  if (trace?.error === "bounds") issue = t(
+    "Can’t align this night’s readings. Check the start and end times in the original file.",
+    "Impossible d’aligner ces relevés. Vérifiez les heures de début et de fin dans le fichier d’origine.",
+  );
+  else if (trace?.error === "conflict") issue = t(
+    "Two copies agree on this night’s totals but differ on its timeline. Only the totals are shown.",
+    "Les deux versions de cette nuit donnent les mêmes totaux mais des séries différentes. Seuls les totaux sont affichés.",
+  );
+  else if (trace?.error) issue = t("No usable overnight series for this date.", "Aucune série de relevés utilisable à cette date.");
+  else if (traces && !trace && model?.days.has(day)) issue = t(
+    "This date has totals only. Choose another night to see the chart.",
+    "Seuls les totaux sont disponibles à cette date. Choisissez une autre nuit pour voir le graphique.",
+  );
   el("open-trace").hidden = !trace || Boolean(issue);
   el("trace-issue").hidden = !issue;
-  put("trace-issue", !issue ? "" : issue === "bounds"
-    ? t("Can’t align this night’s readings. Check the start and end times in the original file.",
-        "Impossible d’aligner ces relevés. Vérifiez les heures de début et de fin dans le fichier d’origine.")
-    : t("No usable overnight series for this date.", "Aucune série de relevés utilisable à cette date."));
+  put("trace-issue", issue);
 }
 function openTrace() {
   const day = (data.days[pin] ?? initialDate()).day;
@@ -9703,6 +9768,10 @@ async function loadFiles(files) {
   }
   if (files.length !== 1 && !group) {
     if (daily) return selectionError();
+    if (startMode === "trace" || startMode === "log") return alertUser(t(
+      "Choose just the original Oura ZIP or sleepmodel.csv. Other Oura CSVs aren’t needed here.",
+      "Choisissez uniquement le ZIP Oura d’origine ou sleepmodel.csv. Les autres CSV Oura sont inutiles ici.",
+    ));
     alertUser(
       t(
         "Choose one ZIP or sleep CSV at a time. For several Oura CSVs, check “Include scores and steps” first.",

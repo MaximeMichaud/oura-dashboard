@@ -383,7 +383,8 @@ export const OuraRecords = (() => {
     return sleep <= inBed && Math.abs(end.at - start.at - inBed) <= 1;
   }
 
-  // The same record twice counts once. Two versions of one record leave no way to know which is right.
+  // Two copies can agree on the entire summary but disagree on the optional timeline.
+  // Keep the totals in that case. Never splice samples or prefer whichever copy came last.
   function repeated(seen, row, night, source) {
     let key = night?.day;
     if (source === "membership")
@@ -395,10 +396,16 @@ export const OuraRecords = (() => {
       seen.set(key, source === "trends" && night ? { ...night } : night);
       return false;
     }
-    if (JSON.stringify(seen.get(key)) !== JSON.stringify(night)) {
-      throw new Error("This file has two different versions of the same night. Choose a single original CSV.");
-    }
-    return true;
+    const previous = seen.get(key);
+    if (previous?.trace !== undefined && night?.trace !== undefined) {
+      const { trace: first, ...left } = previous;
+      const { trace: second, ...right } = night;
+      if (JSON.stringify(left) === JSON.stringify(right)) {
+        if (JSON.stringify(first) !== JSON.stringify(second)) previous.trace = { error: "conflict" };
+        return true;
+      }
+    } else if (JSON.stringify(previous) === JSON.stringify(night)) return true;
+    throw new Error("This file has two different versions of the same night. Choose a single original CSV.");
   }
 
   // Longest sleep first, then the identifier, like the main session everywhere else in this project.
