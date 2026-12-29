@@ -69,7 +69,20 @@ export const YearFormat = (french, apple = false) => {
           : t("less", "de moins");
     return minutes(amount) + " " + direction;
   }
-  return { t, nights, date, span, months, labels, value, groupValue, change, metricLabels };
+  function csvConflict(duplicate, checking = false) {
+    const reason = duplicate ? t(
+      "More than one CSV matches " + duplicate + ". ",
+      "Plusieurs CSV correspondent à " + duplicate + ". ",
+    ) : t("The files are in different folders. ", "Les fichiers sont dans des dossiers différents. ");
+    return reason + (checking ? t(
+      "Choose one original ZIP. Or unzip it, close this check and open one copy of each CSV from the same App Data folder.",
+      "Choisissez un seul ZIP d’origine. Sinon, décompressez-le, fermez cette fenêtre et ouvrez un exemplaire de chaque CSV d’un même dossier App Data.",
+    ) : t(
+      "Extract any ZIP first. Select one copy of each CSV from the same App Data folder.",
+      "Décompressez le ZIP si nécessaire. Sélectionnez un exemplaire de chaque CSV d’un même dossier App Data.",
+    ));
+  }
+  return { t, nights, date, span, months, labels, value, groupValue, change, metricLabels, csvConflict };
 };
 
 export const healthFlags = (meta, t) => {
@@ -190,13 +203,17 @@ export const deviceMessage = ({ code, line }, t) => {
 };
 
 // The reader messages use fixed phrases. Do not display filenames or raw exceptions.
-export const yearFileMessage = (message, french, selection = "") => {
+export const yearFileMessage = (message, french, selection = "", sleepProvided = false) => {
   // An extracted ZIP can supply scores and steps too. Reuse the visible list of
   // original names so a retry never silently drops the optional files.
   const files = selection || (french ? "Choisissez App Data/sleepmodel.csv." : "Choose App Data/sleepmodel.csv.");
   const failure = french
     ? "Fichier illisible. Réessayez avec le ZIP Oura ou ses fichiers décompressés. " + files
     : "Could not read this file. Try the Oura ZIP or the extracted files. " + files;
+  if (sleepProvided && message?.startsWith("This is not a supported sleep CSV"))
+    return french
+      ? "Le CSV de sommeil doit contenir les colonnes Oura day, type et total_sleep_duration. Sélectionnez le fichier d’origine."
+      : "The sleep CSV needs the Oura columns day, type and total_sleep_duration. Select the original file.";
   if (selection && message?.startsWith("This is not a supported sleep CSV"))
     return (french ? "Il faut le fichier des nuits. " : "Include the sleep file. ") + selection;
   const errors = [

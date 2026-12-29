@@ -311,7 +311,7 @@ export const OuraArchive = (() => {
     };
     const [entry, duplicate] = await findBeside(file, name).catch(explain);
     if (!entry) return null;
-    check(!duplicate, `${name} appears more than once in this ZIP.`);
+    if (duplicate) throw fileError("AMBIGUOUS", `${name} appears more than once in this ZIP.`);
     check(entry.size <= MAX_CSV, `${name} is over 64 MiB, the most this page can open.`);
     return readCsv(file, entry).catch(explain);
   }
@@ -328,8 +328,11 @@ export const OuraArchive = (() => {
       if (!names.has(name)) continue;
       const path = folderOf(entry);
       folder ??= path;
-      if (folder !== path || files.has(name))
+      if (folder !== path)
         throw fileError("AMBIGUOUS", "Choose the original daily CSVs from just one export.");
+      // Only the canonical type from the allowlist can reach the message, never an archive path.
+      if (files.has(name))
+        throw Object.assign(fileError("AMBIGUOUS", "More than one copy of a CSV."), { duplicate: name });
       files.set(name, () => readCsv(file, entry));
     }
     return files;

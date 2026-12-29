@@ -46,7 +46,9 @@ test("the daily export accepts dates in supported names but never uses them as t
   assert.equal(data.series.steps.values.get("2026-12-31"), 11212);
   assert.equal(data.series.readiness.values.get("2027-01-01"), 75);
   const duplicate = files({ "dailyactivity.csv": "day;score;steps\n2026-12-31;88;11212" });
-  await assert.rejects(DaySheet.read([...duplicate, ...selected], OuraArchive, OuraRecords), { code: "SELECTION" });
+  await assert.rejects(DaySheet.read([...duplicate, ...selected], OuraArchive, OuraRecords), {
+    code: "AMBIGUOUS", duplicate: "dailyactivity.csv",
+  });
 });
 
 test("use each Oura day even without a main sleep, and keep conflicts local to a column", async () => {
@@ -136,7 +138,10 @@ test("omit invalid values and shifted rows without guessing their original posit
 
 test("different people or different export types must never be joined by folder order", async () => {
   const a = files(sample);
-  for (const selected of [[], [a[0], a[0]], [...a, new File([], "sleepmodel.csv")],
+  await assert.rejects(DaySheet.read([...a, a[0]], null, OuraRecords), {
+    code: "AMBIGUOUS", duplicate: a[0].name,
+  });
+  for (const selected of [[], [...a, new File([], "sleepmodel.csv")],
     [new File([], "journal.csv")], [a[2], new File([], "oura.zip")]]) {
     await assert.rejects(DaySheet.read(selected, null, OuraRecords), { code: "SELECTION" });
   }
@@ -357,6 +362,13 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.goto(viewer + "?lang=en#spreadsheet");
     await page.click("#days-shortcut");
     await page.waitForSelector("#days-choose");
+    const copies = { "dailysleep.csv": "private", "dailysleep_2025-10-01_2026-03-01.csv": "private" };
+    for (const input of [Object.entries(copies).map(([name, text]) => upload(name, text)), ouraZip(copies)]) {
+      await page.setInputFiles("#days-picker", input);
+      await page.waitForSelector("#days-error");
+      assert.match(await page.innerText("#days-error"), /[Mm]ore than one .*dailysleep\.csv/);
+      assert.doesNotMatch(await page.innerText("#days-error"), /private|2025|2026/);
+    }
     await page.setInputFiles("#days-picker", upload("sleepmodel.csv", "private"));
     await page.waitForSelector("#days-error");
     assert.match(await page.innerText("#days-error"), /Leave sleepmodel\.csv out/);

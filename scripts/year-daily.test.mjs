@@ -82,6 +82,18 @@ test("one file that is absent or corrupt never swallows a valid reading or leaks
   assert.equal(payload.daily.readiness.status, "unreadable");
 });
 
+test("a duplicate supplement keeps only its warning when reopening a report", async () => {
+  const payload = primary();
+  await DailyReadings.attach(payload, (key) => {
+    if (key === "steps") throw Object.assign(new Error("private path"), { code: "AMBIGUOUS" });
+    if (key === "sleepScore") return blob("day,score\n2024-01-01,88\n");
+  }, OuraRecords);
+  const model = OuraYear.collection(payload);
+  assert.deepEqual(model.daily.steps, { status: "duplicate" });
+  assert.equal(model.days.get("2024-01-01").sleepScore, 88);
+  assert.doesNotMatch(JSON.stringify(payload), /private/);
+});
+
 test("report reopening retains only validated metrics and file counts", () => {
   const payload = primary();
   payload.daily = {

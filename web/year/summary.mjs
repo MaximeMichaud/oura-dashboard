@@ -96,7 +96,7 @@ export const OuraYear = (() => {
     const daily = {};
     for (const key of dailyKeys) {
       const file = data.daily?.[key];
-      if (data.source === "apple-health" || !["ok", "absent", "unreadable"].includes(file?.status)) continue;
+      if (data.source === "apple-health" || !["ok", "absent", "unreadable", "duplicate"].includes(file?.status)) continue;
       daily[key] = { status: file.status };
       if (file.status === "ok") {
         daily[key].skipped = Math.min(40000, count(file.skipped));

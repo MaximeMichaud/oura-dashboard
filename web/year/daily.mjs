@@ -44,8 +44,8 @@ export const DailyReadings = (() => {
           if (values.has(night.day)) night[key] = values.get(night.day);
         }
         daily[key] = { status: "ok", skipped, conflicts };
-      } catch {
-        daily[key] = { status: "unreadable" };
+      } catch (error) {
+        daily[key] = { status: error.code === "AMBIGUOUS" ? "duplicate" : "unreadable" };
       }
     }
     payload.daily = daily;
@@ -75,7 +75,12 @@ export const DailyReadings = (() => {
         );
         if (info.skipped) parts.push(t("Skipped rows", "Lignes ignorées") + " · " + info.skipped);
         if (info.conflicts) parts.push(t("Conflicting dates", "Dates en conflit") + " · " + info.conflicts);
-      } else if (info?.status === "unreadable")
+      } else if (info?.status === "duplicate")
+        parts.push(t(
+          "More than one copy. To add this reading, unzip the export and select one copy of each CSV together.",
+          "Plusieurs exemplaires. Pour ajouter cette mesure, décompressez le ZIP et sélectionnez ensemble un seul exemplaire de chaque CSV.",
+        ));
+      else if (info?.status === "unreadable")
         parts.push(t("Could not read this file", "Impossible de lire ce fichier"));
       else parts.push(t("Not included in the import", "Absent des fichiers importés"));
       list.append(node("li", parts.join(" · ")));

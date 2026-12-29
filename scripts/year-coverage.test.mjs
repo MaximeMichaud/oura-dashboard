@@ -145,6 +145,22 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         assert.doesNotMatch(row, /PRIVATE/);
         await page.click("#clear");
       }
+      await page.check("#include-daily");
+      await page.setInputFiles("#picker", ouraZip({ ...selected, "dailyactivity.csv": "private" }));
+      await page.waitForSelector("#results");
+      await page.click("#daily-title");
+      assert.match(await page.innerText("#daily-files"), /dailyactivity\.csv · (?:More than one|Plusieurs)/);
+      assert.match(await page.innerText("#daily-files"), /dailysleep\.csv · 1/);
+      assert.doesNotMatch(await page.innerText("#daily-files"), /private|_2026|_2027/i);
+      await page.click("#clear");
+      await page.check("#include-daily");
+      await page.setInputFiles("#picker", [
+        { ...loose[0], buffer: Buffer.from(sleep.replace("total_sleep_duration", "duration")) }, loose[1],
+      ]);
+      await page.waitForSelector("#notice");
+      assert.match(await page.innerText("#notice"), /day, type .*total_sleep_duration/);
+      assert.doesNotMatch(await page.innerText("#notice"), /ZIP|PRIVATE|missing|Il faut/);
+      await page.uncheck("#include-daily");
       await page.setInputFiles("#picker", ouraZip({ "sleep.csv": "day,sleep_minutes\n2027-01-01,420" }));
       await page.waitForSelector("#notice");
       assert.match(await page.innerText("#notice"), /day, type .*total_sleep_duration/);
@@ -160,6 +176,11 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.click("#coverage-choose");
       await (await chooser).setFiles(ouraZip(entries));
     };
+    await choose({ ...source, "sleep_2026-12-01_2027-01-01.csv": nights });
+    await page.waitForSelector("#coverage-error");
+    assert.match(await page.innerText("#coverage-error"), /Plusieurs .*sleepmodel\.csv.*[Dd]écompressez/);
+    assert.doesNotMatch(await page.innerText("#coverage-error"), /not for export|_2026|_2027/);
+    assert.ok(await page.isHidden("#coverage-links"));
     await choose({ "profile.csv": "not for export" });
     await page.waitForSelector("#coverage-error");
     assert.match(await page.innerText("#coverage-error"), /quatre CSV/);

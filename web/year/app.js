@@ -1188,7 +1188,8 @@ async function loadFiles(files) {
     if (reopen) return alertUser(reportError(error.code));
     if (error.code === "ASK_HEALTH") return offerHealth(file);
     const checkZip = isZip && ["NO_SLEEP_FILE", "NO_MAIN_SLEEP", "NIGHT_CONFLICT", "SHIFTED_ROWS"].includes(error.code);
-    alertUser(yearFileMessage(error.message, fr, selection), checkZip);
+    const sleepProvided = daily && !isZip && OuraArchive.csvName(file.name) === "sleepmodel.csv";
+    alertUser(yearFileMessage(error.message, fr, selection, sleepProvided), checkZip);
   } finally {
     busy = false;
     el("choose").disabled = false;

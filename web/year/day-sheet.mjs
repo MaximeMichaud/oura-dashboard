@@ -23,16 +23,18 @@ export const DaySheet = (() => {
         if (!files.size) throw error("EMPTY");
         return files;
       } catch (e) {
-        throw error(["EMPTY", "AMBIGUOUS"].includes(e.code) ? e.code : "ZIP");
+        if (e.code === "AMBIGUOUS") throw e;
+        throw error(e.code === "EMPTY" ? "EMPTY" : "ZIP");
       }
     }
     const found = new Map();
     const allowed = Object.values(files);
     if (includeNights) allowed.push(sleepFile);
-    if (!selection.length || selection.length > allowed.length) throw error("SELECTION");
+    if (!selection.length) throw error("SELECTION");
     for (const file of selection) {
       const name = archive ? archive.csvName(file.name) : file.name.toLowerCase();
-      if (!allowed.includes(name) || found.has(name)) throw error("SELECTION");
+      if (!allowed.includes(name)) throw error("SELECTION");
+      if (found.has(name)) throw Object.assign(error("AMBIGUOUS"), { duplicate: name });
       found.set(name, () => file);
     }
     return found;
@@ -166,7 +168,7 @@ export const daySheetPicker = ({ el, node, t, download, format }) => {
     for (const info of dialog.querySelectorAll("details")) info.open = false;
   }
 
-  function problem(code) {
+  function problem({ code, duplicate }) {
     const nightErrors = {
       MISSING_SLEEP: t("No sleepmodel.csv found.", "Le fichier sleepmodel.csv est absent."),
       NIGHT_CONFLICT: t("Two versions of a night disagree.", "Deux versions d’une nuit se contredisent."),
@@ -183,10 +185,7 @@ export const daySheetPicker = ({ el, node, t, download, format }) => {
       "Could not read " + file + ". Check the headers or select the other daily CSVs together.",
       "Lecture impossible de " + file + ". Vérifiez les en-têtes ou sélectionnez ensemble les autres CSV quotidiens.",
     );
-    if (code === "AMBIGUOUS") return t(
-      "More than one copy or folder. Pick the daily CSVs from just one App Data folder.",
-      "Plusieurs exemplaires ou dossiers. Sélectionnez les CSV quotidiens d’un seul dossier App Data.",
-    );
+    if (code === "AMBIGUOUS") return format().csvConflict(duplicate);
     if (code === "ZIP") return t(
       "Could not open this ZIP. Extract it first, then select the daily CSVs listed above.",
       "Lecture du ZIP impossible. Décompressez-le et choisissez les CSV quotidiens indiqués.",
@@ -334,7 +333,7 @@ export const daySheetPicker = ({ el, node, t, download, format }) => {
     } catch (error) {
       if (!dialog.open || next.signal.aborted) return;
       reset();
-      get("error").textContent = problem(error.code);
+      get("error").textContent = problem(error);
       get("error").hidden = false;
       focus(get("error"));
     } finally {

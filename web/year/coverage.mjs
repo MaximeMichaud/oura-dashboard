@@ -218,10 +218,7 @@ export const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) =>
       showData();
     } catch (error) {
       if (!dialog.open || next.signal.aborted) return;
-      fail(error.code === "AMBIGUOUS" ? t(
-        "The ZIP contains duplicate files or different folders. Choose one original Oura export.",
-        "Le ZIP contient des doublons ou plusieurs dossiers. Prenez un seul export Oura d’origine.",
-      ) : t(
+      fail(error.code === "AMBIGUOUS" ? format().csvConflict(error.duplicate, true) : t(
         "Could not read the ZIP. Try the original file from Oura Membership Hub.",
         "Lecture du ZIP impossible. Essayez le fichier d’origine du portail Oura.",
       ));
