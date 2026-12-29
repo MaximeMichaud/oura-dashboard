@@ -3155,6 +3155,44 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.match(await label("#relation-score"), /[-−]0,98/);
     });
 
+    await t.test("an extra bedtime cannot reverse a wake-up correlation after a schedule change", async () => {
+      await page.goto(viewer.href + "?lang=en#correlations");
+      const rows = ["day,sleep_minutes,start_hh_mm,end_hh_mm,previous_day_steps,viewer_source"];
+      for (let i = 1; i <= 15; i++) {
+        const day = "2026-12-" + String(i).padStart(2, "0");
+        const readings = i < 8 ? "360,22:00,05:00" : i < 15 ? "480,09:00,17:30" : "480,20:30,05:00";
+        rows.push([day, readings, i * 100, "oura"].join(","));
+      }
+      await read({ name: "worker.csv", mimeType: "text/csv", buffer: Buffer.from(rows.join("\n")) });
+      await page.waitForSelector("#relations[open]");
+      await page.selectOption("#relation-x", "wake");
+      await page.selectOption("#relation-y", "sleep");
+      for (const method of ["spearman", "pearson"]) {
+        await page.selectOption("#relation-method", method);
+        assert.equal(await label("#relation-score"), "No correlation calculated");
+        assert.match(await label("#relation-description"), /reverse the sign/);
+        assert.ok(await page.isHidden("#relation-groups"));
+        assert.ok(await page.isVisible("#relation-plot"));
+        assert.ok(await page.isVisible("#relation-download"));
+      }
+      await page.selectOption("#relation-x", "steps");
+      assert.match(await label("#relation-steps"), /one day before the night on Y/);
+      await page.selectOption("#relation-offset", "1");
+      assert.match(await label("#relation-steps"), /two days before the night on Y/);
+      const forward = await label("#relation-score");
+      assert.match(forward, /Pearson r/);
+      await page.selectOption("#relation-y", "steps");
+      assert.equal(await page.inputValue("#relation-x"), "sleep");
+      assert.equal(await page.inputValue("#relation-offset"), "-1");
+      assert.equal(await label("#relation-score"), forward);
+      assert.match(await label("#relation-steps"), /two days before the night on X/);
+      await page.selectOption("#relation-offset", "1");
+      assert.match(await label("#relation-steps"), /on the date of the night on X/);
+      await page.click("#language");
+      assert.match(await label("#relation-steps"), /le jour indiqué.*X/);
+      await page.click("#clear");
+    });
+
     await t.test("a variable schedule in one correlation group is distinct from missing readings", async () => {
       await page.goto(viewer.href);
       const rows = [
@@ -3170,6 +3208,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.selectOption("#relation-x", "steps");
       await page.selectOption("#relation-y", "bed");
       const split = page.locator("#relation-split");
+      assert.ok(await page.isVisible("#relation-clock-note"));
       assert.deepEqual(await split.locator("small").allTextContents(), ["15 nights", "15 nights"]);
       assert.deepEqual(await split.locator("b").allTextContents(), ["23:05", "Varies"]);
       await page.click("#language");

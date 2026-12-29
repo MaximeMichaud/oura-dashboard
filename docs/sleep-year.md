@@ -617,6 +617,8 @@ the headers and clock times in 24-hour format.
 sleep on December 31 with HRV on January 1. **Previous night** pairs that sleep with
 HRV on December 30. Choose a period containing both dates. A missing night breaks the pair.
 Check the dates and counts each time. The set of nights can change with the setting.
+Selecting the measure on the other axis swaps X and Y. **Next night** switches to
+**Previous night** and vice versa, so you keep the same pairs.
 
 In the shifted CSV, `x_night` and `y_night` are the two night dates. If you include
 **Previous day’s steps**, `steps_day` gives the calendar day before the night on that axis.
@@ -639,9 +641,12 @@ Under **Correlation**, choose which question you want to ask.
 For example, compare seven nights from 22:00 to 05:00 with seven from 09:00 to 17:30.
 On a clock, 09:00 is 11 hours after 22:00, but 17:30 is closer to 05:00 in the
 opposite direction. The viewer checks nights with both times recorded. If these
-two orders conflict, it keeps the points and CSV but hides the coefficient and the group comparison.
+two orders conflict or either set of times is too spread out to put in order,
+the points and CSV stay available. Both coefficients and the groups are hidden.
 Clock times alone cannot tell which way a shift moved if both times moved by more
-than 12 hours. Check the dates of the points when your schedule changes.
+than 12 hours. Compare one schedule at a time. The CSV keeps the actual clock times.
+A spreadsheet can reverse the sign if it sorts 00:10 before 23:50. For a cluster
+around midnight, count both times from the previous noon before recalculating.
 
 ## Follow heart rate and sleep stages through one night
 

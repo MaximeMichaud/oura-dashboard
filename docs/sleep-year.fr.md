@@ -662,6 +662,8 @@ sélectionnez **Nuit suivante** pour associer le sommeil du 31 décembre à la V
 1er janvier. **Nuit précédente** l’associe à la VFC du 30 décembre. Les deux dates doivent
 être dans la période. Une nuit manquante interrompt la paire. Vérifiez les dates et le
 nombre de paires après chaque changement, car les nuits retenues peuvent varier.
+Choisir la mesure de l’autre axe permute X et Y. **Nuit suivante** devient alors
+**Nuit précédente** et inversement pour conserver les mêmes paires.
 
 Avec un décalage, le CSV indique les deux dates dans `x_night` et `y_night`. Pour les
 **Pas de la veille**, `steps_day` donne le jour qui précède la nuit de cet axe.
@@ -685,10 +687,14 @@ Sous **Corrélation**, choisissez la méthode adaptée à votre question.
 Par exemple, comparez sept nuits de 22 h à 5 h et sept périodes de sommeil de 9 h
 à 17 h 30. Sur le cadran, 9 h arrive 11 h après 22 h. Entre 5 h et 17 h 30, le trajet
 le plus court va dans l’autre sens. Le lecteur vérifie les nuits où les deux heures
-sont connues. Si ces classements se contredisent, il conserve les points et le CSV
-mais masque le coefficient et la comparaison des groupes. Quand les deux horaires se décalent de
-plus de 12 h, les heures seules ne donnent pas le sens du décalage. Vérifiez la date
-des points si vos horaires changent.
+sont connues. Si les classements se contredisent ou si les couchers ou les levers sont
+trop dispersés pour les ordonner, les points et le CSV restent disponibles. Les deux
+coefficients et les groupes sont masqués. Quand les deux horaires se décalent de plus de
+12 h, les heures seules ne donnent pas le sens du décalage. Comparez un horaire à la fois.
+
+Le CSV conserve les heures du cadran. Un tableur qui place 00 h 10 avant 23 h 50 peut
+inverser le signe. Pour des heures regroupées autour de minuit, comptez le temps écoulé
+depuis le midi précédent avant de refaire le calcul.
 
 ## Suivre le pouls et les phases de sommeil sur une nuit
 

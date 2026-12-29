@@ -56,6 +56,8 @@ export const RelationView = ({ el, put, node, t, download }) => {
     el("relation-groups").hidden = true;
     el("relation-scores").hidden = true;
     el("relation-steps").hidden = true;
+    put("relation-steps", "");
+    el("relation-clock-note").hidden = true;
     el("relation-match").hidden = true;
     put("relation-match", "");
     el("relation-split").replaceChildren();
@@ -87,8 +89,19 @@ export const RelationView = ({ el, put, node, t, download }) => {
     const a = x.value,
       b = y.value;
     el("relation-scores").hidden = ![a, b].some((key) => key === "sleepScore" || key === "readiness");
-    el("relation-steps").hidden = a !== "steps" && b !== "steps";
     const shift = Number(offset.value);
+    if (a === "steps" || b === "steps") {
+      const days = 1 + (a === "steps" ? shift : -shift);
+      const axis = a === "steps" ? "Y" : "X";
+      const timing = [
+        t("on the date of the night on ", "le jour indiqué pour la nuit sur "),
+        t("one day before the night on ", "la veille de la nuit sur "),
+        t("two days before the night on ", "deux jours avant la nuit sur "),
+      ][days];
+      put("relation-steps", t("Steps recorded ", "Pas enregistrés ") + timing + axis +
+        t(". Each point shows the step date.", ". Chaque point indique la date des pas."));
+      el("relation-steps").hidden = false;
+    }
     const linear = method.value === "pearson";
     if (shift) {
       const direction = shift === 1
@@ -139,6 +152,7 @@ export const RelationView = ({ el, put, node, t, download }) => {
       }
       put("relation-description", explanation);
     } else {
+      el("relation-clock-note").hidden = ![a, b].some(key => key === "bed" || key === "wake");
       const coefficient = linear ? NightRelations.pearson(result) : rho;
       const shown = coefficient.toLocaleString(t("en-US", "fr-CA"), {
         minimumFractionDigits: 2,
@@ -245,8 +259,12 @@ export const RelationView = ({ el, put, node, t, download }) => {
     [y, x],
   ]) {
     field.onchange = () => {
-      // If the other axis is selected, swap the two measures.
-      if (field.value === other.value) other.value = field === x ? lastX : lastY;
+      // Keep the same pairs when swapping axes. Y follows X, so the
+      // previous Y date becomes X and the offset must reverse too.
+      if (field.value === other.value) {
+        other.value = field === x ? lastX : lastY;
+        offset.value = String(-Number(offset.value));
+      }
       paint();
     };
   }

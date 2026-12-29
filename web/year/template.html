@@ -487,9 +487,9 @@
     <p id="relation-error" class="error" role="alert" hidden></p>
    </div>
    <div class="relation-body">
-    <p id="relation-match" class="hint" hidden></p>
+    <p id="relation-match" class="hint" role="status" hidden></p>
     <p id="relation-scores" class="hint" hidden data-fr="Oura utilise des mesures de sommeil pour calculer ces scores. Les deux axes peuvent donc refléter en partie la même donnée.">Oura uses sleep measurements to calculate these scores. Both axes can partly reflect the same reading.</p>
-    <p id="relation-steps" class="hint" hidden data-fr="Les pas sont attachés à la nuit qui suit le jour de marche. Chaque point indique aussi la date des pas.">Each step count belongs to the day before its linked night. Each point also shows the step date.</p>
+    <p id="relation-steps" class="hint" hidden></p>
     <div class="plot" id="relation-plot" hidden>
      <canvas tabindex="0" role="slider" aria-label="Paired readings by date" aria-valuemin="1" aria-describedby="relation-controls"></canvas>
      <output></output>
@@ -500,6 +500,7 @@
       <p id="relation-count"></p>
       <h2 id="relation-score"></h2>
       <p class="hint" id="relation-description"></p>
+      <p class="hint" id="relation-clock-note" hidden data-fr="Le graphique suit le trajet le plus court sur le cadran. Si vos horaires ont changé de plus de 12 h, le signe peut s’inverser. Comparez un horaire à la fois.">The chart follows the shorter path around the clock. If your schedule shifted by more than 12 hours, the sign can reverse. Compare one schedule at a time.</p>
      </div>
      <div id="relation-groups" hidden>
       <h3 id="relation-median"></h3>

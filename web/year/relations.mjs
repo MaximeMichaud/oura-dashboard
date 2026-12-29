@@ -81,8 +81,9 @@ export const NightRelations = (() => {
     if (timed.length < 2) return false;
     const bed = unfold(timed.map((row) => row.bed));
     const wake = unfold(timed.map((row) => row.wake));
-    // A missing or ambiguous *other* clock cannot establish an inversion.
-    if (bed.loose || wake.loose) return false;
+    // A scattered companion clock can hide a conflict. Adding an earlier
+    // bedtime must not make opposite shifts look comparable again.
+    if (bed.loose || wake.loose) return true;
     const turns = wake.values.map((end, i) => Math.floor((end - bed.values[i]) / 1440));
     return turns.some((n) => n !== turns[0]);
   }

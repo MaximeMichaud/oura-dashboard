@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nWgBsearhlEPh2z2wiqddJAOYWoRaSa4v+99KI/ZBs8='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ArORMp9Z7AmSlE+l2qLPamIq+B3dQoFnNzLNVlyAXdw='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -4941,9 +4941,9 @@ SOFTWARE.
     <p id="relation-error" class="error" role="alert" hidden></p>
    </div>
    <div class="relation-body">
-    <p id="relation-match" class="hint" hidden></p>
+    <p id="relation-match" class="hint" role="status" hidden></p>
     <p id="relation-scores" class="hint" hidden data-fr="Oura utilise des mesures de sommeil pour calculer ces scores. Les deux axes peuvent donc refléter en partie la même donnée.">Oura uses sleep measurements to calculate these scores. Both axes can partly reflect the same reading.</p>
-    <p id="relation-steps" class="hint" hidden data-fr="Les pas sont attachés à la nuit qui suit le jour de marche. Chaque point indique aussi la date des pas.">Each step count belongs to the day before its linked night. Each point also shows the step date.</p>
+    <p id="relation-steps" class="hint" hidden></p>
     <div class="plot" id="relation-plot" hidden>
      <canvas tabindex="0" role="slider" aria-label="Paired readings by date" aria-valuemin="1" aria-describedby="relation-controls"></canvas>
      <output></output>
@@ -4954,6 +4954,7 @@ SOFTWARE.
       <p id="relation-count"></p>
       <h2 id="relation-score"></h2>
       <p class="hint" id="relation-description"></p>
+      <p class="hint" id="relation-clock-note" hidden data-fr="Le graphique suit le trajet le plus court sur le cadran. Si vos horaires ont changé de plus de 12 h, le signe peut s’inverser. Comparez un horaire à la fois.">The chart follows the shorter path around the clock. If your schedule shifted by more than 12 hours, the sign can reverse. Compare one schedule at a time.</p>
      </div>
      <div id="relation-groups" hidden>
       <h3 id="relation-median"></h3>
@@ -12654,8 +12655,9 @@ const NightRelations = (() => {
     if (timed.length < 2) return false;
     const bed = unfold(timed.map((row) => row.bed));
     const wake = unfold(timed.map((row) => row.wake));
-    // A missing or ambiguous *other* clock cannot establish an inversion.
-    if (bed.loose || wake.loose) return false;
+    // A scattered companion clock can hide a conflict. Adding an earlier
+    // bedtime must not make opposite shifts look comparable again.
+    if (bed.loose || wake.loose) return true;
     const turns = wake.values.map((end, i) => Math.floor((end - bed.values[i]) / 1440));
     return turns.some((n) => n !== turns[0]);
   }
@@ -12830,6 +12832,8 @@ const RelationView = ({ el, put, node, t, download }) => {
     el("relation-groups").hidden = true;
     el("relation-scores").hidden = true;
     el("relation-steps").hidden = true;
+    put("relation-steps", "");
+    el("relation-clock-note").hidden = true;
     el("relation-match").hidden = true;
     put("relation-match", "");
     el("relation-split").replaceChildren();
@@ -12861,8 +12865,19 @@ const RelationView = ({ el, put, node, t, download }) => {
     const a = x.value,
       b = y.value;
     el("relation-scores").hidden = ![a, b].some((key) => key === "sleepScore" || key === "readiness");
-    el("relation-steps").hidden = a !== "steps" && b !== "steps";
     const shift = Number(offset.value);
+    if (a === "steps" || b === "steps") {
+      const days = 1 + (a === "steps" ? shift : -shift);
+      const axis = a === "steps" ? "Y" : "X";
+      const timing = [
+        t("on the date of the night on ", "le jour indiqué pour la nuit sur "),
+        t("one day before the night on ", "la veille de la nuit sur "),
+        t("two days before the night on ", "deux jours avant la nuit sur "),
+      ][days];
+      put("relation-steps", t("Steps recorded ", "Pas enregistrés ") + timing + axis +
+        t(". Each point shows the step date.", ". Chaque point indique la date des pas."));
+      el("relation-steps").hidden = false;
+    }
     const linear = method.value === "pearson";
     if (shift) {
       const direction = shift === 1
@@ -12913,6 +12928,7 @@ const RelationView = ({ el, put, node, t, download }) => {
       }
       put("relation-description", explanation);
     } else {
+      el("relation-clock-note").hidden = ![a, b].some(key => key === "bed" || key === "wake");
       const coefficient = linear ? NightRelations.pearson(result) : rho;
       const shown = coefficient.toLocaleString(t("en-US", "fr-CA"), {
         minimumFractionDigits: 2,
@@ -13019,8 +13035,12 @@ const RelationView = ({ el, put, node, t, download }) => {
     [y, x],
   ]) {
     field.onchange = () => {
-      // If the other axis is selected, swap the two measures.
-      if (field.value === other.value) other.value = field === x ? lastX : lastY;
+      // Keep the same pairs when swapping axes. Y follows X, so the
+      // previous Y date becomes X and the offset must reverse too.
+      if (field.value === other.value) {
+        other.value = field === x ? lastX : lastY;
+        offset.value = String(-Number(offset.value));
+      }
       paint();
     };
   }

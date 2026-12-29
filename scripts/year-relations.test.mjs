@@ -335,6 +335,30 @@ test("alternating shifts cannot flip the sign of a clock correlation one minute 
   assert.equal(raw[14], "2027-01-14,09:00,17:30");
 });
 
+test("an ambiguous companion clock cannot bring back a coefficient on alternating shifts", () => {
+  const { pearson } = NightRelations;
+  for (let move = 0; move < 1440; move += 19) {
+    const main = shifts(1050, move);
+    // Adding a third bedtime spreads bedtimes over more than half a day.
+    // Wake times still appear to fall, because their shorter arc goes backwards.
+    const extra = { day: "2027-01-15", bed: (1230 + move) % 1440, wake: (300 + move) % 1440, sleep: 28800 };
+    const rows = [...main, extra];
+    for (const [x, y, offset] of [["wake", "sleep", 0], ["sleep", "wake", 0], ["sleep", "wake", 1], ["wake", "sleep", -1]]) {
+      const result = analyze(rows, x, y, offset);
+      assert.equal(result.reason, "schedule");
+      assert.equal(result.rho, null);
+      assert.equal(pearson(result), null);
+      assert.equal(result.points.length, offset ? 14 : 15);
+    }
+    assert.equal(analyze(rows, "bed", "sleep").reason, "clock");
+    assert.equal(analyze(rows, "hrv", "sleep").reason, null);
+    // Check the same situation with a dispersed wake time and a narrower bedtime range.
+    const opposite = [...main, { ...extra, bed: (1320 + move) % 1440, wake: (390 + move) % 1440 }];
+    assert.equal(analyze(opposite, "bed", "sleep").reason, "schedule");
+    assert.equal(analyze(opposite, "wake", "sleep").reason, "clock");
+  }
+});
+
 test("a later bedtime and an earlier wake-up can genuinely give a negative coefficient", () => {
   for (let offset = 0; offset < 1440; offset += 29) {
     const rows = shifts(1000).map((row, i) => ({
