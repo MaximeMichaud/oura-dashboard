@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-f0+5mR/fgr1fcloSE4tHYHOkG3rRYF9ddvg5bNTFu2s='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kL1fvEiI/AGTqorqfgLIQaPYKuu6J67wZwwjC1UFT7Q='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -5949,7 +5949,7 @@ SOFTWARE.
  <p data-fr="Seul l’outil de fréquence cardiaque ouvre heartrate.csv ou ses parties numérotées dans le ZIP. Ouvrir un de ces CSV directement depuis l’accueil lance aussi cet outil.">Only the heart rate tool opens heartrate.csv or its numbered parts in a ZIP. Selecting one of those CSVs on the welcome screen also opens this tool.</p>
  <p data-fr="Avec Apple Santé, le navigateur parcourt le XML pour repérer les périodes de sommeil. L’outil traite votre fichier sur votre appareil, sans téléversement ni stockage dans le navigateur.">If you choose Apple Health, your browser scans the XML for sleep periods. The viewer processes your file on your device without uploads or browser storage.</p>
  <p data-fr="Lors du chargement de la page publique, GitHub Pages reçoit votre adresse IP. Pour une utilisation hors ligne, enregistrez l’outil vide et déconnectez-vous avant d’ouvrir votre export.">Opening the public page sends your IP address to GitHub Pages. To work offline, save an empty copy and disconnect before opening your export.</p>
- <p data-fr="Effacez la vue ou fermez l’onglet pour libérer vos données. Vos fichiers et téléchargements restent sur votre appareil. Si vous choisissez de partager une affiche, seule l’image affichée est transmise au menu de partage. Elle peut révéler des habitudes de sommeil.">Clear the view or close this tab to release your readings. Your original files and saved reports stay on your device. If you share a poster, only the image you see goes to the share menu. It can reveal sleep patterns.</p>
+ <p data-fr="Avant de prêter votre appareil, choisissez Effacer ou fermez l’onglet. Précédent peut rouvrir le bilan. Vos fichiers et téléchargements restent sur votre appareil. Si vous choisissez de partager une affiche, seule l’image affichée est transmise au menu de partage. Elle peut révéler des habitudes de sommeil.">Choose Clear or close this tab before sharing your device. Back can restore your report. Your original files and saved reports stay on your device. If you share a poster, only the image you see goes to the share menu. It can reveal sleep patterns.</p>
  <button class="secondary" id="offline-copy"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Enregistrer une copie vide">Save an empty copy</span></button>
 </dialog>
 <dialog id="save-dialog" aria-labelledby="save-title">
@@ -14666,6 +14666,22 @@ const markCalendar = ({ el, node, put, tags }, model, fmt, span, prefs, refresh)
     input.min = "2000-01-01";
     input.max = "2100-12-31";
   }
+  // A double tap can land on Clear or a date once the tag picker disappears.
+  // The second click can have detail 1 even on touch screens. Only guard the
+  // same spot on the newly exposed calendar, never a keyboard activation.
+  let lastTap;
+  el("tag-dialog").addEventListener("click", ({ detail, timeStamp, clientX, clientY }) => {
+    lastTap = detail ? { timeStamp, clientX, clientY } : null;
+  }, { signal: on.signal, capture: true });
+  el("ranges-dialog").addEventListener("click", event => {
+    const tap = lastTap;
+    lastTap = null;
+    if (event.detail && tap && event.timeStamp - tap.timeStamp < 500 &&
+        Math.hypot(event.clientX - tap.clientX, event.clientY - tap.clientY) <= 20) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }, { signal: on.signal, capture: true });
   function openTags(zip) {
     get("tags").focus({ preventScroll: true });
     tags.open({
@@ -19341,7 +19357,7 @@ async function loadFiles(files) {
       const open = isZip ? (key) => OuraArchive.readDaily(file, key) : group?.open;
       await DailyReadings.attach(payload, open, OuraRecords);
     }
-    openReport(payload, "import", withTags && isZip ? file : null);
+    openReport(payload, "import", withTags && isZip && el("include-tags").checked ? file : null);
   } catch (error) {
     if (reopen) return alertUser(reportError(error.code));
     if (error.code === "ASK_HEALTH") return offerHealth(file);
@@ -19463,6 +19479,24 @@ action("quick-verified", () => {
 });
 const tagHistory = tagPicker({ el, node, put, t, format: () => fmt, address: () => addressFor("tags") });
 const ranges = periodPicker({ el, node, put, tags: tagHistory, showPoster });
+// Browsers may keep this exact page alive for Back. Drop the optional tag
+// selection and both sets of marks, without touching a report or manual entries.
+let returnToTags = false;
+window.addEventListener("pagehide", () => {
+  returnToTags = !model && el("tag-dialog").open;
+  tagHistory.close();
+  el("include-tags").checked = false;
+  if (posterKind === "marks") el("poster-dialog").close();
+  if (rangeChoices.marking || rangeChoices.marks?.size || rangeChoices.before?.size) {
+    el("ranges-dialog").close();
+    const { periods, marking } = rangeChoices;
+    rangeChoices = { periods, marking };
+  }
+});
+window.addEventListener("pageshow", event => {
+  if (event.persisted && returnToTags && !model && location.hash === "#tag-dates") tagHistory.open();
+  returnToTags = false;
+});
 function openRanges() {
   if (model) return ranges(model, fmt, !el("source-result").hidden, rangeChoices, startMode === "marks");
 }
