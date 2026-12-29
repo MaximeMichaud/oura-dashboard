@@ -59,6 +59,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("request", (r) => { if (!/^(?:data|file|blob):/.test(r.url())) errors.push(r.url()); });
+    // Keep Playwright's native file chooser interception active across navigations.
+    // Enabling it in the same turn as Enter can race Chromium's default action.
+    let opened = 0;
+    page.on("filechooser", () => { opened++; });
     const csv = ["day,type,total_sleep_duration",
       ...Array.from({ length: 14 }, (_, i) => "2026-12-" + (18 + i) + ",long_sleep,25200")].join("\n");
     for (const [mode, hash, view] of [
@@ -83,6 +87,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       if (mode !== "calendar") await page.keyboard.press("Escape");
       await page.click("#clear");
     }
+    assert.equal(opened, 3);
     assert.deepEqual(errors, []);
   });
 
