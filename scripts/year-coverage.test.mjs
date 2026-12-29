@@ -19,7 +19,7 @@ const nights = [
 const source = {
   "sleepmodel.csv": nights,
   "dailysleep.csv": "day,score\n2026-12-31,56\n2027-01-02,70\n2027-01-02,65\n2027-01-03,71",
-  "dailyactivity.csv": "day;score;steps;non_wear_time\n2026-12-31;94;23456;80\n2027-01-01;0;0;86400\n2027-01-02;;0;780",
+  "dailyactivity.csv": "day;score;steps;non_wear_time\n2026-12-31;94;23456;80\n2027-01-01;0;;86400\n2027-01-02;;0;780",
 };
 const members = (sample) => new Map(Object.entries(sample).map(([k, v]) => [k, async () => new Blob([v])]));
 const scan = (sample) => ZipCoverage.inspect(members(sample), OuraRecords);
@@ -133,7 +133,19 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.match(await page.innerText("#coverage-files"), /24 h de non-port · 1/);
     assert.ok(await page.isHidden("#coverage-nights"));
     assert.match(await page.innerText("#coverage-days"), /CSV quotidiens lisibles/);
+    // A second click can land outside the smaller dialog while the ZIP is reopening.
+    await page.evaluate(() => {
+      const read = Blob.prototype.arrayBuffer;
+      Blob.prototype.arrayBuffer = function () {
+        Blob.prototype.arrayBuffer = read;
+        return new Promise((resolve) => { window.releaseRead = () => resolve(read.call(this)); });
+      };
+    });
     await page.click("#coverage-days");
+    await page.waitForSelector("#days-progress");
+    await page.mouse.click(2, 2);
+    assert.ok(await page.isVisible("#days-progress"));
+    await page.evaluate(() => window.releaseRead());
     await page.waitForSelector("#days-excluded");
     assert.match(await page.innerText("#days-excluded"), /dailyreadiness\.csv/);
     assert.doesNotMatch(await page.innerText("#days-issues"), /préparation/i);

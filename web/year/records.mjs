@@ -536,7 +536,7 @@ export const OuraRecords = (() => {
       if (index === undefined) continue;
       const data = { values: new Map(), skipped: 0, conflicts: 0 };
       series[key] = data;
-      fields.push({ key, positions: { ...columns, value: index }, data, disputed: new Set() });
+      fields.push({ key, index, data, disputed: new Set() });
     }
     const off = new Set();
     let rows = 0;
@@ -545,17 +545,17 @@ export const OuraRecords = (() => {
       if (rows > MAX_DAILY_ROWS)
         throw new Error("This daily CSV has more than 40,000 rows. Choose the original file.");
       // A split number like 12,000 in a comma-delimited file could shift the later columns.
-      if (delimiter !== "," || fields.every(({ positions }) => positions.value === width - 1))
+      if (delimiter !== "," || fields.every(({ index }) => index === width - 1))
         trimPadding(cells, width);
       const day = isoDay(cells[columns.day]?.trim());
       if (day && cells.length === width) days?.add(day);
       const date = !days && day && kind === "steps" ? nextDay(day) : day;
-      for (const { key, positions, data, disputed } of fields) {
-        const value = cells.length === width ? dailyValue(cells, positions, delimiter, key) : NaN;
-        if (value === OFF_ALL_DAY) {
-          if (date) off.add(date);
-          continue;
-        }
+      // Wear time applies to the date even when this row has no usable step count.
+      const unworn = kind === "steps" && cells.length === width
+        ? whole(present(cells[columns.unworn] ?? ""), delimiter) : NaN;
+      if (date && unworn >= DAY_SECONDS) off.add(date);
+      for (const { key, index, data, disputed } of fields) {
+        const value = cells.length === width ? dailyValue(cells[index], delimiter, key, unworn) : NaN;
         if (value === null) continue;
         if (Number.isNaN(value) || !date) {
           data.skipped += 1;
@@ -603,17 +603,15 @@ export const OuraRecords = (() => {
     throw new Error("This is not the expected daily CSV. Choose the original file from Oura's App Data folder.");
   }
 
-  const OFF_ALL_DAY = Symbol("off all day");
-  // A reading, OFF_ALL_DAY, null for no reading, or NaN for an unusable row.
-  function dailyValue(cells, columns, delimiter, kind) {
-    const text = present(cells[columns.value]);
+  // A reading, null for no reading, or NaN for an unusable row.
+  function dailyValue(cell, delimiter, kind, unworn) {
+    const text = present(cell);
     if (text === null) return null;
     const value = whole(text, delimiter);
     // Oura scores start at 1, so a zero is a missing measurement.
     if (kind !== "steps") return value === 0 ? null : value <= 100 ? value : NaN;
-    const unworn = whole(present(cells[columns.unworn] ?? ""), delimiter);
     if (Number.isNaN(value)) return NaN;
-    if (unworn >= DAY_SECONDS) return OFF_ALL_DAY;
+    if (unworn >= DAY_SECONDS) return null;
     // Zero steps can also mean that the ring stayed off. Only a readable time without it settles that.
     return value > 0 || unworn >= 0 ? value : NaN;
   }

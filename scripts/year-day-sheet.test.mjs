@@ -68,6 +68,28 @@ test("steps stay blank when the same day is marked as fully unworn in another ro
   }
 });
 
+test("an empty or unusable step count cannot hide a full day without the ring", async () => {
+  const on = "2026-12-31;700;75;0";
+  for (const empty of ["", "null", "None", "unreadable"]) {
+    const off = "2026-12-31;" + empty + ";75;86400";
+    for (const rows of [[off], [off, on], [on, off]]) {
+      const csv = [
+        "day;steps;score;non_wear_time", ...rows,
+        "2027-01-01;;50;90000", "2027-01-02;;65;86399", "2027-01-02;0;65;60",
+      ].join("\n");
+      const { series } = await read({ "dailyactivity.csv": csv });
+      assert.equal(series.steps.offDays, 2);
+      assert.equal(series.steps.skipped, Number(empty === "unreadable"));
+      assert.equal(series.steps.conflicts, rows.length - 1);
+      assert.deepEqual([...series.steps.values], [["2027-01-02", 0]]);
+      assert.equal(series.activityScore.values.get("2027-01-01"), 50);
+      const overnight = await OuraRecords.daily(new Blob([csv]), "steps");
+      assert.equal(overnight.conflicts, rows.length - 1);
+      assert.deepEqual([...overnight.values], [["2027-01-03", 0]]);
+    }
+  }
+});
+
 test("date filters are inclusive and reject impossible dates", async () => {
   const data = await read(sample);
   const select = (a, b = a) => DaySheet.select(data, a, b);

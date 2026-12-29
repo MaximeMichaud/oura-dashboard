@@ -14,7 +14,7 @@
 
 * [Check which dates an Oura ZIP covers](docs/sleep-year.md#check-the-dates-in-your-oura-zip), including after a membership ends. See the first and last usable dates for each measure and open readable daily files even when a different file is missing or damaged.
 
-* [Export daily sleep, readiness and activity scores and steps](docs/sleep-year.md#export-daily-scores-and-steps) to Excel or CSV from an Oura ZIP, even without a recorded night. This beta keeps steps on their original date.
+* [Export daily sleep, readiness and activity scores and steps](docs/sleep-year.md#export-daily-scores-and-steps) to Excel or CSV from an Oura ZIP, even without a recorded night. This beta keeps steps on their original date. A full day without the ring leaves steps blank, even if a duplicate row gives a count.
 
 * [Import the eight dashboards into an existing Grafana instance](docs/operations.md#use-an-existing-grafana-instance). Choose the PostgreSQL connection for your Oura history without changing your default data source.
 

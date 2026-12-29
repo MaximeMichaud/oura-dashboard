@@ -139,6 +139,8 @@ for (const dialog of all("dialog"))
   dialog.addEventListener("click", (e) => {
     // The night editor has unsaved entries. A tap just outside it must not discard them.
     if (e.target !== dialog || dialog.id === "quick-dialog") return;
+    // Reopening a ZIP shrinks the dialog under the pointer. A second tap can hit the backdrop.
+    if (dialog.id === "days-dialog" && !el("days-progress").hidden) return;
     const rect = dialog.getBoundingClientRect();
     if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom)
       dialog.close();
