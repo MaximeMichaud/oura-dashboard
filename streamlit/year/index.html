@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Bm2YivqPsImJ2Afb+bZVfHmTKfNE3XLrUiD7g9d6Y1o='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tbgCgrufl2lX+8YHAjK/VqX4X/R/B+1Fp59PtOST9rI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -4026,6 +4026,94 @@ th {
   }
 }
 
+#steps-dialog {
+  width: min(94vw, 620px);
+  max-width: 94vw;
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+}
+#steps-dialog.dragging {
+  outline: 2px dashed var(--mint);
+  outline-offset: 2px;
+}
+#steps-dialog .overline { padding-right: 44px; margin: 0; }
+#steps-title { padding-right: 36px; margin: .6rem 0; }
+#steps-title:focus, #steps-summary:focus { outline: none; }
+#steps-help a { color: var(--mint); }
+#steps-error, #steps-warnings { color: #fdd094; }
+#steps-warnings { font-size: .91rem; }
+.steps-lead, .steps-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+}
+.steps-lead {
+  justify-content: space-between;
+  padding-top: .5rem;
+}
+.steps-lead label, #steps-summary span { color: var(--sub); font-size: .9rem; }
+#steps-year {
+  display: block;
+  min-height: 44px;
+  padding: .5rem;
+  margin-top: .25rem;
+  border: 1px solid #598191;
+  border-radius: .625rem;
+  background: var(--bg);
+}
+#steps-summary { min-width: 0; }
+#steps-summary strong {
+  display: block;
+  font-weight: 650;
+  font-size: clamp(1.5rem, 8cqi, 2.45rem);
+  color: var(--mint);
+  line-height: 1.18;
+}
+#steps-history { margin: .65rem 0; }
+#steps-months {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: end;
+  font-size: .94rem;
+}
+#steps-months th, #steps-months td {
+  padding: .37rem 0;
+  border-bottom: 1px solid var(--line);
+}
+#steps-months thead th {
+  font-size: .85em;
+  color: var(--sub);
+  font-weight: 550;
+  vertical-align: bottom;
+}
+#steps-months tr > :first-child { width: 18%; text-align: start; }
+#steps-months tr > :nth-child(2) { width: 18%; color: var(--sub); }
+#steps-months tr > :nth-child(3) { width: 40%; padding-left: 6%; }
+#steps-months tr > :last-child { padding-left: .5rem; }
+#steps-months td:nth-child(3) { font-weight: 640; }
+#steps-months i {
+  display: block;
+  height: 4px;
+  background: var(--mint);
+  border-radius: 3px;
+  margin-top: .15em;
+}
+#steps-months .unread { color: var(--muted); }
+#steps-dialog details { margin-top: 1rem; }
+.steps-links {
+  border-top: 1px solid var(--line);
+  padding-top: .75rem;
+  margin-top: 1.25rem;
+}
+#steps-status:empty { display: none; }
+@container (max-width: 22rem) {
+  #steps-months { font-size: .86rem; }
+  #steps-months tr > :nth-child(2) { width: 20%; }
+  #steps-months tr > :nth-child(3) { width: 33%; padding-left: 2%; }
+}
+
 #coverage-dialog {
   width: min(94vw, 730px);
   max-width: 94vw;
@@ -4524,6 +4612,7 @@ SOFTWARE.
     <h2 data-fr="Comment ouvrir mes nuits dans Excel ou les imprimer ?">Can I open my nights in Excel or print a log?</h2>
     <p data-fr="Choisissez les dates et les mesures à garder. Le journal tient sur une page et peut couvrir jusqu’à 31 jours.">Choose the dates and readings to keep. Print up to 31 days on one page or work with dates and durations in a spreadsheet.</p>
     <a class="learn" id="spreadsheet-start" href="#spreadsheet"><span data-fr="Convertir mon export en Excel ou CSV">Convert my export to Excel or CSV</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" id="steps-start-link" href="#step-totals"><span data-fr="Additionner mes pas par mois et par an">Count my steps by month and year</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="days-start-link" href="#daily-csv"><span data-fr="Scores et pas par jour (bêta)">Daily scores and steps (beta)</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="print-start" href="#sleep-log"><span data-fr="Imprimer mon journal ou créer un PDF">Print a sleep log or save a PDF</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="seconds-guide" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-export/"><span data-fr="Convertir les secondes en heures">Convert seconds to hours</span><svg aria-hidden="true"><use href="#external"/></svg></a>
@@ -4942,6 +5031,7 @@ SOFTWARE.
      </optgroup>
      <optgroup label="Spreadsheets and PDF" data-label-fr="Tableurs et PDF">
       <option value="sheet" data-fr="Excel ou CSV par nuit">Excel or CSV by night</option>
+      <option value="steps" data-fr="Pas par mois et par an">Monthly and yearly steps</option>
       <option value="days" data-fr="Scores et pas par jour">Daily scores and steps</option>
       <option value="seconds" data-fr="Secondes en heures">Seconds to hours</option>
       <option value="log" data-fr="Journal à imprimer">Print a sleep log</option>
@@ -5333,6 +5423,57 @@ SOFTWARE.
  </div>
  <p class="coverage-source" data-fr="Rien n’est envoyé. Fermer cette fenêtre efface le résultat.">Nothing is uploaded. Closing this window clears the check.</p>
 </dialog>
+<dialog id="steps-dialog" aria-labelledby="steps-title">
+ <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ <p class="overline" data-fr="Activité · Oura Ring">Activity · Oura Ring</p>
+ <h2 id="steps-title" autofocus tabindex="-1" data-fr="Mes pas par mois et par an">My steps by month and year</h2>
+ <div id="steps-start">
+  <p data-fr="Ouvrez votre ZIP Oura ou dailyactivity.csv. Le lecteur additionne les pas de chaque journée, même sans nuit enregistrée.">Open your Oura ZIP or dailyactivity.csv. The viewer adds up the steps on each activity date, even without a night of sleep.</p>
+  <input type="file" accept=".zip,.csv" id="steps-picker" hidden>
+  <button class="primary" id="steps-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir le ZIP ou le CSV d’activité">Open ZIP or activity CSV</span></button>
+  <details id="steps-help">
+   <summary data-fr="Obtenir mon export Oura">Get my Oura export</summary>
+   <p><span data-fr="Dans le menu du">In the menu at</span> <a href="https://membership.ouraring.com/" target="_blank" rel="noreferrer">Oura Membership Hub <svg aria-hidden="true"><use href="#external"/></svg></a><span data-fr=", choisissez « Exporter des données », puis « Demander vos données ».">, choose Export data, then Request your data.</span></p>
+   <p data-fr="Le délai peut aller jusqu’à dix jours. Au courriel de rappel, téléchargez le ZIP sur le portail, puis ouvrez-le ici.">Allow up to 10 days. When the reminder arrives, download the ZIP from the Hub and open it here.</p>
+  </details>
+  <p class="hint" data-fr="Seul le fichier d’activité est extrait du ZIP. La lecture se fait sur votre appareil.">Only the activity file is extracted from the ZIP. Your file stays on your device.</p>
+ </div>
+ <p id="steps-error" role="alert" tabindex="-1" hidden></p>
+ <p id="steps-progress" role="status" hidden data-fr="Lecture sur votre appareil…">Reading on this device…</p>
+ <div id="steps-data" hidden>
+  <div class="steps-lead">
+   <div id="steps-summary" aria-live="polite" tabindex="-1"></div>
+   <label><span data-fr="Année">Year</span><select id="steps-year" autocomplete="off"></select></label>
+  </div>
+  <p id="steps-history" class="hint"></p>
+  <p id="steps-warnings" hidden></p>
+  <table id="steps-months" aria-describedby="steps-method">
+   <thead><tr>
+    <th scope="col" data-fr="Mois">Month</th>
+    <th scope="col" data-fr="Jours">Days</th>
+    <th scope="col" data-fr="Pas">Steps</th>
+    <th scope="col" data-fr="Pas/jour">Avg/day</th>
+   </tr></thead>
+   <tbody></tbody>
+  </table>
+  <p class="hint" id="steps-method" data-fr="Jours avec un relevé sur les jours du mois. La moyenne ne compte que ces relevés. Un tiret indique une mesure absente. Le dernier jour peut être incomplet.">Days with a reading out of calendar days. The average uses only days with a reading. A dash means no reading. The last day may be incomplete.</p>
+  <div class="days-actions">
+   <button class="primary" id="steps-csv"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="CSV des 12 mois">Save 12 months as CSV</span></button>
+   <button class="secondary" id="steps-clear" data-fr="Effacer et ouvrir un autre fichier">Clear and open another file</button>
+   <button class="secondary" id="steps-return" data-fr="Retour au tableau quotidien">Back to the daily table</button>
+  </div>
+  <details>
+   <summary data-fr="Quels pas sont comptés ?">Which steps count?</summary>
+   <p data-fr="Chaque date Oura compte une fois. Les jours sans nuit sont inclus. Les pas du 31 décembre restent en décembre. Le bilan des nuits les associe au sommeil du 1er janvier.">Each Oura date counts once, including days with no sleep record. Steps on December 31 stay in December. The sleep report pairs them with the night of January 1.</p>
+   <p data-fr="Le lecteur écarte les données contradictoires et les jours avec au moins 24 h de non-port. Un zéro compte uniquement si la durée sans bague indique moins de 24 h.">The viewer leaves out conflicting readings and dates with at least 24 hours of non-wear. A zero counts only when the file reports less than 24 hours of non-wear.</p>
+  </details>
+ </div>
+ <div class="steps-links">
+  <button class="learn" id="steps-copy" data-fr="Copier le lien de l’outil vide">Copy link to the empty tool</button>
+  <button class="learn" id="steps-share" hidden data-fr="Partager l’outil vide">Share the empty tool</button>
+  <span class="hint" role="status" id="steps-status"></span>
+ </div>
+</dialog>
 <dialog id="days-dialog" aria-labelledby="days-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <p class="overline" data-fr="Export quotidien · Bêta">Daily export · Beta</p>
@@ -5390,6 +5531,7 @@ SOFTWARE.
   </div>
   <p class="hint" data-fr="Le dernier jour peut être incomplet. Les valeurs absentes, les scores à zéro et les valeurs en conflit restent vides.">The last day may be incomplete. Missing readings, zero scores and conflicting values stay blank.</p>
   <p id="days-issues" hidden></p>
+  <button class="learn" id="days-step-totals" data-fr="Pas par mois et par an sur tout le fichier" hidden>Monthly and yearly steps for the whole file</button>
   <section id="days-sample" aria-labelledby="days-page">
    <div class="days-actions">
     <h3 id="days-page" aria-live="polite"></h3>
@@ -7706,7 +7848,7 @@ const DaySheet = (() => {
 })();
 
 // Only this dialog owns the joined days. Closing it also invalidates any unfinished read.
-const daySheetPicker = ({ el, node, t, download, format }) => {
+const daySheetPicker = ({ el, node, t, download, format, openSteps }) => {
   const get = (id) => el("days-" + id);
   const dialog = get("dialog");
   const first = get("first"), last = get("last");
@@ -7737,6 +7879,7 @@ const daySheetPicker = ({ el, node, t, download, format }) => {
     get("save").disabled = true;
     get("picker").value = "";
     get("sleep").checked = false;
+    get("step-totals").hidden = true;
     get("units").hidden = true;
     get("format").value = "xlsx";
     for (const input of [first, last]) input.value = input.min = input.max = "";
@@ -7917,6 +8060,7 @@ const daySheetPicker = ({ el, node, t, download, format }) => {
       const result = await DaySheet.read(files, OuraArchive, OuraRecords, next.signal, { excluded, includeNights });
       if (!dialog.open || next.signal.aborted) return;
       data = result;
+      get("step-totals").hidden = !data.series.steps?.values.size;
       for (const input of [first, last]) [input.min, input.max] = data.bounds;
       issues();
       options();
@@ -7941,6 +8085,7 @@ const daySheetPicker = ({ el, node, t, download, format }) => {
     }
   }
 
+  get("step-totals").onclick = () => { if (data?.series.steps?.values.size) openSteps(data.series.steps); };
   get("choose").onclick = () => get("picker").click();
   get("picker").onchange = () => {
     const files = Array.from(get("picker").files);
@@ -7995,6 +8140,248 @@ const daySheetPicker = ({ el, node, t, download, format }) => {
       dialog.scrollTop = 0;
     },
     accepts: () => dialog.open && !task && !data,
+    load,
+  };
+};
+
+// Keep activity on Oura's own date, including days that have no sleep record.
+// Only a step series is needed. The picker can also reuse an open daily table.
+const StepTotals = (() => {
+  const error = (code) => Object.assign(new Error("Could not total steps."), { code });
+  const name = "dailyactivity.csv";
+
+  function summarize(series) {
+    if (!series) throw error("NO_STEPS");
+    const { values, skipped = 0, conflicts = 0, offDays = 0 } = series;
+    if (!values.size) throw error("EMPTY");
+    const years = new Set();
+    let first, last, sum = 0;
+    for (const [day, value] of values) {
+      years.add(Number(day.slice(0, 4)));
+      if (!first || day < first) first = day;
+      if (!last || day > last) last = day;
+      sum += value;
+    }
+    if (!Number.isSafeInteger(sum)) throw error("UNSAFE");
+    const total = { sum, count: values.size, first, last };
+    return { values, skipped, conflicts, offDays, total, years: [...years].sort((a, b) => b - a) };
+  }
+
+  async function read(selection, archive, records, signal) {
+    if (selection.length !== 1) throw error("SELECTION");
+    let [file] = selection;
+    if (/\.zip$/i.test(file.name)) {
+      const files = await archive.dayFiles(file);
+      signal?.throwIfAborted();
+      if (!files.has(name)) throw error("MISSING");
+      file = await files.get(name)();
+    } else if (archive.csvName(file.name) !== name) throw error("SELECTION");
+    signal?.throwIfAborted();
+    const { series } = await records.dayTable(file, "steps");
+    signal?.throwIfAborted();
+    return summarize(series.steps);
+  }
+
+  function year(report, y) {
+    if (!report.years.includes(y)) return null;
+    const months = [];
+    let sum = 0, count = 0;
+    for (let i = 1; i <= 12; i++) {
+      const month = y + "-" + String(i).padStart(2, "0");
+      const days = new Date(Date.UTC(y, i, 0)).getUTCDate();
+      let n = 0, steps = 0;
+      for (let d = 1; d <= days; d++) {
+        const value = report.values.get(month + "-" + String(d).padStart(2, "0"));
+        if (value == null) continue;
+        n++;
+        steps += value;
+      }
+      months.push({ month, days, count: n, sum: n ? steps : null, mean: n ? Math.round(steps / n) : null });
+      sum += steps;
+      count += n;
+    }
+    return { months, sum, count, mean: Math.round(sum / count) };
+  }
+
+  function csv({ months }) {
+    const lines = ["month,days_in_month,days_with_steps,steps,mean_steps_per_measured_day"];
+    for (const m of months) lines.push([m.month, m.days, m.count, m.sum, m.mean].join(","));
+    return lines.join("\n") + "\n";
+  }
+
+  return { summarize, read, year, csv };
+})();
+
+// Keep the counts in this dialog. Opening it from the daily export borrows
+// the day-indexed series and leaves the export's date and column choices alone.
+const stepPicker = ({ el, node, t, download, format, address }) => {
+  const get = id => el("steps-" + id);
+  const dialog = get("dialog"), select = get("year");
+  const body = get("months").tBodies[0];
+  let task, report;
+  const refresh = publicLinks({
+    copy: get("copy"), share: get("share"), status: get("status"), address,
+    copied: () => t("Link to the empty tool copied.", "Lien de l’outil vide copié."),
+    fallback: url => t("Copy this address", "Copiez cette adresse") + " · " + url,
+    unavailable: url => t("Copy this address", "Copiez cette adresse") + " · " + url,
+  });
+
+  function reset() {
+    task?.abort();
+    task = report = null;
+    dialog.classList.remove("dragging");
+    get("start").hidden = false;
+    get("error").hidden = get("progress").hidden = get("data").hidden = true;
+    get("picker").value = "";
+    for (const id of ["summary", "history", "warnings", "error"]) get(id).replaceChildren();
+    select.replaceChildren();
+    body.replaceChildren();
+    for (const details of dialog.querySelectorAll("details")) details.open = false;
+    refresh();
+  }
+
+  function focus(target) {
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "nearest" });
+  }
+
+  function issue(error) {
+    const messages = {
+      SELECTION: t("Choose one Oura ZIP or dailyactivity.csv.", "Choisissez un ZIP Oura ou dailyactivity.csv."),
+      MISSING: t("No dailyactivity.csv in this ZIP. Try the original Oura export.",
+        "Le fichier dailyactivity.csv est absent du ZIP. Essayez l’export Oura d’origine."),
+      NO_STEPS: t("No steps column in dailyactivity.csv.", "La colonne steps est absente de dailyactivity.csv."),
+      EMPTY: t("No usable step counts. Check the dates, step counts and non-wear times.",
+        "Aucun relevé de pas utilisable. Vérifiez les dates, les pas et la durée sans bague."),
+      UNSAFE: t("The total is too large to add up exactly. Check the steps column.",
+        "Le total dépasse la limite de calcul exact. Vérifiez la colonne steps."),
+      AMBIGUOUS: t("This ZIP contains multiple daily files of the same type or from different folders. Extract and choose one dailyactivity.csv.",
+        "Ce ZIP contient plusieurs fichiers quotidiens du même type ou de dossiers différents. Extrayez et choisissez un seul dailyactivity.csv."),
+    };
+    get("error").textContent = messages[error.code] ?? t(
+      "Could not read the activity data. Try the original dailyactivity.csv with day and steps columns.",
+      "Lecture des données d’activité impossible. Essayez le dailyactivity.csv d’origine avec les colonnes day et steps.",
+    );
+    get("error").hidden = false;
+    focus(get("error"));
+  }
+
+  const steps = n => t(n === 1 ? "step" : "steps", "pas");
+  const days = n => t(n === 1 ? "day" : "days", n > 1 ? "jours" : "jour");
+  const number = n => n == null ? "–" : n.toLocaleString(t("en-US", "fr-CA"));
+
+  function render() {
+    if (!report) return;
+    const year = StepTotals.year(report, Number(select.value));
+    if (!year) return;
+    const { sum, count, mean, months } = year;
+    get("summary").replaceChildren(
+      node("strong", number(sum) + " " + steps(sum)),
+      node("span", number(count) + " " + days(count) + " · " + number(mean) + " " + steps(mean) + t("/day", "/jour")),
+    );
+    body.replaceChildren();
+    const max = Math.max(...months.map(m => m.sum ?? 0));
+    for (const [i, m] of months.entries()) {
+      const row = body.insertRow();
+      const name = node("th", format().labels[i]);
+      name.scope = "row";
+      name.setAttribute("aria-label", format().months[i]);
+      row.append(name);
+      if (!m.count) row.className = "unread";
+      row.insertCell().textContent = m.count + "/" + m.days;
+      const value = row.insertCell();
+      value.textContent = number(m.sum);
+      if (m.sum) {
+        const bar = node("i", "");
+        bar.style.width = (100 * m.sum / max) + "%";
+        bar.setAttribute("aria-hidden", "true");
+        value.append(bar);
+      }
+      row.insertCell().textContent = number(m.mean);
+    }
+  }
+
+  function display(data, nested) {
+    report = data;
+    const { years, total, offDays, skipped, conflicts } = report;
+    const notes = [];
+    if (offDays) notes.push(t("Dates with at least 24 hours of non-wear", "Jours avec au moins 24 h de non-port") + " · " + number(offDays));
+    if (conflicts) notes.push(t("Conflicting dates", "Dates en conflit") + " · " + number(conflicts));
+    if (skipped) notes.push(t("Unusable rows", "Lignes inutilisables") + " · " + number(skipped));
+    get("warnings").textContent = notes.length ? t("Across the file. ", "Sur tout le fichier. ") + notes.join(". ") : "";
+    get("warnings").hidden = !notes.length;
+    const dates = format().span(total.first, total.last, true);
+    get("history").textContent = years.length === 1 ? dates : [
+      t("All recorded dates", "Toutes les dates mesurées"),
+      dates,
+      number(total.sum) + " " + steps(total.sum),
+      number(total.count) + " " + days(total.count),
+    ].join(" · ");
+    select.replaceChildren(...years.map(y => new Option(y, y)));
+    select.value = String(years[0]);
+    get("clear").hidden = nested;
+    get("return").hidden = !nested;
+    get("start").hidden = true;
+    get("data").hidden = false;
+    render();
+    dialog.scrollTop = 0;
+    focus(get("summary"));
+  }
+
+  async function load(files) {
+    if (!dialog.open || task || report || !files.length) return;
+    const next = new AbortController();
+    task = next;
+    get("start").hidden = get("error").hidden = true;
+    get("progress").hidden = false;
+    try {
+      const data = await StepTotals.read(files, OuraArchive, OuraRecords, next.signal);
+      if (!dialog.open || next.signal.aborted) return;
+      get("progress").hidden = true;
+      display(data, false);
+    } catch (error) {
+      if (!dialog.open || next.signal.aborted) return;
+      reset();
+      issue(error);
+    } finally {
+      if (task === next) task = null;
+    }
+  }
+
+  select.onchange = render;
+  get("csv").onclick = () => {
+    if (!report) return;
+    const year = StepTotals.year(report, Number(select.value));
+    if (year) download(new Blob([StepTotals.csv(year)], { type: "text/csv;charset=utf-8" }), "oura-steps-" + select.value + ".csv");
+  };
+  get("choose").onclick = () => get("picker").click();
+  get("picker").onchange = () => {
+    const files = Array.from(get("picker").files);
+    get("picker").value = "";
+    load(files);
+  };
+  get("clear").onclick = () => {
+    reset();
+    dialog.scrollTop = 0;
+    focus(get("choose"));
+  };
+  get("return").onclick = () => dialog.close();
+  dialog.onclose = () => { if (!dialog.open) reset(); };
+  return {
+    show(series) {
+      reset();
+      dialog.showModal();
+      dialog.scrollTop = 0;
+      if (series) {
+        try {
+          display(StepTotals.summarize(series), true);
+        } catch (error) {
+          get("start").hidden = true;
+          issue(error);
+        }
+      }
+    },
+    accepts: () => dialog.open && !task && !report && !get("start").hidden,
     load,
   };
 };
@@ -13903,6 +14290,7 @@ for (const dialog of all("dialog"))
     if (e.target !== dialog || dialog.id === "quick-dialog") return;
     // Reopening a ZIP shrinks the dialog under the pointer. A second tap can hit the backdrop.
     if (dialog.id === "days-dialog" && !el("days-progress").hidden) return;
+    if (dialog.id === "steps-dialog" && !el("steps-progress").hidden) return;
     const rect = dialog.getBoundingClientRect();
     if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom)
       dialog.close();
@@ -13934,6 +14322,7 @@ const destinations = new Map([
   ["night", "#overnight"],
   ["stages", "#sleep-stages"],
   ["sheet", "#spreadsheet"],
+  ["steps", "#step-totals"],
   ["days", "#daily-csv"],
   ["coverage", "#check-export"],
   ["log", "#sleep-log"],
@@ -14992,7 +15381,7 @@ el("picker").onchange = () => {
 window.addEventListener("dragover", (e) => {
   if (!e.dataTransfer.types.includes("Files")) return;
   e.preventDefault();
-  for (const [id, picker] of [["days-dialog", dailySheet], ["coverage-dialog", zipCheck]]) {
+  for (const [id, picker] of [["steps-dialog", steps], ["days-dialog", dailySheet], ["coverage-dialog", zipCheck]]) {
     if (!el(id).open) continue;
     const ready = picker.accepts();
     e.dataTransfer.dropEffect = ready ? "copy" : "none";
@@ -15006,6 +15395,7 @@ window.addEventListener("dragover", (e) => {
 window.addEventListener("dragleave", (e) => {
   if (!e.relatedTarget) {
     el("drop").hidden = true;
+    el("steps-dialog").classList.remove("dragging");
     el("days-dialog").classList.remove("dragging");
     el("coverage-dialog").classList.remove("dragging");
   }
@@ -15013,9 +15403,14 @@ window.addEventListener("dragleave", (e) => {
 window.addEventListener("drop", (e) => {
   e.preventDefault();
   el("drop").hidden = true;
+  el("steps-dialog").classList.remove("dragging");
   el("days-dialog").classList.remove("dragging");
   el("coverage-dialog").classList.remove("dragging");
   if (!e.dataTransfer.files.length) return;
+  if (el("steps-dialog").open) {
+    if (steps.accepts()) steps.load(Array.from(e.dataTransfer.files));
+    return;
+  }
   if (el("coverage-dialog").open) return zipCheck.load(Array.from(e.dataTransfer.files));
   if (el("days-dialog").open) return dailySheet.load(Array.from(e.dataTransfer.files));
   el("help-dialog").close();
@@ -15281,7 +15676,8 @@ action("share-poster", async () => {
   }
 });
 
-const dailySheet = daySheetPicker({ el, node, t, download, format: () => fmt });
+const steps = stepPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("steps") });
+const dailySheet = daySheetPicker({ el, node, t, download, format: () => fmt, openSteps: steps.show });
 const zipCheck = coveragePicker({
   el, node, t, format: () => fmt,
   openSleep(file) {
@@ -15341,7 +15737,7 @@ function chooseTool() {
     ]);
     group(t("Sleep", "Sommeil"), ["totals", "timing", "calendar", "night", "stages"].map(start));
     group(t("Compare", "Comparer"), ["dates", "marks", "trends", "measures"].map(start));
-    group(t("Export", "Exporter"), ["sheet", "days", "log"].map(start));
+    group(t("Export", "Exporter"), ["sheet", "days", "steps", "log"].map(start));
   } else {
     const panel = (id) => !el(id).hidden && (() => openPanel(id));
     const periods = (marking) => () => {
@@ -15385,6 +15781,7 @@ function showGuide() {
   // Only an exact match can preselect a tool. Build the link from its public key.
   const entry = Array.from(destinations).find(([, route]) => route === location.hash);
   previewAddress(entry?.[0] ?? "viewer");
+  if (location.hash === "#step-totals") return steps.show();
   if (location.hash === "#daily-csv") return dailySheet.show();
   if (location.hash === "#check-export") return zipCheck.show();
   const mode = startRoutes.get(location.hash) ?? "year";

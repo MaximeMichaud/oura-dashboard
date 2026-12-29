@@ -1,0 +1,87 @@
+#steps-dialog {
+  width: min(94vw, 620px);
+  max-width: 94vw;
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+}
+#steps-dialog.dragging {
+  outline: 2px dashed var(--mint);
+  outline-offset: 2px;
+}
+#steps-dialog .overline { padding-right: 44px; margin: 0; }
+#steps-title { padding-right: 36px; margin: .6rem 0; }
+#steps-title:focus, #steps-summary:focus { outline: none; }
+#steps-help a { color: var(--mint); }
+#steps-error, #steps-warnings { color: #fdd094; }
+#steps-warnings { font-size: .91rem; }
+.steps-lead, .steps-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+}
+.steps-lead {
+  justify-content: space-between;
+  padding-top: .5rem;
+}
+.steps-lead label, #steps-summary span { color: var(--sub); font-size: .9rem; }
+#steps-year {
+  display: block;
+  min-height: 44px;
+  padding: .5rem;
+  margin-top: .25rem;
+  border: 1px solid #598191;
+  border-radius: .625rem;
+  background: var(--bg);
+}
+#steps-summary { min-width: 0; }
+#steps-summary strong {
+  display: block;
+  font-weight: 650;
+  font-size: clamp(1.5rem, 8cqi, 2.45rem);
+  color: var(--mint);
+  line-height: 1.18;
+}
+#steps-history { margin: .65rem 0; }
+#steps-months {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: end;
+  font-size: .94rem;
+}
+#steps-months th, #steps-months td {
+  padding: .37rem 0;
+  border-bottom: 1px solid var(--line);
+}
+#steps-months thead th {
+  font-size: .85em;
+  color: var(--sub);
+  font-weight: 550;
+  vertical-align: bottom;
+}
+#steps-months tr > :first-child { width: 18%; text-align: start; }
+#steps-months tr > :nth-child(2) { width: 18%; color: var(--sub); }
+#steps-months tr > :nth-child(3) { width: 40%; padding-left: 6%; }
+#steps-months tr > :last-child { padding-left: .5rem; }
+#steps-months td:nth-child(3) { font-weight: 640; }
+#steps-months i {
+  display: block;
+  height: 4px;
+  background: var(--mint);
+  border-radius: 3px;
+  margin-top: .15em;
+}
+#steps-months .unread { color: var(--muted); }
+#steps-dialog details { margin-top: 1rem; }
+.steps-links {
+  border-top: 1px solid var(--line);
+  padding-top: .75rem;
+  margin-top: 1.25rem;
+}
+#steps-status:empty { display: none; }
+@container (max-width: 22rem) {
+  #steps-months { font-size: .86rem; }
+  #steps-months tr > :nth-child(2) { width: 20%; }
+  #steps-months tr > :nth-child(3) { width: 33%; padding-left: 2%; }
+}

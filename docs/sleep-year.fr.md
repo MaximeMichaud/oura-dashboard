@@ -149,6 +149,37 @@ les journées où vous avez marché le plus et le moins.
 * **Enregistrer** conserve ces mesures avec les nuits. Le CSV annuel ajoute `sleep_score`,
   `readiness_score` et `previous_day_steps` quand ces mesures existent. Vous pouvez le rouvrir ici.
 
+## Compter les pas par mois et par an
+
+**Combien de pas ai-je faits cette année et sur combien de jours mesurés ?**
+[Ouvrez le compteur de pas](https://maximemichaud.github.io/oura-dashboard/?lang=fr#step-totals)
+et choisissez le ZIP Oura ou son fichier `dailyactivity.csv`. Aucun fichier de
+sommeil n’est nécessaire. Le ZIP reste sur votre appareil. Seul le CSV
+d’activité est extrait.
+
+1. Choisissez l’année. Chaque date mesurée compte une seule fois. Si le
+   fichier couvre plusieurs années, la ligne sous le total donne aussi le
+   nombre de pas sur tout l’historique.
+2. La colonne **Jours** indique le nombre de jours mesurés sur les jours du mois.
+   Avec **25/31**, la moyenne porte sur 25 jours. Un mois sans relevé affiche
+   un tiret. Le dernier jour peut être incomplet.
+3. Choisissez **CSV des 12 mois**. Chaque ligne donne le mois, le nombre de
+   jours du mois, les jours mesurés, le total des pas et la moyenne par jour
+   mesuré, arrondie au pas le plus proche. Le [tableau quotidien](#exporter-les-scores-et-les-pas-par-jour)
+   donne le détail par date. Depuis ce tableau, vous pouvez aussi ouvrir les
+   totaux mensuels de tout le fichier sans choisir le ZIP une seconde fois.
+
+[<img src="images/step-totals-fr.png" width="468" alt="Pas par mois dans un exemple fictif de 2026. Avril n’a aucun relevé et mai compte 29 jours mesurés.">](https://maximemichaud.github.io/oura-dashboard/?lang=fr#step-totals)
+
+*Exemple fictif arrêté au 26 décembre 2026. Les 315 jours mesurés totalisent
+2 678 484 pas, soit 8 503 pas par jour en moyenne.*
+
+Les pas du 31 décembre restent en décembre, même sans nuit au 1er janvier.
+Le lecteur écarte les valeurs contradictoires et les jours avec au moins 24 h
+de non-port. Un zéro compte quand la durée sans bague indiquée est inférieure
+à 24 h. **Copier le lien de l’outil vide** donne accès au même outil sans
+inclure le nom du fichier, les pas ou les dates.
+
 ## Exporter les scores et les pas par jour
 
 **Combien de pas avez-vous faits le 31 décembre, même si la nuit manque ?**

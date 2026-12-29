@@ -184,6 +184,7 @@
     <h2 data-fr="Comment ouvrir mes nuits dans Excel ou les imprimer ?">Can I open my nights in Excel or print a log?</h2>
     <p data-fr="Choisissez les dates et les mesures à garder. Le journal tient sur une page et peut couvrir jusqu’à 31 jours.">Choose the dates and readings to keep. Print up to 31 days on one page or work with dates and durations in a spreadsheet.</p>
     <a class="learn" id="spreadsheet-start" href="#spreadsheet"><span data-fr="Convertir mon export en Excel ou CSV">Convert my export to Excel or CSV</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" id="steps-start-link" href="#step-totals"><span data-fr="Additionner mes pas par mois et par an">Count my steps by month and year</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="days-start-link" href="#daily-csv"><span data-fr="Scores et pas par jour (bêta)">Daily scores and steps (beta)</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="print-start" href="#sleep-log"><span data-fr="Imprimer mon journal ou créer un PDF">Print a sleep log or save a PDF</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="seconds-guide" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-export/"><span data-fr="Convertir les secondes en heures">Convert seconds to hours</span><svg aria-hidden="true"><use href="#external"/></svg></a>
@@ -602,6 +603,7 @@
      </optgroup>
      <optgroup label="Spreadsheets and PDF" data-label-fr="Tableurs et PDF">
       <option value="sheet" data-fr="Excel ou CSV par nuit">Excel or CSV by night</option>
+      <option value="steps" data-fr="Pas par mois et par an">Monthly and yearly steps</option>
       <option value="days" data-fr="Scores et pas par jour">Daily scores and steps</option>
       <option value="seconds" data-fr="Secondes en heures">Seconds to hours</option>
       <option value="log" data-fr="Journal à imprimer">Print a sleep log</option>
@@ -993,6 +995,57 @@
  </div>
  <p class="coverage-source" data-fr="Rien n’est envoyé. Fermer cette fenêtre efface le résultat.">Nothing is uploaded. Closing this window clears the check.</p>
 </dialog>
+<dialog id="steps-dialog" aria-labelledby="steps-title">
+ <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ <p class="overline" data-fr="Activité · Oura Ring">Activity · Oura Ring</p>
+ <h2 id="steps-title" autofocus tabindex="-1" data-fr="Mes pas par mois et par an">My steps by month and year</h2>
+ <div id="steps-start">
+  <p data-fr="Ouvrez votre ZIP Oura ou dailyactivity.csv. Le lecteur additionne les pas de chaque journée, même sans nuit enregistrée.">Open your Oura ZIP or dailyactivity.csv. The viewer adds up the steps on each activity date, even without a night of sleep.</p>
+  <input type="file" accept=".zip,.csv" id="steps-picker" hidden>
+  <button class="primary" id="steps-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir le ZIP ou le CSV d’activité">Open ZIP or activity CSV</span></button>
+  <details id="steps-help">
+   <summary data-fr="Obtenir mon export Oura">Get my Oura export</summary>
+   <p><span data-fr="Dans le menu du">In the menu at</span> <a href="https://membership.ouraring.com/" target="_blank" rel="noreferrer">Oura Membership Hub <svg aria-hidden="true"><use href="#external"/></svg></a><span data-fr=", choisissez « Exporter des données », puis « Demander vos données ».">, choose Export data, then Request your data.</span></p>
+   <p data-fr="Le délai peut aller jusqu’à dix jours. Au courriel de rappel, téléchargez le ZIP sur le portail, puis ouvrez-le ici.">Allow up to 10 days. When the reminder arrives, download the ZIP from the Hub and open it here.</p>
+  </details>
+  <p class="hint" data-fr="Seul le fichier d’activité est extrait du ZIP. La lecture se fait sur votre appareil.">Only the activity file is extracted from the ZIP. Your file stays on your device.</p>
+ </div>
+ <p id="steps-error" role="alert" tabindex="-1" hidden></p>
+ <p id="steps-progress" role="status" hidden data-fr="Lecture sur votre appareil…">Reading on this device…</p>
+ <div id="steps-data" hidden>
+  <div class="steps-lead">
+   <div id="steps-summary" aria-live="polite" tabindex="-1"></div>
+   <label><span data-fr="Année">Year</span><select id="steps-year" autocomplete="off"></select></label>
+  </div>
+  <p id="steps-history" class="hint"></p>
+  <p id="steps-warnings" hidden></p>
+  <table id="steps-months" aria-describedby="steps-method">
+   <thead><tr>
+    <th scope="col" data-fr="Mois">Month</th>
+    <th scope="col" data-fr="Jours">Days</th>
+    <th scope="col" data-fr="Pas">Steps</th>
+    <th scope="col" data-fr="Pas/jour">Avg/day</th>
+   </tr></thead>
+   <tbody></tbody>
+  </table>
+  <p class="hint" id="steps-method" data-fr="Jours avec un relevé sur les jours du mois. La moyenne ne compte que ces relevés. Un tiret indique une mesure absente. Le dernier jour peut être incomplet.">Days with a reading out of calendar days. The average uses only days with a reading. A dash means no reading. The last day may be incomplete.</p>
+  <div class="days-actions">
+   <button class="primary" id="steps-csv"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="CSV des 12 mois">Save 12 months as CSV</span></button>
+   <button class="secondary" id="steps-clear" data-fr="Effacer et ouvrir un autre fichier">Clear and open another file</button>
+   <button class="secondary" id="steps-return" data-fr="Retour au tableau quotidien">Back to the daily table</button>
+  </div>
+  <details>
+   <summary data-fr="Quels pas sont comptés ?">Which steps count?</summary>
+   <p data-fr="Chaque date Oura compte une fois. Les jours sans nuit sont inclus. Les pas du 31 décembre restent en décembre. Le bilan des nuits les associe au sommeil du 1er janvier.">Each Oura date counts once, including days with no sleep record. Steps on December 31 stay in December. The sleep report pairs them with the night of January 1.</p>
+   <p data-fr="Le lecteur écarte les données contradictoires et les jours avec au moins 24 h de non-port. Un zéro compte uniquement si la durée sans bague indique moins de 24 h.">The viewer leaves out conflicting readings and dates with at least 24 hours of non-wear. A zero counts only when the file reports less than 24 hours of non-wear.</p>
+  </details>
+ </div>
+ <div class="steps-links">
+  <button class="learn" id="steps-copy" data-fr="Copier le lien de l’outil vide">Copy link to the empty tool</button>
+  <button class="learn" id="steps-share" hidden data-fr="Partager l’outil vide">Share the empty tool</button>
+  <span class="hint" role="status" id="steps-status"></span>
+ </div>
+</dialog>
 <dialog id="days-dialog" aria-labelledby="days-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <p class="overline" data-fr="Export quotidien · Bêta">Daily export · Beta</p>
@@ -1050,6 +1103,7 @@
   </div>
   <p class="hint" data-fr="Le dernier jour peut être incomplet. Les valeurs absentes, les scores à zéro et les valeurs en conflit restent vides.">The last day may be incomplete. Missing readings, zero scores and conflicting values stay blank.</p>
   <p id="days-issues" hidden></p>
+  <button class="learn" id="days-step-totals" data-fr="Pas par mois et par an sur tout le fichier" hidden>Monthly and yearly steps for the whole file</button>
   <section id="days-sample" aria-labelledby="days-page">
    <div class="days-actions">
     <h3 id="days-page" aria-live="polite"></h3>

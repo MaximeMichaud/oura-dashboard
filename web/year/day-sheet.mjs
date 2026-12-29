@@ -130,7 +130,7 @@ export const DaySheet = (() => {
 })();
 
 // Only this dialog owns the joined days. Closing it also invalidates any unfinished read.
-export const daySheetPicker = ({ el, node, t, download, format }) => {
+export const daySheetPicker = ({ el, node, t, download, format, openSteps }) => {
   const get = (id) => el("days-" + id);
   const dialog = get("dialog");
   const first = get("first"), last = get("last");
@@ -161,6 +161,7 @@ export const daySheetPicker = ({ el, node, t, download, format }) => {
     get("save").disabled = true;
     get("picker").value = "";
     get("sleep").checked = false;
+    get("step-totals").hidden = true;
     get("units").hidden = true;
     get("format").value = "xlsx";
     for (const input of [first, last]) input.value = input.min = input.max = "";
@@ -341,6 +342,7 @@ export const daySheetPicker = ({ el, node, t, download, format }) => {
       const result = await DaySheet.read(files, OuraArchive, OuraRecords, next.signal, { excluded, includeNights });
       if (!dialog.open || next.signal.aborted) return;
       data = result;
+      get("step-totals").hidden = !data.series.steps?.values.size;
       for (const input of [first, last]) [input.min, input.max] = data.bounds;
       issues();
       options();
@@ -365,6 +367,7 @@ export const daySheetPicker = ({ el, node, t, download, format }) => {
     }
   }
 
+  get("step-totals").onclick = () => { if (data?.series.steps?.values.size) openSteps(data.series.steps); };
   get("choose").onclick = () => get("picker").click();
   get("picker").onchange = () => {
     const files = Array.from(get("picker").files);

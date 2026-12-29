@@ -231,6 +231,37 @@ try {
     assert.ok(await map.evaluate((box) => box.clientHeight >= box.scrollHeight));
     await map.screenshot({ path: path("docs/images/overnight-stages" + suffix + ".png") });
   }
+
+  // A separate activity-only file shows that step counts need no sleep sessions.
+  const activity = ["day;steps;non_wear_time"];
+  let totalSteps = 0;
+  const firstDay = Date.parse(year + "-01-01");
+  for (let date = firstDay, i = 0; date <= Date.parse(through); date += 86400000, i++) {
+    const day = new Date(date);
+    if (i % 23 === 8 || day.getUTCMonth() === 3) continue;
+    const base = 6600 + 1800 * Math.sin((i - 70) / 57);
+    const steps = Math.round(base + (i * 6343 % 3200) + (day.getUTCDay() === 6 ? 2100 : 0));
+    totalSteps += steps;
+    activity.push([day.toISOString().slice(0, 10), steps, 1000].join(";"));
+  }
+  for (const suffix of ["", "-fr"]) {
+    const view = await browser.newPage({ ...settings, viewport: { width: 900, height: 1440 } });
+    await view.goto(new URL("../streamlit/year/index.html?lang=" + (suffix ? "fr" : "en") + "#step-totals", import.meta.url).href);
+    await view.locator("#steps-picker").setInputFiles({
+      name: "dailyactivity.csv", mimeType: "text/csv", buffer: Buffer.from(activity.join("\n")),
+    });
+    await view.waitForSelector("#steps-data");
+    assert.equal(await view.inputValue("#steps-year"), String(year));
+    assert.equal(await view.locator("#steps-months tbody tr").count(), 12);
+    const shown = await view.innerText("#steps-summary strong");
+    assert.equal(Number(shown.replace(/\D/g, "")), totalSteps);
+    const dialog = view.locator("#steps-dialog");
+    assert.ok(await dialog.evaluate(d => d.clientHeight >= d.scrollHeight));
+    await view.evaluate(() => document.activeElement.blur());
+    await view.mouse.move(0, 0);
+    await dialog.screenshot({ path: path("docs/images/step-totals" + suffix + ".png") });
+    await view.close();
+  }
 } finally {
   await browser.close();
 }

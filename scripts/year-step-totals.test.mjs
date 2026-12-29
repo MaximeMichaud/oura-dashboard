@@ -1,0 +1,161 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import playwright from "playwright";
+import { StepTotals } from "../web/year/step-totals.mjs";
+import { OuraRecords } from "../web/year/records.mjs";
+import { OuraArchive } from "../web/year/archive.mjs";
+import { ouraZip } from "./year-fixtures.mjs";
+
+const csv = [
+  "day;steps;non_wear_time;score;comment",
+  "2024-02-29;529;20;40;private",
+  "2025-12-31;700;0;37;private",
+  "2026-01-01;8;0;70;private",
+  "2026-01-02;0;300;40;private",
+  "2026-01-03;0;;78;private",
+  "2026-02-28;600;0;70;private",
+  "2026-02-28;700;0;70;private",
+  "2026-03-01;200;86400;60;private",
+  "2026-12-31;1001;0;70;private",
+  "2026-12-31;1001;0;70;private",
+  "2027-01-01;0;0;45;private",
+  "2027-01-02;123;90000.5;53;private",
+].join("\n");
+const asZip = (entries) => new File([ouraZip(entries).buffer], "export.zip");
+const file = (str, name = "dailyactivity.csv") => new File([str], name);
+const read = (input, archive = OuraArchive) => StepTotals.read([input], archive, OuraRecords);
+
+test("step totals use activity dates, including leap day, and keep zero distinct from no reading", async () => {
+  for (const input of [file(csv), asZip({ "dailyactivity.csv": csv }), file(csv, "DAILYACTIVITY_2024-02-29_2027-01-02.csv")]) {
+    const report = await read(input);
+    assert.deepEqual(report.years, [2027, 2026, 2025, 2024]);
+    assert.deepEqual(report.total, { sum: 2238, count: 6, first: "2024-02-29", last: "2027-01-01" });
+    assert.deepEqual([report.offDays, report.skipped, report.conflicts], [2, 1, 1]);
+    const year = StepTotals.year(report, 2026);
+    assert.equal(year.months.length, 12);
+    assert.deepEqual([year.sum, year.count, year.mean], [1009, 3, 336]);
+    assert.deepEqual(year.months[0], { month: "2026-01", days: 31, count: 2, sum: 8, mean: 4 });
+    assert.deepEqual(year.months[1], { month: "2026-02", days: 28, count: 0, sum: null, mean: null });
+    assert.deepEqual(year.months[11], { month: "2026-12", days: 31, count: 1, sum: 1001, mean: 1001 });
+    assert.equal(StepTotals.year(report, 2024).months[1].days, 29);
+    assert.equal(StepTotals.year(report, 2027).mean, 0);
+    assert.equal(StepTotals.year(report, 2027).sum, 0);
+    assert.equal(StepTotals.year(report, 2028), null);
+    const rows = StepTotals.csv(year).trimEnd().split("\n");
+    assert.equal(rows.length, 13);
+    assert.deepEqual(rows.slice(0, 3), ["month,days_in_month,days_with_steps,steps,mean_steps_per_measured_day", "2026-01,31,2,8,4", "2026-02,28,0,,"]);
+    assert.equal(rows.at(-1), "2026-12,31,1,1001,1001");
+  }
+});
+
+test("only the activity CSV is decompressed, each date counts once and means use daily readings", async () => {
+  const data = "day,steps\n2026-01-03,1\n2026-01-02,10\n2026-02-01,24\n2026-01-02,10";
+  const z = { dayFiles: async () => new Map([
+    ["sleepmodel.csv", () => assert.fail("opening sleep")],
+    ["dailysleep.csv", () => assert.fail("opening scores")],
+    ["dailyactivity.csv", () => file(data)],
+  ]) };
+  const report = await read(file("", "export.zip"), z);
+  const year = StepTotals.year(report, 2026);
+  assert.deepEqual([year.months[0].mean, year.months[1].mean, year.mean], [6, 24, 12]);
+  assert.deepEqual([report.total.first, report.total.last], ["2026-01-02", "2026-02-01"]);
+});
+
+test("invalid activity files and ambiguous archives cannot produce a misleading zero", async () => {
+  await assert.rejects(read(asZip({ "dailysleep.csv": "day;score" })), { code: "MISSING" });
+  await assert.rejects(read(file("day;score\n2026-01-01;66")), { code: "NO_STEPS" });
+  await assert.rejects(read(file("day;steps;non_wear_time\n2026-01-01;0;86400")), { code: "EMPTY" });
+  await assert.rejects(read(file("day,steps\n2026-01-01,700", "sleepmodel.csv")), { code: "SELECTION" });
+  await assert.rejects(read(asZip({ "dailyactivity.csv": csv, "dailyactivity_2025-01-01_2027-01-02.csv": csv })),
+    { code: "AMBIGUOUS", duplicate: "dailyactivity.csv" });
+  await assert.rejects(StepTotals.read([file(csv), file(csv)], OuraArchive, OuraRecords), { code: "SELECTION" });
+  await assert.rejects(read(file("day,steps\n2026-01-01,3,000")), { code: "EMPTY" });
+  const high = "day,steps\n" + Array.from({length: 10}, (_, i) => "2026-01-" + (10 + i) + ",999999999999999").join("\n");
+  await assert.rejects(read(file(high)), { code: "UNSAFE" });
+});
+
+const viewer = new URL("../streamlit/year/index.html", import.meta.url);
+const site = "https://maximemichaud.github.io/oura-dashboard/";
+for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " can check steps without sleep, switch years and share only the empty tool", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, hasTouch: true, viewport: { width: 320, height: 640 } });
+    page.setDefaultTimeout(8000);
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    page.on("request", r => { if (!/^(?:file|blob|data):/.test(r.url())) errors.push(r.url()); });
+    await page.addInitScript(() => {
+      window.shared = [];
+      Object.defineProperties(navigator, {
+        canShare: { value: () => true },
+        share: { value: async data => window.shared.push(data) },
+        clipboard: { value: { writeText: async text => window.shared.push(text) } },
+      });
+    });
+    await page.goto(viewer.href + "?lang=fr&private=value#step-totals");
+    await page.waitForSelector("#steps-dialog[open]");
+    await page.locator("#steps-help summary").press("Enter");
+    assert.equal(await page.locator("#steps-help a").getAttribute("href"), "https://membership.ouraring.com/");
+    assert.equal(await page.isVisible("#steps-choose"), true);
+    await page.setInputFiles("#steps-picker", ouraZip({ "dailysleep.csv": "day,score\n2025-01-01,66" }));
+    await page.waitForSelector("#steps-error");
+    assert.match(await page.innerText("#steps-error"), /absent/);
+    const upload = { name: "private.zip", mimeType: "application/zip", buffer: ouraZip({ "dailyactivity.csv": csv }).buffer };
+    await page.setInputFiles("#steps-picker", upload);
+    await page.waitForSelector("#steps-data");
+    assert.equal(await page.inputValue("#steps-year"), "2027");
+    assert.equal(await page.innerText("#steps-summary strong"), "0 pas");
+    assert.match(await page.innerText("#steps-warnings"), /non-port · 2.*conflit · 1.*inutilisables · 1/);
+    const totals = async () => page.locator("#steps-months tbody td:nth-child(3)").allTextContents();
+    assert.equal((await totals())[0], "0");
+    await page.selectOption("#steps-year", "2026");
+    assert.deepEqual((await totals()).slice(0, 3), ["8", "–", "–"]);
+    assert.match(await page.innerText("#steps-summary span"), /3 jours · 336 pas/);
+    assert.ok(await page.locator("#steps-dialog").evaluate(d => d.scrollWidth <= d.clientWidth + 1));
+    const download = page.waitForEvent("download");
+    await page.locator("#steps-csv").press("Enter");
+    const result = await download;
+    assert.equal(result.suggestedFilename(), "oura-steps-2026.csv");
+    const output = await readFile(await result.path(), "utf8");
+    assert.match(output, /2026-12,31,1,1001,1001\n$/);
+    assert.doesNotMatch(output, /2024|2025|2027|private|score|comment/);
+    await page.locator("#steps-copy").press("Enter");
+    await page.locator("#steps-share").press("Enter");
+    assert.deepEqual(await page.evaluate(() => window.shared), [site + "#step-totals", { url: site + "#step-totals" }]);
+    await page.locator("#steps-clear").press("Enter");
+    assert.equal(await page.locator("#steps-months tbody tr").count(), 0);
+    assert.equal(await page.locator("#steps-dialog details[open]").count(), 0);
+    assert.doesNotMatch(await page.textContent("#steps-dialog"), /202[4567]|private/);
+    await page.setInputFiles("#steps-picker", {
+      name: "dailyactivity.csv", mimeType: "text/csv", buffer: Buffer.from("day,steps\n2028-06-01,999"),
+    });
+    await page.waitForSelector("#steps-data");
+    assert.equal(await page.innerText("#steps-summary strong"), "999 pas");
+    assert.equal(await page.locator("#steps-year option").count(), 1);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("#steps-year").options.length);
+    assert.doesNotMatch(await page.textContent("#steps-dialog"), /2028|999/);
+
+    await page.goto(viewer.href + "?lang=en#daily-csv");
+    await page.waitForSelector("#days-dialog[open]");
+    await page.setInputFiles("#days-picker", upload);
+    await page.waitForSelector("#days-data");
+    await page.fill("#days-first", "2026-12-31");
+    await page.selectOption("#days-format", "semicolon");
+    await page.locator("#days-step-totals").press("Enter");
+    await page.waitForSelector("#steps-dialog[open]");
+    assert.equal(await page.isHidden("#steps-clear"), true);
+    assert.match(await page.innerText("#steps-history"), /2,238 steps/);
+    await page.selectOption("#steps-year", "2024");
+    assert.equal(await page.innerText("#steps-summary strong"), "529 steps");
+    await page.locator("#steps-return").press("Enter");
+    await page.waitForFunction(() => !document.querySelector("#steps-year").options.length);
+    assert.equal(await page.inputValue("#days-format"), "semicolon");
+    assert.equal(await page.inputValue("#days-first"), "2026-12-31");
+    await page.locator("#days-clear").press("Enter");
+    assert.equal(await page.isHidden("#days-step-totals"), true);
+    assert.deepEqual(errors, []);
+  });
+}

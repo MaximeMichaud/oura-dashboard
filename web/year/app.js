@@ -152,6 +152,7 @@ for (const dialog of all("dialog"))
     if (e.target !== dialog || dialog.id === "quick-dialog") return;
     // Reopening a ZIP shrinks the dialog under the pointer. A second tap can hit the backdrop.
     if (dialog.id === "days-dialog" && !el("days-progress").hidden) return;
+    if (dialog.id === "steps-dialog" && !el("steps-progress").hidden) return;
     const rect = dialog.getBoundingClientRect();
     if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom)
       dialog.close();
@@ -183,6 +184,7 @@ const destinations = new Map([
   ["night", "#overnight"],
   ["stages", "#sleep-stages"],
   ["sheet", "#spreadsheet"],
+  ["steps", "#step-totals"],
   ["days", "#daily-csv"],
   ["coverage", "#check-export"],
   ["log", "#sleep-log"],
@@ -1241,7 +1243,7 @@ el("picker").onchange = () => {
 window.addEventListener("dragover", (e) => {
   if (!e.dataTransfer.types.includes("Files")) return;
   e.preventDefault();
-  for (const [id, picker] of [["days-dialog", dailySheet], ["coverage-dialog", zipCheck]]) {
+  for (const [id, picker] of [["steps-dialog", steps], ["days-dialog", dailySheet], ["coverage-dialog", zipCheck]]) {
     if (!el(id).open) continue;
     const ready = picker.accepts();
     e.dataTransfer.dropEffect = ready ? "copy" : "none";
@@ -1255,6 +1257,7 @@ window.addEventListener("dragover", (e) => {
 window.addEventListener("dragleave", (e) => {
   if (!e.relatedTarget) {
     el("drop").hidden = true;
+    el("steps-dialog").classList.remove("dragging");
     el("days-dialog").classList.remove("dragging");
     el("coverage-dialog").classList.remove("dragging");
   }
@@ -1262,9 +1265,14 @@ window.addEventListener("dragleave", (e) => {
 window.addEventListener("drop", (e) => {
   e.preventDefault();
   el("drop").hidden = true;
+  el("steps-dialog").classList.remove("dragging");
   el("days-dialog").classList.remove("dragging");
   el("coverage-dialog").classList.remove("dragging");
   if (!e.dataTransfer.files.length) return;
+  if (el("steps-dialog").open) {
+    if (steps.accepts()) steps.load(Array.from(e.dataTransfer.files));
+    return;
+  }
   if (el("coverage-dialog").open) return zipCheck.load(Array.from(e.dataTransfer.files));
   if (el("days-dialog").open) return dailySheet.load(Array.from(e.dataTransfer.files));
   el("help-dialog").close();
@@ -1530,7 +1538,8 @@ action("share-poster", async () => {
   }
 });
 
-const dailySheet = daySheetPicker({ el, node, t, download, format: () => fmt });
+const steps = stepPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("steps") });
+const dailySheet = daySheetPicker({ el, node, t, download, format: () => fmt, openSteps: steps.show });
 const zipCheck = coveragePicker({
   el, node, t, format: () => fmt,
   openSleep(file) {
@@ -1590,7 +1599,7 @@ function chooseTool() {
     ]);
     group(t("Sleep", "Sommeil"), ["totals", "timing", "calendar", "night", "stages"].map(start));
     group(t("Compare", "Comparer"), ["dates", "marks", "trends", "measures"].map(start));
-    group(t("Export", "Exporter"), ["sheet", "days", "log"].map(start));
+    group(t("Export", "Exporter"), ["sheet", "days", "steps", "log"].map(start));
   } else {
     const panel = (id) => !el(id).hidden && (() => openPanel(id));
     const periods = (marking) => () => {
@@ -1634,6 +1643,7 @@ function showGuide() {
   // Only an exact match can preselect a tool. Build the link from its public key.
   const entry = Array.from(destinations).find(([, route]) => route === location.hash);
   previewAddress(entry?.[0] ?? "viewer");
+  if (location.hash === "#step-totals") return steps.show();
   if (location.hash === "#daily-csv") return dailySheet.show();
   if (location.hash === "#check-export") return zipCheck.show();
   const mode = startRoutes.get(location.hash) ?? "year";

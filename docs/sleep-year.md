@@ -144,6 +144,35 @@ sleep differed on lower and higher step days.
 * **Save** keeps these readings with the nights. The annual CSV adds `sleep_score`,
   `readiness_score` and `previous_day_steps` when available. You can reopen it here.
 
+## Count steps by month and year
+
+**How many steps did I take this year, and how many days did my ring record?**
+[Open the step counter](https://maximemichaud.github.io/oura-dashboard/#step-totals)
+and choose your Oura ZIP or its `dailyactivity.csv`. It works without a sleep
+file. The ZIP stays on your device. Only the activity CSV is extracted.
+
+1. Choose a year. The total includes each recorded date once. If the file
+   spans several years, the line below also gives the total for all of them.
+2. Read **Days** as days measured out of calendar days. For example, **25/31**
+   means 25 days have step counts. The daily average uses those 25 days.
+   A month with no readings shows a dash. The last day may be incomplete.
+3. Choose **Save 12 months as CSV**. Each row gives the month, calendar days,
+   measured days, total steps and average per measured day, rounded to the
+   nearest whole step. Use the [daily table](#export-daily-scores-and-steps)
+   for individual dates. You can also open the monthly totals from that table
+   without choosing your ZIP again. The totals use the whole file.
+
+[<img src="images/step-totals.png" width="468" alt="Monthly step counts in a synthetic 2026 example. April has no readings and May has 29.">](https://maximemichaud.github.io/oura-dashboard/#step-totals)
+
+*Example with synthetic data through December 26, 2026. The 315 days with
+readings add up to 2,678,484 steps, an average of 8,503 per day.*
+
+Steps on December 31 count in December, even if there is no January 1 sleep
+record. The viewer leaves out conflicts and days with at least 24 hours of
+non-wear. A zero counts when the reported non-wear time is less than 24 hours.
+**Copy link to the empty tool** gives someone the same starting point without
+your file name, step counts or dates.
+
 ## Export daily scores and steps
 
 **Want the steps you took on December 31, even if there was no sleep record?**
