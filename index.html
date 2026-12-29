@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pAP9hIYAns6MIGCekMsgVcv5PBxX2YScCo+9vq/2qK4='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wGLAneThLdHb8nBu4XDc4MkasBT+k0UkBAzaDLRUbHw='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -2790,6 +2790,11 @@ th {
   #trace-labels:has(> div + div) + #trace-chart { height: 11rem; }
   #trace-controls { margin-top: 3px; }
 }
+@media (max-height: 320px) {
+  #trace-plot { font-size: .75rem; line-height: 1.1; }
+  #trace-labels > div, #trace-chart { height: 4rem; }
+  #trace-labels:has(> div + div) + #trace-chart { height: 9rem; }
+}
 @media (max-width: 450px) {
   #trace-dialog { padding: 17px 14px; }
   #trace-choices button { padding-inline: 7px; }
@@ -2990,7 +2995,7 @@ SOFTWARE.
  <input type="file" accept=".csv,.zip,text/csv,application/zip" id="picker" hidden>
  <div id="notice" role="alert" hidden></div>
  <div id="activity" role="status" hidden></div>
- <div id="drop" hidden data-fr="Déposez le ZIP ou les CSV Oura">Drop your Oura ZIP or CSVs</div>
+ <div id="drop" hidden></div>
  <section id="welcome">
   <div class="intro">
    <div class="intro-text">
@@ -3080,7 +3085,10 @@ SOFTWARE.
      <label class="year-picker"><select id="year" aria-label="Year"></select><svg aria-hidden="true"><use href="#forward"/></svg></label>
     </h1>
     <p id="coverage"></p>
-    <p id="trace-unavailable" class="hint" hidden data-fr="Ce fichier permet d’afficher vos nuits, mais ne contient pas de série utilisable au fil de la nuit. Pour voir le détail, ouvrez le ZIP Oura d’origine ou son fichier sleepmodel.csv avec les heures de coucher et de lever.">This file has nightly totals but no usable overnight series. For a timeline, open your original Oura ZIP or its sleepmodel.csv with start and end times.</p>
+    <p id="trace-unavailable" class="hint" hidden>
+     <span data-fr="Ce fichier donne des totaux par nuit, sans série utilisable pour le graphique.">This file has nightly totals but no usable overnight series.</span>
+     <span id="trace-retry" data-fr="Pour voir le détail, ouvrez le ZIP Oura d’origine ou son fichier sleepmodel.csv avec les heures de coucher et de lever.">For a timeline, open your original Oura ZIP or its sleepmodel.csv with start and end times.</span>
+    </p>
     <div id="year-context" hidden>
      <span id="file-count"></span>
      <button id="other-year"></button>
@@ -3962,6 +3970,7 @@ const OuraRecords = (() => {
 
     const { format, columns, width, records, delimiter } = open(text, timeline);
     const nights = new Map();
+    const multiple = new Set();
     const unread = {};
     const seen = new Map();
     let provenance;
@@ -4011,6 +4020,7 @@ const OuraRecords = (() => {
         if (row.toClock && night.wake == null) unread.wake = (unread.wake || 0) + 1;
       }
       const other = nights.get(night.day);
+      if (other && (other.trace || night.trace)) multiple.add(night.day);
       if (!other || ranksBefore(night, other)) nights.set(night.day, night);
     }
 
@@ -4029,7 +4039,10 @@ const OuraRecords = (() => {
       // Only the winning session for each day can supply a timeline. Keep
       // these separate from the summary rows used by HTML, CSV and XLSX.
       const traces = new Map();
-      for (const [day, night] of nights) if (night.trace) traces.set(day, night.trace);
+      for (const [day, night] of nights) {
+        if (multiple.has(day)) traces.set(day, { ...(night.trace ?? { error: "totals" }), multiple: true });
+        else if (night.trace) traces.set(day, night.trace);
+      }
       if (traces.size) result.traces = traces;
     }
     if (Object.keys(unread).length) result.unread = unread;
@@ -4571,7 +4584,10 @@ const NightTrace = (() => {
     const scored = codes.replaceAll("4", "").length * step - (codes.endsWith("4") ? 0 : Math.max(0, stop - length));
     const short = scored + 300 < sleep;
     const early = stop + 300 < length;
-    return { codes, step, rank: Number(short) * 2 + Number(early), excess: scored > sleep + 300 };
+    return {
+      codes, step, rank: Number(short) * 2 + Number(early),
+      excess: scored > sleep + 300, trimmed: codes.length < input.length,
+    };
   }
 
   // Use the Oura file reader's numeric ceiling. In particular, an empty
@@ -4683,6 +4699,11 @@ const NightTrace = (() => {
   return { columns, read, stageAt, runs, readings, locate, latest };
 })();
 
+const mainSleepChoice = (t) => t(
+  "Several main sleeps on this date. The longest wins. Ties use the first session ID in sort order.",
+  "Plusieurs sommeils principaux à cette date. Le plus long est retenu. À égalité, le premier identifiant dans l’ordre de tri l’emporte.",
+);
+
 // The scrubber follows real sample slots, including nulls. The stages view
 // steps through continuous runs, so even a short awakening has a stop.
 const NightTraceView = ({ el, node, put, t }) => {
@@ -4765,7 +4786,7 @@ const NightTraceView = ({ el, node, put, t }) => {
     el("trace-limits").replaceChildren(node("span", clock(0)), node("span", clock(trace.length)));
     const shortcuts = el("trace-extremes");
     shortcuts.replaceChildren();
-    const notes = [];
+    const notes = trace.multiple ? [mainSleepChoice(t)] : [];
     if (series) {
       let ties = false;
       for (const [name, v] of [[t("Lowest", "Minimum"), low], [t("Highest", "Maximum"), high]]) {
@@ -4804,6 +4825,8 @@ const NightTraceView = ({ el, node, put, t }) => {
       notes.push(t("Stages recorded every " + step + ".", "Phases enregistrées toutes les " + step + "."));
       if (series) notes.push(t("The stage is the one at the timestamp. It can change between readings.",
         "La phase est celle de l’instant indiqué. Elle peut changer entre deux relevés."));
+      if (trace.phases.trimmed)
+        notes.push(t("Stages starting after wake-up were left out.", "Les phases après le lever ont été écartées."));
       if (trace.phases.excess)
         notes.push(t("The recorded sleep stages add up to more than the reported time asleep.",
           "Les durées des phases de sommeil dépassent le temps de sommeil indiqué."));
@@ -4825,10 +4848,14 @@ const NightTraceView = ({ el, node, put, t }) => {
     const { at, end, value: reading, stage } = rows[index];
     state.anchor = anchor ?? at;
     const shifted = series ? Math.abs(state.anchor - at) > .000001 : state.anchor < at || state.anchor >= end;
-    const shift = shifted ? t(
-      "No slot at " + clock(state.anchor) + ". Showing the nearest one.",
-      "Aucun créneau à " + clock(state.anchor) + ". Le plus proche est affiché.",
-    ) : "";
+    let shift = "";
+    if (shifted) {
+      const from = clock(state.anchor);
+      shift = from === clock(at)
+        ? t("Nearest reading in the same second.", "Relevé le plus proche dans la même seconde.")
+        : t("No slot at " + from + ". Showing the nearest one.",
+          "Aucun créneau à " + from + ". Le plus proche est affiché.");
+    }
     put("trace-shift", shift);
     const when = clock(at) + (series ? "" : " – " + clock(end));
     const what = series ? value(reading) : labels[stage];
@@ -4979,6 +5006,8 @@ const NightTraceView = ({ el, node, put, t }) => {
   }
 
   function move(delta) {
+    // At a boundary, keep the time selected in the other series.
+    if (delta < 0 ? state.index === 0 : state.index === state.rows.length - 1) return;
     const button = document.activeElement;
     pick(state.index + delta);
     if (button.disabled || button === canvas) focusSelection();
@@ -9298,6 +9327,9 @@ function showStart(mode) {
   el("to-log").hidden = mode === "log";
   // Neither a printout nor a timeline needs scores or steps.
   const sleepOnly = mode === "log" || mode === "trace";
+  put("drop", sleepOnly
+    ? t("Drop one Oura ZIP or sleepmodel.csv", "Déposez un seul ZIP Oura ou sleepmodel.csv")
+    : t("Drop your Oura ZIP or CSVs", "Déposez le ZIP ou les CSV Oura"));
   el("more-sources").hidden = mode === "trace";
   for (const option of all(".daily-option")) option.hidden = sleepOnly;
   if (sleepOnly) {
@@ -9649,12 +9681,17 @@ function showTrace(day) {
     "Two copies agree on this night’s totals but differ on its timeline. Only the totals are shown.",
     "Les deux versions de cette nuit donnent les mêmes totaux mais des séries différentes. Seuls les totaux sont affichés.",
   );
+  else if (trace?.error === "totals") issue = t(
+    "Only totals are available for the selected sleep. Readings from a different session are left out.",
+    "Seuls les totaux sont disponibles pour le sommeil retenu. Les relevés d’une autre période sont écartés.",
+  );
   else if (trace?.error) issue = t("No usable overnight series for this date.", "Aucune série de relevés utilisable à cette date.");
   else if (traces && !trace && model?.days.has(day)) issue = t(
     "This date has totals only. Choose another night to see the chart.",
     "Seuls les totaux sont disponibles à cette date. Choisissez une autre nuit pour voir le graphique.",
   );
   el("open-trace").hidden = !trace || Boolean(issue);
+  if (trace?.multiple) issue = [mainSleepChoice(t), issue].filter(Boolean).join(" ");
   el("trace-issue").hidden = !issue;
   put("trace-issue", issue);
 }
@@ -9972,6 +10009,7 @@ function openReport(payload, saved) {
   traces = payload.traces instanceof Map ? payload.traces : null;
   el("trace-private").hidden = !traces;
   el("trace-unavailable").hidden = !seekingTrace || Boolean(latestTrace);
+  el("trace-retry").hidden = Boolean(traces?.size);
   fmt = YearFormat(fr, model.apple);
   chosenBaseline =
     view?.baseline === "history" || (view?.baseline === "weeks" && model.manual) ||
