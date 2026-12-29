@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-URsMe2sxFEhdSfes/CiUT1RZefmIwWj+bgmk/OKM9H0='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-i2lBF0qoc894IBG87LIGO+Ce9EGHe84pqm+3SwSN984='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -4630,6 +4630,7 @@ SOFTWARE.
  </noscript>
  <input type="file" accept=".csv,.zip,text/csv,application/zip" id="picker" hidden>
  <div id="notice" role="alert" hidden></div>
+ <button class="learn" id="android-help" hidden data-fr="Comment obtenir le ZIP Oura">How to get the Oura ZIP</button>
  <button class="learn" id="check-missing" hidden data-fr="Vérifier les autres fichiers du ZIP">Check other files in the ZIP</button>
  <div id="activity" role="status" hidden></div>
  <div id="drop" role="status" hidden></div>
@@ -5997,10 +5998,11 @@ const OuraArchive = (() => {
     return path.at(-2) === "app data" ? csvName(file) : file;
   }
 
+  const ANDROID_BACKUP = "health_connect_export.db";
   function entryType(path) {
     const file = entryName(path);
     if (file === TARGET) return "oura";
-    if (file === "health_connect_export.db") return "android";
+    if (file === ANDROID_BACKUP) return "android";
     // The filename can be localized. A medical summary (export_cda.xml) isn't the record stream.
     if (
       file === "export.xml" ||
@@ -6043,6 +6045,13 @@ const OuraArchive = (() => {
     check(at === size, DAMAGED);
   }
 
+  function androidBackup() {
+    return fileError(
+      "HEALTH_CONNECT",
+      "This is a Health Connect backup. To read your Oura data, choose Export data in Oura Membership Hub and download the Oura ZIP.",
+    );
+  }
+
   async function findEntry(file, type) {
     let entry = null;
     let hasHealth = false;
@@ -6057,11 +6066,7 @@ const OuraArchive = (() => {
       }
     }
     if (!entry && type === "oura" && hasHealth) throw fileError("ASK_HEALTH", MISSING);
-    if (!entry && type === "oura" && hasAndroidBackup)
-      throw fileError(
-        "HEALTH_CONNECT",
-        "Health Connect backups are not supported. On Android, use the ZIP from Oura Membership Hub. Choose “Get my Oura file” for instructions.",
-      );
+    if (!entry && type === "oura" && hasAndroidBackup) throw androidBackup();
     if (!entry && type === "oura") throw fileError("NO_SLEEP_FILE", MISSING);
     check(entry, MISSING);
     return entry;
@@ -6205,8 +6210,10 @@ const OuraArchive = (() => {
     if (includeNights) names.add(TARGET);
     const files = new Map();
     let folder;
+    let hasAndroidBackup = false;
     for await (const entry of listEntries(file)) {
       const name = entryName(entry.path);
+      if (name === ANDROID_BACKUP) hasAndroidBackup = true;
       if (!names.has(name)) continue;
       const path = folderOf(entry);
       folder ??= path;
@@ -6217,6 +6224,7 @@ const OuraArchive = (() => {
         throw Object.assign(fileError("AMBIGUOUS", "More than one copy of a CSV."), { duplicate: name });
       files.set(name, () => readCsv(file, entry));
     }
+    if (!files.size && hasAndroidBackup) throw androidBackup();
     return files;
   }
 
@@ -8047,7 +8055,7 @@ const DaySheet = (() => {
         if (!files.size) throw error("EMPTY");
         return files;
       } catch (e) {
-        if (e.code === "AMBIGUOUS") throw e;
+        if (e.code === "AMBIGUOUS" || e.code === "HEALTH_CONNECT") throw e;
         throw error(e.code === "EMPTY" ? "EMPTY" : "ZIP");
       }
     }
@@ -8209,7 +8217,8 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps }) => {
     );
   }
 
-  function problem({ code, duplicate }) {
+  function problem({ code, duplicate, message }) {
+    if (code === "HEALTH_CONNECT") return yearFileMessage(message, t(false, true));
     const file = DaySheet.files[code];
     if (file) return t(
       "Could not read " + file + ". Check the headers or select the other daily CSVs together.",
@@ -8656,6 +8665,7 @@ const stepPicker = ({ el, node, t, download, format, address }) => {
   let report;
 
   function issue(error) {
+    if (error.code === "HEALTH_CONNECT") return yearFileMessage(error.message, t(false, true));
     const messages = {
       SELECTION: t(
         "Choose one Oura ZIP or an activity CSV with its original name, such as dailyactivity.csv. Remove any copy number like (1).",
@@ -9257,6 +9267,7 @@ const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) => {
       showData();
     } catch (error) {
       if (!dialog.open || next.signal.aborted) return;
+      if (error.code === "HEALTH_CONNECT") return fail(yearFileMessage(error.message, t(false, true)));
       fail(error.code === "AMBIGUOUS" ? format().csvConflict(error.duplicate, true) : t(
         "Could not read the ZIP. Try the original file from Oura Membership Hub.",
         "Lecture du ZIP impossible. Essayez le fichier d’origine du portail Oura.",
@@ -15157,8 +15168,8 @@ const yearFileMessage = (message, french, selection = "", sleepProvided = false)
     ],
     ["No main sleep", "Aucune nuit principale avec une durée et une date au format AAAA-MM-JJ."],
     [
-      "Health Connect backups",
-      "Les sauvegardes Health Connect ne sont pas prises en charge. Sur Android, utilisez le ZIP du portail Oura. Choisissez « Obtenir mon fichier » pour voir les étapes.",
+      "This is a Health Connect backup",
+      "Ce ZIP est une sauvegarde Santé Connect (Health Connect). Pour lire vos données Oura, demandez un export dans le portail Oura et téléchargez le ZIP fourni par Oura.",
     ],
     [
       "This ZIP has more",
@@ -15412,10 +15423,11 @@ const node = (tag, text) => {
 const action = (id, fn) => {
   el(id).addEventListener("click", fn);
 };
-function alertUser(message, checkZip = false) {
+function alertUser(message, zipError) {
   put("notice", message);
   el("notice").hidden = !message;
-  el("check-missing").hidden = !checkZip;
+  el("check-missing").hidden = !["NO_SLEEP_FILE", "NO_MAIN_SLEEP", "NIGHT_CONFLICT", "SHIFTED_ROWS"].includes(zipError);
+  el("android-help").hidden = zipError !== "HEALTH_CONNECT";
   if (message) el("notice").scrollIntoView({ block: "nearest" });
 }
 function showStart(mode) {
@@ -15496,7 +15508,7 @@ for (const dialog of all("dialog"))
     if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom)
       dialog.close();
   });
-for (const id of ["instructions", "export-help"])
+for (const id of ["instructions", "export-help", "android-help"])
   action(id, () => {
     if (!model && !busy) el("help-dialog").showModal();
   });
@@ -16585,9 +16597,8 @@ async function loadFiles(files) {
   } catch (error) {
     if (reopen) return alertUser(reportError(error.code));
     if (error.code === "ASK_HEALTH") return offerHealth(file);
-    const checkZip = isZip && ["NO_SLEEP_FILE", "NO_MAIN_SLEEP", "NIGHT_CONFLICT", "SHIFTED_ROWS"].includes(error.code);
     const sleepProvided = daily && !isZip && OuraArchive.csvName(file.name) === "sleepmodel.csv";
-    alertUser(yearFileMessage(error.message, fr, selection, sleepProvided), checkZip);
+    alertUser(yearFileMessage(error.message, fr, selection, sleepProvided), isZip && error.code);
   } finally {
     busy = false;
     el("tools").disabled = false;
