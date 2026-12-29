@@ -927,7 +927,10 @@ These detailed series aren’t saved in reports.
   [empty comparison tool](https://maximemichaud.github.io/oura-dashboard/#compare-dates).
   To open the same tool on a phone, choose **Tools** → **Share the empty tool** →
   **Show QR code**. The code contains only the public address shown underneath.
-  The phone needs internet access to open it. Your files and results stay on the first device.
+  The phone needs internet access to open it. The viewer uses the phone’s language.
+  A guide keeps the language you chose. Your files and results stay on the first device.
+  Show your screen only once the code is visible. Close it with **×** or **Esc**
+  when you’re ready for your report to appear again.
   On supported devices, **Share link** opens your device’s share menu with just the URL.
   You choose the recipient. Check the address below the buttons first. It contains no file path, dates, selections or
   readings, even from a private report. If copying is blocked, select the address yourself.

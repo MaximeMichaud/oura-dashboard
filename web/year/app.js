@@ -158,8 +158,8 @@ action("language", () => {
 for (const button of all("dialog .close")) button.onclick = () => button.closest("dialog").close();
 for (const dialog of all("dialog"))
   dialog.addEventListener("click", (e) => {
-    // The night editor has unsaved entries. A tap just outside it must not discard them.
-    if (e.target !== dialog || dialog.id === "quick-dialog") return;
+    // A stray tap must not discard an edit or expose a report while someone scans the code.
+    if (e.target !== dialog || dialog.id === "quick-dialog" || dialog.id === "phone-dialog") return;
     // Reopening a ZIP shrinks the dialog under the pointer. A second tap can hit the backdrop.
     if (dialog.id === "days-dialog" && !el("days-progress").hidden) return;
     if (dialog.classList.contains("annual-file") && dialog.querySelector('[id$="-progress"]:not([hidden])')) return;
@@ -1701,7 +1701,8 @@ function chooseTool() {
       item.dataset.tool = key;
       if (typeof go === "string") item.href = go;
       item.onclick = (event) => {
-        pendingGuide = false;
+        // Only a new destination replaces a Back or Forward action waiting for Clear.
+        if (typeof go === "string") pendingGuide = false;
         dialog.close();
         if (typeof go === "function") {
           if (destinations.has(key)) previewAddress(key);

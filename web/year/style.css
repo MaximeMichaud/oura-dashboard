@@ -688,6 +688,19 @@ body:has(#phone-dialog[open]) > :not(#phone-dialog) { visibility: hidden; }
   margin: 1rem auto;
   image-rendering: pixelated;
 }
+@media screen and (min-width: 600px) and (min-height: 790px) {
+  #phone-dialog { width: 510px; }
+  #phone-code { width: 450px; }
+}
+@media screen and (max-width: 469px) and (max-height: 415px) {
+  #phone-dialog[open] { display: flex; flex-direction: column; }
+  #phone-code {
+    order: -1;
+    flex: none;
+    width: min(100% - 46px, 78dvh, 270px);
+    margin: 0 0 1rem;
+  }
+}
 #phone-address {
   text-align: center;
   font-size: .9rem;

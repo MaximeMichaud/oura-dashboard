@@ -132,6 +132,40 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.waitForSelector("#start-year");
       assert.match(await page.getAttribute("#picker", "accept"), /html/);
     });
+    await t.test("using a report tool cannot cancel Back before Clear", async () => {
+      await start("sleep-totals");
+      await go("calendar");
+      await page.waitForSelector("#start-calendar");
+      await page.setInputFiles("#picker", file);
+      await page.waitForSelector("#results");
+      await page.goBack();
+      await page.waitForURL("**#sleep-totals");
+      await go("share");
+      assert.ok(await page.isVisible("#results"));
+      await enter("clear");
+      await page.waitForSelector("#welcome");
+      assert.ok(await page.isVisible("#start-totals"));
+      assert.equal(await page.inputValue("#link-to"), "totals");
+    });
+    await t.test("a second tap outside the QR code does not reveal the private report", async (caseTest) => {
+      caseTest.after(async () => {
+        await page.setViewportSize({ width: 360, height: 620 });
+        await page.reload();
+      });
+      await page.setViewportSize({ width: 768, height: 1024 });
+      await start("welcome");
+      await page.waitForSelector("#start-year");
+      await page.setInputFiles("#picker", file);
+      await page.waitForSelector("#results");
+      await enter("show-code");
+      await page.waitForSelector("#phone-dialog[open]");
+      await page.mouse.click(4, 4);
+      assert.ok(await page.isVisible("#phone-dialog"));
+      assert.ok(await page.isHidden("#results"));
+      await page.locator("#phone-dialog .close").press("Enter");
+      assert.ok(await page.isVisible("#results"));
+      await enter("clear");
+    });
     await t.test("reselecting the same view keeps focus on the file button", async () => {
       await start("welcome");
       await go("viewer");

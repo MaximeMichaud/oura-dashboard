@@ -1004,7 +1004,10 @@ Les bilans ne contiennent pas ces séries détaillées.
   puis **Copier le lien public** pour transmettre [le comparateur vide](https://maximemichaud.github.io/oura-dashboard/#compare-dates).
   Pour ouvrir le même outil sur un téléphone, choisissez **Outils** → **Recommander l’outil vide** →
   **Afficher le code QR**. Le code contient uniquement l’adresse publique indiquée en dessous.
-  Le téléphone doit être connecté à Internet pour l’ouvrir. Vos fichiers et vos résultats restent sur le premier appareil.
+  Le téléphone doit être connecté à Internet pour l’ouvrir. Le lecteur utilise la langue du téléphone.
+  Un guide garde la langue choisie. Vos fichiers et vos résultats restent sur le premier appareil.
+  Attendez que le code apparaisse avant de montrer votre écran. Fermez-le avec **×** ou **Échap**
+  quand vous êtes prêt à réafficher votre bilan.
   Sur les appareils compatibles, **Partager le lien** ouvre le menu de partage avec la seule adresse publique.
   Vous choisissez le destinataire. Vérifiez d’abord l’adresse sous les boutons. Elle ne contient ni chemin de fichier,
   ni date, ni sélection de nuits, ni mesure, même depuis un bilan privé. Si la copie est bloquée,
