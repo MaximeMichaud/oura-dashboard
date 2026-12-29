@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uBic71KCRP6o8BWLN+icKt7jq7vS+w0CUxrM6xQd1Qc='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VK5ORp2UkQ5gXBF4dLGgBjXDJXlAdJVMo3UsU4WorRc='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -4085,27 +4085,39 @@ SOFTWARE.
   <div class="public-link">
    <div class="actions">
     <select id="link-to" aria-label="Where to start" aria-describedby="link-help" autocomplete="off">
-     <option value="viewer" data-fr="Année de sommeil" selected>Sleep year</option>
-     <option value="totals" data-fr="Sommeil par mois">Monthly sleep totals</option>
-     <option value="calendar" data-fr="Calendrier de sommeil">Sleep calendar</option>
-     <option value="dates" data-fr="Deux périodes">Compare periods</option>
-     <option value="marks" data-fr="Nuits à marquer">Mark nights</option>
-     <option value="measures" data-fr="Deux mesures">Compare measures</option>
-     <option value="night" data-fr="Détail d’une nuit">Inside one night</option>
-     <option value="sheet" data-fr="Excel ou CSV par nuit">Excel or CSV by night</option>
-     <option value="coverage" data-fr="Vérifier le ZIP Oura">Check an Oura ZIP</option>
-     <option value="days" data-fr="Scores et pas par jour">Daily scores and steps</option>
-     <option value="log" data-fr="Journal à imprimer">Print a sleep log</option>
-     <option value="enter" data-fr="Saisie des nuits">Enter nights</option>
-     <option value="export" data-fr="Obtenir le ZIP Oura">Get an Oura ZIP</option>
-     <option value="apple" data-fr="Export Apple Santé">Open Apple Health</option>
-     <option value="watch" data-fr="Oura et Apple Watch">Oura vs. Apple Watch</option>
-     <option value="seconds" data-fr="Secondes en heures">Seconds to hours</option>
-     <option value="membership" data-fr="Oura sans abonnement">Oura without a subscription</option>
-     <option value="annual" data-fr="Bilan annuel Oura">Oura Year in Review</option>
-     <option value="desktop" data-fr="Oura sur ordinateur">After Oura on the Web</option>
+     <optgroup label="Sleep" data-label-fr="Sommeil">
+      <option value="viewer" data-fr="Année de sommeil" selected>Sleep year</option>
+      <option value="totals" data-fr="Sommeil par mois">Monthly sleep totals</option>
+      <option value="calendar" data-fr="Calendrier de sommeil">Sleep calendar</option>
+      <option value="night" data-fr="Détail d’une nuit">Inside one night</option>
+     </optgroup>
+     <optgroup label="Comparisons" data-label-fr="Comparaisons">
+      <option value="dates" data-fr="Deux périodes">Compare periods</option>
+      <option value="marks" data-fr="Nuits à marquer">Mark nights</option>
+      <option value="measures" data-fr="Deux mesures">Compare measures</option>
+      <option value="watch" data-fr="Oura et Apple Watch">Oura vs. Apple Watch</option>
+     </optgroup>
+     <optgroup label="Getting started" data-label-fr="Premiers pas">
+      <option value="export" data-fr="Obtenir le ZIP Oura">Get an Oura ZIP</option>
+      <option value="coverage" data-fr="Vérifier le ZIP Oura">Check an Oura ZIP</option>
+      <option value="apple" data-fr="Export Apple Santé">Open Apple Health</option>
+      <option value="enter" data-fr="Saisie des nuits">Enter nights</option>
+      <option value="reopen" data-fr="Rouvrir un bilan HTML">Reopen an HTML report</option>
+     </optgroup>
+     <optgroup label="Spreadsheets and PDF" data-label-fr="Tableurs et PDF">
+      <option value="sheet" data-fr="Excel ou CSV par nuit">Excel or CSV by night</option>
+      <option value="days" data-fr="Scores et pas par jour">Daily scores and steps</option>
+      <option value="seconds" data-fr="Secondes en heures">Seconds to hours</option>
+      <option value="log" data-fr="Journal à imprimer">Print a sleep log</option>
+     </optgroup>
+     <optgroup label="Oura guides" data-label-fr="Guides Oura">
+      <option value="annual" data-fr="Bilan annuel Oura">Oura Year in Review</option>
+      <option value="membership" data-fr="Oura sans abonnement">Oura without a subscription</option>
+      <option value="desktop" data-fr="Oura sur ordinateur">After Oura on the Web</option>
+     </optgroup>
     </select>
-    <button class="simple" id="copy-public" data-fr="Copier le lien de l’outil">Copy viewer link</button>
+    <button class="simple" id="copy-public" data-fr="Copier le lien public">Copy public link</button>
+    <button class="simple" id="share-public" data-fr="Partager le lien" hidden>Share link</button>
    </div>
    <div id="copy-status" role="status"></div>
    <div id="public-address" dir="ltr"></div>
@@ -11499,6 +11511,54 @@ const yearFileMessage = (message, french, selection = "") => {
   return french ? entry[1] : message;
 };
 
+// Both the viewer and the guides supply a public destination. Never use the
+// current location: even a fragment or a local file name can contain private data.
+const publicLinks = ({ copy, share, status, address, copied, fallback, unavailable }) => {
+  let sequence = 0;
+  const refresh = () => {
+    sequence++;
+    status.textContent = "";
+    copy.hidden = false;
+    share.hidden = true;
+    if (window.isSecureContext && typeof navigator.share === "function") {
+      try {
+        share.hidden = !!navigator.canShare && !navigator.canShare({ url: address() });
+      } catch {
+        // Copying and manually selecting the address remain available.
+      }
+    }
+  };
+
+  copy.onclick = async () => {
+    const id = ++sequence;
+    const url = address();
+    try {
+      await navigator.clipboard.writeText(url);
+      if (id === sequence) status.textContent = copied();
+    } catch {
+      if (id === sequence) status.textContent = fallback(url);
+    }
+  };
+  share.onclick = async () => {
+    if (share.hidden || share.disabled) return;
+    const id = ++sequence;
+    const url = address();
+    status.textContent = "";
+    share.disabled = true;
+    try {
+      // The OS may resolve the promise when the menu opens. No delivery claim.
+      await navigator.share({ url });
+    } catch (error) {
+      if (id === sequence && error?.name !== "AbortError") status.textContent = unavailable(url);
+    } finally {
+      share.disabled = false;
+    }
+  };
+  window.addEventListener("pageshow", refresh);
+  refresh();
+  return refresh;
+};
+
 // Snapshot the blank viewer before rendering any readings, even in a prefilled report.
 const el = (id) => document.getElementById(id);
 const all = (selector) => document.querySelectorAll(selector);
@@ -11507,6 +11567,7 @@ let embedded = el("oura-year-data")?.content.textContent.trim();
 el("oura-year-data")?.replaceWith(document.createComment("OURA_YEAR_DATA"));
 const emptyPage = "<!doctype html>\n" + document.documentElement.outerHTML;
 const strings = Array.from(all("[data-fr]"), (node) => [node, node.textContent]);
+const publicGroups = Array.from(all("#link-to optgroup"), (group) => [group, group.label]);
 const originalLabels = Array.from(all("[aria-label]"), (node) => [node, node.getAttribute("aria-label")]);
 const frenchLabels = {
   Year: "Année",
@@ -11607,6 +11668,7 @@ function translate() {
   el("seconds-guide").href = addressFor("seconds");
   previewAddress();
   for (const [entry, english] of strings) entry.textContent = t(english, entry.dataset.fr);
+  for (const [group, label] of publicGroups) group.label = t(label, group.dataset.labelFr);
   for (const [entry, label] of originalLabels)
     entry.setAttribute("aria-label", t(label, frenchLabels[label] ?? label));
   put("help-names", el("csv-set").textContent);
@@ -11645,11 +11707,11 @@ for (const id of ["compare-help", "waiting-health"])
   });
 for (const id of ["privacy", "privacy-note"]) action(id, () => el("privacy-dialog").showModal());
 
-// Only these public destinations can reach the clipboard. Even a saved report can
-// have a private local path, query string, fragment or embedded measurements.
+// Copy or share only a public address, including from a private report.
 const publicSite = "https://maximemichaud.github.io/oura-dashboard/";
 const destinations = new Map([
   ["viewer", ""],
+  ["reopen", "#reopen"],
   ["totals", "#sleep-totals"],
   ["calendar", "#sleep-calendar"],
   ["dates", "#compare-dates"],
@@ -11673,29 +11735,24 @@ function addressFor(key) {
   const path = destinations.get(key) ?? "";
   return publicSite + (Array.isArray(path) ? t(...path) : path);
 }
-let copyRequest = 0;
+const publicTarget = () => addressFor(el("link-to").value);
+const refreshLinks = publicLinks({
+  copy: el("copy-public"),
+  share: el("share-public"),
+  status: el("copy-status"),
+  address: publicTarget,
+  copied: () => el("link-to").value === "viewer"
+    ? t("Link to the empty viewer copied.", "Lien du lecteur vide copié.")
+    : t("Public link copied.", "Lien public copié."),
+  fallback: (url) => t("Copy this address", "Copiez cette adresse") + " · " + url,
+  unavailable: (url) => t("Sharing unavailable. Copy this link", "Partage indisponible. Copiez ce lien") + " · " + url,
+});
 function previewAddress(reset = false) {
   if (reset) el("link-to").value = "viewer";
-  copyRequest++;
-  put("copy-status", "");
-  put("public-address", addressFor(el("link-to").value));
+  refreshLinks();
+  put("public-address", publicTarget());
 }
 el("link-to").onchange = () => previewAddress();
-action("copy-public", async () => {
-  const key = el("link-to").value;
-  const url = addressFor(key);
-  const request = ++copyRequest;
-  let message;
-  try {
-    await navigator.clipboard.writeText(url);
-    message = key === "viewer"
-      ? t("Link to the empty viewer copied.", "Lien du lecteur vide copié.")
-      : t("Public link copied.", "Lien public copié.");
-  } catch {
-    message = t("Copy this address", "Copiez cette adresse") + " · " + url;
-  }
-  if (request === copyRequest) put("copy-status", message);
-});
 
 function groupValue(stats) {
   return fmt.groupValue(data.key, stats);
