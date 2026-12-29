@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kL1fvEiI/AGTqorqfgLIQaPYKuu6J67wZwwjC1UFT7Q='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mYXueOjhdhfbmPyS5QI6syUAZaItrN1VHGyD7nGlRI8='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -3676,6 +3676,7 @@ th {
 #tag-count p { margin: 0; font-size: inherit; }
 #tag-list td span { display: none; }
 #tag-dialog #tag-selected, #tag-dialog #tag-count { color: var(--mint); }
+#tag-dialog #tag-selected { white-space: pre-wrap; }
 #tag-dialog table { white-space: normal; width: 100%; border-collapse: collapse; font-size: .93rem; text-align: left; }
 #tag-dialog th, #tag-dialog td { text-align: left; padding: 9px 5px; border-bottom: 1px solid #36505c; }
 #tag-dialog caption { text-align: left; font-weight: 650; margin-top: 8px; }
@@ -14310,20 +14311,21 @@ const makeTagDates = (records) => {
         } else warnings.skipped++;
       }
       if (!tags.size) continue;
-      const end = legacy ? "" : value(row[column.end_day]);
-      if (end && end !== day) warnings.multiple++;
+      const end = legacy ? null : records.isoDay(value(row[column.end_day]));
+      const multiple = Boolean(end && end > day);
       const id = value(row[column.id]) || count;
       const keys = [...tags].sort();
       const previous = events.get(id);
-      if (!events.has(id)) events.set(id, { day, keys });
+      if (!events.has(id)) events.set(id, { day, keys, multiple });
       else if (previous && (previous.day !== day || JSON.stringify(previous.keys) !== JSON.stringify(keys))) {
         events.set(id, null);
         warnings.conflicts++;
-      }
+      } else if (previous && multiple) previous.multiple = true;
     }
     const options = new Map();
     for (const event of events.values()) {
       if (!event) continue;
+      if (event.multiple) warnings.multiple++;
       for (const key of event.keys) {
         if (!options.has(key)) options.set(key, new Set());
         options.get(key).add(event.day);
@@ -14496,7 +14498,8 @@ const tagPicker = ({ el, node, put, t, format, address }) => {
   }
 
   // Do not pass private labels to the public tools index.
-  const fold = text => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+  const fold = text => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "")
+    .replaceAll("œ", "oe").replaceAll("æ", "ae").replace(/[’‘]/gu, "'");
   function filterTags() {
     if (!tags) return;
     const query = fold(filter.value).trim().split(/\s+/u);
@@ -14504,7 +14507,9 @@ const tagPicker = ({ el, node, put, t, format, address }) => {
     tags.forEach((tag, i) => {
       const text = fold(tag.name);
       if (!query.every(part => text.includes(part))) return;
-      const label = tag.custom ? t("Custom · ", "Personnel · ") + tag.name : tag.name;
+      // Native selects can collapse spaces. Keep the original name for the preview.
+      const visible = tag.name.replace(/\s{2,}/gu, run => "␣".repeat(run.length));
+      const label = tag.custom ? t("Custom · ", "Personnel · ") + visible : visible;
       options.push(new Option(label + " (" + tag.dates.length + ")", String(i)));
     });
     const count = options.length - 1;
