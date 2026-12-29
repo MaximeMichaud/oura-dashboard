@@ -1607,6 +1607,7 @@ function canSharePoster() {
 function posterFile() {
   const prefix = model?.demo ? "oura-demo-" : "oura-";
   const title = posterKind === "steps" ? `steps-${el("poster-period").value}.png`
+    : posterKind === "crowns" ? `crowns-${el("crowns-year").value}.png`
     : posterKind === "naps" ? `naps-${el("naps-year").value}.png`
     : posterKind === "totals" ? `sleep-totals-${data.year}.png`
     : posterKind === "timing" ? `sleep-clock-${data.year}.png`
@@ -1656,7 +1657,7 @@ el("poster-period").oninput = drawStepCard;
 el("poster-dialog").onclose = () => {
   if (el("poster-dialog").open) return;
   refreshPosterLink();
-  if (!["steps", "naps"].includes(posterKind)) return;
+  if (!["steps", "naps", "crowns"].includes(posterKind)) return;
   el("poster-period").replaceChildren();
   el("poster-period-row").hidden = true;
   put("poster-warning", "");
@@ -1677,6 +1678,14 @@ function showPoster(kind) {
     if (!cards.length) return;
     el("poster-period").replaceChildren(...cards.map(c => new Option(c.label, c.period)));
     drawStepCard();
+  } else if (kind === "crowns") {
+    const card = crowns.card();
+    if (!card) return;
+    YearArt.crownPoster(el("print"), { ...card, link: posterAddress });
+    put("poster-warning", [card.year, card.total + " " + card.label, card.dates, card.triple, card.caption].filter(Boolean).join(" · ") + t(
+      ". With one date these counts describe that day. Check the image before sharing.",
+      ". Pour une seule date, ces chiffres décrivent cette journée. Vérifiez l’image avant de la partager.",
+    ));
   } else if (kind === "naps") {
     const card = naps.card();
     if (!card) return;
@@ -1737,6 +1746,7 @@ action("poster", () => showPoster("art"));
 action("totals-poster", () => showPoster("totals"));
 action("steps-poster", () => showPoster("steps"));
 action("naps-poster", () => showPoster("naps"));
+action("crowns-poster", () => showPoster("crowns"));
 action("timing-poster", () => showPoster("timing"));
 action("calendar-poster", () => showPoster("calendar"));
 el("detailed").onchange = () => {
@@ -1778,7 +1788,8 @@ action("share-poster", async () => {
 const pulse = pulsePicker({ el, node, t, download, address: () => addressFor("pulse") });
 const naps = napPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("naps") });
 const steps = stepPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("steps") });
-const dailySheet = daySheetPicker({ el, node, t, download, format: () => fmt, openSteps: steps.show });
+const crowns = crownPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("crowns") });
+const dailySheet = daySheetPicker({ el, node, t, download, format: () => fmt, openSteps: steps.show, openCrowns: crowns.show });
 const zipCheck = coveragePicker({
   el, node, t, format: () => fmt,
   openSleep(file) {
@@ -1792,7 +1803,7 @@ const zipCheck = coveragePicker({
   },
 });
 const fileDialogs = [
-  ["pulse-dialog", pulse],
+  ["pulse-dialog", pulse], ["crowns-dialog", crowns],
   ["steps-dialog", steps], ["naps-dialog", naps], ["days-dialog", dailySheet], ["coverage-dialog", zipCheck],
 ];
 action("check-missing", () => {
@@ -1848,7 +1859,7 @@ function chooseTool() {
     ]);
     group(t("Sleep", "Sommeil"), ["totals", "naps", "timing", "calendar", "night", "stages"].map(start));
     group(t("Compare", "Comparer"), ["dates", "marks", "trends", "measures", "source"].map(start));
-    group(t("Export", "Exporter"), ["sheet", "days", "pulse", "steps", "log"].map(start));
+    group(t("Export", "Exporter"), ["sheet", "days", "pulse", "steps", "crowns", "log"].map(start));
   } else {
     const panel = (id) => !el(id).hidden && (() => openPanel(id));
     const periods = (marking) => () => {
@@ -1895,6 +1906,7 @@ function showGuide() {
   // Only an exact match can preselect a tool. Build the link from its public key.
   previewAddress(routeKey());
   if (location.hash === "#step-totals") return steps.show();
+  if (location.hash === "#crowns") return crowns.show();
   if (location.hash === "#naps") return naps.show();
   if (location.hash === "#heart-rate-csv") return pulse.show();
   if (location.hash === "#daily-csv") return dailySheet.show();

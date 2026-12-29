@@ -80,6 +80,7 @@ This beta compares time asleep on shared dates and explains which nights it skip
 | What would you like to do? | Start here |
 | --- | --- |
 | See my year in sleep | [Add up your nights](https://maximemichaud.github.io/oura-dashboard/#sleep-totals), [save a year card](docs/sleep-year.md#monthly-and-annual-sleep-totals) or [find Oura’s Year in Review](https://maximemichaud.github.io/oura-dashboard/oura-year-in-review/). |
+| How many Oura crowns did I earn? | [Count crowns by month and year](https://maximemichaud.github.io/oura-dashboard/#crowns) and see [which days earned all three](docs/sleep-year.md#how-many-oura-crowns-did-i-earn). |
 | When do I usually go to bed? | [Plot bedtimes and wake-ups on a 24-hour clock](https://maximemichaud.github.io/oura-dashboard/#sleep-clock). [See an example](docs/sleep-year.md#when-do-i-usually-go-to-bed). |
 | Count nights with 7 hours of sleep or more | [Set any duration on your calendar](https://maximemichaud.github.io/oura-dashboard/#sleep-calendar) and [find your longest run](docs/sleep-year.md#count-nights-on-a-sleep-calendar). |
 | How has my HRV changed over several months? | [Plot sleep and HRV on the same dates](https://maximemichaud.github.io/oura-dashboard/#sleep-trends) by night, week or month. [See an example](docs/sleep-year.md#track-sleep-and-hrv-over-time). |

@@ -162,6 +162,39 @@ les journées où vous avez marché le plus et le moins.
 * **Enregistrer** conserve ces mesures avec les nuits. Le CSV annuel ajoute `sleep_score`,
   `readiness_score` et `previous_day_steps` quand ces mesures existent. Vous pouvez le rouvrir ici.
 
+## Combien de couronnes Oura ai-je obtenues ?
+
+[Compter mes couronnes et retrouver mes jours à trois couronnes](https://maximemichaud.github.io/oura-dashboard/?lang=fr#crowns).
+Choisissez votre ZIP Oura ou sélectionnez ensemble `dailysleep.csv`, `dailyreadiness.csv`
+et `dailyactivity.csv` d’un même export. Un seul de ces fichiers suffit. Dans
+**Scores et pas par jour**, le lien **Couronnes par mois et par an sur tout le fichier**
+utilise tous les scores quotidiens ouverts, même hors des dates et des colonnes choisies.
+Le fichier des nuits est facultatif.
+
+* Chaque [score d’au moins 85 donne une couronne](https://support.ouraring.com/hc/fr/articles/360025589793).
+  Pour chaque catégorie, le lecteur indique les couronnes obtenues sur les scores
+  disponibles. Le total compte toutes les couronnes, jusqu’à trois par jour.
+  La date est celle du champ `day` d’Oura pour chaque score.
+* Un **jour à trois couronnes** désigne ici une date où les trois scores ont atteint 85.
+  Ouvrez **Quels jours ai-je eu trois couronnes ?** pour vérifier les dates et les scores.
+  Le tableau mensuel compte les jours avec au moins un score. La colonne **Triples**
+  ne tient compte que des jours avec les trois scores. Un tiret signale un manque
+  de données. Un zéro indique que les scores disponibles ne remplissent pas le critère.
+* Par exemple, 85 en sommeil et 91 en préparation sans score d’activité donnent deux
+  couronnes. Cette date reste en dehors du calcul des jours à trois couronnes.
+  Un score répété compte une fois. En cas de conflit, seule la case concernée reste vide.
+* **Scores et couronnes en CSV** inclut les trois scores de chaque date avec au moins
+  un score utilisable dans l’année choisie. `crowns_observed` compte les couronnes
+  observées. `triple_crown` vaut 1 pour oui, 0 pour non et reste vide pour les dates
+  incomplètes. Gardez le CSV privé. **Aperçu de la carte annuelle** montre uniquement
+  l’année et les décomptes. Avec une seule date, ces chiffres décrivent la journée.
+  Le lien de l’outil vide ne contient même pas les totaux.
+
+Ces chiffres suivent l’année civile dans vos fichiers. La dernière journée peut être
+incomplète. Les [rapports Oura](https://support.ouraring.com/hc/fr/articles/360046061373)
+peuvent porter sur d’autres dates. Le [calcul du score de préparation](https://support.ouraring.com/hc/fr/articles/360025589793)
+peut évoluer. Le lecteur utilise les scores tels qu’ils figurent dans l’export.
+
 ## Compter les pas par mois et par an
 
 **Combien de pas ai-je faits cette année et sur combien de jours mesurés ?**

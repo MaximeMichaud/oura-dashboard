@@ -129,8 +129,30 @@ export const DaySheet = (() => {
   return { files, keys, read, select, csv, value };
 })();
 
+export const dailyFileProblem = ({ code, duplicate, message }, t, format) => {
+  if (code === "HEALTH_CONNECT") return yearFileMessage(message, t(false, true));
+  const file = DaySheet.files[code];
+  if (file) return t(
+    "Could not read " + file + ". Check the headers or select the other daily CSVs together.",
+    "Lecture impossible de " + file + ". Vérifiez les en-têtes ou sélectionnez ensemble les autres CSV quotidiens.",
+  );
+  if (code === "AMBIGUOUS") return format().csvConflict(duplicate);
+  if (code === "ZIP") return t(
+    "Could not open this ZIP. Extract it first, then select the daily CSVs listed above.",
+    "Lecture du ZIP impossible. Décompressez-le et choisissez les CSV quotidiens indiqués.",
+  );
+  if (code === "DATES") return t(
+    "No usable dates. Use the original daily CSVs with dates in YYYY-MM-DD format.",
+    "Aucune date lisible. Utilisez les CSV quotidiens d’origine avec des dates au format AAAA-MM-JJ.",
+  );
+  return t(
+    "Choose one Oura ZIP or the original daily CSVs. Leave sleepmodel.csv out unless you check Add nights.",
+    "Choisissez un ZIP Oura ou les CSV quotidiens d’origine. Pour inclure sleepmodel.csv, cochez d’abord Ajouter les nuits.",
+  );
+};
+
 // Only this dialog owns the joined days. Closing it also invalidates any unfinished read.
-export const daySheetPicker = ({ el, node, t, download, format, openSteps }) => {
+export const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }) => {
   const get = (id) => el("days-" + id);
   const dialog = get("dialog");
   const first = get("first"), last = get("last");
@@ -161,7 +183,7 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps }) => 
     get("save").disabled = true;
     get("picker").value = "";
     get("sleep").checked = false;
-    get("step-totals").hidden = true;
+    get("step-totals").hidden = get("crowns").hidden = true;
     showStepSum(null);
     get("units").hidden = true;
     get("format").value = "xlsx";
@@ -182,28 +204,6 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps }) => 
     return nightErrors[code] + t(
       " Open the ZIP again with nights unchecked to use daily files only.",
       " Rouvrez le ZIP sans cocher les nuits pour utiliser uniquement les fichiers quotidiens.",
-    );
-  }
-
-  function problem({ code, duplicate, message }) {
-    if (code === "HEALTH_CONNECT") return yearFileMessage(message, t(false, true));
-    const file = DaySheet.files[code];
-    if (file) return t(
-      "Could not read " + file + ". Check the headers or select the other daily CSVs together.",
-      "Lecture impossible de " + file + ". Vérifiez les en-têtes ou sélectionnez ensemble les autres CSV quotidiens.",
-    );
-    if (code === "AMBIGUOUS") return format().csvConflict(duplicate);
-    if (code === "ZIP") return t(
-      "Could not open this ZIP. Extract it first, then select the daily CSVs listed above.",
-      "Lecture du ZIP impossible. Décompressez-le et choisissez les CSV quotidiens indiqués.",
-    );
-    if (code === "DATES") return t(
-      "No usable dates. Use the original daily CSVs with dates in YYYY-MM-DD format.",
-      "Aucune date lisible. Utilisez les CSV quotidiens d’origine avec des dates au format AAAA-MM-JJ.",
-    );
-    return t(
-      "Choose one Oura ZIP or the original daily CSVs. Leave sleepmodel.csv out unless you check Add nights.",
-      "Choisissez un ZIP Oura ou les CSV quotidiens d’origine. Pour inclure sleepmodel.csv, cochez d’abord Ajouter les nuits.",
     );
   }
 
@@ -377,6 +377,7 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps }) => 
       if (!dialog.open || next.signal.aborted) return;
       data = result;
       get("step-totals").hidden = !data.series.steps?.values.size;
+      get("crowns").hidden = !CrownCounts.keys.some(key => data.series[key]?.values.size);
       for (const input of [first, last]) [input.min, input.max] = data.bounds;
       issues();
       options();
@@ -390,7 +391,7 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps }) => 
       reset();
       // Only switch to daily files alone when the message tells the reader why.
       get("sleep").checked = includeNights && !sleepError;
-      get("error").textContent = sleepError ?? problem(error);
+      get("error").textContent = sleepError ?? dailyFileProblem(error, t, format);
       get("error").hidden = false;
       focus(get("error"));
     } finally {
@@ -401,6 +402,7 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps }) => 
     }
   }
 
+  get("crowns").onclick = () => { if (data) openCrowns(data.series); };
   get("step-totals").onclick = () => { if (data?.series.steps?.values.size) openSteps(data.series.steps); };
   get("choose").onclick = () => get("picker").click();
   get("picker").onchange = () => {

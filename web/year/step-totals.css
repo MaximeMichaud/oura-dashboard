@@ -9,11 +9,11 @@
   outline-offset: 2px;
 }
 .annual-file .overline { padding-right: 44px; margin: 0; }
-:is(#steps-title, #naps-title) { padding-right: 36px; margin: .6rem 0; }
-:is(#steps-title, #naps-title):focus, :is(#steps-summary, #naps-summary):focus { outline: none; }
-:is(#steps-help, #naps-help) a { color: var(--mint); }
-:is(#steps-error, #naps-error), :is(#steps-warnings, #naps-warnings) { color: #fdd094; }
-:is(#steps-warnings, #naps-warnings) { font-size: .91rem; }
+:is(#steps-title, #naps-title, #crowns-title) { padding-right: 36px; margin: .6rem 0; }
+:is(#steps-title, #naps-title, #crowns-title):focus, :is(#steps-summary, #naps-summary, #crowns-summary):focus { outline: none; }
+:is(#steps-help, #naps-help, #crowns-help) a { color: var(--mint); }
+:is(#steps-error, #naps-error, #crowns-error), :is(#steps-warnings, #naps-warnings, #crowns-warnings) { color: #fdd094; }
+:is(#steps-warnings, #naps-warnings, #crowns-warnings) { font-size: .91rem; }
 .steps-lead, .steps-links {
   display: flex;
   align-items: center;
@@ -24,10 +24,10 @@
   justify-content: space-between;
   padding-top: .5rem;
 }
-.steps-lead label, :is(#steps-summary, #naps-summary) span { color: var(--sub); font-size: .9rem; }
+.steps-lead label, :is(#steps-summary, #naps-summary, #crowns-summary) span { color: var(--sub); font-size: .9rem; }
 #poster-period-row { flex-wrap: wrap; }
 #poster-period { max-width: 100%; }
-#poster-period, :is(#steps-year, #naps-year) {
+#poster-period, :is(#steps-year, #naps-year, #crowns-year) {
   display: block;
   min-height: 44px;
   padding: .5rem;
@@ -36,8 +36,8 @@
   border-radius: .625rem;
   background: var(--bg);
 }
-:is(#steps-summary, #naps-summary) { min-width: 0; }
-:is(#steps-summary, #naps-summary) strong {
+:is(#steps-summary, #naps-summary, #crowns-summary) { min-width: 0; }
+:is(#steps-summary, #naps-summary, #crowns-summary) strong {
   display: block;
   font-weight: 650;
   font-size: clamp(1.5rem, 8cqi, 2.45rem);
@@ -81,7 +81,7 @@
   padding-top: .75rem;
   margin-top: 1.25rem;
 }
-:is(#steps-status, #naps-status):empty { display: none; }
+:is(#steps-status, #naps-status, #crowns-status):empty { display: none; }
 @container (max-width: 22rem) {
   .annual-months { font-size: .86rem; }
   .annual-months tr > :nth-child(2) { width: 20%; }

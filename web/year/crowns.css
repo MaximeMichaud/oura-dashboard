@@ -1,0 +1,47 @@
+#crowns-dialog { overflow-wrap: anywhere; }
+#crowns-title { padding-right: 0; hyphens: auto; }
+#crowns-list { display: none; }
+#crowns-ratio { margin: .65rem 0; }
+#crowns-sources {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
+  gap: .65rem;
+  margin: 0;
+}
+#crowns-sources > div {
+  border-top: 2px solid #8debd5;
+  padding: .6rem 0 .2rem;
+}
+#crowns-sources > div:nth-child(2) { border-color: #b5afff; }
+#crowns-sources > div:nth-child(3) { border-color: #ffd190; }
+#crowns-sources dt { color: var(--sub); font-size: .91rem; }
+#crowns-sources dd { font-size: clamp(1rem, 4.7cqi, 1.42rem); font-weight: 630; margin: .25rem 0 0; }
+#crowns-triple { margin: .6rem 0; color: #ffe0ad; }
+#crowns-dates { padding: 0; margin: 0; }
+#crowns-dates li {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: .5rem 0;
+  gap: .2rem 1rem;
+  border-bottom: 1px solid var(--line);
+}
+#crowns-months { margin-top: 1.25rem; }
+#crowns-months tr > :nth-child(2) { width: 16%; }
+#crowns-months tr > :nth-child(3) { padding-left: 2%; width: 34%; }
+#crowns-months tr > :last-child { padding-left: .35rem; }
+#crowns-months tbody td:last-child { color: #ffe0ad; }
+#crowns-months tbody .unread td { color: var(--muted); }
+@container (width < 21rem) {
+  #crowns-sources { display: block; }
+  #crowns-sources > div { display: flex; flex-wrap: wrap; justify-content: space-between; padding: .5rem 0; }
+  #crowns-sources dd { margin: 0; }
+  #crowns-months tr > :nth-child(3) { width: 36%; }
+}
+@container (max-width: 16rem) {
+  #crowns-months { display: none; }
+  #crowns-list { display: block; list-style: none; padding: 0; }
+  #crowns-list li { padding: .6rem 0; border-bottom: 1px solid var(--line); }
+  #crowns-list strong { display: block; color: var(--mint); }
+  #crowns-list span { font-size: .92rem; }
+}

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* [Count Oura crowns](docs/sleep-year.md#how-many-oura-crowns-did-i-earn) from daily scores in the ZIP. Check triple crown dates, export the scores as CSV or make a card with just the year and counts.
+
 * [Explore Oura heart rate readings](docs/sleep-year.md#export-heart-rate-readings-by-time) beyond the sleep window. Choose a time zone and save the selected minutes or days as CSV. This separate beta tool reads only the heart rate files in your ZIP.
 
 * [Share a sleep calendar](docs/sleep-year.md#count-nights-on-a-sleep-calendar) or a year card. The title and viewer address fit a centered square crop. Each preview lets you copy the link to the empty tool without sending the image.

@@ -18,6 +18,7 @@ export const destinations = new Map([
   ["healthsheet", "#apple-spreadsheet"],
   ["pulse", "#heart-rate-csv"],
   ["steps", "#step-totals"],
+  ["crowns", "#crowns"],
   ["days", "#daily-csv"],
   ["coverage", "#check-export"],
   ["log", "#sleep-log"],

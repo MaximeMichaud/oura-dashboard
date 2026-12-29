@@ -1,0 +1,130 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import playwright from "playwright";
+import { ouraZip } from "./year-fixtures.mjs";
+import { DaySheet } from "../web/year/day-sheet.mjs";
+import { CrownCounts } from "../web/year/crowns.mjs";
+import { OuraArchive } from "../web/year/archive.mjs";
+import { OuraRecords } from "../web/year/records.mjs";
+
+const viewer = new URL("../streamlit/year/index.html", import.meta.url);
+const names = ["dailysleep.csv", "dailyreadiness.csv", "dailyactivity.csv"];
+const files = {
+  [names[0]]: "\uFEFFday;score;notes\n2026-01-01;84;private\n2026-05-10;85;\n2026-12-29;80;\n2026-12-30;90;\n2026-12-31;100;\n2027-01-01;100;",
+  [names[1]]: "score\tday\r\n82\t2026-01-01\r\n85\t2026-12-29\r\n85\t2026-12-30\r\n85\t2026-12-31\r\n86\t2026-12-31\r\n85\t2026-12-31",
+  [names[2]]: "day,score,steps\n2026-01-01,81,11111\n2026-12-28,85,12345\n2026-12-29,95,\n2026-12-30,86,20000\n2026-12-30,86,20000\n2026-12-31,85,1",
+};
+const csv = [
+  "day,sleep_score,readiness_score,activity_score,crowns_observed,triple_crown",
+  "2026-01-01,84,82,81,0,0",
+  "2026-05-10,85,,,1,",
+  "2026-12-28,,,85,1,",
+  "2026-12-29,80,85,95,2,0",
+  "2026-12-30,90,85,86,3,1",
+  "2026-12-31,100,,85,2,",
+].join("\n") + "\n";
+async function read(source) {
+  const data = await DaySheet.read(Object.entries(source).map(([name, value]) => new File([value], name)), OuraArchive, OuraRecords);
+  return CrownCounts.summarize(data.series);
+}
+
+test("daily crowns keep Oura dates and distinguish partial scores, no crowns and no scores", async () => {
+  const report = await read(files);
+  assert.equal(report.issues[1].conflicts, 1);
+  const year = CrownCounts.annual(report, "2026");
+  assert.equal(CrownCounts.csv(year), csv);
+  assert.deepEqual([year.crowns, year.count, year.full, year.triples], [9, 6, 3, 1]);
+  assert.deepEqual(year.sources, [{ crowns: 3, count: 5 }, { crowns: 2, count: 3 }, { crowns: 4, count: 5 }]);
+  assert.equal(year.months[0].triples, 0);
+  assert.equal(year.months[1].triples, null);
+  assert.equal(year.months[11].crowns, 8);
+  const january = CrownCounts.annual(report, "2027");
+  assert.deepEqual([january.crowns, january.full, january.triples], [1, 0, null]);
+  assert.equal(CrownCounts.annual(report, "2025"), null);
+});
+
+test("one daily score file is enough, steps or out-of-range scores alone are not", async () => {
+  const poor = "day,score,steps\n2024-02-29,0,8500\n2024-02-30,99,\n2024-05-01,101,\n2024-01-02,84.9,";
+  await assert.rejects(read({ [names[2]]: poor }), { code: "NO_SCORES" });
+  await assert.rejects(read({ [names[2]]: "day,steps\n2026-01-01,8500" }), { code: "NO_SCORES" });
+  const good = await read({ [names[2]]: poor + "\n2024-02-29,85,0" });
+  assert.deepEqual(good.issues, [null, null, { conflicts: 0, skipped: 3 }]);
+  const { count, crowns, triples } = CrownCounts.annual(good, "2024");
+  assert.deepEqual([count, crowns, triples], [1, 1, null]);
+});
+
+for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " checks triple crown dates offline and keeps individual scores out of a shared card", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, timezoneId: "Pacific/Kiritimati", viewport: { width: 320, height: 620 } });
+    page.setDefaultTimeout(8000);
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    page.on("request", r => { if (/^https?:/.test(r.url())) errors.push(r.url()); });
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "clipboard", { value: { writeText: async text => { window.link = text; } } });
+    });
+    const download = async (selector, name) => {
+      const pending = page.waitForEvent("download");
+      await page.locator(selector).press("Enter");
+      const file = await pending;
+      assert.equal(file.suggestedFilename(), name);
+      const data = await readFile(await file.path());
+      await file.delete();
+      return data;
+    };
+    const open = async data => {
+      const pending = page.waitForEvent("filechooser");
+      await page.locator("#crowns-choose").press("Enter");
+      await (await pending).setFiles(data);
+      await page.waitForSelector("#crowns-data");
+    };
+    const card = async () => {
+      await page.locator("#crowns-poster").press("Enter");
+      await page.locator("#poster-copy").press("Enter");
+      await page.waitForFunction(() => window.link);
+      assert.equal(await page.evaluate(() => window.link), "https://maximemichaud.github.io/oura-dashboard/#crowns");
+      const png = await download("#save-poster", "oura-crowns-2026.png");
+      assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1600, 2000]);
+      await page.keyboard.press("Escape");
+      await page.waitForFunction(() => !document.querySelector("#poster-warning").textContent);
+      return png;
+    };
+    await page.goto(viewer.href + "?lang=fr#crowns");
+    await open(ouraZip({ ...files, "sleepmodel.csv": "unused" }));
+    assert.equal(await page.inputValue("#crowns-year"), "2027");
+    assert.match(await page.innerText("#crowns-triple"), /Impossible/);
+    await page.selectOption("#crowns-year", "2026");
+    const dialog = page.locator("#crowns-dialog");
+    assert.equal(await dialog.evaluate(d => d.scrollWidth <= d.clientWidth), true);
+    assert.match(await page.innerText("#crowns-summary"), /9 couronnes/);
+    assert.match(await page.innerText("#crowns-triple"), /1 \/ 3/);
+    assert.match(await page.innerText("#crowns-warnings"), /Préparation.*conflit.*1/);
+    await page.click("#crowns-details summary");
+    assert.match(await page.innerText("#crowns-dates"), /30 déc.*90 · 85 · 86/s);
+    assert.equal(await page.locator("#crowns-dates li").count(), 1);
+    assert.equal((await download("#crowns-csv", "oura-crowns-2026.csv")).toString(), csv);
+    const original = await card();
+    await page.click("#crowns-clear");
+    assert.doesNotMatch(await dialog.textContent(), /2026|2027|90 · 85|privat/);
+    // Change every recorded date in December and an individual score, keeping the same totals.
+    await open(Object.entries(files).map(([name, data]) => ({
+      name, mimeType: "text/csv", buffer: Buffer.from(data.replaceAll("2026-12-", "2026-08-").replace(";90;", ";97;")),
+    })));
+    await page.selectOption("#crowns-year", "2026");
+    assert.deepEqual(await card(), original);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("#crowns-year").options.length);
+    await page.goto(viewer.href + "?lang=en#daily-csv");
+    await page.setInputFiles("#days-picker", ouraZip(files));
+    await page.click("#days-crowns");
+    await page.selectOption("#crowns-year", "2026");
+    assert.match(await page.innerText("#crowns-triple"), /1 of 3/);
+    assert.equal(await page.isVisible("#crowns-clear"), false);
+    await page.click("#crowns-return");
+    assert.equal(await page.isVisible("#days-data"), true);
+    assert.deepEqual(errors, []);
+  });
+}

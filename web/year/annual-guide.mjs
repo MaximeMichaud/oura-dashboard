@@ -9,6 +9,7 @@ export function annualGuide({ t, viewer, arrow }) {
   );
   const imageAlt = t("A crescent moon inside a circle of twelve stars beside the words Your Oura year in sleep.",
     "Un croissant de lune entouré de douze étoiles à côté du titre Votre année de sommeil Oura.");
+  const score = "https://support.ouraring.com/hc/" + t("en-us", "fr") + "/articles/360025589793";
   const reports = "https://support.ouraring.com/hc/" + t("en-us", "fr") + "/articles/360046061373";
   const main = `<section class="hero">
  <div>
@@ -63,6 +64,11 @@ export function annualGuide({ t, viewer, arrow }) {
    )}</p>
    <p>${t('To count nights that reached a duration of your choice, open the <a href="' + viewer + '#sleep-calendar">sleep calendar</a>.',
      'Pour compter les nuits qui atteignent une durée de votre choix, ouvrez le <a href="' + viewer + '#sleep-calendar">calendrier de sommeil</a>.')}</p>
+  </details>
+  <details>
+   <summary>${t("How many Oura crowns did I earn?", "Combien de couronnes Oura ai-je obtenues ?")}</summary>
+   <p>${t('Use your ZIP to <a href="' + viewer + '#crowns">count crowns by month</a> and find the dates with all three. Oura awards a <a href="' + score + '">crown for each score of 85 or higher</a>. The viewer counts the scores recorded in your file for the calendar year. Your Oura report can cover different dates.',
+     'Ouvrez votre ZIP pour <a href="' + viewer + '#crowns">compter les couronnes par mois</a> et retrouver les jours où vous en avez obtenu trois. Oura attribue <a href="' + score + '">une couronne pour chaque score de 85 ou plus</a>. Le lecteur compte les scores de l’année civile dans votre fichier. Le rapport Oura peut couvrir d’autres dates.')}</p>
   </details>
   <details>
    <summary>${t("How many naps did I take this year?", "Combien de siestes ai-je faites cette année ?")}</summary>

@@ -156,6 +156,37 @@ sleep differed on lower and higher step days.
 * **Save** keeps these readings with the nights. The annual CSV adds `sleep_score`,
   `readiness_score` and `previous_day_steps` when available. You can reopen it here.
 
+## How many Oura crowns did I earn?
+
+[Count crowns and find your triple crown days](https://maximemichaud.github.io/oura-dashboard/#crowns).
+Choose your Oura ZIP, or select `dailysleep.csv`, `dailyreadiness.csv` and
+`dailyactivity.csv` together from a single export. Even one of these files works.
+From **Daily scores and steps**, **Monthly and yearly crowns for the whole file**
+uses the daily files already open, across all dates and columns. No sleep file is needed.
+
+* Each [score of 85 or higher earns one crown](https://support.ouraring.com/hc/en-us/articles/360025589793-Readiness-Score).
+  For each category the viewer shows crowns out of available scores. The total counts
+  every crown, up to three on the same date. The three scores use Oura’s `day` field.
+* A **triple crown day** here means all three scores on one date reached 85.
+  Expand **Which days had three crowns?** to check the dates and scores.
+  The monthly table counts dates with at least one score. The **Triples** column
+  uses only dates with all three scores. A dash means there's nothing to count.
+  A zero means scores were present, but none qualified.
+* For example, Sleep 85 and Readiness 91 with Activity missing give two crowns.
+  This date stays out of the triple crown calculation. Duplicate scores count
+  once. Conflicting scores leave only the affected category blank.
+* **Scores and crowns CSV** includes the three scores on each date with a usable
+  score in the selected year. `crowns_observed` counts the qualifying scores.
+  `triple_crown` is 1 for yes, 0 for no and blank for an incomplete date.
+  Keep the CSV private. **Preview year card** shows just the year and counts.
+  With one date those counts describe that day. Copy the empty tool link to leave
+  out even the totals.
+
+These are calendar-year counts from your files. The last day may be incomplete.
+[Oura’s reports](https://support.ouraring.com/hc/en-us/articles/360046061373-Oura-Reports)
+can cover different dates. [How Oura calculates Readiness](https://support.ouraring.com/hc/en-us/articles/360025589793-Readiness-Score)
+can change over time. The viewer uses the recorded scores as they are.
+
 ## Count steps by month and year
 
 **How many steps did I take this year, and how many days did my ring record?**

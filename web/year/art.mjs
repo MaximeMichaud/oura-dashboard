@@ -267,6 +267,51 @@ export const YearArt = (() => {
     credit(text, link);
   }
 
+  // Decorative crown. Its shape never encodes scores, dates or missing days.
+  function crownPoster(canvas, { year, total, label, dates, triple, caption, link }) {
+    const { ctx, text } = paper(canvas);
+    text("OURA DASHBOARD", 133, 25, "#aacfd4");
+    text(year, 196, 47, "#f4fffd");
+    ctx.save();
+    ctx.translate(400, 352);
+    glow(ctx, 0, 0, 260, "#feb66127");
+    glow(ctx, -60, 80, 220, "#60f5cb1c");
+    // Folded facets alternate in front of a narrow satin band.
+    const gold = ctx.createLinearGradient(-128, -97, 102, 113);
+    gold.addColorStop(0, "#ffe5a3");
+    gold.addColorStop(.57, "#ffcd7c");
+    gold.addColorStop(1, "#cb835c");
+    ctx.fillStyle = gold;
+    ctx.fill(new Path2D("M-154 -59 L-63 -5 L0 -92 L63 -5 L154 -59 L119 66 Q0 44 -119 66Z"));
+    ctx.fillStyle = "#ad634d";
+    ctx.fill(new Path2D("M-154 -59 L-63 -5 L-98 61Z M154 -59 L63 -5 L98 61Z"));
+    ctx.fillStyle = "#fff1b6";
+    ctx.fill(new Path2D("M-98 61 L0 -92 L-25 55Z M154 -59 L119 66 L98 61Z"));
+    ctx.fillStyle = gold;
+    ctx.fill(new Path2D("M-116 78 Q0 57 116 78 L111 97 Q0 78 -111 97Z"));
+    for (const [x, y, r] of [[-158, -77, 9], [0, -112, 10], [158, -77, 9]]) {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, tau);
+      ctx.fillStyle = "#ffe6a0";
+      ctx.fill();
+    }
+    for (const [x, y, r] of [[-74, -83, 12], [97, -100, 16], [190, 45, 9], [-213, -7, 17], [228, -43, 6], [-160, 85, 6]]) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(r, r);
+      ctx.fillStyle = "#fff1c9";
+      ctx.fill(new Path2D("M0 -1 Q.08 -.08 .75 0 Q.08 .08 0 1 Q-.08 .08 -.75 0 Q-.08 -.08 0 -1"));
+      ctx.restore();
+    }
+    ctx.restore();
+    text(total, 597, 147, "#fff5da", false, 660);
+    text(label, 667, 53, "#ffe2ab", true);
+    text(dates, 714, 30, "#c0d2da");
+    if (triple) text(triple, 778, 38, "#9cf5df");
+    text(caption, triple ? 814 : 791, 26, "#c0d2da");
+    credit(text, link);
+  }
+
   // Only the year and count reach the canvas. The sky is decorative, so
   // two histories with the same count in a year produce the same image.
   function napPoster(canvas, { year, count, label, link }) {
@@ -537,5 +582,5 @@ export const YearArt = (() => {
     ctx.fillText(String(year), 0, 18);
   }
 
-  return { hero, chart, clockChart, sleepClockPoster, poster, totalsPoster, stepsPoster, napPoster, calendarPoster, dayAt, tone };
+  return { hero, chart, clockChart, sleepClockPoster, poster, totalsPoster, stepsPoster, napPoster, crownPoster, calendarPoster, dayAt, tone };
 })();
