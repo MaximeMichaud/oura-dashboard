@@ -651,6 +651,11 @@ On a small screen, two nights can be just a few pixels apart. Choose a month und
 then tap a stroke. Check the date in the center of the circle. You can also type an exact date,
 use the arrows to move one day at a time or open **See the nightly readings** for a table.
 
+Type the full date, including the year. The chart, table and annual downloads switch to
+that year. If the selected measure has no values that year, the chart shows time asleep.
+The arrows cross New Year when the file contains both years. If a whole year is missing,
+pick a date in another year. The arrows never skip a year.
+
 ### Check one night
 
 Pick a date below the circle to see time asleep by stage in hours, minutes and seconds.

@@ -3517,6 +3517,76 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       }
     });
 
+    await t.test("the date field opens the requested year and arrows cross New Year", async () => {
+      await page.goto(viewer.href);
+      await read({
+        name: "sleepmodel.csv", mimeType: "text/csv",
+        buffer: Buffer.from([
+          "day,type,total_sleep_duration,light_sleep_duration,deep_sleep_duration,rem_sleep_duration",
+          "2024-02-29,long_sleep,18000,,,",
+          "2026-03-03,long_sleep,25200,12600,5400,7200",
+          "2026-12-31,long_sleep,23400,,,",
+          "2027-01-01,long_sleep,27000,,,",
+          "2027-03-03,long_sleep,28800,,,",
+        ].join("\n")),
+      });
+      const date = page.locator("#date");
+      await date.waitFor();
+      assert.equal(await page.inputValue("#year"), "2027");
+      const chooseDay = async (day) => {
+        await date.focus();
+        await date.fill(day);
+        await date.dispatchEvent("change");
+      };
+      if (engine === "chromium") {
+        await page.locator("#back").focus();
+        await page.keyboard.press("Tab");
+        await page.keyboard.type("03032026");
+      } else await chooseDay("2026-03-03");
+      assert.equal(await page.inputValue("#year"), "2026");
+      assert.match(await label("#selected"), /^Mar 3, 2026 .*7 h 00/);
+      assert.equal(await page.evaluate(() => document.activeElement.id), "date");
+      await date.blur();
+      assert.equal(await date.inputValue(), "2026-03-03");
+      assert.equal(await date.getAttribute("min"), "2024-01-01");
+      assert.equal(await date.getAttribute("max"), "2027-12-31");
+      assert.match(await label("#night-stages"), /Mar 3, 2026/);
+      await page.selectOption("#scope", "2");
+      await chooseDay("2027-01-01");
+      await page.locator("#back").press("Enter");
+      assert.equal(await date.inputValue(), "2026-12-31");
+      assert.equal(await page.inputValue("#scope"), "11");
+      assert.match(await label("#selected"), /Dec 31, 2026 .*6 h 30/);
+      await page.locator("#next").press("Enter");
+      assert.equal(await date.inputValue(), "2027-01-01");
+      assert.equal(await page.inputValue("#scope"), "0");
+      assert.match(await label("#selected"), /Jan 1, 2027 .*7 h 30/);
+      await chooseDay("2026-01-01");
+      assert.match(await label("#selected"), /Jan 1, 2026 .*No reading/);
+      assert.ok(await page.isDisabled("#back")); // No 2025 to step into.
+      await chooseDay("2025-03-03");
+      await date.blur();
+      assert.match(await label("#selected"), /No nights .*2025/);
+      assert.doesNotMatch(await label("#center-label"), /Jan 1/);
+      assert.equal(await date.getAttribute("aria-invalid"), "true");
+      assert.ok(await page.isHidden("#night-stages"));
+      assert.ok(await page.isHidden("#open-trace"));
+      await chooseDay("2024-02-29");
+      assert.match(await label("#selected"), /Feb 29, 2024 .*5 h 00/);
+      assert.equal(await date.getAttribute("aria-invalid"), null);
+      await page.click("#language");
+      await chooseDay("2023-02-28");
+      await date.blur();
+      assert.match(await label("#selected"), /Aucune nuit .*2023/);
+      await page.click("#reset-view");
+      assert.equal(await date.inputValue(), "2024-02-29");
+      assert.equal(await date.getAttribute("aria-invalid"), null);
+      await page.click("#night-table summary");
+      assert.ok(await page.getByRole("region", { name: "Consulter les relevés par nuit" }).isVisible());
+      await page.click("#clear");
+      assert.equal(await date.inputValue(), "");
+    });
+
     await t.test("typing a leading zero does not move the day or reset an unfinished date", async () => {
       await page.goto(viewer.href);
       await read({ name: "sleepmodel.csv", mimeType: "text/csv", buffer: sleepYearExample("2026-12-26").buffer });
@@ -3544,7 +3614,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await date.focus();
       }
       for (const [start, action, expected] of [
-        ["2026-01-02", "back", "2026-01-01"],
+        ["2025-01-02", "back", "2025-01-01"],
         ["2026-12-30", "next", "2026-12-31"],
         ["2026-03-03", "reset-view", "2026-12-26"],
       ]) {

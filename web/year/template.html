@@ -443,7 +443,7 @@
      <span id="source-range" aria-live="polite"></span>
      <button class="simple" id="source-next" data-fr="Suivant">Next</button>
     </div>
-    <div class="table-wrap" tabindex="0"><table aria-labelledby="source-subtitle">
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="source-subtitle"><table aria-labelledby="source-subtitle">
      <thead><tr><th scope="col">Date</th><th scope="col">A</th><th scope="col">B</th><th scope="col">B − A</th></tr></thead>
      <tbody id="source-rows"></tbody>
     </table></div>
@@ -454,9 +454,9 @@
     </div>
    </div>
   </details>
-  <details id="night-table"><summary data-fr="Consulter les relevés par nuit">See the nightly readings</summary>
+  <details id="night-table"><summary id="night-table-heading" data-fr="Consulter les relevés par nuit">See the nightly readings</summary>
    <p class="hint" data-fr="Les heures suivent le fuseau du relevé. Un tiret indique une valeur absente du fichier.">Times use the recorded local clock. A dash means the file has no reading.</p>
-   <div class="table-wrap" tabindex="0"><table><thead></thead><tbody></tbody></table></div>
+   <div class="table-wrap" tabindex="0" role="region" aria-labelledby="night-table-heading"><table aria-labelledby="night-table-heading"><thead></thead><tbody></tbody></table></div>
    <p class="hint" data-fr="Ce CSV privé contient toutes les nuits mesurées de l’année sélectionnée pour la source principale. Les durées sont en minutes.">This private CSV includes every measured night in the selected year from the main source. Durations are in minutes.</p>
    <button class="secondary" id="night-download" data-fr="Enregistrer les nuits en CSV">Save nightly readings CSV</button>
    <button class="secondary" id="night-log" data-fr="Journal de sommeil sur une page (PDF)">One-page sleep log (PDF)</button>

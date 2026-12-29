@@ -426,6 +426,7 @@ function initialDate() {
 function showStages(day) {
   const box = el("night-stages");
   box.replaceChildren();
+  box.hidden = !OuraYear.available(model, data.year).some((key) => ["light", "core", "rem"].includes(key));
   if (box.hidden) return;
   const night = model.days.get(day);
   const values = [model.apple ? night?.core : night?.light, night?.deep, night?.rem];
@@ -508,8 +509,9 @@ function syncDate() {
   showStages(day);
   showTrace(day);
   if (el("date").value !== day) el("date").value = day;
-  el("back").disabled = day === data.days[0].day;
-  el("next").disabled = day === data.days.at(-1).day;
+  el("date").removeAttribute("aria-invalid");
+  el("back").disabled = day === data.days[0].day && !model.byYear.has(data.year - 1);
+  el("next").disabled = day === data.days.at(-1).day && !model.byYear.has(data.year + 1);
   el("reset-view").disabled = pin < 0;
   put(
     "selected",
@@ -554,15 +556,36 @@ el("wheel").addEventListener("pointermove", (e) => {
 el("wheel").addEventListener("pointerleave", () => preview(-1));
 el("wheel").onclick = (e) => selectDay(pointIndex(e));
 action("reset-view", (event) => selectDay(-1, event));
+function enteredYear() {
+  return el("date").valueAsDate?.getUTCFullYear() ?? 0;
+}
 el("date").onchange = () => {
-  const i = data.days.findIndex((d) => d.day === el("date").value);
-  if (i >= 0) selectDay(i);
+  if (!data) return;
+  const field = el("date");
+  const day = field.value;
+  const year = enteredYear();
   // A leading zero and the first digits of a year can each fire change.
   // Replacing the value mid-entry moves the cursor to a different date part.
-  else if (document.activeElement !== el("date")) syncDate();
+  if (year < 1000) {
+    if (document.activeElement !== field) syncDate();
+    return;
+  }
+  if (!model.byYear.has(year)) {
+    pin = hover = -1;
+    draw();
+    field.setAttribute("aria-invalid", "true");
+    put("selected", t("No nights recorded for " + year + ".", "Aucune nuit enregistrée en " + year + "."));
+    el("night-stages").hidden = el("open-trace").hidden = el("trace-issue").hidden = true;
+    el("back").disabled = el("next").disabled = true;
+    el("reset-view").disabled = false;
+    return;
+  }
+  if (year !== data.year) selectYear(year, day);
+  else selectDay(data.days.findIndex((d) => d.day === day));
 };
 el("date").onblur = () => {
-  if (data && (!el("date").value || !el("date").validity.valid)) syncDate();
+  // Keep a complete date and its explanation visible even outside the range.
+  if (data && enteredYear() < 1000) syncDate();
 };
 for (const [id, delta] of [
   ["back", -1],
@@ -572,6 +595,10 @@ for (const [id, delta] of [
     const current = pin >= 0 ? pin : initialDate().index;
     const i = current + delta;
     if (data.days[i]) selectDay(i, event);
+    else {
+      const year = data.year + delta;
+      if (model.byYear.has(year)) selectYear(year, year + (delta < 0 ? "-12-31" : "-01-01"));
+    }
   });
 
 function renderTable() {
@@ -626,7 +653,6 @@ function renderYearContext() {
 
 function render(focusMetric = false, savedRelation = null) {
   const keys = OuraYear.available(model, data.year);
-  el("night-stages").hidden = !keys.some((key) => key === "light" || key === "core" || key === "rem");
   el("metrics").replaceChildren(
     ...keys.map((key) => {
       const button = node("button", fmt.metricLabels[key]);
@@ -711,8 +737,8 @@ function render(focusMetric = false, savedRelation = null) {
   }
   put("min", fmt.value(key, min));
   put("max", fmt.value(key, max));
-  el("date").min = year + "-01-01";
-  el("date").max = year + "-12-31";
+  el("date").min = model.years.at(-1) + "-01-01";
+  el("date").max = model.years[0] + "-12-31";
   renderInsights();
   DailyReadings.render(model, data.year, { el, node, t, put });
   renderTable();
@@ -728,11 +754,13 @@ function render(focusMetric = false, savedRelation = null) {
   draw();
 }
 el("year").onchange = () => selectYear(Number(el("year").value));
-function selectYear(year) {
+function selectYear(year, day = null) {
   el("year").value = String(year);
   data = OuraYear.describe(model, year, OuraYear.available(model, year).includes(data.key) ? data.key : "sleep");
-  pin = hover = -1;
-  month = startingMonth();
+  hover = -1;
+  pin = data.days.findIndex((d) => d.day === day);
+  if (pin < 0) month = startingMonth();
+  else if (month >= 0) month = data.days[pin].month;
   chosenBaseline = null;
   render();
 }
@@ -940,6 +968,7 @@ function clearReport() {
   for (const details of all("details")) details.open = false;
   renderTable();
   el("date").value = el("date").min = el("date").max = "";
+  el("date").removeAttribute("aria-invalid");
   el("matched").checked = el("detailed").checked = el("include-daily").checked = false;
   updatePicker();
   el("results").hidden = true;

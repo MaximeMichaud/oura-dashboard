@@ -695,6 +695,11 @@ Sur un petit écran, quelques pixels peuvent séparer deux nuits. Choisissez un 
 puis touchez un trait. Vérifiez la date au centre du cercle. Vous pouvez aussi saisir une date précise,
 utiliser les flèches pour avancer jour par jour ou ouvrir le tableau **Consulter les relevés par nuit**.
 
+Saisissez la date complète, année comprise. Le graphique, le tableau et les téléchargements
+annuels passent à cette année. Si la mesure choisie manque toute l’année, le graphique affiche
+la durée du sommeil. Les flèches passent le Nouvel An si le fichier couvre les deux années.
+Si une année entière manque, saisissez une autre date. Les flèches ne sautent jamais une année.
+
 ### Vérifier une nuit
 
 Choisissez une date sous le cercle pour lire les durées de chaque phase en heures, minutes
