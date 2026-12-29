@@ -137,6 +137,31 @@ def test_unpacked_oura_names_do_not_change_the_recorded_dates_or_expose_filename
     assert not reader.row_issues
 
 
+@pytest.mark.parametrize("separator", [";", ",", "\t"])
+def test_quoted_columns_stay_aligned_after_a_negative_pulse(separator):
+    text = io.StringIO()
+    writer = csv.writer(text, delimiter=separator, quoting=csv.QUOTE_ALL)
+    writer.writerows(
+        [
+            ["day", "type", "total_sleep_duration", "lowest_heart_rate", "average_hrv"],
+            ["2026-12-30", "long_sleep", 23400, 55, 39],
+            ["2026-12-31", "long_sleep", 25200, -1, 47],
+        ]
+    )
+    p = ExportProvider([("sleep_2026-12-30_2026-12-31.csv", text.getvalue().encode("utf-8-sig"))])
+    night = p.sleep_session(date(2026, 12, 31))
+    assert night["lowest_heart_rate"] is None
+    assert night["average_hrv"] == 47 and night["total_sleep"] == 25200
+    assert p.row_issues
+
+
+def test_unfinished_or_overlong_header_cannot_select_a_separator():
+    for header in ('"day;type;total_sleep_duration', "day;type;total_sleep_duration;" + "a" * 8192):
+        data = (header + "\n2026-12-31;long_sleep;25200;1\n").encode()
+        with pytest.raises(ExportError, match="header"):
+            ExportProvider([("sleep.csv", data)])
+
+
 @pytest.mark.parametrize("separator", ["\t", ";", ","])
 def test_header_selects_the_separator_and_keeps_empty_padding_and_quoted_cells(separator):
     rows = [
