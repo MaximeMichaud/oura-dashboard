@@ -264,6 +264,8 @@ you can use those records while you wait. This is an alternative for the browser
 For a spreadsheet, open [Apple Health to Excel or CSV](https://maximemichaud.github.io/oura-dashboard/#apple-spreadsheet).
 Choose the Health ZIP or XML. After **See my nights**, choose dates and columns.
 Only the first source (A) goes into the spreadsheet.
+Have all three sleep stages for one night? [Check their total](https://maximemichaud.github.io/oura-dashboard/apple-health-sleep-csv/)
+and see how it looks in both file formats. Leave awake time out.
 
 The viewer **estimates** sleep from the selected source. It joins sleep segments up to
 90 minutes apart. Gaps and awake time add nothing, and overlapping seconds count only once.

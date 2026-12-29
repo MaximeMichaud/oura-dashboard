@@ -1,6 +1,7 @@
 // Recreate the guide link previews offline. The drawings contain no measurements.
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { healthPaths } from "../web/year/health-guide.mjs";
 import { garminPaths } from "../web/year/garmin-guide.mjs";
 import { stepPaths } from "../web/year/step-guide.mjs";
 import { stagePaths } from "../web/year/stage-guide.mjs";
@@ -150,7 +151,25 @@ const fieldWatch = `
  <g fill="#92e2d3"><circle cx="72" cy="345" r="6"/><circle cx="110" cy="354" r="6"/><circle cx="148" cy="345" r="6"/></g>
 </g>`;
 
+const healthSheet = `
+<g transform="translate(126 11) scale(.76)">${sheet}</g>
+<g transform="translate(25 74) rotate(-8 108 182)">
+ <rect width="217" height="361" rx="38" fill="#091a26" stroke="#debf94" stroke-width="6"/>
+ <rect x="78" y="15" width="61" height="12" rx="6" fill="#416773"/>
+ <path d="M105 59A34 34 0 1 0 142 99A42 42 0 0 1 105 59" fill="#8debd5"/>
+ <path d="M140 51V73M129 62H151M67 99V115M59 107H75" stroke="#ffda9a" stroke-width="5" stroke-linecap="round"/>
+ <g stroke-linecap="round" stroke-width="13">
+  <path d="M28 198H49M91 198H121M163 198H189" stroke="#86c6fd"/>
+  <path d="M49 235H91" stroke="#b4a6ff"/>
+  <path d="M121 161H163" stroke="#91f2d8"/>
+ </g>
+ <g stroke="#608690" stroke-width="2"><path d="M49 207V226M91 226V207M121 189V170M163 170V189"/></g>
+ <rect x="29" y="277" width="159" height="16" rx="8" fill="#78efdb"/>
+ <path d="M79 342H138" stroke="#c5d5de" stroke-width="5" stroke-linecap="round"/>
+</g>`;
+
 function render(fr, paths) {
+  const health = paths === healthPaths;
   const pair = paths === garminPaths;
   const walking = paths === stepPaths;
   const timeline = paths === stagePaths;
@@ -159,10 +178,10 @@ function render(fr, paths) {
   const account = paths === membershipPaths;
   const annual = paths === annualPaths;
   const t = (en, french) => fr ? french : en;
-  const title = pair ? t("Oura Ring<br>vs Garmin", "Oura Ring<br>et Garmin") : walking ? t("Your Oura steps", "Vos pas Oura") : timeline ? t("Oura sleep", "Sommeil Oura") : annual ? t("Your Oura year", "Votre année") : account ? t("Your Oura data", "Vos données Oura") : computer ? t("Your Oura sleep", "Vos nuits Oura") : compare
+  const title = health ? t("Apple Health<br>sleep", "Sommeil<br>Apple Santé") : pair ? t("Oura Ring<br>vs Garmin", "Oura Ring<br>et Garmin") : walking ? t("Your Oura steps", "Vos pas Oura") : timeline ? t("Oura sleep", "Sommeil Oura") : annual ? t("Your Oura year", "Votre année") : account ? t("Your Oura data", "Vos données Oura") : computer ? t("Your Oura sleep", "Vos nuits Oura") : compare
     ? t("Oura Ring<br>vs Apple Watch", "Oura Ring<br>et Apple Watch")
     : t("Your Oura nights", "Vos nuits Oura");
-  const detail = pair ? t("Night by night.", "Nuit par nuit.") : walking ? t("month by month.", "mois par mois.") : timeline ? t("stage by stage.", "phase par phase.") : annual ? t("in sleep.", "de sommeil Oura.") : account ? t("without a subscription.", "sans abonnement.") : computer ? t("on a computer.", "sur ordinateur.") : compare
+  const detail = health ? t("to Excel or CSV.", "vers Excel ou CSV.") : pair ? t("Night by night.", "Nuit par nuit.") : walking ? t("month by month.", "mois par mois.") : timeline ? t("stage by stage.", "phase par phase.") : annual ? t("in sleep.", "de sommeil Oura.") : account ? t("without a subscription.", "sans abonnement.") : computer ? t("on a computer.", "sur ordinateur.") : compare
     ? t("Compare sleep.", "Comparer le sommeil.")
     : t("in Excel or CSV.", "dans Excel ou en CSV.");
   return `<!doctype html><html lang="${fr ? "fr" : "en"}"><meta charset="utf-8">
@@ -183,7 +202,7 @@ footer { bottom: 66px; color: #b7c6cc; font-weight: 520; font-size: 29px; }
 <main>
 <header>Oura Dashboard</header>
 <h1>${title}<em>${detail}</em></h1>
-<svg viewBox="0 0 460 460">${pair ? fieldWatch : walking ? steps : timeline ? stages : annual ? year : account ? history : computer ? desktop : compare ? watch : sheet}</svg>
+<svg viewBox="0 0 460 460">${health ? healthSheet : pair ? fieldWatch : walking ? steps : timeline ? stages : annual ? year : account ? history : computer ? desktop : compare ? watch : sheet}</svg>
 <footer>${t("Works offline", "Fonctionne hors ligne")}</footer>
 </main></html>`;
 }
@@ -191,7 +210,7 @@ footer { bottom: 66px; color: #b7c6cc; font-weight: 520; font-size: 29px; }
 const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage({ offline: true, viewport: { width: 1200, height: 630 } });
-  for (const paths of [guidePaths, watchPaths, desktopPaths, membershipPaths, annualPaths, stagePaths, stepPaths, garminPaths]) {
+  for (const paths of [guidePaths, watchPaths, desktopPaths, membershipPaths, annualPaths, stagePaths, stepPaths, garminPaths, healthPaths]) {
     for (const [lang, folder] of Object.entries(paths)) {
       await page.setContent(render(lang === "fr", paths));
       const fits = await page.evaluate(() => {

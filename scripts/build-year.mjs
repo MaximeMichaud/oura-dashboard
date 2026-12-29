@@ -5,6 +5,7 @@ import { Script } from "node:vm";
 import { buildGuide, publicViewer } from "../web/year/guide-shell.mjs";
 import { destinations, publicSite } from "../web/year/public-targets.mjs";
 import { publicCodes } from "../web/year/public-codes.mjs";
+import { healthGuide, healthPaths } from "../web/year/health-guide.mjs";
 import { garminGuide, garminPaths } from "../web/year/garmin-guide.mjs";
 import { stepGuide, stepPaths } from "../web/year/step-guide.mjs";
 import { stageGuide, stagePaths } from "../web/year/stage-guide.mjs";
@@ -100,6 +101,7 @@ for (const [paths, content, filename, styles, helpers = []] of [
   [annualPaths, annualGuide, null, css],
   [stagePaths, stageGuide, "stage-code.js", css + await source("stage-code.css")],
   [stepPaths, stepGuide, "week-steps.js", css + await source("week-steps.css")],
+  [healthPaths, healthGuide, "health-stages.js", css + await source("health-stages.css"), ["watch-duration.js"]],
   [watchPaths, watchGuide, "watch.js", css + await source("watch.css"), ["watch-duration.js"]],
   [garminPaths, garminGuide, "garmin-week.js", css + await source("garmin-week.css"), ["watch-duration.js", "source-differences.mjs"]],
 ]) {

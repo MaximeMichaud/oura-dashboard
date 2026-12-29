@@ -1,0 +1,24 @@
+h1, h1 em { text-wrap: balance; }
+.health { container-type: inline-size; padding-inline: min(3.5vw, 2.5rem); }
+#stages { display: grid; gap: .65rem; }
+#stages > div { display: grid; grid-template-columns: 1fr 10rem; align-items: center; gap: .4rem 1rem; }
+#stages label { margin: 0; font-weight: 540; color: var(--ink); }
+#stages label::before {
+ display: inline-block; content: ""; width: .6em; height: .6em; margin-right: .5em;
+ border-radius: 50%; background: #86c6fd;
+}
+#stages label[for="deep"]::before { background: #b4a6ff; }
+#stages label[for="rem"]::before { background: #91f2d8; }
+#stages input { width: 100%; min-width: 0; min-height: 44px; font-size: 1.1rem; scroll-margin-top: 4rem; }
+@container (width < 10rem) {
+ #stages input { padding-inline: .25rem; font-size: 1rem; }
+}
+.health #problem:empty { margin-top: 0; }
+.health .readings { margin-top: 1rem; padding-top: .95rem; }
+.health .readings strong { font-size: clamp(1.15rem, 8cqi, 1.85rem); }
+.health #reset { margin-top: .35rem; }
+.health button + .note { margin-top: .25rem; }
+@container (width < 18rem) {
+ #stages > div { grid-template-columns: minmax(0,1fr); }
+ .health .readings { grid-template-columns: minmax(0,1fr); }
+}

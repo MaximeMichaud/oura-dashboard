@@ -26,6 +26,7 @@ export const destinations = new Map([
   ["seconds", ["oura-export/", "fr/export-oura/"]],
   ["watch", ["oura-vs-apple-watch/", "fr/oura-et-apple-watch/"]],
   ["garmin", ["oura-vs-garmin/", "fr/oura-et-garmin/"]],
+  ["healthguide", ["apple-health-sleep-csv/", "fr/sommeil-apple-sante-csv/"]],
   ["annual", ["oura-year-in-review/", "fr/bilan-annuel-oura/"]],
   ["timeline", ["oura-sleep-stages/", "fr/phases-sommeil-oura/"]],
   ["week", ["oura-steps/", "fr/pas-oura/"]],

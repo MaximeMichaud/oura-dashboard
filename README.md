@@ -59,7 +59,8 @@ Oura doesn’t specify which details are included after membership ends.
 [Check the last date of each measurement](https://maximemichaud.github.io/oura-dashboard/#check-export) on your device.
 
 If Oura already writes sleep to Apple Health,
-[open your Health export](https://maximemichaud.github.io/oura-dashboard/#apple-health).
+[open your Health export](https://maximemichaud.github.io/oura-dashboard/#apple-health)
+or [turn your Apple Health nights into Excel or CSV](https://maximemichaud.github.io/oura-dashboard/apple-health-sleep-csv/).
 [Compare Oura Ring and Apple Watch](https://maximemichaud.github.io/oura-dashboard/oura-vs-apple-watch/)
 on one night by entering the two durations or across your history with a single Health ZIP.
 [Check deep and REM sleep](docs/sleep-year.md#compare-sleep-stages-on-oura-ring-and-apple-watch)

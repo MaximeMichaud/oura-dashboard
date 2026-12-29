@@ -280,6 +280,8 @@ dans le navigateur.
 Pour créer un tableau, ouvrez [Apple Santé vers Excel ou CSV](https://maximemichaud.github.io/oura-dashboard/?lang=fr#apple-spreadsheet).
 Sélectionnez le ZIP ou le XML de Santé. Après **Voir mes nuits**, choisissez les dates et les colonnes.
 Le tableau contient seulement les nuits de la première source (A).
+Si vous avez les trois phases pour une nuit, [vérifiez le total](https://maximemichaud.github.io/oura-dashboard/fr/sommeil-apple-sante-csv/)
+et son affichage dans les deux formats. Laissez de côté le temps d’éveil.
 
 Le lecteur **estime** le temps de sommeil en regroupant les phases espacées de 90 minutes ou moins.
 Les intervalles sans mesure et les éveils n’ajoutent aucune durée. Chaque seconde compte une seule fois.

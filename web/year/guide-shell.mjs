@@ -1,6 +1,7 @@
 import { annualPaths } from "./annual-guide.mjs";
 import { desktopPaths } from "./desktop-guide.mjs";
 import { guidePaths as exportPaths } from "./export-guide.mjs";
+import { healthPaths } from "./health-guide.mjs";
 import { garminPaths } from "./garmin-guide.mjs";
 import { membershipPaths } from "./membership-guide.mjs";
 import { stagePaths } from "./stage-guide.mjs";
@@ -15,7 +16,8 @@ const related = new Map([
   [membershipPaths, [exportPaths, watchPaths]],
   [desktopPaths, [stepPaths, annualPaths]],
   [stagePaths, [watchPaths, exportPaths]],
-  [watchPaths, [garminPaths, stagePaths]],
+  [watchPaths, [garminPaths, healthPaths]],
+  [healthPaths, [watchPaths, exportPaths]],
   [garminPaths, [watchPaths, desktopPaths]],
 ]);
 
@@ -27,6 +29,7 @@ const labels = new Map([
   [desktopPaths, { en: "View your Oura history on a computer", fr: "Consulter son historique Oura sur ordinateur" }],
   [stagePaths, { en: "Find when Oura marked you awake", fr: "Retrouver les heures d’éveil relevées par Oura" }],
   [watchPaths, { en: "Compare Oura and Apple Watch on the same nights", fr: "Comparer Oura et Apple Watch sur les mêmes nuits" }],
+  [healthPaths, { en: "Export Apple Health sleep to Excel or CSV", fr: "Exporter ses nuits Apple Santé vers Excel ou en CSV" }],
   [garminPaths, { en: "Compare a week of Oura and Garmin sleep", fr: "Comparer une semaine de sommeil entre Oura et Garmin" }],
 ]);
 

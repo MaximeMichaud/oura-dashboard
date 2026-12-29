@@ -126,11 +126,12 @@ it to `verify-main`. Check that both workflows pass on the exact commit before a
 
 For a site update, wait for CI on `main`. GitHub Pages serves the root of `gh-pages`, a subtree
 of `streamlit/year`. Inspect the candidate before publishing it. Only `.nojekyll`, `sitemap.xml` and a pair of files
-(`index.html` and `preview.png`) in each of the seventeen directories below belong there.
+(`index.html` and `preview.png`) in each of the nineteen directories below belong there.
 The guides share `web/year/guide-shell.mjs`, `public-links.js`, `guide-share.js` and `export-guide.css`. The spreadsheet guide uses `export-guide.mjs`
 and `seconds.js`. The Apple Watch guide uses `watch-guide.mjs`, `watch.css` and `watch.js`.
 The Garmin guide uses `garmin-guide.mjs`, `garmin-week.css` and `garmin-week.js`.
-Both use `watch-duration.js` to read times. The Garmin calculator and the viewer share the
+The Apple Health spreadsheet guide uses `health-guide.mjs`, `health-stages.css` and `health-stages.js`.
+These three guides use `watch-duration.js` to read durations. The Garmin calculator and the viewer share the
 median calculation in `source-differences.mjs`.
 The computer guide uses `desktop-guide.mjs`, `desktop.css` and `desktop.js`.
 The sleep stage guide uses `stage-guide.mjs`, `stage-code.css` and `stage-code.js`.
@@ -138,7 +139,7 @@ The steps guide uses `step-guide.mjs`, `week-steps.css` and `week-steps.js`.
 The membership and yearly report guides in `membership-guide.mjs` and `annual-guide.mjs`
 work without JavaScript except for copying or sharing the public link.
 They run on GitHub Pages and stay out of the Streamlit image. The sitemap lists only
-the seventeen public addresses. To refresh the sixteen guide previews, run `node scripts/capture-guides.mjs`
+the nineteen public addresses. To refresh the eighteen guide previews, run `node scripts/capture-guides.mjs`
 and inspect the images. No personal files are needed.
 
 ```bash
@@ -149,7 +150,8 @@ set -- .nojekyll sitemap.xml
 for dir in '' oura-export/ fr/export-oura/ oura-vs-apple-watch/ fr/oura-et-apple-watch/ \
   oura-on-the-web/ fr/oura-sur-ordinateur/ oura-without-subscription/ fr/oura-sans-abonnement/ \
   oura-year-in-review/ fr/bilan-annuel-oura/ oura-sleep-stages/ fr/phases-sommeil-oura/ \
-  oura-steps/ fr/pas-oura/ oura-vs-garmin/ fr/oura-et-garmin/
+  oura-steps/ fr/pas-oura/ oura-vs-garmin/ fr/oura-et-garmin/ \
+  apple-health-sleep-csv/ fr/sommeil-apple-sante-csv/
 do
   set -- "$@" "${dir}index.html" "${dir}preview.png"
 done
