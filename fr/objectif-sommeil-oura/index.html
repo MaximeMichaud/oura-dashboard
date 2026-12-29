@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a141d">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-huyYHlnT4x2T4D8nRYXCIkLeNApqP2aw8Yhvr1z0E94='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<title>Objectif de sommeil Oura | Comparer votre durée et votre besoin | Oura Dashboard</title>
+<meta name="description" content="Comparez votre nuit à votre objectif et au besoin estimé par Oura. Saisissez vos durées ou examinez 14 jours de votre export Oura sur cet appareil.">
+<link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/fr/objectif-sommeil-oura/">
+<link rel="alternate" hreflang="en" href="https://maximemichaud.github.io/oura-dashboard/oura-sleep-goal/">
+<link rel="alternate" hreflang="fr" href="https://maximemichaud.github.io/oura-dashboard/fr/objectif-sommeil-oura/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Objectif de sommeil Oura | Comparer votre durée et votre besoin">
+<meta property="og:description" content="Comparez votre nuit à votre objectif et au besoin estimé par Oura. Saisissez vos durées ou examinez 14 jours de votre export Oura sur cet appareil.">
+<meta property="og:url" content="https://maximemichaud.github.io/oura-dashboard/fr/objectif-sommeil-oura/">
+<meta property="og:image" content="https://maximemichaud.github.io/oura-dashboard/fr/objectif-sommeil-oura/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="Un croissant de lune et deux repères sur un cadran pour votre objectif et l’estimation Oura.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='14' fill='%230a141d'/%3E%3Ccircle cx='24' cy='24' r='15' fill='none' stroke='%238debd5' stroke-width='4' stroke-dasharray='2 2'/%3E%3C/svg%3E">
+<style>
+* { box-sizing: border-box; }
+:root {
+ color-scheme: dark;
+ --ink: #f6f4ed;
+ --paper: #0a141d;
+ --line: #30434d;
+ --quiet: #b7c6cc;
+ --mint: #8debd5;
+ background: var(--paper);
+ color: var(--ink);
+ font: 100%/1.6 system-ui, sans-serif;
+}
+body {
+ margin: 0;
+ background: radial-gradient(ellipse at 78% 15%, #11313880, transparent 35rem);
+ overflow-wrap: anywhere;
+}
+a { color: var(--mint); text-underline-offset: .22em; }
+a:hover { color: white; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid #ffd794; outline-offset: 4px; }
+header, main, footer { width: min(90%, 70rem); margin-inline: auto; }
+header, footer { display: flex; align-items: center; gap: .5rem 1.75rem; flex-wrap: wrap; }
+header, .steps, .hero, .questions { border-bottom: 1px solid var(--line); }
+header { padding: 1.25rem 0; }
+header a, footer a { display: inline-flex; align-items: center; min-height: 44px; }
+header a { text-decoration: none; color: var(--quiet); }
+header a:hover { text-decoration: underline; }
+.brand { margin-right: auto; font-weight: 660; color: var(--ink); letter-spacing: -.02em; }
+.brand::before {
+ content: ""; width: 1.6rem; height: 1.6rem; margin-right: .7rem;
+ border: 4px dotted var(--mint); border-radius: 50%;
+}
+.hero, .questions { display: grid; gap: 8%; align-items: center; }
+.hero { grid-template-columns: 1.1fr 1fr; padding: clamp(2.5rem, 6vw, 5.75rem) 0; }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { line-height: 1.1; font-weight: 520; letter-spacing: -.04em; }
+h1 { font-size: clamp(2.5rem, 4.75vw, 4rem); }
+h1 em { display: block; color: var(--mint); font-family: Georgia, serif; }
+h2 { font-size: clamp(1.9rem, 3.3vw, 2.75rem); }
+p, footer { color: var(--quiet); }
+.eyebrow {
+ margin-bottom: 1rem; font-size: .8rem; font-weight: 700; text-transform: uppercase;
+ letter-spacing: .13em; color: var(--mint);
+}
+.lead { font-size: 1.14rem; max-width: 31rem; margin: 1.4rem 0 1.8rem; }
+#convert {
+ display: inline-flex; gap: 1.25rem; align-items: center; padding: .75rem 1.4rem;
+ text-decoration: none; border-radius: 2rem; background: var(--mint); color: #0a2323; font-weight: 700;
+}
+#convert:hover { background: #b8ffed; }
+#convert span { font-size: 1.4rem; line-height: 1; }
+.note { margin-top: .9rem; font-size: .88rem; }
+.calculator {
+ min-width: 0; background: #10222d; border: 1px solid #365660; border-radius: 1.5rem;
+ box-shadow: 0 1.5rem 5rem #0002; padding: clamp(1.25rem, 3.25vw, 2.5rem);
+}
+.calculator h2 + p { margin: 1.1rem 0 1.45rem; }
+.calculator h2 { font-size: clamp(1.45rem, 2vw, 1.72rem); font-weight: 590; }
+.calculator label { display: block; margin: 1.75rem 0 .5rem; color: var(--quiet); font-size: .92rem; }
+code { font-size: .94em; color: var(--ink); }
+.field { display: flex; align-items: center; gap: .75rem 1.25rem; }
+input {
+ width: 0; min-width: 6rem; flex: 1; padding: .5rem .85rem; border-radius: .65rem;
+ border: 1px solid #749499; font-size: 1.5rem; background: #08171e; font-variant-numeric: tabular-nums;
+}
+button {
+ min-height: 44px; background: none; padding: 0; border: 0;
+ font-size: .92rem; cursor: pointer; color: var(--mint); text-decoration: underline; text-underline-offset: .22em;
+}
+button:hover { color: white; }
+#problem { color: #ffd794; margin-top: .7rem; }
+[aria-invalid="true"] { border-color: #ffd794; }
+.readings {
+ display: grid; gap: 1rem; grid-template-columns: 1fr 1fr; font-variant-numeric: tabular-nums;
+ padding-top: 1.4rem; margin-top: 1.75rem; border-top: 1px solid var(--line);
+}
+.readings span { font-size: .88rem; color: var(--quiet); }
+.readings strong { display: block; color: var(--mint); font-size: clamp(1.46rem, 2.6vw, 2.25rem); font-weight: 540; letter-spacing: -.04em; }
+.steps, .questions { padding: clamp(2.5rem, 5.25vw, 5rem) 0; }
+ol {
+ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 5%;
+ margin: 2.5rem 0 0; padding: 0; list-style: none; counter-reset: steps;
+}
+li { counter-increment: steps; }
+h3 { font-size: 1.29rem; line-height: 1.35; font-weight: 630; letter-spacing: -.025em; }
+h3::before {
+ content: "0" counter(steps); display: block; font-size: .93rem;
+ color: var(--mint); margin-bottom: .6rem; letter-spacing: .06em;
+}
+li p, details p { margin: .85rem 0 0; }
+b { color: var(--ink); font-weight: 580; }
+.questions { grid-template-columns: .95fr 2fr; align-items: start; }
+details { padding: 1.25rem 0; border-bottom: 1px solid var(--line); }
+details:first-child { padding-top: 0; }
+details:last-child { border: 0; padding-bottom: 0; }
+summary { font-size: 1.13rem; font-weight: 620; cursor: pointer; }
+summary::marker { color: var(--mint); }
+.formula { display: block; width: fit-content; padding: .6rem 1rem; margin-top: .9rem; border-radius: .5rem; background: #182d38; }
+.related {
+ display: grid; align-items: center; grid-template-columns: .95fr 2fr; gap: 8%;
+ padding: 1.6rem 0; border-bottom: 1px solid var(--line);
+}
+.related h2 { font-size: 1.25rem; font-weight: 600; letter-spacing: -.025em; }
+.related a {
+ display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+ min-height: 44px; padding: .55rem 0; line-height: 1.4;
+}
+.related a + a { border-top: 1px solid var(--line); }
+.related a span { flex: none; }
+footer { padding: 1.65rem 0 2.75rem; font-size: .91rem; }
+footer > span { margin-right: auto; }
+#guide-status { flex-basis: 100%; min-width: 0; color: var(--ink); user-select: all; }
+#guide-status:empty { display: none; }
+footer a span { margin-left: .5rem; }
+@media (max-width: 62rem) {
+ .hero, .questions, .related { column-gap: 4%; }
+ .readings { gap: .7rem; }
+}
+@media (max-width: 52rem) {
+ header, main, footer { max-width: 37rem; }
+ .hero, ol, .questions { grid-template-columns: 1fr; gap: 2rem; }
+ .related { grid-template-columns: 1fr; gap: .8rem; }
+ .hero { padding-top: 2.4rem; }
+ ol { margin-top: 1.75rem; }
+ footer > span { width: 100%; }
+}
+@media (max-width: 31rem) {
+ header { padding: .65rem 0; gap: .3rem .9rem; font-size: .9rem; }
+ .brand::before { width: 1.15rem; height: 1.15rem; border-width: 3px; margin-right: .4rem; }
+ h1 { font-size: clamp(2rem, 9.7vw, 2.8rem); }
+ .lead { margin: 1rem 0 1.35rem; font-size: 1.03rem; }
+ .eyebrow { font-size: .74rem; }
+ .calculator { padding: 1.1rem; }
+ .calculator label { margin-top: 1.25rem; }
+ .field { flex-wrap: wrap; gap: 0 .9rem; }
+ .readings { padding-top: 1rem; margin-top: 1rem; }
+ .readings span { font-size: .81rem; }
+ .readings strong { font-size: clamp(1.25rem, 6.2vw, 1.7rem); }
+}
+@media (max-width: 22rem) {
+ header { gap: 0 .75rem; }
+ .brand::before { display: none; }
+ .calculator { padding: 1rem; }
+ .readings { gap: .5rem; }
+ .readings span { font-size: .76rem; }
+ #convert { padding-inline: 1rem; gap: .75rem; font-size: .95rem; }
+}
+.goal-hero { row-gap: 0; }
+.goal-intro { align-self: end; }
+.goal-hero .calculator { grid-column: 2; grid-row: 1 / 3; }
+.goal-calendar { align-self: start; }
+@media (max-width: 52rem) {
+ .goal-hero { row-gap: 1.25rem; padding-top: 1.6rem; }
+ .goal-hero .calculator { grid-area: auto; }
+ .goal-intro .lead { margin: .8rem 0 0; }
+ .goal-intro .eyebrow { margin-bottom: .65rem; }
+}
+.goal-field {
+ display: grid;
+ grid-template-columns: minmax(0, 1fr) minmax(7.5rem, 42%);
+ align-items: center;
+ gap: .4rem 1rem;
+ margin-top: .8rem;
+}
+.goal-field input { width: 100%; min-width: 0; font-size: 1.1rem; padding: .6rem .65rem; }
+.goal-field label { margin: 0; font-size: .98rem; color: var(--ink); }
+.goal-field .issue {
+ grid-column: 1 / -1; color: #ffda9a; font-size: .92rem;
+}
+.goal-field .issue:empty { display: none; }
+.goal #results { margin-top: 1.25rem; scroll-margin-block: .75rem; }
+.goal #results:focus-visible { outline: 2px solid var(--mint); outline-offset: .25rem; }
+.goal #results > div {
+ border-top: 1px solid var(--line); padding: .8rem 0;
+}
+.goal #results span { display: block; color: var(--quiet); font-size: .9rem; }
+.goal #results strong {
+ display: block; color: var(--mint); font-size: 1.4rem; font-weight: 560;
+ line-height: 1.3; letter-spacing: -.03em; font-variant-numeric: tabular-nums;
+}
+.goal #results #estimate strong { color: #ffda9a; }
+.goal #clear + p { margin-top: .3rem; }
+@media (max-width: 22rem), (min-width: 52rem) and (max-width: 59rem) {
+ .goal-field { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+<!--
+MIT License
+
+Copyright (c) 2026 Maxime Michaud
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+</head>
+<body>
+<header>
+ <a class="brand" href="../../index.html?lang=fr">Oura Dashboard</a>
+ <a id="alternate" lang="en" hreflang="en" href="../../oura-sleep-goal/index.html">English</a>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard">GitHub</a>
+</header>
+<main>
+<section class="hero goal-hero">
+ <div class="goal-intro">
+  <p class="eyebrow">Oura Ring · Calcul du sommeil</p>
+  <h1>Ai-je atteint <em>mon objectif de sommeil ?</em></h1>
+  <p class="lead">Comparez votre nuit à votre objectif et à l’estimation d’Oura, sans fichier.</p>
+ </div>
+ <section class="calculator goal" aria-labelledby="try">
+  <h2 id="try">Vérifier une nuit</h2>
+  <noscript><p>Activez JavaScript pour comparer vos durées.</p></noscript>
+  <div id="check" hidden>
+   <p id="format" class="note">Saisissez une durée comme 7 h 05 ou 425 min.</p>
+   <div class="goal-field">
+    <label for="slept">Temps de sommeil</label>
+    <input id="slept" type="text" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="h:mm"
+      aria-describedby="format slept-error" enterkeyhint="next">
+    <span class="issue" id="slept-error"></span>
+   </div>
+   <div class="goal-field">
+    <label for="target">Mon objectif</label>
+    <input id="target" type="text" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="h:mm"
+      aria-describedby="format target-error" enterkeyhint="next">
+    <span class="issue" id="target-error"></span>
+   </div>
+   <div class="goal-field">
+    <label for="need">Besoin selon Oura (facultatif)</label>
+    <input id="need" type="text" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="h:mm"
+      aria-describedby="format need-error" enterkeyhint="done">
+    <span class="issue" id="need-error"></span>
+   </div>
+   <div id="results" role="status" aria-atomic="true" tabindex="-1">
+    <div id="own" hidden>
+     <span>Mon objectif</span><strong></strong>
+    </div>
+    <div id="estimate" hidden>
+     <span>Besoin selon Oura</span><strong></strong>
+    </div>
+   </div>
+   <button type="button" id="clear">Effacer les durées</button>
+   <p class="note">Vos saisies restent dans cet onglet et s’effacent à votre départ. Rien ne change dans Oura.</p>
+  </div>
+ </section>
+ <div class="goal-calendar">
+  <a id="convert" href="../../index.html?lang=fr#sleep-calendar">Ouvrir mon calendrier de sommeil <span aria-hidden="true">→</span></a>
+  <p class="note">Vérifiez les 14 derniers jours avec un export Oura ou saisissez vos nuits à la main.</p>
+ </div>
+</section>
+<section class="steps">
+ <h2>Deux repères pour une même nuit</h2>
+ <ol>
+  <li><h3>Relevez votre durée</h3>
+   <p>Utilisez le temps de sommeil d’une nuit, en heures et en minutes. Laissez la case vide si vous avez seulement un score ou le temps passé au lit.</p>
+  </li>
+  <li><h3>Choisissez votre objectif</h3>
+   <p>Indiquez combien de temps vous souhaitiez dormir. Modifiez la durée pour voir comment l’écart évolue. La nuit reste la même.</p>
+  </li>
+  <li><h3>Ajoutez l’estimation d’Oura</h3>
+   <p>Si votre appli affiche le <b>Besoin de sommeil</b> dans la rubrique Qualité du sommeil, indiquez cette durée dans la dernière case. <a href="https://support.ouraring.com/hc/fr/articles/46233324892691">Où trouver le besoin estimé par Oura</a>.</p>
+  </li>
+ </ol>
+</section>
+<section class="questions">
+ <h2>Comprendre l’écart</h2>
+ <div>
+  <details open><summary>Une même nuit peut-elle dépasser un repère sans atteindre l’autre ?</summary>
+   <p>Oui. Par exemple, avec 7 h 30 de sommeil, il manque 30 minutes pour atteindre un objectif de 8 h. La même nuit dépasse de 15 minutes une estimation de 7 h 15. Chaque écart part du temps dormi.</p>
+  </details>
+  <details><summary>Pourquoi le déficit de sommeil d’Oura est-il différent ?</summary>
+   <p>Cette page compare une nuit aux durées saisies. <a href="https://support.ouraring.com/hc/fr/articles/46233324892691">Le déficit de sommeil d’Oura</a> repose sur un besoin estimé et au moins cinq jours de mesures sur les 14 derniers jours. Oura inclut les courtes périodes de sommeil et donne plus de poids aux jours récents.</p>
+  </details>
+  <details><summary>Combien de nuits ai-je atteint mon objectif ?</summary>
+   <p>Ouvrez le <a href="../../index.html?lang=fr#sleep-calendar">calendrier de sommeil</a> avec votre ZIP Oura ou <a href="../../index.html?lang=fr#enter-nights">saisissez vos nuits</a> et choisissez <b>Voir mon bilan</b>, puis <b>Comparer à mon objectif</b>. Avec un fichier, choisissez <b>Objectif sur 14 jours</b>. Réglez à nouveau votre objectif dans le lecteur. Seul le sommeil principal compte. Une date sans mesure est exclue du calcul.</p>
+  </details>
+ </div>
+</section>
+<nav class="related" aria-labelledby="related-title">
+ <h2 id="related-title">Autres guides Oura</h2>
+ <div>
+  <a href="../../fr/bilan-annuel-oura/">Additionner les heures de sommeil de l’année <span aria-hidden="true">→</span></a>
+  <a href="../../fr/phases-sommeil-oura/">Retrouver les heures d’éveil relevées par Oura <span aria-hidden="true">→</span></a>
+ </div>
+</nav>
+</main>
+<footer>
+ <span>Projet indépendant sans affiliation avec Oura.</span>
+ <button id="copy-guide" hidden>Copier le lien du guide</button>
+ <button id="share-guide" hidden>Partager le lien</button>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/sleep-year.fr.md">Guide complet</a>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard">Code source sur GitHub <span aria-hidden="true">→</span></a>
+ <span id="guide-status" role="status"></span>
+</footer>
+<script>
+// Accept an explicit duration. Bare numbers have no unit. Only stages can be zero.
+function seconds(raw, allowZero) {
+  const value = raw.trim();
+  if (!value) return null;
+  const time = /^(\d{1,2})\s*:\s*(\d{2})(?:\s*:\s*(\d{2}))?$/.exec(value)
+    ?? /^(\d{1,2})\s*h(?:rs?|ours?|eures?)?(?:\s*(\d{1,2})(?:\s*m(?:in(?:s|utes?)?)?)?)?$/i.exec(value);
+  const minutes = /^(\d{1,4})\s*m(?:in(?:s|utes?)?)?$/i.exec(value);
+  let duration;
+  if (time) {
+    const [, h, m = "0", s = "0"] = time;
+    if (Number(m) >= 60 || Number(s) >= 60) return NaN;
+    duration = Number(h) * 3600 + Number(m) * 60 + Number(s);
+  } else if (minutes) {
+    duration = Number(minutes[1]) * 60;
+  } else return NaN;
+  return duration <= 86400 && (allowZero || duration > 0) ? duration : NaN;
+}
+{
+  const el = id => document.getElementById(id);
+  const fields = [el("slept"), el("target"), el("need")];
+  const fr = document.documentElement.lang === "fr";
+  const t = (en, french) => fr ? french : en;
+
+  function difference(delta) {
+    if (delta === 0) return t("Exact match", "Durée exacte");
+    const n = Math.abs(delta);
+    const h = Math.floor(n / 3600), m = Math.floor(n / 60) % 60, s = n % 60;
+    const duration = [h && h + " h", m && m + " min", s && s + " s"].filter(Boolean).join(" ");
+    return duration + (delta < 0 ? t(" short", " de moins") : t(" over", " de plus"));
+  }
+
+  function compare(id, duration, reference) {
+    const row = el(id);
+    row.hidden = !Number.isFinite(duration) || !Number.isFinite(reference);
+    row.querySelector("strong").textContent = row.hidden ? "" : difference(duration - reference);
+  }
+
+  function update() {
+    const values = fields.map(field => {
+      const value = seconds(field.value, false);
+      const invalid = Number.isNaN(value);
+      field.setAttribute("aria-invalid", String(invalid));
+      el(field.id + "-error").textContent = invalid
+        ? t("Use 7:05 or 425 min. Enter more than zero, up to 24 h.",
+          "Utilisez 7 h 05 ou 425 min. Entrez plus de zéro et au plus 24 h.") : "";
+      return value;
+    });
+    compare("own", values[0], values[1]);
+    compare("estimate", values[0], values[2]);
+  }
+
+  function clear() {
+    for (const field of fields) field.value = "";
+    update();
+  }
+
+  fields.forEach((field, index) => {
+    field.oninput = update;
+    field.onkeydown = event => {
+      if (event.key !== "Enter" || event.isComposing) return;
+      event.preventDefault();
+      if (field.getAttribute("aria-invalid") === "true") return;
+      if (fields[index + 1]) {
+        if (field.value.trim()) fields[index + 1].focus();
+      } else if (!el("own").hidden || !el("estimate").hidden) {
+        el("results").focus();
+        el("results").scrollIntoView({ block: "nearest" });
+      }
+    };
+  });
+  el("clear").onclick = () => { clear(); fields[0].focus(); };
+  window.addEventListener("pagehide", clear);
+  window.addEventListener("pageshow", clear);
+  el("check").hidden = false;
+}
+
+// Both the viewer and the guides supply a public destination. Never use the
+// current location: even a fragment or a local file name can contain private data.
+const publicLinks = ({ copy, share, status, address, copied, fallback, unavailable }) => {
+  let sequence = 0;
+  const refresh = () => {
+    sequence++;
+    status.textContent = "";
+    copy.hidden = false;
+    share.hidden = true;
+    if (window.isSecureContext && typeof navigator.share === "function") {
+      try {
+        share.hidden = !!navigator.canShare && !navigator.canShare({ url: address() });
+      } catch {
+        // Copying and manually selecting the address remain available.
+      }
+    }
+  };
+
+  copy.onclick = async () => {
+    const id = ++sequence;
+    const url = address();
+    try {
+      await navigator.clipboard.writeText(url);
+      if (id === sequence) status.textContent = copied();
+    } catch {
+      if (id === sequence) status.textContent = fallback(url);
+    }
+  };
+  share.onclick = async () => {
+    if (share.hidden || share.disabled) return;
+    const id = ++sequence;
+    const url = address();
+    status.textContent = "";
+    share.disabled = true;
+    try {
+      // The OS may resolve the promise when the menu opens. No delivery claim.
+      await navigator.share({ url });
+    } catch (error) {
+      if (id === sequence && error?.name !== "AbortError") status.textContent = unavailable(url);
+    } finally {
+      share.disabled = false;
+    }
+  };
+  window.addEventListener("pageshow", refresh);
+  refresh();
+  return refresh;
+};
+
+{
+  // A local archive has no server to resolve directory links.
+  if (location.protocol === "file:") {
+    for (const a of document.querySelectorAll(".related a")) a.href += "index.html";
+  }
+  const fr = document.documentElement.lang === "fr";
+  const link = document.querySelector('link[rel="canonical"]').href;
+  publicLinks({
+    copy: document.getElementById("copy-guide"),
+    share: document.getElementById("share-guide"),
+    status: document.getElementById("guide-status"),
+    address: () => link,
+    copied: () => fr ? "Lien copié sans vos saisies." : "Link copied without your entries.",
+    fallback: (url) => url,
+    unavailable: (url) => (fr ? "Partage indisponible. Copiez ce lien" : "Sharing unavailable. Copy this link") + " · " + url,
+  });
+}
+</script>
+</body>
+</html>
