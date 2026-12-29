@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mYXueOjhdhfbmPyS5QI6syUAZaItrN1VHGyD7nGlRI8='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-sLm75fuuI/h0grEF1j65HEoUjodm0op3BCUkAZNtxCo='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -19487,7 +19487,10 @@ const ranges = periodPicker({ el, node, put, tags: tagHistory, showPoster });
 // Browsers may keep this exact page alive for Back. Drop the optional tag
 // selection and both sets of marks, without touching a report or manual entries.
 let returnToTags = false;
-window.addEventListener("pagehide", () => {
+window.addEventListener("pagehide", event => {
+  // A discarded document needs no cleanup. Don't move focus or close a
+  // dialog as WebKit tears the tab down.
+  if (!event.persisted) return;
   returnToTags = !model && el("tag-dialog").open;
   tagHistory.close();
   el("include-tags").checked = false;
