@@ -925,6 +925,9 @@ These detailed series aren’t saved in reports.
 * **Share the tool** starts with the public shortcut you followed. You can choose
   a different destination. For example, select **Compare periods** and **Copy public link** to pass on the
   [empty comparison tool](https://maximemichaud.github.io/oura-dashboard/#compare-dates).
+  To open the same tool on a phone, choose **Tools** → **Share the empty tool** →
+  **Show QR code**. The code contains only the public address shown underneath.
+  The phone needs internet access to open it. Your files and results stay on the first device.
   On supported devices, **Share link** opens your device’s share menu with just the URL.
   You choose the recipient. Check the address below the buttons first. It contains no file path, dates, selections or
   readings, even from a private report. If copying is blocked, select the address yourself.

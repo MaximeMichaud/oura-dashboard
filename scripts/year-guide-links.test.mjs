@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import playwright from "playwright";
 import { overnightExample } from "./year-fixtures.mjs";
+import { publicCodes } from "../web/year/public-codes.mjs";
 
 const dir = new URL("../streamlit/year/", import.meta.url);
 const site = "https://maximemichaud.github.io/oura-dashboard/";
@@ -244,6 +245,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.locator('#tools-list [data-tool="' + key + '"]').press("Enter");
       await page.waitForSelector("#tools-dialog", { state: "hidden" });
     }
+    await go("share");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "link-to");
+    assert.equal(await page.textContent("#public-address"), site);
     await go("days");
     await page.waitForSelector("#days-dialog[open]");
     await page.keyboard.press("Escape");
@@ -489,7 +493,33 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     const field = page.locator("#link-to");
     const copy = page.locator("#copy-public");
     const status = page.locator("#copy-status");
+    async function checkCode(url) {
+      await page.locator("#show-code").press("Enter");
+      await page.waitForSelector("#phone-dialog[open]");
+      assert.equal(await page.textContent("#phone-address"), url);
+      assert.equal(await page.textContent("#phone-title"), await field.locator("option:checked").textContent());
+      assert.ok(await page.isHidden("#results"));
+      assert.ok(await page.isHidden("#recommend"));
+      const pixels = await page.locator("#phone-code").evaluate(canvas => {
+        const image = canvas.getContext("2d").getImageData(0, 0, 270, 270).data;
+        const grid = [];
+        for (let y = 3; y < 270; y += 6)
+          for (let x = 3; x < 270; x += 6) grid.push(image[(y * 270 + x) * 4]);
+        return grid;
+      });
+      const bits = Buffer.from(publicCodes.get(url), "base64");
+      for (const [i, pixel] of pixels.entries()) {
+        const x = i % 45 - 4, y = Math.floor(i / 45) - 4;
+        const k = y * 37 + x;
+        const dark = x >= 0 && x < 37 && y >= 0 && y < 37 && (bits[k >> 3] & (1 << (k % 8)));
+        assert.equal(pixel, dark ? 0 : 255);
+      }
+      await page.keyboard.press("Escape");
+      await page.waitForSelector("#phone-dialog", { state: "hidden" });
+      assert.equal(await page.evaluate(() => document.activeElement.id), "show-code");
+    }
     assert.equal(await field.inputValue(), "night");
+    await checkCode(site + "#overnight");
     await copy.click();
     assert.deepEqual(await page.evaluate(() => window.copied), [site + "#overnight"]);
 
@@ -501,6 +531,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.locator("#results").waitFor();
     assert.equal(await status.textContent(), "");
     assert.equal(await field.inputValue(), "night");
+    await checkCode(site + "#overnight");
     assert.equal(await page.isVisible("#totals-jump"), true);
     await page.click("#totals-jump");
     assert.equal(await page.locator("#totals").evaluate((panel) => panel.open), true);
@@ -534,6 +565,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await copy.click();
     expected.push(site + paths[9]);
     await field.selectOption("watch");
+    await checkCode(site + paths[3]);
     await page.evaluate(() => { window.deny = true; });
     await copy.click();
     assert.equal(await status.textContent(), "Copiez cette adresse · " + site + paths[3]);

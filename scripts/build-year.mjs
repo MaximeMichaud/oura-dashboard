@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { Script } from "node:vm";
 import { buildGuide, publicViewer } from "../web/year/guide-shell.mjs";
+import { destinations, publicSite } from "../web/year/public-targets.mjs";
+import { publicCodes } from "../web/year/public-codes.mjs";
 import { garminGuide, garminPaths } from "../web/year/garmin-guide.mjs";
 import { stepGuide, stepPaths } from "../web/year/step-guide.mjs";
 import { stageGuide, stagePaths } from "../web/year/stage-guide.mjs";
@@ -20,6 +22,11 @@ const source = async (name) =>
 const license = (await readFile(new URL("../LICENSE", import.meta.url), "utf8")).replaceAll("\r\n", "\n").trim();
 if (!license.startsWith("MIT License\n") || license.includes("--")) throw new Error("Check the license notice.");
 const withNotice = (page) => page.replace("</head>", () => "<!--\n" + license + "\n-->\n</head>");
+const addresses = new Set([...destinations.values()].flat().map(path => publicSite + path));
+if (publicSite !== publicViewer || addresses.size !== publicCodes.size ||
+    [...addresses].some(url => Buffer.from(publicCodes.get(url) || "", "base64").length !== 172))
+  throw new Error("Check the public viewer links and run node scripts/build-year-codes.mjs.");
+
 const modules = [
   "archive.mjs",
   "records.mjs",
@@ -57,6 +64,8 @@ const modules = [
   "art.mjs",
   "format.mjs",
   "public-links.js",
+  "public-targets.mjs",
+  "public-codes.mjs",
   "app.js",
 ];
 const parts = await Promise.all(modules.map(source));

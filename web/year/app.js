@@ -180,38 +180,6 @@ for (const id of ["compare-help", "waiting-health"])
 for (const id of ["privacy", "privacy-note"]) action(id, () => el("privacy-dialog").showModal());
 
 // Copy or share only a public address, including from a private report.
-const publicSite = "https://maximemichaud.github.io/oura-dashboard/";
-const destinations = new Map([
-  ["viewer", ""],
-  ["reopen", "#reopen"],
-  ["totals", "#sleep-totals"],
-  ["naps", "#naps"],
-  ["calendar", "#sleep-calendar"],
-  ["timing", "#sleep-clock"],
-  ["source", "#compare-devices"],
-  ["dates", "#compare-dates"],
-  ["marks", "#mark-nights"],
-  ["trends", "#sleep-trends"],
-  ["measures", "#correlations"],
-  ["night", "#overnight"],
-  ["stages", "#sleep-stages"],
-  ["sheet", "#spreadsheet"],
-  ["steps", "#step-totals"],
-  ["days", "#daily-csv"],
-  ["coverage", "#check-export"],
-  ["log", "#sleep-log"],
-  ["enter", "#enter-nights"],
-  ["export", "#oura-export"],
-  ["apple", "#apple-health"],
-  ["seconds", ["oura-export/", "fr/export-oura/"]],
-  ["watch", ["oura-vs-apple-watch/", "fr/oura-et-apple-watch/"]],
-  ["garmin", ["oura-vs-garmin/", "fr/oura-et-garmin/"]],
-  ["annual", ["oura-year-in-review/", "fr/bilan-annuel-oura/"]],
-  ["timeline", ["oura-sleep-stages/", "fr/phases-sommeil-oura/"]],
-  ["week", ["oura-steps/", "fr/pas-oura/"]],
-  ["desktop", ["oura-on-the-web/", "fr/oura-sur-ordinateur/"]],
-  ["membership", ["oura-without-subscription/", "fr/oura-sans-abonnement/"]],
-]);
 function addressFor(key) {
   const path = destinations.get(key) ?? "";
   return publicSite + (Array.isArray(path) ? t(...path) : path);
@@ -242,6 +210,24 @@ function previewAddress(key) {
   put("public-address", publicTarget());
 }
 el("link-to").onchange = () => previewAddress(el("link-to").value);
+
+action("show-code", () => {
+  const url = publicTarget();
+  const bits = atob(publicCodes.get(url));
+  const ctx = el("phone-code").getContext("2d");
+  // Fixed public code, with four blank modules on each side.
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, 270, 270);
+  ctx.fillStyle = "#000";
+  for (let i = 0; i < 37 * 37; i++) {
+    if (bits.charCodeAt(i >> 3) & (1 << (i % 8)))
+      ctx.fillRect((4 + i % 37) * 6, (4 + Math.floor(i / 37)) * 6, 6, 6);
+  }
+  put("phone-title", el("link-to").selectedOptions[0].textContent);
+  put("phone-address", url);
+  el("phone-dialog").showModal();
+  el("phone-dialog").scrollTop = 0;
+});
 
 function groupValue(stats) {
   return fmt.groupValue(data.key, stats);
@@ -1682,6 +1668,11 @@ function chooseTool() {
   put("tools-title", model ? t("Explore this report", "Explorer ce bilan") : t("Choose a tool", "Choisir un outil"));
   const label = (key) => el("link-to").querySelector('[value="' + key + '"]').textContent;
 
+  const share = ["share", () => {
+    el("link-to").focus({ preventScroll: true });
+    el("recommend").scrollIntoView({ block: "center" });
+  }, t("Share the empty tool", "Recommander l’outil vide")];
+
   function group(title, items) {
     const box = node("section", "");
     box.append(node("h3", title));
@@ -1707,7 +1698,7 @@ function chooseTool() {
     const start = (key) => [key, destinations.get(key)];
     group(t("Get started", "Premiers pas"), [
       ["viewer", "#welcome", t("Sleep year", "Bilan annuel")],
-      ...["export", "enter", "apple", "reopen", "coverage"].map(start),
+      ...["export", "enter", "apple", "reopen", "coverage"].map(start), share,
     ]);
     group(t("Sleep", "Sommeil"), ["totals", "naps", "timing", "calendar", "night", "stages"].map(start));
     group(t("Compare", "Comparer"), ["dates", "marks", "trends", "measures", "source"].map(start));
@@ -1736,10 +1727,7 @@ function chooseTool() {
     ]);
     group(t("About this report", "À propos du bilan"), [
       ["method", panel("method"), t("How it works", "Détail des calculs")],
-      ["share", () => {
-        el("link-to").focus({ preventScroll: true });
-        el("recommend").scrollIntoView({ block: "center" });
-      }, t("Share the empty tool", "Recommander l’outil vide")],
+      share,
     ]);
   }
   dialog.showModal();

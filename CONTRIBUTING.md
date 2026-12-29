@@ -88,6 +88,11 @@ npm ci --prefix scripts
 node --test scripts/year-*.test.mjs
 ```
 
+If a public destination in `web/year/public-targets.mjs` changes, use
+`node scripts/build-year-codes.mjs` with `qrencode` 4.1.1 before rebuilding the viewer.
+Run it with `--check` to compare the committed codes. Scan the changed codes and verify
+the public addresses. The normal build and viewer use the committed codes offline.
+
 CI tests the viewer and archive reader in all three Playwright engines. To run the same checks,
 make sure `zip`, `7z` and `bsdtar` are on your path. Tests for missing archive tools are skipped locally.
 

@@ -672,6 +672,44 @@ footer svg {
   user-select: all;
 }
 #public-address { color: var(--muted); }
+/* Keep a private report out of view when someone else scans the link. */
+html:has(#phone-dialog[open]) { overflow: hidden; }
+body:has(#phone-dialog[open]) > :not(#phone-dialog) { visibility: hidden; }
+#phone-dialog::backdrop { background: #08131c; inset: -3px; }
+#phone-dialog { width: 25rem; padding: clamp(16px, 5vw, 26px); }
+#phone-dialog h2 { font-size: clamp(1.08rem, 5.5vw, 1.32rem); line-height: 1.2; hyphens: auto; }
+#phone-dialog .close svg { height: 18px; }
+#phone-dialog .close { top: 14px; right: 12px; }
+#phone-note { line-height: 1.45; }
+#phone-code {
+  display: block;
+  width: min(100%, 270px);
+  height: auto;
+  margin: 1rem auto;
+  image-rendering: pixelated;
+}
+#phone-address {
+  text-align: center;
+  font-size: .9rem;
+  overflow-wrap: anywhere;
+  color: var(--mint);
+  margin-bottom: 0;
+  user-select: all;
+}
+@media screen and (max-height: 530px) and (min-width: 470px) {
+  #phone-dialog[open] {
+    display: grid;
+    grid-template-columns: min(40vw, 76dvh, 270px) minmax(0, 1fr);
+    column-gap: 18px;
+    align-items: center;
+    width: 94vw;
+    max-width: 670px;
+    padding: 16px;
+  }
+  #phone-code { grid-area: 1 / 1 / 4 / 2; margin: 0; align-self: start; }
+  #phone-address { text-align: start; margin-top: 0; }
+  #phone-note { margin: .5rem 0; }
+}
 #copy-status { color: var(--mint); }
 #copy-status:empty,
 #copy-status:not(:empty) + #public-address {
@@ -2413,6 +2451,13 @@ th {
   :root {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
+  }
+  body:has(#phone-dialog[open]) > :not(#phone-dialog) { display: none !important; }
+  #phone-dialog[open] {
+    display: block !important;
+    position: static;
+    max-height: none;
+    border: none;
   }
   nav,
   .actions,

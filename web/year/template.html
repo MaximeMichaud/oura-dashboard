@@ -663,6 +663,7 @@
     </select>
     <button class="simple" id="copy-public" data-fr="Copier le lien public">Copy public link</button>
     <button class="simple" id="share-public" data-fr="Partager le lien" hidden>Share link</button>
+    <button class="simple" id="show-code" aria-haspopup="dialog" aria-controls="phone-dialog" data-fr="Afficher le code QR">Show QR code</button>
    </div>
    <div id="copy-status" role="status"></div>
    <div id="public-address" dir="ltr"></div>
@@ -674,6 +675,13 @@
  <p data-fr="Projet indépendant sans affiliation avec Oura.">An independent project, unaffiliated with Oura.</p>
  <a href="https://github.com/MaximeMichaud/oura-dashboard#keep-your-history-on-your-server" target="_blank" rel="noreferrer"><span data-fr="Héberger le tableau et synchroniser">Self-host the dashboard &amp; sync</span> <svg aria-hidden="true"><use href="#external"/></svg></a>
 </footer>
+<dialog id="phone-dialog" aria-labelledby="phone-title" aria-describedby="phone-note phone-address">
+ <button class="simple round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ <h2 id="phone-title"></h2>
+ <canvas width="270" height="270" id="phone-code" aria-hidden="true"></canvas>
+ <p id="phone-note" data-fr="Scannez pour ouvrir cette page sur un téléphone. Vos fichiers et vos résultats restent ici.">Scan to open this page on a phone. Your files and results stay here.</p>
+ <p id="phone-address" dir="ltr"></p>
+</dialog>
 <dialog id="tools-dialog" aria-labelledby="tools-title">
  <button class="simple round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <h2 id="tools-title"></h2>
