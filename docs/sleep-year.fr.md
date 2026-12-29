@@ -336,9 +336,15 @@ revient plusieurs fois, choisissez-le à nouveau pour parcourir ces heures.
   au lit, avec une tolérance de cinq minutes. À égalité, il privilégie les phases de 30 secondes
   sur celles de cinq minutes. Une fin de nuit sans phase reste vide. Une note signale si le
   total des phases dépasse le temps de sommeil ou si la série ne couvre qu’une partie de la nuit.
-  Le minimum et le maximum portent uniquement sur les relevés affichés.
-* Si deux copies d’une même nuit diffèrent uniquement par leurs séries, le lecteur conserve
-  les totaux et écarte ce graphique. En cas de totaux contradictoires, utilisez un seul CSV d’origine.
+  Le lecteur coupe et signale les phases après le lever. Le minimum et le maximum
+  portent uniquement sur les relevés affichés.
+* Si deux lignes de même identifiant diffèrent uniquement par leurs séries, le lecteur conserve
+  les totaux et écarte ce graphique. En cas de totaux contradictoires pour un même identifiant,
+  utilisez un seul CSV d’origine.
+* Des identifiants différents pour une date désignent des sommeils distincts, même si les
+  horaires coïncident. Le graphique suit le sommeil principal le plus long. À égalité,
+  le premier identifiant dans l’ordre de tri l’emporte. Consultez la note si vous attendiez
+  un autre tracé. Le lecteur n’emprunte jamais une série à un autre sommeil.
 * Le ZIP ou le CSV d’origine reste sur votre appareil. Le bilan HTML privé, le PDF, les fichiers
   pour tableur et l’affiche ne contiennent pas ces séries. Rouvrez votre export Oura pour les revoir.
   Les exports Apple Santé, les nuits saisies et les CSV de totaux par nuit ne donnent pas ce graphique.

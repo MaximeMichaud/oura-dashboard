@@ -316,9 +316,15 @@ more than once, select it again to step through those times.
   five minutes of tolerance, then prefers 30-second stages over five-minute stages on a tie.
   A short sequence leaves the remaining time unclassified. Check the note below the chart
   if the stages add up to more than time asleep or the series covers only part of the night.
-  The minimum and maximum come only from the readings shown.
-* If two copies of a session disagree only on the timeline, the viewer keeps the nightly
-  totals and leaves out that chart. Conflicting totals still require a single original CSV.
+  Stages beyond wake-up are cut off and flagged. The minimum and maximum come only from
+  the readings shown.
+* If two copies of the same session ID disagree only on the timeline, the viewer keeps
+  the nightly totals and leaves out that chart. Conflicting totals for the same ID
+  require a single original CSV.
+* Different session IDs on the same date count as separate sleeps, even when their times
+  match. The chart follows the longest main sleep. Ties use the first ID in sort order.
+  Check the note if you expected a different timeline. The viewer never borrows a series
+  from another session.
 * The original ZIP or CSV stays on your device. The private HTML report, PDF, spreadsheets
   and poster omit the timeline. Reopen your Oura export to see it again.
   Apple Health, entered nights and CSVs of nightly totals do not supply this chart.

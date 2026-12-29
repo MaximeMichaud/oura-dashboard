@@ -158,6 +158,11 @@
   #trace-labels:has(> div + div) + #trace-chart { height: 11rem; }
   #trace-controls { margin-top: 3px; }
 }
+@media (max-height: 320px) {
+  #trace-plot { font-size: .75rem; line-height: 1.1; }
+  #trace-labels > div, #trace-chart { height: 4rem; }
+  #trace-labels:has(> div + div) + #trace-chart { height: 9rem; }
+}
 @media (max-width: 450px) {
   #trace-dialog { padding: 17px 14px; }
   #trace-choices button { padding-inline: 7px; }

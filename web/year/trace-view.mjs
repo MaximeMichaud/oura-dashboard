@@ -1,3 +1,8 @@
+const mainSleepChoice = (t) => t(
+  "Several main sleeps on this date. The longest wins. Ties use the first session ID in sort order.",
+  "Plusieurs sommeils principaux à cette date. Le plus long est retenu. À égalité, le premier identifiant dans l’ordre de tri l’emporte.",
+);
+
 // The scrubber follows real sample slots, including nulls. The stages view
 // steps through continuous runs, so even a short awakening has a stop.
 export const NightTraceView = ({ el, node, put, t }) => {
@@ -80,7 +85,7 @@ export const NightTraceView = ({ el, node, put, t }) => {
     el("trace-limits").replaceChildren(node("span", clock(0)), node("span", clock(trace.length)));
     const shortcuts = el("trace-extremes");
     shortcuts.replaceChildren();
-    const notes = [];
+    const notes = trace.multiple ? [mainSleepChoice(t)] : [];
     if (series) {
       let ties = false;
       for (const [name, v] of [[t("Lowest", "Minimum"), low], [t("Highest", "Maximum"), high]]) {
@@ -119,6 +124,8 @@ export const NightTraceView = ({ el, node, put, t }) => {
       notes.push(t("Stages recorded every " + step + ".", "Phases enregistrées toutes les " + step + "."));
       if (series) notes.push(t("The stage is the one at the timestamp. It can change between readings.",
         "La phase est celle de l’instant indiqué. Elle peut changer entre deux relevés."));
+      if (trace.phases.trimmed)
+        notes.push(t("Stages starting after wake-up were left out.", "Les phases après le lever ont été écartées."));
       if (trace.phases.excess)
         notes.push(t("The recorded sleep stages add up to more than the reported time asleep.",
           "Les durées des phases de sommeil dépassent le temps de sommeil indiqué."));
@@ -140,10 +147,14 @@ export const NightTraceView = ({ el, node, put, t }) => {
     const { at, end, value: reading, stage } = rows[index];
     state.anchor = anchor ?? at;
     const shifted = series ? Math.abs(state.anchor - at) > .000001 : state.anchor < at || state.anchor >= end;
-    const shift = shifted ? t(
-      "No slot at " + clock(state.anchor) + ". Showing the nearest one.",
-      "Aucun créneau à " + clock(state.anchor) + ". Le plus proche est affiché.",
-    ) : "";
+    let shift = "";
+    if (shifted) {
+      const from = clock(state.anchor);
+      shift = from === clock(at)
+        ? t("Nearest reading in the same second.", "Relevé le plus proche dans la même seconde.")
+        : t("No slot at " + from + ". Showing the nearest one.",
+          "Aucun créneau à " + from + ". Le plus proche est affiché.");
+    }
     put("trace-shift", shift);
     const when = clock(at) + (series ? "" : " – " + clock(end));
     const what = series ? value(reading) : labels[stage];
@@ -294,6 +305,8 @@ export const NightTraceView = ({ el, node, put, t }) => {
   }
 
   function move(delta) {
+    // At a boundary, keep the time selected in the other series.
+    if (delta < 0 ? state.index === 0 : state.index === state.rows.length - 1) return;
     const button = document.activeElement;
     pick(state.index + delta);
     if (button.disabled || button === canvas) focusSelection();

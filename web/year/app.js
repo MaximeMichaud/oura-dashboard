@@ -65,6 +65,9 @@ function showStart(mode) {
   el("to-log").hidden = mode === "log";
   // Neither a printout nor a timeline needs scores or steps.
   const sleepOnly = mode === "log" || mode === "trace";
+  put("drop", sleepOnly
+    ? t("Drop one Oura ZIP or sleepmodel.csv", "Déposez un seul ZIP Oura ou sleepmodel.csv")
+    : t("Drop your Oura ZIP or CSVs", "Déposez le ZIP ou les CSV Oura"));
   el("more-sources").hidden = mode === "trace";
   for (const option of all(".daily-option")) option.hidden = sleepOnly;
   if (sleepOnly) {
@@ -416,12 +419,17 @@ function showTrace(day) {
     "Two copies agree on this night’s totals but differ on its timeline. Only the totals are shown.",
     "Les deux versions de cette nuit donnent les mêmes totaux mais des séries différentes. Seuls les totaux sont affichés.",
   );
+  else if (trace?.error === "totals") issue = t(
+    "Only totals are available for the selected sleep. Readings from a different session are left out.",
+    "Seuls les totaux sont disponibles pour le sommeil retenu. Les relevés d’une autre période sont écartés.",
+  );
   else if (trace?.error) issue = t("No usable overnight series for this date.", "Aucune série de relevés utilisable à cette date.");
   else if (traces && !trace && model?.days.has(day)) issue = t(
     "This date has totals only. Choose another night to see the chart.",
     "Seuls les totaux sont disponibles à cette date. Choisissez une autre nuit pour voir le graphique.",
   );
   el("open-trace").hidden = !trace || Boolean(issue);
+  if (trace?.multiple) issue = [mainSleepChoice(t), issue].filter(Boolean).join(" ");
   el("trace-issue").hidden = !issue;
   put("trace-issue", issue);
 }
@@ -739,6 +747,7 @@ function openReport(payload, saved) {
   traces = payload.traces instanceof Map ? payload.traces : null;
   el("trace-private").hidden = !traces;
   el("trace-unavailable").hidden = !seekingTrace || Boolean(latestTrace);
+  el("trace-retry").hidden = Boolean(traces?.size);
   fmt = YearFormat(fr, model.apple);
   chosenBaseline =
     view?.baseline === "history" || (view?.baseline === "weeks" && model.manual) ||

@@ -24,7 +24,10 @@ export const NightTrace = (() => {
     const scored = codes.replaceAll("4", "").length * step - (codes.endsWith("4") ? 0 : Math.max(0, stop - length));
     const short = scored + 300 < sleep;
     const early = stop + 300 < length;
-    return { codes, step, rank: Number(short) * 2 + Number(early), excess: scored > sleep + 300 };
+    return {
+      codes, step, rank: Number(short) * 2 + Number(early),
+      excess: scored > sleep + 300, trimmed: codes.length < input.length,
+    };
   }
 
   // Use the Oura file reader's numeric ceiling. In particular, an empty

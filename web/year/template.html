@@ -57,7 +57,7 @@
  <input type="file" accept=".csv,.zip,text/csv,application/zip" id="picker" hidden>
  <div id="notice" role="alert" hidden></div>
  <div id="activity" role="status" hidden></div>
- <div id="drop" hidden data-fr="Déposez le ZIP ou les CSV Oura">Drop your Oura ZIP or CSVs</div>
+ <div id="drop" hidden></div>
  <section id="welcome">
   <div class="intro">
    <div class="intro-text">
@@ -147,7 +147,10 @@
      <label class="year-picker"><select id="year" aria-label="Year"></select><svg aria-hidden="true"><use href="#forward"/></svg></label>
     </h1>
     <p id="coverage"></p>
-    <p id="trace-unavailable" class="hint" hidden data-fr="Ce fichier permet d’afficher vos nuits, mais ne contient pas de série utilisable au fil de la nuit. Pour voir le détail, ouvrez le ZIP Oura d’origine ou son fichier sleepmodel.csv avec les heures de coucher et de lever.">This file has nightly totals but no usable overnight series. For a timeline, open your original Oura ZIP or its sleepmodel.csv with start and end times.</p>
+    <p id="trace-unavailable" class="hint" hidden>
+     <span data-fr="Ce fichier donne des totaux par nuit, sans série utilisable pour le graphique.">This file has nightly totals but no usable overnight series.</span>
+     <span id="trace-retry" data-fr="Pour voir le détail, ouvrez le ZIP Oura d’origine ou son fichier sleepmodel.csv avec les heures de coucher et de lever.">For a timeline, open your original Oura ZIP or its sleepmodel.csv with start and end times.</span>
+    </p>
     <div id="year-context" hidden>
      <span id="file-count"></span>
      <button id="other-year"></button>

@@ -84,6 +84,7 @@ export const OuraRecords = (() => {
 
     const { format, columns, width, records, delimiter } = open(text, timeline);
     const nights = new Map();
+    const multiple = new Set();
     const unread = {};
     const seen = new Map();
     let provenance;
@@ -133,6 +134,7 @@ export const OuraRecords = (() => {
         if (row.toClock && night.wake == null) unread.wake = (unread.wake || 0) + 1;
       }
       const other = nights.get(night.day);
+      if (other && (other.trace || night.trace)) multiple.add(night.day);
       if (!other || ranksBefore(night, other)) nights.set(night.day, night);
     }
 
@@ -151,7 +153,10 @@ export const OuraRecords = (() => {
       // Only the winning session for each day can supply a timeline. Keep
       // these separate from the summary rows used by HTML, CSV and XLSX.
       const traces = new Map();
-      for (const [day, night] of nights) if (night.trace) traces.set(day, night.trace);
+      for (const [day, night] of nights) {
+        if (multiple.has(day)) traces.set(day, { ...(night.trace ?? { error: "totals" }), multiple: true });
+        else if (night.trace) traces.set(day, night.trace);
+      }
       if (traces.size) result.traces = traces;
     }
     if (Object.keys(unread).length) result.unread = unread;
