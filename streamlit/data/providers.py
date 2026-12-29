@@ -483,7 +483,8 @@ def _show_export_form():
     """Only the standalone connection screen accepts a file instead of credentials."""
     st.write(
         "Download your data from the [Oura Membership Hub](https://membership.ouraring.com/), "
-        "unzip it and select **sleepmodel.csv** in the App Data folder. No API application is needed for files."
+        "unzip it and select **sleepmodel.csv** or **sleep.csv** from App Data. Keep any dates in the name. "
+        "No API application is needed for files."
     )
     st.caption(
         "Optional files: dailysleep.csv, dailyreadiness.csv, dailyactivity.csv and workout.csv. "

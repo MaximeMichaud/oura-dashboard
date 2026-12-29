@@ -262,6 +262,38 @@ def _identity(endpoint: str, raw: dict[str, str], row: dict | None):
     return row and (row["day"], row.get("type"), *(row[field] for field in _PERIOD.get(endpoint, ())))
 
 
+def _export_name(filename: str) -> str:
+    """Use a known CSV name internally. Only rows determine the measurement dates."""
+    name = filename.lower()
+    dated = re.fullmatch(r"([a-z]+)_(\d{4}-\d\d-\d\d)_(\d{4}-\d\d-\d\d)\.csv", name)
+    if dated:
+        kind, first, last = dated.groups()
+        try:
+            if date.fromisoformat(first) <= date.fromisoformat(last):
+                name = kind + ".csv"
+        except ValueError:
+            pass
+    return "sleepmodel.csv" if name == "sleep.csv" else name
+
+
+def _header(name: str, line: str, required: set[str]) -> tuple[str, int, list[str]]:
+    """Choose the separator by the required column names, independently for each file."""
+    if len(line) <= 8192:
+        for delimiter in (";", ",", "\t"):
+            try:
+                cells = next(csv.reader([line], delimiter=delimiter, strict=True))
+            except csv.Error:
+                continue
+            fields = [cell.strip().lower() for cell in cells]
+            # Unnamed trailing columns are allowed if they stay empty.
+            while fields and not fields[-1]:
+                fields.pop()
+            if "" not in fields and len(set(fields)) == len(fields) and required.issubset(fields):
+                return delimiter, len(cells), fields
+    expected = ", ".join(sorted(required))
+    raise ExportError(f"Check the header of {name}. Expected unique columns including {expected}.")
+
+
 def _read(name: str, data: bytes) -> tuple[list[dict], RowIssues]:
     """Read a file and count the rows that are not complete.
 
@@ -274,25 +306,14 @@ def _read(name: str, data: bytes) -> tuple[list[dict], RowIssues]:
     except UnicodeDecodeError:
         raise ExportError(f"Could not read {name} as UTF-8 text. Use the original file from Oura.") from None
 
-    header = lines[0] if lines else ""
-    delimiter = ";" if ";" in header else ","
-    taken, cells = _take_record(lines, delimiter)
-    width = len(cells or [])
-    fields = [cell.strip().lower() for cell in cells or []]
-    # A separator at the end of every line adds columns without a name. They have to stay empty.
-    while fields and not fields[-1]:
-        fields.pop()
-    named = "" not in fields and len(set(fields)) == len(fields) and required.issubset(fields)
-    if not named or len(header) > 8192:
-        expected = ", ".join(sorted(required))
-        raise ExportError(f"Check the header of {name}. Expected unique columns including {expected}.")
+    delimiter, width, fields = _header(name, lines.popleft() if lines else "", required)
     # Accept an extra separator only when the entire body follows that convention.
     # An isolated extra cell can be a split number that shifts every value after it.
     if width == len(fields) and all(
-        text.rstrip().endswith(delimiter) and text.count(delimiter) == width for text in lines if text.strip()
+        text.rstrip(" \r\n").endswith(delimiter) and text.count(delimiter) == width for text in lines if text.strip()
     ):
         width += 1
-    first = len(taken) + 1
+    first = 2
     for line, text in enumerate(lines, first):
         # The second export can belong to someone else.
         if _repeats_header(text, delimiter, required):
@@ -350,7 +371,7 @@ class ExportProvider(ApiProvider):
         self.row_issues: dict[str, RowIssues] = {}
         size = 0
         for filename, data in files:
-            name = filename.lower()
+            name = _export_name(filename)
             if name not in FILES:
                 raise ExportError("Choose only the supported CSV files from the App Data folder.")
             if FILES[name] in self._records:

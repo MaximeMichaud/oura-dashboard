@@ -338,13 +338,13 @@ The file reader needs no API application, database or access token.
 1. Request your data from the [Membership Hub](https://membership.ouraring.com/). Unzip the download on your computer.
 2. Start [standalone Streamlit](#standalone-streamlit) without any credentials or database settings.
    On **Connect your Oura Ring**, choose **Open an Oura export (beta)**.
-3. In the **App Data** folder, select **sleepmodel.csv** and any optional files below from the same export.
+3. In **App Data**, select **sleepmodel.csv** or **sleep.csv** and any optional files below from the same export.
    Choose **Open selected CSVs**. Presets end on the last main night, up to today. Choose
    **All history** to include earlier or later activity records from the other files.
 
 | File | Readings |
 | --- | --- |
-| `sleepmodel.csv` (required) | Main nights, naps, stages, breathing, nightly heart rate and HRV when present |
+| `sleepmodel.csv` or `sleep.csv` (required) | Main nights, naps, stages, breathing, nightly heart rate and HRV when present |
 | `dailysleep.csv` | Sleep score and contributors |
 | `dailyreadiness.csv` | Readiness score, contributors and temperature deviation |
 | `dailyactivity.csv` | Steps, time without the ring, activity totals and five-minute intervals if included |
@@ -356,7 +356,12 @@ of sleep and HRV or check for missing nights. Only measurements from the files y
 Use original UTF-8 CSVs with unique headers, up to **32 MiB combined** (33,554,432 bytes) and
 20,000 rows per file. The file picker rounds up to 34 MB per file. Check that it accepted
 every file you selected before opening them.
-The reader accepts semicolons or commas. It expects durations in seconds, dates as `YYYY-MM-DD`,
+Leave original names alone. The reader also accepts a pair of dates before `.csv`,
+as in `sleepmodel_2026-01-01_2026-12-31.csv`. The rows give the measurement dates.
+Choose one file per type, even if the date ranges in two names do not overlap.
+The messages use the short names in the table.
+
+Each file can use semicolons, commas or tabs. The reader expects durations in seconds, dates as `YYYY-MM-DD`,
 timestamps with an offset, and JSON for contributors and heart rate series. Keep at least one
 `long_sleep` record. Multiple sleep sessions on a day are fine. An identical row counts once.
 Streamlit rejects different versions of a record. For daily files this includes two different

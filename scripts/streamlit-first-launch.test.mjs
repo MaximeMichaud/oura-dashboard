@@ -13,7 +13,10 @@ const file = (name, data) => ({ name, mimeType: "text/csv", buffer: Buffer.from(
 
 async function selectFiles(main, files) {
   await main.locator('input[type=file]').setInputFiles(files);
-  for (const item of files) await main.getByTestId("stFileChipName").filter({ hasText: item.name }).waitFor();
+  // Streamlit abbreviates long names on the chip. Its title keeps both dates.
+  for (const item of files) {
+    await main.getByTestId("stFileChipName").and(main.getByTitle(item.name, { exact: true })).waitFor();
+  }
   await main.getByRole("button", { name: "Open selected CSVs" }).click();
 }
 
@@ -232,8 +235,8 @@ test("an older Oura export opens in one session, survives navigation and can be 
   assert.doesNotMatch(await main.innerText(), /sensitive-cell/);
 
   await selectFiles(main, [
-    file("sleepmodel.csv", "day;type;total_sleep_duration;average_hrv\n2023-10-31;long_sleep;25200;43"),
-    file("dailysleep.csv", "day;score\n2023-10-31;81"),
+    file("sleep_2023-01-01_2023-12-31.csv", "day\ttype\ttotal_sleep_duration\taverage_hrv\n2023-10-31\tlong_sleep\t25200\t43"),
+    file("dailysleep_2023-01-01_2023-12-31.csv", "day;score\n2023-10-31;81"),
   ]);
   await main.getByText(/Latest night · Oct 31, 2023/).waitFor();
   await main.locator(".oura-night dt").first().waitFor();

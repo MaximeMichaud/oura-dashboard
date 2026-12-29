@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* [Open extracted Oura files in Streamlit](docs/setup.md#open-an-oura-export) with tabs, semicolons or commas. The reader accepts `sleep.csv` and two-date suffixes without renaming the files.
+
 * [Export a week of readings](docs/cli.md#choose-a-week-of-daily-readings) with `./oura export daily`. Choose the columns and dates for a CSV or JSON file. Sleep, HRV, scores and steps stay on their Oura dates, including days without a night.
 
 * [Choose daily CSV columns on Home](docs/exports.md#choose-daily-csv-columns) from your files, a live Oura connection or the local database. Preview a day and see how many dates have each reading.

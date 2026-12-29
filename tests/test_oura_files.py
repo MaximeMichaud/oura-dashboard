@@ -121,6 +121,57 @@ def test_load_join_filter_and_parse_the_original_units():
         p._request("unused", {})
 
 
+@pytest.mark.parametrize("kind", ["sleep", "sleepmodel"])
+@pytest.mark.parametrize("suffix", ["", "_2023-01-01_2023-12-31", "_2024-02-29_2024-02-29"])
+def test_unpacked_oura_names_do_not_change_the_recorded_dates_or_expose_filename_dates(kind, suffix):
+    files = [(kind.upper() + suffix + ".CSV", _csv(_sleep(), delimiter="\t"))]
+    files.extend((name[:-4] + suffix + ".csv", data) for name, data in _files()[1:])
+    reader = ExportProvider(files)
+    assert reader.nights == reader.measured_nights == 1
+    assert reader.first_night == reader.last_night == DAY
+    assert reader._fetch("sleep")[0]["total_sleep_duration"] == 25200
+    assert reader.filenames == set(oura_files.FILES)
+    assert reader.readiness_latest(DAY)["temperature_deviation"] == -0.17
+    assert reader.scores_trend(PREV, DAY).iloc[-1][["sleep_score", "steps"]].tolist() == [83, 0]
+    assert reader._fetch("workout")
+    assert not reader.row_issues
+
+
+@pytest.mark.parametrize("separator", ["\t", ";", ","])
+def test_header_selects_the_separator_and_keeps_empty_padding_and_quoted_cells(separator):
+    rows = [
+        ["day", "type", "total_sleep_duration", "comment;note,", "average_hrv", ""],
+        [DAY, "long_sleep", 25200, "private,\t;\ntext", 49, ""],
+    ]
+    text = io.StringIO()
+    csv.writer(text, delimiter=separator).writerows(rows)
+    # The final column is padding, even when the separator is a tab.
+    data = text.getvalue().encode("utf-8-sig")
+    p = ExportProvider([("sleepmodel.csv", data)])
+    assert p.sleep_session(DAY)["average_hrv"] == 49
+    assert not p.row_issues and "private" not in str(p._records)
+
+    padded = "day;type;total_sleep_duration\n2026-01-01;long_sleep;25200;\n".replace(";", separator)
+    assert ExportProvider([("sleepmodel.csv", padded.encode())]).measured_nights == 1
+
+
+@pytest.mark.parametrize("label", ["2023-02-29_2023-03-01", "2026-01-01_2025-12-31", "2026-03-31", "one_two"])
+def test_incomplete_or_invalid_date_ranges_are_not_file_aliases(label):
+    with pytest.raises(ExportError, match="supported CSV"):
+        ExportProvider([(f"sleep_{label}.csv", _csv(_sleep()))])
+
+
+def test_unpacked_aliases_are_the_same_file_even_if_the_date_ranges_do_not_overlap():
+    for kind, data in _files():
+        newer = kind.replace("sleepmodel.", "sleep.").replace(".csv", "_2026-01-01_2026-12-31.csv")
+        with pytest.raises(ExportError, match="only one copy"):
+            ExportProvider([*_files(), (newer, data)])
+    with pytest.raises(ExportError, match="only one copy"):
+        ExportProvider([("sleep.csv", _csv(_sleep())), ("sleepmodel.csv", _csv(_sleep()))])
+    with pytest.raises(ExportError, match="Expected unique columns"):
+        ExportProvider([("sleep.csv", b"day,score\n2026-01-02,82\n")])
+
+
 def test_old_files_and_absent_columns_are_not_filled_in():
     p = ExportProvider([("SleepModel.CSV", _csv(_sleep(), delimiter=","))])
     assert p.nights == 1
