@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/wiF6FrxxSIIf9HH45oTcys28G4TR0hmXgM8E9ZEbVY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nWgBsearhlEPh2z2wiqddJAOYWoRaSa4v+99KI/ZBs8='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -8018,6 +8018,10 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps }) => {
         if (item.conflicts) notes.push(names[key] + t(" · conflicting dates · ", " · dates en conflit · ") + item.conflicts);
       }
     }
+    if (data.series.steps?.offDays && data.series.steps.conflicts) notes.push(t(
+      "A date can count toward both non-wear and conflicting steps.",
+      "Une date peut compter à la fois pour le non-port et pour un conflit de pas.",
+    ));
     if (data.nights) {
       // Count only the selected main sleep for each date, never short sessions or naps.
       const total = data.series.sleep.values.size;
@@ -8093,9 +8097,14 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps }) => {
     output.textContent = "";
     if (!plan?.keys.includes("steps")) return;
     const count = plan.counts[plan.keys.indexOf("steps")];
-    if (!count) return;
-    const sum = plan.rows.reduce((n, row) => n + (row.steps ?? 0), 0);
     const number = n => n.toLocaleString(t("en-US", "fr-CA"));
+    if (!count) {
+      output.textContent = t("No step readings", "Aucun relevé de pas") + " · 0 / " +
+        number(plan.rows.length) + (plan.rows.length === 1 ? t(" day", " jour") : t(" days", " jours"));
+      output.hidden = false;
+      return;
+    }
+    const sum = plan.rows.reduce((n, row) => n + (row.steps ?? 0), 0);
     output.textContent = Number.isSafeInteger(sum)
       ? [
           number(sum) + t(sum === 1 ? " step" : " steps", " pas"),
@@ -8126,12 +8135,13 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps }) => {
     const { rows, withData } = plan;
     get("count").textContent = !wanted.length
       ? t("Choose at least one column.", "Choisissez au moins une colonne.")
-      : withData ? t("Days with readings · ", "Jours avec mesures · ") + withData + " / " + rows.length
+      : withData ? t("Days with any selected reading · ", "Jours avec au moins une mesure choisie · ") + withData + " / " + rows.length
       : t("No readings on these dates.", "Aucune mesure à ces dates.");
     // Keep the checkbox and its keyboard focus. Show counts even for columns left out.
     for (const [i, stat] of get("totals").querySelectorAll("strong").entries()) {
       const values = data.series[data.keys[i]]?.values;
-      stat.textContent = values ? rows.reduce((n, row) => n + Number(values.has(row.day)), 0) : 0;
+      const count = values ? rows.reduce((n, row) => n + Number(values.has(row.day)), 0) : 0;
+      stat.textContent = count + (count === 1 ? t(" day", " jour") : t(" days", " jours"));
     }
     if (wanted.length) preview(0);
   }
@@ -8343,7 +8353,10 @@ const stepPicker = ({ el, node, t, download, format, address }) => {
 
   function issue(error) {
     const messages = {
-      SELECTION: t("Choose one Oura ZIP or dailyactivity.csv.", "Choisissez un ZIP Oura ou dailyactivity.csv."),
+      SELECTION: t(
+        "Choose one Oura ZIP or an activity CSV with its original name, such as dailyactivity.csv. Remove any copy number like (1).",
+        "Choisissez un ZIP Oura ou le CSV d’activité sous son nom d’origine, par exemple dailyactivity.csv. Retirez tout numéro de copie comme (1).",
+      ),
       MISSING: t("No dailyactivity.csv in this ZIP. Try the original Oura export.",
         "Le fichier dailyactivity.csv est absent du ZIP. Essayez l’export Oura d’origine."),
       NO_STEPS: t("No steps column in dailyactivity.csv.", "La colonne steps est absente de dailyactivity.csv."),
@@ -8404,6 +8417,10 @@ const stepPicker = ({ el, node, t, download, format, address }) => {
     if (offDays) notes.push(t("Dates with at least 24 hours of non-wear", "Jours avec au moins 24 h de non-port") + " · " + number(offDays));
     if (conflicts) notes.push(t("Conflicting dates", "Dates en conflit") + " · " + number(conflicts));
     if (skipped) notes.push(t("Unusable rows", "Lignes inutilisables") + " · " + number(skipped));
+    if (offDays && conflicts) notes.push(t(
+      "A date can count toward both non-wear and conflicting steps.",
+      "Une date peut compter à la fois pour le non-port et pour un conflit de pas.",
+    ));
     get("warnings").textContent = notes.length ? t("Across the file. ", "Sur tout le fichier. ") + notes.join(". ") : "";
     get("warnings").hidden = !notes.length;
     const dates = format().span(total.first, total.last, true);
