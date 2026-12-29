@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-yO+YmnKgNIX+mVneHD6q/OFLL/xhZjvWAXUOX3VVVRY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-td7vfOqxM6ZPlDb6K9pnZWmMIorUYhAGx7QpqKN66zk='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -12208,17 +12208,11 @@ const PairedPlot = (container) => {
     // Only a real move or a click should replace a keyboard selection.
     if (event.pointerType === "mouse" && (event.movementX || event.movementY)) pick(event);
   };
-  // Resizing changes the bitmap, not the selected night. Keep layout writes
-  // out of ResizeObserver delivery and leave the live readout alone.
-  let resizeFrame;
-  new ResizeObserver(() => {
-    if (plot && !resizeFrame) {
-      resizeFrame = requestAnimationFrame(() => {
-        resizeFrame = null;
-        draw();
-      });
-    }
-  }).observe(canvas);
+  // Both plots size to the viewport. Redraw the bitmap on resize without
+  // replacing the live readout or watching a canvas as its panel closes.
+  window.addEventListener("resize", () => {
+    if (plot) draw();
+  });
   return (next) => {
     plot = next?.points.length ? next : null;
     container.hidden = !plot;
@@ -13236,9 +13230,8 @@ const SourceView = ({ el, put, node, t, download, choose }) => {
     available.textContent = "";
     available.onclick = null;
     el("source-same-ring").hidden = true;
-    plot(null);
     result = null;
-    if (!second || !panel.open) return;
+    if (!second || !panel.open) return plot(null);
 
     const all = period.value === "all";
     const first = all ? [...current.days.values()] : current.byYear.get(year);
