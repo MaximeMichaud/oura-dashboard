@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5UuZYiTT7zZyu2haogTNLREbg1i14Ifp2nVLqdnSAMw='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vyP33ktSVk2WmxwKmbNfnFBm5uWEcNMMj01CCj4R4bY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -3656,7 +3656,15 @@ th {
 #tag-dialog #tag-message { color: #ffda9a; white-space: pre-line; }
 #tag-history { margin: 14px 0; }
 #tag-history summary { color: var(--mint); padding-block: 10px; }
+#tag-total { color: var(--mint); margin: 8px 0 18px; font-weight: 600; }
 #tag-months { margin: 0 0 14px; }
+.tag-days { display: grid; grid-template-columns: repeat(31, 1fr); gap: 2px; margin: 8px 0 4px; align-items: center; }
+.tag-days span { height: 4px; background: #42616e; border-radius: 2px; }
+.tag-days .present { height: 14px; background: var(--mint); }
+@media (forced-colors: active) {
+  .tag-days span { border: 1px solid CanvasText; }
+  .tag-days .present { border-block-width: 7px; }
+}
 #tag-months dt { font-weight: 650; color: var(--ink); }
 #tag-months dd { margin: 4px 0 14px; color: var(--sub); line-height: 1.6; }
 #tag-preview { container-type: inline-size; }
@@ -4484,7 +4492,7 @@ th {
   font-variant-numeric: tabular-nums;
   container-type: inline-size;
 }
-.annual-file.dragging {
+.annual-file.dragging, #tag-dialog.dragging {
   outline: 2px dashed var(--mint);
   outline-offset: 2px;
 }
@@ -5242,6 +5250,7 @@ SOFTWARE.
     <p data-fr="Comparez deux périodes ou marquez des nuits dispersées. Pour voir si un lever plus tardif va de pair avec une nuit plus longue, comparez les deux mesures.">Compare two stretches of time or mark individual nights away. You can also check whether later wake-ups go with longer sleep.</p>
     <a class="learn" id="ranges-start" href="#compare-dates"><span data-fr="Comparer deux périodes">Compare two periods</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="marks-start" href="#mark-nights"><span data-fr="Marquer des nuits à la main ou par tag">Mark nights by hand or with a tag</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" id="tags-start" href="#tag-dates"><span data-fr="Retrouver les dates d’un tag par mois (bêta)">Find tag dates by month (beta)</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="trends-start" href="#sleep-trends"><span data-fr="Suivre mes tendances">See trends over time</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="correlation-start" href="#correlations"><span data-fr="Comparer deux mesures">Compare two measures</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
    </section>
@@ -5754,6 +5763,7 @@ SOFTWARE.
       <option value="source" data-fr="Deux appareils">Two devices</option>
       <option value="dates" data-fr="Deux périodes">Compare periods</option>
       <option value="marks" data-fr="Nuits et tags">Mark nights or use tags</option>
+      <option value="tags" data-fr="Dates des tags par mois (bêta)">Tag dates by month (beta)</option>
       <option value="trends" data-fr="Tendances">Trends over time</option>
       <option value="measures" data-fr="Deux mesures">Compare measures</option>
       <option value="watch" data-fr="Oura et Apple Watch">Oura vs. Apple Watch</option>
@@ -5956,7 +5966,8 @@ SOFTWARE.
  <h2 id="tag-title" tabindex="-1" autofocus data-fr="Marquer des nuits par tag">Mark nights by tag</h2>
  <p class="hint" id="tag-span"></p>
  <section id="tag-start">
-  <p data-fr="Choisissez le ZIP Oura de la personne du bilan. L’outil lit uniquement les fichiers de tags sur cet appareil.">Choose the Oura ZIP for the person in this report. This tool reads only the tag files on this device.</p>
+  <p id="tag-standalone" data-fr="Bêta · Choisissez votre ZIP Oura ou vos CSV de tags. Retrouvez les dates de début d’un tag, même sans relevé de sommeil. Seuls les fichiers de tags sont lus, ici sur votre appareil.">Beta · Choose your Oura ZIP or tag CSV files. Find the start dates of a tag, even without sleep records. Only the tag files are read, here on your device.</p>
+  <p id="tag-intro" data-fr="Choisissez le ZIP Oura de la personne du bilan. L’outil lit uniquement les fichiers de tags sur cet appareil.">Choose the Oura ZIP for the person in this report. This tool reads only the tag files on this device.</p>
   <button class="primary" id="tag-choose" data-fr="Choisir le ZIP ou les CSV">Choose ZIP or CSV files</button>
   <input type="file" id="tag-picker" hidden accept=".csv,.zip" multiple autocomplete="off">
   <p class="hint" data-fr="Fichiers déjà extraits ? Choisissez tag.csv avec customtagtype.csv si disponible, ou enhancedtag.csv, dans un seul dossier App Data.">Already unzipped it? Choose tag.csv with customtagtype.csv if available, or enhancedtag.csv, from one App Data folder.</p>
@@ -5971,19 +5982,22 @@ SOFTWARE.
   <p id="tag-selected" dir="auto"></p>
   <details id="tag-history" hidden>
    <summary data-fr="Dates de début par mois">Start dates by month</summary>
-   <p class="hint" data-fr="Tout l’historique choisi, même sans nuit enregistrée. Seuls les mois avec ce tag figurent ici. Plusieurs débuts le même jour comptent une fois.">The whole selected history, including days without sleep data. Only months with this tag appear. Multiple starts on one day count once.</p>
+   <p class="hint" data-fr="Tout l’historique choisi, même sans nuit enregistrée. Un trait clair par jour avec ce tag. Les mois sans ce tag sont masqués.">The whole selected history, even without sleep records. One bright mark per day with this tag. Months without it are hidden.</p>
    <label><span data-fr="Année du tag">Tag year</span><select id="tag-year" autocomplete="off"></select></label>
    <p id="tag-total" role="status"></p>
    <dl id="tag-months"></dl>
   </details>
-  <label><span data-fr="Quelle nuit marquer ?">Which night should be marked?</span>
-   <select id="tag-when" autocomplete="off">
-    <option value="" data-fr="Choisir">Choose</option>
-    <option value="0" data-fr="Même date">Same date</option>
-    <option value="1" data-fr="Lendemain">Next day</option>
-   </select>
-  </label>
-  <p class="hint" data-fr="Un tag posé avant de dormir le soir du 31 décembre ? Choisissez le lendemain pour marquer le 1er janvier. Seul le début de chaque événement compte.">Tagged an event before bed on December 31? Choose the next day to mark January 1. Only the start of each event counts.</p>
+  <div id="tag-align">
+   <label><span data-fr="Quelle nuit marquer ?">Which night should be marked?</span>
+    <select id="tag-when" autocomplete="off">
+     <option value="" data-fr="Choisir">Choose</option>
+     <option value="0" data-fr="Même date">Same date</option>
+     <option value="1" data-fr="Lendemain">Next day</option>
+    </select>
+   </label>
+   <p class="hint" data-fr="Un tag posé avant de dormir le soir du 31 décembre ? Choisissez le lendemain pour marquer le 1er janvier. Seul le début de chaque événement compte.">Tagged an event before bed on December 31? Choose the next day to mark January 1. Only the start of each event counts.</p>
+   <p class="hint" data-fr="Seules les marques confirmées restent dans le bilan ouvert.">Only the marks you confirm stay in the open report.</p>
+  </div>
  </section>
  <section id="tag-preview" hidden>
   <div id="tag-count" role="status"></div>
@@ -5999,10 +6013,15 @@ SOFTWARE.
   </div>
   <button class="primary" id="tag-apply"></button>
  </section>
- <p class="hint" data-fr="Les noms s’affichent ici uniquement. Fermer efface cette liste. Seules les marques confirmées restent dans le bilan ouvert.">Names appear here only. Closing clears this list. Only the marks you confirm stay in the open report.</p>
+ <p class="hint" data-fr="Les noms s’affichent ici uniquement. Fermer efface cette liste.">Names appear here only. Closing clears this list.</p>
  <div class="tag-actions">
   <button class="secondary" id="tag-cancel" data-fr="Annuler">Cancel</button>
   <button class="simple" id="tag-retry" hidden data-fr="Changer de fichier">Change file</button>
+ </div>
+ <div id="tag-share-links" class="steps-links">
+  <button class="learn" id="tag-copy" data-fr="Copier le lien de l’outil vide">Copy link to the empty tool</button>
+  <button class="learn" id="tag-share" hidden data-fr="Partager l’outil vide">Share the empty tool</button>
+  <span class="hint" role="status" id="tag-status"></span>
  </div>
 </dialog>
 <dialog id="ranges-dialog" aria-labelledby="ranges-title">
@@ -14306,19 +14325,20 @@ const makeTagDates = (records) => {
   return { read, preview };
 };
 
-// Ask for the tag file separately. The report never holds a file reference
-// or a tag name. Applying sends the chosen dates back as a single calendar edit.
-const pickTaggedNights = ({ el, node, put }, fmt, nights, prefs, apply) => {
-  const { t } = fmt;
+// Read a single history, on its own or from the marking calendar. Only dates
+// cross back to the report, after the user chooses how to align them.
+const tagPicker = ({ el, node, put, t, format, address }) => {
   const reader = makeTagDates(OuraRecords);
   const get = key => el("tag-" + key);
   const set = (key, text) => put("tag-" + key, text);
   const box = get("dialog"), input = get("picker"), name = get("name"), when = get("when");
   const size = 8;
-  const status = {
-    add: t("Add", "Ajouter"), marked: t("Already marked", "Déjà marquée"),
-    missing: t("No night", "Sans relevé"), outside: t("Out of range", "Hors période"),
-  };
+  const refresh = publicLinks({
+    copy: get("copy"), share: get("share"), status: get("status"), address,
+    copied: () => t("Link to the empty tool copied.", "Lien de l’outil vide copié."),
+    unavailable: () => t("Copy this address", "Copiez cette adresse"),
+  });
+  let comparison, status;
   let cancel, sources, tags, preview, offset;
 
   const history = get("history"), year = get("year"), months = get("months");
@@ -14337,8 +14357,19 @@ const pickTaggedNights = ({ el, node, put }, fmt, nights, prefs, apply) => {
     set("total", year.value + " · " + dayCount(dates.length));
     months.replaceChildren();
     for (const [month, days] of groups) {
-      const heading = node("dt", fmt.months[month] + " · " + dayCount(days.length));
-      months.append(heading, node("dd", days.join(", ")));
+      const heading = node("dt", format().months[month] + " · " + dayCount(days.length));
+      const line = node("span", "");
+      line.className = "tag-days";
+      line.setAttribute("aria-hidden", "true");
+      const last = new Date(Date.UTC(Number(year.value), month + 1, 0)).getUTCDate();
+      for (let i = 1; i <= last; i++) {
+        const cell = node("span", "");
+        if (days.includes(i)) cell.className = "present";
+        line.append(cell);
+      }
+      const list = node("dd", "");
+      list.append(line, days.join(", "));
+      months.append(heading, list);
     }
   }
   function historyFor(tag) {
@@ -14350,6 +14381,7 @@ const pickTaggedNights = ({ el, node, put }, fmt, nights, prefs, apply) => {
       history.open = false;
       return;
     }
+    if (!comparison) history.open = true;
     const years = new Set(tag.dates.map(day => day.slice(0, 4)));
     for (const y of [...years].reverse()) year.add(new Option(y, y));
     year.disabled = years.size === 1;
@@ -14358,7 +14390,8 @@ const pickTaggedNights = ({ el, node, put }, fmt, nights, prefs, apply) => {
 
   function reset() {
     cancel?.abort();
-    cancel = sources = tags = preview = null;
+    cancel = sources = tags = preview = comparison = null;
+    refresh();
     historyFor(null);
     name.replaceChildren();
     when.value = input.value = "";
@@ -14377,7 +14410,7 @@ const pickTaggedNights = ({ el, node, put }, fmt, nights, prefs, apply) => {
       case "TAG_SIZE": message = t("This tag file is too large. Use up to 8 MiB per CSV, 40,000 events and 1,000 tags.", "Fichier trop volumineux. Limites de 8 Mio par CSV, 40 000 événements et 1 000 tags."); break;
       default: message = t("Could not read these files. Choose one Oura ZIP or the original tag CSV files listed above.", "Lecture impossible. Choisissez un seul ZIP Oura ou les CSV de tags d’origine indiqués ci-dessus.");
     }
-    open();
+    open(comparison);
     set("message", message);
     get("choose").focus();
   }
@@ -14409,7 +14442,8 @@ const pickTaggedNights = ({ el, node, put }, fmt, nights, prefs, apply) => {
     get("list").replaceChildren();
     set("count", "");
     preview = null;
-    if (!tag || !when.value) return;
+    if (!comparison || !tag || !when.value) return;
+    const { nights, prefs } = comparison;
     preview = reader.preview(tag.dates, Number(when.value), prefs.bounds, nights, prefs.marks);
     const counts = new Map();
     for (const { state } of preview.rows) counts.set(state, (counts.get(state) || 0) + 1);
@@ -14457,32 +14491,53 @@ const pickTaggedNights = ({ el, node, put }, fmt, nights, prefs, apply) => {
     }
   }
 
-  function open() {
+  function accepts() {
+    return box.open && !get("start").hidden;
+  }
+
+  async function load(files) {
+    if (!files.length || !accepts()) return;
+    const { signal } = cancel;
+    get("start").hidden = true;
+    get("retry").hidden = false;
+    set("message", t("Checking files…", "Vérification des fichiers…"));
+    try {
+      const next = await OuraArchive.tagFiles(files, signal);
+      if (signal.aborted || !box.open) return;
+      sources = next;
+      if (!sources.has("tag.csv")) return choose("enhancedtag.csv");
+      if (!sources.has("enhancedtag.csv")) return choose("tag.csv");
+      set("message", "");
+      get("files").hidden = false;
+      get("legacy").focus();
+    } catch (error) {
+      if (!signal.aborted && box.open) failure(error);
+    }
+  }
+
+  function open(report = null) {
     reset();
-    set("span", t("Nights in this period", "Nuits de la période") + " · " + fmt.span(...prefs.bounds, true));
+    comparison = report;
+    get("align").hidden = !report;
+    get("standalone").hidden = !!report;
+    get("intro").hidden = !report;
+    get("share-links").hidden = !!report;
+    set("title", report
+      ? t("Mark nights by tag", "Marquer des nuits par tag")
+      : t("When did I use this Oura tag?", "Quand ai-je utilisé ce tag Oura ?"));
+    set("cancel", report ? t("Cancel", "Annuler") : t("Close", "Fermer"));
+    if (report) set("span", t("Nights in this period", "Nuits de la période") + " · " + format().span(...report.prefs.bounds, true));
+    status = {
+      add: t("Add", "Ajouter"), marked: t("Already marked", "Déjà marquée"),
+      missing: t("No night", "Sans relevé"), outside: t("Out of range", "Hors période"),
+    };
     cancel = new AbortController();
     const listen = (id, event, fn) => get(id).addEventListener(event, fn, { signal: cancel.signal });
     listen("choose", "click", () => input.click());
-    listen("picker", "change", async () => {
-      if (!input.files.length) return;
-      const { signal } = cancel;
+    listen("picker", "change", () => {
       const files = Array.from(input.files);
       input.value = "";
-      get("start").hidden = true;
-      get("retry").hidden = false;
-      set("message", t("Checking files…", "Vérification des fichiers…"));
-      try {
-        const next = await OuraArchive.tagFiles(files, signal);
-        if (signal.aborted || !box.open) return;
-        sources = next;
-        if (!sources.has("tag.csv")) return choose("enhancedtag.csv");
-        if (!sources.has("enhancedtag.csv")) return choose("tag.csv");
-        set("message", "");
-        get("files").hidden = false;
-        get("legacy").focus();
-      } catch (error) {
-        if (!signal.aborted && box.open) failure(error);
-      }
+      load(files);
     });
     listen("legacy", "click", () => choose("tag.csv"));
     listen("enhanced", "click", () => choose("enhancedtag.csv"));
@@ -14497,12 +14552,13 @@ const pickTaggedNights = ({ el, node, put }, fmt, nights, prefs, apply) => {
     listen("apply", "click", () => {
       if (!preview?.add.length) return;
       const days = preview.add;
+      const { apply } = comparison;
       close();
       apply(days);
     });
     listen("cancel", "click", close);
     listen("retry", "click", () => {
-      open();
+      open(comparison);
       get("choose").focus();
     });
     listen("dialog", "close", () => { if (!box.open) reset(); });
@@ -14514,12 +14570,12 @@ const pickTaggedNights = ({ el, node, put }, fmt, nights, prefs, apply) => {
     if (box.open) box.close();
     reset();
   }
-  return { open, close };
+  return { open, close, accepts, load };
 };
 
 // Marks are wake-up dates chosen by the reader. Only this open session has
 // them. The optional tag picker sends confirmed dates without names or notes.
-const markCalendar = ({ el, node, put }, model, fmt, span, prefs, refresh) => {
+const markCalendar = ({ el, node, put, tags }, model, fmt, span, prefs, refresh) => {
   const { t, date, months } = fmt;
   const get = (name) => el("mark-" + name);
   const grid = get("days");
@@ -14543,12 +14599,14 @@ const markCalendar = ({ el, node, put }, model, fmt, span, prefs, refresh) => {
     input.min = "2000-01-01";
     input.max = "2100-12-31";
   }
-  const tags = pickTaggedNights({ el, node, put }, fmt, model.days, prefs, days => {
-    cursor = days.at(-1);
-    update(new Set([...prefs.marks, ...days]), false);
-    get("tags").focus();
-  });
-  bind("tags", "click", tags.open);
+  bind("tags", "click", () => tags.open({
+    nights: model.days, prefs,
+    apply(days) {
+      cursor = days.at(-1);
+      update(new Set([...prefs.marks, ...days]), false);
+      get("tags").focus();
+    },
+  }));
   const labels = t("Mo Tu We Th Fr Sa Su", "Lu Ma Me Je Ve Sa Di").split(" ");
   get("week").replaceChildren(...labels.map((label) => node("span", label)));
 
@@ -14714,7 +14772,7 @@ const markCalendar = ({ el, node, put }, model, fmt, span, prefs, refresh) => {
 
 // Keep date choices with this open report only. The offline file contains
 // neither a comparison nor a list of the dates the reader investigated.
-const periodPicker = ({ el, node, put }) => {
+const periodPicker = ({ el, node, put, tags }) => {
   const box = el("ranges-dialog");
   const get = (id) => el("ranges-" + id);
   const inputs = ["a-start", "a-end", "b-start", "b-end"].map(el);
@@ -14752,7 +14810,7 @@ const periodPicker = ({ el, node, put }) => {
     let marking = session.marking ?? startMarked;
     const { t, date, nights, span, groupValue, change, metricLabels } = fmt;
     const days = [...model.days.keys()].sort();
-    calendar = markCalendar({ el, node, put }, model, fmt, [days[0], days.at(-1)], session, render);
+    calendar = markCalendar({ el, node, put, tags }, model, fmt, [days[0], days.at(-1)], session, render);
     const flags = healthFlags(model.apple, t);
     const weekly = OuraYear.latestRanges(model, 7);
     const longer = OuraYear.latestRanges(model, 28);
@@ -17631,6 +17689,7 @@ const destinations = new Map([
   ["reopen", "#reopen"],
   ["totals", "#sleep-totals"],
   ["naps", "#naps"],
+  ["tags", "#tag-dates"],
   ["calendar", "#sleep-calendar"],
   ["timing", "#sleep-clock"],
   ["source", "#compare-devices"],
@@ -17684,6 +17743,7 @@ const ToolSearch = (() => {
     table: "tableau nights by date nuits par date",
     dates: "dates weeks comparer semaines",
     marks: "tags tag.csv enhancedtag.csv labels étiquettes marquer",
+    tags: "how often counts tag.csv enhancedtag.csv customtagtype.csv étiquettes combien de fois",
     trends: "hrv vfc steps pas bedtime wake coucher lever",
     measures: "correlations pearson spearman hrv vfc steps pas",
     source: "apple watch garmin connect compare comparer montre",
@@ -17739,6 +17799,7 @@ const publicCodes = new Map([
   ["https://maximemichaud.github.io/oura-dashboard/#reopen","f8kYwD/IKfkKdhmcdd2umIqv21UjyHWDKhSg4F9VVfUHCMpVANEnkeqTIontJtURo0+Pn/19wpZEJZfONfnLPRY182TqqZT9ai1S0ET31gIjA2BRh8ygGhQvk0zXv+sfTkRbL3mDETi94wlsylmsawqR6q6UzenigHc7xwVc4H8S/yQwk98BCksnwl+4JFQI0jyu+F1tRPe3iy1HHXXpXLChIBmxrvb3qR/oAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/#sleep-totals","f50Y3D8ILvkKdrmYdd2uj4qv2xUzyHWDZhek4F9VVfUHeM1FANHJkejzso5tIzHXom8LFeN9RmbmJxfOLUrLPVa+5OTisdz+aizipUT3tsAmg2eVP8ygGNYok8CnxeifThpxL3kDPTi964nxyVmt3mmRyu63wunjsHc75weM/n8W9480E98ATksnwt+1JFQIMj6u+F1LRPe3SytHHXVpXbChIAixovZXr5/uAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/#naps","f7Agzj/IDj4LdpWDMt2uwmmn2xW5K3WD4me84F9VVfUHiPzbAH3GqcTnM5YqVzHfv4h4m12eOph+rHT2C4W6IdFVKhX2HtDH5M3KZnzZVdE8xBmJH9Fn612LcDQpJmb8dihFXmXEGOLM7x7U8NdMa5CpJC0h3S6bNF0nAPQKfJzqGQ+5cP8Bhjo7xp90VVQPmgagGF37fPm1azKAbHUlQHfQILBSovj3Ifz2AQ=="],
+  ["https://maximemichaud.github.io/oura-dashboard/#tag-dates","f6B02z8IIA0IdrXjVN2uJy2j21WBCXWDSqmw4F9VVfUHCMzoAH0e/MEnxz6AQa0F2e7+HJBScjjFIvz2NzD+JdG2vYzvNgH1189pECl81dKabhKZc7dha1VAvDzpd+70dgpeGmHE2W1V/k5twORO85P8YS1GdISSxAdAJvBavVBunSY0+H8Axn4/xh/tzFUPqjaTGF3LKfy1q5UqbHWtJnHQIGaeqvg3rnTWAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/#sleep-calendar","f6gg0j8IGz4LdlWFct2ulWmn21WrK3WDImS84F9VVfUH2PrLAH0qqcYHkpkqUsV7vqj6U0+efmhUrnT2E3a6IRHSNRX/FqnHxM9icnxv9bIxRBZNodFn6V+IcPQZ1GX8dlRvXmHENONM9p548edO5pepRu032q6SFHsnYPZabpwiESS98P8Axjo7xh951VQPagSAGF2rfPm1qzUAbHWFQXfQIKVSnvjXJ3zWAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/#sleep-clock","f0FM3T8IB8oKdhn6U92uPc6v2zUZynWDwtqo4F9VVfUHqPlmANG5xO+TRinHI2npxSkLnjSxQjZ3q5/OKQiPOZZWZf3jgXTOWSzo1BHiViWMqWdRqarmmFzgX8QXZmOXTmREa32D0KYk6tHU+mqt8h/Ez27Xb0PjcA1coQeKJbMaO429G18ACg8jwl8xvVUI0g2d+F0vEfK3S4DtHXUhOrahIMN9pvY3JpfuAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/#compare-devices","f2lN2T/IAMoKdnH9M92uDs6v21UT6nWDBtug4F9VVfUHGPRGANEfxOmTByLHJzlxxGkLASOxxtaXrR/ON3KPOda1Y33qUTnPaS3g2RHgtpGCqWM9caumnsDoX8S3F2SXTjQUa30DtLik6lEE+mqsURnE6S4Hb8Pl8BdcoQcQJrMWO++9G98Alg8nwl81PVUI8g2t+F1REfG3i4ltHXWZO7ahINk9lvbXIpfIAQ=="],
@@ -19260,7 +19321,8 @@ action("quick-verified", () => {
   manualState(null);
   el("quick-edit").focus();
 });
-const ranges = periodPicker({ el, node, put });
+const tagHistory = tagPicker({ el, node, put, t, format: () => fmt, address: () => addressFor("tags") });
+const ranges = periodPicker({ el, node, put, tags: tagHistory });
 function openRanges() {
   if (model) ranges(model, fmt, !el("source-result").hidden, rangeChoices, startMode === "marks");
 }
@@ -19585,7 +19647,7 @@ const zipCheck = coveragePicker({
   },
 });
 const fileDialogs = [
-  ["pulse-dialog", pulse], ["crowns-dialog", crowns],
+  ["pulse-dialog", pulse], ["crowns-dialog", crowns], ["tag-dialog", tagHistory],
   ["steps-dialog", steps], ["naps-dialog", naps], ["days-dialog", dailySheet], ["coverage-dialog", zipCheck],
 ];
 action("check-missing", () => {
@@ -19681,7 +19743,7 @@ function chooseTool() {
       ...["export", "enter", "apple", "reopen", "coverage"].map(start), share,
     ]);
     group(t("Sleep", "Sommeil"), ["totals", "naps", "timing", "calendar", "night", "stages"].map(start));
-    group(t("Compare", "Comparer"), ["dates", "marks", "trends", "measures", "source"].map(start), "comparison comparaison");
+    group(t("Compare", "Comparer"), ["dates", "marks", "tags", "trends", "measures", "source"].map(start), "comparison comparaison");
     group(t("Export", "Exporter"), ["sheet", "healthsheet", "days", "pulse", "steps", "crowns", "log"].map(start));
     group(t("Try without a file", "Essayer sans fichier"), ["goal", "week", "watch", "garmin", "healthguide"].map(start), "without a file sans fichier");
     group(t("Oura guides", "Guides Oura"), ["seconds", "stamp", "timeline", "membership", "desktop", "annual"].map(start));
@@ -19737,6 +19799,7 @@ function showGuide() {
   if (location.hash === "#step-totals") return steps.show();
   if (location.hash === "#crowns") return crowns.show();
   if (location.hash === "#naps") return naps.show();
+  if (location.hash === "#tag-dates") return tagHistory.open();
   if (location.hash === "#heart-rate-csv") return pulse.show();
   if (location.hash === "#daily-csv") return dailySheet.show();
   if (location.hash === "#check-export") return zipCheck.show();
