@@ -27,13 +27,15 @@ async function checkCaptions(page, { through, year, count, paired }) {
   };
   assert.ok((await read("CONTRIBUTING.md")).includes("node scripts/capture-year.mjs " + through));
   const readme = await paragraphs("README.md");
-  const cover = readme.findIndex((p) => p.includes("(docs/images/sleep-year.png)"));
+  const cover = readme.findIndex((p) => p.includes('src="docs/images/sleep-year.png"'));
+  assert.ok(cover >= 0, "Missing annual screenshot in README.md");
+  assert.match(readme[cover], /<source [^>]*srcset="docs\/images\/sleep-year-mobile\.png"/);
   const plot = readme.findIndex((p) => p.includes("(docs/images/sleep-correlations.png)"));
   const medians = await page.locator("#periods b").allTextContents();
   const [early, late] = await page.locator("#relation-split b").allTextContents();
   const [earlyCount, lateCount] = await page.locator("#relation-split small").allTextContents();
-  check(readme[cover], [count, year, paired, year - 1, year], "README.md (cover)");
-  check(readme[cover + 1], [paired, ...medians], "README.md (matching dates)");
+  check(readme[cover].match(/<img [^>]*alt="([^"]+)"/)?.[1], [year, count], "README.md (cover)");
+  check(readme[cover + 1], [paired, year - 1, year, ...medians], "README.md (matching dates)");
   check(readme[plot - 2], [count], "README.md (plot heading)");
   check(readme[plot - 1], [count, year, parseInt(earlyCount), early, parseInt(lateCount), late], "README.md (plot)");
   for (const file of ["docs/sleep-year.md", "docs/sleep-year.fr.md"]) {

@@ -10,12 +10,8 @@ const { through, year, count, previousCount, paired, buffer } = screenshotExampl
 const path = (name) => fileURLToPath(new URL("../" + name, import.meta.url));
 const browser = await chromium.launch({ headless: true });
 try {
-  const page = await browser.newPage({
-    offline: true,
-    locale: "en-US",
-    timezoneId: "America/Toronto",
-    viewport: { width: 1200, height: 630 },
-  });
+  const settings = { offline: true, locale: "en-US", timezoneId: "America/Toronto" };
+  const page = await browser.newPage({ ...settings, viewport: { width: 1200, height: 630 } });
   await page.goto(new URL("../streamlit/year/index.html", import.meta.url).href);
   assert.equal(await page.isVisible("#welcome"), true);
   assert.equal(await page.locator("template").count(), 0);
@@ -39,16 +35,19 @@ try {
   await page.screenshot({ path: path("streamlit/year/preview.png") });
   await page.reload();
   await page.setViewportSize({ width: 1160, height: 1200 });
-  await page.locator("#picker").setInputFiles({ name: "test.csv", mimeType: "text/csv", buffer });
-  await page.locator("#results").waitFor();
-  assert.equal(await page.inputValue("#year"), String(year));
-  assert.equal(await page.textContent("#file-count"), (previousCount + count) + " nights in this file");
-  assert.equal(await page.textContent("#other-year"), "View " + (year - 1) + " · " + previousCount + " nights");
-  if (paired >= 5) {
-    assert.equal(await page.inputValue("#baseline"), String(year - 1));
-    assert.ok(await page.isChecked("#matched"));
-    assert.deepEqual(await page.locator("#periods small").allTextContents(), Array(2).fill(paired + " nights"));
+  async function openNights(view) {
+    await view.locator("#picker").setInputFiles({ name: "test.csv", mimeType: "text/csv", buffer });
+    await view.locator("#results").waitFor();
+    assert.equal(await view.inputValue("#year"), String(year));
+    assert.equal(await view.textContent("#file-count"), (previousCount + count) + " nights in this file");
+    assert.equal(await view.textContent("#other-year"), "View " + (year - 1) + " · " + previousCount + " nights");
+    if (paired >= 5) {
+      assert.equal(await view.inputValue("#baseline"), String(year - 1));
+      assert.ok(await view.isChecked("#matched"));
+      assert.deepEqual(await view.locator("#periods small").allTextContents(), Array(2).fill(paired + " nights"));
+    }
   }
+  await openNights(page);
   console.log("Latest night", through, "· nights", count, "· paired dates", paired);
   await page.mouse.move(0, 0);
   const clip = await page.evaluate(() => {
@@ -61,6 +60,21 @@ try {
   });
   assert.ok(clip.y >= 0 && clip.y + clip.height <= page.viewportSize().height);
   await page.screenshot({ path: path("docs/images/sleep-year.png"), clip });
+  // Keep the ring readable in narrow README columns. The desktop image includes the paired medians.
+  const phone = await browser.newPage({
+    ...settings, viewport: { width: 390, height: 930 }, deviceScaleFactor: 2,
+  });
+  await phone.goto(new URL("../streamlit/year/index.html", import.meta.url).href);
+  await openNights(phone);
+  const mobileClip = await phone.evaluate(() => {
+    const top = document.querySelector("#results").getBoundingClientRect().top;
+    const bottom = document.querySelector(".scope").getBoundingClientRect().top;
+    return { x: 0, y: top, width: innerWidth, height: Math.ceil(bottom - top) };
+  });
+  assert.ok(mobileClip.y >= 0 && mobileClip.y + mobileClip.height <= phone.viewportSize().height);
+  await phone.screenshot({ path: path("docs/images/sleep-year-mobile.png"), clip: mobileClip });
+  await phone.close();
+
   for (const suffix of ["", "-fr"]) {
     if (suffix) await page.click("#language");
     await page.locator("#totals > summary").click();

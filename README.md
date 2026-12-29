@@ -3,54 +3,63 @@
 [![CI](https://github.com/MaximeMichaud/oura-dashboard/actions/workflows/ci.yaml/badge.svg)](https://github.com/MaximeMichaud/oura-dashboard/actions/workflows/ci.yaml)
 [![Release](https://img.shields.io/github/v/release/MaximeMichaud/oura-dashboard)](https://github.com/MaximeMichaud/oura-dashboard/releases)
 
-**Did you sleep longer than on the same dates last year?** Open your Oura Ring export in your
-browser to see the difference, the nights behind it and the gaps in your history. Your file stays
-on your device. No installation or API key required.
+**How much did you sleep this year?** Open your Oura Ring ZIP or Apple Health export in your browser.
+Start with one night, add up a month or compare the same dates across years.
+Your file stays on your device. The viewer needs no installation or API key.
 
-**Waiting for the ZIP?** If your app shows sleep durations, [enter your nights](https://maximemichaud.github.io/oura-dashboard/#enter-nights).
-See your first night right away or compare two weeks with five nights in each.
+**[Open your sleep year](https://maximemichaud.github.io/oura-dashboard/)** · [Get your Oura ZIP](https://maximemichaud.github.io/oura-dashboard/#oura-export) · [Apple Health](https://maximemichaud.github.io/oura-dashboard/#apple-health) · [Self-host with Docker](#keep-your-history-on-your-server) · [Français](docs/sleep-year.fr.md)
 
-**[Open your sleep year](https://maximemichaud.github.io/oura-dashboard/)** · [Get your Oura ZIP](https://maximemichaud.github.io/oura-dashboard/#oura-export) · [Apple Health](https://maximemichaud.github.io/oura-dashboard/#apple-health) · [Self-host](#keep-your-history-on-your-server) · [Français](docs/sleep-year.fr.md)
+**Waiting for your ZIP?** If your app shows sleep durations, [enter a night by hand](https://maximemichaud.github.io/oura-dashboard/#enter-nights).
+With five nights in each of two weeks, you can compare them right away.
 
-[![Oura sleep year. The ring shows 318 nights in 2026. The comparison uses 290 matching dates in 2025 and 2026.](docs/images/sleep-year.png)](https://maximemichaud.github.io/oura-dashboard/)
+<a href="https://maximemichaud.github.io/oura-dashboard/">
+  <picture>
+    <source media="(max-width: 540px)" srcset="docs/images/sleep-year-mobile.png">
+    <img src="docs/images/sleep-year.png" alt="Sleep in 2026. Each of the 318 strokes is one recorded night. Gaps mark missing dates.">
+  </picture>
+</a>
 
-*On the 290 dates recorded in both years, median sleep rose from 6 h 48 to 7 h 18.
-The screenshots use synthetic data. The viewer starts empty.*
+*Example with synthetic data. On the 290 dates recorded in both 2025 and 2026, median sleep rose
+from 6 h 48 to 7 h 18. The viewer opens empty.*
 
 ## Quick start
 
-The [browser viewer](https://maximemichaud.github.io/oura-dashboard/) reads your Oura ZIP,
-sleep CSV or [Apple Health export](docs/sleep-year.md#use-an-apple-health-export) on your device.
-Choose **Save offline HTML** for an empty copy with all current features.
-
-**Used Oura on the Web?** [Find your way back to your sleep history](https://maximemichaud.github.io/oura-dashboard/oura-on-the-web/).
-Check the columns in a saved Trends CSV or request a fresh export.
+* **Have an export?** [Open the viewer](https://maximemichaud.github.io/oura-dashboard/) and choose your Oura ZIP, sleep CSV
+  or [Apple Health export](docs/sleep-year.md#use-an-apple-health-export). To work offline,
+  choose **Save offline HTML** before opening your file.
+* **Already have a report?** [Reopen a private HTML copy](https://maximemichaud.github.io/oura-dashboard/#reopen)
+  from Streamlit or v0.5.0 to use the latest tools. You can also [check an old Oura on the Web CSV](https://maximemichaud.github.io/oura-dashboard/oura-on-the-web/).
+* **Want automatic updates?** [Self-host the dashboard](#keep-your-history-on-your-server) with
+  Streamlit, Grafana and PostgreSQL. For a single session, [run just Streamlit](#connect-for-one-session).
 
 | What would you like to do? | Start here |
 | --- | --- |
-| How many hours did I sleep this year? | [Add up your nights](https://maximemichaud.github.io/oura-dashboard/#sleep-totals), [save a year card](docs/sleep-year.md#monthly-and-annual-sleep-totals) or [find Oura’s Year in Review](https://maximemichaud.github.io/oura-dashboard/oura-year-in-review/). |
-| Count nights with at least 7 hours of sleep | [Set any duration on your calendar](https://maximemichaud.github.io/oura-dashboard/#sleep-calendar) and [find your longest run](docs/sleep-year.md#count-nights-on-a-sleep-calendar). |
+| See my year in sleep | [Add up your nights](https://maximemichaud.github.io/oura-dashboard/#sleep-totals), [save a year card](docs/sleep-year.md#monthly-and-annual-sleep-totals) or [find Oura’s Year in Review](https://maximemichaud.github.io/oura-dashboard/oura-year-in-review/). |
+| Count nights with 7 hours of sleep or more | [Set any duration on your calendar](https://maximemichaud.github.io/oura-dashboard/#sleep-calendar) and [find your longest run](docs/sleep-year.md#count-nights-on-a-sleep-calendar). |
 | See what changed on a trip | [Compare two periods](https://maximemichaud.github.io/oura-dashboard/#compare-dates) across all available sleep measures. |
-| Compare nights after a late workout | [Mark the wake-up dates](https://maximemichaud.github.io/oura-dashboard/#mark-nights) and compare them with the rest. |
-| Find the highest heart rate of the night | [Open your Oura ZIP](https://maximemichaud.github.io/oura-dashboard/#overnight) and choose **Highest** to [check the sleep stage at that moment](docs/sleep-year.md#follow-heart-rate-and-sleep-stages-through-one-night). |
+| Compare nights after workouts | [Mark the wake-up dates](https://maximemichaud.github.io/oura-dashboard/#mark-nights) and compare them with the rest. |
+| Check a heart rate peak | [Open your Oura ZIP](https://maximemichaud.github.io/oura-dashboard/#overnight) and choose **Highest** to [check the sleep stage at that moment](docs/sleep-year.md#follow-heart-rate-and-sleep-stages-through-one-night). |
 | Compare Oura Ring and Apple Watch | [Enter one night or use your Health export](https://maximemichaud.github.io/oura-dashboard/oura-vs-apple-watch/). |
-| See daily steps and all three scores | [Export one row per Oura day](https://maximemichaud.github.io/oura-dashboard/#daily-csv) to Excel or CSV, even without a night. [Check the supported columns](docs/sleep-year.md#export-daily-scores-and-steps) (beta). |
+| Export daily scores and steps | [Export one row per Oura day](https://maximemichaud.github.io/oura-dashboard/#daily-csv) to Excel or CSV, even without a night. [Check the supported columns](docs/sleep-year.md#export-daily-scores-and-steps) (beta). |
 | Get your nights into Excel | [Choose dates and columns for XLSX or CSV](https://maximemichaud.github.io/oura-dashboard/#spreadsheet) or [convert a single duration](https://maximemichaud.github.io/oura-dashboard/oura-export/). |
 | Print a sleep log or save a PDF | [Choose up to 31 dates](https://maximemichaud.github.io/oura-dashboard/#sleep-log). [See a two-week log](docs/sleep-year.md#print-a-sleep-log) with gaps left blank. |
 
-[Download the last release, v0.5.0](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.5.0/oura-sleep-viewer.html)
-for a fixed version of the viewer. It predates the ZIP date check, daily score export, sleep calendar, custom periods, marked nights, overnight chart,
-PDF logs and sleep stage comparisons between devices.
+For live sync, [Oura requires an active membership on Gen3 and newer rings](https://support.ouraring.com/hc/en-us/articles/4415266939155-The-Oura-API).
+You can still [request your ZIP without a subscription](https://maximemichaud.github.io/oura-dashboard/oura-without-subscription/).
+Oura doesn’t specify which details are included after membership ends.
+[Check the last date of each measurement](https://maximemichaud.github.io/oura-dashboard/#check-export) on your device.
 
-**Want a self-hosted Oura dashboard?** Use Docker to [open your CSVs or connect for one session](#connect-for-one-session).
-For [automatic sync](#keep-your-history-on-your-server), the guided setup uses Docker Compose,
-Make, Python 3.10+, an Oura account and an OAuth app. Explore sleep, HRV, readiness, workouts
-and stress in Streamlit and Grafana. PostgreSQL stores the history on your server.
+<details>
+<summary>Which offline version should I use?</summary>
 
-For Gen3 and newer rings, [Oura requires an active membership for live API access](https://support.ouraring.com/hc/en-us/articles/4415266939155-The-Oura-API).
-You can still [request your data without a subscription](https://maximemichaud.github.io/oura-dashboard/oura-without-subscription/).
-Oura doesn’t specify which details the ZIP will contain for nights recorded after your membership ends.
-[Check the last date for each measurement](https://maximemichaud.github.io/oura-dashboard/#check-export) on your device.
+Choose **Save offline HTML** in the [browser viewer](https://maximemichaud.github.io/oura-dashboard/) to download an empty
+copy with all the current tools. **Save** in an open report keeps your personal readings.
+
+The [v0.5.0 HTML download](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.5.0/oura-sleep-viewer.html)
+is a fixed release. It predates the ZIP date check, daily scores export, monthly totals, sleep calendar,
+custom periods, marked nights, overnight chart, PDF logs and sleep stage comparisons between devices.
+
+</details>
 
 ### Your year in sleep
 
