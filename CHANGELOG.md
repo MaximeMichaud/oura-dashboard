@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* [Choose daily columns](docs/sleep-year.md#export-daily-scores-and-steps) for Excel or CSV. Optionally put sleep, stages, HRV, lowest heart rate and times alongside scores and steps. Each measure keeps its own Oura date.
+
 * Open a single `sleep.csv` or a sleep or daily CSV with two dates in its name under `App Data`. If the sleep rows have the wrong number of columns, the viewer explains why it cannot read them.
 
 * Keep scores and steps separate when two folders in a ZIP have names that differ only in case. File names still accept upper or lower case.

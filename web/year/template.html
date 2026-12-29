@@ -898,15 +898,21 @@
  <h2 id="days-title" tabindex="-1" autofocus data-fr="Scores et pas par jour">Daily scores and steps</h2>
  <p class="hint" data-fr="Une ligne par date Oura, même sans nuit. Les pas restent au jour de l’activité.">One row per Oura date, even without a night. Steps stay on the day of activity.</p>
  <div id="days-start">
-  <p data-fr="Ouvrez votre ZIP Oura. Seuls ces trois CSV sont lus sur votre appareil.">Open your Oura ZIP. Only these three CSVs are read on your device.</p>
-  <ul>
-   <li><code>dailysleep.csv</code></li>
-   <li><code>dailyreadiness.csv</code></li>
-   <li><code>dailyactivity.csv</code></li>
-  </ul>
-  <p class="hint" data-fr="Vous avez déjà extrait le ZIP ? Sélectionnez un ou plusieurs de ces fichiers ensemble dans le même dossier App Data.">Already unzipped it? Select one or more of these files together from the same App Data folder.</p>
+  <p data-fr="Ouvrez votre ZIP Oura ou choisissez les CSV d’une même personne dans un seul dossier App Data.">Open your Oura ZIP or select CSVs for one person from a single App Data folder.</p>
+  <label class="daily-option"><input id="days-sleep" type="checkbox" autocomplete="off" aria-describedby="days-sleep-note"><span data-fr="Ajouter les nuits de sleepmodel.csv">Add nights from sleepmodel.csv</span></label>
+  <p id="days-sleep-note" class="hint" data-fr="Retrouvez dans le même tableau la durée, les phases, la VFC, le pouls minimum et les horaires.">Include sleep duration, stages, HRV, lowest heart rate and times in the same table.</p>
   <input type="file" id="days-picker" accept=".zip,.csv" multiple hidden>
   <button class="primary" id="days-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir le ZIP ou les CSV">Open ZIP or CSVs</span></button>
+  <details>
+   <summary data-fr="Quels CSV choisir ?">Which CSVs do I need?</summary>
+   <p class="hint" data-fr="Par défaut, seuls les fichiers suivants sont lus sur votre appareil. Un seul suffit.">By default, only these files are read on your device. Any one is enough.</p>
+   <ul>
+    <li><code>dailysleep.csv</code></li>
+    <li><code>dailyreadiness.csv</code></li>
+    <li><code>dailyactivity.csv</code></li>
+   </ul>
+   <p class="hint" data-fr="Si vous cochez les nuits, incluez aussi sleepmodel.csv. Vous choisirez les dates et les colonnes avant de télécharger.">If you check Add nights, include sleepmodel.csv as well. You can choose dates and columns before downloading.</p>
+  </details>
   <a href="https://membership.ouraring.com/" rel="noreferrer" target="_blank" data-fr="Demander un export dans Oura Membership Hub">Request an export in Oura Membership Hub</a>
  </div>
  <p id="days-error" role="alert" tabindex="-1" hidden></p>
@@ -922,14 +928,21 @@
   </div>
   <p id="days-excluded" tabindex="-1" hidden></p>
   <p id="days-count" tabindex="-1" role="status"></p>
-  <p id="days-totals-title" class="hint" data-fr="Nombre de jours par mesure">Days recorded for each measure</p>
-  <div id="days-totals"></div>
+  <div id="days-columns">
+   <div class="days-actions">
+    <h3 id="days-totals-title" data-fr="Colonnes et jours avec mesure">Columns and days recorded</h3>
+    <button class="learn" id="days-every" data-fr="Tout cocher">Select all</button>
+    <button class="learn" id="days-none" data-fr="Tout décocher">Deselect all</button>
+   </div>
+   <div id="days-totals" role="group" aria-labelledby="days-totals-title"></div>
+  </div>
+  <p id="days-units" class="hint" hidden data-fr="La nuit principale suit la date indiquée par Oura. Excel conserve les durées au format h:mm:ss, le CSV les donne en secondes.">The main sleep follows the date in the Oura file. Excel shows durations as h:mm:ss. CSV uses seconds.</p>
   <div class="days-actions">
    <label><span data-fr="Format du fichier">File format</span>
     <select id="days-format" autocomplete="off">
      <option value="xlsx">Excel (XLSX)</option>
-     <option value="csv" data-fr="CSV · virgule">CSV · comma</option>
-     <option value="semicolon" data-fr="CSV · point-virgule">CSV · semicolon</option>
+     <option value="csv" data-fr="CSV · virgule · 47.5">CSV · comma · 47.5</option>
+     <option value="semicolon" data-fr="CSV · point-virgule · 47,5">CSV · semicolon · 47,5</option>
     </select>
    </label>
    <button class="primary" id="days-save"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Télécharger">Download</span></button>

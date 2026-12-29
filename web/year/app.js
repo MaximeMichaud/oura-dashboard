@@ -91,7 +91,7 @@ function showStart(mode) {
   el("more-sources").hidden = reopen || needsTimeline;
   for (const id of ["export-label", "instructions", "format-oura", "reopen-start"]) el(id).hidden = reopen;
   el("reopen-label").hidden = !reopen;
-  for (const option of all(".daily-option")) option.hidden = sleepOnly || reopen;
+  for (const id of ["include-daily", "help-daily"]) el(id).closest("label").hidden = sleepOnly || reopen;
   if (sleepOnly || reopen) el("include-daily").checked = false;
   updatePicker();
   document.title = {
@@ -1484,7 +1484,7 @@ action("share-poster", async () => {
   }
 });
 
-const dailySheet = daySheetPicker({ el, node, t, download });
+const dailySheet = daySheetPicker({ el, node, t, download, format: () => fmt });
 const zipCheck = coveragePicker({
   el, node, t, format: () => fmt,
   openSleep(file) {

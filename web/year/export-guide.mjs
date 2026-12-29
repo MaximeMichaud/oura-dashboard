@@ -87,8 +87,8 @@ export function exportGuide({ t, viewer, arrow }) {
     )}</p></details>
    <details open><summary>${t("How do I keep steps on the day I walked?", "Comment garder les pas au jour de la marche ?")}</summary>
     <p>${t(
-      'Open <a id="daily-export" href="' + viewer + '#daily-csv">daily scores and steps (beta)</a> with your Oura ZIP. December 31 steps stay on December 31. You get one row per date, even without a recorded night. Choose Excel or CSV after checking the preview.',
-      'Ouvrez <a id="daily-export" href="' + viewer + '#daily-csv">les scores et les pas par jour (bêta)</a> avec votre ZIP Oura. Les pas du 31 décembre restent au 31 décembre. Chaque date a sa ligne, même sans nuit enregistrée. Vérifiez l’aperçu et choisissez Excel ou CSV.',
+      'Open <a id="daily-export" href="' + viewer + '#daily-csv">daily scores and steps (beta)</a> with your Oura ZIP. December 31 steps stay on December 31. You get one row per date, even without a recorded night. For HRV and sleep duration in the same table, check <b>Add nights</b> before opening the file. Choose dates and columns, then Excel or CSV.',
+      'Ouvrez <a id="daily-export" href="' + viewer + '#daily-csv">les scores et les pas par jour (bêta)</a> avec votre ZIP Oura. Les pas du 31 décembre restent au 31 décembre. Chaque date a sa ligne, même sans nuit enregistrée. Pour inclure la VFC et la durée du sommeil, cochez <b>Ajouter les nuits</b> avant d’ouvrir le ZIP. Choisissez les dates et les colonnes, puis Excel ou CSV.',
     )}</p></details>
    <details><summary>${t("Which night gets which measurements?", "Quelles mesures vont avec quelle nuit ?")}</summary>
     <p>${t(

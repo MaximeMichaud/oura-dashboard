@@ -41,7 +41,7 @@ from 6 h 48 to 7 h 18. The viewer opens empty.*
 | Was I usually in REM at 3 a.m.? | [Compare my sleep stages](https://maximemichaud.github.io/oura-dashboard/#sleep-stages) across 7, 14 or 28 dates. [See an example](docs/sleep-year.md#compare-sleep-stages-across-nights). |
 | Check a heart rate peak | [Open your Oura ZIP](https://maximemichaud.github.io/oura-dashboard/#overnight) and choose **Highest** to [check the sleep stage at that moment](docs/sleep-year.md#follow-heart-rate-and-sleep-stages-through-one-night). |
 | Compare Oura Ring and Apple Watch | [Enter one night or use your Health export](https://maximemichaud.github.io/oura-dashboard/oura-vs-apple-watch/). |
-| Export daily scores and steps | [Export one row per Oura day](https://maximemichaud.github.io/oura-dashboard/#daily-csv) to Excel or CSV, even without a night. [Check the supported columns](docs/sleep-year.md#export-daily-scores-and-steps) (beta). |
+| Get sleep, HRV, scores and steps in one file | [Export one row per Oura day](https://maximemichaud.github.io/oura-dashboard/#daily-csv) to Excel or CSV. Check **Add nights**, then [choose dates and columns](docs/sleep-year.md#export-daily-scores-and-steps) (beta). |
 | Get your nights into Excel | [Choose dates and columns for XLSX or CSV](https://maximemichaud.github.io/oura-dashboard/#spreadsheet) or [convert a single duration](https://maximemichaud.github.io/oura-dashboard/oura-export/). |
 | Print a sleep log or save a PDF | [Choose up to 31 dates](https://maximemichaud.github.io/oura-dashboard/#sleep-log). [See a two-week log](docs/sleep-year.md#print-a-sleep-log) with gaps left blank. |
 

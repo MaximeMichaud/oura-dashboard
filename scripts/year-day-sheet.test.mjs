@@ -145,8 +145,80 @@ test("different people or different export types must never be joined by folder 
   }
 });
 
+const sleepModel = [
+  "id;day;type;total_sleep_duration;deep_sleep_duration;light_sleep_duration;rem_sleep_duration;average_hrv;lowest_heart_rate;bedtime_start;bedtime_end;note",
+  "early;2026-12-30;long_sleep;25000;0;18000;7000;45;52;2026-12-29T23:15:00-05:00;2026-12-30T06:35:00-05:00;private",
+  "rejected;2026-12-31;nap;2000;0;2000;0;82;44;;;private",
+  "short;2027-01-01;long_sleep;2000;0;2000;0;95;45;;;private",
+  "winner;2027-01-01;long_sleep;25230;0;19230;6000;47.5;51;2027-01-01T00:00:00+05:45;2027-01-01T07:25:00+05:45;secret",
+  "late;2027-01-07;long_sleep;27000;;;;0;0;;;private",
+].join("\n");
+const together = { ...sample, "sleepmodel.csv": sleepModel };
+const withNights = (inputs, signal) => DaySheet.read(inputs, OuraArchive, OuraRecords, signal, { includeNights: true });
+const asZip = (inputs) => [new File([ouraZip(inputs).buffer], "unrelated-name.zip")];
+
+test("only add sleep on request, without shifting steps or requiring a night on each day", async () => {
+  const original = await DaySheet.read(asZip(together), OuraArchive, {
+    ...OuraRecords, read: () => assert.fail("the sleep file must stay closed by default"),
+  });
+  assert.deepEqual(original.bounds, ["2026-12-31", "2027-01-06"]);
+  assert.equal(DaySheet.csv(DaySheet.select(original, ...original.bounds), ","), expected.join("\n") + "\n");
+  for (const input of [asZip(together), files(together), files({ ...sample, "sleep_2026-12-30_2027-01-07.csv": sleepModel })]) {
+    const data = await withNights(input);
+    assert.deepEqual(data.bounds, ["2026-12-30", "2027-01-07"]);
+    const plan = DaySheet.select(data, ...data.bounds);
+    assert.equal(plan.rows.length, 9);
+    assert.equal(plan.withData, 7);
+    assert.equal(plan.rows[1].steps, 8000);
+    assert.equal(plan.rows[1].sleep, undefined);
+    assert.equal(plan.rows[2].steps, 5000);
+    assert.equal(plan.rows[4].steps, 0);
+    assert.deepEqual(plan.rows[6], { day: "2027-01-05" });
+    const text = DaySheet.csv(plan, ",");
+    assert.equal(text.split("\n")[0], "day,sleep_score,readiness_score,activity_score,steps,sleep_seconds,deep_seconds,light_seconds,rem_seconds,hrv_ms,lowest_hr_bpm,bedtime_hh_mm,wake_time_hh_mm");
+    assert.equal(text.split("\n")[3], "2027-01-01,,,70,5000,25230,0,19230,6000,47.5,51,00:00,07:25");
+    assert.equal(text.split("\n")[9], "2027-01-07,,,,,27000,,,,,,,");
+    assert.doesNotMatch(text, /private|secret|winner|previous_day_steps|viewer_source|sleep_minutes/);
+    await assert.rejects(OuraRecords.read(new Blob([text])));
+    const smaller = DaySheet.select(data, "2026-12-31", "2027-01-02", ["sleep", "hrv", "steps"]);
+    assert.equal(smaller.withData, 2);
+    assert.deepEqual(smaller.counts, [2, 1, 1]);
+    assert.equal(DaySheet.csv(smaller, ";"),
+      "day;steps;sleep_seconds;hrv_ms\n2026-12-31;8000;;\n2027-01-01;5000;25230;47,5\n2027-01-02;;;\n");
+    assert.equal(DaySheet.select(data, ...data.bounds, []).withData, 0);
+    assert.equal(DaySheet.select(data, "2026-12-31", "2026-12-31", ["hrv"]).withData, 0);
+  }
+});
+
+test("a requested sleep file cannot silently disappear or be replaced by a different format", async () => {
+  await assert.rejects(withNights(asZip(sample)), { code: "MISSING_SLEEP" });
+  await assert.rejects(withNights(asZip({ ...sample, "sleep.csv": "day,sleep_minutes,deep_minutes,hrv_ms\n2026-12-31,425,70,50" })), { code: "NIGHTS" });
+  await assert.rejects(withNights(asZip({ ...together, "sleep.csv": sleepModel })), { code: "AMBIGUOUS" });
+  await assert.rejects(withNights(asZip({ ...sample, "sleepmodel.csv": sleepModel.replace("short;", "winner;") })), { code: "NIGHT_CONFLICT" });
+  await assert.rejects(withNights(asZip({ ...sample, "sleepmodel.csv": "day,type,total_sleep_duration\n2026-12-31,long_sleep,0" })), { code: "NO_MAIN_SLEEP" });
+  const controller = new AbortController();
+  controller.abort();
+  assert.equal(await withNights(files(together), controller.signal), null);
+  const only = await withNights(files({ "sleepmodel.csv": sleepModel }));
+  assert.equal(DaySheet.select(only, ...only.bounds).withData, 3);
+});
+
 const viewer = new URL("../streamlit/year/index.html", import.meta.url).href;
 const upload = (name, contents) => ({ name, mimeType: "text/csv", buffer: Buffer.from(contents) });
+
+function workbookValues(sheet) {
+  return JSON.parse(execFileSync("python3", ["-c", `
+from io import BytesIO
+from xml.etree import ElementTree as ET
+from zipfile import ZipFile
+import json, sys
+with ZipFile(BytesIO(sys.stdin.buffer.read())) as book:
+    assert book.testzip() is None
+    assert all(b'private' not in book.read(f) and b'personal' not in book.read(f) for f in book.namelist())
+    root = ET.fromstring(book.read("xl/worksheets/sheet1.xml"))
+print(json.dumps([{c.get("r")[0]: "".join(c.itertext()) for c in row} for row in root.findall(".//{*}row")]))
+`], { input: sheet }));
+}
 
 async function download(page, name) {
   const result = page.waitForEvent("download");
@@ -180,17 +252,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await page.evaluate(() => document.querySelector("#days-dialog").scrollWidth <=
       document.querySelector("#days-dialog").clientWidth), true);
     const sheet = await download(page, "2026-12-31-2027-01-06.xlsx");
-    const values = JSON.parse(execFileSync("python3", ["-c", `
-from io import BytesIO
-from xml.etree import ElementTree as ET
-from zipfile import ZipFile
-import json, sys
-with ZipFile(BytesIO(sys.stdin.buffer.read())) as book:
-    assert book.testzip() is None
-    assert all(b'private' not in book.read(f) and b'personal' not in book.read(f) for f in book.namelist())
-    root = ET.fromstring(book.read("xl/worksheets/sheet1.xml"))
-print(json.dumps([{c.get("r")[0]: "".join(c.itertext()) for c in row} for row in root.findall(".//{*}row")]))
-`], { input: sheet }));
+    const values = workbookValues(sheet);
     assert.equal(values.length, 8);
     assert.deepEqual(values[0], {
       A: "Date", B: "Score de sommeil", C: "Score de préparation", D: "Score d’activité", E: "Pas",
@@ -218,6 +280,72 @@ print(json.dumps([{c.get("r")[0]: "".join(c.itertext()) for c in row} for row in
     assert.equal(await page.inputValue("#days-first"), "");
     assert.doesNotMatch(await page.textContent("#days-dialog"), /8000|2026|2027|private/);
     assert.deepEqual(await page.evaluate(() => [localStorage.length, sessionStorage.length]), [0, 0]);
+    assert.deepEqual(errors, []);
+  });
+
+  test(engine + " exports only checked sleep and activity columns on their own dates", async (t) => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, locale: "en-US", viewport: { width: 320, height: 640 } });
+    page.setDefaultTimeout(7000);
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("request", (r) => { if (!/^(?:data|file|blob):/.test(r.url())) errors.push(r.url()); });
+    await page.goto(viewer + "?lang=en#daily-csv");
+    const optIn = page.locator("#days-sleep");
+    assert.equal(await optIn.isChecked(), false);
+    await optIn.check();
+    await page.setInputFiles("#days-picker", ouraZip(sample));
+    await page.waitForSelector("#days-error");
+    assert.match(await page.innerText("#days-error"), /No sleepmodel\.csv/);
+    assert.equal(await optIn.isChecked(), false);
+    await optIn.check();
+    await page.setInputFiles("#days-picker", ouraZip(together));
+    await page.waitForSelector("#days-data");
+    assert.equal(await page.innerText("#days-count"), "Days with readings · 7 / 9");
+    assert.equal(await page.locator("#days-totals input:checked").count(), 12);
+    assert.match(await page.innerText("#days-table"), /7:00:30/);
+    assert.equal(await page.locator("#days-dialog").evaluate((d) => d.scrollWidth <= d.clientWidth), true);
+    const sheet = workbookValues(await download(page, "sleep-2026-12-30-2027-01-07.xlsx"));
+    assert.equal(sheet.length, 10);
+    assert.equal(sheet[2].E, "8000");
+    assert.equal(sheet[2].F, undefined);
+    assert.equal(sheet[3].E, "5000");
+    assert.equal(Math.round(Number(sheet[3].F) * 86400), 25230);
+    assert.deepEqual([sheet[3].G, sheet[3].J, sheet[3].K, sheet[3].L], ["0", "47.5", "51", "0"]);
+    assert.equal(Math.round(Number(sheet[3].M) * 1440), 445);
+    await page.click("#days-none");
+    assert.ok(await page.isDisabled("#days-save"));
+    assert.ok(await page.isHidden("#days-sample"));
+    const box = (key) => page.locator('#days-totals input[value="' + key + '"]');
+    await box("hrv").focus();
+    await page.keyboard.press("Space");
+    assert.ok(await box("hrv").evaluate((el) => document.activeElement === el));
+    await page.fill("#days-first", "2027-01-02");
+    assert.ok(await page.isDisabled("#days-save"));
+    await page.fill("#days-first", "2026-12-31");
+    await page.fill("#days-last", "2027-01-02");
+    await box("steps").check();
+    assert.equal(await page.innerText("#days-count"), "Days with readings · 2 / 3");
+    assert.doesNotMatch(await page.innerText("#days-table"), /7:00:30|51 bpm/);
+    await page.selectOption("#days-format", "semicolon");
+    assert.equal((await download(page, "sleep-2026-12-31-2027-01-02.csv")).toString(),
+      "day;steps;hrv_ms\n2026-12-31;8000;\n2027-01-01;5000;47,5\n2027-01-02;;\n");
+    await page.selectOption("#days-format", "xlsx");
+    const selected = workbookValues(await download(page, "sleep-2026-12-31-2027-01-02.xlsx"));
+    assert.deepEqual(selected[0], { A: "Date", B: "Steps", C: "HRV (ms)" });
+    assert.deepEqual(Object.keys(selected[3]), ["A"]);
+    await page.click("#days-every");
+    assert.equal(await page.locator("#days-totals input:checked").count(), 12);
+    await page.click("#days-clear");
+    assert.equal(await optIn.isChecked(), false);
+    assert.equal(await page.textContent("#days-totals"), "");
+    assert.doesNotMatch(await page.textContent("#days-dialog"), /8000|2026|2027|7:00:30|private/);
+    await page.setInputFiles("#days-picker", ouraZip(together));
+    await page.waitForSelector("#days-data");
+    assert.equal(await page.locator("#days-totals input:checked").count(), 4);
+    assert.equal(await page.inputValue("#days-first"), "2026-12-31");
+    await page.keyboard.press("Escape");
     assert.deepEqual(errors, []);
   });
 

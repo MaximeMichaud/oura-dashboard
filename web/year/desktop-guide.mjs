@@ -102,8 +102,8 @@ export function desktopGuide({ t, viewer, arrow }) {
   <details open>
    <summary>${t("Can I export all three daily scores?", "Comment exporter les trois scores quotidiens ?")}</summary>
    <p>${t(
-     'Use <a id="daily-export" href="' + viewer + '#daily-csv">daily scores and steps (beta)</a> with a new Oura ZIP. It combines sleep, readiness, activity and steps by Oura date, even on days without a night. Check the preview before saving as CSV or Excel. Missing values stay blank.',
-     'Ouvrez <a id="daily-export" href="' + viewer + '#daily-csv">les scores et les pas par jour (bêta)</a> avec un nouveau ZIP Oura. Vous retrouverez les scores de sommeil, de préparation et d’activité ainsi que les pas par date Oura, même les jours sans nuit. Vérifiez l’aperçu avant l’export CSV ou Excel. Les mesures absentes restent vides.',
+     'Use <a id="daily-export" href="' + viewer + '#daily-csv">daily scores and steps (beta)</a> with a new Oura ZIP. It combines sleep, readiness, activity and steps by Oura date, even on days without a night. For sleep duration and HRV in the same file, check <b>Add nights</b> before opening the ZIP. Choose dates and columns, then save as CSV or Excel.',
+     'Ouvrez <a id="daily-export" href="' + viewer + '#daily-csv">les scores et les pas par jour (bêta)</a> avec un nouveau ZIP Oura. Vous retrouverez les scores de sommeil, de préparation et d’activité ainsi que les pas par date Oura, même les jours sans nuit. Pour inclure la durée du sommeil et la VFC, cochez <b>Ajouter les nuits</b> avant d’ouvrir le ZIP. Choisissez les dates et les colonnes, puis le format CSV ou Excel.',
    )}</p>
   </details>
   <details>

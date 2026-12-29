@@ -149,15 +149,19 @@ les journées où vous avez marché le plus et le moins.
 Les pas restent au 31 décembre, comme dans le fichier d’activité d’Oura.
 [L’export par nuit](#ouvrir-les-nuits-dans-un-tableur) les place en regard de la nuit du 1er janvier.
 
-1. Choisissez **Ouvrir le ZIP ou les CSV**. Ouvrez votre [ZIP Oura](#obtenir-le-fichier)
-   ou sélectionnez ensemble un ou plusieurs fichiers d’origine du même dossier
-   `App Data`. Le lecteur lit uniquement les fichiers ci-dessous. Le fichier
-   `sleepmodel.csv` est inutile ici.
-2. Choisissez la période. Au départ, elle couvre tout l’export. **30 derniers jours**
-   se termine à la dernière date des fichiers. Vérifiez le nombre de jours par mesure
-   et l’aperçu. Le dernier jour peut encore être incomplet.
-3. Choisissez **Excel (XLSX)** ou un **CSV** à virgules ou à points-virgules,
-   puis **Télécharger**. Chaque date de la période a sa ligne, même sans mesure.
+1. Pour réunir sommeil et activité dans un même tableau, cochez **Ajouter les nuits de
+   sleepmodel.csv** avant d’ouvrir le fichier. Laissez la case vide pour lire uniquement
+   les scores quotidiens et les pas.
+2. Choisissez **Ouvrir le ZIP ou les CSV**. Ouvrez votre [ZIP Oura](#obtenir-le-fichier)
+   ou sélectionnez ensemble les CSV d’origine d’une même personne dans un seul dossier
+   `App Data`. Incluez `sleepmodel.csv` si vous avez coché les nuits.
+3. Choisissez les dates et les colonnes. Les **30 derniers jours** se terminent à la
+   dernière date des fichiers ouverts. Le nombre à côté de chaque mesure indique combien
+   de jours la contiennent dans cette période. Essayez **Tout décocher**, puis cochez
+   **Pas**, **Sommeil** et **VFC**.
+4. Vérifiez l’aperçu. Le dernier jour peut être incomplet. Choisissez **Excel (XLSX)**
+   ou **CSV**, puis **Télécharger**. Chaque date de la période a sa ligne, même si toutes
+   ses cases sont vides. Il faut au moins une valeur pour les mesures choisies sur la période.
 
 | Fichier d’origine | Colonnes requises | Colonnes après `day` |
 | --- | --- | --- |
@@ -165,7 +169,17 @@ Les pas restent au 31 décembre, comme dans le fichier d’activité d’Oura.
 | `dailyreadiness.csv` | `day`, `score` | `readiness_score` |
 | `dailyactivity.csv` | `day` et au moins une des deux colonnes `score` ou `steps` | `activity_score`, `steps` |
 
-La colonne reste vide si le fichier ou la mesure manque. Le lecteur conserve les
+Si vous cochez les nuits, le lecteur retient le plus long sommeil principal valide
+de chaque date Oura. Les siestes et les nuits sans durée n’ajoutent aucune valeur.
+Le CSV propose alors `sleep_seconds`, `deep_seconds`, `light_seconds`, `rem_seconds`,
+`hrv_ms`, `lowest_hr_bpm`, `bedtime_hh_mm` et `wake_time_hh_mm`. Dans Excel, les
+durées sont numériques et s’affichent en h:mm:ss. Les horaires sont au format 24 h.
+Pour un tableur en français, choisissez le CSV à points-virgules avec la virgule
+décimale (`47,5`). Le CSV à virgules utilise le point décimal (`47.5`). Si le
+fichier de sommeil manque ou est inutilisable, rouvrez le ZIP sans cocher les nuits
+pour exporter uniquement les fichiers quotidiens.
+
+La colonne reste vide si le fichier quotidien ou la mesure manque. Le lecteur conserve les
 scores de 1 à 100. Il écarte les pas à partir de 24 h de non-port signalé. Zéro pas
 compte seulement si `non_wear_time` indique moins de 86 400 secondes. Si deux valeurs
 se contredisent, seule la cellule en cause reste vide. Les avertissements couvrent

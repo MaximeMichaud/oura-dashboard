@@ -144,14 +144,17 @@ sleep differed on lower and higher step days.
 It keeps the dates in Oura’s daily files. The [nightly export](#save-your-nights-as-a-spreadsheet)
 puts those same steps beside the sleep dated January 1.
 
-1. Choose **Open ZIP or CSVs**. Open your [Oura ZIP](#get-your-own-data), or select
-   one or more original files together from the same `App Data` folder. Only the
-   files below are read. You don’t need `sleepmodel.csv`.
-2. Pick a date range. It starts with the whole export. **Last 30 days** ends at
-   the latest date in the files. Check the number of days with each measurement
-   and the preview before you download. Your last day may still be incomplete.
-3. Choose **Excel (XLSX)** or a comma or semicolon **CSV**, then **Download**.
-   Both include one row for every date in the range, including days with no readings.
+1. To get sleep and activity in one spreadsheet, check **Add nights from sleepmodel.csv**
+   before opening your file. Leave it unchecked to read only daily scores and steps.
+2. Choose **Open ZIP or CSVs**. Open your [Oura ZIP](#get-your-own-data) or select the
+   original CSVs together from one person's `App Data` folder. Include `sleepmodel.csv`
+   if you checked **Add nights**.
+3. Pick dates and columns. **Last 30 days** ends on the last date in the files you opened.
+   The number beside each column counts days with readings in your selection. For example,
+   choose **Deselect all**, then check **Steps**, **Time asleep** and **HRV**.
+4. Check the preview. Your last day may be incomplete. Choose **Excel (XLSX)** or **CSV**,
+   then **Download**. Every date in the range gets a row, even if all its cells are blank.
+   At least one selected measurement must have a reading in the range.
 
 | Original file | Required columns | Output after `day` |
 | --- | --- | --- |
@@ -159,7 +162,15 @@ puts those same steps beside the sleep dated January 1.
 | `dailyreadiness.csv` | `day`, `score` | `readiness_score` |
 | `dailyactivity.csv` | `day` and at least one of `score` or `steps` | `activity_score`, `steps` |
 
-A missing file or measure leaves an empty column. The viewer keeps scores from 1 to
+With **Add nights**, the viewer uses the longest valid main sleep on each Oura date.
+A nap or a night without a duration adds no readings. The extra CSV columns are
+`sleep_seconds`, `deep_seconds`, `light_seconds`, `rem_seconds`, `hrv_ms`, `lowest_hr_bpm`,
+`bedtime_hh_mm` and `wake_time_hh_mm`. In Excel, durations are numeric and display as
+h:mm:ss. Times use a 24-hour clock. For CSV, choose commas with a decimal point
+(`47.5`) or semicolons with a decimal comma (`47,5`). If the sleep file is missing
+or unusable, reopen the ZIP with **Add nights** unchecked to export the daily files.
+
+An absent daily file or measure leaves an empty column. The viewer keeps scores from 1 to
 100. It leaves steps blank for 24 hours or more of reported non-wear. A zero step
 count needs a `non_wear_time` below 86,400 seconds. Conflicting values leave just
 that cell blank. The warnings cover all files, even after you narrow the dates.

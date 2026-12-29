@@ -1,5 +1,5 @@
-// Same-day exports are separate from the sleep report. They never add activity
-// to a night, change a saved report or use a night as proof that a day exists.
+// Join only on Oura's day field. A night is optional, and activity always
+// keeps its own date, even across New Year or a gap between recorded nights.
 export const DaySheet = (() => {
   const files = {
     sleepScore: "dailysleep.csv",
@@ -7,13 +7,19 @@ export const DaySheet = (() => {
     steps: "dailyactivity.csv",
   };
   const keys = ["sleepScore", "readiness", "activityScore", "steps"];
-  const columns = ["day", "sleep_score", "readiness_score", "activity_score", "steps"];
+  const sleepFile = "sleepmodel.csv";
+  const nightly = ["sleep", "deep", "light", "rem", "hrv", "low", "bed", "wake"];
+  const columns = {
+    sleepScore: "sleep_score", readiness: "readiness_score", activityScore: "activity_score", steps: "steps",
+    sleep: "sleep_seconds", deep: "deep_seconds", light: "light_seconds", rem: "rem_seconds",
+    hrv: "hrv_ms", low: "lowest_hr_bpm", bed: "bedtime_hh_mm", wake: "wake_time_hh_mm",
+  };
   const error = (code) => Object.assign(new Error("Could not read the daily export."), { code });
 
-  async function open(selection, archive) {
+  async function open(selection, archive, includeNights) {
     if (selection.length === 1 && /\.zip$/i.test(selection[0].name)) {
       try {
-        const files = await archive.dayFiles(selection[0]);
+        const files = await archive.dayFiles(selection[0], includeNights);
         if (!files.size) throw error("EMPTY");
         return files;
       } catch (e) {
@@ -22,6 +28,7 @@ export const DaySheet = (() => {
     }
     const found = new Map();
     const allowed = Object.values(files);
+    if (includeNights) allowed.push(sleepFile);
     if (!selection.length || selection.length > allowed.length) throw error("SELECTION");
     for (const file of selection) {
       const name = archive ? archive.csvName(file.name) : file.name.toLowerCase();
@@ -31,10 +38,33 @@ export const DaySheet = (() => {
     return found;
   }
 
-  async function read(selection, archive, records, signal, excluded = []) {
-    const sources = await open(selection, archive);
+  async function read(selection, archive, records, signal, { excluded = [], includeNights = false } = {}) {
+    const sources = await open(selection, archive, includeNights);
+    if (signal?.aborted) return null;
     const series = {};
-    let first, last;
+    let first, last, nights;
+    if (includeNights) {
+      if (!sources.has(sleepFile)) throw error("MISSING_SLEEP");
+      let report;
+      try {
+        // The report reader already handles duplicate sessions, invalid clocks
+        // and missing stages. No per-sample timeline or CSV provenance here.
+        const blob = await sources.get(sleepFile)();
+        if (signal?.aborted) return null;
+        report = await records.read(blob, undefined, { membershipOnly: true });
+        if (report.source !== "membership") throw error("NIGHTS");
+      } catch (e) {
+        throw error(["NO_MAIN_SLEEP", "NIGHT_CONFLICT", "SHIFTED_ROWS"].includes(e.code) ? e.code : "NIGHTS");
+      }
+      if (signal?.aborted) return null;
+      nights = { skipped: report.skipped, hiddenClocks: report.hiddenClocks };
+      first = report.nights[0].day;
+      last = report.nights.at(-1).day;
+      for (const key of nightly) series[key] = { values: new Map() };
+      for (const row of report.nights) {
+        for (const key of nightly) if (row[key] != null) series[key].values.set(row.day, row[key]);
+      }
+    }
     for (const [kind, name] of Object.entries(files)) {
       if (!sources.has(name) || excluded.includes(name)) continue;
       if (signal?.aborted) return null;
@@ -51,14 +81,16 @@ export const DaySheet = (() => {
       }
     }
     if (!first) throw error("DATES");
-    return { series, bounds: [first, last], excluded };
+    return { series, bounds: [first, last], excluded, nights, keys: nights ? [...keys, ...nightly] : keys };
   }
 
   const iso = (time) => new Date(time).toISOString().slice(0, 10);
-  function select({ bounds, series }, first, last) {
+  function select({ bounds, series, keys: available }, first, last, wanted = available) {
     if (!first || !last || first < bounds[0] || first > last || last > bounds[1]) return null;
     const start = Date.parse(first), end = Date.parse(last);
     if (!Number.isFinite(start) || !Number.isFinite(end) || iso(start) !== first || iso(end) !== last) return null;
+    // Always keep the same order, including when a column is reselected.
+    const keys = available.filter((key) => wanted.includes(key));
     const rows = [];
     const counts = keys.map(() => 0);
     let withData = 0;
@@ -79,24 +111,32 @@ export const DaySheet = (() => {
     return { source: "oura", rows, keys, counts, withData };
   }
 
-  function csv({ rows }, delimiter) {
-    const lines = [columns.join(delimiter)];
-    for (const row of rows) lines.push([row.day, ...keys.map((key) => row[key])].join(delimiter));
+  function value(key, n, delimiter) {
+    if (n == null) return "";
+    if (key === "bed" || key === "wake")
+      return [Math.floor(n / 60), n % 60].map((part) => String(part).padStart(2, "0")).join(":");
+    return delimiter === ";" ? String(n).replace(".", ",") : String(n);
+  }
+
+  function csv({ rows, keys }, delimiter) {
+    const lines = [["day", ...keys.map((key) => columns[key])].join(delimiter)];
+    for (const row of rows) lines.push([row.day, ...keys.map((key) => value(key, row[key], delimiter))].join(delimiter));
     return lines.join("\n") + "\n";
   }
 
-  return { files, keys, read, select, csv };
+  return { files, keys, read, select, csv, value };
 })();
 
 // Only this dialog owns the joined days. Closing it also invalidates any unfinished read.
-export const daySheetPicker = ({ el, node, t, download }) => {
+export const daySheetPicker = ({ el, node, t, download, format }) => {
   const get = (id) => el("days-" + id);
   const dialog = get("dialog");
   const first = get("first"), last = get("last");
   const pageSize = 7;
   let task, data, plan, page;
   const labels = () => ({
-    sleepScore: t("Sleep", "Sommeil"),
+    ...format().metricLabels,
+    sleepScore: t("Sleep score", "Score de sommeil"),
     readiness: t("Readiness", "Préparation"),
     activityScore: t("Activity", "Activité"),
     steps: t("Steps", "Pas"),
@@ -118,13 +158,26 @@ export const daySheetPicker = ({ el, node, t, download }) => {
     get("progress").hidden = get("data").hidden = get("error").hidden = true;
     get("save").disabled = true;
     get("picker").value = "";
+    get("sleep").checked = false;
+    get("units").hidden = true;
     get("format").value = "xlsx";
     for (const input of [first, last]) input.value = input.min = input.max = "";
     for (const id of ["table", "page", "count", "totals", "issues", "error"]) get(id).replaceChildren();
-    dialog.querySelector("details").open = false;
+    for (const info of dialog.querySelectorAll("details")) info.open = false;
   }
 
   function problem(code) {
+    const nightErrors = {
+      MISSING_SLEEP: t("No sleepmodel.csv found.", "Le fichier sleepmodel.csv est absent."),
+      NIGHT_CONFLICT: t("Two versions of a night disagree.", "Deux versions d’une nuit se contredisent."),
+      NO_MAIN_SLEEP: t("No main sleep with a usable duration.", "Aucune nuit principale avec une durée utilisable."),
+      SHIFTED_ROWS: t("The sleep rows don’t match the header.", "Les lignes de sommeil ne correspondent pas à l’en-tête."),
+      NIGHTS: t("Could not read the original Oura sleep CSV.", "Le CSV de sommeil Oura est illisible."),
+    };
+    if (nightErrors[code]) return nightErrors[code] + t(
+      " Open the ZIP again with nights unchecked to use daily files only.",
+      " Rouvrez le ZIP sans cocher les nuits pour utiliser uniquement les fichiers quotidiens.",
+    );
     const file = DaySheet.files[code];
     if (file) return t(
       "Could not read " + file + ". Check the headers or select the other daily CSVs together.",
@@ -143,14 +196,19 @@ export const daySheetPicker = ({ el, node, t, download }) => {
       "Aucune date lisible. Utilisez les CSV quotidiens d’origine avec des dates au format AAAA-MM-JJ.",
     );
     return t(
-      "Choose one Oura ZIP or the original daily CSVs listed above. Leave sleepmodel.csv out.",
-      "Choisissez un seul ZIP Oura ou les CSV quotidiens indiqués, sans sleepmodel.csv.",
+      "Choose one Oura ZIP or the original daily CSVs. Leave sleepmodel.csv out unless you check Add nights.",
+      "Choisissez un ZIP Oura ou les CSV quotidiens d’origine. Pour inclure sleepmodel.csv, cochez d’abord Ajouter les nuits.",
     );
   }
 
   function issues() {
     const names = labels();
     const notes = [];
+    if (data.nights?.skipped) notes.push(t("Skipped sleep rows · ", "Lignes de sommeil écartées · ") + data.nights.skipped);
+    if (data.nights?.hiddenClocks) notes.push(t(
+      "Some times are only available in UTC. Local times left blank.",
+      "Certains horaires sont en UTC uniquement. Les heures locales restent vides.",
+    ));
     if (data.excluded.length) {
       get("excluded").textContent = t("Unreadable files excluded · ", "Fichiers illisibles exclus · ") + data.excluded.join(", ");
       get("excluded").hidden = false;
@@ -169,6 +227,16 @@ export const daySheetPicker = ({ el, node, t, download }) => {
     get("issues").textContent = notes.length ? [t("Across the whole export", "Pour tout l’export"), ...notes].join("\n") : "";
   }
 
+  function display(key, n) {
+    if (n == null) return "–";
+    if (OuraYear.isDuration(key)) {
+      const part = (value) => String(Math.floor(value) % 60).padStart(2, "0");
+      return Math.floor(n / 3600) + ":" + part(n / 60) + ":" + part(n);
+    }
+    const text = DaySheet.value(key, n, t(",", ";"));
+    return text + (key === "hrv" ? " ms" : key === "low" ? " bpm" : "");
+  }
+
   function preview(index) {
     page = index;
     const rows = plan.rows.slice(index, index + pageSize);
@@ -177,45 +245,64 @@ export const daySheetPicker = ({ el, node, t, download }) => {
     get("forward").disabled = index + pageSize >= plan.rows.length;
     const names = labels();
     const block = get("table");
+    block.classList.toggle("expanded", plan.keys.length > 4);
     block.replaceChildren();
     for (const row of rows) {
       const day = node("div", "");
       day.append(node("time", row.day));
       for (const key of plan.keys) {
         const value = node("span", "");
-        value.append(node("small", names[key]), node("b", row[key] ?? "–"));
+        value.append(node("small", names[key]), node("b", display(key, row[key])));
         day.append(value);
       }
       block.append(day);
     }
   }
 
+  function options() {
+    const names = labels();
+    const inputs = data.keys.map((key) => {
+      const label = node("label", "");
+      const box = node("input", "");
+      box.type = "checkbox";
+      box.autocomplete = "off";
+      box.value = key;
+      box.checked = true;
+      label.append(box, node("span", names[key]), node("strong", ""));
+      return label;
+    });
+    get("totals").replaceChildren(...inputs);
+    get("units").hidden = !data.nights;
+  }
+
+  const chosenKeys = () => [...get("totals").querySelectorAll("input:checked")].map((box) => box.value);
+
   function update() {
     if (!data) return;
-    plan = DaySheet.select(data, first.value, last.value);
+    const wanted = chosenKeys();
+    plan = DaySheet.select(data, first.value, last.value, wanted);
     const valid = Boolean(plan?.withData);
     get("save").disabled = !valid;
     get("count").classList.toggle("error", !valid);
     get("table").replaceChildren();
-    get("totals").replaceChildren();
-    get("totals-title").hidden = !plan;
-    get("sample").hidden = !plan;
+    get("columns").hidden = !plan;
+    get("sample").hidden = !plan?.keys.length;
     if (!plan) {
       get("count").textContent = t("Choose dates in order within ", "Choisissez des dates dans l’ordre, entre le ") +
         data.bounds.join(t(" to ", " et le ")) + ".";
       return;
     }
-    const { rows, withData, counts } = plan;
-    get("count").textContent = withData
-      ? t("Days with readings · ", "Jours avec mesures · ") + withData + " / " + rows.length
+    const { rows, withData } = plan;
+    get("count").textContent = !wanted.length
+      ? t("Choose at least one column.", "Choisissez au moins une colonne.")
+      : withData ? t("Days with readings · ", "Jours avec mesures · ") + withData + " / " + rows.length
       : t("No readings on these dates.", "Aucune mesure à ces dates.");
-    const names = labels();
-    for (const [i, key] of plan.keys.entries()) {
-      const stat = node("div", "");
-      stat.append(node("span", names[key]), node("strong", counts[i]));
-      get("totals").append(stat);
+    // Keep the checkbox and its keyboard focus. Show counts even for columns left out.
+    for (const [i, stat] of get("totals").querySelectorAll("strong").entries()) {
+      const values = data.series[data.keys[i]]?.values;
+      stat.textContent = values ? rows.reduce((n, row) => n + Number(values.has(row.day)), 0) : 0;
     }
-    preview(0);
+    if (wanted.length) preview(0);
   }
 
   function range(recent = false) {
@@ -233,11 +320,13 @@ export const daySheetPicker = ({ el, node, t, download }) => {
     get("start").hidden = get("error").hidden = true;
     get("progress").hidden = false;
     try {
-      const result = await DaySheet.read(files, OuraArchive, OuraRecords, next.signal, excluded);
+      const includeNights = get("sleep").checked;
+      const result = await DaySheet.read(files, OuraArchive, OuraRecords, next.signal, { excluded, includeNights });
       if (!dialog.open || next.signal.aborted) return;
       data = result;
       for (const input of [first, last]) [input.min, input.max] = data.bounds;
       issues();
+      options();
       range();
       get("data").hidden = false;
       dialog.scrollTop = 0;
@@ -268,6 +357,13 @@ export const daySheetPicker = ({ el, node, t, download }) => {
     focus(get("choose"));
   };
   first.oninput = last.oninput = first.onchange = last.onchange = update;
+  get("totals").onchange = update;
+  for (const [id, checked] of [["every", true], ["none", false]]) {
+    get(id).onclick = () => {
+      for (const box of get("totals").querySelectorAll("input")) box.checked = checked;
+      update();
+    };
+  }
   get("recent").onclick = () => range(true);
   get("all").onclick = () => range();
   get("back").onclick = () => preview(page - pageSize);
@@ -275,17 +371,18 @@ export const daySheetPicker = ({ el, node, t, download }) => {
   get("save").onclick = () => {
     if (!data) return;
     // Use the current input values even if the date picker has not fired an input event.
-    const chosen = DaySheet.select(data, first.value, last.value);
+    const chosen = DaySheet.select(data, first.value, last.value, chosenKeys());
     if (!chosen?.withData) {
       update();
       focus(get("count"));
       return;
     }
-    const name = "oura-daily-" + first.value + "-" + last.value;
+    const withSleep = chosen.keys.some((key) => !DaySheet.keys.includes(key));
+    const name = (withSleep ? "oura-daily-sleep-" : "oura-daily-") + first.value + "-" + last.value;
     const format = get("format").value;
     if (format === "xlsx") {
       const metricLabels = {
-        ...labels(), sleepScore: t("Sleep score", "Score de sommeil"),
+        ...labels(),
         readiness: t("Readiness score", "Score de préparation"), activityScore: t("Activity score", "Score d’activité"),
       };
       download(NightWorkbook.file(chosen, { t, metricLabels }, OuraArchive), name + ".xlsx");
