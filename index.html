@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NSwoomgm10FStxwHieBrViMwhNSHdCn1jl6RtRJILN8='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-x4l0LR7cPJ17sVuv4qKxa13oAGNytEEQh5YmhB2MN0c='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -3557,6 +3557,7 @@ th {
 #ranges-state { color: #ffda9a; }
 #ranges-state:empty { display: none; }
 #ranges-dialog .hint { font-size: .875rem; }
+#ranges-poster { margin-top: 14px; min-height: 44px; max-width: 100%; }
 #ranges-table { white-space: normal; table-layout: fixed; }
 #ranges-table th, #ranges-table td { padding: 9px 5px; }
 #ranges-table thead th:first-child { width: 26%; }
@@ -6113,6 +6114,7 @@ SOFTWARE.
   </table>
   <p class="hint" id="ranges-clock" hidden data-fr="« Variable » signifie que les horaires sont trop dispersés pour donner une heure typique.">“Varies” means the times are too spread out for a typical hour.</p>
   <p class="hint" id="ranges-direction" hidden data-fr="Sens incertain. Les heures seules ne permettent pas de dire si le sommeil s’est décalé plus tôt ou plus tard. Vérifiez les dates des nuits.">Unclear direction. The clock times alone cannot tell us whether sleep shifted earlier or later. Check the dates of the nights.</p>
+  <button class="secondary" id="ranges-poster" hidden data-fr="Voir ma carte de comparaison">Preview my sleep comparison</button>
   <details id="ranges-audit">
    <summary data-fr="Vérifier les dates comptées">Check the dates counted</summary>
    <label><span data-fr="Mesure">Measure</span> <select id="ranges-key"></select></label>
@@ -14807,7 +14809,7 @@ const markCalendar = ({ el, node, put, tags }, model, fmt, span, prefs, refresh)
 
 // Keep date choices with this open report only. The offline file contains
 // neither a comparison nor a list of the dates the reader investigated.
-const periodPicker = ({ el, node, put, tags }) => {
+const periodPicker = ({ el, node, put, tags, showPoster }) => {
   const box = el("ranges-dialog");
   const get = (id) => el("ranges-" + id);
   const inputs = ["a-start", "a-end", "b-start", "b-end"].map(el);
@@ -14824,6 +14826,8 @@ const periodPicker = ({ el, node, put, tags }) => {
     list.replaceChildren();
     select.replaceChildren();
     for (const key of ["first", "second", "state", "page"]) put("ranges-" + key, "");
+    get("poster").onclick = null;
+    get("poster").hidden = true;
     get("result").hidden = true;
   };
   box.onclose = () => {
@@ -14962,6 +14966,26 @@ const periodPicker = ({ el, node, put, tags }) => {
         select.append(new Option(metricLabels[key], key));
       }
       if (results.some((r) => r.key === measure)) select.value = measure;
+      const sleep = results.find(r => r.key === "sleep");
+      if (sleep?.change != null) {
+        // Pass only the two aggregates and their coverage. Dates and tag labels stay here.
+        const group = (label, stats, length) => ({
+          label, value: groupValue("sleep", stats), minutes: Math.round(stats.median / 60),
+          count: stats.count + t(" of " + length + " nights", " nuits sur " + length),
+        });
+        const card = {
+          title: t("My median sleep", "Durée médiane de sommeil"),
+          groups: [
+            group(marking ? t("Other nights", "Autres nuits") : t("Earlier period", "Première période"), sleep.earlier, first.length),
+            group(marking ? t("Marked nights", "Nuits marquées") : t("Later period", "Seconde période"), sleep.selected, second.length),
+          ],
+          caption: marking ? t("On marked nights", "Les nuits marquées") : t("In the later period", "En seconde période"),
+          change: change("sleep", sleep.change),
+          scale: t("One full circle is 24 hours", "Un tour complet représente 24 h"),
+        };
+        get("poster").onclick = () => showPoster(marking ? "marks" : "dates", card);
+        get("poster").hidden = false;
+      }
       get("result").hidden = false;
       review();
     }
@@ -16934,6 +16958,43 @@ const YearArt = (() => {
     text(label, 881, 26, "#bad3dc");
   }
 
+  // Two complete turns each represent 24 h. Use the same rounded minutes as the table.
+  function comparisonPoster(canvas, { source, title, groups, change, caption, scale, link }) {
+    const { ctx, text } = paper(canvas);
+    text(source, 136, 25, "#aacfd4");
+    text(title, 212, 58, "#f4fffd", true);
+    groups.forEach(({ label, value, count, minutes }, i) => {
+      const color = i ? "#84f3d0" : "#c8bdff";
+      ctx.save();
+      ctx.translate(i ? 181 : -181, 0);
+      text(label, 296, 32, color, false, 336);
+      text(value, 491, 48, "#f5fcff", false, 215);
+      text(count, 681, 29, "#c6dce6", false, 328);
+      ctx.translate(400, 474);
+      ctx.lineCap = "round";
+      glow(ctx, 0, 0, 211, i ? "#30847738" : "#6045bc30");
+      for (let h = 0; h < 24; h++)
+        line(ctx, tau * h / 24, 152, h % 6 ? 155 : 161, h % 6 ? 2 : 3.5, h % 6 ? "#547180" : color);
+      const arc = (fraction, paint) => {
+        ctx.beginPath();
+        ctx.arc(0, 0, 134, -tau / 4, tau * (fraction - .25));
+        ctx.lineWidth = 14;
+        ctx.strokeStyle = paint;
+        ctx.stroke();
+      };
+      arc(1, "#203848");
+      const gradient = ctx.createLinearGradient(0, -134, 0, 134);
+      gradient.addColorStop(0, color);
+      gradient.addColorStop(1, i ? "#2caba3" : "#8274db");
+      if (minutes) arc(minutes / 1440, gradient);
+      ctx.restore();
+    });
+    text(caption, 748, 28, "#bcd6e0");
+    text(change, 800, 46, "#f4fffd");
+    text(scale, 842, 25, "#aacfd4");
+    credit(text, link);
+  }
+
   // Draw only from the annual aggregates. No mark encodes a particular night.
   function totalsPoster(canvas, { top, title, clock, count, average, mean, caption, total, link }) {
     const { ctx, text } = paper(canvas);
@@ -17288,7 +17349,7 @@ const YearArt = (() => {
     ctx.fillText(String(year), 0, 18);
   }
 
-  return { hero, chart, clockChart, sleepClockPoster, poster, totalsPoster, stepsPoster, napPoster, crownPoster, calendarPoster, dayAt, tone };
+  return { hero, chart, clockChart, sleepClockPoster, poster, totalsPoster, comparisonPoster, stepsPoster, napPoster, crownPoster, calendarPoster, dayAt, tone };
 })();
 
 // The same units and rounding are used in the chart, comparison, table and PNG.
@@ -19357,7 +19418,7 @@ action("quick-verified", () => {
   el("quick-edit").focus();
 });
 const tagHistory = tagPicker({ el, node, put, t, format: () => fmt, address: () => addressFor("tags") });
-const ranges = periodPicker({ el, node, put, tags: tagHistory });
+const ranges = periodPicker({ el, node, put, tags: tagHistory, showPoster });
 function openRanges() {
   if (model) ranges(model, fmt, !el("source-result").hidden, rangeChoices, startMode === "marks");
 }
@@ -19489,6 +19550,7 @@ function posterFile() {
   const title = posterKind === "steps" ? `steps-${el("poster-period").value}.png`
     : posterKind === "crowns" ? `crowns-${el("crowns-year").value}.png`
     : posterKind === "naps" ? `naps-${el("naps-year").value}.png`
+    : ["dates", "marks"].includes(posterKind) ? "sleep-comparison.png"
     : posterKind === "totals" ? `sleep-totals-${data.year}.png`
     : posterKind === "timing" ? `sleep-clock-${data.year}.png`
     : posterKind === "calendar" ? `sleep-calendar-${data.year}.png`
@@ -19536,7 +19598,7 @@ el("poster-period").oninput = drawStepCard;
 el("poster-dialog").onclose = () => {
   if (el("poster-dialog").open) return;
   refreshPosterLink();
-  if (!["steps", "naps", "crowns"].includes(posterKind)) return;
+  if (!["steps", "naps", "crowns", "dates", "marks"].includes(posterKind)) return;
   el("poster-period").replaceChildren();
   el("poster-period-row").hidden = true;
   put("poster-warning", "");
@@ -19544,7 +19606,7 @@ el("poster-dialog").onclose = () => {
   el("print").width = el("print").width;
   posterKind = "art";
 };
-function showPoster(kind) {
+function showPoster(kind, comparison) {
   posterKind = kind;
   refreshPosterLink();
   el("detailed").checked = false;
@@ -19557,6 +19619,13 @@ function showPoster(kind) {
     if (!cards.length) return;
     el("poster-period").replaceChildren(...cards.map(c => new Option(c.label, c.period)));
     drawStepCard();
+  } else if (kind === "dates" || kind === "marks") {
+    YearArt.comparisonPoster(el("print"), { ...comparison, source: posterSource(), link: posterAddress });
+    const groups = comparison.groups.map(g => g.label + " · " + g.value + " · " + g.count);
+    put("poster-warning", sourceNote() + [comparison.title, ...groups, comparison.change, comparison.scale].join(". ") + t(
+      ". Review the figures before sharing. The image leaves out dates, tags and individual nights.",
+      ". Vérifiez les chiffres avant de partager. Les dates, les tags et le détail des nuits restent privés.",
+    ));
   } else if (kind === "crowns") {
     const card = crowns.card();
     if (!card) return;
