@@ -21,8 +21,10 @@ const cases = [
   ["long-history", "2026-11-13T07:30:00-05:00", "2015-06-16", "2015-06-16T08:10:00-04:00"],
   ["today", "2026-11-13T07:30:00-05:00", "2026-11-13", "2026-11-13T07:10:00-05:00"],
   ["just-awake", "2026-11-13T07:02:00-05:00", "2026-11-13", "2026-11-13T07:02:00-05:00"],
-  // Exercise the unmodified queries against the real clock and UTC demo nights.
-  ["yesterday", null, null, null, "UTC", "now-1d/d", "now-1d/d"],
+  // A run can seed the demo before midnight UTC and open this panel after
+  // midnight. Let Yesterday pick the fixed November night without a URL hint.
+  ["yesterday", "2026-11-02T00:12:00Z", null, "2026-11-01T12:10:00-05:00", "UTC", "now-1d/d", "now-1d/d"],
+  // Keep the wider relative ranges on the real clock and unmodified queries.
   ["previous-month", null, null, null, "UTC", "now-1M/M", "now-1M/M"],
   ["past-week", null, null, null, "UTC", "now-14d", "now-7d"],
   ["absolute", null, "2026-11-01", null, "UTC",
@@ -84,6 +86,7 @@ try {
       const before = timestamps[0] - Number(lastQuery.from);
       const after = Number(lastQuery.to) - timestamps.at(-1);
       const selected = night ?? (await heading.innerText()).match(/\d{4}-\d{2}-\d{2}/)[0];
+      if (name === "yesterday") assert.equal(selected, "2026-11-01", "Wrong UTC day for Yesterday");
       if (name === "absolute") {
         assert.equal(Number(lastQuery.from), Number(from), "A fixed start cannot be shifted");
         assert.equal(Number(lastQuery.to), Number(to), "A fixed end cannot be shifted");
