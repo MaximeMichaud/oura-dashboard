@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-td7vfOqxM6ZPlDb6K9pnZWmMIorUYhAGx7QpqKN66zk='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ho2J4AL+wtQYpdSyCJoVCrzrKqujv5+IMD42+Uv0MYc='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -971,6 +971,7 @@ dialog .secondary {
   border-left: 2px solid var(--mint);
 }
 #apple-error,
+#garmin-error,
 #device-error {
   color: #ffccab;
 }
@@ -1665,9 +1666,20 @@ th {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+#garmin-format,
+#garmin-error,
 #device-format,
 #device-error {
   margin: 14px 0 0;
+}
+#garmin-report p {
+  margin: 8px 0;
+}
+#garmin-list {
+  max-height: 14rem;
+  overflow: auto;
+  padding: 0.5rem;
+  white-space: pre-line;
 }
 #source-result .section-head {
   flex-wrap: wrap;
@@ -4952,6 +4964,15 @@ SOFTWARE.
     <p data-fr="Comparez vos nuits (A) avec celles d’un autre appareil (B). Si les deux indiquent les phases, vous pouvez aussi comparer le sommeil profond et le sommeil paradoxal. Les deux séries restent séparées.">Compare your sleep (A) with another device (B), night by night. If both devices have sleep stages, you can compare deep and REM sleep too. The two records stay separate.</p>
     <button type="button" class="secondary" id="source-add" data-fr="Choisir dans Apple Santé">Choose from Apple Health</button>
     <div class="device-option">
+     <h3>Garmin Connect · <span data-fr="Bêta">Beta</span></h3>
+     <p id="garmin-guide" data-fr="Décompressez l’export de votre compte Garmin. Dans DI_CONNECT/DI-Connect-Wellness, choisissez les fichiers qui se terminent par _sleepData.json pour une seule personne.">Unzip your Garmin account export. In DI_CONNECT/DI-Connect-Wellness, choose the files ending in _sleepData.json for one person.</p>
+     <input type="file" accept=".json,application/json" id="garmin-file" multiple hidden>
+     <button type="button" class="secondary" id="garmin-open" aria-describedby="garmin-guide garmin-format" data-fr="Ouvrir les nuits Garmin">Open Garmin nights</button>
+     <p id="garmin-format" class="hint" data-fr="Durée du sommeil uniquement. Les nuits sans phases complètes peuvent manquer. Jusqu’à 64 fichiers et 64 Mio au total.">Time asleep only. Nights without a full set of readings may be missing. Up to 64 files and 64 MiB in total.</p>
+     <p id="garmin-progress" role="status" hidden data-fr="Lecture des nuits Garmin…">Reading Garmin nights…</p>
+     <p id="garmin-error" role="alert" hidden></p>
+    </div>
+    <div class="device-option">
      <h3 data-fr="Ou utilisez les durées de votre montre">Or use your watch’s sleep times</h3>
      <p id="device-guide" data-fr="Le modèle ne contient que des dates. Dans sleep_minutes, indiquez les minutes de sommeil par date de réveil (405 pour 6 h 45). Laissez les nuits sans mesure vides.">The template contains dates only. Fill in sleep_minutes with minutes asleep by wake date (405 for 6 h 45 min). Leave unmeasured nights blank.</p>
      <div class="actions">
@@ -4972,6 +4993,14 @@ SOFTWARE.
      </div>
     </div>
     <p id="source-labels"></p>
+    <div id="garmin-report" class="hint" hidden>
+     <p id="garmin-coverage"></p>
+     <p data-fr="La durée additionne les phases de sommeil et exclut l’éveil. Vérifiez quelques dates dans Garmin Connect, surtout en voyage ou si vous avez fait une sieste.">Time asleep adds up the sleep stages and excludes time awake. Check a few dates in Garmin Connect, especially after travel or a nap.</p>
+     <details id="garmin-skips" hidden>
+      <summary id="garmin-why" data-fr="Dates Garmin écartées">Skipped Garmin dates</summary>
+      <div id="garmin-list" tabindex="0" role="region" aria-labelledby="garmin-why"></div>
+     </details>
+    </div>
     <p class="hint" id="source-same-ring" hidden data-fr="Les deux sources semblent provenir d’Oura. Pour comparer avec votre montre, effacez la source B et choisissez la montre dans Santé.">Both sources appear to be from Oura. To compare with your watch, clear source B and select the watch in Health.</p>
     <p class="hint" id="source-check" hidden></p>
     <div class="pair" id="source-stats" aria-live="polite"></div>
@@ -13002,6 +13031,108 @@ const RelationView = ({ el, put, node, t, download }) => {
   return { update, state };
 };
 
+// Only extracted sleep files from Garmin's account export. See the format
+// references in docs/sleep-year.md. Never treat a time window as sleep.
+const GarminSleep = (() => {
+  const confirmed = new Set(["AUTO_CONFIRMED_FINAL", "ENHANCED_CONFIRMED_FINAL"]);
+  const limit = 64 * 1024 * 1024;
+  const fail = (code, skipped) => {
+    throw Object.assign(new Error("Cannot compare this Garmin export."), { code, skipped });
+  };
+  const validDay = (day) => typeof day === "string" && /^\d{4}-\d\d-\d\d$/.test(day) &&
+    new Date(day).toJSON()?.slice(0, 10) === day;
+  function instant(gmt) {
+    // The GMT fields can omit the Z. Treat them as UTC, even on a DST boundary.
+    const match = typeof gmt === "string" &&
+      /^(\d{4}-\d\d-\d\d)[T ]([01]\d|2[0-3]):([0-5]\d):([0-5]\d)(\.\d{1,9})?Z?$/.exec(gmt);
+    if (!match || !validDay(match[1])) return null;
+    const [, date, hh, mm, ss, fraction = ""] = match;
+    return Date.parse(date) / 1000 + hh * 3600 + mm * 60 + Number(ss) + Number(fraction);
+  }
+
+  function measure(record) {
+    if (!confirmed.has(record.sleepWindowConfirmationType)) return "unconfirmed";
+    const start = instant(record.sleepStartTimestampGMT);
+    const end = instant(record.sleepEndTimestampGMT);
+    if (start == null || end == null || end <= start || end - start > 86400) return "incomplete";
+    // Older records omit REM. Accept those only if the other fields account
+    // for the full interval. Never infer a separate REM reading.
+    const { deepSleepSeconds: deep, lightSleepSeconds: light, remSleepSeconds: rem = 0,
+      awakeSleepSeconds: awake } = record;
+    if (![deep, light, rem, awake].every(x => Number.isInteger(x) && x >= 0 && x <= 86400))
+      return "incomplete";
+    const sleep = deep + light + rem;
+    if (sleep <= 0 || sleep + awake !== end - start) return "incomplete";
+    return { start, end, sleep, copies: 1 };
+  }
+
+  async function read(files, signal) {
+    if (!files.length || files.length > 64) fail("LIMIT");
+    let bytes = 0;
+    let profile;
+    for (const file of files) {
+      bytes += file.size;
+      if (!Number.isSafeInteger(bytes) || bytes > limit) fail("LIMIT");
+      if (!/(^|_)sleepData\.json$/i.test(file.name)) fail("NAME");
+      if (files.length > 1) {
+        const part = /^[^_]+_[^_]+_([^_]+)_sleepData\.json$/i.exec(file.name)?.[1];
+        if (!part || (profile && profile !== part)) fail("PROFILE");
+        profile = part;
+      }
+    }
+
+    const days = new Map();
+    const skipped = {};
+    const omit = (key) => { skipped[key] = (skipped[key] || 0) + 1; };
+    let count = 0;
+    for (const file of files) {
+      signal?.throwIfAborted();
+      const data = await file.arrayBuffer().catch(() => fail("FORMAT"));
+      signal?.throwIfAborted();
+      let rows;
+      try {
+        rows = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(data));
+      } catch {
+        fail("FORMAT");
+      }
+      if (!Array.isArray(rows)) fail("FORMAT");
+      count += rows.length;
+      if (count > 20000) fail("LIMIT");
+      for (const record of rows) {
+        if (!record || typeof record !== "object" || Array.isArray(record) ||
+          !("sleepWindowConfirmationType" in record || "sleepStartTimestampGMT" in record ||
+            "sleepEndTimestampGMT" in record)) fail("FORMAT");
+        const day = record.calendarDate;
+        if (!validDay(day) || day < "2000-01-01" || day > "2100-12-31") {
+          omit("date");
+          continue;
+        }
+        const reading = measure(record);
+        const old = days.get(day);
+        if (!old) days.set(day, reading);
+        else if (typeof old === "object" && old.sleep === reading.sleep &&
+          old.start === reading.start && old.end === reading.end) old.copies++;
+        else if (old !== reading) days.set(day, "conflict");
+      }
+    }
+    const nights = [], excluded = [];
+    let repeated = 0;
+    for (const day of [...days.keys()].sort()) {
+      const value = days.get(day);
+      if (typeof value === "string") {
+        omit(value);
+        excluded.push([day, value]);
+      } else {
+        nights.push({ day, sleep: value.sleep });
+        repeated += value.copies - 1;
+      }
+    }
+    if (!nights.length) fail("NONE", skipped);
+    return { nights, repeated, skipped, excluded };
+  }
+  return { read };
+})();
+
 // Compares the sleep durations two sources recorded for the same dates, in seconds. Nothing is merged:
 // a date missing from one source stays null there, and a nearby date never takes its place.
 const SourceDifferences = (() => {
@@ -13114,6 +13245,7 @@ const SourceView = ({ el, put, node, t, download, choose }) => {
   }
 
   function origin(device) {
+    if (device === "garmin") return "Garmin Connect";
     if (device === "csv") return t("Device CSV", "CSV de l’appareil");
     if (device === "ring") return t("Oura in Apple Health", "Oura dans Apple Santé");
     if (device === "watch") return t("Apple Watch in Apple Health", "Apple Watch dans Apple Santé");
@@ -13238,12 +13370,13 @@ const SourceView = ({ el, put, node, t, download, choose }) => {
     const key = metric.value;
     result = SourceDifferences.compare(first, second.nights, all ? "all" : year, all ? -1 : Number(period.value), key);
     el("source-stage").hidden = key === "sleep";
-    const notes = [current.apple, second].map((meta, i) => {
-      if (!meta || meta.device === "csv") return "";
+    const healthB = second.device !== "csv" && second.device !== "garmin";
+    const notes = [current.apple, healthB ? second : null].map((meta, i) => {
+      if (!meta) return "";
       const note = healthQuality(meta, t);
       return note ? (i ? "B · " : "A · ") + note : "";
     });
-    if (metric.hidden && second.device !== "csv" && !current.manual) {
+    if (metric.hidden && healthB && !current.manual) {
       const hasStages = (n) => ["deep", "rem", "core", "light"].some((field) => n[field] != null);
       for (const [name, rows] of [["A", [...current.days.values()]], ["B", second.nights]]) {
         if (!rows.some(hasStages)) notes.push(name + t(
@@ -13275,7 +13408,7 @@ const SourceView = ({ el, put, node, t, download, choose }) => {
       const two = (v) => String(v).padStart(2, "0");
       return Math.floor(n / 3600) + ":" + two(Math.floor(n / 60) % 60) + ":" + two(n % 60);
     };
-    el("source-caveat").hidden = !(current.apple || second.device !== "csv");
+    el("source-caveat").hidden = !(current.apple || healthB);
     el("device-caveat").hidden = !el("source-caveat").hidden;
     const labelA = current.manual
       ? t("Your entries", "Votre saisie")
@@ -13386,6 +13519,7 @@ const SourceView = ({ el, put, node, t, download, choose }) => {
         : t("Compare with another device", "Comparer avec un autre appareil"),
     );
     describeProblem();
+    garminReport();
     period.replaceChildren();
     metric.hidden = true;
     metric.replaceChildren();
@@ -13427,7 +13561,9 @@ const SourceView = ({ el, put, node, t, download, choose }) => {
     resetInput();
     const { zoned, revisions, overlaps, overlong, overlapDays, revisedDays, uncertainDays, extraDays, device } = report;
     const nights = report.nights.map(({ day, sleep, deep, core, rem }) => ({ day, sleep, deep, core, rem }));
+    const { repeated, skipped, excluded } = report;
     second = {
+      garmin: device === "garmin" ? { repeated, skipped, excluded } : null,
       zoned, revisions, overlaps, overlong, overlapDays, revisedDays, uncertainDays, extraDays, device, nights,
     };
     update(current, year, fmt);
@@ -13440,16 +13576,75 @@ const SourceView = ({ el, put, node, t, download, choose }) => {
     panel.open = false;
     update(null, null, null);
   }
+  function garminReason(key) {
+    switch (key) {
+      case "unconfirmed": return t("Status not supported", "Statut non pris en charge");
+      case "conflict": return t("Conflicting records", "Relevés contradictoires");
+      case "date": return t("Rows without a usable date", "Lignes sans date utilisable");
+      case "incomplete": return t("Missing or inconsistent readings", "Mesures manquantes ou incohérentes");
+    }
+  }
+
+  function garminCounts(skipped = {}) {
+    return Object.entries(skipped).map(([key, n]) => garminReason(key) + " · " + n).join(". ");
+  }
+
+  function garminMessage({ code, skipped }) {
+    switch (code) {
+      case "LIMIT": return t(
+        "Choose up to 64 Garmin files at once, with at most 64 MiB and 20,000 records in total.",
+        "Choisissez jusqu’à 64 fichiers Garmin à la fois, pour un total de 64 Mio et 20 000 relevés au maximum.",
+      );
+      case "PROFILE": return t(
+        "Choose files for one Garmin profile. Keep their original names or try one file at a time.",
+        "Choisissez les fichiers d’un seul profil Garmin. Gardez leurs noms d’origine ou essayez un seul fichier.",
+      );
+      case "NAME": return t(
+        "Unzip the Garmin account export and choose the files ending in _sleepData.json.",
+        "Décompressez l’export du compte Garmin et choisissez les fichiers qui se terminent par _sleepData.json.",
+      );
+      case "NONE": return t(
+        "No Garmin nights to compare. You can enter minutes asleep in the CSV template below.",
+        "Aucune nuit Garmin à comparer. Vous pouvez saisir les minutes de sommeil dans le modèle CSV ci-dessous.",
+      ) + " " + garminCounts(skipped);
+      default: return t(
+        "Could not read the Garmin sleep data. Try one original _sleepData.json file at a time.",
+        "Impossible de lire le sommeil Garmin. Essayez un fichier _sleepData.json d’origine à la fois.",
+      );
+    }
+  }
+
+  function garminReport() {
+    const meta = second?.garmin;
+    el("garmin-report").hidden = !meta;
+    el("garmin-skips").hidden = !meta?.excluded.length;
+    if (!meta) el("garmin-skips").open = false;
+    put("garmin-coverage", meta ? [
+      t("Garmin nights across all files", "Nuits Garmin dans tous les fichiers") + " · " + second.nights.length,
+      meta.repeated && t("Duplicates counted once", "Doublons comptés une seule fois") + " · " + meta.repeated,
+      garminCounts(meta.skipped),
+    ].filter(Boolean).join(". ") : "");
+    put("garmin-list", meta ? meta.excluded.map(([day, why]) => day + " · " + garminReason(why)).join("\n") : "");
+  }
+
+  function setBusy(busy, garmin = false) {
+    pick.disabled = el("source-add").disabled = el("garmin-open").disabled = busy;
+    el("garmin-progress").hidden = !busy || !garmin;
+  }
+
   function resetInput() {
+    reading?.abort();
     reading = problem = null;
-    input.value = "";
-    pick.disabled = el("source-add").disabled = false;
+    input.value = el("garmin-file").value = "";
+    setBusy(false);
     describeProblem();
   }
 
   function describeProblem() {
-    error.hidden = !problem;
-    error.textContent = problem ? deviceMessage(problem, t) : "";
+    error.hidden = !problem || problem.garmin;
+    error.textContent = error.hidden ? "" : deviceMessage(problem, t);
+    el("garmin-error").hidden = !problem?.garmin;
+    put("garmin-error", problem?.garmin ? garminMessage(problem) : "");
   }
 
   el("device-template").onclick = () => {
@@ -13458,25 +13653,29 @@ const SourceView = ({ el, put, node, t, download, choose }) => {
     download(new Blob([csv], { type: "text/csv;charset=utf-8" }), "sleep-comparison-template.csv");
   };
   pick.onclick = () => input.click();
-  input.onchange = async () => {
-    const file = input.files[0];
-    input.value = "";
-    if (!file || reading || !current || current.demo || second) return;
+  el("garmin-open").onclick = () => el("garmin-file").click();
+  input.onchange = el("garmin-file").onchange = async ({ target }) => {
+    const files = Array.from(target.files);
+    target.value = "";
+    if (!files.length || reading || !current || current.demo || second) return;
+    const garmin = target !== input;
     problem = null;
     describeProblem();
-    pick.disabled = el("source-add").disabled = true;
+    setBusy(true, garmin);
     // A read can finish after Clear or after a different person opens a file.
-    const pending = (reading = OuraRecords.device(file));
+    const pending = (reading = new AbortController());
     try {
-      const nights = await pending;
-      if (reading === pending) add({ device: "csv", nights });
+      const data = garmin
+        ? await GarminSleep.read(files, pending.signal)
+        : { nights: await OuraRecords.device(files[0]) };
+      if (reading === pending) add({ device: garmin ? "garmin" : "csv", ...data });
     } catch (e) {
       if (reading !== pending) return;
       resetInput();
-      problem = { code: e.code, line: e.line };
+      problem = { garmin, code: e.code, line: e.line, skipped: e.skipped };
       describeProblem();
-      pick.focus({ preventScroll: true });
-      error.scrollIntoView({ block: "nearest" });
+      (garmin ? el("garmin-open") : pick).focus({ preventScroll: true });
+      (garmin ? el("garmin-error") : error).scrollIntoView({ block: "nearest" });
     }
   };
   panel.ontoggle = paint;
@@ -13505,7 +13704,7 @@ const SourceView = ({ el, put, node, t, download, choose }) => {
     download(file, "oura-" + result.measure + "-differences-" + scope + ".csv");
   };
   el("source-remove").onclick = () => {
-    const retry = second?.device === "csv" ? "device-open" : "source-add";
+    const retry = second?.garmin ? "garmin-open" : second?.device === "csv" ? "device-open" : "source-add";
     second = null;
     update(current, year, fmt);
     if (panel.hidden) panel.open = false;
