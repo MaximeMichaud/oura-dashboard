@@ -651,8 +651,11 @@ Under **Correlation**, choose which question you want to ask.
 For example, compare seven nights from 22:00 to 05:00 with seven from 09:00 to 17:30.
 On a clock, 09:00 is 11 hours after 22:00, but 17:30 is closer to 05:00 in the
 opposite direction. The viewer checks nights with both times recorded. If these
-two orders conflict or either set of times is too spread out to put in order,
+two orders conflict or the shortest arc covering either set spans at least 12 hours,
 the points and CSV stay available. Both coefficients and the groups are hidden.
+At 05:00 and 17:00, for instance, a single 06:00 reading cannot tell us which
+shift comes first. Swapping axes or changing the coefficient or language keeps
+the pair you selected on the chart.
 Clock times alone cannot tell which way a shift moved if both times moved by more
 than 12 hours. Compare one schedule at a time. The CSV keeps the actual clock times.
 A spreadsheet can reverse the sign if it sorts 00:10 before 23:50. For a cluster

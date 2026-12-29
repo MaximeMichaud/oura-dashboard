@@ -38,24 +38,22 @@ export const NightRelations = (() => {
     }
   }
 
-  // Same cut as the year chart: the middle of the largest gap, nearest to noon for ties. A clock is loose
-  // when that gap is under 12 h, or when two opposite times leave two equal gaps. The side of midnight
-  // would then be a guess, and the guess could turn the sign of the coefficient around.
+  // Use the same cut as the year chart for the plot. Only order times for
+  // a coefficient if the shortest arc containing them is strictly under
+  // twelve hours. A third reading must not break a tie between opposite shifts.
   function unfold(values) {
     const times = [...new Set(values)].sort((a, b) => a - b);
     let widest = -1,
-      cut = 720,
-      tied = false;
+      cut = 720;
     for (let i = 0; i < times.length; i++) {
       const gap = (times[i + 1] ?? times[0] + 1440) - times[i];
       const candidate = (times[i] + gap / 2) % 1440;
-      if (gap >= widest) tied = gap === widest;
       if (gap > widest || (gap === widest && Math.abs(candidate - 720) < Math.abs(cut - 720))) {
         widest = gap;
         cut = candidate;
       }
     }
-    return { values: values.map((n) => (n < cut ? n + 1440 : n)), loose: widest < 720 || tied };
+    return { values: values.map((n) => (n < cut ? n + 1440 : n)), loose: widest <= 720 };
   }
 
   // Twice the average rank, centered on zero. Equal readings share it and the sums below stay exact.
@@ -173,7 +171,7 @@ export const NightRelations = (() => {
   }
 
   // Identify isolated times worth checking without excluding any night from the result.
-  // Only an observation whose two adjacent gaps span >= 12 hours can explain a loose clock.
+  // Only an observation whose two adjacent gaps span > 12 hours can explain a loose clock.
   function clockExamples(points, x, y) {
     const examples = [];
     for (const [axis, key] of [
@@ -190,7 +188,7 @@ export const NightRelations = (() => {
       for (const [i, point] of sorted.entries()) {
         const prev = times[i - 1] ?? times.at(-1) - 1440;
         const next = times[i + 1] ?? times[0] + 1440;
-        if (next - prev < 720 || prev === point.value || next === point.value) continue;
+        if (next - prev <= 720 || prev === point.value || next === point.value) continue;
         if (!unfold(times.filter((_, j) => j !== i)).loose) examples.push({ ...point, key });
       }
     }

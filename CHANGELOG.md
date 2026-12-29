@@ -109,7 +109,8 @@ The migration adds two optional columns for five-minute activity data. [Existing
 
 * Confirm a change of dates before moving the entry boxes. Warn before discarding typed nights and show when a private report needs a new copy.
 
-* Withhold the correlation when alternating shifts put bedtimes and wake times in conflicting orders. Keep each paired reading available on the chart and in the CSV.
+* Withhold correlations when sleep schedules put bedtimes and wake times in conflicting orders or span at least 12 hours on the clock. Keep each pair on the chart and in the CSV.
+* Keep the selected pair in view when swapping axes or changing the coefficient or language.
 
 * [Enter time asleep](https://maximemichaud.github.io/oura-dashboard/#enter-nights) while you wait for your Oura export. Compare two weeks, save a private report and reopen it to add nights.
 

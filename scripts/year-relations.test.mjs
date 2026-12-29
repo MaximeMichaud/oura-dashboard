@@ -181,7 +181,7 @@ test("moving every clock by the same amount never changes the coefficient", () =
   }
 });
 
-test("a clock over more than 12 h, or split between two opposite times, has no coefficient", () => {
+test("a clock spanning at least 12 hours has no coefficient", () => {
   const wake = (...times) => series({ hrv: HRV, wake: HRV.map((_, i) => times[i % times.length]) });
   const reason = (...times) => {
     const [a, b] = [analyze(wake(...times), "wake", "hrv"), analyze(wake(...times), "hrv", "wake")];
@@ -190,14 +190,43 @@ test("a clock over more than 12 h, or split between two opposite times, has no c
     assert.equal(a.points.length, 16);
     return a.reason;
   };
-  assert.equal(reason(300, 700, 1020), null);
+  assert.equal(reason(300, 700, 1019), null);
+  assert.equal(reason(300, 700, 1020), "clock");
   assert.equal(reason(300, 700, 1021), "clock");
-  assert.equal(reason(1100, 60, 380), null);
+  assert.equal(reason(1100, 60, 379), null);
+  assert.equal(reason(1100, 60, 380), "clock");
   assert.equal(reason(1100, 60, 381), "clock");
   assert.equal(reason(0, 480, 960), "clock");
   // Exactly 12 h apart, both ways around the clock are as short: the sign would be a coin toss.
   assert.equal(reason(300, 1020), "clock");
   assert.equal(reason(300, 1019), null);
+});
+
+test("a third clock time cannot decide which way a twelve-hour shift went", () => {
+  for (let move = 0; move < 1440; move += 17) {
+    const turn = (v) => (v + move) % 1440;
+    for (const delta of [-60, 60]) {
+      const rows = shifts(1020, move).map((row, i) => ({
+        ...row, bed: turn(i < 7 ? 1320 : 600), sleep: i < 7 ? 21600 : 24300,
+      }));
+      rows.push({ day: "2027-01-15", bed: turn(1320 + delta), wake: turn(300 + delta), sleep: 21600 });
+      for (const key of ["wake", "bed"]) {
+        for (const [x, y, offset] of [[key, "sleep", 0], ["sleep", key, 1], [key, "sleep", -1]]) {
+          const result = analyze(rows, x, y, offset);
+          assert.equal(result.reason, "clock");
+          assert.equal(result.rho, null);
+          assert.equal(NightRelations.pearson(result), null);
+          assert.equal(result.points.length, offset ? 14 : 15);
+        }
+      }
+      if (delta < 0) continue; // Moving earlier would now span more than twelve hours.
+      // A narrow wake range does not rescue an exactly opposite bedtime.
+      for (const row of rows.slice(7, 14)) row.wake = turn(1019);
+      assert.equal(analyze(rows, "wake", "sleep").reason, "schedule");
+      for (const row of rows.slice(7, 14)) row.bed = turn(599);
+      assert.equal(analyze(rows, "wake", "sleep").reason, null);
+    }
+  }
 });
 
 test("a lone afternoon sleep is identified without dropping a night or guessing a correlation", () => {

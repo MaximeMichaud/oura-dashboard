@@ -3047,6 +3047,21 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       const chart = page.locator("#relation-plot canvas");
       await chart.press("Home");
       assert.match(await chart.getAttribute("aria-valuetext"), /Dec 23, 2026.*25 ms.*Dec 24, 2026/);
+      // Follow this pair, even when X and Y trade dates. Changing the
+      // coefficient or language does not select a different night either.
+      await chart.press("ArrowRight");
+      const dates = async () => chart.getAttribute("aria-valuetext");
+      assert.match(await dates(), /Dec 24, 2026.*Dec 25, 2026/);
+      await page.selectOption("#relation-x", "sleep");
+      assert.match(await dates(), /Dec 25, 2026.*Dec 24, 2026/);
+      await page.selectOption("#relation-method", "spearman");
+      assert.match(await dates(), /Dec 25, 2026.*Dec 24, 2026/);
+      await page.click("#language");
+      assert.match(await dates(), /25 déc.*2026.*24 déc.*2026/);
+      await page.click("#language");
+      await page.selectOption("#relation-y", "sleep");
+      await page.selectOption("#relation-method", "pearson");
+      assert.match(await dates(), /Dec 24, 2026.*Dec 25, 2026/);
       await chart.press("End");
       assert.match(await chart.getAttribute("aria-valuetext"), /Jan 8, 2027.*Jan 9, 2027/);
       const expected = ["x_night,hrv_ms,y_night,sleep_seconds"];
@@ -3561,6 +3576,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.waitForSelector("#relation-plot canvas");
       assert.match(await label("#relation-count"), /28 of 28/);
       assert.match(await label("#relation-description"), /Check these readings · Jan 8 · Wake-up 17:45/);
+      assert.match(await label("#relation-description"), /at least 12 hours/);
+      assert.doesNotMatch(await label("#relation-description"), /Try one month/);
     });
 
     await t.test("opposite clock times have no earlier or later direction, even after swapping years", async () => {

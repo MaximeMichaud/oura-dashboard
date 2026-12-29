@@ -14,6 +14,7 @@ export const RelationView = ({ el, put, node, t, download }) => {
     year = null,
     fmt = null,
     result = null,
+    selectedDay = null,
     lastX = "",
     lastY = "";
 
@@ -133,8 +134,8 @@ export const RelationView = ({ el, put, node, t, download }) => {
         "Les heures de début et de fin indiquent plusieurs horaires de sommeil. Leur ordre sur le cadran pourrait inverser le signe de la corrélation.",
       ),
       clock: t(
-        "Clock times are too spread out to order reliably.",
-        "Les horaires sont trop dispersés pour les classer de façon fiable.",
+        "Clock times are too spread out to order reliably. They span at least 12 hours.",
+        "Les horaires sont trop dispersés pour les classer de façon fiable. Ils couvrent au moins 12 h.",
       ),
     };
     if (reason) {
@@ -148,7 +149,8 @@ export const RelationView = ({ el, put, node, t, download }) => {
           );
           explanation += " " + t("Check these readings", "Vérifiez ces relevés") + " · " + dates.join(", ") + ".";
         }
-        if (m < 0) explanation += t(" Try one month.", " Essayez un seul mois.");
+        if (m < 0 && points[0].day.slice(0, 7) !== points.at(-1).day.slice(0, 7))
+          explanation += t(" Try one month.", " Essayez un seul mois.");
       }
       put("relation-description", explanation);
     } else {
@@ -173,8 +175,11 @@ export const RelationView = ({ el, put, node, t, download }) => {
       );
       groups(points);
     }
+    if (selectedDay && !points.some(p => p.day === selectedDay)) selectedDay = null;
     plot({
       points,
+      selectedDay,
+      onSelect: (point) => { selectedDay = point.day; },
       labelX: (n) => fmt.value(a, n),
       labelY: (n) => fmt.value(b, n),
       describe: (p) => {
@@ -207,6 +212,7 @@ export const RelationView = ({ el, put, node, t, download }) => {
   function update(model, selected, format, restore) {
     const previous = restore ?? state();
     let period = selected === year || restore ? previous?.month : -1;
+    if (current !== model || year !== selected) selectedDay = null;
     current = model;
     year = selected;
     fmt = format;
@@ -263,12 +269,21 @@ export const RelationView = ({ el, put, node, t, download }) => {
       // previous Y date becomes X and the offset must reverse too.
       if (field.value === other.value) {
         other.value = field === x ? lastX : lastY;
+        // Store only the chosen date in this view. The private copy
+        // contains the settings but never a cursor position.
+        if (selectedDay && Number(offset.value)) {
+          selectedDay = result?.points.find(p => p.day === selectedDay)?.otherDay ?? null;
+        }
         offset.value = String(-Number(offset.value));
-      }
+      } else selectedDay = null;
       paint();
     };
   }
-  panel.ontoggle = offset.onchange = method.onchange = paint;
+  panel.ontoggle = method.onchange = paint;
+  offset.onchange = () => {
+    selectedDay = null;
+    paint();
+  };
   month.onchange = () => update(current, year, fmt);
   for (const input of [from, to]) input.oninput = input.onchange = paint;
   function recent(count) {

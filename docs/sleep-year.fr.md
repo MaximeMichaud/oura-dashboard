@@ -697,9 +697,12 @@ Sous **Corrélation**, choisissez la méthode adaptée à votre question.
 Par exemple, comparez sept nuits de 22 h à 5 h et sept périodes de sommeil de 9 h
 à 17 h 30. Sur le cadran, 9 h arrive 11 h après 22 h. Entre 5 h et 17 h 30, le trajet
 le plus court va dans l’autre sens. Le lecteur vérifie les nuits où les deux heures
-sont connues. Si les classements se contredisent ou si les couchers ou les levers sont
-trop dispersés pour les ordonner, les points et le CSV restent disponibles. Les deux
-coefficients et les groupes sont masqués. Quand les deux horaires se décalent de plus de
+sont connues. Si les classements se contredisent ou si le plus court arc couvrant les couchers
+ou les levers atteint 12 h, les points et le CSV restent disponibles. Le lecteur
+masque les deux coefficients et les groupes. Par exemple, pour des levers à 05:00
+et à 17:00, un lever à 06:00 ne suffit pas à établir quel horaire vient en premier.
+Le graphique garde la paire choisie quand vous permutez les axes ou changez de
+coefficient ou de langue. Quand les deux horaires se décalent de plus de
 12 h, les heures seules ne donnent pas le sens du décalage. Comparez un horaire à la fois.
 
 Le CSV conserve les heures du cadran. Un tableur qui place 00 h 10 avant 23 h 50 peut
