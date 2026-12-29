@@ -84,6 +84,7 @@ test("the page can inline the module as a plain script", async () => {
     "dayTable",
     "device",
     "deviceTemplate",
+    "episodes",
   ]);
   assert.doesNotMatch(source, /\b(fetch|XMLHttpRequest|sendBeacon|WebSocket|localStorage|indexedDB|console)\b/);
 });

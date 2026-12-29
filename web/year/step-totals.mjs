@@ -72,32 +72,7 @@ export const stepPicker = ({ el, node, t, download, format, address }) => {
   const get = id => el("steps-" + id);
   const dialog = get("dialog"), select = get("year");
   const body = get("months").tBodies[0];
-  let task, report;
-  const refresh = publicLinks({
-    copy: get("copy"), share: get("share"), status: get("status"), address,
-    copied: () => t("Link to the empty tool copied.", "Lien de l’outil vide copié."),
-    fallback: url => t("Copy this address", "Copiez cette adresse") + " · " + url,
-    unavailable: url => t("Copy this address", "Copiez cette adresse") + " · " + url,
-  });
-
-  function reset() {
-    task?.abort();
-    task = report = null;
-    dialog.classList.remove("dragging");
-    get("start").hidden = false;
-    get("error").hidden = get("progress").hidden = get("data").hidden = true;
-    get("picker").value = "";
-    for (const id of ["summary", "history", "warnings", "error"]) get(id).replaceChildren();
-    select.replaceChildren();
-    body.replaceChildren();
-    for (const details of dialog.querySelectorAll("details")) details.open = false;
-    refresh();
-  }
-
-  function focus(target) {
-    target.focus({ preventScroll: true });
-    target.scrollIntoView({ block: "nearest" });
-  }
+  let report;
 
   function issue(error) {
     const messages = {
@@ -115,12 +90,10 @@ export const stepPicker = ({ el, node, t, download, format, address }) => {
       AMBIGUOUS: t("This ZIP contains multiple daily files of the same type or from different folders. Extract and choose one dailyactivity.csv.",
         "Ce ZIP contient plusieurs fichiers quotidiens du même type ou de dossiers différents. Extrayez et choisissez un seul dailyactivity.csv."),
     };
-    get("error").textContent = messages[error.code] ?? t(
+    return messages[error.code] ?? t(
       "Could not read the activity data. Try the original dailyactivity.csv with day and steps columns.",
       "Lecture des données d’activité impossible. Essayez le dailyactivity.csv d’origine avec les colonnes day et steps.",
     );
-    get("error").hidden = false;
-    focus(get("error"));
   }
 
   const steps = n => t(n === 1 ? "step" : "steps", "pas");
@@ -182,31 +155,7 @@ export const stepPicker = ({ el, node, t, download, format, address }) => {
     select.value = String(years[0]);
     get("clear").hidden = nested;
     get("return").hidden = !nested;
-    get("start").hidden = true;
-    get("data").hidden = false;
     render();
-    dialog.scrollTop = 0;
-    focus(get("summary"));
-  }
-
-  async function load(files) {
-    if (!dialog.open || task || report || !files.length) return;
-    const next = new AbortController();
-    task = next;
-    get("start").hidden = get("error").hidden = true;
-    get("progress").hidden = false;
-    try {
-      const data = await StepTotals.read(files, OuraArchive, OuraRecords, next.signal);
-      if (!dialog.open || next.signal.aborted) return;
-      get("progress").hidden = true;
-      display(data, false);
-    } catch (error) {
-      if (!dialog.open || next.signal.aborted) return;
-      reset();
-      issue(error);
-    } finally {
-      if (task === next) task = null;
-    }
   }
 
   select.onchange = render;
@@ -215,33 +164,17 @@ export const stepPicker = ({ el, node, t, download, format, address }) => {
     const year = StepTotals.year(report, Number(select.value));
     if (year) download(new Blob([StepTotals.csv(year)], { type: "text/csv;charset=utf-8" }), "oura-steps-" + select.value + ".csv");
   };
-  get("choose").onclick = () => get("picker").click();
-  get("picker").onchange = () => {
-    const files = Array.from(get("picker").files);
-    get("picker").value = "";
-    load(files);
-  };
-  get("clear").onclick = () => {
-    reset();
-    dialog.scrollTop = 0;
-    focus(get("choose"));
-  };
   get("return").onclick = () => dialog.close();
-  dialog.onclose = () => { if (!dialog.open) reset(); };
   return {
-    show(series) {
-      reset();
-      dialog.showModal();
-      dialog.scrollTop = 0;
-      if (series) {
-        try {
-          display(StepTotals.summarize(series), true);
-        } catch (error) {
-          get("start").hidden = true;
-          issue(error);
-        }
-      }
-    },
+    ...annualFilePicker({
+      get, t, address, display, issue,
+      read: StepTotals.read, summarize: StepTotals.summarize,
+      clear() {
+        report = null;
+        get("history").replaceChildren();
+        body.replaceChildren();
+      },
+    }),
     cards() {
       const y = select.value;
       const year = report && StepTotals.year(report, Number(y));
@@ -258,7 +191,5 @@ export const stepPicker = ({ el, node, t, download, format, address }) => {
       });
       return cards;
     },
-    accepts: () => dialog.open && !task && !report && !get("start").hidden,
-    load,
   };
 };

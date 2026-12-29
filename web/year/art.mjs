@@ -262,6 +262,46 @@ export const YearArt = (() => {
     credit(ctx, text, link);
   }
 
+  // Only the year and count reach the canvas. The sky is decorative, so
+  // two histories with the same count in a year produce the same image.
+  function napPoster(canvas, { year, count, label, link }) {
+    const { ctx, text } = paper(canvas);
+    text("OURA DASHBOARD", 76, 18, "#aacfd4");
+    text(year, 146, 42, "#e2f9f4");
+    ctx.save();
+    ctx.translate(400, 411);
+    glow(ctx, 14, 0, 300, "#6182cd3d");
+    glow(ctx, -35, 28, 182, "#52dcc138");
+
+    for (let i = 0; i < 113; i++) {
+      const a = i * 2.4, r = Math.sqrt((i + 1) / 113);
+      const x = r * 334 * cos(a), y = r * 218 * sin(a);
+      if (Math.hypot(x, y) < 150) continue;
+      ctx.beginPath();
+      ctx.arc(x, y, 1 + (i % 4) / 3, 0, tau);
+      ctx.fillStyle = i % 5 ? "#9cc1df83" : "#e6faed";
+      ctx.fill();
+    }
+    const sky = ctx.createLinearGradient(-95, -108, 65, 126);
+    sky.addColorStop(0, "#bffff0");
+    sky.addColorStop(.55, "#87e5ee");
+    sky.addColorStop(1, "#a69efa");
+    ctx.fillStyle = sky;
+    ctx.fill(new Path2D("M-30 -128 A132 132 0 1 0 132 8 A113 113 0 0 1 -30 -128Z"));
+    for (const [x, y, size] of [[68, -72, 29], [15, -24, 10], [137, -122, 9], [-197, 38, 16], [223, 56, 12]]) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(size, size);
+      ctx.fillStyle = "#fff1c9";
+      ctx.fill(new Path2D("M0 -1 Q.08 -.08 .75 0 Q.08 .08 0 1 Q-.08 .08 -.75 0 Q-.08 -.08 0 -1"));
+      ctx.restore();
+    }
+    ctx.restore();
+    text(count, 777, 164, "#e8fffb", false, 660);
+    text(label, 859, 48, "#b2f8e9", true);
+    credit(ctx, text, link);
+  }
+
   // The arc represents a count, with no indication of which dates were
   // measured. Nothing in the footprints comes from the wearer's movements.
   function stepsPoster(canvas, { title, total, average, count, fraction, link }) {
@@ -482,5 +522,5 @@ export const YearArt = (() => {
     ctx.fillText(String(year), 0, 18);
   }
 
-  return { hero, chart, clockChart, sleepClockPoster, poster, totalsPoster, stepsPoster, calendarPoster, dayAt, tone };
+  return { hero, chart, clockChart, sleepClockPoster, poster, totalsPoster, stepsPoster, napPoster, calendarPoster, dayAt, tone };
 })();

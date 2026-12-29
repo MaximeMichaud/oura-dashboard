@@ -425,7 +425,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.click("#totals-jump");
     assert.equal(await page.locator("#totals").evaluate((panel) => panel.open), true);
     const links = {
-      viewer: "", reopen: "#reopen", totals: "#sleep-totals", calendar: "#sleep-calendar", timing: "#sleep-clock", dates: "#compare-dates", source: "#compare-devices", marks: "#mark-nights", trends: "#sleep-trends", measures: "#correlations",
+      viewer: "", reopen: "#reopen", totals: "#sleep-totals", naps: "#naps", calendar: "#sleep-calendar", timing: "#sleep-clock", dates: "#compare-dates", source: "#compare-devices", marks: "#mark-nights", trends: "#sleep-trends", measures: "#correlations",
       night: "#overnight", stages: "#sleep-stages", sheet: "#spreadsheet", days: "#daily-csv", steps: "#step-totals", coverage: "#check-export", log: "#sleep-log", enter: "#enter-nights",
       export: "#oura-export", apple: "#apple-health", watch: paths[2], garmin: paths[14], seconds: paths[0], desktop: paths[4], membership: paths[6], annual: paths[8], timeline: paths[10], week: paths[12],
     };

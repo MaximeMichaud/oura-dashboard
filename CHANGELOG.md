@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* [Count naps by month and year](docs/sleep-year.md#how-many-naps-did-i-take-this-year) from an Oura ZIP. Check the dates and exclusions, save a private CSV or share a PNG showing only the year and count.
+
 * Swapping axes keeps the same pairs, even on consecutive nights. A scattered bedtime or wake-up schedule can no longer bring back a misleading clock correlation.
 
 * [Compare Oura and Garmin sleep durations](docs/sleep-year.md#compare-oura-ring-and-garmin-connect) locally. [Enter one night or a week](https://maximemichaud.github.io/oura-dashboard/oura-vs-garmin/) or use extracted Garmin sleep JSON files (beta). The viewer lists skipped dates and keeps the watch readings out of your saved HTML report.

@@ -473,6 +473,36 @@ prévoient notamment une activation avant le 1er octobre et plus de 60 nuits de 
 [Si votre rapport manque](https://maximemichaud.github.io/oura-dashboard/fr/bilan-annuel-oura/),
 vous pouvez additionner les durées de votre fichier dès la première nuit mesurée.
 
+## Combien de siestes ai-je faites cette année ?
+
+[Comptez vos siestes](https://maximemichaud.github.io/oura-dashboard/?lang=fr#naps) avec
+votre ZIP Oura ou le fichier `App Data/sleepmodel.csv`. Choisissez l’année pour voir
+le nombre de siestes, le nombre de jours avec sieste et le temps de sommeil cumulé par
+mois. Deux siestes le même jour comptent pour deux siestes et un seul jour.
+**Vérifier les dates** détaille les dates du calcul, y compris les relevés écartés.
+Le CSV privé donne les durées en secondes. Un nombre de siestes vide indique que
+le lecteur les a toutes écartées pour cette date.
+
+* Le lecteur retient les [types de sommeil Oura](https://cloud.ouraring.com/v2/static/json/openapi-1.44.json)
+  `sleep` et `late_nap` à la date `day` du fichier. Un sommeil court peut faire partie
+  d’une nuit fractionnée. Une sieste en soirée peut compter pour le lendemain, même
+  au Nouvel An. Le total peut différer du bilan annuel d’Oura. Le bilan des nuits
+  continue d’exclure les siestes distinctes.
+* La durée `total_sleep_duration` doit être un nombre entier de secondes, positif et
+  compris dans l’intervalle entre `bedtime_start` et `bedtime_end`. Chaque horaire doit
+  avoir un décalage UTC ou la mention `Z`. Un intervalle manquant ou invalide peut
+  empêcher de vérifier les autres siestes de cette date.
+* Un doublon identique compte une fois. Le lecteur écarte les versions en conflit d’un
+  même identifiant et les siestes qui chevauchent une autre sieste ou un sommeil long.
+  Les intervalles peuvent se toucher. Un astérisque signale un mois avec des exclusions.
+  Un tiret indique l’absence de relevé utilisable. Un zéro indique un mois avec des
+  relevés de sommeil et aucune sieste comptée. Un export incomplet ou une période
+  sans bague peut réduire le total.
+* **Aperçu de la carte annuelle PNG** montre uniquement l’année et le nombre de siestes.
+  Toute personne avec l’image voit ces deux éléments. Le lien vers l’outil vide
+  n’en contient aucun. Fermez la fenêtre des siestes pour effacer le résultat.
+  Le bilan HTML enregistré et le CSV des nuits ne contiennent aucune sieste distincte.
+
 ## Compter les nuits sur un calendrier
 
 [Ouvrez le calendrier de sommeil](https://maximemichaud.github.io/oura-dashboard/?lang=fr#sleep-calendar)

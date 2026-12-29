@@ -159,6 +159,7 @@
     <h2 data-fr="Combien d’heures ai-je dormi cette année ?">How many hours did I sleep this year?</h2>
     <p data-fr="Retrouvez vos totaux par mois. Fixez une durée et voyez combien de nuits de suite vous l’avez atteinte.">See your monthly totals. Pick a sleep duration and find your longest run of nights that reached it.</p>
     <a class="learn" id="totals-start" href="#sleep-totals"><span data-fr="Calculer mes heures de sommeil par mois">Add up my sleep by month</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" id="naps-start-link" href="#naps"><span data-fr="Compter mes siestes sur l’année">Count my naps this year</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="timing-start" href="#sleep-clock"><span data-fr="Voir mes horaires de coucher et de lever">See my bedtimes and wake-ups</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="calendar-start" href="#sleep-calendar"><span data-fr="Compter les nuits sur un calendrier">Count nights on a calendar</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="annual-guide" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-year-in-review/"><span data-fr="Où est mon bilan annuel Oura ?">Where is my Oura Year in Review?</span><svg aria-hidden="true"><use href="#external"/></svg></a>
@@ -623,6 +624,7 @@
      <optgroup label="Sleep" data-label-fr="Sommeil">
       <option value="viewer" data-fr="Année de sommeil" selected>Sleep year</option>
       <option value="totals" data-fr="Sommeil par mois">Monthly sleep totals</option>
+      <option value="naps" data-fr="Siestes par mois et par an">Monthly and yearly naps</option>
       <option value="timing" data-fr="Horaires de sommeil">Sleep clock</option>
       <option value="calendar" data-fr="Calendrier de sommeil">Sleep calendar</option>
       <option value="night" data-fr="Détail d’une nuit">Inside one night</option>
@@ -1039,7 +1041,78 @@
  </div>
  <p class="coverage-source" data-fr="Rien n’est envoyé. Fermer cette fenêtre efface le résultat.">Nothing is uploaded. Closing this window clears the check.</p>
 </dialog>
-<dialog id="steps-dialog" aria-labelledby="steps-title">
+<dialog id="naps-dialog" class="annual-file" aria-labelledby="naps-title">
+ <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ <p class="overline" data-fr="Export Oura · Siestes">Oura export · Naps</p>
+ <h2 id="naps-title" autofocus tabindex="-1" data-fr="Combien de siestes cette année ?">How many naps this year?</h2>
+ <div id="naps-start">
+  <p data-fr="Ouvrez votre ZIP Oura ou le fichier sleepmodel.csv. Retrouvez vos siestes par mois et le temps que vous avez passé à dormir pendant ces siestes.">Open your Oura ZIP or sleepmodel.csv. See your nap count by month and how much time you spent asleep during those naps.</p>
+  <input type="file" accept=".zip,.csv" id="naps-picker" hidden>
+  <button class="primary" id="naps-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir le ZIP ou le CSV de sommeil">Open ZIP or sleep CSV</span></button>
+  <p class="hint" data-fr="Seul le fichier de sommeil est extrait du ZIP. La lecture se fait sur votre appareil. Fermez cette fenêtre pour effacer les résultats.">Only the sleep file is extracted from the ZIP. Your file stays on this device. Close this window to clear the results.</p>
+  <details id="naps-help">
+   <summary data-fr="Obtenir mon export Oura">Get my Oura export</summary>
+   <p><span data-fr="Dans le menu du">In the menu at</span> <a href="https://membership.ouraring.com/" target="_blank" rel="noreferrer">Oura Membership Hub <svg aria-hidden="true"><use href="#external"/></svg></a><span data-fr=", choisissez « Exporter des données », puis « Demander vos données ».">, choose Export data, then Request your data.</span></p>
+   <p data-fr="Le délai peut aller jusqu’à dix jours. Au courriel de rappel, téléchargez le ZIP sur le portail, puis ouvrez-le ici.">Allow up to 10 days. When the reminder arrives, download the ZIP from the Hub and open it here.</p>
+  </details>
+ </div>
+ <p id="naps-error" role="alert" tabindex="-1" hidden></p>
+ <p id="naps-progress" role="status" hidden data-fr="Lecture sur votre appareil…">Reading on this device…</p>
+ <div id="naps-data" hidden>
+  <div class="steps-lead">
+   <div id="naps-summary" aria-live="polite" tabindex="-1"></div>
+   <label><span data-fr="Année">Year</span><select id="naps-year" autocomplete="off"></select></label>
+  </div>
+  <p id="naps-warnings" hidden></p>
+  <p id="naps-caption" class="hint" data-fr="Le lecteur compte les sommeils courts confirmés. Une partie de nuit fractionnée peut en faire partie.">Counts confirmed short sleeps. These can include part of a split night.</p>
+  <div class="naps-scroll" role="region" aria-label="Monthly naps" tabindex="0">
+  <table id="naps-months" class="annual-months" aria-describedby="naps-method">
+   <thead><tr>
+    <th scope="col" data-fr="Mois">Month</th>
+    <th scope="col" data-fr="Jours">Days</th>
+    <th scope="col" data-fr="Siestes">Naps</th>
+    <th scope="col" data-fr="Sommeil">Asleep</th>
+   </tr></thead>
+   <tbody></tbody>
+  </table>
+  </div>
+  <ul id="naps-list" aria-label="Monthly naps" aria-describedby="naps-method"></ul>
+  <p class="hint" id="naps-excluded" hidden data-fr="* Une ou plusieurs siestes ont été écartées. Vérifiez les dates ci-dessous.">* One or more naps were excluded. Check the dates below.</p>
+  <p class="hint" id="naps-method" data-fr="Jours avec une sieste comptée et durée cumulée en h:mm:ss. Un zéro indique qu’aucune sieste n’est comptée ce mois-ci. Un tiret indique l’absence de relevé utilisable.">Days with a counted nap and total time asleep in h:mm:ss. Zero means no naps counted that month. A dash means no usable reading.</p>
+  <details id="naps-detail">
+   <summary data-fr="Vérifier les dates">Check dates</summary>
+   <p class="hint" data-fr="Dates Oura avec au moins une sieste comptée ou écartée. Le CSV contient ces dates et les durées en secondes. Gardez-le privé.">Oura dates with a counted or excluded nap. The CSV contains these dates and durations in seconds. Keep it private.</p>
+   <div class="naps-table" role="region" aria-label="Nap dates" tabindex="0">
+    <table id="naps-dates">
+     <thead><tr>
+      <th scope="col" data-fr="Date">Date</th>
+      <th scope="col" data-fr="Siestes">Naps</th>
+      <th scope="col" data-fr="Sommeil">Asleep</th>
+      <th scope="col" data-fr="Écartées">Excluded</th>
+     </tr></thead>
+     <tbody></tbody>
+    </table>
+   </div>
+   <button class="secondary" id="naps-csv"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="CSV des siestes par date">Save nap dates as CSV</span></button>
+  </details>
+  <div class="days-actions">
+   <button class="primary" id="naps-poster"><svg aria-hidden="true"><use href="#card"/></svg><span data-fr="Aperçu de la carte annuelle PNG">Preview year card (PNG)</span></button>
+   <button class="secondary" id="naps-clear" data-fr="Effacer et ouvrir un autre fichier">Clear and open another file</button>
+  </div>
+ </div>
+ <details id="naps-rules">
+  <summary data-fr="Quelles siestes sont comptées ?">Which naps count?</summary>
+  <p data-fr="Le lecteur retient les types sleep et late_nap à la date attribuée par Oura. Une sieste en soirée peut compter pour le lendemain. Les entrées long_sleep, rest et deleted sont exclues. Le bilan des nuits reste inchangé.">The viewer uses sleep and late_nap on Oura’s assigned date. An evening nap can fall on the next day. It excludes long_sleep, rest and deleted. Nightly totals stay unchanged.</p>
+  <p data-fr="Chaque sieste doit avoir une durée de sommeil positive comprise dans un intervalle daté avec décalage UTC. Une plage horaire incertaine peut empêcher de vérifier les autres siestes du jour.">Each nap needs positive time asleep within a dated interval with UTC offsets. An uncertain interval can prevent checking other naps that day.</p>
+  <p data-fr="Un doublon identique compte une fois. Les siestes en conflit ou qui chevauchent une autre sieste ou un sommeil long sont écartées. Le total peut différer du bilan officiel d’Oura.">An identical interval counts once. Naps with conflicting records or overlaps with another nap or a long sleep are excluded. The count may differ from Oura’s own review.</p>
+ </details>
+ <div class="steps-links">
+  <button class="learn" id="naps-copy" data-fr="Copier le lien de l’outil vide">Copy link to the empty tool</button>
+  <button class="learn" id="naps-share" hidden data-fr="Partager l’outil vide">Share the empty tool</button>
+  <span class="hint" role="status" id="naps-status"></span>
+ </div>
+</dialog>
+<dialog id="steps-dialog" class="annual-file" aria-labelledby="steps-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <p class="overline" data-fr="Activité · Oura Ring">Activity · Oura Ring</p>
  <h2 id="steps-title" autofocus tabindex="-1" data-fr="Mes pas par mois et par an">My steps by month and year</h2>
@@ -1064,7 +1137,7 @@
   </div>
   <p id="steps-history" class="hint"></p>
   <p id="steps-warnings" hidden></p>
-  <table id="steps-months" aria-describedby="steps-method">
+  <table id="steps-months" class="annual-months" aria-describedby="steps-method">
    <thead><tr>
     <th scope="col" data-fr="Mois">Month</th>
     <th scope="col" data-fr="Jours">Days</th>

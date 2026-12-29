@@ -65,6 +65,11 @@ export function annualGuide({ t, viewer, arrow }) {
      'Pour compter les nuits qui atteignent une durée de votre choix, ouvrez le <a href="' + viewer + '#sleep-calendar">calendrier de sommeil</a>.')}</p>
   </details>
   <details>
+   <summary>${t("How many naps did I take this year?", "Combien de siestes ai-je faites cette année ?")}</summary>
+   <p>${t('Open your ZIP or sleep CSV to <a href="' + viewer + '#naps">count naps by month and year</a>. Check dates and save a card with just the year and count. Short sleeps can include parts of a split night, so the number may differ from Oura’s report.',
+     'Ouvrez le ZIP ou le CSV de sommeil pour <a href="' + viewer + '#naps">compter vos siestes par mois et par an</a>. Vérifiez les dates et créez une carte avec l’année et le nombre de siestes. Un sommeil court peut faire partie d’une nuit fractionnée. Le total peut donc différer du bilan Oura.')}</p>
+  </details>
+  <details>
    <summary>${t("Can I share the result without the dates?", "Puis-je partager le résultat sans les dates ?")}</summary>
    <p>${t(
      'Under <b>Monthly totals</b>, choose <b>Make a year card</b>. The PNG shows the year, count, total and average. With one night the total reveals its duration. Preview the image before sharing. Keep the ZIP and your private HTML report to yourself.',

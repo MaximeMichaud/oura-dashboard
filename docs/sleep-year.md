@@ -443,6 +443,31 @@ include an October 1 activation cutoff and more than 60 nights of data that year
 [If the report is missing](https://maximemichaud.github.io/oura-dashboard/oura-year-in-review/),
 you can add up the nights in your own file from the first recorded night.
 
+## How many naps did I take this year?
+
+[Count your naps](https://maximemichaud.github.io/oura-dashboard/#naps) with your Oura ZIP or
+`App Data/sleepmodel.csv`. Choose a year to see the number of naps, days with a nap
+and total time asleep by month. Two naps on one day count twice, but add only one day.
+**Check dates** lists the dates behind the totals, including rejected readings.
+The private CSV gives sleep in seconds. A blank count means every candidate on that
+date was left out.
+
+* The tool uses [Oura’s sleep types](https://cloud.ouraring.com/v2/static/json/openapi-1.44.json)
+  `sleep` and `late_nap` on the `day` in your file. A short sleep can be part of a split night.
+  An evening nap can fall on the next day, even in a new year. The count may differ
+  from Oura’s Year in Review. The main sleep report still excludes separate naps.
+* Each nap needs `total_sleep_duration` in whole seconds, greater than zero and no longer
+  than the interval from `bedtime_start` to `bedtime_end`. Both timestamps need a UTC
+  offset or `Z`. A missing or invalid interval can leave other naps on that date unchecked.
+* Identical readings count once. Conflicting versions of an ID, overlapping naps and
+  naps overlapping a long sleep are excluded. Intervals can touch. A star marks a
+  month with exclusions. A dash means no usable reading. Zero means the export has
+  sleep records for that month but no counted naps. Gaps in wear or an incomplete
+  export can lower the total.
+* **Preview year card** shows only the year and count. Anyone with the PNG can
+  see both. The link to the empty tool carries neither. Close the nap window to
+  clear its results. A saved sleep report and the nightly CSV have no nap records.
+
 ## Count nights on a sleep calendar
 
 [Open your sleep calendar](https://maximemichaud.github.io/oura-dashboard/#sleep-calendar)

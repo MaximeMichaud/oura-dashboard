@@ -10,6 +10,8 @@ const publicGroups = Array.from(all("#link-to optgroup"), (group) => [group, gro
 const originalLabels = Array.from(all("[aria-label]"), (node) => [node, node.getAttribute("aria-label")]);
 const frenchLabels = {
   Year: "Année",
+  "Nap dates": "Dates des siestes",
+  "Monthly naps": "Siestes par mois",
   Measure: "Mesure",
   "Previous period": "Période précédente",
   "Next period": "Période suivante",
@@ -160,7 +162,7 @@ for (const dialog of all("dialog"))
     if (e.target !== dialog || dialog.id === "quick-dialog") return;
     // Reopening a ZIP shrinks the dialog under the pointer. A second tap can hit the backdrop.
     if (dialog.id === "days-dialog" && !el("days-progress").hidden) return;
-    if (dialog.id === "steps-dialog" && !el("steps-progress").hidden) return;
+    if (dialog.classList.contains("annual-file") && dialog.querySelector('[id$="-progress"]:not([hidden])')) return;
     const rect = dialog.getBoundingClientRect();
     if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom)
       dialog.close();
@@ -183,6 +185,7 @@ const destinations = new Map([
   ["viewer", ""],
   ["reopen", "#reopen"],
   ["totals", "#sleep-totals"],
+  ["naps", "#naps"],
   ["calendar", "#sleep-calendar"],
   ["timing", "#sleep-clock"],
   ["source", "#compare-devices"],
@@ -1287,7 +1290,7 @@ el("picker").onchange = () => {
 window.addEventListener("dragover", (e) => {
   if (!e.dataTransfer.types.includes("Files")) return;
   e.preventDefault();
-  for (const [id, picker] of [["steps-dialog", steps], ["days-dialog", dailySheet], ["coverage-dialog", zipCheck]]) {
+  for (const [id, picker] of fileDialogs) {
     if (!el(id).open) continue;
     const ready = picker.accepts();
     e.dataTransfer.dropEffect = ready ? "copy" : "none";
@@ -1301,24 +1304,19 @@ window.addEventListener("dragover", (e) => {
 window.addEventListener("dragleave", (e) => {
   if (!e.relatedTarget) {
     el("drop").hidden = true;
-    el("steps-dialog").classList.remove("dragging");
-    el("days-dialog").classList.remove("dragging");
-    el("coverage-dialog").classList.remove("dragging");
+    for (const [id] of fileDialogs) el(id).classList.remove("dragging");
   }
 });
 window.addEventListener("drop", (e) => {
   e.preventDefault();
   el("drop").hidden = true;
-  el("steps-dialog").classList.remove("dragging");
-  el("days-dialog").classList.remove("dragging");
-  el("coverage-dialog").classList.remove("dragging");
+  for (const [id] of fileDialogs) el(id).classList.remove("dragging");
   if (!e.dataTransfer.files.length) return;
-  if (el("steps-dialog").open) {
-    if (steps.accepts()) steps.load(Array.from(e.dataTransfer.files));
+  for (const [id, picker] of fileDialogs) {
+    if (!el(id).open) continue;
+    if (picker.accepts()) picker.load(Array.from(e.dataTransfer.files));
     return;
   }
-  if (el("coverage-dialog").open) return zipCheck.load(Array.from(e.dataTransfer.files));
-  if (el("days-dialog").open) return dailySheet.load(Array.from(e.dataTransfer.files));
   el("help-dialog").close();
   loadFiles(Array.from(e.dataTransfer.files));
 });
@@ -1470,6 +1468,7 @@ function canSharePoster() {
 function posterFile() {
   const prefix = model?.demo ? "oura-demo-" : "oura-";
   const title = posterKind === "steps" ? `steps-${el("poster-period").value}.png`
+    : posterKind === "naps" ? `naps-${el("naps-year").value}.png`
     : posterKind === "totals" ? `sleep-totals-${data.year}.png`
     : posterKind === "timing" ? `sleep-clock-${data.year}.png`
     : posterKind === "calendar" ? `sleep-calendar-${data.year}.png`
@@ -1508,7 +1507,7 @@ function drawStepCard() {
 }
 el("poster-period").oninput = drawStepCard;
 el("poster-dialog").onclose = () => {
-  if (el("poster-dialog").open || posterKind !== "steps") return;
+  if (el("poster-dialog").open || !["steps", "naps"].includes(posterKind)) return;
   el("poster-period").replaceChildren();
   el("poster-period-row").hidden = true;
   put("poster-warning", "");
@@ -1528,6 +1527,14 @@ function showPoster(kind) {
     if (!cards.length) return;
     el("poster-period").replaceChildren(...cards.map(c => new Option(c.label, c.period)));
     drawStepCard();
+  } else if (kind === "naps") {
+    const card = naps.card();
+    if (!card) return;
+    YearArt.napPoster(el("print"), { ...card, link: "github.com/MaximeMichaud/oura-dashboard" });
+    put("poster-warning", card.year + " · " + card.count + " " + card.label + t(
+      ". Only the year and count are shown. Review the card before sharing.",
+      ". La carte indique uniquement l’année et le nombre de siestes. Vérifiez-la avant de la partager.",
+    ));
   } else if (kind === "totals") {
     const totals = SleepTotals.summarize(model, data.year);
     YearArt.totalsPoster(el("print"), {
@@ -1577,6 +1584,7 @@ function showPoster(kind) {
 action("poster", () => showPoster("art"));
 action("totals-poster", () => showPoster("totals"));
 action("steps-poster", () => showPoster("steps"));
+action("naps-poster", () => showPoster("naps"));
 action("timing-poster", () => showPoster("timing"));
 action("calendar-poster", () => showPoster("calendar"));
 el("detailed").onchange = () => {
@@ -1615,6 +1623,7 @@ action("share-poster", async () => {
   }
 });
 
+const naps = napPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("naps") });
 const steps = stepPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("steps") });
 const dailySheet = daySheetPicker({ el, node, t, download, format: () => fmt, openSteps: steps.show });
 const zipCheck = coveragePicker({
@@ -1629,6 +1638,9 @@ const zipCheck = coveragePicker({
     dailySheet.load([file], excluded);
   },
 });
+const fileDialogs = [
+  ["steps-dialog", steps], ["naps-dialog", naps], ["days-dialog", dailySheet], ["coverage-dialog", zipCheck],
+];
 action("check-missing", () => {
   alertUser("");
   zipCheck.show();
@@ -1674,7 +1686,7 @@ function chooseTool() {
       ["viewer", "#welcome", t("Sleep year", "Bilan annuel")],
       ...["export", "enter", "apple", "reopen", "coverage"].map(start),
     ]);
-    group(t("Sleep", "Sommeil"), ["totals", "timing", "calendar", "night", "stages"].map(start));
+    group(t("Sleep", "Sommeil"), ["totals", "naps", "timing", "calendar", "night", "stages"].map(start));
     group(t("Compare", "Comparer"), ["dates", "marks", "trends", "measures", "source"].map(start));
     group(t("Export", "Exporter"), ["sheet", "days", "steps", "log"].map(start));
   } else {
@@ -1726,6 +1738,7 @@ function showGuide() {
   // Only an exact match can preselect a tool. Build the link from its public key.
   previewAddress(routeKey());
   if (location.hash === "#step-totals") return steps.show();
+  if (location.hash === "#naps") return naps.show();
   if (location.hash === "#daily-csv") return dailySheet.show();
   if (location.hash === "#check-export") return zipCheck.show();
   const mode = startRoutes.get(location.hash) ?? "year";

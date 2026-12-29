@@ -76,13 +76,42 @@ export const OuraRecords = (() => {
     while (cells.length > width && cells.at(-1).trim() === "") cells.pop();
   }
 
-  async function read(blob, timeline, { membershipOnly = false } = {}) {
+  async function sleepRows(blob, timeline, membershipOnly) {
     if (typeof blob?.arrayBuffer !== "function") throw new Error("Choose a CSV file.");
     if (blob.size > MAX_MIB * 1024 ** 2) throw new Error(`Choose a file of ${MAX_MIB} MiB or less.`);
     const text = decode(await bytes(blob));
     if (text.trim() === "") throw new Error("This file is empty.");
 
-    const { format, columns, width, records, delimiter } = open(text, timeline, membershipOnly);
+    return open(text, timeline, membershipOnly);
+  }
+
+  // Used only when someone asks for naps. Yield only the fields needed to
+  // check the sleep intervals. Don't retain raw rows, clock labels or comments.
+  async function episodes(blob) {
+    const { columns, width, records, delimiter } = await sleepRows(blob, null, true);
+    return (function* () {
+      for (const cells of records) {
+        trimPadding(cells, width);
+        if (cells.length !== width) {
+          yield null;
+          continue;
+        }
+        const value = (key) => columns[key] == null ? null : present(cells[columns[key]]);
+        const seconds = whole(value("sleep"), delimiter);
+        yield {
+          day: isoDay(value("day")),
+          type: value("type")?.toLowerCase(),
+          id: value("id"),
+          start: instant(value("start"))?.at,
+          end: instant(value("end"))?.at,
+          sleep: seconds > 0 && seconds <= DAY_SECONDS ? seconds : null,
+        };
+      }
+    })();
+  }
+
+  async function read(blob, timeline, { membershipOnly = false } = {}) {
+    const { format, columns, width, records, delimiter } = await sleepRows(blob, timeline, membershipOnly);
     const nights = new Map();
     const multiple = new Set();
     const unread = {};
@@ -729,5 +758,5 @@ export const OuraRecords = (() => {
     return nights;
   }
 
-  return { read, csv, selectionCSV, daily, dayTable, device, deviceTemplate };
+  return { read, csv, selectionCSV, daily, dayTable, device, deviceTemplate, episodes };
 })();

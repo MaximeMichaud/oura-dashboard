@@ -1,0 +1,246 @@
+// The public Oura sleep types distinguish confirmed short sleeps ("sleep"
+// and "late_nap") from automatic long sleeps, rest and deleted records.
+// https://cloud.ouraring.com/v2/static/json/openapi-1.44.json · PublicSleepType
+// Use the day assigned in the file, even for naps after the 18:00 boundary.
+export const NapTotals = (() => {
+  const isNap = type => type === "sleep" || type === "late_nap";
+  const error = code => Object.assign(new Error("Could not count naps."), { code });
+  const measured = row => row.sleep != null && timed(row) && row.sleep <= row.end - row.start;
+  const timed = row => row.end > row.start && row.end - row.start <= 86400;
+  const empty = day => ({ day, count: 0, seconds: 0, missing: 0, conflict: 0, overlap: 0 });
+
+  function summarize(records) {
+    const ids = new Map(), seen = new Map(), days = new Map();
+    const windows = [], uncertain = new Set();
+    let skipped = 0, copies = 0, rows = 0;
+    for (const row of records) {
+      if (++rows > 200000) throw error("LIMIT");
+      if (!row) {
+        skipped++;
+        continue;
+      }
+      const { id, type, day, sleep, start, end } = row;
+      const nap = isNap(type);
+      const main = type === "long_sleep";
+      const key = JSON.stringify([nap ? "nap" : type, day, sleep, start, end]);
+      // A deleted or rejected record with the same ID makes an earlier
+      // version uncertain. It is never a sleep interval in its own right.
+      if (id) {
+        if (!ids.has(id)) ids.set(id, key);
+        else if (ids.get(id) !== key) ids.set(id, null);
+      }
+      if (!main && !nap) {
+        if (type !== "rest" && type !== "deleted") skipped++;
+        continue;
+      }
+      if (!day) skipped++;
+      // Different IDs can describe the very same interval. Keep all IDs
+      // until conflicts are resolved, but never return one to the view.
+      if (timed(row) && seen.has(key)) {
+        const prior = seen.get(key);
+        if (id) prior.ids.push(id);
+        copies++;
+        continue;
+      }
+      const item = { row, key, ids: id ? [id] : [], nap, clash: false };
+      if (timed(row)) seen.set(key, item);
+      else if (day) uncertain.add(day);
+      windows.push(item);
+    }
+
+    // At most one comparison per interval after sorting. If an earlier
+    // interval overlaps this one, the one ending last does too. Any other
+    // active interval already crossed that one. Touching endpoints are fine.
+    const ordered = windows.filter(item => timed(item.row)).sort((a, b) => a.row.start - b.row.start);
+    let last;
+    for (const item of ordered) {
+      if (last && item.row.start < last.row.end) item.clash = last.clash = true;
+      if (!last || item.row.end > last.row.end) last = item;
+    }
+    for (const { row, key, ids: names, nap, clash } of windows) {
+      if (!row.day) continue;
+      const conflict = names.some(name => ids.get(name) !== key);
+      if (!nap && (!row.sleep || conflict)) {
+        skipped++;
+        continue;
+      }
+      if (!days.has(row.day)) days.set(row.day, empty(row.day));
+      if (!nap) continue;
+      const day = days.get(row.day);
+      if (conflict) day.conflict++;
+      else if (!measured(row) || uncertain.has(row.day)) day.missing++;
+      else if (clash) day.overlap++;
+      else {
+        day.count++;
+        day.seconds += row.sleep;
+      }
+    }
+    if (!days.size) throw error("EMPTY");
+    const dates = [...days.values()].sort((a, b) => a.day < b.day ? -1 : 1);
+    const years = [...new Set(dates.map(d => Number(d.day.slice(0, 4))))].reverse();
+    return { dates, years, skipped, copies };
+  }
+
+  function year(report, y) {
+    if (!report.years.includes(y)) return null;
+    const dates = report.dates.filter(d => d.day.startsWith(y + "-"));
+    function sum(list) {
+      const totals = { count: 0, seconds: 0, days: 0, missing: 0, conflict: 0, overlap: 0, recorded: list.length };
+      for (const day of list) {
+        if (day.count) totals.days++;
+        for (const field of ["count", "seconds", "missing", "conflict", "overlap"]) totals[field] += day[field];
+      }
+      totals.excluded = totals.missing + totals.conflict + totals.overlap;
+      return totals;
+    }
+    const months = Array.from({ length: 12 }, (_, i) => sum(dates.filter(d => Number(d.day.slice(5, 7)) === i + 1)));
+    return { y, ...sum(dates), months, dates: dates.filter(d => d.count || d.missing || d.conflict || d.overlap) };
+  }
+
+  function csv({ dates }) {
+    const lines = ["day,recorded_naps,nap_sleep_seconds,unchecked_time,conflicting_id,overlap"];
+    for (const d of dates) {
+      lines.push([d.day, d.count || "", d.seconds || "", d.missing, d.conflict, d.overlap].join(","));
+    }
+    return lines.join("\n") + "\n";
+  }
+
+  async function read(files, archive, records, signal) {
+    if (files.length !== 1) throw error("SELECTION");
+    let [file] = files;
+    if (/\.zip$/i.test(file.name)) file = await archive.read(file);
+    else if (!/\.csv$/i.test(file.name)) throw error("SELECTION");
+    signal?.throwIfAborted();
+    const rows = await records.episodes(file);
+    signal?.throwIfAborted();
+    return summarize(rows);
+  }
+
+  return { read, summarize, year, csv };
+})();
+
+// The nap count is independent from the main report. Only aggregated days
+// and exclusion counts survive parsing, for the lifetime of this dialog.
+export const napPicker = ({ el, node, t, download, format, address }) => {
+  const get = id => el("naps-" + id);
+  const select = get("year"), months = get("months").tBodies[0], dates = get("dates").tBodies[0];
+  const number = n => n.toLocaleString(t("en-US", "fr-CA"));
+  const total = n => number(n) + t(n === 1 ? " nap" : " naps", n > 1 ? " siestes" : " sieste");
+  let report;
+
+  function issue(error) {
+    const explanations = {
+      SELECTION: t("Choose one Oura ZIP or the original sleep CSV.", "Choisissez un ZIP Oura ou le CSV de sommeil d’origine."),
+      EMPTY: t("No short or long sleep records found. Check the type and day columns in sleepmodel.csv.",
+        "Aucun sommeil court ou long trouvé. Vérifiez les colonnes type et day de sleepmodel.csv."),
+      LIMIT: t("Choose a sleep file with at most 200,000 rows.",
+        "Choisissez un fichier de sommeil de 200 000 lignes au maximum."),
+    };
+    return explanations[error.code] ?? yearFileMessage(error.message, t(false, true));
+  }
+
+  function notes(year) {
+    const warnings = [];
+    const note = (n, en, fr) => { if (n) warnings.push(t(en, fr) + " · " + number(n)); };
+    note(year.missing, "Uncertain times or durations", "Horaires ou durées à vérifier");
+    note(year.conflict, "Conflicting versions", "Versions en conflit");
+    note(year.overlap, "Overlapping intervals", "Chevauchements");
+    if (warnings.length) warnings.unshift(t("Naps excluded this year", "Siestes écartées cette année"));
+    note(report.skipped, "Other unusable rows in the file", "Autres lignes inutilisables du fichier");
+    note(report.copies, "Repeated rows in the file", "Lignes en double dans le fichier");
+    get("warnings").textContent = warnings.join(". ");
+    get("warnings").hidden = !warnings.length;
+  }
+
+  function render() {
+    const year = report && NapTotals.year(report, Number(select.value));
+    if (!year) return;
+    const { count, days, seconds, excluded } = year;
+    const label = count ? [
+      number(days) + t(days === 1 ? " day" : " days", days === 1 ? " jour" : " jours"),
+      SleepTotals.duration(seconds, format()) + t(" asleep", " de sommeil"),
+    ].join(" · ") : t("No naps counted in these records.", "Aucune sieste comptée dans ces relevés.");
+    get("summary").replaceChildren(
+      node("strong", !count && excluded ? t("Check dates", "Dates à vérifier") : total(count)),
+      node("span", label),
+    );
+    get("poster").hidden = !count;
+    notes(year);
+    months.replaceChildren();
+    const list = get("list");
+    list.replaceChildren();
+    const max = Math.max(...year.months.map(m => m.count));
+    for (const [i, m] of year.months.entries()) {
+      const row = months.insertRow();
+      const name = node("th", format().labels[i]);
+      name.scope = "row";
+      name.setAttribute("aria-label", format().months[i]);
+      row.append(name);
+      const known = m.count || (m.recorded && !m.excluded);
+      if (!known) row.className = "unread";
+      row.insertCell().textContent = known ? m.days : "–";
+      const value = row.insertCell();
+      value.textContent = (known ? number(m.count) : "–") + (m.excluded ? " *" : "");
+      if (m.count) {
+        const bar = node("i", "");
+        bar.style.width = (100 * m.count / max) + "%";
+        bar.setAttribute("aria-hidden", "true");
+        value.append(bar);
+      }
+      const duration = known ? SleepTotals.clock(m.seconds) : "–";
+      row.insertCell().textContent = duration;
+      // At high zoom, stack the same readings with their units.
+      const line = node("li", "");
+      const readings = known
+        ? [total(m.count), number(m.days) + t(m.days === 1 ? " day" : " days", m.days > 1 ? " jours" : " jour"), duration].join(" · ")
+        : "–";
+      line.append(node("strong", format().months[i]), node("span", readings + (m.excluded ? " *" : "")));
+      list.append(line);
+    }
+    get("excluded").hidden = !excluded;
+    get("detail").hidden = !year.dates.length;
+    get("detail").open = false;
+    dates.replaceChildren();
+    for (const d of year.dates) {
+      const row = dates.insertRow();
+      const date = node("th", d.day);
+      date.scope = "row";
+      row.append(date);
+      row.insertCell().textContent = d.count ? number(d.count) : "–";
+      row.insertCell().textContent = d.count ? SleepTotals.clock(d.seconds) : "–";
+      row.insertCell().textContent = number(d.missing + d.conflict + d.overlap);
+    }
+  }
+
+  function display(data) {
+    report = data;
+    select.replaceChildren(...report.years.map(y => new Option(y, y)));
+    render();
+  }
+
+  select.onchange = render;
+  get("csv").onclick = () => {
+    const year = report && NapTotals.year(report, Number(select.value));
+    if (!year?.dates.length) return;
+    download(new Blob([NapTotals.csv(year)], { type: "text/csv;charset=utf-8" }), "oura-naps-" + year.y + ".csv");
+  };
+  return {
+    ...annualFilePicker({
+      get, t, address, display, issue, read: NapTotals.read,
+      clear() {
+        report = null;
+        dates.replaceChildren();
+        months.replaceChildren();
+        get("list").replaceChildren();
+      },
+    }),
+    card() {
+      const year = report && NapTotals.year(report, Number(select.value));
+      if (!year?.count) return null;
+      return { year: year.y, count: number(year.count), label: t(
+        year.count === 1 ? "recorded nap" : "recorded naps",
+        year.count === 1 ? "sieste comptée" : "siestes comptées",
+      ) };
+    },
+  };
+};
