@@ -2266,6 +2266,21 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await watch("day,sleep_minutes\n2026-12-28,420\n2026-12-29,7.5");
       await page.waitForSelector("#source-check");
       assert.match(await label("#source-check"), /24 min.*450/);
+      // The replacement plot also needs to follow resizes after the panel reopens.
+      const plot = page.locator("#source-plot canvas");
+      await plot.waitFor();
+      await page.locator("#source-title").press("Enter");
+      await plot.waitFor({ state: "hidden" });
+      await fit(900);
+      await page.locator("#source-title").press("Enter");
+      await plot.waitFor();
+      const wide = await plot.evaluate((canvas) => canvas.clientWidth);
+      await fit(320);
+      await page.waitForFunction((wide) => {
+        const canvas = document.querySelector("#source-plot canvas");
+        return canvas.clientWidth > 0 && canvas.clientWidth < wide &&
+          canvas.width === Math.round(canvas.clientWidth * Math.min(devicePixelRatio, 2));
+      }, wide);
       await page.click("#clear");
       await fit(1024);
     });

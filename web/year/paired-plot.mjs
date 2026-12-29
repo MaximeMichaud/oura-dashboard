@@ -146,17 +146,11 @@ export const PairedPlot = (container) => {
     // Only a real move or a click should replace a keyboard selection.
     if (event.pointerType === "mouse" && (event.movementX || event.movementY)) pick(event);
   };
-  // Resizing changes the bitmap, not the selected night. Keep layout writes
-  // out of ResizeObserver delivery and leave the live readout alone.
-  let resizeFrame;
-  new ResizeObserver(() => {
-    if (plot && !resizeFrame) {
-      resizeFrame = requestAnimationFrame(() => {
-        resizeFrame = null;
-        draw();
-      });
-    }
-  }).observe(canvas);
+  // Both plots size to the viewport. Redraw the bitmap on resize without
+  // replacing the live readout or watching a canvas as its panel closes.
+  window.addEventListener("resize", () => {
+    if (plot) draw();
+  });
   return (next) => {
     plot = next?.points.length ? next : null;
     container.hidden = !plot;

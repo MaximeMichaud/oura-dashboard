@@ -144,9 +144,8 @@ export const SourceView = ({ el, put, node, t, download, choose }) => {
     available.textContent = "";
     available.onclick = null;
     el("source-same-ring").hidden = true;
-    plot(null);
     result = null;
-    if (!second || !panel.open) return;
+    if (!second || !panel.open) return plot(null);
 
     const all = period.value === "all";
     const first = all ? [...current.days.values()] : current.byYear.get(year);
