@@ -297,6 +297,40 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       });
     }
 
+    await t.test("the Apple spreadsheet link starts with Health and exports only the chosen source", async () => {
+      const tab = await context.newPage();
+      tab.setDefaultTimeout(6000);
+      try {
+        for (const lang of ["fr", "en"]) {
+          await tab.goto(viewer.href + "?lang=" + lang + "#apple-spreadsheet");
+          await tab.waitForSelector("#apple-dialog[open]");
+          assert.equal(await tab.isVisible("#apple-sheet-intro"), true);
+          assert.equal(await tab.isVisible("#apple-year-intro"), false);
+          assert.equal(await tab.inputValue("#link-to"), "healthsheet");
+          await tab.keyboard.press("Escape");
+          await tab.waitForSelector("#start-sheet");
+          await tab.click("#apple-start");
+          await tab.setInputFiles("#apple-file", appleRecords(true));
+          await tab.waitForSelector("#apple-source");
+          await tab.selectOption("#apple-second", "1");
+          assert.equal(await tab.isVisible("#apple-sheet-help"), true);
+          await tab.click("#apple-show");
+          await tab.waitForSelector("#sheet-dialog[open]");
+          assert.equal(await tab.isVisible("#sheet-primary"), true);
+          await tab.selectOption("#sheet-format", "csv");
+          const { bytes } = await getDownload(tab, "#sheet-download", root);
+          assert.equal(bytes.toString().trim().split("\n")[1], "2026-03-08,420,60,23:05,07:05,apple-health,360,0");
+          await tab.click("#clear");
+          await tab.goto(viewer.href + "?lang=" + lang + "#apple-health");
+          await tab.waitForSelector("#apple-dialog[open]");
+          assert.equal(await tab.isVisible("#apple-year-intro"), true);
+          assert.equal(await tab.isVisible("#apple-sheet-intro"), false);
+        }
+      } finally {
+        await tab.close();
+      }
+    });
+
     await t.test("the spreadsheet link opens the file picker flow with all years in view and no automatic download", async () => {
       const tab = await context.newPage();
       tab.setDefaultTimeout(5000);

@@ -39,7 +39,7 @@ export const AppleImport = (() => {
     );
   }
 
-  function setup({ el, t, openReport, compare, ready, clearNotice, primaryIsRing, primaryDays, format }) {
+  function setup({ el, t, openReport, compare, ready, clearNotice, primaryIsRing, primaryDays, format, forSheet }) {
     const dialog = el("apple-dialog");
     const source = el("apple-source");
     const second = el("apple-second");
@@ -84,7 +84,11 @@ export const AppleImport = (() => {
       clearNotice();
       pending = file;
       comparing = asComparison;
-      el("apple-primary-help").hidden = comparing;
+      const sheet = !comparing && forSheet();
+      el("apple-sheet-intro").hidden = !sheet;
+      el("apple-year-intro").hidden = sheet || comparing;
+      el("apple-sheet-help").hidden = !sheet;
+      el("apple-primary-help").hidden = comparing || sheet;
       el("apple-comparison-help").hidden = !comparing;
       el("apple-show").textContent = comparing
         ? t("Compare sleep", "Comparer le sommeil")

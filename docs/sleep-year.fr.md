@@ -277,8 +277,8 @@ dans le navigateur.
    [comparer deux sources](#comparer-deux-sources), vérifiez le nombre de dates de réveil communes
    avant de choisir **Voir mes nuits**. Le bilan exclut les noms des sources et les relevés bruts.
 
-Pour créer un tableau, commencez par [Excel ou CSV](https://maximemichaud.github.io/oura-dashboard/?lang=fr#spreadsheet)
-et choisissez **Ouvrir un export Apple Santé**. Après **Voir mes nuits**, choisissez les dates et les colonnes.
+Pour créer un tableau, ouvrez [Apple Santé vers Excel ou CSV](https://maximemichaud.github.io/oura-dashboard/?lang=fr#apple-spreadsheet).
+Sélectionnez le ZIP ou le XML de Santé. Après **Voir mes nuits**, choisissez les dates et les colonnes.
 Le tableau contient seulement les nuits de la première source (A).
 
 Le lecteur **estime** le temps de sommeil en regroupant les phases espacées de 90 minutes ou moins.

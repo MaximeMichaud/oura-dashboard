@@ -15,6 +15,7 @@ export const destinations = new Map([
   ["night", "#overnight"],
   ["stages", "#sleep-stages"],
   ["sheet", "#spreadsheet"],
+  ["healthsheet", "#apple-spreadsheet"],
   ["steps", "#step-totals"],
   ["days", "#daily-csv"],
   ["coverage", "#check-export"],

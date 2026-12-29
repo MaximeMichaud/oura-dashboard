@@ -44,6 +44,7 @@ let fr = lang === "fr" || (lang !== "en" && navigator.language?.toLowerCase().st
 const startRoutes = new Map([
   ["#reopen", "report"],
   ["#spreadsheet", "sheet"],
+  ["#apple-spreadsheet", "sheet"],
   ["#sleep-log", "log"],
   ["#overnight", "trace"],
   ["#sleep-stages", "stages"],
@@ -110,7 +111,7 @@ function showStart(mode) {
   document.title = {
     report: t("Reopen a sleep report | Oura Dashboard", "Rouvrir un bilan de sommeil | Oura Dashboard"),
     year: t("Your year in sleep | Oura Ring export viewer", "Votre année de sommeil | Export Oura Ring"),
-    sheet: t("Oura ZIP to Excel or CSV | Oura Dashboard", "Du ZIP Oura à Excel ou CSV | Oura Dashboard"),
+    sheet: t("Sleep to Excel or CSV | Oura Dashboard", "Sommeil vers Excel ou CSV | Oura Dashboard"),
     stages: t("Compare Oura sleep stages across nights | Oura Dashboard", "Comparer les phases de sommeil Oura | Oura Dashboard"),
     trace: t("Overnight heart rate and sleep stages | Oura Dashboard", "Pouls et phases de sommeil | Oura Dashboard"),
     trends: t("Oura sleep and HRV trends | Oura Dashboard", "Tendances du sommeil et de la VFC Oura | Oura Dashboard"),
@@ -1120,6 +1121,7 @@ const calendarView = CalendarView({ el, put, node, t, selectYear });
 const trends = TrendView({ el, node, t, download });
 const relations = RelationView({ el, put, node, t, download });
 const offerHealth = AppleImport.setup({
+  forSheet: () => startMode === "sheet",
   el,
   t,
   openReport,
@@ -1783,7 +1785,7 @@ function showGuide() {
     button.focus({ preventScroll: true });
     button.scrollIntoView({ block: "nearest" });
   }
-  if (location.hash === "#apple-health") offerHealth(null);
+  if (location.hash === "#apple-health" || location.hash === "#apple-spreadsheet") offerHealth(null);
   if (location.hash === "#enter-nights") enterNights(null);
   if (location.hash === "#oura-export") el("help-dialog").showModal();
 }

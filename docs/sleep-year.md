@@ -261,8 +261,8 @@ you can use those records while you wait. This is an alternative for the browser
    [compare two sources](#compare-two-sources). Check how many wake dates they share before
    you choose **See my nights**. The saved HTML omits source names and raw intervals.
 
-For a spreadsheet, start with [Excel or CSV](https://maximemichaud.github.io/oura-dashboard/#spreadsheet)
-and choose **Use an Apple Health export**. After **See my nights**, choose dates and columns.
+For a spreadsheet, open [Apple Health to Excel or CSV](https://maximemichaud.github.io/oura-dashboard/#apple-spreadsheet).
+Choose the Health ZIP or XML. After **See my nights**, choose dates and columns.
 Only the first source (A) goes into the spreadsheet.
 
 The viewer **estimates** sleep from the selected source. It joins sleep segments up to

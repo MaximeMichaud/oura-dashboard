@@ -75,8 +75,8 @@
      <a href="#welcome" data-fr="Ouvrir plutôt un export Oura">Open an Oura export instead</a>
     </div>
     <div id="start-sheet" hidden>
-     <h1><span data-fr="D’Oura à">Oura to</span><br><em data-fr="Excel ou CSV.">Excel or CSV.</em></h1>
-     <p class="lead" data-fr="Ouvrez votre ZIP et choisissez les dates et les mesures à conserver. Vous aurez une ligne par nuit.">Open your ZIP and pick the dates and measurements to keep. Get one row per night.</p>
+     <h1><span data-fr="Vos nuits en">Your nights in</span><br><em data-fr="Excel ou CSV.">Excel or CSV.</em></h1>
+     <p class="lead" data-fr="Ouvrez un export Oura ou Apple Santé, puis choisissez les dates et les mesures à conserver. Vous aurez une ligne par nuit.">Open an Oura or Apple Health export and pick the dates and measurements to keep. Get one row per night.</p>
      <a id="days-shortcut" href="#daily-csv" data-fr="Plutôt les scores et les pas par jour ? (bêta)">Want daily scores and steps instead? (beta)</a><br>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
@@ -649,6 +649,7 @@
      </optgroup>
      <optgroup label="Spreadsheets and PDF" data-label-fr="Tableurs et PDF">
       <option value="sheet" data-fr="Excel ou CSV par nuit">Excel or CSV by night</option>
+      <option value="healthsheet" data-fr="Apple Santé vers Excel ou CSV">Apple Health to Excel or CSV</option>
       <option value="steps" data-fr="Pas par mois et par an">Monthly and yearly steps</option>
       <option value="days" data-fr="Scores et pas par jour">Daily scores and steps</option>
       <option value="seconds" data-fr="Secondes en heures">Seconds to hours</option>
@@ -760,7 +761,8 @@
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <h2 id="apple-title" data-fr="Sommeil dans Apple Santé">Sleep in Apple Health</h2>
  <div id="apple-info">
-  <p data-fr="Si votre bague enregistre déjà le sommeil dans Santé, vous pouvez utiliser ces relevés en attendant votre export Oura.">If your ring already saves sleep to Apple Health, you can use those readings while waiting for your Oura export.</p>
+  <p id="apple-sheet-intro" hidden data-fr="Créez un fichier Excel ou CSV avec une ligne par nuit. Choisissez la bague ou la montre, les dates et les mesures avant de télécharger le fichier.">Get one row per night in Excel or CSV. Choose a ring or watch, dates and readings before downloading.</p>
+  <p id="apple-year-intro" data-fr="Si votre bague enregistre déjà le sommeil dans Santé, vous pouvez utiliser ces relevés en attendant votre export Oura.">If your ring already saves sleep to Apple Health, you can use those readings while waiting for your Oura export.</p>
   <ol>
    <li data-fr="Sur l’iPhone, ouvrez Santé et touchez votre photo ou vos initiales.">Open Health on your iPhone and tap your picture or initials.</li>
    <li data-fr="Choisissez « Exporter toutes les données Santé » et enregistrez le ZIP dans Fichiers.">Choose “Export All Health Data” and save the ZIP to Files.</li>
@@ -777,6 +779,7 @@
   <button class="secondary" id="apple-stop" data-fr="Annuler">Cancel</button>
  </div>
  <div id="apple-choose" hidden>
+  <p id="apple-sheet-help" hidden data-fr="Le tableau contiendra uniquement les nuits de la première source (A). Comparez une autre source à l’écran si vous le souhaitez. Les noms restent dans cette fenêtre.">Only nights from the first source (A) go into the spreadsheet. Optionally compare a second source on screen. Names stay in this dialog.</p>
   <p id="apple-primary-help" data-fr="Choisissez Oura pour les nuits enregistrées par votre bague. Le premier choix (A) sert au bilan. Les noms restent dans cette fenêtre.">Choose Oura for the nights recorded by your ring. The first choice (A) is used for the report. Names stay in this dialog.</p>
   <p id="apple-comparison-help" hidden data-fr="Vos nuits actuelles restent la source A. Choisissez une autre source B à comparer, par exemple votre montre. Son nom reste dans cette fenêtre.">Your current nights stay as source A. Pick a different source B, such as your watch. Its name stays in this dialog.</p>
   <label for="apple-source" data-fr="Source du sommeil">Sleep source</label>
