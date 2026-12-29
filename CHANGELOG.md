@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+* [See when you usually go to bed and wake up](https://maximemichaud.github.io/oura-dashboard/#sleep-clock) on a 24-hour clock. Check the counts for any half hour or save the year as a PNG.
+* Jump straight to a comparison, chart or export from **Tools**. An open report lists the tools available for its readings.
+* Keep the option to include nights when retrying a daily export. See which nightly measurements are missing or unreadable before you download.
+* Read ambiguous bedtime and wake-up trends as separate dots on a 24-hour scale. Switching between day and night shifts could previously suggest a change in the wrong direction.
+
 * [Export overnight heart rate, HRV or sleep stages](https://maximemichaud.github.io/oura-dashboard/oura-sleep-stages/) from your Oura ZIP. Check the times and durations of each awake period or download the recorded stages for up to 28 dates. Nightly summaries and private HTML reports still omit the series.
 * [Plot two sleep trends](https://maximemichaud.github.io/oura-dashboard/#sleep-trends) on the same dates and download daily values or weekly and monthly medians with their reading counts.
 * See which daily CSV is duplicated inside a ZIP or a selection of files. Check the column names when a sleep file has an unexpected header.

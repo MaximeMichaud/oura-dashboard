@@ -488,8 +488,12 @@ already open, expand **Track one or two measures over time** below the calendar.
   each value. For example, 4/7 means four nights measured in seven dates.
   The two medians can use different nights.
 * Tap a chart or move the slider with the arrow keys. Switch to **Each night**
-  to check individual dates. Gaps mean no reading. A genuine zero stays visible.
+  to check individual dates. A genuine zero gets a dot. Missing readings stay blank.
   Widely scattered clock times can show **Varies** instead of a median.
+* If you switch between day and night shifts, the direction of a change can be
+  ambiguous on a 24-hour clock. When a series spans at least 12 hours or the two
+  clocks put a night’s start and end in inconsistent order, the viewer shows the
+  affected times as separate dots on a fixed scale from 00:00 to 24:00.
 
 [![Weekly sleep and HRV medians in a synthetic 2026 history](images/sleep-trends.png)](https://maximemichaud.github.io/oura-dashboard/#sleep-trends)
 
@@ -499,7 +503,9 @@ in May leaves a gap in both charts.
 
 **Save trends CSV** exports the two date limits of each group, the selected
 values and their separate counts. It uses seconds for durations, 24-hour clock
-times, a comma between columns and a decimal point. Only measured main nights
+times, a comma between columns and a decimal point. The viewer keeps bedtimes
+and wake times to the minute. A median can fall halfway between minutes.
+**Varies** leaves the value blank with a nonzero count. Only measured main nights
 can contribute scores or [the previous day’s steps](#add-scores-and-steps).
 For activity on its own dates, including dates with no night, choose the
 [daily table](#export-daily-scores-and-steps). To check only nights with

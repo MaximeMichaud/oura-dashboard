@@ -19,17 +19,12 @@ export const TrendView = ({ el, node, t, download }) => {
     return fmt.value(key, n);
   }
 
-  function build(key) {
-    const points = OuraYear.trend(model, key, first.value, last.value, unit.value);
-    const samples = points.map(p => p.median).filter(v => v != null);
-    // Unwrap midnight once per series. A short sleep spanning midnight should
-    // never draw an almost 24-hour jump between neighbouring bedtimes.
-    const clockTime = OuraYear.isClock(key);
-    const cut = clockTime ? OuraYear.clockStart(samples) : 0;
-    const values = points.map(({ median: n }) => n != null && n < cut ? n + 1440 : n);
+  function build(key, points, clockAxis) {
+    const values = clockAxis?.values ?? points.map(p => p.median);
+    const separate = clockAxis?.separate ?? false;
     const axis = values.filter(n => n != null);
-    const max = Math.max(...axis), min = Math.min(...axis);
-    const wrap = (v) => clockTime ? OuraYear.wrap(v) : v;
+    const max = separate ? 1440 : Math.max(...axis), min = separate ? 0 : Math.min(...axis);
+    const wrap = (v) => clockAxis ? OuraYear.wrap(v) : v;
     const row = node("section", ""), header = node("div", ""), box = node("div", "");
     const canvas = node("canvas", ""), result = node("strong", ""), cursor = node("i", "");
     const dot = node("b", "");
@@ -38,8 +33,8 @@ export const TrendView = ({ el, node, t, download }) => {
     box.setAttribute("aria-hidden", "true");
     header.append(node("h3", fmt.metricLabels[key]), result);
     box.append(canvas, cursor, dot);
-    if (samples.length) {
-      box.append(node("span", reading(key, wrap(max))));
+    if (axis.length) {
+      box.append(node("span", separate ? "24:00" : reading(key, wrap(max))));
       if (max !== min) box.append(node("span", reading(key, wrap(min))));
     }
     if (max === min) box.classList.add("level");
@@ -80,7 +75,7 @@ export const TrendView = ({ el, node, t, download }) => {
       for (let i = 0; i < length; i++) {
         const v = values[i], before = values[i - 1];
         if (v == null) continue;
-        if (before == null || (clockTime && Math.abs(before - v) >= 720))
+        if (before == null || separate)
           ctx.moveTo(x(i) * width, y(v) * height);
         else ctx.lineTo(x(i) * width, y(v) * height);
       }
@@ -107,7 +102,7 @@ export const TrendView = ({ el, node, t, download }) => {
       result.textContent = value + (unit.value === "day" ? "" : " · " + p.count + "/" + count);
       return fmt.metricLabels[key] + " " + result.textContent;
     }
-    return { key, points, mark, draw };
+    return { key, points, mark, draw, separate };
   }
   // Show dates only where there is room. Snap each tick to a real bucket,
   // including partial weeks, instead of rounding a date under a floating tick.
@@ -171,7 +166,11 @@ export const TrendView = ({ el, node, t, download }) => {
       get("problem").hidden = false;
       return;
     }
-    plots = [primary.value, second.value].filter(Boolean).map(build);
+    const selected = [primary.value, second.value].filter(Boolean);
+    const trend = key => OuraYear.trend(model, key, first.value, last.value, unit.value);
+    const times = selected.some(OuraYear.isClock) ? { bed: trend("bed"), wake: trend("wake") } : {};
+    const axes = times.bed ? OuraYear.trendClocks(times.bed, times.wake) : {};
+    plots = selected.map(key => build(key, times[key] ?? trend(key), axes[key]));
     const points = plots[0].points;
     get("note").textContent = {
       day: t("A point for each measured night.", "Un point par nuit mesurée."),
@@ -183,12 +182,16 @@ export const TrendView = ({ el, node, t, download }) => {
       " Counts show nights with a reading out of dates in that period.",
       " Les comptes indiquent les nuits mesurées sur le nombre de dates de la période.",
     ));
+    if (plots.some(p => p.separate)) get("note").textContent += t(
+      " A line could suggest the wrong direction across midnight. Read separate dots on the 24-hour scale.",
+      " Une ligne pourrait inverser le sens du décalage à minuit. Lisez les points séparés sur l’échelle de 24 heures.",
+    );
     const ambiguous = plots.some(p => p.points.some(point => point.ambiguous));
     get("instructions").textContent = t(
       "Tap a chart or use the slider to check " + (plots.length === 2 ? "both scales on the same dates." : "each date range.") +
-        " Gaps mean no reading." + (ambiguous ? " Varies means the times are too spread out for a median." : ""),
+        (ambiguous ? " Varies means the times are too spread out for a median." : "") + " Dates without readings have no dot.",
       "Touchez le graphique ou déplacez le curseur pour lire " + (plots.length === 2 ? "les deux échelles aux mêmes dates." : "chaque période.") +
-        " Les mesures absentes laissent un trou." + (ambiguous ? " « Variable » indique des heures trop dispersées pour une médiane." : ""),
+        (ambiguous ? " « Variable » indique des heures trop dispersées pour une médiane." : "") + " Les dates sans mesure n’ont pas de point.",
     );
     get("view").hidden = false;
     slider.max = points.length - 1;
@@ -267,7 +270,10 @@ export const TrendView = ({ el, node, t, download }) => {
     plots[0].points.forEach(({ from, to }, i) => {
       const cells = plots.flatMap(({ key, points }) => {
         const { count, median } = points[i];
-        const value = median != null && OuraYear.isClock(key) ? clock(median) : median;
+        // Avoid a binary rounding tail when averaging two decimal sensor readings.
+        let value = median;
+        if (median != null && OuraYear.isClock(key)) value = clock(median);
+        else if (median != null && (key === "hrv" || key === "low")) value = Number(median.toPrecision(15));
         return [value, count];
       });
       lines.push([from, to, ...cells].join(","));

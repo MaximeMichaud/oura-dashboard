@@ -70,8 +70,71 @@ test("invalid measures or dates do not fall back to another range", () => {
     assert.deepEqual(series(...args), []);
 });
 
+test("clock trends only join points with an unambiguous order across the two clocks", () => {
+  const axes = (bed, wake) => OuraYear.trendClocks(bed.map(median => ({ median })), wake.map(median => ({ median })));
+  const tied = axes([1320, 540], [300, 1050]);
+  assert.ok(tied.bed.separate && tied.wake.separate);
+  assert.deepEqual(tied.wake.values, [300, 1050]);
+  assert.deepEqual(tied.bed.values, [1320, 540]);
+  const spans = axes([1300, 1320, 590], [340, 360, 1070]);
+  assert.ok(spans.bed.separate && spans.wake.separate);
+  assert.deepEqual(spans.wake.values, [340, 360, 1070]);
+  const short = axes([1320, 590], [360, 1070]);
+  assert.ok(!short.bed.separate && !short.wake.separate);
+  assert.ok(short.wake.values[1] > short.wake.values[0]);
+  assert.ok(axes([null, null], [300, 1020]).wake.separate);
+  assert.ok(axes([0, 360, 720], [null, null, null]).bed.separate);
+  assert.ok(!axes([0, 360, 719.5], [null, null, null]).bed.separate);
+  const midnight = axes([1439.5, null, 0], [480, 450, 300]);
+  assert.ok(!midnight.bed.separate && !midnight.wake.separate);
+  assert.deepEqual(midnight.bed.values, [1439.5, null, 1440]);
+  assert.ok(midnight.wake.values[0] > midnight.wake.values[2]);
+  const shorter = axes([1320, 60], [480, 300]);
+  assert.ok(!shorter.bed.separate && !shorter.wake.separate);
+  assert.ok(shorter.bed.values[1] > shorter.bed.values[0]);
+  assert.ok(shorter.wake.values[1] < shorter.wake.values[0]);
+});
+
 const viewer = new URL("../streamlit/year/index.html", import.meta.url);
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " keeps shift workers’ hours visible without implying a direction across midnight", async (t) => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 640 } });
+    page.setDefaultTimeout(8000);
+    await page.goto(viewer.href + "?lang=en#sleep-trends");
+    const data = [
+      "day;type;total_sleep_duration;average_hrv;bedtime_start;bedtime_end",
+      "2026-06-01;long_sleep;23400;41.3;2026-05-31T22:00:00-04:00;2026-06-01T05:00:00-04:00",
+      "2026-06-02;long_sleep;28800;40.9;2026-06-02T09:00:00-04:00;2026-06-02T17:30:00-04:00",
+    ].join("\n");
+    await page.setInputFiles("#picker", { name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(data) });
+    await page.waitForSelector("#trends[open] canvas");
+    await page.selectOption("#trend-primary", "bed");
+    await page.selectOption("#trend-second", "wake");
+    const note = () => page.innerText("#trend-note");
+    assert.match(await note(), /separate dots/);
+    assert.deepEqual(await page.locator(".trend-reading strong").allTextContents(), ["09:00", "17:30"]);
+    assert.deepEqual(await page.locator(".trend-plot span").allTextContents(), ["24:00", "00:00", "24:00", "00:00"]);
+    await page.locator("#trend-prev").press("Enter");
+    assert.deepEqual(await page.locator(".trend-reading strong").allTextContents(), ["22:00", "05:00"]);
+    const csv = async () => {
+      const downloading = page.waitForEvent("download");
+      await page.locator("#trend-csv").press("Enter");
+      return readFile(await (await downloading).path(), "utf8");
+    };
+    assert.match(await csv(), /2026-06-02,2026-06-02,09:00:00,1,17:30:00,1/);
+    await page.selectOption("#trend-primary", "hrv");
+    assert.match(await note(), /separate dots/);
+    await page.locator("#language").press("Enter");
+    assert.match(await note(), /points séparés/);
+    await page.selectOption("#trend-unit", "week");
+    assert.doesNotMatch(await note(), /points séparés/);
+    assert.match(await csv(), /2026-06-01,2026-06-02,41\.1,2,,2/);
+    await page.locator("#clear").press("Enter");
+    assert.equal(await page.textContent("#trend-note"), "");
+  });
+
   test(engine + " keeps the same dates on both trends and the downloaded medians", async (t) => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());

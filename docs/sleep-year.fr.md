@@ -521,9 +521,13 @@ le temps** sous le calendrier.
   Par exemple, 4/7 signifie quatre nuits mesurées sur sept dates. Les deux
   médianes peuvent porter sur des nuits différentes.
 * Touchez un graphique ou déplacez le curseur avec les flèches du clavier.
-  Passez à **Chaque nuit** pour regarder une date précise. Les mesures absentes
-  laissent un trou et les vrais zéros restent visibles. Des horaires trop
-  dispersés peuvent donner la mention **Variable** à la place d’une médiane.
+  Passez à **Chaque nuit** pour regarder une date précise. Un vrai zéro a un
+  point. Une mesure absente laisse un blanc. Des horaires trop dispersés
+  peuvent donner la mention **Variable** à la place d’une médiane.
+* Si vous alternez travail de jour et de nuit, le sens du décalage peut être
+  ambigu. Quand les horaires s’étalent sur au moins 12 heures ou que l’ordre
+  des couchers et des levers devient incohérent, le lecteur affiche les heures
+  concernées en points séparés sur une échelle fixe de 00:00 à 24:00.
 
 [![Médianes hebdomadaires du sommeil et de la VFC sur des données fictives de 2026](images/sleep-trends-fr.png)](https://maximemichaud.github.io/oura-dashboard/?lang=fr#sleep-trends)
 
@@ -533,7 +537,9 @@ semaine sans mesure en mai laisse un trou sur les deux courbes.
 
 **Enregistrer les tendances en CSV** conserve les dates de début et de fin de chaque
 groupe, les valeurs choisies et leurs effectifs respectifs. Les durées sont en
-secondes et les horaires au format 24 heures. Le fichier utilise la virgule entre
+secondes et les horaires au format 24 heures. Le lecteur garde les heures de
+coucher et de lever à la minute. La médiane peut tomber entre deux minutes.
+Avec **Variable**, la valeur est vide et l’effectif reste positif. Le fichier utilise la virgule entre
 les colonnes et le point décimal. Seules les nuits principales mesurées peuvent
 recevoir les scores et les pas de la veille. Pour suivre les pas à la date de
 l’activité, même sans nuit, choisissez le [tableau quotidien](https://maximemichaud.github.io/oura-dashboard/?lang=fr#daily-csv).

@@ -261,6 +261,41 @@ export const OuraYear = (() => {
     return series;
   }
 
+  // A clock has no natural first hour. Check both schedules, even if the
+  // second chart shows another measure. Changing that chart must not flip
+  // the direction of the first one.
+  function trendClocks(beds, wakes) {
+    function axis(points) {
+      const raw = points.map(p => p.median);
+      const cut = clockStart(raw.filter(n => n != null));
+      let min = Infinity, max = -Infinity;
+      const values = raw.map(n => {
+        if (n == null) return null;
+        const value = n < cut ? n + 1440 : n;
+        min = Math.min(min, value);
+        max = Math.max(max, value);
+        return value;
+      });
+      return { raw, values, separate: max - min >= 720 };
+    }
+    const bed = axis(beds), wake = axis(wakes);
+    // A single day offset must place every end after its start. If that
+    // fails, two convincing lines can show opposite shifts for one schedule.
+    let offset;
+    for (let i = 0; i < beds.length; i++) {
+      const start = bed.values[i], end = wake.values[i];
+      if (start == null || end == null) continue;
+      const turn = Math.floor((end - start) / 1440);
+      offset ??= turn;
+      if (offset !== turn) {
+        bed.separate = wake.separate = true;
+        break;
+      }
+    }
+    const result = a => ({ separate: a.separate, values: a.separate ? a.raw : a.values });
+    return { bed: result(bed), wake: result(wake) };
+  }
+
   function compareGroups(key, earlier, selected) {
     const enough = earlier.count >= 5 && selected.count >= 5;
     // A null change means either too few nights or, when this is true, no typical clock time.
@@ -392,6 +427,7 @@ export const OuraYear = (() => {
   return {
     collection,
     trend,
+    trendClocks,
     clockStart,
     available,
     describe,
