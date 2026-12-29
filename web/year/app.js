@@ -996,6 +996,8 @@ action("clear", () => {
   else clearReport();
 });
 function clearReport() {
+  alertUser("");
+  hideDropHint();
   previewAddress("viewer");
   // The empty screen shares the home page. A new import can still open the
   // same tool. Restore its public link unless the visitor chooses another.
@@ -1287,9 +1289,31 @@ el("picker").onchange = () => {
   el("picker").value = "";
   if (files.length) loadFiles(files);
 };
+let dropTimer;
+function hideDropHint() {
+  clearTimeout(dropTimer);
+  el("drop").hidden = true;
+  for (const [id] of fileDialogs) el(id).classList.remove("dragging");
+}
+function anotherFileHint() {
+  const change = needsCopy() ? t(
+    "For another file, save your entries first, then choose Clear.",
+    "Autre fichier ? Enregistrez vos saisies, puis choisissez Effacer.",
+  ) : t(
+    "To open another file, choose Clear first.",
+    "Pour ouvrir un autre fichier, choisissez d’abord Effacer.",
+  );
+  return el("source-comparison").hidden ? change : change + t(
+    " To compare, use Tools → Two devices.",
+    " Pour comparer, ouvrez Outils → Deux appareils.",
+  );
+}
 window.addEventListener("dragover", (e) => {
   if (!e.dataTransfer.types.includes("Files")) return;
   e.preventDefault();
+  // An external drag can be cancelled without sending dragleave or drop.
+  clearTimeout(dropTimer);
+  dropTimer = setTimeout(hideDropHint, 2000);
   for (const [id, picker] of fileDialogs) {
     if (!el(id).open) continue;
     const ready = picker.accepts();
@@ -1297,26 +1321,25 @@ window.addEventListener("dragover", (e) => {
     el(id).classList.toggle("dragging", ready);
     return;
   }
-  const blocked = !!model || busy || !!document.querySelector("dialog[open]:not(#help-dialog)");
-  e.dataTransfer.dropEffect = blocked ? "none" : "copy";
+  const blocked = busy || !!document.querySelector("dialog[open]:not(#help-dialog)");
+  e.dataTransfer.dropEffect = model || blocked ? "none" : "copy";
+  // With a forbidden drop, the browser may send only dragover and dragleave.
+  if (model && !blocked && el("drop").hidden) put("drop", anotherFileHint());
   el("drop").hidden = blocked;
 });
 window.addEventListener("dragleave", (e) => {
-  if (!e.relatedTarget) {
-    el("drop").hidden = true;
-    for (const [id] of fileDialogs) el(id).classList.remove("dragging");
-  }
+  if (!e.relatedTarget) hideDropHint();
 });
 window.addEventListener("drop", (e) => {
   e.preventDefault();
-  el("drop").hidden = true;
-  for (const [id] of fileDialogs) el(id).classList.remove("dragging");
+  hideDropHint();
   if (!e.dataTransfer.files.length) return;
   for (const [id, picker] of fileDialogs) {
     if (!el(id).open) continue;
     if (picker.accepts()) picker.load(Array.from(e.dataTransfer.files));
     return;
   }
+  if (model && !document.querySelector("dialog[open]")) return alertUser(anotherFileHint());
   el("help-dialog").close();
   loadFiles(Array.from(e.dataTransfer.files));
 });

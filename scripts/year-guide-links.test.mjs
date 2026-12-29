@@ -172,6 +172,57 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.waitForSelector("#start-year");
       assert.ok(!await page.isChecked("#include-daily"));
     });
+    await t.test("a second file cannot replace a report by accident, and the drop explains both options", async () => {
+      await start("welcome");
+      await page.setInputFiles("#picker", file);
+      await page.waitForSelector("#results");
+      const next = { name: "private-2025.csv", mimeType: "text/csv",
+        buffer: Buffer.from("day,type,total_sleep_duration\n2025-12-31,long_sleep,21600") };
+      await page.evaluate(() => {
+        window.addEventListener("dragover", e => {
+          const hint = document.getElementById("drop");
+          window.fileHint = [e.dataTransfer.dropEffect, hint.hidden, hint.textContent];
+        }, { once: true });
+      });
+      await page.locator("#year").drop({ files: next });
+      const [effect, hidden, hint] = await page.evaluate(() => window.fileHint);
+      assert.equal(effect, "none");
+      assert.ok(!hidden);
+      assert.match(hint, /Clear/);
+      assert.match(hint, /Tools.*Two devices/);
+      assert.doesNotMatch(hint, /private-2025/);
+      assert.equal(await page.innerText("#notice"), hint);
+      assert.equal(await page.inputValue("#year"), "2026");
+      await go("source");
+      await page.waitForSelector("#source-comparison[open]");
+      await enter("clear");
+      assert.ok(await page.isHidden("#notice"));
+      assert.match(await page.textContent("#drop"), /Drop an Oura ZIP/);
+      await page.locator("#welcome").drop({ files: next });
+      await page.waitForSelector("#results");
+      assert.equal(await page.inputValue("#year"), "2025");
+      await enter("clear");
+    });
+    await t.test("cancelling a file drag leaves unsaved nights and their confirmation intact", async () => {
+      await start("enter-nights");
+      const boxes = page.locator("#quick-rows input");
+      await boxes.first().fill("7");
+      await boxes.nth(1).fill("10");
+      await enter("quick-view");
+      await page.waitForSelector("#results");
+      const day = await page.innerText("#selected");
+      await page.evaluate(() => {
+        const drag = new Event("dragover", { bubbles: true, cancelable: true });
+        Object.defineProperty(drag, "dataTransfer", { value: { types: ["Files"] } });
+        document.getElementById("results").dispatchEvent(drag);
+      });
+      assert.match(await page.innerText("#drop"), /save your entries/);
+      await page.waitForSelector("#drop", { state: "hidden" });
+      await enter("clear");
+      await page.waitForSelector("#discard-dialog[open]");
+      await enter("discard-keep");
+      assert.equal(await page.innerText("#selected"), day);
+    });
     assert.deepEqual(problems, []);
   });
 

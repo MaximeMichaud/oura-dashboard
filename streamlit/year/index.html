@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-V7qLxUzg/shombtDasujD57iKsepLkEP5m1E7bNv8oQ='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uPuUNnQY0VqGxuNRdveP1iFb3CglI/PG+i6iFIkuv1Q='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -753,6 +753,16 @@ body:has(#browser-help) :is(header nav, #welcome) {
   border: 2px dashed var(--mint);
   border-radius: 18px;
   pointer-events: none;
+}
+#drop:has(~ #results:not([hidden])) {
+  top: auto;
+  margin-inline: auto;
+  max-width: 36rem;
+  padding: min(.85rem, 12px) min(1rem, 14px);
+  text-align: start;
+  font-size: 1rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 #notice,
 #activity,
@@ -2434,6 +2444,8 @@ th {
   .simple,
   .metrics,
   #export,
+  #drop,
+  #notice,
   #matched-box,
   details:not([open]),
   dialog,
@@ -4554,7 +4566,7 @@ SOFTWARE.
  <div id="notice" role="alert" hidden></div>
  <button class="learn" id="check-missing" hidden data-fr="Vérifier les autres fichiers du ZIP">Check other files in the ZIP</button>
  <div id="activity" role="status" hidden></div>
- <div id="drop" hidden></div>
+ <div id="drop" role="status" hidden></div>
  <section id="welcome">
   <div class="intro">
    <div class="intro-text">
@@ -16115,6 +16127,8 @@ action("clear", () => {
   else clearReport();
 });
 function clearReport() {
+  alertUser("");
+  hideDropHint();
   previewAddress("viewer");
   // The empty screen shares the home page. A new import can still open the
   // same tool. Restore its public link unless the visitor chooses another.
@@ -16406,9 +16420,31 @@ el("picker").onchange = () => {
   el("picker").value = "";
   if (files.length) loadFiles(files);
 };
+let dropTimer;
+function hideDropHint() {
+  clearTimeout(dropTimer);
+  el("drop").hidden = true;
+  for (const [id] of fileDialogs) el(id).classList.remove("dragging");
+}
+function anotherFileHint() {
+  const change = needsCopy() ? t(
+    "For another file, save your entries first, then choose Clear.",
+    "Autre fichier ? Enregistrez vos saisies, puis choisissez Effacer.",
+  ) : t(
+    "To open another file, choose Clear first.",
+    "Pour ouvrir un autre fichier, choisissez d’abord Effacer.",
+  );
+  return el("source-comparison").hidden ? change : change + t(
+    " To compare, use Tools → Two devices.",
+    " Pour comparer, ouvrez Outils → Deux appareils.",
+  );
+}
 window.addEventListener("dragover", (e) => {
   if (!e.dataTransfer.types.includes("Files")) return;
   e.preventDefault();
+  // An external drag can be cancelled without sending dragleave or drop.
+  clearTimeout(dropTimer);
+  dropTimer = setTimeout(hideDropHint, 2000);
   for (const [id, picker] of fileDialogs) {
     if (!el(id).open) continue;
     const ready = picker.accepts();
@@ -16416,26 +16452,25 @@ window.addEventListener("dragover", (e) => {
     el(id).classList.toggle("dragging", ready);
     return;
   }
-  const blocked = !!model || busy || !!document.querySelector("dialog[open]:not(#help-dialog)");
-  e.dataTransfer.dropEffect = blocked ? "none" : "copy";
+  const blocked = busy || !!document.querySelector("dialog[open]:not(#help-dialog)");
+  e.dataTransfer.dropEffect = model || blocked ? "none" : "copy";
+  // With a forbidden drop, the browser may send only dragover and dragleave.
+  if (model && !blocked && el("drop").hidden) put("drop", anotherFileHint());
   el("drop").hidden = blocked;
 });
 window.addEventListener("dragleave", (e) => {
-  if (!e.relatedTarget) {
-    el("drop").hidden = true;
-    for (const [id] of fileDialogs) el(id).classList.remove("dragging");
-  }
+  if (!e.relatedTarget) hideDropHint();
 });
 window.addEventListener("drop", (e) => {
   e.preventDefault();
-  el("drop").hidden = true;
-  for (const [id] of fileDialogs) el(id).classList.remove("dragging");
+  hideDropHint();
   if (!e.dataTransfer.files.length) return;
   for (const [id, picker] of fileDialogs) {
     if (!el(id).open) continue;
     if (picker.accepts()) picker.load(Array.from(e.dataTransfer.files));
     return;
   }
+  if (model && !document.querySelector("dialog[open]")) return alertUser(anotherFileHint());
   el("help-dialog").close();
   loadFiles(Array.from(e.dataTransfer.files));
 });

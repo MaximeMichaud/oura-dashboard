@@ -731,6 +731,16 @@ body:has(#browser-help) :is(header nav, #welcome) {
   border-radius: 18px;
   pointer-events: none;
 }
+#drop:has(~ #results:not([hidden])) {
+  top: auto;
+  margin-inline: auto;
+  max-width: 36rem;
+  padding: min(.85rem, 12px) min(1rem, 14px);
+  text-align: start;
+  font-size: 1rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
 #notice,
 #activity,
 .banner {
@@ -2411,6 +2421,8 @@ th {
   .simple,
   .metrics,
   #export,
+  #drop,
+  #notice,
   #matched-box,
   details:not([open]),
   dialog,

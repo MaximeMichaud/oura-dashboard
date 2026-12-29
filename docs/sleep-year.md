@@ -13,7 +13,9 @@ Use **Tools** at the top to go straight to manual entry, a chart, a comparison o
 Once you open your nights, the menu lists the views available in your report. You can go
 from the calendar to a comparison without opening your file again.
 If you use Back or Forward between tools on this page, close any open dialog to
-see the new tool. An open report stays in place until you choose **Clear**.
+see the new tool. Dropping another file onto an open report leaves the report in place.
+To compare a watch with your ring, choose **Tools** → **Two devices**. To open a
+different report, save any manual entries first, then select **Clear**.
 
 [![Sleep year showing measured nights and the difference on matching dates, with synthetic test records](images/sleep-year.png)](https://maximemichaud.github.io/oura-dashboard/)
 

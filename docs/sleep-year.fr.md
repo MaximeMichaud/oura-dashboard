@@ -13,8 +13,10 @@ Le graphique fonctionne dès la première nuit enregistrée.
 ou les exports. Une fois vos nuits chargées, ce menu propose les vues disponibles dans le
 bilan. Vous pouvez passer du calendrier à une comparaison sans rouvrir votre fichier.
 Si vous utilisez les flèches du navigateur entre deux outils de cette page, fermez la
-boîte de dialogue pour retrouver l’outil choisi. Un bilan ouvert reste à l’écran
-jusqu’à ce que vous choisissiez **Effacer**.
+boîte de dialogue pour retrouver l’outil choisi. Déposer un autre fichier sur un bilan
+ouvert laisse le bilan intact. Pour comparer une montre et une bague, choisissez
+**Outils** → **Deux appareils**. Pour ouvrir un autre bilan, enregistrez vos éventuelles
+saisies puis choisissez **Effacer**.
 
 ## Obtenir le fichier
 
