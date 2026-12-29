@@ -237,6 +237,30 @@ export const OuraYear = (() => {
     return result;
   }
 
+  // Each bucket owns an inclusive range. Step through calendar days, including
+  // days with no main sleep, so the two charts never slide past one another.
+  function trend(model, key, from, to, unit) {
+    if (!metrics.includes(key) || !validDay(from) || !validDay(to) || from > to ||
+        !["day", "week", "month"].includes(unit)) return [];
+    const end = Date.parse(to);
+    const series = [];
+    let rows = [], first = from;
+    for (let stamp = Date.parse(from); stamp <= end; stamp += DAY) {
+      const day = iso(stamp);
+      const night = model.days.get(day);
+      if (night) rows.push(night);
+      if (stamp < end && unit === "week" && new Date(stamp).getUTCDay() !== 0) continue;
+      if (stamp < end && unit === "month" && new Date(stamp + DAY).getUTCDate() !== 1) continue;
+      const point = group(rows, key, first, day);
+      if (point.ambiguous) point.median = null;
+      else if (isClock(key) && point.count) point.median = wrap(point.median);
+      series.push(point);
+      first = iso(stamp + DAY);
+      rows = [];
+    }
+    return series;
+  }
+
   function compareGroups(key, earlier, selected) {
     const enough = earlier.count >= 5 && selected.count >= 5;
     // A null change means either too few nights or, when this is true, no typical clock time.
@@ -367,6 +391,8 @@ export const OuraYear = (() => {
 
   return {
     collection,
+    trend,
+    clockStart,
     available,
     describe,
     comparison,

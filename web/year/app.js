@@ -11,6 +11,9 @@ const originalLabels = Array.from(all("[aria-label]"), (node) => [node, node.get
 const frenchLabels = {
   Year: "Année",
   Measure: "Mesure",
+  "Previous period": "Période précédente",
+  "Next period": "Période suivante",
+  "Selected period": "Période choisie",
   "Previous date": "Date précédente",
   "Next date": "Date suivante",
   "Inspect a date": "Consulter une date",
@@ -46,6 +49,7 @@ const startRoutes = new Map([
   ["#sleep-calendar", "calendar"],
   ["#compare-dates", "ranges"],
   ["#mark-nights", "marks"],
+  ["#sleep-trends", "trends"],
   ["#correlations", "correlations"],
 ]);
 let startMode = "year";
@@ -100,6 +104,7 @@ function showStart(mode) {
     sheet: t("Oura ZIP to Excel or CSV | Oura Dashboard", "Du ZIP Oura à Excel ou CSV | Oura Dashboard"),
     stages: t("Compare Oura sleep stages across nights | Oura Dashboard", "Comparer les phases de sommeil Oura | Oura Dashboard"),
     trace: t("Overnight heart rate and sleep stages | Oura Dashboard", "Pouls et phases de sommeil | Oura Dashboard"),
+    trends: t("Oura sleep and HRV trends | Oura Dashboard", "Tendances du sommeil et de la VFC Oura | Oura Dashboard"),
     correlations: t("Oura sleep correlations | Oura Dashboard", "Corrélations du sommeil Oura | Oura Dashboard"),
     marks: t("Compare marked nights | Oura Dashboard", "Comparer les nuits marquées | Oura Dashboard"),
     totals: t("Monthly and annual sleep totals | Oura Dashboard", "Sommeil par mois et par année | Oura Dashboard"),
@@ -169,6 +174,7 @@ const destinations = new Map([
   ["calendar", "#sleep-calendar"],
   ["dates", "#compare-dates"],
   ["marks", "#mark-nights"],
+  ["trends", "#sleep-trends"],
   ["measures", "#correlations"],
   ["night", "#overnight"],
   ["stages", "#sleep-stages"],
@@ -776,6 +782,8 @@ function render(focusMetric = false, savedRelation = null) {
   calendarView.update(model, data, fmt);
   el("calendar-jump").hidden = startMode !== "calendar";
   sources.update(model, data.year, fmt);
+  trends.update(model, fmt);
+  el("trend-jump").hidden = startMode !== "trends";
   relations.update(model, data.year, fmt, savedRelation);
   el("relation-unavailable").hidden = startMode !== "correlations" || !el("relations").hidden;
   el("relation-jump").hidden = startMode !== "correlations" || el("relations").hidden;
@@ -858,6 +866,7 @@ function openPanel(id) {
   panel.querySelector("summary").focus({ preventScroll: true });
   panel.scrollIntoView({ block: "start" });
 }
+action("trend-jump", () => openPanel("trends"));
 action("relation-jump", () => openPanel("relations"));
 action("totals-jump", () => openPanel("totals"));
 action("calendar-jump", () => openPanel("calendar"));
@@ -924,6 +933,7 @@ function openReport(payload, origin = "import") {
   // Health attaches a second device immediately after opening the primary report.
   // Don't scroll past warnings about unreadable nights, units or hidden clocks.
   if (startTool && !document.querySelector("#results .banner:not([hidden]):not(#stored):not(#manual)")) {
+    if (startMode === "trends") openPanel("trends");
     if (startMode === "correlations") openPanel("relations");
     if (startMode === "calendar") openPanel("calendar");
     if (startMode === "totals") openPanel("totals");
@@ -949,6 +959,7 @@ function clearReport() {
   calendarView.reset();
   manualState(null);
   sources.clear();
+  trends.update(null, null);
   relations.update(null, null, null);
   model = data = baseline = chosenBaseline = traces = null;
   rangeChoices = {};
@@ -1053,6 +1064,7 @@ action("choose", choose);
 for (const button of all(".pick")) button.onclick = choose;
 const sources = SourceView({ el, put, node, t, download, choose: () => offerHealth(null, true) });
 const calendarView = CalendarView({ el, put, node, t, selectYear });
+const trends = TrendView({ el, node, t, download });
 const relations = RelationView({ el, put, node, t, download });
 const offerHealth = AppleImport.setup({
   el,

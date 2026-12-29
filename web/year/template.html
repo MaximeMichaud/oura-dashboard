@@ -103,6 +103,11 @@
      <p class="lead" data-fr="Dormez-vous autant en voyage ? Marquez vos nuits sur un calendrier pour les comparer aux autres. Aucun nom de lieu à saisir.">Do you sleep as long away from home? Mark nights on a calendar to compare them with the rest. No need to name a place.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
+    <div id="start-trends" hidden>
+     <h1><span data-fr="Vos nuits">Your sleep</span><br><em data-fr="au fil du temps.">over time.</em></h1>
+     <p class="lead" data-fr="Suivez votre sommeil et votre VFC sur les mêmes dates. Passez de plusieurs années au détail d’une semaine. Les mesures disponibles dépendent du fichier.">Follow sleep and HRV on the same dates. Go from years of readings to a single week. Available measures depend on your file.</p>
+     <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
+    </div>
     <div id="start-correlations" hidden>
      <h1><span data-fr="Croisez">Compare</span><br><em data-fr="deux mesures.">two measures.</em></h1>
      <p class="lead" data-fr="Ouvrez votre ZIP Oura ou un ancien CSV de tendances. Choisissez une période et deux mesures, par exemple l’heure du coucher et la durée du sommeil. Chaque point représente une nuit.">Open your Oura ZIP or an older Trends CSV. Pick a date range and two measures, such as bedtime and time asleep. Each point represents one night.</p>
@@ -151,6 +156,7 @@
     <p data-fr="Comparez deux périodes ou marquez des nuits dispersées. Pour voir si un lever plus tardif va de pair avec une nuit plus longue, comparez les deux mesures.">Compare two stretches of time or mark individual nights away. You can also check whether later wake-ups go with longer sleep.</p>
     <a class="learn" id="ranges-start" href="#compare-dates"><span data-fr="Comparer deux périodes">Compare two periods</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="marks-start" href="#mark-nights"><span data-fr="Marquer des nuits">Mark individual nights</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" id="trends-start" href="#sleep-trends"><span data-fr="Suivre mes tendances">See trends over time</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="correlation-start" href="#correlations"><span data-fr="Comparer deux mesures">Compare two measures</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
    </section>
    <section id="to-trace">
@@ -193,6 +199,7 @@
     <p id="relation-unavailable" class="hint" hidden data-fr="Il faut deux mesures sur une même nuit pour les comparer. La durée du sommeil reste visible ci-dessous.">To compare two measures, you need both on the same night. You can still see your time asleep below.</p>
     <button class="learn" id="totals-jump" hidden data-fr="Voir les totaux par mois">See monthly totals</button>
     <button class="learn" id="calendar-jump" hidden data-fr="Voir mon calendrier">Go to my calendar</button>
+    <button class="learn" id="trend-jump" hidden data-fr="Voir les tendances">Go to trends</button>
     <button class="learn" id="relation-jump" hidden data-fr="Aller aux corrélations">Go to correlations</button>
     <p id="map-unavailable" class="hint" hidden data-fr="Pour comparer les phases, il faut au moins deux nuits avec le détail des phases dans le ZIP Oura ou sleepmodel.csv. Les totaux par nuit ne suffisent pas.">To compare stages, open an Oura ZIP or sleepmodel.csv with stage readings for at least two nights. Nightly totals alone don’t show when each stage occurred.</p>
     <p id="trace-unavailable" class="hint" hidden>
@@ -360,6 +367,43 @@
     </div>
    </div>
   </details>
+  <details id="trends">
+   <summary data-fr="Suivre une ou deux mesures dans le temps">Track one or two measures over time</summary>
+   <div id="trend-fields" class="relation-inputs">
+    <label><span data-fr="Première mesure">First measure</span><select id="trend-primary" autocomplete="off"></select></label>
+    <label><span data-fr="Comparer avec">Compare with</span><select id="trend-second" autocomplete="off"></select></label>
+    <label><span data-fr="Afficher">Show</span>
+     <select id="trend-unit" autocomplete="off">
+      <option value="day" data-fr="Chaque nuit">Each night</option>
+      <option value="week" data-fr="Médianes par semaine">Weekly medians</option>
+      <option value="month" data-fr="Médianes par mois">Monthly medians</option>
+     </select>
+    </label>
+   </div>
+   <div id="trend-bounds">
+    <label><span data-fr="Du">From</span><input id="trend-first" type="date" autocomplete="off"></label>
+    <label><span data-fr="Au">To</span><input id="trend-last" type="date" autocomplete="off"></label>
+    <div>
+     <button class="learn" id="trend-30" data-fr="30 derniers jours">Last 30 days</button>
+     <button class="learn" id="trend-90" data-fr="90 derniers jours">Last 90 days</button>
+     <button class="learn" id="trend-all" data-fr="Toutes les dates">All dates</button>
+    </div>
+   </div>
+   <p id="trend-problem" class="hint" role="alert" hidden></p>
+   <div id="trend-view" hidden>
+    <p class="hint" id="trend-note"></p>
+    <div id="trend-move">
+     <button class="secondary" id="trend-prev" aria-label="Previous period"><svg aria-hidden="true"><use href="#forward"/></svg></button>
+     <output id="trend-label" for="trend-position"></output>
+     <button class="secondary" id="trend-next" aria-label="Next period"><svg aria-hidden="true"><use href="#forward"/></svg></button>
+    </div>
+    <div id="trend-charts"></div>
+    <input id="trend-position" type="range" min="0" max="0" value="0" step="1" aria-label="Selected period" autocomplete="off">
+    <div id="trend-axis" aria-hidden="true"></div>
+    <p id="trend-instructions" class="hint"></p>
+    <button id="trend-csv" class="secondary"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Enregistrer les tendances en CSV">Save trends CSV</span></button>
+   </div>
+  </details>
   <details id="relations" hidden>
    <summary data-fr="Explorer les corrélations entre deux mesures">Explore correlations between two measures</summary>
    <div class="relation-inputs">
@@ -504,6 +548,7 @@
      <optgroup label="Comparisons" data-label-fr="Comparaisons">
       <option value="dates" data-fr="Deux périodes">Compare periods</option>
       <option value="marks" data-fr="Nuits à marquer">Mark nights</option>
+      <option value="trends" data-fr="Tendances">Trends over time</option>
       <option value="measures" data-fr="Deux mesures">Compare measures</option>
       <option value="watch" data-fr="Oura et Apple Watch">Oura vs. Apple Watch</option>
      </optgroup>

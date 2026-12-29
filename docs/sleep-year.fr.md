@@ -461,6 +461,45 @@ Seul le premier appareil compte ici. Le lecteur ignore les étiquettes Oura. Vou
 oublié de marquer une nuit et l’écart ne permet pas d’en déduire la cause. Les marques
 disparaissent quand vous effacez le bilan ou quittez la page. Les fichiers enregistrés les excluent.
 
+## Suivre le sommeil et la VFC dans le temps
+
+[Ouvrez vos tendances de sommeil](https://maximemichaud.github.io/oura-dashboard/?lang=fr#sleep-trends).
+Choisissez votre ZIP Oura. Pour comparer le sommeil à la préparation, au score de
+sommeil ou aux pas de la veille, cochez **Lire aussi les scores et les pas** avant
+l’ouverture. Dans un bilan déjà ouvert, dépliez **Suivre une ou deux mesures dans
+le temps** sous le calendrier.
+
+* Choisissez **Sommeil** et **VFC**, ou **Aucune** pour garder une seule courbe.
+  Chaque graphique a sa propre échelle. Suivez le trait vertical pour lire
+  les deux valeurs aux mêmes dates.
+* Réglez les dates **Du** et **Au**, toutes deux incluses. Les **90 derniers jours**
+  finissent à la dernière nuit mesurée du fichier. Choisissez **Toutes les dates**
+  pour suivre plusieurs années. L’année et le mois du bilan restent inchangés.
+* Choisissez **Médianes par semaine** ou **Médianes par mois**. Un point représente
+  une semaine du lundi au dimanche ou un mois civil. Seules les dates choisies
+  comptent. Une seule mesure suffit. Vérifiez l’effectif à côté de la valeur.
+  Par exemple, 4/7 signifie quatre nuits mesurées sur sept dates. Les deux
+  médianes peuvent porter sur des nuits différentes.
+* Touchez un graphique ou déplacez le curseur avec les flèches du clavier.
+  Passez à **Chaque nuit** pour regarder une date précise. Les mesures absentes
+  laissent un trou et les vrais zéros restent visibles. Des horaires trop
+  dispersés peuvent donner la mention **Variable** à la place d’une médiane.
+
+[![Médianes hebdomadaires du sommeil et de la VFC sur des données fictives de 2026](images/sleep-trends-fr.png)](https://maximemichaud.github.io/oura-dashboard/?lang=fr#sleep-trends)
+
+Dans cet exemple, la semaine du 14 au 20 décembre compte sept relevés pour chaque
+mesure. Les médianes sont de 8 h 14 min 44 s de sommeil et de 50 ms de VFC. Une
+semaine sans mesure en mai laisse un trou sur les deux courbes.
+
+**Enregistrer les tendances en CSV** conserve les dates de début et de fin de chaque
+groupe, les valeurs choisies et leurs effectifs respectifs. Les durées sont en
+secondes et les horaires au format 24 heures. Le fichier utilise la virgule entre
+les colonnes et le point décimal. Seules les nuits principales mesurées peuvent
+recevoir les scores et les pas de la veille. Pour suivre les pas à la date de
+l’activité, même sans nuit, choisissez le [tableau quotidien](https://maximemichaud.github.io/oura-dashboard/?lang=fr#daily-csv).
+Pour voir seulement les nuits où les deux mesures existent, ouvrez les
+[corrélations](#explorer-les-corrélations).
+
 ## Explorer les corrélations
 
 [Ouvrez votre fichier pour comparer deux mesures](https://maximemichaud.github.io/oura-dashboard/?lang=fr#correlations).

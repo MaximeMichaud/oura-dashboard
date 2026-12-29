@@ -77,6 +77,16 @@ try {
 
   for (const suffix of ["", "-fr"]) {
     if (suffix) await page.click("#language");
+    await page.locator("#trends > summary").click();
+    await page.locator("#trend-first").fill(year + "-01-01");
+    await page.selectOption("#trend-unit", "week");
+    await page.selectOption("#trend-second", "hrv");
+    await page.locator("#trend-position").press("End");
+    await page.locator("#trend-position").press("ArrowLeft");
+    await page.mouse.move(0, 0);
+    await page.evaluate(() => document.activeElement.blur());
+    await page.locator("#trends").screenshot({ path: path("docs/images/sleep-trends" + suffix + ".png") });
+    await page.locator("#trends > summary").click();
     await page.locator("#totals > summary").click();
     await page.mouse.move(0, 0);
     await page.evaluate(() => document.activeElement.blur());

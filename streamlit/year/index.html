@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nRdr3DqviHKzE/UuB+AXLETjg5QDqtI5/S7yKQYyWd4='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BeSUWo8AntjAaywVzwJAJOgZOUnB1kLbXLSiWWAT1DU='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -3959,6 +3959,209 @@ th {
     text-align: left;
   }
 }
+
+#trends {
+  --trend-gutter: 6.5rem;
+  font-variant-numeric: tabular-nums;
+  padding-bottom: 2px;
+}
+#trend-bounds, #trend-bounds div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+}
+#trend-bounds {
+  margin: -8px 0 12px;
+}
+#trend-bounds label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: .9rem;
+  color: var(--sub);
+}
+#trend-bounds input {
+  width: 10rem;
+  max-width: 100%;
+}
+#trend-problem {
+  color: #ffce98;
+}
+#trend-move, .trend-reading, #trend-axis {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+#trend-move {
+  border-block: 1px solid var(--line);
+  padding: 4px 0;
+}
+#trend-move button {
+  min-width: 44px;
+  padding: 4px;
+  min-height: 44px;
+  border: 0;
+}
+#trend-prev svg {
+  transform: rotate(180deg);
+}
+#trend-label {
+  font-weight: 600;
+  font-size: 1.07rem;
+  text-align: center;
+}
+#trend-charts section {
+  --series: var(--mint);
+  padding: 14px 0 2px;
+}
+#trend-charts section + section {
+  --series: #f4bb81;
+}
+.trend-reading {
+  flex-wrap: wrap;
+  margin: 0 0 6px;
+}
+.trend-reading h3 {
+  font: inherit;
+  font-weight: 550;
+  margin: 0;
+}
+.trend-reading strong {
+  color: var(--series);
+  font-size: 1.07rem;
+}
+.trend-plot {
+  margin-left: var(--trend-gutter);
+  height: clamp(100px, 16vw, 146px);
+  position: relative;
+  color: var(--series);
+}
+.trend-plot canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: crosshair;
+}
+.trend-plot span {
+  position: absolute;
+  width: 6.5rem;
+  right: 100%;
+  top: 10%;
+  font-size: .79rem;
+  color: var(--sub);
+  text-align: right;
+  padding-right: 10px;
+  transform: translateY(-50%);
+}
+.trend-plot span + span {
+  top: 90%;
+}
+.trend-plot.level span {
+  top: 50%;
+}
+.trend-plot i, .trend-plot b {
+  pointer-events: none;
+  position: absolute;
+}
+.trend-plot i {
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed var(--sub);
+}
+.trend-plot b {
+  transform: translate(-50%, -50%);
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: currentColor;
+  border: 2px solid var(--bg);
+}
+#trend-position {
+  display: block;
+  width: calc(100% - var(--trend-gutter));
+  margin: 0 0 0 auto;
+  height: 40px;
+  accent-color: var(--mint);
+}
+#trend-axis {
+  position: relative;
+  margin: -6px 6px 14px var(--trend-gutter);
+  color: var(--sub);
+  font-size: .8rem;
+  flex-wrap: wrap;
+}
+#trend-axis span:nth-child(n + 3) {
+  position: absolute;
+  transform: translateX(-50%);
+}
+#trend-csv {
+  margin-bottom: 24px;
+}
+@container (max-width: 550px) {
+  #trend-bounds label {
+    flex-grow: 1;
+    justify-content: space-between;
+  }
+}
+#trend-charts {
+  padding-right: 6px;
+}
+#trend-bounds label {
+  min-width: 0;
+  max-width: 100%;
+}
+#trend-bounds input {
+  min-width: 0;
+}
+#trend-fields {
+  margin-top: 14px;
+}
+#trend-csv {
+  max-width: 100%;
+}
+@container (max-width: 23rem) {
+  #trend-bounds label {
+    flex-wrap: wrap;
+  }
+  #trend-bounds input {
+    padding-inline: 4px;
+    font-size: clamp(16px, 7.6cqi, .9rem);
+  }
+  #trend-axis {
+    margin-left: 0;
+  }
+}
+@container (max-width: 16rem) {
+  #trends {
+    --trend-gutter: 0px;
+  }
+  .trend-plot {
+    margin-top: 2.5rem;
+  }
+  .trend-plot span, .trend-plot.level span {
+    top: auto;
+    bottom: 100%;
+    right: 0;
+    padding: 0;
+    transform: none;
+    width: auto;
+    font-size: .78rem;
+  }
+  .trend-plot span::before {
+    content: "↑ ";
+  }
+  .trend-plot span + span {
+    top: auto;
+    bottom: calc(100% + 1.15rem);
+    left: 0;
+    right: auto;
+  }
+  .trend-plot span + span::before {
+    content: "↓ ";
+  }
+}
 </style>
 <!--
 MIT License
@@ -4065,6 +4268,11 @@ SOFTWARE.
      <p class="lead" data-fr="Dormez-vous autant en voyage ? Marquez vos nuits sur un calendrier pour les comparer aux autres. Aucun nom de lieu à saisir.">Do you sleep as long away from home? Mark nights on a calendar to compare them with the rest. No need to name a place.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
+    <div id="start-trends" hidden>
+     <h1><span data-fr="Vos nuits">Your sleep</span><br><em data-fr="au fil du temps.">over time.</em></h1>
+     <p class="lead" data-fr="Suivez votre sommeil et votre VFC sur les mêmes dates. Passez de plusieurs années au détail d’une semaine. Les mesures disponibles dépendent du fichier.">Follow sleep and HRV on the same dates. Go from years of readings to a single week. Available measures depend on your file.</p>
+     <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
+    </div>
     <div id="start-correlations" hidden>
      <h1><span data-fr="Croisez">Compare</span><br><em data-fr="deux mesures.">two measures.</em></h1>
      <p class="lead" data-fr="Ouvrez votre ZIP Oura ou un ancien CSV de tendances. Choisissez une période et deux mesures, par exemple l’heure du coucher et la durée du sommeil. Chaque point représente une nuit.">Open your Oura ZIP or an older Trends CSV. Pick a date range and two measures, such as bedtime and time asleep. Each point represents one night.</p>
@@ -4113,6 +4321,7 @@ SOFTWARE.
     <p data-fr="Comparez deux périodes ou marquez des nuits dispersées. Pour voir si un lever plus tardif va de pair avec une nuit plus longue, comparez les deux mesures.">Compare two stretches of time or mark individual nights away. You can also check whether later wake-ups go with longer sleep.</p>
     <a class="learn" id="ranges-start" href="#compare-dates"><span data-fr="Comparer deux périodes">Compare two periods</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="marks-start" href="#mark-nights"><span data-fr="Marquer des nuits">Mark individual nights</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" id="trends-start" href="#sleep-trends"><span data-fr="Suivre mes tendances">See trends over time</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="correlation-start" href="#correlations"><span data-fr="Comparer deux mesures">Compare two measures</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
    </section>
    <section id="to-trace">
@@ -4155,6 +4364,7 @@ SOFTWARE.
     <p id="relation-unavailable" class="hint" hidden data-fr="Il faut deux mesures sur une même nuit pour les comparer. La durée du sommeil reste visible ci-dessous.">To compare two measures, you need both on the same night. You can still see your time asleep below.</p>
     <button class="learn" id="totals-jump" hidden data-fr="Voir les totaux par mois">See monthly totals</button>
     <button class="learn" id="calendar-jump" hidden data-fr="Voir mon calendrier">Go to my calendar</button>
+    <button class="learn" id="trend-jump" hidden data-fr="Voir les tendances">Go to trends</button>
     <button class="learn" id="relation-jump" hidden data-fr="Aller aux corrélations">Go to correlations</button>
     <p id="map-unavailable" class="hint" hidden data-fr="Pour comparer les phases, il faut au moins deux nuits avec le détail des phases dans le ZIP Oura ou sleepmodel.csv. Les totaux par nuit ne suffisent pas.">To compare stages, open an Oura ZIP or sleepmodel.csv with stage readings for at least two nights. Nightly totals alone don’t show when each stage occurred.</p>
     <p id="trace-unavailable" class="hint" hidden>
@@ -4322,6 +4532,43 @@ SOFTWARE.
     </div>
    </div>
   </details>
+  <details id="trends">
+   <summary data-fr="Suivre une ou deux mesures dans le temps">Track one or two measures over time</summary>
+   <div id="trend-fields" class="relation-inputs">
+    <label><span data-fr="Première mesure">First measure</span><select id="trend-primary" autocomplete="off"></select></label>
+    <label><span data-fr="Comparer avec">Compare with</span><select id="trend-second" autocomplete="off"></select></label>
+    <label><span data-fr="Afficher">Show</span>
+     <select id="trend-unit" autocomplete="off">
+      <option value="day" data-fr="Chaque nuit">Each night</option>
+      <option value="week" data-fr="Médianes par semaine">Weekly medians</option>
+      <option value="month" data-fr="Médianes par mois">Monthly medians</option>
+     </select>
+    </label>
+   </div>
+   <div id="trend-bounds">
+    <label><span data-fr="Du">From</span><input id="trend-first" type="date" autocomplete="off"></label>
+    <label><span data-fr="Au">To</span><input id="trend-last" type="date" autocomplete="off"></label>
+    <div>
+     <button class="learn" id="trend-30" data-fr="30 derniers jours">Last 30 days</button>
+     <button class="learn" id="trend-90" data-fr="90 derniers jours">Last 90 days</button>
+     <button class="learn" id="trend-all" data-fr="Toutes les dates">All dates</button>
+    </div>
+   </div>
+   <p id="trend-problem" class="hint" role="alert" hidden></p>
+   <div id="trend-view" hidden>
+    <p class="hint" id="trend-note"></p>
+    <div id="trend-move">
+     <button class="secondary" id="trend-prev" aria-label="Previous period"><svg aria-hidden="true"><use href="#forward"/></svg></button>
+     <output id="trend-label" for="trend-position"></output>
+     <button class="secondary" id="trend-next" aria-label="Next period"><svg aria-hidden="true"><use href="#forward"/></svg></button>
+    </div>
+    <div id="trend-charts"></div>
+    <input id="trend-position" type="range" min="0" max="0" value="0" step="1" aria-label="Selected period" autocomplete="off">
+    <div id="trend-axis" aria-hidden="true"></div>
+    <p id="trend-instructions" class="hint"></p>
+    <button id="trend-csv" class="secondary"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Enregistrer les tendances en CSV">Save trends CSV</span></button>
+   </div>
+  </details>
   <details id="relations" hidden>
    <summary data-fr="Explorer les corrélations entre deux mesures">Explore correlations between two measures</summary>
    <div class="relation-inputs">
@@ -4466,6 +4713,7 @@ SOFTWARE.
      <optgroup label="Comparisons" data-label-fr="Comparaisons">
       <option value="dates" data-fr="Deux périodes">Compare periods</option>
       <option value="marks" data-fr="Nuits à marquer">Mark nights</option>
+      <option value="trends" data-fr="Tendances">Trends over time</option>
       <option value="measures" data-fr="Deux mesures">Compare measures</option>
       <option value="watch" data-fr="Oura et Apple Watch">Oura vs. Apple Watch</option>
      </optgroup>
@@ -8970,6 +9218,30 @@ const OuraYear = (() => {
     return result;
   }
 
+  // Each bucket owns an inclusive range. Step through calendar days, including
+  // days with no main sleep, so the two charts never slide past one another.
+  function trend(model, key, from, to, unit) {
+    if (!metrics.includes(key) || !validDay(from) || !validDay(to) || from > to ||
+        !["day", "week", "month"].includes(unit)) return [];
+    const end = Date.parse(to);
+    const series = [];
+    let rows = [], first = from;
+    for (let stamp = Date.parse(from); stamp <= end; stamp += DAY) {
+      const day = iso(stamp);
+      const night = model.days.get(day);
+      if (night) rows.push(night);
+      if (stamp < end && unit === "week" && new Date(stamp).getUTCDay() !== 0) continue;
+      if (stamp < end && unit === "month" && new Date(stamp + DAY).getUTCDate() !== 1) continue;
+      const point = group(rows, key, first, day);
+      if (point.ambiguous) point.median = null;
+      else if (isClock(key) && point.count) point.median = wrap(point.median);
+      series.push(point);
+      first = iso(stamp + DAY);
+      rows = [];
+    }
+    return series;
+  }
+
   function compareGroups(key, earlier, selected) {
     const enough = earlier.count >= 5 && selected.count >= 5;
     // A null change means either too few nights or, when this is true, no typical clock time.
@@ -9100,6 +9372,8 @@ const OuraYear = (() => {
 
   return {
     collection,
+    trend,
+    clockStart,
     available,
     describe,
     comparison,
@@ -10940,6 +11214,286 @@ const PairedPlot = (container) => {
   };
 };
 
+// One calendar position selects the same period on both plots. Changing a
+// measure never filters the dates of the other measure or shifts the cursor.
+const TrendView = ({ el, node, t, download }) => {
+  const get = (id) => el("trend-" + id);
+  const panel = el("trends"), charts = get("charts"), slider = get("position");
+  const first = get("first"), last = get("last"), unit = get("unit");
+  const primary = get("primary"), second = get("second");
+  let model, fmt, keys, focusDay, plots = [];
+  const two = (n) => String(n).padStart(2, "0");
+  const clock = (m) => two(Math.floor(m / 60)) + ":" + two(Math.floor(m % 60)) + ":" + two(Math.round((m % 1) * 60));
+  const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
+
+  function reading(key, n) {
+    if (OuraYear.isDuration(key)) {
+      const half = n % 1 ? t(".5", ",5") : "";
+      return SleepTotals.clock(Math.floor(n)) + half;
+    }
+    if (OuraYear.isClock(key)) return clock(n).replace(/:00$/, "");
+    return fmt.value(key, n);
+  }
+
+  function build(key) {
+    const points = OuraYear.trend(model, key, first.value, last.value, unit.value);
+    const samples = points.map(p => p.median).filter(v => v != null);
+    // Unwrap midnight once per series. A short sleep spanning midnight should
+    // never draw an almost 24-hour jump between neighbouring bedtimes.
+    const clockTime = OuraYear.isClock(key);
+    const cut = clockTime ? OuraYear.clockStart(samples) : 0;
+    const values = points.map(({ median: n }) => n != null && n < cut ? n + 1440 : n);
+    const axis = values.filter(n => n != null);
+    const max = Math.max(...axis), min = Math.min(...axis);
+    const wrap = (v) => clockTime ? OuraYear.wrap(v) : v;
+    const row = node("section", ""), header = node("div", ""), box = node("div", "");
+    const canvas = node("canvas", ""), result = node("strong", ""), cursor = node("i", "");
+    const dot = node("b", "");
+    header.className = "trend-reading";
+    box.className = "trend-plot";
+    box.setAttribute("aria-hidden", "true");
+    header.append(node("h3", fmt.metricLabels[key]), result);
+    box.append(canvas, cursor, dot);
+    if (samples.length) {
+      box.append(node("span", reading(key, wrap(max))));
+      if (max !== min) box.append(node("span", reading(key, wrap(min))));
+    }
+    if (max === min) box.classList.add("level");
+    row.append(header, box);
+    charts.append(row);
+    const length = points.length;
+    const x = (i) => (i + 0.5) / length;
+    const y = (v) => min === max ? 0.5 : 0.9 - 0.8 * (v - min) / (max - min);
+    canvas.onclick = (event) => {
+      const rect = canvas.getBoundingClientRect();
+      move(Math.floor((event.clientX - rect.left) * length / rect.width));
+    };
+    function draw(grid) {
+      const { width, height } = canvas.getBoundingClientRect();
+      if (!width || !height) return;
+      const scale = Math.min(3, window.devicePixelRatio || 1);
+      canvas.width = Math.round(width * scale);
+      canvas.height = Math.round(height * scale);
+      const ctx = canvas.getContext("2d");
+      ctx.scale(canvas.width / width, canvas.height / height);
+      const pen = getComputedStyle(box).color;
+      ctx.strokeStyle = "#304350";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (const f of [0.1, 0.5, 0.9]) {
+        ctx.moveTo(0, f * height);
+        ctx.lineTo(width, f * height);
+      }
+      for (const at of grid) {
+        ctx.moveTo(at * width, height * 0.1);
+        ctx.lineTo(at * width, height * 0.9);
+      }
+      ctx.stroke();
+      ctx.lineWidth = 1.75;
+      ctx.strokeStyle = ctx.fillStyle = pen;
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      for (let i = 0; i < length; i++) {
+        const v = values[i], before = values[i - 1];
+        if (v == null) continue;
+        if (before == null || (clockTime && Math.abs(before - v) >= 720))
+          ctx.moveTo(x(i) * width, y(v) * height);
+        else ctx.lineTo(x(i) * width, y(v) * height);
+      }
+      ctx.stroke();
+      const radius = Math.min(3, Math.max(1, width / length / 4));
+      ctx.beginPath();
+      values.forEach((v, i) => {
+        if (v == null) return;
+        const left = x(i) * width, top = y(v) * height;
+        ctx.moveTo(left + radius, top);
+        ctx.arc(left, top, radius, 0, 2 * Math.PI);
+      });
+      ctx.fill();
+    }
+    function mark(i) {
+      const p = points[i];
+      const n = values[i];
+      cursor.style.left = dot.style.left = (x(i) * 100) + "%";
+      dot.hidden = n == null;
+      if (n != null) dot.style.top = (y(n) * 100) + "%";
+      const count = (Date.parse(p.to) - Date.parse(p.from)) / 86400000 + 1;
+      const value = p.ambiguous ? t("Varies", "Variable") : p.median == null
+        ? t("No reading", "Sans relevé") : reading(key, p.median);
+      result.textContent = value + (unit.value === "day" ? "" : " · " + p.count + "/" + count);
+      return fmt.metricLabels[key] + " " + result.textContent;
+    }
+    return { key, points, mark, draw };
+  }
+  // Show dates only where there is room. Snap each tick to a real bucket,
+  // including partial weeks, instead of rounding a date under a floating tick.
+  function draw() {
+    if (!plots.length || !panel.open) return;
+    const axis = get("axis");
+    const points = plots[0].points;
+    axis.replaceChildren(node("span", first.value), node("span", last.value === first.value ? "" : last.value));
+    const width = charts.querySelector("canvas").getBoundingClientRect().width;
+    const label = Math.max(110, parseFloat(getComputedStyle(axis).fontSize) * 9);
+    const slots = Math.min(points.length, Math.floor(width / label));
+    const grid = [];
+    for (let i = 1; i < slots - 1; i++) {
+      const j = Math.round(i * (points.length - 1) / (slots - 1));
+      const at = (j + 0.5) / points.length;
+      if (width * Math.min(at, 1 - at) < label * 1.5) continue;
+      const tick = node("span", points[j].from);
+      tick.style.left = (100 * at) + "%";
+      axis.append(tick);
+      grid.push(at);
+    }
+    for (const plot of plots) plot.draw(grid);
+  }
+
+  function move(index, retain = false) {
+    if (!plots.length) return;
+    const points = plots[0].points;
+    const i = Math.max(0, Math.min(index, points.length - 1));
+    const { from, to } = points[i];
+    if (!retain || !focusDay || focusDay < from || focusDay > to) focusDay = to;
+    const title = from === to ? fmt.date(from, true)
+      : fmt.date(from, from.slice(0, 4) !== to.slice(0, 4)) + " – " + fmt.date(to, true);
+    get("label").textContent = title;
+    get("prev").disabled = i === 0;
+    get("next").disabled = i === points.length - 1;
+    slider.value = i;
+    const summary = [title, ...plots.map(plot => plot.mark(i))].join(". ");
+    get("label").setAttribute("aria-label", summary);
+    slider.setAttribute("aria-valuetext", summary);
+  }
+
+  function clear() {
+    plots = [];
+    charts.replaceChildren();
+    get("label").textContent = get("note").textContent = get("problem").textContent = "";
+    get("problem").hidden = get("view").hidden = true;
+    get("axis").replaceChildren();
+    get("label").removeAttribute("aria-label");
+    slider.removeAttribute("aria-valuetext");
+    slider.max = slider.value = "0";
+  }
+
+  function render() {
+    clear();
+    if (!model || !panel.open) return;
+    if (![first, last].every(field => field.value && field.validity.valid) || first.value > last.value) {
+      get("problem").textContent = t(
+        "Enter two dates in order, from " + first.min + " to " + last.max + ".",
+        "Choisissez deux dates dans l’ordre, entre le " + first.min + " et le " + last.max + ".",
+      );
+      get("problem").hidden = false;
+      return;
+    }
+    plots = [primary.value, second.value].filter(Boolean).map(build);
+    const points = plots[0].points;
+    get("note").textContent = {
+      day: t("A point for each measured night.", "Un point par nuit mesurée."),
+      week: t("Monday to Sunday. Each median uses only the selected dates.",
+        "Du lundi au dimanche. Les médianes portent sur les dates sélectionnées."),
+      month: t("Calendar months. Each median uses only the selected dates.",
+        "Mois civils. Les médianes portent sur les dates sélectionnées."),
+    }[unit.value] + (unit.value === "day" ? "" : t(
+      " Counts show nights with a reading out of dates in that period.",
+      " Les comptes indiquent les nuits mesurées sur le nombre de dates de la période.",
+    ));
+    const ambiguous = plots.some(p => p.points.some(point => point.ambiguous));
+    get("instructions").textContent = t(
+      "Tap a chart or use the slider to check " + (plots.length === 2 ? "both scales on the same dates." : "each date range.") +
+        " Gaps mean no reading." + (ambiguous ? " Varies means the times are too spread out for a median." : ""),
+      "Touchez le graphique ou déplacez le curseur pour lire " + (plots.length === 2 ? "les deux échelles aux mêmes dates." : "chaque période.") +
+        " Les mesures absentes laissent un trou." + (ambiguous ? " « Variable » indique des heures trop dispersées pour une médiane." : ""),
+    );
+    get("view").hidden = false;
+    slider.max = points.length - 1;
+    slider.disabled = points.length === 1;
+    const i = points.findIndex(p => p.to >= focusDay);
+    move(i < 0 ? points.length - 1 : i, true);
+    draw();
+  }
+
+  function options(a, b) {
+    primary.replaceChildren(...keys.map(k => new Option(fmt.metricLabels[k], k)));
+    primary.value = a;
+    second.replaceChildren(new Option(t("None", "Aucune"), ""),
+      ...keys.filter(k => k !== a).map(k => new Option(fmt.metricLabels[k], k)));
+    second.value = b || "";
+    second.disabled = keys.length < 2;
+  }
+
+  function update(current, format) {
+    const same = current === model;
+    model = current;
+    fmt = format;
+    if (!current) {
+      panel.open = false;
+      keys = focusDay = null;
+      primary.replaceChildren();
+      second.replaceChildren();
+      for (const field of [first, last]) field.value = field.min = field.max = "";
+      unit.value = "day";
+      return clear();
+    }
+    if (!same) {
+      keys = OuraYear.available(model);
+      const dates = [...model.days.keys()].sort();
+      for (const field of [first, last]) {
+        field.min = dates[0];
+        field.max = dates.at(-1);
+      }
+      first.value = first.min;
+      last.value = last.max;
+      focusDay = last.value;
+      const length = (Date.parse(last.value) - Date.parse(first.value)) / 86400000 + 1;
+      unit.value = length <= 90 ? "day" : length <= 730 ? "week" : "month";
+      const extra = ["hrv", "low", "deep", "rem", "readiness", "wake"].find(k => keys.includes(k));
+      options("sleep", extra ?? keys[1]);
+    } else options(primary.value, second.value);
+    render();
+  }
+
+  const observer = new ResizeObserver(draw);
+  observer.observe(charts);
+  panel.ontoggle = render;
+  for (const field of [unit, second, first, last]) field.oninput = render;
+  primary.oninput = () => {
+    options(primary.value, primary.value === second.value ? "" : second.value);
+    render();
+  };
+  get("prev").onclick = () => move(Number(slider.value) - 1);
+  get("next").onclick = () => move(Number(slider.value) + 1);
+  slider.oninput = () => move(Number(slider.value));
+  for (const range of [30, 90, "all"]) get(range).onclick = () => {
+    const start = range === "all" ? first.min : iso(Date.parse(last.max) - (range - 1) * 86400000);
+    first.value = first.min > start ? first.min : start;
+    last.value = last.max;
+    if (range !== "all") unit.value = "day";
+    focusDay = last.value;
+    render();
+  };
+  get("csv").onclick = () => {
+    if (!plots.length) return;
+    const columns = plots.flatMap(({ key }) => {
+      const name = NightRelations.column(key).replace(/hh_mm$/, "hh_mm_ss");
+      return [(unit.value === "day" ? "" : "median_") + name, name.replace(/_(seconds|ms|bpm|hh_mm_ss)$/, "") + "_count"];
+    });
+    const lines = [["from", "to", ...columns].join(",")];
+    plots[0].points.forEach(({ from, to }, i) => {
+      const cells = plots.flatMap(({ key, points }) => {
+        const { count, median } = points[i];
+        const value = median != null && OuraYear.isClock(key) ? clock(median) : median;
+        return [value, count];
+      });
+      lines.push([from, to, ...cells].join(","));
+    });
+    download(new Blob([lines.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" }),
+      (model.demo ? "oura-demo-" : "oura-") + "trends-" + unit.value + "-" + first.value + "-" + last.value + ".csv");
+  };
+  return { update };
+};
+
 // Two measures of the same nights. The coefficient only says how far their orders agree, never why.
 const NightRelations = (() => {
   const MIN_PAIRS = 14;
@@ -11082,7 +11636,7 @@ const NightRelations = (() => {
     return examples;
   }
 
-  return { analyze, csv, clockExamples };
+  return { analyze, csv, clockExamples, column: (key) => measures.get(key).column };
 })();
 
 // Each point pairs measures on one sleep date. A custom period may cross the year boundary.
@@ -12562,6 +13116,9 @@ const originalLabels = Array.from(all("[aria-label]"), (node) => [node, node.get
 const frenchLabels = {
   Year: "Année",
   Measure: "Mesure",
+  "Previous period": "Période précédente",
+  "Next period": "Période suivante",
+  "Selected period": "Période choisie",
   "Previous date": "Date précédente",
   "Next date": "Date suivante",
   "Inspect a date": "Consulter une date",
@@ -12597,6 +13154,7 @@ const startRoutes = new Map([
   ["#sleep-calendar", "calendar"],
   ["#compare-dates", "ranges"],
   ["#mark-nights", "marks"],
+  ["#sleep-trends", "trends"],
   ["#correlations", "correlations"],
 ]);
 let startMode = "year";
@@ -12651,6 +13209,7 @@ function showStart(mode) {
     sheet: t("Oura ZIP to Excel or CSV | Oura Dashboard", "Du ZIP Oura à Excel ou CSV | Oura Dashboard"),
     stages: t("Compare Oura sleep stages across nights | Oura Dashboard", "Comparer les phases de sommeil Oura | Oura Dashboard"),
     trace: t("Overnight heart rate and sleep stages | Oura Dashboard", "Pouls et phases de sommeil | Oura Dashboard"),
+    trends: t("Oura sleep and HRV trends | Oura Dashboard", "Tendances du sommeil et de la VFC Oura | Oura Dashboard"),
     correlations: t("Oura sleep correlations | Oura Dashboard", "Corrélations du sommeil Oura | Oura Dashboard"),
     marks: t("Compare marked nights | Oura Dashboard", "Comparer les nuits marquées | Oura Dashboard"),
     totals: t("Monthly and annual sleep totals | Oura Dashboard", "Sommeil par mois et par année | Oura Dashboard"),
@@ -12720,6 +13279,7 @@ const destinations = new Map([
   ["calendar", "#sleep-calendar"],
   ["dates", "#compare-dates"],
   ["marks", "#mark-nights"],
+  ["trends", "#sleep-trends"],
   ["measures", "#correlations"],
   ["night", "#overnight"],
   ["stages", "#sleep-stages"],
@@ -13327,6 +13887,8 @@ function render(focusMetric = false, savedRelation = null) {
   calendarView.update(model, data, fmt);
   el("calendar-jump").hidden = startMode !== "calendar";
   sources.update(model, data.year, fmt);
+  trends.update(model, fmt);
+  el("trend-jump").hidden = startMode !== "trends";
   relations.update(model, data.year, fmt, savedRelation);
   el("relation-unavailable").hidden = startMode !== "correlations" || !el("relations").hidden;
   el("relation-jump").hidden = startMode !== "correlations" || el("relations").hidden;
@@ -13409,6 +13971,7 @@ function openPanel(id) {
   panel.querySelector("summary").focus({ preventScroll: true });
   panel.scrollIntoView({ block: "start" });
 }
+action("trend-jump", () => openPanel("trends"));
 action("relation-jump", () => openPanel("relations"));
 action("totals-jump", () => openPanel("totals"));
 action("calendar-jump", () => openPanel("calendar"));
@@ -13475,6 +14038,7 @@ function openReport(payload, origin = "import") {
   // Health attaches a second device immediately after opening the primary report.
   // Don't scroll past warnings about unreadable nights, units or hidden clocks.
   if (startTool && !document.querySelector("#results .banner:not([hidden]):not(#stored):not(#manual)")) {
+    if (startMode === "trends") openPanel("trends");
     if (startMode === "correlations") openPanel("relations");
     if (startMode === "calendar") openPanel("calendar");
     if (startMode === "totals") openPanel("totals");
@@ -13500,6 +14064,7 @@ function clearReport() {
   calendarView.reset();
   manualState(null);
   sources.clear();
+  trends.update(null, null);
   relations.update(null, null, null);
   model = data = baseline = chosenBaseline = traces = null;
   rangeChoices = {};
@@ -13604,6 +14169,7 @@ action("choose", choose);
 for (const button of all(".pick")) button.onclick = choose;
 const sources = SourceView({ el, put, node, t, download, choose: () => offerHealth(null, true) });
 const calendarView = CalendarView({ el, put, node, t, selectYear });
+const trends = TrendView({ el, node, t, download });
 const relations = RelationView({ el, put, node, t, download });
 const offerHealth = AppleImport.setup({
   el,

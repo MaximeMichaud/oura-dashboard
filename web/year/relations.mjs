@@ -140,5 +140,5 @@ export const NightRelations = (() => {
     return examples;
   }
 
-  return { analyze, csv, clockExamples };
+  return { analyze, csv, clockExamples, column: (key) => measures.get(key).column };
 })();

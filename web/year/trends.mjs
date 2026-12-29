@@ -1,0 +1,279 @@
+// One calendar position selects the same period on both plots. Changing a
+// measure never filters the dates of the other measure or shifts the cursor.
+export const TrendView = ({ el, node, t, download }) => {
+  const get = (id) => el("trend-" + id);
+  const panel = el("trends"), charts = get("charts"), slider = get("position");
+  const first = get("first"), last = get("last"), unit = get("unit");
+  const primary = get("primary"), second = get("second");
+  let model, fmt, keys, focusDay, plots = [];
+  const two = (n) => String(n).padStart(2, "0");
+  const clock = (m) => two(Math.floor(m / 60)) + ":" + two(Math.floor(m % 60)) + ":" + two(Math.round((m % 1) * 60));
+  const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
+
+  function reading(key, n) {
+    if (OuraYear.isDuration(key)) {
+      const half = n % 1 ? t(".5", ",5") : "";
+      return SleepTotals.clock(Math.floor(n)) + half;
+    }
+    if (OuraYear.isClock(key)) return clock(n).replace(/:00$/, "");
+    return fmt.value(key, n);
+  }
+
+  function build(key) {
+    const points = OuraYear.trend(model, key, first.value, last.value, unit.value);
+    const samples = points.map(p => p.median).filter(v => v != null);
+    // Unwrap midnight once per series. A short sleep spanning midnight should
+    // never draw an almost 24-hour jump between neighbouring bedtimes.
+    const clockTime = OuraYear.isClock(key);
+    const cut = clockTime ? OuraYear.clockStart(samples) : 0;
+    const values = points.map(({ median: n }) => n != null && n < cut ? n + 1440 : n);
+    const axis = values.filter(n => n != null);
+    const max = Math.max(...axis), min = Math.min(...axis);
+    const wrap = (v) => clockTime ? OuraYear.wrap(v) : v;
+    const row = node("section", ""), header = node("div", ""), box = node("div", "");
+    const canvas = node("canvas", ""), result = node("strong", ""), cursor = node("i", "");
+    const dot = node("b", "");
+    header.className = "trend-reading";
+    box.className = "trend-plot";
+    box.setAttribute("aria-hidden", "true");
+    header.append(node("h3", fmt.metricLabels[key]), result);
+    box.append(canvas, cursor, dot);
+    if (samples.length) {
+      box.append(node("span", reading(key, wrap(max))));
+      if (max !== min) box.append(node("span", reading(key, wrap(min))));
+    }
+    if (max === min) box.classList.add("level");
+    row.append(header, box);
+    charts.append(row);
+    const length = points.length;
+    const x = (i) => (i + 0.5) / length;
+    const y = (v) => min === max ? 0.5 : 0.9 - 0.8 * (v - min) / (max - min);
+    canvas.onclick = (event) => {
+      const rect = canvas.getBoundingClientRect();
+      move(Math.floor((event.clientX - rect.left) * length / rect.width));
+    };
+    function draw(grid) {
+      const { width, height } = canvas.getBoundingClientRect();
+      if (!width || !height) return;
+      const scale = Math.min(3, window.devicePixelRatio || 1);
+      canvas.width = Math.round(width * scale);
+      canvas.height = Math.round(height * scale);
+      const ctx = canvas.getContext("2d");
+      ctx.scale(canvas.width / width, canvas.height / height);
+      const pen = getComputedStyle(box).color;
+      ctx.strokeStyle = "#304350";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (const f of [0.1, 0.5, 0.9]) {
+        ctx.moveTo(0, f * height);
+        ctx.lineTo(width, f * height);
+      }
+      for (const at of grid) {
+        ctx.moveTo(at * width, height * 0.1);
+        ctx.lineTo(at * width, height * 0.9);
+      }
+      ctx.stroke();
+      ctx.lineWidth = 1.75;
+      ctx.strokeStyle = ctx.fillStyle = pen;
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      for (let i = 0; i < length; i++) {
+        const v = values[i], before = values[i - 1];
+        if (v == null) continue;
+        if (before == null || (clockTime && Math.abs(before - v) >= 720))
+          ctx.moveTo(x(i) * width, y(v) * height);
+        else ctx.lineTo(x(i) * width, y(v) * height);
+      }
+      ctx.stroke();
+      const radius = Math.min(3, Math.max(1, width / length / 4));
+      ctx.beginPath();
+      values.forEach((v, i) => {
+        if (v == null) return;
+        const left = x(i) * width, top = y(v) * height;
+        ctx.moveTo(left + radius, top);
+        ctx.arc(left, top, radius, 0, 2 * Math.PI);
+      });
+      ctx.fill();
+    }
+    function mark(i) {
+      const p = points[i];
+      const n = values[i];
+      cursor.style.left = dot.style.left = (x(i) * 100) + "%";
+      dot.hidden = n == null;
+      if (n != null) dot.style.top = (y(n) * 100) + "%";
+      const count = (Date.parse(p.to) - Date.parse(p.from)) / 86400000 + 1;
+      const value = p.ambiguous ? t("Varies", "Variable") : p.median == null
+        ? t("No reading", "Sans relevé") : reading(key, p.median);
+      result.textContent = value + (unit.value === "day" ? "" : " · " + p.count + "/" + count);
+      return fmt.metricLabels[key] + " " + result.textContent;
+    }
+    return { key, points, mark, draw };
+  }
+  // Show dates only where there is room. Snap each tick to a real bucket,
+  // including partial weeks, instead of rounding a date under a floating tick.
+  function draw() {
+    if (!plots.length || !panel.open) return;
+    const axis = get("axis");
+    const points = plots[0].points;
+    axis.replaceChildren(node("span", first.value), node("span", last.value === first.value ? "" : last.value));
+    const width = charts.querySelector("canvas").getBoundingClientRect().width;
+    const label = Math.max(110, parseFloat(getComputedStyle(axis).fontSize) * 9);
+    const slots = Math.min(points.length, Math.floor(width / label));
+    const grid = [];
+    for (let i = 1; i < slots - 1; i++) {
+      const j = Math.round(i * (points.length - 1) / (slots - 1));
+      const at = (j + 0.5) / points.length;
+      if (width * Math.min(at, 1 - at) < label * 1.5) continue;
+      const tick = node("span", points[j].from);
+      tick.style.left = (100 * at) + "%";
+      axis.append(tick);
+      grid.push(at);
+    }
+    for (const plot of plots) plot.draw(grid);
+  }
+
+  function move(index, retain = false) {
+    if (!plots.length) return;
+    const points = plots[0].points;
+    const i = Math.max(0, Math.min(index, points.length - 1));
+    const { from, to } = points[i];
+    if (!retain || !focusDay || focusDay < from || focusDay > to) focusDay = to;
+    const title = from === to ? fmt.date(from, true)
+      : fmt.date(from, from.slice(0, 4) !== to.slice(0, 4)) + " – " + fmt.date(to, true);
+    get("label").textContent = title;
+    get("prev").disabled = i === 0;
+    get("next").disabled = i === points.length - 1;
+    slider.value = i;
+    const summary = [title, ...plots.map(plot => plot.mark(i))].join(". ");
+    get("label").setAttribute("aria-label", summary);
+    slider.setAttribute("aria-valuetext", summary);
+  }
+
+  function clear() {
+    plots = [];
+    charts.replaceChildren();
+    get("label").textContent = get("note").textContent = get("problem").textContent = "";
+    get("problem").hidden = get("view").hidden = true;
+    get("axis").replaceChildren();
+    get("label").removeAttribute("aria-label");
+    slider.removeAttribute("aria-valuetext");
+    slider.max = slider.value = "0";
+  }
+
+  function render() {
+    clear();
+    if (!model || !panel.open) return;
+    if (![first, last].every(field => field.value && field.validity.valid) || first.value > last.value) {
+      get("problem").textContent = t(
+        "Enter two dates in order, from " + first.min + " to " + last.max + ".",
+        "Choisissez deux dates dans l’ordre, entre le " + first.min + " et le " + last.max + ".",
+      );
+      get("problem").hidden = false;
+      return;
+    }
+    plots = [primary.value, second.value].filter(Boolean).map(build);
+    const points = plots[0].points;
+    get("note").textContent = {
+      day: t("A point for each measured night.", "Un point par nuit mesurée."),
+      week: t("Monday to Sunday. Each median uses only the selected dates.",
+        "Du lundi au dimanche. Les médianes portent sur les dates sélectionnées."),
+      month: t("Calendar months. Each median uses only the selected dates.",
+        "Mois civils. Les médianes portent sur les dates sélectionnées."),
+    }[unit.value] + (unit.value === "day" ? "" : t(
+      " Counts show nights with a reading out of dates in that period.",
+      " Les comptes indiquent les nuits mesurées sur le nombre de dates de la période.",
+    ));
+    const ambiguous = plots.some(p => p.points.some(point => point.ambiguous));
+    get("instructions").textContent = t(
+      "Tap a chart or use the slider to check " + (plots.length === 2 ? "both scales on the same dates." : "each date range.") +
+        " Gaps mean no reading." + (ambiguous ? " Varies means the times are too spread out for a median." : ""),
+      "Touchez le graphique ou déplacez le curseur pour lire " + (plots.length === 2 ? "les deux échelles aux mêmes dates." : "chaque période.") +
+        " Les mesures absentes laissent un trou." + (ambiguous ? " « Variable » indique des heures trop dispersées pour une médiane." : ""),
+    );
+    get("view").hidden = false;
+    slider.max = points.length - 1;
+    slider.disabled = points.length === 1;
+    const i = points.findIndex(p => p.to >= focusDay);
+    move(i < 0 ? points.length - 1 : i, true);
+    draw();
+  }
+
+  function options(a, b) {
+    primary.replaceChildren(...keys.map(k => new Option(fmt.metricLabels[k], k)));
+    primary.value = a;
+    second.replaceChildren(new Option(t("None", "Aucune"), ""),
+      ...keys.filter(k => k !== a).map(k => new Option(fmt.metricLabels[k], k)));
+    second.value = b || "";
+    second.disabled = keys.length < 2;
+  }
+
+  function update(current, format) {
+    const same = current === model;
+    model = current;
+    fmt = format;
+    if (!current) {
+      panel.open = false;
+      keys = focusDay = null;
+      primary.replaceChildren();
+      second.replaceChildren();
+      for (const field of [first, last]) field.value = field.min = field.max = "";
+      unit.value = "day";
+      return clear();
+    }
+    if (!same) {
+      keys = OuraYear.available(model);
+      const dates = [...model.days.keys()].sort();
+      for (const field of [first, last]) {
+        field.min = dates[0];
+        field.max = dates.at(-1);
+      }
+      first.value = first.min;
+      last.value = last.max;
+      focusDay = last.value;
+      const length = (Date.parse(last.value) - Date.parse(first.value)) / 86400000 + 1;
+      unit.value = length <= 90 ? "day" : length <= 730 ? "week" : "month";
+      const extra = ["hrv", "low", "deep", "rem", "readiness", "wake"].find(k => keys.includes(k));
+      options("sleep", extra ?? keys[1]);
+    } else options(primary.value, second.value);
+    render();
+  }
+
+  const observer = new ResizeObserver(draw);
+  observer.observe(charts);
+  panel.ontoggle = render;
+  for (const field of [unit, second, first, last]) field.oninput = render;
+  primary.oninput = () => {
+    options(primary.value, primary.value === second.value ? "" : second.value);
+    render();
+  };
+  get("prev").onclick = () => move(Number(slider.value) - 1);
+  get("next").onclick = () => move(Number(slider.value) + 1);
+  slider.oninput = () => move(Number(slider.value));
+  for (const range of [30, 90, "all"]) get(range).onclick = () => {
+    const start = range === "all" ? first.min : iso(Date.parse(last.max) - (range - 1) * 86400000);
+    first.value = first.min > start ? first.min : start;
+    last.value = last.max;
+    if (range !== "all") unit.value = "day";
+    focusDay = last.value;
+    render();
+  };
+  get("csv").onclick = () => {
+    if (!plots.length) return;
+    const columns = plots.flatMap(({ key }) => {
+      const name = NightRelations.column(key).replace(/hh_mm$/, "hh_mm_ss");
+      return [(unit.value === "day" ? "" : "median_") + name, name.replace(/_(seconds|ms|bpm|hh_mm_ss)$/, "") + "_count"];
+    });
+    const lines = [["from", "to", ...columns].join(",")];
+    plots[0].points.forEach(({ from, to }, i) => {
+      const cells = plots.flatMap(({ key, points }) => {
+        const { count, median } = points[i];
+        const value = median != null && OuraYear.isClock(key) ? clock(median) : median;
+        return [value, count];
+      });
+      lines.push([from, to, ...cells].join(","));
+    });
+    download(new Blob([lines.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" }),
+      (model.demo ? "oura-demo-" : "oura-") + "trends-" + unit.value + "-" + first.value + "-" + last.value + ".csv");
+  };
+  return { update };
+};

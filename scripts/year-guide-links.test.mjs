@@ -66,6 +66,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     const csv = ["day,type,total_sleep_duration",
       ...Array.from({ length: 14 }, (_, i) => "2026-12-" + (18 + i) + ",long_sleep,25200")].join("\n");
     for (const [mode, hash, view] of [
+      ["trends", "#sleep-trends", "#trends[open]"],
       ["calendar", "#sleep-calendar", "#calendar[open]"],
       ["marks", "#mark-nights", "#ranges-dialog[open] #mark-panel"],
       ["ranges", "#compare-dates", "#ranges-dialog[open] #ranges-fields"],
@@ -84,10 +85,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       const [picker] = await Promise.all([page.waitForEvent("filechooser"), page.keyboard.press("Enter")]);
       await picker.setFiles({ name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
       await page.waitForSelector(view);
-      if (mode !== "calendar") await page.keyboard.press("Escape");
+      if (mode === "marks" || mode === "ranges") await page.keyboard.press("Escape");
       await page.click("#clear");
     }
-    assert.equal(opened, 3);
+    assert.equal(opened, 4);
     assert.deepEqual(errors, []);
   });
 
@@ -204,7 +205,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.locator("#results").waitFor();
     assert.equal(await status.textContent(), "");
     const links = {
-      viewer: "", reopen: "#reopen", totals: "#sleep-totals", calendar: "#sleep-calendar", dates: "#compare-dates", marks: "#mark-nights", measures: "#correlations",
+      viewer: "", reopen: "#reopen", totals: "#sleep-totals", calendar: "#sleep-calendar", dates: "#compare-dates", marks: "#mark-nights", trends: "#sleep-trends", measures: "#correlations",
       night: "#overnight", stages: "#sleep-stages", sheet: "#spreadsheet", days: "#daily-csv", coverage: "#check-export", log: "#sleep-log", enter: "#enter-nights",
       export: "#oura-export", apple: "#apple-health", watch: paths[2], seconds: paths[0], desktop: paths[4], membership: paths[6], annual: paths[8],
     };

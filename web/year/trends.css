@@ -1,0 +1,202 @@
+#trends {
+  --trend-gutter: 6.5rem;
+  font-variant-numeric: tabular-nums;
+  padding-bottom: 2px;
+}
+#trend-bounds, #trend-bounds div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+}
+#trend-bounds {
+  margin: -8px 0 12px;
+}
+#trend-bounds label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: .9rem;
+  color: var(--sub);
+}
+#trend-bounds input {
+  width: 10rem;
+  max-width: 100%;
+}
+#trend-problem {
+  color: #ffce98;
+}
+#trend-move, .trend-reading, #trend-axis {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+#trend-move {
+  border-block: 1px solid var(--line);
+  padding: 4px 0;
+}
+#trend-move button {
+  min-width: 44px;
+  padding: 4px;
+  min-height: 44px;
+  border: 0;
+}
+#trend-prev svg {
+  transform: rotate(180deg);
+}
+#trend-label {
+  font-weight: 600;
+  font-size: 1.07rem;
+  text-align: center;
+}
+#trend-charts section {
+  --series: var(--mint);
+  padding: 14px 0 2px;
+}
+#trend-charts section + section {
+  --series: #f4bb81;
+}
+.trend-reading {
+  flex-wrap: wrap;
+  margin: 0 0 6px;
+}
+.trend-reading h3 {
+  font: inherit;
+  font-weight: 550;
+  margin: 0;
+}
+.trend-reading strong {
+  color: var(--series);
+  font-size: 1.07rem;
+}
+.trend-plot {
+  margin-left: var(--trend-gutter);
+  height: clamp(100px, 16vw, 146px);
+  position: relative;
+  color: var(--series);
+}
+.trend-plot canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: crosshair;
+}
+.trend-plot span {
+  position: absolute;
+  width: 6.5rem;
+  right: 100%;
+  top: 10%;
+  font-size: .79rem;
+  color: var(--sub);
+  text-align: right;
+  padding-right: 10px;
+  transform: translateY(-50%);
+}
+.trend-plot span + span {
+  top: 90%;
+}
+.trend-plot.level span {
+  top: 50%;
+}
+.trend-plot i, .trend-plot b {
+  pointer-events: none;
+  position: absolute;
+}
+.trend-plot i {
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed var(--sub);
+}
+.trend-plot b {
+  transform: translate(-50%, -50%);
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: currentColor;
+  border: 2px solid var(--bg);
+}
+#trend-position {
+  display: block;
+  width: calc(100% - var(--trend-gutter));
+  margin: 0 0 0 auto;
+  height: 40px;
+  accent-color: var(--mint);
+}
+#trend-axis {
+  position: relative;
+  margin: -6px 6px 14px var(--trend-gutter);
+  color: var(--sub);
+  font-size: .8rem;
+  flex-wrap: wrap;
+}
+#trend-axis span:nth-child(n + 3) {
+  position: absolute;
+  transform: translateX(-50%);
+}
+#trend-csv {
+  margin-bottom: 24px;
+}
+@container (max-width: 550px) {
+  #trend-bounds label {
+    flex-grow: 1;
+    justify-content: space-between;
+  }
+}
+#trend-charts {
+  padding-right: 6px;
+}
+#trend-bounds label {
+  min-width: 0;
+  max-width: 100%;
+}
+#trend-bounds input {
+  min-width: 0;
+}
+#trend-fields {
+  margin-top: 14px;
+}
+#trend-csv {
+  max-width: 100%;
+}
+@container (max-width: 23rem) {
+  #trend-bounds label {
+    flex-wrap: wrap;
+  }
+  #trend-bounds input {
+    padding-inline: 4px;
+    font-size: clamp(16px, 7.6cqi, .9rem);
+  }
+  #trend-axis {
+    margin-left: 0;
+  }
+}
+@container (max-width: 16rem) {
+  #trends {
+    --trend-gutter: 0px;
+  }
+  .trend-plot {
+    margin-top: 2.5rem;
+  }
+  .trend-plot span, .trend-plot.level span {
+    top: auto;
+    bottom: 100%;
+    right: 0;
+    padding: 0;
+    transform: none;
+    width: auto;
+    font-size: .78rem;
+  }
+  .trend-plot span::before {
+    content: "↑ ";
+  }
+  .trend-plot span + span {
+    top: auto;
+    bottom: calc(100% + 1.15rem);
+    left: 0;
+    right: auto;
+  }
+  .trend-plot span + span::before {
+    content: "↓ ";
+  }
+}

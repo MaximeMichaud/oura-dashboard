@@ -36,6 +36,7 @@ from 6 h 48 to 7 h 18. The viewer opens empty.*
 | --- | --- |
 | See my year in sleep | [Add up your nights](https://maximemichaud.github.io/oura-dashboard/#sleep-totals), [save a year card](docs/sleep-year.md#monthly-and-annual-sleep-totals) or [find Oura’s Year in Review](https://maximemichaud.github.io/oura-dashboard/oura-year-in-review/). |
 | Count nights with 7 hours of sleep or more | [Set any duration on your calendar](https://maximemichaud.github.io/oura-dashboard/#sleep-calendar) and [find your longest run](docs/sleep-year.md#count-nights-on-a-sleep-calendar). |
+| How has my HRV changed over several months? | [Plot sleep and HRV on the same dates](https://maximemichaud.github.io/oura-dashboard/#sleep-trends) by night, week or month. [See an example](docs/sleep-year.md#track-sleep-and-hrv-over-time). |
 | See what changed on a trip | [Compare two periods](https://maximemichaud.github.io/oura-dashboard/#compare-dates) across all available sleep measures. |
 | Compare nights after workouts | [Mark the wake-up dates](https://maximemichaud.github.io/oura-dashboard/#mark-nights) and compare them with the rest. |
 | Was I usually in REM at 3 a.m.? | [Compare my sleep stages](https://maximemichaud.github.io/oura-dashboard/#sleep-stages) across 7, 14 or 28 dates. [See an example](docs/sleep-year.md#compare-sleep-stages-across-nights). |

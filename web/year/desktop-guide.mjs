@@ -93,6 +93,13 @@ export function desktopGuide({ t, viewer, arrow }) {
    )}</p>
   </details>
   <details open>
+   <summary>${t("Can I still see two trends on one screen?", "Comment suivre deux tendances sur le même écran ?")}</summary>
+   <p>${t(
+     'Open <a href="' + viewer + '#sleep-trends">sleep trends</a> and choose two measures such as time asleep and HRV. Compare individual nights or weekly and monthly medians across years. Select a point to check the dates and the separate counts. You can save those values as a CSV.',
+     'Ouvrez <a href="' + viewer + '#sleep-trends">vos tendances</a> et choisissez deux mesures, par exemple le sommeil et la VFC. Suivez les nuits ou les médianes par semaine et par mois sur plusieurs années. Sélectionnez un point pour vérifier les dates et les effectifs de chaque mesure. Vous pouvez enregistrer ces valeurs en CSV.',
+   )}</p>
+  </details>
+  <details open>
    <summary>${t("Where can I find correlations?", "Où retrouver les corrélations ?")}</summary>
    <p>${t(
      'Open <a href="' + viewer + '#correlations">two measurements</a>, such as bedtime and time asleep. Each point shows the two values on one night. Choose dates across years, or try the last 30 or 90 days. A rank correlation needs at least 14 pairs. It cannot tell you what caused a change.',

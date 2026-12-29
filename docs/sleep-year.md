@@ -430,6 +430,42 @@ Only the first device contributes. The viewer ignores Oura tags. An unmarked nig
 one you forgot to mark, and the difference cannot tell you what caused it. Your marks last
 until you clear the report or leave the page. They stay out of saved files.
 
+## Track sleep and HRV over time
+
+[Open your sleep trends](https://maximemichaud.github.io/oura-dashboard/#sleep-trends).
+Choose your Oura ZIP. To compare sleep with readiness, sleep scores or the previous
+day’s steps, check **Include scores and steps** before opening it. With a report
+already open, expand **Track one or two measures over time** below the calendar.
+
+* Choose **Time asleep** and **HRV**, or choose **None** for a single chart.
+  Each chart has its own scale. Follow the vertical line to read the two values
+  for the same dates.
+* Set **From** and **To**, including both dates. **Last 90 days** ends on the last
+  measured night in the file. Choose **All dates** to follow several years.
+  The year and month above the charts stay as they were.
+* Choose **Weekly medians** or **Monthly medians** to group the readings.
+  Each dot covers one Monday to Sunday week or one calendar month, clipped
+  to your dates. A group can have just one reading. Check the count beside
+  each value. For example, 4/7 means four nights measured in seven dates.
+  The two medians can use different nights.
+* Tap a chart or move the slider with the arrow keys. Switch to **Each night**
+  to check individual dates. Gaps mean no reading. A genuine zero stays visible.
+  Widely scattered clock times can show **Varies** instead of a median.
+
+[![Weekly sleep and HRV medians in a synthetic 2026 history](images/sleep-trends.png)](https://maximemichaud.github.io/oura-dashboard/#sleep-trends)
+
+In this example, the week of December 14 to 20 has seven readings for each measure.
+Median sleep was 8 h 14 min 44 s and median HRV was 50 ms. A week without readings
+in May leaves a gap in both charts.
+
+**Save trends CSV** exports the two date limits of each group, the selected
+values and their separate counts. It uses seconds for durations, 24-hour clock
+times, a comma between columns and a decimal point. Only measured main nights
+can contribute scores or [the previous day’s steps](#add-scores-and-steps).
+For activity on its own dates, including dates with no night, choose the
+[daily table](#export-daily-scores-and-steps). To check only nights with
+both values, use [correlations](#explore-correlations).
+
 ## Explore correlations
 
 [Open your file for a correlation chart](https://maximemichaud.github.io/oura-dashboard/#correlations).

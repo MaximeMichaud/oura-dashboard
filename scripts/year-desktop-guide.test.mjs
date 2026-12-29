@@ -54,6 +54,19 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         "https://maximemichaud.github.io/oura-dashboard/" + folder);
 
       await page.goto(url.href);
+      await page.click('a[href$="#sleep-trends"]');
+      await page.waitForSelector("#start-trends");
+      assert.equal(page.url(), start + "#sleep-trends");
+      await open(trends(false));
+      await page.waitForSelector("#trends[open] canvas");
+      assert.deepEqual(await page.locator(".trend-reading strong").allTextContents(), ["6:55:00", "51 ms"]);
+      await page.click("#clear");
+      await open(trends(true));
+      await page.waitForSelector("#skipped");
+      assert.ok(await page.isHidden("#trend-primary"));
+      await page.click("#trend-jump");
+      assert.equal(await page.inputValue("#trend-last"), "2026-09-15");
+      await page.goto(url.href);
       await page.click('a[href$="#correlations"]');
       await page.locator("#start-correlations").waitFor();
       assert.equal(page.url(), start + "#correlations");
