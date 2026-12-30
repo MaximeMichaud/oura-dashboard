@@ -5,6 +5,7 @@ import { Script } from "node:vm";
 import { buildGuide, publicViewer } from "../web/year/guide-shell.mjs";
 import { destinations, publicSite } from "../web/year/public-targets.mjs";
 import { publicCodes } from "../web/year/public-codes.mjs";
+import { tagGuide, tagPaths } from "../web/year/tag-guide.mjs";
 import { pulseGuide, pulsePaths } from "../web/year/pulse-guide.mjs";
 import { goalGuide, goalPaths } from "../web/year/goal-guide.mjs";
 import { healthGuide, healthPaths } from "../web/year/health-guide.mjs";
@@ -108,6 +109,7 @@ for (const [paths, content, filename, styles, helpers = []] of [
   [desktopPaths, desktopGuide, "desktop.js", css + await source("desktop.css")],
   [membershipPaths, membershipGuide, null, css],
   [annualPaths, annualGuide, null, css],
+  [tagPaths, tagGuide, null, css],
   [stagePaths, stageGuide, "stage-code.js", css + await source("stage-code.css")],
   [stepPaths, stepGuide, "week-steps.js", css + await source("week-steps.css")],
   [pulsePaths, pulseGuide, "convert-time.js", css + await source("convert-time.css"), ["pulse-time.mjs"]],

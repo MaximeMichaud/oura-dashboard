@@ -746,6 +746,8 @@ l’écran à quelqu’un. Le lien de l’outil vide ne contient ni nom de tag n
 
 ### Comparer des nuits à partir d’un tag Oura
 
+[Quelle nuit associer à un tag posé le soir ?](https://maximemichaud.github.io/oura-dashboard/fr/tags-oura/#night)
+
 Dormez-vous plus longtemps après une séance de sport en soirée ? Cette fonction bêta peut
 marquer les dates pour vous. [Oura date le tag du début de l’événement](https://support.ouraring.com/hc/fr/articles/360038676993-Utiliser-les-tags).
 La nuit peut donc figurer au lendemain dans le bilan.

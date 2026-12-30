@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import playwright from "playwright";
-import { overnightExample } from "./year-fixtures.mjs";
+import { overnightExample, ouraZip } from "./year-fixtures.mjs";
 import { publicCodes } from "../web/year/public-codes.mjs";
 
 const dir = new URL("../streamlit/year/", import.meta.url);
@@ -12,7 +12,7 @@ const paths = ["oura-export/", "fr/export-oura/", "oura-vs-apple-watch/", "fr/ou
   "oura-without-subscription/", "fr/oura-sans-abonnement/", "oura-year-in-review/", "fr/bilan-annuel-oura/",
   "oura-sleep-stages/", "fr/phases-sommeil-oura/", "oura-steps/", "fr/pas-oura/", "oura-vs-garmin/", "fr/oura-et-garmin/",
   "apple-health-sleep-csv/", "fr/sommeil-apple-sante-csv/", "oura-sleep-goal/", "fr/objectif-sommeil-oura/",
-  "oura-heart-rate-csv/", "fr/frequence-cardiaque-oura-csv/"];
+  "oura-heart-rate-csv/", "fr/frequence-cardiaque-oura-csv/", "oura-tags/", "fr/tags-oura/"];
 
 test("the welcome page links directly to every guide in the delivered HTML", async () => {
   const html = await readFile(new URL("index.html", dir), "utf8");
@@ -445,7 +445,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       const route = await page.locator("#route").count() > 0;
       const input = page.locator(route ? 'input[value="health"]' : "textarea, input").first();
       const original = /watch|garmin|apple|goal|objectif/.test(path) ? "07:12" : "24567";
-      const interactive = !/subscription|abonnement|year-in-review|bilan-annuel/.test(path);
+      const interactive = !/subscription|abonnement|year-in-review|bilan-annuel|oura-tags|tags-oura/.test(path);
       assert.equal(await input.count(), interactive ? 1 : 0);
       if (route) await input.check();
       else if (interactive) await input.fill(original);
@@ -606,6 +606,53 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.goBack();
       assert.equal(await input.inputValue(), "");
       assert.ok(await output.isHidden());
+    }
+    assert.deepEqual(errors, []);
+  });
+
+  test(engine + " finds a tag date or marks the following night from the guide", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 560 } });
+    page.setDefaultTimeout(8000);
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    page.on("request", r => { if (!/^(?:data|file|blob):/.test(r.url())) errors.push(r.url()); });
+    const tags = "start_day;tag_type_code\n2026-12-31;tag_generic_walk";
+    const archive = ouraZip({
+      "sleepmodel.csv": "day;type;total_sleep_duration\n2027-01-01;long_sleep;25200",
+      "enhancedtag.csv": tags,
+    });
+    for (const [lang, path] of [["en", paths[22]], ["fr", paths[23]]]) {
+      const address = new URL(path + "index.html", dir).href;
+      await page.goto(address);
+      assert.equal(await page.locator("input").count(), 0);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      assert.equal(await page.locator("#night li").count(), 3);
+      await page.locator("#convert").press("Enter");
+      await page.waitForSelector("#tag-standalone");
+      assert.equal(page.url(), new URL("index.html?lang=" + lang + "#tag-dates", dir).href);
+      await page.setInputFiles("#tag-picker", ouraZip({ "enhancedtag.csv": tags }));
+      await page.selectOption("#tag-name", { index: 1 });
+      assert.equal(await page.innerText("#tag-months dd"), "31");
+      assert.equal(await page.inputValue("#tag-year"), "2026");
+      await page.goto(address);
+      await page.locator("#compare-tags").press("Enter");
+      await page.waitForSelector("#include-tags");
+      assert.equal(page.url(), new URL("index.html?lang=" + lang + "#mark-nights", dir).href);
+      assert.equal(await page.isChecked("#include-tags"), false);
+      assert.equal(await page.getAttribute("#tag-guide", "href"), site + path);
+      await page.check("#include-tags");
+      await page.setInputFiles("#picker", archive);
+      await page.selectOption("#tag-name", { index: 1 });
+      assert.equal(await page.inputValue("#tag-when"), "");
+      await page.selectOption("#tag-when", "0");
+      assert.equal(await page.isDisabled("#tag-apply"), true);
+      await page.selectOption("#tag-when", "1");
+      await page.locator("#tag-apply").press("Enter");
+      assert.equal(await page.locator('#mark-days [aria-pressed="true"]').getAttribute("data-day"), "2027-01-01");
+      await page.keyboard.press("Escape");
+      await page.locator("#clear").press("Enter");
     }
     assert.deepEqual(errors, []);
   });
@@ -810,7 +857,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     const links = {
       viewer: "", reopen: "#reopen", totals: "#sleep-totals", naps: "#naps", tags: "#tag-dates", calendar: "#sleep-calendar", timing: "#sleep-clock", dates: "#compare-dates", source: "#compare-devices", marks: "#mark-nights", trends: "#sleep-trends", measures: "#correlations",
       night: "#overnight", stages: "#sleep-stages", sheet: "#spreadsheet", healthsheet: "#apple-spreadsheet", days: "#daily-csv", pulse: "#heart-rate-csv", steps: "#step-totals", crowns: "#crowns", coverage: "#check-export", log: "#sleep-log", enter: "#enter-nights",
-      export: "#oura-export", apple: "#apple-health", watch: paths[2], garmin: paths[14], healthguide: paths[16], goal: paths[18], stamp: paths[20], seconds: paths[0], desktop: paths[4], membership: paths[6], annual: paths[8], timeline: paths[10], week: paths[12],
+      export: "#oura-export", apple: "#apple-health", watch: paths[2], garmin: paths[14], healthguide: paths[16], goal: paths[18], stamp: paths[20], tagguide: paths[22], seconds: paths[0], desktop: paths[4], membership: paths[6], annual: paths[8], timeline: paths[10], week: paths[12],
     };
     const expected = [site + "#overnight"];
     assert.equal(await field.locator("option").count(), Object.keys(links).length);

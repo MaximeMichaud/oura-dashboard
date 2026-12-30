@@ -1,6 +1,7 @@
 import { annualPaths } from "./annual-guide.mjs";
 import { desktopPaths } from "./desktop-guide.mjs";
 import { guidePaths as exportPaths } from "./export-guide.mjs";
+import { tagPaths } from "./tag-guide.mjs";
 import { pulsePaths } from "./pulse-guide.mjs";
 import { goalPaths } from "./goal-guide.mjs";
 import { healthPaths } from "./health-guide.mjs";
@@ -18,7 +19,8 @@ const related = new Map([
   [exportPaths, [pulsePaths, desktopPaths]],
   [pulsePaths, [stagePaths, exportPaths]],
   [membershipPaths, [exportPaths, watchPaths]],
-  [desktopPaths, [stepPaths, annualPaths]],
+  [desktopPaths, [stepPaths, tagPaths]],
+  [tagPaths, [annualPaths, exportPaths]],
   [stagePaths, [watchPaths, goalPaths]],
   [watchPaths, [garminPaths, healthPaths]],
   [healthPaths, [watchPaths, exportPaths]],
@@ -26,6 +28,7 @@ const related = new Map([
 ]);
 
 const labels = new Map([
+  [tagPaths, { en: "Find tag dates and compare nights", fr: "Retrouver les dates d’un tag et comparer ses nuits" }],
   [pulsePaths, { en: "Export Oura heart rate in local time", fr: "Exporter la fréquence cardiaque Oura à l’heure locale" }],
   [goalPaths, { en: "Compare one night with your sleep goal", fr: "Comparer une nuit à votre objectif de sommeil" }],
   [annualPaths, { en: "Add up your sleep for the year", fr: "Additionner les heures de sommeil de l’année" }],

@@ -57,6 +57,8 @@ WEB_GUIDES = (
     "year/fr/objectif-sommeil-oura/index.html",
     "year/oura-heart-rate-csv/index.html",
     "year/fr/frequence-cardiaque-oura-csv/index.html",
+    "year/oura-tags/index.html",
+    "year/fr/tags-oura/index.html",
     "year/sitemap.xml",
     "year/oura-export/preview.png",
     "year/fr/export-oura/preview.png",
@@ -80,6 +82,8 @@ WEB_GUIDES = (
     "year/fr/objectif-sommeil-oura/preview.png",
     "year/oura-heart-rate-csv/preview.png",
     "year/fr/frequence-cardiaque-oura-csv/preview.png",
+    "year/oura-tags/preview.png",
+    "year/fr/tags-oura/preview.png",
 )
 APP_FILES = {
     "streamlit": (

@@ -696,6 +696,8 @@ your screen. The link to the empty tool contains no tag name or date.
 
 ### Compare nights with an Oura tag
 
+[See how a tag can point to the next night](https://maximemichaud.github.io/oura-dashboard/oura-tags/#night).
+
 Did you sleep longer after an evening workout? This beta can mark dates for you.
 [Oura dates a tag from the beginning of the event](https://support.ouraring.com/hc/en-us/articles/360038676993-Using-Tags),
 which can be a day earlier than the night in your report.

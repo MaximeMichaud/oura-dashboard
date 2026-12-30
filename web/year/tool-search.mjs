@@ -32,6 +32,7 @@ export const ToolSearch = (() => {
     poster: "png image poster affiche",
     save: "save private html report enregistrer bilan privé",
     method: "method calculations méthode calculs",
+    tagguide: "tag days dates guide habits habitudes",
     stamp: "utc time zone fuseau horaire timestamp heartrate.csv",
     timeline: "sleep_phase_5_min stages deep rem profond paradoxal",
     goal: "sleep need besoin",
