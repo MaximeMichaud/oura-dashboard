@@ -1172,7 +1172,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
           "2027-01-03", "2027-01-02", "2027-01-01", "2026-12-31", "2026-12-30", "2026-12-29", "2026-12-28",
         ]);
         assert.deepEqual(await boxes.evaluateAll((list) => list.map((el) => el.value)), Array(14).fill(""));
-        assert.match(await boxes.nth(0).getAttribute("aria-label"), /3 janv. 2027.*Heures/);
+        assert.match(await boxes.nth(0).getAttribute("aria-label"), /dimanche 3 janv. 2027.*Heures/);
+        assert.match(await boxes.nth(7).getAttribute("aria-label"), /jeudi 31 déc. 2026.*Minutes/);
+        assert.match(await tab.locator("#quick-rows time").nth(2).textContent(), /vendredi 1 janv. 2027/);
         const add = async (index, total) => {
           await boxes.nth(2 * index).fill(String(Math.floor(total / 60)));
           await boxes.nth(2 * index + 1).fill(String(total % 60));

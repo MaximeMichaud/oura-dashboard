@@ -84,7 +84,7 @@ export const QuickNights = (() => {
     const anchors = new Set();
     const edits = new Set();
     const retry = el("quick-retry-date");
-    let periods, selected, dates, original, lastKnown, reportEnd, choseWeeks;
+    let periods, selected, dates, weekday, original, lastKnown, reportEnd, choseWeeks;
 
     function update() {
       const { counts, medians, change } = compare(periods, readings, median);
@@ -157,7 +157,8 @@ export const QuickNights = (() => {
       rows.replaceChildren();
       for (const day of periods[index].slice().reverse()) {
         const row = node("div", "");
-        const label = node("time", format().date(day, true));
+        const label = node("time", "");
+        label.append(node("span", weekday.format(new Date(day)) + " "), format().date(day, true));
         const fields = node("div", "");
         label.dateTime = day;
         const minutes = readings.get(day) / 60;
@@ -167,7 +168,7 @@ export const QuickNights = (() => {
           input.autocomplete = "off";
           input.inputMode = "numeric";
           input.enterKeyHint = "next";
-          input.setAttribute("aria-label", format().date(day, true) + " · " + name);
+          input.setAttribute("aria-label", label.textContent + " · " + name);
           if (Number.isFinite(value)) input.value = value;
           // After a touch scroll Chromium can focus an empty box without
           // placing a caret in it. The first keystroke would then disappear.
@@ -393,7 +394,9 @@ export const QuickNights = (() => {
       original = model;
       choseWeeks = !model;
       if (model) for (const { day, sleep } of model.days.values()) readings.set(day, sleep);
-      dates = new Intl.DateTimeFormat(t("en-US", "fr-CA"), {
+      const locale = t("en-US", "fr-CA");
+      weekday = new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" });
+      dates = new Intl.DateTimeFormat(locale, {
         month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
       });
       const last = [...readings.keys()].sort().at(-1);

@@ -545,6 +545,10 @@ footer svg {
 }
 #quick-rows time {
   font-size: 0.93rem;
+  line-height: 1.25;
+}
+#quick-rows time span {
+  display: block;
 }
 #quick-rows > div > div {
   max-width: 100%;
@@ -558,6 +562,7 @@ footer svg {
   color: var(--muted);
 }
 #quick-rows input {
+  scroll-margin-block-start: 3rem;
   text-align: center;
   min-height: 40px;
   min-width: 0;
