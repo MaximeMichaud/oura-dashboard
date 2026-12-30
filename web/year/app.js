@@ -2259,7 +2259,7 @@ function filterTools() {
   const list = el("tools-list");
   el("current-zip").hidden = !toolZip || !!query;
   const metrics = model && [...el("trend-primary").options].map(option => option.value);
-  const { matches, picks, minimum, trained, omit, suggested, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
+  const { matches, picks, combined, minimum, trained, omit, suggested, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
   const totals = list.querySelector("[data-tool=totals]");
   if (totals && totals.hasAttribute("data-picks") !== picks) {
     totals.toggleAttribute("data-picks", picks);
@@ -2270,6 +2270,9 @@ function filterTools() {
   put("tool-count", !query ? "" : omit
     ? t("Suggestion · Mark nights to see your average without them or leave them out of a spreadsheet. Your report stays intact.",
         "Suggestion · Marquez les nuits à écarter de la moyenne ou du tableur. Votre bilan reste intact.")
+    : combined
+    ? t("Suggestion · In Naps, open your Oura ZIP and choose Sleep including naps and split nights.",
+        "Suggestion · Dans Siestes, ouvrez le ZIP Oura et choisissez Sommeil avec siestes et nuits fractionnées.")
     : picks
     ? t("Suggestion · Check the date below the months. Your data may end before last night.",
         "Suggestion · Vérifiez la date sous les mois. Vos données peuvent s’arrêter avant la nuit dernière.")

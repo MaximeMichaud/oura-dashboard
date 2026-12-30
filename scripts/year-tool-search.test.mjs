@@ -314,11 +314,18 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         ["Sleep and steps spreadsheet", "days"], ["VFC et pas en CSV", "days"],
         ["Imprimer mes nuits sans fichier à envoyer", "log"],
         ["Combien de temps ai-je dormi pendant mes siestes en vacances ?", "naps"],
+        ["sommeil total siestes comprises", "naps"], ["Total sleep with naps", "naps"],
+        ["nuits fractionnées", "naps"], ["sleep in two parts", "naps"],
+        ["two long sleeps on the same date", "naps"], ["deuxième sommeil principal", "naps"],
         ["Who else can look at this file?", "privacy"],
         ["Est-ce que vous gardez mes informations ?", "privacy"],
         ["Combien d’heures de sommeil profond ai-je eues mardi dernier ?", "trends"],
       ]) await query(q, key);
       assert.deepEqual(await results(page), ["trends"]);
+      for (const q of ["two sleep trackers", "all sleep data", "two sleep charts", "diary for two sleep periods"]) {
+        await input.fill(q);
+        assert.ok(!(await results(page)).includes("naps"), q);
+      }
       for (const term of ["Time in bed", "temps au lit", "time_in_bed", "Time in bed vs last year"]) {
         await input.fill(term);
         assert.match(await notice.innerText(), /No confirmed time in bed|aucun temps au lit confirmé/);

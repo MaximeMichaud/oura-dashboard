@@ -111,8 +111,8 @@ ${sharing}
   </details>
   <details>
    <summary>${t("How many naps did I take this year?", "Combien de siestes ai-je faites cette année ?")}</summary>
-   <p>${t('Open your ZIP or sleep CSV to <a href="' + viewer + '#naps">count naps by month and year</a>. Check dates and save a card with just the year and count. Short sleeps can include parts of a split night, so the number may differ from Oura’s report.',
-     'Ouvrez le ZIP ou le CSV de sommeil pour <a href="' + viewer + '#naps">compter vos siestes par mois et par an</a>. Vérifiez les dates et créez une carte avec l’année et le nombre de siestes. Un sommeil court peut faire partie d’une nuit fractionnée. Le total peut donc différer du bilan Oura.')}</p>
+   <p>${t('Open your ZIP or sleep CSV to <a href="' + viewer + '#naps">count naps by month and year</a>. For the combined time asleep, choose <b>Sleep including naps and split nights</b>. Check any dates set aside before using the subtotal. The card shows just the year and nap count. Short sleeps can include part of a split night, so the count may differ from Oura’s report.',
+     'Ouvrez le ZIP ou le CSV de sommeil pour <a href="' + viewer + '#naps">compter vos siestes par mois et par an</a>. Pour additionner les durées, choisissez <b>Sommeil avec siestes et nuits fractionnées</b>. Vérifiez les dates écartées avant d’utiliser le sous-total. La carte montre seulement l’année et le nombre de siestes. Un sommeil court peut faire partie d’une nuit fractionnée. Le nombre de siestes peut donc différer du bilan Oura.')}</p>
   </details>
   <details>
    <summary>${t("Can I share the result without the dates?", "Puis-je partager le résultat sans les dates ?")}</summary>

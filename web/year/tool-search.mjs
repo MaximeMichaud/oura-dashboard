@@ -402,6 +402,16 @@ export const ToolSearch = (() => {
       /\b(?:derniere nuit|nuit (?:derniere|la plus recente)|dormi cette nuit|plus (?:courtes?|longues?|petite) nuits?|nuits? (?:la|les) plus (?:courtes?|longues?)|dormi le (?:plus|moins)|le (?:plus|moins) dormi)\b/.test(text);
   }
 
+  // “All sleep” can mean the whole history. Require separate episodes or
+  // an explicit request to include naps before overriding a general tool.
+  function combinedSleep(text) {
+    if (/\b(why|causes?|should|normal|pourquoi|devrais|dois|apnea|apnee|stages?|phases?|scores?|hrv|vfc|workouts?|sport|apple|sante|garmin|watch|montres?|steps?|pas|compare|comparer|heart|pouls|goal|objectif|bedtime|tags?|diary|journal|without|sans|hors|except|excluding)\b/.test(text)) return false;
+    return /\b(?:split (?:sleep|nights?)|(?:nuits?|sommeils?) (?:fractionnee?s?|coupees?)|(?:dormi|dormir|sommeil) en deux fois|sleep in two (?:parts|shifts))\b/.test(text) ||
+      /\b(?:two|both|2|second|multiple|all(?: of)?(?: my)?) (?:(?:long|main) sleeps?|(?:recorded )?sleeps|sleep (?:periods|sessions))\b/.test(text) ||
+      /\b(?:(?:deux|plusieurs|deuxieme|tous les) (?:long sleep|sommeils?)|sommeil (?:principal )?supplementaire|toutes (?:mes|les) periodes de sommeil)\b/.test(text) ||
+      /\b(?:naps?|siestes?)\b/.test(text) && /\b(?:include|including|incluses?|comprises?|avec|with|total|sommeil|nights?|nuits?)\b/.test(text);
+  }
+
   function minimumTrend(text) {
     const measure = /\b(?:(?:lowest|resting) (?:heart rate|hr|pulse)|rhr|pouls (?:minimum|au repos)|frequence cardiaque (?:minimale|au repos))\b/;
     const period = /\b(?:trends?|graphs?|charts?|plot|history|over time|tendances?|courbes?|graphiques?|evolution|historique|sur la duree)\b/;
@@ -507,11 +517,14 @@ export const ToolSearch = (() => {
       /\b(?:tag|tagged|etiquette)\b/.test(text);
     const trained = !activity && !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && afterWorkout(text, tokens);
     const workouts = !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query) && workoutHistory(text);
-    const picks = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && recordedNight(text);
+    const combined = !files && !definition && !/[:_]|\.[\p{L}\p{N}]/u.test(query.replace(/\blong_sleep\b/gi, "")) &&
+      !tokens.some(w => /\d/.test(w) && w !== "2") && combinedSleep(text);
+    const picks = !combined && !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && recordedNight(text);
     const minimum = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && minimumTrend(text);
     const weekday = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && byWeekday(text, tokens);
-    if (timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || tagDays || activity || trained || workouts || minimum || picks || dated || weekday) hint = true;
+    if (timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || tagDays || activity || trained || workouts || minimum || picks || combined || dated || weekday) hint = true;
     let ranked = omit || trained ? rank("partial", "marks") : watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
+      : combined ? rank("partial", "naps")
       : mean || picks ? rank("partial", "totals") : years ? rank("partial", "years")
       : minimum ? rank("partial", "trends")
       : workouts ? rank("partial", "workouts") : monthPair ? rank("partial", "dates") : tagCsv || tagDays ? rank("partial", "tags")
@@ -557,7 +570,7 @@ export const ToolSearch = (() => {
     const byMeasure = available && (trained || years || weekday || matches[0]?.dataset.tool === "trends");
     const missingHrv = byMeasure && !available.includes("hrv") && tokens.some(token => token === "hrv" || token === "vfc");
     const missingBed = byMeasure && !available.includes("inBed") && tokens.includes("timeinbed");
-    return { matches, picks, minimum, trained, omit, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years,
+    return { matches, picks, combined, minimum, trained, omit, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years,
       suggested: (missingHrv || missingBed || hint || suggested) && matches.length > 0 };
   }
 
