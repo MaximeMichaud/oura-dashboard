@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IsWPx/LQzS9xmXI1k/CXhUjNowXRRPn0Yh96y9wcflE='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-az7G+6JgSUEEpPdWRy/z28N9laRBI+ZEOSZkUfWKQ5s='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -14903,6 +14903,10 @@ const markCalendar = ({ el, node, put, tags }, model, fmt, span, prefs, refresh)
     });
     if (zip) tags.load([zip], { besideSleep: true });
   }
+  // Applying the dates returns focus here while Enter may still be held.
+  bind("tags", "keydown", event => {
+    if (event.key === "Enter" && event.repeat) event.preventDefault();
+  });
   bind("tags", "click", () => openTags());
   const labels = t("Mo Tu We Th Fr Sa Su", "Lu Ma Me Je Ve Sa Di").split(" ");
   get("week").replaceChildren(...labels.map((label) => node("span", label)));
