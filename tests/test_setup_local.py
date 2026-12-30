@@ -31,6 +31,21 @@ def setup(monkeypatch, tmp_path):
     return module
 
 
+def test_setup_explains_membership_and_file_access_before_creating_config(setup, capsys):
+    def check_notice(root):
+        notice = capsys.readouterr().out
+        assert "Oura OAuth app" in notice
+        assert "Gen3 and newer rings" in notice
+        assert "active Oura Membership" in notice
+        assert "https://maximemichaud.github.io/oura-dashboard/" in notice
+        setup.subprocess.run.assert_not_called()
+        raise setup.SetupError("Stopped before configuring Docker.")
+
+    setup.prepare.side_effect = check_notice
+    assert setup.main() != 0
+    setup.prepare.assert_called_once_with(setup.ROOT)
+
+
 def test_setup_connects_before_starting_and_shows_exact_dashboard_links(setup, capsys):
     setup.ready.side_effect = [False, True, False, True, True]
     assert setup.main() == 0

@@ -213,6 +213,9 @@ a local CSV session or a static HTML viewer.
 Use the full stack for sleep, recovery, activity and stress. The Python importer keeps your
 history in PostgreSQL 19. Explore it in Streamlit or Grafana, or [query it from your terminal](#read-your-history-from-the-terminal).
 
+Sync uses an Oura OAuth app you can register during setup.
+Gen3 and newer rings also require an active Oura Membership for API access.
+
 For a **new local installation**, use Docker Compose v2, Make and Python 3.10+ on Linux or macOS.
 Run setup on the Docker host. For a **headless home server**, [authorize Oura and open both
 dashboards from your laptop over SSH](docs/setup.md#run-on-a-home-server-over-ssh).

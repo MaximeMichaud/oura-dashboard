@@ -50,8 +50,9 @@ def wait_for_stack(config: dict[str, str]) -> None:
 def main() -> int:
     retry = "See docs/setup.md for the manual steps."
     try:
-        print("Set up Oura Dashboard on this computer. You need an Oura account with API access.")
-        print("To read a file, open https://maximemichaud.github.io/oura-dashboard/ in your browser.\n")
+        print("To sync Oura Dashboard, register an Oura OAuth app during setup or use one you already have.")
+        print("Gen3 and newer rings need an active Oura Membership for API access.")
+        print("To read an export locally, open https://maximemichaud.github.io/oura-dashboard/ in your browser.\n")
         sample = (ROOT / ".env.example").read_text(encoding="utf-8")
         scopes = next((s.partition("=")[2] for s in sample.splitlines() if s.startswith("OURA_OAUTH_SCOPES=")), "")
         if not scopes.strip():
