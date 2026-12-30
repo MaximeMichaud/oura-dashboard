@@ -151,6 +151,43 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.locator("#clear").press("Enter");
   });
 
+  test(engine + " adding an old tag across the full history reveals its month and can be undone", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 600 } });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    page.setDefaultTimeout(6000);
+    await page.goto(viewer.href);
+    const history = ["day,type,total_sleep_duration", ...Array.from({ length: 60 }, (_, i) =>
+      new Date(Date.UTC(2024, 1, i + 1)).toISOString().slice(0, 10) + ",long_sleep,25200")].join("\n");
+    await page.check("#include-tags");
+    await page.setInputFiles("#picker", ouraZip({
+      "sleepmodel.csv": history,
+      "enhancedtag.csv": "start_day,tag_type_code\n2024-02-10,tag_generic_walk",
+    }));
+    await page.selectOption("#tag-name", { index: 1 });
+    await page.selectOption("#tag-when", "0");
+    assert.equal(await page.inputValue("#mark-from"), "2024-03-04");
+    assert.equal(await page.locator("#mark-month option").count(), 1);
+    assert.ok(await page.isDisabled("#tag-apply"));
+    await page.check("#tag-whole");
+    await page.locator("#tag-apply").press("Enter");
+    await page.waitForSelector("#tag-dialog", { state: "hidden" });
+    assert.deepEqual(errors, []);
+    assert.equal(await page.inputValue("#mark-from"), "2024-02-01");
+    assert.equal(await page.inputValue("#mark-month"), "2024-02");
+    const selected = page.locator('#mark-days [data-day="2024-02-10"]');
+    assert.equal(await selected.getAttribute("aria-pressed"), "true");
+    assert.equal(await page.textContent("#mark-picked"), "1 night in 1 day");
+    assert.equal(await page.textContent("#mark-other"), "59 nights in 59 days");
+    await page.locator("#mark-undo").press("Enter");
+    assert.equal(await selected.getAttribute("aria-pressed"), "false");
+    assert.equal(await page.textContent("#mark-picked"), "0 nights in 0 days");
+    assert.equal(await page.textContent("#mark-other"), "60 nights in 60 days");
+    assert.deepEqual(errors, []);
+  });
+
   test(engine + " opens tags only by request, beside the selected sleep CSV, and previews the full history", async t => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());

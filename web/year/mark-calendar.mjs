@@ -45,7 +45,8 @@ export const markCalendar = ({ el, node, put, tags }, model, fmt, span, prefs, r
     tags.open({
       nights: model.days, prefs, span,
       apply(days, whole) {
-        if (whole) [from.value, through.value] = span;
+        // Rebuild the month options before selecting a date outside the current range.
+        if (whole) dates(span);
         cursor = days.at(-1);
         update(new Set([...prefs.marks, ...days]), false);
         get("tags").focus();
