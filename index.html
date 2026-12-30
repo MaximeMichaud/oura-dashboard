@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ct+j5kixwn4aVGM7UQufhxzY2Yq6DRDNK7Ym5C6svIo='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8kQEyIGempcJwi35rZNMk8FkKHJSYQe/eLcJjosrMHY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -5116,7 +5116,7 @@ padding-top: .5rem;
 .steps-lead label, :is(#steps-summary, #naps-summary, #crowns-summary) span { color: var(--sub); font-size: .9rem; }
 #poster-period-row { flex-wrap: wrap; }
 #poster-period { max-width: 100%; }
-#poster-period, :is(#steps-year, #naps-year, #crowns-year) {
+#poster-period, :is(#steps-year, #naps-year, #naps-period, #crowns-year) {
 display: block;
 min-height: 44px;
 padding: .5rem;
@@ -5177,6 +5177,24 @@ margin-top: 1.25rem;
 .annual-months tr > :nth-child(3) { width: 33%; padding-left: 2%; }
 }
 
+#naps-all { border-bottom: 1px solid var(--line); margin-bottom: .8rem; }
+#naps-all[open] { padding-bottom: 1rem; }
+#naps-period { max-width: 100%; }
+#naps-total { margin-top: 1rem; }
+#naps-total strong { color: var(--mint); font-size: 1.35rem; }
+#naps-total dl {
+display: grid;
+grid-template-columns: minmax(0, 1fr) auto;
+gap: .5rem 1rem;
+}
+#naps-total dt { color: var(--sub); }
+#naps-total dd { margin: 0; text-align: end; }
+#naps-review-label { color: #fdd094; }
+#naps-issues { margin: 0 0 1rem; padding-left: 1.3rem; }
+@container (max-width: 17rem) {
+#naps-total dl { display: block; }
+#naps-total dd { text-align: start; margin-bottom: .5rem; }
+}
 .naps-scroll { overflow-x: auto; }
 #naps-excluded { color: #fdd094; }
 #naps-months tr > :nth-child(3) { width: 32%; }
@@ -7485,7 +7503,7 @@ SOFTWARE.
 <p class="overline" data-fr="Export Oura · Siestes">Oura export · Naps</p>
 <h2 id="naps-title" autofocus tabindex="-1" data-fr="Combien de siestes cette année ?">How many naps this year?</h2>
 <div id="naps-start">
-<p data-fr="Ouvrez votre ZIP Oura ou le fichier sleepmodel.csv. Retrouvez vos siestes par mois et le temps que vous avez passé à dormir pendant ces siestes.">Open your Oura ZIP or sleepmodel.csv. See your nap count by month and how much time you spent asleep during those naps.</p>
+<p data-fr="Ouvrez votre ZIP Oura ou le fichier sleepmodel.csv. Retrouvez le nombre et la durée de vos siestes par mois ou additionnez les nuits et les siestes.">Open your Oura ZIP or sleepmodel.csv. See nap counts and durations by month or add up your nights and naps.</p>
 <input type="file" accept=".zip,.csv" id="naps-picker" hidden>
 <button id="naps-reuse" class="secondary use-zip" hidden data-fr="Utiliser le ZIP du bilan">Use report ZIP</button>
 <button class="primary" id="naps-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir le ZIP ou le CSV de sommeil">Open ZIP or sleep CSV</span></button>
@@ -7505,6 +7523,17 @@ SOFTWARE.
 </div>
 <p id="naps-warnings" hidden></p>
 <p id="naps-caption" class="hint" data-fr="Le lecteur compte les sommeils courts confirmés. Une partie de nuit fractionnée peut en faire partie.">Counts confirmed short sleeps. These can include part of a split night.</p>
+<details id="naps-all">
+<summary data-fr="Sommeil avec siestes et nuits fractionnées (bêta)">Sleep including naps and split nights (beta)</summary>
+<label><span data-fr="Période">Period</span><select id="naps-period" autocomplete="off"></select></label>
+<div id="naps-total" aria-live="polite" aria-atomic="true"></div>
+<p class="hint" data-fr="Sous-total des dates du fichier. Une durée ou un horaire incertain, un conflit, un chevauchement ou plus de 24 h de sommeil écarte la date entière. Une date sans relevé reste inconnue.">Subtotal for dates in the file. An uncertain duration or time, a conflict, an overlap or over 24 h of sleep sets the whole date aside. Missing dates stay unknown.</p>
+<details id="naps-review" hidden>
+<summary id="naps-review-label"></summary>
+<ul id="naps-issues"></ul>
+</details>
+<button type="button" class="secondary" id="naps-all-csv"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="CSV du sommeil avec siestes par date">Daily sleep with naps (CSV)</span></button>
+</details>
 <div class="naps-scroll" role="region" aria-label="Monthly naps" tabindex="0">
 <table id="naps-months" class="annual-months" aria-describedby="naps-method">
 <thead><tr>
@@ -7536,7 +7565,7 @@ SOFTWARE.
 <button class="secondary" id="naps-csv"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="CSV des siestes par date">Save nap dates as CSV</span></button>
 </details>
 <div class="days-actions">
-<button class="primary" id="naps-poster"><svg aria-hidden="true"><use href="#card"/></svg><span data-fr="Aperçu de la carte annuelle PNG">Preview year card (PNG)</span></button>
+<button class="primary" id="naps-poster"><svg aria-hidden="true"><use href="#card"/></svg><span data-fr="Carte annuelle des siestes (PNG)">Preview annual nap card (PNG)</span></button>
 <button class="secondary" id="naps-clear" data-fr="Effacer et ouvrir un autre fichier">Clear and open another file</button>
 </div>
 </div>
@@ -13364,9 +13393,27 @@ const measured = row => row.sleep != null && timed(row) && row.sleep <= row.end 
 const timed = row => row.end > row.start && row.end - row.start <= 86400;
 const empty = day => ({ day, count: 0, seconds: 0, missing: 0, conflict: 0, overlap: 0 });
 
+
+
+function include(days, row, nap, conflict, clash) {
+const { day, sleep } = row;
+if (!days.has(day)) days.set(day, { day, main: 0, other: 0, naps: 0, status: "ok" });
+const d = days.get(day);
+
+if (conflict) d.status = "conflict";
+else if (clash && d.status !== "conflict") d.status = "overlap";
+else if (!measured(row) && d.status === "ok") d.status = "incomplete";
+if (d.status !== "ok") return;
+if (nap) d.naps += sleep;
+else {
+d.other += Math.min(sleep, d.main);
+d.main = Math.max(sleep, d.main);
+}
+}
+
 function summarize(records) {
 const ids = new Map(), seen = new Map(), days = new Map();
-const windows = [], uncertain = new Set();
+const windows = [], uncertain = new Set(), sessions = new Map();
 let skipped = 0, copies = 0, rows = 0;
 for (const row of records) {
 if (++rows > 200000) throw error("LIMIT");
@@ -13415,6 +13462,7 @@ if (!last || item.row.end > last.row.end) last = item;
 for (const { row, key, ids: names, nap, clash } of windows) {
 if (!row.day) continue;
 const conflict = names.some(name => ids.get(name) !== key);
+include(sessions, row, nap, conflict, clash);
 if (!nap && (!row.sleep || conflict)) {
 skipped++;
 continue;
@@ -13430,7 +13478,7 @@ day.count++;
 day.seconds += row.sleep;
 }
 }
-if (!days.size) throw error("EMPTY");
+if (!sessions.size) throw error("EMPTY");
 const dates = [...days.values()].sort((a, b) => a.day < b.day ? -1 : 1);
 
 
@@ -13442,8 +13490,13 @@ const nearby = offset => uncertain.has(new Date(at + offset * 86400000).toISOStr
 if (nearby(-1) || nearby(1)) date.checkNearby = true;
 }
 }
-const years = [...new Set(dates.map(d => Number(d.day.slice(0, 4))))].reverse();
-return { dates, years, skipped, copies };
+const all = [...sessions.values()].sort((a, b) => a.day < b.day ? -1 : 1).map(d => {
+const seconds = d.main + d.other + d.naps;
+if (d.status === "ok" && seconds > 86400) d.status = "over_24h";
+return d.status === "ok" ? { ...d, seconds } : { day: d.day, status: d.status };
+});
+const years = [...new Set(all.map(d => Number(d.day.slice(0, 4))))].reverse();
+return { dates, years, skipped, copies, all };
 }
 
 function year(report, y) {
@@ -13460,6 +13513,24 @@ return totals;
 }
 const months = Array.from({ length: 12 }, (_, i) => sum(dates.filter(d => Number(d.day.slice(5, 7)) === i + 1)));
 return { y, ...sum(dates), months, dates: dates.filter(d => d.count || d.missing || d.conflict || d.overlap) };
+}
+
+function combined(report, y, month = 0) {
+const period = month ? y + "-" + String(month).padStart(2, "0") : String(y);
+const dates = report.all.filter(d => d.day.startsWith(period + "-"));
+const result = { dates, period, count: 0, main: 0, other: 0, naps: 0, seconds: 0 };
+for (const date of dates) {
+if (date.status !== "ok") continue;
+result.count++;
+for (const key of ["main", "other", "naps", "seconds"]) result[key] += date[key];
+}
+return result;
+}
+
+function combinedCsv({ dates }) {
+const lines = ["day,main_sleep_seconds,other_long_sleep_seconds,nap_sleep_seconds,total_sleep_seconds,status"];
+for (const d of dates) lines.push([d.day, d.main || "", d.other || "", d.naps || "", d.seconds, d.status].join(","));
+return lines.join("\n") + "\n";
 }
 
 function csv({ dates }) {
@@ -13481,7 +13552,7 @@ signal?.throwIfAborted();
 return summarize(rows);
 }
 
-return { read, summarize, year, csv };
+return { read, summarize, year, csv, combined, combinedCsv };
 })();
 
 // The nap count is independent from the main report. Only aggregated days
@@ -13521,6 +13592,56 @@ get("warnings").textContent = warnings.join(". ");
 get("warnings").hidden = !warnings.length;
 }
 
+const period = get("period");
+function combined() {
+return report && NapTotals.combined(report, Number(select.value), Number(period.value));
+}
+
+function showCombined() {
+const result = combined();
+if (!result) return;
+const { dates, count, main, other, naps, seconds } = result;
+const total = get("total"), issues = get("issues");
+total.replaceChildren();
+const checked = dates.length - count;
+if (count) {
+total.append(node("strong", SleepTotals.duration(seconds, format())));
+const list = node("dl", "");
+for (const [label, value] of [
+[t("Longest main sleep per date", "Plus long sommeil principal par date"), main],
+[t("Other main sleep", "Autres sommeils principaux"), other],
+[t("Naps", "Siestes"), naps],
+]) list.append(node("dt", label), node("dd", SleepTotals.clock(value || null)));
+total.append(list);
+} else total.append(node("strong", dates.length
+? t("No dates counted", "Aucune date retenue") : t("No records", "Aucun relevé")));
+if (dates.length) total.append(node("span",
+t("Dates counted in the file", "Dates du fichier retenues") + " · " + count + " / " + dates.length));
+const reasons = {
+overlap: t("Overlap", "Chevauchement"),
+incomplete: t("Check times or duration", "Horaires ou durée à vérifier"),
+conflict: t("Conflicting versions", "Versions en conflit"),
+over_24h: t("Over 24 h", "Plus de 24 h"),
+};
+const review = get("review");
+review.open = false;
+review.hidden = !checked;
+get("review-label").textContent = t("Dates set aside", "Dates écartées") + " · " + checked;
+issues.replaceChildren();
+for (const d of dates) {
+if (d.status !== "ok") issues.append(node("li", d.day + " · " + reasons[d.status]));
+}
+get("all-csv").hidden = !dates.length;
+}
+
+period.onchange = showCombined;
+get("all-csv").onclick = () => {
+const result = combined();
+if (!result?.dates.length) return;
+download(new Blob([NapTotals.combinedCsv(result)], { type: "text/csv;charset=utf-8" }),
+"oura-sleep-with-naps-" + result.period + ".csv");
+};
+
 function render() {
 const year = report && NapTotals.year(report, Number(select.value));
 if (!year) return;
@@ -13535,6 +13656,11 @@ node("span", label),
 );
 get("poster").hidden = !count;
 notes(year);
+const chosen = period.value || "0";
+period.replaceChildren(new Option(t("Year ", "Année ") + year.y, "0"),
+...format().months.map((m, i) => new Option(m + " " + year.y, i + 1)));
+period.value = chosen;
+showCombined();
 months.replaceChildren();
 const list = get("list");
 list.replaceChildren();
@@ -13600,6 +13726,7 @@ get, t, address, display, issue, read: NapTotals.read,
 clear() {
 select.replaceChildren();
 report = null;
+for (const id of ["period", "total", "issues", "review-label"]) get(id).replaceChildren();
 dates.replaceChildren();
 months.replaceChildren();
 get("list").replaceChildren();
