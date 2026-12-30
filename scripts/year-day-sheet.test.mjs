@@ -246,14 +246,41 @@ const wellnessNights = [
   "2027-01-03;long_sleep;25011;;53;61.1250;e;private",
   "2026-12-31;long_sleep;25007;47.5;51;56.5;a;private",
   "2027-01-01;long_sleep;25913;50;52.5;;d;private",
-  "2026-12-31;nap;3011;88;40;48;b;private",
+  "2026-12-31;late_nap;3011;88;40;48;b;private",
+  "2027-01-03;sleep;3000;89;40;46;f;private",
   "2026-12-31;long_sleep;4011;86;44;55;c;private",
 ].join("\n");
+
+test("daily context flags multiple main sleeps, naps and late ends without keeping the sessions", async () => {
+  const file = [
+    "id;day;type;total_sleep_duration;bedtime_start;bedtime_end;comment",
+    "one;2026-12-31;long_sleep;14400;2026-12-30T15:00:00-05:00;2026-12-30T19:15:00-05:00;private",
+    "two;2026-12-31;long_sleep;12600;;;private",
+    "same;2027-01-01;long_sleep;15555;;;private",
+    "same;2027-01-01;long_sleep;15555;;;private",
+    "empty;2027-01-01;late_nap;0;;;private",
+    "unread;2027-01-01;sleep;;;;private",
+    "deleted;2027-01-01;deleted;345;;;private",
+    "nap;2026-12-31;sleep;1035;;;private",
+    "nap;2026-12-31;sleep;1035;;;private",
+  ].join("\n");
+  const raw = await OuraRecords.read(new Blob([file]));
+  assert.equal(raw.extraSleeps, undefined);
+  assert.equal(raw.otherEndDates, undefined);
+  const table = await withNights(asZip({ "sleepmodel.csv": file }));
+  assert.deepEqual(table.nights.extraSleeps, { main: new Set(["2026-12-31"]), nap: new Set(["2026-12-31"]) });
+  assert.deepEqual(table.nights.otherEndDates, new Map([["2026-12-31", "2026-12-30"]]));
+  assert.equal(table.nights.mainSleeps, undefined);
+  assert.deepEqual(DaySheet.wellness(DaySheet.select(table, ...table.bounds), "sleep").lines,
+    ["date,sleepSecs", "2026-12-31,14400", "2027-01-01,15555"]);
+});
 
 test("Wellness CSV keeps exactly one checked field on its Oura date and omits gaps", async () => {
   const data = await DaySheet.read(files({ "sleepmodel.csv": wellnessNights }), null, OuraRecords, undefined, { includeNights: true });
   const all = DaySheet.select(data, ...data.bounds);
   const plan = (key) => DaySheet.wellness(all, key);
+  assert.deepEqual(data.nights.extraSleeps.main, new Set(["2026-12-31"]));
+  assert.deepEqual(data.nights.extraSleeps.nap, new Set(["2026-12-31", "2027-01-03"]));
   assert.deepEqual(plan("sleep").lines, ["date,sleepSecs", "2026-12-31,25007", "2027-01-01,25913", "2027-01-03,25011"]);
   assert.deepEqual(plan("hrv").lines, ["date,hrv", "2026-12-31,47.5", "2027-01-01,50"]);
   assert.deepEqual(plan("low").lines, ["date,restingHR", "2026-12-31,51", "2027-01-03,53"]);
@@ -289,11 +316,27 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.ok(await save.isDisabled());
     await picker.selectOption("low");
     assert.match(await review.innerText(), /non entières.+1\ndate,restingHR/);
+    assert.match(await review.innerText(), /autre sommeil principal.+1/);
+    assert.match(await review.innerText(), /sieste.+2/);
+    const inspect = page.locator("#days-inspect");
+    const lines = page.locator("#days-readings");
+    await inspect.press("Enter");
+    assert.ok(await lines.evaluate(el => el === document.activeElement && el.scrollWidth <= el.clientWidth));
+    assert.equal(await lines.innerText(), [
+      "date,restingHR", "2026-12-31,51 · Autre sommeil principal · Sieste", "2027-01-03,53 · Sieste",
+    ].join("\n"));
+    await picker.selectOption("hrv");
+    assert.ok(await lines.isHidden());
+    assert.doesNotMatch(await lines.textContent(), /2027-01-03|restingHR/);
+    assert.match(await review.innerText(), /sieste.+1/);
+    await picker.selectOption("low");
     await page.fill("#days-first", "2027-01-01");
     await page.fill("#days-last", "2027-01-02");
     assert.ok(await save.isDisabled());
     await picker.selectOption("hrv");
     assert.match(await review.innerText(), /1 \/ 2\ndate,hrv\n2027-01-01,50$/);
+    await inspect.press("Enter");
+    assert.equal(await lines.innerText(), "date,hrv\n2027-01-01,50");
     const next = page.waitForEvent("download");
     await save.click();
     const file = await next;
@@ -311,6 +354,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.ok(await save.isEnabled());
     await page.click("#days-clear");
     assert.equal(await review.textContent(), "");
+    assert.equal(await lines.textContent(), "");
+    assert.ok(await inspect.isHidden());
     assert.equal(await picker.inputValue(), "");
     assert.ok(await details.isHidden());
     assert.deepEqual(errors, []);

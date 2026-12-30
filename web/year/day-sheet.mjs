@@ -58,7 +58,7 @@ export const DaySheet = (() => {
         // and missing stages. No per-sample timeline or CSV provenance here.
         const blob = await sources.get(sleepFile)();
         if (signal?.aborted) return null;
-        report = await records.read(blob, undefined, { membershipOnly: true, clockContext: true });
+        report = await records.read(blob, undefined, { membershipOnly: true, clockContext: true, sessionDates: true });
         if (report.source !== "membership") throw error("NIGHTS");
       } catch (e) {
         if (e.code === "UNREADABLE" || e.code === "DAMAGED_MEMBER") throw e;
@@ -68,6 +68,8 @@ export const DaySheet = (() => {
       nights = { skipped: report.skipped, hiddenClocks: report.hiddenClocks };
       if (report.unread) nights.unread = report.unread;
       if (report.offsetChanges) nights.offsetChanges = report.offsetChanges;
+      if (report.extraSleeps) nights.extraSleeps = report.extraSleeps;
+      if (report.otherEndDates) nights.otherEndDates = report.otherEndDates;
       first = report.nights[0].day;
       last = report.nights.at(-1).day;
       const extra = ["avgHr", "inBed"].filter(key => report.unread?.[key] || report.nights.some(row => row[key] != null));
@@ -314,6 +316,9 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
   function issues() {
     const names = labels();
     const notes = [];
+    const extras = data.nights?.extraSleeps;
+    if (extras?.main.size) notes.push(t("Dates with another main sleep left out · ",
+      "Dates avec un autre sommeil principal écarté · ") + extras.main.size);
     if (data.nights?.skipped) notes.push(t("Skipped sleep rows · ", "Lignes de sommeil écartées · ") + data.nights.skipped);
     for (const [key, count] of Object.entries(data.nights?.unread ?? {}))
       notes.push(names[key] + t(" · Unconfirmed readings · ", " · Relevés non confirmés · ") + count);
@@ -444,6 +449,10 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
   function review(selection) {
     const picker = get("reading");
     const container = get("wellness");
+    const details = get("readings");
+    details.hidden = get("inspect").hidden = true;
+    get("inspect").setAttribute("aria-expanded", "false");
+    details.textContent = "";
     const output = get("review");
     const button = get("copy-csv");
     button.disabled = true;
@@ -474,6 +483,34 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
     const preview = [t("Dates included · ", "Dates retenues · ") + count + " / " + selection.rows.length];
     if (exportable.field === "restingHR") preview.push(t("Resting HR here uses the lowest heart rate during sleep.",
       "Le champ restingHR reçoit le pouls minimum de la nuit."));
+    // Only flag dates that will actually go into this one-column export.
+    const { extraSleeps, otherEndDates } = data.nights;
+    const annotated = [];
+    let more = 0, naps = 0, ends = 0;
+    for (const line of lines.slice(1)) {
+      const day = line.slice(0, 10);
+      const flags = [];
+      if (extraSleeps?.main.has(day)) {
+        more++;
+        flags.push(t("Other main sleep", "Autre sommeil principal"));
+      }
+      if (extraSleeps?.nap.has(day)) {
+        naps++;
+        flags.push(t("Nap", "Sieste"));
+      }
+      if (otherEndDates?.has(day)) {
+        ends++;
+        flags.push(t("Ended on ", "Fin le ") + otherEndDates.get(day));
+      }
+      annotated.push([line, ...flags].join(" · "));
+    }
+    if (more) preview.push(t("Dates excluding another main sleep · ", "Dates avec un autre sommeil principal écarté · ") + more);
+    if (naps) preview.push(t("Dates excluding naps · ", "Dates avec sieste écartée · ") + naps);
+    if (ends) preview.push(t("Dates different from wake date · ", "Dates distinctes du réveil · ") + ends);
+    if (count) {
+      get("inspect").hidden = false;
+      details.textContent = [lines[0], ...annotated].join("\n");
+    }
     if (fractional) preview.push(t("Fractional readings skipped · ", "Valeurs non entières écartées · ") + fractional);
     if (count) preview.push(lines[0], lines[1]);
     if (count > 2) preview.push("…");
@@ -617,6 +654,15 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
   get("back").onclick = () => preview(page - pageSize);
   get("forward").onclick = () => preview(page + pageSize);
   get("reading").onchange = update;
+  get("inspect").onclick = () => {
+    const list = get("readings");
+    list.hidden = !list.hidden;
+    get("inspect").setAttribute("aria-expanded", String(!list.hidden));
+    if (!list.hidden) {
+      list.scrollTop = 0;
+      focus(list);
+    }
+  };
   get("copy-csv").onclick = () => {
     if (!data?.nights) return;
     // Recheck the dates and columns on activation, including pending editor changes.

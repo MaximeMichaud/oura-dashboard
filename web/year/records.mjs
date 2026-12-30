@@ -115,10 +115,14 @@ export const OuraRecords = (() => {
     })();
   }
 
-  async function read(blob, timeline, { membershipOnly = false, clockContext = false } = {}) {
+  async function read(blob, timeline, { membershipOnly = false, clockContext = false, sessionDates = false } = {}) {
     const { format, columns, width, records, delimiter } = await sleepRows(blob, timeline, membershipOnly);
     const nights = new Map();
     const multiple = new Map();
+    // A daily spreadsheet needs to explain omissions without loading any
+    // traces or retaining the other sessions' measurements.
+    const extras = sessionDates && format.source === "membership"
+      ? { main: new Set(), nap: new Set() } : null;
     const unread = {};
     const seen = new Map();
     let provenance;
@@ -150,6 +154,11 @@ export const OuraRecords = (() => {
         const extra = ["deep", "hrv", "low", "avgHr", "inBed", "fromClock", "toClock", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)];
         if (!/^\d{1,4}$/.test(minutes) || extra.some((key) => row[key] != null)) throw new Error(MALFORMED);
       }
+      if (extras && ["sleep", "late_nap"].includes(row.type?.toLowerCase())) {
+        const day = isoDay(row.day);
+        const duration = whole(row.sleep, delimiter);
+        if (day && duration > 0 && duration <= DAY_SECONDS) extras.nap.add(day);
+      }
       const night = holdsNight(row, format.source) ? measure(row, format.source, delimiter) : null;
       if (timeline && format.source === "membership" && night?.day && night.sleep)
         night.trace = timeline.read(row, night, instant);
@@ -172,6 +181,7 @@ export const OuraRecords = (() => {
         if (row.toClock && night.wake == null) unread.wake = (unread.wake || 0) + 1;
       }
       const other = nights.get(night.day);
+      if (other && extras) extras.main.add(night.day);
       if (other && timeline && format.source === "membership") {
         const group = multiple.get(night.day) ?? [other];
         group.push(night);
@@ -196,6 +206,7 @@ export const OuraRecords = (() => {
     }
     const source = provenance === "oura" || !provenance ? format.source : provenance;
     const result = { source, ...finish([...nights.values()]), skipped };
+    if (extras && (extras.main.size || extras.nap.size)) result.extraSleeps = extras;
     // Keep clock context outside the exportable rows. Only the selected
     // sleep has a say. A literal -00:00 denotes an unknown local offset.
     if (clockContext && (source === "membership" || source === "trends")) {
@@ -224,6 +235,8 @@ export const OuraRecords = (() => {
         else if (night.trace) traces.set(day, night.trace);
       }
       if (traces.size) result.traces = traces;
+    }
+    if ((timeline || sessionDates) && source === "membership") {
       // A sleep ending in the evening may be assigned to tomorrow by Oura.
       // Keep the date from the winning timestamp only when its clock is usable.
       const otherEndDates = new Map();
@@ -234,7 +247,7 @@ export const OuraRecords = (() => {
       if (otherEndDates.size) result.otherEndDates = otherEndDates;
       // A shorter main sleep may have ended the previous evening. Keep each
       // interval separate, without its ID or readings, in the original view only.
-      if (multiple.size) {
+      if (timeline && multiple.size) {
         const local = (stamp) => stamp?.offset ? { day: stamp.day, clock: stamp.clock } : null;
         result.mainSleeps = new Map();
         for (const [day, group] of multiple) {

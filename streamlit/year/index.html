@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VFhwm/iNPbwQNEE9XGsfNHMyDFTBu8z9hu1ikolppUI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CloDB+cSKY1dzN1jaf2LpYBpQ3IO90zyIZ+N6YZo01s='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -4704,6 +4704,15 @@ th {
   cursor: pointer;
   padding-block: .8rem;
 }
+#days-readings {
+  max-height: 13em;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: .92rem/1.65 ui-monospace, monospace;
+  padding: 8px;
+  border: 1px solid var(--line);
+}
 #days-review {
   white-space: pre-line;
   overflow-wrap: anywhere;
@@ -7388,7 +7397,7 @@ SOFTWARE.
   <details id="days-wellness" hidden>
    <summary data-fr="Compléter mon historique Intervals.icu">Fill a gap in Intervals.icu</summary>
    <p data-fr="Limitez les dates au trou dans votre historique. Choisissez une seule colonne cochée. Les dates sans cette mesure sont omises.">Limit the dates to the gap in your history. Choose one checked column. Dates without that reading are skipped.</p>
-   <p class="hint" data-fr="Seul le sommeil principal compte ici. La synchronisation Oura d’Intervals.icu peut inclure les siestes.">Only the main sleep counts here. Oura sync in Intervals.icu can include naps.</p>
+   <p class="hint" data-fr="Le CSV garde la date Oura et le sommeil principal le plus long. La synchronisation d’Intervals.icu peut compter aussi les autres sommeils et les siestes.">The CSV uses the Oura date and the longest main sleep. Intervals.icu sync can also count other sleep periods and naps.</p>
    <label><span data-fr="Mesure à inclure">Reading to include</span>
     <select id="days-reading" autocomplete="off" aria-describedby="days-review">
      <option value="" data-fr="Choisir une mesure">Choose a reading</option>
@@ -7399,7 +7408,9 @@ SOFTWARE.
     </select>
    </label>
    <p id="days-review" role="status"></p>
-   <p class="hint" data-fr="Ce bouton enregistre un CSV sur votre appareil. Si vous l’importez dans Intervals.icu, il peut remplacer des valeurs existantes. Vérifiez d’abord une date.">This button saves a CSV on your device. Importing it into Intervals.icu may replace existing values. Check one date first.</p>
+   <button id="days-inspect" class="learn" aria-expanded="false" aria-controls="days-readings" hidden data-fr="Vérifier chaque date et valeur">Review every date and value</button>
+   <pre id="days-readings" role="region" aria-labelledby="days-inspect" tabindex="0" hidden></pre>
+   <p class="hint" data-fr="Ce CSV expérimental reste sur votre appareil. Un import peut remplacer des valeurs existantes. Une synchronisation peut les modifier ensuite. Essayez d’abord une date sans relevé.">This experimental CSV stays on your device. An import may replace existing values. Sync can change them again. Try one empty date first.</p>
    <button class="primary" id="days-copy-csv" disabled data-fr="Télécharger le CSV Wellness">Download Wellness CSV</button>
   </details>
   <button class="learn" id="days-crowns" data-fr="Couronnes par mois et par an sur tout le fichier" hidden>Monthly and yearly crowns for the whole file</button>
@@ -8107,10 +8118,14 @@ const OuraRecords = (() => {
     })();
   }
 
-  async function read(blob, timeline, { membershipOnly = false, clockContext = false } = {}) {
+  async function read(blob, timeline, { membershipOnly = false, clockContext = false, sessionDates = false } = {}) {
     const { format, columns, width, records, delimiter } = await sleepRows(blob, timeline, membershipOnly);
     const nights = new Map();
     const multiple = new Map();
+    // A daily spreadsheet needs to explain omissions without loading any
+    // traces or retaining the other sessions' measurements.
+    const extras = sessionDates && format.source === "membership"
+      ? { main: new Set(), nap: new Set() } : null;
     const unread = {};
     const seen = new Map();
     let provenance;
@@ -8142,6 +8157,11 @@ const OuraRecords = (() => {
         const extra = ["deep", "hrv", "low", "avgHr", "inBed", "fromClock", "toClock", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)];
         if (!/^\d{1,4}$/.test(minutes) || extra.some((key) => row[key] != null)) throw new Error(MALFORMED);
       }
+      if (extras && ["sleep", "late_nap"].includes(row.type?.toLowerCase())) {
+        const day = isoDay(row.day);
+        const duration = whole(row.sleep, delimiter);
+        if (day && duration > 0 && duration <= DAY_SECONDS) extras.nap.add(day);
+      }
       const night = holdsNight(row, format.source) ? measure(row, format.source, delimiter) : null;
       if (timeline && format.source === "membership" && night?.day && night.sleep)
         night.trace = timeline.read(row, night, instant);
@@ -8164,6 +8184,7 @@ const OuraRecords = (() => {
         if (row.toClock && night.wake == null) unread.wake = (unread.wake || 0) + 1;
       }
       const other = nights.get(night.day);
+      if (other && extras) extras.main.add(night.day);
       if (other && timeline && format.source === "membership") {
         const group = multiple.get(night.day) ?? [other];
         group.push(night);
@@ -8188,6 +8209,7 @@ const OuraRecords = (() => {
     }
     const source = provenance === "oura" || !provenance ? format.source : provenance;
     const result = { source, ...finish([...nights.values()]), skipped };
+    if (extras && (extras.main.size || extras.nap.size)) result.extraSleeps = extras;
     // Keep clock context outside the exportable rows. Only the selected
     // sleep has a say. A literal -00:00 denotes an unknown local offset.
     if (clockContext && (source === "membership" || source === "trends")) {
@@ -8216,6 +8238,8 @@ const OuraRecords = (() => {
         else if (night.trace) traces.set(day, night.trace);
       }
       if (traces.size) result.traces = traces;
+    }
+    if ((timeline || sessionDates) && source === "membership") {
       // A sleep ending in the evening may be assigned to tomorrow by Oura.
       // Keep the date from the winning timestamp only when its clock is usable.
       const otherEndDates = new Map();
@@ -8226,7 +8250,7 @@ const OuraRecords = (() => {
       if (otherEndDates.size) result.otherEndDates = otherEndDates;
       // A shorter main sleep may have ended the previous evening. Keep each
       // interval separate, without its ID or readings, in the original view only.
-      if (multiple.size) {
+      if (timeline && multiple.size) {
         const local = (stamp) => stamp?.offset ? { day: stamp.day, clock: stamp.clock } : null;
         result.mainSleeps = new Map();
         for (const [day, group] of multiple) {
@@ -10170,7 +10194,7 @@ const DaySheet = (() => {
         // and missing stages. No per-sample timeline or CSV provenance here.
         const blob = await sources.get(sleepFile)();
         if (signal?.aborted) return null;
-        report = await records.read(blob, undefined, { membershipOnly: true, clockContext: true });
+        report = await records.read(blob, undefined, { membershipOnly: true, clockContext: true, sessionDates: true });
         if (report.source !== "membership") throw error("NIGHTS");
       } catch (e) {
         if (e.code === "UNREADABLE" || e.code === "DAMAGED_MEMBER") throw e;
@@ -10180,6 +10204,8 @@ const DaySheet = (() => {
       nights = { skipped: report.skipped, hiddenClocks: report.hiddenClocks };
       if (report.unread) nights.unread = report.unread;
       if (report.offsetChanges) nights.offsetChanges = report.offsetChanges;
+      if (report.extraSleeps) nights.extraSleeps = report.extraSleeps;
+      if (report.otherEndDates) nights.otherEndDates = report.otherEndDates;
       first = report.nights[0].day;
       last = report.nights.at(-1).day;
       const extra = ["avgHr", "inBed"].filter(key => report.unread?.[key] || report.nights.some(row => row[key] != null));
@@ -10426,6 +10452,9 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
   function issues() {
     const names = labels();
     const notes = [];
+    const extras = data.nights?.extraSleeps;
+    if (extras?.main.size) notes.push(t("Dates with another main sleep left out · ",
+      "Dates avec un autre sommeil principal écarté · ") + extras.main.size);
     if (data.nights?.skipped) notes.push(t("Skipped sleep rows · ", "Lignes de sommeil écartées · ") + data.nights.skipped);
     for (const [key, count] of Object.entries(data.nights?.unread ?? {}))
       notes.push(names[key] + t(" · Unconfirmed readings · ", " · Relevés non confirmés · ") + count);
@@ -10556,6 +10585,10 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
   function review(selection) {
     const picker = get("reading");
     const container = get("wellness");
+    const details = get("readings");
+    details.hidden = get("inspect").hidden = true;
+    get("inspect").setAttribute("aria-expanded", "false");
+    details.textContent = "";
     const output = get("review");
     const button = get("copy-csv");
     button.disabled = true;
@@ -10586,6 +10619,34 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
     const preview = [t("Dates included · ", "Dates retenues · ") + count + " / " + selection.rows.length];
     if (exportable.field === "restingHR") preview.push(t("Resting HR here uses the lowest heart rate during sleep.",
       "Le champ restingHR reçoit le pouls minimum de la nuit."));
+    // Only flag dates that will actually go into this one-column export.
+    const { extraSleeps, otherEndDates } = data.nights;
+    const annotated = [];
+    let more = 0, naps = 0, ends = 0;
+    for (const line of lines.slice(1)) {
+      const day = line.slice(0, 10);
+      const flags = [];
+      if (extraSleeps?.main.has(day)) {
+        more++;
+        flags.push(t("Other main sleep", "Autre sommeil principal"));
+      }
+      if (extraSleeps?.nap.has(day)) {
+        naps++;
+        flags.push(t("Nap", "Sieste"));
+      }
+      if (otherEndDates?.has(day)) {
+        ends++;
+        flags.push(t("Ended on ", "Fin le ") + otherEndDates.get(day));
+      }
+      annotated.push([line, ...flags].join(" · "));
+    }
+    if (more) preview.push(t("Dates excluding another main sleep · ", "Dates avec un autre sommeil principal écarté · ") + more);
+    if (naps) preview.push(t("Dates excluding naps · ", "Dates avec sieste écartée · ") + naps);
+    if (ends) preview.push(t("Dates different from wake date · ", "Dates distinctes du réveil · ") + ends);
+    if (count) {
+      get("inspect").hidden = false;
+      details.textContent = [lines[0], ...annotated].join("\n");
+    }
     if (fractional) preview.push(t("Fractional readings skipped · ", "Valeurs non entières écartées · ") + fractional);
     if (count) preview.push(lines[0], lines[1]);
     if (count > 2) preview.push("…");
@@ -10729,6 +10790,15 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
   get("back").onclick = () => preview(page - pageSize);
   get("forward").onclick = () => preview(page + pageSize);
   get("reading").onchange = update;
+  get("inspect").onclick = () => {
+    const list = get("readings");
+    list.hidden = !list.hidden;
+    get("inspect").setAttribute("aria-expanded", String(!list.hidden));
+    if (!list.hidden) {
+      list.scrollTop = 0;
+      focus(list);
+    }
+  };
   get("copy-csv").onclick = () => {
     if (!data?.nights) return;
     // Recheck the dates and columns on activation, including pending editor changes.

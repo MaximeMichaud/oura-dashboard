@@ -1713,7 +1713,7 @@
   <details id="days-wellness" hidden>
    <summary data-fr="Compléter mon historique Intervals.icu">Fill a gap in Intervals.icu</summary>
    <p data-fr="Limitez les dates au trou dans votre historique. Choisissez une seule colonne cochée. Les dates sans cette mesure sont omises.">Limit the dates to the gap in your history. Choose one checked column. Dates without that reading are skipped.</p>
-   <p class="hint" data-fr="Seul le sommeil principal compte ici. La synchronisation Oura d’Intervals.icu peut inclure les siestes.">Only the main sleep counts here. Oura sync in Intervals.icu can include naps.</p>
+   <p class="hint" data-fr="Le CSV garde la date Oura et le sommeil principal le plus long. La synchronisation d’Intervals.icu peut compter aussi les autres sommeils et les siestes.">The CSV uses the Oura date and the longest main sleep. Intervals.icu sync can also count other sleep periods and naps.</p>
    <label><span data-fr="Mesure à inclure">Reading to include</span>
     <select id="days-reading" autocomplete="off" aria-describedby="days-review">
      <option value="" data-fr="Choisir une mesure">Choose a reading</option>
@@ -1724,7 +1724,9 @@
     </select>
    </label>
    <p id="days-review" role="status"></p>
-   <p class="hint" data-fr="Ce bouton enregistre un CSV sur votre appareil. Si vous l’importez dans Intervals.icu, il peut remplacer des valeurs existantes. Vérifiez d’abord une date.">This button saves a CSV on your device. Importing it into Intervals.icu may replace existing values. Check one date first.</p>
+   <button id="days-inspect" class="learn" aria-expanded="false" aria-controls="days-readings" hidden data-fr="Vérifier chaque date et valeur">Review every date and value</button>
+   <pre id="days-readings" role="region" aria-labelledby="days-inspect" tabindex="0" hidden></pre>
+   <p class="hint" data-fr="Ce CSV expérimental reste sur votre appareil. Un import peut remplacer des valeurs existantes. Une synchronisation peut les modifier ensuite. Essayez d’abord une date sans relevé.">This experimental CSV stays on your device. An import may replace existing values. Sync can change them again. Try one empty date first.</p>
    <button class="primary" id="days-copy-csv" disabled data-fr="Télécharger le CSV Wellness">Download Wellness CSV</button>
   </details>
   <button class="learn" id="days-crowns" data-fr="Couronnes par mois et par an sur tout le fichier" hidden>Monthly and yearly crowns for the whole file</button>

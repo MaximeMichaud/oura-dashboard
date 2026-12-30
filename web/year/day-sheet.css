@@ -75,6 +75,15 @@
   cursor: pointer;
   padding-block: .8rem;
 }
+#days-readings {
+  max-height: 13em;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: .92rem/1.65 ui-monospace, monospace;
+  padding: 8px;
+  border: 1px solid var(--line);
+}
 #days-review {
   white-space: pre-line;
   overflow-wrap: anywhere;

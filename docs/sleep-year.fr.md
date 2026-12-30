@@ -434,7 +434,8 @@ de CSV** est expérimental. Le lecteur ne se connecte pas à votre compte sporti
    cochez **Ajouter les nuits de sleepmodel.csv**, puis ouvrez votre ZIP ou son fichier de sommeil.
 2. Commencez par une date sans relevé dans Intervals.icu. Laissez cochée la colonne voulue.
    Sous **Compléter mon historique Intervals.icu**, choisissez cette mesure. Vérifiez
-   l’en-tête, les dates et les valeurs de début et de fin. Choisissez **Télécharger le CSV Wellness**.
+   l’en-tête, les dates et les valeurs de début et de fin. Choisissez **Vérifier chaque date et valeur**
+   pour relire la liste, puis **Télécharger le CSV Wellness**.
 3. Relisez le fichier avant de le confier à un service. L’import peut remplacer des valeurs
    pour cette mesure et cette date. Sauvegardez d’abord vos données actuelles. Pour essayer
    le fichier, passez par [Options → Wellness](https://forum.intervals.icu/t/download-and-upload-wellness-csv/4179)
@@ -446,10 +447,16 @@ en bpm), `avgSleepingHR` (pouls moyen du fichier en bpm) et `sleepSecs` (sommeil
 Les dates sans relevé et les pouls minimums non entiers sont omis. Dans les deux langues,
 le fichier sépare les colonnes par une virgule et utilise le point décimal.
 
-Le lecteur garde seulement le sommeil principal le plus long de chaque date. La
-[synchronisation Oura dans Intervals.icu](https://forum.intervals.icu/t/oura-sync-issue-daily-oauth-token-refresh-not-working/130138)
-peut inclure les siestes. Les totaux peuvent donc différer. Le format du fichier
-a été vérifié hors ligne. L’import dans un compte réel reste à tester.
+Seul le sommeil principal le plus long de chaque date Oura contribue au fichier.
+L’aperçu signale les dates retenues avec un autre sommeil principal ou une sieste
+et les nuits dont la date locale de réveil connue diffère de la date Oura.
+Ces mentions restent hors du CSV. Pour deux sommeils principaux de 4 h et 3 h 30,
+le fichier indique 14 400 secondes. La
+[synchronisation Oura dans Intervals.icu](https://forum.intervals.icu/t/oura-sync-imports-sleep-score-readiness-but-never-hrv-or-resting-hr-likely-the-end-date-exclusive-quirk-on-ouras-detailed-sleep-endpoint/130825/3)
+additionne les sommeils et peut donner un résultat différent.
+[Une synchronisation ou une reconnexion ultérieure](https://forum.intervals.icu/t/oura-ring-integration/4288/30)
+peut modifier les valeurs. Le format du fichier a été vérifié hors ligne.
+L’import dans un compte réel reste à tester.
 
 ## Utiliser un export Apple Santé
 

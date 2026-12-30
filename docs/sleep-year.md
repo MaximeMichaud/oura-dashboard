@@ -408,7 +408,8 @@ The viewer has no connection to your athlete account.
    check **Add nights from sleepmodel.csv**, then open your ZIP or its sleep file.
 2. Start with one date that has a gap. Leave the column you want checked.
    Under **Fill a gap in Intervals.icu**, choose that reading. Check the header,
-   the dates and the first and last values. Choose **Download Wellness CSV**.
+   the dates and the first and last values. Use **Review every date and value**
+   to check the full list before choosing **Download Wellness CSV**.
 3. Review the file before sharing it with a service. An import can replace other
    readings for that field and date. Back up your current data first. To try the
    file, use [Options → Wellness](https://forum.intervals.icu/t/download-and-upload-wellness-csv/4179)
@@ -420,10 +421,14 @@ The first column is `date` (Oura’s `day`, YYYY-MM-DD). The second is **one** o
 (seconds asleep). Missing readings and non-integer minimum heart rates are
 skipped. The file uses commas and a decimal point in either language.
 
-The viewer keeps only the longest main sleep per date. The
-[Oura sync in Intervals.icu](https://forum.intervals.icu/t/oura-sync-issue-daily-oauth-token-refresh-not-working/130138)
-can include naps. Totals may differ. The CSV format has been checked offline.
-An import into a live account has not been tested.
+Only the longest main sleep on each Oura date contributes to the file. The preview
+marks included dates with another recorded main sleep or a nap, and nights with
+a known local wake date different from the Oura date. Those notes stay out of
+the CSV. If two main sleeps lasted 4 h and 3 h 30, the file uses 14,400 seconds.
+[Intervals.icu’s Oura sync](https://forum.intervals.icu/t/oura-sync-imports-sleep-score-readiness-but-never-hrv-or-resting-hr-likely-the-end-date-exclusive-quirk-on-ouras-detailed-sleep-endpoint/130825/3)
+adds sleep periods together and can give a different result.
+[A later sync or reconnection](https://forum.intervals.icu/t/oura-ring-integration/4288/30)
+can change values again. The CSV format has been checked offline. An import into a live account has not been tested.
 
 ## Use an Apple Health export
 
