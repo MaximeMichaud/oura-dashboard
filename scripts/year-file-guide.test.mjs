@@ -56,6 +56,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
       };
       await lookup("average_heart_rate", ["sleepmodel-average_heart_rate"]);
+      await lookup("time_in_bed", ["sleepmodel-time_in_bed"]);
       await lookup("heartrate_9.CSV", ["heartrate"]);
       await lookup("dailyactivity_2026-01-01_2026-12-31.csv steps", ["dailyactivity-steps"]);
       await lookup("sleep.csv", ["sleepmodel"]);

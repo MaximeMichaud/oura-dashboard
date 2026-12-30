@@ -22,7 +22,7 @@ export const ToolSearch = (() => {
     dates: "dates weeks two comparer semaines avant après before after vacation holiday vacances",
     marks: "tags tag.csv enhancedtag.csv labels étiquettes marquer plusieurs",
     tags: "often counts use tag.csv enhancedtag.csv customtagtype.csv étiquette étiquettes retrouver fois",
-    trends: "sleep charts graphs graph plots trend hrv vfc avghr steps pas bedtime wake coucher lever sommeil graphiques courbes évolution évolue active calories actives kcal weekend weekends weekdays week-end semaine samedi dimanche saturday sunday",
+    trends: "sleep charts graphs graph plots trend hrv vfc avghr timeinbed steps pas bedtime wake coucher lever sommeil graphiques courbes évolution évolue active calories actives kcal weekend weekends weekdays week-end semaine samedi dimanche saturday sunday",
     measures: "correlation correlations pearson spearman hrv vfc steps pas active calories actives kcal activity burn sleep sommeil vs metrics two comparer",
     source: "apple watch garmin connect compare comparer montre ring bague connectée smartwatch di_connect folder sleepdata json",
     sheet: "nights nuits spreadsheet libreoffice calc xlsx tableur hrv vfc sleepmodel.csv sleep.csv",
@@ -143,6 +143,7 @@ export const ToolSearch = (() => {
       .replace(/\bplus d abonnement\b/g, "sans abonnement")
       .replace(/\b(?:heart rate variability|variabilite (?:de la frequence )?cardiaque)\b/g, "hrv")
       .replace(/\b(?:(?:average|avg) (?:nightly )?(?:heart rate|hr)(?: bpm)?|pouls moyen|frequence cardiaque moyenne)\b/g, "avghr")
+      .replace(/\b(?:time (?:spent )?in bed|temps (?:passe )?au lit|duree au lit)\b/g, "timeinbed")
       .replace(/\b(?:feuilles? de calcul|google sheets?)\b/g, "spreadsheet")
       .replace(/\bpas encore (?:de |recu )?(?=(?:(?:mon|le|un) )?(?:fichier|zip)\b)/g, "sans ");
   }
@@ -199,6 +200,8 @@ export const ToolSearch = (() => {
       if (has(/\b(tag|tagged|note|etiquette)\b/) && has(/\b(which|what|quels|quelles)\b/)) return "tags";
       return "marks";
     }
+    if (has(/\b(time (?:spent )?in bed|temps (?:passe )?au lit|duree au lit)\b/) &&
+        has(/\b(chart|graph|plot|sleep|asleep|graphique|courbe|sommeil|dormi)\b/)) return "trends";
     if (night && has(/\b(weekends?|week end|fins? de semaine|samedis?|dimanches?|saturdays?|sundays?)\b/)) return "trends";
     if (has(/\b(calories (brulees|burned|burnt)|burned calories)\b/)) return "trends";
     if (has(/\b(weekdays?|weekends?|week end|semaine|fin de semaine)\b/) &&
@@ -308,7 +311,9 @@ export const ToolSearch = (() => {
     }
     const missingHrv = available && !available.includes("hrv") && matches[0]?.dataset.tool === "trends" &&
       tokens.some(token => token === "hrv" || token === "vfc");
-    return { matches, homeTool, duration, missingHrv, suggested: (missingHrv || hint || suggested) && matches.length > 0 };
+    const missingBed = available && !available.includes("inBed") && matches[0]?.dataset.tool === "trends" && tokens.includes("timeinbed");
+    return { matches, homeTool, duration, missingHrv, missingBed,
+      suggested: (missingHrv || missingBed || hint || suggested) && matches.length > 0 };
   }
 
   return { add, groups, search };

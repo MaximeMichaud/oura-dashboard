@@ -6,7 +6,7 @@ export const TrendView = ({ el, node, t, download }) => {
   const first = get("first"), last = get("last"), unit = get("unit");
   const primary = get("primary"), second = get("second"), days = get("days");
   const paired = get("paired"), pairing = get("pairing"), overlap = get("overlap");
-  let model, fmt, keys, focusDay, common, plots = [];
+  let model, fmt, keys, focusDay, common, plots = [], graphs = [];
   const two = (n) => String(n).padStart(2, "0");
   const clock = (m) => two(Math.floor(m / 60)) + ":" + two(Math.floor(m % 60)) + ":" + two(Math.round((m % 1) * 60));
   const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
@@ -20,26 +20,33 @@ export const TrendView = ({ el, node, t, download }) => {
     return fmt.value(key, n);
   }
 
-  function build(key, points, clockAxis) {
-    const values = clockAxis?.values ?? points.map(p => p.median);
-    const separate = clockAxis?.separate ?? false;
-    const axis = values.filter(n => n != null);
+  // A chart has one scale. Only time asleep and time in bed can share
+  // it. Both markers move together as the slider steps through the dates.
+  function build(lines) {
+    const { key, points, separate } = lines[0];
+    const axis = lines.flatMap(line => line.values.filter(n => n != null));
     const max = separate ? 1440 : Math.max(...axis), min = separate ? 0 : Math.min(...axis);
-    const wrap = (v) => clockAxis ? OuraYear.wrap(v) : v;
-    const row = node("section", ""), header = node("div", ""), box = node("div", "");
-    const canvas = node("canvas", ""), result = node("strong", ""), cursor = node("i", "");
-    const dot = node("b", "");
-    header.className = "trend-reading";
+    const wrap = (v) => OuraYear.isClock(key) ? OuraYear.wrap(v) : v;
+    const row = node("section", ""), box = node("div", ""), canvas = node("canvas", ""), cursor = node("i", "");
+    if (lines.length === 2) row.className = "together";
     box.className = "trend-plot";
     box.setAttribute("aria-hidden", "true");
-    header.append(node("h3", fmt.metricLabels[key]), result);
-    box.append(canvas, cursor, dot);
+    box.append(canvas, cursor);
     if (axis.length) {
       box.append(node("span", separate ? "24:00" : reading(key, wrap(max))));
       if (max !== min) box.append(node("span", reading(key, wrap(min))));
     }
     if (max === min) box.classList.add("level");
-    row.append(header, box);
+    const marks = lines.map(({ key, points, values }, index) => {
+      const header = node("div", ""), result = node("strong", ""), dot = node("b", "");
+      header.className = "trend-reading";
+      header.append(node("h3", fmt.metricLabels[key]), result);
+      if (index) header.classList.add("overlay");
+      box.append(dot);
+      row.append(header);
+      return { result, dot, key, points, values };
+    });
+    row.append(box);
     charts.append(row);
     const length = points.length;
     const x = (i) => (i + 0.5) / length;
@@ -56,7 +63,6 @@ export const TrendView = ({ el, node, t, download }) => {
       canvas.height = Math.round(height * scale);
       const ctx = canvas.getContext("2d");
       ctx.scale(canvas.width / width, canvas.height / height);
-      const pen = getComputedStyle(box).color;
       // Keep skipped dates at their actual spacing without suggesting missing readings.
       ctx.fillStyle = "rgba(150, 183, 210, .075)";
       points.forEach((p, i) => {
@@ -74,46 +80,64 @@ export const TrendView = ({ el, node, t, download }) => {
         ctx.lineTo(at * width, height * 0.9);
       }
       ctx.stroke();
-      ctx.lineWidth = 1.75;
-      ctx.strokeStyle = ctx.fillStyle = pen;
-      ctx.lineJoin = "round";
-      ctx.beginPath();
-      for (let i = 0; i < length; i++) {
-        const v = values[i], before = values[i - 1];
-        if (v == null) continue;
-        if (before == null || separate)
-          ctx.moveTo(x(i) * width, y(v) * height);
-        else ctx.lineTo(x(i) * width, y(v) * height);
-      }
-      ctx.stroke();
-      const radius = Math.min(3, Math.max(1, width / length / 4));
-      ctx.beginPath();
-      values.forEach((v, i) => {
-        if (v == null) return;
-        const left = x(i) * width, top = y(v) * height;
-        ctx.moveTo(left + radius, top);
-        ctx.arc(left, top, radius, 0, 2 * Math.PI);
+      marks.forEach(({ result, values }, index) => {
+        ctx.save();
+        if (index) ctx.setLineDash([6, 4]);
+        const pen = getComputedStyle(result).color;
+        ctx.lineWidth = 1.75;
+        ctx.strokeStyle = ctx.fillStyle = pen;
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        for (let i = 0; i < length; i++) {
+          const v = values[i], before = values[i - 1];
+          if (v == null) continue;
+          if (before == null || separate)
+            ctx.moveTo(x(i) * width, y(v) * height);
+          else ctx.lineTo(x(i) * width, y(v) * height);
+        }
+        ctx.stroke();
+        const radius = Math.min(3, Math.max(1, width / length / 4));
+        ctx.beginPath();
+        values.forEach((v, i) => {
+          if (v == null) return;
+          const left = x(i) * width, top = y(v) * height;
+          if (index) {
+            const side = radius + 1;
+            ctx.rect(left - side, top - side, 2 * side, 2 * side);
+          } else {
+            ctx.moveTo(left + radius, top);
+            ctx.arc(left, top, radius, 0, 2 * Math.PI);
+          }
+        });
+        if (index) {
+          ctx.setLineDash([]);
+          ctx.lineWidth = 1.35;
+          ctx.stroke();
+        } else ctx.fill();
+        ctx.restore();
       });
-      ctx.fill();
     }
     function mark(i) {
-      const p = points[i];
-      const n = values[i];
-      cursor.style.left = dot.style.left = (x(i) * 100) + "%";
-      dot.hidden = n == null;
-      if (n != null) dot.style.top = (y(n) * 100) + "%";
-      let value;
-      if (p.ambiguous) value = t("Varies", "Variable");
-      else if (p.median != null) value = reading(key, p.median);
-      else if (paired.checked && unit.value !== "day")
-        value = t("No nights with both readings", "Aucune nuit commune");
-      else if (paired.checked && model.days.get(p.from)?.[key] != null)
-        value = t("Only reading, excluded", "Mesure seule, écartée");
-      else value = t("No reading", "Sans relevé");
-      result.textContent = value + (unit.value === "day" ? "" : " · " + p.count + "/" + p.dates);
-      return fmt.metricLabels[key] + " " + result.textContent;
+      cursor.style.left = (x(i) * 100) + "%";
+      return marks.map(({ key, result, dot, points, values }) => {
+        const p = points[i];
+        const n = values[i];
+        dot.style.left = cursor.style.left;
+        dot.hidden = n == null;
+        if (n != null) dot.style.top = (y(n) * 100) + "%";
+        let value;
+        if (p.ambiguous) value = t("Varies", "Variable");
+        else if (p.median != null) value = reading(key, p.median);
+        else if (paired.checked && unit.value !== "day")
+          value = t("No nights with both readings", "Aucune nuit commune");
+        else if (paired.checked && model.days.get(p.from)?.[key] != null)
+          value = t("Only reading, excluded", "Mesure seule, écartée");
+        else value = t("No reading", "Sans relevé");
+        result.textContent = value + (unit.value === "day" ? "" : " · " + p.count + "/" + p.dates);
+        return fmt.metricLabels[key] + " " + result.textContent;
+      });
     }
-    return { key, points, mark, draw, separate };
+    return { mark, draw };
   }
   // Show dates only where there is room. Snap each tick to a real bucket,
   // including partial weeks, instead of rounding a date under a floating tick.
@@ -130,12 +154,14 @@ export const TrendView = ({ el, node, t, download }) => {
       const j = Math.round(i * (points.length - 1) / (slots - 1));
       const at = (j + 0.5) / points.length;
       if (width * Math.min(at, 1 - at) < label * 1.5) continue;
+      // Rounding two ticks to adjacent weeks can put their labels too close.
+      if (grid.length && width * (at - grid.at(-1)) < label) continue;
       const tick = node("span", points[j].from);
       tick.style.left = (100 * at) + "%";
       axis.append(tick);
       grid.push(at);
     }
-    for (const plot of plots) plot.draw(grid);
+    for (const graph of graphs) graph.draw(grid);
   }
 
   // Step past filtered dates but stop on eligible dates without a reading.
@@ -166,7 +192,7 @@ export const TrendView = ({ el, node, t, download }) => {
     get("prev").disabled = seek(i - 1, -1) == null;
     get("next").disabled = seek(i + 1, 1) == null;
     slider.value = i;
-    const readings = plots.map(plot => plot.mark(i));
+    const readings = graphs.flatMap(graph => graph.mark(i));
     if (!get("common").hidden) {
       let count = 0, single = 0;
       for (let stamp = Date.parse(from); stamp <= Date.parse(to); stamp += 86400000) {
@@ -188,6 +214,7 @@ export const TrendView = ({ el, node, t, download }) => {
   }
 
   function clear() {
+    graphs = [];
     plots = [];
     charts.replaceChildren();
     common = null;
@@ -241,7 +268,15 @@ export const TrendView = ({ el, node, t, download }) => {
       get("problem").hidden = false;
       return;
     }
-    plots = selected.map((key, i) => build(key, series[i], axes[key]));
+    plots = selected.map((key, i) => ({
+      key, points: series[i], values: axes[key]?.values ?? series[i].map(p => p.median),
+      separate: axes[key]?.separate ?? false,
+    }));
+    // Different sets of nights can put median sleep above median time in bed.
+    // Never superimpose these medians without matching the observations.
+    const bedPair = selected.includes("sleep") && selected.includes("inBed");
+    const together = bedPair && (unit.value === "day" || paired.checked || !common.single);
+    graphs = together ? [build(plots)] : plots.map(line => build([line]));
     get("note").textContent = {
       day: paired.checked ? t("A point for each night with both readings.", "Un point par nuit avec les deux mesures.")
         : t("A point for each measured night.", "Un point par nuit mesurée."),
@@ -271,6 +306,10 @@ export const TrendView = ({ el, node, t, download }) => {
         " Les dates grisées sont hors filtre.",
       );
     }
+    if (bedPair && !together) get("note").textContent += t(
+      " The two medians use different nights. Select the same nights to see both lines on one scale.",
+      " Les deux médianes portent sur des nuits différentes. Utilisez les mêmes nuits pour voir les courbes sur une seule échelle.",
+    );
     if (selected.includes("avgHr")) get("note").textContent += t(
       " The file’s nightly average uses 30-second readings. Oura’s app averages five-minute blocks and can show a different value.",
       " Le pouls moyen du fichier vient de relevés de 30 secondes. L’application Oura fait la moyenne de blocs de cinq minutes et peut afficher une valeur différente.",
@@ -281,9 +320,9 @@ export const TrendView = ({ el, node, t, download }) => {
     );
     const ambiguous = plots.some(p => p.points.some(point => point.ambiguous));
     get("instructions").textContent = t(
-      "Tap a chart or use the slider to check " + (plots.length === 2 ? "both scales on the same dates." : "each date range.") +
+      "Tap a chart or use the slider to check " + (together ? "both durations on one scale." : plots.length === 2 ? "both scales on the same dates." : "each date range.") +
         (ambiguous ? " Varies means the times are too spread out for a median." : ""),
-      "Touchez le graphique ou déplacez le curseur pour lire " + (plots.length === 2 ? "les deux échelles aux mêmes dates." : "chaque période.") +
+      "Touchez le graphique ou déplacez le curseur pour lire " + (together ? "les deux durées sur la même échelle." : plots.length === 2 ? "les deux échelles aux mêmes dates." : "chaque période.") +
         (ambiguous ? " « Variable » indique des heures trop dispersées pour une médiane." : ""),
     ) + (paired.checked
       ? t(" A period with no nights in common has no dot.", " Une période sans nuit commune n’a pas de point.")
@@ -311,6 +350,7 @@ export const TrendView = ({ el, node, t, download }) => {
     fmt = format;
     if (!same) paired.checked = false;
     if (!current) {
+      get("bed-pair").hidden = true;
       panel.open = false;
       pairing.hidden = true;
       keys = focusDay = null;
@@ -324,6 +364,7 @@ export const TrendView = ({ el, node, t, download }) => {
     if (!same) {
       days.value = "all";
       keys = OuraYear.available(model);
+      get("bed-pair").hidden = !keys.includes("inBed");
       const dates = [...model.days.keys()].sort();
       for (const field of [first, last]) {
         field.min = dates[0];
@@ -340,6 +381,14 @@ export const TrendView = ({ el, node, t, download }) => {
     render();
   }
 
+  get("bed-pair").onclick = () => {
+    options("sleep", "inBed");
+    paired.checked = true;
+    render();
+    if (get("view").hidden) first.focus();
+    else if (slider.disabled) paired.focus();
+    else slider.focus();
+  };
   const observer = new ResizeObserver(draw);
   observer.observe(charts);
   panel.ontoggle = render;

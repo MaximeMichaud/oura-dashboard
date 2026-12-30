@@ -1,7 +1,7 @@
 // A single worksheet of measured nights. Only fixed labels, dates and numbers
 // from the normalized primary source can reach a cell. Never embed the import.
 export const NightWorkbook = (() => {
-  const durations = ["sleep", "deep", "light", "core", "rem"];
+  const durations = ["sleep", "inBed", "deep", "light", "core", "rem"];
   const keys = [...durations, "hrv", "low", "avgHr", "bed", "wake", "sleepScore", "readiness", "steps", "burn"];
   const mime = "application/vnd.openxmlformats-officedocument.spreadsheetml";
   const type = mime + ".sheet";

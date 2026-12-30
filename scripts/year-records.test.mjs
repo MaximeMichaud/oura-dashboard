@@ -517,7 +517,7 @@ test("a trends file is read when its bedtimes prove that durations are seconds",
     ],
     { delimiter: "," },
   );
-  const reading = { deep: 5400, bed: 1390, wake: 430 };
+  const reading = { deep: 5400, inBed: 28800, bed: 1390, wake: 430 };
   assert.deepEqual(await read(text), {
     source: "trends",
     nights: [
@@ -533,7 +533,7 @@ test("legacy Trends Time columns must prove seconds and cannot shadow Duration c
   const header = "date,Total Bedtime,Total Sleep Time,Deep Sleep Time,Bedtime Start,Bedtime End";
   const row = "2020-01-10,28800,25200,5400,2020-01-09T23:10:00-05:00,2020-01-10T07:10:00-05:00";
   assert.deepEqual((await read(header, "\n", row)).nights, [
-    night({ day: "2020-01-10", deep: 5400, bed: 1390, wake: 430 }),
+    night({ day: "2020-01-10", deep: 5400, inBed: 28800, bed: 1390, wake: 430 }),
   ]);
   await rejects(header + "\n" + row.replace("28800,25200,5400", "480,420,90"), /in seconds/);
   for (const field of ["Total Sleep Duration", "Deep Sleep Duration"])
@@ -897,4 +897,67 @@ test("an ambiguous or conflicting new average cannot erase unrelated nights or b
   assert.equal((await read(csv([{ ...original, average_heart_rate: "54,3" }]))).nights[0].avgHr, 54.3);
   await assert.rejects(read(csv([original, { ...two, lowest_heart_rate: 50 }])), { code: "NIGHT_CONFLICT" });
   await assert.rejects(read("day,sleep_minutes,average_hr_bpm,viewer_source\n2026-12-31,424,54,manual"));
+});
+
+test("time in bed belongs to the longest main sleep, even when the clocks change", async () => {
+  const main = member({
+    day: "2026-11-01", id: "long", bedtime_start: "2026-10-31T23:00:00-04:00",
+    bedtime_end: "2026-11-01T06:00:01-05:00", time_in_bed: "28801.0",
+  });
+  const extra = { ...main, id: "short", total_sleep_duration: 18000, time_in_bed: 32000 };
+  const next = { ...main, id: "next", day: "2026-11-02", time_in_bed: "" };
+  const nap = { ...main, id: "nap", type: "sleep", time_in_bed: 40000, total_sleep_duration: 31000 };
+  for (const delimiter of [";", ",", "\t"]) {
+    const data = await read(csv([extra, next, main, main, nap], { delimiter }));
+    assert.deepEqual(data.nights, [
+      night({ day: main.day, bed: 1380, wake: 360, inBed: 28801 }),
+      night({ day: next.day, bed: 1380, wake: 360 }),
+    ]);
+    assert.equal(data.unread, undefined);
+    const model = OuraYear.collection(data);
+    assert.equal(OuraYear.isDuration("inBed"), true);
+    assert.deepEqual((await read(OuraRecords.csv(model, 2026))).nights, data.nights);
+    const plan = { rows: data.nights, source: "oura", keys: ["sleep", "inBed"] };
+    for (const comma of [false, true]) {
+      const saved = OuraRecords.selectionCSV(plan, comma);
+      assert.match(saved, /time_in_bed_minutes/);
+      assert.match(saved, /480[.,]0167/);
+      assert.equal((await read(saved)).nights[0].inBed, 28801);
+    }
+    assert.doesNotMatch(OuraRecords.selectionCSV({ ...plan, keys: ["sleep"] }), /time_in_bed|480/);
+  }
+});
+
+test("invalid or conflicting time in bed leaves sleep and other optional readings intact", async () => {
+  const base = member({
+    id: "a", day: "2026-12-31", average_heart_rate: 55, time_in_bed: 28800,
+    bedtime_start: "2026-12-30T23:00:00Z", bedtime_end: "2026-12-31T07:00:00Z",
+  });
+  const other = { ...base, time_in_bed: 28801 };
+  const blank = { ...other, time_in_bed: "" };
+  for (const rows of [
+    [base, other, base], [blank, base], [base, blank], [other, base, other],
+    ...["0", "25199", "28800.5", "28.800", "29,000", "8:00", "86401", "28802"].map(time_in_bed => [{ ...base, time_in_bed }]),
+  ]) {
+    const result = await read(csv(rows));
+    assert.equal(result.nights.length, 1);
+    assert.equal(result.nights[0].sleep, 25200);
+    assert.equal(result.nights[0].avgHr, 55);
+    assert.equal(result.nights[0].inBed, undefined);
+    assert.deepEqual(result.unread, { inBed: 1 });
+  }
+  for (const [n, end] of [[25200, "06:00:00Z"], [28801, "07:00:00Z"], [86400, "23:00:00Z"]]) {
+    const row = { ...base, time_in_bed: n, bedtime_end: "2026-12-31T" + end };
+    assert.equal((await read(csv([row]))).nights[0].inBed, n);
+  }
+  for (const end of ["", "2026-12-31T07:00:00", "2026-12-31T07:00:00-04:00"]) {
+    const result = await read(csv([{ ...base, bedtime_end: end }]));
+    assert.deepEqual(result.unread, { inBed: 1 });
+    assert.equal(result.nights[0].inBed, undefined);
+  }
+  await assert.rejects(read(csv([base, { ...other, total_sleep_duration: 25000 }])), { code: "NIGHT_CONFLICT" });
+  const header = "day,sleep_minutes,time_in_bed_minutes,viewer_source\n2026-12-31,420,480,";
+  await assert.rejects(read(header + "manual"));
+  assert.equal((await read(header + "apple-health")).nights[0].inBed, undefined);
+  assert.equal(OuraYear.collection({ nights: [{ day: base.day, sleep: 25200, inBed: 25199 }] }).days.get(base.day).inBed, undefined);
 });

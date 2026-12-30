@@ -1,7 +1,7 @@
 // Dates with usable values in the four files supported here. This is independent
 // of the membership status, sync history and any other files in the archive.
 export const ZipCoverage = (() => {
-  const nights = ["sleep", "deep", "light", "rem", "hrv", "low", "avgHr"];
+  const nights = ["sleep", "deep", "light", "rem", "hrv", "low", "avgHr", "inBed"];
   const scores = ["sleepScore", "readiness", "activityScore", "steps"];
   const sources = [
     ["sleepmodel.csv", "sleep"],
@@ -53,7 +53,7 @@ export const ZipCoverage = (() => {
       }
     }
     if (signal?.aborted) return null;
-    if (!dates.avgHr.length) delete dates.avgHr;
+    for (const key of ["avgHr", "inBed"]) if (!dates[key].length) delete dates[key];
     const edges = [];
     for (const days of Object.values(dates)) {
       if (!days.length) continue;

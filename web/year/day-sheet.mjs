@@ -11,7 +11,7 @@ export const DaySheet = (() => {
   const nightly = ["sleep", "deep", "light", "rem", "hrv", "low", "bed", "wake"];
   const columns = {
     sleepScore: "sleep_score", readiness: "readiness_score", activityScore: "activity_score", steps: "steps",
-    sleep: "sleep_seconds", deep: "deep_seconds", light: "light_seconds", rem: "rem_seconds",
+    sleep: "sleep_seconds", inBed: "time_in_bed_seconds", deep: "deep_seconds", light: "light_seconds", rem: "rem_seconds",
     hrv: "hrv_ms", low: "lowest_hr_bpm", avgHr: "average_hr_bpm", bed: "bedtime_hh_mm", wake: "wake_time_hh_mm",
   };
   const error = (code) => Object.assign(new Error("Could not read the daily export."), { code });
@@ -63,10 +63,11 @@ export const DaySheet = (() => {
       }
       if (signal?.aborted) return null;
       nights = { skipped: report.skipped, hiddenClocks: report.hiddenClocks };
+      if (report.unread) nights.unread = report.unread;
       first = report.nights[0].day;
       last = report.nights.at(-1).day;
-      nightKeys = report.unread?.avgHr || report.nights.some(row => row.avgHr != null)
-        ? [...nightly, "avgHr"] : nightly;
+      const extra = ["avgHr", "inBed"].filter(key => report.unread?.[key] || report.nights.some(row => row[key] != null));
+      nightKeys = [...nightly, ...extra];
       for (const key of nightKeys) series[key] = { values: new Map() };
       for (const row of report.nights) {
         for (const key of nightKeys) if (row[key] != null) series[key].values.set(row.day, row[key]);
@@ -284,6 +285,8 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
     const names = labels();
     const notes = [];
     if (data.nights?.skipped) notes.push(t("Skipped sleep rows · ", "Lignes de sommeil écartées · ") + data.nights.skipped);
+    for (const [key, count] of Object.entries(data.nights?.unread ?? {}))
+      notes.push(names[key] + t(" · Unconfirmed readings · ", " · Relevés non confirmés · ") + count);
     if (data.nights?.hiddenClocks) notes.push(t(
       "Some times are only available in UTC. Local times left blank.",
       "Certains horaires sont en UTC uniquement. Les heures locales restent vides.",

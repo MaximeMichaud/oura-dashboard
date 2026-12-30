@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-loEBJRClZRaBlLdoSNOh12VNQtiIx6tonwTMjemhnIU='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-p3MXPxmUh5j3Xry2Hrxw8JlyMrp3AwccgUI4CMasR8E='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -5152,7 +5152,15 @@ th {
   --series: var(--mint);
   padding: 14px 0 2px;
 }
-#trend-charts section + section {
+#trend-bed-pair {
+  min-height: 44px;
+  margin: 12px 0 0;
+  padding: .65em 1em;
+  max-width: 100%;
+  text-wrap: balance;
+  font-size: .92rem;
+}
+#trend-charts section + section, .trend-reading.overlay, .trend-plot b + b {
   --series: #f4bb81;
 }
 .trend-reading {
@@ -5173,6 +5181,27 @@ th {
   height: clamp(100px, 16vw, 146px);
   position: relative;
   color: var(--series);
+}
+.together .trend-plot {
+  height: clamp(150px, 22vw, 220px);
+}
+.together .trend-reading h3::before {
+  display: inline-block;
+  content: "";
+  width: 1.55em;
+  border-top: 3px solid var(--series);
+  vertical-align: middle;
+  margin-right: .6em;
+}
+.together .overlay h3::before {
+  border-top-style: dashed;
+}
+.trend-plot b + b {
+  border: 2px solid var(--series);
+  background: transparent;
+  width: 16px;
+  height: 16px;
+  border-radius: 2px;
 }
 .trend-plot canvas {
   width: 100%;
@@ -5815,6 +5844,7 @@ SOFTWARE.
   </details>
   <details id="trends">
    <summary data-fr="Suivre une ou deux mesures dans le temps">Track one or two measures over time</summary>
+   <button hidden id="trend-bed-pair" class="secondary" data-fr="Comparer le sommeil au temps au lit">Compare sleep and time in bed</button>
    <div id="trend-fields" class="relation-inputs">
     <label><span data-fr="Première mesure">First measure</span><select id="trend-primary" autocomplete="off"></select></label>
     <label><span data-fr="Comparer avec">Compare with</span><select id="trend-second" autocomplete="off"></select></label>
@@ -7548,6 +7578,7 @@ const OuraRecords = (() => {
         hrv: "average_hrv",
         low: "lowest_heart_rate",
         avgHr: "average_heart_rate",
+        inBed: "time_in_bed",
         start: "bedtime_start",
         end: "bedtime_end",
       },
@@ -7561,6 +7592,7 @@ const OuraRecords = (() => {
         hrv: "hrv_ms",
         low: "lowest_hr_bpm",
         avgHr: "average_hr_bpm",
+        inBed: "time_in_bed_minutes",
         provenance: "viewer_source",
         fromClock: "start_hh_mm",
         toClock: "end_hh_mm",
@@ -7655,7 +7687,7 @@ const OuraRecords = (() => {
       if (provenance === "manual") {
         // Hand-entered nights have only a date and a duration in whole minutes.
         const minutes = row.sleep ?? "";
-        const extra = ["deep", "hrv", "low", "avgHr", "fromClock", "toClock", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)];
+        const extra = ["deep", "hrv", "low", "avgHr", "inBed", "fromClock", "toClock", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)];
         if (!/^\d{1,4}$/.test(minutes) || extra.some((key) => row[key] != null)) throw new Error(MALFORMED);
       }
       const night = holdsNight(row, format.source) ? measure(row, format.source, delimiter) : null;
@@ -7672,7 +7704,7 @@ const OuraRecords = (() => {
       }
       if (format.source === "dashboard") {
         // A blank is expected. A nonempty cell the viewer couldn't use needs a visible count.
-        for (const key of ["deep", "hrv", "low", "avgHr", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)]) {
+        for (const key of ["deep", "hrv", "low", "avgHr", "inBed", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)]) {
           if (row[key] != null && (night[key] ?? night.stages[key] ?? night.daily[key]) == null)
             unread[key] = (unread[key] || 0) + 1;
         }
@@ -7705,7 +7737,9 @@ const OuraRecords = (() => {
     const source = provenance === "oura" || !provenance ? format.source : provenance;
     const result = { source, ...finish([...nights.values()]), skipped };
     if (source === "membership") {
-      for (const row of nights.values()) if (row.avgHr === null) unread.avgHr = (unread.avgHr || 0) + 1;
+      for (const row of nights.values()) {
+        for (const key of ["avgHr", "inBed"]) if (row[key] === null) unread[key] = (unread[key] || 0) + 1;
+      }
     }
     if (timeline && source === "membership") {
       // Only the winning session for each day can supply a timeline. Keep
@@ -7899,6 +7933,14 @@ const OuraRecords = (() => {
     const total = known ? seconds(row.sleep) : null;
     // Oura only confirms a sleep with time asleep in it, so a zero is a missing measurement.
     const sleep = total > 0 && total <= DAY_SECONDS ? total : null;
+    // Use the recorded duration even when local clock labels are unavailable.
+    // Never fill it by subtracting the displayed times.
+    const inBed = seconds(row.inBed);
+    const start = instant(row.start), end = instant(row.end);
+    // Membership timestamps include UTC offsets. A CSV saved by this viewer
+    // keeps the validated minutes, but only local clock labels.
+    const checked = source === "membership" ? provesSeconds({ sleep, inBed, start, end })
+      : source === "trends" || row.provenance === "oura" || row.provenance === "demo";
     const deep = seconds(row.deep);
     const stages = {};
     // Never infer a missing stage from the rest. Apple Core and Oura light
@@ -7942,9 +7984,9 @@ const OuraRecords = (() => {
       low: low >= 1 && low <= 300 ? low : null,
       avgHr: row.avgHr == null || row.provenance === "apple-health" ? undefined
         : avgHr >= 1 && avgHr <= 300 ? avgHr : null,
-      inBed: seconds(row.inBed),
-      start: instant(row.start),
-      end: instant(row.end),
+      inBed: row.inBed == null || row.provenance === "apple-health" ? undefined
+        : checked && sleep && inBed >= sleep && inBed <= DAY_SECONDS ? inBed : null,
+      start, end,
       bed: row.provenance ? parseClock(row.fromClock) : null,
       wake: row.provenance ? parseClock(row.toClock) : null,
     };
@@ -7980,7 +8022,7 @@ const OuraRecords = (() => {
   }
 
   function provesSeconds({ sleep, inBed, start, end }) {
-    if (inBed === null || !start || !end) return false;
+    if (inBed == null || !start || !end) return false;
     return sleep <= inBed && Math.abs(end.at - start.at - inBed) <= 1;
   }
 
@@ -7998,10 +8040,11 @@ const OuraRecords = (() => {
       return false;
     }
     const previous = seen.get(key);
-    // If only the averages disagree, keep the night and leave the disputed
-    // cell blank. Another copy cannot resolve which average is correct.
-    if (source === "membership" && previous && night && previous.avgHr !== night.avgHr)
-      previous.avgHr = night.avgHr = null;
+    // Preserve the night when copies disagree only on these optional fields.
+    // A third copy cannot resolve a disputed value.
+    if (source === "membership" && previous && night) {
+      for (const key of ["avgHr", "inBed"]) if (previous[key] !== night[key]) previous[key] = night[key] = null;
+    }
     if (previous?.trace !== undefined && night?.trace !== undefined) {
       const { trace: first, ...left } = previous;
       const { trace: second, ...right } = night;
@@ -8041,11 +8084,11 @@ const OuraRecords = (() => {
     };
     const results = nights
       .sort((a, b) => (a.day < b.day ? -1 : 1))
-      .map(({ day, sleep, deep, hrv, low, avgHr, start, end, bed: localBed, wake: localWake, daily, stages }) => {
+      .map(({ day, sleep, deep, hrv, low, avgHr, inBed, start, end, bed: localBed, wake: localWake, daily, stages }) => {
         const plausible = plausibleWindow(start, end, sleep);
         const [bed, wake] = plausible ? [clock(start), clock(end)] : [null, null];
         return { day, sleep, deep, hrv, low, bed: localBed ?? bed, wake: localWake ?? wake,
-          ...(avgHr != null ? { avgHr } : {}), ...stages, ...daily };
+          ...(avgHr != null ? { avgHr } : {}), ...(inBed != null ? { inBed } : {}), ...stages, ...daily };
       });
     return hiddenClocks ? { nights: results, hiddenClocks } : { nights: results };
   }
@@ -8076,7 +8119,7 @@ const OuraRecords = (() => {
   function selectionCSV({ source, keys, rows }, decimalComma = false) {
     const delimiter = decimalComma ? ";" : ",";
     const pad = (n) => String(Math.floor(n)).padStart(2, "0");
-    const fields = { day: "day", ...nightlyColumns, avgHr: "average_hr_bpm", source: "viewer_source", ...dailyColumns, ...stageColumns };
+    const fields = { day: "day", ...nightlyColumns, avgHr: "average_hr_bpm", inBed: "time_in_bed_minutes", source: "viewer_source", ...dailyColumns, ...stageColumns };
     const columns = Object.keys(fields).filter((key) => key === "day" || key === "source" || keys.includes(key));
 
     function cell(row, key) {
@@ -8086,7 +8129,7 @@ const OuraRecords = (() => {
       if (key === "day") return value;
       if (key === "bed" || key === "wake") return pad(value / 60) + ":" + pad(value % 60);
       // Four decimals of a minute preserve each whole second on reimport.
-      const duration = key === "sleep" || key === "deep" || key in stageColumns;
+      const duration = key === "sleep" || key === "deep" || key === "inBed" || key in stageColumns;
       const n = duration ? Number((value / 60).toFixed(4)) : value;
       if (!decimalComma) return String(n);
       // 47,125 could mean thousands. The fourth digit makes the unit clear.
@@ -8102,7 +8145,7 @@ const OuraRecords = (() => {
   function csv(model, year) {
     const source = model.demo ? "demo" : model.apple ? "apple-health" : model.manual ? "manual" : "oura";
     const rows = model.byYear.get(year);
-    const extra = ["avgHr", ...Object.keys(dailyColumns)].filter((key) => !model.apple && rows.some((row) => row[key] != null));
+    const extra = ["avgHr", "inBed", ...Object.keys(dailyColumns)].filter((key) => !model.apple && rows.some((row) => row[key] != null));
     const stages = Object.keys(stageColumns).filter((key) => rows.some((row) => row[key] != null));
     return selectionCSV({ source, rows, keys: [...Object.keys(nightlyColumns), ...extra, ...stages] });
   }
@@ -9404,7 +9447,7 @@ const DaySheet = (() => {
   const nightly = ["sleep", "deep", "light", "rem", "hrv", "low", "bed", "wake"];
   const columns = {
     sleepScore: "sleep_score", readiness: "readiness_score", activityScore: "activity_score", steps: "steps",
-    sleep: "sleep_seconds", deep: "deep_seconds", light: "light_seconds", rem: "rem_seconds",
+    sleep: "sleep_seconds", inBed: "time_in_bed_seconds", deep: "deep_seconds", light: "light_seconds", rem: "rem_seconds",
     hrv: "hrv_ms", low: "lowest_hr_bpm", avgHr: "average_hr_bpm", bed: "bedtime_hh_mm", wake: "wake_time_hh_mm",
   };
   const error = (code) => Object.assign(new Error("Could not read the daily export."), { code });
@@ -9456,10 +9499,11 @@ const DaySheet = (() => {
       }
       if (signal?.aborted) return null;
       nights = { skipped: report.skipped, hiddenClocks: report.hiddenClocks };
+      if (report.unread) nights.unread = report.unread;
       first = report.nights[0].day;
       last = report.nights.at(-1).day;
-      nightKeys = report.unread?.avgHr || report.nights.some(row => row.avgHr != null)
-        ? [...nightly, "avgHr"] : nightly;
+      const extra = ["avgHr", "inBed"].filter(key => report.unread?.[key] || report.nights.some(row => row[key] != null));
+      nightKeys = [...nightly, ...extra];
       for (const key of nightKeys) series[key] = { values: new Map() };
       for (const row of report.nights) {
         for (const key of nightKeys) if (row[key] != null) series[key].values.set(row.day, row[key]);
@@ -9677,6 +9721,8 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
     const names = labels();
     const notes = [];
     if (data.nights?.skipped) notes.push(t("Skipped sleep rows · ", "Lignes de sommeil écartées · ") + data.nights.skipped);
+    for (const [key, count] of Object.entries(data.nights?.unread ?? {}))
+      notes.push(names[key] + t(" · Unconfirmed readings · ", " · Relevés non confirmés · ") + count);
     if (data.nights?.hiddenClocks) notes.push(t(
       "Some times are only available in UTC. Local times left blank.",
       "Certains horaires sont en UTC uniquement. Les heures locales restent vides.",
@@ -11475,7 +11521,7 @@ const napPicker = ({ el, node, t, download, format, address }) => {
 // Dates with usable values in the four files supported here. This is independent
 // of the membership status, sync history and any other files in the archive.
 const ZipCoverage = (() => {
-  const nights = ["sleep", "deep", "light", "rem", "hrv", "low", "avgHr"];
+  const nights = ["sleep", "deep", "light", "rem", "hrv", "low", "avgHr", "inBed"];
   const scores = ["sleepScore", "readiness", "activityScore", "steps"];
   const sources = [
     ["sleepmodel.csv", "sleep"],
@@ -11527,7 +11573,7 @@ const ZipCoverage = (() => {
       }
     }
     if (signal?.aborted) return null;
-    if (!dates.avgHr.length) delete dates.avgHr;
+    for (const key of ["avgHr", "inBed"]) if (!dates[key].length) delete dates[key];
     const edges = [];
     for (const days of Object.values(dates)) {
       if (!days.length) continue;
@@ -12874,7 +12920,7 @@ const AppleImport = (() => {
 const OuraYear = (() => {
   const DAY = 86400000;
   const dailyKeys = ["sleepScore", "readiness", "steps", "burn"];
-  const durations = ["sleep", "deep", "light", "core", "rem"];
+  const durations = ["sleep", "inBed", "deep", "light", "core", "rem"];
   const metrics = [...durations, "hrv", "low", "avgHr", "bed", "wake", ...dailyKeys];
   const isClock = (key) => key === "bed" || key === "wake";
   const iso = (stamp) => (Number.isFinite(stamp) ? new Date(stamp).toISOString().slice(0, 10) : null);
@@ -12935,6 +12981,7 @@ const OuraYear = (() => {
         if (value != null) night[key] = value;
       }
       if (data.source !== "apple-health") {
+        if (Number.isInteger(row.inBed) && usable(row.inBed, sleep, 86400) != null) night.inBed = row.inBed;
         const avgHr = usable(row.avgHr, 1, 300);
         if (avgHr != null) night.avgHr = avgHr;
         for (const key of dailyKeys) {
@@ -13964,7 +14011,7 @@ const QuickNights = (() => {
 // A single worksheet of measured nights. Only fixed labels, dates and numbers
 // from the normalized primary source can reach a cell. Never embed the import.
 const NightWorkbook = (() => {
-  const durations = ["sleep", "deep", "light", "core", "rem"];
+  const durations = ["sleep", "inBed", "deep", "light", "core", "rem"];
   const keys = [...durations, "hrv", "low", "avgHr", "bed", "wake", "sleepScore", "readiness", "steps", "burn"];
   const mime = "application/vnd.openxmlformats-officedocument.spreadsheetml";
   const type = mime + ".sheet";
@@ -16166,7 +16213,7 @@ const TrendView = ({ el, node, t, download }) => {
   const first = get("first"), last = get("last"), unit = get("unit");
   const primary = get("primary"), second = get("second"), days = get("days");
   const paired = get("paired"), pairing = get("pairing"), overlap = get("overlap");
-  let model, fmt, keys, focusDay, common, plots = [];
+  let model, fmt, keys, focusDay, common, plots = [], graphs = [];
   const two = (n) => String(n).padStart(2, "0");
   const clock = (m) => two(Math.floor(m / 60)) + ":" + two(Math.floor(m % 60)) + ":" + two(Math.round((m % 1) * 60));
   const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
@@ -16180,26 +16227,33 @@ const TrendView = ({ el, node, t, download }) => {
     return fmt.value(key, n);
   }
 
-  function build(key, points, clockAxis) {
-    const values = clockAxis?.values ?? points.map(p => p.median);
-    const separate = clockAxis?.separate ?? false;
-    const axis = values.filter(n => n != null);
+  // A chart has one scale. Only time asleep and time in bed can share
+  // it. Both markers move together as the slider steps through the dates.
+  function build(lines) {
+    const { key, points, separate } = lines[0];
+    const axis = lines.flatMap(line => line.values.filter(n => n != null));
     const max = separate ? 1440 : Math.max(...axis), min = separate ? 0 : Math.min(...axis);
-    const wrap = (v) => clockAxis ? OuraYear.wrap(v) : v;
-    const row = node("section", ""), header = node("div", ""), box = node("div", "");
-    const canvas = node("canvas", ""), result = node("strong", ""), cursor = node("i", "");
-    const dot = node("b", "");
-    header.className = "trend-reading";
+    const wrap = (v) => OuraYear.isClock(key) ? OuraYear.wrap(v) : v;
+    const row = node("section", ""), box = node("div", ""), canvas = node("canvas", ""), cursor = node("i", "");
+    if (lines.length === 2) row.className = "together";
     box.className = "trend-plot";
     box.setAttribute("aria-hidden", "true");
-    header.append(node("h3", fmt.metricLabels[key]), result);
-    box.append(canvas, cursor, dot);
+    box.append(canvas, cursor);
     if (axis.length) {
       box.append(node("span", separate ? "24:00" : reading(key, wrap(max))));
       if (max !== min) box.append(node("span", reading(key, wrap(min))));
     }
     if (max === min) box.classList.add("level");
-    row.append(header, box);
+    const marks = lines.map(({ key, points, values }, index) => {
+      const header = node("div", ""), result = node("strong", ""), dot = node("b", "");
+      header.className = "trend-reading";
+      header.append(node("h3", fmt.metricLabels[key]), result);
+      if (index) header.classList.add("overlay");
+      box.append(dot);
+      row.append(header);
+      return { result, dot, key, points, values };
+    });
+    row.append(box);
     charts.append(row);
     const length = points.length;
     const x = (i) => (i + 0.5) / length;
@@ -16216,7 +16270,6 @@ const TrendView = ({ el, node, t, download }) => {
       canvas.height = Math.round(height * scale);
       const ctx = canvas.getContext("2d");
       ctx.scale(canvas.width / width, canvas.height / height);
-      const pen = getComputedStyle(box).color;
       // Keep skipped dates at their actual spacing without suggesting missing readings.
       ctx.fillStyle = "rgba(150, 183, 210, .075)";
       points.forEach((p, i) => {
@@ -16234,46 +16287,64 @@ const TrendView = ({ el, node, t, download }) => {
         ctx.lineTo(at * width, height * 0.9);
       }
       ctx.stroke();
-      ctx.lineWidth = 1.75;
-      ctx.strokeStyle = ctx.fillStyle = pen;
-      ctx.lineJoin = "round";
-      ctx.beginPath();
-      for (let i = 0; i < length; i++) {
-        const v = values[i], before = values[i - 1];
-        if (v == null) continue;
-        if (before == null || separate)
-          ctx.moveTo(x(i) * width, y(v) * height);
-        else ctx.lineTo(x(i) * width, y(v) * height);
-      }
-      ctx.stroke();
-      const radius = Math.min(3, Math.max(1, width / length / 4));
-      ctx.beginPath();
-      values.forEach((v, i) => {
-        if (v == null) return;
-        const left = x(i) * width, top = y(v) * height;
-        ctx.moveTo(left + radius, top);
-        ctx.arc(left, top, radius, 0, 2 * Math.PI);
+      marks.forEach(({ result, values }, index) => {
+        ctx.save();
+        if (index) ctx.setLineDash([6, 4]);
+        const pen = getComputedStyle(result).color;
+        ctx.lineWidth = 1.75;
+        ctx.strokeStyle = ctx.fillStyle = pen;
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        for (let i = 0; i < length; i++) {
+          const v = values[i], before = values[i - 1];
+          if (v == null) continue;
+          if (before == null || separate)
+            ctx.moveTo(x(i) * width, y(v) * height);
+          else ctx.lineTo(x(i) * width, y(v) * height);
+        }
+        ctx.stroke();
+        const radius = Math.min(3, Math.max(1, width / length / 4));
+        ctx.beginPath();
+        values.forEach((v, i) => {
+          if (v == null) return;
+          const left = x(i) * width, top = y(v) * height;
+          if (index) {
+            const side = radius + 1;
+            ctx.rect(left - side, top - side, 2 * side, 2 * side);
+          } else {
+            ctx.moveTo(left + radius, top);
+            ctx.arc(left, top, radius, 0, 2 * Math.PI);
+          }
+        });
+        if (index) {
+          ctx.setLineDash([]);
+          ctx.lineWidth = 1.35;
+          ctx.stroke();
+        } else ctx.fill();
+        ctx.restore();
       });
-      ctx.fill();
     }
     function mark(i) {
-      const p = points[i];
-      const n = values[i];
-      cursor.style.left = dot.style.left = (x(i) * 100) + "%";
-      dot.hidden = n == null;
-      if (n != null) dot.style.top = (y(n) * 100) + "%";
-      let value;
-      if (p.ambiguous) value = t("Varies", "Variable");
-      else if (p.median != null) value = reading(key, p.median);
-      else if (paired.checked && unit.value !== "day")
-        value = t("No nights with both readings", "Aucune nuit commune");
-      else if (paired.checked && model.days.get(p.from)?.[key] != null)
-        value = t("Only reading, excluded", "Mesure seule, écartée");
-      else value = t("No reading", "Sans relevé");
-      result.textContent = value + (unit.value === "day" ? "" : " · " + p.count + "/" + p.dates);
-      return fmt.metricLabels[key] + " " + result.textContent;
+      cursor.style.left = (x(i) * 100) + "%";
+      return marks.map(({ key, result, dot, points, values }) => {
+        const p = points[i];
+        const n = values[i];
+        dot.style.left = cursor.style.left;
+        dot.hidden = n == null;
+        if (n != null) dot.style.top = (y(n) * 100) + "%";
+        let value;
+        if (p.ambiguous) value = t("Varies", "Variable");
+        else if (p.median != null) value = reading(key, p.median);
+        else if (paired.checked && unit.value !== "day")
+          value = t("No nights with both readings", "Aucune nuit commune");
+        else if (paired.checked && model.days.get(p.from)?.[key] != null)
+          value = t("Only reading, excluded", "Mesure seule, écartée");
+        else value = t("No reading", "Sans relevé");
+        result.textContent = value + (unit.value === "day" ? "" : " · " + p.count + "/" + p.dates);
+        return fmt.metricLabels[key] + " " + result.textContent;
+      });
     }
-    return { key, points, mark, draw, separate };
+    return { mark, draw };
   }
   // Show dates only where there is room. Snap each tick to a real bucket,
   // including partial weeks, instead of rounding a date under a floating tick.
@@ -16290,12 +16361,14 @@ const TrendView = ({ el, node, t, download }) => {
       const j = Math.round(i * (points.length - 1) / (slots - 1));
       const at = (j + 0.5) / points.length;
       if (width * Math.min(at, 1 - at) < label * 1.5) continue;
+      // Rounding two ticks to adjacent weeks can put their labels too close.
+      if (grid.length && width * (at - grid.at(-1)) < label) continue;
       const tick = node("span", points[j].from);
       tick.style.left = (100 * at) + "%";
       axis.append(tick);
       grid.push(at);
     }
-    for (const plot of plots) plot.draw(grid);
+    for (const graph of graphs) graph.draw(grid);
   }
 
   // Step past filtered dates but stop on eligible dates without a reading.
@@ -16326,7 +16399,7 @@ const TrendView = ({ el, node, t, download }) => {
     get("prev").disabled = seek(i - 1, -1) == null;
     get("next").disabled = seek(i + 1, 1) == null;
     slider.value = i;
-    const readings = plots.map(plot => plot.mark(i));
+    const readings = graphs.flatMap(graph => graph.mark(i));
     if (!get("common").hidden) {
       let count = 0, single = 0;
       for (let stamp = Date.parse(from); stamp <= Date.parse(to); stamp += 86400000) {
@@ -16348,6 +16421,7 @@ const TrendView = ({ el, node, t, download }) => {
   }
 
   function clear() {
+    graphs = [];
     plots = [];
     charts.replaceChildren();
     common = null;
@@ -16401,7 +16475,15 @@ const TrendView = ({ el, node, t, download }) => {
       get("problem").hidden = false;
       return;
     }
-    plots = selected.map((key, i) => build(key, series[i], axes[key]));
+    plots = selected.map((key, i) => ({
+      key, points: series[i], values: axes[key]?.values ?? series[i].map(p => p.median),
+      separate: axes[key]?.separate ?? false,
+    }));
+    // Different sets of nights can put median sleep above median time in bed.
+    // Never superimpose these medians without matching the observations.
+    const bedPair = selected.includes("sleep") && selected.includes("inBed");
+    const together = bedPair && (unit.value === "day" || paired.checked || !common.single);
+    graphs = together ? [build(plots)] : plots.map(line => build([line]));
     get("note").textContent = {
       day: paired.checked ? t("A point for each night with both readings.", "Un point par nuit avec les deux mesures.")
         : t("A point for each measured night.", "Un point par nuit mesurée."),
@@ -16431,6 +16513,10 @@ const TrendView = ({ el, node, t, download }) => {
         " Les dates grisées sont hors filtre.",
       );
     }
+    if (bedPair && !together) get("note").textContent += t(
+      " The two medians use different nights. Select the same nights to see both lines on one scale.",
+      " Les deux médianes portent sur des nuits différentes. Utilisez les mêmes nuits pour voir les courbes sur une seule échelle.",
+    );
     if (selected.includes("avgHr")) get("note").textContent += t(
       " The file’s nightly average uses 30-second readings. Oura’s app averages five-minute blocks and can show a different value.",
       " Le pouls moyen du fichier vient de relevés de 30 secondes. L’application Oura fait la moyenne de blocs de cinq minutes et peut afficher une valeur différente.",
@@ -16441,9 +16527,9 @@ const TrendView = ({ el, node, t, download }) => {
     );
     const ambiguous = plots.some(p => p.points.some(point => point.ambiguous));
     get("instructions").textContent = t(
-      "Tap a chart or use the slider to check " + (plots.length === 2 ? "both scales on the same dates." : "each date range.") +
+      "Tap a chart or use the slider to check " + (together ? "both durations on one scale." : plots.length === 2 ? "both scales on the same dates." : "each date range.") +
         (ambiguous ? " Varies means the times are too spread out for a median." : ""),
-      "Touchez le graphique ou déplacez le curseur pour lire " + (plots.length === 2 ? "les deux échelles aux mêmes dates." : "chaque période.") +
+      "Touchez le graphique ou déplacez le curseur pour lire " + (together ? "les deux durées sur la même échelle." : plots.length === 2 ? "les deux échelles aux mêmes dates." : "chaque période.") +
         (ambiguous ? " « Variable » indique des heures trop dispersées pour une médiane." : ""),
     ) + (paired.checked
       ? t(" A period with no nights in common has no dot.", " Une période sans nuit commune n’a pas de point.")
@@ -16471,6 +16557,7 @@ const TrendView = ({ el, node, t, download }) => {
     fmt = format;
     if (!same) paired.checked = false;
     if (!current) {
+      get("bed-pair").hidden = true;
       panel.open = false;
       pairing.hidden = true;
       keys = focusDay = null;
@@ -16484,6 +16571,7 @@ const TrendView = ({ el, node, t, download }) => {
     if (!same) {
       days.value = "all";
       keys = OuraYear.available(model);
+      get("bed-pair").hidden = !keys.includes("inBed");
       const dates = [...model.days.keys()].sort();
       for (const field of [first, last]) {
         field.min = dates[0];
@@ -16500,6 +16588,14 @@ const TrendView = ({ el, node, t, download }) => {
     render();
   }
 
+  get("bed-pair").onclick = () => {
+    options("sleep", "inBed");
+    paired.checked = true;
+    render();
+    if (get("view").hidden) first.focus();
+    else if (slider.disabled) paired.focus();
+    else slider.focus();
+  };
   const observer = new ResizeObserver(draw);
   observer.observe(charts);
   panel.ontoggle = render;
@@ -16567,6 +16663,7 @@ const NightRelations = (() => {
   // The limits of OuraYear.collection. Each column name of the CSV carries its unit.
   const measures = new Map([
     ["sleep", { column: "sleep_seconds", min: 1, max: 86400 }],
+    ["inBed", { column: "time_in_bed_seconds", min: 1, max: 86400, integer: true }],
     ["deep", { column: "deep_seconds", min: 0, max: 86400 }],
     ["light", { column: "light_seconds", min: 0, max: 86400 }],
     ["core", { column: "core_seconds", min: 0, max: 86400 }],
@@ -17016,7 +17113,7 @@ const RelationView = ({ el, put, node, t, download }) => {
       if ([-1, 1].includes(previous.offset)) offset.value = String(previous.offset);
       if (previous.method === "pearson") method.value = "pearson";
     }
-    const initial = ["steps", "burn", "bed", "hrv", "wake", "low", "avgHr", "deep", "rem", "light", "core", "readiness", "sleepScore"].find((key) =>
+    const initial = ["steps", "burn", "bed", "hrv", "wake", "low", "avgHr", "deep", "rem", "light", "core", "readiness", "sleepScore", "inBed"].find((key) =>
       keys.includes(key),
     );
     for (const field of [x, y]) field.replaceChildren(...keys.map((k) => new Option(fmt.metricLabels[k], k)));
@@ -18454,6 +18551,7 @@ const YearFormat = (french, apple = false) => {
   const locale = t("en-US", "fr-CA");
   const metricLabels = {
     sleep: t("Time asleep", "Sommeil"),
+    inBed: t("Time in bed", "Temps au lit"),
     deep: t("Deep sleep", "Sommeil profond"),
     light: t("Light sleep", "Sommeil léger"),
     core: t("Core sleep", "Sommeil lent"),
@@ -18951,7 +19049,7 @@ const ToolSearch = (() => {
     dates: "dates weeks two comparer semaines avant après before after vacation holiday vacances",
     marks: "tags tag.csv enhancedtag.csv labels étiquettes marquer plusieurs",
     tags: "often counts use tag.csv enhancedtag.csv customtagtype.csv étiquette étiquettes retrouver fois",
-    trends: "sleep charts graphs graph plots trend hrv vfc avghr steps pas bedtime wake coucher lever sommeil graphiques courbes évolution évolue active calories actives kcal weekend weekends weekdays week-end semaine samedi dimanche saturday sunday",
+    trends: "sleep charts graphs graph plots trend hrv vfc avghr timeinbed steps pas bedtime wake coucher lever sommeil graphiques courbes évolution évolue active calories actives kcal weekend weekends weekdays week-end semaine samedi dimanche saturday sunday",
     measures: "correlation correlations pearson spearman hrv vfc steps pas active calories actives kcal activity burn sleep sommeil vs metrics two comparer",
     source: "apple watch garmin connect compare comparer montre ring bague connectée smartwatch di_connect folder sleepdata json",
     sheet: "nights nuits spreadsheet libreoffice calc xlsx tableur hrv vfc sleepmodel.csv sleep.csv",
@@ -19072,6 +19170,7 @@ const ToolSearch = (() => {
       .replace(/\bplus d abonnement\b/g, "sans abonnement")
       .replace(/\b(?:heart rate variability|variabilite (?:de la frequence )?cardiaque)\b/g, "hrv")
       .replace(/\b(?:(?:average|avg) (?:nightly )?(?:heart rate|hr)(?: bpm)?|pouls moyen|frequence cardiaque moyenne)\b/g, "avghr")
+      .replace(/\b(?:time (?:spent )?in bed|temps (?:passe )?au lit|duree au lit)\b/g, "timeinbed")
       .replace(/\b(?:feuilles? de calcul|google sheets?)\b/g, "spreadsheet")
       .replace(/\bpas encore (?:de |recu )?(?=(?:(?:mon|le|un) )?(?:fichier|zip)\b)/g, "sans ");
   }
@@ -19128,6 +19227,8 @@ const ToolSearch = (() => {
       if (has(/\b(tag|tagged|note|etiquette)\b/) && has(/\b(which|what|quels|quelles)\b/)) return "tags";
       return "marks";
     }
+    if (has(/\b(time (?:spent )?in bed|temps (?:passe )?au lit|duree au lit)\b/) &&
+        has(/\b(chart|graph|plot|sleep|asleep|graphique|courbe|sommeil|dormi)\b/)) return "trends";
     if (night && has(/\b(weekends?|week end|fins? de semaine|samedis?|dimanches?|saturdays?|sundays?)\b/)) return "trends";
     if (has(/\b(calories (brulees|burned|burnt)|burned calories)\b/)) return "trends";
     if (has(/\b(weekdays?|weekends?|week end|semaine|fin de semaine)\b/) &&
@@ -19237,7 +19338,9 @@ const ToolSearch = (() => {
     }
     const missingHrv = available && !available.includes("hrv") && matches[0]?.dataset.tool === "trends" &&
       tokens.some(token => token === "hrv" || token === "vfc");
-    return { matches, homeTool, duration, missingHrv, suggested: (missingHrv || hint || suggested) && matches.length > 0 };
+    const missingBed = available && !available.includes("inBed") && matches[0]?.dataset.tool === "trends" && tokens.includes("timeinbed");
+    return { matches, homeTool, duration, missingHrv, missingBed,
+      suggested: (missingHrv || missingBed || hint || suggested) && matches.length > 0 };
   }
 
   return { add, groups, search };
@@ -20175,7 +20278,10 @@ function render({ focusMetric = false, savedRelation = null, keepDate = false } 
   el("unused-cells").hidden = !model.unread;
   if (model.unread) {
     const counts = Object.entries(model.unread).map(([key, n]) => fmt.metricLabels[key] + " (" + n + ")");
-    put("unused-cells", counts.length === 1 && model.unread.avgHr ? t(
+    put("unused-cells", model.unread.inBed ? t(
+      "CSV cells left blank · " + counts.join(", ") + ". Check the original values and copies of each night. Time in bed needs start and end times with UTC offsets in the Oura export.",
+      "Cellules du CSV laissées vides · " + counts.join(", ") + ". Vérifiez les valeurs et les doubles de chaque nuit. Pour confirmer le temps au lit, il faut les heures de début et de fin avec leurs décalages UTC dans l’export Oura.",
+    ) : counts.length === 1 && model.unread.avgHr ? t(
       "CSV cells left blank · " + counts[0] + ". Check for invalid or conflicting nightly averages in the original file.",
       "Cellules du CSV laissées vides · " + counts[0] + ". Vérifiez si le fichier d’origine contient des moyennes nocturnes illisibles ou contradictoires.",
     ) : t(
@@ -21244,7 +21350,7 @@ function filterTools() {
   const list = el("tools-list");
   el("current-zip").hidden = !toolZip || !!query;
   const metrics = model && [...el("trend-primary").options].map(option => option.value);
-  const { matches, suggested, homeTool, duration, missingHrv } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
+  const { matches, suggested, homeTool, duration, missingHrv, missingBed } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
   el("tool-count").classList.toggle("sr", !!matches.length && !suggested);
   put("tool-count", !query ? "" : !matches.length
     ? model && homeTool
@@ -21252,6 +21358,9 @@ function filterTools() {
           "Cet outil se trouve sur l’accueil. Vous pouvez garder votre bilan ouvert ici.")
       : duration ? t("No readings for this stage in this report.", "Aucun relevé pour cette phase dans ce bilan.")
       : t("No match. Try naps, print or Excel.", "Aucun résultat. Essayez siestes, imprimer ou Excel.")
+    : missingBed
+      ? t("No confirmed time in bed in this report. Trends shows the measures you have.",
+          "Ce bilan ne contient aucun temps au lit confirmé. Tendances affiche les mesures disponibles.")
     : missingHrv
       ? t("No HRV readings in this report. Trends shows the measures you have.",
           "Ce bilan ne contient aucun relevé de VFC. Tendances affiche les mesures disponibles.")

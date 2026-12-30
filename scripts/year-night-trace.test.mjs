@@ -790,7 +790,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       // Stages are present but the start has no offset, or the reported sleep is too long.
       january[1] = january[1].replace("-05:00;", ";");
       const bad = january[2].split(";");
-      bad[4] = "80000";
+      const sleep = december.split("\n", 1)[0].split(";").indexOf("total_sleep_duration");
+      assert.ok(sleep >= 0);
+      bad[sleep] = "80000";
       january[2] = bad.join(";");
       await open(new Blob([[december, ...january].join("\n")]));
       await page.waitForSelector("#open-map");

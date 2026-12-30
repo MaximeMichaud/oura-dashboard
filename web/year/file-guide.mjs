@@ -49,10 +49,14 @@ export function fileGuide({ t, viewer, arrow, sharing }) {
           "Seconds asleep. Divide by 60 for minutes. Time awake in bed is excluded.",
           "Secondes de sommeil. Divisez par 60 pour obtenir les minutes. Le temps éveillé au lit est exclu.",
         ), "sleep duration sleep time hours seconds minutes durée sommeil heures secondes"),
+        field("time_in_bed", t("Time in bed", "Temps au lit"), t(
+          "Seconds in bed, including time awake. For the main sleep, the viewer checks this duration against both timestamps and their UTC offsets. Compare it with time asleep in Trends.",
+          "Secondes au lit, temps éveillé compris. Pour le sommeil principal, le lecteur vérifie la durée avec les deux horodatages et leurs décalages UTC. Comparez-la à la durée du sommeil dans Tendances.",
+        ), "time bed temps lit secondes seconds"),
         field("bedtime_start bedtime_end", t("Bedtime and wake-up", "Coucher et lever"), t(
           "Timestamps. Keep the UTC offsets when calculating time in bed, especially across a clock change. Naps need both timestamps.",
           "Horodatages. Gardez les décalages UTC pour calculer le temps au lit, surtout lors d’un changement d’heure. Les siestes demandent les deux heures.",
-        ), "timestamp time in bed réveil heures siestes naps"),
+        ), "timestamp UTC réveil heures siestes naps"),
         field("deep_sleep_duration light_sleep_duration rem_sleep_duration", t("Sleep stages", "Phases du sommeil"),
           t("Seconds of deep, light and REM sleep, respectively.", "Secondes de sommeil profond, léger et paradoxal, dans cet ordre."),
           "deep light rem profond léger paradoxal secondes seconds"),

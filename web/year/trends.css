@@ -80,7 +80,15 @@
   --series: var(--mint);
   padding: 14px 0 2px;
 }
-#trend-charts section + section {
+#trend-bed-pair {
+  min-height: 44px;
+  margin: 12px 0 0;
+  padding: .65em 1em;
+  max-width: 100%;
+  text-wrap: balance;
+  font-size: .92rem;
+}
+#trend-charts section + section, .trend-reading.overlay, .trend-plot b + b {
   --series: #f4bb81;
 }
 .trend-reading {
@@ -101,6 +109,27 @@
   height: clamp(100px, 16vw, 146px);
   position: relative;
   color: var(--series);
+}
+.together .trend-plot {
+  height: clamp(150px, 22vw, 220px);
+}
+.together .trend-reading h3::before {
+  display: inline-block;
+  content: "";
+  width: 1.55em;
+  border-top: 3px solid var(--series);
+  vertical-align: middle;
+  margin-right: .6em;
+}
+.together .overlay h3::before {
+  border-top-style: dashed;
+}
+.trend-plot b + b {
+  border: 2px solid var(--series);
+  background: transparent;
+  width: 16px;
+  height: 16px;
+  border-radius: 2px;
 }
 .trend-plot canvas {
   width: 100%;

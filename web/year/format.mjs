@@ -4,6 +4,7 @@ export const YearFormat = (french, apple = false) => {
   const locale = t("en-US", "fr-CA");
   const metricLabels = {
     sleep: t("Time asleep", "Sommeil"),
+    inBed: t("Time in bed", "Temps au lit"),
     deep: t("Deep sleep", "Sommeil profond"),
     light: t("Light sleep", "Sommeil léger"),
     core: t("Core sleep", "Sommeil lent"),

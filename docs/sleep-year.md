@@ -368,7 +368,8 @@ or unusable values across all retained main nights, even outside your date range
 The extra CSV columns are
 `sleep_seconds`, `deep_seconds`, `light_seconds`, `rem_seconds`, `hrv_ms`, `lowest_hr_bpm`,
 `bedtime_hh_mm` and `wake_time_hh_mm`. The viewer adds `average_hr_bpm` if the file supplies
-a nightly average. In Excel, durations are numeric and display as
+a nightly average. For [time in bed](#time-in-bed-and-time-asleep), select
+`time_in_bed_seconds` when available. In Excel, durations are numeric and display as
 h:mm:ss. Times use a 24-hour clock. For CSV, choose commas with a decimal point
 (`47.5`) or semicolons with a decimal comma (`47,5`). If the sleep file is missing
 or unusable, the viewer unchecks **Add nights** and explains how to reopen just
@@ -858,6 +859,28 @@ To include your sleep and readiness scores in the charts, check **Add scores and
 before opening your Oura ZIP. With a report already open, expand
 **Track one or two measures over time** below the calendar.
 
+### Time in bed and time asleep
+
+Open your Oura ZIP and choose **Compare sleep and time in bed**. The solid line
+shows sleep, the dashed line shows time in bed including time awake. The shortcut
+uses the same nights for both. If you switch that option off, weekly or monthly
+medians can cover different nights. In that case the viewer draws separate charts.
+
+![On December 22, 2026, the sleep line reads 7 h 35 and the time in bed line reads 8 h.](images/time-in-bed.png)
+
+*Example with synthetic data. The break on December 20 is a missing night.*
+
+The viewer checks `time_in_bed` in the longest main sleep against
+`bedtime_start` and `bedtime_end`, including both UTC offsets. In an older
+Trends CSV it checks `Total Bedtime`. The duration in seconds must match the
+elapsed time within one second, cover the sleep and stay within 24 hours.
+Conflicting copies, missing timestamps and invalid values leave this cell
+blank. No clock subtraction fills in a missing duration. The shortcut appears
+when at least one night has a usable value. Apple Health and manual entries
+do not supply this measure.
+
+### Heart rate and other trends
+
 **How has my average sleeping heart rate changed?** Choose **Average heart rate (file)**
 and **Lowest heart rate** to follow both on the same dates. Each night uses the longest
 main sleep in your Oura ZIP or sleep CSV. The average comes directly from
@@ -866,7 +889,7 @@ The app averages five-minute blocks, so its number can differ. The viewer leaves
 blank when it’s missing, unreadable or disputed. It never estimates it from the heart rate chart.
 
 * Choose **Time asleep** and **HRV**, or choose **None** for a single chart.
-  Each chart has its own scale. Follow the vertical line to read the two values
+  Sleep and HRV have separate scales. Follow the vertical line to read the two values
   for the same dates.
 * Set **From** and **To**, including both dates. **Last 90 days** ends on the last
   measured night in the file. Choose **All dates** to follow several years.
@@ -1228,6 +1251,9 @@ For the extra columns, check **Add scores and previous-day steps** before choosi
 For a single value in the original `total_sleep_duration` column,
 [convert seconds to hours and minutes](https://maximemichaud.github.io/oura-dashboard/oura-export/).
 For example, 25,230 seconds becomes 7:00:30 in XLSX and 420.5 minutes in CSV.
+Choose **Time in bed** to add the main sleep’s [time in bed](#time-in-bed-and-time-asleep)
+to the workbook or as `time_in_bed_minutes` in the nightly CSV. Keep
+`viewer_source` and the units intact to reopen the CSV.
 
 | Format | What you get |
 | --- | --- |
@@ -1256,7 +1282,8 @@ Under **See the nightly readings**, choose **Save nightly readings CSV**. The fi
 all measured nights in the selected year from source A, even if the chart is zoomed to one
 month. Each row has a date, minutes asleep, deep sleep in minutes, HRV in ms, lowest heart
 rate in bpm, start and end times in 24-hour format and the source type. Missing readings
-stay blank. The file includes `average_hr_bpm` if a nightly average is available in the year.
+stay blank. The file adds `average_hr_bpm` and `time_in_bed_minutes` when those
+readings are available in the year.
 For Apple Health the times are the start and end of estimated sleep.
 If recorded, the file adds `light_minutes` (Oura) or `core_minutes` (Apple Health) and
 `rem_minutes`. Keep `viewer_source` so the viewer knows which names to use.

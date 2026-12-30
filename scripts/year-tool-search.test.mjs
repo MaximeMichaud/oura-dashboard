@@ -102,6 +102,12 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         ["Combien d’heures de sommeil profond ai-je eues mardi dernier ?", "trends"],
       ]) await query(q, key);
       assert.deepEqual(await results(page), ["trends"]);
+      for (const term of ["Time in bed", "temps au lit", "time_in_bed"]) {
+        await input.fill(term);
+        assert.match(await notice.innerText(), /No confirmed time in bed|aucun temps au lit confirmé/);
+        await input.press("Enter");
+        assert.ok(await input.evaluate(f => f === document.activeElement));
+      }
       for (const term of ["vfc basse", "HRV dropped", "VFC"]) {
         await input.fill(term);
         assert.match(await notice.innerText(), /No HRV|aucun relevé de VFC/);
@@ -282,6 +288,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         ["my nights in excel", "sheet"], ["mes nuits dans Excel", "sheet"],
         ["où trouver mon ZIP", "export"], ["when did I use a tag", "tags"],
         ["combien d’heures j’ai dormi", "totals"], ["my hrv graph", "trends"],
+        ["time in bed", "trends"], ["temps passé au lit", "trends"],
         ["corrélation entre deux mesures", "measures"], ["sleep stage codes", "timeline"],
         ["télécharger mes données Oura", "export"], ["install with docker", "sync"],
         ["total_sleep_duration", "seconds"],
@@ -356,6 +363,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         ["cet été contre l’été dernier", "dates"],
         ["les 30 derniers jours", "trends"],
         ["past 90 days", "trends"],
+        ["show time in bed and total sleep time on the same graph", "trends"],
         ["Oura ne m’a toujours rien envoyé", "enter"],
         ["My ZIP hasn’t arrived, what can I do?", "enter"],
         ["Mes données partent sur internet ?", "privacy"],

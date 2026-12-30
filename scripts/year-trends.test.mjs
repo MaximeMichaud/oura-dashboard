@@ -578,3 +578,72 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.deepEqual(errors, []);
   });
 }
+
+for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " compares time in bed with sleep on one scale only for comparable medians", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 740 } });
+    page.setDefaultTimeout(6000);
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    const data = [
+      "day;type;bedtime_start;bedtime_end;total_sleep_duration;time_in_bed",
+      "2026-12-28;long_sleep;2026-12-28T00:00:00+01:00;2026-12-28T06:00:00+01:00;18000;21600",
+      "2026-12-29;long_sleep;2026-12-29T00:00:00+01:00;2026-12-29T08:00:00+01:00;25200;28800",
+      "2026-12-30;long_sleep;;;43200;",
+      "2026-12-31;long_sleep;;;43200;",
+    ];
+    const count = () => page.locator("#trend-charts canvas").count();
+    const labels = () => page.locator(".trend-reading strong").allTextContents();
+    const download = async id => {
+      const [d] = await Promise.all([page.waitForEvent("download"), page.locator(id).press("Enter")]);
+      return readFile(await d.path());
+    };
+    const select = async () => {
+      await page.waitForSelector("#trends");
+      if (!await page.isVisible("#trend-primary")) await page.click("#trends > summary");
+      await page.selectOption("#trend-unit", "week");
+      await page.locator("#trend-bed-pair").press("Enter");
+      assert.ok(await page.isChecked("#trend-paired"));
+      assert.equal(await count(), 1);
+      assert.deepEqual(await labels(), ["6:00:00 · 2/4", "7:00:00 · 2/4"]);
+      assert.deepEqual(await page.locator(".trend-plot span").allTextContents(), ["7:00:00", "6:00:00"]);
+      const heights = await page.locator(".trend-plot b").evaluateAll(dots => dots.map(dot => parseFloat(dot.style.top)));
+      assert.ok(Math.abs(heights[0] - 90) < .1 && Math.abs(heights[1] - 10) < .1);
+    };
+    await page.goto(viewer.href + "?lang=en#sleep-trends");
+    await page.setInputFiles("#picker", { name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(data.join("\n")) });
+    await select();
+    const csv = await download("#trend-csv");
+    const [header, values] = csv.toString().trim().split(/\r?\n/);
+    assert.match(header, /median_sleep_seconds,sleep_count,median_time_in_bed_seconds,time_in_bed_count/);
+    assert.equal(values, "2026-12-28,2026-12-31,21600,2,25200,2,all,4,1");
+    await page.uncheck("#trend-paired");
+    assert.equal(await count(), 2);
+    assert.deepEqual(await labels(), ["9:30:00 · 4/4", "7:00:00 · 2/4"]);
+    assert.match(await page.innerText("#trend-note"), /different nights/);
+    await page.selectOption("#trend-unit", "day");
+    assert.equal(await count(), 1);
+    await page.locator("#trend-position").press("End");
+    assert.deepEqual(await labels(), ["12:00:00", "No reading"]);
+    await page.click("#language");
+    await page.locator("#trend-position").press("Home");
+    assert.match(await page.getAttribute("#trend-position", "aria-valuetext"), /Sommeil 5:00:00.*Temps au lit 6:00:00/);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.click("#export");
+    const saved = await download("#save-report");
+    await page.click("#clear");
+    await page.setInputFiles("#picker", { name: "report.html", mimeType: "text/html", buffer: saved });
+    await select();
+    assert.deepEqual(await download("#trend-csv"), csv);
+    await page.click("#clear");
+    await page.setInputFiles("#picker", {
+      name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from([data[0], data[3]].join("\n")),
+    });
+    await page.waitForSelector("#trends");
+    assert.ok(await page.isHidden("#trend-bed-pair"));
+    assert.equal(await page.locator('#trend-primary option[value="inBed"]').count(), 0);
+    assert.deepEqual(errors, []);
+  });
+}

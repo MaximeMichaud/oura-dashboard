@@ -174,6 +174,7 @@ export function stageMapExample(through) {
     rows.push({
       day: stamp(wake).slice(0, 10), type: "long_sleep",
       bedtime_start: stamp(start), bedtime_end: stamp(start + phases.length * 300000),
+      time_in_bed: phases.length * 300,
       total_sleep_duration: duration("1") + duration("2") + duration("3"),
       light_sleep_duration: duration("2"), deep_sleep_duration: duration("1"), rem_sleep_duration: duration("3"),
       sleep_phase_5_min: i === 7 ? "" : phases,

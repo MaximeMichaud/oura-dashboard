@@ -4,6 +4,7 @@ export const NightRelations = (() => {
   // The limits of OuraYear.collection. Each column name of the CSV carries its unit.
   const measures = new Map([
     ["sleep", { column: "sleep_seconds", min: 1, max: 86400 }],
+    ["inBed", { column: "time_in_bed_seconds", min: 1, max: 86400, integer: true }],
     ["deep", { column: "deep_seconds", min: 0, max: 86400 }],
     ["light", { column: "light_seconds", min: 0, max: 86400 }],
     ["core", { column: "core_seconds", min: 0, max: 86400 }],

@@ -247,6 +247,16 @@ try {
     const map = page.locator("#map-dialog");
     assert.ok(await map.evaluate((box) => box.clientHeight >= box.scrollHeight));
     await map.screenshot({ path: path("docs/images/overnight-stages" + suffix + ".png") });
+
+    await page.keyboard.press("Escape");
+    await page.locator("#trends > summary").click();
+    await page.click("#trend-bed-pair");
+    assert.equal(await page.locator("#trend-charts canvas").count(), 1);
+    assert.match(await page.innerText("#trend-overlap"), /\b13\b/);
+    await page.locator("#trend-position").fill("5");
+    await page.mouse.move(0, 0);
+    await page.evaluate(() => document.activeElement.blur());
+    await page.locator("#trend-view").screenshot({ path: path("docs/images/time-in-bed" + suffix + ".png") });
   }
 
   // Use only the screenshot month. Missing days stay blank and no fixture

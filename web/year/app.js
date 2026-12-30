@@ -872,7 +872,10 @@ function render({ focusMetric = false, savedRelation = null, keepDate = false } 
   el("unused-cells").hidden = !model.unread;
   if (model.unread) {
     const counts = Object.entries(model.unread).map(([key, n]) => fmt.metricLabels[key] + " (" + n + ")");
-    put("unused-cells", counts.length === 1 && model.unread.avgHr ? t(
+    put("unused-cells", model.unread.inBed ? t(
+      "CSV cells left blank · " + counts.join(", ") + ". Check the original values and copies of each night. Time in bed needs start and end times with UTC offsets in the Oura export.",
+      "Cellules du CSV laissées vides · " + counts.join(", ") + ". Vérifiez les valeurs et les doubles de chaque nuit. Pour confirmer le temps au lit, il faut les heures de début et de fin avec leurs décalages UTC dans l’export Oura.",
+    ) : counts.length === 1 && model.unread.avgHr ? t(
       "CSV cells left blank · " + counts[0] + ". Check for invalid or conflicting nightly averages in the original file.",
       "Cellules du CSV laissées vides · " + counts[0] + ". Vérifiez si le fichier d’origine contient des moyennes nocturnes illisibles ou contradictoires.",
     ) : t(
@@ -1941,7 +1944,7 @@ function filterTools() {
   const list = el("tools-list");
   el("current-zip").hidden = !toolZip || !!query;
   const metrics = model && [...el("trend-primary").options].map(option => option.value);
-  const { matches, suggested, homeTool, duration, missingHrv } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
+  const { matches, suggested, homeTool, duration, missingHrv, missingBed } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
   el("tool-count").classList.toggle("sr", !!matches.length && !suggested);
   put("tool-count", !query ? "" : !matches.length
     ? model && homeTool
@@ -1949,6 +1952,9 @@ function filterTools() {
           "Cet outil se trouve sur l’accueil. Vous pouvez garder votre bilan ouvert ici.")
       : duration ? t("No readings for this stage in this report.", "Aucun relevé pour cette phase dans ce bilan.")
       : t("No match. Try naps, print or Excel.", "Aucun résultat. Essayez siestes, imprimer ou Excel.")
+    : missingBed
+      ? t("No confirmed time in bed in this report. Trends shows the measures you have.",
+          "Ce bilan ne contient aucun temps au lit confirmé. Tendances affiche les mesures disponibles.")
     : missingHrv
       ? t("No HRV readings in this report. Trends shows the measures you have.",
           "Ce bilan ne contient aucun relevé de VFC. Tendances affiche les mesures disponibles.")

@@ -38,6 +38,7 @@ export const OuraRecords = (() => {
         hrv: "average_hrv",
         low: "lowest_heart_rate",
         avgHr: "average_heart_rate",
+        inBed: "time_in_bed",
         start: "bedtime_start",
         end: "bedtime_end",
       },
@@ -51,6 +52,7 @@ export const OuraRecords = (() => {
         hrv: "hrv_ms",
         low: "lowest_hr_bpm",
         avgHr: "average_hr_bpm",
+        inBed: "time_in_bed_minutes",
         provenance: "viewer_source",
         fromClock: "start_hh_mm",
         toClock: "end_hh_mm",
@@ -145,7 +147,7 @@ export const OuraRecords = (() => {
       if (provenance === "manual") {
         // Hand-entered nights have only a date and a duration in whole minutes.
         const minutes = row.sleep ?? "";
-        const extra = ["deep", "hrv", "low", "avgHr", "fromClock", "toClock", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)];
+        const extra = ["deep", "hrv", "low", "avgHr", "inBed", "fromClock", "toClock", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)];
         if (!/^\d{1,4}$/.test(minutes) || extra.some((key) => row[key] != null)) throw new Error(MALFORMED);
       }
       const night = holdsNight(row, format.source) ? measure(row, format.source, delimiter) : null;
@@ -162,7 +164,7 @@ export const OuraRecords = (() => {
       }
       if (format.source === "dashboard") {
         // A blank is expected. A nonempty cell the viewer couldn't use needs a visible count.
-        for (const key of ["deep", "hrv", "low", "avgHr", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)]) {
+        for (const key of ["deep", "hrv", "low", "avgHr", "inBed", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)]) {
           if (row[key] != null && (night[key] ?? night.stages[key] ?? night.daily[key]) == null)
             unread[key] = (unread[key] || 0) + 1;
         }
@@ -195,7 +197,9 @@ export const OuraRecords = (() => {
     const source = provenance === "oura" || !provenance ? format.source : provenance;
     const result = { source, ...finish([...nights.values()]), skipped };
     if (source === "membership") {
-      for (const row of nights.values()) if (row.avgHr === null) unread.avgHr = (unread.avgHr || 0) + 1;
+      for (const row of nights.values()) {
+        for (const key of ["avgHr", "inBed"]) if (row[key] === null) unread[key] = (unread[key] || 0) + 1;
+      }
     }
     if (timeline && source === "membership") {
       // Only the winning session for each day can supply a timeline. Keep
@@ -389,6 +393,14 @@ export const OuraRecords = (() => {
     const total = known ? seconds(row.sleep) : null;
     // Oura only confirms a sleep with time asleep in it, so a zero is a missing measurement.
     const sleep = total > 0 && total <= DAY_SECONDS ? total : null;
+    // Use the recorded duration even when local clock labels are unavailable.
+    // Never fill it by subtracting the displayed times.
+    const inBed = seconds(row.inBed);
+    const start = instant(row.start), end = instant(row.end);
+    // Membership timestamps include UTC offsets. A CSV saved by this viewer
+    // keeps the validated minutes, but only local clock labels.
+    const checked = source === "membership" ? provesSeconds({ sleep, inBed, start, end })
+      : source === "trends" || row.provenance === "oura" || row.provenance === "demo";
     const deep = seconds(row.deep);
     const stages = {};
     // Never infer a missing stage from the rest. Apple Core and Oura light
@@ -432,9 +444,9 @@ export const OuraRecords = (() => {
       low: low >= 1 && low <= 300 ? low : null,
       avgHr: row.avgHr == null || row.provenance === "apple-health" ? undefined
         : avgHr >= 1 && avgHr <= 300 ? avgHr : null,
-      inBed: seconds(row.inBed),
-      start: instant(row.start),
-      end: instant(row.end),
+      inBed: row.inBed == null || row.provenance === "apple-health" ? undefined
+        : checked && sleep && inBed >= sleep && inBed <= DAY_SECONDS ? inBed : null,
+      start, end,
       bed: row.provenance ? parseClock(row.fromClock) : null,
       wake: row.provenance ? parseClock(row.toClock) : null,
     };
@@ -470,7 +482,7 @@ export const OuraRecords = (() => {
   }
 
   function provesSeconds({ sleep, inBed, start, end }) {
-    if (inBed === null || !start || !end) return false;
+    if (inBed == null || !start || !end) return false;
     return sleep <= inBed && Math.abs(end.at - start.at - inBed) <= 1;
   }
 
@@ -488,10 +500,11 @@ export const OuraRecords = (() => {
       return false;
     }
     const previous = seen.get(key);
-    // If only the averages disagree, keep the night and leave the disputed
-    // cell blank. Another copy cannot resolve which average is correct.
-    if (source === "membership" && previous && night && previous.avgHr !== night.avgHr)
-      previous.avgHr = night.avgHr = null;
+    // Preserve the night when copies disagree only on these optional fields.
+    // A third copy cannot resolve a disputed value.
+    if (source === "membership" && previous && night) {
+      for (const key of ["avgHr", "inBed"]) if (previous[key] !== night[key]) previous[key] = night[key] = null;
+    }
     if (previous?.trace !== undefined && night?.trace !== undefined) {
       const { trace: first, ...left } = previous;
       const { trace: second, ...right } = night;
@@ -531,11 +544,11 @@ export const OuraRecords = (() => {
     };
     const results = nights
       .sort((a, b) => (a.day < b.day ? -1 : 1))
-      .map(({ day, sleep, deep, hrv, low, avgHr, start, end, bed: localBed, wake: localWake, daily, stages }) => {
+      .map(({ day, sleep, deep, hrv, low, avgHr, inBed, start, end, bed: localBed, wake: localWake, daily, stages }) => {
         const plausible = plausibleWindow(start, end, sleep);
         const [bed, wake] = plausible ? [clock(start), clock(end)] : [null, null];
         return { day, sleep, deep, hrv, low, bed: localBed ?? bed, wake: localWake ?? wake,
-          ...(avgHr != null ? { avgHr } : {}), ...stages, ...daily };
+          ...(avgHr != null ? { avgHr } : {}), ...(inBed != null ? { inBed } : {}), ...stages, ...daily };
       });
     return hiddenClocks ? { nights: results, hiddenClocks } : { nights: results };
   }
@@ -566,7 +579,7 @@ export const OuraRecords = (() => {
   function selectionCSV({ source, keys, rows }, decimalComma = false) {
     const delimiter = decimalComma ? ";" : ",";
     const pad = (n) => String(Math.floor(n)).padStart(2, "0");
-    const fields = { day: "day", ...nightlyColumns, avgHr: "average_hr_bpm", source: "viewer_source", ...dailyColumns, ...stageColumns };
+    const fields = { day: "day", ...nightlyColumns, avgHr: "average_hr_bpm", inBed: "time_in_bed_minutes", source: "viewer_source", ...dailyColumns, ...stageColumns };
     const columns = Object.keys(fields).filter((key) => key === "day" || key === "source" || keys.includes(key));
 
     function cell(row, key) {
@@ -576,7 +589,7 @@ export const OuraRecords = (() => {
       if (key === "day") return value;
       if (key === "bed" || key === "wake") return pad(value / 60) + ":" + pad(value % 60);
       // Four decimals of a minute preserve each whole second on reimport.
-      const duration = key === "sleep" || key === "deep" || key in stageColumns;
+      const duration = key === "sleep" || key === "deep" || key === "inBed" || key in stageColumns;
       const n = duration ? Number((value / 60).toFixed(4)) : value;
       if (!decimalComma) return String(n);
       // 47,125 could mean thousands. The fourth digit makes the unit clear.
@@ -592,7 +605,7 @@ export const OuraRecords = (() => {
   function csv(model, year) {
     const source = model.demo ? "demo" : model.apple ? "apple-health" : model.manual ? "manual" : "oura";
     const rows = model.byYear.get(year);
-    const extra = ["avgHr", ...Object.keys(dailyColumns)].filter((key) => !model.apple && rows.some((row) => row[key] != null));
+    const extra = ["avgHr", "inBed", ...Object.keys(dailyColumns)].filter((key) => !model.apple && rows.some((row) => row[key] != null));
     const stages = Object.keys(stageColumns).filter((key) => rows.some((row) => row[key] != null));
     return selectionCSV({ source, rows, keys: [...Object.keys(nightlyColumns), ...extra, ...stages] });
   }

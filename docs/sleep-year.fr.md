@@ -389,7 +389,8 @@ sur l’ensemble des nuits retenues, même en dehors de la période choisie.
 
 Le CSV propose alors `sleep_seconds`, `deep_seconds`, `light_seconds`, `rem_seconds`,
 `hrv_ms`, `lowest_hr_bpm`, `bedtime_hh_mm` et `wake_time_hh_mm`. Le lecteur ajoute
-`average_hr_bpm` si le fichier indique le pouls moyen d’une nuit. Dans Excel, les
+`average_hr_bpm` si le fichier indique le pouls moyen d’une nuit. Pour le [temps au lit](#temps-au-lit-et-temps-de-sommeil),
+choisissez `time_in_bed_seconds` si la mesure est disponible. Dans Excel, les
 durées sont numériques et s’affichent en h:mm:ss. Les horaires sont au format 24 h.
 Pour un tableur en français, choisissez le CSV à points-virgules avec la virgule
 décimale (`47,5`). Le CSV à virgules utilise le point décimal (`47.5`). Si le
@@ -921,6 +922,29 @@ Pour inclure vos scores de sommeil et de préparation dans les courbes, cochez *
 avant d’ouvrir votre ZIP Oura. Dans un bilan déjà ouvert, dépliez **Suivre une ou deux mesures dans
 le temps** sous le calendrier.
 
+### Temps au lit et temps de sommeil
+
+Ouvrez le ZIP Oura et choisissez **Comparer le sommeil au temps au lit**.
+Le trait plein indique le temps de sommeil. Les pointillés indiquent le temps
+au lit, périodes d’éveil comprises. Ce raccourci utilise les mêmes nuits pour
+les deux courbes. Si vous décochez cette option, les médianes par semaine ou par
+mois peuvent porter sur des nuits différentes. Le lecteur sépare alors les graphiques.
+
+![Le 22 décembre 2026, la courbe du sommeil indique 7 h 35 et celle du temps au lit 8 h.](images/time-in-bed-fr.png)
+
+*Exemple fictif. L’interruption du 20 décembre correspond à une nuit manquante.*
+
+Le lecteur vérifie `time_in_bed` pour le plus long sommeil principal à partir
+de `bedtime_start`, de `bedtime_end` et de leurs décalages UTC. Dans un ancien
+CSV Trends, il vérifie `Total Bedtime`. La durée en secondes doit correspondre
+au temps écoulé à une seconde près, couvrir le sommeil et ne pas dépasser 24 heures.
+Une valeur illisible, un horaire manquant ou deux copies en désaccord laissent
+la case vide. Le lecteur ne déduit jamais une durée absente des heures affichées.
+Le raccourci apparaît dès qu’une nuit présente une valeur vérifiable. La saisie
+manuelle et Apple Santé ne fournissent pas cette mesure.
+
+### Pouls et autres tendances
+
 **Comment évolue mon pouls moyen la nuit ?** Choisissez **Pouls moyen (fichier)**
 et **Pouls minimum** pour les suivre aux mêmes dates. Le lecteur retient le sommeil
 principal le plus long de chaque date du ZIP Oura ou du CSV de sommeil. Il lit la
@@ -930,7 +954,7 @@ Si la moyenne manque, est illisible ou fait l’objet d’un conflit, la case re
 Le lecteur ne la déduit jamais de la courbe du pouls.
 
 * Choisissez **Sommeil** et **VFC**, ou **Aucune** pour garder une seule courbe.
-  Chaque graphique a sa propre échelle. Suivez le trait vertical pour lire
+  Le sommeil et la VFC ont chacun leur échelle. Suivez le trait vertical pour lire
   les deux valeurs aux mêmes dates.
 * Réglez les dates **Du** et **Au**, toutes deux incluses. Les **90 derniers jours**
   finissent à la dernière nuit mesurée du fichier. Choisissez **Toutes les dates**
@@ -1321,6 +1345,9 @@ Pour obtenir les colonnes supplémentaires, cochez **Ajouter les scores et les p
 Pour une seule valeur de la colonne `total_sleep_duration` d’origine,
 [convertissez les secondes en heures et en minutes](https://maximemichaud.github.io/oura-dashboard/fr/export-oura/).
 Par exemple, 25 230 secondes donnent 7:00:30 dans le classeur et 420,5 minutes dans le CSV.
+Cochez **Temps au lit** pour ajouter le [temps au lit](#temps-au-lit-et-temps-de-sommeil)
+du sommeil principal au classeur ou à la colonne `time_in_bed_minutes` du CSV par nuit.
+Conservez `viewer_source` et les unités pour rouvrir le CSV.
 
 | Format | Contenu |
 | --- | --- |
@@ -1351,8 +1378,9 @@ Sous **Consulter les relevés par nuit**, choisissez **Enregistrer les nuits en 
 regroupe toutes les nuits mesurées de l’année sélectionnée pour la source A, même si vous
 avez agrandi un seul mois. Chaque ligne donne la date, les durées de sommeil total et profond
 en minutes, la VFC en ms, le pouls minimal en battements par minute, les heures de début
-et de fin et le type de source. Le fichier inclut `average_hr_bpm` si un pouls moyen
-est disponible dans l’année. Les mesures absentes restent vides. Pour Apple Santé, les
+et de fin et le type de source. Le fichier inclut `average_hr_bpm` et
+`time_in_bed_minutes` selon les mesures disponibles dans l’année.
+Les mesures absentes restent vides. Pour Apple Santé, les
 heures correspondent au début et à la fin du sommeil estimé.
 Selon les mesures disponibles, le fichier comprend aussi `light_minutes` (Oura) ou
 `core_minutes` (Apple Santé) et `rem_minutes`. Conservez `viewer_source` pour que le lecteur
