@@ -43,6 +43,17 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     };
     const count = () => page.textContent("#mark-picked");
     await preview();
+    await page.locator("#tag-apply").focus();
+    await page.keyboard.down("Enter");
+    await page.waitForSelector("#tag-dialog", { state: "hidden" });
+    assert.equal(await page.evaluate(() => document.activeElement.id), "mark-tags");
+    await page.keyboard.down("Enter");
+    await page.keyboard.up("Enter");
+    assert.equal(await page.isVisible("#tag-dialog"), false);
+    assert.equal(await count(), "3 nights in 3 days");
+    await page.locator("#mark-undo").press("Enter");
+    assert.equal(await count(), "1 night in 1 day");
+    await preview();
     // The exact control underneath depends on the fonts and screen height.
     // Replay the same spot on Clear then try Undo with the keyboard.
     await page.evaluate(() => {

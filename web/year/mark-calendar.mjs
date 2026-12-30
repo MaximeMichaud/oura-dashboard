@@ -53,6 +53,10 @@ export const markCalendar = ({ el, node, put, tags }, model, fmt, span, prefs, r
     });
     if (zip) tags.load([zip], { besideSleep: true });
   }
+  // Applying the dates returns focus here while Enter may still be held.
+  bind("tags", "keydown", event => {
+    if (event.key === "Enter" && event.repeat) event.preventDefault();
+  });
   bind("tags", "click", () => openTags());
   const labels = t("Mo Tu We Th Fr Sa Su", "Lu Ma Me Je Ve Sa Di").split(" ");
   get("week").replaceChildren(...labels.map((label) => node("span", label)));
