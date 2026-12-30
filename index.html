@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OaJP/FO1Xo5klYwuGm0TrJcPIGX8P2Is9sLDa8xRYdk='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-oCju8uGnGDc9pdRCzmupT6U4M9/p5Drov3/llKwN1zA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -1051,12 +1051,13 @@ dialog .secondary {
   flex-wrap: wrap;
   gap: 8px 16px;
 }
+#totals-range,
 #sheet-defaults {
   min-height: 44px;
   color: var(--mint);
   text-align: start;
 }
-#sheet-period button,
+#sheet-period button { min-height: 44px; color: var(--mint); }
 .relation-presets button {
   color: var(--mint);
   min-height: 36px;
@@ -1082,6 +1083,13 @@ dialog .secondary {
     padding-inline: 4px;
     font-variant-numeric: tabular-nums;
   }
+}
+.sleep-sum {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  border-inline-start: 3px solid var(--mint);
+  padding: 4px 0 4px 12px;
+  line-height: 1.5;
 }
 #sheet-dialog fieldset {
   min-inline-size: 0;
@@ -5820,6 +5828,7 @@ SOFTWARE.
        <dt data-fr="Moyenne par nuit mesurée">Average per recorded night</dt><dd id="totals-mean"></dd>
       </dl>
      </div>
+     <button class="learn" id="totals-range" data-fr="Total et moyenne sur d’autres dates">Total and average for other dates</button>
      <p class="hint" data-fr="Une durée par date du bilan, en heures, minutes et secondes. La moyenne divise le total par le nombre de nuits mesurées. Les dates vides ne comptent pas.">One duration per report date, in hours, minutes and seconds. The average divides the total by the number of recorded nights. Dates without readings don’t count.</p>
      <div class="actions">
       <button id="totals-poster" class="primary"><svg aria-hidden="true"><use href="#card"/></svg><span data-fr="Créer ma carte annuelle">Make a year card</span></button>
@@ -7096,6 +7105,7 @@ SOFTWARE.
   <p id="days-excluded" tabindex="-1" hidden></p>
   <p id="days-count" tabindex="-1" role="status"></p>
   <p id="days-step-sum" role="status" hidden></p>
+  <p id="days-sleep-sum" class="sleep-sum" role="status" hidden></p>
   <div id="days-columns">
    <div class="days-actions">
     <h3 id="days-totals-title" data-fr="Colonnes et jours avec mesure">Columns and days recorded</h3>
@@ -7150,12 +7160,16 @@ SOFTWARE.
  <div id="sheet-period">
   <button class="learn" id="sheet-year"></button>
   <button class="learn" id="sheet-all" data-fr="Toutes les années">All years</button>
+  <button class="learn" id="sheet-7" data-fr="7 derniers jours">Last 7 days</button>
+  <button class="learn" id="sheet-30" data-fr="30 derniers jours">Last 30 days</button>
  </div>
  <div class="sheet-dates">
   <label class="month-field"><span data-fr="Mois">Month</span><select id="sheet-month" autocomplete="off"></select></label>
   <label><span data-fr="Du">From</span><input type="date" id="sheet-first" autocomplete="off"></label>
   <label><span data-fr="Au">Through</span><input type="date" id="sheet-last" autocomplete="off"></label>
  </div>
+ <p id="sheet-sleep-sum" class="sleep-sum" role="status" hidden></p>
+ <p id="sheet-sleep-guide" class="hint" data-fr="Cochez « Sommeil » pour voir le total et la moyenne." hidden>Select Time asleep for the total and average.</p>
  <fieldset>
   <legend data-fr="Mesures">Measures</legend>
   <div id="sheet-columns"></div>
@@ -10084,6 +10098,8 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
     get("sleep").checked = get("burn").checked = false;
     get("step-totals").hidden = get("crowns").hidden = true;
     showStepSum(null);
+    get("sleep-sum").hidden = true;
+    get("sleep-sum").textContent = "";
     get("units").hidden = true;
     get("format").value = "xlsx";
     get("month").replaceChildren();
@@ -10261,6 +10277,9 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
     get("offsets").hidden = !offsets;
     get("offsets").textContent = offsets;
     showStepSum(plan);
+    const summary = SleepTotals.selection(plan, first.value, last.value, format());
+    get("sleep-sum").textContent = summary;
+    get("sleep-sum").hidden = !summary;
     if (!plan) {
       get("count").textContent = t("Choose dates in order within ", "Choisissez des dates dans l’ordre, entre le ") +
         data.bounds.join(t(" to ", " et le ")) + ".";
@@ -14610,6 +14629,7 @@ const workbookPicker = ({ el, node, put, download, format }) => {
   const picker = el("sheet-month");
   const current = el("sheet-year");
   const all = el("sheet-all");
+  const recent = [7, 30].map(days => [el("sheet-" + days), days]);
 
   dialog.onclose = () => {
     if (dialog.open) return;
@@ -14622,9 +14642,11 @@ const workbookPicker = ({ el, node, put, download, format }) => {
     put("sheet-recalled", "");
     defaults.onclick = null;
     current.textContent = "";
+    el("sheet-sleep-guide").hidden = true;
+    for (const [button] of recent) button.onclick = null;
     picker.replaceChildren();
     picker.onchange = null;
-    for (const id of ["sheet-alerts", "sheet-history", "sheet-offsets"]) {
+    for (const id of ["sheet-alerts", "sheet-history", "sheet-offsets", "sheet-sleep-sum"]) {
       put(id, "");
       el(id).hidden = true;
     }
@@ -14645,6 +14667,13 @@ const workbookPicker = ({ el, node, put, download, format }) => {
     const { t } = fmt;
     const dates = [...model.days.keys()].sort();
     const visible = dates.filter((day) => day.startsWith(year + "-"));
+    const ranges = [[current, visible], [all, dates]];
+    // The newest report date is the reference, even when the report opens on an earlier year.
+    for (const [button, days] of recent) {
+      const start = new Date(Date.parse(dates.at(-1)) - (days - 1) * 86400000).toISOString().slice(0, 10);
+      button.hidden = start < "2000-01-01";
+      if (!button.hidden) ranges.push([button, [start, dates.at(-1)]]);
+    }
     const previous = lastExport.get(model);
     const sameYear = previous?.year === year;
     recall.hidden = !previous;
@@ -14676,7 +14705,7 @@ const workbookPicker = ({ el, node, put, download, format }) => {
       const b = last.value;
       const valid = a && b && first.validity.valid && last.validity.valid;
       const plan = NightWorkbook.select(model, valid ? a : "", b, checkedKeys());
-      for (const [button, range] of [[current, visible], [all, dates]])
+      for (const [button, range] of ranges)
         button.setAttribute("aria-pressed", String(a === range[0] && b === range.at(-1)));
       for (const [key, { box, count }] of boxes) {
         const n = plan.counts[key];
@@ -14688,6 +14717,10 @@ const workbookPicker = ({ el, node, put, download, format }) => {
       const columns = plan.keys.length + (csv ? 2 : 1);
       const duration = plan.keys.some(OuraYear.isDuration);
       const clock = plan.keys.some((key) => key === "bed" || key === "wake");
+      const summary = SleepTotals.selection(plan, a, b, fmt);
+      put("sheet-sleep-sum", summary);
+      el("sheet-sleep-sum").hidden = !summary;
+      el("sheet-sleep-guide").hidden = !plan.counts.sleep || !!summary;
       const offsets = fmt.offsetNote(model.offsetChanges, plan);
       put("sheet-offsets", offsets);
       el("sheet-offsets").hidden = !offsets;
@@ -14761,8 +14794,7 @@ const workbookPicker = ({ el, node, put, download, format }) => {
       el("sheet-history").hidden = false;
     }
     current.textContent = all.hidden ? t("Reset dates", "Rétablir les dates") : String(year);
-    current.onclick = () => range(visible);
-    all.onclick = () => range(dates);
+    for (const [button, days] of ranges) button.onclick = () => range(days);
     defaults.onclick = () => {
       type.value = "xlsx";
       for (const { box } of boxes.values()) box.checked = true;
@@ -15536,6 +15568,37 @@ const SleepTotals = (() => {
     return parts.join(" ");
   }
 
+  // Round only after adding the original durations. Every night has the same weight.
+  const stats = ({ count, seconds }) => ({
+    count,
+    seconds: count ? Math.round(seconds) : null,
+    mean: count ? Math.round(seconds / count) : null,
+  });
+
+  // Both pickers use seconds. Only the daily sheet includes rows for missing dates.
+  function selection(plan, first, last, fmt) {
+    if (!plan?.keys.includes("sleep")) return "";
+    const days = 1 + (Date.parse(last) - Date.parse(first)) / 86400000;
+    if (!Number.isInteger(days) || days < 1) return "";
+    let count = 0, seconds = 0;
+    for (const { sleep } of plan.rows) {
+      if (sleep == null) continue;
+      count++;
+      seconds += sleep;
+    }
+    const { t } = fmt;
+    const number = n => n.toLocaleString(t("en-US", "fr-CA"));
+    const coverage = number(count) + " / " + number(days) +
+      (days === 1 ? t(" night recorded", " nuit mesurée") : t(" nights recorded", " nuits mesurées"));
+    if (!count) return t("No sleep readings", "Aucune mesure de sommeil") + " · " + coverage;
+    const totals = stats({ count, seconds });
+    return [
+      duration(totals.seconds, fmt) + t(" asleep", " de sommeil"),
+      duration(totals.mean, fmt) + t(" per recorded night", " par nuit mesurée"),
+      coverage,
+    ].join(" · ");
+  }
+
   function summarize(model, year) {
     const nights = model.byYear.get(year);
     const months = Array.from({ length: 12 }, () => ({ count: 0, seconds: 0 }));
@@ -15548,12 +15611,6 @@ const SleepTotals = (() => {
       month.seconds += sleep;
       total += sleep;
     }
-    // Round only after adding the original durations. Every night has the same weight.
-    const stats = ({ count, seconds }) => ({
-      count,
-      seconds: count ? Math.round(seconds) : null,
-      mean: count ? Math.round(seconds / count) : null,
-    });
     return {
       year, first, last,
       ...stats({ count: nights.length, seconds: total }),
@@ -15597,7 +15654,7 @@ const SleepTotals = (() => {
       (model.demo ? "oura-demo-" : "oura-") + "sleep-months-" + year + ".csv",
     );
   }
-  return { clock, duration, summarize, csv, render };
+  return { clock, duration, summarize, selection, csv, render };
 })();
 
 // A tag describes an event. Its date alone cannot say which night to mark.
@@ -21578,7 +21635,7 @@ function openWorkbook() {
   el("save-dialog").close();
   workbook(model, data.year, !el("source-result").hidden);
 }
-for (const id of ["save-sheet", "night-sheet"]) action(id, openWorkbook);
+for (const id of ["save-sheet", "night-sheet", "totals-range"]) action(id, openWorkbook);
 action("export", () => {
   put("file-info", fmt.nights(model.days.size) + " · " + model.years.join(", "));
   el("save-dialog").showModal();
