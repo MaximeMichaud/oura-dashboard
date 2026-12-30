@@ -2305,6 +2305,10 @@ th {
     padding: 10px 4px;
     font-size: 0.79rem;
   }
+  #source-rows th,
+  #source-rows td:last-child {
+    white-space: normal;
+  }
   #source-result .actions {
     align-items: start;
     gap: 10px;

@@ -38,14 +38,17 @@ export const SourceView = ({ el, put, node, t, download, choose, requested, ente
     return t("Selected Apple Health source", "Source sélectionnée dans Apple Santé");
   }
 
+  function pairs(count) {
+    const one = count === 1;
+    if (second.apart) return count + t(one ? " compared date" : " compared dates", count < 2 ? " date comparée" : " dates comparées");
+    return count + t(one ? " shared date" : " shared dates", count < 2 ? " date commune" : " dates communes");
+  }
+
   function suggestYear(paired) {
     if (paired >= 5) return;
     const [other, count] = second.best;
     if (!other || count <= paired) return;
-    available.textContent = t(
-      "View " + other + " · " + count + (count === 1 ? " shared date" : " shared dates"),
-      "Voir " + other + " · " + count + (count === 1 ? " date commune" : " dates communes"),
-    );
+    available.textContent = t("View ", "Voir ") + other + " · " + pairs(count);
     available.hidden = false;
     available.onclick = () => {
       period.value = "-1";
@@ -95,11 +98,7 @@ export const SourceView = ({ el, put, node, t, download, choose, requested, ente
       outside.textContent += " · " + label(metric.value) + " " + readings + "/" + dates.length;
     }
     outside.hidden = false;
-    const count = second.shared;
-    together.textContent = t(
-      "Compare all years · " + count + (count === 1 ? " shared date" : " shared dates"),
-      "Comparer toutes les années · " + count + (count < 2 ? " date commune" : " dates communes"),
-    );
+    together.textContent = t("Compare all years · ", "Comparer toutes les années · ") + pairs(second.shared);
     together.hidden = false;
   }
 
@@ -258,7 +257,9 @@ export const SourceView = ({ el, put, node, t, download, choose, requested, ente
     put(
       "source-counts",
       counts.join("   /   ") +
-        (median == null ? t(". Medians need five shared dates.", ". Les médianes nécessitent cinq dates communes.") : ".") +
+        (median != null ? "." : apart
+          ? t(". Medians need five comparable dates.", ". Les médianes nécessitent cinq dates comparables.")
+          : t(". Medians need five shared dates.", ". Les médianes nécessitent cinq dates communes.")) +
         (!paired ? "" : key === "sleep"
           ? t(" Positive means B recorded more sleep.", " Un écart positif indique plus de sommeil selon B.")
           : t(" Positive means B recorded more time in this stage.", " Un écart positif indique plus de temps dans cette phase selon B.")),
@@ -271,7 +272,7 @@ export const SourceView = ({ el, put, node, t, download, choose, requested, ente
       const bands = SourceDifferences.withinMinutes(result).map(({ minutes, count }) => ({
         name: minutes + t(" min or less", " min ou moins"), count,
       }));
-      const nights = paired + t(" shared dates", " dates communes");
+      const nights = pairs(paired);
       put("source-within", t("Within 15 min on ", "Écart de 15 min ou moins sur ") +
         bands[1].count + t(" of ", " des ") + nights + ".");
       el("source-gaps").hidden = false;
@@ -307,12 +308,16 @@ export const SourceView = ({ el, put, node, t, download, choose, requested, ente
       flagsA.set(day, [label, flagsA.get(day)].filter(Boolean).join(" · "));
     }
     const flagsB = healthFlags(second, t);
-    const cell = (day, value, flags, window) => {
+    const cell = (day, value, flags, bounds) => {
       const item = node("td", duration(value));
       if (flags.has(day)) item.append(node("small", flags.get(day)));
-      if (window) {
-        const utc = at => new Date(at * 1000).toISOString().replace("T", " ").replace(/(?:\.000)?Z$/, "");
-        item.append(node("small", window.map(utc).join(" – ") + " UTC"));
+      if (bounds) {
+        const utc = at => {
+          const [date, time] = new Date(at * 1000).toISOString().split("T");
+          const prefix = date === day ? "" : fmt.date(date, date.slice(0, 4) !== day.slice(0, 4)) + " ";
+          return prefix + time.replace(/(?:\.000)?Z$/, "");
+        };
+        item.append(node("small", bounds.map(utc).join(" – ") + " UTC"));
       }
       return item;
     };
@@ -327,7 +332,8 @@ export const SourceView = ({ el, put, node, t, download, choose, requested, ente
         const tr = node("tr", "");
         const date = node("th", fmt.date(day, all));
         date.scope = "row";
-        const delta = node("td", apart ? t("No overlap", "Sans chevauchement") : unit(diff, true));
+        const delta = node("td", apart ? "" : unit(diff, true));
+        if (apart) delta.append(node("small", t("No overlap", "Sans chevauchement")));
         if (diff) delta.className = diff > 0 ? "more-sleep" : "less-sleep";
         tr.append(date, cell(day, a, flagsA, apart && current.windows.get(day)),
           cell(day, b, flagsB, apart && second.windows.get(day)), delta);
