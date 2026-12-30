@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hHzEq/0OyDxkxwrzDTF/9lrLG9j3Tc+IcQOXl7iYvkg='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BT8D408ZwsQ7lFpyCRdSqmFDhkyax4bPDkCllIFt934='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -2847,6 +2847,18 @@ background: Canvas;
 .gradient {
 forced-color-adjust: none;
 outline: 1px solid CanvasText;
+}
+.week-line {
+forced-color-adjust: none;
+background-image: linear-gradient(GrayText, GrayText);
+}
+#week-days li .week-line i {
+background: CanvasText;
+opacity: 1;
+}
+.week-line strong {
+background: CanvasText;
+box-shadow: 0 0 0 1px Canvas;
 }
 #months i,
 #gap::before {
@@ -6322,7 +6334,8 @@ SOFTWARE.
      <div class="pair" id="groups"></div>
      <details id="week-profile">
       <summary data-fr="Du lundi au dimanche">Monday to Sunday</summary>
-      <p id="week-title"></p>
+      <p id="week-title" aria-live="polite"></p>
+      <button class="learn" id="week-other-year" hidden></button>
       <p class="hint" id="week-note"></p>
       <div id="week-axis"></div>
       <ol id="week-days"></ol>
@@ -22781,10 +22794,11 @@ const names = t("Monday Tuesday Wednesday Thursday Friday Saturday Sunday",
 put("week-title", fmt.metricLabels[key] + " · " + year);
 const when = key === "steps" || key === "burn"
 ? t("Monday shows Sunday’s activity. ", "Le lundi indique l’activité du dimanche. ")
-: t("Grouped by report date. ", "Classement par date du bilan. ");
+: t("By report date. Monday usually means Sunday night into Monday. ",
+"Par date du bilan. Le lundi correspond en général à la nuit de dimanche à lundi. ");
 put("week-note", when + t(
-"One dot per night. The white line marks the median. Counts show how many Mondays, Tuesdays and so on had readings that year.",
-"Chaque point représente une nuit et le trait blanc, la médiane. Les comptes indiquent combien de lundis, mardis, etc. ont une mesure dans l’année.",
+"One dot per night. The vertical line marks the median. Counts show how many Mondays, Tuesdays and so on had readings that year.",
+"Chaque point représente une nuit et le trait vertical, la médiane. Les comptes indiquent combien de lundis, mardis, etc. ont une mesure dans l’année.",
 ));
 if (min === max) axis.append(node("span", fmt.value(key, min)));
 else axis.append(node("span", fmt.value(key, min)), node("span", fmt.value(key, max)));
@@ -23276,7 +23290,7 @@ const prefix = model.demo ? "oura-demo" : model.apple ? "apple-health" : model.m
 download(file, prefix + "-nights-" + data.year + ".csv");
 };
 
-const yearShortcuts = ["other-year", "totals-other-year", "calendar-other-year"];
+const yearShortcuts = ["other-year", "totals-other-year", "calendar-other-year", "week-other-year"];
 function clearYearContext() {
 el("year-context").hidden = true;
 put("file-count", "");
@@ -23301,7 +23315,10 @@ for (const id of yearShortcuts) {
 const next = id === "other-year" ? target : other[0];
 el(id).hidden = false;
 put(id, t("View ", "Voir ") + next + " · " + fmt.nights(count(next)));
-el(id).onclick = () => selectYear(next);
+el(id).onclick = () => {
+selectYear(next);
+if (id === "week-other-year") el("week-profile").scrollIntoView({ block: "start" });
+};
 }
 }
 
