@@ -334,6 +334,13 @@ make setup</code></pre>
   <li><h3>Register an Oura app</h3><p>In the <a href="https://developer.ouraring.com/">Oura developer portal</a>, set the redirect URI to <code>http://localhost:8765/callback</code>. Use the permissions printed in the terminal. Enter the client ID and secret in the local setup prompt. Open the consent link on the same computer.</p></li>
   <li><h3>Check the first import</h3><p>Open the addresses printed by setup. In the project folder, run <code>./oura status</code> to check progress. The first import can take a while. Sync runs every 30 minutes by default. Use <code>make down</code> to stop the stack and keep the database.</p></li>
  </ol>
+ <details id="oauth-scopes">
+  <summary>Which permissions do I need? What if Oura shows invalid_scope?</summary>
+  <p>The default setup requests these permissions from Oura.</p>
+  <p><code class="scope-list">personal daily heartrate tag workout session spo2 ring_configuration stress heart_health</code></p>
+  <p>Open the application for the client ID you used. Check each requested permission against the settings there. If you changed the list, use the one in your terminal. Save any corrections and start authorization again.</p>
+  <p><a href="https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/setup.md#if-oura-shows-invalid_scope">Check the setup in Docker or Streamlit <span aria-hidden="true">→</span></a></p>
+ </details>
  <p class="explain"><a href="https://github.com/MaximeMichaud/oura-dashboard/blob/v0.5.0/docs/setup.md#finish-setup">Full instructions and interrupted setup <span aria-hidden="true">→</span></a></p>
 </section>
 <nav class="related" aria-labelledby="related-title">
