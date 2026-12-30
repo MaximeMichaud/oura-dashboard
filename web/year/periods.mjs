@@ -245,8 +245,8 @@ export const periodPicker = ({ el, node, put, tags, showPoster, download, unmark
         get("poster").hidden = false;
       }
       put("ranges-export", marking ? t(
-        "Private CSV of all dates in this window. It identifies marked nights (B) and other nights (A), without tag names. Blanks mean missing readings.",
-        "Ce CSV privé indique les nuits marquées (B) et les autres (A) sur toute la période, sans nom de tag. Une case vide indique un relevé manquant.",
+        "Private CSV of all dates in this window. It identifies marked nights (B) and other nights (A), without tag or activity names. Blanks mean missing readings.",
+        "Ce CSV privé indique les nuits marquées (B) et les autres (A) sur toute la période, sans nom de tag ni d’activité. Une case vide indique un relevé manquant.",
       ) : t(
         "Private CSV of all dates in periods A and B. Blanks mean missing readings.",
         "Ce CSV privé couvre toutes les dates des périodes A et B. Une case vide indique un relevé manquant.",

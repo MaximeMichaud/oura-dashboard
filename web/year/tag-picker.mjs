@@ -185,6 +185,10 @@ export const tagPicker = ({ el, node, put, t, download, format, address, reportD
         ? t("Try your full sleep history to check earlier dates.", "Essayez tout votre historique pour vérifier d’autres dates.")
         : t("Some dates fall outside the sleep file.", "Certaines dates sont hors du fichier de sommeil.")));
     const n = preview.add.length;
+    if (n && counts.has("missing")) get("count").append(node("p", t(
+      "The preview includes missing nights in B. The calendar and CSV keep those dates in A unless you already marked them.",
+      "L’aperçu compte les dates sans relevé en B. Dans le calendrier et le CSV, elles restent en A sauf si vous les avez déjà marquées.",
+    )));
     set("apply", t("Add " + n + (n === 1 ? " mark" : " marks"), "Ajouter " + n + (n === 1 ? " marque" : " marques")));
     get("apply").disabled = !n;
     if (n && prefs.marks.size) {

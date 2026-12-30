@@ -1168,6 +1168,9 @@ which can be a day earlier than the night in your report.
 8. If you want to mark the dates, check the preview before choosing **Add**. It
    applies the period and adds recorded nights to any marks you already have.
    The calendar, card and comparison CSV then use all your marks together.
+   In the example above, January 2 counts in **B** in the preview. **Add** skips
+   that missing night. It stays in **A** on the calendar and in the CSV unless
+   you marked it by hand. The date counts can change without changing the medians.
    **Undo** removes the last batch and keeps the period. Closing without adding
    leaves your calendar unchanged.
 

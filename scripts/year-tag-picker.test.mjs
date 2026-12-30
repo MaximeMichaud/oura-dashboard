@@ -142,9 +142,11 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     const cells = () => tag("table").locator('[data-measure="sleep"] small').allTextContents();
     const difference = () => tag("table").locator('[data-measure="sleep"] b').last().innerText();
     assert.deepEqual(await cells(), ["10 / 10", "5 / 6"]);
+    assert.match(await tag("count").textContent(), /preview.*B.*calendar and CSV.*A.*already marked/i);
     assert.equal(await difference(), "1 h 00 longer");
     await tag("name").selectOption({ label: "Yoga (6)" });
     assert.deepEqual(await cells(), ["9 / 10", "6 / 6"]);
+    assert.doesNotMatch(await tag("count").textContent(), /calendar and CSV/);
     assert.equal(await difference(), "1 h 00 less");
     await tag("length").selectOption("3");
     assert.deepEqual(await cells(), ["7 / 8", "8 / 8"]);
@@ -258,6 +260,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await tag("page").textContent(), "1–8 / 10");
     assert.equal(await cells.nth(1).locator("td").first().evaluate(td => td.lastChild.textContent), day(0) + "\n" + day(1));
     assert.match(await cells.nth(1).textContent(), /2027-01-01.*Sans relevé/);
+    assert.match(await tag("count").textContent(), /aperçu.*B.*calendrier et le CSV.*A.*déjà marquées/i);
     assert.equal(await tag("dialog").evaluate(d => d.scrollWidth <= d.clientWidth), true);
     await tag("next").press("Enter");
     assert.match(await tag("list").textContent(), /Hors période/);

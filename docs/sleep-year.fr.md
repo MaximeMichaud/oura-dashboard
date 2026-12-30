@@ -1254,9 +1254,12 @@ La nuit peut donc figurer au lendemain dans le bilan.
    sans changer vos marques ni la période du calendrier.
 8. Pour marquer les dates, vérifiez-les avant de choisir **Ajouter**. Ce bouton applique
    la période et ajoute les nuits enregistrées aux marques existantes. Le calendrier,
-   la carte et le CSV de comparaison regroupent alors toutes vos marques. **Annuler**
-   retire le dernier lot et conserve la période. Fermer sans rien ajouter laisse
-   votre calendrier intact.
+   la carte et le CSV de comparaison regroupent alors toutes vos marques.
+   Dans l’exemple ci-dessus, l’aperçu compte le 2 janvier en **B**. Faute de relevé,
+   **Ajouter** ne marque pas cette date. Dans le calendrier et le CSV, elle reste en **A**
+   sauf si vous l’avez marquée à la main. Les nombres de dates peuvent donc changer
+   sans que les médianes changent. **Annuler** retire le dernier lot et conserve la période.
+   Fermer sans rien ajouter laisse votre calendrier intact.
 
 Le lecteur calcule une seule médiane pour l’ensemble des nuits marquées. Avec trois nuits
 par séance, deux séances peuvent suffire à marquer six nuits. Le lecteur
