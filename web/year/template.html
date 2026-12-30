@@ -1567,23 +1567,24 @@
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <p class="overline" data-fr="Export quotidien · Bêta">Daily export · Beta</p>
  <h2 id="days-title" tabindex="-1" autofocus data-fr="Scores et pas par jour">Daily scores and steps</h2>
- <p class="hint" data-fr="Une ligne par date Oura, même sans nuit. Les pas restent au jour de l’activité.">One row per Oura date, even without a night. Steps stay on the day of activity.</p>
+ <p class="hint" data-fr="Pas et kcal au jour de l’activité, même sans nuit.">Steps and kcal stay on the activity date, even without a night.</p>
  <div id="days-start">
-  <p data-fr="Ouvrez votre ZIP Oura ou choisissez les CSV d’une même personne dans un seul dossier App Data.">Open your Oura ZIP or select CSVs for one person from a single App Data folder.</p>
+  <p data-fr="Choisissez les fichiers d’un seul export Oura.">Use files from a single Oura export.</p>
   <label class="daily-option"><input id="days-sleep" type="checkbox" autocomplete="off" aria-describedby="days-sleep-note"><span data-fr="Ajouter les nuits de sleepmodel.csv">Add nights from sleepmodel.csv</span></label>
-  <p id="days-sleep-note" class="hint" data-fr="Retrouvez dans le même tableau la durée, les phases, la VFC, les pouls minimum et moyen et les horaires.">Include sleep duration, stages, HRV, lowest and average heart rate and times in the same table.</p>
+    <label class="daily-option"><input id="days-burn" type="checkbox" autocomplete="off" aria-describedby="days-burn-note"><span data-fr="Ajouter les calories actives">Add active calories</span></label>
   <input type="file" id="days-picker" accept=".zip,.csv" multiple hidden>
   <button id="days-reuse" class="secondary use-zip" hidden data-fr="Utiliser le ZIP du bilan">Use report ZIP</button>
   <button class="primary" id="days-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir le ZIP ou les CSV">Open ZIP or CSVs</span></button>
   <details>
    <summary data-fr="Quels CSV choisir ?">Which CSVs do I need?</summary>
-   <p class="hint" data-fr="Par défaut, seuls les fichiers suivants sont lus sur votre appareil. Un seul suffit.">By default, only these files are read on your device. Any one is enough.</p>
+   <p class="hint" data-fr="Choisissez les fichiers d’une même personne dans un seul dossier App Data. Un seul de ces CSV suffit.">Select CSVs for one person from a single App Data folder. Any one of these files is enough.</p>
    <ul>
     <li><code>dailysleep.csv</code></li>
     <li><code>dailyreadiness.csv</code></li>
     <li><code>dailyactivity.csv</code></li>
    </ul>
-   <p class="hint" data-fr="Si vous cochez les nuits, incluez aussi sleepmodel.csv. Vous choisirez les dates et les colonnes avant de télécharger.">If you check Add nights, include sleepmodel.csv as well. You can choose dates and columns before downloading.</p>
+   <p id="days-sleep-note" class="hint" data-fr="Avec sleepmodel.csv, ajoutez le sommeil, le temps au lit, les phases, la VFC, le pouls et les horaires du sommeil principal.">Add sleepmodel.csv for time asleep, time in bed, stages, HRV, heart rate and times for the main sleep.</p>
+   <p id="days-burn-note" class="hint" data-fr="Les kcal de dailyactivity.csv restent au jour de l’activité, même sans nuit le lendemain.">Keep kcal from dailyactivity.csv on the activity date, even without a sleep record the next day.</p>
   </details>
   <a href="https://membership.ouraring.com/" rel="noreferrer" target="_blank" data-fr="Demander un export dans Oura Membership Hub">Request an export in Oura Membership Hub</a>
  </div>

@@ -678,3 +678,74 @@ test("the daily sheet includes nightly average pulse only with nights and on the
   const daily = await DaySheet.read(asZip(input), OuraArchive, OuraRecords);
   assert.ok(!daily.keys.includes("avgHr"));
 });
+
+const activityFile = {
+  "dailyactivity.csv": [
+    "day;active_calories;total_calories;target_calories;steps;score;non_wear_time",
+    "2026-12-31;463;2000;500;8000;85;0",
+    "2027-01-01;0;2110;511;0;79;40",
+    "2027-01-02;0;2301;490;10;77;",
+    "2027-01-03;510;2210;300;8750;90;86400",
+    "2027-01-04;1.250;2100;370;11000;82;17",
+    "2027-01-05;355;2050;510;12000;73;390",
+    "2027-01-05;735;2050;510;12000;73;390",
+    "2027-01-05;355;2050;510;12000;73;390",
+    "2027-01-06;375;2050;510;12000;73;390",
+  ].join("\n"),
+};
+
+test("the daily spreadsheet reads active calories only on request and never moves them to the next date", async () => {
+  const zip = asZip({ ...activityFile, "sleepmodel.csv": sleepModel });
+  const ordinary = await DaySheet.read(zip, OuraArchive, OuraRecords, undefined, { includeNights: true });
+  assert.ok(!ordinary.keys.includes("burn"));
+  assert.equal(ordinary.series.burn, undefined);
+  for (const selection of [zip, files(activityFile)]) {
+    const data = await DaySheet.read(selection, OuraArchive, OuraRecords, undefined,
+      { includeBurn: true, includeNights: selection === zip });
+    const plan = DaySheet.select(data, "2026-12-31", "2027-01-06", ["burn", "steps"]);
+    assert.deepEqual(plan.counts, [6, 3]);
+    assert.equal(data.series.burn.conflicts, 1);
+    assert.equal(data.series.burn.skipped, 2);
+    assert.equal(DaySheet.csv(plan, ","), [
+      "day,steps,active_calories", "2026-12-31,8000,463", "2027-01-01,0,0",
+      "2027-01-02,10,", "2027-01-03,,", "2027-01-04,11000,", "2027-01-05,12000,", "2027-01-06,12000,375", "",
+    ].join("\n"));
+  }
+  const justKcal = files({ "dailyactivity.csv": "day,active_calories\n2027-01-12,432\n" });
+  await assert.rejects(DaySheet.read(justKcal, OuraArchive, OuraRecords), { code: "steps" });
+  const single = await DaySheet.read(justKcal, OuraArchive, OuraRecords, undefined, { includeBurn: true });
+  assert.equal(DaySheet.csv(DaySheet.select(single, ...single.bounds, ["burn"]), ";"),
+    "day;active_calories\n2027-01-12;432\n");
+});
+
+for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " previews and exports active kcal without sleep and forgets the choice on clear", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 568 } });
+    page.setDefaultTimeout(6000);
+    await page.goto(viewer + "?lang=fr#daily-csv");
+    assert.equal(await page.isChecked("#days-burn"), false);
+    await page.check("#days-burn");
+    await page.setInputFiles("#days-picker", ouraZip(activityFile));
+    await page.waitForSelector("#days-data");
+    assert.equal(await page.locator("#days-table").getByText("463 kcal", { exact: true }).count(), 1);
+    const notes = await page.innerText("#days-issues");
+    assert.match(notes, /Calories actives · dates en conflit · 1/);
+    assert.equal(notes.match(/Dates avec au moins 24 h de non-port/g)?.length, 1);
+    await page.click("#days-none");
+    await page.check('#days-totals input[value="burn"]');
+    const workbook = workbookValues(await download(page, "2026-12-31-2027-01-06.xlsx"));
+    assert.deepEqual(workbook[0], { A: "Date", B: "Calories actives (kcal)" });
+    assert.deepEqual(workbook.slice(1).map(row => row.B), ["463", "0", undefined, undefined, undefined, undefined, "375"]);
+    await page.selectOption("#days-format", "csv");
+    const csv = await download(page, "2026-12-31-2027-01-06.csv");
+    assert.match(csv.toString(), /^day,active_calories\n2026-12-31,463\n2027-01-01,0\n/);
+    await page.click("#days-clear");
+    assert.equal(await page.isChecked("#days-burn"), false);
+    await page.setInputFiles("#days-picker", ouraZip(activityFile));
+    await page.waitForSelector("#days-data");
+    assert.equal(await page.locator('#days-totals input[value="burn"]').count(), 0);
+    assert.doesNotMatch(await page.innerText("#days-data"), /Calories actives|463 kcal/);
+  });
+}

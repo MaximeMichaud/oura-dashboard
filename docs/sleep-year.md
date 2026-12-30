@@ -332,7 +332,8 @@ It keeps the dates in Oura’s daily files. The [nightly export](#save-your-nigh
 puts those same steps beside the sleep dated January 1.
 
 1. To get sleep and activity in one spreadsheet, check **Add nights from sleepmodel.csv**
-   before opening your file. Leave it unchecked to read only daily scores and steps.
+   before opening your file. To see kcal on each activity date, check **Add active calories**.
+   Both boxes start unchecked. To get daily scores and steps alone, leave them that way.
 2. Choose **Open ZIP or CSVs**. Open your [Oura ZIP](#get-your-own-data) or select the
    original CSVs together from one person's `App Data` folder. Include `sleepmodel.csv`
    if you checked **Add nights**. If the viewer lists a daily CSV in the ZIP it cannot read,
@@ -359,7 +360,12 @@ puts those same steps beside the sleep dated January 1.
 | --- | --- | --- |
 | `dailysleep.csv` | `day`, `score` | `sleep_score` |
 | `dailyreadiness.csv` | `day`, `score` | `readiness_score` |
-| `dailyactivity.csv` | `day` and at least one of `score` or `steps` | `activity_score`, `steps` |
+| `dailyactivity.csv` | `day` and at least one of `score`, `steps` or, if selected, `active_calories` | `activity_score`, `steps` and optionally `active_calories` |
+
+With **Add active calories**, December 31 stays December 31, even when January 1
+has no sleep record. Only the `active_calories` column supplies this estimate in kcal.
+To [compare activity with the next night](#compare-active-calories-with-rem-sleep),
+use the separate option in the sleep report. Each tool has its own settings.
 
 With **Add nights**, the viewer uses the longest valid main sleep on each Oura date.
 A nap or a night without a duration adds no readings. When two rows have the same
@@ -378,8 +384,8 @@ or unusable, the viewer unchecks **Add nights** and explains how to reopen just
 the daily files. Selecting an unrelated file by mistake keeps the box checked.
 
 An absent daily file or measure leaves an empty column. The viewer keeps scores from 1 to
-100. It leaves steps blank for 24 hours or more of reported non-wear. A zero step
-count needs a `non_wear_time` below 86,400 seconds. Conflicting values leave just
+100. It leaves steps and active calories blank for 24 hours or more of reported
+non-wear. Zero for either reading needs a `non_wear_time` below 86,400 seconds. Conflicting values leave just
 that cell blank. The warnings cover all files, even after you narrow the dates.
 
 The beta recognizes these column names. Check the preview against your originals,

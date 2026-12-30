@@ -121,9 +121,9 @@ export function fileGuide({ t, viewer, arrow, sharing }) {
           "Utilisez ce nombre pour les totaux mensuels. Une date sans relevé d’activité reste vide.",
         ) + " " + includeSteps, "walking marche pas", stepTotals),
         field("active_calories", t("Active calories", "Calories actives"), t(
-          "Kilocalories (kcal). To compare these estimates with the next night, select <b>Add scores and previous-day steps</b>, then <b>Add the previous day’s active calories</b> before opening the ZIP.",
-          "Kilocalories (kcal). Pour comparer ces estimations à la nuit suivante, cochez <b>Ajouter les scores et les pas de la veille</b> puis <b>Ajouter les calories actives de la veille</b> avant d’ouvrir le ZIP.",
-        ), "kcal burn", compareActivity),
+          "For kcal on each activity date, select <b>Add active calories</b> before opening the ZIP in the daily spreadsheet. To compare with sleep instead, select <b>Add scores and previous-day steps</b>, then <b>Add the previous day’s active calories</b>.",
+          "Pour les kcal au jour de l’activité, cochez <b>Ajouter les calories actives</b> avant d’ouvrir le ZIP dans le tableur quotidien. Pour la nuit suivante, cochez <b>Ajouter les scores et les pas de la veille</b> puis <b>Ajouter les calories actives de la veille</b> dans le bilan.",
+        ), "kcal burn", link("daily-csv", t("View kcal by day", "Voir les kcal par jour"))),
         field("non_wear_time", t("Time without the ring", "Temps sans la bague"),
           seconds + t(". The viewer skips steps and active calories at 86,400 or more. It keeps a zero count only with a valid shorter non-wear time.",
             ". À partir de 86 400, le lecteur écarte les pas et calories actives. Pour conserver un zéro, il exige une durée de non-port valide et inférieure à ce seuil."),

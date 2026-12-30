@@ -27,7 +27,7 @@ export const ToolSearch = (() => {
     source: "apple watch garmin connect compare comparer montre ring bague connectée smartwatch di_connect folder sleepdata json",
     sheet: "nights nuits spreadsheet libreoffice calc xlsx tableur hrv vfc sleepmodel.csv sleep.csv",
     healthsheet: "spreadsheet xlsx tableur",
-    days: "excel xlsx csv readiness activity préparation activité dailysleep.csv dailyreadiness.csv dailyactivity.csv export exporter",
+    days: "excel xlsx csv readiness activity préparation activité dailysleep.csv dailyreadiness.csv dailyactivity.csv export exporter active calories actives kcal",
     pulse: "heartrate.csv bpm pulse pouls rythme workout entraînement export exporter",
     steps: "dailyactivity.csv total count month year annual yearly année pedometer podomètre",
     crowns: "triple triples 85 scores daily sleep readiness activity sommeil préparation activité monthly yearly mois an historique",
@@ -175,7 +175,8 @@ export const ToolSearch = (() => {
         (report && has(/\b(open|reopen|rouvrir|ouvrir)\b/))) return "reopen";
     if (has(/\b(print|printed|imprimer|impression|pdf)\b/) &&
         has(/\b(nuits?|sommeil|bilan|nights?|sleep|journal|log)\b/)) return "log";
-    if (has(/\b(steps|pas)\b/) && has(/\b(for each day|each day|by day|daily|chaque jour|par jour|jour par jour)\b/)) return "days";
+    if (has(/\b(steps|pas|active calories|calories actives|kcal)\b/) &&
+        has(/\b(for each day|each day|by day|daily|chaque jour|par jour|jour par jour)\b/)) return "days";
     if (has(/\b(heart rate|pouls|bpm|frequence cardiaque)\b/) && has(/\b(workout|entrainement|running|course|minute)\b/))
       return "pulse";
     if (has(/\b(tableur|excel|spreadsheet|sheets|feuille de calcul)\b/) &&

@@ -10,17 +10,18 @@
 #days-dialog h2 {
   margin: 10px 0;
   padding-right: 36px;
-  font-size: 1.77rem;
+  font-size: clamp(1.4rem, 6vw, 1.77rem);
 }
 #days-title:focus {
   outline: none;
 }
-#days-start .daily-option {
-  margin-top: 1.2rem;
-  color: var(--mint);
+#days-title + .hint, #days-start > p {
+  margin-block: .5rem;
 }
-#days-sleep-note {
-  margin-top: 0;
+#days-start .daily-option {
+  min-height: 44px;
+  margin-block: 0;
+  color: var(--mint);
 }
 #days-start details {
   margin-top: .8rem;

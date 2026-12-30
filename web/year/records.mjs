@@ -629,9 +629,9 @@ export const OuraRecords = (() => {
   // Read both measures in one pass only when the person requests active calories.
   const activity = (blob) => readDaily(blob, "steps", null, true);
 
-  async function dayTable(blob, kind) {
+  async function dayTable(blob, kind, includeBurn = false) {
     const days = new Set();
-    const series = await readDaily(blob, kind, days);
+    const series = await readDaily(blob, kind, days, kind === "steps" && includeBurn);
     return { series, days };
   }
 

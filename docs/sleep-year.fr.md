@@ -350,8 +350,9 @@ Les pas restent au 31 décembre, comme dans le fichier d’activité d’Oura.
 [L’export par nuit](#ouvrir-les-nuits-dans-un-tableur) les place en regard de la nuit du 1er janvier.
 
 1. Pour réunir sommeil et activité dans un même tableau, cochez **Ajouter les nuits de
-   sleepmodel.csv** avant d’ouvrir le fichier. Laissez la case vide pour lire uniquement
-   les scores quotidiens et les pas.
+   sleepmodel.csv** avant d’ouvrir le fichier. Pour voir les kcal par date d’activité,
+   cochez **Ajouter les calories actives**. Les deux cases sont décochées au départ.
+   Laissez-les ainsi pour lire uniquement les scores quotidiens et les pas.
 2. Choisissez **Ouvrir le ZIP ou les CSV**. Ouvrez votre [ZIP Oura](#obtenir-le-fichier)
    ou sélectionnez ensemble les CSV d’origine d’une même personne dans un seul dossier
    `App Data`. Incluez `sleepmodel.csv` si vous avez coché les nuits. Si le lecteur signale
@@ -381,7 +382,12 @@ Les pas restent au 31 décembre, comme dans le fichier d’activité d’Oura.
 | --- | --- | --- |
 | `dailysleep.csv` | `day`, `score` | `sleep_score` |
 | `dailyreadiness.csv` | `day`, `score` | `readiness_score` |
-| `dailyactivity.csv` | `day` et au moins une des deux colonnes `score` ou `steps` | `activity_score`, `steps` |
+| `dailyactivity.csv` | `day` et au moins une colonne parmi `score`, `steps` et, sur demande, `active_calories` | `activity_score`, `steps` et, sur demande, `active_calories` |
+
+Avec **Ajouter les calories actives**, le 31 décembre reste le 31 décembre,
+même sans nuit le 1er janvier. Seule la colonne `active_calories` fournit cette estimation en kcal.
+Pour [comparer l’activité à la nuit suivante](#comparer-les-calories-actives-au-sommeil-paradoxal),
+utilisez l’option du bilan de sommeil. Chaque outil a ses propres réglages.
 
 Si vous cochez les nuits, le lecteur retient le plus long sommeil principal valide
 de chaque date Oura. Les siestes et les nuits sans durée n’ajoutent aucune valeur.
@@ -402,8 +408,8 @@ explique comment rouvrir les fichiers quotidiens seuls. En cas de sélection d�
 fichier sans rapport, la case reste cochée.
 
 La colonne reste vide si le fichier quotidien ou la mesure manque. Le lecteur conserve les
-scores de 1 à 100. Il écarte les pas à partir de 24 h de non-port signalé. Zéro pas
-compte seulement si `non_wear_time` indique moins de 86 400 secondes. Si deux valeurs
+scores de 1 à 100. Il écarte les pas et les calories actives à partir de 24 h de non-port signalé.
+Pour ces deux mesures, un zéro compte seulement si `non_wear_time` indique moins de 86 400 secondes. Si deux valeurs
 se contredisent, seule la cellule en cause reste vide. Les avertissements couvrent
 tous les fichiers, même si vous réduisez la période.
 

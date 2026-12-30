@@ -7,10 +7,11 @@ export const DaySheet = (() => {
     steps: "dailyactivity.csv",
   };
   const keys = ["sleepScore", "readiness", "activityScore", "steps"];
+  const dailyKeys = [...keys, "burn"];
   const sleepFile = "sleepmodel.csv";
   const nightly = ["sleep", "deep", "light", "rem", "hrv", "low", "bed", "wake"];
   const columns = {
-    sleepScore: "sleep_score", readiness: "readiness_score", activityScore: "activity_score", steps: "steps",
+    sleepScore: "sleep_score", readiness: "readiness_score", activityScore: "activity_score", steps: "steps", burn: "active_calories",
     sleep: "sleep_seconds", inBed: "time_in_bed_seconds", deep: "deep_seconds", light: "light_seconds", rem: "rem_seconds",
     hrv: "hrv_ms", low: "lowest_hr_bpm", avgHr: "average_hr_bpm", bed: "bedtime_hh_mm", wake: "wake_time_hh_mm",
   };
@@ -40,7 +41,9 @@ export const DaySheet = (() => {
     return found;
   }
 
-  async function read(selection, archive, records, signal, { excluded = [], includeNights = false, allowPartial = false } = {}) {
+  async function read(selection, archive, records, signal, {
+    excluded = [], includeNights = false, includeBurn = false, allowPartial = false,
+  } = {}) {
     const sources = await open(selection, archive, includeNights);
     if (signal?.aborted) return null;
     const series = {}, unreadable = [];
@@ -91,7 +94,7 @@ export const DaySheet = (() => {
       }
       if (signal?.aborted) return null;
       try {
-        data = await records.dayTable(blob, kind);
+        data = await records.dayTable(blob, kind, includeBurn);
       } catch {
         if (!canExclude) throw error(kind);
         unreadable.push(kind);
@@ -108,7 +111,7 @@ export const DaySheet = (() => {
     if (!first) throw error("DATES");
     return {
       series, bounds: [first, last], excluded: [...excluded, ...unreadable.map(kind => files[kind])],
-      nights, keys: nights ? [...keys, ...nightKeys] : keys,
+      nights, keys: [...(includeBurn ? dailyKeys : keys), ...nightKeys],
     };
   }
 
@@ -152,7 +155,7 @@ export const DaySheet = (() => {
     return lines.join("\n") + "\n";
   }
 
-  return { files, keys, read, select, csv, value };
+  return { files, keys, dailyKeys, read, select, csv, value };
 })();
 
 export const dailyFileProblem = ({ code, duplicate, message }, t, format) => {
@@ -234,6 +237,7 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
     readiness: t("Readiness", "Préparation"),
     activityScore: t("Activity", "Activité"),
     steps: t("Steps", "Pas"),
+    burn: t("Active calories", "Calories actives"),
   });
 
   function focus(control) {
@@ -252,7 +256,7 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
     get("progress").hidden = get("data").hidden = get("error").hidden = true;
     get("save").disabled = true;
     get("picker").value = "";
-    get("sleep").checked = false;
+    get("sleep").checked = get("burn").checked = false;
     get("step-totals").hidden = get("crowns").hidden = true;
     showStepSum(null);
     get("units").hidden = true;
@@ -295,26 +299,29 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
       get("excluded").textContent = t("Unreadable files excluded · ", "Fichiers illisibles exclus · ") + data.excluded.join(", ");
       get("excluded").hidden = false;
     }
-    for (const key of DaySheet.keys) {
-      if (data.excluded.includes(DaySheet.files[key === "activityScore" ? "steps" : key])) continue;
+    const offDays = data.series.steps?.offDays ?? data.series.burn?.offDays;
+    if (offDays) notes.push(t("Dates with at least 24 hours of non-wear · ", "Dates avec au moins 24 h de non-port · ") + offDays);
+    for (const key of DaySheet.dailyKeys) {
+      if (!data.keys.includes(key)) continue;
+      const file = DaySheet.files[key] ?? DaySheet.files.steps;
+      if (data.excluded.includes(file)) continue;
       const item = data.series[key];
       if (!item) notes.push(names[key] + t(" · column or file absent", " · colonne ou fichier absent"));
       else {
-        if (item.offDays) notes.push(t("Dates with at least 24 hours of non-wear · ", "Dates avec au moins 24 h de non-port · ") + item.offDays);
         if (item.skipped) notes.push(names[key] + t(" · discarded readings · ", " · valeurs écartées · ") + item.skipped);
         if (item.conflicts) notes.push(names[key] + t(" · conflicting dates · ", " · dates en conflit · ") + item.conflicts);
       }
     }
-    if (data.series.steps?.offDays && data.series.steps.conflicts) notes.push(t(
-      "A date can count toward both non-wear and conflicting steps.",
-      "Une date peut compter à la fois pour le non-port et pour un conflit de pas.",
+    if (offDays && (data.series.steps?.conflicts || data.series.burn?.conflicts)) notes.push(t(
+      "A date can count toward both non-wear and conflicting readings.",
+      "Une date peut compter à la fois pour le non-port et pour un conflit de valeurs.",
     ));
     if (data.nights) {
       // Count only the selected main sleep for each date, never short sessions or naps.
       const total = data.series.sleep.values.size;
       const absent = [];
       for (const key of data.keys) {
-        if (DaySheet.keys.includes(key)) continue;
+        if (DaySheet.dailyKeys.includes(key)) continue;
         const missing = total - data.series[key].values.size;
         if (missing) absent.push(names[key] + " · " + missing + " / " + total);
       }
@@ -334,6 +341,7 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
       return Math.floor(n / 3600) + ":" + part(n / 60) + ":" + part(n);
     }
     const text = DaySheet.value(key, n, t(",", ";"));
+    if (key === "burn") return text + " kcal";
     return text + (key === "hrv" ? " ms" : key === "low" || key === "avgHr" ? " bpm" : "");
   }
 
@@ -452,10 +460,10 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
     task = next;
     get("start").hidden = get("error").hidden = true;
     get("progress").hidden = false;
-    const includeNights = get("sleep").checked;
+    const includeNights = get("sleep").checked, includeBurn = get("burn").checked;
     try {
       const result = await DaySheet.read(files, OuraArchive, OuraRecords, next.signal, {
-        excluded, includeNights, allowPartial: !excluded.length,
+        excluded, includeNights, includeBurn, allowPartial: !excluded.length,
       });
       if (!dialog.open || next.signal.aborted) return;
       // The ZIP check already asked about any exclusions it passed to us.
@@ -465,6 +473,7 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
         if (!accept) {
           reset();
           get("sleep").checked = includeNights;
+          get("burn").checked = includeBurn;
           focus(get("choose"));
           return;
         }
@@ -489,6 +498,7 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
       reset();
       // Only switch to daily files alone when the message tells the reader why.
       get("sleep").checked = includeNights && !sleepError;
+      get("burn").checked = includeBurn;
       get("error").textContent = sleepError ?? dailyFileProblem(error, t, format);
       get("error").hidden = false;
       focus(get("error"));
@@ -535,7 +545,7 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
       focus(get("count"));
       return;
     }
-    const withSleep = chosen.keys.some((key) => !DaySheet.keys.includes(key));
+    const withSleep = chosen.keys.some((key) => !DaySheet.dailyKeys.includes(key));
     const name = (withSleep ? "oura-daily-sleep-" : "oura-daily-") + first.value + "-" + last.value;
     const format = get("format").value;
     if (format === "xlsx") {
