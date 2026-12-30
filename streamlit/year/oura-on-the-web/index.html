@@ -330,7 +330,9 @@ SOFTWARE.
    <summary>Will my old Oura Trends CSV work?</summary>
    <p>Look for these columns in the original daily file.</p>
    <p class="columns"><code>Date</code><code>Total Sleep Duration</code><code>Total Bedtime</code><code>Bedtime Start</code><code>Bedtime End</code></p>
-   <p>The viewer also accepts <code>Total Sleep Time</code>. Durations must be in seconds. It checks time in bed against the start and end timestamps, including their UTC offsets. Without that check it would be easy to mistake minutes for seconds. If columns are missing, <a href="#request">request a new ZIP</a>.</p>
+   <p>Older files use <code>Total Sleep Time</code>. For 7 h 12 of sleep, look for <b>25920</b> seconds. A value of 432 is in minutes and 7.2 is in hours. Check each duration column.</p>
+   <p>Open one file at a time. Keep dates like <code>2026-01-10</code> and timestamps with their UTC offsets, such as <code>2026-01-10T07:10:00-05:00</code>. The viewer checks elapsed time against <code>Total Bedtime</code>. It can also read deep sleep, average HRV and lowest resting heart rate.</p>
+   <p>If a spreadsheet changed the encoding, save a copy as CSV UTF-8. If columns are missing, <a href="#request">request a new ZIP</a>.</p>
   </details>
   <details open>
    <summary>Can I still see two trends on one screen?</summary>

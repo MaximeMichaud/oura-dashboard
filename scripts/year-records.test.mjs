@@ -542,6 +542,46 @@ test("legacy Trends Time columns must prove seconds and cannot shadow Duration c
   await rejects("date,Total Sleep Time\n2020-01-10,25200", /no unit/);
 });
 
+test("a legacy degree sign in a Trends header does not invalidate the nights", async () => {
+  const legacy = (text) => Buffer.from(text, "latin1");
+  for (const delimiter of [",", ";", "\t"]) {
+    for (const unit of ["C", "F"]) {
+      const text = csv([trend({})], { delimiter, quoted: true }).replace("°C", "°" + unit);
+      assert.deepEqual(await read(legacy(text)), await read(text));
+      const old = legacy(text.replaceAll("Sleep Duration", "Sleep Time"));
+      assert.deepEqual(await read(old), await read(text));
+      await assert.rejects(OuraRecords.read(new Blob([old]), null, { membershipOnly: true }), /not UTF-8/);
+      await rejects(new Blob([legacy(text.replace("28800", "480"))]), /in seconds/);
+    }
+  }
+});
+
+test("the old degree sign exception excludes other formats, damaged values and mixed encodings", async () => {
+  const text = csv([trend({})]);
+  const broken = [
+    Buffer.from(csv([member({ "Temperature (°C)": 0 })]), "latin1"),
+    Buffer.from("day,sleep_minutes,viewer_source,°F\n2024-01-10,420,oura,1\n", "latin1"),
+    Buffer.from(text.replace("°C", "ëC"), "latin1"),
+    Buffer.from(text.replace("25200", "25ÿ00"), "latin1"),
+    Buffer.from(text.replace("date", "da\0te"), "latin1"),
+    Buffer.from(text, "utf16le"),
+    Buffer.concat([Buffer.from("\uFEFF"), Buffer.from(text, "latin1")]),
+    Buffer.concat([Buffer.from(text), Buffer.from([0xff])]),
+  ];
+  for (const data of broken) await rejects(new Blob([data]), /not UTF-8/);
+});
+
+test("Trends reports which timestamps need an offset before blaming the units", async () => {
+  for (const name of ["Bedtime Start", "Bedtime End"]) {
+    for (const stamp of ["", "2024-01-09T23:10:00", "2024-01-09T23:10:00+15:00"]) {
+      await rejects(csv([trend({ [name]: stamp })]), /Bedtime Start and Bedtime End.*UTC offset/);
+    }
+  }
+  const result = await read(csv([trend({}), trend({ date: "2024-01-11", "Bedtime Start": "" })]));
+  assert.equal(result.nights.length, 1);
+  assert.equal(result.skipped, 1);
+});
+
 test("a trends file in another unit, or without bedtimes, is refused", async () => {
   const minutes = trend({ "Total Sleep Duration": 420, "Total Bedtime ": 480, "Deep Sleep Duration": 90 });
   const hours = trend({ "Total Sleep Duration": 7, "Total Bedtime ": 8, "Deep Sleep Duration": 1.5 });

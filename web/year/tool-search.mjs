@@ -48,7 +48,7 @@ export const ToolSearch = (() => {
     healthguide: "apple",
     annual: "wrapped review récapitulatif",
     membership: "membership subscription adhésion cancel annuler résiliation résilié no",
-    desktop: "desktop browser navigateur",
+    desktop: "desktop browser navigateur trends.csv",
   };
 
   const words = text => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "")

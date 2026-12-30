@@ -2116,8 +2116,17 @@ comme `"420,5"`. Pour une durée, écrivez `1200` minutes
 sans séparateur de milliers. Une durée comme `1,200` ou `1.200` est ambiguë. Si la durée
 de sommeil est illisible, la nuit entière est écartée et comptée dans les lignes inutilisables.
 Les [formats acceptés](sleep-year.md#other-formats-and-troubleshooting) incluent aussi le CSV des nuits du
-tableau de bord et certains anciens fichiers Trends. Les colonnes `Total Sleep Time` et
-`Deep Sleep Time` sont acceptées si les heures confirment que les durées sont en secondes.
+tableau de bord et certains anciens fichiers Trends. Les anciens titres `Total Sleep Time` et
+`Deep Sleep Time` sont acceptés. Les durées doivent être en secondes.
+
+Ouvrez un seul fichier Trends à la fois. Gardez les dates `AAAA-MM-JJ` et les deux décalages UTC.
+Pour 7 h 12 de sommeil, le fichier doit donner `25920` secondes. Vérifiez chaque colonne,
+car un tableur peut en avoir converti une en minutes (`432`) ou en heures (`7,2`). Les horaires
+permettent de confirmer uniquement l’unité du **temps au lit**. Le lecteur peut aussi lire
+`Deep Sleep Duration` (ou `Deep Sleep Time`), `Average HRV` et `Lowest Resting Heart Rate`.
+Il ignore les autres colonnes, dont les scores et les pas. Si vous n’avez que la copie du tableur,
+enregistrez-la au format CSV UTF-8. Le lecteur reconnaît aussi l’ancien signe degré sur un octet
+dans un en-tête Trends comme `Temperature Deviation (°C)` si les données sont en UTF-8.
 
 Avec Streamlit, ouvrez **Your sleep year** sur la page d’accueil. Avec les fichiers ou PostgreSQL,
 la première année proposée est la plus récente avec une durée de sommeil principal mesurée.

@@ -680,6 +680,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         ["compare trends", "trends"], ["comparer les tags", "marks"], ["comparer", "dates"],
         ["steps in 2026", "steps"], ["ai-je fait des siestes en 2026 ?", "naps"],
         ["how many naps did I take?", "naps"], ["show my naps", "naps"],
+        ["trends.csv", "desktop"], ["C:\\Oura\\TRENDS.CSV", "desktop"],
         ["sleepmodel.csv", "viewer"], ["dailysleep.csv", "days"], ["dailyreadiness.csv", "days"],
         ["heartrate_0.csv", "pulse"], ["heartrate_12.csv", "pulse"],
         ["dailyreadiness_2026-01-01_2026-12-31.csv", "days"],

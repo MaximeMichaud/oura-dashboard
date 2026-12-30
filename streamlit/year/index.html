@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HN/UU2JRoq4rSDrahI863KLV9ecceAGxImVoIqlzTW8='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wEAsdmL5E4sDYCN3VXhpyNyB4Kx0HaTz1g/yPNr2JPk='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -8667,7 +8667,7 @@ while (cells.length > width && cells.at(-1).trim() === "") cells.pop();
 async function sleepRows(blob, timeline, membershipOnly) {
 if (typeof blob?.arrayBuffer !== "function") throw new Error("Choose a CSV file.");
     if (blob.size > MAX_MIB * 1024 ** 2) throw new Error(`Choose a file of ${MAX_MIB} MiB or less.`);
-    const text = decode(await bytes(blob));
+    const text = decode(await bytes(blob), !membershipOnly);
     if (text.trim() === "") throw new Error("This file is empty.");
 
     return open(text, timeline, membershipOnly);
@@ -8712,6 +8712,7 @@ if (typeof blob?.arrayBuffer !== "function") throw new Error("Choose a CSV file.
     let skipped = 0;
     let shifted = 0;
     let unproven = 0;
+    let untimed = 0;
     for (const cells of records) {
       trimPadding(cells, width);
       if (cells.length !== width) {
@@ -8748,6 +8749,7 @@ if (typeof blob?.arrayBuffer !== "function") throw new Error("Choose a CSV file.
       if (repeated(seen, row, night, format.source) || !night) continue;
       if (format.source === "trends" && row.sleep !== null && (!night.sleep || !provesSeconds(night))) {
         unproven += 1;
+        if (!night.start || !night.end) untimed += 1;
         night.sleep = null;
       }
       if (night.day === null || night.sleep === null) {
@@ -8783,6 +8785,8 @@ if (typeof blob?.arrayBuffer !== "function") throw new Error("Choose a CSV file.
         const message = skipped ? missing : "No main sleep in this export. Try a new export after your ring syncs a full night.";
         throw Object.assign(new Error(message), { code: "NO_MAIN_SLEEP" });
       }
+      if (unproven && untimed === unproven)
+        throw new Error("Check Bedtime Start and Bedtime End in this Trends CSV. Both need a date, a time and a UTC offset such as -05:00 or Z.");
       throw new Error(unproven > 0
         ? "The durations in this trends file do not match its bedtimes in seconds, so they cannot be read safely."
         : missing);
@@ -8861,13 +8865,30 @@ if (typeof blob?.arrayBuffer !== "function") throw new Error("Choose a CSV file.
     }
   }
 
-  function decode(data) {
+  // An old spreadsheet copy may have a single-byte degree sign in an
+  // unused temperature label. Never guess the encoding of a data row.
+  function legacyTrends(data) {
+    const end = data.subarray(0, 8192).findIndex((byte) => byte === 10 || byte === 13);
+    if (end <= 0) return;
+    const header = new TextDecoder("windows-1252").decode(data.subarray(0, end));
+    if (!/°[CF]\b/i.test(header) || !/^[\t -~]+$/.test(header.replace(/°[CF]\b/gi, ""))) return;
+    try {
+      if (open(header).format.source === "trends")
+        return header + new TextDecoder("utf-8", { fatal: true }).decode(data.subarray(end));
+    } catch {
+      // Keep the original encoding error for damaged headers or unreadable rows.
+    }
+  }
+
+  function decode(data, allowTrends = false) {
     if (data[0] === 0x50 && data[1] === 0x4b && data[2] === 0x03 && data[3] === 0x04) {
       throw new Error("This is a ZIP archive. Choose the sleep CSV inside it.");
     }
     try {
       return new TextDecoder("utf-8", { fatal: true }).decode(data);
     } catch {
+      const text = allowTrends && legacyTrends(data);
+      if (text) return text;
       throw new Error("This file is not UTF-8 text. Choose the original CSV, before any spreadsheet saved it.");
     }
   }
@@ -21955,6 +21976,10 @@ const errors = [
 "Le fichier Trends doit inclure les colonnes Bedtime Start, Bedtime End et Total Bedtime pour confirmer les unités.",
 ],
 [
+"Check Bedtime Start",
+"Vérifiez Bedtime Start et Bedtime End dans ce CSV Trends. Chaque valeur doit indiquer la date, l’heure et un décalage UTC comme -05:00 ou Z.",
+],
+[
 "The durations in this trends",
 "Les durées du fichier Trends ne correspondent pas aux horaires en secondes. Utilisez le fichier d’origine avec les durées en secondes.",
 ],
@@ -22231,7 +22256,7 @@ garmin: "connect compare comparer semaine week",
 healthguide: "apple",
 annual: "wrapped review récapitulatif",
 membership: "membership subscription adhésion cancel annuler résiliation résilié no",
-desktop: "desktop browser navigateur",
+desktop: "desktop browser navigateur trends.csv",
 };
 
 const words = text => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "")

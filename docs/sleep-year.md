@@ -1991,6 +1991,15 @@ The viewer checks each night against the elapsed time between the two timestamps
 their UTC offsets. It skips a night if that interval differs from time in bed by more than
 one second, or if time asleep exceeds time in bed.
 
+Open one Trends file at a time. Keep the original `YYYY-MM-DD` dates and both UTC offsets.
+For 7 h 12 of sleep, the Trends value is `25920` seconds. Check the units of each column,
+especially if a spreadsheet has converted one to minutes (`432`) or hours (`7.2`). The timestamps
+can confirm the unit of **time in bed** alone. Optional readings are `Deep Sleep Duration`
+(or `Deep Sleep Time`), `Average HRV` and `Lowest Resting Heart Rate`. The viewer ignores
+other columns such as scores and steps. If you only have a spreadsheet copy, save it as
+CSV UTF-8. The viewer also recognizes an older single-byte degree sign in a Trends header
+such as `Temperature Deviation (°C)` when the data rows are valid UTF-8.
+
 | File | What to choose |
 | --- | --- |
 | Membership Hub | One ZIP or the original `sleepmodel.csv` with [optional daily CSVs](#add-scores-and-steps). The sleep file needs `day`, `type` and `total_sleep_duration` in seconds. |

@@ -6,13 +6,14 @@ import playwright from "playwright";
 const dir = new URL("../streamlit/year/", import.meta.url);
 const guides = [["en", "oura-on-the-web/"], ["fr", "fr/oura-sur-ordinateur/"]];
 
-function trends(broken) {
+function trends(broken, temperature = false) {
   const lines = ["Date,Total Sleep Time,Total Bedtime ,Bedtime Start,Bedtime End,Average HRV"];
   for (let i = 1; i <= 15; i++) {
     const day = "2026-09-" + String(i).padStart(2, "0");
     const bed = broken && i === 9 ? 480 : 28800;
     lines.push([day, 24000 + i * 60, bed, day + "T00:00:00-04:00", day + "T08:00:00-04:00", 36 + i].join(","));
   }
+  if (temperature) return lines.map((line, i) => line + (i ? ",0" : ",Temperature Deviation (°C)")).join("\n");
   return lines.join("\n");
 }
 
@@ -73,9 +74,18 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.click("#from-trends a.start");
       await page.locator("#welcome").waitFor();
       assert.equal(page.url(), start);
-      await open(trends(false));
+      await open(Buffer.from(trends(false, true), "latin1"));
       assert.equal(await page.textContent("#center-value"), "6 h 48");
       await page.click("#clear");
+      const picking = page.waitForEvent("filechooser");
+      await page.click("#choose");
+      await (await picking).setFiles({
+        name: "trends.csv", mimeType: "text/csv", buffer: Buffer.from(trends(false).replaceAll("-04:00", "")),
+      });
+      const notice = page.locator("#notice");
+      await notice.waitFor();
+      assert.match(await notice.innerText(), lang === "fr" ? /décalage UTC/ : /UTC offset/);
+      assert.ok(await page.isHidden("#results"));
       assert.equal(await page.locator("#desktop-guide").getAttribute("href"),
         "https://maximemichaud.github.io/oura-dashboard/" + folder);
 

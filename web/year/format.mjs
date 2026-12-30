@@ -269,6 +269,10 @@ export const yearFileMessage = (message, french, selection = "", sleepProvided =
       "Le fichier Trends doit inclure les colonnes Bedtime Start, Bedtime End et Total Bedtime pour confirmer les unités.",
     ],
     [
+      "Check Bedtime Start",
+      "Vérifiez Bedtime Start et Bedtime End dans ce CSV Trends. Chaque valeur doit indiquer la date, l’heure et un décalage UTC comme -05:00 ou Z.",
+    ],
+    [
       "The durations in this trends",
       "Les durées du fichier Trends ne correspondent pas aux horaires en secondes. Utilisez le fichier d’origine avec les durées en secondes.",
     ],

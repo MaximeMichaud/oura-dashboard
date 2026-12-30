@@ -84,7 +84,7 @@ export const OuraRecords = (() => {
   async function sleepRows(blob, timeline, membershipOnly) {
     if (typeof blob?.arrayBuffer !== "function") throw new Error("Choose a CSV file.");
     if (blob.size > MAX_MIB * 1024 ** 2) throw new Error(`Choose a file of ${MAX_MIB} MiB or less.`);
-    const text = decode(await bytes(blob));
+    const text = decode(await bytes(blob), !membershipOnly);
     if (text.trim() === "") throw new Error("This file is empty.");
 
     return open(text, timeline, membershipOnly);
@@ -129,6 +129,7 @@ export const OuraRecords = (() => {
     let skipped = 0;
     let shifted = 0;
     let unproven = 0;
+    let untimed = 0;
     for (const cells of records) {
       trimPadding(cells, width);
       if (cells.length !== width) {
@@ -165,6 +166,7 @@ export const OuraRecords = (() => {
       if (repeated(seen, row, night, format.source) || !night) continue;
       if (format.source === "trends" && row.sleep !== null && (!night.sleep || !provesSeconds(night))) {
         unproven += 1;
+        if (!night.start || !night.end) untimed += 1;
         night.sleep = null;
       }
       if (night.day === null || night.sleep === null) {
@@ -200,6 +202,8 @@ export const OuraRecords = (() => {
         const message = skipped ? missing : "No main sleep in this export. Try a new export after your ring syncs a full night.";
         throw Object.assign(new Error(message), { code: "NO_MAIN_SLEEP" });
       }
+      if (unproven && untimed === unproven)
+        throw new Error("Check Bedtime Start and Bedtime End in this Trends CSV. Both need a date, a time and a UTC offset such as -05:00 or Z.");
       throw new Error(unproven > 0
         ? "The durations in this trends file do not match its bedtimes in seconds, so they cannot be read safely."
         : missing);
@@ -278,13 +282,30 @@ export const OuraRecords = (() => {
     }
   }
 
-  function decode(data) {
+  // An old spreadsheet copy may have a single-byte degree sign in an
+  // unused temperature label. Never guess the encoding of a data row.
+  function legacyTrends(data) {
+    const end = data.subarray(0, 8192).findIndex((byte) => byte === 10 || byte === 13);
+    if (end <= 0) return;
+    const header = new TextDecoder("windows-1252").decode(data.subarray(0, end));
+    if (!/°[CF]\b/i.test(header) || !/^[\t -~]+$/.test(header.replace(/°[CF]\b/gi, ""))) return;
+    try {
+      if (open(header).format.source === "trends")
+        return header + new TextDecoder("utf-8", { fatal: true }).decode(data.subarray(end));
+    } catch {
+      // Keep the original encoding error for damaged headers or unreadable rows.
+    }
+  }
+
+  function decode(data, allowTrends = false) {
     if (data[0] === 0x50 && data[1] === 0x4b && data[2] === 0x03 && data[3] === 0x04) {
       throw new Error("This is a ZIP archive. Choose the sleep CSV inside it.");
     }
     try {
       return new TextDecoder("utf-8", { fatal: true }).decode(data);
     } catch {
+      const text = allowTrends && legacyTrends(data);
+      if (text) return text;
       throw new Error("This file is not UTF-8 text. Choose the original CSV, before any spreadsheet saved it.");
     }
   }
