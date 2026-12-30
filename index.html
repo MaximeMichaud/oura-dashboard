@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3DaDGG4H8YwbYwVjHLQqDbjONbTblMtDXfWZDi42AFM='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-n+SmWY/gqnlWSC/tvadFG/npfgtK6KOFJgnDlo1ST4M='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -4678,6 +4678,11 @@ background: var(--bg);
 border: 1px solid #598191;
 border-radius: 9px;
 }
+.totals-links { display: flex; gap: 0 16px; }
+.totals-links button { text-align: start; }
+@container (max-width: 17rem) {
+.totals-links { flex-wrap: wrap; }
+}
 #totals-span {
 margin: 14px 0;
 color: var(--sub);
@@ -4706,7 +4711,8 @@ gap: 10px;
 #night-picks button {
 display: grid;
 align-content: start;
-text-align: left;
+justify-content: stretch;
+text-align: start;
 color: var(--sub);
 background: var(--bg);
 border: 1px solid #598191;
@@ -4718,7 +4724,7 @@ white-space: normal;
 height: auto;
 }
 #night-picks strong { color: var(--ink); font-size: 1.25rem; }
-#night-picks button > span:nth-child(3) { color: var(--mint); text-decoration: underline; text-underline-offset: 3px; }
+#night-picks time { color: var(--mint); text-decoration: underline; text-underline-offset: 3px; }
 #night-picks button:hover { border-color: var(--mint); }
 #totals :is(td, th) {
 position: relative;
@@ -6384,8 +6390,10 @@ SOFTWARE.
    <div class="totals-layout">
     <div>
      <label class="totals-picker"><span data-fr="Année du bilan">Report year</span> <select id="totals-year" autocomplete="off"></select></label>
-     <button id="totals-history" class="learn" aria-haspopup="dialog" aria-controls="months-dialog" data-fr="Moyennes mensuelles">Monthly averages</button>
-     <button id="totals-other-year" class="learn" hidden></button>
+     <div class="totals-links">
+      <button id="totals-history" class="learn" aria-haspopup="dialog" aria-controls="months-dialog" data-fr="Moyennes mensuelles">Monthly averages</button>
+      <button id="totals-other-year" class="learn" hidden></button>
+     </div>
      <div id="totals-facts" aria-live="polite" aria-atomic="true">
       <p id="totals-span"></p>
       <dl>
@@ -17522,8 +17530,9 @@ el("totals-picks").textContent = model.byYear.get(year).length === 1
 el("night-picks").replaceChildren(...highlights(model.byYear.get(year)).map(hit => {
 const button = node("button", "");
 const label = [hit.recent && t("Latest recorded night", "Dernière nuit mesurée"), names[hit.kind]].filter(Boolean);
-button.append(node("span", label.join(" · ")), node("strong", clock(hit.sleep)),
-node("span", fmt.date(hit.day, true)));
+const date = node("time", fmt.date(hit.day, true));
+date.dateTime = hit.day;
+button.append(node("span", label.join(" · ")), node("strong", clock(hit.sleep)), date);
 if (hit.count > 1) button.append(node("small", fmt.nights(hit.count) +
 t(" tied · latest shown", " ex æquo · date la plus récente")));
 const end = model.otherEndDates?.get(hit.day);
