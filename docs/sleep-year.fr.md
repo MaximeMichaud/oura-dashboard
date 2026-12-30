@@ -356,7 +356,11 @@ Les pas restent au 31 décembre, comme dans le fichier d’activité d’Oura.
    ou le contrôle d’intégrité d’un CSV quotidien échoue, le lecteur exclut tout
    ce fichier. La lecture s’arrête si le ZIP devient inaccessible. Les fichiers
    en double ou répartis entre plusieurs dossiers bloquent toujours l’ouverture.
-3. Choisissez les dates et les colonnes. Les **7 derniers jours** et les **30 derniers jours** se terminent à la
+3. Choisissez un **Mois** ou saisissez deux dates, puis cochez les colonnes. Le menu propose les mois
+   avec au moins une mesure avant le choix des colonnes. Si les fichiers commencent ou s’arrêtent
+   en cours de mois, **Mois partiel** précise la période couverte par les fichiers.
+   Vérifiez les dates **Du** et **Au**. Les mesures absentes dans la période restent vides.
+   Les **7 derniers jours** et les **30 derniers jours** se terminent à la
    dernière date des fichiers quotidiens ou, si vous ajoutez les nuits, à la dernière
    nuit principale valide si elle est plus récente. Gardez **Pas** coché pour voir le total, le nombre
    de jours mesurés et la moyenne sur la période. Le nombre à côté de chaque mesure indique combien
@@ -1298,7 +1302,9 @@ Pour obtenir les colonnes supplémentaires, cochez **Ajouter les scores et les p
 
 1. Sélectionnez **Ouvrir mon export**, puis votre ZIP Oura. La fenêtre de sélection des colonnes s’ouvre.
    Si votre bilan est déjà ouvert, choisissez **Enregistrer** → **Choisir les dates et les colonnes (XLSX ou CSV)**.
-2. Gardez l’année du bilan, choisissez **Toutes les années** ou saisissez deux dates.
+2. Gardez l’année du bilan ou choisissez un mois avec des nuits enregistrées dans **Mois**.
+   Le choix **MAR 2026** fixe les dates du 1er au 31 mars. Seules les nuits enregistrées ont une ligne.
+   Pour couvrir plusieurs années, choisissez **Toutes les années** ou modifiez les deux dates.
    Par exemple, du 15 décembre au 15 janvier, les nuits des deux années figurent dans le même fichier.
 3. Cochez les mesures voulues. Le nombre à côté de chacune indique combien de nuits ont un relevé.
 4. Choisissez le format et téléchargez le fichier. Gardez-le dans un dossier privé.

@@ -259,7 +259,7 @@ SOFTWARE.
     <p>Oura can take <a href="https://support.ouraring.com/hc/en-us/articles/360025441594">up to 10 days</a> to prepare your export. If your membership has ended, <a href="../index.html?lang=en#check-export">check which dates your ZIP covers</a>.</p></li>
    <li><h3>Choose your nights</h3>
     <p>In the <a href="../index.html?lang=en#spreadsheet">converter</a>, check <b>Add scores and previous-day steps</b> if you want them. Open the ZIP as it is.</p>
-    <p>Keep the latest year, select <b>All years</b> or set two dates. Check the night count next to each measurement.</p></li>
+    <p>Pick a <b>Month</b>, keep the selected year, choose <b>All years</b> or set two dates. Check the night count next to each measurement.</p></li>
    <li><h3>Download your file</h3>
     <p>Pick <b>XLSX</b> for Excel or LibreOffice Calc. Dates and durations are numeric, so you can sort the nights and average time asleep.</p>
     <p>Choose <b>CSV</b> for minutes. A decimal point goes with commas between columns. A decimal comma goes with semicolons.</p></li>
@@ -268,6 +268,10 @@ SOFTWARE.
  <section class="questions">
   <h2>Reading your export</h2>
   <div>
+   <details open id="month"><summary>Can I export one calendar month?</summary>
+    <p>Yes. To export March alone, open the <a href="../index.html?lang=en#spreadsheet">nightly spreadsheet</a> and choose March with the year under <b>Month</b>. Check the dates and keep the columns you want. A month with 28 recorded nights gives you 28 rows.</p>
+    <p>Need all dates, even without sleep? Use the <a href="../index.html?lang=en#daily-csv">daily table</a> and check <b>Add nights</b> before opening the ZIP. The first and last month stop at the file boundaries. For a PDF, <a href="../index.html?lang=en#sleep-log">print a monthly sleep log</a>.</p>
+   </details>
    <details open><summary>Why does Excel show a number like 25230?</summary>
     <p>The original <code>sleepmodel.csv</code> gives sleep duration in seconds. If cell A2 holds a numeric duration, divide it by the 86,400 seconds in a day. This formula leaves blank or zero totals empty.</p>
     <code class="formula">=IF(A2&gt;0,A2/86400,"")</code>

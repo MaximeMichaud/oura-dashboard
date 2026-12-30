@@ -186,6 +186,7 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
   const fields = el("sheet-columns");
   const save = el("sheet-download");
   const type = el("sheet-format");
+  const picker = el("sheet-month");
   const current = el("sheet-year");
   const all = el("sheet-all");
 
@@ -197,6 +198,8 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
       box.removeAttribute("max");
     }
     current.textContent = "";
+    picker.replaceChildren();
+    picker.onchange = null;
     for (const id of ["sheet-alerts", "sheet-history"]) {
       put(id, "");
       el(id).hidden = true;
@@ -234,6 +237,7 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
     }
 
     function update() {
+      syncMonth();
       const a = first.value;
       const b = last.value;
       const valid = a && b && first.validity.valid && last.validity.valid;
@@ -301,6 +305,8 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
       box.max = "2100-12-31";
       box.oninput = update;
     }
+    const months = new Set(dates.map((day) => day.slice(0, 7)));
+    const syncMonth = exportMonthPicker(picker, first, last, months, fmt, update);
     fields.onchange = type.onchange = update;
     el("sheet-primary").hidden = !twoSources;
     const warnings = ["skipped", "unused-cells", "check-minutes", "hidden-clocks", "assumed-clocks", "partial-import", "daily-zip"]

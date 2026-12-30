@@ -226,7 +226,7 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
   const dialog = get("dialog");
   const first = get("first"), last = get("last");
   const pageSize = 7;
-  let task, data, plan, page;
+  let task, data, plan, page, syncMonth;
   const labels = () => ({
     ...format().metricLabels,
     sleepScore: t("Sleep score", "Score de sommeil"),
@@ -256,6 +256,10 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
     showStepSum(null);
     get("units").hidden = true;
     get("format").value = "xlsx";
+    get("month").replaceChildren();
+    get("month").onchange = syncMonth = null;
+    get("limited").textContent = "";
+    get("limited").hidden = true;
     for (const input of [first, last]) input.value = input.min = input.max = "";
     for (const id of ["table", "page", "count", "totals", "issues", "error"]) get(id).replaceChildren();
     for (const info of dialog.querySelectorAll("details")) info.open = false;
@@ -398,6 +402,11 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
 
   function update() {
     if (!data) return;
+    const month = syncMonth() && get("month").value;
+    const limited = get("limited");
+    limited.hidden = !month || (first.value.endsWith("-01") && last.value === SleepLog.monthDates(month)[1]);
+    limited.textContent = limited.hidden ? "" : t("Partial month", "Mois partiel") + " · " +
+      format().span(first.value, last.value, true);
     const wanted = chosenKeys();
     plan = DaySheet.select(data, first.value, last.value, wanted);
     const valid = Boolean(plan?.withData);
@@ -461,6 +470,10 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
       get("step-totals").hidden = !data.series.steps?.values.size;
       get("crowns").hidden = !CrownCounts.keys.some(key => data.series[key]?.values.size);
       for (const input of [first, last]) [input.min, input.max] = data.bounds;
+      const months = new Set();
+      for (const { values } of Object.values(data.series))
+        for (const day of values.keys()) months.add(day.slice(0, 7));
+      syncMonth = exportMonthPicker(get("month"), first, last, months, format(), update);
       issues();
       options();
       range();

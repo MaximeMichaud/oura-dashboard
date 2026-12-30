@@ -53,8 +53,8 @@ export function exportGuide({ t, viewer, arrow, sharing }) {
       'Dans le <a href="' + viewer + '#spreadsheet">convertisseur</a>, cochez <b>Ajouter les scores et les pas de la veille</b> si vous les voulez. Ouvrez le ZIP tel quel.',
     )}</p>
     <p>${t(
-      "Keep the latest year, select <b>All years</b> or set two dates. Check the night count next to each measurement.",
-      "Gardez l’année la plus récente, sélectionnez <b>Toutes les années</b> ou saisissez deux dates. Vérifiez le nombre de nuits pour chaque mesure.",
+      "Pick a <b>Month</b>, keep the selected year, choose <b>All years</b> or set two dates. Check the night count next to each measurement.",
+      "Choisissez un mois dans <b>Mois</b>, gardez l’année du bilan, sélectionnez <b>Toutes les années</b> ou saisissez deux dates. Vérifiez le nombre de nuits pour chaque mesure.",
     )}</p></li>
    <li><h3>${t("Download your file", "Télécharger votre fichier")}</h3>
     <p>${t(
@@ -70,6 +70,16 @@ export function exportGuide({ t, viewer, arrow, sharing }) {
  <section class="questions">
   <h2>${t("Reading your export", "Comprendre votre export")}</h2>
   <div>
+   <details open id="month"><summary>${t("Can I export one calendar month?", "Puis-je exporter un seul mois civil ?")}</summary>
+    <p>${t(
+      'Yes. To export March alone, open the <a href="' + viewer + '#spreadsheet">nightly spreadsheet</a> and choose March with the year under <b>Month</b>. Check the dates and keep the columns you want. A month with 28 recorded nights gives you 28 rows.',
+      'Oui. Pour obtenir uniquement le mois de mars, ouvrez le <a href="' + viewer + '#spreadsheet">tableur des nuits</a> et choisissez mars avec l’année dans <b>Mois</b>. Vérifiez les dates et cochez les colonnes voulues. Si vous avez 28 nuits enregistrées, vous obtenez 28 lignes.',
+    )}</p>
+    <p>${t(
+      'Need all dates, even without sleep? Use the <a href="' + viewer + '#daily-csv">daily table</a> and check <b>Add nights</b> before opening the ZIP. The first and last month stop at the file boundaries. For a PDF, <a href="' + viewer + '#sleep-log">print a monthly sleep log</a>.',
+      'Pour garder toutes les dates, même sans nuit, ouvrez le <a href="' + viewer + '#daily-csv">tableau quotidien</a> et cochez <b>Ajouter les nuits</b> avant de choisir le ZIP. Le premier et le dernier mois restent limités aux dates des fichiers. Pour un PDF, <a href="' + viewer + '#sleep-log">imprimez le journal mensuel</a>.',
+    )}</p>
+   </details>
    <details open><summary>${t("Why does Excel show a number like 25230?", "Pourquoi Excel affiche-t-il un nombre comme 25230 ?")}</summary>
     <p>${t(
       'The original <code>sleepmodel.csv</code> gives sleep duration in seconds. If cell A2 holds a numeric duration, divide it by the 86,400 seconds in a day. This formula leaves blank or zero totals empty.',

@@ -456,7 +456,24 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.click("#days-forward");
     assert.match(await page.innerText("#days-table"), /2024-02-29/);
     await page.click("#days-back");
+    const month = page.locator("#days-month");
+    assert.deepEqual(await month.locator("option").allTextContents(),
+      ["Date range", "MAR 2024", "FEB 2024"]);
+    await month.selectOption("2024-02");
+    assert.match(await page.innerText("#days-limited"), /Partial month.*20.*29/);
+    assert.equal(await page.inputValue("#days-first"), "2024-02-20");
+    assert.equal(await page.inputValue("#days-last"), "2024-02-29");
+    assert.equal(await page.innerText("#days-count"), "Days with any selected reading · 2 / 10");
+    const february = workbookValues(await download(page, "2024-02-20-2024-02-29.xlsx"));
+    assert.equal(february.length, 11);
+    assert.equal(february[1].C, "42");
+    assert.equal(february[10].B, "88");
+    await month.selectOption("2024-03");
+    assert.equal(await page.textContent("#days-limited"), "");
+    assert.equal(await page.inputValue("#days-first"), "2024-03-01");
+    assert.equal(await page.inputValue("#days-last"), "2024-03-31");
     await page.click("#days-week");
+    assert.equal(await month.inputValue(), "");
     assert.equal(await page.inputValue("#days-first"), "2024-03-25");
     assert.equal(await page.inputValue("#days-last"), "2024-03-31");
     assert.equal(await page.textContent("#days-step-sum"), "No step readings · 0 / 7 days");
@@ -469,6 +486,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.click("#days-clear");
     assert.equal(await page.textContent("#days-table"), "");
     assert.equal(await page.inputValue("#days-last"), "");
+    assert.equal(await month.locator("option").count(), 0);
+    assert.equal(await page.textContent("#days-limited"), "");
     await page.keyboard.press("Escape");
     assert.ok(await page.isVisible("#start-sheet"));
   });

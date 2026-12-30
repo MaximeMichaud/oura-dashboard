@@ -609,7 +609,19 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await fit();
         await tab.evaluate(() => (document.documentElement.style.fontSize = ""));
         await tab.setViewportSize({ width: 320, height: 568 });
+        const months = tab.locator("#sheet-month");
+        assert.deepEqual(await months.locator("option").allTextContents(),
+          ["Dates libres", "JAN 2027", "DÉC 2026"]);
+        await months.selectOption("2026-12");
+        assert.equal(await first.inputValue(), "2026-12-01");
+        assert.equal(await last.inputValue(), "2026-12-31");
+        assert.match(await tab.textContent("#sheet-summary"), /2 nuits/);
+        await last.fill("2026-12-30");
+        assert.equal(await months.inputValue(), "");
+        await last.fill("2026-12-31");
+        assert.equal(await months.inputValue(), "2026-12");
         await tab.click("#sheet-all");
+        assert.equal(await months.inputValue(), "");
         assert.equal(await first.inputValue(), "2026-12-28");
         assert.match(await tab.textContent("#sheet-summary"), /4 nuits/);
         await first.fill("2026-12-31");
@@ -660,6 +672,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await tab.click("#clear");
         assert.equal(await tab.textContent("#sheet-summary"), "");
         assert.equal(await last.getAttribute("max"), null);
+        assert.equal(await months.locator("option").count(), 0);
       } finally {
         await tab.close();
       }

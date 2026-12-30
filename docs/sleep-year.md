@@ -336,7 +336,11 @@ puts those same steps beside the sleep dated January 1.
    A daily file that fails decompression or its ZIP integrity check is left out
    in full. No readings are recovered from it. If the ZIP becomes unreadable,
    the viewer stops. Duplicate files and mixed folders still block the import.
-3. Pick dates and columns. **Last 7 days** and **Last 30 days** end on the last date in the daily files
+3. Choose a **Month** or enter dates, then pick columns. The menu lists months with
+   at least one reading before you filter by column. If the files begin or end partway
+   through a month, **Partial month** shows the range covered by the files.
+   Check **From** and **Through**. Missing readings inside the range stay blank.
+   **Last 7 days** and **Last 30 days** end on the last date in the daily files
    or, if you added nights, on the last valid main sleep when that is later.
    Keep **Steps** checked to see the total, recorded days and average for the selected dates.
    The number beside each column counts days with readings in your selection. For example,
@@ -1205,8 +1209,10 @@ For the extra columns, check **Add scores and previous-day steps** before choosi
 
 1. Select **Open my export** and choose your Oura ZIP. The column picker opens automatically.
    If you already have a report open, choose **Save** → **Choose dates and columns (XLSX or CSV)**.
-2. Keep the selected year, choose **All years** or enter two dates. For example,
-   December 15 through January 15 puts both sides of New Year in one file.
+2. Keep the selected year or pick a **Month** with recorded nights. **MAR 2026**
+   sets March 1 through 31. Only recorded nights in that month get a row.
+   Choose **All years** or edit both dates to cross a year boundary.
+   For example, December 15 through January 15 puts both sides of New Year in one file.
 3. Select the measures you want. The number beside each one counts nights with a reading.
 4. Pick a file format, then download it. Keep the file private.
 

@@ -8,7 +8,8 @@
 }
 #log-dialog .sheet-dates label { flex-basis: 9.5rem; }
 #log-dialog .sheet-dates label:first-child { flex-basis: 14rem; }
-#log-month {
+#log-month,
+.sheet-dates .month-field select {
   display: block;
   width: 100%;
   min-width: 0;
@@ -18,6 +19,10 @@
   padding: 10px;
   min-height: 44px;
   background: var(--paper);
+}
+.sheet-dates .month-field { flex-basis: 14rem; }
+@media (max-width: 680px) {
+  .sheet-dates .month-field { flex-basis: 100%; }
 }
 #log-fields {
   margin: 1rem 0 0;

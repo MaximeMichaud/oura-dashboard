@@ -259,7 +259,7 @@ SOFTWARE.
     <p>Oura peut prendre <a href="https://support.ouraring.com/hc/fr/articles/360025441594">jusqu’à dix jours</a> pour préparer votre export. Si votre abonnement a pris fin, <a href="../../index.html?lang=fr#check-export">vérifiez les dates de votre ZIP</a>.</p></li>
    <li><h3>Choisir vos nuits</h3>
     <p>Dans le <a href="../../index.html?lang=fr#spreadsheet">convertisseur</a>, cochez <b>Ajouter les scores et les pas de la veille</b> si vous les voulez. Ouvrez le ZIP tel quel.</p>
-    <p>Gardez l’année la plus récente, sélectionnez <b>Toutes les années</b> ou saisissez deux dates. Vérifiez le nombre de nuits pour chaque mesure.</p></li>
+    <p>Choisissez un mois dans <b>Mois</b>, gardez l’année du bilan, sélectionnez <b>Toutes les années</b> ou saisissez deux dates. Vérifiez le nombre de nuits pour chaque mesure.</p></li>
    <li><h3>Télécharger votre fichier</h3>
     <p>Choisissez <b>XLSX</b> pour Excel ou LibreOffice Calc. Les dates et les durées sont numériques. Vous pouvez trier les nuits et calculer la durée moyenne de sommeil.</p>
     <p>Pour les durées en minutes, choisissez <b>CSV</b>. La virgule décimale va avec le point-virgule entre les colonnes, le point décimal avec la virgule.</p></li>
@@ -268,6 +268,10 @@ SOFTWARE.
  <section class="questions">
   <h2>Comprendre votre export</h2>
   <div>
+   <details open id="month"><summary>Puis-je exporter un seul mois civil ?</summary>
+    <p>Oui. Pour obtenir uniquement le mois de mars, ouvrez le <a href="../../index.html?lang=fr#spreadsheet">tableur des nuits</a> et choisissez mars avec l’année dans <b>Mois</b>. Vérifiez les dates et cochez les colonnes voulues. Si vous avez 28 nuits enregistrées, vous obtenez 28 lignes.</p>
+    <p>Pour garder toutes les dates, même sans nuit, ouvrez le <a href="../../index.html?lang=fr#daily-csv">tableau quotidien</a> et cochez <b>Ajouter les nuits</b> avant de choisir le ZIP. Le premier et le dernier mois restent limités aux dates des fichiers. Pour un PDF, <a href="../../index.html?lang=fr#sleep-log">imprimez le journal mensuel</a>.</p>
+   </details>
    <details open><summary>Pourquoi Excel affiche-t-il un nombre comme 25230 ?</summary>
     <p>Dans le fichier <code>sleepmodel.csv</code> d’origine, la durée de sommeil est en secondes. Si A2 contient une durée numérique, divisez-la par les 86 400 secondes d’une journée. Cette formule laisse la cellule vide si le total est absent ou nul.</p>
     <code class="formula">=SI(A2&gt;0;A2/86400;"")</code>

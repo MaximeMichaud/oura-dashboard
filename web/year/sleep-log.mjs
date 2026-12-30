@@ -28,6 +28,37 @@ export const SleepLog = (() => {
   return { dates, monthDates, groups, duration };
 })();
 
+// A month shortcut sets the same two dates the reader can edit by hand.
+// Daily exports stop at the file boundaries, even partway through a month.
+export const exportMonthPicker = (picker, first, last, months, fmt, update) => {
+  const ranges = new Map();
+  const options = [new Option(fmt.t("Date range", "Dates libres"), "")];
+  for (const month of [...months].sort().reverse()) {
+    const [start, end] = SleepLog.monthDates(month);
+    const a = first.min && first.min > start ? first.min : start;
+    const b = last.max && last.max < end ? last.max : end;
+    const index = Number(month.slice(5)) - 1;
+    const year = month.slice(0, 4);
+    const entry = new Option(fmt.labels[index] + " " + year, month);
+    entry.title = fmt.months[index] + " " + year;
+    options.push(entry);
+    ranges.set(month, [a, b]);
+  }
+  picker.replaceChildren(...options);
+  picker.onchange = () => {
+    const range = ranges.get(picker.value);
+    if (!range) return first.focus();
+    [first.value, last.value] = range;
+    update();
+  };
+  return () => {
+    const month = first.value.slice(0, 7);
+    const range = ranges.get(month);
+    picker.value = range && first.value === range[0] && last.value === range[1] ? month : "";
+    return Boolean(picker.value);
+  };
+};
+
 export const sleepLogPicker = ({ el, node, put }) => {
   const dialog = el("log-dialog");
   const page = el("log-page");
@@ -64,7 +95,7 @@ export const sleepLogPicker = ({ el, node, put }) => {
 
   return (model, selected, fmt, twoSources) => {
     const { t, metricLabels } = fmt;
-    const months = [...new Set([...model.days.keys()].map((day) => day.slice(0, 7)))].sort().reverse();
+    const months = new Set([...model.days.keys()].map((day) => day.slice(0, 7)));
     const flags = healthFlags(model.apple, t);
     const locale = t("en-US", "fr-CA");
     const shortDate = new Intl.DateTimeFormat(locale, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
@@ -87,24 +118,14 @@ export const sleepLogPicker = ({ el, node, put }) => {
       long: t("Choose up to 31 dates for one page.", "Choisissez au plus 31 dates pour une page."),
       empty: t("No nights in these dates.", "Aucune nuit dans cette période."),
     };
-    function option(value, label) {
-      const entry = node("option", label);
-      entry.value = value;
-      picker.append(entry);
-    }
-    picker.replaceChildren();
-    option("", t("Custom dates", "Dates au choix"));
-    for (const month of months)
-      option(month, fmt.months[Number(month.slice(5)) - 1] + " " + month.slice(0, 4));
+    const syncMonth = exportMonthPicker(picker, first, last, months, fmt, update);
     el("log-primary").hidden = !twoSources;
 
     function update() {
       const a = first.value;
       const b = last.value;
       const dates = SleepLog.dates(a, b);
-      const month = a.slice(0, 7);
-      const wholeMonth = months.includes(month) && a.endsWith("-01") && b === SleepLog.monthDates(month)[1];
-      picker.value = wholeMonth ? month : "";
+      const wholeMonth = syncMonth();
       const rows = Array.isArray(dates) ? dates.map((d) => model.days.get(d)).filter(Boolean) : [];
       const keys = ["sleep"];
       for (const [id, group] of groups) {
@@ -211,20 +232,13 @@ export const sleepLogPicker = ({ el, node, put }) => {
       page.append(label, title, summary, hint, grid, node("p", notes.join(" ")));
       hold.observe(grid);
     }
-    function showMonth(month) {
-      [first.value, last.value] = SleepLog.monthDates(month);
-      update();
-    }
-    picker.onchange = () => {
-      if (picker.value) showMonth(picker.value);
-      else first.focus();
-    };
     first.oninput = last.oninput = fields.onchange = update;
     print.onclick = () => {
       update();
       if (!print.disabled) window.print();
     };
-    showMonth(selected.slice(0, 7));
+    [first.value, last.value] = SleepLog.monthDates(selected.slice(0, 7));
+    update();
     // Browsers use the tab title for PDF metadata, including on Ctrl+P.
     originalTitle = document.title;
     document.title = el("log-title").textContent;
