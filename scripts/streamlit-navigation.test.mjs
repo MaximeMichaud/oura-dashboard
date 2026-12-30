@@ -339,7 +339,7 @@ test("changing score day keeps the tag comparison visible", async (t) => {
 
 test("Readiness separates the nine API fields from the app score on a phone", async (t) => {
   const { page, ready } = await openDashboard(t, "Readiness");
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 320, height: 844 });
   const main = page.getByTestId("stMain");
   await main.getByText(/December 2026.*Oura app/).first().waitFor();
   const plot = main.locator(".js-plotly-plot").filter({ hasText: "Readiness Contributor Trends" });
@@ -356,11 +356,14 @@ test("Readiness separates the nine API fields from the app score on a phone", as
     assert.deepEqual(await legend.allTextContents(), factors);
     assert.ok(await plot.evaluate((chart) => {
       const bounds = chart.getBoundingClientRect();
+      const title = chart.querySelector(".gtitle").getBoundingClientRect();
+      // The line samples can cover the title even when every label fits.
+      if (chart.querySelector(".legend").getBoundingClientRect().top < title.bottom) return false;
       return [...chart.querySelectorAll(".legendtext")].every((label) => {
         const box = label.getBoundingClientRect();
         return box.left >= bounds.left - 1 && box.right <= bounds.right + 1;
       });
-    }));
+    }), `The ${group} legend must fit below the title`);
   }
 });
 

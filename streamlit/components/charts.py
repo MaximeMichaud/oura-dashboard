@@ -33,9 +33,10 @@ def _apply_defaults(fig, title="", height=None):
     if title:
         kw["title"] = dict(text=title, font=dict(size=14))
         if fig.layout.showlegend or len(fig.data) > 1:
-            # Reserve up to three legend rows on phones, keeping the plot height.
+            # Narrow charts can wrap each Readiness label onto its own row.
+            # Keep the plot height and cap the space for long source lists.
             entries = sum(trace.showlegend is not False for trace in fig.data)
-            extra = 66 if entries > 4 else 44
+            extra = 22 * min(4, max(2, entries))
             kw["title"].update(y=0.98, yanchor="top", yref="container")
             kw["margin"] = dict(kw["margin"], t=kw["margin"]["t"] + extra)
             kw["height"] += extra
