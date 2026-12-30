@@ -1,6 +1,6 @@
 # Your year in sleep
 
-[Open the viewer](https://maximemichaud.github.io/oura-dashboard/) · [Français](sleep-year.fr.md) · [Full dashboard](../README.md#quick-start)
+[Open the viewer](https://maximemichaud.github.io/oura-dashboard/) · [Sleep by month](https://maximemichaud.github.io/oura-dashboard/#sleep-totals) · [Français](sleep-year.fr.md) · [Full dashboard](../README.md#quick-start)
 
 **Waiting for your ZIP?** [Enter your nights](https://maximemichaud.github.io/oura-dashboard/#enter-nights)
 if your app shows sleep duration. [Check your own goal](#how-close-did-i-get-to-my-sleep-goal)

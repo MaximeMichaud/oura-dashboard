@@ -1,6 +1,6 @@
 # Votre année de sommeil
 
-[Ouvrir le bilan](https://maximemichaud.github.io/oura-dashboard/?lang=fr) · [Synchroniser ma bague](#synchroniser-ma-bague) · [English](sleep-year.md)
+[Ouvrir le bilan](https://maximemichaud.github.io/oura-dashboard/?lang=fr) · [Sommeil par mois](https://maximemichaud.github.io/oura-dashboard/?lang=fr#sleep-totals) · [Synchroniser ma bague](#synchroniser-ma-bague) · [English](sleep-year.md)
 
 **En attendant votre ZIP**, [saisissez vos nuits](https://maximemichaud.github.io/oura-dashboard/?lang=fr#enter-nights)
 si votre application indique les durées. [Vérifiez votre objectif](#mon-objectif-de-sommeil-sur-14-jours)

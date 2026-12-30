@@ -1,6 +1,6 @@
 # Oura Dashboard
 
-**How much did you sleep this year?** Compare nights offline with your Oura Ring ZIP
+**[How much did you sleep this year?](https://maximemichaud.github.io/oura-dashboard/#sleep-totals)** Compare nights offline with your Oura Ring ZIP
 or Apple Health export. No upload, installation or API key.
 
 **[Open your sleep year](https://maximemichaud.github.io/oura-dashboard/)** · [Get your Oura ZIP](https://maximemichaud.github.io/oura-dashboard/#oura-export) · [Apple Health](https://maximemichaud.github.io/oura-dashboard/#apple-health) · [Self-host with Docker](#keep-your-history-on-your-server) · [Français](docs/sleep-year.fr.md)

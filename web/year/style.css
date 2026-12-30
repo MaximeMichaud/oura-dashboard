@@ -239,6 +239,12 @@ footer svg {
 #choose {
   scroll-margin-block: 12px;
 }
+#start-year .lead a {
+  color: var(--mint);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+#start-year .lead a:hover { text-decoration-thickness: 2px; }
 [id^="start-"]:not(#start-year) a {
   display: inline-flex;
   align-items: center;

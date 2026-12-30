@@ -53,6 +53,34 @@ test("a full leap year can total 8,784 hours without wrapping to a time of day",
 });
 
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " monthly totals are reachable from the first screen in both languages", async (t) => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 360, height: 640 } });
+    const viewer = new URL("../streamlit/year/index.html", import.meta.url).href;
+    await page.goto(viewer + "?lang=en");
+    const shortcut = page.locator('#start-year a[href="#sleep-totals"]');
+    assert.equal(await shortcut.count(), 1);
+    for (const label of [/month/i, /mois/i]) {
+      assert.match(await shortcut.innerText(), label);
+      const bounds = await shortcut.boundingBox();
+      assert.ok(bounds.y > 0 && bounds.y + bounds.height <= 640);
+      await shortcut.press("Enter");
+      await page.waitForSelector("#start-totals");
+      assert.equal(await page.evaluate(() => document.activeElement.id), "choose");
+      await page.goBack();
+      await page.waitForSelector("#start-year");
+      await page.click("#language");
+    }
+    await shortcut.click();
+    await page.waitForSelector("#start-totals");
+    const file = Buffer.from("day;type;total_sleep_duration\n2026-12-31;long_sleep;25200\n");
+    await page.setInputFiles("#picker", { name: "sleepmodel.csv", mimeType: "text/csv", buffer: file });
+    await page.waitForSelector("#totals[open]");
+    assert.equal(await page.inputValue("#totals-year"), "2026");
+    assert.equal(await page.innerText("#totals-sum"), "7 h");
+  });
+
   test(engine + " totals follow the year, stay independent of zoom and reveal only aggregates on the card", async (t) => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());

@@ -2057,7 +2057,7 @@ function repeatLink(event, hash) {
   event.preventDefault();
   showGuide();
 }
-for (const link of all(".questions a[href^='#'], #days-shortcut, #reopen-start, a[href='#welcome']"))
+for (const link of all(".questions a[href^='#'], #start-year a, #days-shortcut, #reopen-start, a[href='#welcome']"))
   link.addEventListener("click", event => repeatLink(event, link.hash));
 document.addEventListener("close", resumeGuide, true);
 window.addEventListener("hashchange", showGuide);
