@@ -6,6 +6,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { chromium } from "playwright";
+import { phaseResponse } from "./sleep-window-response.mjs";
 
 const baseUrl = process.env.GRAFANA_URL || "http://localhost:3000";
 const outputRoot = path.join(os.tmpdir(), "sleep-window");
@@ -57,13 +58,13 @@ try {
           await route.continue({ postData: JSON.stringify(data) });
         });
       }
-      let timeline;
+      const timelines = [];
       const errors = [];
       page.on("pageerror", (error) => errors.push(error.message));
       page.on("request", (request) => {
         if (!request.url().includes("/api/ds/query")) return;
         const body = request.postDataJSON();
-        if (body.queries?.some((query) => query.rawSql?.includes('AS "Phase"'))) timeline = request;
+        if (body.queries?.some((query) => query.rawSql?.includes('AS "Phase"'))) timelines.push(request);
       });
       const params = new URLSearchParams({
         orgId: "1", panelId: "9", from, to,
@@ -77,10 +78,12 @@ try {
       await page.waitForTimeout(750);
       await page.screenshot({ path: path.join(outputRoot, `${name}.png`) });
       assert.deepEqual(errors, [], "Browser errors");
-      assert.ok(timeline, "Missing phase timeline request");
-      const lastQuery = timeline.postDataJSON();
-      const result = await (await timeline.response()).json();
-      const frame = result.results.A.frames[0];
+      const response = await phaseResponse(timelines);
+      const lastQuery = response.request().postDataJSON();
+      const { results } = await response.json();
+      const phases = results?.A;
+      assert.ok(phases && !phases.error && phases.frames?.length, phases?.error || "Missing phase data");
+      const frame = phases.frames[0];
       const timestamps = frame.data.values[frame.schema.fields.findIndex(field => field.type === "time")];
       assert.ok(timestamps.length >= 2, "Missing first or last sleep phase");
       const before = timestamps[0] - Number(lastQuery.from);
