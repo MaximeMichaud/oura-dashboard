@@ -115,7 +115,10 @@
   #crowns-list span { font-size: .92rem; }
 }
 
-#crowns-periods summary { color: var(--mint); }
+#crowns-highs summary, #crowns-peaks strong, #crowns-periods summary { color: var(--mint); }
+#crowns-highs summary { margin-bottom: .65rem; }
+#crowns-peaks div { flex: 1 1 10rem; min-width: 0; }
+#crowns-peaks span { display: block; font-size: .9rem; color: var(--sub); margin: .3rem 0; }
 #crowns-periods .score-picks { align-items: flex-end; }
 #crowns-periods .score-picks label { flex-basis: 7rem; }
 #crowns-save-periods { max-width: 100%; min-height: 44px; }

@@ -278,6 +278,18 @@ to count the available scores. The viewer names the excluded files and marks the
 as partial on screen and on the card. The CSV leaves the missing scores blank.
 If a file fails its ZIP integrity check, download a fresh archive to recover those scores.
 
+### When was my highest Oura Sleep Score?
+
+Open **My highest scores**. Sleep, Readiness and Activity each use
+their own days with a score, including scores below 85. If you reached the same
+high more than once, pick a date to see your other two scores that day. A dash
+means that score is missing.
+
+The search starts in the selected year. Check **All years in these files**
+to include older and newer dates in this export. The highest score in a partial
+export can differ from your all-time high. Changing the year resets this box.
+The annual card and CSV still use the year selected at the top.
+
 ### How do the three scores compare by week or month?
 
 Open **My weekly or monthly scores**. Each column shows its median score out of 100

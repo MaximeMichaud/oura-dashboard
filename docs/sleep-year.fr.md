@@ -296,6 +296,19 @@ les fichiers exclus et indique un total partiel à l’écran et sur la carte. L
 manquants restent vides dans le CSV. Si le contrôle d’intégrité d’un fichier échoue,
 téléchargez de nouveau le ZIP pour retrouver ces scores.
 
+### Quand ai-je obtenu mon meilleur score de sommeil Oura ?
+
+Ouvrez **Mes meilleurs scores**. Pour le sommeil, la préparation
+et l’activité, le lecteur retient les jours où ce score est disponible, même
+s’il est inférieur à 85. Si plusieurs dates se partagent la première place,
+choisissez-en une pour voir les deux autres scores du jour. Un tiret indique
+un score manquant.
+
+La recherche porte d’abord sur l’année choisie. Cochez **Toutes les années de
+ces fichiers** pour étendre la recherche à tout l’export. Si l’export est partiel,
+votre record peut se trouver en dehors des dates disponibles. Changer d’année
+décoche la case. La carte et le CSV annuels suivent toujours l’année choisie en haut.
+
 ### Comment comparer mes trois scores par semaine ou par mois ?
 
 Ouvrez **Mes scores par semaine ou par mois**. Chaque colonne indique la médiane

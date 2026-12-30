@@ -45,6 +45,18 @@ test("daily crowns keep Oura dates and distinguish partial scores, no crowns and
   assert.equal(CrownCounts.annual(report, "2025"), null);
 });
 
+test("highest daily scores keep every tie, even without a crown or a score in another file", async () => {
+  const report = await read(files);
+  const show = rows => CrownCounts.highs(rows).map(({ count, best }) => [count, best.map(row => row.day)]);
+  assert.deepEqual(show([...report.byYear.values()].flat()), [
+    [6, ["2027-01-01", "2026-12-31"]], [3, ["2026-12-30", "2026-12-29"]], [5, ["2026-12-29"]],
+  ]);
+  assert.deepEqual(show(report.byYear.get("2027")), [[1, ["2027-01-01"]], [0, []], [0, []]]);
+  const partial = await read({ [names[1]]: "day,score\n2026-01-02,58\n2026-01-03,0\n2026-01-04,58\n2026-01-05,41" });
+  assert.deepEqual(show(partial.byYear.get("2026")), [[0, []], [3, ["2026-01-04", "2026-01-02"]], [0, []]]);
+  assert.equal(CrownCounts.csv(CrownCounts.annual(report, "2026")), csv);
+});
+
 test("a score month uses Oura dates, counts empty dates and starts weeks on Monday", async () => {
   const report = await read({ [names[2]]: [
     "day,score", "2024-02-01,85", "2024-02-01,85", "2024-02-28,84", "2024-02-28,90",
@@ -231,6 +243,28 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.match(await page.innerText("#crowns-summary"), /9 couronnes/);
     assert.match(await page.innerText("#crowns-triple"), /1 \/ 3/);
     assert.match(await page.innerText("#crowns-warnings"), /Préparation.*conflit.*1/);
+    const highs = page.locator("#crowns-peaks > div");
+    await page.locator("#crowns-highs summary").press("Enter");
+    await highs.first().waitFor();
+    assert.match(await page.innerText("#crowns-span"), /2026/);
+    assert.deepEqual(await highs.locator("strong").allTextContents(), ["Sommeil · 100", "Préparation · 85", "Activité · 95"]);
+    assert.match(await highs.first().innerText(), /31 déc.*2026/);
+    assert.match(await highs.nth(1).innerText(), /Sommeil 90 · Activité 86/);
+    await highs.nth(1).locator("select").selectOption("2026-12-29");
+    assert.match(await highs.nth(1).innerText(), /Sommeil 80 · Activité 95/);
+    await page.locator("#crowns-highs-all").check();
+    assert.match(await page.innerText("#crowns-span"), /2026.*2027/);
+    assert.deepEqual(await highs.first().locator("option").evaluateAll(opts => opts.map(o => o.value)),
+      ["2027-01-01", "2026-12-31"]);
+    assert.match(await highs.first().innerText(), /Préparation – · Activité –/);
+    await highs.first().locator("select").selectOption("2026-12-31");
+    assert.match(await highs.first().innerText(), /Préparation – · Activité 85/);
+    assert.equal(await page.inputValue("#crowns-year"), "2026");
+    await page.selectOption("#crowns-year", "2027");
+    assert.equal(await page.isChecked("#crowns-highs-all"), false);
+    assert.equal(await highs.count(), 1);
+    await page.selectOption("#crowns-year", "2026");
+    await page.locator("#crowns-highs summary").press("Enter");
     await page.click("#crowns-details summary");
     assert.match(await page.innerText("#crowns-dates"), /30 déc.*90 · 85 · 86/s);
     assert.equal(await page.locator("#crowns-dates li").count(), 1);
@@ -369,6 +403,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.doesNotMatch(await page.innerText("#crowns-reading"), /non-port/);
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.querySelector("#crowns-year").options.length);
+    assert.equal(await highs.count(), 0);
+    assert.equal(await page.textContent("#crowns-span"), "");
+    assert.equal(await page.locator("#crowns-highs").evaluate(d => d.open), false);
     assert.equal(await page.textContent("#crowns-warnings"), "");
     await page.goto(viewer.href + "?lang=en#daily-csv");
     await page.setInputFiles("#days-picker", ouraZip(gaps));

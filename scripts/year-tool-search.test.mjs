@@ -444,6 +444,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         ["workout.csv", "workouts"], ["App Data/WORKOUT_2026-01-01_2026-12-31.csv", "workouts"],
         ["Combien de sorties à vélo en 2026 ?", "workouts"], ["historique des entraînements", "workouts"],
         ["Pouls pendant un entraînement", "pulse"], ["Sommeil après le sport", "marks"],
+        ["highest sleep score", "crowns"], ["my best readiness score", "crowns"],
+        ["meilleur score de sommeil", "crowns"], ["mon score de préparation le plus élevé", "crowns"],
         ["weekly scores", "crowns"], ["scores par semaine", "crowns"],
         ["scores par mois", "crowns"], ["monthly scores", "crowns"],
         ["readiness calendar", "crowns"], ["calendrier des scores", "crowns"],

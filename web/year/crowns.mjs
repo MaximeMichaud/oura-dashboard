@@ -41,6 +41,24 @@ export const CrownCounts = (() => {
     return { crowns, count: rows.length, full, triples: full ? triples : null, sources };
   }
 
+  // Input is chronological. Keep ties in reverse order for the date picker.
+  function highs(rows) {
+    return keys.map((_, i) => {
+      const best = [];
+      let count = 0, high = 0;
+      for (const row of rows) {
+        const score = row.scores[i];
+        if (score == null) continue;
+        count++;
+        if (score < high) continue;
+        if (score > high) best.length = 0;
+        high = score;
+        best.push(row);
+      }
+      return { count, best: best.reverse() };
+    });
+  }
+
   function annual(report, year) {
     const rows = report.byYear.get(year);
     if (!rows) return null;
@@ -114,7 +132,7 @@ export const CrownCounts = (() => {
     return lines.join("\n") + "\n";
   }
 
-  return { keys, earned, summarize, annual, calendar, csv, periods, periodCSV };
+  return { keys, earned, summarize, highs, annual, calendar, csv, periods, periodCSV };
 })();
 
 // The grid has one tab stop. Arrow keys and pointer input select the same date.
@@ -237,6 +255,42 @@ export const crownPicker = ({ el, node, t, download, format, address }) => {
   const history = get("history");
   let groups;
 
+  const highs = get("highs"), allHighs = get("highs-all"), peaks = get("peaks");
+  function renderHighs() {
+    peaks.replaceChildren();
+    get("span").textContent = "";
+    if (!highs.open || !result) return;
+    const rows = allHighs.checked ? [...report.byYear.values()].flat() : result.rows;
+    const fmt = format(), names = labels();
+    get("span").textContent = fmt.span(rows[0].day, rows.at(-1).day, true);
+    CrownCounts.highs(rows).forEach(({ count, best }, i) => {
+      if (!count) return;
+      const box = node("div", "");
+      box.append(node("strong", names[i] + " · " + best[0].scores[i]),
+        node("span", dates(best.length) + t(" out of ", " sur ") + count));
+      const extra = node("span", "");
+      extra.setAttribute("aria-live", "polite");
+      const show = ({ day, scores }) => {
+        const others = names.flatMap((name, j) => i === j ? [] : [name + " " + (scores[j] ?? "–")]);
+        if (report.unwornScores?.has(day)) others.push(t("≥24 h of non-wear", "≥24 h de non-port"));
+        extra.textContent = others.join(" · ");
+      };
+      if (best.length === 1) box.append(node("b", fmt.date(best[0].day, true)));
+      else {
+        const pick = node("select", "");
+        pick.autocomplete = "off";
+        pick.setAttribute("aria-label", t("Dates with the highest score", "Dates du meilleur score") + " · " + names[i]);
+        for (const row of best) pick.add(new Option(fmt.date(row.day, true), row.day));
+        pick.onchange = () => show(best[pick.selectedIndex]);
+        box.append(pick);
+      }
+      show(best[0]);
+      box.append(extra);
+      peaks.append(box);
+    });
+  }
+  highs.ontoggle = allHighs.onchange = renderHighs;
+
   function renderPeriods() {
     if (!result) return;
     const all = history.checked;
@@ -313,8 +367,9 @@ export const crownPicker = ({ el, node, t, download, format, address }) => {
       "Incomplete total. Check the excluded files below.",
       "Total partiel. Voir les fichiers exclus plus bas.",
     )));
-    history.checked = false;
-    get("history-option").hidden = report.byYear.size < 2;
+    allHighs.checked = history.checked = false;
+    get("highs-option").hidden = get("history-option").hidden = report.byYear.size < 2;
+    renderHighs();
     renderPeriods();
     calendar.show(result, report.unwornScores);
     const fields = labels();
@@ -399,6 +454,8 @@ export const crownPicker = ({ el, node, t, download, format, address }) => {
 
   function clear() {
     report = result = groups = null;
+    allHighs.checked = highs.open = false;
+    renderHighs();
     unitPick.value = "month";
     get("comma").checked = common.checked = history.checked = false;
     get("count").replaceChildren();

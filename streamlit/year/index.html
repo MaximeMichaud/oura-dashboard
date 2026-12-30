@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TULWxr9ds4eLaXO2gbOHaMRAVNX5Ahi6XFeIQDdEi2A='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jbvEtZx9X5qKSwG4spqucI6ORQL+eHnupvEA/jso9mk='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -5266,7 +5266,10 @@ border-bottom: 1px solid var(--line);
 #crowns-list span { font-size: .92rem; }
 }
 
-#crowns-periods summary { color: var(--mint); }
+#crowns-highs summary, #crowns-peaks strong, #crowns-periods summary { color: var(--mint); }
+#crowns-highs summary { margin-bottom: .65rem; }
+#crowns-peaks div { flex: 1 1 10rem; min-width: 0; }
+#crowns-peaks span { display: block; font-size: .9rem; color: var(--sub); margin: .3rem 0; }
 #crowns-periods .score-picks { align-items: flex-end; }
 #crowns-periods .score-picks label { flex-basis: 7rem; }
 #crowns-save-periods { max-width: 100%; min-height: 44px; }
@@ -7379,7 +7382,7 @@ SOFTWARE.
  <p class="overline" data-fr="Export Oura · Scores">Oura export · Scores</p>
  <h2 id="crowns-title" autofocus tabindex="-1" data-fr="Mes scores et couronnes Oura">My Oura scores and crowns</h2>
  <div id="crowns-start">
-  <p data-fr="Comparez vos trois scores par semaine ou par mois, puis vérifiez chaque jour sur le calendrier. Chaque score de sommeil, de préparation ou d’activité de 85 ou plus donne une couronne.">Compare all three scores by week or month, then check individual days on the calendar. Each Sleep, Readiness or Activity Score of 85 or higher earns a crown.</p>
+  <p data-fr="Retrouvez vos meilleurs scores, comparez les semaines ou les mois et vérifiez chaque jour sur le calendrier. Chaque score de sommeil, de préparation ou d’activité de 85 ou plus donne une couronne.">Find your highest scores, compare weeks or months and check individual days on the calendar. Each Sleep, Readiness or Activity Score of 85 or higher earns a crown.</p>
   <input type="file" id="crowns-picker" accept=".zip,.csv" multiple hidden>
   <button id="crowns-reuse" class="secondary use-zip" hidden data-fr="Utiliser le ZIP du bilan">Use report ZIP</button>
   <button class="primary" id="crowns-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir le ZIP ou les CSV de scores">Open ZIP or score CSVs</span></button>
@@ -7399,6 +7402,12 @@ SOFTWARE.
   <dl id="crowns-sources" aria-describedby="crowns-ratio"></dl>
   <p id="crowns-triple"></p>
   <p id="crowns-warnings" hidden></p>
+  <details id="crowns-highs">
+   <summary data-fr="Mes meilleurs scores">My highest scores</summary>
+   <label class="score-same" id="crowns-highs-option" hidden><input type="checkbox" id="crowns-highs-all" autocomplete="off"><span data-fr="Toutes les années de ces fichiers">All years in these files</span></label>
+   <p class="hint"><b id="crowns-span"></b> · <span data-fr="Nombre de fois où vous avez atteint chaque maximum sur les jours mesurés.">How often you reached each high, counting only days with that score.</span></p>
+   <div class="score-picks" id="crowns-peaks"></div>
+  </details>
   <details id="crowns-periods">
    <summary id="crowns-heading" data-fr="Mes scores par semaine ou par mois">My weekly or monthly scores</summary>
    <div class="score-picks">
@@ -11490,6 +11499,24 @@ function totals(rows) {
  return { crowns, count: rows.length, full, triples: full ? triples : null, sources };
 }
 
+
+function highs(rows) {
+ return keys.map((_, i) => {
+  const best = [];
+  let count = 0, high = 0;
+  for (const row of rows) {
+   const score = row.scores[i];
+   if (score == null) continue;
+   count++;
+   if (score < high) continue;
+   if (score > high) best.length = 0;
+   high = score;
+   best.push(row);
+  }
+  return { count, best: best.reverse() };
+ });
+}
+
 function annual(report, year) {
  const rows = report.byYear.get(year);
  if (!rows) return null;
@@ -11563,7 +11590,7 @@ function periodCSV(groups, matched, line = cells => cells.join(",")) {
  return lines.join("\n") + "\n";
 }
 
-return { keys, earned, summarize, annual, calendar, csv, periods, periodCSV };
+return { keys, earned, summarize, highs, annual, calendar, csv, periods, periodCSV };
 })();
 
 // The grid has one tab stop. Arrow keys and pointer input select the same date.
@@ -11686,6 +11713,42 @@ const unitPick = get("unit"), common = get("common"), table = get("scores");
 const history = get("history");
 let groups;
 
+const highs = get("highs"), allHighs = get("highs-all"), peaks = get("peaks");
+function renderHighs() {
+ peaks.replaceChildren();
+ get("span").textContent = "";
+ if (!highs.open || !result) return;
+ const rows = allHighs.checked ? [...report.byYear.values()].flat() : result.rows;
+ const fmt = format(), names = labels();
+ get("span").textContent = fmt.span(rows[0].day, rows.at(-1).day, true);
+ CrownCounts.highs(rows).forEach(({ count, best }, i) => {
+  if (!count) return;
+  const box = node("div", "");
+  box.append(node("strong", names[i] + " · " + best[0].scores[i]),
+   node("span", dates(best.length) + t(" out of ", " sur ") + count));
+  const extra = node("span", "");
+  extra.setAttribute("aria-live", "polite");
+  const show = ({ day, scores }) => {
+   const others = names.flatMap((name, j) => i === j ? [] : [name + " " + (scores[j] ?? "–")]);
+   if (report.unwornScores?.has(day)) others.push(t("≥24 h of non-wear", "≥24 h de non-port"));
+   extra.textContent = others.join(" · ");
+  };
+  if (best.length === 1) box.append(node("b", fmt.date(best[0].day, true)));
+  else {
+   const pick = node("select", "");
+   pick.autocomplete = "off";
+   pick.setAttribute("aria-label", t("Dates with the highest score", "Dates du meilleur score") + " · " + names[i]);
+   for (const row of best) pick.add(new Option(fmt.date(row.day, true), row.day));
+   pick.onchange = () => show(best[pick.selectedIndex]);
+   box.append(pick);
+  }
+  show(best[0]);
+  box.append(extra);
+  peaks.append(box);
+ });
+}
+highs.ontoggle = allHighs.onchange = renderHighs;
+
 function renderPeriods() {
  if (!result) return;
  const all = history.checked;
@@ -11762,8 +11825,9 @@ function render() {
   "Incomplete total. Check the excluded files below.",
   "Total partiel. Voir les fichiers exclus plus bas.",
  )));
- history.checked = false;
- get("history-option").hidden = report.byYear.size < 2;
+ allHighs.checked = history.checked = false;
+ get("highs-option").hidden = get("history-option").hidden = report.byYear.size < 2;
+ renderHighs();
  renderPeriods();
  calendar.show(result, report.unwornScores);
  const fields = labels();
@@ -11848,6 +11912,8 @@ function display(data, nested) {
 
 function clear() {
  report = result = groups = null;
+ allHighs.checked = highs.open = false;
+ renderHighs();
  unitPick.value = "month";
  get("comma").checked = common.checked = history.checked = false;
  get("count").replaceChildren();
@@ -21720,6 +21786,8 @@ function question(text) {
 
 function intent(text, opened) {
  const has = re => re.test(text);
+ if (has(/\b(?:highest|best) (?:sleep |activity |readiness |oura )?scores?\b|\bmeilleurs? scores?\b|\bscores? (?:de (?:sommeil|preparation) |d activite )?(?:les? )?plus eleves?\b/))
+  return "crowns";
  if (has(/\b(?:(?:all three|weekly|monthly|trois) scores|scores (?:each|by|per) (?:week|month)|scores (?:par|chaque) (?:mois|semaine))\b/))
   return "crowns";
  if (has(/\b(close|shut|leave|ferme|fermer|quitte|quitter)\b/) && has(/\b(browser|tab|onglet|navigateur)\b/))

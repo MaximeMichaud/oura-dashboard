@@ -154,6 +154,8 @@ export const ToolSearch = (() => {
   // available menu action, never a file operation or a prefilled search.
   function intent(text, opened) {
     const has = re => re.test(text);
+    if (has(/\b(?:highest|best) (?:sleep |activity |readiness |oura )?scores?\b|\bmeilleurs? scores?\b|\bscores? (?:de (?:sommeil|preparation) |d activite )?(?:les? )?plus eleves?\b/))
+      return "crowns";
     if (has(/\b(?:(?:all three|weekly|monthly|trois) scores|scores (?:each|by|per) (?:week|month)|scores (?:par|chaque) (?:mois|semaine))\b/))
       return "crowns";
     if (has(/\b(close|shut|leave|ferme|fermer|quitte|quitter)\b/) && has(/\b(browser|tab|onglet|navigateur)\b/))

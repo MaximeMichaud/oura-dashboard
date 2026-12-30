@@ -1520,7 +1520,7 @@
  <p class="overline" data-fr="Export Oura · Scores">Oura export · Scores</p>
  <h2 id="crowns-title" autofocus tabindex="-1" data-fr="Mes scores et couronnes Oura">My Oura scores and crowns</h2>
  <div id="crowns-start">
-  <p data-fr="Comparez vos trois scores par semaine ou par mois, puis vérifiez chaque jour sur le calendrier. Chaque score de sommeil, de préparation ou d’activité de 85 ou plus donne une couronne.">Compare all three scores by week or month, then check individual days on the calendar. Each Sleep, Readiness or Activity Score of 85 or higher earns a crown.</p>
+  <p data-fr="Retrouvez vos meilleurs scores, comparez les semaines ou les mois et vérifiez chaque jour sur le calendrier. Chaque score de sommeil, de préparation ou d’activité de 85 ou plus donne une couronne.">Find your highest scores, compare weeks or months and check individual days on the calendar. Each Sleep, Readiness or Activity Score of 85 or higher earns a crown.</p>
   <input type="file" id="crowns-picker" accept=".zip,.csv" multiple hidden>
   <button id="crowns-reuse" class="secondary use-zip" hidden data-fr="Utiliser le ZIP du bilan">Use report ZIP</button>
   <button class="primary" id="crowns-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir le ZIP ou les CSV de scores">Open ZIP or score CSVs</span></button>
@@ -1540,6 +1540,12 @@
   <dl id="crowns-sources" aria-describedby="crowns-ratio"></dl>
   <p id="crowns-triple"></p>
   <p id="crowns-warnings" hidden></p>
+  <details id="crowns-highs">
+   <summary data-fr="Mes meilleurs scores">My highest scores</summary>
+   <label class="score-same" id="crowns-highs-option" hidden><input type="checkbox" id="crowns-highs-all" autocomplete="off"><span data-fr="Toutes les années de ces fichiers">All years in these files</span></label>
+   <p class="hint"><b id="crowns-span"></b> · <span data-fr="Nombre de fois où vous avez atteint chaque maximum sur les jours mesurés.">How often you reached each high, counting only days with that score.</span></p>
+   <div class="score-picks" id="crowns-peaks"></div>
+  </details>
   <details id="crowns-periods">
    <summary id="crowns-heading" data-fr="Mes scores par semaine ou par mois">My weekly or monthly scores</summary>
    <div class="score-picks">
