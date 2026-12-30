@@ -663,12 +663,16 @@ test("a damaged daily stream can be excluded, but a broken ZIP directory or inac
   await assert.rejects(readZip(ouraZip(sample), true, lost), { code: "UNREADABLE" });
 });
 
-test("only a ZIP with another readable file can offer an incomplete daily table", async () => {
+test("partial results require an explicit choice and another readable daily file", async () => {
   const bad = { ...sample, "dailyactivity.csv": "Private data", "dailyreadiness.csv": "day,score\n2026-12-31,77\n2027-01-02,75" };
   const readZIP = (entries, options = {}) => DaySheet.read(asZip(entries), OuraArchive, OuraRecords, undefined,
     { allowPartial: true, ...options });
   await assert.rejects(readZIP(bad, { allowPartial: false }), { code: "steps" });
-  await assert.rejects(DaySheet.read(files(bad), OuraArchive, OuraRecords, undefined, { allowPartial: true }), { code: "steps" });
+  const separate = (entries, allowPartial = true) =>
+    DaySheet.read(files(entries), OuraArchive, OuraRecords, undefined, { allowPartial });
+  await assert.rejects(separate(bad, false), { code: "steps" });
+  await assert.rejects(separate({ "dailyactivity.csv": "broken" }), { code: "steps" });
+  await assert.rejects(separate({ ...bad, "dailyactivity_2025-01-01_2026-12-31.csv": "bad" }), { code: "AMBIGUOUS" });
   const partial = await readZIP(bad);
   assert.deepEqual(partial.excluded, ["dailyactivity.csv"]);
   assert.deepEqual(partial.bounds, ["2026-12-31", "2027-01-02"]);
@@ -676,6 +680,14 @@ test("only a ZIP with another readable file can offer an incomplete daily table"
     expected[0], "2026-12-31,82,77,,", "2027-01-01,,,,", "2027-01-02,,75,,",
   ]);
   const twoBad = { ...bad, "dailyreadiness.csv": "day,wrong" };
+  for (const entries of [bad, twoBad]) {
+    const zip = await readZIP(entries);
+    const csv = await separate(entries);
+    assert.equal(csv.separate, true);
+    assert.ok(!zip.separate);
+    assert.deepEqual(csv.excluded, zip.excluded);
+    assert.deepEqual(DaySheet.select(csv, ...csv.bounds), DaySheet.select(zip, ...zip.bounds));
+  }
   const single = await readZIP(twoBad);
   assert.deepEqual(single.excluded, ["dailyreadiness.csv", "dailyactivity.csv"]);
   assert.equal(single.series.sleepScore.values.get("2026-12-31"), 82);
@@ -725,6 +737,18 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.locator("#days-partial .secondary").press("Enter");
     await page.waitForSelector("#days-choose");
     assert.equal(await page.textContent("#days-partial"), "");
+    const separate = Object.entries({ ...scores, "dailyactivity.csv": "Private signifier" })
+      .map(([name, content]) => upload(name, content));
+    await prompt("days", separate);
+    await page.click("#days-partial .primary");
+    await page.waitForSelector("#days-excluded");
+    assert.match(await page.innerText("#days-excluded"), /dailyactivity\.csv/);
+    assert.match(await page.innerText("#days-excluded"), /même export/);
+    await page.click("#days-crowns");
+    await page.waitForSelector("#crowns-summary");
+    assert.match(await page.innerText("#crowns-warnings"), /même export/);
+    await page.click("#crowns-return");
+    await page.click("#days-clear");
     await prompt("days", damaged("crc"));
     await page.locator("#days-partial .primary").press("Enter");
     await page.waitForSelector("#days-excluded");
@@ -734,6 +758,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.waitForSelector("#crowns-summary");
     assert.match(await page.innerText("#crowns-warnings"), /dailyactivity\.csv/);
     assert.match(await page.innerText("#crowns-summary"), /2 couronnes.*Total partiel/s);
+    assert.doesNotMatch(await page.innerText("#crowns-warnings"), /même export/);
     await page.click("#crowns-return");
     await page.click("#days-clear");
     await page.setInputFiles("#days-picker", ouraZip(scores));
@@ -746,6 +771,12 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.waitForSelector("#crowns-dialog", { state: "hidden" });
     await page.waitForFunction(() => document.getElementById("crowns-partial").textContent === "");
     await page.click("#crowns-start-link");
+    await prompt("crowns", separate);
+    await page.click("#crowns-partial .primary");
+    await page.waitForSelector("#crowns-summary");
+    assert.match(await page.innerText("#crowns-warnings"), /same export/);
+    assert.match(await page.innerText("#crowns-summary"), /2 crowns.*Incomplete total/s);
+    await page.click("#crowns-clear");
     await prompt("crowns", damaged("deflate"));
     await page.click("#crowns-partial .primary");
     await page.waitForSelector("#crowns-summary");

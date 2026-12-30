@@ -366,6 +366,7 @@ export const crownPicker = ({ el, node, t, download, format, address }) => {
     get("clear").hidden = nested;
     get("return").hidden = !nested;
     const problems = [];
+    if (report.separate) problems.push(el("coverage-loose").textContent);
     if (report.excluded.length) problems.push(
       t("Unreadable files excluded · ", "Fichiers illisibles exclus · ") + report.excluded.join(", ") + ".",
     );
@@ -417,7 +418,7 @@ export const crownPicker = ({ el, node, t, download, format, address }) => {
     if (result) download(new Blob([CrownCounts.csv(result)], { type: "text/csv;charset=utf-8" }),
       "oura-crowns-" + result.year + ".csv");
   };
-  const summarize = ({ series, excluded }) => ({ ...CrownCounts.summarize(series), excluded });
+  const summarize = ({ series, excluded, separate }) => ({ ...CrownCounts.summarize(series), excluded, separate });
   const picker = annualFilePicker({
     get, t, address, display, issue, clear, summarize,
     async read(files, archive, records, signal) {

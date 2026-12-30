@@ -264,7 +264,7 @@ Choose your Oura ZIP, or select `dailysleep.csv`, `dailyreadiness.csv` and
 `dailyactivity.csv` together from a single export. Even one of these files works.
 From **Daily scores and steps**, **Scores and crowns for the whole file**
 uses the daily files already open, across all dates and columns. No sleep file is needed.
-If one daily CSV in the ZIP is unreadable but another has scores, choose **Open readable files**
+If one daily CSV is unreadable but another has scores, choose **Open readable files**
 to count the available scores. The viewer names the excluded files and marks the total
 as partial on screen and on the card. The CSV leaves the missing scores blank.
 If a file fails its ZIP integrity check, download a fresh archive to recover those scores.
@@ -388,11 +388,14 @@ puts those same steps beside the sleep dated January 1.
    Both boxes start unchecked. To get daily scores and steps alone, leave them that way.
 2. Choose **Open ZIP or CSVs**. Open your [Oura ZIP](#get-your-own-data) or select the
    original CSVs together from one person's `App Data` folder. Include `sleepmodel.csv`
-   if you checked **Add nights**. If the viewer lists a daily CSV in the ZIP it cannot read,
+   if you checked **Add nights**. When you select separate CSVs, the browser cannot tell
+   whether they came from the same export. Check their origin before combining them.
+   If the viewer lists a daily CSV it cannot read,
    choose **Open readable files** to continue without those readings, or **Cancel** to start over.
    A daily file that fails decompression or its ZIP integrity check is left out
    in full. No readings are recovered from it. If the ZIP becomes unreadable,
-   the viewer stops. Duplicate files and mixed folders still block the import.
+   the viewer stops. Duplicate files always block the import. Inside a ZIP, files in
+   different folders also block it.
 3. Choose a **Month** or enter dates, then pick columns. The menu lists months with
    at least one reading before you filter by column. If the files begin or end partway
    through a month, **Date range limited by files** shows the part of the month available.

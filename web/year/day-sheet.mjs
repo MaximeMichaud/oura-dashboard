@@ -47,7 +47,7 @@ export const DaySheet = (() => {
     const { members: sources, zip } = await open(selection, archive, includeNights);
     if (signal?.aborted) return null;
     const series = {}, unreadable = [];
-    const canExclude = allowPartial && zip && sources.size > 1;
+    const canExclude = allowPartial && sources.size > 1;
     let first, last, nights, damaged;
     let nightKeys = [];
     if (includeNights) {
@@ -113,6 +113,7 @@ export const DaySheet = (() => {
     if (unreadable.length && !Object.values(series).some(item => item.values.size)) throw damaged ?? error(unreadable[0]);
     if (!first) throw error("DATES");
     return {
+      separate: !zip && sources.size > 1,
       series, bounds: [first, last], excluded: [...excluded, ...unreadable.map(kind => files[kind])],
       nights, keys: [...(includeBurn ? dailyKeys : keys), ...nightKeys],
     };
@@ -313,8 +314,8 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
     };
     if (!nightErrors[code]) return null;
     return nightErrors[code] + t(
-      " Open the ZIP again with nights unchecked to use daily files only.",
-      " Rouvrez le ZIP sans cocher les nuits pour utiliser uniquement les fichiers quotidiens.",
+      " Uncheck Add nights, then open the ZIP or just the daily CSVs.",
+      " Décochez Ajouter les nuits, puis ouvrez le ZIP ou les CSV quotidiens seuls.",
     );
   }
 
@@ -331,10 +332,13 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
       "Some times are only available in UTC. Local times left blank.",
       "Certains horaires sont en UTC uniquement. Les heures locales restent vides.",
     ));
-    if (data.excluded.length) {
-      get("excluded").textContent = t("Unreadable files excluded · ", "Fichiers illisibles exclus · ") + data.excluded.join(", ");
-      get("excluded").hidden = false;
-    }
+    const warnings = [];
+    if (data.separate) warnings.push(el("coverage-loose").textContent);
+    if (data.excluded.length) warnings.push(
+      t("Unreadable files excluded · ", "Fichiers illisibles exclus · ") + data.excluded.join(", "),
+    );
+    get("excluded").textContent = warnings.join(" ");
+    get("excluded").hidden = !warnings.length;
     const offDays = data.series.steps?.offDays ?? data.series.burn?.offDays;
     if (offDays) notes.push(t("Dates with at least 24 hours of non-wear · ", "Dates avec au moins 24 h de non-port · ") + offDays);
     const kept = data.series.activityScore?.unworn?.size;
@@ -591,7 +595,7 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
         excluded, includeNights, includeBurn, allowPartial: !excluded.length,
       });
       if (!dialog.open || next.signal.aborted) return;
-      // The ZIP check already asked about any exclusions it passed to us.
+      // The export check already asked about any exclusions it passed to us.
       if (!excluded.length && result.excluded.length) {
         const accept = await confirmDailyFiles(get, node, t, result.excluded, next.signal);
         if (!dialog.open || next.signal.aborted) return;
@@ -616,7 +620,7 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
       range();
       get("data").hidden = false;
       dialog.scrollTop = 0;
-      focus(get(data.excluded.length ? "excluded" : "count"));
+      focus(get(get("excluded").hidden ? "count" : "excluded"));
     } catch (error) {
       if (!dialog.open || next.signal.aborted) return;
       const sleepError = nightProblem(error.code);

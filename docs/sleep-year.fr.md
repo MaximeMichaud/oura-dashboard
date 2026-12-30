@@ -279,7 +279,7 @@ et `dailyactivity.csv` d’un même export. Un seul de ces fichiers suffit. Dans
 **Scores et pas par jour**, le lien **Scores et couronnes sur tout le fichier**
 utilise tous les scores quotidiens ouverts, même hors des dates et des colonnes choisies.
 Le fichier des nuits est facultatif.
-Si un CSV quotidien du ZIP est illisible et qu’un autre contient des scores, choisissez
+Si un CSV quotidien est illisible et qu’un autre contient des scores, choisissez
 **Ouvrir les fichiers lisibles** pour compter les scores disponibles. Le lecteur nomme
 les fichiers exclus et indique un total partiel à l’écran et sur la carte. Les scores
 manquants restent vides dans le CSV. Si le contrôle d’intégrité d’un fichier échoue,
@@ -413,12 +413,15 @@ Les pas restent au 31 décembre, comme dans le fichier d’activité d’Oura.
    Laissez-les ainsi pour lire uniquement les scores quotidiens et les pas.
 2. Choisissez **Ouvrir le ZIP ou les CSV**. Ouvrez votre [ZIP Oura](#obtenir-le-fichier)
    ou sélectionnez ensemble les CSV d’origine d’une même personne dans un seul dossier
-   `App Data`. Incluez `sleepmodel.csv` si vous avez coché les nuits. Si le lecteur signale
-   un CSV quotidien illisible dans le ZIP, choisissez **Ouvrir les fichiers lisibles** pour
+   `App Data`. Incluez `sleepmodel.csv` si vous avez coché les nuits. Avec des CSV séparés,
+   le navigateur ne peut pas vérifier qu’ils viennent du même export. Vérifiez leur origine
+   avant de les associer. Si le lecteur signale un CSV quotidien illisible, choisissez
+   **Ouvrir les fichiers lisibles** pour
    continuer sans ces mesures ou **Annuler** pour recommencer. Si la décompression
    ou le contrôle d’intégrité d’un CSV quotidien échoue, le lecteur exclut tout
-   ce fichier. La lecture s’arrête si le ZIP devient inaccessible. Les fichiers
-   en double ou répartis entre plusieurs dossiers bloquent toujours l’ouverture.
+   ce fichier. La lecture s’arrête si le ZIP devient inaccessible. Les fichiers en double
+   bloquent toujours l’ouverture. Dans un ZIP, c’est aussi le cas si les fichiers viennent
+   de dossiers différents.
 3. Choisissez un **Mois** ou saisissez deux dates, puis cochez les colonnes. Le menu propose les mois
    avec au moins une mesure avant le choix des colonnes. Si les fichiers commencent ou s’arrêtent
    en cours de mois, **Période limitée par les fichiers** précise les dates disponibles.
