@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-35CuYmWBR5SI5QTUdsfu1KTDmbY25hS7p9GgsTOUMjk='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fQb9RxgZk19Tur20W5FFycIIMkicKrAnVdemXZRCkpg='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -4647,13 +4647,21 @@ th {
   #naps-months tr > :nth-child(3) { width: 28%; }
   #naps-months tr > :last-child { padding-left: .15rem; }
 }
-#naps-list { display: none; }
+#naps-list, #steps-list {
+  display: none;
+  padding: 0;
+  list-style: none;
+}
+:is(#naps-list, #steps-list) li { padding: .5rem 0; border-bottom: 1px solid var(--line); }
+:is(#naps-list, #steps-list) strong { color: var(--mint); display: block; }
+:is(#naps-list, #steps-list) span { font-size: .9rem; }
 @container (max-width: 15rem) {
   .naps-scroll { display: none; }
-  #naps-list { display: block; padding: 0; list-style: none; }
-  #naps-list li { padding: .5rem 0; border-bottom: 1px solid var(--line); }
-  #naps-list strong { color: var(--mint); display: block; }
-  #naps-list span { font-size: .9rem; }
+  #naps-list { display: block; }
+}
+@container (max-width: 16rem) {
+  #steps-months { display: none; }
+  #steps-list { display: block; }
 }
 
 #crowns-dialog { overflow-wrap: anywhere; }
@@ -6602,6 +6610,7 @@ SOFTWARE.
    </tr></thead>
    <tbody></tbody>
   </table>
+  <ul id="steps-list" aria-describedby="steps-method"></ul>
   <p class="hint" id="steps-method" data-fr="Jours avec un relevé sur les jours du mois. La moyenne ne compte que ces relevés. Un tiret indique une mesure absente. Le dernier jour peut être incomplet.">Days with a reading out of calendar days. The average uses only days with a reading. A dash means no reading. The last day may be incomplete.</p>
   <div class="days-actions">
    <button class="primary" id="steps-csv"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="CSV des 12 mois">Save 12 months as CSV</span></button>
@@ -10110,7 +10119,7 @@ const StepTotals = (() => {
 const stepPicker = ({ el, node, t, download, format, address }) => {
   const get = id => el("steps-" + id);
   const dialog = get("dialog"), select = get("year");
-  const body = get("months").tBodies[0];
+  const body = get("months").tBodies[0], list = get("list");
   let report;
 
   function issue(error) {
@@ -10150,6 +10159,7 @@ const stepPicker = ({ el, node, t, download, format, address }) => {
       node("span", number(count) + " " + days(count) + " · " + number(mean) + " " + steps(mean) + t("/day", "/jour")),
     );
     body.replaceChildren();
+    list.replaceChildren();
     const max = Math.max(...months.map(m => m.sum ?? 0));
     for (const [i, m] of months.entries()) {
       const row = body.insertRow();
@@ -10168,6 +10178,13 @@ const stepPicker = ({ el, node, t, download, format, address }) => {
         value.append(bar);
       }
       row.insertCell().textContent = number(m.mean);
+
+      const line = node("li", "");
+      const total = m.count ? number(m.sum) + " " + steps(m.sum) : "–";
+      const coverage = m.count + "/" + m.days + " " + days(m.days);
+      const average = m.count ? " · " + number(m.mean) + " " + steps(m.mean) + t("/day", "/jour") : "";
+      line.append(node("strong", format().months[i]), node("span", total + " · " + coverage + average));
+      list.append(line);
     }
   }
 
@@ -10214,6 +10231,7 @@ const stepPicker = ({ el, node, t, download, format, address }) => {
         report = null;
         get("history").replaceChildren();
         body.replaceChildren();
+        list.replaceChildren();
       },
     }),
     cards() {
