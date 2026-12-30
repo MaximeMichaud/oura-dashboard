@@ -137,7 +137,8 @@ en attendant le ZIP.
 
 1. Pour changer la dernière date de réveil, modifiez **Jusqu’au** et choisissez **Voir ces semaines**.
    Chaque bouton couvre sept jours. **Annuler** garde les dates affichées.
-2. Choisissez une semaine. Pour chaque matin mesuré, indiquez les heures et les minutes
+2. Choisissez une semaine. **Saisir la durée** vous amène à son dernier matin.
+   Pour chaque matin mesuré, indiquez les heures et les minutes
    de sommeil, sans le temps passé au lit à l’état éveillé. Pour sept heures pile, saisissez
    `7` et `00`. Vous pouvez aussi coller une durée comme `7 h 05`. Si la durée est inconnue,
    laissez les deux cases vides.

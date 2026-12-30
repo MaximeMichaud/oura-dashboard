@@ -1402,6 +1402,46 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       }
     });
 
+    await t.test("the first manual night and its action stay in reach at large text sizes", async () => {
+      const tab = await context.newPage();
+      try {
+        await tab.setViewportSize({ width: 320, height: 454 });
+        await tab.clock.setFixedTime(new Date("2027-01-02T16:00:00Z"));
+        await tab.goto(viewer.href + "?lang=fr#enter-nights");
+        await tab.waitForSelector("#quick-dialog[open]");
+        await tab.evaluate(() => document.documentElement.style.fontSize = "200%");
+        const action = tab.locator("#quick-view");
+        const visible = (field) => field.evaluate((node) => {
+          const { x, width, top, bottom } = node.getBoundingClientRect();
+          return [top + 3, bottom - 3].every((y) => node.contains(document.elementFromPoint(x + width / 2, y)));
+        });
+        assert.equal(await action.innerText(), "Saisir la durée");
+        assert.ok(await visible(action));
+        await tab.fill("#quick-end", "");
+        assert.ok(await action.isDisabled());
+        await tab.tap("#quick-reset");
+        await tab.tap("#quick-earlier");
+        await action.tap();
+        const inputs = tab.locator("#quick-rows input");
+        assert.ok(await inputs.first().evaluate((box) => box === document.activeElement));
+        assert.equal(await tab.locator("#quick-rows time").first().getAttribute("datetime"), "2026-12-26");
+        await tab.keyboard.type("6");
+        await tab.keyboard.press("Enter");
+        await tab.keyboard.type("47");
+        assert.equal(await action.innerText(), "Voir mon bilan");
+        for (const item of [inputs.first(), inputs.nth(1), action]) assert.ok(await visible(item));
+        await action.tap();
+        await tab.waitForSelector("#manual");
+        assert.equal(await tab.inputValue("#year"), "2026");
+        assert.equal((await tab.textContent("#totals-sum")).replaceAll("\u00a0", " "), "6 h 47 min");
+        await tab.tap("#quick-edit");
+        assert.equal(await tab.textContent("#quick-count"), "1 nuit");
+        assert.equal(await action.innerText(), "Voir mon bilan");
+      } finally {
+        await tab.close();
+      }
+    });
+
     await t.test("manual entry rejects ambiguous units before the user can change weeks or dates", async () => {
       await page.goto(viewer.href + "?entry");
       await fit(320);
@@ -1409,8 +1449,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.locator("#quick-wait").press("Enter");
       assert.ok(!(await page.isVisible("#help-dialog")));
       const [hours, minutes] = (await page.locator("#quick-rows input").all()).slice(0, 2);
+      assert.equal(await page.innerText("#quick-view"), "Enter time asleep");
       await page.click("#quick-view");
-      assert.ok(await page.isVisible("#quick-error"));
+      assert.ok(await hours.evaluate((field) => document.activeElement === field));
+      assert.ok(await page.isHidden("#quick-error"));
       await hours.fill("7.2");
       await minutes.fill("0");
       const recent = await page.inputValue("#quick-end");
@@ -1430,6 +1472,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await minutes.press("Enter");
       assert.equal(await label("#quick-later b"), "7 h 05");
       assert.equal(await label("#quick-count"), "1 night");
+      assert.equal(await page.innerText("#quick-view"), "View my report");
       await page.keyboard.press("Escape");
       await page.click("#discard-confirm");
       await page.waitForFunction(() => !document.querySelector("#quick-rows input"));

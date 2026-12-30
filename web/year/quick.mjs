@@ -155,6 +155,9 @@ export const QuickNights = (() => {
           ? t("Outside these two weeks · " + outside + " · Show", "Hors de ces deux semaines · " + outside + " · Voir")
           : "",
       );
+      const starting = !original && !readings.size && !edits.size;
+      el("quick-begin").hidden = !starting;
+      el("quick-done").hidden = starting;
       put("quick-count", readings.size ? format().nights(readings.size) : "");
       el("quick-keep").hidden = reportEnd === periods[1][6];
       put("quick-keep-note", el("quick-keep").hidden ? "" :
@@ -390,6 +393,7 @@ export const QuickNights = (() => {
       const invalid = pending && !end.validity.valid;
       el("quick-pending").hidden = !pending;
       el("quick-values").disabled = pending;
+      el("quick-view").disabled = pending;
       apply.disabled = invalid;
       if (invalid) end.setAttribute("aria-invalid", "true");
       else end.removeAttribute("aria-invalid");
@@ -455,9 +459,13 @@ export const QuickNights = (() => {
     el("quick-view").onclick = () => {
       if (!ready()) return;
       if (!readings.size) {
-        rows.firstElementChild.append(el("quick-error"));
-        warn(t("Enter a night first.", "Saisissez d’abord une nuit."));
-        rows.querySelector("input").focus();
+        const row = rows.firstElementChild;
+        if (original) {
+          row.append(el("quick-error"));
+          warn(t("Enter a night first.", "Saisissez d’abord une nuit."));
+        }
+        row.querySelector("input").focus({ preventScroll: true });
+        row.scrollIntoView({ block: "center" });
         return;
       }
       const nights = [...readings].sort(([a], [b]) => a.localeCompare(b)).map(([day, sleep]) => ({ day, sleep }));
@@ -504,6 +512,7 @@ export const QuickNights = (() => {
       end.removeAttribute("aria-invalid");
       el("quick-pending").hidden = true;
       el("quick-values").disabled = false;
+      el("quick-view").disabled = false;
       put("quick-date-error", "");
       for (const tab of tabs) {
         for (const child of tab.querySelectorAll(".quick-period, b, small, .quick-bars")) child.replaceChildren();
@@ -545,6 +554,7 @@ export const QuickNights = (() => {
       paint(1);
       dialog.showModal();
       dialog.scrollTop = 0;
+      el("quick-scroll").scrollTop = 0;
     };
   }
 

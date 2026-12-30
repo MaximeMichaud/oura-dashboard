@@ -135,7 +135,8 @@ while you wait for the ZIP.
 
 1. To change the last wake-up date, edit **Through** and select **Show these weeks**.
    Each button covers seven days. **Cancel** keeps the dates you were viewing.
-2. Pick a week. Enter hours and minutes for each morning you have a reading for.
+2. Pick a week. **Enter time asleep** takes you to its most recent morning.
+   Enter hours and minutes for each morning you have a reading for.
    For exactly seven hours, enter `7` and `00`. You can also paste a duration such as `7:05`.
    Leave both boxes blank for a missing night. Use time asleep, excluding time awake in bed.
 3. Select **View my report** to keep your edits in this tab. You can start with one night.

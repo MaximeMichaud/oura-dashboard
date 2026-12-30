@@ -844,9 +844,10 @@
 </dialog>
 <dialog id="quick-dialog" aria-labelledby="quick-title">
  <div id="quick-drop" role="status" hidden data-fr="Fichier non ouvert. Terminez d’abord la saisie de vos nuits.">File not opened. Finish entering your nights first.</div>
+ <div id="quick-scroll">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <h2 id="quick-title" tabindex="-1" autofocus data-fr="Vos nuits">Your nights</h2>
- <p data-fr="Notez la durée du sommeil à la date du réveil, en commençant par la nuit la plus récente. Laissez les nuits inconnues vides.">Enter time asleep on the day you woke up, most recent night first. Leave missing nights blank.</p>
+ <p data-fr="Une nuit suffit. Saisissez ou collez la durée du sommeil à la date du réveil.">One night is enough. Type or paste time asleep on the date you woke up.</p>
  <p class="hint" data-fr="Pas d’enregistrement automatique. Téléchargez le bilan pour garder vos nuits.">No autosave. Download your report to keep your nights.</p>
  <div class="quick-end">
   <label for="quick-end" data-fr="Jusqu’au">Through</label>
@@ -869,9 +870,9 @@
   </button>
  </div>
  <p id="quick-change" role="status"></p>
- <h3 id="quick-prompt" data-fr="Durées de la semaine choisie">Time asleep in the selected week</h3>
- <p class="hint" data-fr="Tableur ? Collez deux colonnes dans une case pour les vérifier. Date du réveil (AAAA-MM-JJ), puis durée du sommeil (7:05).">Using a spreadsheet? Paste two columns into any box to review them. Wake date (YYYY-MM-DD), then time asleep (7:05).</p>
+ <h3 id="quick-prompt" data-fr="Nuit la plus récente en premier">Most recent night first</h3>
  <div id="quick-rows"></div>
+ <p class="hint" data-fr="Laissez les nuits manquantes vides. Depuis un tableur, collez deux colonnes dans une case pour les vérifier. Date du réveil (AAAA-MM-JJ), puis durée du sommeil (7:05).">Leave missing nights blank. From a spreadsheet, paste two columns into any box to review them. Wake date (YYYY-MM-DD), then time asleep (7:05).</p>
  <p id="quick-error" role="alert" hidden></p>
  <button id="quick-retry-date" class="learn" hidden></button>
  <button id="quick-outside" class="learn" hidden></button>
@@ -879,11 +880,12 @@
   <span id="quick-keep-note"></span>
   <button id="quick-compare" class="learn" data-fr="Choisir ces semaines">Use these weeks</button>
  </div>
+ </fieldset>
+ </div>
  <div class="quick-actions">
-  <button class="primary" id="quick-view"><span data-fr="Voir mon bilan">View my report</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
+  <button class="primary" id="quick-view"><span id="quick-begin" data-fr="Saisir la durée">Enter time asleep</span><span id="quick-done" data-fr="Voir mon bilan" hidden>View my report</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
   <span id="quick-count" role="status"></span>
  </div>
- </fieldset>
 </dialog>
 <dialog id="quick-review" aria-labelledby="review-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>

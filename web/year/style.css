@@ -439,8 +439,18 @@ footer svg {
 #quick-dialog {
   width: 490px;
   max-width: 95vw;
-  padding: 20px clamp(14px, 4vw, 25px);
+  --inset: clamp(14px, 4vw, 25px);
+  padding: 0;
   font-variant-numeric: tabular-nums;
+}
+#quick-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+#quick-scroll {
+  overflow: auto;
+  position: relative;
+  padding: 18px var(--inset);
 }
 #quick-review {
   width: 490px;
@@ -491,7 +501,7 @@ footer svg {
   color: var(--mint);
 }
 #quick-title {
-  margin-right: 45px;
+  margin-right: 56px;
   padding-right: 0;
 }
 #quick-dialog p {
@@ -615,7 +625,7 @@ footer svg {
 #quick-rows input {
   scroll-margin-block-start: 3rem;
   text-align: center;
-  min-height: 40px;
+  min-height: 44px;
   min-width: 0;
   font-size: 1rem;
   border-radius: 9px;
@@ -633,13 +643,26 @@ footer svg {
   color: #ffd0b8;
 }
 .quick-actions {
-  margin-top: 9px;
+  border-top: 1px solid var(--line);
+  padding: 10px var(--inset) 12px;
+  flex: none;
 }
 .quick-actions .primary {
   margin-top: 0;
+  padding: 9px min(1.1em, 3.5vw);
 }
 #quick-count {
+  min-width: 5.5em;
+  line-height: 1.25;
+  min-height: 1.25em;
   color: var(--sub);
+  text-align: right;
+  margin-left: auto;
+}
+@media (max-height: 360px) {
+  #quick-scroll {
+    overflow: visible;
+  }
 }
 @media (max-height: 670px) {
   #quick-dialog p,
@@ -658,7 +681,7 @@ footer svg {
 @media (max-width: 370px) {
   #quick-rows > div > div {
     gap: 5px;
-    grid-template-columns: minmax(0, 2.7em) auto minmax(0, 2.7em) auto;
+    grid-template-columns: minmax(0, 2.75em) auto minmax(0, 2.75em) auto;
   }
 }
 @media (forced-colors: active) {
