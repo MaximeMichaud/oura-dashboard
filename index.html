@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0BH++8eN+ZNpJvPNcVEUKYn6t+wheuIone/WujTmC54='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Q28HXLie3v0fXZNHd8mVtCugm6JfblqR/AryE1dP89Q='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -4695,6 +4695,31 @@ letter-spacing: -.045em;
 #totals .actions { justify-content: flex-start; flex-wrap: wrap; }
 #totals .actions button { height: auto; min-height: 44px; max-width: 100%; white-space: normal; }
 .totals-months { container-type: inline-size; }
+#totals-picks { display: none; }
+.night-highlights { grid-column: 1 / -1; }
+#night-picks-title { margin: 8px 0 12px; font-size: 1.05rem; }
+#night-picks {
+display: grid;
+grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+gap: 10px;
+}
+#night-picks button {
+display: grid;
+align-content: start;
+text-align: left;
+color: var(--sub);
+background: var(--bg);
+border: 1px solid #598191;
+border-radius: 12px;
+gap: 4px;
+padding: 14px;
+line-height: 1.4;
+white-space: normal;
+height: auto;
+}
+#night-picks strong { color: var(--ink); font-size: 1.25rem; }
+#night-picks button > span:nth-child(3) { color: var(--mint); text-decoration: underline; text-underline-offset: 3px; }
+#night-picks button:hover { border-color: var(--mint); }
 #totals :is(td, th) {
 position: relative;
 padding: 10px 6px;
@@ -4712,6 +4737,12 @@ background-color: var(--mint);
 A larger root font can exhaust the space even on a wide viewport. */
 @container (max-width: calc(42rem + 70px)) {
 .totals-layout { grid-template-columns: minmax(0, 1fr); }
+#totals-picks {
+display: flex;
+min-height: 44px;
+color: var(--mint);
+text-align: start;
+}
 }
 @container (max-width: 23rem) {
 #totals table { font-size: .85rem; }
@@ -6070,7 +6101,7 @@ SOFTWARE.
     </div>
     <div id="start-totals" hidden>
      <h1><span data-fr="Mon année">My year</span><br><em data-fr="en heures.">in hours.</em></h1>
-     <p class="lead" data-fr="Combien d’heures avez-vous dormi cette année ? Retrouvez le total et la moyenne par nuit, mois par mois. Seules les nuits mesurées comptent.">How many hours did you sleep this year? See your total and average per night, month by month. Only recorded nights count.</p>
+     <p class="lead" data-fr="Combien d’heures avez-vous dormi cette année ? Retrouvez le total et la moyenne par mois, puis la nuit la plus longue et la plus courte.">How many hours did you sleep this year? See monthly totals and averages, then find your longest and shortest nights.</p>
      <a href="#welcome" data-fr="Voir d’abord mon année de sommeil">Show my sleep year first</a>
     </div>
     <div id="start-calendar" hidden>
@@ -6370,6 +6401,7 @@ SOFTWARE.
      </div>
      <p class="hint" data-fr="La carte indique seulement l’année, le nombre de nuits, le total et la moyenne. Vérifiez l’aperçu avant de la partager.">The card shows only the year, night count, total and average. Check the preview before sharing.</p>
      <button class="learn" id="totals-combined" hidden aria-haspopup="dialog" aria-controls="days-dialog" data-fr="Carte avec sommeil, pas et triples couronnes">Card with sleep, steps and triple crowns</button>
+     <button id="totals-picks" class="learn" aria-controls="night-picks"></button>
     </div>
     <div class="totals-months">
      <table>
@@ -6383,6 +6415,11 @@ SOFTWARE.
       <tbody id="totals-rows"></tbody>
      </table>
      <p class="hint" data-fr="Durées en h:mm:ss. La barre situe la moyenne sur 24 h. Un tiret indique un mois sans mesure.">Times are in h:mm:ss. Bars show the average out of 24 hours. A dash means the month has no recorded sleep.</p>
+    </div>
+    <div class="night-highlights">
+     <h3 id="night-picks-title"></h3>
+     <div id="night-picks" role="group" aria-labelledby="night-picks-title"></div>
+     <p class="hint" data-fr="Sommeil en h:mm:ss. Une nuit incomplète peut sembler très courte. Choisissez une date pour la voir sur le cercle, à la minute près.">Time asleep in h:mm:ss. A partial recording can look very short. Choose a date to see it on the circle, rounded to the minute.</p>
     </div>
    </div>
   </details>
@@ -17448,7 +17485,57 @@ dialog.showModal();
 dialog.scrollTop = el("months-scroll").scrollTop = 0;
 }
 
-function render(model, year, fmt, { el, put, node, selectYear, download }) {
+function highlights(nights) {
+const sorted = [...nights].sort((a, b) => a.day < b.day ? 1 : a.day > b.day ? -1 : 0);
+const { day, sleep } = sorted[0];
+const times = sorted.map(r => r.sleep);
+const longest = Math.max(...times), shortest = Math.min(...times);
+const latest = { day, sleep, recent: true, kind: "", count: 1 };
+if (shortest === longest && times.length > 1) {
+return [{ ...latest, kind: "same", count: times.length }];
+}
+const result = [latest];
+if (times.length > 1) {
+for (const [kind, seconds] of [["long", longest], ["short", shortest]]) {
+const matches = sorted.filter(r => r.sleep === seconds);
+const hit = { day: matches[0].day, sleep: seconds, recent: sleep === seconds, kind, count: matches.length };
+if (hit.recent) result[0] = hit;
+else result.push(hit);
+}
+}
+return result;
+}
+
+const highlightsLabel = t => t("Latest, longest and shortest nights", "Dernière nuit, plus longue et plus courte");
+
+function showHighlights(model, year, fmt, { el, node, seeNight }) {
+const { t } = fmt;
+const names = {
+long: t("Longest", "La plus longue"),
+short: t("Shortest", "La plus courte"),
+same: t("All nights equal", "Durées identiques"),
+};
+el("night-picks-title").textContent = t("Nights in ", "Nuits de ") + year;
+el("totals-picks").textContent = model.byYear.get(year).length === 1
+? t("Check the recorded night", "Vérifier la nuit mesurée")
+: highlightsLabel(t);
+el("night-picks").replaceChildren(...highlights(model.byYear.get(year)).map(hit => {
+const button = node("button", "");
+const label = [hit.recent && t("Latest recorded night", "Dernière nuit mesurée"), names[hit.kind]].filter(Boolean);
+button.append(node("span", label.join(" · ")), node("strong", clock(hit.sleep)),
+node("span", fmt.date(hit.day, true)));
+if (hit.count > 1) button.append(node("small", fmt.nights(hit.count) +
+t(" tied · latest shown", " ex æquo · date la plus récente")));
+const end = model.otherEndDates?.get(hit.day);
+if (end) button.append(node("small", fmt.endDate(end)));
+button.onclick = () => seeNight(hit.day);
+return button;
+}));
+}
+
+function render(model, year, fmt, helpers) {
+const { el, put, node, selectYear, download } = helpers;
+showHighlights(model, year, fmt, helpers);
 const totals = summarize(model, year);
 const picker = el("totals-year");
 picker.replaceChildren(...model.years.map((y) => new Option(String(y), String(y))));
@@ -17487,7 +17574,7 @@ new Blob([csv(totals)], { type: "text/csv;charset=utf-8" }),
 (model.demo ? "oura-demo-" : "oura-") + "sleep-months-" + year + ".csv",
 );
 }
-return { clock, duration, readings, summarize, selection, csv, render, history, showHistory, clearHistory };
+return { clock, duration, readings, summarize, selection, csv, highlights, highlightsLabel, render, history, showHistory, clearHistory };
 })();
 
 // A tag describes an event. Its date alone cannot say which night to mark.
@@ -22320,6 +22407,19 @@ return after ? training.test(after[1]) : /\b(?:workout|exercise|training) days\b
 }
 
 
+const nightTerms = new Set(words(
+"date sleep asleep slept night nights s time hours long latest last most least recent longest shortest recorded duration total year " +
+"nuit nuits sommeil dors dormir dormi heures durée temps dernière plus moins longtemps longue longues courte courtes petite enregistrée mesurée récente année quand"
+));
+function recordedNight(text) {
+
+const rest = words(text.replace(/^montre moi /, ""));
+if (rest.some(word => !filler.has(word) && !nightTerms.has(word))) return false;
+if (/\b(?:last year|l an dernier|annee derniere)\b/.test(text)) return false;
+return /\b(?:(?:last|latest|most recent) (?:recorded )?(?:night|sleep|time asleep)|(?:longest|shortest)(?: recorded)? (?:sleep|nights?)|sleep the (?:least|most)|the (?:least|most) sleep)\b/.test(text) ||
+/\b(?:derniere nuit|nuit (?:derniere|la plus recente)|dormi cette nuit|plus (?:courtes?|longues?|petite) nuits?|nuits? (?:la|les) plus (?:courtes?|longues?)|dormi le (?:plus|moins)|le (?:plus|moins) dormi)\b/.test(text);
+}
+
 function minimumTrend(text) {
 const measure = /\b(?:(?:lowest|resting) (?:heart rate|hr|pulse)|rhr|pouls (?:minimum|au repos)|frequence cardiaque (?:minimale|au repos))\b/;
 const period = /\b(?:trends?|graphs?|charts?|plot|history|over time|tendances?|courbes?|graphiques?|evolution|historique|sur la duree)\b/;
@@ -22425,11 +22525,12 @@ const tagDays = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) &&
 /\b(?:tag|tagged|etiquette)\b/.test(text);
 const trained = !activity && !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && afterWorkout(text, tokens);
 const workouts = !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query) && workoutHistory(text);
+const picks = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && recordedNight(text);
 const minimum = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && minimumTrend(text);
 const weekday = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && byWeekday(text, tokens);
-if (timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || tagDays || activity || trained || workouts || minimum || dated || weekday) hint = true;
+if (timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || tagDays || activity || trained || workouts || minimum || picks || dated || weekday) hint = true;
 let ranked = omit || trained ? rank("partial", "marks") : watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
-: mean ? rank("partial", "totals") : years ? rank("partial", "years")
+: mean || picks ? rank("partial", "totals") : years ? rank("partial", "years")
 : minimum ? rank("partial", "trends")
 : workouts ? rank("partial", "workouts") : monthPair ? rank("partial", "dates") : tagCsv || tagDays ? rank("partial", "tags")
 : weekday ? rank("partial", "weekday") : dated ? rank("partial", dated) : activity ? rank("partial", "measures", "trends") : rank("all");
@@ -22474,7 +22575,7 @@ list.append(section);
 const byMeasure = available && (trained || years || weekday || matches[0]?.dataset.tool === "trends");
 const missingHrv = byMeasure && !available.includes("hrv") && tokens.some(token => token === "hrv" || token === "vfc");
 const missingBed = byMeasure && !available.includes("inBed") && tokens.includes("timeinbed");
-return { matches, minimum, trained, omit, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years,
+return { matches, picks, minimum, trained, omit, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years,
 suggested: (missingHrv || missingBed || hint || suggested) && matches.length > 0 };
 }
 
@@ -23212,6 +23313,17 @@ for (const { end } of group) add(day, end?.day);
 }
 return links;
 }
+function seeNight(day) {
+const index = data.days.findIndex(d => d.day === day);
+if (index < 0) return;
+if (data.key !== "sleep") {
+data = OuraYear.describe(model, data.year, "sleep");
+render();
+}
+selectDay(index);
+el("date").focus({ preventScroll: true });
+el("date").scrollIntoView({ block: "center" });
+}
 function showMainSleeps(day) {
 const links = el("sleep-links");
 links.replaceChildren();
@@ -23567,7 +23679,7 @@ el("date").max = model.years[0] + "-12-31";
 renderInsights();
 DailyReadings.render(model, data.year, { el, node, t, put });
 renderTable();
-SleepTotals.render(model, year, fmt, { el, put, node, selectYear, download });
+SleepTotals.render(model, year, fmt, { el, put, node, selectYear, download, seeNight });
 el("totals-combined").hidden = !!(model.manual || model.apple || model.demo);
 calendarView.update(model, data, fmt);
 el("calendar-jump").hidden = startMode !== "calendar";
@@ -23684,6 +23796,12 @@ action("trend-jump", () => openPanel("trends"));
 action("weekday-jump", () => openPanel("week-profile"));
 action("relation-jump", () => openPanel("relations"));
 action("totals-jump", () => openPanel("totals"));
+function jumpToNights() {
+el("totals").open = true;
+el("night-picks").firstElementChild.focus({ preventScroll: true });
+el("night-picks-title").scrollIntoView({ block: "start" });
+}
+action("totals-picks", jumpToNights);
 action("totals-history", () => SleepTotals.showHistory(model, fmt, { el, node, download }));
 action("timing-jump", () => openPanel("timing"));
 action("calendar-jump", () => openPanel("calendar"));
@@ -23847,6 +23965,9 @@ for (const name of [
 "totals-sum",
 "totals-mean",
 "totals-rows",
+"night-picks",
+"night-picks-title",
+"totals-picks",
 "center-label",
 "center-value",
 "center-caption",
@@ -24783,11 +24904,20 @@ const query = toolFilter.value.trim();
 const list = el("tools-list");
 el("current-zip").hidden = !toolZip || !!query;
 const metrics = model && [...el("trend-primary").options].map(option => option.value);
-const { matches, minimum, trained, omit, suggested, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
+const { matches, picks, minimum, trained, omit, suggested, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
+const totals = list.querySelector("[data-tool=totals]");
+if (totals && totals.hasAttribute("data-picks") !== picks) {
+totals.toggleAttribute("data-picks", picks);
+totals.textContent = picks ? SleepTotals.highlightsLabel(t)
+: el("link-to").querySelector("[value=totals]").textContent;
+}
 el("tool-count").classList.toggle("sr", !!matches.length && !suggested);
 put("tool-count", !query ? "" : omit
 ? t("Suggestion · Mark nights to see your average without them or leave them out of a spreadsheet. Your report stays intact.",
 "Suggestion · Marquez les nuits à écarter de la moyenne ou du tableur. Votre bilan reste intact.")
+: picks
+? t("Suggestion · Check the date below the months. Your data may end before last night.",
+"Suggestion · Vérifiez la date sous les mois. Vos données peuvent s’arrêter avant la nuit dernière.")
 : minimum
 ? model && !metrics.includes("low")
 ? t("This report has no nightly minimum heart rate. Trends lists the available measures.",
@@ -24962,7 +25092,8 @@ if (typeof go === "string") pendingGuide = false;
 dialog.close();
 if (typeof go === "function") {
 if (destinations.has(key)) previewAddress(key);
-go();
+if (model && item.hasAttribute("data-picks")) jumpToNights();
+else go();
 } else repeatLink(event, go);
 };
 box.append(item);
