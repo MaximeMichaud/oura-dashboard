@@ -162,6 +162,23 @@ export const ToolSearch = (() => {
         has(/\b(download|request|telecharger?|demander?|get my data out|get my file)\b/)) return "export";
     if (has(/\b(zip|archive|export)\b/) && has(/\b(received|got|recu|recevoir|commence|commencer|start|maintenant|now)\b/))
       return "coverage";
+
+    if (has(/\b(doctor|physician|medecin|docteur)\b/) &&
+        has(/\b(print|printed|imprimer|impression|apporter|hand|bring|show|montrer)\b/)) return "log";
+    const night = has(/\b(sleep|slept|sleeping|night|nights|dors|dormi|dormir|sommeil|nuits?|soirs?)\b/);
+    const habit = has(/\b(coffee|caffeine|cafe|cafeine|alcohol|alcool|drinks?|wine|vin|dinner|diner|repas|workouts?|sport|entrainement)\b/);
+    if (habit && (night || has(/\b(jours|days|evenings?)\b/))) {
+      if (has(/\b(tag|tagged|note|etiquette)\b/) && has(/\b(which|what|quels|quelles)\b/)) return "tags";
+      return "marks";
+    }
+    if (has(/\b(calories (brulees|burned|burnt)|burned calories)\b/)) return "trends";
+    if (has(/\b(weekdays?|weekends?|week end|semaine|fin de semaine)\b/) &&
+        has(/\b(bedtimes?|wake up|coucher|lever|reveil)\b/)) return "trends";
+    if (has(/\b(contre|against|vs|versus|compared|compare|comparer)\b/) &&
+        has(/\b(years?|an|annees?|ete|hiver|winter|summer|autumn|spring|printemps|automne)\b/)) return "dates";
+    if (has(/\b(heure|time|when|quand)\b/) && has(/\b(fall asleep|fell asleep|nod off|endors|endormir)\b/)) return "timing";
+    if (night && has(/\b(how long (do|did|am|have) i|how many hours|combien (d heures|de temps))\b/)) return "totals";
+    if (has(/\b(sleep (long )?enough|enough sleep|dors assez|assez dormi)\b/)) return "calendar";
   }
 
   const knownFiles = new Set(Object.values(terms).join(" ").match(/\w+\.csv/g));
@@ -188,6 +205,9 @@ export const ToolSearch = (() => {
         const goal = tokens.includes("goal") || tokens.includes("objectif");
         if (hours && goal && tokens.some(w => /^(?:hour|heure)s?$/.test(w))) {
           tokens = ["calendar"];
+          hint = true;
+        } else if (/^(?:(?:last|past) (?:30|90) days|(?:30|90) derniers jours)$/.test(tokens.join(" "))) {
+          tokens = ["trends"];
           hint = true;
         } else if (numbers[0] === "85" && tokens.some(w => /^scores?$/.test(w))) {
           tokens = ["crowns"];
