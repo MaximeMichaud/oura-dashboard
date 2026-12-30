@@ -249,6 +249,35 @@ try {
     await map.screenshot({ path: path("docs/images/overnight-stages" + suffix + ".png") });
   }
 
+  // Use only the screenshot month. Missing days stay blank and no fixture
+  // enters a downloaded report or the empty viewer.
+  const month = through.slice(0, 7);
+  const scoreFiles = ["dailysleep", "dailyreadiness", "dailyactivity"].map((file, i) => {
+    const rows = ["day;score"];
+    for (let d = 1; d <= Number(through.slice(8)); d++) {
+      if (d === 9 || (d === 18 && i === 2)) continue;
+      const score = 71 + (d * (5 + i) + 3 * d * d + i) % 24;
+      rows.push([month + "-" + String(d).padStart(2, "0"), score].join(";"));
+    }
+    return { name: file + ".csv", mimeType: "text/csv", buffer: Buffer.from(rows.join("\n")) };
+  });
+  for (const suffix of ["", "-fr"]) {
+    const view = await browser.newPage({ ...settings, viewport: { width: 660, height: 1900 } });
+    const lang = suffix ? "fr" : "en";
+    await view.goto(new URL("../streamlit/year/index.html?lang=" + lang + "#crowns", import.meta.url).href);
+    await view.locator("#crowns-picker").setInputFiles(scoreFiles);
+    const box = view.locator("#crowns-calendar");
+    await box.locator("summary").press("Enter");
+    assert.equal(await view.inputValue("#crowns-year"), String(year));
+    assert.equal(await view.inputValue("#crowns-month"), String(Number(month.slice(5))));
+    assert.equal(await view.locator("#crowns-grid [aria-pressed=true] time").getAttribute("datetime"),
+      through.endsWith("-09") ? month + "-08" : through);
+    await view.evaluate(() => document.activeElement.blur());
+    await view.mouse.move(0, 0);
+    await box.screenshot({ path: path("docs/images/score-calendar" + suffix + ".png") });
+    await view.close();
+  }
+
   // A separate activity-only file shows that step counts need no sleep sessions.
   const activity = ["day;steps;non_wear_time"];
   let totalSteps = 0;

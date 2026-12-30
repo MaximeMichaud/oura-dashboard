@@ -176,6 +176,11 @@ Underlined scores earned a crown. A dash means there's no usable score, includin
 values disagree. The monthly median uses only the scores shown. The count beside it is
 out of all dates in the calendar month, even if the export ends partway through it.
 
+[<img src="images/score-calendar.png" width="420" alt="Synthetic December 2026 calendar. Sleep scores on 25 dates, median 83. December 9 has no score.">](https://maximemichaud.github.io/oura-dashboard/#crowns)
+
+*Example with synthetic data. December 26 has a Sleep Score of 93, Readiness of 72
+and Activity of 75. It earns one crown.*
+
 * Each [score of 85 or higher earns one crown](https://support.ouraring.com/hc/en-us/articles/360025589793-Readiness-Score).
   For each category the viewer shows crowns out of available scores. The total counts
   every crown, up to three on the same date. The three scores use Oura’s `day` field.

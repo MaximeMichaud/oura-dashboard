@@ -184,6 +184,11 @@ couronne. Un tiret indique un score indisponible, notamment si deux valeurs se c
 La médiane utilise les scores affichés. Le compteur indique le nombre de scores sur tous
 les jours du mois, même si l’export s’arrête en cours de mois.
 
+[<img src="images/score-calendar-fr.png" width="420" alt="Calendrier fictif de décembre 2026. 25 scores de sommeil, médiane de 83. Le 9 décembre est vide.">](https://maximemichaud.github.io/oura-dashboard/?lang=fr#crowns)
+
+*Exemple sur des données fictives. Le 26 décembre, le score de sommeil est de 93,
+celui de préparation de 72 et celui d’activité de 75. Une seule couronne est comptée.*
+
 * Chaque [score d’au moins 85 donne une couronne](https://support.ouraring.com/hc/fr/articles/360025589793).
   Pour chaque catégorie, le lecteur indique les couronnes obtenues sur les scores
   disponibles. Le total compte toutes les couronnes, jusqu’à trois par jour.
