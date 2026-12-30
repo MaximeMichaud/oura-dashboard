@@ -1133,6 +1133,35 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       }
     });
 
+    await t.test("a first tap or click replaces filled hours and minutes without swallowing the next digit", async () => {
+      const tab = await context.newPage();
+      tab.setDefaultTimeout(5000);
+      try {
+        await tab.setViewportSize({ width: 320, height: 560 });
+        await tab.goto(viewer.href + "?lang=fr#enter-nights");
+        const fields = tab.locator("#quick-rows input");
+        const hours = fields.nth(0), minutes = fields.nth(1);
+        for (const gesture of ["click", "tap"]) {
+          await hours.fill("2");
+          await minutes.fill("05");
+          await hours[gesture]();
+          await tab.keyboard.type("1");
+          assert.equal(await hours.inputValue(), "1");
+          await minutes[gesture]();
+          await tab.keyboard.type("07");
+          assert.equal(await minutes.inputValue(), "07");
+          await hours[gesture]();
+          await tab.keyboard.press("End");
+          await tab.keyboard.type("5");
+          assert.equal(await hours.inputValue(), "15");
+        }
+        await tab.click("#quick-view");
+        assert.equal((await tab.innerText("#sleep-reading")).replace(/\s/g, " "), "15 h 7 min");
+      } finally {
+        await tab.close();
+      }
+    });
+
     await t.test("editing a past entry leaves the current two weeks, baseline and selected day intact", async () => {
       const tab = await context.newPage();
       tab.setDefaultTimeout(4000);

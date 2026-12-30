@@ -312,6 +312,16 @@ export const QuickNights = (() => {
           input.onfocus = () => {
             if (!input.value) input.setSelectionRange(0, 0);
           };
+          // On first contact, typing a correction should replace the old
+          // number. Leave a drag selection or a second tap for caret editing.
+          let replace;
+          input.onpointerdown = () => {
+            replace = document.activeElement !== input && !!input.value;
+          };
+          input.onclick = () => {
+            if (replace && input.selectionStart === input.selectionEnd) input.select();
+            replace = false;
+          };
           fields.append(input);
           return input;
         };

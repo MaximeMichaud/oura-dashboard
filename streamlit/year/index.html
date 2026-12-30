@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jnyBwJZaJUAgA7ZbR6MLnibjVTarcp1yYA6A4WYHa5o='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3I+YyxTF6e+cPGQM+3QiMlz6dgBJSKMLOvv10Y26vl8='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -14550,6 +14550,16 @@ const QuickNights = (() => {
           // placing a caret in it. The first keystroke would then disappear.
           input.onfocus = () => {
             if (!input.value) input.setSelectionRange(0, 0);
+          };
+          // On first contact, typing a correction should replace the old
+          // number. Leave a drag selection or a second tap for caret editing.
+          let replace;
+          input.onpointerdown = () => {
+            replace = document.activeElement !== input && !!input.value;
+          };
+          input.onclick = () => {
+            if (replace && input.selectionStart === input.selectionEnd) input.select();
+            replace = false;
           };
           fields.append(input);
           return input;
