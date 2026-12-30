@@ -88,12 +88,22 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await query("Can I do this from my iPhone?", "apple");
       await query("Je dors-tu mieux la fin de semaine ?", "trends");
       await query("Nuits manquantes", "coverage");
+      for (const question of ["Awake times", "When did Oura mark me awake?", "Mes réveils nocturnes",
+        "À quel moment ai-je été éveillée cette nuit ?", "Horaires des phases de sommeil",
+        "See the exact times of my sleep stages", "À quelle heure étais-je en sommeil profond ?"]) {
+        await query(question, "night");
+        assert.match(await notice.innerText(), /Awake times|Plages d’éveil/);
+      }
       for (const question of ["Steps and sleep", "Do I sleep longer after walking more?", "Does my step count matter for deep sleep?",
         "Activity burn vs REM sleep", "Je dors plus si je marche plus ?", "Plus de pas, plus de sommeil",
         "Quel lien entre mes calories actives et ma VFC ?", "Les pas et le sommeil"]) {
         await query(question, "measures");
         assert.match(await notice.innerText(), /scores/i);
         assert.deepEqual(await results(page), ["measures", "trends"]);
+      }
+      for (const control of ["Awake time in my spreadsheet", "What time do I usually wake up?", "Pourquoi je me réveille la nuit ?"]) {
+        await input.fill(control);
+        assert.notEqual((await results(page))[0], "night", control);
       }
       await query("My steps and sleep on one card", "days");
       await query("Une carte avec mon sommeil et mes pas", "days");
@@ -156,6 +166,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         ["Steps and sleep", "measures"], ["Calories actives et sommeil paradoxal", "measures"],
         ["I want to load a backup file", "reopen"],
         ["Mes nuits manquantes", "coverage"],
+        ["Plages d’éveil", "night"], ["I woke up during the night", "night"],
         ["Where do I get my ZIP?", "export"],
       ]) {
         await input.fill(q);

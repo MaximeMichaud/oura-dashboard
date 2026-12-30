@@ -2131,10 +2131,16 @@ function filterTools() {
   const list = el("tools-list");
   el("current-zip").hidden = !toolZip || !!query;
   const metrics = model && [...el("trend-primary").options].map(option => option.value);
-  const { matches, suggested, homeTool, activity, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
+  const { matches, suggested, homeTool, activity, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
   el("tool-count").classList.toggle("sr", !!matches.length && !suggested);
   put("tool-count", !query ? "" : activity && (!model || homeTool)
     ? activityHint(activity, !!model)
+    : stageTime && homeTool
+    ? t("No overnight chart for the selected date. Keep this report open and try your Oura ZIP in a new tab.",
+        "Aucun graphique nocturne pour la date choisie. Gardez ce bilan ouvert et essayez votre ZIP Oura dans un nouvel onglet.")
+    : stageTime
+    ? t("Suggestion · Check the stages on the overnight chart. Choose Awake times if Oura recorded any.",
+        "Suggestion · Consultez les phases de la nuit. Choisissez Plages d’éveil si Oura en a enregistré.")
     : !matches.length
     ? model && homeTool
       ? t("That tool is on the home screen. You can keep your report open here.",

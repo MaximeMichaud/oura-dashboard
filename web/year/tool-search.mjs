@@ -234,6 +234,16 @@ export const ToolSearch = (() => {
 
   const knownFiles = new Set(Object.values(terms).join(" ").match(/\w+\.csv/g));
 
+  // A wake-up in the middle of a night is a stage, distinct from
+  // the person's usual get-up time or the total minutes in each stage.
+  function stageTimes(text) {
+    if (/\b(why|pourquoi|alarm|alarme|baby|bebe|should|devrais?|normal|usually|habituel\w*|souvent|often|minutes?|duration|duree|combien|how (?:much|many|long)|average|moyenne|csv|export|exporter|pdf|excel|spreadsheet|tableur|card|carte|download|telecharger|years?|annees?)\b/.test(text)) return false;
+    if (/\b(awake times?|night awakenings?|plages? d eveil|heures? d eveil|reveils? (?:nocturnes?|la nuit))\b/.test(text)) return true;
+    const time = /\b(what time|when|times? of|quand|quelle heure|quel moment|horaires?)\b/.test(text);
+    if (time && /\b(awake|eveillee?|reveillee?|sleep stages?|phases? (?:de |du )?sommeil|deep sleep|sommeil profond|rem|sommeil paradoxal)\b/.test(text)) return true;
+    return /\b(wake up|woke up)\b.*\b(during the night|middle of the night|last night)\b/.test(text);
+  }
+
   // A clock time can point to a chart. Don't open it or transfer the time.
   function timedReading(query) {
     const rest = query.replace(/\b(?:[01]?\d|2[0-3])(?::[0-5]\d(?::[0-5]\d)?|\s*h\s*[0-5]\d)(?:\s*[ap]m)?\b/i, " ");
@@ -360,7 +370,8 @@ export const ToolSearch = (() => {
       /\b(fitbit|galaxy watch|pixel watch|samsung (?:health|watch))\b/.test(text) &&
       (/^(?:my |ma |mon )?(?:fitbit|galaxy watch|pixel watch|samsung (?:health|watch))$/.test(text) ||
         /\b(vs|versus|compare|comparer|contre|sleep|asleep|sommeil|nuits?|nights?)\b/.test(text));
-    const timed = !files && !watchEntry && timedReading(query);
+    const stageTime = !files && !watchEntry && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && stageTimes(text);
+    const timed = stageTime ? ["night"] : !files && !watchEntry && timedReading(query);
     const range = !timed && !watchEntry && !files && !definition && sleepRange(query, text);
     const mean = !files && !range && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && meanPeriod(tokens);
     const years = !files && !definition && !mean && !range && !timed && !watchEntry &&
@@ -382,6 +393,7 @@ export const ToolSearch = (() => {
       !/_|\.[\p{L}\p{N}]/u.test(query) && !tokens.some(word => /\d/.test(word));
     let homeTool, duration;
     if (missingActivity) homeTool = "measures";
+    else if (stageTime && ranked[0]?.best < 0) homeTool = "night";
     else if (suggested) {
       ranked = rank("spelling");
       const general = /\b(should|doit|devrait|veut dire|signifie|definition|conseillee?|what is a good|is it normal)\b/.test(text);
@@ -418,7 +430,7 @@ export const ToolSearch = (() => {
     const byMeasure = available && (years || matches[0]?.dataset.tool === "trends");
     const missingHrv = byMeasure && !available.includes("hrv") && tokens.some(token => token === "hrv" || token === "vfc");
     const missingBed = byMeasure && !available.includes("inBed") && tokens.includes("timeinbed");
-    return { matches, homeTool, activity, duration, missingHrv, missingBed, range, mean, watchEntry, years,
+    return { matches, homeTool, activity, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years,
       suggested: (missingHrv || missingBed || hint || suggested) && matches.length > 0 };
   }
 
