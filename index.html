@@ -193,10 +193,15 @@ stroke-linecap: butt;
 }
 nav {
 display: flex;
-gap: clamp(16px, 2.2vw, 34px);
+flex-wrap: wrap;
+gap: 0 clamp(8px, 1.6vw, 28px);
 font-size: 0.91rem;
 color: var(--sub);
 align-items: center;
+}
+nav > * {
+min-width: 44px;
+min-height: 44px;
 }
 nav button {
 font-weight: 485;
@@ -210,6 +215,8 @@ letter-spacing: 0.045em;
 display: none;
 }
 .repo {
+display: inline-flex;
+align-items: center;
 color: var(--ink);
 font-weight: 570;
 white-space: nowrap;
@@ -2488,7 +2495,7 @@ height: 27px;
 }
 nav {
 font-size: 0.82rem;
-gap: 14px;
+column-gap: 6px;
 }
 #privacy span {
 position: absolute;
@@ -2637,6 +2644,13 @@ gap: 7px;
 }
 }
 @media (max-width: 400px) {
+.brand {
+font-size: 0.925rem;
+}
+.brand svg {
+width: 22px;
+height: 22px;
+}
 .wrap {
 width: 91%;
 }
@@ -2694,17 +2708,7 @@ font-size: 11.6vw;
 :lang(fr) .intro h1 {
 font-size: 9.2vw;
 }
-.brand {
-font-size: 0.925rem;
-}
-.brand svg {
-width: 22px;
-}
-.repo svg {
-display: none;
-}
 .top {
-gap: 6px;
 min-height: 60px;
 }
 .intro .primary svg,
@@ -3063,14 +3067,16 @@ overflow: hidden;
 #tools-list :is(a, button)::after { display: none; }
 #tools-dialog .close { top: 19px; right: 10px; }
 }
-@media (max-width: 400px) {
+@media (max-width: 620px) {
 .top { gap: 6px; }
-nav { gap: 12px; }
+}
+@media (max-width: 430px) {
+nav { column-gap: 2px; }
+nav > * { min-width: 40px; }
 .repo svg { display: none; }
 }
 @media (max-width: 355px) {
 .brand svg { display: none; }
-nav { gap: 8px; }
 }
 
 #night-log, #save-log {
