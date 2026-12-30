@@ -207,7 +207,7 @@ export const ToolSearch = (() => {
     if (has(/\b(doctor|physician|medecin|docteur)\b/) &&
         has(/\b(print|printed|imprimer|impression|apporter|hand|bring|show|montrer)\b/)) return "log";
     const night = has(/\b(sleep|slept|sleeping|night|nights|dors|dormi|dormir|sommeil|nuits?|soirs?)\b/);
-    const habit = has(/\b(coffee|caffeine|cafe|cafeine|alcohol|alcool|drinks?|wine|vin|dinner|diner|repas|workouts?|sport|entrainement|a run)\b/);
+    const habit = has(/\b(coffee|caffeine|cafe|cafeine|alcohol|alcool|drinks?|wine|vin|dinner|diner|repas)\b/);
     if (habit && (night || report || has(/\b(jours|days|evenings?)\b/)) &&
         has(/\b(i|my|me|mes|je|j|ma|mon|apres|after|avant|before|tagged|note|tag|etiquette)\b/)) {
       if (has(/\b(tag|tagged|note|etiquette)\b/) && has(/\b(which|what|quels|quelles)\b/)) return "tags";
@@ -371,6 +371,23 @@ export const ToolSearch = (() => {
       /\b(sleep|sleeping|asleep|slept|nights?|bedtimes?|bed|wake up|get up|hrv|heart rate|pulse|sommeil|dors|dormi|dormir|nuits?|couchers?|levers?|reveils?|vfc|pouls|frequence cardiaque)\b/.test(text);
   }
 
+  // A question about the nights after a workout is different from a
+  // request for session details or for the pulse during the workout.
+  const training = /\b(workouts?|work(?:ed|ing)? out|exercises?|training|runs?|running|yoga|rides?|bike|cycling|swim|swimming|hike|hiking|walks?|walking|sport|entrainements?|musculation|velo|natation|je cours|courir|couru|courses? a pied|randonnees?)\b/;
+  const nightMeasure = /\b(sleep|slept|sleeping|bedtime|asleep|nights?|hrv|vfc|sommeil|nuits?|dors|dormi|couche|coucher)\b/;
+  const afterWords = new Set(words(
+    "after work worked working out go change changes affect affects worse strength hike swim " +
+    "après changent influencent influence elle suis couché cours randonnées"
+  ));
+  function afterWorkout(text, tokens) {
+    if (!training.test(text) || !nightMeasure.test(text)) return false;
+    if (!tokens.every(w => weekdayWords.has(w) || workoutWords.has(w) || afterWords.has(w))) return false;
+    const [subject, target] = text.split(/\b(?:affects?|influence(?:nt)?)\b/);
+    if (target) return training.test(subject) && nightMeasure.test(target);
+    const after = text.match(/\b(?:after|apres|on (?:the )?(?:days|nights)|les (?:jours|nuits))\b(.*)/);
+    return after ? training.test(after[1]) : /\b(?:workout|exercise|training) days\b/.test(text);
+  }
+
   function workoutHistory(text) {
     if (!/\b(workouts?|exercises?|activities|entrainements?|activites|runs?|running|rides?|cycling|cycle|yoga|swimming|hiking|velo|couru|courir|courses? a pied|natation|musculation|randonnee|seances? de sport|nombre de seances)\b/.test(text))
       return false;
@@ -464,12 +481,16 @@ export const ToolSearch = (() => {
     const file = w => /^(csv|excel|spreadsheet|tableur|export|exporter|download|telecharger)$/.test(w);
     const tagCsv = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && tokens.some(tag) && tokens.some(file) &&
       tokens.every(w => tag(w) || file(w) || /^(custom|personnalisees?|personnalises?|dates?|days?|jours?|start|debut|save|enregistrer|vers)$/.test(w));
+    const tagDays = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) &&
+      /\b(?:(?:which|what) (?:dates?|days?|evenings?)|quels? (?:jours?|soirs?)|quelles? dates?)\b/.test(text) &&
+      /\b(?:tag|tagged|etiquette)\b/.test(text);
+    const trained = !activity && !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && afterWorkout(text, tokens);
     const workouts = !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query) && workoutHistory(text);
     const weekday = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && byWeekday(text, tokens);
-    if (timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || activity || workouts || dated || weekday) hint = true;
-    let ranked = omit ? rank("partial", "marks") : watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
+    if (timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || tagDays || activity || trained || workouts || dated || weekday) hint = true;
+    let ranked = omit || trained ? rank("partial", "marks") : watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
       : mean ? rank("partial", "totals") : years ? rank("partial", "years")
-      : workouts ? rank("partial", "workouts") : monthPair ? rank("partial", "dates") : tagCsv ? rank("partial", "tags")
+      : workouts ? rank("partial", "workouts") : monthPair ? rank("partial", "dates") : tagCsv || tagDays ? rank("partial", "tags")
       : weekday ? rank("partial", "weekday") : dated ? rank("partial", dated) : activity ? rank("partial", "measures", "trends") : rank("all");
     const suggested = ranked[0]?.best < 0 && tokens.length > 0 &&
       !/_|\.[\p{L}\p{N}]/u.test(query) && !tokens.some(word => /\d/.test(word));
@@ -492,9 +513,9 @@ export const ToolSearch = (() => {
             homeTool = preferred;
           }
         }
-        // A match on an unavailable action mustn't mask specific tools in the
-        // report. A handwritten list alone isn't a request to print a sleep log.
-        if (tokens.length > 1 && ranked[0]?.best < 0 && !duration && preferred !== "enter") {
+        // Keep the home link for missing nights and manual entry. A weak
+        // match on words like “several” and “nights” would hide that link.
+        if (tokens.length > 1 && ranked[0]?.best < 0 && !duration && preferred !== "enter" && homeTool !== "coverage") {
           ranked = rank("partial");
         }
       }
@@ -509,10 +530,10 @@ export const ToolSearch = (() => {
       }
       list.append(section);
     }
-    const byMeasure = available && (years || weekday || matches[0]?.dataset.tool === "trends");
+    const byMeasure = available && (trained || years || weekday || matches[0]?.dataset.tool === "trends");
     const missingHrv = byMeasure && !available.includes("hrv") && tokens.some(token => token === "hrv" || token === "vfc");
     const missingBed = byMeasure && !available.includes("inBed") && tokens.includes("timeinbed");
-    return { matches, omit, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years,
+    return { matches, trained, omit, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years,
       suggested: (missingHrv || missingBed || hint || suggested) && matches.length > 0 };
   }
 

@@ -2230,11 +2230,17 @@ function filterTools() {
   const list = el("tools-list");
   el("current-zip").hidden = !toolZip || !!query;
   const metrics = model && [...el("trend-primary").options].map(option => option.value);
-  const { matches, omit, suggested, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
+  const { matches, trained, omit, suggested, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
   el("tool-count").classList.toggle("sr", !!matches.length && !suggested);
   put("tool-count", !query ? "" : omit
     ? t("Suggestion · Mark nights to see your average without them or leave them out of a spreadsheet. Your report stays intact.",
         "Suggestion · Marquez les nuits à écarter de la moyenne ou du tableur. Votre bilan reste intact.")
+    : trained
+    ? missingHrv
+      ? t("No HRV readings in this report. You can still compare sleep after workouts.",
+          "Ce bilan ne contient aucun relevé de VFC. Vous pouvez comparer le sommeil après vos séances.")
+      : t("Suggestion · Open Mark nights, then Use Oura workouts. Choose the first night for each activity date.",
+          "Suggestion · Ouvrez Marquer des nuits, puis Utiliser mes séances Oura. Choisissez la première nuit de chaque séance.")
     : activity && (!model || homeTool)
     ? activityHint(activity, !!model)
     : dated === "days"

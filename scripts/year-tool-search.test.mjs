@@ -177,6 +177,18 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         assert.ok(!(await results(page)).includes("marks"), q);
       }
       await query("Nuits manquantes", "coverage");
+      for (const q of ["Did I sleep longer after hiking?", "VFC après le vélo",
+        "Est-ce que je dors mieux après le yoga ?", "Compare my sleep on workout days",
+        "Did running affect my sleep?", "VFC les jours où je cours", "Le vélo influence-t-il ma VFC ?"]) {
+        await query(q, "marks");
+        assert.match(await notice.innerText(), /Use Oura workouts|Utiliser mes séances Oura/);
+      }
+      for (const q of ["Can I get a workout plan for better sleep?", "Le sommeil du chat après le yoga",
+        "Do I need to sleep after exercise?", "Can I run after a bad night?", "HRV during my workout",
+        "Does sleep affect training?", "Does my HRV affect my running?", "Mon sommeil après les cours"]) {
+        await input.fill(q);
+        assert.ok(!(await results(page)).includes("marks"), q);
+      }
       for (const question of ["Awake times", "When did Oura mark me awake?", "Mes réveils nocturnes",
         "À quel moment ai-je été éveillée cette nuit ?", "Horaires des phases de sommeil",
         "See the exact times of my sleep stages", "À quelle heure étais-je en sommeil profond ?"]) {
@@ -263,6 +275,11 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await input.press("Enter");
         assert.ok(await input.evaluate(f => f === document.activeElement));
       }
+      await query("Mes nuits après une randonnée", "marks");
+      assert.match(await notice.innerText(), /Use Oura workouts|Utiliser mes séances Oura/);
+      await input.fill("HRV after a run");
+      assert.deepEqual(await results(page), ["marks"]);
+      assert.match(await notice.innerText(), /No HRV|aucun relevé de VFC/);
       await input.fill("How many hours of REM did I get last month?");
       assert.deepEqual(await results(page), []);
       assert.match(await notice.innerText(), /No readings|Aucun relevé/);
@@ -272,6 +289,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         ["Steps and sleep", "measures"], ["Calories actives et sommeil paradoxal", "measures"],
         ["I want to load a backup file", "reopen"],
         ["Mes nuits manquantes", "coverage"],
+        ["Est-ce qu’il me manque des nuits ? J’ai enlevé ma bague plusieurs fois.", "coverage"],
+        ["My sleep graph has missing nights", "coverage"],
         ["Plages d’éveil", "night"], ["I woke up during the night", "night"],
         ["Where do I get my ZIP?", "export"],
       ]) {
@@ -627,6 +646,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         ["after a workout, do I sleep longer?", "marks"],
         ["nights after a drink", "marks"],
         ["Which days did I tag alcohol?", "tags"],
+        ["Which evenings did I tag a workout?", "tags"],
+        ["Quels jours ai-je noté une séance avec un tag ?", "tags"],
         ["Quels soirs ai-je noté de l’alcool dans Oura ?", "tags"],
         ["Imprimer pour mon médecin", "log"],
         ["Can I print something for my doctor?", "log"],
