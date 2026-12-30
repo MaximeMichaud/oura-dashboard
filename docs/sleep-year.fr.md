@@ -149,7 +149,7 @@ Pour conserver la date indiquée par Oura, [exportez un tableau quotidien](#expo
 
 **Est-ce que je dors plus après avoir beaucoup marché ?** Cochez **Lire aussi les scores et les pas**
 avant de choisir **Ouvrir mon export**. Vous pouvez le faire sur la page d’accueil
-ou dans [Obtenir mon fichier](https://maximemichaud.github.io/oura-dashboard/?lang=fr#oura-export).
+ou dans [Obtenir mon ZIP](https://maximemichaud.github.io/oura-dashboard/?lang=fr#oura-export).
 
 * **Vous avez encore le ZIP ?** Ouvrez-le tel quel. Le lecteur cherche trois CSV facultatifs
   dans le même dossier que `sleepmodel.csv`. Les majuscules du nom des fichiers peuvent changer.

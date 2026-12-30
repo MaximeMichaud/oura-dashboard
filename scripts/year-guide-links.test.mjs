@@ -109,6 +109,30 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     };
     const start = route => page.goto(new URL("index.html?lang=en#" + route, dir).href);
     const file = { name: "sleepmodel.csv", mimeType: "text/csv", buffer: overnightExample("2026-12-31") };
+    await t.test("open a file, request a ZIP or start by hand on a small screen", async () => {
+      for (const lang of ["fr", "en"]) {
+        await page.goto(new URL("index.html?lang=" + lang, dir).href);
+        await page.waitForSelector("#quick-start");
+        for (const [width, height] of [[320, 520], [360, 560], [390, 664]]) {
+          await page.setViewportSize({ width, height });
+          for (const id of ["choose", "instructions", "quick-start"]) {
+            const box = await page.locator("#" + id).boundingBox();
+            assert.ok(box && box.y >= 0 && box.y + box.height <= height && box.height >= 44,
+              [lang, width, id, JSON.stringify(box)].join(" "));
+          }
+        }
+      }
+      await page.setViewportSize({ width: 360, height: 620 });
+      for (const [route, mode] of [["reopen", "report"], ["overnight", "trace"], ["sleep-stages", "stages"]]) {
+        await start(route);
+        await page.waitForSelector("#start-" + mode);
+        assert.ok(await page.isHidden("#quick-start"));
+        assert.ok(await page.isHidden("#apple-start"));
+      }
+      await start("welcome");
+      await page.waitForSelector("#quick-start");
+      assert.ok(await page.isVisible("#apple-start"));
+    });
     await t.test("the four no-file calculators open the public pages in the chosen language", async () => {
       await start("welcome");
       for (const lang of ["en", "fr", "en"]) {

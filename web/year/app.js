@@ -103,7 +103,7 @@ function showStart(mode) {
   const reopen = mode === "report";
   const needsTimeline = mode === "trace" || mode === "stages";
   const sleepOnly = mode === "log" || needsTimeline;
-  el("more-sources").hidden = reopen || needsTimeline;
+  el("quick-start").hidden = el("more-sources").hidden = reopen || needsTimeline;
   for (const id of ["export-label", "instructions", "format-oura", "reopen-start"]) el(id).hidden = reopen;
   el("reopen-label").hidden = !reopen;
   for (const id of ["include-daily", "help-daily"]) el(id).closest("label").hidden = sleepOnly || reopen;

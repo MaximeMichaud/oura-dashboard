@@ -285,6 +285,22 @@ footer svg {
 }
 .intro .daily-option {
   margin-top: 20px;
+  min-height: 44px;
+  margin-bottom: 0;
+}
+.intro .learn,
+.intro .apple-link,
+.intro .private {
+  min-height: 44px;
+}
+.intro .actions {
+  margin-top: 8px;
+}
+#quick-start {
+  margin-top: 4px;
+}
+#quick-start:not([hidden]) + .formats {
+  margin-top: 4px;
 }
 .primary,
 .secondary {
@@ -2078,8 +2094,11 @@ th {
   [id^="start-"]:not(#start-year) h1 {
     font-size: min(9.1vw, 3.6rem);
   }
+  .intro .feature {
+    max-width: 60%;
+  }
   .intro:has([id^="start-"]:not(#start-year):not([hidden])) .cover {
-    width: min(35%, 9.375rem);
+    width: min(33%, 150px);
     margin-right: 0;
   }
   .wrap {
@@ -2206,33 +2225,30 @@ th {
     font-size: 0.77rem;
   }
   .intro {
-    padding: 35px 0 32px;
+    padding: 12px 0 32px;
   }
   .intro-text {
     position: static;
   }
   .intro .feature {
-    font-size: 0.67rem;
-  }
-  .feature::before {
-    width: 25px;
+    display: none;
   }
   .intro h1 {
     font-size: 11.3vw;
-    margin: 19px 0 26px;
+    margin: 13px 0 22px;
     line-height: 1.03;
   }
   :lang(fr) .intro h1 {
     font-size: 8.95vw;
   }
   .cover {
-    width: 45%;
-    top: 41px;
+    width: 38%;
+    top: 0;
     margin-right: -3.5%;
   }
   :lang(fr) .cover {
-    width: 38%;
-    top: 34px;
+    width: 32%;
+    top: 0;
     margin-right: -3%;
   }
   .intro .lead {
@@ -2240,7 +2256,7 @@ th {
     max-width: none;
   }
   .intro .daily-option {
-    margin-top: 13px;
+    margin-top: 9px;
   }
   .intro .actions {
     gap: 8px 13px;
@@ -2341,7 +2357,7 @@ th {
     width: 91%;
   }
   .intro .primary {
-    padding-inline: 1.02em;
+    padding-inline: 0.88em;
   }
   .intro .actions {
     gap: 5px 11px;
@@ -2364,10 +2380,6 @@ th {
   }
   #months button {
     font-size: 0.65rem;
-  }
-  .cover {
-    width: 42%;
-    top: 54px;
   }
   .scrub input {
     font-size: 0.9rem;
@@ -2409,12 +2421,11 @@ th {
   }
   .top {
     gap: 6px;
+    min-height: 60px;
   }
-  .intro .primary {
-    width: 100%;
-  }
-  .intro .actions {
-    justify-content: center;
+  .intro .primary svg,
+  .intro .learn svg {
+    display: none;
   }
   .formats {
     margin-top: 10px;
@@ -2431,10 +2442,6 @@ th {
   nav {
     gap: 10px;
   }
-  .cover,
-  :lang(fr) .cover {
-    top: 51px;
-  }
   .metrics button {
     font-size: 0.8125rem;
     padding-inline: 8px;
@@ -2448,9 +2455,6 @@ th {
   .top {
     padding-block: 8px;
     row-gap: 0;
-  }
-  .feature {
-    max-width: 60%;
   }
   .relation-inputs {
     grid-template-columns: minmax(0, 1fr);

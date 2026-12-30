@@ -146,7 +146,7 @@ For scores and steps on the date Oura recorded them, [export a daily table](#exp
 
 **Did you sleep longer on nights after more walking?** Check **Include scores and steps**
 before choosing **Open my export**. You can do this on the start page or in
-[Get my Oura file](https://maximemichaud.github.io/oura-dashboard/#oura-export).
+[Get my Oura ZIP](https://maximemichaud.github.io/oura-dashboard/#oura-export).
 
 * **Still have the ZIP?** Open it as is. The reader looks for three optional CSVs in the
   same folder as `sleepmodel.csv`. File names can be upper or lower case. Folder names must match exactly.
