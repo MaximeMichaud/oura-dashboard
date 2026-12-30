@@ -35,7 +35,7 @@ try {
   await page.addStyleTag({
     content: `
   .wrap{width:1064px} .top{min-height:0;height:0;flex-wrap:nowrap;border:0;position:relative;top:72px}
-  nav, .intro .actions, .private, .apple-link, .feature, .formats, .daily-option, .more, #to-sheet, footer{display:none}
+  nav, .intro .actions, .private, .file-options, .apple-link, .feature, .formats, .daily-option, .more, #to-sheet, footer{display:none}
   .brand{font-size:25px;gap:11px} .brand svg{width:38px;height:38px}
   .intro{grid-template-columns:48fr 52fr;height:630px;min-height:0;padding:0}
   .intro h1{font-size:108px;margin:0 0 32px}
@@ -47,6 +47,7 @@ try {
   await page.locator("#start-year .lead").evaluate((n) => {
     n.textContent = "Enter one night by hand or open your Oura ZIP.";
   });
+  assert.equal(await page.locator(".intro-text :is(button, a, input):visible").count(), 0);
   await page.screenshot({ path: path("streamlit/year/preview.png") });
   await page.reload();
   await page.setViewportSize({ width: 1160, height: 1200 });
