@@ -261,6 +261,25 @@ def test_an_unreadable_duration_preserves_steps_and_scores(invalid):
     assert p.row_issues == {"dailyactivity.csv": (0, 2)}
 
 
+@pytest.mark.parametrize("field", ["active_calories", "total_calories"])
+@pytest.mark.parametrize("bad", ["1.250", "1,250", "1.000", "0.25", "2_000", "2e3"])
+def test_ambiguous_daily_calories_do_not_change_other_activity_readings(field, bad):
+    other = "total_calories" if field == "active_calories" else "active_calories"
+    activity = (
+        f"day;steps;score;{field};{other}\n"
+        "2026-05-02;0;75;0;813.0\n"
+        f"2026-05-03;7345;91;{bad};950\n"
+        "2026-05-04;8381;88;1250;1416\n"
+    )
+    provider = _open(_text(_night()), dailyactivity=activity)
+    first, second, last = provider._fetch("daily_activity")
+    assert (first[field], first[other]) == (0, 813)
+    assert (second["day"], second["steps"], second["score"], second[other]) == ("2026-05-03", 7345, 91, 950)
+    assert second.get(field) is None
+    assert (last[field], last[other]) == (1250, 1416)
+    assert provider.row_issues == {"dailyactivity.csv": (0, 1)}
+
+
 @pytest.mark.parametrize("contributors", ['{"total_sleep":101}', '{"total_sleep":-1}', "[90,80]"])
 def test_invalid_contributors_leave_the_score_on_its_original_day(contributors):
     daily = f'day;score;contributors\n2026-05-02;92;{{"total_sleep":89}}\n2026-05-03;83;{contributors}\n'

@@ -371,6 +371,8 @@ timestamps with an offset, and JSON for contributors and heart rate series. Keep
 Streamlit rejects different versions of a record. For daily files this includes two different
 IDs on the same date, even when the scores agree. Keep the original numbers. For example,
 `12.000` could mean 12 or 12,000 steps, so the importer leaves it blank.
+Use whole kilocalories for `active_calories` and `total_calories` in `dailyactivity.csv`.
+If one of them reads `1.250`, Streamlit leaves that cell blank and keeps the other readings.
 
 If a few rows are damaged, a **Partial export** warning lists how many were skipped and how many
 were kept with unreadable fields left blank. If more rows have problems than are intact, the reader
