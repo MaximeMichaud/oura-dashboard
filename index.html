@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eqSyBAwgrSUoD5kZtp1Ebd7KLaJT3buh+dHNMLWuVbU='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kYRQ7qQss3wPXNHirh59CizAB7UeoupOWw5PT6I5c3E='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -6065,6 +6065,11 @@ SOFTWARE.
      <p class="lead" data-fr="Dormez-vous autant en voyage ? Ouvrez votre fichier de sommeil et marquez les nuits à la main ou avec un tag Oura (bêta).">Do you sleep as long away from home? Open your sleep file, then mark nights by hand or with an Oura tag (beta).</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
+    <div id="start-weekday" hidden>
+     <h1><span data-fr="Votre sommeil">Your sleep</span><br><em data-fr="selon le jour.">by weekday.</em></h1>
+     <p class="lead" data-fr="Quels jours dormez-vous le plus longtemps ? Voyez la durée de chaque nuit et la médiane de chaque jour de la semaine, selon la date du bilan.">Which days do you sleep longest? See each night and the median for each day of the week, grouped by the date on your report.</p>
+     <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
+    </div>
     <div id="start-trends" hidden>
      <h1><span data-fr="Vos nuits">Your sleep</span><br><em data-fr="au fil du temps.">over time.</em></h1>
      <p class="lead" data-fr="Suivez votre sommeil et votre VFC sur les mêmes dates. Comparez les mois, les années ou vos fins de semaine. Les mesures disponibles dépendent du fichier.">Follow sleep and HRV on the same dates. Compare months, years or just weekends. Available measures depend on your file.</p>
@@ -6209,6 +6214,7 @@ SOFTWARE.
     <button class="learn" id="totals-jump" data-fr="Voir les totaux par mois">See monthly totals</button>
     <button class="learn" id="timing-jump" hidden data-fr="Voir mes horaires de sommeil">Go to my sleep clock</button>
     <button class="learn" id="calendar-jump" hidden data-fr="Voir mon calendrier">Go to my calendar</button>
+    <button class="learn" id="weekday-jump" hidden data-fr="Voir du lundi au dimanche">View Monday to Sunday</button>
     <button class="learn" id="trend-jump" hidden data-fr="Voir les tendances">Go to trends</button>
     <button class="learn" id="relation-jump" hidden data-fr="Aller aux corrélations">Go to correlations</button>
     <p id="years-unavailable" tabindex="-1" class="hint" hidden data-fr="Cette mesure ne couvre qu’une année. Pour comparer les mêmes dates, choisissez une mesure présente sur deux années ou ouvrez un historique plus long.">This measure covers only one year. To compare matching dates, choose a measure recorded in two years or open a longer history.</p>
@@ -6749,6 +6755,7 @@ SOFTWARE.
       <option value="sync" data-fr="Guide Docker et synchronisation">Docker setup and sync guide</option>
       <option value="tagguide" data-fr="Guide des tags Oura">Oura tags guide</option>
       <option value="tags" data-fr="Dates des tags par mois (bêta)">Tag dates by month (beta)</option>
+      <option value="weekday" data-fr="Sommeil par jour de la semaine">Sleep by day of the week</option>
       <option value="trends" data-fr="Tendances">Trends over time</option>
       <option value="measures" data-fr="Deux mesures">Compare measures</option>
       <option value="watch" data-fr="Oura et Apple Watch">Oura vs. Apple Watch</option>
@@ -21692,6 +21699,7 @@ const destinations = new Map([
 ["years", "#compare-years"],
 ["marks", "#mark-nights"],
 ["trends", "#sleep-trends"],
+["weekday", "#sleep-by-weekday"],
 ["measures", "#correlations"],
 ["night", "#overnight"],
 ["stages", "#sleep-stages"],
@@ -22074,6 +22082,28 @@ const workoutWords = new Set(words(
  "liste chercher rechercher retrouver compter total historique quand fois durée temps dates date jours jour " +
  "tous toutes dernière dernier passées passés passée passé année années mois semaine ou pour depuis télécharge exporter"
 ));
+
+
+const weekdayWords = new Set(words(
+ "sleep asleep sleeping slept night nights time hour hours bed bedtime bedtimes wake up rest heart rate resting hrv avghr timeinbed " +
+ "deep light rem pulse weekday week day days " +
+ "or compare comparing different vs versus than long longer longest shorter shortest least most more less late later latest high higher " +
+ "lower early earlier earliest better best worse worst am through each every across by patterns average median name " +
+ "sommeil dors dormi dormir durée nuit nuits heure heures coucher couchers lever levers réveil réveils horaires profond " +
+ "paradoxal léger pouls vfc fréquence cardiaque jour jours semaine médiane médianes moyenne " +
+ "soir matin matins selon tous chaque comparer contre ceux celles sont plus moins " +
+ "mieux longtemps courte courtes longues tard tôt tu il"
+));
+function byWeekday(text, tokens) {
+ if (/\b(this|ce (lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche))\b/.test(text)) return false;
+ const day = /^(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)s?$/;
+ if (!tokens.some(w => day.test(w)) &&
+   !/\b(weekday|(?:days?|nights?) of (?:the )?week|jours? de (?:la )?semaine|(?:which|what) days?|quels? jours?|le jour ou)\b/.test(text))
+  return false;
+ return tokens.every(w => weekdayWords.has(w) || day.test(w)) &&
+  /\b(sleep|sleeping|asleep|slept|nights?|bedtimes?|bed|wake up|get up|hrv|heart rate|pulse|sommeil|dors|dormi|dormir|nuits?|couchers?|levers?|reveils?|vfc|pouls|frequence cardiaque)\b/.test(text);
+}
+
 function workoutHistory(text) {
  if (!/\b(workouts?|exercises?|activities|entrainements?|activites|runs?|running|rides?|cycling|cycle|yoga|swimming|hiking|velo|couru|courir|courses? a pied|natation|musculation|randonnee|seances? de sport|nombre de seances)\b/.test(text))
   return false;
@@ -22152,11 +22182,12 @@ function search(list, original, query, csvName, available) {
  const tagCsv = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && tokens.some(tag) && tokens.some(file) &&
   tokens.every(w => tag(w) || file(w) || /^(custom|personnalisees?|personnalises?|dates?|days?|jours?|start|debut|save|enregistrer|vers)$/.test(w));
  const workouts = !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query) && workoutHistory(text);
- if (timed || range || mean || watchEntry || years || monthPair || tagCsv || activity || workouts || dated) hint = true;
+ const weekday = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && byWeekday(text, tokens);
+ if (timed || range || mean || watchEntry || years || monthPair || tagCsv || activity || workouts || dated || weekday) hint = true;
  let ranked = watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
   : mean ? rank("partial", "totals") : years ? rank("partial", "years")
   : workouts ? rank("partial", "workouts") : monthPair ? rank("partial", "dates") : tagCsv ? rank("partial", "tags")
-  : dated ? rank("partial", dated) : activity ? rank("partial", "measures", "trends") : rank("all");
+  : weekday ? rank("partial", "weekday") : dated ? rank("partial", dated) : activity ? rank("partial", "measures", "trends") : rank("all");
  const suggested = ranked[0]?.best < 0 && tokens.length > 0 &&
   !/_|\.[\p{L}\p{N}]/u.test(query) && !tokens.some(word => /\d/.test(word));
  let homeTool, duration;
@@ -22195,7 +22226,7 @@ function search(list, original, query, csvName, available) {
   }
   list.append(section);
  }
- const byMeasure = available && (years || matches[0]?.dataset.tool === "trends");
+ const byMeasure = available && (years || weekday || matches[0]?.dataset.tool === "trends");
  const missingHrv = byMeasure && !available.includes("hrv") && tokens.some(token => token === "hrv" || token === "vfc");
  const missingBed = byMeasure && !available.includes("inBed") && tokens.includes("timeinbed");
  return { matches, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years,
@@ -22220,6 +22251,7 @@ const publicCodes = new Map([
 ["https://maximemichaud.github.io/oura-dashboard/#compare-years","f5R10z/IJw0Ldv3mdN2uUC2n2xWLCXWDhqiw4F9VVfUHmMPoAH3e/McnpjaAVs372O76R4tS9tgtJHz2Cwr+IRHdu4z2Znz2x85CKyl+9UKW7hL1jbZhb49MvPwJBul0dnpKGmHEuWrV9l6cwuRPU8X8Ye0DdwSURHlAZvZEslAu3cw0+P8AXn4/xp/ozFUPqjSTGF2hKfy1a54qbHV1J3HQIHServhXqnTwAQ=="],
 ["https://maximemichaud.github.io/oura-dashboard/#mark-nights","f1lN2T8IJcoIdnn6M92uec6v2zUb6nWDRtqo4F9VVfUHmPpmANGrxP/TVirHI0nLxWkNmjCxDnb3q5/OCQyPORZedf37AUXMWS7i0BFCVjCHqWNRj6qmmlrkXwBXZmMXTkRAa33D3KYk8sH1+Gqs8GnE7+5yZ0PjUG1coQPOIbPeO429m18ASg8jwl85vVUIwg6d+F0dEfK3S4ntHXVBOrahIMN9pvY3JpfIAQ=="],
 ["https://maximemichaud.github.io/oura-dashboard/#sleep-trends","f7Yh0j9IET4Jdq2AUt2uQWmj2xW/C3WD6ma44F9VVfUHiPXLAH0aqcZnYpGqUtWFvuj6SWmefsjeqfT2E826IVGyMpX+LjzH5M9+BHxpNSQwRBZBTdAn6YyqcPAJ/Wb8dgayXmWEtffM95Yh89dOcJmpVO3W3y6SVEEnIPYUdJwuGb+68P8Ajjo7xh9iVVQP+gegGF25fPm1KzSAbHU9QXfQIIJSmvh3IXzWAQ=="],
+["https://maximemichaud.github.io/oura-dashboard/#sleep-by-weekday","f+sZ3D9IAfkKdimdFd2u8Yqv23Uu6HWD5hek4F9VVfUH2MBlANFjkfjTIoftIz0Poy8LG/F9RtZXIpfOSzfLPdZd42TjAcD9aixw40ThlrIlg2U92cygmFsAk8z3XO2fTjCNL3nD3z+96hlNyWmt6DqR2a4DyenjkGE75wee438ad901G18Bfksnwl+3JFUIojyO+F0rRPC3CyrXHXaRXLaBICtxpvb3qpfuAQ=="],
 ["https://maximemichaud.github.io/oura-dashboard/#correlations","fy4g0j9IMj4Ldq2EUt2uBWmj2zW/K3WDIma84F9VVfUHmPTLAH14qcan05qqVtXBvuj8z2GeNsheqXT2E826IdG+IpX2JgzG5MxlQ3zp9aQ4RBJBadAn70qmcPxJdWb8dibyXmVEOf7M/4YA8NdPSeqpdG3n3i6SVCUnYPZWeJwmGTe68P8Aijo7xp9rVVQP2gSgGF2vfPm1qzeAbHV9QXfQIIpSnvh3IXz0AQ=="],
 ["https://maximemichaud.github.io/oura-dashboard/#overnight","f6R02z8IAQ0IdrXlVN2uYy2j23WDCXWDCqmw4F9VVfUHOM7oAH0c/MHnYz2AVa1H2a76GpBSfjjFIvz2F3T+JVE6pYz3vhH218xJMil81cOZbhKZU7chbVFAvHTp9+50digaGmEE3WRV7s5sweRM4eL84e3HfoSS1AdAZvYcuVDq3aY0+H8Agn4/xp/kzFUPqjaTGF2pKfy1q58qbHWNJnHQIGKejvi3rnT2AQ=="],
 ["https://maximemichaud.github.io/oura-dashboard/#sleep-stages","f34g0j9IIj4Ldu2GUt2uAWmn2xW/C3WDbma44F9VVfUHmPbrAH0sqcZnU5CqUuWHvuj6D2GedohWqfT2M826IVG+IpX+Pi3E5M9HdHxp9SAxRBZhDdAn6UyqcPxJ/Wb8dgbyXmVEsf/M9x4Q8tdOWOupVK1C1S6SZGEnYPYQcJwiWb+68P8Azjo7xh9jVVQP+gagGF25fPm1KzaAbHVdQXfQIIJSmvh3IXzWAQ=="],
@@ -22325,6 +22357,7 @@ const startRoutes = new Map([
 ["#compare-years", "years"],
 ["#mark-nights", "marks"],
 ["#sleep-trends", "trends"],
+["#sleep-by-weekday", "weekday"],
 ["#correlations", "correlations"],
 ]);
 let startMode = "year";
@@ -22391,6 +22424,7 @@ document.title = {
  sheet: t("Sleep to Excel or CSV | Oura Dashboard", "Sommeil vers Excel ou CSV | Oura Dashboard"),
  stages: t("Compare Oura sleep stages across nights | Oura Dashboard", "Comparer les phases de sommeil Oura | Oura Dashboard"),
  trace: t("Overnight heart rate and sleep stages | Oura Dashboard", "Pouls et phases de sommeil | Oura Dashboard"),
+ weekday: t("Sleep by day of the week | Oura Dashboard", "Sommeil par jour de la semaine | Oura Dashboard"),
  trends: t("Oura sleep and HRV trends | Oura Dashboard", "Tendances du sommeil et de la VFC Oura | Oura Dashboard"),
  correlations: t("Oura sleep correlations | Oura Dashboard", "Corrélations du sommeil Oura | Oura Dashboard"),
  marks: t("Compare marked nights | Oura Dashboard", "Comparer les nuits marquées | Oura Dashboard"),
@@ -23262,6 +23296,7 @@ el("timing-jump").hidden = startMode !== "timing";
 sources.update(model, data.year, fmt);
 trends.update(model, fmt);
 el("trend-jump").hidden = startMode !== "trends";
+el("weekday-jump").hidden = startMode !== "weekday";
 relations.update(model, data.year, fmt, savedRelation);
 el("relation-unavailable").hidden = startMode !== "correlations" || !el("relations").hidden;
 el("relation-jump").hidden = startMode !== "correlations" || el("relations").hidden;
@@ -23366,6 +23401,7 @@ el("year").focus({ preventScroll: true });
 el("year").scrollIntoView({ block: "center" });
 });
 action("trend-jump", () => openPanel("trends"));
+action("weekday-jump", () => openPanel("week-profile"));
 action("relation-jump", () => openPanel("relations"));
 action("totals-jump", () => openPanel("totals"));
 action("totals-history", () => SleepTotals.showHistory(model, fmt, { el, node, download }));
@@ -23455,6 +23491,7 @@ const notices = "#results .banner:not([hidden]):not(#stored):not(#manual)" +
  (startMode === "source" ? ":not(#manual-unsaved)" : "");
 if (startTool && !document.querySelector(notices)) {
  if (startMode === "trends") openPanel("trends");
+ if (startMode === "weekday") openPanel("week-profile");
  if (startMode === "correlations") openPanel("relations");
  if (startMode === "calendar") openPanel("calendar");
  if (startMode === "timing") openPanel("timing");
@@ -24505,6 +24542,12 @@ put("tool-count", !query ? "" : activity && (!model || homeTool)
  : years
   ? t("Suggestion · Choose the measure on your report to compare matching dates.",
     "Suggestion · Choisissez la mesure dans le bilan pour comparer les dates communes.")
+ : matches[0]?.dataset.tool === "weekday" && suggested
+  ? missingHrv
+   ? t("No HRV readings in this report. Choose another measure for Monday to Sunday.",
+     "Ce bilan ne contient aucun relevé de VFC. Choisissez une autre mesure pour voir du lundi au dimanche.")
+   : t("Suggestion · Choose a measure on the report to see its median for each day of the week.",
+     "Suggestion · Choisissez une mesure dans le bilan pour voir sa médiane chaque jour de la semaine.")
  : missingBed
   ? t("No confirmed time in bed in this report. Trends shows the measures you have.",
     "Ce bilan ne contient aucun temps au lit confirmé. Tendances affiche les mesures disponibles.")
@@ -24628,7 +24671,7 @@ if (!model) {
   ["viewer", "#welcome", t("Sleep year", "Bilan annuel")],
   ...["export", "enter", "apple", "reopen", "coverage"].map(start), privacy, offline, share,
  ]);
- group(t("Sleep", "Sommeil"), ["totals", "naps", "timing", "calendar", "night", "stages"].map(start));
+ group(t("Sleep", "Sommeil"), ["totals", "naps", "timing", "weekday", "calendar", "night", "stages"].map(start));
  group(t("Compare", "Comparer"), ["dates", "years", "marks", "tags", "trends", "measures", "source"].map(start), "compare comparer comparison comparaison");
  group(t("Export", "Exporter"), ["sheet", "healthsheet", "days", "pulse", "steps", "workouts", "crowns", "log"].map(start), "export exporter");
  group(t("Try without a file", "Essayer sans fichier"), ["goal", "week", "watch", "garmin", "healthguide"].map(start), "without a file sans fichier");
@@ -24640,7 +24683,7 @@ if (!model) {
   openRanges();
  };
  group(t("Sleep", "Sommeil"), [
-  ["totals", panel("totals")], ["timing", panel("timing")],
+  ["totals", panel("totals")], ["timing", panel("timing")], ["weekday", panel("week-profile")],
   ["calendar", panel("calendar")], ["night", !el("open-trace").hidden && openTrace],
   ["stages", lastStageDate && openStageMap],
   ["table", panel("night-table"), t("Nights by date", "Nuits par date")],
