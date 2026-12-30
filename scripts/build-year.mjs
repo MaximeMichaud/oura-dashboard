@@ -83,17 +83,22 @@ const modules = [
   "app.js",
 ];
 const parts = await Promise.all(modules.map(source));
-// Keep line breaks and names for offline debugging. A leading space can be data
-// inside a template literal or a continued string, so leave those modules alone.
+// Keep names and line numbers for offline debugging. A leading space can be
+// data in a continued string or a template, including a nested one.
 function inlineModule(source) {
   const part = source.replace(/^export const /gm, "const ");
-  if (part.includes("`") || part.includes("\\\n")) return part;
-  // Keep module introductions and line numbers. Omit internal explanations
-  // in the distributed copy only, leaving notices and block comments intact.
-  const code = /\/\*|copyright|license|@preserve|SPDX-|©/i.test(part)
-    ? part : part.replace(/^ +\/\/ [^\r\n\u2028\u2029]*/gm, "");
-  // Skip the outer wrapper level in this copy. Keep deeper blocks indented.
-  return code.replace(/^(?:  )+/gm, spaces => " ".repeat(spaces.length / 2 - 1));
+  if (/\\\r?\n|\r(?!\n)|[\u2028\u2029]/.test(part)) return part;
+  const lines = part.split("\n");
+  // Protect every line from the first backtick through the last, inclusive.
+  const first = lines.findIndex(line => line.includes("`"));
+  const last = lines.findLastIndex(line => line.includes("`"));
+  const preserve = /\/\*|copyright|license|@preserve|SPDX-|©/i.test(part);
+  return lines.map((line, i) => {
+    if (i >= first && i <= last) return line;
+    if (!preserve && /^ +\/\/ /.test(line)) return "";
+    // Skip the outer wrapper level in this copy. Keep deeper blocks indented.
+    return line.replace(/^(?:  )+/, spaces => " ".repeat(spaces.length / 2 - 1));
+  }).join("\n");
 }
 const script =
   '\n(() => {\n"use strict";\n' +
