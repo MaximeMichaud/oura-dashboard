@@ -1782,6 +1782,22 @@ that year. If the selected measure has no values that year, the chart shows time
 The arrows cross New Year when the file contains both years. If a whole year is missing,
 pick a date in another year. The arrows never skip a year.
 
+### Which days of the week do I sleep the longest?
+
+Choose **Time asleep** and an annual report. Expand **Monday to Sunday** under
+**Weekdays & weekends**. Each row shows the median for that weekday and the
+number of nights with a reading. For example, 35 / 52 on Monday means 35 of
+the 52 Mondays in the report year have a reading. A missing night has no dot.
+Dots at the same value can overlap. The scale runs from the year's lowest
+to its highest reading. Zooming in on a month leaves this view on the whole year.
+
+The weekday follows the date on the report. Check Monday for a Sunday night
+that Oura dated Monday. For **Previous day’s steps** and **Previous day’s
+active calories**, that same row shows Sunday activity paired with Monday's
+nights. Change the measure to see which nights have HRV, heart rate or stage
+data. When times vary too much for a typical bedtime or wake-up time, the
+dots remain and there is no median line.
+
 ### Check one night
 
 Pick a date below the circle to see time asleep by stage in hours, minutes and seconds.

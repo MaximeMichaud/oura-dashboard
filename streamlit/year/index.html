@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hM/ZqLQTTdehilyf1QEb622iGpn1ocZPu7ol7+lARYc='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CiJDn+LIFm/Hz8r1YHDonLgjbno9r30jJFTLLaZXNJw='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -1815,6 +1815,78 @@ font-weight: 530;
 .pair small {
 color: var(--muted);
 font-size: 0.84rem;
+}
+#week-profile {
+margin-top: 12px;
+}
+#week-profile summary {
+color: var(--mint);
+padding: .75rem 0;
+line-height: 1.4;
+}
+#week-title {
+margin: .5rem 0 0;
+font-weight: 600;
+}
+#week-axis {
+display: flex;
+justify-content: space-between;
+gap: .4rem;
+font-size: .83rem;
+color: var(--sub);
+}
+#week-axis span:only-child {
+margin: auto;
+}
+#week-days {
+list-style: none;
+padding: 0;
+margin: .25rem 0;
+}
+#week-days li {
+display: flex;
+flex-wrap: wrap;
+gap: .45rem .65rem;
+padding: .65rem 0;
+align-items: baseline;
+font-size: .9rem;
+font-variant-numeric: tabular-nums;
+}
+#week-days b {
+margin-left: auto;
+font-weight: 600;
+}
+#week-days small {
+color: var(--sub);
+white-space: nowrap;
+}
+.week-line {
+position: relative;
+flex: 1 0 calc(100% - 10px);
+margin: 0 5px;
+height: 10px;
+background: linear-gradient(var(--line),var(--line)) center / 100% 1px no-repeat;
+}
+.week-line i, .week-line strong {
+position: absolute;
+top: 50%;
+transform: translate(-50%, -50%);
+border-radius: 8px;
+}
+.week-line i {
+width: 8px;
+height: 8px;
+background: #b3a4ff;
+opacity: .66;
+}
+#week-days li:nth-child(n+6) i {
+background: var(--mint);
+}
+.week-line strong {
+width: 3px;
+height: 16px;
+background: #fff;
+box-shadow: 0 0 0 1px #0c1822;
 }
 #week-change {
 color: var(--mint);
@@ -6222,6 +6294,13 @@ SOFTWARE.
     <section>
      <div class="section-head"><h2 data-fr="Semaine et fin de semaine">Weekdays &amp; weekends</h2><span id="week-change"></span></div>
      <div class="pair" id="groups"></div>
+     <details id="week-profile">
+      <summary data-fr="Du lundi au dimanche">Monday to Sunday</summary>
+      <p id="week-title"></p>
+      <p class="hint" id="week-note"></p>
+      <div id="week-axis"></div>
+      <ol id="week-days"></ol>
+     </details>
     </section>
     <section class="months-section">
      <h2 data-fr="Médianes mensuelles">Monthly medians</h2>
@@ -14970,6 +15049,10 @@ function describe(model, year, key) {
   const entries = days.filter((d) => d.month === month);
   return { month, start: entries[0].index, days: entries, ...stats(entries) };
  });
+ const byWeekday = Array.from({ length: 7 }, (_, dow) => {
+  const entries = days.filter((d) => d.dow === dow);
+  return { days: entries, ...stats(entries) };
+ });
  const weekdays = stats(valid.filter((d) => d.dow < 5));
  const weekend = stats(valid.filter((d) => d.dow >= 5));
  const first = valid[0].day,
@@ -14986,6 +15069,7 @@ function describe(model, year, key) {
   fraction,
   weekdays,
   weekend,
+  byWeekday,
   first,
   last,
   median: displayMedian(key, values),
@@ -22525,6 +22609,45 @@ put(
      ),
 );
 }
+function showWeekdays() {
+const list = el("week-days"), axis = el("week-axis");
+list.replaceChildren();
+axis.replaceChildren();
+put("week-title", "");
+put("week-note", "");
+if (!data || !el("week-profile").open) return;
+const { key, year, min, max, byWeekday, fraction } = data;
+const names = t("Monday Tuesday Wednesday Thursday Friday Saturday Sunday",
+ "Lundi Mardi Mercredi Jeudi Vendredi Samedi Dimanche").split(" ");
+put("week-title", fmt.metricLabels[key] + " · " + year);
+const when = key === "steps" || key === "burn"
+ ? t("Monday shows Sunday’s activity. ", "Le lundi indique l’activité du dimanche. ")
+ : t("Grouped by report date. ", "Classement par date du bilan. ");
+put("week-note", when + t(
+ "One dot per night. The white line marks the median. Counts show how many Mondays, Tuesdays and so on had readings that year.",
+ "Chaque point représente une nuit et le trait blanc, la médiane. Les comptes indiquent combien de lundis, mardis, etc. ont une mesure dans l’année.",
+));
+if (min === max) axis.append(node("span", fmt.value(key, min)));
+else axis.append(node("span", fmt.value(key, min)), node("span", fmt.value(key, max)));
+byWeekday.forEach((row, i) => {
+ const item = node("li", "");
+ const line = node("span", "");
+ line.className = "week-line";
+ line.setAttribute("aria-hidden", "true");
+ const mark = (tag, value) => {
+  const dot = node(tag, "");
+  dot.style.left = (100 * fraction(value)) + "%";
+  line.append(dot);
+ };
+ for (const day of row.days) if (day.value != null) mark("i", day.value);
+ if (row.median != null) mark("strong", row.median);
+ item.append(node("span", names[i]), node("b", groupValue(row)),
+  node("small", row.count + " / " + row.days.length), line);
+ list.append(item);
+});
+}
+el("week-profile").ontoggle = showWeekdays;
+
 function renderInsights() {
 
 
@@ -22559,6 +22682,7 @@ pair("groups", [
  [t("Mon – Fri", "Lun – Ven"), weekdays],
  [t("Sat – Sun", "Sam – Dim"), weekend],
 ]);
+showWeekdays();
 el("months").replaceChildren(
  ...data.months.map((m) => {
   const index = m.month;
@@ -23408,6 +23532,10 @@ for (const name of [
  "change-title",
  "periods",
  "groups",
+ "week-title",
+ "week-note",
+ "week-axis",
+ "week-days",
  "range-note",
  "week-change",
  "months",

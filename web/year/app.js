@@ -351,6 +351,45 @@ function compare() {
             ),
   );
 }
+function showWeekdays() {
+  const list = el("week-days"), axis = el("week-axis");
+  list.replaceChildren();
+  axis.replaceChildren();
+  put("week-title", "");
+  put("week-note", "");
+  if (!data || !el("week-profile").open) return;
+  const { key, year, min, max, byWeekday, fraction } = data;
+  const names = t("Monday Tuesday Wednesday Thursday Friday Saturday Sunday",
+    "Lundi Mardi Mercredi Jeudi Vendredi Samedi Dimanche").split(" ");
+  put("week-title", fmt.metricLabels[key] + " · " + year);
+  const when = key === "steps" || key === "burn"
+    ? t("Monday shows Sunday’s activity. ", "Le lundi indique l’activité du dimanche. ")
+    : t("Grouped by report date. ", "Classement par date du bilan. ");
+  put("week-note", when + t(
+    "One dot per night. The white line marks the median. Counts show how many Mondays, Tuesdays and so on had readings that year.",
+    "Chaque point représente une nuit et le trait blanc, la médiane. Les comptes indiquent combien de lundis, mardis, etc. ont une mesure dans l’année.",
+  ));
+  if (min === max) axis.append(node("span", fmt.value(key, min)));
+  else axis.append(node("span", fmt.value(key, min)), node("span", fmt.value(key, max)));
+  byWeekday.forEach((row, i) => {
+    const item = node("li", "");
+    const line = node("span", "");
+    line.className = "week-line";
+    line.setAttribute("aria-hidden", "true");
+    const mark = (tag, value) => {
+      const dot = node(tag, "");
+      dot.style.left = (100 * fraction(value)) + "%";
+      line.append(dot);
+    };
+    for (const day of row.days) if (day.value != null) mark("i", day.value);
+    if (row.median != null) mark("strong", row.median);
+    item.append(node("span", names[i]), node("b", groupValue(row)),
+      node("small", row.count + " / " + row.days.length), line);
+    list.append(item);
+  });
+}
+el("week-profile").ontoggle = showWeekdays;
+
 function renderInsights() {
   // Coverage can differ between sleep, HRV and the other readings. Only a
   // deliberate selection should carry over when the automatic choice changes.
@@ -385,6 +424,7 @@ function renderInsights() {
     [t("Mon – Fri", "Lun – Ven"), weekdays],
     [t("Sat – Sun", "Sam – Dim"), weekend],
   ]);
+  showWeekdays();
   el("months").replaceChildren(
     ...data.months.map((m) => {
       const index = m.month;
@@ -1234,6 +1274,10 @@ function clearReport() {
     "change-title",
     "periods",
     "groups",
+    "week-title",
+    "week-note",
+    "week-axis",
+    "week-days",
     "range-note",
     "week-change",
     "months",

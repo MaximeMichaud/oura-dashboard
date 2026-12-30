@@ -189,6 +189,10 @@ export const OuraYear = (() => {
       const entries = days.filter((d) => d.month === month);
       return { month, start: entries[0].index, days: entries, ...stats(entries) };
     });
+    const byWeekday = Array.from({ length: 7 }, (_, dow) => {
+      const entries = days.filter((d) => d.dow === dow);
+      return { days: entries, ...stats(entries) };
+    });
     const weekdays = stats(valid.filter((d) => d.dow < 5));
     const weekend = stats(valid.filter((d) => d.dow >= 5));
     const first = valid[0].day,
@@ -205,6 +209,7 @@ export const OuraYear = (() => {
       fraction,
       weekdays,
       weekend,
+      byWeekday,
       first,
       last,
       median: displayMedian(key, values),

@@ -1790,6 +1790,78 @@ input[type="date"] {
   color: var(--muted);
   font-size: 0.84rem;
 }
+#week-profile {
+  margin-top: 12px;
+}
+#week-profile summary {
+  color: var(--mint);
+  padding: .75rem 0;
+  line-height: 1.4;
+}
+#week-title {
+  margin: .5rem 0 0;
+  font-weight: 600;
+}
+#week-axis {
+  display: flex;
+  justify-content: space-between;
+  gap: .4rem;
+  font-size: .83rem;
+  color: var(--sub);
+}
+#week-axis span:only-child {
+  margin: auto;
+}
+#week-days {
+  list-style: none;
+  padding: 0;
+  margin: .25rem 0;
+}
+#week-days li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem .65rem;
+  padding: .65rem 0;
+  align-items: baseline;
+  font-size: .9rem;
+  font-variant-numeric: tabular-nums;
+}
+#week-days b {
+  margin-left: auto;
+  font-weight: 600;
+}
+#week-days small {
+  color: var(--sub);
+  white-space: nowrap;
+}
+.week-line {
+  position: relative;
+  flex: 1 0 calc(100% - 10px);
+  margin: 0 5px;
+  height: 10px;
+  background: linear-gradient(var(--line),var(--line)) center / 100% 1px no-repeat;
+}
+.week-line i, .week-line strong {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 8px;
+}
+.week-line i {
+  width: 8px;
+  height: 8px;
+  background: #b3a4ff;
+  opacity: .66;
+}
+#week-days li:nth-child(n+6) i {
+  background: var(--mint);
+}
+.week-line strong {
+  width: 3px;
+  height: 16px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #0c1822;
+}
 #week-change {
   color: var(--mint);
   font-size: 0.95rem;

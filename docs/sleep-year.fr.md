@@ -1915,6 +1915,22 @@ annuels passent à cette année. Si la mesure choisie manque toute l’année, l
 la durée du sommeil. Les flèches passent le Nouvel An si le fichier couvre les deux années.
 Si une année entière manque, saisissez une autre date. Les flèches ne sautent jamais une année.
 
+### Quels jours de la semaine est-ce que je dors le plus longtemps ?
+
+Choisissez l’année du bilan et la mesure **Sommeil**. Sous **Semaine et fin de
+semaine**, ouvrez **Du lundi au dimanche**. Chaque ligne indique la médiane et
+le nombre de nuits mesurées. Par exemple, 35 / 52 le lundi signifie que 35 des
+52 lundis de l’année ont une mesure. Une nuit sans mesure n’a pas de point.
+Les points de même valeur peuvent se superposer. L’échelle va de la plus petite
+à la plus grande valeur de l’année. Agrandir un mois ne change pas cette période.
+
+La date du bilan détermine le jour. Si Oura date du lundi la nuit de dimanche
+à lundi, elle figure au lundi. Pour les **Pas de la veille** et les **Calories
+actives de la veille**, cette même ligne associe l’activité du dimanche à la
+nuit du lundi. Changez de mesure pour consulter la VFC, le pouls ou les phases.
+Si les heures de coucher ou de lever sont trop dispersées, les points restent
+visibles sans trait médian.
+
 ### Vérifier une nuit
 
 Choisissez une date sous le cercle pour lire les durées de chaque phase en heures, minutes

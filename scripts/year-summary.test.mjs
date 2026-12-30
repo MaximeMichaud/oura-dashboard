@@ -5,6 +5,31 @@ import { OuraYear as year } from "../web/year/summary.mjs";
 const example = (day, sleep, values = {}) => ({ day, sleep, ...values });
 const load = (...nights) => year.collection({ source: "membership", nights });
 
+test("weekday medians use the report date and keep missing and zero readings distinct", () => {
+  const model = load(
+    example("2026-01-01", 18000, { deep: 0, bed: 1430 }),
+    example("2026-01-08", 25200, { deep: 2400, bed: 10 }),
+    example("2026-01-15", 28800),
+    example("2026-01-18", 24900),
+    example("2027-01-07", 27900),
+    example("2028-02-29", 23900),
+  );
+  const nights = year.describe(model, 2026, "sleep").byWeekday;
+  assert.deepEqual(nights.map(row => row.days.length), [52, 52, 52, 53, 52, 52, 52]);
+  assert.deepEqual(nights.map(row => row.count), [0, 0, 0, 3, 0, 0, 1]);
+  assert.equal(nights[3].median, 25200);
+  assert.equal(nights[6].median, 24900);
+  assert.equal(nights[1].median, null);
+  const thursday = year.describe(model, 2026, "deep").byWeekday[3];
+  assert.equal(thursday.count, 2);
+  assert.equal(thursday.median, 1200);
+  assert.equal(year.wrap(year.describe(model, 2026, "bed").byWeekday[3].median), 0);
+  const leap = year.describe(model, 2028, "sleep").byWeekday;
+  assert.deepEqual(leap.map(row => row.days.length), [52, 52, 52, 52, 52, 53, 53]);
+  assert.equal(leap[1].count, 1);
+  assert.equal(leap[1].median, 23900);
+});
+
 test("an isolated night is shown once, even across leap days, with no zero-filled gaps", () => {
   const model = load(example("2024-02-29", 18000, { deep: 0, hrv: 0, low: 0, wake: 0 }));
   assert.deepEqual(year.available(model, 2024), ["sleep", "deep", "wake"]);
