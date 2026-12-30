@@ -1581,8 +1581,9 @@ These detailed series aren’t saved in reports.
   receives your IP address when you visit the public site. External links open only when you follow them.
 * **Opening your file** processes it in the tab. There is no upload, analytics or browser storage.
   Select **Clear** before handing over your device. **Back** can restore the open report
-  even after you leave the page. The tag picker and temporary marks reset when you leave.
-  Clearing the viewer does not delete downloaded files.
+  even after you leave the page. Leaving clears temporary marks and the separate
+  file tools for heart rate, steps, crowns, naps, daily scores, tags and export checks.
+  To use them again, select the file again. Clearing the viewer leaves downloaded files on your device.
 * **Share the tool** starts with the public shortcut you followed. You can choose
   a different destination. For example, select **Compare periods** and **Copy public link** to pass on the
   [empty comparison tool](https://maximemichaud.github.io/oura-dashboard/#compare-dates).

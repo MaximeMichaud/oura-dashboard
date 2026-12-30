@@ -2356,7 +2356,26 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
           figures: ["change-title", "periods", "change", "coverage", "relation-count"].map(id => el(id).textContent),
         };
       });
+      const poster = async () => {
+        await page.click("#poster");
+        assert.equal(await page.isChecked("#detailed"), false);
+        await page.evaluate(() => {
+          const ctx = document.getElementById("print").getContext("2d");
+          window.cardLabels = [];
+          window.originalDraw ??= ctx.fillText.bind(ctx);
+          ctx.fillText = (label, ...args) => {
+            window.cardLabels.push(label);
+            window.originalDraw(label, ...args);
+          };
+        });
+        await page.check("#detailed");
+        const labels = await page.evaluate(() => window.cardLabels);
+        await page.keyboard.press("Escape");
+        await page.waitForSelector("#poster-dialog", { state: "hidden" });
+        return labels;
+      };
       const saved = await state();
+      const savedCard = await poster();
       assert.deepEqual(saved.choices.slice(0, 3), ["2026", "2025", "-1"]);
       await page.selectOption("#year", "2025");
       await page.selectOption("#baseline", "2024");
@@ -2366,13 +2385,17 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.selectOption("#relation-y", "hrv");
       await page.selectOption("#relation-month", "2");
       const edited = await state();
+      const editedCard = await poster();
+      assert.notDeepEqual(editedCard, savedCard);
       assert.notDeepEqual(saved.figures, edited.figures);
       await page.goto(viewer.href);
       await page.goBack();
       await page.waitForSelector("#stored");
       const back = await state();
       // A cached page can retain all edits. A fresh load must use the file throughout.
-      assert.deepEqual(back, back.choices[0] === saved.choices[0] ? saved : edited);
+      const original = back.choices[0] === saved.choices[0];
+      assert.deepEqual(back, original ? saved : edited);
+      assert.deepEqual(await poster(), original ? savedCard : editedCard);
     });
     await t.test("an unavailable reading keeps the chosen comparison year in a saved report", async () => {
       const metric = (name) => page.getByRole("button", { name, exact: true }).click();

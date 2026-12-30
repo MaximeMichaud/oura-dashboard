@@ -711,6 +711,10 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
   };
   dialog.onclose = () => { if (!dialog.open) reset(); };
   return {
+    dismiss() {
+      reset();
+      dialog.close();
+    },
     show() {
       reset();
       dialog.showModal();

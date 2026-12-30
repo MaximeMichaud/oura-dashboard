@@ -79,6 +79,10 @@ export const annualFilePicker = ({ get, t, address, read, summarize, display, is
   };
   dialog.onclose = () => { if (!dialog.open) reset(); };
   return {
+    dismiss() {
+      reset();
+      dialog.close();
+    },
     show(series) {
       reset();
       dialog.showModal();

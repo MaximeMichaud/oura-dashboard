@@ -997,10 +997,10 @@
   <p id="apple-primary-help" data-fr="Choisissez Oura pour les nuits enregistrées par votre bague. Le premier choix (A) sert au bilan. Les noms restent dans cette fenêtre.">Choose Oura for the nights recorded by your ring. The first choice (A) is used for the report. Names stay in this dialog.</p>
   <p id="apple-comparison-help" hidden data-fr="Vos nuits actuelles restent la source A. Choisissez une autre source B à comparer, par exemple votre montre. Son nom reste dans cette fenêtre.">Your current nights stay as source A. Pick a different source B, such as your watch. Its name stays in this dialog.</p>
   <label for="apple-source" data-fr="Source du sommeil">Sleep source</label>
-  <select id="apple-source"></select>
+  <select id="apple-source" autocomplete="off"></select>
   <div id="apple-second-choice" hidden>
    <label for="apple-second" data-fr="Comparer avec une seconde source (B), facultatif">Compare with a second source (B), optional</label>
-   <select id="apple-second"></select>
+   <select id="apple-second" autocomplete="off"></select>
   </div>
   <p id="apple-dates" role="status" hidden></p>
   <p id="apple-same-ring" role="status" hidden data-fr="Les deux sources semblent provenir d’Oura. Pour comparer votre bague et votre montre, choisissez la montre.">Both sources appear to be from Oura. For a ring and watch comparison, choose your watch.</p>
@@ -1018,7 +1018,7 @@
  <p data-fr="Seul l’outil de fréquence cardiaque ouvre heartrate.csv ou ses parties numérotées dans le ZIP. Ouvrir un de ces CSV directement depuis l’accueil lance aussi cet outil.">Only the heart rate tool opens heartrate.csv or its numbered parts in a ZIP. Selecting one of those CSVs on the welcome screen also opens this tool.</p>
  <p data-fr="Avec Apple Santé, le navigateur parcourt le XML pour repérer les périodes de sommeil.">If you choose Apple Health, your browser scans the XML for sleep periods.</p>
  <p data-fr="Lors du chargement de la page publique, GitHub Pages reçoit votre adresse IP. Pour une utilisation hors ligne, enregistrez l’outil vide et déconnectez-vous avant d’ouvrir votre export.">Opening the public page sends your IP address to GitHub Pages. To work offline, save an empty copy and disconnect before opening your export.</p>
- <p data-fr="Avant de prêter votre appareil, choisissez Effacer ou fermez l’onglet. Précédent peut rouvrir le bilan. Vos fichiers et téléchargements restent sur votre appareil. Si vous choisissez de partager une affiche, seule l’image affichée est transmise au menu de partage. Elle peut révéler des habitudes de sommeil.">Choose Clear or close this tab before sharing your device. Back can restore your report. Your original files and saved reports stay on your device. If you share a poster, only the image you see goes to the share menu. It can reveal sleep patterns.</p>
+ <p data-fr="Avant de prêter votre appareil, choisissez Effacer ou fermez l’onglet. Précédent peut rouvrir le bilan. Les outils ouverts avec un fichier séparé se vident quand vous quittez la page. Vos fichiers et téléchargements restent sur votre appareil. Si vous choisissez de partager une affiche, seule l’image affichée est transmise au menu de partage. Elle peut révéler des habitudes de sommeil.">Choose Clear or close this tab before sharing your device. Back can restore your report. The separate file tools clear when you leave this page. Your original files and downloads stay on your device. If you share a poster, only the image you see goes to the share menu. It can reveal sleep patterns.</p>
  <button class="secondary" id="offline-copy"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Enregistrer une copie vide">Save an empty copy</span></button>
 </dialog>
 <dialog id="save-dialog" aria-labelledby="save-title">
@@ -1156,7 +1156,7 @@
      <button class="round" id="mark-prev" aria-label="Previous month"><svg aria-hidden="true"><use href="#forward"/></svg></button>
      <label class="mark-menu">
       <span id="mark-label" aria-hidden="true"></span>
-      <select id="mark-month" aria-label="Calendar month"></select>
+      <select id="mark-month" autocomplete="off" aria-label="Calendar month"></select>
       <svg aria-hidden="true"><use href="#forward"/></svg>
      </label>
      <button class="round" id="mark-next" aria-label="Next month"><svg aria-hidden="true"><use href="#forward"/></svg></button>
@@ -1211,7 +1211,7 @@
   <button class="secondary" id="ranges-poster" hidden data-fr="Voir ma carte de comparaison">Preview my sleep comparison</button>
   <details id="ranges-audit">
    <summary data-fr="Vérifier les dates comptées">Check the dates counted</summary>
-   <label><span data-fr="Mesure">Measure</span> <select id="ranges-key"></select></label>
+   <label><span data-fr="Mesure">Measure</span> <select id="ranges-key" autocomplete="off"></select></label>
    <p class="hint" id="ranges-export"></p>
    <button class="secondary" id="ranges-csv" aria-describedby="ranges-export" data-fr="Télécharger cette mesure en CSV">Download this measure as CSV</button>
    <div id="ranges-list"></div>
@@ -1632,7 +1632,7 @@
    <button class="learn" id="pulse-clear" data-fr="Effacer">Clear</button>
   </div>
   <p class="hint" id="pulse-warnings"></p>
-  <label class="pulse-zone"><span data-fr="Fuseau d’affichage">Display time zone</span><select id="pulse-zone"></select></label>
+  <label class="pulse-zone"><span data-fr="Fuseau d’affichage">Display time zone</span><select id="pulse-zone" autocomplete="off"></select></label>
   <div class="pulse-line pulse-presets">
    <button id="pulse-latest" data-fr="Dernier jour">Latest day</button>
    <button id="pulse-week" data-fr="7 jours">7 days</button>
@@ -1641,14 +1641,14 @@
   <details id="pulse-clock">
    <summary><span data-fr="Dates et heures">Dates and times</span><span id="pulse-active"></span></summary>
    <div class="pulse-range">
-    <label><span data-fr="Du">From</span><input id="pulse-from" type="date" required></label>
-    <label><span data-fr="Au">Through</span><input id="pulse-to" type="date" required></label>
+    <label><span data-fr="Du">From</span><input id="pulse-from" autocomplete="off" type="date" required></label>
+    <label><span data-fr="Au">Through</span><input id="pulse-to" autocomplete="off" type="date" required></label>
    </div>
    <div class="pulse-range">
-    <label><span data-fr="Début">Start</span><input id="pulse-start-at" type="time"></label>
-    <label><span data-fr="Dernière minute incluse">Last minute included</span><input id="pulse-end-at" type="time"></label>
-    <label hidden><span data-fr="Heure de début répétée">Repeated start time</span><select id="pulse-start-offset"></select></label>
-    <label hidden><span data-fr="Heure de fin répétée">Repeated end time</span><select id="pulse-end-offset"></select></label>
+    <label><span data-fr="Début">Start</span><input id="pulse-start-at" autocomplete="off" type="time"></label>
+    <label><span data-fr="Dernière minute incluse">Last minute included</span><input id="pulse-end-at" autocomplete="off" type="time"></label>
+    <label hidden><span data-fr="Heure de début répétée">Repeated start time</span><select id="pulse-start-offset" autocomplete="off"></select></label>
+    <label hidden><span data-fr="Heure de fin répétée">Repeated end time</span><select id="pulse-end-offset" autocomplete="off"></select></label>
    </div>
    <button type="button" class="learn" id="pulse-whole" data-fr="Reprendre les jours entiers">Use whole days</button>
   </details>
@@ -1662,7 +1662,7 @@
    </div>
    <div id="pulse-scale"><span id="pulse-left"></span><span id="pulse-right"></span></div>
    <label id="pulse-position-label" for="pulse-position"><span data-fr="Relevé">Reading</span> <span id="pulse-index"></span></label>
-   <input type="range" id="pulse-position" min="0" max="0" value="0">
+   <input type="range" id="pulse-position" autocomplete="off" min="0" max="0" value="0">
    <div class="pulse-line pulse-detail">
     <button class="round" id="pulse-prev" aria-label="Previous reading">‹</button>
     <output id="pulse-reading" for="pulse-position"></output>
@@ -1845,7 +1845,7 @@
  <div id="print-frame" role="group" aria-label="Poster preview">
   <canvas id="print" width="1600" height="2000" role="img" aria-label="Poster preview"></canvas>
  </div>
- <label><input id="detailed" type="checkbox"><span data-fr="Inclure l’année, le calendrier et les chiffres">Include year, calendar and numbers</span></label>
+ <label><input id="detailed" autocomplete="off" type="checkbox"><span data-fr="Inclure l’année, le calendrier et les chiffres">Include year, calendar and numbers</span></label>
  <label id="gap-code-row" hidden><input id="gap-code" type="checkbox" autocomplete="off"><span data-fr="Ajouter un code QR vers l’outil vide">Add a QR code for the empty tool</span></label>
  <p class="hint" id="poster-warning"></p>
  <div class="poster-actions">

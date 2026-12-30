@@ -22,6 +22,55 @@ const full = {
 const other = ouraZip({ "sleepmodel.csv": sleep.replace("27000", "22440") });
 
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " leaving a cached page clears separate file tools and their cards, with or without a kept ZIP", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 390, height: 780 } });
+    const problems = [];
+    page.on("pageerror", e => problems.push(e.message));
+    page.setDefaultTimeout(7000);
+    await page.goto(viewer.href + "?lang=en");
+    for (const id of ["pulse-from", "pulse-to", "pulse-start-at", "pulse-end-at", "pulse-zone", "pulse-position", "detailed"])
+      assert.equal(await page.getAttribute("#" + id, "autocomplete"), "off");
+    for (const [key, target] of [
+      ["steps", "steps-data"], ["naps", "naps-data"], ["crowns", "crowns-data"],
+      ["pulse", "pulse-result"], ["days", "days-table"],
+    ]) {
+      for (const keep of [false, true]) {
+        await page.setChecked("#reuse-zip", keep);
+        await page.setInputFiles("#picker", full);
+        await page.waitForSelector("#results");
+        const before = await page.innerText("#selected");
+        await page.click("#tools");
+        await page.click('#tools-list [data-tool="' + key + '"]');
+        if (keep) await page.click("#" + key + "-reuse");
+        else await page.setInputFiles("#" + key + "-picker", full);
+        await page.waitForSelector("#" + target);
+        const poster = page.locator("#" + key + "-poster");
+        if (["naps", "steps", "crowns"].includes(key)) {
+          await poster.click();
+          await page.waitForSelector("#poster-dialog[open]");
+          assert.ok(await page.innerText("#poster-warning"));
+        }
+        await page.evaluate(() => {
+          window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
+          window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+        });
+        assert.deepEqual(await page.locator("dialog[open]").evaluateAll(nodes => nodes.map(n => n.id)), [], key);
+        await page.waitForFunction(key =>
+          !document.getElementById("poster-warning").textContent &&
+          document.getElementById(key + "-data").hidden, key);
+        assert.equal(await page.inputValue("#pulse-from"), "");
+        assert.equal(await page.inputValue("#days-first"), "");
+        assert.equal(await page.locator(".use-zip:not([hidden])").count(), 0);
+        assert.equal(await page.innerText("#selected"), before);
+        assert.ok(await page.isVisible("#results"));
+        await page.click("#clear");
+      }
+    }
+    assert.deepEqual(problems, []);
+  });
+
   test(engine + " one optional ZIP serves six tools without adding anything to the report", async t => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());

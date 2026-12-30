@@ -1741,8 +1741,10 @@ Les bilans ne contiennent pas ces séries détaillées.
   peut en conserver une copie. Si votre navigateur ne propose pas ce menu, utilisez **Enregistrer le PNG**
   pour garder l’image ou la joindre vous-même. Gardez le bilan HTML privé.
 * Choisissez **Effacer** avant de prêter votre appareil. Le bouton **Précédent** peut rouvrir
-  le bilan, même après avoir quitté la page. La liste des tags et les marques temporaires
-  s’effacent quand vous quittez la page. Vos fichiers téléchargés restent sur l’appareil.
+  le bilan, même après avoir quitté la page. Quand vous partez, les marques temporaires
+  s’effacent. Il faut choisir à nouveau le fichier pour consulter le pouls, les pas, les
+  couronnes, les siestes, les scores quotidiens ou les tags, ou vérifier l’export.
+  Les fichiers téléchargés restent sur l’appareil.
 
 ## Lire le bilan
 

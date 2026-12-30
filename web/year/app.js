@@ -1652,14 +1652,17 @@ window.addEventListener("pagehide", event => {
     toolFilter.value = "";
     filterTools();
   }
-  if (toolZip) {
-    for (const [id] of fileDialogs) if (el(id).open) el(id).close();
+  // An independent file can belong to a different person. Clear the
+  // result synchronously, before the cached page can be shown again.
+  if (["steps", "crowns", "naps", "marks"].includes(posterKind)) {
+    el("poster-dialog").close();
+    resetPoster();
   }
+  for (const [id, picker] of fileDialogs) if (el(id).open) picker.dismiss?.();
   releaseZip();
   returnToTags = !model && el("tag-dialog").open;
   tagHistory.close();
   el("include-tags").checked = false;
-  if (posterKind === "marks") el("poster-dialog").close();
   if (rangeChoices.marking || rangeChoices.marks?.size || rangeChoices.before?.size) {
     el("ranges-dialog").close();
     const { periods, marking } = rangeChoices;
@@ -1848,8 +1851,8 @@ function drawStepCard() {
   ));
 }
 el("poster-period").oninput = drawStepCard;
-el("poster-dialog").onclose = () => {
-  if (el("poster-dialog").open) return;
+function resetPoster() {
+  el("detailed").checked = false;
   refreshPosterLink();
   el("gap-code").onchange = null;
   el("gap-code").checked = false;
@@ -1862,6 +1865,9 @@ el("poster-dialog").onclose = () => {
   put("poster-status", "");
   el("print").width = el("print").width;
   posterKind = "art";
+}
+el("poster-dialog").onclose = () => {
+  if (!el("poster-dialog").open) resetPoster();
 };
 function showPoster(kind, comparison) {
   posterKind = kind;
