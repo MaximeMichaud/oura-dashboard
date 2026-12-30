@@ -497,6 +497,65 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.deepEqual(errors, []);
   });
 
+  check("a short marked night can be left out of one spreadsheet without changing the report", async (page, errors) => {
+    await page.goto(new URL("../streamlit/year/index.html?lang=en#mark-nights", import.meta.url).href);
+    const rows = [[0, 7], [5, 7], [6, 2], [8, 8]];
+    await page.setInputFiles("#picker", {
+      name: "sleepmodel.csv", mimeType: "text/csv",
+      buffer: Buffer.from(["day,type,total_sleep_duration,average_hrv",
+        ...rows.map(([i, hours]) => [day(i), "long_sleep", hours * 3600, i === 6 ? 21 : ""].join(","))].join("\n")),
+    });
+    await page.waitForSelector("#mark-panel");
+    const pick = (i) => page.click('#mark-days button[data-day="' + day(i) + '"]');
+    const sheet = page.locator("#mark-sheet");
+    const mean = page.locator("#mark-mean");
+    await pick(7);
+    assert.ok(!await sheet.isVisible());
+    await pick(6);
+    assert.match(await mean.textContent(), /6\s*h.*4 nights.*7\s*h 20\s*min.*3 nights/s);
+    await sheet.press("Enter");
+    assert.ok(await page.isVisible("#sheet-excluded"));
+    assert.ok(!await page.isVisible("#sheet-period"));
+    assert.ok(!await page.isVisible("#sheet-first"));
+    assert.match(await page.textContent("#sheet-sleep-sum"), /22\s*h.*7\s*h 20\s*min/);
+    assert.match(await page.textContent("#sheet-excluded"), /1 night\b/);
+    assert.equal(await page.locator("#sheet-hrv:enabled").count(), 0);
+    await page.selectOption("#sheet-format", "csv");
+    const [file] = await Promise.all([page.waitForEvent("download"), page.click("#sheet-download")]);
+    assert.match(file.suggestedFilename(), /unmarked-2026-12-26-2027-01-03\.csv$/);
+    assert.deepEqual((await readFile(await file.path(), "utf8")).trim().split("\n").slice(1)
+      .map(line => line.split(",")[0]), [day(0), day(5), day(8)]);
+    assert.equal(await page.textContent("#mark-picked"), "1 night in 2 days");
+    await page.click("#mark-undo");
+    assert.ok(!await sheet.isVisible());
+    assert.equal(await mean.textContent(), "");
+    await page.keyboard.press("Escape");
+    await page.click("#export");
+    await page.click("#save-sheet");
+    assert.ok(await page.isVisible("#sheet-period"));
+    assert.equal(await page.inputValue("#sheet-format"), "xlsx");
+    assert.equal(await page.textContent("#sheet-excluded"), "");
+    await page.click("#sheet-all");
+    assert.match(await page.textContent("#sheet-sleep-sum"), /24\s*h.*6\s*h/);
+    assert.equal(await page.locator("#sheet-hrv:enabled").count(), 1);
+    await page.keyboard.press("Escape");
+    await page.click("#choose-periods");
+    await page.waitForSelector("#mark-panel");
+    await pick(6);
+    await sheet.press("Enter");
+    assert.ok(await page.isVisible("#sheet-excluded"));
+    await page.evaluate(() => {
+      window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
+      window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+    });
+    assert.equal(await page.isVisible("#sheet-dialog"), false);
+    await page.waitForFunction(() => !document.querySelector("#sheet-excluded").textContent);
+    assert.equal(await page.isVisible("#ranges-dialog"), false);
+    await page.click("#choose-periods");
+    assert.equal(await page.textContent("#mark-picked"), "0 nights in 0 days");
+    assert.deepEqual(errors, []);
+  });
+
   check("choose wake dates across years without copying marks to another report", async (page, errors) => {
     await page.goto(new URL("../streamlit/year/index.html#mark-nights", import.meta.url).href);
     const rows = sample().filter((_, i) => i !== 9);

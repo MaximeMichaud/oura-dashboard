@@ -9,10 +9,10 @@ export const NightWorkbook = (() => {
   const rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
   const xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
 
-  function select(model, first, last, wanted = keys) {
+  function select(model, first, last, wanted = keys, excluded) {
     const source = model.demo ? "demo" : model.apple ? "apple-health" : model.manual ? "manual" : "oura";
     const rows = first && last
-      ? [...model.days.values()].filter(({ day }) => day >= first && day <= last).sort((a, b) => (a.day < b.day ? -1 : 1))
+      ? [...model.days.values()].filter(({ day }) => day >= first && day <= last && !excluded?.has(day)).sort((a, b) => (a.day < b.day ? -1 : 1))
       : [];
     const counts = Object.fromEntries(keys.map((key) => [key, 0]));
     for (const row of rows) for (const key of keys) if (row[key] != null) counts[key]++;
@@ -209,7 +209,7 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
     for (const [button] of recent) button.onclick = null;
     picker.replaceChildren();
     picker.onchange = null;
-    for (const id of ["sheet-alerts", "sheet-history", "sheet-offsets", "sheet-sleep-sum"]) {
+    for (const id of ["sheet-alerts", "sheet-history", "sheet-offsets", "sheet-sleep-sum", "sheet-excluded"]) {
       put(id, "");
       el(id).hidden = true;
     }
@@ -225,7 +225,7 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
     fields.onchange = first.oninput = last.oninput = current.onclick = all.onclick = save.onclick = null;
   };
 
-  return (model, year, twoSources) => {
+  return (model, year, twoSources, marked) => {
     const fmt = format();
     const { t } = fmt;
     const dates = [...model.days.keys()].sort();
@@ -237,10 +237,18 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
       button.hidden = start < "2000-01-01";
       if (!button.hidden) ranges.push([button, [start, dates.at(-1)]]);
     }
+    // A one-off export from the calendar uses its fixed bounds and leaves the ordinary export untouched.
+    const excluded = marked && new Set(marked.second.dates);
+    el("sheet-period").hidden = el("sheet-dates").hidden = !!marked;
+    el("sheet-excluded").hidden = !marked;
+    put("sheet-excluded", marked ? fmt.span(marked.first.from, marked.first.to, true) + t(
+      " · Marked nights excluded from every column · ",
+      " · Nuits marquées exclues de toutes les colonnes · ",
+    ) + fmt.nights(marked.second.nights.length) + t(". Your report is unchanged.", ". Le bilan reste intact.") : "");
     const previous = lastExport.get(model);
     const sameYear = previous?.year === year;
-    recall.hidden = !previous;
-    if (previous) put("sheet-recalled", sameYear
+    recall.hidden = !previous || !!marked;
+    if (previous && !marked) put("sheet-recalled", sameYear
       ? t("Dates, columns and format from your last export.", "Dates, colonnes et format du dernier export.")
       : t("Current year selection. Columns and format from your last export.", "Année sélectionnée. Colonnes et format du dernier export."));
     type.value = previous?.format ?? "xlsx";
@@ -264,10 +272,10 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
 
     function update() {
       syncMonth();
-      const a = first.value;
-      const b = last.value;
+      const a = marked ? marked.first.from : first.value;
+      const b = marked ? marked.first.to : last.value;
       const valid = a && b && first.validity.valid && last.validity.valid;
-      const plan = NightWorkbook.select(model, valid ? a : "", b, checkedKeys());
+      const plan = NightWorkbook.select(model, valid ? a : "", b, checkedKeys(), excluded);
       for (const [button, range] of ranges)
         button.setAttribute("aria-pressed", String(a === range[0] && b === range.at(-1)));
       for (const [key, { box, count }] of boxes) {
@@ -280,7 +288,7 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
       const columns = plan.keys.length + (csv ? 2 : 1);
       const duration = plan.keys.some(OuraYear.isDuration);
       const clock = plan.keys.some((key) => key === "bed" || key === "wake");
-      const summary = SleepTotals.selection(plan, a, b, fmt);
+      const summary = SleepTotals.selection(plan, a, b, fmt, !!marked);
       put("sheet-sleep-sum", summary);
       el("sheet-sleep-sum").hidden = !summary;
       el("sheet-sleep-guide").hidden = !plan.counts.sleep || !!summary;
@@ -352,7 +360,7 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
     put("sheet-alerts", warnings.join("\n"));
     el("sheet-alerts").hidden = !warnings.length;
     all.hidden = model.years.length === 1;
-    if (!all.hidden) {
+    if (!all.hidden && !marked) {
       put("sheet-history", fmt.nights(dates.length) + " · " + model.years.at(-1) + " – " + model.years[0]);
       el("sheet-history").hidden = false;
     }
@@ -366,6 +374,7 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
       current.focus();
     };
     save.onclick = () => {
+      if (!dialog.open) return;
       const plan = update();
       if (save.disabled) return;
       try {
@@ -374,8 +383,9 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
           ? NightWorkbook.file(plan, fmt, OuraArchive)
           : new Blob([OuraRecords.selectionCSV(plan, type.value === "csv-comma")], { type: "text/csv;charset=utf-8" });
         const name = plan.source === "demo" ? "oura-demo" : plan.source;
-        download(file, name + "-nights-" + first.value + "-" + last.value + (xlsx ? ".xlsx" : ".csv"));
-        lastExport.set(model, {
+        const range = marked ? "unmarked-" + marked.first.from + "-" + marked.first.to : first.value + "-" + last.value;
+        download(file, name + "-nights-" + range + (xlsx ? ".xlsx" : ".csv"));
+        if (!marked) lastExport.set(model, {
           year, first: first.value, last: last.value, format: type.value,
           columns: new Set(checkedKeys()),
         });
@@ -384,7 +394,7 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
         put("sheet-summary", t("Try a shorter period or another format.", "Essayez une période plus courte ou un autre format."));
       }
     };
-    range(sameYear ? [previous.first, previous.last] : visible);
+    range(marked ? [marked.first.from, marked.first.to] : sameYear ? [previous.first, previous.last] : visible);
     dialog.showModal();
     dialog.scrollTop = 0;
   };

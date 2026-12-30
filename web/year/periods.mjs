@@ -31,7 +31,7 @@ export const periodTable = (node, fmt, report, get, labelFor) => {
 
 // Keep date choices with this open report only. The offline file contains
 // neither a comparison nor a list of the dates the reader investigated.
-export const periodPicker = ({ el, node, put, tags, showPoster, download }) => {
+export const periodPicker = ({ el, node, put, tags, showPoster, download, unmarked }) => {
   const box = el("ranges-dialog");
   const get = (id) => el("ranges-" + id);
   const inputs = ["a-start", "a-end", "b-start", "b-end"].map(el);
@@ -50,6 +50,9 @@ export const periodPicker = ({ el, node, put, tags, showPoster, download }) => {
     select.replaceChildren();
     for (const key of ["first", "second", "state", "page", "export"]) put("ranges-" + key, "");
     get("csv").onclick = null;
+    el("mark-compare").hidden = true;
+    el("mark-mean").replaceChildren();
+    el("mark-sheet").onclick = null;
     get("poster").onclick = null;
     get("poster").hidden = true;
     get("result").hidden = true;
@@ -186,6 +189,19 @@ export const periodPicker = ({ el, node, put, tags, showPoster, download }) => {
       if (marking) {
         put("mark-other", count(first));
         put("mark-picked", count(second));
+        if (first.nights.length && second.nights.length) {
+          const mean = rows => {
+            const { mean, count } = SleepTotals.readings(rows);
+            return SleepTotals.duration(mean, fmt) + " (" + nights(count) + ")";
+          };
+          el("mark-mean").append(
+            node("strong", t("Average sleep per night", "Sommeil moyen par nuit")),
+            node("div", t("All nights · ", "Toutes les nuits · ") + mean(first.nights.concat(second.nights))),
+            node("div", t("Without marked nights · ", "Sans les nuits marquées · ") + mean(first.nights)),
+          );
+          el("mark-sheet").onclick = () => unmarked(report);
+          el("mark-compare").hidden = false;
+        }
         if (!second.length) return state(t(
           "Choose a date on the calendar to mark it. Choose it again to remove the mark.",
           "Choisissez une date sur le calendrier pour la marquer. Touchez-la à nouveau pour la démarquer."));
@@ -203,10 +219,8 @@ export const periodPicker = ({ el, node, put, tags, showPoster, download }) => {
         state(marking
           ? t("One group has no recorded nights.", "L’un des groupes ne contient aucune nuit enregistrée.")
           : t("One period has no nights. Check its dates.", "Une période ne contient aucune nuit. Vérifiez ses dates."));
-      else if (results.every((r) => r.change == null))
-        state(marking
-          ? t("A difference needs five readings in each group.", "Un écart demande cinq relevés par groupe.")
-          : t("Try longer periods to compare the medians.", "Essayez des périodes plus longues pour comparer les médianes."));
+      else if (!marking && results.every((r) => r.change == null))
+        state(t("Try longer periods to compare the medians.", "Essayez des périodes plus longues pour comparer les médianes."));
       periodTable(node, fmt, report, get, labelFor);
       for (const { key } of results) select.append(new Option(metricLabels[key], key));
       if (results.some((r) => r.key === measure)) select.value = measure;

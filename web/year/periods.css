@@ -315,6 +315,8 @@
 #mark-counts span { font-size: .96rem; }
 #mark-outside { grid-column: 1 / -1; margin: 0; color: #ffda9a; }
 #mark-outside:empty { display: none; }
+#mark-compare { margin: 1rem 0; }
+#mark-sheet { margin-top: .4rem; min-height: 44px; color: var(--mint); }
 @media (max-width: 825px) {
   #mark-settings { grid-template-columns: minmax(0, 1fr); margin-top: 4px; }
   #mark-counts { column-gap: 12px; }

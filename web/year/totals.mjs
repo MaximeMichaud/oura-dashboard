@@ -23,23 +23,29 @@ export const SleepTotals = (() => {
     mean: count ? Math.round(seconds / count) : null,
   });
 
-  // Both pickers use seconds. Only the daily sheet includes rows for missing dates.
-  function selection(plan, first, last, fmt) {
-    if (!plan?.keys.includes("sleep")) return "";
-    const days = 1 + (Date.parse(last) - Date.parse(first)) / 86400000;
-    if (!Number.isInteger(days) || days < 1) return "";
+  function readings(rows) {
     let count = 0, seconds = 0;
-    for (const { sleep } of plan.rows) {
+    for (const { sleep } of rows) {
       if (sleep == null) continue;
       count++;
       seconds += sleep;
     }
+    return stats({ count, seconds });
+  }
+
+  // Both pickers use seconds. Only the daily sheet includes rows for missing dates.
+  function selection(plan, first, last, fmt, filtered = false) {
+    if (!plan?.keys.includes("sleep")) return "";
+    const days = 1 + (Date.parse(last) - Date.parse(first)) / 86400000;
+    if (!Number.isInteger(days) || days < 1) return "";
+    const totals = readings(plan.rows);
+    const { count } = totals;
     const { t } = fmt;
     const number = n => n.toLocaleString(t("en-US", "fr-CA"));
     const coverage = number(count) + " / " + number(days) +
-      (days === 1 ? t(" night recorded", " nuit mesurée") : t(" nights recorded", " nuits mesurées"));
+      (filtered ? t(" nights included", " nuits retenues") :
+        days === 1 ? t(" night recorded", " nuit mesurée") : t(" nights recorded", " nuits mesurées"));
     if (!count) return t("No sleep readings", "Aucune mesure de sommeil") + " · " + coverage;
-    const totals = stats({ count, seconds });
     return [
       duration(totals.seconds, fmt) + t(" asleep", " de sommeil"),
       duration(totals.mean, fmt) + t(" per recorded night", " par nuit mesurée"),
@@ -157,5 +163,5 @@ export const SleepTotals = (() => {
       (model.demo ? "oura-demo-" : "oura-") + "sleep-months-" + year + ".csv",
     );
   }
-  return { clock, duration, summarize, selection, csv, render, history, showHistory, clearHistory };
+  return { clock, duration, readings, summarize, selection, csv, render, history, showHistory, clearHistory };
 })();

@@ -1236,6 +1236,10 @@
    <div><strong data-fr="B · Nuits marquées">B · Marked nights</strong><span id="mark-picked"></span></div>
    <p id="mark-outside"></p>
   </div>
+  <div id="mark-compare" hidden>
+   <div id="mark-mean" class="sleep-sum" role="status"></div>
+   <button id="mark-sheet" class="learn" data-fr="Exporter les nuits non marquées">Export unmarked nights</button>
+  </div>
  </section>
  <div id="ranges-fields">
   <fieldset>
@@ -1259,7 +1263,7 @@
  </div>
  <p id="ranges-state" role="status"></p>
  <div id="ranges-result" hidden>
-  <p class="hint" data-fr="Chaque médiane indique le nombre de relevés sur les dates choisies. L’écart demande cinq relevés de chaque côté.">Each median shows readings out of calendar dates. A difference needs five readings on each side.</p>
+  <p class="hint" data-fr="Sous chaque médiane, voyez le nombre de relevés sur les dates du groupe. Il faut cinq relevés par groupe pour comparer les médianes.">Counts below each median show readings out of calendar dates. Comparing medians requires five readings per group.</p>
   <table id="ranges-table" aria-label="Medians by period">
    <thead><tr>
     <th scope="col" data-fr="Mesure">Measure</th><th scope="col">A</th><th scope="col">B</th><th scope="col">B − A</th>
@@ -1926,6 +1930,7 @@
  <h2 id="sheet-title" tabindex="-1" autofocus data-fr="Exporter vers un tableur">Export a spreadsheet</h2>
  <p id="sheet-intro" data-fr="Une ligne par nuit dont la durée de sommeil est connue. Les mesures absentes restent vides.">One row per night with a known sleep duration. Missing readings stay blank.</p>
  <p id="sheet-primary" class="banner" hidden data-fr="Seules les nuits de la source A sont incluses.">Only nights from source A are included.</p>
+ <p id="sheet-excluded" class="banner" hidden></p>
  <div id="sheet-alerts" class="banner" hidden></div>
  <p id="sheet-history" class="hint" hidden></p>
  <div id="sheet-recall" class="hint" hidden>
@@ -1938,7 +1943,7 @@
   <button class="learn" id="sheet-7" data-fr="7 derniers jours">Last 7 days</button>
   <button class="learn" id="sheet-30" data-fr="30 derniers jours">Last 30 days</button>
  </div>
- <div class="sheet-dates">
+ <div id="sheet-dates" class="sheet-dates">
   <label class="month-field"><span data-fr="Mois">Month</span><select id="sheet-month" autocomplete="off"></select></label>
   <label><span data-fr="Du">From</span><input type="date" id="sheet-first" autocomplete="off"></label>
   <label><span data-fr="Au">Through</span><input type="date" id="sheet-last" autocomplete="off"></label>

@@ -1698,7 +1698,9 @@ const tagHistory = tagPicker({
   el, node, put, t, download, format: () => fmt, address: () => addressFor("tags"),
   reportDay: () => model && !model.manual && !model.apple && !model.demo ? el("date").value : null,
 });
-const ranges = periodPicker({ el, node, put, tags: tagHistory, showPoster, download });
+const ranges = periodPicker({ el, node, put, tags: tagHistory, showPoster, download,
+  unmarked: report => workbook(model, data.year, !el("source-result").hidden, report),
+});
 // Browsers may keep this exact page alive for Back. Drop the optional tag
 // selection and both sets of marks, without touching a report or manual entries.
 let returnToTags = false;
@@ -1724,6 +1726,7 @@ window.addEventListener("pagehide", event => {
   tagHistory.close();
   el("include-tags").checked = false;
   if (rangeChoices.marking || rangeChoices.marks?.size || rangeChoices.before?.size) {
+    if (!el("sheet-excluded").hidden) el("sheet-dialog").close();
     el("ranges-dialog").close();
     const { periods, marking } = rangeChoices;
     rangeChoices = { periods, marking };
