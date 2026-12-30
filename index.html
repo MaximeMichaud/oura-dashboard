@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-x6dn07lh8gfDuBGxAV+N4ajxHVdjvefAUov3D6xhdBA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8EFzJJI0l2uFoSgLekCxnGMq9WdAcDSdQrZv1rBoxg8='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -1086,6 +1086,7 @@ dialog .secondary {
   gap: 8px 16px;
 }
 #totals-range,
+#totals-combined,
 #sheet-defaults {
   min-height: 44px;
   color: var(--mint);
@@ -6184,6 +6185,7 @@ SOFTWARE.
       <button id="totals-csv" class="secondary"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="CSV mensuel en secondes">Monthly CSV in seconds</span></button>
      </div>
      <p class="hint" data-fr="La carte indique seulement l’année, le nombre de nuits, le total et la moyenne. Vérifiez l’aperçu avant de la partager.">The card shows only the year, night count, total and average. Check the preview before sharing.</p>
+     <button class="learn" id="totals-combined" hidden aria-haspopup="dialog" aria-controls="days-dialog" data-fr="Carte avec sommeil, pas et triples couronnes">Card with sleep, steps and triple crowns</button>
     </div>
     <div class="totals-months">
      <table>
@@ -7525,7 +7527,8 @@ SOFTWARE.
  <h2 id="days-title" tabindex="-1" autofocus data-fr="Scores et pas par jour">Daily scores and steps</h2>
  <p class="hint" data-fr="Pas et kcal au jour de l’activité, même sans nuit.">Steps and kcal stay on the activity date, even without a night.</p>
  <div id="days-start">
-  <p data-fr="Choisissez les fichiers d’un seul export Oura. Réunissez vos pas et vos triples couronnes sur une carte. Vous pouvez aussi y ajouter le sommeil et les calories actives.">Use files from a single Oura export. Put steps and triple crowns on one card. You can include sleep and active calories too.</p>
+  <p id="days-card-year" hidden></p>
+  <p id="days-intro" data-fr="Choisissez les fichiers d’un seul export Oura. Réunissez vos pas et vos triples couronnes sur une carte. Vous pouvez aussi y ajouter le sommeil et les calories actives.">Use files from a single Oura export. Put steps and triple crowns on one card. You can include sleep and active calories too.</p>
   <label class="daily-option"><input id="days-sleep" type="checkbox" autocomplete="off" aria-describedby="days-sleep-note"><span data-fr="Ajouter les nuits de sleepmodel.csv">Add nights from sleepmodel.csv</span></label>
     <label class="daily-option"><input id="days-burn" type="checkbox" autocomplete="off" aria-describedby="days-burn-note"><span data-fr="Ajouter les calories actives">Add active calories</span></label>
   <input type="file" id="days-picker" accept=".zip,.csv" multiple hidden>
@@ -10672,7 +10675,7 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns, 
  const dialog = get("dialog");
  const first = get("first"), last = get("last");
  const pageSize = 7;
- let task, data, plan, page, syncMonth;
+ let task, data, plan, page, syncMonth, cardYear;
  const labels = () => ({
   ...format().metricLabels,
   sleepScore: t("Sleep score", "Score de sommeil"),
@@ -10687,8 +10690,15 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns, 
   control.scrollIntoView({ block: "nearest" });
  }
 
- function reset() {
+ function reset(year = null) {
   task?.abort();
+  cardYear = year;
+  get("intro").hidden = !!year;
+  get("card-year").hidden = !year;
+  get("card-year").textContent = year ? year + t(
+   " · Use the same Oura export for sleep, steps and triple crowns. This table reads its own files.",
+   " · Utilisez le même export Oura pour le sommeil, les pas et les triples couronnes. Ce tableau relit les fichiers."
+  ) : "";
   task = data = plan = null;
   dialog.classList.remove("dragging");
   get("count").classList.remove("error");
@@ -11051,7 +11061,7 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns, 
     const accept = await confirmDailyFiles(get, node, t, result.excluded, next.signal);
     if (!dialog.open || next.signal.aborted) return;
     if (!accept) {
-     reset();
+     reset(cardYear);
      get("sleep").checked = includeNights;
      get("burn").checked = includeBurn;
      focus(get("choose"));
@@ -11068,14 +11078,24 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns, 
    syncMonth = exportMonthPicker(get("month"), first, last, months, format(), update, true);
    issues();
    options();
-   range();
+   if (cardYear) {
+    const picker = get("month");
+    picker.value = String(cardYear);
+    if (picker.value) picker.onchange();
+    else {
+
+     update();
+     get("count").textContent = t("No readings for ", "Aucune mesure pour ") + cardYear +
+      t(". Choose another year or date range.", ". Choisissez une autre année ou d’autres dates.");
+    }
+   } else range();
    get("data").hidden = false;
    dialog.scrollTop = 0;
    focus(get(get("excluded").hidden ? "count" : "excluded"));
   } catch (error) {
    if (!dialog.open || next.signal.aborted) return;
    const sleepError = nightProblem(error.code);
-   reset();
+   reset(cardYear);
 
    get("sleep").checked = includeNights && !sleepError;
    get("burn").checked = includeBurn;
@@ -11166,8 +11186,9 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns, 
    reset();
    dialog.close();
   },
-  show() {
-   reset();
+  show({ year } = {}) {
+   reset(year);
+   get("sleep").checked = !!year;
    dialog.showModal();
    dialog.scrollTop = 0;
   },
@@ -22498,6 +22519,7 @@ function render({ focusMetric = false, savedRelation = null, keepDate = false } 
   DailyReadings.render(model, data.year, { el, node, t, put });
   renderTable();
   SleepTotals.render(model, year, fmt, { el, put, node, selectYear, download });
+  el("totals-combined").hidden = !!(model.manual || model.apple || model.demo);
   calendarView.update(model, data, fmt);
   el("calendar-jump").hidden = startMode !== "calendar";
   clockView.update(model, year, fmt, startMode === "timing");
@@ -23648,6 +23670,10 @@ for (const [id, picker] of fileDialogs) {
     else picker.load([toolZip]);
   };
 }
+action("totals-combined", () => {
+  previewAddress("days");
+  dailySheet.show({ year: data.year });
+});
 action("daily-only", () => {
   alertUser("");
   previewAddress("days");
