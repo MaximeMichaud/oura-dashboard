@@ -1352,8 +1352,8 @@ async function loadFiles(files) {
     ));
     alertUser(
       t(
-        "Choose one ZIP or sleep CSV at a time. For several Oura CSVs, check “Include scores and steps” first.",
-        "Choisissez un seul fichier ZIP ou CSV à la fois. Pour plusieurs CSV Oura, cochez d’abord « Lire aussi les scores et les pas ».",
+        "Choose one ZIP or sleep CSV at a time. For several Oura CSVs, check “Add scores and previous-day steps” first.",
+        "Choisissez un seul fichier ZIP ou CSV à la fois. Pour plusieurs CSV Oura, cochez d’abord « Ajouter les scores et les pas de la veille ».",
       ),
     );
     return;

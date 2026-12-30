@@ -144,7 +144,7 @@ unchanged. The viewer keeps manual entries separate from imports.
 
 For scores and steps on the date Oura recorded them, [export a daily table](#export-daily-scores-and-steps).
 
-**Did you sleep longer on nights after more walking?** Check **Include scores and steps**
+**Did you sleep longer on nights after more walking?** Check **Add scores and previous-day steps**
 before choosing **Open my export**. You can do this on the start page or in
 [Get my Oura ZIP](https://maximemichaud.github.io/oura-dashboard/#oura-export).
 
@@ -185,7 +185,7 @@ sleep differed on lower and higher step days.
 ### Compare active calories with REM sleep
 
 In [Correlations](https://maximemichaud.github.io/oura-dashboard/#correlations),
-check **Include scores and steps**, then **Add the previous day’s active calories**.
+check **Add scores and previous-day steps**, then **Add the previous day’s active calories**.
 Open your Oura ZIP. Choose **Previous day’s active calories** on X, **REM sleep** on Y
 and **Same night**. A point for January 1 pairs the December 31 activity reading with
 the January 1 night. **Next night** moves Y one more date, to January 2.
@@ -809,9 +809,9 @@ mark individual dates on the calendar without opening a tag file.
 ## Track sleep and HRV over time
 
 [Open your sleep trends](https://maximemichaud.github.io/oura-dashboard/#sleep-trends).
-Choose your Oura ZIP. To compare sleep with readiness, sleep scores or the previous
-day’s steps, check **Include scores and steps** before opening it. With a report
-already open, expand **Track one or two measures over time** below the calendar.
+To include your sleep and readiness scores in the charts, check **Add scores and previous-day steps**
+before opening your Oura ZIP. With a report already open, expand
+**Track one or two measures over time** below the calendar.
 
 * Choose **Time asleep** and **HRV**, or choose **None** for a single chart.
   Each chart has its own scale. Follow the vertical line to read the two values
@@ -1135,8 +1135,8 @@ from an older report in the current viewer.
 
 ### Choose dates and columns (XLSX or CSV)
 
-[Open the converter](https://maximemichaud.github.io/oura-dashboard/#spreadsheet). To include
-scores and previous-day steps, check **Include scores and steps** before choosing the ZIP.
+[Open the converter](https://maximemichaud.github.io/oura-dashboard/#spreadsheet).
+For the extra columns, check **Add scores and previous-day steps** before choosing the ZIP.
 
 1. Select **Open my export** and choose your Oura ZIP. The column picker opens automatically.
    If you already have a report open, choose **Save** → **Choose dates and columns (XLSX or CSV)**.

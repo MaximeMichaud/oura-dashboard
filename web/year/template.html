@@ -138,7 +138,7 @@
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
     <label class="daily-option" hidden><input type="checkbox" id="include-tags" autocomplete="off"><span data-fr="Afficher mes tags si j’ouvre un ZIP Oura (bêta)">Show my tags if I open an Oura ZIP (beta)</span></label>
-    <label class="daily-option"><input type="checkbox" id="include-daily" autocomplete="off" aria-controls="format-daily burn-option"><span data-fr="Lire aussi les scores et les pas">Include scores and steps</span></label>
+    <label class="daily-option"><input type="checkbox" id="include-daily" autocomplete="off" aria-controls="format-daily burn-option"><span data-fr="Ajouter les scores et les pas de la veille">Add scores and previous-day steps</span></label>
     <label class="daily-option" id="burn-option" hidden><input type="checkbox" id="include-burn" autocomplete="off"><span data-fr="Ajouter les calories actives de la veille">Add the previous day’s active calories</span></label>
     <label class="daily-option" id="reuse-option"><input type="checkbox" id="reuse-zip" autocomplete="off" aria-controls="reuse-note"><span data-fr="Garder mon ZIP dans cet onglet">Keep my ZIP in this tab</span></label>
     <p id="reuse-note" class="formats" hidden data-fr="Dans Outils, vous pourrez lire les autres fichiers du ZIP à la demande. Oubliez le ZIP dans ce menu ou choisissez Effacer pour le retirer.">In Tools, open other files from this ZIP when you need them. Select Forget ZIP in that menu or clear the report to remove it.</p>
@@ -862,7 +862,7 @@
  <h3 data-fr="Vous avez déjà un fichier ?">Already have a file?</h3>
  <button class="apple-link" id="check-help"><span data-fr="Vérifier les dates de chaque mesure du ZIP">Check the dates for each measure in my ZIP</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
  <p data-fr="Vous pouvez aussi ouvrir le CSV des nuits d’Oura Dashboard ou un ancien export Trends avec la durée du sommeil, les heures de coucher et de lever et le temps au lit.">You can also open a nightly readings CSV from Oura Dashboard, or a legacy Trends CSV with sleep duration, bedtime, wake-up and total time in bed.</p>
- <label class="daily-option"><input type="checkbox" id="help-daily" autocomplete="off" aria-controls="help-selection help-burn-option"><span data-fr="Lire aussi les scores et les pas">Include scores and steps</span></label>
+ <label class="daily-option"><input type="checkbox" id="help-daily" autocomplete="off" aria-controls="help-selection help-burn-option"><span data-fr="Ajouter les scores et les pas de la veille">Add scores and previous-day steps</span></label>
  <label class="daily-option" id="help-burn-option" hidden><input type="checkbox" id="help-burn" autocomplete="off"><span data-fr="Ajouter les calories actives de la veille">Add the previous day’s active calories</span></label>
  <p class="formats" id="help-selection" hidden><span data-fr="ZIP décompressé ?">Already unzipped?</span> <span id="help-names"></span> <span data-fr="Gardez les noms d’origine. Sur Android, faites un appui long sur le premier fichier, puis touchez les autres. Sur ordinateur, maintenez Ctrl (⌘ sur Mac).">Keep the original names. On Android, touch and hold the first file, then tap the others. On a computer, hold Ctrl (⌘ on Mac).</span></p>
  <button class="primary pick" id="help-pick"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir mon export">Open my export</span></button>

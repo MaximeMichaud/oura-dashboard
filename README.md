@@ -117,8 +117,8 @@ This beta compares time asleep on shared dates and explains which nights it skip
   Choose **All years** to compare December and January together. See the difference on each
   shared date and the median across at least five pairs.
 * **Do I sleep longer after a more active day?** Before opening your export, choose
-  [Include scores and steps](docs/sleep-year.md#add-scores-and-steps). Plot the previous day’s steps
-  against time asleep or [compare active calories with REM sleep](docs/sleep-year.md#compare-active-calories-with-rem-sleep).
+  [Add scores and previous-day steps](docs/sleep-year.md#add-scores-and-steps). Plot steps against time asleep
+  or [compare active calories with REM sleep](docs/sleep-year.md#compare-active-calories-with-rem-sleep).
   Each point shows the activity date. Save the pairs as CSV.
 * **When I wake up later, do I sleep longer?** [Plot two measures together](https://maximemichaud.github.io/oura-dashboard/#correlations)
   for a month, the last 90 days or dates across years. Check any night behind the result or save
@@ -241,7 +241,7 @@ Did you sleep longer away from home? Did your readiness change too?
 **In the browser**, [pick two date ranges](https://maximemichaud.github.io/oura-dashboard/#compare-dates)
 to compare **medians**. See which nights counted for each reading, [including missing days](docs/sleep-year.md#compare-two-periods).
 For scattered dates, [mark individual nights](docs/sleep-year.md#mark-nights) on the calendar.
-Choose **Include scores and steps** before opening your Oura ZIP to see readiness too.
+Choose **Add scores and previous-day steps** before opening your Oura ZIP to see readiness too.
 
 **In Streamlit**, compare **averages** and print a report.
 Open **Overview** → **Check missing days or compare periods**. Check the gaps first, then

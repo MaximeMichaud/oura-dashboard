@@ -147,7 +147,7 @@ inchangé. Le lecteur distingue vos saisies des relevés importés.
 
 Pour conserver la date indiquée par Oura, [exportez un tableau quotidien](#exporter-les-scores-et-les-pas-par-jour).
 
-**Est-ce que je dors plus après avoir beaucoup marché ?** Cochez **Lire aussi les scores et les pas**
+**Est-ce que je dors plus après avoir beaucoup marché ?** Cochez **Ajouter les scores et les pas de la veille**
 avant de choisir **Ouvrir mon export**. Vous pouvez le faire sur la page d’accueil
 ou dans [Obtenir mon ZIP](https://maximemichaud.github.io/oura-dashboard/?lang=fr#oura-export).
 
@@ -192,7 +192,7 @@ les journées où vous avez marché le plus et le moins.
 ### Comparer les calories actives au sommeil paradoxal
 
 Dans [Corrélations](https://maximemichaud.github.io/oura-dashboard/?lang=fr#correlations),
-cochez **Lire aussi les scores et les pas**, puis **Ajouter les calories actives de la veille**.
+cochez **Ajouter les scores et les pas de la veille**, puis **Ajouter les calories actives de la veille**.
 Ouvrez le ZIP Oura. Choisissez **Calories actives de la veille** en X, **Sommeil paradoxal**
 en Y et **Même nuit**. Le point du 1er janvier associe l’activité du 31 décembre à la nuit
 du 1er janvier. **Nuit suivante** avance encore Y d’un jour, au 2 janvier.
@@ -868,9 +868,8 @@ marquer les dates à la main sur le calendrier sans ouvrir de fichier de tags.
 ## Suivre le sommeil et la VFC dans le temps
 
 [Ouvrez vos tendances de sommeil](https://maximemichaud.github.io/oura-dashboard/?lang=fr#sleep-trends).
-Choisissez votre ZIP Oura. Pour comparer le sommeil à la préparation, au score de
-sommeil ou aux pas de la veille, cochez **Lire aussi les scores et les pas** avant
-l’ouverture. Dans un bilan déjà ouvert, dépliez **Suivre une ou deux mesures dans
+Pour inclure vos scores de sommeil et de préparation dans les courbes, cochez **Ajouter les scores et les pas de la veille**
+avant d’ouvrir votre ZIP Oura. Dans un bilan déjà ouvert, dépliez **Suivre une ou deux mesures dans
 le temps** sous le calendrier.
 
 * Choisissez **Sommeil** et **VFC**, ou **Aucune** pour garder une seule courbe.
@@ -1222,7 +1221,7 @@ version 0.5.0 ne permet pas encore d’imprimer le journal. Vous pouvez ouvrir u
 ### Choisir les dates et les colonnes (XLSX ou CSV)
 
 [Ouvrez le convertisseur](https://maximemichaud.github.io/oura-dashboard/?lang=fr#spreadsheet).
-Pour inclure les scores et les pas de la veille, cochez **Lire aussi les scores et les pas** avant de choisir le ZIP.
+Pour obtenir les colonnes supplémentaires, cochez **Ajouter les scores et les pas de la veille** avant de choisir le ZIP.
 
 1. Sélectionnez **Ouvrir mon export**, puis votre ZIP Oura. La fenêtre de sélection des colonnes s’ouvre.
    Si votre bilan est déjà ouvert, choisissez **Enregistrer** → **Choisir les dates et les colonnes (XLSX ou CSV)**.

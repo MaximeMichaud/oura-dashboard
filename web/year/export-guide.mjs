@@ -49,8 +49,8 @@ export function exportGuide({ t, viewer, arrow, sharing }) {
     )}</p></li>
    <li><h3>${t("Choose your nights", "Choisir vos nuits")}</h3>
     <p>${t(
-      'In the <a href="' + viewer + '#spreadsheet">converter</a>, check <b>Include scores and steps</b> if you want them. Open the ZIP as it is.',
-      'Dans le <a href="' + viewer + '#spreadsheet">convertisseur</a>, cochez <b>Lire aussi les scores et les pas</b> si vous les voulez. Ouvrez le ZIP tel quel.',
+      'In the <a href="' + viewer + '#spreadsheet">converter</a>, check <b>Add scores and previous-day steps</b> if you want them. Open the ZIP as it is.',
+      'Dans le <a href="' + viewer + '#spreadsheet">convertisseur</a>, cochez <b>Ajouter les scores et les pas de la veille</b> si vous les voulez. Ouvrez le ZIP tel quel.',
     )}</p>
     <p>${t(
       "Keep the latest year, select <b>All years</b> or set two dates. Check the night count next to each measurement.",

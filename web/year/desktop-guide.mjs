@@ -17,8 +17,8 @@ export function desktopGuide({ t, viewer, arrow, sharing }) {
   const docker = "https://github.com/MaximeMichaud/oura-dashboard#keep-your-history-on-your-server";
   const choices = [
     ["zip", t("Oura ZIP", "ZIP Oura"), viewer, t("Open my ZIP", "Ouvrir mon ZIP"),
-      t("Choose the original ZIP. To see readiness and steps too, tick <b>Include scores and steps</b> before opening it.",
-        "Choisissez le ZIP d’origine. Pour voir aussi la préparation et les pas, cochez <b>Lire aussi les scores et les pas</b> avant l’ouverture.")],
+      t("Choose the original ZIP. To see readiness and steps too, tick <b>Add scores and previous-day steps</b> before opening it.",
+        "Choisissez le ZIP d’origine. Pour voir aussi la préparation et les pas, cochez <b>Ajouter les scores et les pas de la veille</b> avant l’ouverture.")],
     ["trends", t("Old Trends CSV", "Ancien CSV Trends"), viewer, t("Open my CSV", "Ouvrir mon CSV"),
       t('Use the daily CSV you saved before the closure. Keep the original timestamps and durations. <a href="#columns">Check the five columns</a> if it won’t open.',
         'Prenez le CSV quotidien enregistré avant la fermeture. Gardez les dates, heures et durées d’origine. En cas de refus, <a href="#columns">vérifiez les cinq colonnes</a>.')],

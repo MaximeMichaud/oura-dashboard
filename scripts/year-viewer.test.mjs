@@ -3504,7 +3504,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       ].join("\n")], { input: JSON.stringify(files.map((f) => [f.name, f.buffer.toString()])) });
       const welcome = page.locator("#welcome");
       await welcome.drop({ files });
-      assert.match(await label("#notice"), /Include scores and steps/);
+      assert.match(await label("#notice"), /Add scores and previous-day steps/);
       assert.ok(await page.isHidden("#results"));
       const choose = page.locator("#choose");
       assert.equal(await choose.getAttribute("aria-describedby"), "format-oura");
