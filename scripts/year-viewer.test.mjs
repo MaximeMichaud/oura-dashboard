@@ -1293,6 +1293,17 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await tab.click("#method summary");
         assert.equal(await tab.isVisible("#oura-method"), false);
         assert.ok(await tab.isVisible("#manual-method"));
+        // An open <details> may paint before its toggle handler populates the table.
+        const early = await tab.locator("#night-table").evaluate(panel => {
+          panel.open = true;
+          return panel.querySelector("thead").children.length === 0 && Array.from(panel.querySelectorAll("button"))
+            .some(button => button.getClientRects().length && getComputedStyle(button).visibility === "visible");
+        });
+        assert.equal(early, false);
+        await tab.waitForSelector("#night-table tbody tr");
+        assert.equal(await tab.locator("#night-table button:visible").count(), 3);
+        await tab.click("#night-table summary");
+        await tab.waitForSelector("#night-table tbody tr", { state: "detached" });
         await tab.click("#night-table summary");
         const csv = await getDownload(tab, "#night-download", root);
         assert.equal(csv.name, "manual-nights-2027.csv");
