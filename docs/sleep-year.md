@@ -1442,8 +1442,9 @@ These detailed series aren’t saved in reports.
   You choose the recipient. Check the address below the buttons first. It contains no file path, dates, selections or
   readings, even from a private report. If copying is blocked, select the address yourself.
 * **Save** downloads a private, **unencrypted** HTML report with all years you opened, including
-  the dates and nightly measurements behind the chart. It also keeps your selected year, measure,
-  comparison, language, zoom and selected night. The two measures and period in the correlation
+  the dates and nightly measurements behind the chart. It keeps your selected year, measure,
+  comparison year or period in the main chart, language, zoom and selected night.
+  The separate **Compare dates** tool and the trends panel reset when you reopen it. The two measures and period in the correlation
   panel are saved even when the panel is closed. The report leaves out the original files, source
   names, record IDs and comments. Close the tab when finished. Clearing the view leaves files on disk.
 * **Make a poster** creates a PNG. By default, strokes are arranged by value. The image omits

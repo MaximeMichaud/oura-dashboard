@@ -9,7 +9,8 @@ export function hostingGuide({ t, viewer, arrow, sharing }) {
   );
   const imageAlt = t("A terminal and two servers beside the title Host your Oura dashboard.",
     "Un terminal et deux serveurs à côté du titre Hébergez votre tableau Oura.");
-  const setup = "https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/setup.md";
+  const docs = ref => "https://github.com/MaximeMichaud/oura-dashboard/blob/" + ref + "/docs/setup.md";
+  const stable = docs("v0.5.0");
   const support = "https://support.ouraring.com/hc/" + t("en-us", "fr") + "/articles/";
   const choices = [
     ["sync", t("Automatic sync", "Synchronisation")],
@@ -59,7 +60,7 @@ make setup</code></pre>
       'Visit <b>http://127.0.0.1:8502</b>. Choose <b>Open an Oura export (beta)</b>, select <b>sleepmodel.csv</b> from your extracted ZIP, then <b>Open selected CSVs</b>. Choose <b>Clear files</b> when done. Press Ctrl+C in the terminal to stop the container.',
       'Ouvrez <b>http://127.0.0.1:8502</b>. Choisissez <b>Open an Oura export (beta)</b>, puis <b>sleepmodel.csv</b> dans le ZIP décompressé et <b>Open selected CSVs</b>. À la fin, cliquez sur <b>Clear files</b>. Appuyez sur Ctrl+C dans le terminal pour arrêter le conteneur.',
     )}</p>
-    <a class="start" href="${setup}#open-an-oura-export">${t("Other CSV files", "Autres fichiers CSV")} ${arrow}</a>
+    <a class="start" href="${stable}#open-an-oura-export">${t("Other CSV files", "Autres fichiers CSV")} ${arrow}</a>
    </div>
    <div id="from-zip">
     <h2>${choices[2][1]}</h2>
@@ -76,8 +77,8 @@ make setup</code></pre>
       'Ouvrez le lecteur et choisissez <b>Enregistrer l’outil HTML</b>. Renommez ce fichier vide <b>index.html</b> et servez-le depuis un dossier dédié sur un serveur web que vous contrôlez. Chaque personne ouvre le lecteur vide et choisit son fichier.',
     )}</p>
     <p class="note">${t(
-      'Keep ZIPs, CSVs and saved HTML reports private. A <a href="' + setup + '#host-the-empty-viewer">static site</a> has no background sync.',
-      'Gardez vos ZIP, CSV et bilans HTML privés. Un <a href="' + setup + '#host-the-empty-viewer">site statique</a> ne se synchronise pas automatiquement.',
+      'Keep ZIPs, CSVs and saved HTML reports private. A <a href="' + docs("main") + '#host-the-empty-viewer">static site</a> has no background sync.',
+      'Gardez vos ZIP, CSV et bilans HTML privés. Un <a href="' + docs("main") + '#host-the-empty-viewer">site statique</a> ne se synchronise pas automatiquement.',
     )}</p>
     <a class="start" href="${viewer}">${t("Get the empty viewer", "Obtenir le lecteur vide")} ${arrow}</a>
    </div>
@@ -109,7 +110,7 @@ ${sharing}
     "Ouvrez les adresses indiquées par l’assistant. Dans le dossier du projet, lancez <code>./oura status</code> pour suivre le premier import. Il peut prendre du temps. La synchronisation se lance ensuite toutes les 30 minutes par défaut. Utilisez <code>make down</code> pour arrêter les services et garder la base.",
   )}</p></li>
  </ol>
- <p class="explain"><a href="${setup}#finish-setup">${t("Full instructions and interrupted setup", "Instructions complètes et reprise après interruption")} ${arrow}</a></p>
+ <p class="explain"><a href="${stable}#finish-setup">${t("Full instructions and interrupted setup", "Instructions complètes et reprise après interruption")} ${arrow}</a></p>
 </section>`;
   return { title, description, main, imageAlt };
 }

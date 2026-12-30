@@ -510,6 +510,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
           assert.equal(await selected.locator("pre code").textContent(),
             "docker run --rm -p 127.0.0.1:8502:8501 ghcr.io/maximemichaud/oura-dashboard/streamlit:0.5.0");
           assert.match(await selected.innerText(), /sleepmodel\.csv/);
+          assert.equal(await selected.locator("a.start").getAttribute("href"),
+            "https://github.com/MaximeMichaud/oura-dashboard/blob/v0.5.0/docs/setup.md#open-an-oura-export");
         } else {
           assert.equal(await selected.locator("a.start").getAttribute("href"),
             (lang === "fr" ? "../../" : "../") + "index.html?lang=" + lang);
@@ -531,6 +533,11 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await code.click();
         assert.equal(await page.evaluate(() => getSelection().toString()), command);
       }
+      const guide = "https://github.com/MaximeMichaud/oura-dashboard/blob/";
+      assert.equal(await page.locator('#connect a[href$="#finish-setup"]').getAttribute("href"),
+        guide + "v0.5.0/docs/setup.md#finish-setup");
+      assert.equal(await page.locator('#from-site a[href$="#host-the-empty-viewer"]').getAttribute("href"),
+        guide + "main/docs/setup.md#host-the-empty-viewer");
       // The four paths and both literal commands remain usable without scripts.
       const plain = await browser.newPage({ javaScriptEnabled: false, offline: true });
       await plain.goto(url);
