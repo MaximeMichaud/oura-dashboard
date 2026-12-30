@@ -19,18 +19,17 @@ from 6 h 48 to 7 h 18. The viewer opens empty.*
 
 ## Quick start
 
-* **In your browser**, [open the viewer](https://maximemichaud.github.io/oura-dashboard/) and choose an Oura ZIP, sleep CSV or
-  [Apple Health export](docs/sleep-year.md#use-an-apple-health-export). Or [reopen a saved report](https://maximemichaud.github.io/oura-dashboard/#reopen) from Streamlit or v0.5.0.
-  [Find a tool](https://maximemichaud.github.io/oura-dashboard/#find-tool) by asking “How many steps this year?” or go straight to
-  [Oura tags by month](https://maximemichaud.github.io/oura-dashboard/#tag-dates)
-  or [heart rate readings](https://maximemichaud.github.io/oura-dashboard/#heart-rate-csv) in your ZIP (both in beta).
-* **While you wait for your ZIP**, use the sleep durations shown in your app, if available.
-  [Paste wake dates and sleep durations from a spreadsheet](docs/sleep-year.md#enter-nights-without-a-file)
-  or type them in. Check your goal after one night or compare two weeks with five nights in each.
-* **For one session**, [start Streamlit](#connect-for-one-session) with Docker.
-  Choose local CSVs or connect to Oura with OAuth.
-* **For automatic sync**, [set up Streamlit, Grafana and PostgreSQL](#keep-your-history-on-your-server).
-  The importer runs every 30 minutes. [Live access requires a membership on Gen3 and newer rings](https://support.ouraring.com/hc/en-us/articles/4415266939155-The-Oura-API).
+* **Oura ZIP** · [Check your dates](https://maximemichaud.github.io/oura-dashboard/#check-export).
+  To reuse the ZIP for steps, scores and tags, check the box above **View my nights**.
+* **No file yet** · [Enter your nights](https://maximemichaud.github.io/oura-dashboard/#enter-nights)
+  by hand or paste wake dates and sleep durations from a spreadsheet. Compare two weeks with five nights in each.
+* **Saved files** · [Open a sleep CSV](https://maximemichaud.github.io/oura-dashboard/) or
+  [reopen a private HTML report](https://maximemichaud.github.io/oura-dashboard/#reopen).
+* **Docker** · [Start Streamlit](#connect-for-one-session) or
+  [sync automatically](#keep-your-history-on-your-server) every 30 minutes.
+  [Live access](https://support.ouraring.com/hc/en-us/articles/4415266939155-The-Oura-API) requires a membership on Gen3 and newer rings.
+
+[Find a tool](https://maximemichaud.github.io/oura-dashboard/#find-tool) · [Sleep trends](https://maximemichaud.github.io/oura-dashboard/#sleep-trends) · [Excel/CSV](https://maximemichaud.github.io/oura-dashboard/#spreadsheet)
 
 If the viewer helps, **star this repository** to find it again when your next export arrives.
 
