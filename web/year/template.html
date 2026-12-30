@@ -1067,6 +1067,11 @@
    <label><span data-fr="Année du tag">Tag year</span><select id="tag-year" autocomplete="off"></select></label>
    <p id="tag-total" role="status"></p>
    <dl id="tag-months"></dl>
+   <p id="tag-export-help" class="hint" data-fr="Le CSV contient uniquement les dates de début distinctes de ce tag, sans son nom ni vos notes. Gardez ces dates privées.">The CSV lists each start date once, without the tag name or your notes. Keep these dates private.</p>
+   <div class="tag-actions">
+    <button class="secondary" id="tag-csv" aria-describedby="tag-export-help"></button>
+    <button class="secondary" id="tag-all" aria-describedby="tag-export-help" hidden></button>
+   </div>
   </details>
   <div id="tag-align">
    <label id="tag-window" hidden>

@@ -64,6 +64,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         assert.ok(await link.isHidden());
         assert.ok(await reset.isVisible());
       }
+      await query("Export Oura custom tags to Excel", "tags");
+      await query("Tags to CSV", "tags");
+      await query("Télécharger les dates d’un tag", "tags");
       await query("Combien d’heures de sommeil profond ai-je eues mardi dernier ?", "trends");
       assert.ok((await results(page)).includes("stages"));
       for (const q of ["monthly average", "durée moyenne de sommeil chaque mois", "average hours slept each month"]) {

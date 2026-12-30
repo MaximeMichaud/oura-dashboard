@@ -346,10 +346,14 @@ export const ToolSearch = (() => {
       tokens.every(token => token === "mois" || yearWords.has(token)) &&
       text.split(" ").filter(word => months.has(word)).length === 2 &&
       /\b(vs|versus|compare|comparer|compared|contre|comparaison|comparison)\b/.test(text);
-    if (timed || range || mean || watchEntry || years || monthPair) hint = true;
+    const tag = w => /^(tags?|etiquettes?)$/.test(w);
+    const file = w => /^(csv|excel|spreadsheet|tableur|export|exporter|download|telecharger)$/.test(w);
+    const tagCsv = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && tokens.some(tag) && tokens.some(file) &&
+      tokens.every(w => tag(w) || file(w) || /^(custom|personnalisees?|personnalises?|dates?|days?|jours?|start|debut|save|enregistrer|vers)$/.test(w));
+    if (timed || range || mean || watchEntry || years || monthPair || tagCsv) hint = true;
     let ranked = watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
       : mean ? rank("partial", "totals") : years ? rank("partial", "years")
-      : monthPair ? rank("partial", "dates") : rank("all");
+      : monthPair ? rank("partial", "dates") : tagCsv ? rank("partial", "tags") : rank("all");
     const suggested = ranked[0]?.best < 0 && tokens.length > 0 &&
       !/_|\.[\p{L}\p{N}]/u.test(query) && !tokens.some(word => /\d/.test(word));
     let homeTool, duration;

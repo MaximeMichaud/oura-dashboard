@@ -1637,7 +1637,7 @@ action("quick-verified", () => {
   manualState(null);
   el("quick-edit").focus();
 });
-const tagHistory = tagPicker({ el, node, put, t, format: () => fmt, address: () => addressFor("tags") });
+const tagHistory = tagPicker({ el, node, put, t, download, format: () => fmt, address: () => addressFor("tags") });
 const ranges = periodPicker({ el, node, put, tags: tagHistory, showPoster });
 // Browsers may keep this exact page alive for Back. Drop the optional tag
 // selection and both sets of marks, without touching a report or manual entries.

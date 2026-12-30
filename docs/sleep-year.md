@@ -941,6 +941,13 @@ first of the month.
 A bright mark means an event started on that date, even if you used the tag several times
 that day. The numbers below the row list those days.
 
+Below the calendar, **Download CSV** saves the selected year. If your tag spans more
+than one year, **CSV · All years** saves the whole list. Each row of `oura-tag-dates.csv`
+has a single `start_day` in `YYYY-MM-DD` format. The dates never shift to match a sleep
+period. A walk on December 31 stays on December 31 even if you mark January 1. No tag name,
+identifier or comment is included. The dates can still be sensitive. Rename the file privately
+before downloading another tag.
+
 A gap only means the selected history has no readable start for this tag on that day. You
 might have done the activity without tagging it. A multi-day event counts on its first
 day only. Months without a start date are hidden. Close the list before showing anyone

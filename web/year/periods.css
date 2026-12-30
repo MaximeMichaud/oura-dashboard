@@ -170,6 +170,7 @@
 #tag-dialog .simple:disabled { color: var(--muted); }
 #tag-dialog #tag-message { color: #ffda9a; white-space: pre-line; }
 #tag-history { margin: 14px 0; }
+#tag-history .secondary { flex: 1 1 auto; padding-inline: .6em; text-wrap: balance; }
 #tag-history summary { color: var(--mint); padding-block: 10px; }
 #tag-total { color: var(--mint); margin: 8px 0 18px; font-weight: 600; }
 #tag-months { margin: 0 0 14px; }

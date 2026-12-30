@@ -355,6 +355,13 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       Object.defineProperty(navigator, "clipboard", { value: { writeText: url => window.copied.push(url) } });
     });
     const tag = id => page.locator("#tag-" + id);
+    const saveDates = async (scope, dates) => {
+      assert.ok(await tag(scope).isVisible());
+      const [file] = await Promise.all([page.waitForEvent("download"), tag(scope).press("Enter")]);
+      assert.equal(file.suggestedFilename(), "oura-tag-dates.csv");
+      assert.equal(await readFile(await file.path(), "utf8"), ["start_day", ...dates, ""].join("\r\n"));
+      assert.ok(await tag("dialog").isVisible());
+    };
     const history = [
       "start_day,tag_type_code,custom_name,comment,end_day",
       "2024-02-29,custom,Private tag,Never show,2024-03-03",
@@ -384,7 +391,12 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.deepEqual(await tag("months").locator("dd").allTextContents(), ["1, 28", "31"]);
       assert.deepEqual(await tag("months").locator("dt").allTextContents(), fr
         ? ["février · 2 jours", "décembre · 1 jour"] : ["February · 2 days", "December · 1 day"]);
+      assert.match(await tag("csv").innerText(), /2026/);
+      await saveDates("csv", ["2026-02-01", "2026-02-28", "2026-12-31"]);
       await tag("year").selectOption("2024");
+      assert.match(await tag("csv").innerText(), /2024/);
+      await saveDates("all", ["2024-02-29", "2026-02-01", "2026-02-28", "2026-12-31"]);
+      await saveDates("csv", ["2024-02-29"]);
       assert.equal(await tag("months").locator("dd").innerText(), "29");
       assert.equal(await tag("months").locator(".tag-days span").count(), 29);
       assert.equal(await tag("months").locator(".tag-days span.present:last-child").count(), 1);
@@ -393,6 +405,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.deepEqual(await page.evaluate(() => window.copied), ["https://maximemichaud.github.io/oura-dashboard/#tag-dates"]);
       assert.equal(page.url(), url);
       await tag("retry").click();
+      assert.equal(await tag("csv").textContent(), "");
+      assert.equal(await tag("all").textContent(), "");
       assert.equal(await tag("year").locator("option").count(), 0);
       assert.equal(await tag("months").textContent(), "");
       assert.doesNotMatch(await page.content(), /Private tag/);
@@ -411,6 +425,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await tag("name").waitFor();
       await tag("name").selectOption({ index: 1 });
       assert.equal(await drop("2020-03-09"), false);
+      assert.ok(await tag("all").isHidden());
+      await saveDates("csv", ["2020-01-02"]);
       assert.equal(await tag("months").locator("dd").innerText(), "2");
       await page.keyboard.press("Escape");
       await page.waitForFunction(() => !document.querySelector("#tag-name").options.length);

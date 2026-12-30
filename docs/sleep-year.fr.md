@@ -1010,6 +1010,13 @@ de plusieurs espaces de suite dans un nom. Vérifiez les dates si deux noms se r
 pour ce tag s’affiche en premier. Chaque ligne part du 1er du mois. Un trait clair indique une date de début, même si plusieurs événements ont
 commencé ce jour-là. Les numéros sous la ligne donnent les jours correspondants.
 
+Sous le calendrier, **Télécharger le CSV** enregistre l’année choisie. Si ce tag couvre plusieurs
+années, **CSV · Toutes les années** enregistre toute la liste. Chaque ligne de `oura-tag-dates.csv`
+donne une date de début (`start_day`) au format `AAAA-MM-JJ`. Une marche du 31 décembre reste au
+31 décembre même si vous marquez la nuit du 1er janvier. Le fichier ne contient ni nom de tag,
+ni identifiant, ni commentaire. Les dates peuvent rester sensibles. Renommez le fichier en privé
+avant de télécharger les dates d’un autre tag.
+
 Une date absente indique seulement que ce tag n’a pas de début lisible ce jour-là dans
 l’historique choisi. Une activité peut avoir eu lieu sans tag. Si un événement dure plusieurs jours,
 seul le premier compte. Les mois sans date de début sont masqués. Fermez la liste avant de montrer

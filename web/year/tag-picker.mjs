@@ -1,6 +1,6 @@
 // Read a single history, on its own or from the marking calendar. Only dates
 // cross back to the report, after the user chooses how to align them.
-export const tagPicker = ({ el, node, put, t, format, address }) => {
+export const tagPicker = ({ el, node, put, t, download, format, address }) => {
   const reader = makeTagDates(OuraRecords);
   const get = key => el("tag-" + key);
   const set = (key, text) => put("tag-" + key, text);
@@ -20,8 +20,17 @@ export const tagPicker = ({ el, node, put, t, format, address }) => {
 
   // Start dates are unique and sorted. Keep them independent of the selected
   // sleep window and any shift chosen for comparing nights.
+  const yearDates = () => tags[name.value].dates.filter(day => day.startsWith(year.value));
+  function exportDates(all) {
+    if (!box.open || !history.open || history.hidden || !tags?.[name.value]) return;
+    const dates = all ? tags[name.value].dates : yearDates();
+    if (!dates.length) return;
+    const csv = ["start_day", ...dates, ""].join("\r\n");
+    download(new Blob([csv], { type: "text/csv;charset=utf-8" }), "oura-tag-dates.csv");
+  }
   function listMonths() {
-    const dates = tags[name.value].dates.filter(day => day.startsWith(year.value));
+    const dates = yearDates();
+    set("csv", t("Download CSV", "Télécharger le CSV") + " · " + year.value);
     const groups = new Map();
     for (const day of dates) {
       const month = Number(day.slice(5, 7)) - 1;
@@ -51,6 +60,9 @@ export const tagPicker = ({ el, node, put, t, format, address }) => {
     year.replaceChildren();
     months.replaceChildren();
     set("total", "");
+    set("csv", "");
+    set("all", "");
+    get("all").hidden = true;
     if (!tag) {
       history.open = false;
       return;
@@ -59,6 +71,10 @@ export const tagPicker = ({ el, node, put, t, format, address }) => {
     const years = new Set(tag.dates.map(day => day.slice(0, 4)));
     for (const y of [...years].reverse()) year.add(new Option(y, y));
     year.disabled = years.size === 1;
+    if (years.size > 1) {
+      set("all", t("CSV · All years", "CSV · Toutes les années") + " · " + dayCount(tag.dates.length).replace(" ", "\u00a0"));
+      get("all").hidden = false;
+    }
     listMonths();
   }
 
@@ -263,6 +279,8 @@ export const tagPicker = ({ el, node, put, t, format, address }) => {
       show();
     });
     listen("year", "change", listMonths);
+    listen("csv", "click", () => exportDates(false));
+    listen("all", "click", () => exportDates(true));
     listen("when", "change", show);
     listen("length", "change", show);
     listen("whole", "change", () => {

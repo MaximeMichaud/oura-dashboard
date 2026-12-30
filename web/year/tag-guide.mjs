@@ -3,8 +3,8 @@ export const tagPaths = { en: "oura-tags/", fr: "fr/tags-oura/" };
 export function tagGuide({ t, viewer, arrow, sharing }) {
   const title = t("Find Oura tags by date and compare sleep", "Retrouver ses tags Oura par date et comparer ses nuits");
   const description = t(
-    "Search your Oura Ring ZIP for a tag, count days by month and compare sleep on marked and unmarked nights. Choose the same date or the next day. No upload.",
-    "Cherchez un tag dans votre ZIP Oura, comptez les jours par mois et comparez les nuits marquées aux autres. Le fichier reste sur votre appareil.",
+    "Find a custom Oura Ring tag and export its dates to CSV. Count days by month or compare sleep after tagged events. Your ZIP stays on your device.",
+    "Retrouvez un tag Oura personnalisé et exportez ses dates en CSV. Comptez les jours par mois ou comparez les nuits. Le ZIP reste sur votre appareil.",
   );
   const imageAlt = t(
     "A calendar with a tag and a crescent moon. Find your Oura tags by date.",
@@ -15,8 +15,8 @@ export function tagGuide({ t, viewer, arrow, sharing }) {
   <p class="eyebrow">${t("Oura Ring · Tag history", "Oura Ring · Historique des tags")}</p>
   <h1>${t("When did I use <em>this tag?</em>", "Quand ai-je utilisé <em>ce tag ?</em>")}</h1>
   <p class="lead">${t(
-    "Open your Oura ZIP, choose a tag and see the dates by month. If you tagged two walks on the same day, that day counts once. You don’t need sleep records.",
-    "Ouvrez votre ZIP Oura et choisissez un tag pour voir ses dates par mois. Deux marches marquées le même jour comptent pour un jour. Les relevés de sommeil sont facultatifs.",
+    "Choose a tag from your Oura ZIP. See the dates by month or download a CSV. Two walks on the same day count once. You don’t need sleep records.",
+    "Choisissez un tag dans votre ZIP Oura. Consultez les dates par mois ou téléchargez un CSV. Deux marches le même jour comptent une fois. Aucun relevé de sommeil n’est nécessaire.",
   )}</p>
   <a id="convert" href="${viewer}#tag-dates">${t("Find my tag dates", "Retrouver mes dates")} ${arrow}</a>
   <p class="note">${t("Beta · Your browser reads the file on your device.", "Bêta · Le navigateur lit le fichier sur votre appareil.")}</p>
@@ -75,6 +75,17 @@ ${sharing}
    <p>${t(
     "An unmarked night could follow a walk you forgot to tag. A difference between the groups can’t tell you whether the walk caused it.",
     "Vous pouvez avoir oublié de marquer une marche. Un écart entre les groupes ne permet pas d’en attribuer la cause à la marche.",
+   )}</p>
+  </details>
+  <details>
+   <summary>${t("How do I export one tag to a spreadsheet?", "Comment exporter un tag vers un tableur ?")}</summary>
+   <p>${t(
+    "Below the calendar, download the CSV for the selected year or choose <b>All years</b>. The single <code>start_day</code> column lists each start date once, including dates without sleep. A walk on December 31 stays on December 31 even if you mark the next night.",
+    "Sous le calendrier, téléchargez le CSV de l’année choisie ou sélectionnez <b>Toutes les années</b>. L’unique colonne <code>start_day</code> donne les dates de début distinctes, même sans nuit mesurée. Une marche du 31 décembre reste au 31 décembre même si vous marquez la nuit suivante.",
+   )}</p>
+   <p>${t(
+    "The file omits the tag name and notes. Keep it private. If you export several tags, rename each file on your device so you can tell them apart.",
+    "Le fichier ne contient ni nom de tag ni note. Gardez-le privé. Si vous exportez plusieurs tags, renommez les fichiers sur votre appareil pour les distinguer.",
    )}</p>
   </details>
   <details>
