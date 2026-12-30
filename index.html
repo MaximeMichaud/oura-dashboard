@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zeiWftkQhwB8H4/XbNJIK7QzopNMqKeqM0qF+HCwEMY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-z6cynC8dQNLH48Aga86DZ2T2xzQ9uGWhngUEYrizWlU='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -465,8 +465,18 @@ footer svg {
 #quick-dialog {
   width: 490px;
   max-width: 95vw;
-  padding: 20px clamp(14px, 4vw, 25px);
+  --inset: clamp(14px, 4vw, 25px);
+  padding: 0;
   font-variant-numeric: tabular-nums;
+}
+#quick-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+#quick-scroll {
+  overflow: auto;
+  position: relative;
+  padding: 18px var(--inset);
 }
 #quick-review {
   width: 490px;
@@ -517,7 +527,7 @@ footer svg {
   color: var(--mint);
 }
 #quick-title {
-  margin-right: 45px;
+  margin-right: 56px;
   padding-right: 0;
 }
 #quick-dialog p {
@@ -641,7 +651,7 @@ footer svg {
 #quick-rows input {
   scroll-margin-block-start: 3rem;
   text-align: center;
-  min-height: 40px;
+  min-height: 44px;
   min-width: 0;
   font-size: 1rem;
   border-radius: 9px;
@@ -659,13 +669,26 @@ footer svg {
   color: #ffd0b8;
 }
 .quick-actions {
-  margin-top: 9px;
+  border-top: 1px solid var(--line);
+  padding: 10px var(--inset) 12px;
+  flex: none;
 }
 .quick-actions .primary {
   margin-top: 0;
+  padding: 9px min(1.1em, 3.5vw);
 }
 #quick-count {
+  min-width: 5.5em;
+  line-height: 1.25;
+  min-height: 1.25em;
   color: var(--sub);
+  text-align: right;
+  margin-left: auto;
+}
+@media (max-height: 360px) {
+  #quick-scroll {
+    overflow: visible;
+  }
 }
 @media (max-height: 670px) {
   #quick-dialog p,
@@ -684,7 +707,7 @@ footer svg {
 @media (max-width: 370px) {
   #quick-rows > div > div {
     gap: 5px;
-    grid-template-columns: minmax(0, 2.7em) auto minmax(0, 2.7em) auto;
+    grid-template-columns: minmax(0, 2.75em) auto minmax(0, 2.75em) auto;
   }
 }
 @media (forced-colors: active) {
@@ -6391,9 +6414,10 @@ SOFTWARE.
 </dialog>
 <dialog id="quick-dialog" aria-labelledby="quick-title">
  <div id="quick-drop" role="status" hidden data-fr="Fichier non ouvert. Terminez d’abord la saisie de vos nuits.">File not opened. Finish entering your nights first.</div>
+ <div id="quick-scroll">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <h2 id="quick-title" tabindex="-1" autofocus data-fr="Vos nuits">Your nights</h2>
- <p data-fr="Notez la durée du sommeil à la date du réveil, en commençant par la nuit la plus récente. Laissez les nuits inconnues vides.">Enter time asleep on the day you woke up, most recent night first. Leave missing nights blank.</p>
+ <p data-fr="Une nuit suffit. Saisissez ou collez la durée du sommeil à la date du réveil.">One night is enough. Type or paste time asleep on the date you woke up.</p>
  <p class="hint" data-fr="Pas d’enregistrement automatique. Téléchargez le bilan pour garder vos nuits.">No autosave. Download your report to keep your nights.</p>
  <div class="quick-end">
   <label for="quick-end" data-fr="Jusqu’au">Through</label>
@@ -6416,9 +6440,9 @@ SOFTWARE.
   </button>
  </div>
  <p id="quick-change" role="status"></p>
- <h3 id="quick-prompt" data-fr="Durées de la semaine choisie">Time asleep in the selected week</h3>
- <p class="hint" data-fr="Tableur ? Collez deux colonnes dans une case pour les vérifier. Date du réveil (AAAA-MM-JJ), puis durée du sommeil (7:05).">Using a spreadsheet? Paste two columns into any box to review them. Wake date (YYYY-MM-DD), then time asleep (7:05).</p>
+ <h3 id="quick-prompt" data-fr="Nuit la plus récente en premier">Most recent night first</h3>
  <div id="quick-rows"></div>
+ <p class="hint" data-fr="Laissez les nuits manquantes vides. Depuis un tableur, collez deux colonnes dans une case pour les vérifier. Date du réveil (AAAA-MM-JJ), puis durée du sommeil (7:05).">Leave missing nights blank. From a spreadsheet, paste two columns into any box to review them. Wake date (YYYY-MM-DD), then time asleep (7:05).</p>
  <p id="quick-error" role="alert" hidden></p>
  <button id="quick-retry-date" class="learn" hidden></button>
  <button id="quick-outside" class="learn" hidden></button>
@@ -6426,11 +6450,12 @@ SOFTWARE.
   <span id="quick-keep-note"></span>
   <button id="quick-compare" class="learn" data-fr="Choisir ces semaines">Use these weeks</button>
  </div>
+ </fieldset>
+ </div>
  <div class="quick-actions">
-  <button class="primary" id="quick-view"><span data-fr="Voir mon bilan">View my report</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
+  <button class="primary" id="quick-view"><span id="quick-begin" data-fr="Saisir la durée">Enter time asleep</span><span id="quick-done" data-fr="Voir mon bilan" hidden>View my report</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
   <span id="quick-count" role="status"></span>
  </div>
- </fieldset>
 </dialog>
 <dialog id="quick-review" aria-labelledby="review-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
@@ -14143,6 +14168,9 @@ const QuickNights = (() => {
           ? t("Outside these two weeks · " + outside + " · Show", "Hors de ces deux semaines · " + outside + " · Voir")
           : "",
       );
+      const starting = !original && !readings.size && !edits.size;
+      el("quick-begin").hidden = !starting;
+      el("quick-done").hidden = starting;
       put("quick-count", readings.size ? format().nights(readings.size) : "");
       el("quick-keep").hidden = reportEnd === periods[1][6];
       put("quick-keep-note", el("quick-keep").hidden ? "" :
@@ -14378,6 +14406,7 @@ const QuickNights = (() => {
       const invalid = pending && !end.validity.valid;
       el("quick-pending").hidden = !pending;
       el("quick-values").disabled = pending;
+      el("quick-view").disabled = pending;
       apply.disabled = invalid;
       if (invalid) end.setAttribute("aria-invalid", "true");
       else end.removeAttribute("aria-invalid");
@@ -14443,9 +14472,13 @@ const QuickNights = (() => {
     el("quick-view").onclick = () => {
       if (!ready()) return;
       if (!readings.size) {
-        rows.firstElementChild.append(el("quick-error"));
-        warn(t("Enter a night first.", "Saisissez d’abord une nuit."));
-        rows.querySelector("input").focus();
+        const row = rows.firstElementChild;
+        if (original) {
+          row.append(el("quick-error"));
+          warn(t("Enter a night first.", "Saisissez d’abord une nuit."));
+        }
+        row.querySelector("input").focus({ preventScroll: true });
+        row.scrollIntoView({ block: "center" });
         return;
       }
       const nights = [...readings].sort(([a], [b]) => a.localeCompare(b)).map(([day, sleep]) => ({ day, sleep }));
@@ -14492,6 +14525,7 @@ const QuickNights = (() => {
       end.removeAttribute("aria-invalid");
       el("quick-pending").hidden = true;
       el("quick-values").disabled = false;
+      el("quick-view").disabled = false;
       put("quick-date-error", "");
       for (const tab of tabs) {
         for (const child of tab.querySelectorAll(".quick-period, b, small, .quick-bars")) child.replaceChildren();
@@ -14533,6 +14567,7 @@ const QuickNights = (() => {
       paint(1);
       dialog.showModal();
       dialog.scrollTop = 0;
+      el("quick-scroll").scrollTop = 0;
     };
   }
 
