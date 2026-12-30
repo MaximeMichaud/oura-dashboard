@@ -80,6 +80,14 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await page.keyboard.press("Tab");
         assert.equal(await page.evaluate(() => document.activeElement.dataset.tool), key);
       }
+      await input.fill("private40793");
+      await page.evaluate(() => {
+        window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
+        window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+      });
+      assert.equal(await input.inputValue(), "");
+      assert.equal(await page.textContent("#tool-count"), "");
+      assert.deepEqual(await results(page), all);
       await input.fill("HRV");
       const hrv = await results(page);
       assert.ok(hrv.includes("trends"));

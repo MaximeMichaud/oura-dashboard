@@ -1499,6 +1499,12 @@ window.addEventListener("pagehide", event => {
   // A discarded document needs no cleanup. Don't move focus or close a
   // dialog as WebKit tears the tab down.
   if (!event.persisted) return;
+  // A search may include a file name or a personal question. Reset the
+  // visible results too, so Back cannot reveal the previous selection.
+  if (el("tools-dialog").open) {
+    toolFilter.value = "";
+    filterTools();
+  }
   returnToTags = !model && el("tag-dialog").open;
   tagHistory.close();
   el("include-tags").checked = false;

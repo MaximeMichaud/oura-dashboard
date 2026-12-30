@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8NB3u2lUK+oH6Vig9uPIhURjBAaUoz3N1lmL7cRtn4g='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zxdE+fgEEvBHnDNx+y+kEatO1KNcZlGTWw4oM9B73Tk='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -19832,6 +19832,12 @@ window.addEventListener("pagehide", event => {
   // A discarded document needs no cleanup. Don't move focus or close a
   // dialog as WebKit tears the tab down.
   if (!event.persisted) return;
+  // A search may include a file name or a personal question. Reset the
+  // visible results too, so Back cannot reveal the previous selection.
+  if (el("tools-dialog").open) {
+    toolFilter.value = "";
+    filterTools();
+  }
   returnToTags = !model && el("tag-dialog").open;
   tagHistory.close();
   el("include-tags").checked = false;
