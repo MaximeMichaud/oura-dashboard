@@ -75,6 +75,7 @@ let model = null,
   hover = -1;
 let baseline = null,
   chosenBaseline = null,
+  compareByYear = false,
   drawing = null,
   busy = false;
 const put = (id, value) => {
@@ -252,7 +253,7 @@ function changeStats() {
   return OuraYear.comparison(model, data, baseline, baseline !== null && el("matched").checked);
 }
 function compare() {
-  el("years-unavailable").hidden = true;
+  el("years-unavailable").hidden = !compareByYear || Number.isInteger(baseline);
   el("change-year").hidden = !Number.isInteger(baseline);
   if (baseline === "weeks") {
     const { counts, medians, change, periods } = QuickNights.report(model, data.year, OuraYear.median);
@@ -355,6 +356,13 @@ function renderInsights() {
   const choices = OuraYear.comparisonOptions(model, data, chosenBaseline);
   const weekly = QuickNights.report(model, data.year, OuraYear.median);
   baseline = weekly ? chosenBaseline ?? "weeks" : choices.selected;
+  // Keep an explicit year comparison even when switching to a year or measure
+  // with too few matching nights for a difference.
+  if (compareByYear && choices.years.length) {
+    baseline = Number.isInteger(choices.selected)
+      ? choices.selected
+      : choices.years.find(year => year < data.year) ?? choices.years.at(-1);
+  }
   el("baseline").replaceChildren(
     ...(weekly ? [new Option(t("Two weeks", "Deux semaines"), "weeks", false, baseline === "weeks")] : []),
     ...choices.years.map((y) => new Option(String(y), String(y), false, y === baseline)),
@@ -421,6 +429,7 @@ function updateMonth() {
 el("baseline").onchange = () => {
   const value = el("baseline").value;
   chosenBaseline = baseline = ["history", "weeks"].includes(value) ? value : Number(value);
+  compareByYear = Number.isInteger(baseline);
   compare();
 };
 el("matched").onchange = compare;
@@ -1011,7 +1020,7 @@ function currentView() {
   return {
     year: data.year,
     metric: data.key,
-    baseline: chosenBaseline,
+    baseline: compareByYear && Number.isInteger(baseline) ? baseline : chosenBaseline,
     matched: el("matched").checked,
     relation: relations.state(),
     month,
@@ -1028,25 +1037,18 @@ function openPanel(id) {
   panel.scrollIntoView({ block: "start" });
 }
 function matchYears() {
-  const select = el("baseline");
-  const years = Array.from(select.options, option => Number(option.value)).filter(Number.isInteger);
-  if (!years.length) {
-    const notice = el("years-unavailable");
-    notice.hidden = false;
-    notice.focus({ preventScroll: true });
-    notice.scrollIntoView({ block: "center" });
-    return;
-  }
-  // An explicit match request must not open the fallback comparison of two
-  // halves. Keep a chosen year, otherwise show the closest earlier year first.
-  if (!Number.isInteger(baseline)) {
-    chosenBaseline = baseline = years.find(year => year < data.year) ?? years.at(-1);
-    select.value = String(baseline);
-  }
+  compareByYear = true;
+  chosenBaseline = Number.isInteger(baseline) ? baseline : null;
   el("matched").checked = true;
-  compare();
-  select.focus({ preventScroll: true });
-  select.closest("section").scrollIntoView({ block: "start" });
+  renderInsights();
+  focusYears();
+}
+function focusYears() {
+  const ready = Number.isInteger(baseline);
+  const target = el(ready ? "baseline" : "years-unavailable");
+  target.focus({ preventScroll: true });
+  if (ready) target.closest("section").scrollIntoView({ block: "start" });
+  else target.scrollIntoView({ block: "center" });
 }
 action("change-year", () => {
   el("year").focus({ preventScroll: true });
@@ -1123,7 +1125,10 @@ function openReport(payload, origin = "import", tagZip = null) {
   el("year").value = String(year);
   if (!editing) el("stored").hidden = !saved || model.demo;
   el("demo").hidden = !model.demo;
-  el("matched").checked = view?.matched !== false;
+  const yearLink = startTool && startMode === "years";
+  if (yearLink && !Number.isInteger(chosenBaseline)) chosenBaseline = null;
+  compareByYear = yearLink || Number.isInteger(chosenBaseline) || (editing && compareByYear);
+  el("matched").checked = yearLink || view?.matched !== false;
   el("welcome").hidden = true;
   el("results").hidden = false;
   render({ savedRelation: view?.relation });
@@ -1139,7 +1144,7 @@ function openReport(payload, origin = "import", tagZip = null) {
     if (startMode === "calendar") openPanel("calendar");
     if (startMode === "timing") openPanel("timing");
     if (startMode === "totals") openPanel("totals");
-    if (startMode === "years") matchYears();
+    if (yearLink) focusYears();
     if (startMode === "source") openPanel("source-comparison");
   }
   // Wait for Health to attach source B so the file picker can identify the included source.
@@ -1179,6 +1184,7 @@ function clearReport() {
   trends.update(null, null);
   relations.update(null, null, null);
   model = data = baseline = chosenBaseline = traces = null;
+  compareByYear = false;
   rangeChoices = {};
   traceView.clear();
   stageMap.clear();
@@ -2050,7 +2056,7 @@ function filterTools() {
   const list = el("tools-list");
   el("current-zip").hidden = !toolZip || !!query;
   const metrics = model && [...el("trend-primary").options].map(option => option.value);
-  const { matches, suggested, homeTool, duration, missingHrv, missingBed, range, mean, watchEntry } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
+  const { matches, suggested, homeTool, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
   el("tool-count").classList.toggle("sr", !!matches.length && !suggested);
   put("tool-count", !query ? "" : !matches.length
     ? model && homeTool
@@ -2070,6 +2076,15 @@ function filterTools() {
     : range
       ? t("Suggestion · Pick dates in the spreadsheet tool to see your total and average without downloading.",
           "Suggestion · Choisissez vos dates dans le tableur pour voir le total et la moyenne sans téléchargement.")
+    : years && missingHrv
+      ? t("No HRV readings in this report. The comparison uses the selected measure.",
+          "Ce bilan ne contient aucun relevé de VFC. La comparaison porte sur la mesure sélectionnée.")
+    : years && missingBed
+      ? t("No confirmed time in bed in this report. The comparison uses the selected measure.",
+          "Ce bilan ne contient aucun temps au lit confirmé. La comparaison porte sur la mesure sélectionnée.")
+    : years
+      ? t("Suggestion · Choose the measure on your report to compare matching dates.",
+          "Suggestion · Choisissez la mesure dans le bilan pour comparer les dates communes.")
     : missingBed
       ? t("No confirmed time in bed in this report. Trends shows the measures you have.",
           "Ce bilan ne contient aucun temps au lit confirmé. Tendances affiche les mesures disponibles.")

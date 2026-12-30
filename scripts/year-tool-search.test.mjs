@@ -121,13 +121,13 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         ["Combien d’heures de sommeil profond ai-je eues mardi dernier ?", "trends"],
       ]) await query(q, key);
       assert.deepEqual(await results(page), ["trends"]);
-      for (const term of ["Time in bed", "temps au lit", "time_in_bed"]) {
+      for (const term of ["Time in bed", "temps au lit", "time_in_bed", "Time in bed vs last year"]) {
         await input.fill(term);
         assert.match(await notice.innerText(), /No confirmed time in bed|aucun temps au lit confirmé/);
         await input.press("Enter");
         assert.ok(await input.evaluate(f => f === document.activeElement));
       }
-      for (const term of ["vfc basse", "HRV dropped", "VFC"]) {
+      for (const term of ["vfc basse", "HRV dropped", "VFC", "ma VFC par rapport à l’an passé", "compare HRV over two years"]) {
         await input.fill(term);
         assert.match(await notice.innerText(), /No HRV|aucun relevé de VFC/);
         await input.press("Enter");
@@ -226,6 +226,50 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.setInputFiles("#picker", file([...base, ...nights(2026, 25, 1, 27000)]));
       await page.waitForSelector("#baseline:focus");
       assert.match(await page.textContent("#change"), /Aucune date commune|No matching dates/);
+      await page.selectOption("#year", "2025");
+      assert.equal(await page.inputValue("#baseline"), "2026");
+      assert.ok(await page.isChecked("#matched"));
+      assert.match(await page.textContent("#change"), /Aucune date commune|No matching dates/);
+      await page.selectOption("#baseline", "history");
+      await page.click("#language");
+      assert.equal(await page.inputValue("#baseline"), "history");
+      await page.click("#language");
+      await page.click("#clear");
+
+      // A warning should keep the focus at the top without changing the comparison.
+      const skipped = "2026-01-26;long_sleep;";
+      await page.setInputFiles("#picker", file([...base, ...current, skipped]));
+      await page.waitForSelector("#skipped:visible");
+      assert.equal(await page.evaluate(() => document.activeElement.id), "report-title");
+      assert.equal(await page.inputValue("#baseline"), "2025");
+      assert.match(await page.textContent("#change"), /30 min (de plus|longer)/);
+      await page.uncheck("#matched");
+      await page.click("#export");
+      const [saved] = await Promise.all([page.waitForEvent("download"), page.click("#save-report")]);
+      const report = { name: "saved.html", mimeType: "text/html", buffer: await readFile(await saved.path()) };
+      await saved.delete();
+      const ordinary = await browser.newPage({ offline: true });
+      ordinary.setDefaultTimeout(6000);
+      await ordinary.goto(viewer.href + "?lang=" + lang + "#reopen");
+      await ordinary.setInputFiles("#picker", report);
+      await ordinary.waitForSelector("#skipped:visible");
+      assert.equal(await ordinary.isChecked("#matched"), false);
+      assert.match(await ordinary.textContent("#change"), /1 h 30 (de moins|less)/);
+      await ordinary.close();
+      await page.click("#clear");
+      await page.setInputFiles("#picker", report);
+      await page.waitForSelector("#skipped:visible");
+      assert.ok(await page.isChecked("#matched"));
+      assert.match(await page.textContent("#change"), /30 min (de plus|longer)/);
+      await page.click("#clear");
+      await page.setInputFiles("#picker", file([...base, ...current.slice(0, 3), skipped]));
+      await page.waitForSelector("#skipped:visible");
+      assert.equal(await page.inputValue("#baseline"), "2025");
+      assert.match(await page.textContent("#change"), /five measured nights|cinq nuits mesurées/);
+      await page.click("#clear");
+      await page.setInputFiles("#picker", file([...current, skipped]));
+      await page.waitForSelector("#skipped:visible");
+      assert.ok(await page.isVisible("#years-unavailable"));
       await page.click("#clear");
       await page.setInputFiles("#picker", file(current));
       await page.waitForSelector("#years-unavailable:focus");
@@ -444,6 +488,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         ["compare two years on matching dates", "years"],
         ["mêmes dates", "years"], ["année précédente", "years"],
         ["comparaison annuelle", "years"], ["compare 2025 and 2026", "years"],
+        ["am I sleeping better than last year", "years"], ["compare HRV over two years", "years"],
+        ["Est-ce que je dors plus que l’année dernière ?", "years"], ["my bedtime vs last year", "years"],
+        ["compare HRV over two weeks", "dates"], ["comparer ma VFC sur deux semaines", "dates"],
+        ["coucher plus tard que l’an dernier", "years"], ["ma VFC par rapport à l’an passé", "years"],
         ["moyennes mensuelles plusieurs années", "totals"],
         ["compare January with March", "dates"], ["comparer janvier et mai", "dates"],
         ["cet été contre l’été dernier", "dates"],

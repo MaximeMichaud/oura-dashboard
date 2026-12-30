@@ -10,7 +10,10 @@ with a single night. Five nights in each week let you compare two weeks.
 using one export. With a report open, choose **Tools** and **Two years, same dates**.
 This turns matching back on for the current measure. Check both years
 and the number of nights under each median. The difference needs five dates in common.
-Use **Change report year** to switch the year you’re comparing.
+Use **Change report year** to switch the year you’re comparing. If a file warning appears,
+read it first, then scroll down to the comparison. With fewer than five matching dates
+you’ll still see the years, without a difference. Searching for HRV or bedtime finds the tool.
+Select the measure on the report itself.
 
 Open [**Tools**](https://maximemichaud.github.io/oura-dashboard/#find-tool) and type a question such as `how many steps this year` or
 `how many naps`. You can also search for `Garmin`, `Apple Excel`, `tags`,

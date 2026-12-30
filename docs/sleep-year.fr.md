@@ -10,7 +10,10 @@ dès la première nuit. Cinq nuits par semaine suffisent pour comparer les deux 
 avec un seul export. Dans un bilan ouvert, choisissez **Outils**, puis **Deux années, mêmes dates**.
 Cela réactive les dates communes pour la mesure choisie. Vérifiez les deux années
 et le nombre de nuits sous chaque médiane. Il faut cinq dates communes pour afficher un écart.
-**Changer l’année du bilan** permet de choisir l’année à comparer.
+**Changer l’année du bilan** permet de choisir l’année à comparer. Si un avertissement apparaît
+à l’ouverture, lisez-le puis descendez jusqu’à la comparaison. Avec moins de cinq dates communes,
+vous voyez les années sans écart chiffré. La recherche par VFC ou heure du coucher trouve l’outil.
+Sélectionnez la mesure dans le bilan.
 
 Ouvrez [**Outils**](https://maximemichaud.github.io/oura-dashboard/?lang=fr#find-tool) et posez une question comme `combien de pas cette année`
 ou `combien de siestes`. Vous pouvez aussi saisir `Garmin`, `VFC`, `Apple Excel`,

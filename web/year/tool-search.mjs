@@ -208,7 +208,7 @@ export const ToolSearch = (() => {
     if (has(/\b(weekdays?|weekends?|week end|semaine|fin de semaine)\b/) &&
         has(/\b(bedtimes?|wake up|coucher|lever|reveil)\b/)) return "trends";
     if (has(/\b(contre|against|vs|versus|compared|compare|comparer|next to|than last|que l an dernier)\b/) &&
-        has(/\b(years?|an|annees?|mois|months?|ete|hiver|winter|summer|autumn|spring|printemps|automne)\b/)) return "dates";
+        has(/\b(years?|an|annees?|mois|months?|two weeks|deux semaines|ete|hiver|winter|summer|autumn|spring|printemps|automne)\b/)) return "dates";
     if (has(/\b(couche tard|leve tot|night owl|early bird)\b/) ||
         (has(/\b(heure|time|when|quand)\b/) && has(/\b(fall asleep|fell asleep|nod off|endors|endormir)\b/))) return "timing";
     if (night && has(/\b(i|my|je|j|mes|mon|dors|dormi|slept)\b/) &&
@@ -244,12 +244,14 @@ export const ToolSearch = (() => {
     "year years yearly annual annually matching same matched shared dates date days nights common last previous this vs versus " +
     "annee annees an ans annuel annuelle precedentes precedente dernier derniere memes meme communs communes nuits jours " +
     "sommeil dormir dormi dors plus moins longtemps sleep sleeping slept longer less better more deux two " +
-    "compare compares compared comparing comparison comparer comparaison entre contre than par rapport to over how much"
+    "compare compares compared comparing comparison comparer comparaison entre contre than par rapport to over how much " +
+    "hrv vfc avghr timeinbed coucher lever bedtime bed going tot tard earlier later " +
+    "am elle il mieux pire meilleure basse haute passe passee higher lower worse"
   ));
   function compareYears(tokens, text) {
     if (!tokens.every(token => yearWords.has(token))) return false;
     if (/\b((?:same|matching|matched|shared) dates|memes dates|dates communes)\b/.test(text)) return true;
-    const compare = /\b(vs|versus|contre|compare|comparer|comparaison|comparison|compared|comparing|year over year|par rapport|than|que l an dernier)\b/.test(text);
+    const compare = /\b(vs|versus|contre|compare|comparer|comparaison|comparison|compared|comparing|year over year|par rapport|than|que l (?:an|annee) (?:derniere?|passee?|precedente?))\b/.test(text);
     if ((text.match(/\b20\d\d\b/g) ?? []).length === 2 && compare) return true;
     return (compare && /\b(years?|yearly|annual|ans?|annees?|annuelle?)\b/.test(text)) ||
       /^(?:(?:l|my|mon) )?(?:(?:last|previous) year|(?:annee|an) (?:precedente|derniere?))$/.test(text);
@@ -380,10 +382,10 @@ export const ToolSearch = (() => {
       }
       list.append(section);
     }
-    const missingHrv = available && !available.includes("hrv") && matches[0]?.dataset.tool === "trends" &&
-      tokens.some(token => token === "hrv" || token === "vfc");
-    const missingBed = available && !available.includes("inBed") && matches[0]?.dataset.tool === "trends" && tokens.includes("timeinbed");
-    return { matches, homeTool, duration, missingHrv, missingBed, range, mean, watchEntry,
+    const byMeasure = available && (years || matches[0]?.dataset.tool === "trends");
+    const missingHrv = byMeasure && !available.includes("hrv") && tokens.some(token => token === "hrv" || token === "vfc");
+    const missingBed = byMeasure && !available.includes("inBed") && tokens.includes("timeinbed");
+    return { matches, homeTool, duration, missingHrv, missingBed, range, mean, watchEntry, years,
       suggested: (missingHrv || missingBed || hint || suggested) && matches.length > 0 };
   }
 
