@@ -36,6 +36,8 @@ PERSONAL = (
 )
 WEB_GUIDES = (
     "year/oura-export/index.html",
+    "year/oura-export-files/index.html",
+    "year/fr/fichiers-export-oura/index.html",
     "year/fr/export-oura/index.html",
     "year/oura-vs-apple-watch/index.html",
     "year/fr/oura-et-apple-watch/index.html",
@@ -63,6 +65,8 @@ WEB_GUIDES = (
     "year/fr/heberger-oura-dashboard/index.html",
     "year/sitemap.xml",
     "year/oura-export/preview.png",
+    "year/oura-export-files/preview.png",
+    "year/fr/fichiers-export-oura/preview.png",
     "year/fr/export-oura/preview.png",
     "year/oura-vs-apple-watch/preview.png",
     "year/fr/oura-et-apple-watch/preview.png",

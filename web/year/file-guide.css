@@ -1,0 +1,50 @@
+.file-hero { align-items: start; padding-block: clamp(1.8rem, 5vw, 3.75rem); }
+.file-hero > div:first-child { padding-top: .8rem; }
+.file-hero .calculator { padding: clamp(1.1rem, 2.8vw, 2rem); }
+.file-hero label { margin-top: 1rem; }
+#field-name { font-size: 1.1rem; min-height: 46px; }
+.field-examples { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin-top: .25rem; }
+.field-examples button { text-decoration: none; }
+.field-examples button:hover { text-decoration: underline; }
+#file-index:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); column-gap: 1rem; }
+#file-index, #field-count:not(:empty) { margin-top: .8rem; }
+#file-index a, #field-matches a, .file-actions a {
+ display: flex; align-items: center; gap: .3rem; padding-block: .5rem;
+ min-height: 44px; font-weight: 520; line-height: 1.4; text-decoration: none;
+}
+#file-index a { font-size: .95rem; color: var(--ink); }
+#file-index a, #field-matches li { border-top: 1px solid var(--line); }
+#field-matches { list-style: none; margin: 0; padding: 0; }
+#field-matches li:first-child { margin-top: .65rem; }
+#field-matches a { justify-content: space-between; flex-wrap: wrap; gap: .2rem .5rem; }
+#field-matches code { font-size: .85rem; color: var(--quiet); }
+#field-matches code + code { flex-basis: 100%; color: var(--ink); }
+#file-index a:hover, #field-matches a:hover, .file-actions a:hover { text-decoration: underline; }
+.export-file, .file-help {
+ display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); gap: 2rem 7%;
+ padding: clamp(2rem, 6vw, 4.5rem) 0; border-bottom: 1px solid var(--line);
+}
+.export-file h2 { font-size: clamp(1.2rem, 2.45vw, 1.8rem); }
+.export-file h2 code { color: var(--mint); }
+.export-file h3::before, .file-help h3::before { content: none; }
+.export-file h3, .file-actions { margin-top: 1rem; }
+.export-file p, .file-help p, .export-file dd { margin: .6rem 0 0; color: var(--quiet); }
+.export-file dl { margin: 0; }
+.export-file dl > div + div { margin-top: 1.3rem; border-top: 1px solid var(--line); padding-top: 1.3rem; }
+.export-file dt code {
+ display: inline-block; max-width: 100%; padding: .15rem .4rem; margin-bottom: .3rem;
+ border-radius: .3rem; background: #16343d; color: var(--mint);
+}
+.export-file dt b { display: block; font-size: 1.05rem; }
+.export-file [id] { scroll-margin-block-start: 1.75rem; }
+.export-file :target { outline: 2px solid var(--mint); outline-offset: .6rem; border-radius: .25rem; }
+.file-help h3:not(:first-child) { margin-top: 1.8rem; }
+@media (max-width: 52rem) {
+ .file-hero, .export-file, .file-help { grid-template-columns: 1fr; gap: 1.6rem; }
+ .file-hero > div:first-child { padding-top: 0; }
+ .file-hero h1 em { display: inline; }
+}
+@media (max-width: 31rem) {
+ .file-hero { padding-block: 1.45rem; gap: 1.2rem; }
+ .file-hero .calculator { padding: .95rem; }
+}

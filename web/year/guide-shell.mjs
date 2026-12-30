@@ -3,6 +3,7 @@ import { desktopPaths } from "./desktop-guide.mjs";
 import { guidePaths as exportPaths } from "./export-guide.mjs";
 import { hostingPaths } from "./hosting-guide.mjs";
 import { tagPaths } from "./tag-guide.mjs";
+import { filePaths } from "./file-guide.mjs";
 import { pulsePaths } from "./pulse-guide.mjs";
 import { goalPaths } from "./goal-guide.mjs";
 import { healthPaths } from "./health-guide.mjs";
@@ -17,7 +18,8 @@ const related = new Map([
   [annualPaths, [stepPaths, membershipPaths]],
   [stepPaths, [annualPaths, exportPaths]],
   [goalPaths, [annualPaths, stagePaths]],
-  [exportPaths, [pulsePaths, desktopPaths]],
+  [exportPaths, [pulsePaths, filePaths]],
+  [filePaths, [desktopPaths, exportPaths]],
   [pulsePaths, [stagePaths, exportPaths]],
   [membershipPaths, [exportPaths, watchPaths]],
   [desktopPaths, [hostingPaths, tagPaths]],
@@ -32,6 +34,7 @@ const related = new Map([
 const labels = new Map([
   [hostingPaths, { en: "Set up Docker or host the viewer", fr: "Configurer Docker ou héberger le lecteur" }],
   [tagPaths, { en: "Find tag dates and compare nights", fr: "Retrouver les dates d’un tag et comparer ses nuits" }],
+  [filePaths, { en: "Find a file or column in your Oura ZIP", fr: "Trouver un fichier ou une colonne dans son ZIP Oura" }],
   [pulsePaths, { en: "Export Oura heart rate in local time", fr: "Exporter la fréquence cardiaque Oura à l’heure locale" }],
   [goalPaths, { en: "Compare one night with your sleep goal", fr: "Comparer une nuit à votre objectif de sommeil" }],
   [annualPaths, { en: "Add up your sleep for the year", fr: "Additionner les heures de sommeil de l’année" }],

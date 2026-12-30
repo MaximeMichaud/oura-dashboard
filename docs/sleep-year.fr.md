@@ -21,6 +21,10 @@ Si vous venez de recevoir votre ZIP, essayez `J’ai reçu mon ZIP, et maintenan
 puis choisissez **Vérifier le ZIP Oura**.
 Partagez **Chercher un outil** pour envoyer le champ de recherche vide. Le lien ne contient pas votre question.
 
+Vous utilisez un tableur ? [Trouvez un fichier ou une colonne dans votre ZIP](https://maximemichaud.github.io/oura-dashboard/fr/fichiers-export-oura/).
+Cherchez `VFC`, `pas` ou un en-tête de colonne pour vérifier l’unité et la date retenue.
+Le guide ne demande aucun fichier. Le bouton de partage envoie seulement l’adresse du guide.
+
 Entrée ouvre l’outil trouvé. Si plusieurs résultats correspondent, Entrée place
 le curseur sur le premier. Si le menu ne reconnaît qu’une partie de la question
 ou repère une faute de frappe, il peut proposer des suggestions. Touchez-en une

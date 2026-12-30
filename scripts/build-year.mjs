@@ -7,6 +7,7 @@ import { destinations, publicSite } from "../web/year/public-targets.mjs";
 import { publicCodes } from "../web/year/public-codes.mjs";
 import { hostingGuide, hostingPaths } from "../web/year/hosting-guide.mjs";
 import { tagGuide, tagPaths } from "../web/year/tag-guide.mjs";
+import { fileGuide, filePaths } from "../web/year/file-guide.mjs";
 import { pulseGuide, pulsePaths } from "../web/year/pulse-guide.mjs";
 import { goalGuide, goalPaths } from "../web/year/goal-guide.mjs";
 import { healthGuide, healthPaths } from "../web/year/health-guide.mjs";
@@ -114,6 +115,7 @@ for (const [paths, content, filename, styles, helpers = []] of [
   [tagPaths, tagGuide, null, css],
   [stagePaths, stageGuide, "stage-code.js", css + await source("stage-code.css")],
   [stepPaths, stepGuide, "week-steps.js", css + await source("week-steps.css")],
+  [filePaths, fileGuide, "file-search.js", css + await source("file-guide.css")],
   [pulsePaths, pulseGuide, "convert-time.js", css + await source("convert-time.css"), ["pulse-time.mjs"]],
   [goalPaths, goalGuide, "goal.js", css + await source("goal.css"), ["watch-duration.js"]],
   [healthPaths, healthGuide, "health-stages.js", css + await source("health-stages.css"), ["watch-duration.js"]],

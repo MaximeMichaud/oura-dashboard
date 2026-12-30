@@ -1,0 +1,772 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a141d">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6dDmMbF4hdTUHUnFbbtc3ThWJbKs1A283UTE/WvjQ74='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<title>Fichiers du ZIP Oura Ring et colonnes des CSV | Oura Dashboard</title>
+<meta name="description" content="Retrouvez le fichier, la colonne et l’unité du sommeil, de la VFC, du pouls, des pas, des scores ou des tags dans votre ZIP Oura. Vérifiez la date à utiliser.">
+<link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/fr/fichiers-export-oura/">
+<link rel="alternate" hreflang="en" href="https://maximemichaud.github.io/oura-dashboard/oura-export-files/">
+<link rel="alternate" hreflang="fr" href="https://maximemichaud.github.io/oura-dashboard/fr/fichiers-export-oura/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Oura Dashboard">
+<meta property="og:locale" content="fr_CA">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:title" content="Fichiers du ZIP Oura Ring et colonnes des CSV">
+<meta property="og:description" content="Retrouvez le fichier, la colonne et l’unité du sommeil, de la VFC, du pouls, des pas, des scores ou des tags dans votre ZIP Oura. Vérifiez la date à utiliser.">
+<meta property="og:url" content="https://maximemichaud.github.io/oura-dashboard/fr/fichiers-export-oura/">
+<meta property="og:image" content="https://maximemichaud.github.io/oura-dashboard/fr/fichiers-export-oura/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="Répertoire des fichiers CSV d’un export Oura Ring.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='14' fill='%230a141d'/%3E%3Ccircle cx='24' cy='24' r='15' fill='none' stroke='%238debd5' stroke-width='4' stroke-dasharray='2 2'/%3E%3C/svg%3E">
+<style>
+* { box-sizing: border-box; }
+:root {
+ color-scheme: dark;
+ --ink: #f6f4ed;
+ --paper: #0a141d;
+ --line: #30434d;
+ --quiet: #b7c6cc;
+ --mint: #8debd5;
+ background: var(--paper);
+ color: var(--ink);
+ font: 100%/1.6 system-ui, sans-serif;
+}
+body {
+ margin: 0;
+ background: radial-gradient(ellipse at 78% 15%, #11313880, transparent 35rem);
+ overflow-wrap: anywhere;
+}
+a { color: var(--mint); text-underline-offset: .22em; }
+a:hover { color: white; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid #ffd794; outline-offset: 4px; }
+header, main, footer { width: min(90%, 70rem); margin-inline: auto; }
+header, footer { display: flex; align-items: center; gap: .5rem 1.75rem; flex-wrap: wrap; }
+header, .steps, .hero, .questions { border-bottom: 1px solid var(--line); }
+header { padding: 1.25rem 0; }
+header a, footer a { display: inline-flex; align-items: center; min-height: 44px; }
+header a { text-decoration: none; color: var(--quiet); }
+header a:hover { text-decoration: underline; }
+.brand { margin-right: auto; font-weight: 660; color: var(--ink); letter-spacing: -.02em; }
+.brand::before {
+ content: ""; width: 1.6rem; height: 1.6rem; margin-right: .7rem;
+ border: 4px dotted var(--mint); border-radius: 50%;
+}
+.hero, .questions { display: grid; gap: 8%; align-items: center; }
+.hero { grid-template-columns: 1.1fr 1fr; padding: clamp(2.5rem, 6vw, 5.75rem) 0; }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { line-height: 1.1; font-weight: 520; letter-spacing: -.04em; }
+h1 { font-size: clamp(2.5rem, 4.75vw, 4rem); }
+h1 em { display: block; color: var(--mint); font-family: Georgia, serif; }
+h2 { font-size: clamp(1.9rem, 3.3vw, 2.75rem); }
+p, footer { color: var(--quiet); }
+.eyebrow {
+ margin-bottom: 1rem; font-size: .8rem; font-weight: 700; text-transform: uppercase;
+ letter-spacing: .13em; color: var(--mint);
+}
+.lead { font-size: 1.14rem; max-width: 31rem; margin: 1.4rem 0 1.8rem; }
+#convert {
+ display: inline-flex; gap: 1.25rem; align-items: center; padding: .75rem 1.4rem;
+ text-decoration: none; border-radius: 2rem; background: var(--mint); color: #0a2323; font-weight: 700;
+}
+#convert:hover { background: #b8ffed; }
+#convert span { font-size: 1.4rem; line-height: 1; }
+.note { margin-top: .9rem; font-size: .88rem; }
+.calculator {
+ min-width: 0; background: #10222d; border: 1px solid #365660; border-radius: 1.5rem;
+ box-shadow: 0 1.5rem 5rem #0002; padding: clamp(1.25rem, 3.25vw, 2.5rem);
+}
+.calculator h2 + p { margin: 1.1rem 0 1.45rem; }
+.calculator h2 { font-size: clamp(1.45rem, 2vw, 1.72rem); font-weight: 590; }
+.calculator label { display: block; margin: 1.75rem 0 .5rem; color: var(--quiet); font-size: .92rem; }
+code { font-size: .94em; color: var(--ink); }
+.field { display: flex; align-items: center; gap: .75rem 1.25rem; }
+input {
+ width: 0; min-width: 6rem; flex: 1; padding: .5rem .85rem; border-radius: .65rem;
+ border: 1px solid #749499; font-size: 1.5rem; background: #08171e; font-variant-numeric: tabular-nums;
+}
+button {
+ min-height: 44px; background: none; padding: 0; border: 0;
+ font-size: .92rem; cursor: pointer; color: var(--mint); text-decoration: underline; text-underline-offset: .22em;
+}
+button:hover { color: white; }
+#problem { color: #ffd794; margin-top: .7rem; }
+[aria-invalid="true"] { border-color: #ffd794; }
+.readings {
+ display: grid; gap: 1rem; grid-template-columns: 1fr 1fr; font-variant-numeric: tabular-nums;
+ padding-top: 1.4rem; margin-top: 1.75rem; border-top: 1px solid var(--line);
+}
+.readings span { font-size: .88rem; color: var(--quiet); }
+.readings strong { display: block; color: var(--mint); font-size: clamp(1.46rem, 2.6vw, 2.25rem); font-weight: 540; letter-spacing: -.04em; }
+.steps, .questions { padding: clamp(2.5rem, 5.25vw, 5rem) 0; }
+ol {
+ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 5%;
+ margin: 2.5rem 0 0; padding: 0; list-style: none; counter-reset: steps;
+}
+li { counter-increment: steps; }
+h3 { font-size: 1.29rem; line-height: 1.35; font-weight: 630; letter-spacing: -.025em; }
+h3::before {
+ content: "0" counter(steps); display: block; font-size: .93rem;
+ color: var(--mint); margin-bottom: .6rem; letter-spacing: .06em;
+}
+li p, details p { margin: .85rem 0 0; }
+b { color: var(--ink); font-weight: 580; }
+.questions { grid-template-columns: .95fr 2fr; align-items: start; }
+details { padding: 1.25rem 0; border-bottom: 1px solid var(--line); }
+details:first-child { padding-top: 0; }
+details:last-child { border: 0; padding-bottom: 0; }
+summary { font-size: 1.13rem; font-weight: 620; cursor: pointer; }
+summary::marker { color: var(--mint); }
+.formula { display: block; width: fit-content; padding: .6rem 1rem; margin-top: .9rem; border-radius: .5rem; background: #182d38; }
+.related {
+ display: grid; align-items: center; grid-template-columns: .95fr 2fr; gap: 8%;
+ padding: 1.6rem 0; border-bottom: 1px solid var(--line);
+}
+.related h2 { font-size: 1.25rem; font-weight: 600; letter-spacing: -.025em; }
+.related a {
+ display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+ min-height: 44px; padding: .55rem 0; line-height: 1.4;
+}
+.related a + a { border-top: 1px solid var(--line); }
+.related a span { flex: none; }
+footer { padding: 1.65rem 0 2.75rem; font-size: .91rem; }
+footer > span { margin-right: auto; }
+.guide-links, .guide-actions {
+ display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; min-width: 0;
+}
+.guide-links {
+ justify-content: space-between; padding: .9rem 0; font-size: .92rem; border-bottom: 1px solid var(--line);
+}
+.guide-links button { text-align: left; }
+.clean-link { font-size: .88rem; color: var(--quiet); }
+.guide-actions:has(#copy-guide[hidden]) { display: none; }
+#star-guide { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; color: var(--ink); text-decoration: none; }
+#star-guide span:last-child { text-decoration: underline; }
+#star-guide span:first-child { font: 1.45rem/1 sans-serif; color: var(--mint); }
+#guide-status { flex-basis: 100%; scroll-margin-block: .75rem; min-width: 0; color: var(--ink); }
+.manual-address { user-select: all; cursor: text; }
+#guide-status:empty { display: none; }
+footer a span { margin-left: .5rem; }
+@media (max-width: 62rem) {
+ .hero, .questions, .related { column-gap: 4%; }
+ .readings { gap: .7rem; }
+}
+@media (max-width: 52rem) {
+ header, main, footer { max-width: 37rem; }
+ .hero, ol, .questions { grid-template-columns: 1fr; gap: 2rem; }
+ .related { grid-template-columns: 1fr; gap: .8rem; }
+ .hero { padding-top: 2.4rem; }
+ ol { margin-top: 1.75rem; }
+ footer > span { width: 100%; }
+}
+@media (max-width: 31rem) {
+ header { padding: .65rem 0; gap: .3rem .9rem; font-size: .9rem; }
+ .brand::before { width: 1.15rem; height: 1.15rem; border-width: 3px; margin-right: .4rem; }
+ h1 { font-size: clamp(2rem, 9.7vw, 2.8rem); }
+ .lead { margin: 1rem 0 1.35rem; font-size: 1.03rem; }
+ .eyebrow { font-size: .74rem; }
+ .calculator { padding: 1.1rem; }
+ .calculator label { margin-top: 1.25rem; }
+ .field { flex-wrap: wrap; gap: 0 .9rem; }
+ .readings { padding-top: 1rem; margin-top: 1rem; }
+ .readings span { font-size: .81rem; }
+ .readings strong { font-size: clamp(1.25rem, 6.2vw, 1.7rem); }
+}
+@media (max-width: 22rem) {
+ header { gap: 0 .75rem; }
+ .brand::before { display: none; }
+ .calculator { padding: 1rem; }
+ .readings { gap: .5rem; }
+ .readings span { font-size: .76rem; }
+ #convert { padding-inline: 1rem; gap: .75rem; font-size: .95rem; }
+}
+.file-hero { align-items: start; padding-block: clamp(1.8rem, 5vw, 3.75rem); }
+.file-hero > div:first-child { padding-top: .8rem; }
+.file-hero .calculator { padding: clamp(1.1rem, 2.8vw, 2rem); }
+.file-hero label { margin-top: 1rem; }
+#field-name { font-size: 1.1rem; min-height: 46px; }
+.field-examples { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin-top: .25rem; }
+.field-examples button { text-decoration: none; }
+.field-examples button:hover { text-decoration: underline; }
+#file-index:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); column-gap: 1rem; }
+#file-index, #field-count:not(:empty) { margin-top: .8rem; }
+#file-index a, #field-matches a, .file-actions a {
+ display: flex; align-items: center; gap: .3rem; padding-block: .5rem;
+ min-height: 44px; font-weight: 520; line-height: 1.4; text-decoration: none;
+}
+#file-index a { font-size: .95rem; color: var(--ink); }
+#file-index a, #field-matches li { border-top: 1px solid var(--line); }
+#field-matches { list-style: none; margin: 0; padding: 0; }
+#field-matches li:first-child { margin-top: .65rem; }
+#field-matches a { justify-content: space-between; flex-wrap: wrap; gap: .2rem .5rem; }
+#field-matches code { font-size: .85rem; color: var(--quiet); }
+#field-matches code + code { flex-basis: 100%; color: var(--ink); }
+#file-index a:hover, #field-matches a:hover, .file-actions a:hover { text-decoration: underline; }
+.export-file, .file-help {
+ display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); gap: 2rem 7%;
+ padding: clamp(2rem, 6vw, 4.5rem) 0; border-bottom: 1px solid var(--line);
+}
+.export-file h2 { font-size: clamp(1.2rem, 2.45vw, 1.8rem); }
+.export-file h2 code { color: var(--mint); }
+.export-file h3::before, .file-help h3::before { content: none; }
+.export-file h3, .file-actions { margin-top: 1rem; }
+.export-file p, .file-help p, .export-file dd { margin: .6rem 0 0; color: var(--quiet); }
+.export-file dl { margin: 0; }
+.export-file dl > div + div { margin-top: 1.3rem; border-top: 1px solid var(--line); padding-top: 1.3rem; }
+.export-file dt code {
+ display: inline-block; max-width: 100%; padding: .15rem .4rem; margin-bottom: .3rem;
+ border-radius: .3rem; background: #16343d; color: var(--mint);
+}
+.export-file dt b { display: block; font-size: 1.05rem; }
+.export-file [id] { scroll-margin-block-start: 1.75rem; }
+.export-file :target { outline: 2px solid var(--mint); outline-offset: .6rem; border-radius: .25rem; }
+.file-help h3:not(:first-child) { margin-top: 1.8rem; }
+@media (max-width: 52rem) {
+ .file-hero, .export-file, .file-help { grid-template-columns: 1fr; gap: 1.6rem; }
+ .file-hero > div:first-child { padding-top: 0; }
+ .file-hero h1 em { display: inline; }
+}
+@media (max-width: 31rem) {
+ .file-hero { padding-block: 1.45rem; gap: 1.2rem; }
+ .file-hero .calculator { padding: .95rem; }
+}
+</style>
+<!--
+MIT License
+
+Copyright (c) 2026 Maxime Michaud
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+</head>
+<body>
+<header>
+ <a class="brand" href="../../index.html?lang=fr">Oura Dashboard</a>
+ <a id="alternate" lang="en" hreflang="en" href="../../oura-export-files/index.html">English</a>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard" target="_blank" rel="noreferrer">GitHub</a>
+</header>
+<main>
+<section class="hero file-hero">
+ <div>
+  <p class="eyebrow">Oura Ring · Guide des CSV</p>
+  <h1>Quel fichier dans <em>mon ZIP Oura ?</em></h1>
+  <p class="lead">Ouvrez le dossier <code>App Data</code>. Pour la durée du sommeil, cherchez <code>sleepmodel.csv</code>. Pour le score de sommeil, prenez <code>dailysleep.csv</code>.</p>
+  <a id="convert" href="../../index.html?lang=fr#check-export">Vérifier mon ZIP <span aria-hidden="true">→</span></a>
+  <p class="note">Vérifie sur votre appareil les dates des nuits, scores et pas.</p>
+ </div>
+ <div class="calculator">
+  <h2>Trouver une colonne</h2>
+  <div id="field-search" hidden>
+   <label for="field-name">Mesure, fichier ou colonne</label>
+   <div class="field">
+    <input type="search" id="field-name" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="90" placeholder="VFC, pas, score…">
+    <button type="button" id="field-clear">Effacer</button>
+   </div>
+   <div class="field-examples"><button type="button">VFC</button><button type="button">Pas</button><button type="button">Score</button><button type="button">Tags</button></div>
+   <p id="field-count" role="status"></p>
+   <ul id="field-matches"></ul>
+  </div>
+  <nav id="file-index" aria-label="Fichiers par sujet"><a href="#sleepmodel">Sommeil et siestes</a><a href="#dailysleep">Score de sommeil</a><a href="#dailyreadiness">Score de préparation</a><a href="#dailyactivity">Activité, pas et calories</a><a href="#heartrate">Pouls horodaté</a><a href="#tag">Dates des tags</a><a href="#customtagtype">Noms des tags personnalisés</a><a href="#enhancedtag">Dates de début des tags</a></nav>
+  <p class="note">Cette liste décrit les colonnes utilisées par le lecteur hors ligne. Votre export peut contenir d’autres fichiers ou omettre certaines colonnes.</p>
+ </div>
+</section>
+<div class="guide-links">
+ <div class="guide-actions">
+  <button id="copy-guide" hidden>Copier le lien du guide</button>
+  <button id="share-guide" hidden>Partager le lien</button>
+  <span class="clean-link">Le lien ne contient aucune saisie.</span>
+ </div>
+ <a id="star-guide" href="https://github.com/MaximeMichaud/oura-dashboard" target="_blank" rel="noreferrer"><span aria-hidden="true">☆</span><span>Ajouter une étoile sur GitHub</span></a>
+ <span id="guide-status" role="status"></span>
+</div>
+
+ <section class="export-file" aria-labelledby="sleepmodel" data-alias="sleep.csv">
+  <div>
+   <h2 id="sleepmodel" tabindex="-1"><code>sleepmodel.csv</code></h2>
+   <h3>Sommeil et siestes</h3>
+   <p>Cherchez d’abord <code>day</code>, <code>type</code> et <code>total_sleep_duration</code>. Le lecteur accepte aussi <code>sleep.csv</code> dans <code>App Data</code>.</p>
+   <div class="file-actions"><a href="../../index.html?lang=fr#sleep-trends">Tracer mes tendances <span aria-hidden="true">→</span></a><a href="../../index.html?lang=fr#overnight">Explorer une nuit <span aria-hidden="true">→</span></a><a href="../../index.html?lang=fr#naps">Compter mes siestes <span aria-hidden="true">→</span></a></div>
+  </div>
+  <dl>
+   <div id="sleepmodel-day" data-words="" tabindex="-1">
+    <dt><code>day</code><b>Date Oura</b></dt>
+    <dd>Gardez la date du fichier, même si un changement de fuseau donnerait une autre date.</dd>
+   </div>
+   <div id="sleepmodel-type" data-words="naps siestes long_sleep late_nap" tabindex="-1">
+    <dt><code>type</code><b>Type de sommeil</b></dt>
+    <dd>Le bilan garde le plus long <code>long_sleep</code> valide de chaque date. Pour les siestes, repérez <code>sleep</code> et <code>late_nap</code>. Le compteur vérifie si leurs horaires se chevauchent.</dd>
+   </div>
+   <div id="sleepmodel-total_sleep_duration" data-words="sleep duration sleep time hours seconds minutes durée sommeil heures secondes" tabindex="-1">
+    <dt><code>total_sleep_duration</code><b>Temps de sommeil</b></dt>
+    <dd>Secondes de sommeil. Divisez par 60 pour obtenir les minutes. Le temps éveillé au lit est exclu.</dd>
+   </div>
+   <div id="sleepmodel-bedtime_start" data-words="timestamp time in bed réveil heures siestes naps" tabindex="-1">
+    <dt><code>bedtime_start</code> <code>bedtime_end</code><b>Coucher et lever</b></dt>
+    <dd>Horodatages. Gardez les décalages UTC pour calculer le temps au lit, surtout lors d’un changement d’heure. Les siestes demandent les deux heures.</dd>
+   </div>
+   <div id="sleepmodel-deep_sleep_duration" data-words="deep light rem profond léger paradoxal secondes seconds" tabindex="-1">
+    <dt><code>deep_sleep_duration</code> <code>light_sleep_duration</code> <code>rem_sleep_duration</code><b>Phases du sommeil</b></dt>
+    <dd>Secondes de sommeil profond, léger et paradoxal, dans cet ordre.</dd>
+   </div>
+   <div id="sleepmodel-average_hrv" data-words="ms vfc hrv variability variabilité cardiaque" tabindex="-1">
+    <dt><code>average_hrv</code><b>VFC moyenne</b></dt>
+    <dd>Millisecondes pour le sommeil principal. Choisissez cette colonne pour comparer vos nuits.</dd>
+   </div>
+   <div id="sleepmodel-average_heart_rate" data-words="bpm pulse fréquence cardiaque moyenne" tabindex="-1">
+    <dt><code>average_heart_rate</code><b>Pouls moyen</b></dt>
+    <dd>Battements par minute. La moyenne du fichier peut différer de celle de l’application.</dd>
+   </div>
+   <div id="sleepmodel-lowest_heart_rate" data-words="bpm pulse minimum fréquence cardiaque minimale repos resting" tabindex="-1">
+    <dt><code>lowest_heart_rate</code><b>Pouls le plus bas</b></dt>
+    <dd>Battements par minute pour la valeur la plus basse indiquée par le fichier.</dd>
+   </div>
+   <div id="sleepmodel-hrv" data-words="vfc hrv variability variabilité cardiaque bpm ms pouls pulse samples intervalles" tabindex="-1">
+    <dt><code>hrv</code> <code>heart_rate</code><b>Relevés nocturnes</b></dt>
+    <dd>Deux séries JSON. La VFC est en millisecondes et le pouls en battements par minute. Gardez l’intervalle et les cases vides pour conserver les horaires.</dd>
+   </div>
+   <div id="sleepmodel-sleep_phase_30_sec" data-words="hypnogram hypnogramme stages phases" tabindex="-1">
+    <dt><code>sleep_phase_30_sec</code> <code>sleep_phase_5_min</code><b>Déroulement des phases</b></dt>
+    <dd>Une suite de codes. Chaque chiffre représente 30 secondes ou 5 minutes, selon la colonne.</dd>
+   </div>
+   <div id="sleepmodel-id" data-words="" tabindex="-1">
+    <dt><code>id</code><b>Identifiant du relevé</b></dt>
+    <dd>S’il est présent, il aide à repérer les copies ou les versions contradictoires d’un relevé.</dd>
+   </div>
+  </dl>
+ </section>
+ <section class="export-file" aria-labelledby="dailysleep" data-alias="">
+  <div>
+   <h2 id="dailysleep" tabindex="-1"><code>dailysleep.csv</code></h2>
+   <h3>Score de sommeil</h3>
+   <p>Un score par date Oura. Pour les heures de sommeil, utilisez <code>sleepmodel.csv</code>.</p>
+   <div class="file-actions"><a href="../../index.html?lang=fr#daily-csv">Voir les scores par jour <span aria-hidden="true">→</span></a><a href="../../index.html?lang=fr#crowns">Compter les couronnes <span aria-hidden="true">→</span></a></div>
+  </div>
+  <dl>
+   <div id="dailysleep-day" data-words="" tabindex="-1">
+    <dt><code>day</code><b>Date Oura</b></dt>
+    <dd>Gardez la date du fichier, même si un changement de fuseau donnerait une autre date.</dd>
+   </div>
+   <div id="dailysleep-score" data-words="crown couronne" tabindex="-1">
+    <dt><code>score</code><b>Score quotidien</b></dt>
+    <dd>De 1 à 100. Le lecteur traite un zéro comme une absence de mesure. Un score de 85 ou plus compte pour une couronne.</dd>
+   </div>
+  </dl>
+ </section>
+ <section class="export-file" aria-labelledby="dailyreadiness" data-alias="readiness récupération">
+  <div>
+   <h2 id="dailyreadiness" tabindex="-1"><code>dailyreadiness.csv</code></h2>
+   <h3>Score de préparation</h3>
+   <p>Rapprochez ce score de la nuit qui porte la même date dans le fichier.</p>
+   <div class="file-actions"><a href="../../index.html?lang=fr#daily-csv">Voir les scores par jour <span aria-hidden="true">→</span></a><a href="../../index.html?lang=fr#crowns">Compter les couronnes <span aria-hidden="true">→</span></a></div>
+  </div>
+  <dl>
+   <div id="dailyreadiness-day" data-words="" tabindex="-1">
+    <dt><code>day</code><b>Date Oura</b></dt>
+    <dd>Gardez la date du fichier, même si un changement de fuseau donnerait une autre date.</dd>
+   </div>
+   <div id="dailyreadiness-score" data-words="crown couronne" tabindex="-1">
+    <dt><code>score</code><b>Score quotidien</b></dt>
+    <dd>De 1 à 100. Le lecteur traite un zéro comme une absence de mesure. Un score de 85 ou plus compte pour une couronne.</dd>
+   </div>
+  </dl>
+ </section>
+ <section class="export-file" aria-labelledby="dailyactivity" data-alias="">
+  <div>
+   <h2 id="dailyactivity" tabindex="-1"><code>dailyactivity.csv</code></h2>
+   <h3>Activité, pas et calories</h3>
+   <p>Le tableur quotidien garde la date de l’activité. Pour comparer les nuits, le lecteur associe les pas et les calories actives à la date suivante.</p>
+   <div class="file-actions"><a href="../../index.html?lang=fr#step-totals">Additionner mes pas <span aria-hidden="true">→</span></a><a href="../../index.html?lang=fr#daily-csv">Voir les scores par jour <span aria-hidden="true">→</span></a><a href="../../index.html?lang=fr#correlations">Comparer activité et sommeil <span aria-hidden="true">→</span></a></div>
+  </div>
+  <dl>
+   <div id="dailyactivity-day" data-words="" tabindex="-1">
+    <dt><code>day</code><b>Date Oura</b></dt>
+    <dd>Gardez la date du fichier, même si un changement de fuseau donnerait une autre date.</dd>
+   </div>
+   <div id="dailyactivity-score" data-words="crown couronne" tabindex="-1">
+    <dt><code>score</code><b>Score quotidien</b></dt>
+    <dd>De 1 à 100. Le lecteur traite un zéro comme une absence de mesure. Un score de 85 ou plus compte pour une couronne.</dd>
+   </div>
+   <div id="dailyactivity-steps" data-words="walking marche" tabindex="-1">
+    <dt><code>steps</code><b>Nombre de pas</b></dt>
+    <dd>Utilisez ce nombre pour les totaux mensuels. Une date sans relevé d’activité reste vide.</dd>
+   </div>
+   <div id="dailyactivity-active_calories" data-words="kcal burn" tabindex="-1">
+    <dt><code>active_calories</code><b>Calories actives</b></dt>
+    <dd>Kilocalories (kcal). Pour inclure ces estimations dans votre bilan, cochez les scores puis les calories actives avant d’ouvrir le ZIP.</dd>
+   </div>
+   <div id="dailyactivity-non_wear_time" data-words="non port wear time" tabindex="-1">
+    <dt><code>non_wear_time</code><b>Temps sans la bague</b></dt>
+    <dd>Secondes. À partir de 86 400, le lecteur écarte les pas et calories actives. Pour conserver un zéro, il exige une durée de non-port valide et inférieure à ce seuil.</dd>
+   </div>
+  </dl>
+ </section>
+ <section class="export-file" aria-labelledby="heartrate" data-alias="heartrate_0.csv fréquence cardiaque">
+  <div>
+   <h2 id="heartrate" tabindex="-1"><code>heartrate.csv</code></h2>
+   <h3>Pouls horodaté</h3>
+   <p>Cherchez ici les relevés en dehors du sommeil principal, y compris les entraînements. Le ZIP peut contenir des parties numérotées à partir de <code>heartrate_0.csv</code>. Il peut manquer des relevés.</p>
+   <div class="file-actions"><a href="../../index.html?lang=fr#heart-rate-csv">Voir les heures et le pouls <span aria-hidden="true">→</span></a></div>
+  </div>
+  <dl>
+   <div id="heartrate-timestamp" data-words="utc timezone fuseau zone" tabindex="-1">
+    <dt><code>timestamp</code><b>Instant du relevé</b></dt>
+    <dd>Utilisez un horodatage avec Z ou un décalage UTC explicite. Choisissez un fuseau dans le lecteur pour afficher les dates locales.</dd>
+   </div>
+   <div id="heartrate-bpm" data-words="pulse pouls workout entraînement" tabindex="-1">
+    <dt><code>bpm</code><b>Fréquence cardiaque</b></dt>
+    <dd>Battements par minute.</dd>
+   </div>
+   <div id="heartrate-source" data-words="workout awake" tabindex="-1">
+    <dt><code>source</code><b>Libellé Oura</b></dt>
+    <dd>Une indication comme <code>awake</code> ou <code>workout</code>. Elle ne suffit pas à délimiter précisément le sommeil.</dd>
+   </div>
+  </dl>
+ </section>
+ <section class="export-file" aria-labelledby="tag" data-alias="tags labels étiquettes">
+  <div>
+   <h2 id="tag" tabindex="-1"><code>tag.csv</code></h2>
+   <h3>Dates des tags</h3>
+   <p>Utilisez ce fichier si les codes sont réunis dans une cellule. Certains exports utilisent plutôt <code>enhancedtag.csv</code>.</p>
+   <div class="file-actions"><a href="../../index.html?lang=fr#tag-dates">Chercher un tag <span aria-hidden="true">→</span></a><a href="../../index.html?lang=fr#mark-nights">Marquer des nuits <span aria-hidden="true">→</span></a></div>
+  </div>
+  <dl>
+   <div id="tag-day" data-words="" tabindex="-1">
+    <dt><code>day</code><b>Date du tag</b></dt>
+    <dd>Choisissez la nuit de cette date ou du lendemain. Vérifiez l’aperçu avant d’ajouter les marques.</dd>
+   </div>
+   <div id="tag-tags" data-words="" tabindex="-1">
+    <dt><code>tags</code><b>Liste des codes</b></dt>
+    <dd>Un tableau JSON de codes prédéfinis et parfois d’identifiants personnalisés. Les notes libres restent hors de la liste.</dd>
+   </div>
+   <div id="tag-id" data-words="" tabindex="-1">
+    <dt><code>id</code><b>Identifiant du relevé</b></dt>
+    <dd>S’il est présent, il aide à repérer les copies ou les versions contradictoires d’un relevé.</dd>
+   </div>
+  </dl>
+ </section>
+ <section class="export-file" aria-labelledby="customtagtype" data-alias="">
+  <div>
+   <h2 id="customtagtype" tabindex="-1"><code>customtagtype.csv</code></h2>
+   <h3>Noms des tags personnalisés</h3>
+   <p>Ouvrez ce fichier avec <code>tag.csv</code> pour retrouver les noms. Il ne donne aucune date à lui seul.</p>
+   <div class="file-actions"><a href="../../index.html?lang=fr#tag-dates">Lire les deux fichiers <span aria-hidden="true">→</span></a></div>
+  </div>
+  <dl>
+   <div id="customtagtype-id" data-words="uuid" tabindex="-1">
+    <dt><code>id</code> <code>name</code><b>Identifiant et nom</b></dt>
+    <dd>Le lecteur relie les UUID aux noms. Il écarte les identifiants qui portent le même nom pour éviter de les confondre.</dd>
+   </div>
+  </dl>
+ </section>
+ <section class="export-file" aria-labelledby="enhancedtag" data-alias="tags labels étiquettes">
+  <div>
+   <h2 id="enhancedtag" tabindex="-1"><code>enhancedtag.csv</code></h2>
+   <h3>Dates de début des tags</h3>
+   <p>Chaque date de début compte une fois pour le tag choisi, même si elle apparaît plusieurs fois.</p>
+   <div class="file-actions"><a href="../../index.html?lang=fr#tag-dates">Compter les dates <span aria-hidden="true">→</span></a><a href="../../index.html?lang=fr#mark-nights">Comparer les nuits <span aria-hidden="true">→</span></a></div>
+  </div>
+  <dl>
+   <div id="enhancedtag-start_day" data-words="" tabindex="-1">
+    <dt><code>start_day</code> <code>end_day</code><b>Dates de début et de fin</b></dt>
+    <dd>Le lecteur utilise la date de début. Une date de fin ultérieure signale un événement plus long. Les jours intermédiaires ne sont jamais ajoutés automatiquement.</dd>
+   </div>
+   <div id="enhancedtag-tag_type_code" data-words="" tabindex="-1">
+    <dt><code>tag_type_code</code> <code>custom_name</code><b>Code du tag et nom personnalisé</b></dt>
+    <dd>Pour le code <code>custom</code>, le nom identifie le tag. Un nom sans code est écarté.</dd>
+   </div>
+   <div id="enhancedtag-id" data-words="" tabindex="-1">
+    <dt><code>id</code><b>Identifiant du relevé</b></dt>
+    <dd>S’il est présent, il aide à repérer les copies ou les versions contradictoires d’un relevé.</dd>
+   </div>
+  </dl>
+ </section>
+<section class="file-help">
+ <h2>Lire les fichiers d’origine</h2>
+ <div>
+  <h3>Comment obtenir le ZIP ?</h3>
+  <p><a href="../../index.html?lang=fr#oura-export">Demandez votre export</a> dans l’espace membres. Gardez le ZIP d’origine. Après extraction, choisissez les fichiers d’un seul export sans les renommer. Certains noms de fichiers de sommeil et de données quotidiennes se terminent par deux dates.</p>
+  <h3>Pourquoi les dates diffèrent-elles ?</h3>
+  <p><a href="https://partnersupport.ouraring.com/hc/en-us/articles/29160913203219">Oura regroupe le sommeil de 18 h à 18 h et l’activité de 4 h à 4 h</a>. Gardez la date <code>day</code>. Dans le bilan, la nuit du 1er janvier est associée aux pas du 31 décembre. Le tableur quotidien laisse ces pas au 31 décembre.</p>
+  <h3>Pourquoi tout est-il dans une seule colonne ?</h3>
+  <p>Ouvrez une copie en UTF-8. Selon l’en-tête, choisissez le point-virgule, la virgule ou la tabulation. Gardez les dates et heures en texte. Utilisez un lecteur CSV, car une cellule JSON peut contenir des virgules.</p>
+  <h3>Comment convertir une durée ?</h3>
+  <p><a href="https://support.ouraring.com/hc/fr/articles/360025441594">Oura exporte les durées en secondes</a>. Pour les heures, divisez par 3 600. La colonne <code>sleep_minutes</code> du lecteur est déjà en minutes. Pour les définitions des mesures, consultez les <a href="https://cloud.ouraring.com/v2/docs">modèles de l’API Oura</a>. Les formats CSV ci-dessus décrivent ce que lit cet outil.</p>
+ </div>
+</section>
+
+<nav class="related" aria-labelledby="related-title">
+ <h2 id="related-title">Autres guides Oura</h2>
+ <div>
+  <a href="../../fr/oura-sur-ordinateur/">Consulter son historique Oura sur ordinateur <span aria-hidden="true">→</span></a>
+  <a href="../../fr/export-oura/">Exporter ses nuits Oura vers Excel ou en CSV <span aria-hidden="true">→</span></a>
+ </div>
+</nav>
+</main>
+<footer>
+ <span>Projet indépendant sans affiliation avec Oura.</span>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/sleep-year.fr.md">Guide complet</a>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard/tree/main/web/year" target="_blank" rel="noreferrer">Code source sur GitHub <span aria-hidden="true">→</span></a>
+</footer>
+<script>
+{
+  const byId = id => document.getElementById(id);
+  const input = byId("field-name");
+  const choices = byId("field-matches");
+  const count = byId("field-count");
+  const fr = document.documentElement.lang === "fr";
+  const fold = value => value.toLowerCase().normalize("NFD")
+    .replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/g, " ").trim();
+
+  // Index only the public vocabulary printed in this guide. Every link leads to
+  // a fixed section, even if the search contains a date or a personal filename.
+  const files = Array.from(document.querySelectorAll(".export-file"), section => {
+    const name = section.querySelector("h2");
+    const title = section.querySelector("h3").textContent;
+    const file = name.textContent;
+    const fields = Array.from(section.querySelectorAll("dl > div"), row => {
+      const columns = Array.from(row.querySelectorAll("code"), item => item.textContent);
+      const label = row.querySelector("b").textContent;
+      return {
+        id: row.id, file, label, columns, keys: columns.map(fold),
+        words: fold(columns.join(" ") + " " + label + " " + row.dataset.words).split(" "),
+      };
+    });
+    const alias = section.dataset.alias;
+    return {
+      id: name.id, file, label: title, fields,
+      keys: [file, name.id, ...alias.split(" ").filter(key => key.endsWith(".csv"))].map(fold),
+      words: fold(file + " " + title + " " + alias).split(" "),
+    };
+  });
+
+  function matches(query) {
+    const terms = query.split(" ");
+    const includes = (words, term) => words.some(word => word.startsWith(term));
+    const hits = [];
+    for (const file of files) {
+      if (file.keys.includes(query)) return [file];
+      const rows = file.fields.filter(row => terms.some(term => includes(row.words, term)) &&
+        terms.every(term => includes(row.words, term) || includes(file.words, term)));
+      if (rows.length) hits.push(...rows);
+      else if (terms.every(term => includes(file.words, term))) hits.push(file);
+    }
+    return hits.sort((a, b) => Number(b.keys.includes(query)) - Number(a.keys.includes(query)));
+  }
+
+  function search() {
+    const query = fold(input.value.trim()
+      .replace(/_\d{4}-\d\d-\d\d_\d{4}-\d\d-\d\d\.csv\b/gi, ".csv")
+      .replace(/\bheartrate_\d+\.csv\b/gi, "heartrate.csv"));
+    const hits = query ? matches(query) : [];
+    byId("file-index").hidden = hits.length > 0;
+    choices.replaceChildren();
+    for (const hit of hits) {
+      const item = document.createElement("li");
+      const link = document.createElement("a");
+      link.href = "#" + hit.id;
+      const code = document.createElement("code");
+      code.textContent = hit.file;
+      link.append(hit.label, " ", code);
+      if (hit.columns) {
+        const columns = document.createElement("code");
+        columns.textContent = hit.columns.join(" · ");
+        link.append(" ", columns);
+      }
+      item.append(link);
+      choices.append(item);
+    }
+    count.textContent = !query ? "" : hits.length
+      ? hits.length + (fr ? (hits.length === 1 ? " résultat" : " résultats")
+        : (hits.length === 1 ? " match" : " matches"))
+      : (fr ? "Aucun résultat. Essayez une colonne ou choisissez un sujet."
+        : "No matches. Try a column or choose a topic.");
+  }
+
+  function clear() {
+    input.value = "";
+    search();
+  }
+
+  input.addEventListener("input", search);
+  input.addEventListener("keydown", event => {
+    if (event.key === "Escape") clear();
+    if (event.key === "Enter" && choices.childElementCount === 1) {
+      event.preventDefault();
+      choices.querySelector("a").click();
+    }
+  });
+  byId("field-clear").addEventListener("click", () => {
+    clear();
+    input.focus();
+  });
+  for (const button of document.querySelectorAll(".field-examples button")) {
+    button.addEventListener("click", () => {
+      input.value = button.textContent;
+      search();
+    });
+  }
+  window.addEventListener("pagehide", clear);
+  byId("field-search").hidden = false;
+  search();
+}
+
+// Select only the public URL, even when the page also holds private readings.
+// Keep it inline so long links wrap at any zoom level.
+function manualAddress(url, fr) {
+  const value = document.createElement("span");
+  value.dir = "ltr";
+  value.className = "manual-address";
+  value.textContent = url;
+  return enableManualCopy(value, fr ? "Adresse publique à copier" : "Public address to copy");
+}
+
+// Select exactly one public address or terminal command, without surrounding text.
+function enableManualCopy(value, label) {
+  value.tabIndex = 0;
+  value.setAttribute("role", "textbox");
+  value.setAttribute("aria-readonly", "true");
+  value.setAttribute("aria-label", label);
+  const select = () => window.getSelection()?.selectAllChildren(value);
+  value.onfocus = () => {
+    if (value.matches(":focus-visible")) select();
+  };
+  // Clicking selected text again can collapse it after the click handler.
+  value.onmousedown = event => {
+    if (event.button === 0 && window.getSelection()?.containsNode(value, true)) {
+      event.preventDefault();
+      value.focus({ preventScroll: true });
+    }
+  };
+  value.onclick = value.ondblclick = select;
+  value.onkeydown = event => {
+    const all = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a";
+    if (all || event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      select();
+    }
+  };
+  return value;
+}
+
+// Both the viewer and the guides supply a public destination. Never use the
+// current location: even a fragment or a local file name can contain private data.
+const publicLinks = ({ copy, share, status, address, copied, unavailable }) => {
+  let sequence = 0;
+  const refresh = () => {
+    sequence++;
+    status.textContent = "";
+    copy.hidden = false;
+    if (!share) return;
+    share.hidden = true;
+    if (window.isSecureContext && typeof navigator.share === "function") {
+      try {
+        share.hidden = !!navigator.canShare && !navigator.canShare({ url: address() });
+      } catch {
+        // Copying and manually selecting the address remain available.
+      }
+    }
+  };
+
+  const feedback = (button) => {
+    const id = ++sequence;
+    const initialTop = button.getBoundingClientRect().top;
+    return (text, url) => {
+      if (id !== sequence) return;
+      const { top, bottom } = button.getBoundingClientRect();
+      const visible = bottom > 0 && top < innerHeight && Math.abs(top - initialTop) < 1;
+      const current = status.querySelector(".manual-address");
+      if (url && current?.textContent === url) {
+        // A second refusal can arrive while the reader is selecting the link.
+        // Updating the instruction must not remove the selected text node.
+        if (status.firstChild.data !== text) status.firstChild.data = text;
+        const active = document.activeElement;
+        const selection = window.getSelection();
+        if (visible && (active === button || active === document.body) && selection?.isCollapsed) {
+          selection.selectAllChildren(current);
+        }
+      } else {
+        status.textContent = text;
+        if (url) status.append(" · ", manualAddress(url, document.documentElement.lang === "fr"));
+      }
+      // Keep the answer visible at the foot of a small screen. A permission
+      // prompt may finish after the reader has already scrolled elsewhere.
+      if (visible) {
+        status.scrollIntoView({ block: "nearest" });
+      }
+    };
+  };
+
+  copy.onclick = async () => {
+    const announce = feedback(copy);
+    const url = address();
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      return announce(document.documentElement.lang === "fr"
+        ? "Lien non copié. Sélectionnez et copiez cette adresse"
+        : "Link not copied. Select and copy this address", url);
+    }
+    announce(copied());
+  };
+  if (share) share.onclick = async () => {
+    if (share.hidden || share.disabled) return;
+    const url = address();
+    status.textContent = "";
+    const announce = feedback(share);
+    share.disabled = true;
+    try {
+      // The OS may resolve the promise when the menu opens. No delivery claim.
+      await navigator.share({ url });
+    } catch (error) {
+      if (error?.name !== "AbortError") announce(unavailable(), url);
+    } finally {
+      share.disabled = false;
+    }
+  };
+  window.addEventListener("pageshow", refresh);
+  refresh();
+  return refresh;
+};
+
+{
+  // A local archive has no server to resolve directory links.
+  if (location.protocol === "file:") {
+    for (const a of document.querySelectorAll(".related a")) a.href += "index.html";
+  }
+  const fr = document.documentElement.lang === "fr";
+  const link = document.querySelector('link[rel="canonical"]').href;
+  publicLinks({
+    copy: document.getElementById("copy-guide"),
+    share: document.getElementById("share-guide"),
+    status: document.getElementById("guide-status"),
+    address: () => link,
+    copied: () => fr ? "Lien copié sans vos saisies." : "Link copied without your entries.",
+    unavailable: () => fr ? "Partage indisponible. Copiez ce lien" : "Sharing unavailable. Copy this link",
+  });
+}
+</script>
+</body>
+</html>

@@ -37,6 +37,7 @@ export const ToolSearch = (() => {
     method: "method calculations méthode calculs",
     tagguide: "tag days dates guide habits habitudes",
     seconds: "total_sleep_duration seconds secondes minutes hh mm",
+    files: "columns units dictionary filenames headers definitions colonnes unités dictionnaire noms en-têtes définitions",
     stamp: "utc time local date zone fuseau horaire timestamp heartrate.csv locale",
     timeline: "sleep_phase_5_min stages codes deep rem profond paradoxal",
     goal: "sleep need besoin sommeil",

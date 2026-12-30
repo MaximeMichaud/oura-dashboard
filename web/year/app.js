@@ -2049,7 +2049,7 @@ function chooseTool(event) {
     group(t("Compare", "Comparer"), ["dates", "marks", "tags", "trends", "measures", "source"].map(start), "compare comparer comparison comparaison");
     group(t("Export", "Exporter"), ["sheet", "healthsheet", "days", "pulse", "steps", "crowns", "log"].map(start), "export exporter");
     group(t("Try without a file", "Essayer sans fichier"), ["goal", "week", "watch", "garmin", "healthguide"].map(start), "without a file sans fichier");
-    group(t("Oura guides", "Guides Oura"), ["seconds", "stamp", "timeline", "tagguide", "membership", "desktop", "annual"].map(start).concat([sync]));
+    group(t("Oura guides", "Guides Oura"), ["seconds", "files", "stamp", "timeline", "tagguide", "membership", "desktop", "annual"].map(start).concat([sync]));
   } else {
     const panel = (id) => !el(id).hidden && (() => openPanel(id));
     const periods = (marking) => () => {

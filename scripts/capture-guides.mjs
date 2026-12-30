@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { hostingPaths } from "../web/year/hosting-guide.mjs";
 import { tagPaths } from "../web/year/tag-guide.mjs";
+import { filePaths } from "../web/year/file-guide.mjs";
 import { pulsePaths } from "../web/year/pulse-guide.mjs";
 import { goalPaths } from "../web/year/goal-guide.mjs";
 import { healthPaths } from "../web/year/health-guide.mjs";
@@ -235,11 +236,27 @@ const goalDial = `
  <circle cx="61" cy="-12" r="4" fill="#ffda9a"/>
 </g>`;
 
+const directory = `
+<g fill="#102833" stroke="#47747b" stroke-width="3" stroke-linejoin="round">
+ <path d="M53 346V98Q53 78 73 78H176L218 117H395Q415 117 415 137V346Z"/>
+ <g transform="rotate(-6 220 220)">
+  <rect x="96" y="110" width="276" height="233" rx="15" fill="#173b44" stroke="#8debd5"/>
+  <path d="M96 168H372M96 211H372M96 254H372M183 169V274M293 169V274"/>
+  <path d="M125 140H204M234 140H259M289 140H338" stroke="#8debd5" stroke-width="12" stroke-linecap="round"/>
+ </g>
+ <path d="M37 246Q35 225 56 225H411Q433 225 431 246L410 382Q408 401 389 401H80Q61 401 58 382Z" fill="#17353e" stroke="#8debd5"/>
+</g>
+<text x="123" y="338" text-anchor="start" fill="#f6f4ed" font-size="74" font-weight="650" letter-spacing="2">CSV</text>
+<g fill="none" stroke="#ffda9a" stroke-width="14" stroke-linecap="round">
+ <circle cx="334" cy="289" r="48"/><path d="M368 323L403 358"/>
+</g>`;
+
 function render(fr, paths) {
   const t = (en, french) => fr ? french : en;
   const [title, detail, illustration] = new Map([
     [hostingPaths, [t("Host your Oura", "Hébergez votre"), t("dashboard.", "tableau Oura."), servers]],
     [tagPaths, [t("Your Oura tags", "Vos tags Oura"), t("by date.", "par date."), tagCalendar]],
+    [filePaths, [t("Your Oura ZIP", "Votre ZIP Oura"), t("File by file.", "Fichier par fichier."), directory]],
     [pulsePaths, [t("Oura heart rate", "Votre pouls Oura"), t("in local time.", "à l’heure locale."), pairedClocks]],
     [goalPaths, [t("Your sleep", "Votre sommeil"), t("Your own goal.", "Votre objectif."), goalDial]],
     [healthPaths, [t("Apple Health<br>sleep", "Sommeil<br>Apple Santé"), t("to Excel or CSV.", "vers Excel ou CSV."), healthSheet]],
@@ -278,7 +295,7 @@ footer { bottom: 66px; color: #b7c6cc; font-weight: 520; font-size: 29px; }
 const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage({ offline: true, viewport: { width: 1200, height: 630 } });
-  for (const paths of [guidePaths, watchPaths, desktopPaths, membershipPaths, annualPaths, stagePaths, stepPaths, garminPaths, healthPaths, goalPaths, pulsePaths, tagPaths, hostingPaths]) {
+  for (const paths of [guidePaths, watchPaths, desktopPaths, membershipPaths, annualPaths, stagePaths, stepPaths, garminPaths, healthPaths, goalPaths, pulsePaths, tagPaths, hostingPaths, filePaths]) {
     for (const [lang, folder] of Object.entries(paths)) {
       await page.setContent(render(lang === "fr", paths));
       const fits = await page.evaluate(() => {

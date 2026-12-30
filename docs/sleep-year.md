@@ -20,6 +20,10 @@ Choose **Privacy** to see what the viewer reads before you pick a file. If your 
 has just arrived, try `I got my ZIP, now what?` and choose **Check an Oura ZIP**.
 Share **Find a tool** to send the empty search box. Your question stays out of the link.
 
+Looking at a spreadsheet? [Find a file or column in your ZIP](https://maximemichaud.github.io/oura-dashboard/oura-export-files/).
+Search for `HRV`, `steps` or a column header to see its unit and which date the viewer uses.
+The guide needs no file. Its share button sends the guide address alone.
+
 Enter opens a single matching tool. With several matches, Enter moves to the
 first one. If only part of a question matches or a word looks misspelled, the
 menu may offer suggestions. Tap one or press Tab, then Enter. A year in your

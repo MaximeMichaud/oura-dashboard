@@ -1,0 +1,259 @@
+// A guide to the viewer’s inputs. Each column links to its description without
+// putting a file name supplied by a visitor or their search text in a URL.
+export const filePaths = { en: "oura-export-files/", fr: "fr/fichiers-export-oura/" };
+
+export function fileGuide({ t, viewer, arrow, sharing }) {
+  const title = t("Oura Ring ZIP files and CSV columns explained", "Fichiers du ZIP Oura Ring et colonnes des CSV");
+  const description = t(
+    "Find the CSV, column and unit for sleep, HRV, heart rate, steps, scores or tags in an Oura Ring export. See which date to use and open the right tool offline.",
+    "Retrouvez le fichier, la colonne et l’unité du sommeil, de la VFC, du pouls, des pas, des scores ou des tags dans votre ZIP Oura. Vérifiez la date à utiliser.",
+  );
+  const imageAlt = t("An index of CSV files in an Oura Ring export.", "Répertoire des fichiers CSV d’un export Oura Ring.");
+  const support = "https://support.ouraring.com/hc/" + t("en-us", "fr") + "/articles/360025441594";
+  const days = "https://partnersupport.ouraring.com/hc/en-us/articles/29160913203219";
+  const link = (target, label) => `<a href="${viewer}#${target}">${label} ${arrow}</a>`;
+  const field = (columns, label, note, words = "") =>
+    ({ columns: columns.split(" "), label, note, words });
+  const day = field("day", t("Oura date", "Date Oura"),
+    t("Keep the date as written, even when another time zone would give a different date.",
+      "Gardez la date du fichier, même si un changement de fuseau donnerait une autre date."));
+  const id = field("id", t("Record ID", "Identifiant du relevé"),
+    t("When present, helps identify copies or conflicting versions of a record.",
+      "S’il est présent, il aide à repérer les copies ou les versions contradictoires d’un relevé."));
+  const bpm = t("Beats per minute", "Battements par minute");
+  const seconds = t("Seconds", "Secondes");
+  const dateScore = [
+    day,
+    field("score", t("Daily score", "Score quotidien"), t(
+      "From 1 to 100. The viewer treats zero as missing. A score of 85 or more counts as a crown.",
+      "De 1 à 100. Le lecteur traite un zéro comme une absence de mesure. Un score de 85 ou plus compte pour une couronne.",
+    ), "crown couronne"),
+  ];
+  const daily = [link("daily-csv", t("View daily scores", "Voir les scores par jour")),
+    link("crowns", t("Count crowns", "Compter les couronnes"))];
+
+  const files = [
+    {
+      name: "sleepmodel", label: t("Sleep and naps", "Sommeil et siestes"), alias: "sleep.csv",
+      about: t(
+        "Start with <code>day</code>, <code>type</code> and <code>total_sleep_duration</code>. The viewer also accepts <code>sleep.csv</code> in <code>App Data</code>.",
+        "Cherchez d’abord <code>day</code>, <code>type</code> et <code>total_sleep_duration</code>. Le lecteur accepte aussi <code>sleep.csv</code> dans <code>App Data</code>.",
+      ),
+      fields: [
+        day,
+        field("type", t("Kind of sleep", "Type de sommeil"), t(
+          "The report keeps the longest valid <code>long_sleep</code> on each date. For naps, look for <code>sleep</code> and <code>late_nap</code>. The nap counter checks their times for overlaps.",
+          "Le bilan garde le plus long <code>long_sleep</code> valide de chaque date. Pour les siestes, repérez <code>sleep</code> et <code>late_nap</code>. Le compteur vérifie si leurs horaires se chevauchent.",
+        ), "naps siestes long_sleep late_nap"),
+        field("total_sleep_duration", t("Time asleep", "Temps de sommeil"), t(
+          "Seconds asleep. Divide by 60 for minutes. Time awake in bed is excluded.",
+          "Secondes de sommeil. Divisez par 60 pour obtenir les minutes. Le temps éveillé au lit est exclu.",
+        ), "sleep duration sleep time hours seconds minutes durée sommeil heures secondes"),
+        field("bedtime_start bedtime_end", t("Bedtime and wake-up", "Coucher et lever"), t(
+          "Timestamps. Keep the UTC offsets when calculating time in bed, especially across a clock change. Naps need both timestamps.",
+          "Horodatages. Gardez les décalages UTC pour calculer le temps au lit, surtout lors d’un changement d’heure. Les siestes demandent les deux heures.",
+        ), "timestamp time in bed réveil heures siestes naps"),
+        field("deep_sleep_duration light_sleep_duration rem_sleep_duration", t("Sleep stages", "Phases du sommeil"),
+          t("Seconds of deep, light and REM sleep, respectively.", "Secondes de sommeil profond, léger et paradoxal, dans cet ordre."),
+          "deep light rem profond léger paradoxal secondes seconds"),
+        field("average_hrv", t("Average HRV", "VFC moyenne"),
+          t("Milliseconds for the main sleep. Use this column to compare nights.", "Millisecondes pour le sommeil principal. Choisissez cette colonne pour comparer vos nuits."),
+          "ms vfc hrv variability variabilité cardiaque"),
+        field("average_heart_rate", t("Average heart rate", "Pouls moyen"),
+          bpm + t(". The average in the file can differ from the one in the app.", ". La moyenne du fichier peut différer de celle de l’application."),
+          "bpm pulse fréquence cardiaque moyenne"),
+        field("lowest_heart_rate", t("Lowest heart rate", "Pouls le plus bas"),
+          bpm + t(" for the lowest rate reported in the file.", " pour la valeur la plus basse indiquée par le fichier."),
+          "bpm pulse minimum fréquence cardiaque minimale repos resting"),
+        field("hrv heart_rate", t("Overnight readings", "Relevés nocturnes"), t(
+          "Separate JSON series. HRV is in milliseconds and heart rate in beats per minute. Keep the interval and empty slots to preserve the times.",
+          "Deux séries JSON. La VFC est en millisecondes et le pouls en battements par minute. Gardez l’intervalle et les cases vides pour conserver les horaires.",
+        ), "vfc hrv variability variabilité cardiaque bpm ms pouls pulse samples intervalles"),
+        field("sleep_phase_30_sec sleep_phase_5_min", t("Stage timeline", "Déroulement des phases"), t(
+          "A sequence of codes. One digit covers 30 seconds or 5 minutes, depending on the column.",
+          "Une suite de codes. Chaque chiffre représente 30 secondes ou 5 minutes, selon la colonne.",
+        ), "hypnogram hypnogramme stages phases"),
+        id,
+      ],
+      tools: [link("sleep-trends", t("Chart my nights", "Tracer mes tendances")),
+        link("overnight", t("Explore one night", "Explorer une nuit")),
+        link("naps", t("Count naps", "Compter mes siestes"))],
+    },
+    {
+      name: "dailysleep", label: t("Sleep score", "Score de sommeil"),
+      about: t("One score per Oura date. For hours slept, use <code>sleepmodel.csv</code>.",
+        "Un score par date Oura. Pour les heures de sommeil, utilisez <code>sleepmodel.csv</code>."),
+      fields: dateScore, tools: daily,
+    },
+    {
+      name: "dailyreadiness", label: t("Readiness score", "Score de préparation"), alias: "readiness récupération",
+      about: t("Use the date in this file to match the score with a night.",
+        "Rapprochez ce score de la nuit qui porte la même date dans le fichier."),
+      fields: dateScore, tools: daily,
+    },
+    {
+      name: "dailyactivity", label: t("Activity, steps and calories", "Activité, pas et calories"),
+      about: t(
+        "The daily spreadsheet keeps the activity date. For night comparisons, the viewer pairs steps and active calories with the next date.",
+        "Le tableur quotidien garde la date de l’activité. Pour comparer les nuits, le lecteur associe les pas et les calories actives à la date suivante.",
+      ),
+      fields: [
+        ...dateScore,
+        field("steps", t("Step count", "Nombre de pas"), t(
+          "Use this count for monthly totals. A date with no activity reading stays blank.",
+          "Utilisez ce nombre pour les totaux mensuels. Une date sans relevé d’activité reste vide.",
+        ), "walking marche"),
+        field("active_calories", t("Active calories", "Calories actives"), t(
+          "Kilocalories (kcal). To include these estimates in your sleep report, enable scores and then active calories before opening the ZIP.",
+          "Kilocalories (kcal). Pour inclure ces estimations dans votre bilan, cochez les scores puis les calories actives avant d’ouvrir le ZIP.",
+        ), "kcal burn"),
+        field("non_wear_time", t("Time without the ring", "Temps sans la bague"),
+          seconds + t(". The viewer skips steps and active calories at 86,400 or more. It keeps a zero count only with a valid shorter non-wear time.",
+            ". À partir de 86 400, le lecteur écarte les pas et calories actives. Pour conserver un zéro, il exige une durée de non-port valide et inférieure à ce seuil."),
+          "non port wear time"),
+      ],
+      tools: [link("step-totals", t("Add up my steps", "Additionner mes pas")), daily[0],
+        link("correlations", t("Compare activity and sleep", "Comparer activité et sommeil"))],
+    },
+    {
+      name: "heartrate", label: t("Heart rate by time", "Pouls horodaté"), alias: "heartrate_0.csv fréquence cardiaque",
+      about: t(
+        "Look here for readings beyond the main night, including workouts. The ZIP can contain numbered parts starting at <code>heartrate_0.csv</code>. Expect gaps.",
+        "Cherchez ici les relevés en dehors du sommeil principal, y compris les entraînements. Le ZIP peut contenir des parties numérotées à partir de <code>heartrate_0.csv</code>. Il peut manquer des relevés.",
+      ),
+      fields: [
+        field("timestamp", t("Time of the reading", "Instant du relevé"), t(
+          "Use a timestamp with Z or an explicit UTC offset. Choose a display time zone in the viewer to see local dates.",
+          "Utilisez un horodatage avec Z ou un décalage UTC explicite. Choisissez un fuseau dans le lecteur pour afficher les dates locales.",
+        ), "utc timezone fuseau zone"),
+        field("bpm", t("Heart rate", "Fréquence cardiaque"), bpm + ".", "pulse pouls workout entraînement"),
+        field("source", t("Oura label", "Libellé Oura"), t(
+          "A label such as <code>awake</code> or <code>workout</code>. It cannot tell you the exact start and end of sleep.",
+          "Une indication comme <code>awake</code> ou <code>workout</code>. Elle ne suffit pas à délimiter précisément le sommeil.",
+        ), "workout awake"),
+      ],
+      tools: [link("heart-rate-csv", t("View times and readings", "Voir les heures et le pouls"))],
+    },
+    {
+      name: "tag", label: t("Tag dates", "Dates des tags"), alias: "tags labels étiquettes",
+      about: t("Use this file when the tag codes are grouped in one cell. Some exports use <code>enhancedtag.csv</code> instead.",
+        "Utilisez ce fichier si les codes sont réunis dans une cellule. Certains exports utilisent plutôt <code>enhancedtag.csv</code>."),
+      fields: [
+        field("day", t("Date of the tag", "Date du tag"), t(
+          "Choose whether to mark the night on this date or on the next date. Check the preview before applying.",
+          "Choisissez la nuit de cette date ou du lendemain. Vérifiez l’aperçu avant d’ajouter les marques.",
+        )),
+        field("tags", t("List of codes", "Liste des codes"), t(
+          "A JSON array of preset codes and sometimes custom identifiers. Free-text notes stay out of the list.",
+          "Un tableau JSON de codes prédéfinis et parfois d’identifiants personnalisés. Les notes libres restent hors de la liste.",
+        )),
+        id,
+      ],
+      tools: [link("tag-dates", t("Look up a tag", "Chercher un tag")), link("mark-nights", t("Mark nights", "Marquer des nuits"))],
+    },
+    {
+      name: "customtagtype", label: t("Custom tag names", "Noms des tags personnalisés"),
+      about: t("Open this file with <code>tag.csv</code> to look up custom names. On its own, it has no tag dates.",
+        "Ouvrez ce fichier avec <code>tag.csv</code> pour retrouver les noms. Il ne donne aucune date à lui seul."),
+      fields: [
+        field("id name", t("Identifier and name", "Identifiant et nom"), t(
+          "The viewer matches UUIDs to names. Two IDs with the same name are left out to avoid mixing them.",
+          "Le lecteur relie les UUID aux noms. Il écarte les identifiants qui portent le même nom pour éviter de les confondre.",
+        ), "uuid"),
+      ],
+      tools: [link("tag-dates", t("Read both files", "Lire les deux fichiers"))],
+    },
+    {
+      name: "enhancedtag", label: t("Tag start dates", "Dates de début des tags"), alias: "tags labels étiquettes",
+      about: t("Count each start date once for the chosen tag, even if it appears several times.",
+        "Chaque date de début compte une fois pour le tag choisi, même si elle apparaît plusieurs fois."),
+      fields: [
+        field("start_day end_day", t("Start and end dates", "Dates de début et de fin"), t(
+          "The viewer uses the start date. An optional later end date flags a longer event. Days in between are never added automatically.",
+          "Le lecteur utilise la date de début. Une date de fin ultérieure signale un événement plus long. Les jours intermédiaires ne sont jamais ajoutés automatiquement.",
+        )),
+        field("tag_type_code custom_name", t("Tag code and custom name", "Code du tag et nom personnalisé"), t(
+          "For code <code>custom</code>, the name identifies the tag. A name without a code is skipped.",
+          "Pour le code <code>custom</code>, le nom identifie le tag. Un nom sans code est écarté.",
+        )),
+        id,
+      ],
+      tools: [link("tag-dates", t("Count dates", "Compter les dates")), link("mark-nights", t("Compare nights", "Comparer les nuits"))],
+    },
+  ];
+  const directory = files.map(({ name, label, about, fields, tools, alias = "" }) => `
+ <section class="export-file" aria-labelledby="${name}" data-alias="${alias}">
+  <div>
+   <h2 id="${name}" tabindex="-1"><code>${name}.csv</code></h2>
+   <h3>${label}</h3>
+   <p>${about}</p>
+   <div class="file-actions">${tools.join("")}</div>
+  </div>
+  <dl>${fields.map(({ columns, label, note, words }) => `
+   <div id="${name}-${columns[0]}" data-words="${words}" tabindex="-1">
+    <dt>${columns.map(key => `<code>${key}</code>`).join(" ")}<b>${label}</b></dt>
+    <dd>${note}</dd>
+   </div>`).join("")}
+  </dl>
+ </section>`).join("");
+
+  const main = `<section class="hero file-hero">
+ <div>
+  <p class="eyebrow">Oura Ring · ${t("CSV reference", "Guide des CSV")}</p>
+  <h1>${t("Which file in <em>my Oura ZIP?</em>", "Quel fichier dans <em>mon ZIP Oura ?</em>")}</h1>
+  <p class="lead">${t(
+    "Look in <code>App Data</code>. For time asleep, open <code>sleepmodel.csv</code>. For your sleep score, use <code>dailysleep.csv</code>.",
+    "Ouvrez le dossier <code>App Data</code>. Pour la durée du sommeil, cherchez <code>sleepmodel.csv</code>. Pour le score de sommeil, prenez <code>dailysleep.csv</code>.",
+  )}</p>
+  <a id="convert" href="${viewer}#check-export">${t("Check my ZIP", "Vérifier mon ZIP")} ${arrow}</a>
+  <p class="note">${t("Checks dates for nights, scores and steps on your device.", "Vérifie sur votre appareil les dates des nuits, scores et pas.")}</p>
+ </div>
+ <div class="calculator">
+  <h2>${t("Find a column", "Trouver une colonne")}</h2>
+  <div id="field-search" hidden>
+   <label for="field-name">${t("Measure, filename or column", "Mesure, fichier ou colonne")}</label>
+   <div class="field">
+    <input type="search" id="field-name" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="90" placeholder="${t("HRV, steps, score…", "VFC, pas, score…")}">
+    <button type="button" id="field-clear">${t("Clear", "Effacer")}</button>
+   </div>
+   <div class="field-examples">${[t("HRV", "VFC"), t("Steps", "Pas"), "Score", "Tags"].map(word =>
+     `<button type="button">${word}</button>`).join("")}</div>
+   <p id="field-count" role="status"></p>
+   <ul id="field-matches"></ul>
+  </div>
+  <nav id="file-index" aria-label="${t("Files by topic", "Fichiers par sujet")}">${files.map(({ name, label }) =>
+    `<a href="#${name}">${label}</a>`).join("")}</nav>
+  <p class="note">${t("This list covers the columns used by the offline viewer. Your export may contain other files or omit some columns.",
+    "Cette liste décrit les colonnes utilisées par le lecteur hors ligne. Votre export peut contenir d’autres fichiers ou omettre certaines colonnes.")}</p>
+ </div>
+</section>
+${sharing}
+${directory}
+<section class="file-help">
+ <h2>${t("Reading the original files", "Lire les fichiers d’origine")}</h2>
+ <div>
+  <h3>${t("How do I get the ZIP?", "Comment obtenir le ZIP ?")}</h3>
+  <p>${t(
+    `<a href="${viewer}#oura-export">Request your export</a> in Membership Hub. Keep the original ZIP. If you extract it, choose the original filenames from a single export. Some sleep and daily filenames end with two dates.`,
+    `<a href="${viewer}#oura-export">Demandez votre export</a> dans l’espace membres. Gardez le ZIP d’origine. Après extraction, choisissez les fichiers d’un seul export sans les renommer. Certains noms de fichiers de sommeil et de données quotidiennes se terminent par deux dates.`,
+  )}</p>
+  <h3>${t("Why do the dates differ?", "Pourquoi les dates diffèrent-elles ?")}</h3>
+  <p>${t(
+    `<a href="${days}">Oura groups sleep from 6 pm to 6 pm and activity from 4 am to 4 am</a>. Keep <code>day</code> as written. For example, the night labelled January 1 is paired with December 31 steps in a sleep report. The daily spreadsheet keeps those steps on December 31.`,
+    `<a href="${days}">Oura regroupe le sommeil de 18 h à 18 h et l’activité de 4 h à 4 h</a>. Gardez la date <code>day</code>. Dans le bilan, la nuit du 1er janvier est associée aux pas du 31 décembre. Le tableur quotidien laisse ces pas au 31 décembre.`,
+  )}</p>
+  <h3>${t("Why is everything in one column?", "Pourquoi tout est-il dans une seule colonne ?")}</h3>
+  <p>${t(
+    "Open a copy as UTF-8. Choose semicolon, comma or tab to match the header. Keep dates and timestamps as text. A JSON cell can contain commas, so use a CSV reader.",
+    "Ouvrez une copie en UTF-8. Selon l’en-tête, choisissez le point-virgule, la virgule ou la tabulation. Gardez les dates et heures en texte. Utilisez un lecteur CSV, car une cellule JSON peut contenir des virgules.",
+  )}</p>
+  <h3>${t("How do I convert a duration?", "Comment convertir une durée ?")}</h3>
+  <p>${t(
+    `<a href="${support}">Oura exports durations in seconds</a>. To get hours, divide by 3,600. The viewer’s own <code>sleep_minutes</code> is already in minutes. For definitions of Oura measurements, see <a href="https://cloud.ouraring.com/v2/docs">Oura’s API models</a>. The CSV layouts here describe what this viewer reads.`,
+    `<a href="${support}">Oura exporte les durées en secondes</a>. Pour les heures, divisez par 3 600. La colonne <code>sleep_minutes</code> du lecteur est déjà en minutes. Pour les définitions des mesures, consultez les <a href="https://cloud.ouraring.com/v2/docs">modèles de l’API Oura</a>. Les formats CSV ci-dessus décrivent ce que lit cet outil.`,
+  )}</p>
+ </div>
+</section>
+`;
+  return { title, description, main, imageAlt };
+}

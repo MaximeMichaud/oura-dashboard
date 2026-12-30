@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/5JvkMlo2eGDY7SByNKn8qH8k2Q/86CDIB9EsCbeXhg='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PyUEQ5aavzE3bgWJvXeHY+a+adgXnUTRdI4cNbdJdAw='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -5505,6 +5505,7 @@ SOFTWARE.
     <a class="learn" id="steps-start-link" href="#step-totals"><span data-fr="Additionner mes pas par mois et par an">Count my steps by month and year</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="days-start-link" href="#daily-csv"><span data-fr="Scores et pas par jour (bêta)">Daily scores and steps (beta)</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="print-start" href="#sleep-log"><span data-fr="Imprimer mon journal ou créer un PDF">Print a sleep log or save a PDF</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" data-guide="files" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-export-files/"><span data-fr="Trouver une colonne dans mon ZIP Oura">Find a column in my Oura ZIP</span><svg aria-hidden="true"><use href="#external"/></svg></a>
     <a class="learn" id="seconds-guide" data-guide="seconds" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-export/"><span data-fr="Convertir les secondes en heures">Convert seconds to hours</span><svg aria-hidden="true"><use href="#external"/></svg></a>
    </section>
    <section id="to-sync">
@@ -6006,6 +6007,7 @@ SOFTWARE.
       <option value="trends" data-fr="Tendances">Trends over time</option>
       <option value="measures" data-fr="Deux mesures">Compare measures</option>
       <option value="watch" data-fr="Oura et Apple Watch">Oura vs. Apple Watch</option>
+      <option value="files" data-fr="Fichiers et colonnes du ZIP Oura">Oura ZIP files and columns</option>
       <option value="stamp" data-fr="Convertir une heure du CSV Oura">Convert an Oura timestamp</option>
       <option value="goal" data-fr="Comparer ma nuit à mon objectif">One-night sleep goal calculator</option>
       <option value="healthguide" data-fr="Additionner les phases dans Santé">Add up Apple Health stages</option>
@@ -18745,6 +18747,7 @@ const destinations = new Map([
   ["timeline", ["oura-sleep-stages/", "fr/phases-sommeil-oura/"]],
   ["tagguide", ["oura-tags/", "fr/tags-oura/"]],
   ["sync", ["self-host-oura-dashboard/", "fr/heberger-oura-dashboard/"]],
+  ["files", ["oura-export-files/", "fr/fichiers-export-oura/"]],
   ["stamp", ["oura-heart-rate-csv/", "fr/frequence-cardiaque-oura-csv/"]],
   ["goal", ["oura-sleep-goal/", "fr/objectif-sommeil-oura/"]],
   ["week", ["oura-steps/", "fr/pas-oura/"]],
@@ -18791,6 +18794,7 @@ const ToolSearch = (() => {
     method: "method calculations méthode calculs",
     tagguide: "tag days dates guide habits habitudes",
     seconds: "total_sleep_duration seconds secondes minutes hh mm",
+    files: "columns units dictionary filenames headers definitions colonnes unités dictionnaire noms en-têtes définitions",
     stamp: "utc time local date zone fuseau horaire timestamp heartrate.csv locale",
     timeline: "sleep_phase_5_min stages codes deep rem profond paradoxal",
     goal: "sleep need besoin sommeil",
@@ -19044,6 +19048,8 @@ const publicCodes = new Map([
   ["https://maximemichaud.github.io/oura-dashboard/fr/tags-oura/","f5P7xD8oHPkIdj2iW90uplGp25WZQnWDeKGB4F9VVfUHoDKaAPl94CC9EKuksWXD93rcVarvYu8FH5ktDQ7LOZaacgfTzzRIB/dLPe7dfMNLWNWY27282YnTbD9otPRYPxw4vV1KfGzotsxR7BA85rdy0mCnwun3LPUDKeael6SgGy2eOX8Alv0q2l+541UMysHRCF2vNfuxawwOz3U5COX8IEUjsv+3l5EJAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/self-host-oura-dashboard/","f8Kg1j+IEC4LdiWAVt2uuCmj23WmCXWDrqe44F9VVfUHOPHrAH0oyceHk56SQi0Dvux810eefmhHqXz2T7z6IVEyJI3uJszFx89rZFxvtYM+XBAB29EhadSr8Px5v2P0dgD9XmEE8uVE5h5Y8OVObdbJci0E1RaSBEsnYPIaZZximN248F8Atno/xh9uXVUPKgWhGF3ZDP+1KzMQbHa9QXXwIJ8emvhXpHTyAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/fr/heberger-oura-dashboard/","fxygwj/IOA4Jdp2FFt2ubCmn2zWyKXWDpmW44F9VVfUHWP7pAH1Oydan850SUg2/vuh4iWWevojFrvT2TUf6JdHWKoX/lljH5c92VkxvNQA+1BIdVdBlb8WNPPhpnuD0dlBkHmFEd+BU954w8OdM4M/JZ+3h25WCRBMHIPRQcxgi0EY/+H8Avno7xh9kzVQPigeDGF3vTP+1KzE7LHZlAXH4ILyWuvh3InTWAQ=="],
+  ["https://maximemichaud.github.io/oura-dashboard/oura-export-files/","f0Ov1T/IiCkIdr2OL90uZ7+j26UgRHSDquGq4F9VVfUHsOqhAMUeJ4F09q4kCwuRtHVMy9zAFkFPl5EtfRe3s3XbdzqCHdDQjl13U/LJeEENSlu3vdu6W8Ip7hxwTFoRrUKWU/egMq7jk52Q5q3dwaonUcBn5RDfjtst+0RU4kJCdUWDnb8BSjct4l8h+lQMkhDKiF3+8vi5yw4+5XRdS6rGIBqMrvG3GRkPAQ=="],
+  ["https://maximemichaud.github.io/oura-dashboard/fr/fichiers-export-oura/","fwT1wj8IBQ0Ldv3nEt2uyW2n23WIK3WDhuu44F9VVfUH2M/rAH3E3Nenhj0YUqFl2Kj8DKgScih2IPz2UfL+IVE5tATnLrj25c/+Nkl/9beT9hIdfbZl749CPPzpT+j0dnA/WmXEOmZN9lapw8dNQvmcZm2DepSChE1AZPREttAmVG8ycP8B/j47xp/lVFQPmjeDGF3JKf61a5cSLHatJ3H4IG5ejvi3rXzUAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/oura-heart-rate-csv/","f9XvwT+oL8oKdiXEO90uHVWt27WmQHWDVG2F4F9VVfUHUAa5APl1tTV9AQS+o0GbkD7ei3gjIq/FkJktUQuPPRb6457KH+17BPfpdrtaXPTmwtWoc9r629Y34Pdod33QPzrh+VmKm+NxrpQo3gM/TdUnQKCmbNPjTKVkKeBWVujoVx8Wuf8BPrkq2t8y+lQMmvDSCF3DYPmx666UT3ZRb+PUILNvov8XHxENAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/fr/frequence-cardiaque-oura-csv/","f0740j+IOA4LdsWgFN2uCimn21WMC3WDRu644F9VVfUH6MbrAH0aysJn1joTVlUf2ah8GpSaejjepXT2Sfr6JdHapBz3nnTk58x4Ew9vlWeeVRLFL9dh71pnsPyJFGj8dnyMHmHEn/Lc/kZMw+dPQ6HMZ23F+xeG5DEAZPRavhQuFNcx8P8A8j47xp/zVFQP+jejGF3vWf+1K5mbLHbVRnX4IFzaqvi3LXTWAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/oura-sleep-goal/","f8500z+IHQ0LdiXhdN2uhC2j23WdCXWDwqq84F9VVfUH2MzoAH2+/MfHcj4AQP0F2K762alSNngnI/z2CbX+JZExvYzvXvj3589vGyl+teCVbhbpR7dhbV5qvDxZJ+r0dijTGmFEMH9V9l7FwuRN3Zz85632cQSSJGVAZvJIqFBulF8z+P8AUn4/xp/yTFUPGjeDGF2BKfu1650qrHWNJ3HQIFtenvh3rHzUAQ=="],
@@ -21107,7 +21113,7 @@ function chooseTool(event) {
     group(t("Compare", "Comparer"), ["dates", "marks", "tags", "trends", "measures", "source"].map(start), "compare comparer comparison comparaison");
     group(t("Export", "Exporter"), ["sheet", "healthsheet", "days", "pulse", "steps", "crowns", "log"].map(start), "export exporter");
     group(t("Try without a file", "Essayer sans fichier"), ["goal", "week", "watch", "garmin", "healthguide"].map(start), "without a file sans fichier");
-    group(t("Oura guides", "Guides Oura"), ["seconds", "stamp", "timeline", "tagguide", "membership", "desktop", "annual"].map(start).concat([sync]));
+    group(t("Oura guides", "Guides Oura"), ["seconds", "files", "stamp", "timeline", "tagguide", "membership", "desktop", "annual"].map(start).concat([sync]));
   } else {
     const panel = (id) => !el(id).hidden && (() => openPanel(id));
     const periods = (marking) => () => {

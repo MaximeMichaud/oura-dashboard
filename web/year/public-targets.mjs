@@ -35,6 +35,7 @@ export const destinations = new Map([
   ["timeline", ["oura-sleep-stages/", "fr/phases-sommeil-oura/"]],
   ["tagguide", ["oura-tags/", "fr/tags-oura/"]],
   ["sync", ["self-host-oura-dashboard/", "fr/heberger-oura-dashboard/"]],
+  ["files", ["oura-export-files/", "fr/fichiers-export-oura/"]],
   ["stamp", ["oura-heart-rate-csv/", "fr/frequence-cardiaque-oura-csv/"]],
   ["goal", ["oura-sleep-goal/", "fr/objectif-sommeil-oura/"]],
   ["week", ["oura-steps/", "fr/pas-oura/"]],
