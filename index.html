@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/nC8yeGnSi5elu1Yr+hNlabQ39TlCQJyPRoCZFLNrZI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TicAaOmvhTsj8VxjsfhVruZtN8Yk/Bxu+0+YKG4VhJw='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -4420,17 +4420,18 @@ th {
 #days-dialog h2 {
   margin: 10px 0;
   padding-right: 36px;
-  font-size: 1.77rem;
+  font-size: clamp(1.4rem, 6vw, 1.77rem);
 }
 #days-title:focus {
   outline: none;
 }
-#days-start .daily-option {
-  margin-top: 1.2rem;
-  color: var(--mint);
+#days-title + .hint, #days-start > p {
+  margin-block: .5rem;
 }
-#days-sleep-note {
-  margin-top: 0;
+#days-start .daily-option {
+  min-height: 44px;
+  margin-block: 0;
+  color: var(--mint);
 }
 #days-start details {
   margin-top: .8rem;
@@ -6919,23 +6920,24 @@ SOFTWARE.
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <p class="overline" data-fr="Export quotidien · Bêta">Daily export · Beta</p>
  <h2 id="days-title" tabindex="-1" autofocus data-fr="Scores et pas par jour">Daily scores and steps</h2>
- <p class="hint" data-fr="Une ligne par date Oura, même sans nuit. Les pas restent au jour de l’activité.">One row per Oura date, even without a night. Steps stay on the day of activity.</p>
+ <p class="hint" data-fr="Pas et kcal au jour de l’activité, même sans nuit.">Steps and kcal stay on the activity date, even without a night.</p>
  <div id="days-start">
-  <p data-fr="Ouvrez votre ZIP Oura ou choisissez les CSV d’une même personne dans un seul dossier App Data.">Open your Oura ZIP or select CSVs for one person from a single App Data folder.</p>
+  <p data-fr="Choisissez les fichiers d’un seul export Oura.">Use files from a single Oura export.</p>
   <label class="daily-option"><input id="days-sleep" type="checkbox" autocomplete="off" aria-describedby="days-sleep-note"><span data-fr="Ajouter les nuits de sleepmodel.csv">Add nights from sleepmodel.csv</span></label>
-  <p id="days-sleep-note" class="hint" data-fr="Retrouvez dans le même tableau la durée, les phases, la VFC, les pouls minimum et moyen et les horaires.">Include sleep duration, stages, HRV, lowest and average heart rate and times in the same table.</p>
+    <label class="daily-option"><input id="days-burn" type="checkbox" autocomplete="off" aria-describedby="days-burn-note"><span data-fr="Ajouter les calories actives">Add active calories</span></label>
   <input type="file" id="days-picker" accept=".zip,.csv" multiple hidden>
   <button id="days-reuse" class="secondary use-zip" hidden data-fr="Utiliser le ZIP du bilan">Use report ZIP</button>
   <button class="primary" id="days-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir le ZIP ou les CSV">Open ZIP or CSVs</span></button>
   <details>
    <summary data-fr="Quels CSV choisir ?">Which CSVs do I need?</summary>
-   <p class="hint" data-fr="Par défaut, seuls les fichiers suivants sont lus sur votre appareil. Un seul suffit.">By default, only these files are read on your device. Any one is enough.</p>
+   <p class="hint" data-fr="Choisissez les fichiers d’une même personne dans un seul dossier App Data. Un seul de ces CSV suffit.">Select CSVs for one person from a single App Data folder. Any one of these files is enough.</p>
    <ul>
     <li><code>dailysleep.csv</code></li>
     <li><code>dailyreadiness.csv</code></li>
     <li><code>dailyactivity.csv</code></li>
    </ul>
-   <p class="hint" data-fr="Si vous cochez les nuits, incluez aussi sleepmodel.csv. Vous choisirez les dates et les colonnes avant de télécharger.">If you check Add nights, include sleepmodel.csv as well. You can choose dates and columns before downloading.</p>
+   <p id="days-sleep-note" class="hint" data-fr="Avec sleepmodel.csv, ajoutez le sommeil, le temps au lit, les phases, la VFC, le pouls et les horaires du sommeil principal.">Add sleepmodel.csv for time asleep, time in bed, stages, HRV, heart rate and times for the main sleep.</p>
+   <p id="days-burn-note" class="hint" data-fr="Les kcal de dailyactivity.csv restent au jour de l’activité, même sans nuit le lendemain.">Keep kcal from dailyactivity.csv on the activity date, even without a sleep record the next day.</p>
   </details>
   <a href="https://membership.ouraring.com/" rel="noreferrer" target="_blank" data-fr="Demander un export dans Oura Membership Hub">Request an export in Oura Membership Hub</a>
  </div>
@@ -8192,9 +8194,9 @@ const OuraRecords = (() => {
   // Read both measures in one pass only when the person requests active calories.
   const activity = (blob) => readDaily(blob, "steps", null, true);
 
-  async function dayTable(blob, kind) {
+  async function dayTable(blob, kind, includeBurn = false) {
     const days = new Set();
-    const series = await readDaily(blob, kind, days);
+    const series = await readDaily(blob, kind, days, kind === "steps" && includeBurn);
     return { series, days };
   }
 
@@ -9466,10 +9468,11 @@ const DaySheet = (() => {
     steps: "dailyactivity.csv",
   };
   const keys = ["sleepScore", "readiness", "activityScore", "steps"];
+  const dailyKeys = [...keys, "burn"];
   const sleepFile = "sleepmodel.csv";
   const nightly = ["sleep", "deep", "light", "rem", "hrv", "low", "bed", "wake"];
   const columns = {
-    sleepScore: "sleep_score", readiness: "readiness_score", activityScore: "activity_score", steps: "steps",
+    sleepScore: "sleep_score", readiness: "readiness_score", activityScore: "activity_score", steps: "steps", burn: "active_calories",
     sleep: "sleep_seconds", inBed: "time_in_bed_seconds", deep: "deep_seconds", light: "light_seconds", rem: "rem_seconds",
     hrv: "hrv_ms", low: "lowest_hr_bpm", avgHr: "average_hr_bpm", bed: "bedtime_hh_mm", wake: "wake_time_hh_mm",
   };
@@ -9499,7 +9502,9 @@ const DaySheet = (() => {
     return found;
   }
 
-  async function read(selection, archive, records, signal, { excluded = [], includeNights = false, allowPartial = false } = {}) {
+  async function read(selection, archive, records, signal, {
+    excluded = [], includeNights = false, includeBurn = false, allowPartial = false,
+  } = {}) {
     const sources = await open(selection, archive, includeNights);
     if (signal?.aborted) return null;
     const series = {}, unreadable = [];
@@ -9550,7 +9555,7 @@ const DaySheet = (() => {
       }
       if (signal?.aborted) return null;
       try {
-        data = await records.dayTable(blob, kind);
+        data = await records.dayTable(blob, kind, includeBurn);
       } catch {
         if (!canExclude) throw error(kind);
         unreadable.push(kind);
@@ -9567,7 +9572,7 @@ const DaySheet = (() => {
     if (!first) throw error("DATES");
     return {
       series, bounds: [first, last], excluded: [...excluded, ...unreadable.map(kind => files[kind])],
-      nights, keys: nights ? [...keys, ...nightKeys] : keys,
+      nights, keys: [...(includeBurn ? dailyKeys : keys), ...nightKeys],
     };
   }
 
@@ -9611,7 +9616,7 @@ const DaySheet = (() => {
     return lines.join("\n") + "\n";
   }
 
-  return { files, keys, read, select, csv, value };
+  return { files, keys, dailyKeys, read, select, csv, value };
 })();
 
 const dailyFileProblem = ({ code, duplicate, message }, t, format) => {
@@ -9693,6 +9698,7 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
     readiness: t("Readiness", "Préparation"),
     activityScore: t("Activity", "Activité"),
     steps: t("Steps", "Pas"),
+    burn: t("Active calories", "Calories actives"),
   });
 
   function focus(control) {
@@ -9711,7 +9717,7 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
     get("progress").hidden = get("data").hidden = get("error").hidden = true;
     get("save").disabled = true;
     get("picker").value = "";
-    get("sleep").checked = false;
+    get("sleep").checked = get("burn").checked = false;
     get("step-totals").hidden = get("crowns").hidden = true;
     showStepSum(null);
     get("units").hidden = true;
@@ -9754,26 +9760,29 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
       get("excluded").textContent = t("Unreadable files excluded · ", "Fichiers illisibles exclus · ") + data.excluded.join(", ");
       get("excluded").hidden = false;
     }
-    for (const key of DaySheet.keys) {
-      if (data.excluded.includes(DaySheet.files[key === "activityScore" ? "steps" : key])) continue;
+    const offDays = data.series.steps?.offDays ?? data.series.burn?.offDays;
+    if (offDays) notes.push(t("Dates with at least 24 hours of non-wear · ", "Dates avec au moins 24 h de non-port · ") + offDays);
+    for (const key of DaySheet.dailyKeys) {
+      if (!data.keys.includes(key)) continue;
+      const file = DaySheet.files[key] ?? DaySheet.files.steps;
+      if (data.excluded.includes(file)) continue;
       const item = data.series[key];
       if (!item) notes.push(names[key] + t(" · column or file absent", " · colonne ou fichier absent"));
       else {
-        if (item.offDays) notes.push(t("Dates with at least 24 hours of non-wear · ", "Dates avec au moins 24 h de non-port · ") + item.offDays);
         if (item.skipped) notes.push(names[key] + t(" · discarded readings · ", " · valeurs écartées · ") + item.skipped);
         if (item.conflicts) notes.push(names[key] + t(" · conflicting dates · ", " · dates en conflit · ") + item.conflicts);
       }
     }
-    if (data.series.steps?.offDays && data.series.steps.conflicts) notes.push(t(
-      "A date can count toward both non-wear and conflicting steps.",
-      "Une date peut compter à la fois pour le non-port et pour un conflit de pas.",
+    if (offDays && (data.series.steps?.conflicts || data.series.burn?.conflicts)) notes.push(t(
+      "A date can count toward both non-wear and conflicting readings.",
+      "Une date peut compter à la fois pour le non-port et pour un conflit de valeurs.",
     ));
     if (data.nights) {
       // Count only the selected main sleep for each date, never short sessions or naps.
       const total = data.series.sleep.values.size;
       const absent = [];
       for (const key of data.keys) {
-        if (DaySheet.keys.includes(key)) continue;
+        if (DaySheet.dailyKeys.includes(key)) continue;
         const missing = total - data.series[key].values.size;
         if (missing) absent.push(names[key] + " · " + missing + " / " + total);
       }
@@ -9793,6 +9802,7 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
       return Math.floor(n / 3600) + ":" + part(n / 60) + ":" + part(n);
     }
     const text = DaySheet.value(key, n, t(",", ";"));
+    if (key === "burn") return text + " kcal";
     return text + (key === "hrv" ? " ms" : key === "low" || key === "avgHr" ? " bpm" : "");
   }
 
@@ -9911,10 +9921,10 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
     task = next;
     get("start").hidden = get("error").hidden = true;
     get("progress").hidden = false;
-    const includeNights = get("sleep").checked;
+    const includeNights = get("sleep").checked, includeBurn = get("burn").checked;
     try {
       const result = await DaySheet.read(files, OuraArchive, OuraRecords, next.signal, {
-        excluded, includeNights, allowPartial: !excluded.length,
+        excluded, includeNights, includeBurn, allowPartial: !excluded.length,
       });
       if (!dialog.open || next.signal.aborted) return;
       // The ZIP check already asked about any exclusions it passed to us.
@@ -9924,6 +9934,7 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
         if (!accept) {
           reset();
           get("sleep").checked = includeNights;
+          get("burn").checked = includeBurn;
           focus(get("choose"));
           return;
         }
@@ -9948,6 +9959,7 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
       reset();
       // Only switch to daily files alone when the message tells the reader why.
       get("sleep").checked = includeNights && !sleepError;
+      get("burn").checked = includeBurn;
       get("error").textContent = sleepError ?? dailyFileProblem(error, t, format);
       get("error").hidden = false;
       focus(get("error"));
@@ -9994,7 +10006,7 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
       focus(get("count"));
       return;
     }
-    const withSleep = chosen.keys.some((key) => !DaySheet.keys.includes(key));
+    const withSleep = chosen.keys.some((key) => !DaySheet.dailyKeys.includes(key));
     const name = (withSleep ? "oura-daily-sleep-" : "oura-daily-") + first.value + "-" + last.value;
     const format = get("format").value;
     if (format === "xlsx") {
@@ -19144,7 +19156,7 @@ const ToolSearch = (() => {
     source: "apple watch garmin connect compare comparer montre ring bague connectée smartwatch di_connect folder sleepdata json",
     sheet: "nights nuits spreadsheet libreoffice calc xlsx tableur hrv vfc sleepmodel.csv sleep.csv",
     healthsheet: "spreadsheet xlsx tableur",
-    days: "excel xlsx csv readiness activity préparation activité dailysleep.csv dailyreadiness.csv dailyactivity.csv export exporter",
+    days: "excel xlsx csv readiness activity préparation activité dailysleep.csv dailyreadiness.csv dailyactivity.csv export exporter active calories actives kcal",
     pulse: "heartrate.csv bpm pulse pouls rythme workout entraînement export exporter",
     steps: "dailyactivity.csv total count month year annual yearly année pedometer podomètre",
     crowns: "triple triples 85 scores daily sleep readiness activity sommeil préparation activité monthly yearly mois an historique",
@@ -19292,7 +19304,8 @@ const ToolSearch = (() => {
         (report && has(/\b(open|reopen|rouvrir|ouvrir)\b/))) return "reopen";
     if (has(/\b(print|printed|imprimer|impression|pdf)\b/) &&
         has(/\b(nuits?|sommeil|bilan|nights?|sleep|journal|log)\b/)) return "log";
-    if (has(/\b(steps|pas)\b/) && has(/\b(for each day|each day|by day|daily|chaque jour|par jour|jour par jour)\b/)) return "days";
+    if (has(/\b(steps|pas|active calories|calories actives|kcal)\b/) &&
+        has(/\b(for each day|each day|by day|daily|chaque jour|par jour|jour par jour)\b/)) return "days";
     if (has(/\b(heart rate|pouls|bpm|frequence cardiaque)\b/) && has(/\b(workout|entrainement|running|course|minute)\b/))
       return "pulse";
     if (has(/\b(tableur|excel|spreadsheet|sheets|feuille de calcul)\b/) &&
