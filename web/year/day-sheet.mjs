@@ -40,10 +40,10 @@ export const DaySheet = (() => {
     return found;
   }
 
-  async function read(selection, archive, records, signal, { excluded = [], includeNights = false } = {}) {
+  async function read(selection, archive, records, signal, { excluded = [], includeNights = false, allowPartial = false } = {}) {
     const sources = await open(selection, archive, includeNights);
     if (signal?.aborted) return null;
-    const series = {};
+    const series = {}, unreadable = [];
     let first, last, nights;
     if (includeNights) {
       if (!sources.has(sleepFile)) throw error("MISSING_SLEEP");
@@ -70,11 +70,21 @@ export const DaySheet = (() => {
     for (const [kind, name] of Object.entries(files)) {
       if (!sources.has(name) || excluded.includes(name)) continue;
       if (signal?.aborted) return null;
-      let data;
+      // Recover only from a malformed daily CSV in a single ZIP. An archive
+      // error, a failed integrity check or a mixed selection still stops here.
+      let blob, data;
       try {
-        data = await records.dayTable(await sources.get(name)(), kind);
+        blob = await sources.get(name)();
       } catch {
         throw error(kind);
+      }
+      if (signal?.aborted) return null;
+      try {
+        data = await records.dayTable(blob, kind);
+      } catch {
+        if (!allowPartial || selection.length !== 1 || sources.size < 2) throw error(kind);
+        unreadable.push(kind);
+        continue;
       }
       Object.assign(series, data.series);
       for (const day of data.days) {
@@ -82,8 +92,13 @@ export const DaySheet = (() => {
         if (!last || day > last) last = day;
       }
     }
+    if (signal?.aborted) return null;
+    if (unreadable.length && !Object.values(series).some(item => item.values.size)) throw error(unreadable[0]);
     if (!first) throw error("DATES");
-    return { series, bounds: [first, last], excluded, nights, keys: nights ? [...keys, ...nightly] : keys };
+    return {
+      series, bounds: [first, last], excluded: [...excluded, ...unreadable.map(kind => files[kind])],
+      nights, keys: nights ? [...keys, ...nightly] : keys,
+    };
   }
 
   const iso = (time) => new Date(time).toISOString().slice(0, 10);
@@ -154,6 +169,38 @@ export const dailyFileProblem = ({ code, duplicate, message }, t, format) => {
     "Choisissez un ZIP Oura ou les CSV quotidiens d’origine. Pour inclure sleepmodel.csv, cochez d’abord Ajouter les nuits.",
   );
 };
+
+// Both tools ask before displaying a subset of the requested files. The
+// question contains only known CSV names and belongs to this particular read.
+export const confirmDailyFiles = (get, node, t, excluded, signal) => new Promise(resolve => {
+  const box = get("partial");
+  const question = node("p", t(
+    "Could not read " + excluded.join(", ") + ". Open the other files without these readings?",
+    "Lecture impossible de " + excluded.join(", ") + ". Ouvrir les autres fichiers sans ces mesures ?",
+  ));
+  question.tabIndex = -1;
+  const accept = node("button", t("Open readable files", "Ouvrir les fichiers lisibles"));
+  const cancel = node("button", t("Cancel", "Annuler"));
+  accept.className = "primary";
+  cancel.className = "secondary";
+  function finish(choice) {
+    signal.removeEventListener("abort", stop);
+    window.removeEventListener("pagehide", stop);
+    box.hidden = true;
+    box.replaceChildren();
+    resolve(choice);
+  }
+  const stop = () => finish(false);
+  cancel.onclick = stop;
+  accept.onclick = () => finish(true);
+  signal.addEventListener("abort", stop, { once: true });
+  window.addEventListener("pagehide", stop, { once: true });
+  box.replaceChildren(question, accept, cancel);
+  box.hidden = false;
+  get("progress").hidden = true;
+  question.focus({ preventScroll: true });
+  question.scrollIntoView({ block: "nearest" });
+});
 
 // Only this dialog owns the joined days. Closing it also invalidates any unfinished read.
 export const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }) => {
@@ -377,8 +424,21 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
     get("progress").hidden = false;
     const includeNights = get("sleep").checked;
     try {
-      const result = await DaySheet.read(files, OuraArchive, OuraRecords, next.signal, { excluded, includeNights });
+      const result = await DaySheet.read(files, OuraArchive, OuraRecords, next.signal, {
+        excluded, includeNights, allowPartial: !excluded.length,
+      });
       if (!dialog.open || next.signal.aborted) return;
+      // The ZIP check already asked about any exclusions it passed to us.
+      if (!excluded.length && result.excluded.length) {
+        const accept = await confirmDailyFiles(get, node, t, result.excluded, next.signal);
+        if (!dialog.open || next.signal.aborted) return;
+        if (!accept) {
+          reset();
+          get("sleep").checked = includeNights;
+          focus(get("choose"));
+          return;
+        }
+      }
       data = result;
       get("step-totals").hidden = !data.series.steps?.values.size;
       get("crowns").hidden = !CrownCounts.keys.some(key => data.series[key]?.values.size);
@@ -388,7 +448,7 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
       range();
       get("data").hidden = false;
       dialog.scrollTop = 0;
-      focus(get(excluded.length ? "excluded" : "count"));
+      focus(get(data.excluded.length ? "excluded" : "count"));
     } catch (error) {
       if (!dialog.open || next.signal.aborted) return;
       const sleepError = nightProblem(error.code);
@@ -406,7 +466,7 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
     }
   }
 
-  get("crowns").onclick = () => { if (data) openCrowns(data.series); };
+  get("crowns").onclick = () => { if (data) openCrowns(data); };
   get("step-totals").onclick = () => { if (data?.series.steps?.values.size) openSteps(data.series.steps); };
   get("choose").onclick = () => get("picker").click();
   get("picker").onchange = () => {

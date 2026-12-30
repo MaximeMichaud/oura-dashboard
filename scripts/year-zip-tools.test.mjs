@@ -159,6 +159,20 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await visibleChoices(), 0);
     await page.click("#clear");
     await option.check();
+    await open(ouraZip({
+      "sleepmodel.csv": sleep, "dailysleep.csv": "day,score\n2026-12-22,91",
+      "dailyactivity.csv": "missing columns",
+    }));
+    const report = await save();
+    await (await more("crowns")).click();
+    await page.waitForSelector("#crowns-partial");
+    await page.click("#crowns-partial .primary");
+    await page.waitForSelector("#crowns-summary");
+    assert.match(await page.innerText("#crowns-summary"), /1 crown\b.*Incomplete total/s);
+    await close();
+    assert.deepEqual(await save(), report);
+    await page.click("#clear");
+    await option.check();
     await open({ name: "report.html", mimeType: "text/html", buffer: original });
     assert.equal(await visibleChoices(), 0);
     assert.deepEqual(problems, []);

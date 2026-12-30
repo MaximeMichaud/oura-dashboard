@@ -80,6 +80,23 @@
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
+.daily-partial:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .65rem;
+  margin: 1rem 0;
+}
+.daily-partial button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.daily-partial p {
+  flex-basis: 100%;
+  margin: 0 0 .5rem;
+  overflow-wrap: anywhere;
+}
+.daily-partial p,
 #days-count.error,
 #days-excluded,
 #days-error {

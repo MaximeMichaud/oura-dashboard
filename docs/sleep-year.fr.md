@@ -236,6 +236,10 @@ et `dailyactivity.csv` d’un même export. Un seul de ces fichiers suffit. Dans
 **Scores et pas par jour**, le lien **Couronnes par mois et par an sur tout le fichier**
 utilise tous les scores quotidiens ouverts, même hors des dates et des colonnes choisies.
 Le fichier des nuits est facultatif.
+Si un CSV quotidien du ZIP est illisible et qu’un autre contient des scores, choisissez
+**Ouvrir les fichiers lisibles** pour compter les scores disponibles. Le lecteur nomme
+les fichiers exclus et indique un total partiel à l’écran et sur la carte. Les scores
+manquants restent vides dans le CSV.
 
 Ouvrez **Calendrier des scores quotidiens** pour voir tout un mois de scores de sommeil,
 de préparation ou d’activité. La semaine commence le lundi. Changer d’année conserve le score choisi
@@ -333,7 +337,10 @@ Les pas restent au 31 décembre, comme dans le fichier d’activité d’Oura.
    les scores quotidiens et les pas.
 2. Choisissez **Ouvrir le ZIP ou les CSV**. Ouvrez votre [ZIP Oura](#obtenir-le-fichier)
    ou sélectionnez ensemble les CSV d’origine d’une même personne dans un seul dossier
-   `App Data`. Incluez `sleepmodel.csv` si vous avez coché les nuits.
+   `App Data`. Incluez `sleepmodel.csv` si vous avez coché les nuits. Si le lecteur signale
+   un CSV quotidien illisible dans le ZIP, choisissez **Ouvrir les fichiers lisibles** pour
+   continuer sans ces mesures ou **Annuler** pour recommencer. Les fichiers en double
+   ou répartis entre plusieurs dossiers bloquent toujours l’ouverture.
 3. Choisissez les dates et les colonnes. Les **7 derniers jours** et les **30 derniers jours** se terminent à la
    dernière date des fichiers quotidiens ou, si vous ajoutez les nuits, à la dernière
    nuit principale valide si elle est plus récente. Gardez **Pas** coché pour voir le total, le nombre

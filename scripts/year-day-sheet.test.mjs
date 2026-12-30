@@ -473,3 +473,98 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.ok(await page.isVisible("#start-sheet"));
   });
 }
+
+test("only a ZIP with another readable file can offer an incomplete daily table", async () => {
+  const bad = { ...sample, "dailyactivity.csv": "Private data", "dailyreadiness.csv": "day,score\n2026-12-31,77\n2027-01-02,75" };
+  const readZIP = (entries, options = {}) => DaySheet.read(asZip(entries), OuraArchive, OuraRecords, undefined,
+    { allowPartial: true, ...options });
+  await assert.rejects(readZIP(bad, { allowPartial: false }), { code: "steps" });
+  await assert.rejects(DaySheet.read(files(bad), OuraArchive, OuraRecords, undefined, { allowPartial: true }), { code: "steps" });
+  const partial = await readZIP(bad);
+  assert.deepEqual(partial.excluded, ["dailyactivity.csv"]);
+  assert.deepEqual(partial.bounds, ["2026-12-31", "2027-01-02"]);
+  assert.deepEqual(DaySheet.csv(DaySheet.select(partial, ...partial.bounds), ",").trim().split("\n"), [
+    expected[0], "2026-12-31,82,77,,", "2027-01-01,,,,", "2027-01-02,,75,,",
+  ]);
+  const twoBad = { ...bad, "dailyreadiness.csv": "day,wrong" };
+  const single = await readZIP(twoBad);
+  assert.deepEqual(single.excluded, ["dailyreadiness.csv", "dailyactivity.csv"]);
+  assert.equal(single.series.sleepScore.values.get("2026-12-31"), 82);
+  for (const content of ["bad", "day,score\n2026-12-31,"]) {
+    await assert.rejects(readZIP({ ...twoBad, "dailysleep.csv": content }));
+  }
+  await assert.rejects(readZIP({ ...bad, "dailyactivity_2026-01-01_2026-12-31.csv": sample["dailyactivity.csv"] }),
+    { code: "AMBIGUOUS" });
+  await assert.rejects(readZIP({ ...bad, "sleepmodel.csv": "Private" }, { includeNights: true }), { code: "NIGHTS" });
+  const brokenMember = {
+    ...OuraArchive,
+    async dayFiles(file) {
+      const members = await OuraArchive.dayFiles(file);
+      members.set("dailyactivity.csv", async () => { throw new Error("Unreadable ZIP member"); });
+      return members;
+    },
+  };
+  await assert.rejects(DaySheet.read(asZip(sample), brokenMember, OuraRecords, undefined, { allowPartial: true }),
+    { code: "steps" });
+});
+
+for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " asks before using readable scores and forgets the excluded files on close", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 620 } });
+    page.setDefaultTimeout(6000);
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    const scores = { "dailysleep.csv": "day,score\n2026-12-31,86", "dailyreadiness.csv": "day,score\n2026-12-31,85" };
+    const bad = { ...ouraZip({ ...scores, "dailyactivity.csv": "Private signifier" }), name: "Private.zip" };
+    const prompt = async key => {
+      await page.setInputFiles("#" + key + "-picker", bad);
+      const panel = page.locator("#" + key + "-partial");
+      await panel.waitFor();
+      assert.match(await panel.innerText(), /dailyactivity\.csv/);
+      assert.doesNotMatch(await panel.innerText(), /Private|2026/);
+      assert.ok(await page.isHidden("#" + key + "-data"));
+      assert.ok(await page.isHidden("#" + key + "-progress"));
+      assert.ok(await panel.evaluate(p => p.contains(document.activeElement) && p.scrollWidth <= p.clientWidth));
+    };
+    await page.goto(viewer + "?lang=fr#daily-csv");
+    await page.waitForSelector("#days-choose");
+    await prompt("days");
+    await page.locator("#days-partial .secondary").press("Enter");
+    await page.waitForSelector("#days-choose");
+    assert.equal(await page.textContent("#days-partial"), "");
+    await prompt("days");
+    await page.locator("#days-partial .primary").press("Enter");
+    await page.waitForSelector("#days-excluded");
+    assert.match(await page.innerText("#days-excluded"), /dailyactivity\.csv/);
+    assert.equal(await page.evaluate(() => document.activeElement.id), "days-excluded");
+    await page.click("#days-crowns");
+    await page.waitForSelector("#crowns-summary");
+    assert.match(await page.innerText("#crowns-warnings"), /dailyactivity\.csv/);
+    assert.match(await page.innerText("#crowns-summary"), /2 couronnes.*Total partiel/s);
+    await page.click("#crowns-return");
+    await page.click("#days-clear");
+    await page.setInputFiles("#days-picker", ouraZip(scores));
+    await page.waitForSelector("#days-data");
+    assert.ok(await page.isHidden("#days-excluded"));
+    await page.goto(viewer + "?lang=en#crowns");
+    await page.waitForSelector("#crowns-choose");
+    await prompt("crowns");
+    await page.keyboard.press("Escape");
+    await page.waitForSelector("#crowns-dialog", { state: "hidden" });
+    await page.waitForFunction(() => document.getElementById("crowns-partial").textContent === "");
+    await page.click("#crowns-start-link");
+    await prompt("crowns");
+    await page.click("#crowns-partial .primary");
+    await page.waitForSelector("#crowns-summary");
+    assert.match(await page.innerText("#crowns-warnings"), /dailyactivity\.csv/);
+    assert.match(await page.innerText("#crowns-summary"), /2 crowns.*Incomplete total/s);
+    await page.click("#crowns-clear");
+    await page.setInputFiles("#crowns-picker", ouraZip({ ...scores, "dailyactivity.csv": "day,score\n2026-12-31,95" }));
+    await page.waitForSelector("#crowns-summary");
+    assert.ok(await page.isHidden("#crowns-warnings"));
+    assert.match(await page.innerText("#crowns-summary"), /3 crowns/);
+    assert.deepEqual(errors, []);
+  });
+}

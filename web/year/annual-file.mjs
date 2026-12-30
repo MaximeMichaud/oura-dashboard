@@ -50,6 +50,11 @@ export const annualFilePicker = ({ get, t, address, read, summarize, display, is
     try {
       const data = await read(files, OuraArchive, OuraRecords, next.signal);
       if (!dialog.open || next.signal.aborted) return;
+      if (!data) {
+        reset();
+        focus(get("choose"));
+        return;
+      }
       get("progress").hidden = true;
       showData(data, false);
     } catch (error) {

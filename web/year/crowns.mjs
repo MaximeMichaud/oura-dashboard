@@ -195,6 +195,10 @@ export const crownPicker = ({ el, node, t, download, format, address }) => {
       node("strong", count(crowns)),
       node("span", fmt.span(rows[0].day, rows.at(-1).day, true) + " · " + dates(recorded)),
     );
+    if (report.excluded.length) get("summary").append(node("span", t(
+      "Incomplete total. Check the excluded files below.",
+      "Total partiel. Voir les fichiers exclus plus bas.",
+    )));
     calendar.show(result);
     const fields = labels();
     get("sources").replaceChildren(...sources.map(({ count, crowns }, i) => {
@@ -252,6 +256,9 @@ export const crownPicker = ({ el, node, t, download, format, address }) => {
     get("clear").hidden = nested;
     get("return").hidden = !nested;
     const problems = [];
+    if (report.excluded.length) problems.push(
+      t("Unreadable files excluded · ", "Fichiers illisibles exclus · ") + report.excluded.join(", ") + ".",
+    );
     const names = labels();
     report.issues.forEach((issue, i) => {
       const notes = [];
@@ -289,11 +296,15 @@ export const crownPicker = ({ el, node, t, download, format, address }) => {
     if (result) download(new Blob([CrownCounts.csv(result)], { type: "text/csv;charset=utf-8" }),
       "oura-crowns-" + result.year + ".csv");
   };
+  const summarize = ({ series, excluded }) => ({ ...CrownCounts.summarize(series), excluded });
   const picker = annualFilePicker({
-    get, t, address, display, issue, clear, summarize: CrownCounts.summarize,
+    get, t, address, display, issue, clear, summarize,
     async read(files, archive, records, signal) {
-      const data = await DaySheet.read(files, archive, records, signal);
-      return data && CrownCounts.summarize(data.series);
+      const data = await DaySheet.read(files, archive, records, signal, { allowPartial: true });
+      if (!data || signal.aborted) return null;
+      const summary = summarize(data);
+      if (data.excluded.length && !await confirmDailyFiles(get, node, t, data.excluded, signal)) return null;
+      return summary;
     },
   });
   return {
@@ -304,7 +315,8 @@ export const crownPicker = ({ el, node, t, download, format, address }) => {
       return {
         year, total: crowns, label: unit(crowns), dates: dates(recorded) + t(" with scores", " avec score"),
         triple: full ? t("Three crowns", "Trois couronnes") + " · " + ratio(triples, full) : "",
-        caption: full ? t("Days with all three scores", "Jours avec les trois scores")
+        caption: report.excluded.length ? t("Partial total · some scores missing", "Total partiel · scores manquants")
+          : full ? t("Days with all three scores", "Jours avec les trois scores")
           : t("No day has all three scores", "Aucun jour avec les trois scores"),
       };
     },
