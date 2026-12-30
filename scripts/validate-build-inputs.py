@@ -34,7 +34,9 @@ PERSONAL = (
     "manual-sleep-2026-2027-20270103T123456789Z (1).html",
     "oura-spo2 (1).json",
 )
+INDEXNOW_FILE = "year/af4db4552a1645a692cbd7e9d28617b6.txt"
 WEB_GUIDES = (
+    INDEXNOW_FILE,
     "year/oura-export/index.html",
     "year/oura-export-files/index.html",
     "year/fr/fichiers-export-oura/index.html",
@@ -167,6 +169,8 @@ def check_build(folder, service, expected):
 
 
 if __name__ == "__main__":
+    proof = ROOT / "streamlit" / INDEXNOW_FILE
+    assert proof.read_bytes() == proof.stem.encode("ascii"), "IndexNow ownership file must match its name"
     with tempfile.TemporaryDirectory() as tmp:
         check_git(Path(tmp))
         for service, expected in APP_FILES.items():

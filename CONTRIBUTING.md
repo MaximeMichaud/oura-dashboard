@@ -125,8 +125,10 @@ it to `verify-main`. Check that both workflows pass on the exact commit before a
 `main`. A push to `verify-main` does not publish container images or update the site.
 
 For a site update, wait for CI on `main`. GitHub Pages serves the root of `gh-pages`, a subtree
-of `streamlit/year`. Inspect the candidate before publishing it. Only `.nojekyll`, `sitemap.xml` and a pair of files
-(`index.html` and `preview.png`) in each of the twenty-seven directories below belong there.
+of `streamlit/year`. Inspect the candidate before publishing it. The subtree contains `.nojekyll`, `sitemap.xml`, the static
+IndexNow ownership file and a pair of files (`index.html` and `preview.png`) in each of the 29 directories below.
+The public ownership file belongs under `/oura-dashboard/`. Keep it out of the sitemap and the Docker image.
+Building the site and opening a guide never send a notification to IndexNow.
 The guides share `web/year/guide-shell.mjs`, `public-links.js`, `guide-share.js` and `export-guide.css`. The spreadsheet guide uses `export-guide.mjs`
 and `seconds.js`. The Apple Watch guide uses `watch-guide.mjs`, `watch.css` and `watch.js`.
 The Garmin guide uses `garmin-guide.mjs`, `garmin-week.css` and `garmin-week.js`.
@@ -140,17 +142,18 @@ The computer and hosting guides share `desktop.css` and `desktop.js`. The former
 and the latter uses `hosting-guide.mjs` and `hosting.css`.
 The sleep stage guide uses `stage-guide.mjs`, `stage-code.css` and `stage-code.js`.
 The steps guide uses `step-guide.mjs`, `week-steps.css` and `week-steps.js`.
+The file and column reference uses `file-guide.mjs`, `file-guide.css` and `file-search.js`.
 The membership, yearly report and tag guides in `membership-guide.mjs`, `annual-guide.mjs`
 and `tag-guide.mjs` work without JavaScript except for copying or sharing the public link.
 They run on GitHub Pages and stay out of the Streamlit image. The sitemap lists only
-the twenty-seven public addresses. To refresh the twenty-six guide previews, run `node scripts/capture-guides.mjs`
+the 29 public addresses. To refresh the 28 guide previews, run `node scripts/capture-guides.mjs`
 and inspect the images. No personal files are needed.
 
 ```bash
 node scripts/build-year.mjs --check
 site=$(git subtree split --prefix=streamlit/year HEAD)
 git ls-tree -r --name-only "$site"
-set -- .nojekyll sitemap.xml
+set -- .nojekyll sitemap.xml af4db4552a1645a692cbd7e9d28617b6.txt
 for dir in '' oura-export/ fr/export-oura/ oura-vs-apple-watch/ fr/oura-et-apple-watch/ \
   oura-on-the-web/ fr/oura-sur-ordinateur/ oura-without-subscription/ fr/oura-sans-abonnement/ \
   oura-year-in-review/ fr/bilan-annuel-oura/ oura-sleep-stages/ fr/phases-sommeil-oura/ \
@@ -158,7 +161,7 @@ for dir in '' oura-export/ fr/export-oura/ oura-vs-apple-watch/ fr/oura-et-apple
   apple-health-sleep-csv/ fr/sommeil-apple-sante-csv/ \
   oura-sleep-goal/ fr/objectif-sommeil-oura/ \
   oura-heart-rate-csv/ fr/frequence-cardiaque-oura-csv/ \
-  oura-tags/ fr/tags-oura/ \
+  oura-tags/ fr/tags-oura/ oura-export-files/ fr/fichiers-export-oura/ \
   self-host-oura-dashboard/ fr/heberger-oura-dashboard/
 do
   set -- "$@" "${dir}index.html" "${dir}preview.png"
