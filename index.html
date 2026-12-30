@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RHHThty4vsNlY5fW0yfJXGi/2roz3QbQldJdZO99pjk='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YR33si+YqSf9uFU+oyWSRgYpL2gW3xP0lsDlALhUzig='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -1674,6 +1674,7 @@ select option {
   transform: rotate(180deg);
 }
 input[type="date"],
+#ranges-fields select,
 #baseline,
 .source-filters select {
   box-sizing: border-box;
@@ -3727,13 +3728,21 @@ th {
 #ranges-fields legend { padding-inline: 6px; font-weight: 550; }
 #ranges-fields strong { color: var(--first); margin-right: 6px; }
 #ranges-fields fieldset + fieldset strong { color: var(--mint); }
+#ranges-fields .ranges-month-picker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-bottom: 8px;
+}
+#ranges-fields .ranges-month-picker select { flex: 1 1 9rem; min-height: 44px; }
 #ranges-fields fieldset > div {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
   gap: 10px;
 }
 .mark-inputs label, #ranges-fields label, #ranges-audit label { font-size: .86rem; color: var(--sub); }
-.mark-inputs input, #ranges-fields input, #ranges-key {
+.mark-inputs input, #ranges-fields input, #ranges-fields select, #ranges-key {
   width: 100%;
   min-width: 0;
   max-width: 100%;
@@ -6552,6 +6561,7 @@ SOFTWARE.
  <div id="ranges-fields">
   <fieldset>
    <legend><strong>A</strong> <span data-fr="Première période">First period</span></legend>
+   <label class="ranges-month-picker"><span data-fr="Mois">Month</span><select id="a-month" autocomplete="off"></select></label>
    <div>
     <label><span data-fr="Du">From</span><input type="date" id="a-start" autocomplete="off"></label>
     <label><span data-fr="Au">Through</span><input type="date" id="a-end" autocomplete="off"></label>
@@ -6560,6 +6570,7 @@ SOFTWARE.
   </fieldset>
   <fieldset>
    <legend><strong>B</strong> <span data-fr="Seconde période">Second period</span></legend>
+   <label class="ranges-month-picker"><span data-fr="Mois">Month</span><select id="b-month" autocomplete="off"></select></label>
    <div>
     <label><span data-fr="Du">From</span><input type="date" id="b-start" autocomplete="off"></label>
     <label><span data-fr="Au">Through</span><input type="date" id="b-end" autocomplete="off"></label>
@@ -16221,6 +16232,7 @@ const periodPicker = ({ el, node, put, tags, showPoster }) => {
   const box = el("ranges-dialog");
   const get = (id) => el("ranges-" + id);
   const inputs = ["a-start", "a-end", "b-start", "b-end"].map(el);
+  const monthPickers = [el("a-month"), el("b-month")];
   const body = get("table").tBodies[0];
   let calendar = null;
   const select = get("key");
@@ -16243,6 +16255,10 @@ const periodPicker = ({ el, node, put, tags, showPoster }) => {
     reset();
     calendar?.close();
     calendar = get("marks").onclick = get("back").onclick = null;
+    for (const picker of monthPickers) {
+      picker.onchange = null;
+      picker.replaceChildren();
+    }
     for (const input of inputs) {
       input.value = "";
       input.oninput = null;
@@ -16306,6 +16322,7 @@ const periodPicker = ({ el, node, put, tags, showPoster }) => {
     };
 
     function render() {
+      if (!marking) for (const sync of syncMonths) sync();
       const bounds = inputs.map((input) => input.value);
       report = marking ? calendar.read() : OuraYear.ranges(model, bounds);
       offset = 0;
@@ -16406,6 +16423,9 @@ const periodPicker = ({ el, node, put, tags, showPoster }) => {
       input.max = "2100-12-31";
       input.oninput = render;
     }
+    const months = new Set(days.map(day => day.slice(0, 7)));
+    const syncMonths = monthPickers.map((picker, i) =>
+      exportMonthPicker(picker, inputs[i * 2], inputs[i * 2 + 1], months, fmt, render));
     get("week").onclick = () => apply(weekly);
     get("month").onclick = () => apply(longer);
     function switchView(useMarks, focus) {
