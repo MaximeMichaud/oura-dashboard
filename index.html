@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HgImoiL3zJ3IuTm1dQvp89Qs6z/T/SMGnq493YVO0XI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kG4oIvQ7gdjEDHQXND7cFC3qH7YFE+L0OBGpGtrhHI4='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -8052,9 +8052,9 @@ SOFTWARE.
 <script>
 (() => {
 "use strict";
-// Read the ZIP directory and only the entries requested by the selected tool.
-// Reading nights alone never inflates daily, heart rate or Apple Health files.
-// The page also inlines this file as a classic script, so keep a single top-level declaration.
+
+
+
 const OuraArchive = (() => {
 const TARGET = "sleepmodel.csv";
 const DAILY = new Map([
@@ -8581,18 +8581,18 @@ await consume(file, entry, push, signal);
 return { read, readDaily, looksLikeZip, sleepTools, dayFiles, workoutFile, tagFiles, pulseFiles, readHealth, csvName, crc32 };
 })();
 
-// Reads the main nights of one CSV, in memory. Nothing is stored, logged or sent.
+
 //
-// Where the columns and units come from:
-// - membership: the sleep file in Oura's App Data folder, read like streamlit/data/oura_files.py. Published
-//   files separate columns with semicolons and leave the quotes inside JSON cells as they are, without
-//   quoting the cell. Oura documents all durations as total seconds:
-//   https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data
-// - dashboard: the nightly readings of the home page or the terminal, NIGHT_COLUMNS in
-//   streamlit/data/local_exports.py. The unit is in each column name.
-// - trends: the older daily file from Oura on the Web. Its header has no unit, so each row must prove it:
-//   the seconds between "Bedtime Start" and "Bedtime End" have to match "Total Bedtime".
-//   https://github.com/marktron/oura-sync/blob/main/docs/columns.md
+
+
+
+
+
+
+
+
+
+
 const OuraRecords = (() => {
 "use strict";
 
@@ -9467,8 +9467,8 @@ return nights;
 return { read, csv, selectionCSV, daily, activity, dayTable, device, deviceTemplate, episodes, isoDay, instant, csvRows: split };
 })();
 
-// A single main sleep. Time on the chart is always elapsed time from bedtime.
-// Absolute timestamps and raw JSON stay out of the reports and downloads.
+
+
 const NightTrace = (() => {
 "use strict";
 const columns = {
@@ -9714,8 +9714,8 @@ const mainSleepChoice = (t) => t(
 const stageColors = { 1: "#b4a6ff", 2: "#86c6fd", 3: "#91f2d8", 4: "#ffb18d" };
 const stageLabels = (t) => ({ 1: t("Deep", "Profond"), 2: t("Light", "Léger"), 3: t("REM", "Paradoxal"), 4: t("Awake", "Éveil") });
 
-// The scrubber follows real sample slots, including nulls. The stages view
-// steps through continuous runs, so even a short awakening has a stop.
+
+
 const NightTraceView = ({ el, node, put, t, downloadTrace, neighbours, dateLabel, browse }) => {
 const dialog = el("trace-dialog");
 const canvas = el("trace-chart");
@@ -10340,8 +10340,8 @@ if (!dialog.open) clear();
 return { start, clear, day: () => state?.day };
 };
 
-// Each row is an Oura sleep date, even if its first stage was before midnight.
-// The local axis wraps at noon. An offset change makes clock alignment ambiguous.
+
+
 const StageMap = (() => {
 const DAY = 86400;
 const seconds = (value) => Math.round(value * 1e6) / 1e6;
@@ -10415,7 +10415,7 @@ return parts;
 return { dates, shift, local, checkStages, windowRows, layout, timeAt, segments };
 })();
 
-// Compare stage readings in the open export only. The private report stores nightly totals.
+
 const StageMapView = ({ el, node, t, inspect, downloadTrace }) => {
 const get = (id) => el("map-" + id);
 const dialog = get("dialog");
@@ -10668,8 +10668,8 @@ dialog.onclose = () => { if (!dialog.open) clear(); };
 return { start, clear };
 };
 
-// File access happens only when requested, once per collection. Do not keep the ZIP,
-// its folder names or a daily record that has no corresponding main night.
+
+
 const DailyReadings = (() => {
 const files = {
 sleepScore: "dailysleep.csv",
@@ -10797,8 +10797,8 @@ return keys.filter(key => incomplete(model.daily[key]) ||
 return { selectCSVs, attach, render, incompleteFiles };
 })();
 
-// Join only on Oura's day field. A night is optional, and activity always
-// keeps its own date, even across New Year or a gap between recorded nights.
+
+
 const DaySheet = (() => {
 const files = {
 sleepScore: "dailysleep.csv",
@@ -11044,8 +11044,8 @@ return t(
 );
 };
 
-// Both tools ask before displaying a subset of the requested files. The
-// question contains only known CSV names and belongs to this particular read.
+
+
 const confirmDailyFiles = (get, node, t, excluded, signal) => new Promise(resolve => {
 const box = get("partial");
 const question = node("p", t(
@@ -11076,7 +11076,7 @@ question.focus({ preventScroll: true });
 question.scrollIntoView({ block: "nearest" });
 });
 
-// Only this dialog owns the joined days. Closing it also invalidates any unfinished read.
+
 const daySheetPicker = ({ el, node, t, address, download, format, openSteps, openCrowns, showPoster }) => {
 const get = (id) => el("days-" + id);
 const dialog = get("dialog");
@@ -11612,8 +11612,8 @@ copied: () => t("Link to the empty tool copied.", "Lien de l’outil vide copié
 unavailable: () => t("Copy this address", "Copiez cette adresse"),
 });
 
-// These tools open one export at a time. Clear everything on close,
-// and never let a late read from a previous selection populate this one.
+
+
 const annualFilePicker = ({ get, t, address, read, summarize, display, issue, clear }) => {
 const dialog = get("dialog");
 let task;
@@ -11711,8 +11711,8 @@ load,
 };
 };
 
-// Count crowns from daily scores, without using nights, steps or the browser's
-// time zone. Each daily series has already resolved duplicate dates and conflicts.
+
+
 const CrownCounts = (() => {
 const keys = ["sleepScore", "readiness", "activityScore"];
 const earned = score => score >= 85;
@@ -11848,8 +11848,8 @@ return lines.join("\n") + "\n";
 return { keys, earned, summarize, highs, annual, calendar, csv, periods, periodCSV };
 })();
 
-// The grid has one tab stop. Arrow keys and pointer input select the same date.
-// Only read the already reconciled daily scores, never a sleep record or a step count.
+
+
 function scoreCalendar({ get, node, t, format, labels }) {
 const month = get("month"), metric = get("score"), grid = get("grid");
 let year, days, index, unworn;
@@ -11952,8 +11952,8 @@ for (const id of ["month", "score", "stats", "week", "grid", "reading"]) get(id)
 };
 }
 
-// The same picker handles the empty tool and a drill-down from the daily table.
-// Only aggregate counts and a year may reach the shareable image.
+
+
 const crownPicker = ({ el, node, t, download, format, address }) => {
 const get = id => el("crowns-" + id);
 const select = get("year");
@@ -12222,8 +12222,8 @@ caption: report.excluded.length ? t("Partial total · some scores missing", "Tot
 };
 };
 
-// Keep activity on Oura's own date, including days that have no sleep record.
-// Only a step series is needed. The picker can also reuse an open daily table.
+
+
 const StepTotals = (() => {
 const error = (code) => Object.assign(new Error("Could not total steps."), { code });
 const name = "dailyactivity.csv";
@@ -12290,8 +12290,8 @@ return lines.join("\n") + "\n";
 return { summarize, read, year, csv };
 })();
 
-// Keep the counts in this dialog. Opening it from the daily export borrows
-// the day-indexed series and leaves the export's date and column choices alone.
+
+
 const stepPicker = ({ el, node, t, download, format, address }) => {
 const get = id => el("steps-" + id);
 const dialog = get("dialog"), select = get("year");
@@ -12429,7 +12429,7 @@ return cards;
 };
 };
 
-// Workouts are individual sessions. A sleep date is never required.
+
 const Workouts = (() => {
 const required = ["day", "activity", "start_datetime", "end_datetime"];
 function fail(code) {
@@ -12600,7 +12600,7 @@ return { read, select, csv, issue, warnings, activityLabels, byActivity };
 })();
 
 
-// Keep only selected dates and activity codes in the list and its private CSV.
+
 const workoutPicker = ({ el, node, t, download, format, address, clock }) => {
 const get = key => el("workouts-" + key);
 const from = get("from"), to = get("to"), type = get("type"), period = get("period");
@@ -12774,7 +12774,7 @@ save.disabled = true;
 return annualFilePicker({ get, address, t, read: Workouts.read, display, issue: error => Workouts.issue(error, t), clear });
 };
 
-// Shared by the heart rate viewer and the one-timestamp converter.
+
 const PulseTime = (() => {
 const second = 1000000, minute = 60 * second, day = 1440 * minute;
 
@@ -12858,8 +12858,8 @@ return { name, local, edge };
 return { instant, zone, clock };
 })();
 
-// Timestamped samples in Oura's heartrate CSV. Do not infer a cadence, remove
-// sleep, or treat any source label as evidence of what the wearer was doing.
+
+
 const makePulseReader = ({ instant, zone, clock }) => {
 const sources = ["awake", "workout", "rest", "sleep", "live", "session"];
 const blockSize = 16384;
@@ -13014,7 +13014,7 @@ return lines.join("\r\n") + "\r\n";
 return { read, zone, select, csv, clock };
 };
 
-// A separate tool. Nothing here enters a sleep report or its downloads.
+
 const pulsePicker = ({ el, node, t, download, address }) => {
 const OuraPulse = makePulseReader(PulseTime);
 const get = id => el("pulse-" + id);
@@ -13411,10 +13411,10 @@ get("next").setAttribute("aria-label", t("Next reading", "Relevé suivant"));
 });
 };
 
-// The public Oura sleep types distinguish confirmed short sleeps ("sleep"
-// and "late_nap") from automatic long sleeps, rest and deleted records.
-// https://cloud.ouraring.com/v2/static/json/openapi-1.44.json · PublicSleepType
-// Use the day assigned in the file, even for naps after the 18:00 boundary.
+
+
+
+
 const NapTotals = (() => {
 const isNap = type => type === "sleep" || type === "late_nap";
 const error = code => Object.assign(new Error("Could not count naps."), { code });
@@ -13584,8 +13584,8 @@ return summarize(rows);
 return { read, summarize, year, csv, combined, combinedCsv };
 })();
 
-// The nap count is independent from the main report. Only aggregated days
-// and exclusion counts survive parsing, for the lifetime of this dialog.
+
+
 const napPicker = ({ el, node, t, download, format, address }) => {
 const get = id => el("naps-" + id);
 const select = get("year"), months = get("months").tBodies[0], dates = get("dates").tBodies[0];
@@ -13793,8 +13793,8 @@ year.count === 1 ? "sieste comptée" : "siestes comptées",
 };
 };
 
-// Dates with usable values in the four files supported here. This is independent
-// of the membership status, sync history and any other files in the archive.
+
+
 const ZipCoverage = (() => {
 const nights = ["sleep", "deep", "light", "rem", "hrv", "low", "avgHr", "inBed"];
 const scores = ["sleepScore", "readiness", "activityScore", "steps"];
@@ -13888,8 +13888,8 @@ return data.files[sources.findIndex(([, name]) => name === source)];
 return { sources, inspect, rows, fileStatus };
 })();
 
-// Release the selection on close. Only the requested files pass to the
-// next tool, which applies its own checks before using them.
+
+
 const coveragePicker = ({ el, node, t, address, format, openSleep, openDaily }) => {
 const get = (name) => el("coverage-" + name);
 const dialog = get("dialog"), since = get("since");
@@ -14100,20 +14100,20 @@ if (event.persisted && dialog.open) clear();
 return { show() { clear(); dialog.showModal(); dialog.scrollTop = 0; }, load, accepts };
 };
 
-// Reads the sleep records of an Apple Health export.xml piece by piece. The file can take gigabytes, so
-// only the sleep samples stay in memory. Nothing is stored, logged or sent.
+
+
 //
-// Where the format comes from:
-// - The file starts with its own DTD. It has no text between tags, and it says that any Record inside a
-//   Correlation is repeated at the top level: https://github.com/AlekSi/applehealth/blob/main/healthkit11.dtd
-// - iOS 16.0 to 16.2 misplaced lines of that DTD and wrote startDate twice in some elements:
-//   https://discussions.apple.com/thread/254202523 and https://qiita.com/ftns/items/91b580cff15e6e6a8de0
-// - Sleep values: https://developer.apple.com/documentation/healthkit/hkcategoryvaluesleepanalysis
-// - The dates can carry another UTC offset than the one of that night. HKTimeZone gives the zone of the
-//   night, such as Asia/Tokyo or GMT+0900: https://zenn.dev/m_porun/articles/408427d00c182f
-// - Oura writes the time of each write as the sync version: https://github.com/tryVital/vital-ios/pull/389
+
+
+
+
+
+
+
+
+
 //
-// The page also inlines this file as a classic script, so keep a single top-level declaration.
+
 const AppleSleepXml = (() => {
 const PIECE = 64 * 1024;
 
@@ -14512,12 +14512,12 @@ return { sources, skipped, rejected, skippedBySource };
 return { create };
 })();
 
-// Oura can write another sequence of stages for the same night without removing
-// the first one from Health. See https://github.com/tryVital/vital-ios/pull/389
-// This is an estimate. Keep both sets for the normal overlap rules if in doubt.
+
+
+
 //
-// A row that needs a note is copied with a "write" field: "revised" when it comes from the sequence kept in
-// place of older ones, "uncertain" when both sets stay and they do not give the same night.
+
+
 const AppleWrites = (() => {
 const isRing = (name) => /\bOura\b/i.test(name.normalize("NFD").replace(/\p{M}/gu, ""));
 const EDGE = 90 * 60;
@@ -14756,15 +14756,15 @@ return { rows, revisions };
 return { select, isRing };
 })();
 
-// Builds at most one sleep per wake-up date from the readings that one source wrote to Apple Health.
+
 //
-// Time counts as asleep when a sleep reading covers it and no awake reading does. Each second counts once
-// and a gap adds nothing. Sleep resumed within 90 minutes belongs to the same period. The longest period
-// that ends on a local date is kept, which is not necessarily the main sleep chosen by Oura.
+
+
+
 //
-// With { withFlags: true }, it also lists the wake-up dates to look at again. A date is listed when any period
-// that ends on it has the flag, even if a longer one is kept, so each listed date has a night in the result.
-// The date is the one of the period as measured here: another reading of the records could end on another date.
+
+
+
 const AppleNights = (() => {
 "use strict";
 
@@ -14944,9 +14944,9 @@ return Math.floor(((at + offset * 60) % DAY) / 60);
 return { collect, readable };
 })();
 
-// The Health XML contains many types of sensitive data. Read it only in this dialog.
-// The report receives daily numbers from a single source. Keep an optional second series
-// separate for comparison and discard source names on close.
+
+
+
 const AppleImport = (() => {
 function errorText(code, t) {
 if (code === "UNREADABLE")
@@ -15219,7 +15219,7 @@ return offer;
 return { setup };
 })();
 
-// Oura assigns a date to each sleep. UTC is just a calendar here, not a timezone conversion.
+
 const OuraYear = (() => {
 const DAY = 86400000;
 const dailyKeys = ["sleepScore", "readiness", "steps", "burn"];
@@ -15780,8 +15780,8 @@ displayMedian,
 };
 })();
 
-// Treat selected HTML as text. Only the viewer's embedded night data is portable.
-// Never create a document, attach elements or run scripts from the chosen file.
+
+
 const SavedYear = (() => {
 const startTag = "<" + 'template id="oura-year-data">';
 const endTag = "</template>";
@@ -15814,7 +15814,7 @@ return decode(text.slice(offset, end).trim());
 return { read, decode, decodeBytes };
 })();
 
-// Work in calendar dates. A change of time zone or a 23-hour day must not move an entry.
+
 const QuickNights = (() => {
 const iso = (stamp) => new Date(stamp).toISOString().slice(0, 10);
 const pad = (n) => String(n).padStart(2, "0");
@@ -16407,8 +16407,8 @@ el("quick-scroll").scrollTop = 0;
 return { duration, weeks, paste, compare, difference, time, report, otherWindow, setup };
 })();
 
-// A single worksheet of measured nights. Only fixed labels, dates and numbers
-// from the normalized primary source can reach a cell. Never embed the import.
+
+
 const NightWorkbook = (() => {
 const durations = ["sleep", "inBed", "deep", "light", "core", "rem"];
 const keys = [...durations, "hrv", "low", "avgHr", "bed", "wake", "sleepScore", "readiness", "steps", "burn"];
@@ -16586,8 +16586,8 @@ return zip([
 return { keys, label, select, file };
 })();
 
-// Only this open report can recall the last download. Keep the selection
-// outside the report model so neither HTML nor CSV can carry it to a new one.
+
+
 const workbookPicker = ({ el, node, put, download, format }) => {
 const lastExport = new WeakMap();
 const dialog = el("sheet-dialog");
@@ -16809,8 +16809,8 @@ dialog.scrollTop = 0;
 };
 };
 
-// A printout uses only the selected days of the primary source. Use UTC for
-// calendar arithmetic even when the local day lasts 23 or 25 hours.
+
+
 const SleepLog = (() => {
 const DAY = 86400000;
 const groups = { hours: ["bed", "wake"], stages: ["deep", "light", "core", "rem"], heart: ["hrv", "low"] };
@@ -16839,8 +16839,8 @@ return Math.floor(s / 3600) + ":" + pad(Math.floor(s / 60) % 60) + ":" + pad(s %
 return { dates, monthDates, groups, duration };
 })();
 
-// The daily sheet can also offer calendar years. Its input bounds clip
-// both kinds of shortcuts, even partway through a month.
+
+
 const exportMonthPicker = (picker, first, last, months, fmt, update, withYears = false) => {
 const ranges = new Map();
 const options = [new Option(fmt.t("Date range", "Dates libres"), "")];
@@ -17071,8 +17071,8 @@ dialog.scrollTop = 0;
 };
 };
 
-// Iterate through the viewer's complete calendar, including days without a reading.
-// The selected metric can be sparse. Only the duration from the main night counts.
+
+
 const SleepCalendar = (() => {
 function count(days, threshold) {
 const months = Array.from({ length: 12 }, () => ({ days: [], total: 0, atLeast: 0 }));
@@ -17127,8 +17127,8 @@ return { rows, measured, met, below, above };
 return { count, goal };
 })();
 
-// A threshold changes only this open view. Reuse the report year and the existing
-// night selection so counts still match when the chart shows HRV or a single month.
+
+
 const CalendarView = ({ el, t, node, put, selectYear, canExplore, explore }) => {
 const panel = el("calendar");
 const years = el("calendar-year");
@@ -17400,7 +17400,7 @@ reset();
 return { update, reset, showGoal, current: () => state };
 };
 
-// Keep only half-hour counts. A bedtime or a wake-up can be missing independently.
+
 const SleepClock = (() => {
 const time = (minutes) =>
 String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0");
@@ -17432,7 +17432,7 @@ return max ? { bed, wake, max } : null;
 return { summarize, range };
 })();
 
-// The report year follows the night, even if its bedtime was on New Year's Eve.
+
 const SleepClockView = ({ el, t, put, node, selectYear }) => {
 const panel = el("timing");
 const picker = el("timing-year");
@@ -17549,7 +17549,7 @@ inspect((Math.floor(angle * 24 / Math.PI) + 48) % 48);
 return { update, reset, current: () => chart };
 };
 
-// Use all recorded sleep in the report year, even with a zoom or a sparse metric selected.
+
 const SleepTotals = (() => {
 const two = (n) => String(n).padStart(2, "0");
 function clock(seconds) {
@@ -17768,8 +17768,8 @@ new Blob([csv(totals)], { type: "text/csv;charset=utf-8" }),
 return { clock, duration, readings, summarize, selection, csv, highlights, highlightsLabel, render, history, showHistory, clearHistory };
 })();
 
-// A tag describes an event. Its date alone cannot say which night to mark.
-// Expose only names with their distinct start dates, never notes or identifiers.
+
+
 const makeTagDates = (records) => {
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const standard = /^tag_[a-z0-9_]{1,120}$/i;
@@ -17919,8 +17919,8 @@ return { rows, add };
 return { read, preview };
 };
 
-// Read a single history, on its own or from the marking calendar. Only dates
-// cross back to the report, after the user chooses how to align them.
+
+
 const tagPicker = ({ el, node, put, t, download, format, address, reportDay, activityLabels, canReuse }) => {
 const reader = makeTagDates(OuraRecords);
 const get = key => el("tag-" + key);
@@ -18348,8 +18348,8 @@ reset();
 return { open, close, accepts, load };
 };
 
-// Marks are wake-up dates chosen by the reader. Only this open session has
-// them. The optional tag picker sends confirmed dates without names or notes.
+
+
 const markCalendar = ({ el, node, put, tags }, model, fmt, span, prefs, refresh) => {
 const { t, date, months } = fmt;
 const get = (name) => el("mark-" + name);
@@ -18574,7 +18574,7 @@ get("scope").open = false;
 return { read, close, openTags };
 };
 
-// Both comparisons use the same medians, reading counts and minimum group size.
+
 const periodTable = (node, fmt, report, get, labelFor) => {
 const { t, metricLabels, groupValue, change } = fmt;
 const { first, second, results } = report;
@@ -18605,8 +18605,8 @@ if (difference != null) tr.className = "comparable";
 }
 };
 
-// Keep date choices with this open report only. The offline file contains
-// neither a comparison nor a list of the dates the reader investigated.
+
+
 const periodPicker = ({ el, node, put, tags, showPoster, download, unmarked }) => {
 const box = el("ranges-dialog");
 const get = (id) => el("ranges-" + id);
@@ -18872,7 +18872,7 @@ if (marking) return calendar;
 };
 };
 
-// Each point keeps the original date. Arrow keys move in date order, even in a scatter plot.
+
 const PairedPlot = (container) => {
 const canvas = container.querySelector("canvas");
 const readout = container.querySelector("output");
@@ -19041,8 +19041,8 @@ showSelection();
 };
 };
 
-// Both plots share a calendar. By default each uses all its readings.
-// Limiting them to common nights never shifts or compresses that calendar.
+
+
 const TrendView = ({ el, node, t, download, compare }) => {
 const get = (id) => el("trend-" + id);
 const panel = el("trends"), charts = get("charts"), slider = get("position");
@@ -19578,7 +19578,7 @@ first.value + "-" + last.value + ".csv");
 return { update };
 };
 
-// Match sleep dates exactly. Neither coefficient establishes cause and effect.
+
 const NightRelations = (() => {
 const MIN_PAIRS = 14;
 
@@ -19793,7 +19793,7 @@ return examples;
 return { analyze, csv, csvLine, pearson, activityDay, clockExamples, column: (key) => measures.get(key).column };
 })();
 
-// Match two measures within one period. A custom period may cross the year boundary.
+
 const RelationView = ({ el, put, node, t, download }) => {
 const panel = el("relations");
 const plot = PairedPlot(el("relation-plot"));
@@ -20211,8 +20211,8 @@ update(current, year, fmt, { ...selection, month: CUSTOM, method: "pearson", ope
 return { update, state, fromTrends };
 };
 
-// Only extracted sleep files from Garmin's account export. See the format
-// references in docs/sleep-year.md. Never treat a time window as sleep.
+
+
 const GarminSleep = (() => {
 const confirmed = new Set(["AUTO_CONFIRMED_FINAL", "ENHANCED_CONFIRMED_FINAL"]);
 const limit = 64 * 1024 * 1024;
@@ -20332,8 +20332,8 @@ return { nights, repeated, skipped, excluded };
 return { read };
 })();
 
-// Compares the sleep durations two sources recorded for the same dates, in seconds. Nothing is merged:
-// a date missing from one source stays null there, and a nearby date never takes its place.
+
+
 const SourceDifferences = (() => {
 
 const ENOUGH = 5;
@@ -20438,7 +20438,7 @@ return [header, ...lines].join("\n") + "\n";
 return { compare, csv, measures, summarize, withinMinutes, overlap };
 })();
 
-// Source B exists only for this comparison. The year poster and saved HTML use A.
+
 const SourceView = ({ el, put, node, t, download, choose, requested, enter, discard, guardChanges, showCard }) => {
 const panel = el("source-comparison");
 const period = el("source-period");
@@ -21032,7 +21032,7 @@ el("source-remove").onclick = () => entered() ? discard(remove) : remove();
 return { add, update, clear, entered };
 };
 
-// All geometry is in a 640-unit circle. The landing illustration has no readings.
+
 const YearArt = (() => {
 const tau = Math.PI * 2;
 const { cos, sin } = Math;
@@ -21744,7 +21744,7 @@ ctx.fillText(String(year), 0, 18);
 return { hero, chart, clockChart, sleepClockPoster, poster, totalsPoster, dailyPoster, gapPoster, comparisonPoster, stepsPoster, napPoster, crownPoster, calendarPoster, dayAt, tone };
 })();
 
-// The same units and rounding are used in the chart, comparison, table and PNG.
+
 const YearFormat = (french, apple = false) => {
 const t = (english, fr) => (french ? fr : english);
 const locale = t("en-US", "fr-CA");
@@ -21919,8 +21919,8 @@ t(
 return notes.join(" ");
 };
 
-// The comparison template can contain personal notes pasted by mistake.
-// Quote only a line number, never a cell or a file name.
+
+
 const deviceMessage = ({ code, line }, t) => {
 const where = Number.isInteger(line) && line > 0 ? t("Line ", "Ligne ") + line + " · " : "";
 const messages = {
@@ -21970,7 +21970,7 @@ t(
 );
 };
 
-// The reader messages use fixed phrases. Do not display filenames or raw exceptions.
+
 const yearFileMessage = (message, french, selection = "", sleepProvided = false) => {
 
 
@@ -22079,8 +22079,8 @@ if (entry[2]) return (french ? entry[1] : entry[2]) + " " + files;
 return french ? entry[1] : message;
 };
 
-// Select only the public URL, even when the page also holds private readings.
-// Keep it inline so long links wrap at any zoom level.
+
+
 function manualAddress(url, fr) {
 const value = document.createElement("span");
 value.dir = "ltr";
@@ -22089,7 +22089,7 @@ value.textContent = url;
 return enableManualCopy(value, fr ? "Adresse publique à copier" : "Public address to copy");
 }
 
-// Select exactly one public address or terminal command, without surrounding text.
+
 function enableManualCopy(value, label) {
 value.tabIndex = 0;
 value.setAttribute("role", "textbox");
@@ -22117,8 +22117,8 @@ select();
 return value;
 }
 
-// Both the viewer and the guides supply a public destination. Never use the
-// current location: even a fragment or a local file name can contain private data.
+
+
 const publicLinks = ({ copy, share, status, address, copied, unavailable }) => {
 let sequence = 0;
 const refresh = () => {
@@ -22197,7 +22197,7 @@ refresh();
 return refresh;
 };
 
-// Only these public addresses can be copied, shared or opened by scanning a code.
+
 const publicSite = "https://maximemichaud.github.io/oura-dashboard/";
 const destinations = new Map([
 ["viewer", ""],
@@ -22245,8 +22245,8 @@ const destinations = new Map([
 ["membership", ["oura-without-subscription/", "fr/oura-sans-abonnement/"]],
 ]);
 
-// Match only the menu labels and public vocabulary, never the open report.
-// Include export column names for people coming from a spreadsheet.
+
+
 const ToolSearch = (() => {
 const terms = {
 viewer: "annual year bilan annuel sleepmodel.csv sleep.csv",
@@ -22824,7 +22824,7 @@ suggested: (missingHrv || missingBed || hint || suggested) && matches.length > 0
 return { add, groups, search };
 })();
 
-// Generated from public-targets.mjs by node scripts/build-year-codes.mjs.
+
 const publicCodes = new Map([
 ["","fxB02z8IPg0IdpXhVN2uhS2j21WFCXWD0qiw4F9VVfUHGM3oAH0K/NEHJjKATTkR2O56zYlSNnhGIfz2C0n+JdGcu4zv7g3018zlNCkstJGebjtR77YB7URwvPjJ5Op0dihQGmFEvGBV9qYdwORP+oX80ewAeISN9NNBZvIYtVAmVbUx+L8AAn4/xh/nzFUP2jWTGF2ZKfy1a5cqrHSlJnHYIF+elvo3qHSxAQ=="],
 ["#find-tool","f6B12z8IMQ0IdvXlVN2uYy2j23WBCXWDAqmw4F9VVfUHCMzoAH1e/MFnwj6AUb1j2a78WJBS/jjNInz2FTD+JdG6vIz/thD0185SJilM1VeSbhK5M7dha5VEvLjpd+50dipaGmEE1XxV7lZ9w+RP0rH8YW13dISW9CFAZvSasVBqnS40eH8Awn4/xh/1zFUPqjSTGF2LKfy1K58qbHWtJnHQIGKevvi3rnT0AQ=="],
@@ -22885,7 +22885,7 @@ const publicCodes = new Map([
 ["fr/oura-sans-abonnement/","fxS01j8IJA0Jdp3jUN2ujW2j21WKC3WDRuu04F9VVfUHyMzrAH3G3MNnoj0QVrFD2Oj+DKQS9mh2IPT2U7a+JRGxtRT/Jqj15c//AElvdRKYXhYde7Zl789KfPCpR+j8dlI7WmHEPnZd9t6pw+VMQ4ycdy0TcxSClCtAZPREvlAuVO8yeP8Bvj47xp/91FQPqjSDGF3pKf+1a5USLHaNJ3H4IG5ervi3rfzWAQ=="],
 ].map(([path, bits]) => ["https://maximemichaud.github.io/oura-dashboard/" + path, bits]));
 
-// Snapshot the blank viewer before rendering any readings, even in a prefilled report.
+
 const el = (id) => document.getElementById(id);
 const all = (selector) => document.querySelectorAll(selector);
 const marker = "<!" + "--OURA_YEAR_DATA-->";
@@ -22977,9 +22977,9 @@ return n;
 const action = (id, fn) => {
 el(id).addEventListener("click", fn);
 };
-// A second tap can hit a date or a column that just appeared under the finger.
-// Touch clicks can both have detail 1. Check only the first click in the
-// destination, and leave keyboard activation (detail 0) alone.
+
+
+
 function guardSecondTap(dialogId, openers) {
 const dialog = el(dialogId);
 let lastTap;
@@ -23097,7 +23097,7 @@ offerHealth(null);
 });
 for (const id of ["privacy", "privacy-note"]) action(id, () => el("privacy-dialog").showModal());
 
-// Copy or share only a public address, including from a private report.
+
 function addressFor(key) {
 const path = destinations.get(key) ?? "";
 return publicSite + (Array.isArray(path) ? t(...path) : path);
@@ -23427,8 +23427,8 @@ if (month < 0) return data.valid.at(-1);
 const group = data.months[month];
 return group.days.find((day) => day.value != null) ?? group.days[0];
 }
-// The strip describes the date under the wheel, not the year or month median.
-// Keep exact seconds here so the components can be checked against total sleep.
+
+
 function showStages(day) {
 const box = el("night-stages");
 box.replaceChildren();
@@ -23490,8 +23490,8 @@ browse: (day, key) => inspectNight(day, null, key),
 });
 const stageMap = StageMapView({ el, node, t, inspect: inspectNight, downloadTrace });
 let lastStageDate = null;
-// A month zoom starts at its first reading. The comparison looks back from
-// the latest stages in that view unless the person selected a specific night.
+
+
 function throughStages(day, selected) {
 if (selected && traces.get(day)?.phases) return day;
 const dates = month < 0 ? data.days : data.months[month].days;
@@ -23541,7 +23541,7 @@ issue = [reason, issue].filter(Boolean).join(" ");
 el("trace-issue").hidden = !issue;
 put("trace-issue", issue);
 }
-// Find a sleep by its recorded end without changing the dates used in any totals.
+
 function linkEndDates(payload) {
 const links = new Map();
 const add = (day, end) => {
@@ -23950,20 +23950,20 @@ chosenBaseline = null;
 render();
 }
 
-// Zoom automatically only when the entire history for the year fits in one
-// month. A single month of HRV should not hide eleven months of sleep.
+
+
 function startingMonth() {
 const first = data.valid[0].month;
 return data.days.every((d) => !d.row || d.month === first) ? first : -1;
 }
-// The viewer never writes to disk or browser storage in the background. Ask
-// before throwing away manual work, including a partially entered duration.
+
+
 let editingNights = false;
 function warnOnExit(event) {
 event.preventDefault();
 event.returnValue = true;
 }
-// Clicking a download link does not tell us whether the file was saved.
+
 function needsCopy() {
 return !el("manual-unsaved").hidden || !el("manual-downloaded").hidden;
 }
@@ -24648,8 +24648,8 @@ reportDay: () => model && !model.manual && !model.apple && !model.demo ? el("dat
 const ranges = periodPicker({ el, node, put, tags: tagHistory, showPoster, download,
 unmarked: report => workbook(model, data.year, !el("source-result").hidden, report),
 });
-// Browsers may keep this exact page alive for Back. Drop the optional tag
-// selection and both sets of marks, without touching a report or manual entries.
+
+
 let returnToTags = false;
 window.addEventListener("pagehide", event => {
 
@@ -24843,7 +24843,7 @@ frame.scrollTop = (frame.scrollHeight - frame.clientHeight) / 2;
 }
 action("zoom-poster", () => zoomPoster(!el("print-frame").classList.contains("zoomed")));
 let posterKind = "art";
-// A private report can open the preview from any starting URL.
+
 const refreshPosterLink = publicLinks({
 copy: el("poster-copy"),
 status: el("poster-link-status"),
@@ -25079,8 +25079,8 @@ dailySheet.show();
 dailySheet.load(files, excluded);
 },
 });
-// These tools keep their results separate. The export checker can replace
-// the sleep report, so it is only offered on the welcome screen.
+
+
 const separateTools = new Map([
 ["days", dailySheet.show], ["crowns", crowns.show], ["steps", steps.show], ["workouts", workouts.show],
 ["naps", naps.show], ["pulse", pulse.show], ["tags", tagHistory.open],
@@ -25089,7 +25089,7 @@ const fileDialogs = [
 ["workouts-dialog", workouts], ["pulse-dialog", pulse], ["crowns-dialog", crowns], ["tag-dialog", tagHistory],
 ["steps-dialog", steps], ["naps-dialog", naps], ["days-dialog", dailySheet], ["coverage-dialog", zipCheck],
 ];
-// A File is only held by this tab. Never add it to the model or a saved view.
+
 function releaseZip() {
 toolZip = null;
 el("reuse-zip").checked = false;
@@ -25132,8 +25132,8 @@ action("check-help", () => {
 el("help-dialog").close();
 zipCheck.show();
 });
-// Build the list on demand. Reuse the translated tool names, never the
-// report's selected dates, file name or private URL.
+
+
 const toolFilter = el("tool-filter");
 let toolGroups = [];
 function activityHint(key, missing) {
@@ -25281,7 +25281,7 @@ else matches[0]?.focus();
 }
 };
 
-// Holding Enter can activate the control that receives focus when a dialog closes.
+
 let ignoreEnterRepeat = false;
 document.addEventListener("keydown", event => {
 if (event.key !== "Enter" || event.isComposing) return;
@@ -25414,8 +25414,8 @@ toolGroups = [];
 el("tools-list").replaceChildren();
 };
 
-// Back or Forward can change the URL while a report, edit or file
-// operation still owns the screen. Apply the latest destination once free.
+
+
 function resumeGuide() {
 if (pendingGuide) showGuide();
 }
@@ -25449,7 +25449,7 @@ toolFilter.focus();
 }
 el("recommend").hidden = false;
 translate();
-// The controls can be painted before the rest of the HTML and the file handlers arrive.
+
 el("opening").remove();
 document.body.classList.remove("loading");
 if (embedded !== undefined) {
@@ -25467,8 +25467,8 @@ embedded = null;
 } else {
 showGuide();
 }
-// Following the current fragment won't fire hashchange. A second native
-// jump to #welcome would also take focus back from the file button.
+
+
 function repeatLink(event, hash) {
 if (location.hash !== hash || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
 event.preventDefault();
