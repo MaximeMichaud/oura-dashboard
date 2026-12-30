@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tHEJeJJuWWwcM5Ezc6TWEfOXgOHOoZcanzNvEXWeRUo='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Kb5vb/aciM3wCPnwoFQjGI8xKUZFAbLXxH5jkmyuS5Q='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -6501,6 +6501,7 @@ SOFTWARE.
   <p class="coverage-source" data-fr="Ce résultat décrit ce que le lecteur a pu lire dans ce ZIP. Il ne permet pas de savoir pourquoi une mesure manque ni ce que contiendra un futur export.">This check shows what the viewer could read in this ZIP. It cannot tell you why something is missing or what a future export will contain.</p>
   <div id="coverage-links">
    <h3 data-fr="Ouvrir l’historique complet">Open the full history</h3>
+   <label class="daily-option" id="coverage-reuse-option" hidden><input type="checkbox" id="coverage-reuse" autocomplete="off"><span data-fr="Après « Voir mes nuits », garder ce ZIP dans cet onglet pour les autres outils.">After “View my nights”, keep this ZIP in the tab for the other tools.</span></label>
    <button class="primary" id="coverage-nights" data-fr="Voir mes nuits">View my nights</button>
    <button class="secondary" id="coverage-days" data-fr="Scores et pas par jour (bêta)">Daily scores and steps (beta)</button>
    <p class="coverage-source" data-fr="Le bilan utilise uniquement le CSV des nuits. Le tableau quotidien utilise les fichiers quotidiens lisibles.">The sleep report uses only the sleep CSV. The daily table uses the daily files the viewer could read.</p>
@@ -11321,6 +11322,8 @@ const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) => {
     dialog.classList.remove("dragging");
     get("input").hidden = false;
     get("file").value = since.value = "";
+    get("reuse").checked = false;
+    get("reuse-option").hidden = true;
     for (const name of ["output", "error", "progress"]) get(name).hidden = true;
     for (const name of ["span", "files", "list", "error", "result"]) get(name).replaceChildren();
     get("result").classList.remove("warn");
@@ -11403,7 +11406,7 @@ const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) => {
       ? t("Dates with readings · ", "Dates avec mesures · ") + [...new Set(data.bounds)].join(" – ")
       : t("No usable measurements in these files.", "Aucune mesure utilisable dans ces fichiers.");
     get("filter").hidden = get("links").hidden = get("note").hidden = !hasData;
-    get("nights").hidden = !data.sleep;
+    get("reuse-option").hidden = get("nights").hidden = !data.sleep;
     get("days").hidden = !data.daily;
     get("days").textContent = data.excluded.length
       ? t("Open readable daily files only (beta)", "Ouvrir les CSV quotidiens lisibles (bêta)")
@@ -11484,7 +11487,11 @@ const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) => {
     const excluded = data.excluded;
     use((selected) => openDaily(selected, excluded));
   };
-  get("nights").onclick = () => use(openSleep);
+  get("nights").onclick = () => {
+    if (!data?.sleep) return;
+    const keep = get("reuse").checked;
+    use(selected => openSleep(selected, keep));
+  };
   dialog.onclose = () => { if (!dialog.open) clear(); };
   return { show() { clear(); dialog.showModal(); dialog.scrollTop = 0; }, load, accepts };
 };
@@ -20701,9 +20708,9 @@ const crowns = crownPicker({ el, node, t, download, format: () => fmt, address: 
 const dailySheet = daySheetPicker({ el, node, t, download, format: () => fmt, openSteps: steps.show, openCrowns: crowns.show });
 const zipCheck = coveragePicker({
   el, node, t, format: () => fmt,
-  openSleep(file) {
+  openSleep(file, keep) {
     dailyChoice = false;
-    el("reuse-zip").checked = false;
+    el("reuse-zip").checked = keep;
     showStart("year");
     loadFiles([file]);
   },
