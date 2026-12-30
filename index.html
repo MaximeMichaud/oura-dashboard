@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CloDB+cSKY1dzN1jaf2LpYBpQ3IO90zyIZ+N6YZo01s='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uIE432YoUSgrQ4tI9CJZwx80O0XG2mVV8rwPnVGqF+Y='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -1744,6 +1744,7 @@ input[type="date"] {
   border-top: 1px solid var(--line);
 }
 .insights section:first-child {
+  scroll-margin-block-start: 14px;
   padding-top: 6px;
   border: 0;
 }
@@ -1809,7 +1810,11 @@ input[type="date"] {
   font-weight: 560;
   white-space: nowrap;
 }
+#change-year {
+  margin-inline-end: 18px;
+}
 #range-note {
+  white-space: pre-line;
   margin-top: 14px;
 }
 #matched-box {
@@ -5812,6 +5817,11 @@ SOFTWARE.
      <p class="lead" data-fr="Ouvrez votre ZIP Oura ou un ancien CSV de tendances. Comparez le sommeil et la VFC de la même nuit ou de deux nuits consécutives. Choisissez la période et les mesures.">Open your Oura ZIP or an older Trends CSV. Compare sleep and HRV on the same night or on consecutive nights. Choose the dates and measures.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
+    <div id="start-years" hidden>
+     <h1><span data-fr="Deux années,">Two years,</span><br><em data-fr="mêmes dates.">same dates.</em></h1>
+     <p class="lead" data-fr="Avez-vous dormi plus longtemps cette année ? Ouvrez un fichier couvrant deux années. Cinq dates mesurées les deux années suffisent pour comparer les médianes.">Did you sleep longer this year? Open one file covering two years. Five dates recorded in both years are enough to compare medians.</p>
+     <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
+    </div>
     <div id="start-ranges" hidden>
      <h1><span data-fr="Comparez">Compare</span><br><em data-fr="deux périodes.">two periods.</em></h1>
      <p class="lead" data-fr="Avez-vous dormi plus longtemps en voyage ? Comparez les médianes de deux séjours ou de deux semaines, même si l’année a changé.">Did you sleep longer away from home? Compare two stays or two weeks of your own sleep, even across New Year.</p>
@@ -5942,6 +5952,7 @@ SOFTWARE.
     <button class="learn" id="calendar-jump" hidden data-fr="Voir mon calendrier">Go to my calendar</button>
     <button class="learn" id="trend-jump" hidden data-fr="Voir les tendances">Go to trends</button>
     <button class="learn" id="relation-jump" hidden data-fr="Aller aux corrélations">Go to correlations</button>
+    <p id="years-unavailable" tabindex="-1" class="hint" hidden data-fr="Cette mesure ne couvre qu’une année. Pour comparer les mêmes dates, choisissez une mesure présente sur deux années ou ouvrez un historique plus long.">This measure covers only one year. To compare matching dates, choose a measure recorded in two years or open a longer history.</p>
     <p id="map-unavailable" class="hint" hidden data-fr="Pour comparer les phases, il faut au moins deux nuits avec le détail des phases dans le ZIP Oura ou sleepmodel.csv. Les totaux par nuit ne suffisent pas.">To compare stages, open an Oura ZIP or sleepmodel.csv with stage readings for at least two nights. Nightly totals alone don’t show when each stage occurred.</p>
     <p id="trace-unavailable" class="hint" hidden>
      <span data-fr="Ce fichier donne des totaux par nuit, sans série utilisable pour le graphique.">This file has nightly totals but no usable overnight series.</span>
@@ -6020,11 +6031,12 @@ SOFTWARE.
    </div>
    <div class="insights">
     <section class="change">
-     <div class="section-head"><h2 id="change-title"></h2><select id="baseline" aria-label="Compare with"></select></div>
+     <div class="section-head"><h2 id="change-title"></h2><select id="baseline" aria-label="Compare with" aria-describedby="change range-note"></select></div>
      <p class="finding" id="change"></p>
      <div class="pair" id="periods"></div>
      <label id="matched-box"><input type="checkbox" id="matched"><span data-fr="Garder les dates mesurées les deux années">Only dates measured in both years</span></label>
      <p class="hint" id="range-note"></p>
+     <button class="learn" id="change-year" hidden><span data-fr="Changer l’année du bilan">Change report year</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
      <button class="learn" id="choose-periods"><span data-fr="Comparer des dates">Compare dates</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
     </section>
     <section>
@@ -6453,6 +6465,7 @@ SOFTWARE.
      <optgroup label="Comparisons" data-label-fr="Comparaisons">
       <option value="source" data-fr="Deux appareils">Two devices</option>
       <option value="dates" data-fr="Deux périodes">Compare periods</option>
+      <option value="years" data-fr="Deux années, mêmes dates">Two years, same dates</option>
       <option value="marks" data-fr="Nuits et tags">Mark nights or use tags</option>
       <option value="sync" data-fr="Guide Docker et synchronisation">Docker setup and sync guide</option>
       <option value="tagguide" data-fr="Guide des tags Oura">Oura tags guide</option>
@@ -14168,15 +14181,13 @@ const OuraYear = (() => {
       earlier = matched(a);
       selected = matched(b);
     } else {
-      const pick = (y) =>
-        model.byYear.get(y).filter((r) => r.day.slice(4) >= first.slice(4) && r.day.slice(4) <= last.slice(4));
-      const edges = (day) => {
-        const date = baseYear + day.slice(4);
-        // A nonexistent Feb 29 has no label or substitute in the other year.
-        return iso(Date.parse(date)) === date ? date : null;
-      };
-      earlier = select(pick(baseYear), edges(first), edges(last));
-      selected = select(pick(year), first, last);
+      // The selected year sets the window, but each label describes only
+      // the readings included in that median. Never invent a leap day.
+      const rows = model.byYear.get(baseYear).filter((r) =>
+        r[key] != null && r.day.slice(4) >= first.slice(4) && r.day.slice(4) <= last.slice(4));
+      const dates = rows.map(r => r.day).sort();
+      earlier = select(rows, dates[0] ?? null, dates.at(-1) ?? null);
+      selected = select(data.valid.map(d => d.row), first, last);
     }
     return compareGroups(key, earlier, selected);
   }
@@ -20228,6 +20239,7 @@ const destinations = new Map([
   ["timing", "#sleep-clock"],
   ["source", "#compare-devices"],
   ["dates", "#compare-dates"],
+  ["years", "#compare-years"],
   ["marks", "#mark-nights"],
   ["trends", "#sleep-trends"],
   ["measures", "#correlations"],
@@ -20500,12 +20512,29 @@ const ToolSearch = (() => {
     return ["night", "pulse"];
   }
 
+  // A year comparison matches month and day. A pair of custom ranges does not.
+  // Suggest the comparison without taking dates or changing a report while typing.
+  const yearWords = new Set(words(
+    "year years yearly annual annually matching same matched shared dates date days nights common last previous this vs versus " +
+    "annee annees an ans annuel annuelle precedentes precedente dernier derniere memes meme communs communes nuits jours " +
+    "sommeil dormir dormi dors plus moins longtemps sleep sleeping slept longer less better more deux two " +
+    "compare compares compared comparing comparison comparer comparaison entre contre than par rapport to over how much"
+  ));
+  function compareYears(tokens, text) {
+    if (!tokens.every(token => yearWords.has(token))) return false;
+    if (/\b((?:same|matching|matched|shared) dates|memes dates|dates communes)\b/.test(text)) return true;
+    const compare = /\b(vs|versus|contre|compare|comparer|comparaison|comparison|compared|comparing|year over year|par rapport|than|que l an dernier)\b/.test(text);
+    if ((text.match(/\b20\d\d\b/g) ?? []).length === 2 && compare) return true;
+    return (compare && /\b(years?|yearly|annual|ans?|annees?|annuelle?)\b/.test(text)) ||
+      /^(?:(?:l|my|mon) )?(?:(?:last|previous) year|(?:annee|an) (?:precedente|derniere?))$/.test(text);
+  }
+
   // Short requests for monthly or yearly averages refer to recorded sleep only.
   // Do not redirect questions about stages, HRV or general health here.
   const meanWords = new Set(words(
     "sleep asleep slept sleeping total time hours hour duration monthly months month annual yearly year years annuel annuelle annuelles " +
     "durée sommeil heures heure dormi dors nuits mois mensuel mensuelle mensuelles annee annees " +
-    "average averages avg mean moyenne moyennes each every night nights chaque dernier derniere last current"
+    "average averages avg mean moyenne moyennes each every night nights chaque dernier derniere last current across multiple plusieurs"
   ));
   function meanPeriod(tokens) {
     if (!tokens.some(token => /^(averages?|avg|mean|moyennes?)$/.test(token)) ||
@@ -20579,9 +20608,16 @@ const ToolSearch = (() => {
     const timed = !files && !watchEntry && timedReading(query);
     const range = !timed && !watchEntry && !files && !definition && sleepRange(query, text);
     const mean = !files && !range && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && meanPeriod(tokens);
-    if (timed || range || mean || watchEntry) hint = true;
+    const years = !files && !definition && !mean && !range && !timed && !watchEntry &&
+      !/_|\.[\p{L}\p{N}]/u.test(query) && compareYears(tokens, text);
+    const monthPair = !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query) && tokens.includes("mois") &&
+      tokens.every(token => token === "mois" || yearWords.has(token)) &&
+      text.split(" ").filter(word => months.has(word)).length === 2 &&
+      /\b(vs|versus|compare|comparer|compared|contre|comparaison|comparison)\b/.test(text);
+    if (timed || range || mean || watchEntry || years || monthPair) hint = true;
     let ranked = watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
-      : mean ? rank("partial", "totals") : rank("all");
+      : mean ? rank("partial", "totals") : years ? rank("partial", "years")
+      : monthPair ? rank("partial", "dates") : rank("all");
     const suggested = ranked[0]?.best < 0 && tokens.length > 0 &&
       !/_|\.[\p{L}\p{N}]/u.test(query) && !tokens.some(word => /\d/.test(word));
     let homeTool, duration;
@@ -20640,6 +20676,7 @@ const publicCodes = new Map([
   ["https://maximemichaud.github.io/oura-dashboard/#sleep-clock","f0FM3T8IB8oKdhn6U92uPc6v2zUZynWDwtqo4F9VVfUHqPlmANG5xO+TRinHI2npxSkLnjSxQjZ3q5/OKQiPOZZWZf3jgXTOWSzo1BHiViWMqWdRqarmmFzgX8QXZmOXTmREa32D0KYk6tHU+mqt8h/Ez27Xb0PjcA1coQeKJbMaO429G18ACg8jwl8xvVUI0g2d+F0vEfK3S4DtHXUhOrahIMN9pvY3JpfuAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/#compare-devices","f2lN2T/IAMoKdnH9M92uDs6v21UT6nWDBtug4F9VVfUHGPRGANEfxOmTByLHJzlxxGkLASOxxtaXrR/ON3KPOda1Y33qUTnPaS3g2RHgtpGCqWM9caumnsDoX8S3F2SXTjQUa30DtLik6lEE+mqsURnE6S4Hb8Pl8BdcoQcQJrMWO++9G98Alg8nwl81PVUI8g2t+F1REfG3i4ltHXWZO7ahINk9lvbXIpfIAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/#compare-dates","f1B01z/IJg0Ldv3iNN2uVC2n2zWJCXWDwqi44F9VVfUHmMLIAH2+/MenlzwAVs292K76w49S/pglJPz2K0r+IRHduwz3bnz0585AKilutdOX7hLFqbZhb81IvPxJBul0dngOGmFEvWvV9kaNw+RPeub8YW0ydgSUdB9AZvaEslAu3UQ0+P8AGn4/xh/pzFUPmjSTGF23Kfy1a50qbHVVJ3HQIHyervhXqnTwAQ=="],
+  ["https://maximemichaud.github.io/oura-dashboard/#compare-years","f5R10z/IJw0Ldv3mdN2uUC2n2xWLCXWDhqiw4F9VVfUHmMPoAH3e/McnpjaAVs372O76R4tS9tgtJHz2Cwr+IRHdu4z2Znz2x85CKyl+9UKW7hL1jbZhb49MvPwJBul0dnpKGmHEuWrV9l6cwuRPU8X8Ye0DdwSURHlAZvZEslAu3cw0+P8AXn4/xp/ozFUPqjSTGF2hKfy1a54qbHV1J3HQIHServhXqnTwAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/#mark-nights","f1lN2T8IJcoIdnn6M92uec6v2zUb6nWDRtqo4F9VVfUHmPpmANGrxP/TVirHI0nLxWkNmjCxDnb3q5/OCQyPORZedf37AUXMWS7i0BFCVjCHqWNRj6qmmlrkXwBXZmMXTkRAa33D3KYk8sH1+Gqs8GnE7+5yZ0PjUG1coQPOIbPeO429m18ASg8jwl85vVUIwg6d+F0dEfK3S4ntHXVBOrahIMN9pvY3JpfIAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/#sleep-trends","f7Yh0j9IET4Jdq2AUt2uQWmj2xW/C3WD6ma44F9VVfUHiPXLAH0aqcZnYpGqUtWFvuj6SWmefsjeqfT2E826IVGyMpX+LjzH5M9+BHxpNSQwRBZBTdAn6YyqcPAJ/Wb8dgayXmWEtffM95Yh89dOcJmpVO3W3y6SVEEnIPYUdJwuGb+68P8Ajjo7xh9iVVQP+gegGF25fPm1KzSAbHU9QXfQIIJSmvh3IXzWAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/#correlations","fy4g0j9IMj4Ldq2EUt2uBWmj2zW/K3WDIma84F9VVfUHmPTLAH14qcan05qqVtXBvuj8z2GeNsheqXT2E826IdG+IpX2JgzG5MxlQ3zp9aQ4RBJBadAn70qmcPxJdWb8dibyXmVEOf7M/4YA8NdPSeqpdG3n3i6SVCUnYPZWeJwmGTe68P8Aijo7xp9rVVQP2gSgGF2vfPm1qzeAbHV9QXfQIIpSnvh3IXz0AQ=="],
@@ -20743,6 +20780,7 @@ const startRoutes = new Map([
   ["#sleep-clock", "timing"],
   ["#compare-devices", "source"],
   ["#compare-dates", "ranges"],
+  ["#compare-years", "years"],
   ["#mark-nights", "marks"],
   ["#sleep-trends", "trends"],
   ["#correlations", "correlations"],
@@ -20816,6 +20854,7 @@ function showStart(mode) {
     timing: t("Your sleep clock | Oura Dashboard", "Vos horaires de sommeil | Oura Dashboard"),
     calendar: t("Sleep calendar | Oura Dashboard", "Calendrier de sommeil | Oura Dashboard"),
     source: t("Compare Oura Ring with another device | Oura Dashboard", "Comparer Oura à un autre appareil | Oura Dashboard"),
+    years: t("Compare sleep on matching dates | Oura Dashboard", "Comparer son sommeil aux mêmes dates | Oura Dashboard"),
     ranges: t("Compare two periods of sleep | Oura Dashboard", "Comparer deux périodes de sommeil | Oura Dashboard"),
     log: t("Printable sleep log | Oura Dashboard", "Journal de sommeil à imprimer | Oura Dashboard"),
   }[mode];
@@ -20936,6 +20975,8 @@ function changeStats() {
   return OuraYear.comparison(model, data, baseline, baseline !== null && el("matched").checked);
 }
 function compare() {
+  el("years-unavailable").hidden = true;
+  el("change-year").hidden = !Number.isInteger(baseline);
   if (baseline === "weeks") {
     const { counts, medians, change, periods } = QuickNights.report(model, data.year, OuraYear.median);
     put("change-title", t("Medians", "Médianes"));
@@ -20961,7 +21002,7 @@ function compare() {
   el("matched-box").hidden = !yearMode;
   put(
     "change-title",
-    yearMode ? t("Compared with", "Comparaison avec") : t("First vs. second half", "Les deux moitiés"),
+    yearMode ? data.year + t(" compared with", " par rapport à") : t("First vs. second half", "Les deux moitiés"),
   );
   el("change").classList.toggle("small", comparison?.change == null);
   el("periods").hidden = !comparison;
@@ -21001,14 +21042,9 @@ function compare() {
     [yearMode ? String(baseline) : fmt.span(earlier.from, earlier.to, history), earlier],
     [yearMode ? String(data.year) : fmt.span(selected.from, selected.to, history), selected],
   ]);
-  const interval = both && selected.count ? fmt.span(selected.from, selected.to) : fmt.span(data.first, data.last);
-  const caption = both
-    ? t("Medians for matching dates only. Weekdays may differ",
-        "Médianes des dates communes. Les jours de la semaine peuvent différer")
-    : t(
-        "All readings in this span. The dates may differ",
-        "Toutes les mesures de la période. Les dates peuvent différer",
-      );
+  const measured = (year, group) => year + " · " + (group.count
+    ? fmt.span(group.from, group.to) : t("No readings", "Sans relevé"));
+  const metric = fmt.metricLabels[data.key];
   put(
     "range-note",
     noMatches
@@ -21017,7 +21053,14 @@ function compare() {
           "Choisissez Historique ci-dessus pour comparer les deux moitiés de la période.",
         )
       : yearMode
-        ? interval + " · " + caption + "."
+        ? both
+          ? fmt.span(selected.from, selected.to) + " · " + metric + t(
+              " · Medians for matching dates only. Weekdays may differ.",
+              " · Médianes des dates communes. Les jours de la semaine peuvent différer.",
+            )
+          : measured(baseline, earlier) + "\n" + measured(data.year, selected) + "\n" + metric +
+            t(" · Medians within the span of ", " · Médianes sur la période de ") + data.year +
+            t(". The dates may differ.", ". Les dates peuvent différer.")
         : history
           ? t(
               "Second half minus first half across all years. The split uses calendar days, including gaps.",
@@ -21707,6 +21750,31 @@ function openPanel(id) {
   panel.querySelector("summary").focus({ preventScroll: true });
   panel.scrollIntoView({ block: "start" });
 }
+function matchYears() {
+  const select = el("baseline");
+  const years = Array.from(select.options, option => Number(option.value)).filter(Number.isInteger);
+  if (!years.length) {
+    const notice = el("years-unavailable");
+    notice.hidden = false;
+    notice.focus({ preventScroll: true });
+    notice.scrollIntoView({ block: "center" });
+    return;
+  }
+  // An explicit match request must not open the fallback comparison of two
+  // halves. Keep a chosen year, otherwise show the closest earlier year first.
+  if (!Number.isInteger(baseline)) {
+    chosenBaseline = baseline = years.find(year => year < data.year) ?? years.at(-1);
+    select.value = String(baseline);
+  }
+  el("matched").checked = true;
+  compare();
+  select.focus({ preventScroll: true });
+  select.closest("section").scrollIntoView({ block: "start" });
+}
+action("change-year", () => {
+  el("year").focus({ preventScroll: true });
+  el("year").scrollIntoView({ block: "center" });
+});
 action("trend-jump", () => openPanel("trends"));
 action("relation-jump", () => openPanel("relations"));
 action("totals-jump", () => openPanel("totals"));
@@ -21794,6 +21862,7 @@ function openReport(payload, origin = "import", tagZip = null) {
     if (startMode === "calendar") openPanel("calendar");
     if (startMode === "timing") openPanel("timing");
     if (startMode === "totals") openPanel("totals");
+    if (startMode === "years") matchYears();
     if (startMode === "source") openPanel("source-comparison");
   }
   // Wait for Health to attach source B so the file picker can identify the included source.
@@ -22821,7 +22890,7 @@ function chooseTool(event) {
       ...["export", "enter", "apple", "reopen", "coverage"].map(start), privacy, offline, share,
     ]);
     group(t("Sleep", "Sommeil"), ["totals", "naps", "timing", "calendar", "night", "stages"].map(start));
-    group(t("Compare", "Comparer"), ["dates", "marks", "tags", "trends", "measures", "source"].map(start), "compare comparer comparison comparaison");
+    group(t("Compare", "Comparer"), ["dates", "years", "marks", "tags", "trends", "measures", "source"].map(start), "compare comparer comparison comparaison");
     group(t("Export", "Exporter"), ["sheet", "healthsheet", "days", "pulse", "steps", "crowns", "log"].map(start), "export exporter");
     group(t("Try without a file", "Essayer sans fichier"), ["goal", "week", "watch", "garmin", "healthguide"].map(start), "without a file sans fichier");
     group(t("Oura guides", "Guides Oura"), ["seconds", "files", "stamp", "timeline", "tagguide", "membership", "desktop", "annual"].map(start).concat([sync]));
@@ -22838,7 +22907,7 @@ function chooseTool(event) {
       ["table", panel("night-table"), t("Nights by date", "Nuits par date")],
     ]);
     group(t("Compare", "Comparer"), [
-      ["dates", periods(false)], ["marks", periods(true)], ["trends", panel("trends")],
+      ["dates", periods(false)], ["years", matchYears], ["marks", periods(true)], ["trends", panel("trends")],
       ["measures", panel("relations")],
       ["source", panel("source-comparison")],
     ], "compare comparer comparison comparaison");
