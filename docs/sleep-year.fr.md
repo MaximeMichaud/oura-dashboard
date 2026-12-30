@@ -1236,7 +1236,7 @@ nuit avec une série utilisable, même si les dates plus récentes n’ont que d
 ### Quel était mon pouls quand je me suis réveillé ?
 
 Faites glisser votre doigt sur le graphique ou ouvrez **Chercher une heure précise**.
-Dans cet exemple, tapez `0225` ou `02:25`, puis choisissez **Chercher**. Oura indique
+Dans cet exemple, tapez `2 h 25`, `0225` ou `02:25`, puis choisissez **Chercher**. Oura indique
 **Éveil** à cet instant. Le pouls est de 82 bpm, avec 64 bpm cinq minutes avant et
 51 bpm cinq minutes après. La VFC à 2 h 25 vaut 52 ms. Sélectionnez un relevé ou
 **Voir cette phase** pour déplacer le curseur.
@@ -1257,6 +1257,14 @@ Dans cet exemple, tapez `0225` ou `02:25`, puis choisissez **Chercher**. Oura in
   La phase indiquée à l’heure du relevé peut changer avant le suivant. Le changement de vue
   conserve l’instant choisi. Si la série n’a pas de créneau à cet instant, le graphique
   signale le créneau le plus proche et indique son heure.
+  Le même avis apparaît si vous touchez la partie vide avant le début d’une série
+  ou après sa fin. Un créneau vide dans le fichier porte la mention **Absente**.
+* Vérifiez l’échelle avant de chercher une heure. Si le fichier contient des décalages UTC
+  non nuls, une nuit enregistrée avec `Z` ou `+00:00` suit l’horloge UTC affichée
+  au-dessus du graphique. Si toutes les heures sont en UTC et que votre appareil a
+  un autre décalage à ces dates, le graphique indique le temps écoulé. Dans le CSV
+  des relevés, `local_time` suit l’horloge du graphique et reste vide en mode
+  temps écoulé. La colonne ne contient pas le décalage.
 * Pour retrouver **les heures où Oura indique un éveil**, choisissez **Phases** →
   **Voir les horaires par phase** → **Éveil**. Dans l’exemple, les trois plages totalisent
   50 minutes. Une seule, de 2 h 15 à 2 h 30, sépare deux périodes de sommeil. Les deux

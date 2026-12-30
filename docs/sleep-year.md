@@ -1169,6 +1169,14 @@ The HRV reading at 02:25 is 52 ms. Select a reading or **Show this stage** to mo
   continuous stretch, including wakefulness at the start or end. The stage at the timestamp
   can change before the next reading. Changing views keeps your selected instant. When there’s
   no slot at that time, the chart identifies the nearest slot and shows its own time.
+  The same warning appears when you tap the empty part before a series starts or
+  after it ends. A slot recorded as empty shows **Missing**.
+* Check the time scale before looking up a reading. If the file includes nonzero
+  UTC offsets, a night recorded with `Z` or `+00:00` uses the UTC clock shown above
+  the chart. If all timestamps are UTC and your device is on another offset at
+  those dates, the chart uses elapsed time. In the readings CSV, `local_time`
+  follows the clock on the chart and stays blank in elapsed mode. The column
+  does not include the offset.
 * To find **when Oura marked you awake**, choose **Stages** → **See times by sleep stage**
   → **Awake**. In the example, the three stretches total 50 minutes. Only one, 02:15 to
   02:30, is between periods of sleep. The other two are at the start and end of the night.

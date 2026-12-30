@@ -184,7 +184,7 @@ export const NightTrace = (() => {
   // given clock time can lie in [bedtime, wake-up). With a clock change,
   // use elapsed time from bedtime instead. Never consult the device zone.
   function around(trace, input, elapsed) {
-    const text = input.trim().replace(/^(\d{1,2})(\d\d)$/, "$1:$2");
+    const text = input.trim().replace(/^(\d{1,2})(?:\s*h\s*)?(\d\d)$/i, "$1:$2");
     const match = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(text);
     if (!match) return { error: "format" };
     const [, h, m, s = "0"] = match;
@@ -234,5 +234,5 @@ export const NightTrace = (() => {
     return day;
   }
 
-  return { columns, read, stageAt, runs, readings, coverage, locate, around, neighbours, latest, csv };
+  return { columns, read, stageAt, runs, readings, coverage, locate, around, neighbours, latest, csv, timeOfDay };
 })();

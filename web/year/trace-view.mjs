@@ -35,14 +35,16 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, neighbours, da
     put("near-label", elapsed ? t("Time since bedtime", "Durée depuis le coucher") : t("Time on the chart", "Heure du graphique"));
     put("near-help", elapsed
       ? t("Enter 0225 or 02:25 for 2 h 25 min after bedtime. Seconds are optional.",
-        "Tapez 0225 ou 02:25 pour 2 h 25 après le coucher. Les secondes sont facultatives.")
+        "Tapez 2 h 25, 0225 ou 02:25 pour chercher 2 h 25 après le coucher. Secondes facultatives.")
       : t("24-hour time, such as 0225 or 02:25. Seconds are optional.",
-        "Format 24 h, par exemple 0225 ou 02:25. Secondes facultatives."));
+        "Format 24 h, par exemple 2 h 25, 0225 ou 02:25. Secondes facultatives."));
     put("trace-heading", date);
+    // Whole-second labels alone can put the first searchable instant before bedtime.
+    const boundary = (at) => NightTrace.timeOfDay(Math.round((trace.start + at) * 1e6) % 86400e6);
     const timing = elapsed
       ? t("Elapsed from bedtime (h:mm:ss)", "Temps depuis le coucher (h:mm:ss)") + " · " +
         (hiddenClocks ? t("Local time unknown", "Heure locale inconnue") : zone(trace.startOffset) + " → " + zone(trace.endOffset))
-      : clock(0) + " – " + clock(trace.length) + " · " + zone(trace.startOffset);
+      : boundary(0) + " – " + boundary(trace.length) + " · " + zone(trace.startOffset);
     put("trace-clock", [timing, recordedEnd].filter(Boolean).join(" · "));
     el("trace-prev").setAttribute("aria-label", t("Previous reading or stage", "Relevé ou phase précédente"));
     el("trace-next").setAttribute("aria-label", t("Next reading or stage", "Relevé ou phase suivante"));
@@ -506,12 +508,13 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, neighbours, da
     const x = event.clientX - rect.left - 5;
     const scale = trace.length / (rect.width - 10);
     const at = Math.max(0, Math.min(trace.length - .000001, x * scale));
-    let index = NightTrace.locate(rows, at);
-    if (series && index < 0) {
-      if (Math.abs(at - rows[0].at) <= scale * 5) index = 0;
-      else if (Math.abs(at - rows.at(-1).at) <= scale * 5) index = rows.length - 1;
-    }
-    if (index >= 0) pick(index, series ? undefined : at);
+    const index = NightTrace.locate(rows, at);
+    if (index >= 0) return pick(index, series ? undefined : at);
+    // Keep the requested time when a series starts late or ends early.
+    // Never snap silently across a whole missing slot, even on a small screen.
+    const edge = at < rows[0].at ? 0 : rows.length - 1;
+    const onDot = series && Math.abs(at - rows[edge].at) <= Math.min(scale * 5, series.interval / 2);
+    pick(edge, onDot ? undefined : at);
   }
   // Wait for horizontal movement before scrubbing. A tap still selects on
   // release, and the browser keeps vertical scrolling and pinch zoom.
@@ -539,7 +542,14 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, neighbours, da
     }
     hit(event);
   };
-  canvas.onpointerup = canvas.onpointercancel = () => {
+  canvas.onpointerup = (event) => {
+    const drag = state?.drag;
+    if (!drag || drag.id !== event.pointerId) return;
+    state.drag = null;
+    // Touch events can be coalesced. The finger may have moved since the last frame.
+    if (drag.horizontal) hit(event);
+  };
+  canvas.onpointercancel = () => {
     if (state) state.drag = null;
   };
   new ResizeObserver(draw).observe(canvas);

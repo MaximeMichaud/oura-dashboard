@@ -30,6 +30,8 @@ test("a clock query follows the file across midnight and leaves absent slots in 
     { time: "23:30:00", index: 0, value: 70, exact: true },
     { time: "23:35:00", index: 1, value: 56, exact: false },
   ]);
+  assert.deepEqual(around("23 h 30"), first);
+  assert.deepEqual(around("23h30"), first);
   assert.equal(first.stage, "4");
   assert.equal(around("23:34:59").stage, "4");
   assert.equal(around("23:35").stage, "1");
@@ -411,6 +413,17 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       return times;
     });
     assert.deepEqual(dragTimes, ["23:30:00", ...Array(7).fill("00:00:00")]);
+    // The last move may be coalesced before release.
+    await chart.evaluate((plot) => {
+      const { left, top, width } = plot.getBoundingClientRect();
+      for (const [type, x] of [["down", .1], ["move", .25], ["up", .75]]) {
+        plot.dispatchEvent(new PointerEvent("pointer" + type, {
+          pointerId: 9, pointerType: "touch", isPrimary: true,
+          clientX: left + width * x, clientY: top + 7,
+        }));
+      }
+    });
+    assert.equal(await page.textContent("#trace-time"), "00:15:00");
     await chart.press("End");
     assert.equal(await page.textContent("#trace-time"), "00:25:00");
     assert.equal(await page.textContent("#trace-value"), "81 bpm");
@@ -517,6 +530,13 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.match(await page.textContent("#trace-heading"), /2026/);
     assert.match(await page.textContent("#trace-note"), /2 relevés sur 12.*5 min.*10 à la fin/);
     assert.equal(await page.inputValue("#date"), older.day);
+    // A touch beyond a truncated series must not leave an unrelated reading on screen.
+    await chart.click({ position: { x: (await chart.boundingBox()).width * .8, y: 15 } });
+    assert.match(await page.textContent("#trace-shift"), /Aucun créneau.*proche/);
+    assert.match(await chart.getAttribute("aria-valuetext"), /Aucun créneau/);
+    assert.equal(await page.textContent("#trace-time"), "23:40:00");
+    await chart.press("Home");
+    assert.equal(await page.textContent("#trace-shift"), "");
     await page.keyboard.press("Escape");
     await page.waitForSelector("#trace-dialog", { state: "hidden" });
     assert.equal(await page.inputValue("#year"), "2026");
@@ -594,6 +614,12 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.keyboard.press("Escape");
     await page.click("#clear");
     await page.setViewportSize({ width: 320, height: 640 });
+    await open(file({ ...night, bedtime_start: start.replace("00+", "00.500+"),
+      bedtime_end: "2027-01-01T00:30:00.500+05:45" }));
+    await page.waitForSelector("#trace-dialog");
+    assert.match(await page.textContent("#trace-clock"), /23:30:00\.5 .*00:30:00\.5/);
+    await page.keyboard.press("Escape");
+    await page.click("#clear");
     assert.match(await page.textContent("#drop"), /sleepmodel\.csv/);
     await page.click("#start-trace a");
     await page.waitForSelector("#start-year");
