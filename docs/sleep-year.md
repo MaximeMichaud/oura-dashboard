@@ -1019,6 +1019,9 @@ even if they were weeks apart. With a report open, choose **Compare dates** → 
 
 1. Use **Change dates** to set the window. It starts with up to 28 days ending on the latest
    night in your file. Pick **All history** or set your own dates to look further back.
+   If the file spans several years, **Nights by year** sets the window from the first
+   recorded night to the last in that year. It keeps the report year and marks outside
+   the window unchanged. Only marks within the window count.
 2. Mark the date in the viewer. For Oura this is usually the day you woke up. For a late workout on December 31 followed by sleep until
    January 1, choose January 1. Pick it again to remove the mark. On a keyboard, use the
    arrows to move between dates and Space to mark a night.

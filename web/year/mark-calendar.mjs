@@ -6,6 +6,16 @@ export const markCalendar = ({ el, node, put, tags }, model, fmt, span, prefs, r
   const grid = get("days");
   get("scope").open = window.matchMedia("(min-width: 826px)").matches;
   const select = get("month");
+  const year = get("year");
+  // Use the first and last recorded nights, just like the spreadsheet's year range.
+  const years = new Map(model.years.map(y => {
+    const days = model.byYear.get(y).map(row => row.day).sort();
+    return [String(y), [days[0], days.at(-1)]];
+  }));
+  const custom = new Option(t("Other dates", "Autres dates"), "");
+  custom.disabled = true;
+  year.replaceChildren(custom, ...Array.from(years.keys(), y => new Option(y, y)));
+  year.parentElement.hidden = years.size < 2;
   const from = get("from");
   const through = get("through");
   const iso = (stamp) => new Date(stamp).toISOString().slice(0, 10);
@@ -169,12 +179,16 @@ export const markCalendar = ({ el, node, put, tags }, model, fmt, span, prefs, r
     refresh();
   }
   for (const field of ["from", "through"]) bind(field, "input", refresh);
+  bind("year", "change", () => dates(years.get(year.value)));
   bind("all", "click", () => dates(span));
   bind("recent", "click", () => dates(recent));
   [from.value, through.value] = prefs.bounds;
 
   function read() {
     const bounds = [from.value, through.value];
+    const y = from.value.slice(0, 4);
+    const limits = years.get(y);
+    year.value = limits && limits[0] === from.value && limits[1] === through.value ? y : "";
     const report = OuraYear.marked(model, bounds, prefs.marks);
     get("calendar").hidden = get("counts").hidden = Boolean(report.error);
     if (report.error) {
@@ -215,6 +229,7 @@ export const markCalendar = ({ el, node, put, tags }, model, fmt, span, prefs, r
     from.value = through.value = "";
     grid.replaceChildren();
     select.replaceChildren();
+    year.replaceChildren();
     for (const id of ["other", "picked", "span", "instructions", "outside", "label"]) put("mark-" + id, "");
     get("panel").hidden = true;
     get("scope").open = false;

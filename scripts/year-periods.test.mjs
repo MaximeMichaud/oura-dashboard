@@ -497,6 +497,49 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.deepEqual(errors, []);
   });
 
+  check("marked years follow recorded nights without changing the report or forgetting other marks", async (page, errors) => {
+    await page.goto(new URL("../streamlit/year/index.html?lang=en#mark-nights", import.meta.url).href);
+    const pick = day => page.click('#mark-days [data-day="' + day + '"]');
+    const period = page.locator("#mark-year");
+    const dates = async () => [await page.inputValue("#mark-from"), await page.inputValue("#mark-through")];
+    await page.setInputFiles("#picker", {
+      name: "sleepmodel.csv", mimeType: "text/csv",
+      buffer: Buffer.from(["day,type,total_sleep_duration",
+        "2026-12-31,long_sleep,7200", "2026-01-07,long_sleep,25200",
+        "2027-01-02,long_sleep,25200", "2024-02-29,long_sleep,18000",
+        "2026-07-01,long_sleep,28800", "2027-01-03,long_sleep,28800"].join("\n")),
+    });
+    await page.waitForSelector("#mark-panel");
+    await pick("2027-01-02");
+    await page.click("#mark-scope summary");
+    assert.deepEqual(await period.locator("option:enabled").allTextContents(), ["2027", "2026", "2024"]);
+    assert.equal(await period.inputValue(), "");
+    await period.selectOption("2026");
+    assert.deepEqual(await dates(), ["2026-01-07", "2026-12-31"]);
+    assert.match(await page.innerText("#mark-outside"), /1$/);
+    await pick("2026-12-31");
+    assert.match(await page.innerText("#mark-mean"), /5\s*h 40\s*min.*3 nights.*7\s*h 30\s*min.*2 nights/s);
+    await page.click("#mark-sheet");
+    await page.selectOption("#sheet-format", "csv");
+    const [file] = await Promise.all([page.waitForEvent("download"), page.click("#sheet-download")]);
+    assert.match(file.suggestedFilename(), /unmarked-2026-01-07-2026-12-31\.csv$/);
+    assert.deepEqual((await readFile(await file.path(), "utf8")).trim().split("\n").slice(1)
+      .map(line => line.split(",")[0]), ["2026-01-07", "2026-07-01"]);
+    await page.fill("#mark-from", "2026-01-08");
+    assert.equal(await period.inputValue(), "");
+    await period.selectOption("2024");
+    assert.deepEqual(await dates(), ["2024-02-29", "2024-02-29"]);
+    assert.ok(!await page.isVisible("#mark-sheet"));
+    await page.click("#mark-all");
+    assert.equal(await period.inputValue(), "");
+    assert.equal(await page.innerText("#mark-picked"), "2 nights in 2 days");
+    await period.selectOption("2026");
+    await page.locator("#mark-through").press("Escape");
+    await page.locator("#mark-year option").first().waitFor({ state: "detached" });
+    assert.equal(await page.inputValue("#year"), "2027");
+    assert.deepEqual(errors, []);
+  });
+
   check("a short marked night can be left out of one spreadsheet without changing the report", async (page, errors) => {
     await page.goto(new URL("../streamlit/year/index.html?lang=en#mark-nights", import.meta.url).href);
     const rows = [[0, 7], [5, 7], [6, 2], [8, 8]];

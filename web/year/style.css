@@ -1718,6 +1718,7 @@ select option {
 }
 input[type="date"],
 #ranges-fields select,
+.mark-inputs select,
 #baseline,
 .source-filters select {
   box-sizing: border-box;

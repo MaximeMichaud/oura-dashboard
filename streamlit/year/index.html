@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-iJsUzBkov662phTAbGBCQ/z+9hwr/lsmyUImZZ6dx/s='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-75VUNLK+LSPU6sKqPPewUVqPF1rrL3vKa5Ww3fNey/M='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -1744,6 +1744,7 @@ transform: rotate(180deg);
 }
 input[type="date"],
 #ranges-fields select,
+.mark-inputs select,
 #baseline,
 .source-filters select {
 box-sizing: border-box;
@@ -3946,7 +3947,7 @@ grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
 gap: 10px;
 }
 .mark-inputs label, #ranges-fields label, #ranges-audit label { font-size: .86rem; color: var(--sub); }
-.mark-inputs input, #ranges-fields input, #ranges-fields select, #ranges-key {
+.mark-inputs input, .mark-inputs select, #ranges-fields input, #ranges-fields select, #ranges-key {
 width: 100%;
 min-width: 0;
 max-width: 100%;
@@ -7149,6 +7150,7 @@ SOFTWARE.
       <button class="simple" id="mark-all" data-fr="Tout l’historique">All history</button>
      </div>
      <div class="mark-inputs">
+      <label hidden><span data-fr="Nuits de l’année">Nights by year</span><select id="mark-year" autocomplete="off"></select></label>
       <label><span data-fr="Du">From</span><input type="date" id="mark-from" autocomplete="off"></label>
       <label><span data-fr="Au">Through</span><input type="date" id="mark-through" autocomplete="off"></label>
      </div>
@@ -17951,6 +17953,16 @@ const get = (name) => el("mark-" + name);
 const grid = get("days");
 get("scope").open = window.matchMedia("(min-width: 826px)").matches;
 const select = get("month");
+const year = get("year");
+
+const years = new Map(model.years.map(y => {
+ const days = model.byYear.get(y).map(row => row.day).sort();
+ return [String(y), [days[0], days.at(-1)]];
+}));
+const custom = new Option(t("Other dates", "Autres dates"), "");
+custom.disabled = true;
+year.replaceChildren(custom, ...Array.from(years.keys(), y => new Option(y, y)));
+year.parentElement.hidden = years.size < 2;
 const from = get("from");
 const through = get("through");
 const iso = (stamp) => new Date(stamp).toISOString().slice(0, 10);
@@ -18114,12 +18126,16 @@ function dates(bounds) {
  refresh();
 }
 for (const field of ["from", "through"]) bind(field, "input", refresh);
+bind("year", "change", () => dates(years.get(year.value)));
 bind("all", "click", () => dates(span));
 bind("recent", "click", () => dates(recent));
 [from.value, through.value] = prefs.bounds;
 
 function read() {
  const bounds = [from.value, through.value];
+ const y = from.value.slice(0, 4);
+ const limits = years.get(y);
+ year.value = limits && limits[0] === from.value && limits[1] === through.value ? y : "";
  const report = OuraYear.marked(model, bounds, prefs.marks);
  get("calendar").hidden = get("counts").hidden = Boolean(report.error);
  if (report.error) {
@@ -18160,6 +18176,7 @@ function close() {
  from.value = through.value = "";
  grid.replaceChildren();
  select.replaceChildren();
+ year.replaceChildren();
  for (const id of ["other", "picked", "span", "instructions", "outside", "label"]) put("mark-" + id, "");
  get("panel").hidden = true;
  get("scope").open = false;

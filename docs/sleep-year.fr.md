@@ -1096,6 +1096,9 @@ puis **Marquer des nuits**.
 
 1. Ouvrez **Changer les dates**. Par défaut, le lecteur couvre les 28 derniers jours disponibles
    ou moins si votre historique est plus court. Choisissez **Tout l’historique** ou vos propres dates.
+   Si le fichier couvre plusieurs années, **Nuits de l’année** règle la période de la première
+   à la dernière nuit mesurée de l’année choisie. L’année du bilan reste la même.
+   Les marques en dehors de cette période sont conservées et ne comptent pas dans le calcul.
 2. Marquez la date indiquée dans le lecteur. Chez Oura, c’est généralement la date du réveil. Après une séance le 31 décembre au soir et une nuit qui se termine
    le 1er janvier, choisissez le 1er janvier. Touchez à nouveau la date pour enlever la marque.
    Au clavier, utilisez les flèches pour changer de date et la barre d’espace pour marquer la nuit.

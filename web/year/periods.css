@@ -57,7 +57,7 @@
   gap: 10px;
 }
 .mark-inputs label, #ranges-fields label, #ranges-audit label { font-size: .86rem; color: var(--sub); }
-.mark-inputs input, #ranges-fields input, #ranges-fields select, #ranges-key {
+.mark-inputs input, .mark-inputs select, #ranges-fields input, #ranges-fields select, #ranges-key {
   width: 100%;
   min-width: 0;
   max-width: 100%;
