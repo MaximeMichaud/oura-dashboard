@@ -152,41 +152,67 @@ export const ToolSearch = (() => {
   function intent(text) {
     const has = re => re.test(text);
     if (has(/\b(tool|outil|lien|link)\b/) && has(/\b(send|share|show|montrer|partager|envoyer)\b/)) return "share";
-    if (has(/\b(data|donnees|files?|fichiers?)\b/) &&
-        has(/\b(who can|can anyone|qui peut|internet|uploaded|transmises|envoyees|confidentialite|privacy)\b/)) return "privacy";
-    if (has(/\b(backup|sauvegarde|saved report|bilan enregistre)\b/)) return "reopen";
+    if (has(/\b(data|donnees|files?|fichiers?|informations?|nuits?|nights?|bilan|rapport|report)\b/) &&
+        has(/\b(who (?:else )?can|can anyone|qui peut|internet|uploaded|transmises|envoyees|confidentialite|privacy|gardez|do you store|reste sur|stay on)\b/))
+      return "privacy";
+
+    // A specific output takes precedence over a general request for a file.
+    const report = has(/\b(bilan|rapport|report|html)\b/);
+    if (report && has(/\b(save|back up|make a backup|enregistrer|sauvegarder|faire une sauvegarde|garder une copie)\b/)) return "save";
+    if (has(/\b(backup|sauvegarde|saved report|bilan enregistre)\b/) ||
+        (report && has(/\b(open|reopen|rouvrir|ouvrir)\b/))) return "reopen";
+    if (has(/\b(print|printed|imprimer|impression|pdf)\b/) &&
+        has(/\b(nuits?|sommeil|bilan|nights?|sleep|journal|log)\b/)) return "log";
+    if (has(/\b(steps|pas)\b/) && has(/\b(for each day|each day|by day|daily|chaque jour|par jour|jour par jour)\b/)) return "days";
+    if (has(/\b(heart rate|pouls|bpm|frequence cardiaque)\b/) && has(/\b(workout|entrainement|running|course|minute)\b/))
+      return "pulse";
+    if (has(/\b(tableur|excel|spreadsheet|sheets|feuille de calcul)\b/) &&
+        has(/\b(nuits?|sommeil|nights?|sleep|download|telecharger)\b/)) return "sheet";
+    if (has(/\b(siestes?|naps?)\b/) && has(/\b(temps|duree|heures?|hours?|time|minutes?|long|csv)\b/)) return "naps";
+
     if (has(/\b(oura|zip|export)\b/) && has(/\b(pas encore|toujours rien|not yet|hasn t|haven t|still waiting)\b/) &&
         has(/\b(received|arrived|recu|envoye|delivered|mail|email)\b/)) return "enter";
     if (has(/\b(no|without|sans|pas de|pas encore de)\s+(?:a |un )?(?:file|fichier|zip)\b/) ||
         has(/\b(by hand|a la main|manuellement|manually)\b/)) return "enter";
     if (has(/\b(data|donnees|export|file|fichier|zip)\b/) &&
-        has(/\b(download|request|telecharger?|demander?|get my data out|get my file)\b/)) return "export";
+        has(/\b(download|request|telecharger?|demander?|get my data out|get my (?:file|zip)|trouver|obtenir)\b/)) return "export";
     if (has(/\b(zip|archive|export)\b/) && has(/\b(received|got|recu|recevoir|commence|commencer|start|maintenant|now)\b/))
       return "coverage";
 
     if (has(/\b(doctor|physician|medecin|docteur)\b/) &&
         has(/\b(print|printed|imprimer|impression|apporter|hand|bring|show|montrer)\b/)) return "log";
     const night = has(/\b(sleep|slept|sleeping|night|nights|dors|dormi|dormir|sommeil|nuits?|soirs?)\b/);
-    const habit = has(/\b(coffee|caffeine|cafe|cafeine|alcohol|alcool|drinks?|wine|vin|dinner|diner|repas|workouts?|sport|entrainement)\b/);
-    if (habit && (night || has(/\b(jours|days|evenings?)\b/))) {
+    const habit = has(/\b(coffee|caffeine|cafe|cafeine|alcohol|alcool|drinks?|wine|vin|dinner|diner|repas|workouts?|sport|entrainement|a run)\b/);
+    if (habit && (night || report || has(/\b(jours|days|evenings?)\b/)) &&
+        has(/\b(i|my|me|mes|je|j|ma|mon|apres|after|avant|before|tagged|note|tag|etiquette)\b/)) {
       if (has(/\b(tag|tagged|note|etiquette)\b/) && has(/\b(which|what|quels|quelles)\b/)) return "tags";
       return "marks";
     }
     if (has(/\b(calories (brulees|burned|burnt)|burned calories)\b/)) return "trends";
     if (has(/\b(weekdays?|weekends?|week end|semaine|fin de semaine)\b/) &&
         has(/\b(bedtimes?|wake up|coucher|lever|reveil)\b/)) return "trends";
-    if (has(/\b(contre|against|vs|versus|compared|compare|comparer)\b/) &&
+    if (has(/\b(contre|against|vs|versus|compared|compare|comparer|next to|than last|que l an dernier)\b/) &&
         has(/\b(years?|an|annees?|ete|hiver|winter|summer|autumn|spring|printemps|automne)\b/)) return "dates";
-    if (has(/\b(heure|time|when|quand)\b/) && has(/\b(fall asleep|fell asleep|nod off|endors|endormir)\b/)) return "timing";
-    if (night && has(/\b(how long (do|did|am|have) i|how many hours|combien (d heures|de temps))\b/)) return "totals";
+    if (has(/\b(couche tard|leve tot|night owl|early bird)\b/) ||
+        (has(/\b(heure|time|when|quand)\b/) && has(/\b(fall asleep|fell asleep|nod off|endors|endormir)\b/))) return "timing";
+    if (night && has(/\b(i|my|je|j|mes|mon|dors|dormi|slept)\b/) &&
+        has(/\b(how long (do|did|am|have) i|how many hours|combien (d heures|de temps))\b/)) return "totals";
     if (has(/\b(sleep (long )?enough|enough sleep|dors assez|assez dormi)\b/)) return "calendar";
+  }
+
+  // Stage totals and the five-minute timeline are separate parts of an export.
+  function stageDuration(text) {
+    if (!/\b(heures?|hours?|minutes?|duree|duration|long|much)\b/.test(text)) return;
+    if (/\b(sommeil profond|deep sleep)\b/.test(text)) return "deep";
+    if (/\b(sommeil paradoxal|rem)\b/.test(text)) return "rem";
+    if (/\b(sommeil leger|light sleep)\b/.test(text)) return "light";
   }
 
   const knownFiles = new Set(Object.values(terms).join(" ").match(/\w+\.csv/g));
 
   // Use the same date and file rules as import. A filename in a sentence
   // is a clue, never permission to take the user straight to a tool.
-  function search(list, original, query, csvName) {
+  function search(list, original, query, csvName, available) {
     const files = query.match(/[\p{L}\p{N}\p{M}._-]+\.csv\b/giu);
     let tokens, hint = false;
     if (files) {
@@ -216,9 +242,15 @@ export const ToolSearch = (() => {
         }
       }
     }
-    const rank = (mode, tool) => original.map(({ section, items }) => {
+    const text = words(query).join(" ");
+    const definition = /\b(?:what is (?:heart rate variability|hrv)|que (?:veut dire|signifie) (?:la )?(?:variabilite cardiaque|vfc))\b/.test(text);
+    if (definition) tokens = [];
+    const rank = (mode, tool, alternate) => original.map(({ section, items }) => {
       const rows = items.map(item => {
-        if (tool) return { item, points: item.dataset.tool === tool ? 1 : -1 };
+        if (tool) {
+          const key = item.dataset.tool;
+          return { item, points: key === tool ? 2 : key === alternate ? 1 : -1 };
+        }
         return { item, points: query && !tokens.length ? -1 : score(item, tokens, mode) };
       })
         .sort((a, b) => b.points - a.points);
@@ -227,9 +259,29 @@ export const ToolSearch = (() => {
     let ranked = rank("all");
     const suggested = ranked[0]?.best < 0 && tokens.length > 0 &&
       !/_|\.[\p{L}\p{N}]/u.test(query) && !tokens.some(word => /\d/.test(word));
+    let homeTool, duration;
     if (suggested) {
       ranked = rank("spelling");
-      if (ranked[0]?.best < 0 && tokens.length > 1) ranked = rank("partial", intent(words(query).join(" ")));
+      const general = /\b(should|doit|devrait|veut dire|signifie|definition)\b/.test(text);
+      if (ranked[0]?.best < 0 && text.includes(" ") && !general) {
+        duration = stageDuration(text);
+        const preferred = intent(text);
+        if (duration) {
+          // A file can have daily totals, the timeline, both or neither.
+          ranked = !available || available.includes(duration)
+            ? rank("partial", "trends", "stages") : rank("partial", "stages");
+        } else if (preferred) {
+          ranked = rank("partial", preferred);
+          if (ranked[0]?.best < 0 && ["export", "enter", "reopen", "coverage"].includes(preferred)) {
+            homeTool = preferred;
+          }
+        }
+        // A match on an unavailable action mustn't mask specific tools in the
+        // report. A handwritten list alone isn't a request to print a sleep log.
+        if (tokens.length > 1 && ranked[0]?.best < 0 && !duration && preferred !== "enter") {
+          ranked = rank("partial");
+        }
+      }
     }
     const matches = [];
     for (const { section, rows, best } of ranked) {
@@ -241,7 +293,7 @@ export const ToolSearch = (() => {
       }
       list.append(section);
     }
-    return { matches, suggested: (hint || suggested) && matches.length > 0 };
+    return { matches, homeTool, duration, suggested: (hint || suggested) && matches.length > 0 };
   }
 
   return { add, groups, search };

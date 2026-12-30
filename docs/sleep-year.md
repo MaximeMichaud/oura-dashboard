@@ -32,6 +32,9 @@ open a new tab only when you activate them.
 
 Once you open your nights, the menu lists the views available in your report. You can go
 from the calendar to a comparison without opening your file again.
+To keep a copy, search for `save my report` and choose **Private HTML report**.
+If you ask how to get your ZIP, follow the link to open the tool in a new tab.
+Your report stays in the first tab. **Show all tools** clears only the search.
 
 **Want to open your ZIP just once?** Before you open it, check **Keep my ZIP in this tab**.
 Then go to **Tools** → **Other tools for your files** and pick a tool for steps, crowns,

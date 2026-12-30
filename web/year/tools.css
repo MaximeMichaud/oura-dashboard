@@ -50,6 +50,16 @@
 }
 #tool-filter::placeholder { color: var(--sub); opacity: 1; }
 #tool-count:not(.sr) { margin-top: 1rem; line-height: 1.4; }
+#tool-home:not([hidden]), #tool-reset:not([hidden]) {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 #current-zip {
   display: flex;
   align-items: center;

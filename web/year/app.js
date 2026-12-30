@@ -1940,19 +1940,39 @@ function filterTools() {
   const query = toolFilter.value.trim();
   const list = el("tools-list");
   el("current-zip").hidden = !toolZip || !!query;
-  const { matches, suggested } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName);
+  const metrics = model && [...el("trend-primary").options].map(option => option.value);
+  const { matches, suggested, homeTool, duration } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
   el("tool-count").classList.toggle("sr", !!matches.length && !suggested);
   put("tool-count", !query ? "" : !matches.length
-    ? model
-      ? t("No match in this report. Try one or two keywords. You can also find import tools on the home screen.",
-          "Aucun résultat dans ce bilan. Essayez un ou deux mots-clés. Les outils d’import sont aussi disponibles sur l’accueil.")
-      : t("No match. Try one or two keywords or clear the search.", "Aucun résultat. Essayez un ou deux mots-clés ou effacez la recherche.")
+    ? model && homeTool
+      ? t("That tool is on the home screen. You can keep your report open here.",
+          "Cet outil se trouve sur l’accueil. Vous pouvez garder votre bilan ouvert ici.")
+      : duration ? t("No readings for this stage in this report.", "Aucun relevé pour cette phase dans ce bilan.")
+      : t("No match. Try one or two keywords.", "Aucun résultat. Essayez un ou deux mots-clés.")
+    : duration && matches[0].dataset.tool === "trends"
+      ? t("Suggestions. Choose the stage in Trends to see its duration.", "Suggestions. Dans Tendances, choisissez la phase pour voir sa durée.")
     : suggested ? t("Suggestions. Choose a tool below.", "Suggestions. Choisissez un outil ci-dessous.")
     : matches.length === 1 ? t("1 result", "1 résultat") : matches.length + t(" results", " résultats"));
+  const home = el("tool-home");
+  home.hidden = !(model && !matches.length && homeTool);
+  if (home.hidden) {
+    home.removeAttribute("href");
+    home.textContent = "";
+  } else {
+    home.href = addressFor(homeTool);
+    const title = el("link-to").querySelector('[value="' + homeTool + '"]').textContent;
+    home.textContent = title + t(" · New tab", " · Nouvel onglet");
+  }
+  el("tool-reset").hidden = !query || !!matches.length;
   list.scrollTop = 0;
   // A suggested tool needs a deliberate choice, even on repeated Enter.
   return suggested ? [] : matches;
 }
+action("tool-reset", () => {
+  toolFilter.value = "";
+  filterTools();
+  toolFilter.focus();
+});
 toolFilter.oninput = filterTools;
 toolFilter.onkeydown = event => {
   if (event.isComposing) return;
@@ -2093,6 +2113,9 @@ el("tools-dialog").onclose = () => {
   if (el("tools-dialog").open) return;
   toolFilter.value = "";
   put("tool-count", "");
+  el("tool-home").hidden = el("tool-reset").hidden = true;
+  el("tool-home").removeAttribute("href");
+  put("tool-home", "");
   toolGroups = [];
   el("tools-list").replaceChildren();
 };

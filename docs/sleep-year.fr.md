@@ -34,6 +34,9 @@ uniquement si vous les activez.
 
 Une fois vos nuits chargées, ce menu propose les vues disponibles dans le
 bilan. Vous pouvez passer du calendrier à une comparaison sans rouvrir votre fichier.
+Pour en garder une copie, cherchez `sauvegarder mon bilan` et choisissez **Bilan HTML privé**.
+Si vous demandez comment obtenir un ZIP, un lien permet d’ouvrir l’outil dans un nouvel onglet.
+Votre bilan reste dans le premier. **Voir tous les outils** efface seulement la recherche.
 
 **Vous voulez ouvrir le ZIP une seule fois ?** Avant de l’ouvrir, cochez **Garder mon ZIP
 dans cet onglet**. Dans **Outils** → **Autres outils pour vos fichiers**, choisissez les

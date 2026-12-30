@@ -23,6 +23,115 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.deepEqual(await results(page), ["crowns"]);
   });
 
+  test(engine + " questions keep the current report and only open a fresh tool on request", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    // Intercept the new tab before it loads. Firefox's offline mode would
+    // show its own error document before the test can supply the response.
+    const page = await browser.newPage({ viewport: { width: 320, height: 568 } });
+    page.context().setDefaultTimeout(6000);
+    page.context().setDefaultNavigationTimeout(7000);
+    const input = page.locator("#tool-filter");
+    const link = page.locator("#tool-home");
+    const reset = page.locator("#tool-reset");
+    const notice = page.locator("#tool-count");
+    const requestURLs = [];
+    await page.context().route(/^https?:/, route => {
+      requestURLs.push(route.request().url());
+      return route.fulfill({ contentType: "text/html", body: "<title>Public page</title>" });
+    });
+    const query = async (q, key) => {
+      await input.fill(q);
+      assert.equal((await results(page))[0], key, q);
+      assert.match(await notice.innerText(), /suggestion/i);
+      await input.press("Enter");
+      assert.ok(await input.evaluate(f => f === document.activeElement));
+      assert.ok(await link.isHidden());
+      assert.ok(await reset.isHidden());
+    };
+    for (const lang of ["en", "fr"]) {
+      const url = viewer.href + "?lang=" + lang + "#find-tool";
+      await page.goto(url);
+      await page.reload();
+      await input.waitFor();
+      for (const q of ["What time should my son fall asleep?", "Combien d’heures doit dormir un enfant ?",
+        "Que veut dire la variabilité cardiaque ?", "Le café empêche-t-il de dormir ?", "What is heart rate variability?"]) {
+        await input.fill(q);
+        assert.deepEqual(await results(page), [], q);
+        assert.ok(await link.isHidden());
+        assert.ok(await reset.isVisible());
+      }
+      await query("Combien d’heures de sommeil profond ai-je eues mardi dernier ?", "trends");
+      assert.ok((await results(page)).includes("stages"));
+      await query("what can I print for my sleep appointment?", "log");
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Escape");
+      await page.setInputFiles("#picker", {
+        name: "private40793.csv", mimeType: "text/csv",
+        buffer: Buffer.from("day,type,total_sleep_duration,deep_sleep_duration\n" +
+          "2026-12-30,long_sleep,22222,3500\n2026-12-31,long_sleep,24567,3600"),
+      });
+      await page.waitForSelector("#results");
+      await page.fill("#date", "2026-12-31");
+      await page.click("#tools");
+      assert.equal(await page.inputValue("#date"), "2026-12-31");
+      for (const [q, key] of [
+        ["Faire une sauvegarde de mon bilan avant de fermer", "save"],
+        ["I need to back up my sleep report before leaving", "save"],
+        ["I want to download my heart rate data for a workout", "pulse"],
+        ["Télécharger mes données de sommeil pour mon tableur", "sheet"],
+        ["Can I download a file with my steps for each day?", "days"],
+        ["Imprimer mes nuits sans fichier à envoyer", "log"],
+        ["Combien de temps ai-je dormi pendant mes siestes en vacances ?", "naps"],
+        ["Who else can look at this file?", "privacy"],
+        ["Est-ce que vous gardez mes informations ?", "privacy"],
+        ["Combien d’heures de sommeil profond ai-je eues mardi dernier ?", "trends"],
+      ]) await query(q, key);
+      assert.deepEqual(await results(page), ["trends"]);
+      await input.fill("How many hours of REM did I get last month?");
+      assert.deepEqual(await results(page), []);
+      assert.match(await notice.innerText(), /No readings|Aucun relevé/);
+      for (const [q, id] of [
+        ["Je viens de recevoir mon ZIP, par où commencer ?", "coverage"],
+        ["Je n’ai pas de fichier, j’ai tout sur papier", "enter"],
+        ["I want to load a backup file", "reopen"],
+        ["Where do I get my ZIP?", "export"],
+      ]) {
+        await input.fill(q);
+        assert.deepEqual(await results(page), []);
+        assert.ok(await link.isVisible(), q);
+        assert.equal(await link.getAttribute("href"), publicSite + destinations.get(id));
+        assert.equal(await link.getAttribute("target"), "_blank");
+        assert.match(await link.getAttribute("rel"), /\bnoreferrer\b/);
+        await input.press("Enter");
+        assert.ok(await input.evaluate(f => f === document.activeElement));
+      }
+      const before = requestURLs.length;
+      await input.press("Tab");
+      assert.ok(await link.evaluate(a => a === document.activeElement));
+      const [popup] = await Promise.all([page.waitForEvent("popup"), link.press("Enter")]);
+      await popup.waitForLoadState("domcontentloaded");
+      assert.equal(popup.url(), publicSite + "#oura-export");
+      assert.equal(await popup.title(), "Public page");
+      assert.deepEqual(requestURLs.slice(before), [publicSite]);
+      assert.equal(await popup.evaluate(() => window.opener), null);
+      await popup.close();
+      await input.fill("gliese");
+      assert.ok(await link.isHidden());
+      assert.equal(await link.getAttribute("href"), null);
+      assert.doesNotMatch(await notice.innerText(), /home|accueil/i);
+      await reset.click();
+      assert.equal(await input.inputValue(), "");
+      assert.ok(await input.evaluate(f => f === document.activeElement));
+      assert.ok((await results(page)).includes("save"));
+      await input.press("Escape");
+      assert.ok(await page.isVisible("#results"));
+      assert.equal(await page.inputValue("#date"), "2026-12-31");
+      assert.equal(page.url(), url);
+    }
+    assert.deepEqual(requestURLs, [publicSite, publicSite]);
+  });
+
   test(engine + " holding Enter in tools stops at the selected destination", async t => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());
