@@ -71,7 +71,7 @@ export const StepTotals = (() => {
 export const stepPicker = ({ el, node, t, download, format, address }) => {
   const get = id => el("steps-" + id);
   const dialog = get("dialog"), select = get("year");
-  const body = get("months").tBodies[0];
+  const body = get("months").tBodies[0], list = get("list");
   let report;
 
   function issue(error) {
@@ -111,6 +111,7 @@ export const stepPicker = ({ el, node, t, download, format, address }) => {
       node("span", number(count) + " " + days(count) + " · " + number(mean) + " " + steps(mean) + t("/day", "/jour")),
     );
     body.replaceChildren();
+    list.replaceChildren();
     const max = Math.max(...months.map(m => m.sum ?? 0));
     for (const [i, m] of months.entries()) {
       const row = body.insertRow();
@@ -129,6 +130,13 @@ export const stepPicker = ({ el, node, t, download, format, address }) => {
         value.append(bar);
       }
       row.insertCell().textContent = number(m.mean);
+
+      const line = node("li", "");
+      const total = m.count ? number(m.sum) + " " + steps(m.sum) : "–";
+      const coverage = m.count + "/" + m.days + " " + days(m.days);
+      const average = m.count ? " · " + number(m.mean) + " " + steps(m.mean) + t("/day", "/jour") : "";
+      line.append(node("strong", format().months[i]), node("span", total + " · " + coverage + average));
+      list.append(line);
     }
   }
 
@@ -175,6 +183,7 @@ export const stepPicker = ({ el, node, t, download, format, address }) => {
         report = null;
         get("history").replaceChildren();
         body.replaceChildren();
+        list.replaceChildren();
       },
     }),
     cards() {

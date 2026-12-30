@@ -194,6 +194,18 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.selectOption("#steps-year", "2026");
     assert.deepEqual((await totals()).slice(0, 3), ["8", "–", "–"]);
     assert.match(await page.innerText("#steps-summary span"), /3 jours · 336 pas/);
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    assert.ok(await page.isVisible("#steps-list"));
+    assert.ok(await page.isHidden("#steps-months"));
+    const compact = page.locator("#steps-list li");
+    assert.equal(await compact.count(), 12);
+    assert.match(await compact.nth(0).innerText(), /janvier\s+8 pas · 2\/31 jours · 4 pas\/jour/i);
+    assert.match(await compact.nth(1).innerText(), /février\s+– · 0\/28 jours$/i);
+    assert.ok(await page.locator("#steps-dialog").evaluate(d => d.scrollWidth <= d.clientWidth + 1));
+    await page.selectOption("#steps-year", "2027");
+    assert.match(await compact.first().innerText(), /janvier\s+0 pas · 1\/31 jours · 0 pas\/jour/i);
+    await page.selectOption("#steps-year", "2026");
+    await page.evaluate(() => { document.documentElement.style.removeProperty("font-size"); });
     assert.ok(await page.locator("#steps-dialog").evaluate(d => d.scrollWidth <= d.clientWidth + 1));
     const download = page.waitForEvent("download");
     await page.locator("#steps-csv").press("Enter");
@@ -207,6 +219,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.deepEqual(await page.evaluate(() => window.shared), [site + "#step-totals", { url: site + "#step-totals" }]);
     await page.locator("#steps-clear").press("Enter");
     assert.equal(await page.locator("#steps-months tbody tr").count(), 0);
+    assert.equal(await compact.count(), 0);
     assert.equal(await page.locator("#steps-dialog details[open]").count(), 0);
     assert.doesNotMatch(await page.textContent("#steps-dialog"), /202[4567]|private/);
     await page.setInputFiles("#steps-picker", {

@@ -120,11 +120,19 @@
   #naps-months tr > :nth-child(3) { width: 28%; }
   #naps-months tr > :last-child { padding-left: .15rem; }
 }
-#naps-list { display: none; }
+#naps-list, #steps-list {
+  display: none;
+  padding: 0;
+  list-style: none;
+}
+:is(#naps-list, #steps-list) li { padding: .5rem 0; border-bottom: 1px solid var(--line); }
+:is(#naps-list, #steps-list) strong { color: var(--mint); display: block; }
+:is(#naps-list, #steps-list) span { font-size: .9rem; }
 @container (max-width: 15rem) {
   .naps-scroll { display: none; }
-  #naps-list { display: block; padding: 0; list-style: none; }
-  #naps-list li { padding: .5rem 0; border-bottom: 1px solid var(--line); }
-  #naps-list strong { color: var(--mint); display: block; }
-  #naps-list span { font-size: .9rem; }
+  #naps-list { display: block; }
+}
+@container (max-width: 16rem) {
+  #steps-months { display: none; }
+  #steps-list { display: block; }
 }
