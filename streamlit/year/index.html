@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VytNUSuKdjRVOWP8Os2K0r+yL9gceQarbnyTNROo+s0='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jnyBwJZaJUAgA7ZbR6MLnibjVTarcp1yYA6A4WYHa5o='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -5403,6 +5403,11 @@ th {
 .trend-reading strong {
   color: var(--series);
   font-size: 1.07rem;
+}
+.trend-reading small {
+  font-size: .9rem;
+  font-weight: 450;
+  color: var(--sub);
 }
 .trend-plot {
   margin-left: var(--trend-gutter);
@@ -13953,9 +13958,14 @@ const OuraYear = (() => {
       if (unit === "year") {
         const year = Number(day.slice(0, 4));
         point.yearDays = (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / DAY;
+        // The dates of the bucket can extend beyond the actual observations.
+        point.firstReading = point.lastReading = null;
         point.months = Array(12).fill(0);
         for (const row of rows) {
-          if (row[key] != null) point.months[Number(row.day.slice(5, 7)) - 1]++;
+          if (row[key] == null) continue;
+          point.firstReading ??= row.day;
+          point.lastReading = row.day;
+          point.months[Number(row.day.slice(5, 7)) - 1]++;
         }
       }
       dates = 0;
@@ -17169,6 +17179,10 @@ const TrendView = ({ el, node, t, download, compare }) => {
     return t("No reading", "Sans relevé");
   }
 
+  function covered(p) {
+    return p.firstReading ? fmt.span(p.firstReading, p.lastReading) : "";
+  }
+
   // Equal spacing for all twelve months, even at the edges of a selection.
   // Scale every strip to 31 nights so two short months never look like full years.
   function annualCoverage(points) {
@@ -17196,7 +17210,9 @@ const TrendView = ({ el, node, t, download, compare }) => {
           bar.append(slot);
         });
         cell.append(node("span", fmt.metricLabels[key]), node("strong", periodValue(key, point)),
-          node("span", point.count + "/" + point.yearDays), bar);
+          node("span", point.count + "/" + point.yearDays));
+        if (point.count) cell.append(node("span", covered(point)));
+        cell.append(bar);
         row.append(cell);
       }
       get("annual").append(row);
@@ -17310,6 +17326,7 @@ const TrendView = ({ el, node, t, download, compare }) => {
         if (n != null) dot.style.top = (y(n) * 100) + "%";
         const total = p.yearDays ?? p.dates;
         result.textContent = periodValue(key, p) + (unit.value === "day" ? "" : " · " + p.count + "/" + total);
+        if (p.firstReading) result.append(node("small", " · " + covered(p)));
         return fmt.metricLabels[key] + " " + result.textContent;
       });
     }
@@ -17623,15 +17640,22 @@ const TrendView = ({ el, node, t, download, compare }) => {
   };
   get("csv").onclick = () => {
     if (!plots.length) return;
-    const columns = plots.flatMap(({ key }) => {
+    const measures = plots.map(({ key }) => {
       const name = NightRelations.column(key).replace(/hh_mm$/, "hh_mm_ss");
-      return [(unit.value === "day" ? "" : "median_") + name, name.replace(/_(seconds|ms|bpm|hh_mm_ss)$/, "") + "_count"];
+      return { name, field: name.replace(/_(seconds|ms|bpm|hh_mm_ss)$/, "") };
     });
+    const columns = measures.flatMap(({ name, field }) =>
+      [(unit.value === "day" ? "" : "median_") + name, field + "_count"]);
     const yearly = unit.value === "year";
     const filtered = days.value !== "all" || paired.checked || yearly;
     if (filtered) columns.push("report_days", "selected_dates");
     if (yearly) columns.push("calendar_days_in_year");
     if (paired.checked) columns.push("both_readings_only");
+    // Append coverage so the existing yearly columns keep their positions.
+    if (yearly) for (const { field } of measures) {
+      columns.push(field + "_first_date", field + "_last_date");
+      for (let m = 1; m <= 12; m++) columns.push(field + "_count_" + two(m));
+    }
     const lines = [["from", "to", ...columns].join(",")];
     plots[0].points.forEach(({ from, to, dates, yearDays }, i) => {
       if (!dates) return;
@@ -17646,6 +17670,10 @@ const TrendView = ({ el, node, t, download, compare }) => {
       if (filtered) cells.push(days.value, dates);
       if (yearly) cells.push(yearDays);
       if (paired.checked) cells.push(1);
+      if (yearly) for (const { points } of plots) {
+        const { firstReading, lastReading, months } = points[i];
+        cells.push(firstReading, lastReading, ...months);
+      }
       lines.push([from, to, ...cells].join(","));
     });
     download(new Blob([lines.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" }),

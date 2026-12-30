@@ -283,9 +283,14 @@ export const OuraYear = (() => {
       if (unit === "year") {
         const year = Number(day.slice(0, 4));
         point.yearDays = (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / DAY;
+        // The dates of the bucket can extend beyond the actual observations.
+        point.firstReading = point.lastReading = null;
         point.months = Array(12).fill(0);
         for (const row of rows) {
-          if (row[key] != null) point.months[Number(row.day.slice(5, 7)) - 1]++;
+          if (row[key] == null) continue;
+          point.firstReading ??= row.day;
+          point.lastReading = row.day;
+          point.months[Number(row.day.slice(5, 7)) - 1]++;
         }
       }
       dates = 0;

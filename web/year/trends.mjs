@@ -29,6 +29,10 @@ export const TrendView = ({ el, node, t, download, compare }) => {
     return t("No reading", "Sans relevé");
   }
 
+  function covered(p) {
+    return p.firstReading ? fmt.span(p.firstReading, p.lastReading) : "";
+  }
+
   // Equal spacing for all twelve months, even at the edges of a selection.
   // Scale every strip to 31 nights so two short months never look like full years.
   function annualCoverage(points) {
@@ -56,7 +60,9 @@ export const TrendView = ({ el, node, t, download, compare }) => {
           bar.append(slot);
         });
         cell.append(node("span", fmt.metricLabels[key]), node("strong", periodValue(key, point)),
-          node("span", point.count + "/" + point.yearDays), bar);
+          node("span", point.count + "/" + point.yearDays));
+        if (point.count) cell.append(node("span", covered(point)));
+        cell.append(bar);
         row.append(cell);
       }
       get("annual").append(row);
@@ -170,6 +176,7 @@ export const TrendView = ({ el, node, t, download, compare }) => {
         if (n != null) dot.style.top = (y(n) * 100) + "%";
         const total = p.yearDays ?? p.dates;
         result.textContent = periodValue(key, p) + (unit.value === "day" ? "" : " · " + p.count + "/" + total);
+        if (p.firstReading) result.append(node("small", " · " + covered(p)));
         return fmt.metricLabels[key] + " " + result.textContent;
       });
     }
@@ -483,15 +490,22 @@ export const TrendView = ({ el, node, t, download, compare }) => {
   };
   get("csv").onclick = () => {
     if (!plots.length) return;
-    const columns = plots.flatMap(({ key }) => {
+    const measures = plots.map(({ key }) => {
       const name = NightRelations.column(key).replace(/hh_mm$/, "hh_mm_ss");
-      return [(unit.value === "day" ? "" : "median_") + name, name.replace(/_(seconds|ms|bpm|hh_mm_ss)$/, "") + "_count"];
+      return { name, field: name.replace(/_(seconds|ms|bpm|hh_mm_ss)$/, "") };
     });
+    const columns = measures.flatMap(({ name, field }) =>
+      [(unit.value === "day" ? "" : "median_") + name, field + "_count"]);
     const yearly = unit.value === "year";
     const filtered = days.value !== "all" || paired.checked || yearly;
     if (filtered) columns.push("report_days", "selected_dates");
     if (yearly) columns.push("calendar_days_in_year");
     if (paired.checked) columns.push("both_readings_only");
+    // Append coverage so the existing yearly columns keep their positions.
+    if (yearly) for (const { field } of measures) {
+      columns.push(field + "_first_date", field + "_last_date");
+      for (let m = 1; m <= 12; m++) columns.push(field + "_count_" + two(m));
+    }
     const lines = [["from", "to", ...columns].join(",")];
     plots[0].points.forEach(({ from, to, dates, yearDays }, i) => {
       if (!dates) return;
@@ -506,6 +520,10 @@ export const TrendView = ({ el, node, t, download, compare }) => {
       if (filtered) cells.push(days.value, dates);
       if (yearly) cells.push(yearDays);
       if (paired.checked) cells.push(1);
+      if (yearly) for (const { points } of plots) {
+        const { firstReading, lastReading, months } = points[i];
+        cells.push(firstReading, lastReading, ...months);
+      }
       lines.push([from, to, ...cells].join(","));
     });
     download(new Blob([lines.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" }),

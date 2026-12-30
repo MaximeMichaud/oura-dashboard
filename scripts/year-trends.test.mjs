@@ -738,6 +738,10 @@ test("yearly trends keep missing years and compute the median from nights, not m
   ]);
   assert.deepEqual(points("hrv")[1].months, [3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
   assert.equal(points("hrv")[1].median, 40);
+  const bounds = (p) => [p.firstReading, p.lastReading];
+  assert.deepEqual(bounds(points("hrv")[1]), ["2024-01-01", "2024-02-29"]);
+  assert.deepEqual(bounds(points("sleep", "sat_sun")[1]), ["2024-11-30", "2024-11-30"]);
+  assert.deepEqual(bounds(points("hrv")[2]), [null, null]);
   assert.deepEqual(points("sleep", "sat_sun").map(p => [p.count, p.dates]), [[1, 1], [1, 104], [0, 104], [0, 0]]);
   assert.equal(points("sleep")[2].from, "2025-01-01");
   assert.equal(points("sleep")[2].to, "2025-12-31");
@@ -782,12 +786,14 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.locator("#trend-position").press("Home");
     await page.locator("#trend-position").press("ArrowRight");
     assert.match(await page.innerText("#trend-common"), /This year.*2 nights.*1 with only one/);
-    assert.match(await page.getAttribute("#trend-position", "aria-valuetext"), /2024.*2\/366/);
+    assert.match(await page.getAttribute("#trend-position", "aria-valuetext"), /2024.*2\/366.*Feb 29.*Nov 30/);
+    assert.match(await list.nth(1).innerText(), /Feb 29.*Nov 30/);
     const [csv] = await Promise.all([page.waitForEvent("download"), page.click("#trend-csv")]);
     const text = await readFile(await csv.path(), "utf8");
     assert.match(text, /report_days,selected_dates,calendar_days_in_year,both_readings_only/);
-    assert.match(text, /2024-01-01,2024-12-31,25200,2,45,2,all,366,366,1/);
-    assert.match(text, /2025-01-01,2025-12-31,,0,,0,all,365,365,1/);
+    assert.match(text, /sleep_first_date,sleep_last_date,sleep_count_01,.*sleep_count_12,hrv_first_date,hrv_last_date,hrv_count_01,/);
+    assert.match(text, /2024-01-01,2024-12-31,25200,2,45,2,all,366,366,1,2024-02-29,2024-11-30,0,1,0,0,0,0,0,0,0,0,1,0,2024-02-29,2024-11-30,/);
+    assert.match(text, /2025-01-01,2025-12-31,,0,,0,all,365,365,1,,,0,0,0,0,0,0,0,0,0,0,0,0,,,0,0,0,0,0,0,0,0,0,0,0,0\r/);
     assert.match(text, /2026-01-01,2026-01-01,28800,1,30,1,all,1,365,1/);
     await page.selectOption("#trend-days", "sat_sun");
     assert.match(await list.nth(1).innerText(), /104\/366 dates selected/);

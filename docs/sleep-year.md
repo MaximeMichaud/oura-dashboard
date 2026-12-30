@@ -1027,6 +1027,12 @@ selected dates with no reading. The CSV omits groups with no selected dates.
 A filtered CSV adds `report_days` (`mon_fri`, `sat_sun` or `all`) and `selected_dates`
 (the number of matching dates in the group, including missing readings).
 Yearly CSVs always include these columns and `calendar_days_in_year` (365 or 366).
+The cursor and the list below the charts show the first and last dates used
+for each measure. These may be months apart with no readings in between.
+The annual CSV keeps the selected bounds in `from` and `to`. It adds the
+actual bounds and twelve monthly counts per measure, for example
+`sleep_first_date`, `sleep_last_date` and `sleep_count_01` through `sleep_count_12`.
+With no readings, the two dates stay blank and all twelve counts are zero.
 With the same nights selected, the filename includes `paired` and
 `both_readings_only` is 1. A week with no shared readings has two blank values
 and two counts of zero.

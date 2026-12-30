@@ -1100,6 +1100,12 @@ dates retenues sans mesure. Le CSV omet les groupes sans date retenue.
 Avec un filtre, il ajoute `report_days` (`mon_fri`, `sat_sun` ou `all`) et
 `selected_dates` (nombre de dates retenues dans le groupe, même sans mesure).
 Le CSV annuel inclut toujours ces colonnes et `calendar_days_in_year` (365 ou 366).
+Le curseur et la liste sous les courbes donnent la première et la dernière date
+utilisées pour chaque mesure. Il peut y avoir des mois sans relevé entre les deux.
+Dans le CSV annuel, `from` et `to` gardent les limites de la période choisie.
+Chaque mesure a deux colonnes de dates et douze nombres de nuits par mois.
+Pour le sommeil, ce sont `sleep_first_date`, `sleep_last_date` puis `sleep_count_01`
+à `sleep_count_12`. Sans relevé, les dates restent vides et les douze comptes à zéro.
 Si vous limitez les deux courbes aux nuits communes, le nom du fichier
 contient `paired` et la colonne `both_readings_only` vaut 1. Une semaine
 sans nuit commune donne deux valeurs vides et deux effectifs à zéro.

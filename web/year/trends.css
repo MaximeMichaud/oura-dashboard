@@ -104,6 +104,11 @@
   color: var(--series);
   font-size: 1.07rem;
 }
+.trend-reading small {
+  font-size: .9rem;
+  font-weight: 450;
+  color: var(--sub);
+}
 .trend-plot {
   margin-left: var(--trend-gutter);
   height: clamp(100px, 16vw, 146px);
