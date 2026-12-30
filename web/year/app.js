@@ -2230,11 +2230,17 @@ function filterTools() {
   const list = el("tools-list");
   el("current-zip").hidden = !toolZip || !!query;
   const metrics = model && [...el("trend-primary").options].map(option => option.value);
-  const { matches, trained, omit, suggested, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
+  const { matches, minimum, trained, omit, suggested, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
   el("tool-count").classList.toggle("sr", !!matches.length && !suggested);
   put("tool-count", !query ? "" : omit
     ? t("Suggestion · Mark nights to see your average without them or leave them out of a spreadsheet. Your report stays intact.",
         "Suggestion · Marquez les nuits à écarter de la moyenne ou du tableur. Votre bilan reste intact.")
+    : minimum
+    ? model && !metrics.includes("low")
+      ? t("This report has no nightly minimum heart rate. Trends lists the available measures.",
+          "Ce bilan ne contient aucun pouls minimum par nuit. Tendances indique les mesures disponibles.")
+      : t("Suggestion · In Trends, choose Lowest heart rate for the minimum recorded during each main sleep.",
+          "Suggestion · Dans Tendances, choisissez Pouls minimum pour le minimum enregistré pendant le sommeil principal.")
     : trained
     ? missingHrv
       ? t("No HRV readings in this report. You can still compare sleep after workouts.",

@@ -177,6 +177,11 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         assert.ok(!(await results(page)).includes("marks"), q);
       }
       await query("Nuits manquantes", "coverage");
+      for (const q of ["Resting heart rate trend", "Évolution du pouls au repos",
+        "Graph of my lowest heart rate", "Ma fréquence cardiaque au repos sur la durée"]) {
+        await query(q, "trends");
+        assert.match(await notice.innerText(), /Lowest heart rate|Pouls minimum/);
+      }
       for (const q of ["Did I sleep longer after hiking?", "VFC après le vélo",
         "Est-ce que je dors mieux après le yoga ?", "Compare my sleep on workout days",
         "Did running affect my sleep?", "VFC les jours où je cours", "Le vélo influence-t-il ma VFC ?"]) {
@@ -275,6 +280,11 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await input.press("Enter");
         assert.ok(await input.evaluate(f => f === document.activeElement));
       }
+      await input.fill("Resting HR over time");
+      assert.deepEqual(await results(page), ["trends"]);
+      assert.match(await notice.innerText(), /no nightly minimum|aucun pouls minimum/i);
+      await input.press("Enter");
+      assert.ok(await input.evaluate(f => f === document.activeElement));
       await query("Mes nuits après une randonnée", "marks");
       assert.match(await notice.innerText(), /Use Oura workouts|Utiliser mes séances Oura/);
       await input.fill("HRV after a run");

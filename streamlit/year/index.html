@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7qP2g+nDUSlNRqGwy8HjhkklUzIWzMjJc8K3UH3BX3k='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-t6t54IoPfMgWRfNBPM1tIAlci8T1pDVhl3E6ZYBSu1g='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -22290,6 +22290,14 @@ const after = text.match(/\b(?:after|apres|on (?:the )?(?:days|nights)|les (?:jo
 return after ? training.test(after[1]) : /\b(?:workout|exercise|training) days\b/.test(text);
 }
 
+
+function minimumTrend(text) {
+const measure = /\b(?:(?:lowest|resting) (?:heart rate|hr|pulse)|rhr|pouls (?:minimum|au repos)|frequence cardiaque (?:minimale|au repos))\b/;
+const period = /\b(?:trends?|graphs?|charts?|plot|history|over time|tendances?|courbes?|graphiques?|evolution|historique|sur la duree)\b/;
+return measure.test(text) && period.test(text) && words(text.replace(measure, "").replace(period, ""))
+.every(w => filler.has(w) || /^(?:changed|change|nightly|nocturne|evolue)$/.test(w));
+}
+
 function workoutHistory(text) {
 if (!/\b(workouts?|exercises?|activities|entrainements?|activites|runs?|running|rides?|cycling|cycle|yoga|swimming|hiking|velo|couru|courir|courses? a pied|natation|musculation|randonnee|seances? de sport|nombre de seances)\b/.test(text))
 return false;
@@ -22388,10 +22396,12 @@ const tagDays = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) &&
 /\b(?:tag|tagged|etiquette)\b/.test(text);
 const trained = !activity && !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && afterWorkout(text, tokens);
 const workouts = !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query) && workoutHistory(text);
+const minimum = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && minimumTrend(text);
 const weekday = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && byWeekday(text, tokens);
-if (timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || tagDays || activity || trained || workouts || dated || weekday) hint = true;
+if (timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || tagDays || activity || trained || workouts || minimum || dated || weekday) hint = true;
 let ranked = omit || trained ? rank("partial", "marks") : watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
 : mean ? rank("partial", "totals") : years ? rank("partial", "years")
+: minimum ? rank("partial", "trends")
 : workouts ? rank("partial", "workouts") : monthPair ? rank("partial", "dates") : tagCsv || tagDays ? rank("partial", "tags")
 : weekday ? rank("partial", "weekday") : dated ? rank("partial", dated) : activity ? rank("partial", "measures", "trends") : rank("all");
 const suggested = ranked[0]?.best < 0 && tokens.length > 0 &&
@@ -22435,7 +22445,7 @@ list.append(section);
 const byMeasure = available && (trained || years || weekday || matches[0]?.dataset.tool === "trends");
 const missingHrv = byMeasure && !available.includes("hrv") && tokens.some(token => token === "hrv" || token === "vfc");
 const missingBed = byMeasure && !available.includes("inBed") && tokens.includes("timeinbed");
-return { matches, trained, omit, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years,
+return { matches, minimum, trained, omit, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years,
 suggested: (missingHrv || missingBed || hint || suggested) && matches.length > 0 };
 }
 
@@ -24735,11 +24745,17 @@ const query = toolFilter.value.trim();
 const list = el("tools-list");
 el("current-zip").hidden = !toolZip || !!query;
 const metrics = model && [...el("trend-primary").options].map(option => option.value);
-const { matches, trained, omit, suggested, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
+const { matches, minimum, trained, omit, suggested, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
 el("tool-count").classList.toggle("sr", !!matches.length && !suggested);
 put("tool-count", !query ? "" : omit
 ? t("Suggestion · Mark nights to see your average without them or leave them out of a spreadsheet. Your report stays intact.",
 "Suggestion · Marquez les nuits à écarter de la moyenne ou du tableur. Votre bilan reste intact.")
+: minimum
+? model && !metrics.includes("low")
+? t("This report has no nightly minimum heart rate. Trends lists the available measures.",
+"Ce bilan ne contient aucun pouls minimum par nuit. Tendances indique les mesures disponibles.")
+: t("Suggestion · In Trends, choose Lowest heart rate for the minimum recorded during each main sleep.",
+"Suggestion · Dans Tendances, choisissez Pouls minimum pour le minimum enregistré pendant le sommeil principal.")
 : trained
 ? missingHrv
 ? t("No HRV readings in this report. You can still compare sleep after workouts.",

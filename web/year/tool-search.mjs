@@ -388,6 +388,14 @@ export const ToolSearch = (() => {
     return after ? training.test(after[1]) : /\b(?:workout|exercise|training) days\b/.test(text);
   }
 
+  // Explain the measurement we can plot. The raw pulse CSV is a separate tool.
+  function minimumTrend(text) {
+    const measure = /\b(?:(?:lowest|resting) (?:heart rate|hr|pulse)|rhr|pouls (?:minimum|au repos)|frequence cardiaque (?:minimale|au repos))\b/;
+    const period = /\b(?:trends?|graphs?|charts?|plot|history|over time|tendances?|courbes?|graphiques?|evolution|historique|sur la duree)\b/;
+    return measure.test(text) && period.test(text) && words(text.replace(measure, "").replace(period, ""))
+      .every(w => filler.has(w) || /^(?:changed|change|nightly|nocturne|evolue)$/.test(w));
+  }
+
   function workoutHistory(text) {
     if (!/\b(workouts?|exercises?|activities|entrainements?|activites|runs?|running|rides?|cycling|cycle|yoga|swimming|hiking|velo|couru|courir|courses? a pied|natation|musculation|randonnee|seances? de sport|nombre de seances)\b/.test(text))
       return false;
@@ -486,10 +494,12 @@ export const ToolSearch = (() => {
       /\b(?:tag|tagged|etiquette)\b/.test(text);
     const trained = !activity && !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && afterWorkout(text, tokens);
     const workouts = !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query) && workoutHistory(text);
+    const minimum = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && minimumTrend(text);
     const weekday = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && byWeekday(text, tokens);
-    if (timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || tagDays || activity || trained || workouts || dated || weekday) hint = true;
+    if (timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || tagDays || activity || trained || workouts || minimum || dated || weekday) hint = true;
     let ranked = omit || trained ? rank("partial", "marks") : watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
       : mean ? rank("partial", "totals") : years ? rank("partial", "years")
+      : minimum ? rank("partial", "trends")
       : workouts ? rank("partial", "workouts") : monthPair ? rank("partial", "dates") : tagCsv || tagDays ? rank("partial", "tags")
       : weekday ? rank("partial", "weekday") : dated ? rank("partial", dated) : activity ? rank("partial", "measures", "trends") : rank("all");
     const suggested = ranked[0]?.best < 0 && tokens.length > 0 &&
@@ -533,7 +543,7 @@ export const ToolSearch = (() => {
     const byMeasure = available && (trained || years || weekday || matches[0]?.dataset.tool === "trends");
     const missingHrv = byMeasure && !available.includes("hrv") && tokens.some(token => token === "hrv" || token === "vfc");
     const missingBed = byMeasure && !available.includes("inBed") && tokens.includes("timeinbed");
-    return { matches, trained, omit, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years,
+    return { matches, minimum, trained, omit, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years,
       suggested: (missingHrv || missingBed || hint || suggested) && matches.length > 0 };
   }
 
