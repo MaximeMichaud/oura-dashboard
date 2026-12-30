@@ -71,9 +71,33 @@ test("one daily score file is enough, steps or out-of-range scores alone are not
   await assert.rejects(read({ [names[2]]: poor }), { code: "NO_SCORES" });
   await assert.rejects(read({ [names[2]]: "day,steps\n2026-01-01,8500" }), { code: "NO_SCORES" });
   const good = await read({ [names[2]]: poor + "\n2024-02-29,85,0" });
-  assert.deepEqual(good.issues, [null, null, { conflicts: 0, skipped: 3 }]);
+  assert.deepEqual(good.issues, [null, null, { conflicts: 0, skipped: 3, empty: false }]);
   const { count, crowns, triples } = CrownCounts.annual(good, "2024");
   assert.deepEqual([count, crowns, triples], [1, 1, null]);
+});
+
+const gaps = {
+  [names[0]]: "day,score\n2026-03-01,85",
+  [names[1]]: "day,score\n2026-03-01,0",
+  [names[2]]: [
+    "day,score,non_wear_time",
+    "2026-03-01,90,86400", "2026-03-01,90,86400", // identical copies
+    "2026-03-02,91,86399", "2026-03-03,0,86400", // worn, then no score
+    "2026-03-04,89,86400", "2026-03-04,90,0", // conflicting score
+    "2026-03-05,85,0", "2026-03-05,,86401", // another row reports non-wear
+  ].join("\n"),
+};
+
+test("activity scores on non-wear dates stay visible and flagged even without a steps column", async () => {
+  const report = await read(gaps);
+  assert.equal(report.issues[1].empty, true);
+  assert.deepEqual([...report.unwornScores].sort(), ["2026-03-01", "2026-03-05"]);
+  const year = CrownCounts.annual(report, "2026");
+  assert.equal(year.crowns, 4);
+  assert.deepEqual(year.sources.map(x => x.count), [1, 0, 3]);
+  assert.equal(CrownCounts.csv(year).split("\n")[1], "2026-03-01,85,,90,2,");
+  const ordinary = await read(files);
+  assert.equal(ordinary.unwornScores, undefined);
 });
 
 test("score medians compare the same dates only on request, independent of crowns", async () => {
@@ -311,13 +335,33 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     })));
     await page.selectOption("#crowns-year", "2026");
     assert.deepEqual(await card(), original);
+    await page.click("#crowns-clear");
+    await open(ouraZip(gaps));
+    assert.match(await page.innerText("#crowns-warnings"), /Préparation · aucun score utilisable/);
+    assert.match(await page.innerText("#crowns-warnings"), /Scores d’activité conservés.*24 h de non-port · 2 \(2026-03-01, 2026-03-05\)/);
+    await page.click("#crowns-calendar summary");
+    assert.match(await page.innerText("#crowns-reading"), /Activité 85.*24 h de non-port/s);
+    await grid.locator("button").nth(1).click();
+    assert.doesNotMatch(await page.innerText("#crowns-reading"), /non-port/);
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.querySelector("#crowns-year").options.length);
+    assert.equal(await page.textContent("#crowns-warnings"), "");
     await page.goto(viewer.href + "?lang=en#daily-csv");
+    await page.setInputFiles("#days-picker", ouraZip(gaps));
+    await page.waitForSelector("#days-data");
+    assert.match(await page.innerText("#days-issues"), /Readiness.*no usable readings/);
+    assert.match(await page.innerText("#days-issues"), /Activity scores kept.*24 hours of non-wear · 2/);
+    await page.click("#days-crowns");
+    await page.waitForSelector("#crowns-data");
+    assert.match(await page.innerText("#crowns-warnings"), /Readiness · no usable scores/);
+    assert.match(await page.innerText("#crowns-warnings"), /Activity scores kept.*24 hours of non-wear · 2/);
+    await page.click("#crowns-return");
+    await page.click("#days-clear");
     await page.setInputFiles("#days-picker", ouraZip(files));
     await page.click("#days-crowns");
     await page.selectOption("#crowns-year", "2026");
     assert.match(await page.innerText("#crowns-triple"), /1 of 3/);
+    assert.doesNotMatch(await page.textContent("#crowns-warnings"), /non-wear|no usable scores/);
     assert.equal(await page.isVisible("#crowns-clear"), false);
     await page.click("#crowns-calendar summary");
     assert.equal(await grid.locator("button").count(), 31);

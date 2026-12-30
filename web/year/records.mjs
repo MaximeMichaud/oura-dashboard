@@ -714,6 +714,12 @@ export const OuraRecords = (() => {
       }
       for (const date of disputed) data.values.delete(date);
       data.conflicts = disputed.size;
+      // Keep Oura's scores, including on days without step counts. Flag only
+      // the dates that still have a score after resolving repeated rows.
+      if (key === "activityScore" && off.size) {
+        const kept = new Set([...off].filter(date => data.values.has(date)));
+        if (kept.size) data.unworn = kept;
+      }
     }
     return series;
   }

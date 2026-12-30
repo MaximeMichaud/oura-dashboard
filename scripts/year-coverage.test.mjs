@@ -77,6 +77,11 @@ test("invalid CSVs have their own warning, and a good daily file works even with
   assert.ok(bad.sleep && bad.daily);
   assert.deepEqual(bad.excluded, ["dailyreadiness.csv"]);
   assert.equal(bad.offDays, 1);
+  assert.equal(bad.unwornScores, 0);
+  const kept = await scan({ "dailyactivity.csv": "day;score;non_wear_time\n2027-01-01;88;86400" });
+  assert.equal(kept.unwornScores, 1);
+  assert.equal(line(kept, "activityScore").count, 1);
+  assert.equal(kept.offDays, 0); // no steps column to warn about
   assert.equal(line(bad, "steps").count, 2);
   assert.equal(line(bad, "sleep").count, 4);
   const empty = await scan({ "sleepmodel.csv": nights.split("\n")[0], "dailyactivity.csv": "day,score\n2024-01-01,0" });
@@ -193,6 +198,12 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.waitForSelector("#coverage-error");
     assert.match(await page.innerText("#coverage-error"), /quatre CSV/);
     assert.ok(await page.locator("#coverage-error").evaluate((e) => e === document.activeElement));
+    await choose({ "dailyactivity.csv": "day;score;non_wear_time\n2027-01-01;88;86400" });
+    await page.waitForSelector("#coverage-output");
+    assert.match(await page.innerText("#coverage-files"), /Scores d’activité conservés.*24 h de non-port · 1/);
+    assert.doesNotMatch(await page.innerText("#coverage-files"), /Pas écartés/);
+    await page.click("#coverage-clear");
+    assert.equal(await page.textContent("#coverage-files"), "");
     const broken = {
       ...source,
       "sleepmodel.csv": nights + "\n" + nights.split("\n")[1].replace("25678", "25679"),

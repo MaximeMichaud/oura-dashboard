@@ -181,6 +181,11 @@ export const DaySheet = (() => {
   return { files, keys, dailyKeys, read, select, csv, value, wellness };
 })();
 
+export const nonWearScores = (count, t) => t(
+  "Activity scores kept on dates with at least 24 hours of non-wear · ",
+  "Scores d’activité conservés les jours avec au moins 24 h de non-port · ",
+) + count;
+
 export const dailyFileProblem = ({ code, duplicate, message }, t, format) => {
   if (code === "HEALTH_CONNECT") return yearFileMessage(message, t(false, true));
   if (code === "UNREADABLE") return t(
@@ -332,6 +337,8 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
     }
     const offDays = data.series.steps?.offDays ?? data.series.burn?.offDays;
     if (offDays) notes.push(t("Dates with at least 24 hours of non-wear · ", "Dates avec au moins 24 h de non-port · ") + offDays);
+    const kept = data.series.activityScore?.unworn?.size;
+    if (kept) notes.push(nonWearScores(kept, t));
     for (const key of DaySheet.dailyKeys) {
       if (!data.keys.includes(key)) continue;
       const file = DaySheet.files[key] ?? DaySheet.files.steps;
@@ -339,6 +346,7 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
       const item = data.series[key];
       if (!item) notes.push(names[key] + t(" · column or file absent", " · colonne ou fichier absent"));
       else {
+        if (!item.values.size) notes.push(names[key] + t(" · no usable readings", " · aucune mesure utilisable"));
         if (item.skipped) notes.push(names[key] + t(" · discarded readings · ", " · valeurs écartées · ") + item.skipped);
         if (item.conflicts) notes.push(names[key] + t(" · conflicting dates · ", " · dates en conflit · ") + item.conflicts);
       }

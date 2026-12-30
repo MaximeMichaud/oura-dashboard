@@ -13,7 +13,7 @@ export const ZipCoverage = (() => {
   async function inspect(members, records, signal) {
     const dates = Object.fromEntries([...nights, ...scores].map((key) => [key, []]));
     const files = [];
-    let offDays = 0;
+    let offDays = 0, unwornScores = 0;
     for (const [name, key] of sources) {
       if (signal?.aborted) return null;
       if (!members.has(name)) {
@@ -39,6 +39,7 @@ export const ZipCoverage = (() => {
           for (const [k, item] of Object.entries(series)) {
             dates[k] = [...item.values.keys()];
             if (k === "steps") offDays = item.offDays ?? 0;
+            if (k === "activityScore") unwornScores = item.unworn?.size ?? 0;
             if (item.skipped || item.conflicts) partial = true;
             if (item.values.size) hasData = true;
           }
@@ -62,7 +63,7 @@ export const ZipCoverage = (() => {
     }
     edges.sort();
     return {
-      dates, files, offDays,
+      dates, files, offDays, unwornScores,
       bounds: edges.length ? [edges[0], edges.at(-1)] : [],
       sleep: dates.sleep.length > 0,
       daily: scores.some((k) => dates[k].length > 0),
@@ -179,6 +180,7 @@ export const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) =>
       "Steps excluded on dates with at least 24 hours of non-wear · ",
       "Pas écartés pour les dates avec au moins 24 h de non-port · ",
     ) + data.offDays));
+    if (data.unwornScores) get("files").append(node("p", nonWearScores(data.unwornScores, t)));
     const hasData = data.bounds.length > 0;
     get("span").textContent = hasData
       ? t("Dates with readings · ", "Dates avec mesures · ") + [...new Set(data.bounds)].join(" – ")

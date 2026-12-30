@@ -21,9 +21,9 @@ export const CrownCounts = (() => {
     }
     const issues = keys.map(key => {
       const source = series[key];
-      return source ? { skipped: source.skipped, conflicts: source.conflicts } : null;
+      return source ? { skipped: source.skipped, conflicts: source.conflicts, empty: !source.values.size } : null;
     });
-    return { byYear, issues };
+    return { byYear, issues, unwornScores: series.activityScore?.unworn };
   }
 
   function totals(rows) {
@@ -121,7 +121,7 @@ export const CrownCounts = (() => {
 // Only read the already reconciled daily scores, never a sleep record or a step count.
 function scoreCalendar({ get, node, t, format, labels }) {
   const month = get("month"), metric = get("score"), grid = get("grid");
-  let year, days, index;
+  let year, days, index, unworn;
 
   function selectDay(i, focus = false) {
     if (i < 0 || i >= days.length) return;
@@ -141,6 +141,7 @@ function scoreCalendar({ get, node, t, format, labels }) {
       node("b", format().date(day, true)),
       ...scores.map((score, k) => node("span", name[k] + " " + (score ?? "–"))),
     );
+    if (unworn?.has(day)) get("reading").append(node("span", t("≥24 h of non-wear", "≥24 h de non-port")));
     if (focus) {
       button.focus({ preventScroll: true });
       button.scrollIntoView({ block: "nearest" });
@@ -194,8 +195,9 @@ function scoreCalendar({ get, node, t, format, labels }) {
   month.onchange = () => paint(false);
   metric.onchange = () => paint(true);
   return {
-    show(result) {
+    show(result, flagged) {
       year = result;
+      unworn = flagged;
       const old = metric.value;
       const names = labels();
       month.replaceChildren(...format().months.map((name, i) => new Option(name + " " + year.year, String(i + 1))));
@@ -211,7 +213,7 @@ function scoreCalendar({ get, node, t, format, labels }) {
       paint(false);
     },
     clear() {
-      year = days = index = null;
+      year = days = index = unworn = null;
       grid.removeAttribute("aria-label");
       get("reading").style.gridRow = "";
       for (const id of ["month", "score", "stats", "week", "grid", "reading"]) get(id).replaceChildren();
@@ -307,7 +309,7 @@ export const crownPicker = ({ el, node, t, download, format, address }) => {
     history.checked = false;
     get("history-option").hidden = report.byYear.size < 2;
     renderPeriods();
-    calendar.show(result);
+    calendar.show(result, report.unwornScores);
     const fields = labels();
     get("sources").replaceChildren(...sources.map(({ count, crowns }, i) => {
       const item = node("div", "");
@@ -371,10 +373,16 @@ export const crownPicker = ({ el, node, t, download, format, address }) => {
     report.issues.forEach((issue, i) => {
       const notes = [];
       if (!issue) notes.push(t("no score column or file in use", "fichier ou colonne de score non disponible"));
+      if (issue?.empty) notes.push(t("no usable scores", "aucun score utilisable"));
       if (issue?.skipped) notes.push(t("unusable rows", "lignes inutilisables") + " · " + issue.skipped);
       if (issue?.conflicts) notes.push(t("conflicting dates", "dates en conflit") + " · " + issue.conflicts);
       if (notes.length) problems.push(names[i] + " · " + notes.join(", ") + ".");
     });
+    if (report.unwornScores) {
+      const flagged = [...report.unwornScores].sort();
+      const first = flagged.slice(0, 3).join(", ") + (flagged.length > 3 ? "…" : "");
+      problems.push(nonWearScores(flagged.length, t) + " (" + first + ").");
+    }
     get("warnings").textContent = problems.length ? t("Across all years. ", "Toutes années confondues. ") + problems.join(" ") : "";
     get("warnings").hidden = !problems.length;
     select.replaceChildren(...[...report.byYear.keys()].reverse().map(year => new Option(year, year)));

@@ -319,6 +319,11 @@ celui de préparation de 72 et celui d’activité de 75. Une seule couronne est
 * Par exemple, 85 en sommeil et 91 en préparation sans score d’activité donnent deux
   couronnes. Cette date reste en dehors du calcul des jours à trois couronnes.
   Un score répété compte une fois. En cas de conflit, seule la case concernée reste vide.
+* Si le fichier indique au moins 24 h de non-port, le lecteur écarte les pas
+  et les calories actives mais conserve tout score d’activité valide. L’avis
+  au-dessus du tableau donne le nombre de ces scores sur tout l’historique.
+  Sélectionnez une date dans le calendrier pour la vérifier. Les CSV ne
+  contiennent pas l’indication de non-port.
 * **Scores et couronnes en CSV** inclut les trois scores de chaque date avec au moins
   un score utilisable dans l’année choisie. `crowns_observed` compte les couronnes
   observées. `triple_crown` vaut 1 pour oui, 0 pour non et reste vide pour les dates

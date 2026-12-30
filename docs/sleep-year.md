@@ -300,6 +300,10 @@ and Activity of 75. It earns one crown.*
 * For example, Sleep 85 and Readiness 91 with Activity missing give two crowns.
   This date stays out of the triple crown calculation. Duplicate scores count
   once. Conflicting scores leave only the affected category blank.
+* If the file reports at least 24 hours of non-wear on a date, the viewer
+  skips steps and active calories but keeps any valid Activity Score. Check
+  the warning above the table for the count across all years. Select a date
+  in the calendar to check it. The CSV files omit the non-wear flag.
 * **Scores and crowns CSV** includes the three scores on each date with a usable
   score in the selected year. `crowns_observed` counts the qualifying scores.
   `triple_crown` is 1 for yes, 0 for no and blank for an incomplete date.
