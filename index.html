@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-p3MXPxmUh5j3Xry2Hrxw8JlyMrp3AwccgUI4CMasR8E='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4dHuIb+Gq1V4IWzgUkgp5MNJH1B0TFFylKsiVgIUMfY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -1047,6 +1047,11 @@ dialog .secondary {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px 16px;
+}
+#sheet-defaults {
+  min-height: 44px;
+  color: var(--mint);
+  text-align: start;
 }
 #sheet-period button,
 .relation-presets button {
@@ -6984,6 +6989,10 @@ SOFTWARE.
  <p id="sheet-primary" class="banner" hidden data-fr="Seules les nuits de la source A sont incluses.">Only nights from source A are included.</p>
  <div id="sheet-alerts" class="banner" hidden></div>
  <p id="sheet-history" class="hint" hidden></p>
+ <div id="sheet-recall" class="hint" hidden>
+  <span id="sheet-recalled"></span>
+  <button class="learn" id="sheet-defaults" data-fr="Rétablir l’année, toutes les colonnes et le format XLSX">Reset to selected year, all columns and XLSX</button>
+ </div>
  <div id="sheet-period">
   <button class="learn" id="sheet-year"></button>
   <button class="learn" id="sheet-all" data-fr="Toutes les années">All years</button>
@@ -9844,7 +9853,7 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
     const month = syncMonth() && get("month").value;
     const limited = get("limited");
     limited.hidden = !month || (first.value.endsWith("-01") && last.value === SleepLog.monthDates(month)[1]);
-    limited.textContent = limited.hidden ? "" : t("Partial month", "Mois partiel") + " · " +
+    limited.textContent = limited.hidden ? "" : t("Date range limited by files", "Période limitée par les fichiers") + " · " +
       format().span(first.value, last.value, true);
     const wanted = chosenKeys();
     plan = DaySheet.select(data, first.value, last.value, wanted);
@@ -14187,10 +14196,13 @@ const NightWorkbook = (() => {
   return { keys, label, select, file };
 })();
 
-// Forget the selection on close. A private HTML report stores nights, not
-// the dates or choices from a spreadsheet export.
+// Only this open report can recall the last download. Keep the selection
+// outside the report model so neither HTML nor CSV can carry it to a new one.
 const workbookPicker = ({ el, node, put, download, format }) => {
+  const lastExport = new WeakMap();
   const dialog = el("sheet-dialog");
+  const recall = el("sheet-recall");
+  const defaults = el("sheet-defaults");
   const first = el("sheet-first");
   const last = el("sheet-last");
   const fields = el("sheet-columns");
@@ -14207,6 +14219,9 @@ const workbookPicker = ({ el, node, put, download, format }) => {
       box.removeAttribute("min");
       box.removeAttribute("max");
     }
+    recall.hidden = true;
+    put("sheet-recalled", "");
+    defaults.onclick = null;
     current.textContent = "";
     picker.replaceChildren();
     picker.onchange = null;
@@ -14231,6 +14246,14 @@ const workbookPicker = ({ el, node, put, download, format }) => {
     const { t } = fmt;
     const dates = [...model.days.keys()].sort();
     const visible = dates.filter((day) => day.startsWith(year + "-"));
+    const previous = lastExport.get(model);
+    const sameYear = previous?.year === year;
+    recall.hidden = !previous;
+    if (previous) put("sheet-recalled", sameYear
+      ? t("Dates, columns and format from your last export.", "Dates, colonnes et format du dernier export.")
+      : t("Current year selection. Columns and format from your last export.", "Année sélectionnée. Colonnes et format du dernier export."));
+    type.value = previous?.format ?? "xlsx";
+    fields.replaceChildren();
     const boxes = new Map();
     for (const key of NightWorkbook.keys) {
       if (!dates.some((d) => model.days.get(d)[key] != null)) continue;
@@ -14239,20 +14262,21 @@ const workbookPicker = ({ el, node, put, download, format }) => {
       box.type = "checkbox";
       box.id = "sheet-" + key;
       box.autocomplete = "off";
-      box.checked = true;
+      box.checked = !previous || previous.columns.has(key);
       const count = node("small", "");
       label.append(box, node("span", NightWorkbook.label(key, fmt)), count);
       fields.append(label);
       boxes.set(key, { box, count });
     }
 
+    const checkedKeys = () => [...boxes].filter(([, { box }]) => box.checked).map(([key]) => key);
+
     function update() {
       syncMonth();
       const a = first.value;
       const b = last.value;
       const valid = a && b && first.validity.valid && last.validity.valid;
-      const wanted = [...boxes].filter(([, { box }]) => box.checked).map(([key]) => key);
-      const plan = NightWorkbook.select(model, valid ? a : "", b, wanted);
+      const plan = NightWorkbook.select(model, valid ? a : "", b, checkedKeys());
       for (const [button, range] of [[current, visible], [all, dates]])
         button.setAttribute("aria-pressed", String(a === range[0] && b === range.at(-1)));
       for (const [key, { box, count }] of boxes) {
@@ -14337,6 +14361,13 @@ const workbookPicker = ({ el, node, put, download, format }) => {
     current.textContent = all.hidden ? t("Reset dates", "Rétablir les dates") : String(year);
     current.onclick = () => range(visible);
     all.onclick = () => range(dates);
+    defaults.onclick = () => {
+      type.value = "xlsx";
+      for (const { box } of boxes.values()) box.checked = true;
+      range(visible);
+      recall.hidden = true;
+      current.focus();
+    };
     save.onclick = () => {
       const plan = update();
       if (save.disabled) return;
@@ -14347,12 +14378,16 @@ const workbookPicker = ({ el, node, put, download, format }) => {
           : new Blob([OuraRecords.selectionCSV(plan, type.value === "csv-comma")], { type: "text/csv;charset=utf-8" });
         const name = plan.source === "demo" ? "oura-demo" : plan.source;
         download(file, name + "-nights-" + first.value + "-" + last.value + (xlsx ? ".xlsx" : ".csv"));
+        lastExport.set(model, {
+          year, first: first.value, last: last.value, format: type.value,
+          columns: new Set(checkedKeys()),
+        });
         dialog.close();
       } catch {
         put("sheet-summary", t("Try a shorter period or another format.", "Essayez une période plus courte ou un autre format."));
       }
     };
-    range(visible);
+    range(sameYear ? [previous.first, previous.last] : visible);
     dialog.showModal();
     dialog.scrollTop = 0;
   };
