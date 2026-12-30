@@ -142,7 +142,9 @@ en attendant le ZIP.
 semaines affichées. Mettez la date du réveil en premier (`2026-12-30`), puis la durée du
 sommeil (`7:05`, `7:05:00` ou `7 h 05`). Collez dans une case d’heures ou de minutes.
 La date de chaque ligne détermine sa place. Une durée vide laisse la nuit intacte.
-Utilisez des minutes entières. Pour des nombres de minutes comme `425`, copiez aussi
+Utilisez des minutes entières. Si Calc affiche `07:05:00 AM`, appliquez le format de
+durée (`[H]:MM:SS`) avant de copier. Le lecteur refuse les mentions AM et PM ainsi
+que les secondes visibles différentes de zéro. Pour des valeurs comme `425` minutes, copiez aussi
 les deux en-têtes `day` et `sleep_minutes`.
 
 Pour des dates comme `03/04/27`, indiquez si le jour ou le mois vient en premier pour

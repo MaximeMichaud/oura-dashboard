@@ -139,6 +139,8 @@ while you wait for the ZIP.
 shown. Put the wake date first (`2026-12-30`) and time asleep second (`7:05`, `7:05:00` or
 `7 h 05`). Paste into any hours or minutes box. The date on each row decides where it
 goes. A date with an empty duration leaves that night alone. Use whole minutes only.
+If Calc shows `07:05:00 AM`, format the cells as durations (`[H]:MM:SS`) before copying.
+The viewer rejects AM and PM and any visible nonzero seconds.
 For numeric minutes such as `425`, include the two column names `day` and `sleep_minutes`
 in the selection.
 

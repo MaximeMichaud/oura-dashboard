@@ -1055,14 +1055,35 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         const fields = tab.locator("#quick-rows input");
         await fields.first().focus();
         await tab.keyboard.insertText("7:05");
+        await tab.keyboard.press("Tab");
         assert.equal(await fields.first().inputValue(), "7");
         assert.equal(await fields.nth(1).inputValue(), "05");
         await fields.nth(2).fill("3");
         await fields.nth(3).fill("00");
         await fields.nth(3).selectText();
         await tab.keyboard.insertText("8 h 11 min");
+        await tab.keyboard.press("Tab");
         assert.equal(await fields.nth(2).inputValue(), "8");
         assert.equal(await fields.nth(3).inputValue(), "11");
+        // Soft keyboards can insert each character without any matching
+        // keydown. A prefix like 1:0 is not a complete duration yet.
+        for (const [i, text, h, m] of [
+          [4, "1:05", "1", "05"], [6, "0:45", "0", "45"], [8, "10 h 09 min", "10", "09"],
+          [10, "7:05:00", "7", "05"], [12, "8:5", "8", "05"],
+        ]) {
+          await fields.nth(i).focus();
+          for (const char of text) await tab.keyboard.insertText(char);
+          await tab.keyboard.press("Tab");
+          assert.equal(await fields.nth(i).inputValue(), h, text);
+          assert.equal(await fields.nth(i + 1).inputValue(), m, text);
+        }
+        await fields.nth(4).selectText();
+        for (const char of "7:00:30") await tab.keyboard.insertText(char);
+        await tab.click("#quick-view");
+        assert.ok(await tab.isVisible("#quick-error"));
+        assert.equal(await fields.nth(4).inputValue(), "7:00:30");
+        await fields.nth(4).fill("7");
+        await fields.nth(5).fill("05");
         await tab.click("#quick-view");
         await tab.click("#quick-save");
         await getDownload(tab, "#save-report", root);

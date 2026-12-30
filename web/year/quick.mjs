@@ -209,8 +209,8 @@ export const QuickNights = (() => {
         duplicate: t("This wake date appears twice.", "Cette date de réveil apparaît deux fois."),
         conflict: t("A different duration is already entered for this date.",
           "Une autre durée est déjà saisie à cette date."),
-        duration: t("Use whole minutes from 0:01 to 24:00. Check the seconds and the units.",
-          "Utilisez des minutes entières de 0 h 01 à 24 h. Vérifiez les secondes et les unités."),
+        duration: t("Use whole minutes from 0:01 to 24:00. Check the seconds and the units. If you see AM or PM, format the cells as durations using [H]:MM:SS.",
+          "Utilisez des minutes entières de 0 h 01 à 24 h. Vérifiez les secondes et les unités. Si le tableur affiche AM ou PM, choisissez le format de durée [H]:MM:SS."),
         empty: t("No new nights in these cells.", "Ces cases ne contiennent aucune nouvelle nuit."),
       };
       return t("No change. ", "Aucun changement. ")
@@ -318,13 +318,18 @@ export const QuickNights = (() => {
         const m = box("Minutes", minutes % 60);
         if (m.value) m.value = pad(m.value);
         fields.append(node("span", "min"));
-        row.oninput = (event) => {
-          // A keyboard can insert a whole duration without a clipboard event.
-          const match = !event?.isComposing && clock(event?.target.value);
-          if (match) {
-            h.value = match[1];
-            m.value = pad(match[2]);
-          }
+        // A keyboard can insert "1:05" without a paste or keydown. Never
+        // rewrite a prefix such as "1:0" while the keyboard is still editing.
+        row.onchange = event => {
+          const match = clock(event.target.value);
+          if (match) applyClock(match);
+        };
+        function applyClock(match) {
+          h.value = match[1];
+          m.value = pad(match[2]);
+          row.oninput();
+        }
+        row.oninput = () => {
           if (row.contains(el("quick-error"))) warn();
           const value = duration(h.value, m.value);
           setReading(day, value);
@@ -345,11 +350,10 @@ export const QuickNights = (() => {
           const match = clock(value);
           if (!match) return;
           event.preventDefault();
-          h.value = match[1];
-          m.value = pad(match[2]);
-          row.oninput();
+          applyClock(match);
         };
         row.onkeydown = (event) => {
+          if (event.isComposing) return;
           if (event.key !== "Enter" && !(/^[:h]$/i.test(event.key) && event.target === h)) return;
           event.preventDefault();
           const next = event.target === h ? m : row.nextElementSibling?.querySelector("input");
