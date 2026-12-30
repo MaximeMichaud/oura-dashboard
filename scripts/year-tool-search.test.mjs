@@ -8,6 +8,47 @@ const viewer = new URL("../streamlit/year/index.html", import.meta.url);
 const results = page => page.locator("#tools-list [data-tool]:visible").evaluateAll(list => list.map(el => el.dataset.tool));
 
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " compares weekdays on the annual report, including after an import notice", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 640 } });
+    page.setDefaultTimeout(6000);
+    const open = async (bad = "") => {
+      await page.setInputFiles("#picker", {
+        name: "sleepmodel.csv", mimeType: "text/csv",
+        buffer: Buffer.from("day,type,total_sleep_duration,average_hrv\n" +
+          "2026-01-01,long_sleep,25200,51\n2026-01-08,long_sleep,28800,53" + bad),
+      });
+      await page.waitForSelector("#results");
+    };
+    const focus = () => page.locator("#week-profile summary").evaluate(el => document.activeElement === el);
+    await page.goto(viewer.href + "?lang=en#sleep-by-weekday");
+    assert.ok(await page.isVisible("#start-weekday"));
+    await open();
+    await page.waitForSelector("#week-days li");
+    assert.ok(await focus());
+    assert.match(await page.innerText("#week-days li:nth-child(4)"), /Thursday.*7 h 30.*2\s*\/\s*53/s);
+    await page.click("#clear");
+    await page.goto(viewer.href + "?lang=fr#sleep-by-weekday");
+    await open("\n2026-01-09,long_sleep,invalid,40");
+    assert.ok(!await focus());
+    assert.equal(await page.locator("#week-profile").evaluate(panel => panel.open), false);
+    await page.locator("#weekday-jump").press("Enter");
+    await page.waitForSelector("#week-days li");
+    assert.ok(await focus());
+    await page.click("#week-profile summary");
+    await page.click("#metrics button:has-text('VFC')");
+    await page.click("#tools");
+    await page.fill("#tool-filter", "VFC par jour de la semaine");
+    assert.equal((await results(page))[0], "weekday");
+    await page.locator("#tools-list [data-tool=weekday]").press("Enter");
+    await page.waitForSelector("#week-days li");
+    assert.match(await page.innerText("#week-days li:nth-child(4)"), /Jeudi.*52 ms/s);
+    assert.equal(await page.textContent("#public-address"), publicSite + "#sleep-by-weekday");
+    await page.click("#clear");
+    assert.equal(await page.locator("#week-days li").count(), 0);
+  });
+
   test(engine + " tools accept typing after a click and leave the on-screen keyboard closed after a tap", async t => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());
@@ -87,6 +128,13 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await query("Si je ferme cet onglet, mes données restent-elles ?", "privacy");
       await query("Can I do this from my iPhone?", "apple");
       await query("Je dors-tu mieux la fin de semaine ?", "trends");
+      await query("Which day do I sleep the most?", "weekday");
+      await query("Mon sommeil du lundi au dimanche", "weekday");
+      for (const question of ["Sleep on Friday vs Monday", "Heure du coucher les mardis"]) await query(question, "weekday");
+      for (const question of ["Sleep last Friday", "Sunday night song", "Journal de sommeil pour lundi", "Tuesday sleep score"]) {
+        await input.fill(question);
+        assert.ok(!(await results(page)).includes("weekday"), question);
+      }
       await query("Nuits manquantes", "coverage");
       for (const question of ["Awake times", "When did Oura mark me awake?", "Mes réveils nocturnes",
         "À quel moment ai-je été éveillée cette nuit ?", "Horaires des phases de sommeil",
@@ -145,7 +193,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         ["Effacer tout", "privacy"], ["Wipe my info", "privacy"],
         ["Is this uploaded anywhere?", "privacy"],
         ["Tell a friend", "share"], ["Envoyer à une amie", "share"],
-        ["Am I sleeping more on Saturdays?", "trends"],
+        ["Am I sleeping more on Saturdays?", "weekday"],
         ["I need to back up my sleep report before leaving", "save"],
         ["I want to download my heart rate data for a workout", "pulse"],
         ["Télécharger mes données de sommeil pour mon tableur", "sheet"],

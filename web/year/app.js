@@ -58,6 +58,7 @@ const startRoutes = new Map([
   ["#compare-years", "years"],
   ["#mark-nights", "marks"],
   ["#sleep-trends", "trends"],
+  ["#sleep-by-weekday", "weekday"],
   ["#correlations", "correlations"],
 ]);
 let startMode = "year";
@@ -124,6 +125,7 @@ function showStart(mode) {
     sheet: t("Sleep to Excel or CSV | Oura Dashboard", "Sommeil vers Excel ou CSV | Oura Dashboard"),
     stages: t("Compare Oura sleep stages across nights | Oura Dashboard", "Comparer les phases de sommeil Oura | Oura Dashboard"),
     trace: t("Overnight heart rate and sleep stages | Oura Dashboard", "Pouls et phases de sommeil | Oura Dashboard"),
+    weekday: t("Sleep by day of the week | Oura Dashboard", "Sommeil par jour de la semaine | Oura Dashboard"),
     trends: t("Oura sleep and HRV trends | Oura Dashboard", "Tendances du sommeil et de la VFC Oura | Oura Dashboard"),
     correlations: t("Oura sleep correlations | Oura Dashboard", "Corrélations du sommeil Oura | Oura Dashboard"),
     marks: t("Compare marked nights | Oura Dashboard", "Comparer les nuits marquées | Oura Dashboard"),
@@ -995,6 +997,7 @@ function render({ focusMetric = false, savedRelation = null, keepDate = false } 
   sources.update(model, data.year, fmt);
   trends.update(model, fmt);
   el("trend-jump").hidden = startMode !== "trends";
+  el("weekday-jump").hidden = startMode !== "weekday";
   relations.update(model, data.year, fmt, savedRelation);
   el("relation-unavailable").hidden = startMode !== "correlations" || !el("relations").hidden;
   el("relation-jump").hidden = startMode !== "correlations" || el("relations").hidden;
@@ -1099,6 +1102,7 @@ action("change-year", () => {
   el("year").scrollIntoView({ block: "center" });
 });
 action("trend-jump", () => openPanel("trends"));
+action("weekday-jump", () => openPanel("week-profile"));
 action("relation-jump", () => openPanel("relations"));
 action("totals-jump", () => openPanel("totals"));
 action("totals-history", () => SleepTotals.showHistory(model, fmt, { el, node, download }));
@@ -1188,6 +1192,7 @@ function openReport(payload, origin = "import", tagZip = null, csv = {}) {
     (startMode === "source" ? ":not(#manual-unsaved)" : "");
   if (startTool && !document.querySelector(notices)) {
     if (startMode === "trends") openPanel("trends");
+    if (startMode === "weekday") openPanel("week-profile");
     if (startMode === "correlations") openPanel("relations");
     if (startMode === "calendar") openPanel("calendar");
     if (startMode === "timing") openPanel("timing");
@@ -2238,6 +2243,12 @@ function filterTools() {
     : years
       ? t("Suggestion · Choose the measure on your report to compare matching dates.",
           "Suggestion · Choisissez la mesure dans le bilan pour comparer les dates communes.")
+    : matches[0]?.dataset.tool === "weekday" && suggested
+      ? missingHrv
+        ? t("No HRV readings in this report. Choose another measure for Monday to Sunday.",
+            "Ce bilan ne contient aucun relevé de VFC. Choisissez une autre mesure pour voir du lundi au dimanche.")
+        : t("Suggestion · Choose a measure on the report to see its median for each day of the week.",
+            "Suggestion · Choisissez une mesure dans le bilan pour voir sa médiane chaque jour de la semaine.")
     : missingBed
       ? t("No confirmed time in bed in this report. Trends shows the measures you have.",
           "Ce bilan ne contient aucun temps au lit confirmé. Tendances affiche les mesures disponibles.")
@@ -2361,7 +2372,7 @@ function chooseTool(event) {
       ["viewer", "#welcome", t("Sleep year", "Bilan annuel")],
       ...["export", "enter", "apple", "reopen", "coverage"].map(start), privacy, offline, share,
     ]);
-    group(t("Sleep", "Sommeil"), ["totals", "naps", "timing", "calendar", "night", "stages"].map(start));
+    group(t("Sleep", "Sommeil"), ["totals", "naps", "timing", "weekday", "calendar", "night", "stages"].map(start));
     group(t("Compare", "Comparer"), ["dates", "years", "marks", "tags", "trends", "measures", "source"].map(start), "compare comparer comparison comparaison");
     group(t("Export", "Exporter"), ["sheet", "healthsheet", "days", "pulse", "steps", "workouts", "crowns", "log"].map(start), "export exporter");
     group(t("Try without a file", "Essayer sans fichier"), ["goal", "week", "watch", "garmin", "healthguide"].map(start), "without a file sans fichier");
@@ -2373,7 +2384,7 @@ function chooseTool(event) {
       openRanges();
     };
     group(t("Sleep", "Sommeil"), [
-      ["totals", panel("totals")], ["timing", panel("timing")],
+      ["totals", panel("totals")], ["timing", panel("timing")], ["weekday", panel("week-profile")],
       ["calendar", panel("calendar")], ["night", !el("open-trace").hidden && openTrace],
       ["stages", lastStageDate && openStageMap],
       ["table", panel("night-table"), t("Nights by date", "Nuits par date")],

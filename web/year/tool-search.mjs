@@ -349,6 +349,28 @@ export const ToolSearch = (() => {
     "liste chercher rechercher retrouver compter total historique quand fois durée temps dates date jours jour " +
     "tous toutes dernière dernier passées passés passée passé année années mois semaine ou pour depuis télécharge exporter"
   ));
+  // A recurring weekday is different from a single date, an activity or a
+  // request to export nights. Only match a whole question about this plot.
+  const weekdayWords = new Set(words(
+    "sleep asleep sleeping slept night nights time hour hours bed bedtime bedtimes wake up rest heart rate resting hrv avghr timeinbed " +
+    "deep light rem pulse weekday week day days " +
+    "or compare comparing different vs versus than long longer longest shorter shortest least most more less late later latest high higher " +
+    "lower early earlier earliest better best worse worst am through each every across by patterns average median name " +
+    "sommeil dors dormi dormir durée nuit nuits heure heures coucher couchers lever levers réveil réveils horaires profond " +
+    "paradoxal léger pouls vfc fréquence cardiaque jour jours semaine médiane médianes moyenne " +
+    "soir matin matins selon tous chaque comparer contre ceux celles sont plus moins " +
+    "mieux longtemps courte courtes longues tard tôt tu il"
+  ));
+  function byWeekday(text, tokens) {
+    if (/\b(this|ce (lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche))\b/.test(text)) return false;
+    const day = /^(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)s?$/;
+    if (!tokens.some(w => day.test(w)) &&
+        !/\b(weekday|(?:days?|nights?) of (?:the )?week|jours? de (?:la )?semaine|(?:which|what) days?|quels? jours?|le jour ou)\b/.test(text))
+      return false;
+    return tokens.every(w => weekdayWords.has(w) || day.test(w)) &&
+      /\b(sleep|sleeping|asleep|slept|nights?|bedtimes?|bed|wake up|get up|hrv|heart rate|pulse|sommeil|dors|dormi|dormir|nuits?|couchers?|levers?|reveils?|vfc|pouls|frequence cardiaque)\b/.test(text);
+  }
+
   function workoutHistory(text) {
     if (!/\b(workouts?|exercises?|activities|entrainements?|activites|runs?|running|rides?|cycling|cycle|yoga|swimming|hiking|velo|couru|courir|courses? a pied|natation|musculation|randonnee|seances? de sport|nombre de seances)\b/.test(text))
       return false;
@@ -427,11 +449,12 @@ export const ToolSearch = (() => {
     const tagCsv = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && tokens.some(tag) && tokens.some(file) &&
       tokens.every(w => tag(w) || file(w) || /^(custom|personnalisees?|personnalises?|dates?|days?|jours?|start|debut|save|enregistrer|vers)$/.test(w));
     const workouts = !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query) && workoutHistory(text);
-    if (timed || range || mean || watchEntry || years || monthPair || tagCsv || activity || workouts || dated) hint = true;
+    const weekday = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && byWeekday(text, tokens);
+    if (timed || range || mean || watchEntry || years || monthPair || tagCsv || activity || workouts || dated || weekday) hint = true;
     let ranked = watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
       : mean ? rank("partial", "totals") : years ? rank("partial", "years")
       : workouts ? rank("partial", "workouts") : monthPair ? rank("partial", "dates") : tagCsv ? rank("partial", "tags")
-      : dated ? rank("partial", dated) : activity ? rank("partial", "measures", "trends") : rank("all");
+      : weekday ? rank("partial", "weekday") : dated ? rank("partial", dated) : activity ? rank("partial", "measures", "trends") : rank("all");
     const suggested = ranked[0]?.best < 0 && tokens.length > 0 &&
       !/_|\.[\p{L}\p{N}]/u.test(query) && !tokens.some(word => /\d/.test(word));
     let homeTool, duration;
@@ -470,7 +493,7 @@ export const ToolSearch = (() => {
       }
       list.append(section);
     }
-    const byMeasure = available && (years || matches[0]?.dataset.tool === "trends");
+    const byMeasure = available && (years || weekday || matches[0]?.dataset.tool === "trends");
     const missingHrv = byMeasure && !available.includes("hrv") && tokens.some(token => token === "hrv" || token === "vfc");
     const missingBed = byMeasure && !available.includes("inBed") && tokens.includes("timeinbed");
     return { matches, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years,

@@ -123,6 +123,11 @@
      <p class="lead" data-fr="Dormez-vous autant en voyage ? Ouvrez votre fichier de sommeil et marquez les nuits à la main ou avec un tag Oura (bêta).">Do you sleep as long away from home? Open your sleep file, then mark nights by hand or with an Oura tag (beta).</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
+    <div id="start-weekday" hidden>
+     <h1><span data-fr="Votre sommeil">Your sleep</span><br><em data-fr="selon le jour.">by weekday.</em></h1>
+     <p class="lead" data-fr="Quels jours dormez-vous le plus longtemps ? Voyez la durée de chaque nuit et la médiane de chaque jour de la semaine, selon la date du bilan.">Which days do you sleep longest? See each night and the median for each day of the week, grouped by the date on your report.</p>
+     <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
+    </div>
     <div id="start-trends" hidden>
      <h1><span data-fr="Vos nuits">Your sleep</span><br><em data-fr="au fil du temps.">over time.</em></h1>
      <p class="lead" data-fr="Suivez votre sommeil et votre VFC sur les mêmes dates. Comparez les mois, les années ou vos fins de semaine. Les mesures disponibles dépendent du fichier.">Follow sleep and HRV on the same dates. Compare months, years or just weekends. Available measures depend on your file.</p>
@@ -267,6 +272,7 @@
     <button class="learn" id="totals-jump" data-fr="Voir les totaux par mois">See monthly totals</button>
     <button class="learn" id="timing-jump" hidden data-fr="Voir mes horaires de sommeil">Go to my sleep clock</button>
     <button class="learn" id="calendar-jump" hidden data-fr="Voir mon calendrier">Go to my calendar</button>
+    <button class="learn" id="weekday-jump" hidden data-fr="Voir du lundi au dimanche">View Monday to Sunday</button>
     <button class="learn" id="trend-jump" hidden data-fr="Voir les tendances">Go to trends</button>
     <button class="learn" id="relation-jump" hidden data-fr="Aller aux corrélations">Go to correlations</button>
     <p id="years-unavailable" tabindex="-1" class="hint" hidden data-fr="Cette mesure ne couvre qu’une année. Pour comparer les mêmes dates, choisissez une mesure présente sur deux années ou ouvrez un historique plus long.">This measure covers only one year. To compare matching dates, choose a measure recorded in two years or open a longer history.</p>
@@ -807,6 +813,7 @@
       <option value="sync" data-fr="Guide Docker et synchronisation">Docker setup and sync guide</option>
       <option value="tagguide" data-fr="Guide des tags Oura">Oura tags guide</option>
       <option value="tags" data-fr="Dates des tags par mois (bêta)">Tag dates by month (beta)</option>
+      <option value="weekday" data-fr="Sommeil par jour de la semaine">Sleep by day of the week</option>
       <option value="trends" data-fr="Tendances">Trends over time</option>
       <option value="measures" data-fr="Deux mesures">Compare measures</option>
       <option value="watch" data-fr="Oura et Apple Watch">Oura vs. Apple Watch</option>

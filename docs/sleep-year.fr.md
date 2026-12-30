@@ -1917,6 +1917,8 @@ Si une année entière manque, saisissez une autre date. Les flèches ne sautent
 
 ### Quels jours de la semaine est-ce que je dors le plus longtemps ?
 
+[Comparer mon sommeil par jour de la semaine](https://maximemichaud.github.io/oura-dashboard/?lang=fr#sleep-by-weekday).
+
 Choisissez l’année du bilan et la mesure **Sommeil**. Sous **Semaine et fin de
 semaine**, ouvrez **Du lundi au dimanche**. Chaque ligne indique la médiane et
 le nombre de nuits mesurées. Par exemple, 35 / 52 le lundi signifie que 35 des

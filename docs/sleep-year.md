@@ -1784,7 +1784,9 @@ pick a date in another year. The arrows never skip a year.
 
 ### Which days of the week do I sleep the longest?
 
-Choose **Time asleep** and an annual report. Expand **Monday to Sunday** under
+[Compare my sleep by day of the week](https://maximemichaud.github.io/oura-dashboard/#sleep-by-weekday).
+
+On an open report, choose **Time asleep** and expand **Monday to Sunday** under
 **Weekdays & weekends**. Each row shows the median for that weekday and the
 number of nights with a reading. For example, 35 / 52 on Monday means 35 of
 the 52 Mondays in the report year have a reading. A missing night has no dot.
