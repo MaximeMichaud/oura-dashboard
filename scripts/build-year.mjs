@@ -45,6 +45,7 @@ const modules = [
   "annual-file.mjs",
   "crowns.mjs",
   "step-totals.mjs",
+  "workouts.mjs",
   "pulse-time.mjs",
   "pulse.mjs",
   "pulse-view.mjs",

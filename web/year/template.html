@@ -237,6 +237,7 @@
     <a class="learn" id="spreadsheet-start" href="#spreadsheet"><span data-fr="Convertir mon export en Excel ou CSV">Convert my export to Excel or CSV</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="pulse-start-link" href="#heart-rate-csv"><span data-fr="Exporter mes relevés de fréquence cardiaque">Export heart rate readings by time</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" data-guide="stamp" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-heart-rate-csv/"><span data-fr="Lire un horodatage Oura à l’heure locale">Read one Oura timestamp in local time</span><svg aria-hidden="true"><use href="#external"/></svg></a>
+    <a class="learn" id="workouts-start-link" href="#workouts"><span data-fr="Retrouver mes entraînements par activité">Find my workouts by activity</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="steps-start-link" href="#step-totals"><span data-fr="Additionner mes pas par mois et par an">Count my steps by month and year</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="days-start-link" href="#daily-csv"><span data-fr="Scores et pas par jour (bêta)">Daily scores and steps (beta)</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="print-start" href="#sleep-log"><span data-fr="Imprimer mon journal ou créer un PDF">Print a sleep log or save a PDF</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
@@ -819,6 +820,7 @@
       <option value="healthsheet" data-fr="Apple Santé vers Excel ou CSV">Apple Health to Excel or CSV</option>
       <option value="pulse" data-fr="Fréquence cardiaque en CSV">Heart rate to CSV</option>
       <option value="crowns" data-fr="Calendrier des scores et couronnes">Score calendar and crowns</option>
+      <option value="workouts" data-fr="Entraînements par activité">Workouts by activity</option>
       <option value="steps" data-fr="Pas par mois et par an">Monthly and yearly steps</option>
       <option value="days" data-fr="Scores et pas par jour">Daily scores and steps</option>
       <option value="seconds" data-fr="Secondes en heures">Seconds to hours</option>
@@ -1025,6 +1027,7 @@
  <p data-fr="Par défaut, le navigateur extrait seulement le CSV des nuits du ZIP Oura (sleepmodel.csv ou sleep.csv dans App Data). Si vous cochez l’option des scores et des pas, il lit aussi dailysleep.csv, dailyreadiness.csv et dailyactivity.csv dans le même dossier. La vérification des dates lit ces quatre fichiers dans le ZIP ou ceux que vous choisissez séparément. L’export quotidien lit les trois fichiers de scores et, si vous le demandez, les nuits. Les noms de ces CSV peuvent aussi se terminer par deux dates. Pour des CSV décompressés, sélectionnez les fichiers d’un seul export. Le lecteur ne vérifie pas à qui ils appartiennent.">By default your browser opens only the sleep CSV in an Oura ZIP (sleepmodel.csv or sleep.csv in App Data). If you opt into scores and steps, it also reads dailysleep.csv, dailyreadiness.csv and dailyactivity.csv in the same folder. The date check reads those four files in a ZIP or the ones you select separately. The daily export opens the three daily files and optionally the sleep file. These CSV names can also end with two dates. When selecting extracted CSVs, use one export. The viewer cannot verify who they belong to.</p>
  <p data-fr="Si vous cochez « Garder mon ZIP dans cet onglet », les autres fichiers du ZIP restent disponibles dans Outils. Dans chaque outil, choisissez « Utiliser le ZIP du bilan » pour lire le fichier correspondant. Outils → Oublier le ZIP coupe cet accès sans effacer vos nuits. L’accès prend fin aussi quand vous effacez le bilan, quittez ou rechargez la page.">If you check “Keep my ZIP in this tab”, the other files in the ZIP stay available in Tools. Choose “Use report ZIP” in a tool to read its file. Tools → Forget ZIP releases it without clearing your nights. Access also ends when you clear the report, leave or reload the page.</p>
  <p data-fr="Pour marquer des nuits à partir d’un tag, cochez l’option des tags avant d’ouvrir le ZIP ou ouvrez-le depuis le sélecteur de tags. Fermer le sélecteur efface les noms. Le bilan HTML enregistré ne contient ni nom de tag ni marque. Le CSV de comparaison des nuits marquées indique leurs dates, sans nom de tag.">To mark nights by tag, check the tags option before opening your ZIP or open it from the tag picker. Closing it clears the names. The saved HTML report contains no tag names or marks. The marked nights CSV includes their dates without tag names.</p>
+ <p data-fr="Seul l’outil Entraînements ouvre workout.csv. Il ignore les noms personnalisés et les tracés GPS. Son CSV contient les dates, activités et durées choisies. Fermer l’outil efface la liste.">Only the workouts tool opens workout.csv. It skips custom labels and GPS routes. Its CSV includes the selected dates, activities and durations. Closing the tool clears the list.</p>
  <p data-fr="Seul l’outil de fréquence cardiaque ouvre heartrate.csv ou ses parties numérotées dans le ZIP. Ouvrir un de ces CSV directement depuis l’accueil lance aussi cet outil.">Only the heart rate tool opens heartrate.csv or its numbered parts in a ZIP. Selecting one of those CSVs on the welcome screen also opens this tool.</p>
  <p data-fr="Avec Apple Santé, le navigateur parcourt le XML pour repérer les périodes de sommeil.">If you choose Apple Health, your browser scans the XML for sleep periods.</p>
  <p data-fr="Lors du chargement de la page publique, GitHub Pages reçoit votre adresse IP. Pour une utilisation hors ligne, enregistrez l’outil vide et déconnectez-vous avant d’ouvrir votre export.">Opening the public page sends your IP address to GitHub Pages. To work offline, save an empty copy and disconnect before opening your export.</p>
@@ -1602,6 +1605,54 @@
   <span class="hint" role="status" id="crowns-status"></span>
  </div>
 </dialog>
+<dialog id="workouts-dialog" class="annual-file" aria-labelledby="workouts-title">
+ <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ <p class="overline" data-fr="Activité · Oura Ring">Activity · Oura Ring</p>
+ <h2 id="workouts-title" autofocus tabindex="-1" data-fr="Mes entraînements">My workouts</h2>
+ <div id="workouts-start">
+  <p data-fr="Combien de fois avez-vous fait du vélo ou du yoga cette année ? Choisissez une activité et une période pour retrouver les dates et la durée de vos séances.">How often did you cycle or do yoga this year? Choose an activity and a date range to see each workout and how long it lasted.</p>
+  <input type="file" accept=".zip,.csv" id="workouts-picker" hidden>
+  <button id="workouts-reuse" class="secondary use-zip" hidden data-fr="Utiliser le ZIP du bilan">Use report ZIP</button>
+  <button class="primary" id="workouts-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir le ZIP Oura ou workout.csv">Open Oura ZIP or workout.csv</span></button>
+  <p class="hint" data-fr="Seul workout.csv est extrait sur votre appareil. Le lecteur ignore vos tracés GPS et les noms que vous donnez aux séances.">Only workout.csv is extracted on this device. The viewer skips GPS routes and your custom workout names.</p>
+  <a class="learn" data-guide="seconds" target="_blank" rel="noreferrer" href="https://maximemichaud.github.io/oura-dashboard/oura-export/"><span data-fr="Obtenir mon export Oura">Get my Oura export</span> <svg aria-hidden="true"><use href="#external"/></svg></a>
+ </div>
+ <p id="workouts-error" role="alert" tabindex="-1" hidden></p>
+ <p id="workouts-progress" role="status" hidden data-fr="Lecture sur votre appareil…">Reading on this device…</p>
+ <div id="workouts-data" hidden>
+  <div id="workouts-summary" tabindex="-1" role="status"></div>
+  <p id="workouts-warnings" hidden></p>
+  <div class="workout-fields">
+   <label><span data-fr="Activité">Activity</span><select id="workouts-type" autocomplete="off"></select></label>
+   <label><span data-fr="Période">Period</span><select id="workouts-period" autocomplete="off"></select></label>
+   <label><span data-fr="Du">From</span><input type="date" id="workouts-from" required autocomplete="off"></label>
+   <label><span data-fr="Au">To</span><input type="date" id="workouts-to" required autocomplete="off"></label>
+  </div>
+  <div id="workouts-popular" hidden>
+   <h3 data-fr="Activités les plus fréquentes">Most frequent activities</h3>
+   <div id="workouts-bars"></div>
+  </div>
+  <p class="hint" data-fr="Le nombre à côté de chaque activité indique ses séances sur la période choisie. Durées calculées entre début et fin, pauses comprises, arrondies à la seconde.">Each activity count is for these dates. Durations run from start to finish, including any breaks, rounded to the nearest second.</p>
+  <button id="workouts-csv" class="primary"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="CSV des séances sélectionnées">Save selected workouts as CSV</span></button>
+  <div id="workouts-history">
+   <h3 data-fr="Séances les plus récentes en premier">Latest workouts first</h3>
+   <ol id="workouts-list"></ol>
+   <button id="workouts-more" class="learn" data-fr="Afficher la suite">Show more</button>
+  </div>
+  <button class="secondary" id="workouts-clear" data-fr="Effacer et ouvrir un autre fichier">Clear and open another file</button>
+  <details>
+   <summary data-fr="Quelles séances sont comptées ?">Which workouts count?</summary>
+   <p data-fr="Le jour et le type d’activité viennent du fichier Oura. Le lecteur exige une heure de début et de fin avec décalage UTC. Il compte une seule fois les lignes de même date, même activité et mêmes instants. Une séance enregistrée deux fois avec des horaires différents peut donc apparaître deux fois.">Dates and activity types come from Oura. Start and end times must include a UTC offset. Rows with the same date, activity, start and end count once. A workout recorded twice with different times can appear twice.</p>
+   <p data-fr="Le CSV contient le jour Oura, le type d’activité et la durée en secondes pour toute la sélection. Il est privé.">The private CSV includes Oura date, activity code and duration in seconds for every selected session.</p>
+  </details>
+ </div>
+ <div class="steps-links">
+  <button class="learn" id="workouts-copy" data-fr="Copier le lien de l’outil vide">Copy link to the empty tool</button>
+  <button class="learn" id="workouts-share" hidden data-fr="Partager l’outil vide">Share the empty tool</button>
+  <span class="hint" role="status" id="workouts-status"></span>
+ </div>
+</dialog>
+
 <dialog id="steps-dialog" class="annual-file" aria-labelledby="steps-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <p class="overline" data-fr="Activité · Oura Ring">Activity · Oura Ring</p>

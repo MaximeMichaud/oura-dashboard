@@ -49,7 +49,7 @@ Choisissez **Confidentialité** pour savoir comment vider l’écran et ce qui r
 
 **Vous voulez ouvrir le ZIP une seule fois ?** Avant de l’ouvrir, cochez **Garder mon ZIP
 dans cet onglet**. Dans **Outils** → **Autres outils pour vos fichiers**, choisissez les
-pas, les couronnes, les siestes, le pouls, les dates des tags ou le tableau quotidien.
+pas, les couronnes, les siestes, les entraînements, le pouls, les dates des tags ou le tableau quotidien.
 **Utiliser le ZIP du bilan** lit les fichiers de cet outil à la demande. Par exemple,
 consulter vos siestes ne déclenche aucune lecture du fichier de pouls. Le raccourci
 apparaît seulement pour les fichiers reconnus dans le même dossier que vos nuits.
@@ -368,6 +368,36 @@ Ces chiffres suivent l’année civile dans vos fichiers. La dernière journée 
 incomplète. Les [rapports Oura](https://support.ouraring.com/hc/fr/articles/360046061373)
 peuvent porter sur d’autres dates. Le [calcul du score de préparation](https://support.ouraring.com/hc/fr/articles/360025589793)
 peut évoluer. Le lecteur utilise les scores tels qu’ils figurent dans l’export.
+
+## Retrouver mes entraînements
+
+[Retrouver mes entraînements par activité](https://maximemichaud.github.io/oura-dashboard/?lang=fr#workouts)
+(bêta) ouvre le ZIP Oura ou `App Data/workout.csv`. Pour compter vos sorties de course
+de l’an dernier, choisissez l’année dans **Période** et le type de course de votre
+export. Pour le yoga en novembre, choisissez le mois et **Yoga**. Les dates **Du** et
+**Au** peuvent aussi chevaucher le Nouvel An.
+
+* Deux séances le même jour comptent pour deux séances et un jour. Les barres donnent
+  accès aux activités les plus fréquentes. **Activité** réunit tous les types du
+  fichier avec le nombre de séances sur les dates choisies.
+* La liste commence par les séances récentes. **Afficher la suite** ajoute les plus
+  anciennes. **CSV des séances sélectionnées** inclut toute la sélection, de la plus
+  ancienne à la plus récente, même si la liste est repliée. Chaque ligne donne la date
+  Oura (`day`), le code d’activité d’origine (`activity`) et la durée en secondes
+  (`duration_seconds`). Gardez ce fichier privé. Le lien mène à l’outil vide.
+  Les séances ne sont pas enregistrées dans le bilan de sommeil.
+* Les dates viennent d’Oura. La durée va de `start_datetime` à `end_datetime`,
+  pauses comprises, arrondie à la seconde. Les deux horaires doivent préciser leur
+  décalage UTC. Si des séances se chevauchent, vérifiez les doublons. Le total est
+  masqué et les durées individuelles restent disponibles dans la liste et le CSV.
+* Le lecteur compte une seule fois les séances de même date, même activité et mêmes
+  instants de début et de fin, même si leurs identifiants diffèrent. Deux versions
+  contradictoires d’un même identifiant bloquent la lecture. Le lecteur indique le
+  nombre de lignes inutilisables du fichier. Il ne peut pas repérer une séance absente.
+* Seul `workout.csv` est extrait. Dans App Data, son nom peut se terminer par deux
+  dates. Limites de 64 Mio et 40 000 lignes. Les résultats excluent les trajets, les
+  noms personnalisés et les notes. Pour voir votre pouls pendant une séance,
+  [ouvrez vos relevés séparément](https://maximemichaud.github.io/oura-dashboard/?lang=fr#heart-rate-csv).
 
 ## Compter les pas par mois et par an
 
@@ -1838,7 +1868,7 @@ Les bilans ne contiennent pas ces séries détaillées.
 * Choisissez **Effacer** avant de prêter votre appareil. Le bouton **Précédent** peut rouvrir
   le bilan, même après avoir quitté la page. Quand vous partez, les marques temporaires
   s’effacent. Il faut choisir à nouveau le fichier pour consulter le pouls, les pas, les
-  couronnes, les siestes, les scores quotidiens ou les tags, ou vérifier l’export.
+  couronnes, les siestes, les entraînements, les scores quotidiens ou les tags, ou vérifier l’export.
   Les fichiers téléchargés restent sur l’appareil.
 
 ## Lire le bilan

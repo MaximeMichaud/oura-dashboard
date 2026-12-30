@@ -15,6 +15,7 @@ const full = {
     "sleepmodel.csv": sleep,
     "dailyactivity.csv": "day,score,steps\n2026-12-22,90,18765",
     "heartrate.csv": "timestamp,bpm,source\n2026-12-22T09:15:00Z,79,awake",
+    "workout.csv": "day,activity,start_datetime,end_datetime,label\n2026-12-22,yoga,2026-12-22T10:00:00Z,2026-12-22T10:45:00Z,PrivateSession",
     "enhancedtag.csv": "id,start_day,tag_type_code,custom_name\nt1,2026-12-22,custom,PrivateTag",
   }),
   name: "PrivatePersonA.zip",
@@ -33,7 +34,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     for (const id of ["pulse-from", "pulse-to", "pulse-start-at", "pulse-end-at", "pulse-zone", "pulse-position", "detailed"])
       assert.equal(await page.getAttribute("#" + id, "autocomplete"), "off");
     for (const [key, target] of [
-      ["steps", "steps-data"], ["naps", "naps-data"], ["crowns", "crowns-data"],
+      ["steps", "steps-data"], ["workouts", "workouts-data"], ["naps", "naps-data"], ["crowns", "crowns-data"],
       ["pulse", "pulse-result"], ["days", "days-table"],
     ]) {
       for (const keep of [false, true]) {
@@ -61,6 +62,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
           !document.getElementById("poster-warning").textContent &&
           document.getElementById(key + "-data").hidden, key);
         assert.equal(await page.inputValue("#pulse-from"), "");
+        assert.equal(await page.inputValue("#workouts-from"), "");
+        assert.equal(await page.textContent("#workouts-list"), "");
         assert.equal(await page.inputValue("#days-first"), "");
         assert.equal(await page.locator(".use-zip:not([hidden])").count(), 0);
         assert.equal(await page.innerText("#selected"), before);
@@ -71,7 +74,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.deepEqual(problems, []);
   });
 
-  test(engine + " one optional ZIP serves six tools without adding anything to the report", async t => {
+  test(engine + " one optional ZIP serves seven tools without adding anything to the report", async t => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());
     const page = await browser.newPage({ offline: true, viewport: { width: 390, height: 844 } });
@@ -139,7 +142,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.locator("#coverage-nights").press("Enter");
     await page.waitForSelector("#results");
     assert.ok(await page.isHidden("#daily-files-box"));
-    assert.equal(await visibleChoices(), 6);
+    assert.equal(await visibleChoices(), 7);
     await (await more("steps")).click();
     await page.waitForSelector("#steps-data");
     assert.match(await page.innerText("#steps-data"), /18.765/);
@@ -159,13 +162,13 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await visibleChoices(), 0);
     await page.click("#clear");
     await option.check();
-    // File managers can drop the extension. All six tools must still open it.
+    // File managers can drop the extension. All seven tools must still open it.
     await open({ ...full, name: "backup" });
-    assert.equal(await visibleChoices(), 6);
+    assert.equal(await visibleChoices(), 7);
     assert.equal(await page.isChecked("#include-daily"), false);
     const selected = await page.innerText("#selected");
     for (const [key, output] of [
-      ["days", "#days-table"], ["crowns", "#crowns-data"], ["steps", "#steps-data"],
+      ["days", "#days-table"], ["crowns", "#crowns-data"], ["steps", "#steps-data"], ["workouts", "#workouts-data"],
       ["naps", "#naps-data"], ["pulse", "#pulse-result"], ["tags", "#tag-name"],
     ]) {
       const button = await more(key);
@@ -173,7 +176,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.ok(await page.isHidden(output), key);
       await button.press("Enter");
       await page.waitForSelector(output);
-      assert.doesNotMatch(await page.innerText("body"), /PrivatePersonA/);
+      assert.doesNotMatch(await page.innerText("body"), /PrivatePersonA|PrivateSession/);
       await close();
       assert.equal(await page.innerText("#selected"), selected);
     }

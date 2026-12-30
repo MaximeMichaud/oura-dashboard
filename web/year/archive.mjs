@@ -384,6 +384,7 @@ export const OuraArchive = (() => {
     const dailyNames = new Set(DAILY.values());
     const folders = { daily: new Set(), tag: new Set(), pulse: new Set() };
     let sleep, activity = false, tags = false;
+    const workouts = [];
     for await (const entry of listEntries(file)) {
       const name = entryName(entry.path);
       if (name === TARGET) {
@@ -396,6 +397,7 @@ export const OuraArchive = (() => {
         folders.tag.add(folderOf(entry));
         if (name !== "customtagtype.csv") tags = true;
       } else if (pulseName(name)) folders.pulse.add(folderOf(entry));
+      else if (isWorkout(entry.path)) workouts.push(folderOf(entry));
     }
     if (sleep === undefined) return [];
     const beside = paths => paths.size === 1 && paths.has(sleep);
@@ -406,6 +408,7 @@ export const OuraArchive = (() => {
     }
     if (tags && beside(folders.tag)) tools.push("tag");
     if (beside(folders.pulse)) tools.push("pulse");
+    if (workouts.length === 1 && workouts[0] === sleep) tools.push("workouts");
     return tools;
   }
 

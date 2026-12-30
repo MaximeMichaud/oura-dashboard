@@ -1414,6 +1414,12 @@ async function loadFiles(files) {
   const daily = el("include-daily").checked;
   const withTags = startMode === "marks" && el("include-tags").checked;
   const reuse = el("reuse-zip").checked && !el("reuse-option").hidden;
+  if (startMode === "year" && !daily && files.length === 1 && OuraArchive.csvName(files[0].name) === "workout.csv") {
+    alertUser("");
+    previewAddress("workouts");
+    workouts.show();
+    return workouts.load(files);
+  }
   let reopen = startMode === "report" || (files.length === 1 && /\.html?$/i.test(files[0].name));
   if (!reopen && startMode === "year" && !daily && files.length === 1 && /^heartrate(?:_\d+)?\.csv$/i.test(files[0].name)) {
     alertUser("");
@@ -2053,6 +2059,7 @@ action("share-poster", async () => {
 
 const pulse = pulsePicker({ el, node, t, download, address: () => addressFor("pulse") });
 const naps = napPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("naps") });
+const workouts = workoutPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("workouts") });
 const steps = stepPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("steps") });
 const crowns = crownPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("crowns") });
 const dailySheet = daySheetPicker({ el, node, t, download, format: () => fmt, openSteps: steps.show, openCrowns: crowns.show, showPoster });
@@ -2072,11 +2079,11 @@ const zipCheck = coveragePicker({
 // These tools keep their results separate. The export checker can replace
 // the sleep report, so it is only offered on the welcome screen.
 const separateTools = new Map([
-  ["days", dailySheet.show], ["crowns", crowns.show], ["steps", steps.show],
+  ["days", dailySheet.show], ["crowns", crowns.show], ["steps", steps.show], ["workouts", workouts.show],
   ["naps", naps.show], ["pulse", pulse.show], ["tags", tagHistory.open],
 ]);
 const fileDialogs = [
-  ["pulse-dialog", pulse], ["crowns-dialog", crowns], ["tag-dialog", tagHistory],
+  ["workouts-dialog", workouts], ["pulse-dialog", pulse], ["crowns-dialog", crowns], ["tag-dialog", tagHistory],
   ["steps-dialog", steps], ["naps-dialog", naps], ["days-dialog", dailySheet], ["coverage-dialog", zipCheck],
 ];
 // A File is only held by this tab. Never add it to the model or a saved view.
@@ -2301,7 +2308,7 @@ function chooseTool(event) {
     ]);
     group(t("Sleep", "Sommeil"), ["totals", "naps", "timing", "calendar", "night", "stages"].map(start));
     group(t("Compare", "Comparer"), ["dates", "years", "marks", "tags", "trends", "measures", "source"].map(start), "compare comparer comparison comparaison");
-    group(t("Export", "Exporter"), ["sheet", "healthsheet", "days", "pulse", "steps", "crowns", "log"].map(start), "export exporter");
+    group(t("Export", "Exporter"), ["sheet", "healthsheet", "days", "pulse", "steps", "workouts", "crowns", "log"].map(start), "export exporter");
     group(t("Try without a file", "Essayer sans fichier"), ["goal", "week", "watch", "garmin", "healthguide"].map(start), "without a file sans fichier");
     group(t("Oura guides", "Guides Oura"), ["seconds", "files", "stamp", "timeline", "tagguide", "membership", "desktop", "annual"].map(start).concat([sync]));
   } else {

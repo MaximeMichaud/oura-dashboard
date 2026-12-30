@@ -21,7 +21,7 @@ from 6 h 48 to 7 h 18. The viewer opens empty.*
 ## Quick start
 
 * **Oura ZIP** · [Check your dates](https://maximemichaud.github.io/oura-dashboard/#check-export).
-  To reuse the ZIP for steps, scores and tags, check the box above **View my nights**.
+  To reuse the ZIP for steps, scores, workouts and tags, check the box above **View my nights**.
 * **No file yet** · [Enter your nights](https://maximemichaud.github.io/oura-dashboard/#enter-nights)
   by hand or paste wake dates and sleep durations from a spreadsheet. Compare two weeks with five nights in each.
 * **Saved files** · [Open a sleep CSV](https://maximemichaud.github.io/oura-dashboard/) or
@@ -106,6 +106,7 @@ with the median gap and counts at 5, 15 and 30 minutes. The card leaves out date
 | When did I use an Oura tag? | [Find a tag and export its dates to CSV](https://maximemichaud.github.io/oura-dashboard/#tag-dates), even without sleep data. [Which night goes with my tag?](https://maximemichaud.github.io/oura-dashboard/oura-tags/) |
 | How did I sleep in the three nights after each workout? | [Mark nights](https://maximemichaud.github.io/oura-dashboard/#mark-nights) by hand or [compare one Oura tag at a time](docs/sleep-year.md#compare-nights-with-an-oura-tag) from your ZIP (beta). See sleep and HRV together without changing your marks. Choose 1 to 7 nights per event. |
 | Was I usually in REM at 3 a.m.? | [Compare my sleep stages](https://maximemichaud.github.io/oura-dashboard/#sleep-stages) across 7, 14 or 28 dates. [See an example](docs/sleep-year.md#compare-sleep-stages-across-nights). |
+| How often did I run or do yoga? | [Find workouts by activity and date](https://maximemichaud.github.io/oura-dashboard/#workouts) · [How sessions count](docs/sleep-year.md#find-past-workouts) |
 | Get heart rate for a workout or a few hours | [Open the heart rate tool](https://maximemichaud.github.io/oura-dashboard/#heart-rate-csv) (beta). [Check one timestamp](https://maximemichaud.github.io/oura-dashboard/oura-heart-rate-csv/) or [export the readings in local time](docs/sleep-year.md#export-heart-rate-readings-by-time). |
 | What was my heart rate at 2:25 am? | [Open one night](https://maximemichaud.github.io/oura-dashboard/#overnight). Choose **Look up a time** or **Highest** to [see heart rate, HRV and the sleep stage together](docs/sleep-year.md#follow-heart-rate-and-sleep-stages-through-one-night). [Download heart rate, HRV or stages as CSV](https://maximemichaud.github.io/oura-dashboard/oura-sleep-stages/). |
 | Compare Oura Ring and Apple Watch | [Enter one night or use your Health export](https://maximemichaud.github.io/oura-dashboard/oura-vs-apple-watch/). |

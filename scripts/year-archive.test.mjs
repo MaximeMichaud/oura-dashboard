@@ -95,6 +95,10 @@ test("reusing an open Oura ZIP only offers tools for the exact sleep folder, wit
   assert.deepEqual(await tools([sleep, "dailyactivity.csv", "Other/App Data/tag.csv", "HEARTRATE.CSV"]),
     ["crowns", "days", "naps", "pulse", "steps"]);
   assert.deepEqual(await tools([sleep, "customtagtype.csv", "heartrate.txt"]), ["naps"]);
+  assert.deepEqual(await tools([sleep, "workout.csv"]), ["naps", "workouts"]);
+  assert.deepEqual(await tools([sleep, "workout_2025-01-01_2026-12-31.csv"]), ["naps", "workouts"]);
+  assert.deepEqual(await tools([sleep, "Other/App Data/workout.csv"]), ["naps"]);
+  assert.deepEqual(await tools([sleep, "workout.csv", "Other/App Data/workout.csv"]), ["naps"]);
   assert.deepEqual(await tools(["tag.csv", "dailyactivity.csv"]), []);
   assert.deepEqual(await tools([sleep, "sleep.csv", ...members]), []);
 });

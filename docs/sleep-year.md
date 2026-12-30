@@ -47,7 +47,7 @@ Choose **Privacy** to read how to clear the screen and what happens to downloads
 
 **Want to open your ZIP just once?** Before you open it, check **Keep my ZIP in this tab**.
 Then go to **Tools** → **Other tools for your files** and pick a tool for steps, crowns,
-naps, heart rate, tag dates or a daily spreadsheet. Choose **Use report ZIP** to read
+naps, workouts, heart rate, tag dates or a daily spreadsheet. Choose **Use report ZIP** to read
 that tool’s files. For example, looking up your naps does not open your heart rate file.
 The shortcut appears only for files the viewer can identify in the same folder as your
 sleep data. You can always choose a ZIP or CSV yourself.
@@ -346,6 +346,32 @@ These are calendar-year counts from your files. The last day may be incomplete.
 [Oura’s reports](https://support.ouraring.com/hc/en-us/articles/360046061373-Oura-Reports)
 can cover different dates. [How Oura calculates Readiness](https://support.ouraring.com/hc/en-us/articles/360025589793-Readiness-Score)
 can change over time. The viewer uses the recorded scores as they are.
+
+## Find past workouts
+
+[Find my workouts by activity](https://maximemichaud.github.io/oura-dashboard/#workouts)
+(beta) opens your Oura ZIP or `App Data/workout.csv`. To count last year's runs, choose
+the year under **Period** and pick the running activity your export uses. For yoga in
+November, choose the month and **Yoga**. You can also set **From** and **To** across years.
+
+* **Workouts** counts the sessions in your selection. Two on the same date count as
+  two workouts on one day. The bars open the most frequent activities. **Activity**
+  lists all the types in the file, with their counts for the selected dates.
+* The list starts with your latest workouts. **Show more** adds older dates.
+  **Save selected workouts as CSV** includes the whole selection, oldest first, even
+  before you expand the list. Each row gives the Oura date (`day`), original activity
+  code (`activity`) and elapsed time (`duration_seconds`). Keep this file private.
+  Copying the tool link shares an empty viewer. Saved sleep reports omit the sessions.
+* The dates come from Oura. Each duration runs from `start_datetime` to
+  `end_datetime`, including breaks, rounded to the nearest second. Both timestamps
+  need a UTC offset. When sessions overlap, check for duplicates. The total stays
+  hidden and you can still inspect individual durations and the CSV.
+* The viewer counts identical dates, activities and start and end instants once,
+  even across IDs. Two different versions of the same ID stop the import. It skips
+  malformed rows and shows the count for the file. Missing workouts are unknown.
+* Only `workout.csv` is extracted. It may have a two-date suffix in App Data.
+  Limits are 64 MiB and 40,000 rows. Routes, labels and notes stay out of the results.
+  To see your pulse during a session, [open heart rate readings](https://maximemichaud.github.io/oura-dashboard/#heart-rate-csv) separately.
 
 ## Count steps by month and year
 
@@ -1673,7 +1699,7 @@ These detailed series aren’t saved in reports.
 * **Opening your file** processes it in the tab. There is no upload, analytics or browser storage.
   Select **Clear** before handing over your device. **Back** can restore the open report
   even after you leave the page. Leaving clears temporary marks and the separate
-  file tools for heart rate, steps, crowns, naps, daily scores, tags and export checks.
+  file tools for heart rate, steps, crowns, naps, workouts, daily scores, tags and export checks.
   To use them again, select the file again. Clearing the viewer leaves downloaded files on your device.
 * **Share the tool** starts with the public shortcut you followed. You can choose
   a different destination. For example, select **Compare periods** and **Copy public link** to pass on the

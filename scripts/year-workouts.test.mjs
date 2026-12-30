@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
+import playwright from "playwright";
+import { ouraZip } from "./year-fixtures.mjs";
 import { OuraRecords } from "../web/year/records.mjs";
 import { OuraArchive } from "../web/year/archive.mjs";
 import { Workouts } from "../web/year/workouts.mjs";
@@ -94,3 +97,99 @@ test("limit work before inflating or opening another file and stop a cancelled i
   assert.equal((await load(rows)).copies, 39999);
   await assert.rejects(load(rows + "\n" + march), { code: "WORKOUT_LIMIT" });
 });
+
+const viewer = new URL("../streamlit/year/index.html", import.meta.url);
+const url = "https://maximemichaud.github.io/oura-dashboard/#workouts";
+for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " counts workout dates and filters the CSV without saving names or GPS routes", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, hasTouch: true, viewport: { width: 320, height: 650 } });
+    page.setDefaultTimeout(9000);
+    const problems = [];
+    page.on("pageerror", error => problems.push(error.message));
+    page.on("request", req => { if (!/^(file|data|blob):/.test(req.url())) problems.push("network"); });
+    await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async text => { window.copied = text; } },
+    }));
+    const w = key => page.locator("#workouts-" + key);
+    const issue = () => w("error").waitFor({ state: "visible" });
+    const load = async file => {
+      await w("picker").setInputFiles(file);
+      await w("data").waitFor({ state: "visible" });
+    };
+    const save = async () => {
+      const [download] = await Promise.all([page.waitForEvent("download"), w("csv").tap()]);
+      assert.equal(download.suggestedFilename(), "oura-workouts.csv");
+      return readFile(await download.path(), "utf8");
+    };
+    const rows = [header, autumn, late, leap, march, march, march.replace("yoga", "@unsafe")].join("\n");
+    await page.goto(viewer.href + "?lang=fr&private=abc#workouts");
+    await w("dialog").waitFor({ state: "visible" });
+    await w("picker").setInputFiles(ouraZip({ "sleepmodel.csv": "private" }));
+    await issue();
+    assert.match(await w("error").innerText(), /workout\.csv/);
+    await load(ouraZip({ "workout.csv": rows, "workout_route.csv": "PrivateTrack", "sleepmodel.csv": "other" }));
+    assert.match(await w("summary").innerText(), /4 séances · 3 jours\s+Total · 4:30:06/);
+    assert.doesNotMatch(await w("dialog").innerText(), /private|unsafe|other/i);
+    assert.match(await w("warnings").innerText(), /écartées.*1.*ignorées.*1/);
+    assert.equal(await w("bars").locator("button").count(), 3);
+    assert.match(await w("bars").locator("button").first().innerText(), /Yoga\s*2/);
+    assert.equal(await w("dialog").evaluate(el => el.clientWidth >= el.scrollWidth), true);
+    await w("bars").locator("button").first().press("Enter");
+    assert.match(await w("summary").innerText(), /2 séances · 2 jours/);
+    assert.equal(await w("type").inputValue(), "yoga");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "workouts-summary");
+    await w("period").selectOption("2024-02");
+    assert.equal(await w("to").inputValue(), "2024-02-29");
+    assert.match(await w("summary").innerText(), /1 séance · 1 jour/);
+    assert.equal(await save(), "day,activity,duration_seconds\r\n2024-02-29,yoga,5400\r\n");
+    await w("period").selectOption("2026");
+    await w("type").selectOption("");
+    assert.match(await w("summary").innerText(), /3 séances · 2 jours/);
+    await w("type").selectOption("cycling");
+    assert.match(await w("list").innerText(), /Vélo/);
+    await w("from").fill("2026-11-02");
+    assert.ok(await w("csv").isDisabled());
+    assert.match(await w("summary").innerText(), /Aucune séance/);
+    await w("to").fill("2200-01-01");
+    assert.ok(await w("csv").isDisabled());
+    assert.equal(await w("bars").textContent(), "");
+    await w("to").fill("");
+    assert.ok(await w("csv").isDisabled());
+    assert.ok(await w("type").isDisabled());
+    await w("to").fill("2026-11-01");
+    assert.match(await w("summary").innerText(), /ordre/);
+    await w("from").fill("2026-11-01");
+    assert.equal(await save(), "day,activity,duration_seconds\r\n2026-11-01,cycling,3600\r\n");
+    await w("copy").tap();
+    assert.equal(await page.evaluate(() => window.copied), url);
+    await w("clear").tap();
+    assert.equal(await w("from").inputValue(), "");
+    assert.equal(await w("list").innerText(), "");
+    assert.equal(await w("bars").textContent(), "");
+    assert.equal(await w("type").locator("option").count(), 0);
+    await w("picker").setInputFiles(ouraZip({ "workout.csv": rows, "workout_2023-01-01_2026-10-01.csv": rows }));
+    await issue();
+    assert.match(await w("error").innerText(), /Plusieurs fichiers/);
+    await page.keyboard.press("Escape");
+    await w("dialog").waitFor({ state: "hidden" });
+    await page.goto(viewer.href + "?lang=en");
+    const many = Array.from({ length: 25 }, (_, i) =>
+      march.replaceAll("2026-03-08", "2026-03-" + String(i + 1).padStart(2, "0")).replace(";A;", ";" + i + ";"));
+    await page.setInputFiles("#picker", { name: "workout.csv", mimeType: "text/csv",
+      buffer: Buffer.from([header, ...many, march.replace("yoga", "running")].join("\n")) });
+    await w("data").waitFor({ state: "visible" });
+    assert.match(await w("summary").innerText(), /26 workouts · 25 days\s+Workouts overlap/);
+    assert.equal(await w("list").locator("li").count(), 24);
+    assert.equal((await save()).trimEnd().split("\r\n").length, 27);
+    await w("more").tap();
+    assert.equal(await w("list").locator("li").count(), 26);
+    assert.ok(await w("more").isHidden());
+    assert.equal(await w("list").locator("li:focus").count(), 1);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.getElementById("workouts-list").childElementCount);
+    assert.equal(await page.evaluate(() => localStorage.length + sessionStorage.length), 0);
+    assert.deepEqual(problems, []);
+  });
+}
