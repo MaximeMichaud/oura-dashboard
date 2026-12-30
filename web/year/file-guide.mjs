@@ -12,8 +12,8 @@ export function fileGuide({ t, viewer, arrow, sharing }) {
   const support = "https://support.ouraring.com/hc/" + t("en-us", "fr") + "/articles/360025441594";
   const days = "https://partnersupport.ouraring.com/hc/en-us/articles/29160913203219";
   const link = (target, label) => `<a href="${viewer}#${target}">${label} ${arrow}</a>`;
-  const field = (columns, label, note, words = "") =>
-    ({ columns: columns.split(" "), label, note, words });
+  const field = (columns, label, note, words = "", action) =>
+    ({ columns: columns.split(" "), label, note, words, action });
   const day = field("day", t("Oura date", "Date Oura"),
     t("Keep the date as written, even when another time zone would give a different date.",
       "Gardez la date du fichier, même si un changement de fuseau donnerait une autre date."));
@@ -32,6 +32,18 @@ export function fileGuide({ t, viewer, arrow, sharing }) {
   const daily = [link("daily-csv", t("View daily scores", "Voir les scores par jour")),
     link("crowns", t("Count crowns", "Compter les couronnes"))];
 
+  const napTotals = link("naps", t("Count naps", "Compter mes siestes"));
+  const overnight = link("overnight", t("Explore one night", "Explorer une nuit"));
+  const stepTotals = link("step-totals", t("Add up my steps", "Additionner mes pas"));
+  const compareActivity = link("correlations", t("Compare activity and sleep", "Comparer activité et sommeil"));
+  const includeSteps = t(
+    "To compare steps with sleep, select <b>Add scores and previous-day steps</b> before opening the ZIP.",
+    "Pour comparer vos pas au sommeil, cochez <b>Ajouter les scores et les pas de la veille</b> avant d’ouvrir le ZIP.",
+  );
+  const includeTags = t(
+    "To mark nights with the same ZIP, select <b>Show my tags if I open an Oura ZIP</b> before opening it.",
+    "Pour marquer des nuits avec le même ZIP, cochez <b>Afficher mes tags si j’ouvre un ZIP Oura</b> avant l’ouverture.",
+  );
   const files = [
     {
       name: "sleepmodel", label: t("Sleep and naps", "Sommeil et siestes"), alias: "sleep.csv",
@@ -44,11 +56,12 @@ export function fileGuide({ t, viewer, arrow, sharing }) {
         field("type", t("Kind of sleep", "Type de sommeil"), t(
           "The report keeps the longest valid <code>long_sleep</code> on each date. For naps, look for <code>sleep</code> and <code>late_nap</code>. The nap counter checks their times for overlaps.",
           "Le bilan garde le plus long <code>long_sleep</code> valide de chaque date. Pour les siestes, repérez <code>sleep</code> et <code>late_nap</code>. Le compteur vérifie si leurs horaires se chevauchent.",
-        ), "naps siestes long_sleep late_nap"),
+        ), "naps siestes long_sleep late_nap", napTotals),
         field("total_sleep_duration", t("Time asleep", "Temps de sommeil"), t(
           "Seconds asleep. Divide by 60 for minutes. Time awake in bed is excluded.",
           "Secondes de sommeil. Divisez par 60 pour obtenir les minutes. Le temps éveillé au lit est exclu.",
-        ), "sleep duration sleep time hours seconds minutes durée sommeil heures secondes"),
+        ), "sleep duration sleep time hours slept seconds minutes durée temps sommeil heures dormi secondes",
+        link("sleep-totals", t("Total my sleep", "Calculer mon temps de sommeil"))),
         field("time_in_bed", t("Time in bed", "Temps au lit"), t(
           "Seconds in bed, including time awake. For the main sleep, the viewer checks this duration against both timestamps and their UTC offsets. Compare it with time asleep in Trends.",
           "Secondes au lit, temps éveillé compris. Pour le sommeil principal, le lecteur vérifie la durée avec les deux horodatages et leurs décalages UTC. Comparez-la à la durée du sommeil dans Tendances.",
@@ -56,10 +69,12 @@ export function fileGuide({ t, viewer, arrow, sharing }) {
         field("bedtime_start bedtime_end", t("Bedtime and wake-up", "Coucher et lever"), t(
           "Timestamps. Keep the UTC offsets when calculating time in bed, especially across a clock change. Naps need both timestamps.",
           "Horodatages. Gardez les décalages UTC pour calculer le temps au lit, surtout lors d’un changement d’heure. Les siestes demandent les deux heures.",
-        ), "timestamp UTC réveil heures siestes naps"),
+        ), "timestamp UTC réveil heures siestes naps",
+        link("sleep-clock", t("See my sleep schedule", "Voir mes horaires"))),
         field("deep_sleep_duration light_sleep_duration rem_sleep_duration", t("Sleep stages", "Phases du sommeil"),
           t("Seconds of deep, light and REM sleep, respectively.", "Secondes de sommeil profond, léger et paradoxal, dans cet ordre."),
-          "deep light rem profond léger paradoxal secondes seconds"),
+          "deep light rem profond léger paradoxal secondes seconds",
+          link("sleep-stages", t("View sleep stages", "Voir les phases"))),
         field("average_hrv", t("Average HRV", "VFC moyenne"),
           t("Milliseconds for the main sleep. Use this column to compare nights.", "Millisecondes pour le sommeil principal. Choisissez cette colonne pour comparer vos nuits."),
           "ms vfc hrv variability variabilité cardiaque"),
@@ -72,16 +87,14 @@ export function fileGuide({ t, viewer, arrow, sharing }) {
         field("hrv heart_rate", t("Overnight readings", "Relevés nocturnes"), t(
           "Separate JSON series. HRV is in milliseconds and heart rate in beats per minute. Keep the interval and empty slots to preserve the times.",
           "Deux séries JSON. La VFC est en millisecondes et le pouls en battements par minute. Gardez l’intervalle et les cases vides pour conserver les horaires.",
-        ), "vfc hrv variability variabilité cardiaque bpm ms pouls pulse samples intervalles"),
+        ), "vfc hrv variability variabilité cardiaque bpm ms pouls pulse samples intervalles", overnight),
         field("sleep_phase_30_sec sleep_phase_5_min", t("Stage timeline", "Déroulement des phases"), t(
           "A sequence of codes. One digit covers 30 seconds or 5 minutes, depending on the column.",
           "Une suite de codes. Chaque chiffre représente 30 secondes ou 5 minutes, selon la colonne.",
-        ), "hypnogram hypnogramme stages phases"),
+        ), "hypnogram hypnogramme stages phases", overnight),
         id,
       ],
-      tools: [link("sleep-trends", t("Chart my nights", "Tracer mes tendances")),
-        link("overnight", t("Explore one night", "Explorer une nuit")),
-        link("naps", t("Count naps", "Compter mes siestes"))],
+      tools: [link("sleep-trends", t("Chart my nights", "Tracer mes tendances")), overnight, napTotals],
     },
     {
       name: "dailysleep", label: t("Sleep score", "Score de sommeil"),
@@ -100,24 +113,23 @@ export function fileGuide({ t, viewer, arrow, sharing }) {
       about: t(
         "The daily spreadsheet keeps the activity date. For night comparisons, the viewer pairs steps and active calories with the next date.",
         "Le tableur quotidien garde la date de l’activité. Pour comparer les nuits, le lecteur associe les pas et les calories actives à la date suivante.",
-      ),
+      ) + " " + includeSteps,
       fields: [
         ...dateScore,
         field("steps", t("Step count", "Nombre de pas"), t(
           "Use this count for monthly totals. A date with no activity reading stays blank.",
           "Utilisez ce nombre pour les totaux mensuels. Une date sans relevé d’activité reste vide.",
-        ), "walking marche"),
+        ) + " " + includeSteps, "walking marche pas", stepTotals),
         field("active_calories", t("Active calories", "Calories actives"), t(
-          "Kilocalories (kcal). To include these estimates in your sleep report, enable scores and then active calories before opening the ZIP.",
-          "Kilocalories (kcal). Pour inclure ces estimations dans votre bilan, cochez les scores puis les calories actives avant d’ouvrir le ZIP.",
-        ), "kcal burn"),
+          "Kilocalories (kcal). To compare these estimates with the next night, select <b>Add scores and previous-day steps</b>, then <b>Add the previous day’s active calories</b> before opening the ZIP.",
+          "Kilocalories (kcal). Pour comparer ces estimations à la nuit suivante, cochez <b>Ajouter les scores et les pas de la veille</b> puis <b>Ajouter les calories actives de la veille</b> avant d’ouvrir le ZIP.",
+        ), "kcal burn", compareActivity),
         field("non_wear_time", t("Time without the ring", "Temps sans la bague"),
           seconds + t(". The viewer skips steps and active calories at 86,400 or more. It keeps a zero count only with a valid shorter non-wear time.",
             ". À partir de 86 400, le lecteur écarte les pas et calories actives. Pour conserver un zéro, il exige une durée de non-port valide et inférieure à ce seuil."),
           "non port wear time"),
       ],
-      tools: [link("step-totals", t("Add up my steps", "Additionner mes pas")), daily[0],
-        link("correlations", t("Compare activity and sleep", "Comparer activité et sommeil"))],
+      tools: [daily[0], stepTotals, compareActivity],
     },
     {
       name: "heartrate", label: t("Heart rate by time", "Pouls horodaté"), alias: "heartrate_0.csv fréquence cardiaque",
@@ -141,7 +153,7 @@ export function fileGuide({ t, viewer, arrow, sharing }) {
     {
       name: "tag", label: t("Tag dates", "Dates des tags"), alias: "tags labels étiquettes",
       about: t("Use this file when the tag codes are grouped in one cell. Some exports use <code>enhancedtag.csv</code> instead.",
-        "Utilisez ce fichier si les codes sont réunis dans une cellule. Certains exports utilisent plutôt <code>enhancedtag.csv</code>."),
+        "Utilisez ce fichier si les codes sont réunis dans une cellule. Certains exports utilisent plutôt <code>enhancedtag.csv</code>.") + " " + includeTags,
       fields: [
         field("day", t("Date of the tag", "Date du tag"), t(
           "Choose whether to mark the night on this date or on the next date. Check the preview before applying.",
@@ -170,7 +182,7 @@ export function fileGuide({ t, viewer, arrow, sharing }) {
     {
       name: "enhancedtag", label: t("Tag start dates", "Dates de début des tags"), alias: "tags labels étiquettes",
       about: t("Count each start date once for the chosen tag, even if it appears several times.",
-        "Chaque date de début compte une fois pour le tag choisi, même si elle apparaît plusieurs fois."),
+        "Chaque date de début compte une fois pour le tag choisi, même si elle apparaît plusieurs fois.") + " " + includeTags,
       fields: [
         field("start_day end_day", t("Start and end dates", "Dates de début et de fin"), t(
           "The viewer uses the start date. An optional later end date flags a longer event. Days in between are never added automatically.",
@@ -193,10 +205,10 @@ export function fileGuide({ t, viewer, arrow, sharing }) {
    <p>${about}</p>
    <div class="file-actions">${tools.join("")}</div>
   </div>
-  <dl>${fields.map(({ columns, label, note, words }) => `
+  <dl>${fields.map(({ columns, label, note, words, action = tools[0] }) => `
    <div id="${name}-${columns[0]}" data-words="${words}" tabindex="-1">
     <dt>${columns.map(key => `<code>${key}</code>`).join(" ")}<b>${label}</b></dt>
-    <dd>${note}</dd>
+    <dd>${note}<span class="field-action"><code>${name}.csv</code>${action}</span></dd>
    </div>`).join("")}
   </dl>
  </section>`).join("");

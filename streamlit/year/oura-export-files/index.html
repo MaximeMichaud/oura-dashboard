@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6dDmMbF4hdTUHUnFbbtc3ThWJbKs1A283UTE/WvjQ74='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XSPUqZVFLC1GFvV6CrtoktfhDJfuMTqDA5xdyiS9rVo='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Oura Ring ZIP files and CSV columns explained | Oura Dashboard</title>
 <meta name="description" content="Find the CSV, column and unit for sleep, HRV, heart rate, steps, scores or tags in an Oura Ring export. See which date to use and open the right tool offline.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/oura-export-files/">
@@ -197,7 +197,7 @@ footer a span { margin-left: .5rem; }
 .field-examples button:hover { text-decoration: underline; }
 #file-index:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); column-gap: 1rem; }
 #file-index, #field-count:not(:empty) { margin-top: .8rem; }
-#file-index a, #field-matches a, .file-actions a {
+#file-index a, #field-matches a, .file-actions a, .field-action a {
  display: flex; align-items: center; gap: .3rem; padding-block: .5rem;
  min-height: 44px; font-weight: 520; line-height: 1.4; text-decoration: none;
 }
@@ -208,7 +208,7 @@ footer a span { margin-left: .5rem; }
 #field-matches a { justify-content: space-between; flex-wrap: wrap; gap: .2rem .5rem; }
 #field-matches code { font-size: .85rem; color: var(--quiet); }
 #field-matches code + code { flex-basis: 100%; color: var(--ink); }
-#file-index a:hover, #field-matches a:hover, .file-actions a:hover { text-decoration: underline; }
+#file-index a:hover, #field-matches a:hover, .file-actions a:hover, .field-action a:hover { text-decoration: underline; }
 .export-file, .file-help {
  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); gap: 2rem 7%;
  padding: clamp(2rem, 6vw, 4.5rem) 0; border-bottom: 1px solid var(--line);
@@ -227,6 +227,12 @@ footer a span { margin-left: .5rem; }
 .export-file dt b { display: block; font-size: 1.05rem; }
 .export-file [id] { scroll-margin-block-start: 1.75rem; }
 .export-file :target { outline: 2px solid var(--mint); outline-offset: .6rem; border-radius: .25rem; }
+.field-action { display: none; }
+:target > dd > .field-action {
+ display: flex; flex-wrap: wrap; gap: .7rem 1.25rem; align-items: center; justify-content: space-between;
+ margin-top: .8rem; padding-block: .75rem .4rem; border-top: 1px solid var(--line);
+}
+.field-action code { font-size: .9rem; color: var(--ink); }
 .file-help h3:not(:first-child) { margin-top: 1.8rem; }
 @media (max-width: 52rem) {
  .file-hero, .export-file, .file-help { grid-template-columns: 1fr; gap: 1.6rem; }
@@ -313,51 +319,51 @@ SOFTWARE.
   <dl>
    <div id="sleepmodel-day" data-words="" tabindex="-1">
     <dt><code>day</code><b>Oura date</b></dt>
-    <dd>Keep the date as written, even when another time zone would give a different date.</dd>
+    <dd>Keep the date as written, even when another time zone would give a different date.<span class="field-action"><code>sleepmodel.csv</code><a href="../index.html?lang=en#sleep-trends">Chart my nights <span aria-hidden="true">→</span></a></span></dd>
    </div>
    <div id="sleepmodel-type" data-words="naps siestes long_sleep late_nap" tabindex="-1">
     <dt><code>type</code><b>Kind of sleep</b></dt>
-    <dd>The report keeps the longest valid <code>long_sleep</code> on each date. For naps, look for <code>sleep</code> and <code>late_nap</code>. The nap counter checks their times for overlaps.</dd>
+    <dd>The report keeps the longest valid <code>long_sleep</code> on each date. For naps, look for <code>sleep</code> and <code>late_nap</code>. The nap counter checks their times for overlaps.<span class="field-action"><code>sleepmodel.csv</code><a href="../index.html?lang=en#naps">Count naps <span aria-hidden="true">→</span></a></span></dd>
    </div>
-   <div id="sleepmodel-total_sleep_duration" data-words="sleep duration sleep time hours seconds minutes durée sommeil heures secondes" tabindex="-1">
+   <div id="sleepmodel-total_sleep_duration" data-words="sleep duration sleep time hours slept seconds minutes durée temps sommeil heures dormi secondes" tabindex="-1">
     <dt><code>total_sleep_duration</code><b>Time asleep</b></dt>
-    <dd>Seconds asleep. Divide by 60 for minutes. Time awake in bed is excluded.</dd>
+    <dd>Seconds asleep. Divide by 60 for minutes. Time awake in bed is excluded.<span class="field-action"><code>sleepmodel.csv</code><a href="../index.html?lang=en#sleep-totals">Total my sleep <span aria-hidden="true">→</span></a></span></dd>
    </div>
    <div id="sleepmodel-time_in_bed" data-words="time bed temps lit secondes seconds" tabindex="-1">
     <dt><code>time_in_bed</code><b>Time in bed</b></dt>
-    <dd>Seconds in bed, including time awake. For the main sleep, the viewer checks this duration against both timestamps and their UTC offsets. Compare it with time asleep in Trends.</dd>
+    <dd>Seconds in bed, including time awake. For the main sleep, the viewer checks this duration against both timestamps and their UTC offsets. Compare it with time asleep in Trends.<span class="field-action"><code>sleepmodel.csv</code><a href="../index.html?lang=en#sleep-trends">Chart my nights <span aria-hidden="true">→</span></a></span></dd>
    </div>
    <div id="sleepmodel-bedtime_start" data-words="timestamp UTC réveil heures siestes naps" tabindex="-1">
     <dt><code>bedtime_start</code> <code>bedtime_end</code><b>Bedtime and wake-up</b></dt>
-    <dd>Timestamps. Keep the UTC offsets when calculating time in bed, especially across a clock change. Naps need both timestamps.</dd>
+    <dd>Timestamps. Keep the UTC offsets when calculating time in bed, especially across a clock change. Naps need both timestamps.<span class="field-action"><code>sleepmodel.csv</code><a href="../index.html?lang=en#sleep-clock">See my sleep schedule <span aria-hidden="true">→</span></a></span></dd>
    </div>
    <div id="sleepmodel-deep_sleep_duration" data-words="deep light rem profond léger paradoxal secondes seconds" tabindex="-1">
     <dt><code>deep_sleep_duration</code> <code>light_sleep_duration</code> <code>rem_sleep_duration</code><b>Sleep stages</b></dt>
-    <dd>Seconds of deep, light and REM sleep, respectively.</dd>
+    <dd>Seconds of deep, light and REM sleep, respectively.<span class="field-action"><code>sleepmodel.csv</code><a href="../index.html?lang=en#sleep-stages">View sleep stages <span aria-hidden="true">→</span></a></span></dd>
    </div>
    <div id="sleepmodel-average_hrv" data-words="ms vfc hrv variability variabilité cardiaque" tabindex="-1">
     <dt><code>average_hrv</code><b>Average HRV</b></dt>
-    <dd>Milliseconds for the main sleep. Use this column to compare nights.</dd>
+    <dd>Milliseconds for the main sleep. Use this column to compare nights.<span class="field-action"><code>sleepmodel.csv</code><a href="../index.html?lang=en#sleep-trends">Chart my nights <span aria-hidden="true">→</span></a></span></dd>
    </div>
    <div id="sleepmodel-average_heart_rate" data-words="bpm pulse fréquence cardiaque moyenne" tabindex="-1">
     <dt><code>average_heart_rate</code><b>Average heart rate</b></dt>
-    <dd>Beats per minute. The average in the file can differ from the one in the app.</dd>
+    <dd>Beats per minute. The average in the file can differ from the one in the app.<span class="field-action"><code>sleepmodel.csv</code><a href="../index.html?lang=en#sleep-trends">Chart my nights <span aria-hidden="true">→</span></a></span></dd>
    </div>
    <div id="sleepmodel-lowest_heart_rate" data-words="bpm pulse minimum fréquence cardiaque minimale repos resting" tabindex="-1">
     <dt><code>lowest_heart_rate</code><b>Lowest heart rate</b></dt>
-    <dd>Beats per minute for the lowest rate reported in the file.</dd>
+    <dd>Beats per minute for the lowest rate reported in the file.<span class="field-action"><code>sleepmodel.csv</code><a href="../index.html?lang=en#sleep-trends">Chart my nights <span aria-hidden="true">→</span></a></span></dd>
    </div>
    <div id="sleepmodel-hrv" data-words="vfc hrv variability variabilité cardiaque bpm ms pouls pulse samples intervalles" tabindex="-1">
     <dt><code>hrv</code> <code>heart_rate</code><b>Overnight readings</b></dt>
-    <dd>Separate JSON series. HRV is in milliseconds and heart rate in beats per minute. Keep the interval and empty slots to preserve the times.</dd>
+    <dd>Separate JSON series. HRV is in milliseconds and heart rate in beats per minute. Keep the interval and empty slots to preserve the times.<span class="field-action"><code>sleepmodel.csv</code><a href="../index.html?lang=en#overnight">Explore one night <span aria-hidden="true">→</span></a></span></dd>
    </div>
    <div id="sleepmodel-sleep_phase_30_sec" data-words="hypnogram hypnogramme stages phases" tabindex="-1">
     <dt><code>sleep_phase_30_sec</code> <code>sleep_phase_5_min</code><b>Stage timeline</b></dt>
-    <dd>A sequence of codes. One digit covers 30 seconds or 5 minutes, depending on the column.</dd>
+    <dd>A sequence of codes. One digit covers 30 seconds or 5 minutes, depending on the column.<span class="field-action"><code>sleepmodel.csv</code><a href="../index.html?lang=en#overnight">Explore one night <span aria-hidden="true">→</span></a></span></dd>
    </div>
    <div id="sleepmodel-id" data-words="" tabindex="-1">
     <dt><code>id</code><b>Record ID</b></dt>
-    <dd>When present, helps identify copies or conflicting versions of a record.</dd>
+    <dd>When present, helps identify copies or conflicting versions of a record.<span class="field-action"><code>sleepmodel.csv</code><a href="../index.html?lang=en#sleep-trends">Chart my nights <span aria-hidden="true">→</span></a></span></dd>
    </div>
   </dl>
  </section>
@@ -371,11 +377,11 @@ SOFTWARE.
   <dl>
    <div id="dailysleep-day" data-words="" tabindex="-1">
     <dt><code>day</code><b>Oura date</b></dt>
-    <dd>Keep the date as written, even when another time zone would give a different date.</dd>
+    <dd>Keep the date as written, even when another time zone would give a different date.<span class="field-action"><code>dailysleep.csv</code><a href="../index.html?lang=en#daily-csv">View daily scores <span aria-hidden="true">→</span></a></span></dd>
    </div>
    <div id="dailysleep-score" data-words="crown couronne" tabindex="-1">
     <dt><code>score</code><b>Daily score</b></dt>
-    <dd>From 1 to 100. The viewer treats zero as missing. A score of 85 or more counts as a crown.</dd>
+    <dd>From 1 to 100. The viewer treats zero as missing. A score of 85 or more counts as a crown.<span class="field-action"><code>dailysleep.csv</code><a href="../index.html?lang=en#daily-csv">View daily scores <span aria-hidden="true">→</span></a></span></dd>
    </div>
   </dl>
  </section>
@@ -389,11 +395,11 @@ SOFTWARE.
   <dl>
    <div id="dailyreadiness-day" data-words="" tabindex="-1">
     <dt><code>day</code><b>Oura date</b></dt>
-    <dd>Keep the date as written, even when another time zone would give a different date.</dd>
+    <dd>Keep the date as written, even when another time zone would give a different date.<span class="field-action"><code>dailyreadiness.csv</code><a href="../index.html?lang=en#daily-csv">View daily scores <span aria-hidden="true">→</span></a></span></dd>
    </div>
    <div id="dailyreadiness-score" data-words="crown couronne" tabindex="-1">
     <dt><code>score</code><b>Daily score</b></dt>
-    <dd>From 1 to 100. The viewer treats zero as missing. A score of 85 or more counts as a crown.</dd>
+    <dd>From 1 to 100. The viewer treats zero as missing. A score of 85 or more counts as a crown.<span class="field-action"><code>dailyreadiness.csv</code><a href="../index.html?lang=en#daily-csv">View daily scores <span aria-hidden="true">→</span></a></span></dd>
    </div>
   </dl>
  </section>
@@ -401,29 +407,29 @@ SOFTWARE.
   <div>
    <h2 id="dailyactivity" tabindex="-1"><code>dailyactivity.csv</code></h2>
    <h3>Activity, steps and calories</h3>
-   <p>The daily spreadsheet keeps the activity date. For night comparisons, the viewer pairs steps and active calories with the next date.</p>
-   <div class="file-actions"><a href="../index.html?lang=en#step-totals">Add up my steps <span aria-hidden="true">→</span></a><a href="../index.html?lang=en#daily-csv">View daily scores <span aria-hidden="true">→</span></a><a href="../index.html?lang=en#correlations">Compare activity and sleep <span aria-hidden="true">→</span></a></div>
+   <p>The daily spreadsheet keeps the activity date. For night comparisons, the viewer pairs steps and active calories with the next date. To compare steps with sleep, select <b>Add scores and previous-day steps</b> before opening the ZIP.</p>
+   <div class="file-actions"><a href="../index.html?lang=en#daily-csv">View daily scores <span aria-hidden="true">→</span></a><a href="../index.html?lang=en#step-totals">Add up my steps <span aria-hidden="true">→</span></a><a href="../index.html?lang=en#correlations">Compare activity and sleep <span aria-hidden="true">→</span></a></div>
   </div>
   <dl>
    <div id="dailyactivity-day" data-words="" tabindex="-1">
     <dt><code>day</code><b>Oura date</b></dt>
-    <dd>Keep the date as written, even when another time zone would give a different date.</dd>
+    <dd>Keep the date as written, even when another time zone would give a different date.<span class="field-action"><code>dailyactivity.csv</code><a href="../index.html?lang=en#daily-csv">View daily scores <span aria-hidden="true">→</span></a></span></dd>
    </div>
    <div id="dailyactivity-score" data-words="crown couronne" tabindex="-1">
     <dt><code>score</code><b>Daily score</b></dt>
-    <dd>From 1 to 100. The viewer treats zero as missing. A score of 85 or more counts as a crown.</dd>
+    <dd>From 1 to 100. The viewer treats zero as missing. A score of 85 or more counts as a crown.<span class="field-action"><code>dailyactivity.csv</code><a href="../index.html?lang=en#daily-csv">View daily scores <span aria-hidden="true">→</span></a></span></dd>
    </div>
-   <div id="dailyactivity-steps" data-words="walking marche" tabindex="-1">
+   <div id="dailyactivity-steps" data-words="walking marche pas" tabindex="-1">
     <dt><code>steps</code><b>Step count</b></dt>
-    <dd>Use this count for monthly totals. A date with no activity reading stays blank.</dd>
+    <dd>Use this count for monthly totals. A date with no activity reading stays blank. To compare steps with sleep, select <b>Add scores and previous-day steps</b> before opening the ZIP.<span class="field-action"><code>dailyactivity.csv</code><a href="../index.html?lang=en#step-totals">Add up my steps <span aria-hidden="true">→</span></a></span></dd>
    </div>
    <div id="dailyactivity-active_calories" data-words="kcal burn" tabindex="-1">
     <dt><code>active_calories</code><b>Active calories</b></dt>
-    <dd>Kilocalories (kcal). To include these estimates in your sleep report, enable scores and then active calories before opening the ZIP.</dd>
+    <dd>Kilocalories (kcal). To compare these estimates with the next night, select <b>Add scores and previous-day steps</b>, then <b>Add the previous day’s active calories</b> before opening the ZIP.<span class="field-action"><code>dailyactivity.csv</code><a href="../index.html?lang=en#correlations">Compare activity and sleep <span aria-hidden="true">→</span></a></span></dd>
    </div>
    <div id="dailyactivity-non_wear_time" data-words="non port wear time" tabindex="-1">
     <dt><code>non_wear_time</code><b>Time without the ring</b></dt>
-    <dd>Seconds. The viewer skips steps and active calories at 86,400 or more. It keeps a zero count only with a valid shorter non-wear time.</dd>
+    <dd>Seconds. The viewer skips steps and active calories at 86,400 or more. It keeps a zero count only with a valid shorter non-wear time.<span class="field-action"><code>dailyactivity.csv</code><a href="../index.html?lang=en#daily-csv">View daily scores <span aria-hidden="true">→</span></a></span></dd>
    </div>
   </dl>
  </section>
@@ -437,15 +443,15 @@ SOFTWARE.
   <dl>
    <div id="heartrate-timestamp" data-words="utc timezone fuseau zone" tabindex="-1">
     <dt><code>timestamp</code><b>Time of the reading</b></dt>
-    <dd>Use a timestamp with Z or an explicit UTC offset. Choose a display time zone in the viewer to see local dates.</dd>
+    <dd>Use a timestamp with Z or an explicit UTC offset. Choose a display time zone in the viewer to see local dates.<span class="field-action"><code>heartrate.csv</code><a href="../index.html?lang=en#heart-rate-csv">View times and readings <span aria-hidden="true">→</span></a></span></dd>
    </div>
    <div id="heartrate-bpm" data-words="pulse pouls workout entraînement" tabindex="-1">
     <dt><code>bpm</code><b>Heart rate</b></dt>
-    <dd>Beats per minute.</dd>
+    <dd>Beats per minute.<span class="field-action"><code>heartrate.csv</code><a href="../index.html?lang=en#heart-rate-csv">View times and readings <span aria-hidden="true">→</span></a></span></dd>
    </div>
    <div id="heartrate-source" data-words="workout awake" tabindex="-1">
     <dt><code>source</code><b>Oura label</b></dt>
-    <dd>A label such as <code>awake</code> or <code>workout</code>. It cannot tell you the exact start and end of sleep.</dd>
+    <dd>A label such as <code>awake</code> or <code>workout</code>. It cannot tell you the exact start and end of sleep.<span class="field-action"><code>heartrate.csv</code><a href="../index.html?lang=en#heart-rate-csv">View times and readings <span aria-hidden="true">→</span></a></span></dd>
    </div>
   </dl>
  </section>
@@ -453,21 +459,21 @@ SOFTWARE.
   <div>
    <h2 id="tag" tabindex="-1"><code>tag.csv</code></h2>
    <h3>Tag dates</h3>
-   <p>Use this file when the tag codes are grouped in one cell. Some exports use <code>enhancedtag.csv</code> instead.</p>
+   <p>Use this file when the tag codes are grouped in one cell. Some exports use <code>enhancedtag.csv</code> instead. To mark nights with the same ZIP, select <b>Show my tags if I open an Oura ZIP</b> before opening it.</p>
    <div class="file-actions"><a href="../index.html?lang=en#tag-dates">Look up a tag <span aria-hidden="true">→</span></a><a href="../index.html?lang=en#mark-nights">Mark nights <span aria-hidden="true">→</span></a></div>
   </div>
   <dl>
    <div id="tag-day" data-words="" tabindex="-1">
     <dt><code>day</code><b>Date of the tag</b></dt>
-    <dd>Choose whether to mark the night on this date or on the next date. Check the preview before applying.</dd>
+    <dd>Choose whether to mark the night on this date or on the next date. Check the preview before applying.<span class="field-action"><code>tag.csv</code><a href="../index.html?lang=en#tag-dates">Look up a tag <span aria-hidden="true">→</span></a></span></dd>
    </div>
    <div id="tag-tags" data-words="" tabindex="-1">
     <dt><code>tags</code><b>List of codes</b></dt>
-    <dd>A JSON array of preset codes and sometimes custom identifiers. Free-text notes stay out of the list.</dd>
+    <dd>A JSON array of preset codes and sometimes custom identifiers. Free-text notes stay out of the list.<span class="field-action"><code>tag.csv</code><a href="../index.html?lang=en#tag-dates">Look up a tag <span aria-hidden="true">→</span></a></span></dd>
    </div>
    <div id="tag-id" data-words="" tabindex="-1">
     <dt><code>id</code><b>Record ID</b></dt>
-    <dd>When present, helps identify copies or conflicting versions of a record.</dd>
+    <dd>When present, helps identify copies or conflicting versions of a record.<span class="field-action"><code>tag.csv</code><a href="../index.html?lang=en#tag-dates">Look up a tag <span aria-hidden="true">→</span></a></span></dd>
    </div>
   </dl>
  </section>
@@ -481,7 +487,7 @@ SOFTWARE.
   <dl>
    <div id="customtagtype-id" data-words="uuid" tabindex="-1">
     <dt><code>id</code> <code>name</code><b>Identifier and name</b></dt>
-    <dd>The viewer matches UUIDs to names. Two IDs with the same name are left out to avoid mixing them.</dd>
+    <dd>The viewer matches UUIDs to names. Two IDs with the same name are left out to avoid mixing them.<span class="field-action"><code>customtagtype.csv</code><a href="../index.html?lang=en#tag-dates">Read both files <span aria-hidden="true">→</span></a></span></dd>
    </div>
   </dl>
  </section>
@@ -489,21 +495,21 @@ SOFTWARE.
   <div>
    <h2 id="enhancedtag" tabindex="-1"><code>enhancedtag.csv</code></h2>
    <h3>Tag start dates</h3>
-   <p>Count each start date once for the chosen tag, even if it appears several times.</p>
+   <p>Count each start date once for the chosen tag, even if it appears several times. To mark nights with the same ZIP, select <b>Show my tags if I open an Oura ZIP</b> before opening it.</p>
    <div class="file-actions"><a href="../index.html?lang=en#tag-dates">Count dates <span aria-hidden="true">→</span></a><a href="../index.html?lang=en#mark-nights">Compare nights <span aria-hidden="true">→</span></a></div>
   </div>
   <dl>
    <div id="enhancedtag-start_day" data-words="" tabindex="-1">
     <dt><code>start_day</code> <code>end_day</code><b>Start and end dates</b></dt>
-    <dd>The viewer uses the start date. An optional later end date flags a longer event. Days in between are never added automatically.</dd>
+    <dd>The viewer uses the start date. An optional later end date flags a longer event. Days in between are never added automatically.<span class="field-action"><code>enhancedtag.csv</code><a href="../index.html?lang=en#tag-dates">Count dates <span aria-hidden="true">→</span></a></span></dd>
    </div>
    <div id="enhancedtag-tag_type_code" data-words="" tabindex="-1">
     <dt><code>tag_type_code</code> <code>custom_name</code><b>Tag code and custom name</b></dt>
-    <dd>For code <code>custom</code>, the name identifies the tag. A name without a code is skipped.</dd>
+    <dd>For code <code>custom</code>, the name identifies the tag. A name without a code is skipped.<span class="field-action"><code>enhancedtag.csv</code><a href="../index.html?lang=en#tag-dates">Count dates <span aria-hidden="true">→</span></a></span></dd>
    </div>
    <div id="enhancedtag-id" data-words="" tabindex="-1">
     <dt><code>id</code><b>Record ID</b></dt>
-    <dd>When present, helps identify copies or conflicting versions of a record.</dd>
+    <dd>When present, helps identify copies or conflicting versions of a record.<span class="field-action"><code>enhancedtag.csv</code><a href="../index.html?lang=en#tag-dates">Count dates <span aria-hidden="true">→</span></a></span></dd>
    </div>
   </dl>
  </section>
@@ -551,7 +557,7 @@ SOFTWARE.
     const title = section.querySelector("h3").textContent;
     const file = name.textContent;
     const fields = Array.from(section.querySelectorAll("dl > div"), row => {
-      const columns = Array.from(row.querySelectorAll("code"), item => item.textContent);
+      const columns = Array.from(row.querySelectorAll("dt code"), item => item.textContent);
       const label = row.querySelector("b").textContent;
       return {
         id: row.id, file, label, columns, keys: columns.map(fold),
@@ -580,10 +586,29 @@ SOFTWARE.
     return hits.sort((a, b) => Number(b.keys.includes(query)) - Number(a.keys.includes(query)));
   }
 
+  function lookupKey(value) {
+    // Only sleep and daily files support the archive's two-date suffix.
+    function validDay(day) {
+      const date = new Date(day);
+      return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day;
+    }
+    const text = value.trim().replace(/^App Data[\\/]/i, "")
+      .replace(/\b(sleepmodel|sleep|dailysleep|dailyreadiness|dailyactivity)_(\d{4}-\d\d-\d\d)_(\d{4}-\d\d-\d\d)\.csv\b/gi,
+        (full, name, start, end) => start <= end && validDay(start) && validDay(end) ? name + ".csv" : full)
+      .replace(/\bheartrate_(?:0|[1-9]\d{0,2})\.csv\b/gi, "heartrate.csv");
+    const key = fold(text)
+      .replace(/\bheart rate variability\b/g, "variability")
+      .replace(/\bcardiaque au repos\b/, "cardiaque repos");
+    // Put the nightly average first for HRV and VFC, ahead of the JSON series.
+    if (key === "hrv") return "variability";
+    if (/\bdormi\b/.test(key)) {
+      return key.split(" ").filter(word => !/^(combien|de|d|j|je|ai)$/.test(word)).join(" ");
+    }
+    return key;
+  }
+
   function search() {
-    const query = fold(input.value.trim()
-      .replace(/_\d{4}-\d\d-\d\d_\d{4}-\d\d-\d\d\.csv\b/gi, ".csv")
-      .replace(/\bheartrate_\d+\.csv\b/gi, "heartrate.csv"));
+    const query = lookupKey(input.value);
     const hits = query ? matches(query) : [];
     byId("file-index").hidden = hits.length > 0;
     choices.replaceChildren();
@@ -632,6 +657,14 @@ SOFTWARE.
       search();
     });
   }
+  const alternate = byId("alternate");
+  function keepSection() {
+    // Both guides use the same public IDs. Never copy arbitrary URL fragments.
+    const id = location.hash.slice(1);
+    alternate.hash = files.some(file => file.id === id || file.fields.some(row => row.id === id)) ? id : "";
+  }
+  window.addEventListener("hashchange", keepSection);
+  keepSection();
   window.addEventListener("pagehide", clear);
   byId("field-search").hidden = false;
   search();

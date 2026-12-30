@@ -14,7 +14,7 @@
     const title = section.querySelector("h3").textContent;
     const file = name.textContent;
     const fields = Array.from(section.querySelectorAll("dl > div"), row => {
-      const columns = Array.from(row.querySelectorAll("code"), item => item.textContent);
+      const columns = Array.from(row.querySelectorAll("dt code"), item => item.textContent);
       const label = row.querySelector("b").textContent;
       return {
         id: row.id, file, label, columns, keys: columns.map(fold),
@@ -43,10 +43,29 @@
     return hits.sort((a, b) => Number(b.keys.includes(query)) - Number(a.keys.includes(query)));
   }
 
+  function lookupKey(value) {
+    // Only sleep and daily files support the archive's two-date suffix.
+    function validDay(day) {
+      const date = new Date(day);
+      return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day;
+    }
+    const text = value.trim().replace(/^App Data[\\/]/i, "")
+      .replace(/\b(sleepmodel|sleep|dailysleep|dailyreadiness|dailyactivity)_(\d{4}-\d\d-\d\d)_(\d{4}-\d\d-\d\d)\.csv\b/gi,
+        (full, name, start, end) => start <= end && validDay(start) && validDay(end) ? name + ".csv" : full)
+      .replace(/\bheartrate_(?:0|[1-9]\d{0,2})\.csv\b/gi, "heartrate.csv");
+    const key = fold(text)
+      .replace(/\bheart rate variability\b/g, "variability")
+      .replace(/\bcardiaque au repos\b/, "cardiaque repos");
+    // Put the nightly average first for HRV and VFC, ahead of the JSON series.
+    if (key === "hrv") return "variability";
+    if (/\bdormi\b/.test(key)) {
+      return key.split(" ").filter(word => !/^(combien|de|d|j|je|ai)$/.test(word)).join(" ");
+    }
+    return key;
+  }
+
   function search() {
-    const query = fold(input.value.trim()
-      .replace(/_\d{4}-\d\d-\d\d_\d{4}-\d\d-\d\d\.csv\b/gi, ".csv")
-      .replace(/\bheartrate_\d+\.csv\b/gi, "heartrate.csv"));
+    const query = lookupKey(input.value);
     const hits = query ? matches(query) : [];
     byId("file-index").hidden = hits.length > 0;
     choices.replaceChildren();
@@ -95,6 +114,14 @@
       search();
     });
   }
+  const alternate = byId("alternate");
+  function keepSection() {
+    // Both guides use the same public IDs. Never copy arbitrary URL fragments.
+    const id = location.hash.slice(1);
+    alternate.hash = files.some(file => file.id === id || file.fields.some(row => row.id === id)) ? id : "";
+  }
+  window.addEventListener("hashchange", keepSection);
+  keepSection();
   window.addEventListener("pagehide", clear);
   byId("field-search").hidden = false;
   search();

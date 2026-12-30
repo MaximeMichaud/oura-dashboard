@@ -57,13 +57,23 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       };
       await lookup("average_heart_rate", ["sleepmodel-average_heart_rate"]);
       await lookup("time_in_bed", ["sleepmodel-time_in_bed"]);
-      await lookup("heartrate_9.CSV", ["heartrate"]);
+      await lookup("App Data/heartrate_9.CSV", ["heartrate"]);
+      await lookup("App Data\\dailyreadiness.csv", ["dailyreadiness"]);
+      await lookup("heartrate_010.csv", []);
+      await lookup("tag_2026-01-01_2026-12-31.csv", []);
+      await lookup("dailyactivity_2026-02-29_2026-12-31.csv", []);
+      await lookup("sleepmodel_2026-12-31_2026-01-01.csv", []);
       await lookup("dailyactivity_2026-01-01_2026-12-31.csv steps", ["dailyactivity-steps"]);
       await lookup("sleep.csv", ["sleepmodel"]);
       await lookup("score", ["dailysleep-score", "dailyreadiness-score", "dailyactivity-score"]);
       await page.locator(".field-examples button").first().click();
       assert.equal(await results.count(), 2);
       assert.match(await results.allTextContents().then(text => text.join(" ")), /average_hrv/);
+      assert.match(await results.first().textContent(), /average_hrv/);
+      await lookup("heart rate variability", ["sleepmodel-average_hrv", "sleepmodel-hrv"]);
+      await lookup("hours slept", ["sleepmodel-total_sleep_duration"]);
+      await lookup("combien de temps j’ai dormi", ["sleepmodel-total_sleep_duration"]);
+      await lookup("fréquence cardiaque au repos", ["sleepmodel-lowest_heart_rate"]);
       await lookup("PrivateText 12567", []);
       assert.ok(await page.isVisible("#file-index"));
       await input.press("Escape");
@@ -75,6 +85,36 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         const rect = el.getBoundingClientRect();
         return rect.top < innerHeight && rect.bottom > 0;
       }));
+      for (const [column, file, target] of [
+        ["rem_sleep_duration", "sleepmodel", "sleep-stages"],
+        ["pas", "dailyactivity", "step-totals"],
+        ["source", "heartrate", "heart-rate-csv"],
+        ["tag_type_code", "enhancedtag", "tag-dates"],
+      ]) {
+        await input.fill(column);
+        assert.equal(await results.count(), 1);
+        const hash = await results.first().evaluate(a => a.hash);
+        await input.press("Enter");
+        await page.waitForURL(url.href + hash);
+        await page.keyboard.press("Tab");
+        assert.deepEqual(await page.evaluate(() => {
+          const link = document.activeElement;
+          const box = link.getBoundingClientRect();
+          const code = document.querySelector(":target .field-action code");
+          const label = code.getBoundingClientRect();
+          const gap = parseFloat(getComputedStyle(link).outlineOffset) + parseFloat(getComputedStyle(link).outlineWidth);
+          return [code.textContent, link.hash, label.top >= 0 && box.bottom <= innerHeight,
+            label.bottom + gap <= box.top || label.right + gap <= box.left];
+        }), [file + ".csv", "#" + target, true, true], column);
+        const other = new URL(guides.find(x => x !== path) + "index.html", root);
+        await page.click("#alternate");
+        await page.waitForURL(other.href + hash);
+        await page.click("#alternate");
+        await page.waitForURL(url.href + hash);
+      }
+      await page.goto(url.href + "#PrivateText");
+      assert.equal(await page.locator("#alternate").evaluate(a => a.hash), "");
+      await page.goto(url.href);
       await input.fill("PrivateText 12567");
       await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
       assert.equal(await input.inputValue(), "");

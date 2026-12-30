@@ -8,7 +8,7 @@
 .field-examples button:hover { text-decoration: underline; }
 #file-index:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); column-gap: 1rem; }
 #file-index, #field-count:not(:empty) { margin-top: .8rem; }
-#file-index a, #field-matches a, .file-actions a {
+#file-index a, #field-matches a, .file-actions a, .field-action a {
  display: flex; align-items: center; gap: .3rem; padding-block: .5rem;
  min-height: 44px; font-weight: 520; line-height: 1.4; text-decoration: none;
 }
@@ -19,7 +19,7 @@
 #field-matches a { justify-content: space-between; flex-wrap: wrap; gap: .2rem .5rem; }
 #field-matches code { font-size: .85rem; color: var(--quiet); }
 #field-matches code + code { flex-basis: 100%; color: var(--ink); }
-#file-index a:hover, #field-matches a:hover, .file-actions a:hover { text-decoration: underline; }
+#file-index a:hover, #field-matches a:hover, .file-actions a:hover, .field-action a:hover { text-decoration: underline; }
 .export-file, .file-help {
  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); gap: 2rem 7%;
  padding: clamp(2rem, 6vw, 4.5rem) 0; border-bottom: 1px solid var(--line);
@@ -38,6 +38,12 @@
 .export-file dt b { display: block; font-size: 1.05rem; }
 .export-file [id] { scroll-margin-block-start: 1.75rem; }
 .export-file :target { outline: 2px solid var(--mint); outline-offset: .6rem; border-radius: .25rem; }
+.field-action { display: none; }
+:target > dd > .field-action {
+ display: flex; flex-wrap: wrap; gap: .7rem 1.25rem; align-items: center; justify-content: space-between;
+ margin-top: .8rem; padding-block: .75rem .4rem; border-top: 1px solid var(--line);
+}
+.field-action code { font-size: .9rem; color: var(--ink); }
 .file-help h3:not(:first-child) { margin-top: 1.8rem; }
 @media (max-width: 52rem) {
  .file-hero, .export-file, .file-help { grid-template-columns: 1fr; gap: 1.6rem; }
