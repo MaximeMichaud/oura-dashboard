@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/IG7rMxNGfFLbQaf729PHCULvcEucOgnZTnBxN8frek='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ROOgeyedr3xO6Gu/+srL5CR2yDEGYWiT4TWU2KNIXGA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -6064,6 +6064,7 @@ SOFTWARE.
      <div aria-live="polite">
       <p id="relation-count"></p>
       <h2 id="relation-score"></h2>
+      <p class="hint" id="relation-overlap" hidden></p>
       <p class="hint" id="relation-description"></p>
       <p class="hint" id="relation-clock-note" hidden data-fr="Le graphique suit le trajet le plus court sur le cadran. Si vos horaires ont changé de plus de 12 h, le signe peut s’inverser. Comparez un horaire à la fois.">The chart follows the shorter path around the clock. If your schedule shifted by more than 12 hours, the sign can reverse. Compare one schedule at a time.</p>
      </div>
@@ -17228,9 +17229,12 @@ const NightRelations = (() => {
     }
     // The caller has already restricted the dates. Both nights must be in that selection.
     const left = [], right = [];
+    let adjacent = 0;
     for (const row of [...rows].sort((a, b) => (a.day < b.day ? -1 : 1))) {
       const other = offset ? byDay.get(move(row.day, offset)) : row;
-      if (row[x] == null || other?.[y] == null) continue;
+      if (!other) continue;
+      if (offset) adjacent++;
+      if (row[x] == null || other[y] == null) continue;
       left.push(row);
       right.push(other);
     }
@@ -17253,7 +17257,7 @@ const NightRelations = (() => {
     // Check bedtime and wake-up on the same night, even when comparing adjacent nights.
     else if ((measures.get(x).clock && inconsistentOrder(left)) ||
              (measures.get(y).clock && inconsistentOrder(right))) reason = "schedule";
-    return { points, rho: reason ? null : product(u, v) / Math.sqrt(spread), reason, ...(offset ? { offset } : {}) };
+    return { points, rho: reason ? null : product(u, v) / Math.sqrt(spread), reason, ...(offset ? { offset, adjacent } : {}) };
   }
 
   function pearson({ points, reason }) {
@@ -17392,6 +17396,8 @@ const RelationView = ({ el, put, node, t, download }) => {
     el("relation-steps").hidden = true;
     el("relation-burn").hidden = true;
     put("relation-steps", "");
+    el("relation-overlap").hidden = true;
+    put("relation-overlap", "");
     el("relation-clock-note").hidden = true;
     el("relation-match").hidden = true;
     put("relation-match", "");
@@ -17482,13 +17488,30 @@ const RelationView = ({ el, put, node, t, download }) => {
     result = NightRelations.analyze(rows, a, b, shift);
     const { points, reason, rho } = result;
     el("relation-download").hidden = !points.length;
-    const count = shift
-      ? t("Pairs", "Paires") + " · " + points.length + " · " + fmt.nights(rows.length)
-      : t(
-          points.length + " of " + fmt.nights(rows.length) + " with both readings",
-          "Paires disponibles · " + points.length + " sur " + fmt.nights(rows.length),
-        );
-    put("relation-count", count);
+    if (shift) {
+      // A gap or a weekday filter can leave far fewer pairs than nights.
+      const count = result.adjacent
+        ? t(
+            "Pairs with both readings · " + points.length + " of " + result.adjacent,
+            "Paires complètes · " + points.length + " sur " + result.adjacent,
+          )
+        : t("No consecutive nights", "Aucune nuit consécutive");
+      put("relation-count", count + " · " + fmt.nights(rows.length) + t(" selected", " dans la sélection"));
+    } else {
+      put("relation-count", t(
+        points.length + " of " + fmt.nights(rows.length) + " with both readings",
+        "Paires disponibles · " + points.length + " sur " + fmt.nights(rows.length),
+      ));
+      const total = [a, b].some(key => key === "sleep" || key === "inBed");
+      if (total && OuraYear.isDuration(a) && OuraYear.isDuration(b)) {
+        const both = [a, b].includes("sleep") && [a, b].includes("inBed");
+        put("relation-overlap", (both
+          ? t("Time in bed includes time asleep.", "Le temps au lit comprend le temps de sommeil.")
+          : t("The total includes this sleep stage.", "La durée totale comprend cette phase de sommeil.")) +
+          t(" That alone can produce a strong correlation.", " Cela peut suffire à produire une forte corrélation."));
+        el("relation-overlap").hidden = false;
+      }
+    }
     const missing = {
       few: shift
         ? t("At least 14 pairs of consecutive nights are needed.", "Il faut au moins 14 paires de nuits consécutives.")
