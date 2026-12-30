@@ -13,10 +13,11 @@ export function exportGuide({ t, viewer, arrow, sharing }) {
    <p class="eyebrow">${t("Oura Ring data export", "Export des données Oura Ring")}</p>
    <h1>${t("Your Oura nights", "Vos nuits Oura")} <em>${t("in Excel or CSV.", "dans Excel ou en CSV.")}</em></h1>
    <p class="lead">${t(
-      "Open your Oura ZIP, pick the dates and measurements you need and get one row per night. Combine several years in one file.",
-      "Ouvrez votre ZIP Oura et choisissez vos dates et vos mesures. Vous obtenez une ligne par nuit, même sur plusieurs années.",
+      "Open your Oura ZIP and choose dates and columns. Get one row per night, with the option to add steps from the day before.",
+      "Ouvrez votre ZIP Oura et choisissez vos dates et vos colonnes. Vous obtenez une ligne par nuit, avec les pas de la veille en option.",
     )}</p>
-   <a id="convert" href="${viewer}#spreadsheet">${t("Open the converter", "Ouvrir le convertisseur")} ${arrow}</a>
+   <a id="convert" href="${viewer}#spreadsheet">${t("One row per night", "Une ligne par nuit")} ${arrow}</a>
+   <p class="note">${t("To keep steps on the day you walked, choose", "Pour garder les pas à la date de la marche, choisissez")} <a id="convert-daily" href="${viewer}#daily-csv">${t("one row per day", "une ligne par jour")}</a>. ${t("Select <b>Add nights</b> to include sleep.", "Cochez <b>Ajouter les nuits</b> pour inclure le sommeil.")}</p>
    <p class="note">${t("Your file stays on this device. No installation or API key.", "Le fichier reste sur cet appareil. Aucune installation ni clé API.")}</p>
   </div>
   <section class="calculator" aria-labelledby="try">

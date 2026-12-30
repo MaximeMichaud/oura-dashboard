@@ -42,6 +42,12 @@ for (const [lang, folder] of Object.entries(links)) {
         if (!/^(?:data|file|blob):/.test(r.url())) errors.push(r.url());
       });
       await page.goto(guide.href);
+      await page.locator("#convert-daily").press("Enter");
+      await page.waitForSelector("#days-dialog[open]");
+      assert.equal(await page.isChecked("#days-sleep"), false);
+      assert.match(await page.innerText("#days-intro"), lang === "fr" ? /Ajouter les nuits/ : /Add nights/);
+      assert.equal(page.url(), new URL("index.html?lang=" + lang + "#daily-csv", root).href);
+      await page.goto(guide.href);
       await page.click("#daily-export");
       await page.waitForSelector("#days-dialog[open]");
       assert.equal(page.url(), new URL("index.html?lang=" + lang + "#daily-csv", root).href);

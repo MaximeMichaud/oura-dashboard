@@ -84,7 +84,7 @@
     <div id="start-sheet" hidden>
      <h1><span data-fr="Vos nuits en">Your nights in</span><br><em data-fr="Excel ou CSV.">Excel or CSV.</em></h1>
      <p class="lead" data-fr="Choisissez vos dates pour voir le total et la moyenne de sommeil. Vous pouvez aussi exporter une ligne par nuit depuis Oura ou Apple Santé.">Pick dates to see total and average sleep. You can also export one row per night from Oura or Apple Health.</p>
-     <a id="days-shortcut" href="#daily-csv" data-fr="Plutôt les scores et les pas par jour ? (bêta)">Want daily scores and steps instead? (beta)</a><br>
+     <a id="days-shortcut" href="#daily-csv" data-fr="Une ligne par jour avec les pas à la date de la marche (bêta)">One row per day with steps on the day you walked (beta)</a><br>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
     <div id="start-trace" hidden>
@@ -1795,7 +1795,7 @@
  <p class="hint" data-fr="Pas et kcal au jour de l’activité, même sans nuit.">Steps and kcal stay on the activity date, even without a night.</p>
  <div id="days-start">
   <p id="days-card-year" hidden></p>
-  <p id="days-intro" data-fr="Choisissez les fichiers d’un seul export Oura. Réunissez vos pas et vos triples couronnes sur une carte. Vous pouvez aussi y ajouter le sommeil et les calories actives.">Use files from a single Oura export. Put steps and triple crowns on one card. You can include sleep and active calories too.</p>
+  <p id="days-intro" data-fr="Choisissez un seul export Oura pour obtenir une ligne par date dans Excel ou en CSV. Pour inclure le sommeil et la VFC, cochez « Ajouter les nuits ». Vous pouvez aussi créer une carte de vos totaux.">Get one row per date in Excel or CSV from a single Oura export. For sleep and HRV, select Add nights. You can also make a card of your totals.</p>
   <label class="daily-option"><input id="days-sleep" type="checkbox" autocomplete="off" aria-describedby="days-sleep-note"><span data-fr="Ajouter les nuits de sleepmodel.csv">Add nights from sleepmodel.csv</span></label>
     <label class="daily-option"><input id="days-burn" type="checkbox" autocomplete="off" aria-describedby="days-burn-note"><span data-fr="Ajouter les calories actives">Add active calories</span></label>
   <input type="file" id="days-picker" accept=".zip,.csv" multiple hidden>

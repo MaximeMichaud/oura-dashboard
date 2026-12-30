@@ -2146,10 +2146,21 @@ function filterTools() {
   const list = el("tools-list");
   el("current-zip").hidden = !toolZip || !!query;
   const metrics = model && [...el("trend-primary").options].map(option => option.value);
-  const { matches, suggested, homeTool, activity, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
+  const { matches, suggested, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
   el("tool-count").classList.toggle("sr", !!matches.length && !suggested);
   put("tool-count", !query ? "" : activity && (!model || homeTool)
     ? activityHint(activity, !!model)
+    : dated === "days"
+    ? t("Suggestion · Steps stay on the activity date. For sleep or HRV, select Add nights before opening your Oura ZIP.",
+        "Suggestion · Les pas gardent la date de l’activité. Pour le sommeil ou la VFC, cochez Ajouter les nuits avant d’ouvrir votre ZIP Oura.")
+    : dated && homeTool
+    ? activityHint("steps", true)
+    : dated && model
+    ? t("Suggestion · Each night uses the previous day’s steps.",
+        "Suggestion · Chaque nuit reprend les pas de la veille.")
+    : dated
+    ? t("Suggestion · Select Add scores and previous-day steps before opening the ZIP.",
+        "Suggestion · Cochez Ajouter les scores et les pas de la veille avant d’ouvrir le ZIP.")
     : stageTime && homeTool
     ? t("No overnight chart for the selected date. Keep this report open and try your Oura ZIP in a new tab.",
         "Aucun graphique nocturne pour la date choisie. Gardez ce bilan ouvert et essayez votre ZIP Oura dans un nouvel onglet.")

@@ -317,6 +317,26 @@ export const ToolSearch = (() => {
       !/\b(should|dois|doit|devrait|goal|objectif|compared?|comparer|vs|stages?|phases?|profond|deep|rem|leger|light|paradoxal|siestes?|naps?|vfc|hrv|pouls|heart|hr|scores?|pas|steps|bed|lit|pdf|print|imprimer|doctor|medecin|apnea|apnee|medication)\b/.test(text);
   }
 
+  // Keep steps on their Oura date unless the question explicitly links a
+  // night to the day before. In French, "pas" can also negate a sentence.
+  const sheetWords = new Set(words(
+    "csv xlsx excel spreadsheet tableur fichier file table export exporter convert convertir download telecharger save vers " +
+    "steps step count pas marche sleep nuit nuits nights sommeil readiness preparation activity activite scores score hrv vfc " +
+    "same date dates meme day days jour jours daily quotidien quotidiens every each chaque row ligne one sur toutes tous " +
+    "zip including inclure together ensemble last previous before yesterday s veille avant precedent"
+  ));
+  function datedSheet(text, tokens) {
+    if (!tokens.every(w => sheetWords.has(w))) return;
+    if (!tokens.some(w => /^(csv|xlsx|excel|spreadsheet|tableur|export|exporter)$/.test(w)) &&
+        !/\b(row per (day|date)|ligne par (jour|date))\b/.test(text)) return;
+    const steps = tokens.includes("steps") || /\bstep count\b/.test(text) ||
+      (tokens.includes("pas") && !/\b(n|ne|pas (?:de(?! la veille)|mon|mes))\b/.test(text));
+    if (steps && /\b(sleep|sommeil|nuits?|nights?|hrv|vfc)\b/.test(text) &&
+        /\b(previous day|day before|yesterday|veille|jour d avant|jour precedent)\b/.test(text))
+      return "sheet";
+    if (steps || /\b(readiness|preparation|activity score|score d activite)\b/.test(text)) return "days";
+  }
+
   // Workout history has its own file. Leave pulse, sleep and tag questions to their tools.
   const workoutWords = new Set(words(
     "workout workouts exercise exercises activities activity training entraînement entraînements activités activité sessions " +
@@ -370,7 +390,9 @@ export const ToolSearch = (() => {
     const definition = /\b(?:what is (?:heart rate variability|hrv)|que (?:veut dire|signifie) (?:la )?(?:variabilite cardiaque|vfc))\b/.test(text);
     if (definition) tokens = [];
     const activity = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && activityPair(text, tokens);
-    const missingActivity = activity && available && !available.includes(activity);
+    const dated = !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query) && datedSheet(text, tokens);
+    const needed = dated === "sheet" ? "steps" : activity;
+    const missingActivity = needed && available && !available.includes(needed);
     const rank = (mode, tool, alternate) => original.map(({ section, items }) => {
       const rows = items.map(item => {
         if (missingActivity) return { item, points: -1 };
@@ -403,15 +425,15 @@ export const ToolSearch = (() => {
     const tagCsv = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && tokens.some(tag) && tokens.some(file) &&
       tokens.every(w => tag(w) || file(w) || /^(custom|personnalisees?|personnalises?|dates?|days?|jours?|start|debut|save|enregistrer|vers)$/.test(w));
     const workouts = !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query) && workoutHistory(text);
-    if (timed || range || mean || watchEntry || years || monthPair || tagCsv || activity || workouts) hint = true;
+    if (timed || range || mean || watchEntry || years || monthPair || tagCsv || activity || workouts || dated) hint = true;
     let ranked = watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
       : mean ? rank("partial", "totals") : years ? rank("partial", "years")
       : workouts ? rank("partial", "workouts") : monthPair ? rank("partial", "dates") : tagCsv ? rank("partial", "tags")
-      : activity ? rank("partial", "measures", "trends") : rank("all");
+      : dated ? rank("partial", dated) : activity ? rank("partial", "measures", "trends") : rank("all");
     const suggested = ranked[0]?.best < 0 && tokens.length > 0 &&
       !/_|\.[\p{L}\p{N}]/u.test(query) && !tokens.some(word => /\d/.test(word));
     let homeTool, duration;
-    if (missingActivity) homeTool = "measures";
+    if (missingActivity) homeTool = dated || "measures";
     else if (stageTime && ranked[0]?.best < 0) homeTool = "night";
     else if (suggested) {
       ranked = rank("spelling");
@@ -449,7 +471,7 @@ export const ToolSearch = (() => {
     const byMeasure = available && (years || matches[0]?.dataset.tool === "trends");
     const missingHrv = byMeasure && !available.includes("hrv") && tokens.some(token => token === "hrv" || token === "vfc");
     const missingBed = byMeasure && !available.includes("inBed") && tokens.includes("timeinbed");
-    return { matches, homeTool, activity, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years,
+    return { matches, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years,
       suggested: (missingHrv || missingBed || hint || suggested) && matches.length > 0 };
   }
 

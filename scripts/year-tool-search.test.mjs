@@ -107,6 +107,22 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       }
       await query("My steps and sleep on one card", "days");
       await query("Une carte avec mon sommeil et mes pas", "days");
+      for (const question of ["Excel with sleep and steps on the same date", "sommeil et pas dans Excel",
+        "HRV and step count in Google Sheets", "une ligne par date avec mes pas et ma VFC en CSV",
+        "download steps to CSV", "export yesterday’s steps to Excel", "score de sommeil préparation activité Excel"]) {
+        await query(question, "days");
+        assert.match(await notice.innerText(), /activity date|date de l’activité/);
+        assert.match(await notice.innerText(), /Add nights|Ajouter les nuits/);
+      }
+      for (const question of ["sleep with previous day steps CSV", "Excel sommeil et pas de la veille"]) {
+        await query(question, "sheet");
+        assert.match(await notice.innerText(), /previous.day steps|pas de la veille/);
+      }
+      for (const question of ["My sleep to Excel", "Sommeil et VFC dans mon tableur", "je n’ai pas de fichier Excel",
+        "How to export tags to CSV", "total steps by month CSV", "My workout heart rate in CSV"]) {
+        await input.fill(question);
+        assert.doesNotMatch(await notice.innerText(), /activity date|date de l’activité/);
+      }
       await query("Share my Oura totals", "days");
       await query("Une image de mes totaux Oura", "days");
       await query("Why is my ZIP unreadable?", "coverage");
@@ -138,6 +154,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         ["Moyenne de sommeil par mois", "totals"],
         ["My average sleep over a date range", "sheet"],
         ["Can I download a file with my steps for each day?", "days"],
+        ["Sleep and steps spreadsheet", "days"], ["VFC et pas en CSV", "days"],
         ["Imprimer mes nuits sans fichier à envoyer", "log"],
         ["Combien de temps ai-je dormi pendant mes siestes en vacances ?", "naps"],
         ["Who else can look at this file?", "privacy"],

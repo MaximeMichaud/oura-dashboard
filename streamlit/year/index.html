@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4rxGnNiDkYc0DBqC9DbL/aG16MHkCjn98RVi2vviiJQ='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TULWxr9ds4eLaXO2gbOHaMRAVNX5Ahi6XFeIQDdEi2A='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -5943,7 +5943,7 @@ SOFTWARE.
     <div id="start-sheet" hidden>
      <h1><span data-fr="Vos nuits en">Your nights in</span><br><em data-fr="Excel ou CSV.">Excel or CSV.</em></h1>
      <p class="lead" data-fr="Choisissez vos dates pour voir le total et la moyenne de sommeil. Vous pouvez aussi exporter une ligne par nuit depuis Oura ou Apple Santé.">Pick dates to see total and average sleep. You can also export one row per night from Oura or Apple Health.</p>
-     <a id="days-shortcut" href="#daily-csv" data-fr="Plutôt les scores et les pas par jour ? (bêta)">Want daily scores and steps instead? (beta)</a><br>
+     <a id="days-shortcut" href="#daily-csv" data-fr="Une ligne par jour avec les pas à la date de la marche (bêta)">One row per day with steps on the day you walked (beta)</a><br>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
     <div id="start-trace" hidden>
@@ -7654,7 +7654,7 @@ SOFTWARE.
  <p class="hint" data-fr="Pas et kcal au jour de l’activité, même sans nuit.">Steps and kcal stay on the activity date, even without a night.</p>
  <div id="days-start">
   <p id="days-card-year" hidden></p>
-  <p id="days-intro" data-fr="Choisissez les fichiers d’un seul export Oura. Réunissez vos pas et vos triples couronnes sur une carte. Vous pouvez aussi y ajouter le sommeil et les calories actives.">Use files from a single Oura export. Put steps and triple crowns on one card. You can include sleep and active calories too.</p>
+  <p id="days-intro" data-fr="Choisissez un seul export Oura pour obtenir une ligne par date dans Excel ou en CSV. Pour inclure le sommeil et la VFC, cochez « Ajouter les nuits ». Vous pouvez aussi créer une carte de vos totaux.">Get one row per date in Excel or CSV from a single Oura export. For sleep and HRV, select Add nights. You can also make a card of your totals.</p>
   <label class="daily-option"><input id="days-sleep" type="checkbox" autocomplete="off" aria-describedby="days-sleep-note"><span data-fr="Ajouter les nuits de sleepmodel.csv">Add nights from sleepmodel.csv</span></label>
     <label class="daily-option"><input id="days-burn" type="checkbox" autocomplete="off" aria-describedby="days-burn-note"><span data-fr="Ajouter les calories actives">Add active calories</span></label>
   <input type="file" id="days-picker" accept=".zip,.csv" multiple hidden>
@@ -21884,6 +21884,26 @@ function sleepRange(query, text) {
 }
 
 
+
+const sheetWords = new Set(words(
+ "csv xlsx excel spreadsheet tableur fichier file table export exporter convert convertir download telecharger save vers " +
+ "steps step count pas marche sleep nuit nuits nights sommeil readiness preparation activity activite scores score hrv vfc " +
+ "same date dates meme day days jour jours daily quotidien quotidiens every each chaque row ligne one sur toutes tous " +
+ "zip including inclure together ensemble last previous before yesterday s veille avant precedent"
+));
+function datedSheet(text, tokens) {
+ if (!tokens.every(w => sheetWords.has(w))) return;
+ if (!tokens.some(w => /^(csv|xlsx|excel|spreadsheet|tableur|export|exporter)$/.test(w)) &&
+   !/\b(row per (day|date)|ligne par (jour|date))\b/.test(text)) return;
+ const steps = tokens.includes("steps") || /\bstep count\b/.test(text) ||
+  (tokens.includes("pas") && !/\b(n|ne|pas (?:de(?! la veille)|mon|mes))\b/.test(text));
+ if (steps && /\b(sleep|sommeil|nuits?|nights?|hrv|vfc)\b/.test(text) &&
+   /\b(previous day|day before|yesterday|veille|jour d avant|jour precedent)\b/.test(text))
+  return "sheet";
+ if (steps || /\b(readiness|preparation|activity score|score d activite)\b/.test(text)) return "days";
+}
+
+
 const workoutWords = new Set(words(
  "workout workouts exercise exercises activities activity training entraînement entraînements activités activité sessions " +
  "run runs running outside outdoor indoor ride rides cycling cycle bike yoga swimming walk walks walking hiking " +
@@ -21936,7 +21956,9 @@ function search(list, original, query, csvName, available) {
  const definition = /\b(?:what is (?:heart rate variability|hrv)|que (?:veut dire|signifie) (?:la )?(?:variabilite cardiaque|vfc))\b/.test(text);
  if (definition) tokens = [];
  const activity = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && activityPair(text, tokens);
- const missingActivity = activity && available && !available.includes(activity);
+ const dated = !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query) && datedSheet(text, tokens);
+ const needed = dated === "sheet" ? "steps" : activity;
+ const missingActivity = needed && available && !available.includes(needed);
  const rank = (mode, tool, alternate) => original.map(({ section, items }) => {
   const rows = items.map(item => {
    if (missingActivity) return { item, points: -1 };
@@ -21969,15 +21991,15 @@ function search(list, original, query, csvName, available) {
  const tagCsv = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && tokens.some(tag) && tokens.some(file) &&
   tokens.every(w => tag(w) || file(w) || /^(custom|personnalisees?|personnalises?|dates?|days?|jours?|start|debut|save|enregistrer|vers)$/.test(w));
  const workouts = !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query) && workoutHistory(text);
- if (timed || range || mean || watchEntry || years || monthPair || tagCsv || activity || workouts) hint = true;
+ if (timed || range || mean || watchEntry || years || monthPair || tagCsv || activity || workouts || dated) hint = true;
  let ranked = watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
   : mean ? rank("partial", "totals") : years ? rank("partial", "years")
   : workouts ? rank("partial", "workouts") : monthPair ? rank("partial", "dates") : tagCsv ? rank("partial", "tags")
-  : activity ? rank("partial", "measures", "trends") : rank("all");
+  : dated ? rank("partial", dated) : activity ? rank("partial", "measures", "trends") : rank("all");
  const suggested = ranked[0]?.best < 0 && tokens.length > 0 &&
   !/_|\.[\p{L}\p{N}]/u.test(query) && !tokens.some(word => /\d/.test(word));
  let homeTool, duration;
- if (missingActivity) homeTool = "measures";
+ if (missingActivity) homeTool = dated || "measures";
  else if (stageTime && ranked[0]?.best < 0) homeTool = "night";
  else if (suggested) {
   ranked = rank("spelling");
@@ -22015,7 +22037,7 @@ function search(list, original, query, csvName, available) {
  const byMeasure = available && (years || matches[0]?.dataset.tool === "trends");
  const missingHrv = byMeasure && !available.includes("hrv") && tokens.some(token => token === "hrv" || token === "vfc");
  const missingBed = byMeasure && !available.includes("inBed") && tokens.includes("timeinbed");
- return { matches, homeTool, activity, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years,
+ return { matches, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years,
   suggested: (missingHrv || missingBed || hint || suggested) && matches.length > 0 };
 }
 
@@ -24230,10 +24252,21 @@ function filterTools() {
   const list = el("tools-list");
   el("current-zip").hidden = !toolZip || !!query;
   const metrics = model && [...el("trend-primary").options].map(option => option.value);
-  const { matches, suggested, homeTool, activity, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
+  const { matches, suggested, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
   el("tool-count").classList.toggle("sr", !!matches.length && !suggested);
   put("tool-count", !query ? "" : activity && (!model || homeTool)
     ? activityHint(activity, !!model)
+    : dated === "days"
+    ? t("Suggestion · Steps stay on the activity date. For sleep or HRV, select Add nights before opening your Oura ZIP.",
+        "Suggestion · Les pas gardent la date de l’activité. Pour le sommeil ou la VFC, cochez Ajouter les nuits avant d’ouvrir votre ZIP Oura.")
+    : dated && homeTool
+    ? activityHint("steps", true)
+    : dated && model
+    ? t("Suggestion · Each night uses the previous day’s steps.",
+        "Suggestion · Chaque nuit reprend les pas de la veille.")
+    : dated
+    ? t("Suggestion · Select Add scores and previous-day steps before opening the ZIP.",
+        "Suggestion · Cochez Ajouter les scores et les pas de la veille avant d’ouvrir le ZIP.")
     : stageTime && homeTool
     ? t("No overnight chart for the selected date. Keep this report open and try your Oura ZIP in a new tab.",
         "Aucun graphique nocturne pour la date choisie. Gardez ce bilan ouvert et essayez votre ZIP Oura dans un nouvel onglet.")
