@@ -1022,6 +1022,11 @@ dialog .secondary {
   flex-wrap: wrap;
   gap: 8px 16px;
 }
+#sheet-defaults {
+  min-height: 44px;
+  color: var(--mint);
+  text-align: start;
+}
 #sheet-period button,
 .relation-presets button {
   color: var(--mint);

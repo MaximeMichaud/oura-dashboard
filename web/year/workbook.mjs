@@ -177,10 +177,13 @@ export const NightWorkbook = (() => {
   return { keys, label, select, file };
 })();
 
-// Forget the selection on close. A private HTML report stores nights, not
-// the dates or choices from a spreadsheet export.
+// Only this open report can recall the last download. Keep the selection
+// outside the report model so neither HTML nor CSV can carry it to a new one.
 export const workbookPicker = ({ el, node, put, download, format }) => {
+  const lastExport = new WeakMap();
   const dialog = el("sheet-dialog");
+  const recall = el("sheet-recall");
+  const defaults = el("sheet-defaults");
   const first = el("sheet-first");
   const last = el("sheet-last");
   const fields = el("sheet-columns");
@@ -197,6 +200,9 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
       box.removeAttribute("min");
       box.removeAttribute("max");
     }
+    recall.hidden = true;
+    put("sheet-recalled", "");
+    defaults.onclick = null;
     current.textContent = "";
     picker.replaceChildren();
     picker.onchange = null;
@@ -221,6 +227,14 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
     const { t } = fmt;
     const dates = [...model.days.keys()].sort();
     const visible = dates.filter((day) => day.startsWith(year + "-"));
+    const previous = lastExport.get(model);
+    const sameYear = previous?.year === year;
+    recall.hidden = !previous;
+    if (previous) put("sheet-recalled", sameYear
+      ? t("Dates, columns and format from your last export.", "Dates, colonnes et format du dernier export.")
+      : t("Current year selection. Columns and format from your last export.", "Année sélectionnée. Colonnes et format du dernier export."));
+    type.value = previous?.format ?? "xlsx";
+    fields.replaceChildren();
     const boxes = new Map();
     for (const key of NightWorkbook.keys) {
       if (!dates.some((d) => model.days.get(d)[key] != null)) continue;
@@ -229,20 +243,21 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
       box.type = "checkbox";
       box.id = "sheet-" + key;
       box.autocomplete = "off";
-      box.checked = true;
+      box.checked = !previous || previous.columns.has(key);
       const count = node("small", "");
       label.append(box, node("span", NightWorkbook.label(key, fmt)), count);
       fields.append(label);
       boxes.set(key, { box, count });
     }
 
+    const checkedKeys = () => [...boxes].filter(([, { box }]) => box.checked).map(([key]) => key);
+
     function update() {
       syncMonth();
       const a = first.value;
       const b = last.value;
       const valid = a && b && first.validity.valid && last.validity.valid;
-      const wanted = [...boxes].filter(([, { box }]) => box.checked).map(([key]) => key);
-      const plan = NightWorkbook.select(model, valid ? a : "", b, wanted);
+      const plan = NightWorkbook.select(model, valid ? a : "", b, checkedKeys());
       for (const [button, range] of [[current, visible], [all, dates]])
         button.setAttribute("aria-pressed", String(a === range[0] && b === range.at(-1)));
       for (const [key, { box, count }] of boxes) {
@@ -327,6 +342,13 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
     current.textContent = all.hidden ? t("Reset dates", "Rétablir les dates") : String(year);
     current.onclick = () => range(visible);
     all.onclick = () => range(dates);
+    defaults.onclick = () => {
+      type.value = "xlsx";
+      for (const { box } of boxes.values()) box.checked = true;
+      range(visible);
+      recall.hidden = true;
+      current.focus();
+    };
     save.onclick = () => {
       const plan = update();
       if (save.disabled) return;
@@ -337,12 +359,16 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
           : new Blob([OuraRecords.selectionCSV(plan, type.value === "csv-comma")], { type: "text/csv;charset=utf-8" });
         const name = plan.source === "demo" ? "oura-demo" : plan.source;
         download(file, name + "-nights-" + first.value + "-" + last.value + (xlsx ? ".xlsx" : ".csv"));
+        lastExport.set(model, {
+          year, first: first.value, last: last.value, format: type.value,
+          columns: new Set(checkedKeys()),
+        });
         dialog.close();
       } catch {
         put("sheet-summary", t("Try a shorter period or another format.", "Essayez une période plus courte ou un autre format."));
       }
     };
-    range(visible);
+    range(sameYear ? [previous.first, previous.last] : visible);
     dialog.showModal();
     dialog.scrollTop = 0;
   };

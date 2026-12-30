@@ -408,7 +408,7 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
     const month = syncMonth() && get("month").value;
     const limited = get("limited");
     limited.hidden = !month || (first.value.endsWith("-01") && last.value === SleepLog.monthDates(month)[1]);
-    limited.textContent = limited.hidden ? "" : t("Partial month", "Mois partiel") + " · " +
+    limited.textContent = limited.hidden ? "" : t("Date range limited by files", "Période limitée par les fichiers") + " · " +
       format().span(first.value, last.value, true);
     const wanted = chosenKeys();
     plan = DaySheet.select(data, first.value, last.value, wanted);

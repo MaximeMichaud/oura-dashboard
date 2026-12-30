@@ -460,7 +460,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.deepEqual(await month.locator("option").allTextContents(),
       ["Date range", "MAR 2024", "FEB 2024"]);
     await month.selectOption("2024-02");
-    assert.match(await page.innerText("#days-limited"), /Partial month.*20.*29/);
+    assert.match(await page.innerText("#days-limited"), /Date range limited by files.*20.*29/);
     assert.equal(await page.inputValue("#days-first"), "2024-02-20");
     assert.equal(await page.inputValue("#days-last"), "2024-02-29");
     assert.equal(await page.innerText("#days-count"), "Days with any selected reading · 2 / 10");

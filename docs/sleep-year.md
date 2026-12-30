@@ -342,7 +342,9 @@ puts those same steps beside the sleep dated January 1.
    the viewer stops. Duplicate files and mixed folders still block the import.
 3. Choose a **Month** or enter dates, then pick columns. The menu lists months with
    at least one reading before you filter by column. If the files begin or end partway
-   through a month, **Partial month** shows the range covered by the files.
+   through a month, **Date range limited by files** shows the part of the month available.
+   The dates cover all files together. If steps stop on February 20 but nights continue
+   into March, you can still select all of February. Check the day count beside **Steps**.
    Check **From** and **Through**. Missing readings inside the range stay blank.
    **Last 7 days** and **Last 30 days** end on the last date in the daily files
    or, if you added nights, on the last valid main sleep when that is later.
@@ -1247,6 +1249,13 @@ For the extra columns, check **Add scores and previous-day steps** before choosi
    For example, December 15 through January 15 puts both sides of New Year in one file.
 3. Select the measures you want. The number beside each one counts nights with a reading.
 4. Pick a file format, then download it. Keep the file private.
+
+Open the spreadsheet picker again to reuse the dates, columns and format of your last
+download. If you switch years in the report, the dates follow the newly selected year.
+Check the columns before sending anyone a file. The reset button selects the current
+report year, checks all columns and switches to XLSX. Closing without downloading keeps
+your last download settings. They disappear when you clear or reload the report and
+are never included in a saved HTML report.
 
 For a single value in the original `total_sleep_duration` column,
 [convert seconds to hours and minutes](https://maximemichaud.github.io/oura-dashboard/oura-export/).

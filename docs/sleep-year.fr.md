@@ -362,7 +362,10 @@ Les pas restent au 31 décembre, comme dans le fichier d’activité d’Oura.
    en double ou répartis entre plusieurs dossiers bloquent toujours l’ouverture.
 3. Choisissez un **Mois** ou saisissez deux dates, puis cochez les colonnes. Le menu propose les mois
    avec au moins une mesure avant le choix des colonnes. Si les fichiers commencent ou s’arrêtent
-   en cours de mois, **Mois partiel** précise la période couverte par les fichiers.
+   en cours de mois, **Période limitée par les fichiers** précise les dates disponibles.
+   Ces bornes tiennent compte de tous les fichiers. Si les pas s’arrêtent le 20 février
+   et les nuits se prolongent en mars, vous pouvez choisir tout février. Vérifiez
+   le nombre de jours à côté de **Pas**.
    Vérifiez les dates **Du** et **Au**. Les mesures absentes dans la période restent vides.
    Les **7 derniers jours** et les **30 derniers jours** se terminent à la
    dernière date des fichiers quotidiens ou, si vous ajoutez les nuits, à la dernière
@@ -1341,6 +1344,13 @@ Pour obtenir les colonnes supplémentaires, cochez **Ajouter les scores et les p
    Par exemple, du 15 décembre au 15 janvier, les nuits des deux années figurent dans le même fichier.
 3. Cochez les mesures voulues. Le nombre à côté de chacune indique combien de nuits ont un relevé.
 4. Choisissez le format et téléchargez le fichier. Gardez-le dans un dossier privé.
+
+Rouvrez la fenêtre du tableur pour retrouver les dates, les colonnes et le format du
+dernier téléchargement. Si vous changez d’année dans le bilan, les dates suivent l’année
+choisie. Vérifiez les colonnes avant de transmettre le fichier. Le bouton de réinitialisation
+rétablit l’année du bilan, coche toutes les colonnes et sélectionne le format XLSX.
+Fermer sans télécharger conserve les choix du dernier téléchargement. Effacer le bilan
+ou recharger la page les oublie. Le bilan HTML enregistré ne les contient jamais.
 
 Pour une seule valeur de la colonne `total_sleep_duration` d’origine,
 [convertissez les secondes en heures et en minutes](https://maximemichaud.github.io/oura-dashboard/fr/export-oura/).

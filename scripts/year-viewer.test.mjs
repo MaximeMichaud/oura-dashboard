@@ -525,7 +525,13 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
             "2027-01-01,430,,,oura",
           ];
           assert.equal(csv.bytes.toString(), expected.join("\n") + "\n");
-          await select();
+          await tab.click("#export");
+          await tab.click("#save-sheet");
+          assert.equal(await tab.isVisible("#sheet-recall"), true);
+          assert.equal(await tab.inputValue("#sheet-first"), "2026-12-31");
+          assert.equal(await tab.inputValue("#sheet-last"), "2027-01-01");
+          assert.equal(await tab.inputValue("#sheet-format"), french ? "csv-comma" : "csv");
+          assert.equal(await tab.isChecked("#sheet-low"), false);
           await tab.uncheck("#sheet-sleep");
           assert.match(await tab.innerText("#sheet-csv"), french ? /« Sommeil »/ : /Time asleep/);
           const partial = await getDownload(tab, "#sheet-download", root);
@@ -539,6 +545,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
           assert.deepEqual(await tab.locator("#year option").allTextContents(), ["2027", "2026"]);
           await tab.click("#export");
           await tab.click("#save-sheet");
+          assert.equal(await tab.isVisible("#sheet-recall"), false);
+          assert.equal(await tab.inputValue("#sheet-format"), "xlsx");
+          assert.equal(await tab.isChecked("#sheet-sleep"), true);
           await tab.click("#sheet-all");
           assert.equal(await tab.locator("#sheet-low").count(), 0);
           await tab.selectOption("#sheet-format", french ? "csv-comma" : "csv");
@@ -575,7 +584,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       }
     });
 
-    await t.test("a private spreadsheet uses the selected columns across New Year and leaves no dates behind", async () => {
+    await t.test("spreadsheet choices follow the open report across languages and clear from the dialog", async () => {
       const tab = await context.newPage();
       tab.setDefaultTimeout(4500);
       try {
@@ -660,6 +669,12 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await tab.click("#language");
         await tab.click("#night-table summary");
         await tab.click("#night-sheet");
+        assert.match(await tab.innerText("#sheet-recalled"), /Dates, columns and format/);
+        assert.equal(await first.inputValue(), "2026-12-31");
+        assert.equal(await last.inputValue(), "2027-01-01");
+        assert.equal(await tab.isChecked("#sheet-sleep"), false);
+        await fit();
+        await tab.click("#sheet-defaults");
         assert.equal(await first.inputValue(), "2027-01-01");
         assert.equal(await tab.isChecked("#sheet-sleep"), true);
         await tab.click("#sheet-all");
@@ -669,6 +684,14 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         assert.match(await tab.textContent("#sheet-summary"), /1 night .* 2 columns/);
         await tab.keyboard.press("Escape");
         await tab.waitForFunction(() => document.activeElement.id === "night-sheet");
+        await tab.selectOption("#year", "2026");
+        await tab.click("#export");
+        await tab.click("#save-sheet");
+        assert.match(await tab.innerText("#sheet-recalled"), /Current year selection/);
+        assert.equal(await first.inputValue(), "2026-12-28");
+        assert.equal(await last.inputValue(), "2026-12-31");
+        assert.equal(await tab.isChecked("#sheet-sleep"), false);
+        await tab.keyboard.press("Escape");
         await tab.click("#clear");
         assert.equal(await tab.textContent("#sheet-summary"), "");
         assert.equal(await last.getAttribute("max"), null);
