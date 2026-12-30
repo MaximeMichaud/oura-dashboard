@@ -299,7 +299,7 @@ make setup</code></pre>
     <p>For one Streamlit session, start the container on your own computer. Your selected CSVs go to this local server. File mode needs no OAuth app or database.</p>
     <pre><code>docker run --rm -p 127.0.0.1:8502:8501 ghcr.io/maximemichaud/oura-dashboard/streamlit:0.5.0</code></pre>
     <p>Visit <b>http://127.0.0.1:8502</b>. Choose <b>Open an Oura export (beta)</b>, select <b>sleepmodel.csv</b> from your extracted ZIP, then <b>Open selected CSVs</b>. Choose <b>Clear files</b> when done. Press Ctrl+C in the terminal to stop the container.</p>
-    <a class="start" href="https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/setup.md#open-an-oura-export">Other CSV files <span aria-hidden="true">→</span></a>
+    <a class="start" href="https://github.com/MaximeMichaud/oura-dashboard/blob/v0.5.0/docs/setup.md#open-an-oura-export">Other CSV files <span aria-hidden="true">→</span></a>
    </div>
    <div id="from-zip">
     <h2>My Oura ZIP</h2>
@@ -333,7 +333,7 @@ make setup</code></pre>
   <li><h3>Register an Oura app</h3><p>In the <a href="https://developer.ouraring.com/">Oura developer portal</a>, set the redirect URI to <code>http://localhost:8765/callback</code>. Use the permissions printed in the terminal. Enter the client ID and secret in the local setup prompt. Open the consent link on the same computer.</p></li>
   <li><h3>Check the first import</h3><p>Open the addresses printed by setup. In the project folder, run <code>./oura status</code> to check progress. The first import can take a while. Sync runs every 30 minutes by default. Use <code>make down</code> to stop the stack and keep the database.</p></li>
  </ol>
- <p class="explain"><a href="https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/setup.md#finish-setup">Full instructions and interrupted setup <span aria-hidden="true">→</span></a></p>
+ <p class="explain"><a href="https://github.com/MaximeMichaud/oura-dashboard/blob/v0.5.0/docs/setup.md#finish-setup">Full instructions and interrupted setup <span aria-hidden="true">→</span></a></p>
 </section>
 <nav class="related" aria-labelledby="related-title">
  <h2 id="related-title">More Oura guides</h2>
