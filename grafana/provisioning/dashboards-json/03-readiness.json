@@ -167,8 +167,9 @@
     {
       "id": 4,
       "title": "Contributors (points)",
+      "description": "The bars use the last date with any of the nine API fields through the end of the selected range. That date can precede the latest score. Oura supplies the score directly. The Gen3 and newer app changed its list of contributors in December 2026.",
       "type": "bargauge",
-      "gridPos": { "h": 8, "w": 10, "x": 0, "y": 5 },
+      "gridPos": { "h": 12, "w": 10, "x": 0, "y": 5 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
       "targets": [
         {
@@ -208,14 +209,14 @@
         "sizing": "auto",
         "minVizWidth": 8,
         "minVizHeight": 16,
-        "namePlacement": "auto"
+        "namePlacement": "top"
       }
     },
     {
       "id": 5,
       "title": "Contributor Trends",
       "type": "xychart",
-      "gridPos": { "h": 8, "w": 14, "x": 10, "y": 5 },
+      "gridPos": { "h": 12, "w": 14, "x": 10, "y": 5 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
       "targets": [
         {
@@ -321,13 +322,13 @@
         "series": [{"x": {"matcher": {"id": "byType", "options": "time"}}}]
       },
       "transformations": [{"id": "partitionByValues", "filter": {"id": "byRefId", "options": "A"}, "options": {"fields": ["metric"], "keepFields": false}}],
-      "description": "Point to a reading to compare measurements on the same Oura date. Only series without gaps have a line."
+      "description": "These five API fields can include historical readings such as Sleep Balance and Sleep Regularity. The Oura app changed its list of contributors in December 2026. Point to a reading to compare measurements on the same Oura date. Only series without gaps have a line."
     },
     {
       "id": 6,
       "title": "Readiness Score Trend",
       "type": "xychart",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 13 },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 17 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
       "targets": [
         {
@@ -415,7 +416,7 @@
       "id": 7,
       "title": "Temperature Trend",
       "type": "barchart",
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 13 },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 17 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "oura-pg" },
       "targets": [
         {

@@ -370,7 +370,7 @@ and select your own read-only connection to this project’s PostgreSQL database
 | --- | --- |
 | Overview | Sleep, readiness, steps, stress and resilience. Check missing days, compare periods and download a printable report. |
 | Sleep | Nightly phases, heart rate, HRV, naps, [bedtimes and regularity](docs/exports.md#read-your-sleep-schedule) and a [second device comparison](docs/exports.md#compare-two-devices). |
-| Readiness | Temperature deviation and all nine score contributors. Choose Body, Sleep or Activity to see the factors in each group and which ones are missing. |
+| Readiness | Oura’s score, temperature deviation and up to nine fields from the API or export. [Why these differ from the app](docs/exports.md#why-do-my-readiness-contributors-differ-from-the-app). |
 | Activity | Step calendar, [five-minute activity blocks](docs/operations.md#five-minute-activity), time without the ring and sleep after each workout day. |
 | Body | SpO₂, stress, recovery, cardiovascular age, pulse wave velocity and VO₂ max. A diamond marks the first reading whose [algorithm version](docs/operations.md#how-to-read-the-dashboards) differs from the last known one. |
 | Heart Rate | See when your pulse changed, filter by source and [download the daily range](docs/exports.md#inspect-daily-heart-rate). |

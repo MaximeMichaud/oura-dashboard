@@ -337,10 +337,11 @@ test("changing score day keeps the tag comparison visible", async (t) => {
   assert.equal(await page.getByTestId("stException").count(), 0);
 });
 
-test("Readiness shows all nine contributors in three groups on a phone", async (t) => {
+test("Readiness separates the nine API fields from the app score on a phone", async (t) => {
   const { page, ready } = await openDashboard(t, "Readiness");
   await page.setViewportSize({ width: 390, height: 844 });
   const main = page.getByTestId("stMain");
+  await main.getByText(/December 2026.*Oura app/).first().waitFor();
   const plot = main.locator(".js-plotly-plot").filter({ hasText: "Readiness Contributor Trends" });
   const groups = {
     Body: ["HRV Balance", "Resting HR", "Recovery Index", "Body Temp"],

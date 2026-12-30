@@ -403,7 +403,7 @@ Keep the original CSV if you want to reopen it in the dashboard.
 | Home | Day, time asleep and deep sleep in minutes, HRV in milliseconds, plus the extra measure and the group flag when selected. |
 | Overview | Day, sleep score, readiness score and steps. A [printable comparison](#compare-two-periods) is available separately. |
 | Sleep | Daily score and seven contributor scores in points, [latency in seconds and minutes](#compare-time-to-fall-asleep), [sleep with naps](#count-naps-and-other-sleep), [schedule CSV](#read-your-sleep-schedule) and [calendar ICS](#add-your-nights-to-a-calendar). The JSON file includes the selected Oura day, its score and the main session summary, with duration fields in seconds. |
-| Readiness | Score and nine contributors in points, including fields absent on some days. |
+| Readiness | Oura’s daily score and nine contributor columns in points. Missing values stay blank. |
 | Activity | Steps, active and total calories in kcal, equivalent walking distance in km and activity score. |
 | Heart Rate | Minimum, average and maximum heart rate in bpm per local day. |
 | Body | [Nightly SpO₂ JSON](apple-health.md) with up to seven averages, main sleep end times and UTC offsets. |
@@ -419,3 +419,23 @@ The seven-day summary excludes today because totals can still change.
 
 The downloads omit Oura identifiers, tag comments and individual heart rate samples. Personal exports
 still contain health data. Use demo files for examples and avoid committing personal downloads.
+
+## Why do my Readiness contributors differ from the app?
+
+The dashboard shows the Readiness Score Oura supplied for each date. It never
+calculates the score from the bars. The [Oura API schema](https://cloud.ouraring.com/v2/static/json/openapi-1.44.json)
+lists nine fields under `PublicReadinessContributors`. Streamlit looks for those
+same fields when you include `dailyreadiness.csv` in an export session.
+
+[Oura changed the list in December 2026](https://support.ouraring.com/hc/en-us/articles/360057791533-Readiness-Contributors).
+The app now describes ten contributors for Gen3 and newer rings. For example,
+you can still see **Sleep Balance** in the dashboard if the file or API includes it.
+**Sleep Regularity** is still available in the app’s Trends. Neither is part of
+the new list. Older dates and Gen2 rings can look different.
+
+A new score can arrive without any of these nine fields. In Streamlit, check
+the date below the bars. Both dashboards use the latest date with at least
+one of the nine fields through your selected end date. If that date is Monday
+and Tuesday only has a score, the bars still describe Monday. Download
+the **Readiness** CSV to check each date separately. Tuesday’s row will have its
+score and nine empty cells.

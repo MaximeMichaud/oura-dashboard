@@ -118,6 +118,8 @@ def test_all_nine_contributors_can_be_charted_a_few_at_a_time(readiness_page):
     scores = {field: 60 + n for n, field in enumerate(FIELDS.values())}
     app = readiness_page(_day(0, **scores), _day(1, **scores))
 
+    assert any("9 of 9 fields reported" in item.value for item in app.caption)
+    assert any("December 2026" in item.value and "Oura app" in item.value for item in app.caption)
     assert _group(app).options == list(GROUPS)
     assert _group(app).value == "Body"
     seen = []
@@ -194,7 +196,7 @@ def test_zeros_gaps_bars_and_csv_are_kept(readiness_page):
 
     bars = _chart(app, "Contributors (points)")["data"][0]
     assert dict(zip(bars["y"], _values(bars["x"]))) == {"Activity Balance": 0, "Previous Night": 64}
-    assert any(item.value.startswith("2 of 9 contributors available. Missing: Body Temp,") for item in app.caption)
+    assert any(item.value.startswith("2 of 9 fields reported. No value for Body Temp,") for item in app.caption)
 
     header, *rows = app.csv["readiness"].decode("utf-8-sig").splitlines()
     assert header == ",".join(["day", "score", *(f"{field}_score" for field in FIELDS.values())])
@@ -225,12 +227,31 @@ def test_the_chosen_group_follows_the_period_until_it_has_no_reading(readiness_p
     assert _lines(app, CONTRIBUTORS) == {"HRV Balance": [70]}
 
 
+def test_a_new_score_never_inherits_an_old_factor_in_the_csv(readiness_page):
+    first = date(2026, 12, 1)
+    last = date(2026, 12, 30)
+    app = readiness_page(
+        {"day": str(first), "score": 70, "contributors": {"activity_balance": 0, "sleep_regularity": 79}},
+        {"day": str(last), "score": 91, "contributors": {"unrecognized_field": 52}},
+        first=first,
+        last=last,
+    )
+    assert any(str(first) in item.value for item in app.caption)
+    assert any("2 of 9 fields reported." in item.value for item in app.caption)
+    header, older, newer = app.csv["readiness"].decode("utf-8-sig").splitlines()
+    assert "unrecognized_field" not in header
+    assert older == "2026-12-01,70,0,,,,,,,,79"
+    assert newer == "2026-12-30,91,,,,,,,,,"
+
+
 def test_a_period_without_contributors_has_no_chart_and_no_choice(readiness_page):
     app = readiness_page(_day(0, score=71, hrv_balance=None))
 
     assert not app.segmented_control
     assert _chart(app, CONTRIBUTORS) is None
     assert not _missing_note(app)
+    assert any("Oura provides the score directly" in item.value for item in app.caption)
+    assert any("None of the nine contributor fields" in item.value for item in app.caption)
     assert app.csv["readiness"].decode("utf-8-sig").splitlines()[1] == "2025-03-03,71,,,,,,,,,"
 
 

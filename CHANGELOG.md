@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* [Readiness](docs/exports.md#why-do-my-readiness-contributors-differ-from-the-app) now explains why the fields in Streamlit, Grafana and the CSV can differ from the Oura app after its December 2026 update.
+
 * If Oura returns [invalid_scope](docs/setup.md#if-oura-shows-invalid_scope), the setup helper and Streamlit now explain which permissions to check.
 
 * [Check missing heart rate and HRV readings](docs/sleep-year.md#follow-heart-rate-and-sleep-stages-through-one-night) from bedtime to wake-up. The CSV now includes time in bed. Samples exactly at wake-up are excluded even when the timestamps include fractions of a second.

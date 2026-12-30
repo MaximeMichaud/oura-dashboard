@@ -426,7 +426,7 @@ def test_readiness_page_dates_older_readings_only(monkeypatch, load):
     assert _captions(gauge) == [str(BEFORE)]
     assert _card(app, "Temperature Deviation") == ("0.00 °C",)
     assert _bars(app, "Contributors (points)") == (["HRV Balance"], [str(YESTERDAY)])
-    assert any(item.value.startswith("1 of 9 contributors available.") for item in app.caption)
+    assert any(item.value.startswith("1 of 9 fields reported.") for item in app.caption)
 
 
 def test_readiness_page_without_any_value_says_so(monkeypatch, load):

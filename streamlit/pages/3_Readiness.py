@@ -56,6 +56,10 @@ with c3:
 st.markdown("---")
 
 # -- Row 2: Contributors bar + Contributors trends --
+st.caption(
+    "Oura provides the score directly. The charts use contributor fields from the API or export. "
+    "Since December 2026, the Oura app for Gen3 and newer rings uses a different list."
+)
 c1, c2 = st.columns([2, 3])
 
 with c1:
@@ -78,10 +82,12 @@ with c1:
         reading_date(latest.get("contributors_day"), end)
     if all(pd.isna(value) for value in latest.values()):
         st.info("No readiness data available.")
+    elif not names:
+        st.caption("None of the nine contributor fields have a reading through the selected end date.")
     else:
         missing = ", ".join(key for key in contributor_keys if key not in names)
-        status = f"{len(names)} of {len(contributor_keys)} contributors available."
-        st.caption(f"{status} Missing: {missing}." if missing else status)
+        status = f"{len(names)} of {len(contributor_keys)} fields reported."
+        st.caption(f"{status} No value for {missing}." if missing else status)
 
 with c2:
     contrib_trend = provider.readiness_contributors_trend(start, end)
