@@ -102,8 +102,14 @@ export const TrendView = ({ el, node, t, download }) => {
       cursor.style.left = dot.style.left = (x(i) * 100) + "%";
       dot.hidden = n == null;
       if (n != null) dot.style.top = (y(n) * 100) + "%";
-      const value = p.ambiguous ? t("Varies", "Variable") : p.median == null
-        ? t("No reading", "Sans relevé") : reading(key, p.median);
+      let value;
+      if (p.ambiguous) value = t("Varies", "Variable");
+      else if (p.median != null) value = reading(key, p.median);
+      else if (paired.checked && unit.value !== "day")
+        value = t("No nights with both readings", "Aucune nuit commune");
+      else if (paired.checked && model.days.get(p.from)?.[key] != null)
+        value = t("Only reading, excluded", "Mesure seule, écartée");
+      else value = t("No reading", "Sans relevé");
       result.textContent = value + (unit.value === "day" ? "" : " · " + p.count + "/" + p.dates);
       return fmt.metricLabels[key] + " " + result.textContent;
     }
@@ -162,12 +168,18 @@ export const TrendView = ({ el, node, t, download }) => {
     slider.value = i;
     const readings = plots.map(plot => plot.mark(i));
     if (!get("common").hidden) {
-      let count = 0;
+      let count = 0, single = 0;
       for (let stamp = Date.parse(from); stamp <= Date.parse(to); stamp += 86400000) {
-        if (common.days.has(iso(stamp))) count++;
+        const date = iso(stamp);
+        if (common.days.has(date)) count++;
+        else if (paired.checked && OuraYear.trendDay(stamp, days.value)) {
+          const row = model.days.get(date);
+          if (row?.[primary.value] != null || row?.[second.value] != null) single++;
+        }
       }
       const prefix = unit.value === "week" ? t("This week", "Cette semaine") : t("This month", "Ce mois");
       get("common").textContent = prefix + " · " + sharedCount(count);
+      if (single) get("common").textContent += " · " + single + t(" with only one", " avec une seule");
       readings.push(get("common").textContent);
     }
     const summary = [title, ...readings].join(". ");
@@ -208,7 +220,7 @@ export const TrendView = ({ el, node, t, download }) => {
       common = OuraYear.trendOverlap(model, primary.value, second.value, first.value, last.value, days.value);
       overlap.textContent = t("Date range · ", "Période · ") + sharedCount(common.days.size);
       if (common.single) overlap.textContent += " · " + common.single + t(" with only one", " avec une seule");
-      get("common").hidden = unit.value === "day" || paired.checked || !common.single;
+      get("common").hidden = unit.value === "day" || !common.single;
       if (paired.checked) source = common;
     }
     const trend = key => OuraYear.trend(source, key, first.value, last.value, unit.value, days.value);
@@ -231,15 +243,20 @@ export const TrendView = ({ el, node, t, download }) => {
     }
     plots = selected.map((key, i) => build(key, series[i], axes[key]));
     get("note").textContent = {
-      day: t("A point for each measured night.", "Un point par nuit mesurée."),
+      day: paired.checked ? t("A point for each night with both readings.", "Un point par nuit avec les deux mesures.")
+        : t("A point for each measured night.", "Un point par nuit mesurée."),
       week: t("Monday to Sunday. Each median uses only the selected dates.",
         "Du lundi au dimanche. Les médianes portent sur les dates sélectionnées."),
       month: t("Calendar months. Each median uses only the selected dates.",
         "Mois civils. Les médianes portent sur les dates sélectionnées."),
-    }[unit.value] + (unit.value === "day" ? "" : t(
+    }[unit.value];
+    if (unit.value !== "day") get("note").textContent += paired.checked ? t(
+      " Counts show nights with both readings out of selected dates.",
+      " Les comptes indiquent les nuits avec les deux mesures sur les dates retenues.",
+    ) : t(
       " Counts show nights with a reading out of selected dates.",
       " Les comptes indiquent les nuits mesurées sur les dates retenues.",
-    ));
+    );
     if (days.value !== "all") {
       get("note").textContent += t(
         " The filter uses the report date, even if you went to bed the day before.",
@@ -265,10 +282,12 @@ export const TrendView = ({ el, node, t, download }) => {
     const ambiguous = plots.some(p => p.points.some(point => point.ambiguous));
     get("instructions").textContent = t(
       "Tap a chart or use the slider to check " + (plots.length === 2 ? "both scales on the same dates." : "each date range.") +
-        (ambiguous ? " Varies means the times are too spread out for a median." : "") + " Dates without readings have no dot.",
+        (ambiguous ? " Varies means the times are too spread out for a median." : ""),
       "Touchez le graphique ou déplacez le curseur pour lire " + (plots.length === 2 ? "les deux échelles aux mêmes dates." : "chaque période.") +
-        (ambiguous ? " « Variable » indique des heures trop dispersées pour une médiane." : "") + " Les dates sans mesure n’ont pas de point.",
-    );
+        (ambiguous ? " « Variable » indique des heures trop dispersées pour une médiane." : ""),
+    ) + (paired.checked
+      ? t(" A period with no nights in common has no dot.", " Une période sans nuit commune n’a pas de point.")
+      : t(" Dates without readings have no dot.", " Les dates sans mesure n’ont pas de point."));
     get("view").hidden = false;
     slider.max = points.length - 1;
     slider.disabled = slots === 1;

@@ -884,7 +884,11 @@ blank when it’s missing, unreadable or disputed. It never estimates it from th
   also shows the overlap for the selected week or month when readings differ.
   Check **Use the same nights for both charts** to compare only those nights.
   In this example both counts become 1/7. Dates stay in place, including gaps.
-  Choosing **None** for the second measure turns the option off.
+  A night with just one reading shows **Only reading, excluded** for that measure.
+  A week or month with **No nights with both readings** can still have readings
+  on separate dates. Uncheck the option to see them. Choosing **None** for
+  the second measure turns the option off. So does choosing the current second
+  measure as the first, which clears the second chart.
 * Tap a chart or move the slider with the arrow keys. Switch to **Each night**
   to check individual dates. A genuine zero gets a dot. Missing readings stay blank.
   Widely scattered clock times can show **Varies** instead of a median.
@@ -892,8 +896,9 @@ blank when it’s missing, unreadable or disputed. It never estimates it from th
   ambiguous on a 24-hour clock. When a series spans at least 12 hours or the two
   clocks put a night’s start and end in inconsistent order, the viewer shows the
   affected times as separate dots on a fixed scale from 00:00 to 24:00.
-  The viewer checks the individual nights in your date range even in weekly
-  and monthly views. If a bedtime or wake-up is missing, it only draws a
+  The viewer checks individual nights even in weekly and monthly views.
+  It applies the day filter and, if selected, keeps only nights with both
+  readings before checking clock times. If a bedtime or wake-up is missing, it only draws a
   line when the observed hours still give a consistent order.
 
 [![Weekly sleep and HRV medians in a synthetic 2026 history](images/sleep-trends.png)](https://maximemichaud.github.io/oura-dashboard/#sleep-trends)

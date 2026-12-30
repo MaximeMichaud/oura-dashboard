@@ -367,7 +367,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.match(await detail.innerText(), /1 night with both readings.*6 with only one/);
     assert.equal(await page.innerText("#trend-common"), "This week · 1 night with both readings");
     await both.press("Space");
-    assert.ok(await page.isHidden("#trend-common"));
+    assert.equal(await page.innerText("#trend-common"), "This week · 1 night with both readings · 6 with only one");
+    assert.match(await page.innerText("#trend-note"), /Counts show nights with both readings/);
+    assert.match(await page.getAttribute("#trend-position", "aria-valuetext"), /1 night with both readings.*6 with only one/);
     assert.deepEqual(await values(), ["52 bpm · 1/7", "60 ms · 1/7"]);
     const save = async () => {
       const [file] = await Promise.all([page.waitForEvent("download"), page.click("#trend-csv")]);
@@ -378,11 +380,23 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       "from,to,median_average_hr_bpm,average_hr_count,median_hrv_ms,hrv_count,report_days,selected_dates,both_readings_only",
       "2026-12-28,2027-01-03,52,1,60,1,all,7,1",
     ]);
+    await page.selectOption("#trend-unit", "day");
+    await page.locator("#trend-position").press("Home");
+    assert.deepEqual(await values(), ["No reading", "Only reading, excluded"]);
+    assert.match(await page.innerText("#trend-note"), /each night with both readings/);
+    assert.match(await page.getAttribute("#trend-position", "aria-valuetext"), /HRV Only reading, excluded/);
+    await page.locator("#trend-position").press("End");
+    assert.deepEqual(await values(), ["Only reading, excluded", "No reading"]);
+    await page.selectOption("#trend-unit", "week");
     await page.click("#language");
     assert.ok(await both.isChecked());
     assert.match(await detail.innerText(), /1 nuit avec les deux mesures/);
     await page.selectOption("#trend-days", "sat_sun");
     assert.equal(await detail.innerText(), "Période · 0 nuit avec les deux mesures · 2 avec une seule");
+    assert.deepEqual(await values(), ["Aucune nuit commune · 0/2", "Aucune nuit commune · 0/2"]);
+    assert.match(await page.innerText("#trend-instructions"), /sans nuit commune/);
+    assert.match(await page.innerText("#trend-common"), /Cette semaine · 0 nuit avec les deux mesures · 2 avec une seule/);
+    assert.match(await page.getAttribute("#trend-position", "aria-valuetext"), /Aucune nuit commune.*0\/2/);
     assert.equal((await save())[1], "2026-12-28,2027-01-03,,0,,0,sat_sun,2,1");
     await page.selectOption("#trend-days", "mon_fri");
     assert.equal((await save())[1], "2026-12-28,2027-01-03,52,1,60,1,mon_fri,5,1");
@@ -391,7 +405,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       "2026-12-28,2026-12-31,52,1,60,1,mon_fri,4,1",
       "2027-01-01,2027-01-03,,0,,0,mon_fri,1,1",
     ]);
+    await page.locator("#trend-position").press("End");
+    assert.equal(await page.innerText("#trend-common"), "Ce mois · 0 nuit avec les deux mesures · 1 avec une seule");
     await both.uncheck();
+    assert.doesNotMatch(await page.innerText("#trend-note"), /avec les deux mesures/);
     const cursor = page.locator("#trend-position");
     await cursor.press("Home");
     assert.match(await cursor.getAttribute("aria-valuetext"), /Ce mois · 1 nuit avec les deux mesures/);

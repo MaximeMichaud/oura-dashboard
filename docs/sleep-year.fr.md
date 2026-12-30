@@ -949,8 +949,12 @@ Le lecteur ne la déduit jamais de la courbe du pouls.
   communes de la semaine ou du mois choisi. Cochez **Utiliser les mêmes nuits
   pour les deux courbes** pour limiter la comparaison aux nuits communes.
   Dans cet exemple, les deux comptes passent à 1/7. Les dates restent en
-  place, même en cas de trou. Choisir **Aucune** en deuxième mesure désactive
-  cette option.
+  place, même en cas de trou. **Mesure seule, écartée** veut dire que cette
+  mesure existe mais que l’autre manque cette nuit-là. **Aucune nuit commune**
+  peut signifier que les relevés existent à des dates différentes. Décochez
+  l’option pour les voir. Choisir **Aucune** en deuxième mesure désactive
+  cette option. Elle se désactive aussi si vous choisissez la deuxième mesure
+  comme première, ce qui retire la deuxième courbe.
 * Touchez un graphique ou déplacez le curseur avec les flèches du clavier.
   Passez à **Chaque nuit** pour regarder une date précise. Un vrai zéro a un
   point. Une mesure absente laisse un blanc. Des horaires trop dispersés
@@ -959,8 +963,9 @@ Le lecteur ne la déduit jamais de la courbe du pouls.
   ambigu. Quand les horaires s’étalent sur au moins 12 heures ou que l’ordre
   des couchers et des levers devient incohérent, le lecteur affiche les heures
   concernées en points séparés sur une échelle fixe de 00:00 à 24:00.
-  Le lecteur vérifie chaque nuit de la période choisie, même en vue par
-  semaine ou par mois. Si une heure de coucher ou de lever manque, il trace
+  Même en vue par semaine ou par mois, le lecteur vérifie les horaires nuit
+  par nuit après avoir filtré les jours et, si vous le demandez, gardé les
+  nuits communes. Si une heure de coucher ou de lever manque, il trace
   une ligne seulement si les horaires relevés gardent un ordre cohérent.
 
 [![Médianes hebdomadaires du sommeil et de la VFC sur des données fictives de 2026](images/sleep-trends-fr.png)](https://maximemichaud.github.io/oura-dashboard/?lang=fr#sleep-trends)
