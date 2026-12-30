@@ -87,7 +87,9 @@ export const tagPicker = ({ el, node, put, t, download, format, address }) => {
     filter.value = when.value = input.value = "";
     get("length").value = "1";
     get("overlap").hidden = true;
-    get("whole").checked = false;
+    get("whole").checked = get("compare").open = false;
+    compareTag();
+    set("keep", "");
     set("matches", "");
     get("list").replaceChildren();
     for (const key of ["span", "message", "selected", "count", "page", "apply"]) set(key, "");
@@ -130,6 +132,28 @@ export const tagPicker = ({ el, node, put, t, download, format, address }) => {
     get("next").disabled = end === preview.rows.length;
     set("page", (offset + 1) + "–" + end + " / " + preview.rows.length);
   }
+  const dates = () => preview.rows.filter(row => row.state !== "outside").map(row => row.night);
+  const range = () => get("whole").checked ? comparison.span : comparison.prefs.bounds;
+  function compareTag() {
+    get("table").tBodies[0].replaceChildren();
+    get("result").hidden = true;
+    set("status-line", "");
+    if (!preview || !comparison || !get("compare").open) return;
+    // Count all the dates linked to this tag, even missing nights. The
+    // calendar still adds only new marks for nights with a sleep record.
+    const report = OuraYear.marked({ days: comparison.nights }, range(), new Set(dates()));
+    const { first, second } = report;
+    if (!second.nights.length) return set("status-line", t(
+      "No nights recorded for this tag in this period.", "Aucune nuit enregistrée pour ce tag sur la période."));
+    if (!first.nights.length) return set("status-line", t(
+      "All recorded nights in this period match the tag.", "Toutes les nuits enregistrées de la période correspondent à ce tag."));
+    const fmt = format();
+    const caption = get("status-line");
+    caption.append(node("bdi", tags[name.value].name), node("br", ""), fmt.span(...range(), true),
+      node("br", ""), "A · " + fmt.nights(first.nights.length) + " / B · " + fmt.nights(second.nights.length));
+    periodTable(node, fmt, report, get, code => code === "A" ? t("A · Other", "A · Autres") : "B · Tag");
+    get("result").hidden = false;
+  }
   function show() {
     const tag = tags?.[name.value];
     set("selected", tag ? tag.name : "");
@@ -137,11 +161,12 @@ export const tagPicker = ({ el, node, put, t, download, format, address }) => {
     get("list").replaceChildren();
     set("count", "");
     preview = null;
+    set("keep", "");
     const length = Number(get("length").value);
     get("overlap").hidden = length === 1;
-    if (!comparison || !tag || !when.value) return;
-    const { nights, prefs, span } = comparison;
-    const bounds = get("whole").checked ? span : prefs.bounds;
+    if (!comparison || !tag || !when.value) return compareTag();
+    const { nights, prefs } = comparison;
+    const bounds = range();
     preview = reader.preview(tag.dates, Number(when.value), bounds, nights, prefs.marks, length);
     const counts = new Map();
     for (const { state } of preview.rows) counts.set(state, (counts.get(state) || 0) + 1);
@@ -155,6 +180,12 @@ export const tagPicker = ({ el, node, put, t, download, format, address }) => {
     const n = preview.add.length;
     set("apply", t("Add " + n + (n === 1 ? " mark" : " marks"), "Ajouter " + n + (n === 1 ? " marque" : " marques")));
     get("apply").disabled = !n;
+    if (n && prefs.marks.size) {
+      const linked = new Set(dates());
+      const others = [...prefs.marks].filter(d => d >= bounds[0] && d <= bounds[1] && !linked.has(d)).length;
+      if (others) set("keep", t("Adding also keeps other marks in this period", "L’ajout conserve aussi les autres marques de la période") + " · " + others);
+    }
+    compareTag();
     // Long histories may begin years before the selected period. Keep the
     // chronological pages, but land on the first one within the chosen dates.
     const first = preview.rows.findIndex(row => row.state !== "outside");
@@ -251,8 +282,7 @@ export const tagPicker = ({ el, node, put, t, download, format, address }) => {
       : t("When did I use this Oura tag?", "Quand ai-je utilisé ce tag Oura ?"));
     set("cancel", report ? t("Cancel", "Annuler") : t("Close", "Fermer"));
     const period = () => {
-      const bounds = get("whole").checked ? report.span : report.prefs.bounds;
-      set("span", t("Nights in this period", "Nuits de la période") + " · " + format().span(...bounds, true));
+      set("span", t("Nights in this period", "Nuits de la période") + " · " + format().span(...range(), true));
     };
     get("window").hidden = !report || (report.prefs.bounds[0] <= report.span[0] && report.prefs.bounds[1] >= report.span[1]);
     if (report) period();
@@ -281,6 +311,8 @@ export const tagPicker = ({ el, node, put, t, download, format, address }) => {
     listen("year", "change", listMonths);
     listen("csv", "click", () => exportDates(false));
     listen("all", "click", () => exportDates(true));
+    listen("compare", "toggle", compareTag);
+    listen("another", "click", () => name.focus());
     listen("when", "change", show);
     listen("length", "change", show);
     listen("whole", "change", () => {

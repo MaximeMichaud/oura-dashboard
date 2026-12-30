@@ -47,8 +47,12 @@ ${sharing}
    )}</p></li>
   <li><h3>${t("Check the group", "Vérifiez le groupe")}</h3>
    <p>${t(
-    "One rule applies to the whole list. Check the tag and night columns before you add marks. For exceptions, select individual dates on the calendar to add or remove them.",
-    "La règle s’applique à toute la liste. Vérifiez les deux colonnes de dates avant d’ajouter les marques. Pour une exception, sélectionnez la date dans le calendrier pour ajouter ou retirer la marque.",
+    "Open <b>Compare just this tag with my other nights</b> to see sleep, HRV and other readings side by side. Choose another tag to update the table. Your calendar stays as it was.",
+    "Ouvrez <b>Comparer ce tag seul à mes autres nuits</b> pour voir le sommeil, la VFC et les autres mesures. Choisissez un autre tag pour actualiser le tableau. Votre calendrier reste intact.",
+   )}</p>
+   <p>${t(
+    "To mark these nights on the calendar, check both columns of dates and choose <b>Add</b>. The calendar groups the new marks with any you already had.",
+    "Pour marquer ces nuits dans le calendrier, vérifiez les deux colonnes de dates puis choisissez <b>Ajouter</b>. Le calendrier regroupe les nouvelles marques avec les précédentes.",
    )}</p></li>
  </ol>
 </section>

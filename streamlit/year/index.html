@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Cu9ImZunJjM255+BVTf1kvD/sX+2WEWOIfmYpKm2sT4='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AEXTBf8gHz+dXp2ZERrmVLA6ZYXU/lFB8yblefQAWtY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -3824,19 +3824,19 @@ th {
 #ranges-state:empty { display: none; }
 #ranges-dialog .hint { font-size: .875rem; }
 #ranges-poster { margin-top: 14px; min-height: 44px; max-width: 100%; }
-#ranges-table { white-space: normal; table-layout: fixed; }
-#ranges-table th, #ranges-table td { padding: 9px 5px; }
-#ranges-table thead th:first-child { width: 26%; }
-#ranges-table thead th:last-child { width: 26%; }
-#ranges-table thead th:nth-child(2) { color: var(--first); }
-#ranges-table thead th:nth-child(3) { color: var(--mint); }
-#ranges-table td > span { display: none; }
-#ranges-table b { font-size: 1.02rem; font-weight: 540; }
-#ranges-table small { display: block; color: var(--muted); font-size: .8rem; }
-#ranges-table td:last-child b { color: var(--sub); font-size: .88rem; }
-#ranges-table .comparable td:last-child b { color: var(--mint); font-size: 1rem; }
-#ranges-table tr:first-child td { background: #162d36; }
-#ranges-table tr:first-child th[scope="row"] { background: #162d36; padding-left: 10px; }
+:is(#ranges-table, #tag-table) { white-space: normal; table-layout: fixed; }
+:is(#ranges-table, #tag-table) th, :is(#ranges-table, #tag-table) td { padding: 9px 5px; }
+:is(#ranges-table, #tag-table) thead th:first-child { width: 26%; }
+:is(#ranges-table, #tag-table) thead th:last-child { width: 26%; }
+:is(#ranges-table, #tag-table) thead th:nth-child(2) { color: var(--first); }
+:is(#ranges-table, #tag-table) thead th:nth-child(3) { color: var(--mint); }
+:is(#ranges-table, #tag-table) td > span { display: none; }
+:is(#ranges-table, #tag-table) b { font-size: 1.02rem; font-weight: 540; }
+:is(#ranges-table, #tag-table) small { display: block; color: var(--muted); font-size: .8rem; }
+:is(#ranges-table, #tag-table) td:last-child b { color: var(--sub); font-size: .88rem; }
+:is(#ranges-table, #tag-table) .comparable td:last-child b { color: var(--mint); font-size: 1rem; }
+:is(#ranges-table, #tag-table) tr:first-child td { background: #162d36; }
+:is(#ranges-table, #tag-table) tr:first-child th[scope="row"] { background: #162d36; padding-left: 10px; }
 #ranges-audit { margin-top: 18px; }
 #ranges-audit summary { color: var(--mint); padding-block: 10px; }
 #ranges-key { width: auto; background: var(--bg); border: 1px solid #476372; border-radius: 8px; }
@@ -3862,34 +3862,35 @@ th {
   #ranges-dialog { padding: 18px 14px; }
   #ranges-fields fieldset { padding: 5px 10px 8px; }
   #ranges-list { grid-template-columns: 1fr; }
-  #ranges-table thead {
+  :is(#ranges-table, #tag-table) thead {
     position: absolute;
     clip-path: inset(50%);
     width: 1px;
     height: 1px;
     overflow: hidden;
   }
-  #ranges-table, #ranges-table tbody { display: block; }
-  #ranges-table tr {
+  :is(#ranges-table, #tag-table), :is(#ranges-table, #tag-table) tbody { display: block; }
+  :is(#ranges-table, #tag-table) tr {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     margin-bottom: 10px;
   }
-  #ranges-table th, #ranges-table td { text-align: left; padding: 6px 8px; }
-  #ranges-table th[scope="row"], #ranges-table td:last-child { grid-column: 1 / -1; }
-  #ranges-table th[scope="row"] { position: static; color: var(--ink); font-weight: 640; }
-  #ranges-table td > span {
+  :is(#ranges-table, #tag-table) th, :is(#ranges-table, #tag-table) td { text-align: left; padding: 6px 8px; }
+  :is(#ranges-table, #tag-table) th[scope="row"], :is(#ranges-table, #tag-table) td:last-child { grid-column: 1 / -1; }
+  :is(#ranges-table, #tag-table) th[scope="row"] { position: static; color: var(--ink); font-weight: 640; }
+  :is(#ranges-table, #tag-table) td > span {
     display: inline-block;
     margin-right: .5em;
     font-weight: 600;
     color: var(--sub);
   }
-  #ranges-dialog:has(#mark-panel:not([hidden])) #ranges-table td:not(:last-child) > span {
+  #ranges-dialog:has(#mark-panel:not([hidden])) #ranges-table td:not(:last-child) > span,
+  #tag-table td:not(:last-child) > span {
     display: block;
     margin: 0 0 2px;
   }
-  #ranges-table td:nth-child(2) > span { color: var(--first); }
-  #ranges-table td:nth-child(3) > span { color: var(--mint); }
+  :is(#ranges-table, #tag-table) td:nth-child(2) > span { color: var(--first); }
+  :is(#ranges-table, #tag-table) td:nth-child(3) > span { color: var(--mint); }
 }
 @media print {
   body:has(#ranges-dialog[open]) > * { display: none !important; }
@@ -3897,10 +3898,17 @@ th {
 
 #mark-tags { margin-top: 6px; font-size: .94rem; min-height: 44px; }
 #tag-dialog {
+  --first: #c4b9ff;
   width: min(94vw, 576px);
   max-width: 94vw;
   font-variant-numeric: tabular-nums;
 }
+#tag-compare { margin: 8px 0 14px; }
+#tag-compare > summary { color: var(--mint); padding: 10px 0; }
+#tag-compare #tag-status-line { margin: 12px 0; line-height: 1.5; }
+#tag-status-line bdi { color: var(--mint); font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; }
+#tag-another { margin-top: 8px; }
+#tag-compare table { overflow-wrap: anywhere; }
 #tag-dialog .hint { font-size: .9rem; line-height: 1.5; }
 #tag-dialog button:not(.close) { min-height: 44px; }
 #tag-dialog p:empty { display: none; }
@@ -6809,7 +6817,7 @@ SOFTWARE.
   <div id="tag-align">
    <label id="tag-window" hidden>
     <input id="tag-whole" type="checkbox" autocomplete="off">
-    <span data-fr="Comparer sur tout mon historique de sommeil à l’ajout">Compare across my full sleep history when I add marks</span>
+    <span data-fr="Comparer sur tout mon historique de sommeil">Compare across my full sleep history</span>
    </label>
    <div class="tag-window-options">
     <label><span data-fr="Première nuit">First night</span>
@@ -6833,6 +6841,23 @@ SOFTWARE.
  </section>
  <section id="tag-preview" hidden>
   <div id="tag-count" role="status"></div>
+  <details id="tag-compare">
+   <summary data-fr="Comparer ce tag seul à mes autres nuits">Compare just this tag with my other nights</summary>
+   <p id="tag-status-line" role="status"></p>
+   <div id="tag-result" hidden>
+    <p class="hint" data-fr="B regroupe les dates liées à ce tag, A les autres dates. Vos marques restent à part.">B covers this tag’s dates, A the other dates. Your marks stay separate.</p>
+    <p class="hint" data-fr="Sous chaque médiane, voyez les relevés sur les dates du groupe. Un écart demande cinq relevés par groupe et n’indique pas de cause.">Below each median, see readings out of dates in the group. A difference needs five readings per group and can’t tell you the cause.</p>
+    <table id="tag-table" aria-labelledby="tag-status-line">
+     <thead><tr>
+      <th scope="col" data-fr="Mesure">Measure</th><th scope="col" data-fr="A · Autres">A · Other</th><th scope="col">B · Tag</th><th scope="col">B − A</th>
+     </tr></thead>
+     <tbody></tbody>
+    </table>
+    <p class="hint" id="tag-clock" hidden data-fr="« Variable » indique des horaires trop dispersés pour donner une heure typique.">“Varies” means the times are too spread out for a typical hour.</p>
+    <p class="hint" id="tag-direction" hidden data-fr="Sens incertain. Les horaires seuls n’indiquent pas si le décalage va vers le matin ou le soir.">Unclear direction. The times alone don’t tell us which way the schedule shifted.</p>
+   </div>
+   <button class="simple" id="tag-another" data-fr="Choisir un autre tag">Choose another tag</button>
+  </details>
   <table>
    <caption data-fr="Vérifier les dates avant de les ajouter">Check the dates before adding them</caption>
    <thead id="tag-head"><tr><th scope="col" data-fr="Dates du tag">Tag dates</th><th scope="col" data-fr="Nuit">Night</th><th scope="col" data-fr="Marque">Mark</th></tr></thead>
@@ -6843,6 +6868,7 @@ SOFTWARE.
    <span id="tag-page" role="status"></span>
    <button class="simple" id="tag-next" data-fr="Suivantes">Next</button>
   </div>
+  <p id="tag-keep" class="hint"></p>
   <button class="primary" id="tag-apply"></button>
  </section>
  <p class="hint" data-fr="Les noms s’affichent ici uniquement. Fermer efface cette liste.">Names appear here only. Closing clears this list.</p>
@@ -16718,7 +16744,9 @@ const tagPicker = ({ el, node, put, t, download, format, address }) => {
   filter.value = when.value = input.value = "";
   get("length").value = "1";
   get("overlap").hidden = true;
-  get("whole").checked = false;
+  get("whole").checked = get("compare").open = false;
+  compareTag();
+  set("keep", "");
   set("matches", "");
   get("list").replaceChildren();
   for (const key of ["span", "message", "selected", "count", "page", "apply"]) set(key, "");
@@ -16761,6 +16789,28 @@ const tagPicker = ({ el, node, put, t, download, format, address }) => {
   get("next").disabled = end === preview.rows.length;
   set("page", (offset + 1) + "–" + end + " / " + preview.rows.length);
  }
+ const dates = () => preview.rows.filter(row => row.state !== "outside").map(row => row.night);
+ const range = () => get("whole").checked ? comparison.span : comparison.prefs.bounds;
+ function compareTag() {
+  get("table").tBodies[0].replaceChildren();
+  get("result").hidden = true;
+  set("status-line", "");
+  if (!preview || !comparison || !get("compare").open) return;
+
+
+  const report = OuraYear.marked({ days: comparison.nights }, range(), new Set(dates()));
+  const { first, second } = report;
+  if (!second.nights.length) return set("status-line", t(
+   "No nights recorded for this tag in this period.", "Aucune nuit enregistrée pour ce tag sur la période."));
+  if (!first.nights.length) return set("status-line", t(
+   "All recorded nights in this period match the tag.", "Toutes les nuits enregistrées de la période correspondent à ce tag."));
+  const fmt = format();
+  const caption = get("status-line");
+  caption.append(node("bdi", tags[name.value].name), node("br", ""), fmt.span(...range(), true),
+   node("br", ""), "A · " + fmt.nights(first.nights.length) + " / B · " + fmt.nights(second.nights.length));
+  periodTable(node, fmt, report, get, code => code === "A" ? t("A · Other", "A · Autres") : "B · Tag");
+  get("result").hidden = false;
+ }
  function show() {
   const tag = tags?.[name.value];
   set("selected", tag ? tag.name : "");
@@ -16768,11 +16818,12 @@ const tagPicker = ({ el, node, put, t, download, format, address }) => {
   get("list").replaceChildren();
   set("count", "");
   preview = null;
+  set("keep", "");
   const length = Number(get("length").value);
   get("overlap").hidden = length === 1;
-  if (!comparison || !tag || !when.value) return;
-  const { nights, prefs, span } = comparison;
-  const bounds = get("whole").checked ? span : prefs.bounds;
+  if (!comparison || !tag || !when.value) return compareTag();
+  const { nights, prefs } = comparison;
+  const bounds = range();
   preview = reader.preview(tag.dates, Number(when.value), bounds, nights, prefs.marks, length);
   const counts = new Map();
   for (const { state } of preview.rows) counts.set(state, (counts.get(state) || 0) + 1);
@@ -16786,6 +16837,12 @@ const tagPicker = ({ el, node, put, t, download, format, address }) => {
   const n = preview.add.length;
   set("apply", t("Add " + n + (n === 1 ? " mark" : " marks"), "Ajouter " + n + (n === 1 ? " marque" : " marques")));
   get("apply").disabled = !n;
+  if (n && prefs.marks.size) {
+   const linked = new Set(dates());
+   const others = [...prefs.marks].filter(d => d >= bounds[0] && d <= bounds[1] && !linked.has(d)).length;
+   if (others) set("keep", t("Adding also keeps other marks in this period", "L’ajout conserve aussi les autres marques de la période") + " · " + others);
+  }
+  compareTag();
 
 
   const first = preview.rows.findIndex(row => row.state !== "outside");
@@ -16882,8 +16939,7 @@ const tagPicker = ({ el, node, put, t, download, format, address }) => {
    : t("When did I use this Oura tag?", "Quand ai-je utilisé ce tag Oura ?"));
   set("cancel", report ? t("Cancel", "Annuler") : t("Close", "Fermer"));
   const period = () => {
-   const bounds = get("whole").checked ? report.span : report.prefs.bounds;
-   set("span", t("Nights in this period", "Nuits de la période") + " · " + format().span(...bounds, true));
+   set("span", t("Nights in this period", "Nuits de la période") + " · " + format().span(...range(), true));
   };
   get("window").hidden = !report || (report.prefs.bounds[0] <= report.span[0] && report.prefs.bounds[1] >= report.span[1]);
   if (report) period();
@@ -16912,6 +16968,8 @@ const tagPicker = ({ el, node, put, t, download, format, address }) => {
   listen("year", "change", listMonths);
   listen("csv", "click", () => exportDates(false));
   listen("all", "click", () => exportDates(true));
+  listen("compare", "toggle", compareTag);
+  listen("another", "click", () => name.focus());
   listen("when", "change", show);
   listen("length", "change", show);
   listen("whole", "change", () => {
@@ -17169,6 +17227,37 @@ const markCalendar = ({ el, node, put, tags }, model, fmt, span, prefs, refresh)
  return { read, close, openTags };
 };
 
+// Both comparisons use the same medians, reading counts and minimum group size.
+const periodTable = (node, fmt, report, get, labelFor) => {
+ const { t, metricLabels, groupValue, change } = fmt;
+ const { first, second, results } = report;
+ const body = get("table").tBodies[0];
+ const cell = (name, text, coverage) => {
+  const entry = node("td", "");
+  const label = node("span", name);
+  label.setAttribute("aria-hidden", "true");
+  entry.append(label, node("b", text));
+  if (coverage) entry.append(node("small", coverage));
+  return entry;
+ };
+ get("clock").hidden = !results.some((r) => r.earlier.ambiguous || r.selected.ambiguous);
+ get("direction").hidden = !results.some(r => r.uncertain);
+ for (const { key, earlier, selected, change: difference, ambiguous, uncertain } of results) {
+  const tr = body.insertRow();
+  tr.dataset.measure = key;
+  const name = node("th", metricLabels[key]);
+  name.scope = "row";
+  const gap = difference != null ? change(key, difference) :
+   uncertain ? t("Unclear direction", "Sens incertain") :
+   ambiguous ? t("Varies", "Variable") : t("Too few readings", "Relevés insuffisants");
+  tr.append(name,
+   cell(labelFor("A"), groupValue(key, earlier), earlier.count + " / " + first.length),
+   cell(labelFor("B"), groupValue(key, selected), selected.count + " / " + second.length),
+   cell("B − A", gap));
+  if (difference != null) tr.className = "comparable";
+ }
+};
+
 // Keep date choices with this open report only. The offline file contains
 // neither a comparison nor a list of the dates the reader investigated.
 const periodPicker = ({ el, node, put, tags, showPoster, download }) => {
@@ -17337,31 +17426,8 @@ const periodPicker = ({ el, node, put, tags, showPoster, download }) => {
     state(marking
      ? t("A difference needs five readings in each group.", "Un écart demande cinq relevés par groupe.")
      : t("Try longer periods to compare the medians.", "Essayez des périodes plus longues pour comparer les médianes."));
-   const cell = (name, text, coverage) => {
-    const entry = node("td", "");
-    const label = node("span", name);
-    label.setAttribute("aria-hidden", "true");
-    entry.append(label, node("b", text));
-    if (coverage) entry.append(node("small", coverage));
-    return entry;
-   };
-   get("clock").hidden = !results.some((r) => r.earlier.ambiguous || r.selected.ambiguous);
-   get("direction").hidden = !results.some(r => r.uncertain);
-   for (const { key, earlier, selected, change: difference, ambiguous, uncertain } of results) {
-    const tr = body.insertRow();
-    tr.dataset.measure = key;
-    const name = node("th", metricLabels[key]);
-    name.scope = "row";
-    const gap = difference != null ? change(key, difference) :
-     uncertain ? t("Unclear direction", "Sens incertain") :
-     ambiguous ? t("Varies", "Variable") : t("Too few readings", "Relevés insuffisants");
-    tr.append(name,
-     cell(labelFor("A"), groupValue(key, earlier), earlier.count + " / " + first.length),
-     cell(labelFor("B"), groupValue(key, selected), selected.count + " / " + second.length),
-     cell("B − A", gap));
-    if (difference != null) tr.className = "comparable";
-    select.append(new Option(metricLabels[key], key));
-   }
+   periodTable(node, fmt, report, get, labelFor);
+   for (const { key } of results) select.append(new Option(metricLabels[key], key));
    if (results.some((r) => r.key === measure)) select.value = measure;
    const sleep = results.find(r => r.key === "sleep");
    if (sleep?.change != null) {

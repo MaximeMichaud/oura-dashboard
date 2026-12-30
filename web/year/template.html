@@ -1079,7 +1079,7 @@
   <div id="tag-align">
    <label id="tag-window" hidden>
     <input id="tag-whole" type="checkbox" autocomplete="off">
-    <span data-fr="Comparer sur tout mon historique de sommeil à l’ajout">Compare across my full sleep history when I add marks</span>
+    <span data-fr="Comparer sur tout mon historique de sommeil">Compare across my full sleep history</span>
    </label>
    <div class="tag-window-options">
     <label><span data-fr="Première nuit">First night</span>
@@ -1103,6 +1103,23 @@
  </section>
  <section id="tag-preview" hidden>
   <div id="tag-count" role="status"></div>
+  <details id="tag-compare">
+   <summary data-fr="Comparer ce tag seul à mes autres nuits">Compare just this tag with my other nights</summary>
+   <p id="tag-status-line" role="status"></p>
+   <div id="tag-result" hidden>
+    <p class="hint" data-fr="B regroupe les dates liées à ce tag, A les autres dates. Vos marques restent à part.">B covers this tag’s dates, A the other dates. Your marks stay separate.</p>
+    <p class="hint" data-fr="Sous chaque médiane, voyez les relevés sur les dates du groupe. Un écart demande cinq relevés par groupe et n’indique pas de cause.">Below each median, see readings out of dates in the group. A difference needs five readings per group and can’t tell you the cause.</p>
+    <table id="tag-table" aria-labelledby="tag-status-line">
+     <thead><tr>
+      <th scope="col" data-fr="Mesure">Measure</th><th scope="col" data-fr="A · Autres">A · Other</th><th scope="col">B · Tag</th><th scope="col">B − A</th>
+     </tr></thead>
+     <tbody></tbody>
+    </table>
+    <p class="hint" id="tag-clock" hidden data-fr="« Variable » indique des horaires trop dispersés pour donner une heure typique.">“Varies” means the times are too spread out for a typical hour.</p>
+    <p class="hint" id="tag-direction" hidden data-fr="Sens incertain. Les horaires seuls n’indiquent pas si le décalage va vers le matin ou le soir.">Unclear direction. The times alone don’t tell us which way the schedule shifted.</p>
+   </div>
+   <button class="simple" id="tag-another" data-fr="Choisir un autre tag">Choose another tag</button>
+  </details>
   <table>
    <caption data-fr="Vérifier les dates avant de les ajouter">Check the dates before adding them</caption>
    <thead id="tag-head"><tr><th scope="col" data-fr="Dates du tag">Tag dates</th><th scope="col" data-fr="Nuit">Night</th><th scope="col" data-fr="Marque">Mark</th></tr></thead>
@@ -1113,6 +1130,7 @@
    <span id="tag-page" role="status"></span>
    <button class="simple" id="tag-next" data-fr="Suivantes">Next</button>
   </div>
+  <p id="tag-keep" class="hint"></p>
   <button class="primary" id="tag-apply"></button>
  </section>
  <p class="hint" data-fr="Les noms s’affichent ici uniquement. Fermer efface cette liste.">Names appear here only. Closing clears this list.</p>

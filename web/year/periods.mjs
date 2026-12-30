@@ -1,3 +1,34 @@
+// Both comparisons use the same medians, reading counts and minimum group size.
+export const periodTable = (node, fmt, report, get, labelFor) => {
+  const { t, metricLabels, groupValue, change } = fmt;
+  const { first, second, results } = report;
+  const body = get("table").tBodies[0];
+  const cell = (name, text, coverage) => {
+    const entry = node("td", "");
+    const label = node("span", name);
+    label.setAttribute("aria-hidden", "true");
+    entry.append(label, node("b", text));
+    if (coverage) entry.append(node("small", coverage));
+    return entry;
+  };
+  get("clock").hidden = !results.some((r) => r.earlier.ambiguous || r.selected.ambiguous);
+  get("direction").hidden = !results.some(r => r.uncertain);
+  for (const { key, earlier, selected, change: difference, ambiguous, uncertain } of results) {
+    const tr = body.insertRow();
+    tr.dataset.measure = key;
+    const name = node("th", metricLabels[key]);
+    name.scope = "row";
+    const gap = difference != null ? change(key, difference) :
+      uncertain ? t("Unclear direction", "Sens incertain") :
+      ambiguous ? t("Varies", "Variable") : t("Too few readings", "Relevés insuffisants");
+    tr.append(name,
+      cell(labelFor("A"), groupValue(key, earlier), earlier.count + " / " + first.length),
+      cell(labelFor("B"), groupValue(key, selected), selected.count + " / " + second.length),
+      cell("B − A", gap));
+    if (difference != null) tr.className = "comparable";
+  }
+};
+
 // Keep date choices with this open report only. The offline file contains
 // neither a comparison nor a list of the dates the reader investigated.
 export const periodPicker = ({ el, node, put, tags, showPoster, download }) => {
@@ -166,31 +197,8 @@ export const periodPicker = ({ el, node, put, tags, showPoster, download }) => {
         state(marking
           ? t("A difference needs five readings in each group.", "Un écart demande cinq relevés par groupe.")
           : t("Try longer periods to compare the medians.", "Essayez des périodes plus longues pour comparer les médianes."));
-      const cell = (name, text, coverage) => {
-        const entry = node("td", "");
-        const label = node("span", name);
-        label.setAttribute("aria-hidden", "true");
-        entry.append(label, node("b", text));
-        if (coverage) entry.append(node("small", coverage));
-        return entry;
-      };
-      get("clock").hidden = !results.some((r) => r.earlier.ambiguous || r.selected.ambiguous);
-      get("direction").hidden = !results.some(r => r.uncertain);
-      for (const { key, earlier, selected, change: difference, ambiguous, uncertain } of results) {
-        const tr = body.insertRow();
-        tr.dataset.measure = key;
-        const name = node("th", metricLabels[key]);
-        name.scope = "row";
-        const gap = difference != null ? change(key, difference) :
-          uncertain ? t("Unclear direction", "Sens incertain") :
-          ambiguous ? t("Varies", "Variable") : t("Too few readings", "Relevés insuffisants");
-        tr.append(name,
-          cell(labelFor("A"), groupValue(key, earlier), earlier.count + " / " + first.length),
-          cell(labelFor("B"), groupValue(key, selected), selected.count + " / " + second.length),
-          cell("B − A", gap));
-        if (difference != null) tr.className = "comparable";
-        select.append(new Option(metricLabels[key], key));
-      }
+      periodTable(node, fmt, report, get, labelFor);
+      for (const { key } of results) select.append(new Option(metricLabels[key], key));
       if (results.some((r) => r.key === measure)) select.value = measure;
       const sleep = results.find(r => r.key === "sleep");
       if (sleep?.change != null) {

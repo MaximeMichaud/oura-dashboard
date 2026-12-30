@@ -1064,7 +1064,6 @@ La nuit peut donc figurer au lendemain dans le bilan.
    Pour choisir une autre période ou si le bilan est déjà ouvert, réglez les dates, puis
    choisissez **Utiliser un tag Oura (bêta)** puis **Utiliser le ZIP du bilan** si le bouton apparaît.
    Sinon, sélectionnez le ZIP de la même personne.
-   Pour étudier un seul tag, commencez par **Tout démarquer**.
 3. Sélectionnez un tag. **Dates de début par mois** indique les jours où il apparaît, année par
    année, même hors de la période du bilan. Deux séances le même jour comptent pour un seul jour.
    Seuls les mois avec ce tag sont affichés.
@@ -1077,9 +1076,18 @@ La nuit peut donc figurer au lendemain dans le bilan.
    séances correspondent à la même nuit, leurs deux dates figurent sur une seule ligne.
 6. L’aperçu s’ouvre à la première page qui contient une date de la période, s’il y en a une.
    **Précédentes** affiche les dates antérieures. Vous pouvez aussi étendre l’aperçu à tout
-   votre historique de sommeil. Fermer l’aperçu ne change rien. **Ajouter** applique
-   la période et marque les nuits enregistrées. Chaque date compte une fois. **Annuler**
-   retire les dernières marques ajoutées et conserve la période.
+   votre historique de sommeil.
+7. Ouvrez **Comparer ce tag seul à mes autres nuits**. Vous y verrez le sommeil, la
+   VFC et les autres mesures disponibles. Le groupe **B** comprend les dates liées au
+   tag dans la période, même sans nuit enregistrée. Le groupe **A** comprend les autres
+   dates. Chaque médiane indique combien de relevés ont servi au calcul. Un écart
+   demande au moins cinq relevés par groupe. Choisir un autre tag actualise le tableau
+   sans changer vos marques ni la période du calendrier.
+8. Pour marquer les dates, vérifiez-les avant de choisir **Ajouter**. Ce bouton applique
+   la période et ajoute les nuits enregistrées aux marques existantes. Le calendrier,
+   la carte et le CSV de comparaison regroupent alors toutes vos marques. **Annuler**
+   retire le dernier lot et conserve la période. Fermer sans rien ajouter laisse
+   votre calendrier intact.
 
 Le lecteur calcule une seule médiane pour l’ensemble des nuits marquées. Avec trois nuits
 par séance, deux séances peuvent suffire à marquer six nuits. Le lecteur

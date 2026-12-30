@@ -25,6 +25,68 @@ const one = (name, body) => ({ name, mimeType: "text/csv", buffer: Buffer.from(b
 const privateText = /PRIVATE|HIDDEN|tag_generic_(tea|walk)/;
 
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " compares one tag at a time without adding to or replacing earlier marks", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 610 } });
+    page.setDefaultTimeout(6000);
+    const tag = id => page.locator("#tag-" + id);
+    const events = ["start_day;tag_type_code;custom_name",
+      ...[0, 1, 1, 2, 3, 4, 5].map(i => day(i) + ";custom;PRIVATE A"),
+      ...[7, 8, 9, 10, 11, 12].map(i => day(i) + ";custom;PRIVATE B"),
+    ].join("\n");
+    const measured = sleep.split("\n").map((row, i) =>
+      row + (i ? (i === 3 ? ";" : i < 6 ? ";45" : ";53") : ";average_hrv")).join("\n");
+    await page.goto(viewer.href);
+    await page.setInputFiles("#picker", ouraZip({ "sleepmodel.csv": measured }));
+    for (const i of [4, 7, 13]) await page.locator('#mark-days button[data-day="' + day(i) + '"]').press("Enter");
+    const previous = await page.textContent("#mark-picked");
+    assert.match(previous, /3 nights/);
+    await page.locator("#mark-tags").press("Enter");
+    await tag("picker").setInputFiles(one("enhancedtag.csv", events));
+    await tag("name").selectOption({ index: 1 });
+    await tag("when").selectOption("0");
+    const cells = key => tag("table").locator('[data-measure="' + key + '"] td b').allTextContents();
+    const counts = () => tag("table").locator('[data-measure="sleep"] small').allTextContents();
+    const first = tag("table").locator('[data-measure="sleep"]');
+    assert.equal(await first.count(), 0);
+    await tag("compare").locator("summary").press("Enter");
+    await first.waitFor();
+    assert.deepEqual(await counts(), ["10 / 10", "5 / 6"]);
+    assert.equal((await cells("sleep"))[2], "1 h 00 longer");
+    assert.match(await tag("keep").innerText(), /other marks in this period · 2/);
+    assert.match((await cells("hrv"))[2], /Too few readings/);
+    assert.equal(await tag("apply").innerText(), "Add 4 marks");
+    assert.match(await tag("status-line").innerText(), /PRIVATE A/);
+    await tag("another").press("Enter");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "tag-name");
+    await tag("name").selectOption({ index: 2 });
+    assert.deepEqual(await counts(), ["9 / 10", "6 / 6"]);
+    assert.equal((await cells("sleep"))[2], "1 h 00 less");
+    assert.equal(await tag("apply").innerText(), "Add 5 marks");
+    assert.doesNotMatch(await tag("status-line").innerText(), /PRIVATE A/);
+    assert.match(await tag("status-line").innerText(), /PRIVATE B/);
+    await tag("length").selectOption("2");
+    assert.deepEqual(await counts(), ["8 / 9", "7 / 7"]);
+    assert.match(await tag("keep").innerText(), /other marks in this period · 1/);
+    await tag("when").selectOption("1");
+    assert.deepEqual(await counts(), ["8 / 9", "7 / 7"]);
+    assert.equal(await page.textContent("#mark-picked"), previous);
+    assert.equal(await tag("dialog").evaluate(d => d.scrollWidth <= d.clientWidth + 1), true);
+    await tag("when").selectOption("");
+    assert.equal(await first.count(), 0);
+    assert.ok(await tag("preview").isHidden());
+    await page.keyboard.press("Escape");
+    await tag("dialog").waitFor({ state: "hidden" });
+    await page.waitForFunction(() => !document.getElementById("tag-name").options.length);
+    assert.doesNotMatch(await tag("dialog").textContent(), /PRIVATE [AB]/);
+    assert.equal(await tag("status-line").textContent(), "");
+    assert.equal(await tag("keep").textContent(), "");
+    assert.equal(await page.textContent("#mark-picked"), previous);
+    await page.locator("#mark-undo").press("Enter");
+    assert.match(await page.textContent("#mark-picked"), /2 nights/);
+  });
+
   test(engine + " previews consecutive dates per tag, then applies and undoes one set of marks", async t => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());

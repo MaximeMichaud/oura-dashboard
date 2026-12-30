@@ -992,8 +992,8 @@ which can be a day earlier than the night in your report.
    If the ZIP contains two tag histories, choose one.
 2. The comparison starts with the last 28 dates in the file or the whole file if shorter.
    For a custom period or a report that is already open, set the dates first, then choose
-   **Use an Oura tag (beta)** and select **Use report ZIP** if available, or choose the ZIP for the same person. To study one tag on
-   its own, clear any earlier marks.
+   **Use an Oura tag (beta)**. Select **Use report ZIP** if available, or choose the ZIP
+   for the same person.
 3. Choose a tag. Open **Start dates by month** to see when you used it, year by year,
    even outside the report window. Two workouts on one day count as one day. Only months
    with this tag appear.
@@ -1005,9 +1005,17 @@ which can be a day earlier than the night in your report.
    If two workouts point to the same night, both dates appear on one row.
 6. The preview opens on the first page with a date in your period, if any.
    Use **Previous** for earlier dates or preview the whole sleep history.
-   Check the dates before you choose **Add**. Closing the preview changes nothing.
-   **Add** applies the period and marks only recorded nights. Each date counts once.
-   **Undo** removes the last set of marks and keeps the period.
+7. Open **Compare just this tag with my other nights**. Compare sleep, HRV and the
+   other available measurements in one table. **B** includes all dates linked to
+   this tag in the period, even missing nights. **A** includes all other dates.
+   Each median shows how many readings went into it. A difference needs at least
+   five readings per group. Choose another tag to refresh the comparison without
+   changing your marks or the period in the calendar.
+8. If you want to mark the dates, check the preview before choosing **Add**. It
+   applies the period and adds recorded nights to any marks you already have.
+   The calendar, card and comparison CSV then use all your marks together.
+   **Undo** removes the last batch and keeps the period. Closing without adding
+   leaves your calendar unchanged.
 
 The viewer groups all marked nights together. For three nights per workout, you get
 one median for the group. The number of workouts can be much smaller than the number
