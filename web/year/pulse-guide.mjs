@@ -96,8 +96,8 @@ ${sharing}
   </details>
   <details><summary>${t("Can I see HRV and sleep stages?", "Puis-je aussi voir la VFC et les phases du sommeil ?")}</summary>
    <p>${t(
-    'For heart rate variability or sleep stages, <a href="' + viewer + '#overnight">open one night</a> from your ZIP or <code>sleepmodel.csv</code>. Choose <b>Highest</b> for the largest reading recorded during that night. Check for gaps before interpreting it. You can export each available series as CSV.',
-    'Pour la variabilité de la fréquence cardiaque ou les phases du sommeil, <a href="' + viewer + '#overnight">ouvrez une nuit</a> depuis le ZIP ou <code>sleepmodel.csv</code>. Choisissez <b>Maximum</b> pour retrouver la plus haute valeur mesurée cette nuit-là. Vérifiez les lacunes dans les relevés. Chaque série disponible a son propre CSV.',
+    'For heart rate variability or sleep stages, <a href="' + viewer + '#overnight">open one night</a> from your ZIP or <code>sleepmodel.csv</code>. Choose <b>Look up a time</b> to see the nearest readings on either side, or <b>Highest</b> for the largest reading that night. Check the times for gaps. You can export each available series as CSV.',
+    'Pour la variabilité de la fréquence cardiaque ou les phases du sommeil, <a href="' + viewer + '#overnight">ouvrez une nuit</a> depuis le ZIP ou <code>sleepmodel.csv</code>. Choisissez <b>Chercher une heure précise</b> pour voir les relevés les plus proches avant et après, ou <b>Maximum</b> pour la plus haute valeur de la nuit. Vérifiez les horaires pour repérer les lacunes. Chaque série disponible a son propre CSV.',
    )}</p>
   </details>
  </div>

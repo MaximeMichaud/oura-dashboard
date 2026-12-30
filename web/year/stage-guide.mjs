@@ -14,8 +14,8 @@ export function stageGuide({ t, viewer, arrow, sharing }) {
   <p class="eyebrow">Oura Ring · sleepmodel.csv</p>
   <h1>${t("When did Oura <em>mark me awake?</em>", "Mes heures <em>d’éveil selon Oura</em>")}</h1>
   <p class="lead">${t(
-    "See when your ring recorded each sleep stage. Open your original Oura ZIP or sleep CSV, then save your sleep stages, heart rate or HRV as separate CSV files.",
-    "Retrouvez les heures où votre bague a enregistré chaque phase de sommeil. Ouvrez votre ZIP Oura ou le CSV des nuits et téléchargez les phases, le pouls ou la VFC dans des CSV distincts.",
+    "Look up a time in your Oura ZIP or sleep CSV. See which stage your ring recorded and the heart rate and HRV readings on either side. Save each series as a CSV.",
+    "Cherchez une heure dans votre ZIP Oura ou le CSV des nuits. Retrouvez la phase de sommeil enregistrée et les relevés de pouls et de VFC autour de cet instant. Chaque série a son propre CSV.",
   )}</p>
   <a id="convert" href="${viewer}#overnight">${t("Explore one night", "Explorer une nuit")} ${arrow}</a>
   <p class="note">${t("Your file stays on this device. No installation or API key.",
@@ -87,6 +87,13 @@ ${sharing}
    <p>${t(
     'The viewer reads <b>1</b> as deep sleep, <b>2</b> as light sleep, <b>3</b> as REM sleep and <b>4</b> as awake. For example, <code>4112</code> in <code>sleep_phase_5_min</code> represents 5 minutes awake, 10 minutes of deep sleep and 5 minutes of light sleep. In <code>sleep_phase_30_sec</code> the same digits cover just 2 minutes.',
     'Le lecteur interprète <b>1</b> comme du sommeil profond, <b>2</b> comme du sommeil léger, <b>3</b> comme du sommeil paradoxal et <b>4</b> comme de l’éveil. Par exemple, <code>4112</code> dans <code>sleep_phase_5_min</code> donne 5 minutes d’éveil, 10 de sommeil profond et 5 de sommeil léger. Dans <code>sleep_phase_30_sec</code>, la même suite couvre seulement 2 minutes.',
+   )}</p>
+  </details>
+  <details id="one-time">
+   <summary>${t("What did Oura record at 2:25 am?", "Que dit ma bague à 2 h 25 du matin ?")}</summary>
+   <p>${t(
+    'On the chart, choose <b>Look up a time</b> and enter <b>0225</b>. You’ll see the stage at that time and any nearby readings, up to one interval before and after, within 15 minutes. If the chart shows time since bedtime, 0225 means 2 hours and 25 minutes after bed.',
+    'Sous le graphique, choisissez <b>Chercher une heure précise</b> et tapez <b>0225</b>. Vous verrez la phase à cette heure et les relevés proches, jusqu’à un intervalle avant et après, dans la limite de 15 minutes. Si le graphique indique une durée depuis le coucher, 0225 signifie 2 h 25 après le coucher.',
    )}</p>
   </details>
   <details>

@@ -697,11 +697,26 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.ok(await output.isHidden());
       assert.deepEqual(await page.evaluate(() => [localStorage.length, sessionStorage.length]), [0, 0]);
       assert.equal(page.url(), guide.href);
+      await page.locator("#one-time summary").press("Enter");
+      const label = await page.locator("#one-time b").first().textContent();
+      const time = await page.locator("#one-time b").last().textContent();
       await page.locator("#convert").press("Enter");
       await page.waitForSelector("#start-trace");
       assert.equal(page.url(), new URL("index.html?lang=" + lang + "#overnight", dir).href);
       assert.equal(await page.getAttribute("#timeline-guide", "href"), site + path);
       assert.ok(await page.isHidden("#results"));
+      await page.setInputFiles("#picker", {
+        name: "sleepmodel.csv", mimeType: "text/csv", buffer: overnightExample("2026-12-31"),
+      });
+      const lookup = page.locator("#trace-near summary");
+      await lookup.waitFor();
+      assert.equal(await lookup.textContent(), label);
+      await lookup.press("Enter");
+      await page.fill("#near-time", time);
+      await page.press("#near-time", "Enter");
+      assert.equal(await page.textContent("#near-point"), "02:25:00 · " + (lang === "en" ? "Awake" : "Éveil"));
+      assert.deepEqual(await page.locator(".near-exact b").allTextContents(), ["82 bpm", "52 ms"]);
+      assert.equal(page.url(), new URL("index.html?lang=" + lang + "#overnight", dir).href);
       await page.goBack();
       assert.equal(await input.inputValue(), "");
       assert.ok(await output.isHidden());

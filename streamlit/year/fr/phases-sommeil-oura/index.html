@@ -241,7 +241,7 @@ SOFTWARE.
  <div>
   <p class="eyebrow">Oura Ring · sleepmodel.csv</p>
   <h1>Mes heures <em>d’éveil selon Oura</em></h1>
-  <p class="lead">Retrouvez les heures où votre bague a enregistré chaque phase de sommeil. Ouvrez votre ZIP Oura ou le CSV des nuits et téléchargez les phases, le pouls ou la VFC dans des CSV distincts.</p>
+  <p class="lead">Cherchez une heure dans votre ZIP Oura ou le CSV des nuits. Retrouvez la phase de sommeil enregistrée et les relevés de pouls et de VFC autour de cet instant. Chaque série a son propre CSV.</p>
   <a id="convert" href="../../index.html?lang=fr#overnight">Explorer une nuit <span aria-hidden="true">→</span></a>
   <p class="note">Votre fichier reste sur cet appareil. Sans installation ni clé API.</p>
   <p><a href="../../index.html?lang=fr#sleep-stages">Comparer plusieurs nuits à la même heure <span aria-hidden="true">→</span></a></p>
@@ -304,6 +304,10 @@ SOFTWARE.
   <details open>
    <summary>Que signifient les chiffres 1, 2, 3 et 4 ?</summary>
    <p>Le lecteur interprète <b>1</b> comme du sommeil profond, <b>2</b> comme du sommeil léger, <b>3</b> comme du sommeil paradoxal et <b>4</b> comme de l’éveil. Par exemple, <code>4112</code> dans <code>sleep_phase_5_min</code> donne 5 minutes d’éveil, 10 de sommeil profond et 5 de sommeil léger. Dans <code>sleep_phase_30_sec</code>, la même suite couvre seulement 2 minutes.</p>
+  </details>
+  <details id="one-time">
+   <summary>Que dit ma bague à 2 h 25 du matin ?</summary>
+   <p>Sous le graphique, choisissez <b>Chercher une heure précise</b> et tapez <b>0225</b>. Vous verrez la phase à cette heure et les relevés proches, jusqu’à un intervalle avant et après, dans la limite de 15 minutes. Si le graphique indique une durée depuis le coucher, 0225 signifie 2 h 25 après le coucher.</p>
   </details>
   <details>
    <summary>Puis-je comparer plusieurs nuits à 3 h du matin ?</summary>

@@ -226,6 +226,18 @@ export const ToolSearch = (() => {
 
   const knownFiles = new Set(Object.values(terms).join(" ").match(/\w+\.csv/g));
 
+  // A clock time can point to a chart. Don't open it or transfer the time.
+  function timedReading(query) {
+    const rest = query.replace(/\b(?:[01]?\d|2[0-3])(?::[0-5]\d(?::[0-5]\d)?|\s*h\s*[0-5]\d)(?:\s*[ap]m)?\b/i, " ");
+    if (rest === query || /[\d_:]|\.[\p{L}\p{N}]/u.test(rest)) return;
+    const text = question(rest);
+    if (/\b(should|normal|devrait|signifie|alarm|alarme)\b/.test(text)) return;
+    if (/\b(hrv|vfc|stages?|phases?|awake|eveil|asleep|endormi|endormie)\b/.test(text)) return ["night"];
+    if (!/\b(pouls|heart rate|frequence cardiaque|bpm)\b/.test(text)) return;
+    if (/\b(workout|running|entrainement|course|journee|daytime)\b/.test(text)) return ["pulse"];
+    return ["night", "pulse"];
+  }
+
   // Use the same date and file rules as import. A filename in a sentence
   // is a clue, never permission to take the user straight to a tool.
   function search(list, original, query, csvName, available) {
@@ -241,7 +253,7 @@ export const ToolSearch = (() => {
       // Years never select dates or search private readings.
       tokens = [...new Set(question(query).split(" ").filter(word => word && !filler.has(word) && !/^20\d\d$/.test(word))
         .map(word => months.has(word) ? "mois" : word))];
-      // Only two kinds of numbers can suggest a tool. Neither sets a value.
+      // Recognised numbers can suggest a tool but never set a value.
       const numbers = tokens.filter(word => /\d/.test(word));
       if (numbers.length === 1 && !/_|\.[\p{L}\p{N}]/u.test(query)) {
         const hours = /^(?:[1-9]|1\d|2[0-4])$/.test(numbers[0]);
@@ -273,7 +285,9 @@ export const ToolSearch = (() => {
         .sort((a, b) => b.points - a.points);
       return { section, rows, best: rows[0].points };
     }).sort((a, b) => b.best - a.best);
-    let ranked = rank("all");
+    const timed = !files && timedReading(query);
+    if (timed) hint = true;
+    let ranked = timed ? rank("all", ...timed) : rank("all");
     const suggested = ranked[0]?.best < 0 && tokens.length > 0 &&
       !/_|\.[\p{L}\p{N}]/u.test(query) && !tokens.some(word => /\d/.test(word));
     let homeTool, duration;
