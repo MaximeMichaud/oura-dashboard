@@ -57,8 +57,11 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     async function open() {
       await page.locator("#tools").press("Enter");
       await page.waitForSelector("#tools-dialog[open]");
-      await page.keyboard.press("Tab");
       assert.ok(await input.evaluate(el => el === document.activeElement));
+      assert.equal(await input.inputValue(), "");
+      await page.keyboard.type("export csv");
+      assert.equal(await input.inputValue(), "export csv");
+      await input.press("Escape");
       assert.equal(await input.inputValue(), "");
     }
     for (const lang of ["en", "fr"]) {
@@ -102,14 +105,45 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await input.fill(query);
         assert.equal((await results(page))[0], key, query);
       }
-      for (const query of ["combien", "how many", "combien de", "horaire du bus", "private-sleep-40793.zip",
-        "stagecoach", "hearrate.csv", "apple pie", "code postal", "sleep medication", "my zip code"]) {
+      for (const [query, key] of [
+        ["exporter excel", "sheet"], ["export CSV", "sheet"], ["export pdf", "log"],
+        ["compare trends", "trends"], ["comparer les tags", "marks"], ["comparer", "dates"],
+        ["steps in 2026", "steps"], ["ai-je fait des siestes en 2026 ?", "naps"],
+        ["how many naps did I take?", "naps"], ["show my naps", "naps"],
+        ["sleepmodel.csv", "viewer"], ["dailysleep.csv", "days"], ["dailyreadiness.csv", "days"],
+        ["heartrate_0.csv", "pulse"], ["heartrate_12.csv", "pulse"],
+      ]) {
+        await input.fill(query);
+        assert.equal((await results(page))[0], key, query);
+      }
+      for (const file of ["sleepmodel.csv", "sleep.csv"]) {
+        await input.fill(file);
+        const found = await results(page);
+        assert.ok(found.includes("viewer") && found.includes("sheet"));
+      }
+      await input.fill("export CSV");
+      assert.ok((await results(page)).includes("pulse"));
+      await page.keyboard.down("Enter");
+      assert.equal(await page.evaluate(() => document.activeElement.dataset.tool), "sheet");
+      await page.keyboard.down("Enter");
+      await page.keyboard.up("Enter");
+      assert.ok(await page.isVisible("#tools-dialog"));
+      assert.equal(await page.evaluate(() => document.activeElement.dataset.tool), "sheet");
+      await input.focus();
+      for (const query of ["do I snore", "ça ne marche pas", "2026", "my hrv 54321", "naps-secret.csv", "combien", "how many", "combien de", "horaire du bus", "private-sleep-40793.zip",
+        "stagecoach", "hearrate.csv", "apple pie", "couronne dentaire", "code postal", "sleep medication", "my zip code"]) {
         await input.fill(query);
         assert.deepEqual(await results(page), [], query);
         await input.press("Enter");
         assert.ok(await input.evaluate(el => el === document.activeElement));
       }
-      for (const [query, key] of [["mes courones", "crowns"], ["my crwons", "crowns"], ["aple health", "apple"]]) {
+      for (const [query, key] of [
+        ["I sometimes nap in the afternoon. Can I see a list of all my naps?", "naps"],
+        ["J’aimerais retrouver les nuits où j’ai gagné trois couronnes", "crowns"],
+        ["Where can I check if I was sleeping longer when my HRV improved?", "trends"],
+        ["À quoi ressemblaient mes phases pendant mes vacances de décembre ?", "stages"],
+        ["mes courones", "crowns"], ["my crwons", "crowns"], ["aple health", "apple"],
+      ]) {
         await input.fill(query);
         assert.ok((await results(page)).includes(key), query);
         assert.match(await page.innerText("#tool-count"), /suggestion/i);
@@ -182,6 +216,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       for (const term of ["25000", "private40793", "2026"]) {
         await input.fill(term);
         assert.deepEqual(await results(page), []);
+      }
+      for (const query of ["export excel", "exporter excel", "export csv"]) {
+        await input.fill(query);
+        assert.equal((await results(page))[0], "sheet");
       }
       await input.fill("how many crowns");
       assert.deepEqual(await results(page), ["crowns"]);

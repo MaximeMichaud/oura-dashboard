@@ -17,8 +17,10 @@ on your device and clears when you close the menu or leave the page.
 Share **Find a tool** to send the empty search box. Your question stays out of the link.
 
 Enter opens a single matching tool. With several matches, Enter moves to the
-first one. To choose a spelling suggestion, tap the result or press Tab, then
-Enter. Links marked with an arrow open a new tab only when you activate them.
+first one. If only part of a question matches or a word looks misspelled, the
+menu may offer suggestions. Tap one or press Tab, then Enter. A year in your
+question does not change the dates in your report. Links marked with an arrow
+open a new tab only when you activate them.
 
 Once you open your nights, the menu lists the views available in your report. You can go
 from the calendar to a comparison without opening your file again.

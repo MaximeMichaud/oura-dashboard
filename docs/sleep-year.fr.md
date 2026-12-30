@@ -17,9 +17,11 @@ La recherche reste sur votre appareil et s’efface quand vous fermez le menu ou
 Partagez **Chercher un outil** pour envoyer le champ de recherche vide. Le lien ne contient pas votre question.
 
 Entrée ouvre l’outil trouvé. Si plusieurs résultats correspondent, Entrée place
-le curseur sur le premier. Pour choisir une suggestion orthographique, touchez-la
-ou appuyez sur Tab, puis sur Entrée. Les liens accompagnés d’une flèche ouvrent
-un nouvel onglet uniquement si vous les activez.
+le curseur sur le premier. Si le menu ne reconnaît qu’une partie de la question
+ou repère une faute de frappe, il peut proposer des suggestions. Touchez-en une
+ou appuyez sur Tab, puis sur Entrée. Une année dans la question ne change pas
+les dates du bilan. Les liens accompagnés d’une flèche ouvrent un nouvel onglet
+uniquement si vous les activez.
 
 Une fois vos nuits chargées, ce menu propose les vues disponibles dans le
 bilan. Vous pouvez passer du calendrier à une comparaison sans rouvrir votre fichier.

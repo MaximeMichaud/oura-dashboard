@@ -1894,11 +1894,11 @@ function filterTools() {
     ? model
       ? t("No match in this report. Save any edits and clear the report for all tools on the home screen.",
           "Aucun résultat dans ce bilan. Enregistrez vos modifications et effacez le bilan pour retrouver tous les outils de l’accueil.")
-      : t("No match. Try a shorter word or clear the search.", "Aucun résultat. Essayez un mot plus court ou effacez la recherche.")
+      : t("No match. Try one or two keywords or clear the search.", "Aucun résultat. Essayez un ou deux mots-clés ou effacez la recherche.")
     : suggested ? t("Suggestions. Choose a tool below.", "Suggestions. Choisissez un outil ci-dessous.")
     : matches.length === 1 ? t("1 result", "1 résultat") : matches.length + t(" results", " résultats"));
   list.scrollTop = 0;
-  // A spelling suggestion needs a deliberate choice, even on repeated Enter.
+  // A suggested tool needs a deliberate choice, even on repeated Enter.
   return suggested ? [] : matches;
 }
 toolFilter.oninput = filterTools;
@@ -1917,7 +1917,15 @@ toolFilter.onkeydown = event => {
   }
 };
 
-function chooseTool() {
+// Holding Enter must not activate the newly focused result.
+el("tools-dialog").addEventListener("keydown", event => {
+  if (event.key === "Enter" && event.repeat) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+}, true);
+
+function chooseTool(event) {
   if (busy) return;
   const dialog = el("tools-dialog");
   const list = el("tools-list");
@@ -1979,8 +1987,8 @@ function chooseTool() {
       ...["export", "enter", "apple", "reopen", "coverage"].map(start), offline, share,
     ]);
     group(t("Sleep", "Sommeil"), ["totals", "naps", "timing", "calendar", "night", "stages"].map(start));
-    group(t("Compare", "Comparer"), ["dates", "marks", "tags", "trends", "measures", "source"].map(start), "comparison comparaison");
-    group(t("Export", "Exporter"), ["sheet", "healthsheet", "days", "pulse", "steps", "crowns", "log"].map(start));
+    group(t("Compare", "Comparer"), ["dates", "marks", "tags", "trends", "measures", "source"].map(start), "compare comparer comparison comparaison");
+    group(t("Export", "Exporter"), ["sheet", "healthsheet", "days", "pulse", "steps", "crowns", "log"].map(start), "export exporter");
     group(t("Try without a file", "Essayer sans fichier"), ["goal", "week", "watch", "garmin", "healthguide"].map(start), "without a file sans fichier");
     group(t("Oura guides", "Guides Oura"), ["seconds", "stamp", "timeline", "tagguide", "membership", "desktop", "annual"].map(start).concat([sync]));
   } else {
@@ -1999,12 +2007,12 @@ function chooseTool() {
       ["dates", periods(false)], ["marks", periods(true)], ["trends", panel("trends")],
       ["measures", panel("relations")],
       ["source", panel("source-comparison")],
-    ], "comparison comparaison");
+    ], "compare comparer comparison comparaison");
     group(t("Export", "Exporter"), [
       ["sheet", () => el("night-sheet").click()], ["log", openSleepLog],
       ["poster", () => showPoster("art"), t("Year poster", "Affiche annuelle")],
       ["save", () => el("export").click(), t("Private HTML report", "Bilan HTML privé")],
-    ]);
+    ], "export exporter");
     group(t("Choose a file separately", "Ouvrir un fichier à part"), separateTools);
     group(t("About this report", "À propos du bilan"), [
       ["method", panel("method"), t("How it works", "Détail des calculs")],
@@ -2015,6 +2023,9 @@ function chooseTool() {
   filterTools();
   dialog.showModal();
   dialog.scrollTop = 0;
+  // Only keyboard activation should start typing straight away. A tap opens
+  // the menu without covering half the choices with the on-screen keyboard.
+  if (event?.detail === 0) toolFilter.focus();
 }
 action("tools", chooseTool);
 el("tools-dialog").onclose = () => {
