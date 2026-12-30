@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3I+YyxTF6e+cPGQM+3QiMlz6dgBJSKMLOvv10Y26vl8='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VFhwm/iNPbwQNEE9XGsfNHMyDFTBu8z9hu1ikolppUI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -1952,6 +1952,15 @@ th {
 }
 #source-jump {
   color: var(--mint);
+  margin-top: 10px;
+}
+#source-comparison {
+  scroll-margin-top: 9px;
+}
+#source-title:focus-visible {
+  outline-offset: -2px;
+}
+#source-intro button + .hint {
   margin-top: 10px;
 }
 #source-intro,
@@ -5761,7 +5770,7 @@ SOFTWARE.
     </div>
     <div id="start-source" hidden>
      <h1><span data-fr="Deux appareils,">Two devices,</span><br><em data-fr="mêmes nuits.">same nights.</em></h1>
-     <p class="lead" data-fr="Ouvrez d’abord votre export Oura. Ajoutez ensuite les nuits de votre Apple Watch, de Garmin Connect ou d’une autre montre par CSV. Comparez les durées sur les mêmes dates.">Open your Oura export first. Then add sleep from Apple Watch, Garmin Connect or another watch’s CSV. Compare time asleep on matching dates.</p>
+     <p class="lead" data-fr="Ouvrez votre export Oura ou saisissez vos nuits. Ajoutez ensuite les durées de votre montre à la main, par Apple Santé, Garmin Connect ou un CSV.">Open your Oura export or enter a night. Then add your watch’s sleep times by hand, from Apple Health, Garmin Connect or a CSV.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
     <div id="start-totals" hidden>
@@ -5884,7 +5893,7 @@ SOFTWARE.
    <section>
     <h2 data-fr="Ma montre et ma bague sont-elles d’accord ?">Do my watch and ring agree?</h2>
     <p data-fr="Comparez votre Apple Watch et votre bague Oura sur les mêmes nuits. Un seul export Santé peut suffire pour comparer le sommeil total, profond ou paradoxal.">Compare your Apple Watch and Oura Ring on the same nights. One Apple Health export can show the differences in total, deep and REM sleep.</p>
-    <a class="learn" id="devices-start" href="#compare-devices"><span data-fr="Comparer Oura à une montre Garmin ou à un CSV">Compare Oura with Garmin or a watch CSV</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" id="devices-start" href="#compare-devices"><span data-fr="Comparer Oura à une autre montre">Compare Oura with another watch</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <button class="learn" id="compare-help"><span data-fr="Trouver ces nuits dans Apple Santé">Find these nights in Apple Health</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
     <a class="learn" id="watch-guide" data-guide="watch" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-vs-apple-watch/"><span data-fr="Comparer une nuit sans fichier">Compare one night without a file</span><svg aria-hidden="true"><use href="#external"/></svg></a>
    </section>
@@ -6306,8 +6315,13 @@ SOFTWARE.
   <details id="source-comparison" hidden>
    <summary id="source-title" data-fr="Comparer avec un autre appareil">Compare with another device</summary>
    <div id="source-intro">
-    <p data-fr="Comparez vos nuits (A) avec celles d’un autre appareil (B). Si les deux indiquent les phases, vous pouvez aussi comparer le sommeil profond et le sommeil paradoxal. Les deux séries restent séparées.">Compare your sleep (A) with another device (B), night by night. If both devices have sleep stages, you can compare deep and REM sleep too. The two records stay separate.</p>
-    <button type="button" class="secondary" id="source-add" data-fr="Choisir dans Apple Santé">Choose from Apple Health</button>
+    <p data-fr="Votre bilan est la source A. Ajoutez la source B pour voir l’écart chaque nuit. Les deux séries restent séparées.">Your report is source A. Add source B to see the difference each night. The two records stay separate.</p>
+    <button class="secondary" id="source-enter" aria-describedby="source-watch-tip" data-fr="Saisir les nuits de ma montre">Enter nights from my watch</button>
+    <p id="source-watch-tip" class="hint" data-fr="Galaxy Watch, Pixel Watch, Fitbit ou autre montre ? Recopiez le temps de sommeil. Si l’application reçoit aussi vos données Oura, vérifiez que la mesure vient de la montre.">Galaxy Watch, Pixel Watch, Fitbit or another watch? Copy time asleep. If the app also syncs with Oura, check that your watch supplied the reading.</p>
+    <div class="device-option">
+     <button type="button" class="secondary" id="source-add" data-fr="Choisir dans Apple Santé">Choose from Apple Health</button>
+     <p class="hint" data-fr="Si les deux appareils indiquent les phases, comparez aussi le sommeil profond et le sommeil paradoxal.">If both devices record sleep stages, you can also compare deep and REM sleep.</p>
+    </div>
     <div class="device-option">
      <h3>Garmin Connect · <span data-fr="Bêta">Beta</span></h3>
      <p id="garmin-guide" data-fr="Décompressez l’export de votre compte Garmin. Dans DI_CONNECT/DI-Connect-Wellness, choisissez les fichiers qui se terminent par _sleepData.json pour une seule personne.">Unzip your Garmin account export. In DI_CONNECT/DI-Connect-Wellness, choose the files ending in _sleepData.json for one person.</p>
@@ -6319,7 +6333,7 @@ SOFTWARE.
      <p id="garmin-error" role="alert" hidden></p>
     </div>
     <div class="device-option">
-     <h3 data-fr="Ou utilisez les durées de votre montre">Or use your watch’s sleep times</h3>
+     <h3 data-fr="Modèle CSV pour une autre montre">CSV template for another watch</h3>
      <p id="device-guide" data-fr="Le modèle ne contient que des dates. Dans sleep_minutes, indiquez les minutes de sommeil par date de réveil (405 pour 6 h 45). Laissez les nuits sans mesure vides.">The template contains dates only. Fill in sleep_minutes with minutes asleep by wake date (405 for 6 h 45 min). Leave unmeasured nights blank.</p>
      <div class="actions">
       <button type="button" class="simple" id="device-template" data-fr="Télécharger le modèle CSV">Download CSV template</button>
@@ -6352,6 +6366,10 @@ SOFTWARE.
     <div class="pair" id="source-stats" aria-live="polite"></div>
     <div id="source-balance" hidden></div>
     <p id="source-counts"></p>
+    <div id="source-transient" hidden>
+     <button class="learn" id="source-revise" data-fr="Ajouter ou corriger les nuits de ma montre">Add or edit watch nights</button>
+     <p class="hint" data-fr="La saisie B reste dans cet onglet. Pour la garder, enregistrez les écarts CSV sur toute la période saisie. Le bilan HTML contient seulement A.">Entries for B stay in this tab. To keep them, save the differences CSV for the full entry period. The HTML report contains only A.</p>
+    </div>
     <p id="source-stage" class="hint" hidden data-fr="Un zéro compte, même si cette phase est absente d’une nuit entièrement classée par Santé. Un tiret indique une durée inconnue. Les appareils peuvent classer le sommeil différemment.">Zero counts, including a stage absent from a fully classified night in Health. A dash means the duration is unknown. Devices can classify sleep differently.</p>
     <p class="hint" id="source-outside" hidden></p>
     <button class="learn" id="source-all" hidden></button>
@@ -6532,9 +6550,12 @@ SOFTWARE.
  <div id="quick-drop" role="status" hidden data-fr="Fichier non ouvert. Terminez d’abord la saisie de vos nuits.">File not opened. Finish entering your nights first.</div>
  <div id="quick-scroll">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
- <h2 id="quick-title" tabindex="-1" autofocus data-fr="Vos nuits">Your nights</h2>
+ <h2 id="quick-title" tabindex="-1" autofocus></h2>
+ <div id="quick-report-note">
  <p data-fr="Une nuit suffit. Saisissez ou collez la durée du sommeil à la date du réveil.">One night is enough. Type or paste time asleep on the date you woke up.</p>
  <p class="hint" data-fr="Pas d’enregistrement automatique. Téléchargez le bilan pour garder vos nuits.">No autosave. Download your report to keep your nights.</p>
+ </div>
+ <p id="quick-watch-note" hidden data-fr="À la date du réveil, notez la durée hors éveil et siestes. A vient du bilan. B reste ici, hors du bilan HTML.">Enter time asleep on the wake date. Exclude naps. A is your report. B stays here, outside the HTML report.</p>
  <div class="quick-end">
   <label for="quick-end" data-fr="Jusqu’au">Through</label>
   <input type="date" id="quick-end" min="2000-01-14" autocomplete="off" required aria-describedby="quick-date-error">
@@ -6569,7 +6590,7 @@ SOFTWARE.
  </fieldset>
  </div>
  <div class="quick-actions">
-  <button class="primary" id="quick-view"><span id="quick-begin" data-fr="Saisir la durée">Enter time asleep</span><span id="quick-done" data-fr="Voir mon bilan" hidden>View my report</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
+  <button class="primary" id="quick-view"><span id="quick-begin" data-fr="Saisir la durée">Enter time asleep</span><span id="quick-done" hidden></span><svg aria-hidden="true"><use href="#forward"/></svg></button>
   <span id="quick-count" role="status"></span>
  </div>
 </dialog>
@@ -14365,7 +14386,7 @@ const QuickNights = (() => {
     const anchors = new Set();
     const edits = new Set();
     const retry = el("quick-retry-date");
-    let periods, selected, dates, weekday, original, lastKnown, reportEnd, choseWeeks;
+    let periods, selected, dates, weekday, original, lastKnown, reportEnd, choseWeeks, comparison;
 
     function update() {
       const { counts, medians, change } = compare(periods, readings, median);
@@ -14385,7 +14406,7 @@ const QuickNights = (() => {
         });
         button.querySelector(".quick-bars").replaceChildren(...bars);
       });
-      put("quick-change", difference(change, t));
+      put("quick-change", comparison ? "" : difference(change, t));
       const outside = readings.size - counts[0] - counts[1];
       el("quick-outside").hidden = outside === 0;
       put(
@@ -14397,8 +14418,11 @@ const QuickNights = (() => {
       const starting = !original && !readings.size && !edits.size;
       el("quick-begin").hidden = !starting;
       el("quick-done").hidden = starting;
-      put("quick-count", readings.size ? format().nights(readings.size) : "");
-      el("quick-keep").hidden = reportEnd === periods[1][6];
+      if (comparison) {
+        const matched = [...readings.keys()].filter(day => comparison.primary.days.has(day)).length;
+        put("quick-count", readings.size ? t("Shared", "En commun") + " · " + matched + "/" + readings.size : "");
+      } else put("quick-count", readings.size ? format().nights(readings.size) : "");
+      el("quick-keep").hidden = !!comparison || reportEnd === periods[1][6];
       put("quick-keep-note", el("quick-keep").hidden ? "" :
         t("Report weeks end on ", "Les semaines du bilan se terminent le ") + format().date(reportEnd, true) + ".");
     }
@@ -14535,6 +14559,12 @@ const QuickNights = (() => {
         const row = node("div", "");
         const label = node("time", "");
         label.append(node("span", weekday.format(new Date(day)) + " "), format().date(day, true));
+        if (comparison) {
+          const { days, otherEndDates } = comparison.primary;
+          const ended = otherEndDates?.get(day);
+          const reading = SleepTotals.clock(days.get(day)?.sleep);
+          label.append(node("span", "A · " + reading + (ended ? " · " + format().endDate(ended) : "")));
+        }
         const fields = node("div", "");
         label.dateTime = day;
         const minutes = readings.get(day) / 60;
@@ -14544,7 +14574,7 @@ const QuickNights = (() => {
           input.autocomplete = "off";
           input.inputMode = "numeric";
           input.enterKeyHint = "next";
-          input.setAttribute("aria-label", label.textContent + " · " + name);
+          input.setAttribute("aria-label", label.textContent + (comparison ? " · B · " : " · ") + name);
           if (Number.isFinite(value)) input.value = value;
           // After a touch scroll Chromium can focus an empty box without
           // placing a caret in it. The first keystroke would then disappear.
@@ -14718,6 +14748,11 @@ const QuickNights = (() => {
         return;
       }
       const nights = [...readings].sort(([a], [b]) => a.localeCompare(b)).map(([day, sleep]) => ({ day, sleep }));
+      if (comparison) {
+        const { commit } = comparison;
+        finish();
+        return commit(nights);
+      }
       const weekEnd = reportEnd;
       const changed = edits.size > 0 || (!!original?.weekEnd && weekEnd !== original.weekEnd);
       // The chosen weeks can end on an empty January day or fall entirely
@@ -14748,7 +14783,7 @@ const QuickNights = (() => {
       if (review.open) review.close();
       clearPreview();
       setEditing(false);
-      original = lastKnown = reportEnd = null;
+      comparison = original = lastKnown = reportEnd = null;
       forgetRetry();
       el("quick-keep").hidden = true;
       put("quick-keep-note", "");
@@ -14782,8 +14817,13 @@ const QuickNights = (() => {
       } else empty();
     });
 
-    return (model) => {
+    return (model, watch = null) => {
       empty();
+      comparison = watch;
+      el("quick-report-note").hidden = el("quick-change").hidden = !!watch;
+      el("quick-watch-note").hidden = !watch;
+      put("quick-title", watch ? t("B · Watch nights", "B · Nuits de la montre") : t("Your nights", "Vos nuits"));
+      put("quick-done", watch ? t("Compare", "Comparer") : t("View my report", "Voir mon bilan"));
       original = model;
       choseWeeks = !model;
       if (model) for (const { day, sleep } of model.days.values()) readings.set(day, sleep);
@@ -14792,8 +14832,9 @@ const QuickNights = (() => {
       dates = new Intl.DateTimeFormat(locale, {
         month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
       });
-      const last = [...readings.keys()].sort().at(-1);
+      const last = [...readings.keys()].sort().at(-1) || watch?.through;
       lastKnown = model?.weekEnd > last ? model.weekEnd : last;
+      if (watch?.through > lastKnown) lastKnown = watch.through;
       refreshLimit();
       end.value = model?.weekEnd || "";
       if (!end.value || !end.validity.valid) end.value = last && last < end.min ? end.min : last || end.max;
@@ -18491,7 +18532,7 @@ const SourceDifferences = (() => {
 })();
 
 // Source B exists only for this comparison. The report, poster and saved HTML use A.
-const SourceView = ({ el, put, node, t, download, choose, requested }) => {
+const SourceView = ({ el, put, node, t, download, choose, requested, enter, discard, guardChanges }) => {
   const panel = el("source-comparison");
   const period = el("source-period");
   const metric = el("source-measure");
@@ -18519,7 +18560,10 @@ const SourceView = ({ el, put, node, t, download, choose, requested }) => {
     panel.scrollIntoView({ block: "start" });
   }
 
+  const entered = () => second?.device === "manual";
+
   function origin(device) {
+    if (device === "manual") return t("Watch entered by hand", "Montre saisie à la main");
     if (device === "garmin") return "Garmin Connect";
     if (device === "csv") return t("Device CSV", "CSV de l’appareil");
     if (device === "ring") return t("Oura in Apple Health", "Oura dans Apple Santé");
@@ -18555,8 +18599,8 @@ const SourceView = ({ el, put, node, t, download, choose, requested }) => {
       const b = span(second.nights.map((n) => n.day).sort());
       return (
         t(
-          "No shared dates in these files. Check the wake dates for both devices.",
-          "Aucune date commune dans ces fichiers. Vérifiez les dates de réveil des deux appareils.",
+          "No shared dates. Check the wake dates for both devices.",
+          "Aucune date commune. Vérifiez les dates de réveil des deux appareils.",
         ) +
         " A · " +
         a +
@@ -18564,10 +18608,10 @@ const SourceView = ({ el, put, node, t, download, choose, requested }) => {
         b
       );
     }
-    if (second.device === "csv" && paired >= 5 && rows.every((r) => r.diff == null || r.diff === 0))
+    if ((entered() || second.device === "csv") && paired >= 5 && rows.every((r) => r.diff == null || r.diff === 0))
       return t(
-        "Every shared date here has an identical duration. Check that the CSV comes from a different device.",
-        "Toutes les durées communes sont identiques ici. Vérifiez que le CSV vient d’un autre appareil.",
+        "Every shared date here has an identical duration. Check that B comes from a different device.",
+        "Toutes les durées communes sont identiques ici. Vérifiez que B vient d’un autre appareil.",
       );
     return "";
   }
@@ -18640,12 +18684,15 @@ const SourceView = ({ el, put, node, t, download, choose, requested }) => {
     result = null;
     if (!second || !panel.open) return plot(null);
 
-    const all = period.value === "all";
-    const first = all ? [...current.days.values()] : current.byYear.get(year);
+    const range = period.value === "entered";
+    const all = range || period.value === "all";
+    let first = all ? [...current.days.values()] : current.byYear.get(year);
+    // Manual entries are in date order. Include holes and let a week cross New Year.
+    if (range) first = first.filter(n => n.day >= second.nights[0].day && n.day <= second.nights.at(-1).day);
     const key = metric.value;
     result = SourceDifferences.compare(first, second.nights, all ? "all" : year, all ? -1 : Number(period.value), key);
     el("source-stage").hidden = key === "sleep";
-    const healthB = second.device !== "csv" && second.device !== "garmin";
+    const healthB = !entered() && second.device !== "csv" && second.device !== "garmin";
     const notes = [current.apple, healthB ? second : null].map((meta, i) => {
       if (!meta) return "";
       const note = [healthSkipped(i ? second.skipped : current.skipped, t), healthQuality(meta, t)]
@@ -18682,7 +18729,8 @@ const SourceView = ({ el, put, node, t, download, choose, requested }) => {
     put(
       "source-subtitle",
       label(key) + " · " +
-        (period.value === "-1" ? year : period.selectedOptions[0].textContent) + (precise ? " · h:mm:ss" : ""),
+        (range ? fmt.span(second.nights[0].day, second.nights.at(-1).day, true)
+          : period.value === "-1" ? year : period.selectedOptions[0].textContent) + (precise ? " · h:mm:ss" : ""),
     );
     const duration = (n) => {
       if (!precise || n == null) return fmt.value("sleep", n);
@@ -18803,6 +18851,7 @@ const SourceView = ({ el, put, node, t, download, choose, requested }) => {
       ? t("See differences between both sources", "Voir les écarts entre les deux sources")
       : t("Add another device", "Ajouter un autre appareil"));
     el("source-intro").hidden = !!second;
+    el("source-transient").hidden = !entered();
     put(
       "source-title",
       second
@@ -18823,6 +18872,7 @@ const SourceView = ({ el, put, node, t, download, choose, requested }) => {
       metric.hidden = metric.options.length < 2;
       Object.assign(second, sharedDates(primary, second.nights));
       period.replaceChildren(
+        ...(entered() ? [new Option(t("Full entry period", "Toute la période saisie"), "entered")] : []),
         new Option(t("All of ", "Année ") + year, "-1"),
         ...fmt.months.map((name, i) => new Option(name + " " + year, String(i))),
       );
@@ -18859,6 +18909,8 @@ const SourceView = ({ el, put, node, t, download, choose, requested }) => {
       skipped: device === "garmin" ? 0 : skipped,
     };
     update(current, year, fmt);
+    if (entered()) period.value = "entered";
+    guardChanges();
     show();
     paint();
   }
@@ -18867,6 +18919,7 @@ const SourceView = ({ el, put, node, t, download, choose, requested }) => {
     second = null;
     panel.open = false;
     update(null, null, null);
+    guardChanges();
   }
   function garminReason(key) {
     switch (key) {
@@ -18923,7 +18976,7 @@ const SourceView = ({ el, put, node, t, download, choose, requested }) => {
   }
 
   function setBusy(busy, garmin = false) {
-    pick.disabled = el("source-add").disabled = el("garmin-open").disabled = busy;
+    pick.disabled = el("source-enter").disabled = el("source-add").disabled = el("garmin-open").disabled = busy;
     el("garmin-progress").hidden = !busy || !garmin;
   }
 
@@ -18989,23 +19042,34 @@ const SourceView = ({ el, put, node, t, download, choose, requested }) => {
     resetInput();
     choose();
   };
+  el("source-enter").onclick = el("source-revise").onclick = () => {
+    if (!current || current.demo || reading || (second && !entered())) return;
+    const draft = second && { days: new Map(second.nights.map(n => [n.day, n])) };
+    enter(draft, {
+      primary: current,
+      through: current.byYear.get(year).map(n => n.day).sort().at(-1),
+      commit: nights => add({ device: "manual", nights }),
+    });
+  };
   el("source-jump").onclick = show;
   el("source-download").onclick = () => {
     if (!result?.rows.length) return;
     const file = new Blob([SourceDifferences.csv(result)], { type: "text/csv;charset=utf-8" });
     const month = Number(period.value);
     const suffix = month >= 0 ? "-" + String(month + 1).padStart(2, "0") : "";
-    const scope = period.value === "all" ? "all" : year + suffix;
+    const scope = period.value === "entered" ? "entered" : period.value === "all" ? "all" : year + suffix;
     download(file, "oura-" + result.measure + "-differences-" + scope + ".csv");
   };
-  el("source-remove").onclick = () => {
-    const retry = second?.garmin ? "garmin-open" : second?.device === "csv" ? "device-open" : "source-add";
+  function remove() {
+    const retry = entered() ? "source-enter" : second?.garmin ? "garmin-open" : second?.device === "csv" ? "device-open" : "source-add";
     second = null;
     update(current, year, fmt);
     if (panel.hidden) panel.open = false;
+    guardChanges();
     el(panel.hidden ? "clear" : retry).focus();
-  };
-  return { add, update, clear };
+  }
+  el("source-remove").onclick = () => entered() ? discard(remove) : remove();
+  return { add, update, clear, entered };
 };
 
 // All geometry is in a 640-unit circle. The landing illustration has no readings.
@@ -20437,11 +20501,16 @@ const ToolSearch = (() => {
         .sort((a, b) => b.points - a.points);
       return { section, rows, best: rows[0].points };
     }).sort((a, b) => b.best - a.best);
-    const timed = !files && timedReading(query);
-    const range = !timed && !files && !definition && sleepRange(query, text);
+    // These watches are supported through transcription, never direct import.
+    const watchEntry = !files && !/_|\.[\p{L}\p{N}]/u.test(query) &&
+      /\b(fitbit|galaxy watch|pixel watch|samsung (?:health|watch))\b/.test(text) &&
+      (/^(?:my |ma |mon )?(?:fitbit|galaxy watch|pixel watch|samsung (?:health|watch))$/.test(text) ||
+        /\b(vs|versus|compare|comparer|contre|sleep|asleep|sommeil|nuits?|nights?)\b/.test(text));
+    const timed = !files && !watchEntry && timedReading(query);
+    const range = !timed && !watchEntry && !files && !definition && sleepRange(query, text);
     const mean = !files && !range && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && meanPeriod(tokens);
-    if (timed || range || mean) hint = true;
-    let ranked = timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
+    if (timed || range || mean || watchEntry) hint = true;
+    let ranked = watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
       : mean ? rank("partial", "totals") : rank("all");
     const suggested = ranked[0]?.best < 0 && tokens.length > 0 &&
       !/_|\.[\p{L}\p{N}]/u.test(query) && !tokens.some(word => /\d/.test(word));
@@ -20482,7 +20551,7 @@ const ToolSearch = (() => {
     const missingHrv = available && !available.includes("hrv") && matches[0]?.dataset.tool === "trends" &&
       tokens.some(token => token === "hrv" || token === "vfc");
     const missingBed = available && !available.includes("inBed") && matches[0]?.dataset.tool === "trends" && tokens.includes("timeinbed");
-    return { matches, homeTool, duration, missingHrv, missingBed, range, mean,
+    return { matches, homeTool, duration, missingHrv, missingBed, range, mean, watchEntry,
       suggested: (missingHrv || missingBed || hint || suggested) && matches.length > 0 };
   }
 
@@ -21522,7 +21591,7 @@ function needsCopy() {
   return !el("manual-unsaved").hidden || !el("manual-downloaded").hidden;
 }
 function guardChanges() {
-  if (editingNights || needsCopy()) window.addEventListener("beforeunload", warnOnExit);
+  if (editingNights || needsCopy() || sources.entered()) window.addEventListener("beforeunload", warnOnExit);
   else window.removeEventListener("beforeunload", warnOnExit);
 }
 function manualState(state) {
@@ -21647,7 +21716,9 @@ function openReport(payload, origin = "import", tagZip = null) {
   window.scrollTo(0, 0);
   // Health attaches a second device immediately after opening the primary report.
   // Don't scroll past warnings about unreadable nights, units or hidden clocks.
-  if (startTool && !document.querySelector("#results .banner:not([hidden]):not(#stored):not(#manual)")) {
+  const notices = "#results .banner:not([hidden]):not(#stored):not(#manual)" +
+    (startMode === "source" ? ":not(#manual-unsaved)" : "");
+  if (startTool && !document.querySelector(notices)) {
     if (startMode === "trends") openPanel("trends");
     if (startMode === "correlations") openPanel("relations");
     if (startMode === "calendar") openPanel("calendar");
@@ -21674,7 +21745,7 @@ function openReport(payload, origin = "import", tagZip = null) {
 }
 
 action("clear", () => {
-  if (needsCopy()) confirmDiscard(clearReport);
+  if (needsCopy() || sources.entered()) confirmDiscard(clearReport);
   else clearReport();
 });
 function clearReport() {
@@ -21818,6 +21889,9 @@ action("help-pick", () => {
 const sources = SourceView({
   el, put, node, t, download, choose: () => offerHealth(null, true),
   requested: () => startMode === "source",
+  enter: (draft, comparison) => enterNights(draft, comparison),
+  discard: confirmDiscard,
+  guardChanges,
 });
 const clockView = SleepClockView({ el, put, node, t, selectYear });
 const calendarView = CalendarView({
@@ -22533,7 +22607,7 @@ function filterTools() {
   const list = el("tools-list");
   el("current-zip").hidden = !toolZip || !!query;
   const metrics = model && [...el("trend-primary").options].map(option => option.value);
-  const { matches, suggested, homeTool, duration, missingHrv, missingBed, range, mean } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
+  const { matches, suggested, homeTool, duration, missingHrv, missingBed, range, mean, watchEntry } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
   el("tool-count").classList.toggle("sr", !!matches.length && !suggested);
   put("tool-count", !query ? "" : !matches.length
     ? model && homeTool
@@ -22541,6 +22615,9 @@ function filterTools() {
           "Cet outil se trouve sur l’accueil. Vous pouvez garder votre bilan ouvert ici.")
       : duration ? t("No readings for this stage in this report.", "Aucun relevé pour cette phase dans ce bilan.")
       : t("No match. Try naps, print or Excel.", "Aucun résultat. Essayez siestes, imprimer ou Excel.")
+    : watchEntry
+      ? t("Suggestion · Enter your watch’s sleep times by hand. Its original export won’t open here.",
+          "Suggestion · Saisissez les durées de la montre à la main. Son export d’origine ne s’ouvre pas ici.")
     : mean === "year"
       ? t("Suggestion · Choose Report year to see the average per recorded night.",
           "Suggestion · Choisissez Année du bilan pour voir la moyenne par nuit mesurée.")
