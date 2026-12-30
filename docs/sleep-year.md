@@ -1022,6 +1022,14 @@ Check the dates and counts each time. The set of nights can change with the sett
 Selecting the measure on the other axis swaps X and Y. **Next night** switches to
 **Previous night** and vice versa, so you keep the same pairs.
 
+With adjacent nights the viewer first counts pairs of consecutive recorded dates,
+then checks for X on one date and Y on the other. Eight Saturday and Sunday
+weekends give 16 nights but only eight pairs. If one Sunday lacks Y, seven
+pairs remain when Y is on the next night.
+
+When both readings come from one night, time in bed includes time asleep, and
+sleep includes its stages. A strong correlation can result from that overlap alone.
+
 In the shifted CSV, `x_night` and `y_night` are the two night dates. If you include
 **Previous day’s steps**, `steps_day` gives the calendar day before the night on that axis.
 For example, with steps on X, **Same night** already pairs Monday’s steps with Tuesday’s

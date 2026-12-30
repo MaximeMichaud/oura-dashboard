@@ -60,6 +60,8 @@ export const RelationView = ({ el, put, node, t, download }) => {
     el("relation-steps").hidden = true;
     el("relation-burn").hidden = true;
     put("relation-steps", "");
+    el("relation-overlap").hidden = true;
+    put("relation-overlap", "");
     el("relation-clock-note").hidden = true;
     el("relation-match").hidden = true;
     put("relation-match", "");
@@ -150,13 +152,30 @@ export const RelationView = ({ el, put, node, t, download }) => {
     result = NightRelations.analyze(rows, a, b, shift);
     const { points, reason, rho } = result;
     el("relation-download").hidden = !points.length;
-    const count = shift
-      ? t("Pairs", "Paires") + " · " + points.length + " · " + fmt.nights(rows.length)
-      : t(
-          points.length + " of " + fmt.nights(rows.length) + " with both readings",
-          "Paires disponibles · " + points.length + " sur " + fmt.nights(rows.length),
-        );
-    put("relation-count", count);
+    if (shift) {
+      // A gap or a weekday filter can leave far fewer pairs than nights.
+      const count = result.adjacent
+        ? t(
+            "Pairs with both readings · " + points.length + " of " + result.adjacent,
+            "Paires complètes · " + points.length + " sur " + result.adjacent,
+          )
+        : t("No consecutive nights", "Aucune nuit consécutive");
+      put("relation-count", count + " · " + fmt.nights(rows.length) + t(" selected", " dans la sélection"));
+    } else {
+      put("relation-count", t(
+        points.length + " of " + fmt.nights(rows.length) + " with both readings",
+        "Paires disponibles · " + points.length + " sur " + fmt.nights(rows.length),
+      ));
+      const total = [a, b].some(key => key === "sleep" || key === "inBed");
+      if (total && OuraYear.isDuration(a) && OuraYear.isDuration(b)) {
+        const both = [a, b].includes("sleep") && [a, b].includes("inBed");
+        put("relation-overlap", (both
+          ? t("Time in bed includes time asleep.", "Le temps au lit comprend le temps de sommeil.")
+          : t("The total includes this sleep stage.", "La durée totale comprend cette phase de sommeil.")) +
+          t(" That alone can produce a strong correlation.", " Cela peut suffire à produire une forte corrélation."));
+        el("relation-overlap").hidden = false;
+      }
+    }
     const missing = {
       few: shift
         ? t("At least 14 pairs of consecutive nights are needed.", "Il faut au moins 14 paires de nuits consécutives.")

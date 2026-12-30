@@ -619,6 +619,16 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     const [header, values] = csv.toString().trim().split(/\r?\n/);
     assert.match(header, /median_sleep_seconds,sleep_count,median_time_in_bed_seconds,time_in_bed_count/);
     assert.equal(values, "2026-12-28,2026-12-31,21600,2,25200,2,all,4,1");
+    await page.locator("#trend-compare").press("Enter");
+    await page.waitForSelector("#relation-overlap");
+    assert.match(await page.innerText("#relation-overlap"), /Time in bed includes time asleep/);
+    await page.selectOption("#relation-x", "inBed");
+    assert.ok(await page.isVisible("#relation-overlap"));
+    await page.selectOption("#relation-offset", "-1");
+    assert.equal(await page.textContent("#relation-overlap"), "");
+    assert.match(await page.innerText("#relation-count"), /1 of 3 .*4 nights selected/);
+    await page.selectOption("#relation-offset", "0");
+    await page.locator("#relations > summary").press("Enter");
     await page.uncheck("#trend-paired");
     assert.equal(await count(), 2);
     assert.deepEqual(await labels(), ["9:30:00 · 4/4", "7:00:00 · 2/4"]);
@@ -697,7 +707,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.match(same.name, /sat_sun/);
     assert.deepEqual(same.bytes.toString().trim().split("\n"), ["day,sleep_seconds,hrv_ms", ...paired]);
     await page.selectOption("#relation-offset", "1");
-    assert.match(await page.innerText("#relation-count"), /Pairs · 7/);
+    assert.equal(await page.innerText("#relation-count"), "Pairs with both readings · 7 of 8 · 16 nights selected");
     assert.match(await page.innerText("#relation-score"), /No correlation/);
     const next = await download("#relation-download");
     assert.deepEqual(next.bytes.toString().trim().split("\n"), ["x_night,sleep_seconds,y_night,hrv_ms", ...shifted]);

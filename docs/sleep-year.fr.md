@@ -1100,6 +1100,14 @@ nombre de paires après chaque changement, car les nuits retenues peuvent varier
 Choisir la mesure de l’autre axe permute X et Y. **Nuit suivante** devient alors
 **Nuit précédente** et inversement pour conserver les mêmes paires.
 
+Le lecteur compte d’abord les paires de nuits consécutives parmi les dates
+retenues. Il vérifie ensuite la présence de X sur une date et de Y sur l’autre.
+Huit fins de semaine avec un samedi et un dimanche donnent 16 nuits et huit paires.
+Si Y manque un dimanche, il reste sept paires complètes avec **Nuit suivante**.
+
+Sur une même nuit, le temps au lit comprend le temps de sommeil, qui comprend
+à son tour les différentes phases. Cela peut suffire à produire une forte corrélation.
+
 Avec un décalage, le CSV indique les deux dates dans `x_night` et `y_night`. Pour les
 **Pas de la veille**, `steps_day` donne le jour qui précède la nuit de cet axe.
 Par exemple, avec les pas sur X, **Même nuit** associe déjà les pas du lundi au sommeil

@@ -490,3 +490,20 @@ test("a vertical clock outlier is located on its own night", () => {
   assert.equal(result.reason, "clock");
   assert.deepEqual(NightRelations.clockExamples(result.points, "hrv", "wake"), [{ day: date(8), value: 1065, key: "wake" }]);
 });
+
+test("consecutive pairs are counted before missing values, without jumping over gaps", () => {
+  const days = load(
+    { day: "2024-02-28", hrv: 20 },
+    { day: "2024-02-29", hrv: 30 },
+    { day: "2024-03-01" },
+    { day: "2024-03-03", hrv: 40 },
+    { day: "2024-03-04", hrv: 50 },
+  );
+  for (const [x, y, offset] of [["sleep", "hrv", 1], ["hrv", "sleep", -1]]) {
+    const result = analyze([...days].reverse(), x, y, offset);
+    assert.equal(result.adjacent, 3);
+    assert.equal(result.points.length, 2);
+    assert.equal(analyze([days[0], days[2]], x, y, offset).adjacent, 0);
+    assert.equal(analyze([], x, y, offset).adjacent, 0);
+  }
+});

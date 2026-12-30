@@ -102,9 +102,12 @@ export const NightRelations = (() => {
     }
     // The caller has already restricted the dates. Both nights must be in that selection.
     const left = [], right = [];
+    let adjacent = 0;
     for (const row of [...rows].sort((a, b) => (a.day < b.day ? -1 : 1))) {
       const other = offset ? byDay.get(move(row.day, offset)) : row;
-      if (row[x] == null || other?.[y] == null) continue;
+      if (!other) continue;
+      if (offset) adjacent++;
+      if (row[x] == null || other[y] == null) continue;
       left.push(row);
       right.push(other);
     }
@@ -127,7 +130,7 @@ export const NightRelations = (() => {
     // Check bedtime and wake-up on the same night, even when comparing adjacent nights.
     else if ((measures.get(x).clock && inconsistentOrder(left)) ||
              (measures.get(y).clock && inconsistentOrder(right))) reason = "schedule";
-    return { points, rho: reason ? null : product(u, v) / Math.sqrt(spread), reason, ...(offset ? { offset } : {}) };
+    return { points, rho: reason ? null : product(u, v) / Math.sqrt(spread), reason, ...(offset ? { offset, adjacent } : {}) };
   }
 
   function pearson({ points, reason }) {
