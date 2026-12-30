@@ -118,7 +118,7 @@ export const NapTotals = (() => {
   async function read(files, archive, records, signal) {
     if (files.length !== 1) throw error("SELECTION");
     let [file] = files;
-    if (/\.zip$/i.test(file.name)) file = await archive.read(file);
+    if (await archive.looksLikeZip(file)) file = await archive.read(file);
     else if (!/\.csv$/i.test(file.name)) throw error("SELECTION");
     signal?.throwIfAborted();
     const rows = await records.episodes(file);

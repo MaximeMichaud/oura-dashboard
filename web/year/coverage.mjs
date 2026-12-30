@@ -183,6 +183,7 @@ export const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) =>
       : t("No usable measurements in these files.", "Aucune mesure utilisable dans ces fichiers.");
     get("filter").hidden = get("links").hidden = get("note").hidden = !hasData;
     get("reuse-option").hidden = get("nights").hidden = !data.sleep;
+    get("reuse").checked = data.sleep && !el("reuse-option").hidden && el("reuse-zip").checked;
     get("days").hidden = !data.daily;
     get("days").textContent = data.excluded.length
       ? t("Open readable daily files only (beta)", "Ouvrir les CSV quotidiens lisibles (bêta)")
@@ -198,15 +199,19 @@ export const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) =>
   const accepts = () => dialog.open && !task && !data;
   async function load(selection) {
     if (!accepts() || !selection.length) return;
-    if (selection.length !== 1 || !/\.zip$/i.test(selection[0].name)) return fail(t(
+    const chooseOne = () => fail(t(
       "Choose one ZIP from Oura Membership Hub. Leave it compressed.",
       "Choisissez un seul ZIP du portail Oura, sans le décompresser.",
     ));
+    if (selection.length !== 1) return chooseOne();
     const next = new AbortController();
     task = next;
     get("input").hidden = get("error").hidden = true;
     get("progress").hidden = false;
     try {
+      const zip = await OuraArchive.looksLikeZip(selection[0]);
+      if (!dialog.open || next.signal.aborted) return;
+      if (!zip) return chooseOne();
       const members = await OuraArchive.dayFiles(selection[0], true);
       if (!dialog.open || next.signal.aborted) return;
       if (!members.size) return fail(t(
@@ -269,5 +274,8 @@ export const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) =>
     use(selected => openSleep(selected, keep));
   };
   dialog.onclose = () => { if (!dialog.open) clear(); };
+  window.addEventListener("pagehide", event => {
+    if (event.persisted && dialog.open) clear();
+  });
   return { show() { clear(); dialog.showModal(); dialog.scrollTop = 0; }, load, accepts };
 };

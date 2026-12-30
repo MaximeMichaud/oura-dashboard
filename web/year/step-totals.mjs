@@ -24,7 +24,7 @@ export const StepTotals = (() => {
   async function read(selection, archive, records, signal) {
     if (selection.length !== 1) throw error("SELECTION");
     let [file] = selection;
-    if (/\.zip$/i.test(file.name)) {
+    if (await archive.looksLikeZip(file)) {
       const files = await archive.dayFiles(file);
       signal?.throwIfAborted();
       if (!files.has(name)) throw error("MISSING");

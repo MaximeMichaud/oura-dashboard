@@ -133,9 +133,19 @@ export const OuraArchive = (() => {
     return Object.assign(new Error(message), { code });
   }
 
+  async function hasZipSignature(file) {
+    return file.size >= 2 && (await bytes(file, 0, 2)).getUint16(0) === 0x504b;
+  }
+
+  // A file manager may drop the suffix. This only selects the reader.
+  // listEntries still validates the contents of every archive.
+  async function looksLikeZip(file) {
+    return /\.zip$/i.test(file.name) || hasZipSignature(file);
+  }
+
   async function* listEntries(file) {
     check(typeof file?.slice === "function" && file.size >= END_SIZE, NOT_ZIP);
-    check((await bytes(file, 0, 2)).getUint16(0) === 0x504b, NOT_ZIP);
+    check(await hasZipSignature(file), NOT_ZIP);
     const { count, offset, size } = await findDirectory(file);
     const directory = await bytes(file, offset, offset + size);
     const decoder = new TextDecoder();
@@ -392,7 +402,7 @@ export const OuraArchive = (() => {
       });
     };
     const [first] = inputs;
-    if (inputs.length === 1 && first.size >= 2 && (await bytes(first, 0, 2)).getUint16(0) === 0x504b) {
+    if (inputs.length === 1 && await hasZipSignature(first)) {
       let folder, sleepFolder;
       for await (const entry of listEntries(first)) {
         if (besideSleep && entryName(entry.path) === TARGET) {
@@ -427,7 +437,7 @@ export const OuraArchive = (() => {
   // Only the heart rate tool requests these entries. A large export can split a
   // single series into numbered files. Never join two folders, even by case.
   async function pulseFiles(file) {
-    const zip = file.size >= 2 && (await bytes(file, 0, 2)).getUint16(0) === 0x504b;
+    const zip = await hasZipSignature(file);
     let entries = [null], numbered = false;
     if (zip) {
       const files = new Map();
@@ -471,7 +481,7 @@ export const OuraArchive = (() => {
 
   async function readHealth(file, push, signal) {
     signal?.throwIfAborted();
-    const zip = file.size >= 2 && (await bytes(file, 0, 2)).getUint16(0) === 0x504b;
+    const zip = await hasZipSignature(file);
     let entry = null;
     if (zip) {
       try {
@@ -485,5 +495,5 @@ export const OuraArchive = (() => {
     await consume(file, entry, push, signal);
   }
 
-  return { read, readDaily, sleepTools, dayFiles, tagFiles, pulseFiles, readHealth, csvName, crc32 };
+  return { read, readDaily, looksLikeZip, sleepTools, dayFiles, tagFiles, pulseFiles, readHealth, csvName, crc32 };
 })();

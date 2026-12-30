@@ -96,7 +96,8 @@ which measurements you’ll get for dates after your membership ends.
    **View my nights** and **Daily scores and steps** reopen the full available history. The date
    filter applies only to the check. Closing it clears the result.
    To reuse this ZIP in other tools, check the box just above
-   **View my nights** before choosing that button. **Tools** → **Forget ZIP** releases
+   **View my nights**. It reflects your choice on the start screen, and you can change
+   it here before opening your nights. **Tools** → **Forget ZIP** releases
    the file and keeps your nights open.
 
 A sleep file with no usable main duration is listed separately from an unreadable CSV.

@@ -17,7 +17,7 @@ export const DaySheet = (() => {
   const error = (code) => Object.assign(new Error("Could not read the daily export."), { code });
 
   async function open(selection, archive, includeNights) {
-    if (selection.length === 1 && /\.zip$/i.test(selection[0].name)) {
+    if (selection.length === 1 && await archive?.looksLikeZip(selection[0])) {
       try {
         const files = await archive.dayFiles(selection[0], includeNights);
         if (!files.size) throw error("EMPTY");

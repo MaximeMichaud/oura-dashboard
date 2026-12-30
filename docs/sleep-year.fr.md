@@ -96,7 +96,8 @@ vous obtiendrez pour les dates qui suivent la fin de votre abonnement.
    valeurs en conflit. **Voir mes nuits** et **Scores et pas par jour** ouvrent tout l’historique
    disponible. Le filtre de date ne s’applique qu’à la vérification. Fermer la fenêtre efface le résultat.
    Pour réutiliser le ZIP dans les autres outils, cochez la case juste au-dessus de
-   **Voir mes nuits** avant de choisir ce bouton. **Outils** → **Oublier le ZIP** libère
+   **Voir mes nuits**. La case reprend votre choix de l’accueil. Vous pouvez le modifier
+   ici avant d’ouvrir vos nuits. **Outils** → **Oublier le ZIP** libère
    le fichier et laisse le bilan ouvert.
 
 Le lecteur distingue un CSV illisible d’un fichier sans durée de sommeil principal utilisable.

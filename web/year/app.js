@@ -1394,7 +1394,7 @@ async function loadFiles(files) {
     }
     // Only inspect names for a chosen Oura ZIP. A failed lookup must not
     // keep a readable report from opening. Other files stay compressed.
-    const tools = reuse && isZip && /\.zip$/i.test(file.name)
+    const tools = reuse && isZip
       ? await OuraArchive.sleepTools(file).catch(() => []) : [];
     const keep = tools.length > 0 && el("reuse-zip").checked;
     openReport(payload, "import", withTags && isZip && el("include-tags").checked ? file : null);
@@ -1412,7 +1412,7 @@ async function loadFiles(files) {
     busy = false;
     el("tools").disabled = false;
     el("choose").disabled = false;
-    if (!model) releaseZip();
+    // A failed read never sets toolZip. Keep the user's choice for the retry.
     el("reuse-zip").disabled = false;
     el("include-burn").disabled = el("include-daily").disabled = el("include-tags").disabled = false;
     el("activity").hidden = true;

@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Kb5vb/aciM3wCPnwoFQjGI8xKUZFAbLXxH5jkmyuS5Q='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8aeItejiT+pJadH/DID1CASgvTLJEco2uVksau1ZYOQ='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -7060,9 +7060,19 @@ const OuraArchive = (() => {
     return Object.assign(new Error(message), { code });
   }
 
+  async function hasZipSignature(file) {
+    return file.size >= 2 && (await bytes(file, 0, 2)).getUint16(0) === 0x504b;
+  }
+
+  // A file manager may drop the suffix. This only selects the reader.
+  // listEntries still validates the contents of every archive.
+  async function looksLikeZip(file) {
+    return /\.zip$/i.test(file.name) || hasZipSignature(file);
+  }
+
   async function* listEntries(file) {
     check(typeof file?.slice === "function" && file.size >= END_SIZE, NOT_ZIP);
-    check((await bytes(file, 0, 2)).getUint16(0) === 0x504b, NOT_ZIP);
+    check(await hasZipSignature(file), NOT_ZIP);
     const { count, offset, size } = await findDirectory(file);
     const directory = await bytes(file, offset, offset + size);
     const decoder = new TextDecoder();
@@ -7319,7 +7329,7 @@ const OuraArchive = (() => {
       });
     };
     const [first] = inputs;
-    if (inputs.length === 1 && first.size >= 2 && (await bytes(first, 0, 2)).getUint16(0) === 0x504b) {
+    if (inputs.length === 1 && await hasZipSignature(first)) {
       let folder, sleepFolder;
       for await (const entry of listEntries(first)) {
         if (besideSleep && entryName(entry.path) === TARGET) {
@@ -7354,7 +7364,7 @@ const OuraArchive = (() => {
   // Only the heart rate tool requests these entries. A large export can split a
   // single series into numbered files. Never join two folders, even by case.
   async function pulseFiles(file) {
-    const zip = file.size >= 2 && (await bytes(file, 0, 2)).getUint16(0) === 0x504b;
+    const zip = await hasZipSignature(file);
     let entries = [null], numbered = false;
     if (zip) {
       const files = new Map();
@@ -7398,7 +7408,7 @@ const OuraArchive = (() => {
 
   async function readHealth(file, push, signal) {
     signal?.throwIfAborted();
-    const zip = file.size >= 2 && (await bytes(file, 0, 2)).getUint16(0) === 0x504b;
+    const zip = await hasZipSignature(file);
     let entry = null;
     if (zip) {
       try {
@@ -7412,7 +7422,7 @@ const OuraArchive = (() => {
     await consume(file, entry, push, signal);
   }
 
-  return { read, readDaily, sleepTools, dayFiles, tagFiles, pulseFiles, readHealth, csvName, crc32 };
+  return { read, readDaily, looksLikeZip, sleepTools, dayFiles, tagFiles, pulseFiles, readHealth, csvName, crc32 };
 })();
 
 // Reads the main nights of one CSV, in memory. Nothing is stored, logged or sent.
@@ -9272,7 +9282,7 @@ const DaySheet = (() => {
   const error = (code) => Object.assign(new Error("Could not read the daily export."), { code });
 
   async function open(selection, archive, includeNights) {
-    if (selection.length === 1 && /\.zip$/i.test(selection[0].name)) {
+    if (selection.length === 1 && await archive?.looksLikeZip(selection[0])) {
       try {
         const files = await archive.dayFiles(selection[0], includeNights);
         if (!files.size) throw error("EMPTY");
@@ -10155,7 +10165,7 @@ const StepTotals = (() => {
   async function read(selection, archive, records, signal) {
     if (selection.length !== 1) throw error("SELECTION");
     let [file] = selection;
-    if (/\.zip$/i.test(file.name)) {
+    if (await archive.looksLikeZip(file)) {
       const files = await archive.dayFiles(file);
       signal?.throwIfAborted();
       if (!files.has(name)) throw error("MISSING");
@@ -11083,7 +11093,7 @@ const NapTotals = (() => {
   async function read(files, archive, records, signal) {
     if (files.length !== 1) throw error("SELECTION");
     let [file] = files;
-    if (/\.zip$/i.test(file.name)) file = await archive.read(file);
+    if (await archive.looksLikeZip(file)) file = await archive.read(file);
     else if (!/\.csv$/i.test(file.name)) throw error("SELECTION");
     signal?.throwIfAborted();
     const rows = await records.episodes(file);
@@ -11411,6 +11421,7 @@ const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) => {
       : t("No usable measurements in these files.", "Aucune mesure utilisable dans ces fichiers.");
     get("filter").hidden = get("links").hidden = get("note").hidden = !hasData;
     get("reuse-option").hidden = get("nights").hidden = !data.sleep;
+    get("reuse").checked = data.sleep && !el("reuse-option").hidden && el("reuse-zip").checked;
     get("days").hidden = !data.daily;
     get("days").textContent = data.excluded.length
       ? t("Open readable daily files only (beta)", "Ouvrir les CSV quotidiens lisibles (bêta)")
@@ -11426,15 +11437,19 @@ const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) => {
   const accepts = () => dialog.open && !task && !data;
   async function load(selection) {
     if (!accepts() || !selection.length) return;
-    if (selection.length !== 1 || !/\.zip$/i.test(selection[0].name)) return fail(t(
+    const chooseOne = () => fail(t(
       "Choose one ZIP from Oura Membership Hub. Leave it compressed.",
       "Choisissez un seul ZIP du portail Oura, sans le décompresser.",
     ));
+    if (selection.length !== 1) return chooseOne();
     const next = new AbortController();
     task = next;
     get("input").hidden = get("error").hidden = true;
     get("progress").hidden = false;
     try {
+      const zip = await OuraArchive.looksLikeZip(selection[0]);
+      if (!dialog.open || next.signal.aborted) return;
+      if (!zip) return chooseOne();
       const members = await OuraArchive.dayFiles(selection[0], true);
       if (!dialog.open || next.signal.aborted) return;
       if (!members.size) return fail(t(
@@ -11497,6 +11512,9 @@ const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) => {
     use(selected => openSleep(selected, keep));
   };
   dialog.onclose = () => { if (!dialog.open) clear(); };
+  window.addEventListener("pagehide", event => {
+    if (event.persisted && dialog.open) clear();
+  });
   return { show() { clear(); dialog.showModal(); dialog.scrollTop = 0; }, load, accepts };
 };
 
@@ -20228,7 +20246,7 @@ async function loadFiles(files) {
     }
     // Only inspect names for a chosen Oura ZIP. A failed lookup must not
     // keep a readable report from opening. Other files stay compressed.
-    const tools = reuse && isZip && /\.zip$/i.test(file.name)
+    const tools = reuse && isZip
       ? await OuraArchive.sleepTools(file).catch(() => []) : [];
     const keep = tools.length > 0 && el("reuse-zip").checked;
     openReport(payload, "import", withTags && isZip && el("include-tags").checked ? file : null);
@@ -20246,7 +20264,7 @@ async function loadFiles(files) {
     busy = false;
     el("tools").disabled = false;
     el("choose").disabled = false;
-    if (!model) releaseZip();
+    // A failed read never sets toolZip. Keep the user's choice for the retry.
     el("reuse-zip").disabled = false;
     el("include-burn").disabled = el("include-daily").disabled = el("include-tags").disabled = false;
     el("activity").hidden = true;

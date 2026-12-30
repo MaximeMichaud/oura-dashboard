@@ -59,21 +59,29 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.ok(await page.isVisible("#reuse-note"));
     await page.setInputFiles("#picker", ouraZip({ "dailyactivity.csv": "day,steps\n2026-12-20,2641" }));
     await page.waitForSelector("#notice");
-    assert.equal(await option.isChecked(), false);
-    assert.ok(await page.isHidden("#reuse-note"));
+    // No file is retained on error. Let the reader retry without losing the option.
+    assert.equal(await visibleChoices(), 0);
+    assert.equal(await option.isChecked(), true);
+    assert.ok(await page.isVisible("#reuse-note"));
+    await option.uncheck();
     await open(full);
     assert.equal(await visibleChoices(), 0);
     const original = await save();
     await page.click("#clear");
     await page.click("#check-start");
     const keepAfterCheck = page.locator("#coverage-reuse");
-    const checkNights = async () => {
+    const checkNights = async (keep = false) => {
       await page.waitForSelector("#coverage-choose");
-      await page.setInputFiles("#coverage-file", full);
+      await page.setInputFiles("#coverage-file", { ...full, name: "archive" });
       await page.waitForSelector("#coverage-nights");
       assert.ok(await keepAfterCheck.isVisible());
-      assert.equal(await keepAfterCheck.isChecked(), false);
+      assert.equal(await keepAfterCheck.isChecked(), keep);
     };
+    await checkNights();
+    await keepAfterCheck.check();
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
+    assert.ok(await page.isHidden("#coverage-output"));
+    assert.equal(await keepAfterCheck.isChecked(), false);
     await checkNights();
     await keepAfterCheck.check();
     await page.click("#coverage-clear");
@@ -93,14 +101,17 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await close();
     assert.equal(await visibleChoices(), 0);
     await page.click("#clear");
+    await option.check();
     await page.click("#check-start");
-    await checkNights();
+    await checkNights(true);
+    await keepAfterCheck.uncheck();
     await page.click("#coverage-nights");
     await page.waitForSelector("#results");
     assert.equal(await visibleChoices(), 0);
     await page.click("#clear");
     await option.check();
-    await open(full);
+    // File managers can drop the extension. All six tools must still open it.
+    await open({ ...full, name: "backup" });
     assert.equal(await visibleChoices(), 6);
     assert.equal(await page.isChecked("#include-daily"), false);
     const selected = await page.innerText("#selected");

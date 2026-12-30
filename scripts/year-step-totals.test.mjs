@@ -51,7 +51,7 @@ test("step totals use activity dates, including leap day, and keep zero distinct
 
 test("only the activity CSV is decompressed, each date counts once and means use daily readings", async () => {
   const data = "day,steps\n2026-01-03,1\n2026-01-02,10\n2026-02-01,24\n2026-01-02,10";
-  const z = { dayFiles: async () => new Map([
+  const z = { ...OuraArchive, dayFiles: async () => new Map([
     ["sleepmodel.csv", () => assert.fail("opening sleep")],
     ["dailysleep.csv", () => assert.fail("opening scores")],
     ["dailyactivity.csv", () => file(data)],
