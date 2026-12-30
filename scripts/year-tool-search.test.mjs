@@ -71,7 +71,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       const all = await results(page);
       // The finder has a public link but never offers itself as a result.
       const keys = [...destinations.keys()].filter(key => key !== "finder");
-      assert.deepEqual(all.slice().sort(), [...keys, "share", "offline", "sync"].sort());
+      assert.deepEqual(all.slice().sort(), [...keys, "share", "offline"].sort());
       for (const [key, paths] of destinations) {
         if (!Array.isArray(paths)) continue;
         const guide = page.locator('#tools-list [data-tool="' + key + '"]');
@@ -184,8 +184,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await open();
       await input.fill("synchroniser ma bague");
       await input.press("Enter");
-      assert.equal(await page.evaluate(() => document.activeElement.id), "setup-link");
+      assert.equal(await page.evaluate(() => document.activeElement.dataset.tool), "sync");
       assert.equal(page.context().pages().length, 1);
+      await page.keyboard.press("Escape");
+      await page.waitForSelector("#tools-dialog", { state: "hidden" });
       assert.equal(page.url(), url);
       await open();
       await input.fill("apple excel");
@@ -212,7 +214,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       }
       // The export checker can open a replacement report.
       assert.ok(!available.includes("coverage"));
-      assert.equal(await page.locator("#tools-list [target]").count(), 0);
+      assert.deepEqual(await page.locator("#tools-list [target]").evaluateAll(links => links.map(el => el.dataset.tool)), ["sync"]);
       for (const term of ["25000", "private40793", "2026"]) {
         await input.fill(term);
         assert.deepEqual(await results(page), []);
@@ -237,8 +239,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await open();
       await input.fill("my ring sync");
       await input.press("Enter");
-      assert.equal(await page.evaluate(() => document.activeElement.id), "setup-link");
+      assert.equal(await page.evaluate(() => document.activeElement.dataset.tool), "sync");
       assert.equal(page.context().pages().length, 1);
+      await page.keyboard.press("Escape");
+      await page.waitForSelector("#tools-dialog", { state: "hidden" });
       await open();
       await input.fill("heartrate.csv");
       assert.deepEqual(await results(page), ["pulse"]);

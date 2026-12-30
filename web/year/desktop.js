@@ -9,6 +9,10 @@
       path.querySelector("h2").hidden = true;
     }
   }
+  for (const command of document.querySelectorAll("#routes pre code")) {
+    const fr = document.documentElement.lang === "fr";
+    enableManualCopy(command, fr ? "Commande à copier dans le terminal" : "Command to copy into your terminal");
+  }
   field.onchange = showChoice;
   window.addEventListener("pageshow", showChoice);
   showChoice();

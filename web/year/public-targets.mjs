@@ -34,6 +34,7 @@ export const destinations = new Map([
   ["annual", ["oura-year-in-review/", "fr/bilan-annuel-oura/"]],
   ["timeline", ["oura-sleep-stages/", "fr/phases-sommeil-oura/"]],
   ["tagguide", ["oura-tags/", "fr/tags-oura/"]],
+  ["sync", ["self-host-oura-dashboard/", "fr/heberger-oura-dashboard/"]],
   ["stamp", ["oura-heart-rate-csv/", "fr/frequence-cardiaque-oura-csv/"]],
   ["goal", ["oura-sleep-goal/", "fr/objectif-sommeil-oura/"]],
   ["week", ["oura-steps/", "fr/pas-oura/"]],

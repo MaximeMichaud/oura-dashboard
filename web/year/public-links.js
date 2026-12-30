@@ -5,15 +5,20 @@ function manualAddress(url, fr) {
   value.dir = "ltr";
   value.className = "manual-address";
   value.textContent = url;
+  return enableManualCopy(value, fr ? "Adresse publique à copier" : "Public address to copy");
+}
+
+// Select exactly one public address or terminal command, without surrounding text.
+function enableManualCopy(value, label) {
   value.tabIndex = 0;
   value.setAttribute("role", "textbox");
   value.setAttribute("aria-readonly", "true");
-  value.setAttribute("aria-label", fr ? "Adresse publique à copier" : "Public address to copy");
+  value.setAttribute("aria-label", label);
   const select = () => window.getSelection()?.selectAllChildren(value);
   value.onfocus = () => {
     if (value.matches(":focus-visible")) select();
   };
-  // Clicking a selected link again can collapse it after the click handler.
+  // Clicking selected text again can collapse it after the click handler.
   value.onmousedown = event => {
     if (event.button === 0 && window.getSelection()?.containsNode(value, true)) {
       event.preventDefault();

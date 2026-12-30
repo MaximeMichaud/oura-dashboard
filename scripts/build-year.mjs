@@ -5,6 +5,7 @@ import { Script } from "node:vm";
 import { buildGuide, publicViewer } from "../web/year/guide-shell.mjs";
 import { destinations, publicSite } from "../web/year/public-targets.mjs";
 import { publicCodes } from "../web/year/public-codes.mjs";
+import { hostingGuide, hostingPaths } from "../web/year/hosting-guide.mjs";
 import { tagGuide, tagPaths } from "../web/year/tag-guide.mjs";
 import { pulseGuide, pulsePaths } from "../web/year/pulse-guide.mjs";
 import { goalGuide, goalPaths } from "../web/year/goal-guide.mjs";
@@ -107,6 +108,7 @@ const share = await source("public-links.js") + "\n" + await source("guide-share
 for (const [paths, content, filename, styles, helpers = []] of [
   [guidePaths, exportGuide, "seconds.js", css],
   [desktopPaths, desktopGuide, "desktop.js", css + await source("desktop.css")],
+  [hostingPaths, hostingGuide, "desktop.js", css + await source("desktop.css") + await source("hosting.css")],
   [membershipPaths, membershipGuide, null, css],
   [annualPaths, annualGuide, null, css],
   [tagPaths, tagGuide, null, css],

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wI2PMdNhF6Rs44ZPrHaPJPdKw/kM5jH82b5WK8aMa4g='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9OeJCxU3KrjmeW4+HZjEIMmpuSbj4Ry9tOHwCYOu64I='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Export Oura heart rate to CSV with local times | Oura Dashboard</title>
 <meta name="description" content="Find Oura Ring heart rate readings for a workout, a night or a week. Open your ZIP offline and save the timestamps in UTC and the time zone you choose.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/oura-heart-rate-csv/">
@@ -452,15 +452,20 @@ function manualAddress(url, fr) {
   value.dir = "ltr";
   value.className = "manual-address";
   value.textContent = url;
+  return enableManualCopy(value, fr ? "Adresse publique à copier" : "Public address to copy");
+}
+
+// Select exactly one public address or terminal command, without surrounding text.
+function enableManualCopy(value, label) {
   value.tabIndex = 0;
   value.setAttribute("role", "textbox");
   value.setAttribute("aria-readonly", "true");
-  value.setAttribute("aria-label", fr ? "Adresse publique à copier" : "Public address to copy");
+  value.setAttribute("aria-label", label);
   const select = () => window.getSelection()?.selectAllChildren(value);
   value.onfocus = () => {
     if (value.matches(":focus-visible")) select();
   };
-  // Clicking a selected link again can collapse it after the click handler.
+  // Clicking selected text again can collapse it after the click handler.
   value.onmousedown = event => {
     if (event.button === 0 && window.getSelection()?.containsNode(value, true)) {
       event.preventDefault();

@@ -59,6 +59,8 @@ WEB_GUIDES = (
     "year/fr/frequence-cardiaque-oura-csv/index.html",
     "year/oura-tags/index.html",
     "year/fr/tags-oura/index.html",
+    "year/self-host-oura-dashboard/index.html",
+    "year/fr/heberger-oura-dashboard/index.html",
     "year/sitemap.xml",
     "year/oura-export/preview.png",
     "year/fr/export-oura/preview.png",
@@ -84,6 +86,8 @@ WEB_GUIDES = (
     "year/fr/frequence-cardiaque-oura-csv/preview.png",
     "year/oura-tags/preview.png",
     "year/fr/tags-oura/preview.png",
+    "year/self-host-oura-dashboard/preview.png",
+    "year/fr/heberger-oura-dashboard/preview.png",
 )
 APP_FILES = {
     "streamlit": (

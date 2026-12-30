@@ -58,7 +58,8 @@ from the same export. The viewer doesn’t join parts of an export.
 
 The viewer needs a recent browser with JavaScript. It works without Docker, an API application
 or your Oura password. It never connects to your ring. For automatic imports, see
-[the separate OAuth setup](setup.md#authorize-oura).
+[the Docker setup guide](https://maximemichaud.github.io/oura-dashboard/self-host-oura-dashboard/)
+and [OAuth instructions](setup.md#authorize-oura).
 
 On Android, use the ZIP from Oura Membership Hub. If the file picker doesn’t show it under
 **Recent**, open the menu and look in **Downloads**. The

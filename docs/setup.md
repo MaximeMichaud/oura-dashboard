@@ -41,6 +41,9 @@ Replace the empty page to update it. With the current viewer from `main`, you ca
 
 ## Guided setup
 
+[Compare Docker and file options](https://maximemichaud.github.io/oura-dashboard/self-host-oura-dashboard/)
+if you are choosing between automatic sync, a single session and the empty viewer.
+
 Use this option for a new Linux or macOS installation with Python 3.10 or newer, Make and
 Docker Compose v2. Use a local Docker engine and open the consent link on that same computer.
 The [Oura API](https://support.ouraring.com/hc/en-us/articles/4415266939155-The-Oura-API)

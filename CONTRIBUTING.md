@@ -126,7 +126,7 @@ it to `verify-main`. Check that both workflows pass on the exact commit before a
 
 For a site update, wait for CI on `main`. GitHub Pages serves the root of `gh-pages`, a subtree
 of `streamlit/year`. Inspect the candidate before publishing it. Only `.nojekyll`, `sitemap.xml` and a pair of files
-(`index.html` and `preview.png`) in each of the twenty-five directories below belong there.
+(`index.html` and `preview.png`) in each of the twenty-seven directories below belong there.
 The guides share `web/year/guide-shell.mjs`, `public-links.js`, `guide-share.js` and `export-guide.css`. The spreadsheet guide uses `export-guide.mjs`
 and `seconds.js`. The Apple Watch guide uses `watch-guide.mjs`, `watch.css` and `watch.js`.
 The Garmin guide uses `garmin-guide.mjs`, `garmin-week.css` and `garmin-week.js`.
@@ -136,13 +136,14 @@ These four guides use `watch-duration.js` to read durations. The Garmin calculat
 median calculation in `source-differences.mjs`.
 The heart rate guide uses `pulse-guide.mjs`, `convert-time.css` and `convert-time.js`.
 It shares the timestamp and time zone calculations in `pulse-time.mjs` with the viewer.
-The computer guide uses `desktop-guide.mjs`, `desktop.css` and `desktop.js`.
+The computer and hosting guides share `desktop.css` and `desktop.js`. The former uses `desktop-guide.mjs`
+and the latter uses `hosting-guide.mjs` and `hosting.css`.
 The sleep stage guide uses `stage-guide.mjs`, `stage-code.css` and `stage-code.js`.
 The steps guide uses `step-guide.mjs`, `week-steps.css` and `week-steps.js`.
 The membership, yearly report and tag guides in `membership-guide.mjs`, `annual-guide.mjs`
 and `tag-guide.mjs` work without JavaScript except for copying or sharing the public link.
 They run on GitHub Pages and stay out of the Streamlit image. The sitemap lists only
-the twenty-five public addresses. To refresh the twenty-four guide previews, run `node scripts/capture-guides.mjs`
+the twenty-seven public addresses. To refresh the twenty-six guide previews, run `node scripts/capture-guides.mjs`
 and inspect the images. No personal files are needed.
 
 ```bash
@@ -157,7 +158,8 @@ for dir in '' oura-export/ fr/export-oura/ oura-vs-apple-watch/ fr/oura-et-apple
   apple-health-sleep-csv/ fr/sommeil-apple-sante-csv/ \
   oura-sleep-goal/ fr/objectif-sommeil-oura/ \
   oura-heart-rate-csv/ fr/frequence-cardiaque-oura-csv/ \
-  oura-tags/ fr/tags-oura/
+  oura-tags/ fr/tags-oura/ \
+  self-host-oura-dashboard/ fr/heberger-oura-dashboard/
 do
   set -- "$@" "${dir}index.html" "${dir}preview.png"
 done

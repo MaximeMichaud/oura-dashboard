@@ -186,6 +186,9 @@ and **Previous 7 days**. A live connection can read new days. Files cover only t
 
 ### Keep your history on your server
 
+[Choose a setup](https://maximemichaud.github.io/oura-dashboard/self-host-oura-dashboard/) for automatic sync,
+a local CSV session or a static HTML viewer.
+
 Use the full stack for sleep, recovery, activity and stress. The Python importer keeps your
 history in PostgreSQL 19. Explore it in Streamlit or Grafana, or [query it from your terminal](#read-your-history-from-the-terminal).
 

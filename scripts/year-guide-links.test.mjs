@@ -12,7 +12,8 @@ const paths = ["oura-export/", "fr/export-oura/", "oura-vs-apple-watch/", "fr/ou
   "oura-without-subscription/", "fr/oura-sans-abonnement/", "oura-year-in-review/", "fr/bilan-annuel-oura/",
   "oura-sleep-stages/", "fr/phases-sommeil-oura/", "oura-steps/", "fr/pas-oura/", "oura-vs-garmin/", "fr/oura-et-garmin/",
   "apple-health-sleep-csv/", "fr/sommeil-apple-sante-csv/", "oura-sleep-goal/", "fr/objectif-sommeil-oura/",
-  "oura-heart-rate-csv/", "fr/frequence-cardiaque-oura-csv/", "oura-tags/", "fr/tags-oura/"];
+  "oura-heart-rate-csv/", "fr/frequence-cardiaque-oura-csv/", "oura-tags/", "fr/tags-oura/",
+  "self-host-oura-dashboard/", "fr/heberger-oura-dashboard/"];
 
 test("the welcome page links directly to every guide in the delivered HTML", async () => {
   const html = await readFile(new URL("index.html", dir), "utf8");
@@ -421,6 +422,65 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.deepEqual(errors, []);
   });
 
+  test(engine + " picks a private Docker setup, a session or the empty viewer", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 560 } });
+    const requests = [];
+    page.on("request", r => { if (!/^(file|data):/.test(r.url())) requests.push(r.url()); });
+    for (const path of paths.slice(24)) {
+      const lang = path.startsWith("fr/") ? "fr" : "en";
+      const url = new URL(path + "index.html", dir).href;
+      await page.goto(url);
+      assert.equal(await page.locator("input:checked").inputValue(), "sync");
+      assert.equal(await page.locator("input:not([type=radio]), textarea, form").count(), 0);
+      const radio = page.locator('#route input[value="sync"]');
+      await radio.focus();
+      // Native radio groups do not wrap at the last choice in every engine.
+      const route = ["sync", "csv", "zip", "site", "zip", "csv", "sync"];
+      for (const [index, id] of route.entries()) {
+        const selected = page.locator("#routes > div:visible");
+        assert.equal(await selected.getAttribute("id"), "from-" + id);
+        if (id === "sync") {
+          assert.match(await selected.innerText(), /OAuth/);
+          assert.match(await selected.innerText(), /Gen3/);
+          assert.equal(await selected.locator("code").textContent(),
+            "git clone --branch v0.5.0 https://github.com/MaximeMichaud/oura-dashboard.git oura-home &&\ncd oura-home &&\nmake setup");
+        } else if (id === "csv") {
+          assert.equal(await selected.locator("pre code").textContent(),
+            "docker run --rm -p 127.0.0.1:8502:8501 ghcr.io/maximemichaud/oura-dashboard/streamlit:0.5.0");
+          assert.match(await selected.innerText(), /sleepmodel\.csv/);
+        } else {
+          assert.equal(await selected.locator("a.start").getAttribute("href"),
+            (lang === "fr" ? "../../" : "../") + "index.html?lang=" + lang);
+          assert.doesNotMatch(await selected.innerText(), /docker run|make setup/);
+        }
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        assert.equal(page.url(), url);
+        if (index + 1 < route.length) await page.keyboard.press(index < 3 ? "ArrowRight" : "ArrowLeft");
+      }
+      for (const id of ["sync", "csv"]) {
+        await page.locator('#route input[value="' + id + '"]').check();
+        const selected = page.locator("#from-" + id);
+        const code = selected.locator("pre code");
+        const command = await code.textContent();
+        await selected.locator("a.start").press("Shift+Tab");
+        assert.ok(await code.evaluate(el => document.activeElement === el));
+        assert.equal(await page.evaluate(() => getSelection().toString()), command);
+        await code.click();
+        await code.click();
+        assert.equal(await page.evaluate(() => getSelection().toString()), command);
+      }
+      // The four paths and both literal commands remain usable without scripts.
+      const plain = await browser.newPage({ javaScriptEnabled: false, offline: true });
+      await plain.goto(url);
+      assert.equal(await plain.locator("#routes > div:visible").count(), 4);
+      assert.equal(await plain.locator("#routes pre:visible").count(), 2);
+      await plain.close();
+    }
+    assert.deepEqual(requests, []);
+  });
+
   test(engine + " shares only a clean public link from a saved guide, including when copying fails", async (t) => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());
@@ -443,7 +503,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       const guide = new URL(path + "index.html?name=private#07h02", dir);
       await page.goto(guide.href);
       const route = await page.locator("#route").count() > 0;
-      const input = page.locator(route ? 'input[value="health"]' : "textarea, input").first();
+      const input = route ? page.locator("#route input").nth(2) : page.locator("textarea, input").first();
       const original = /watch|garmin|apple|goal|objectif/.test(path) ? "07:12" : "24567";
       const interactive = !/subscription|abonnement|year-in-review|bilan-annuel|oura-tags|tags-oura/.test(path);
       assert.equal(await input.count(), interactive ? 1 : 0);
@@ -863,7 +923,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     const links = {
       viewer: "", finder: "#find-tool", reopen: "#reopen", totals: "#sleep-totals", naps: "#naps", tags: "#tag-dates", calendar: "#sleep-calendar", timing: "#sleep-clock", dates: "#compare-dates", source: "#compare-devices", marks: "#mark-nights", trends: "#sleep-trends", measures: "#correlations",
       night: "#overnight", stages: "#sleep-stages", sheet: "#spreadsheet", healthsheet: "#apple-spreadsheet", days: "#daily-csv", pulse: "#heart-rate-csv", steps: "#step-totals", crowns: "#crowns", coverage: "#check-export", log: "#sleep-log", enter: "#enter-nights",
-      export: "#oura-export", apple: "#apple-health", watch: paths[2], garmin: paths[14], healthguide: paths[16], goal: paths[18], stamp: paths[20], tagguide: paths[22], seconds: paths[0], desktop: paths[4], membership: paths[6], annual: paths[8], timeline: paths[10], week: paths[12],
+      export: "#oura-export", apple: "#apple-health", watch: paths[2], garmin: paths[14], healthguide: paths[16], goal: paths[18], stamp: paths[20], tagguide: paths[22], sync: paths[24], seconds: paths[0], desktop: paths[4], membership: paths[6], annual: paths[8], timeline: paths[10], week: paths[12],
     };
     const expected = [site + "#overnight"];
     assert.equal(await field.locator("option").count(), Object.keys(links).length);

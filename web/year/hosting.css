@@ -1,0 +1,14 @@
+#routes pre {
+  margin: 1.1rem 0;
+  padding: .9rem 1rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: all;
+  background: #091920;
+  border: 1px solid #365660;
+  border-radius: .8rem;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+#routes pre code { display: block; cursor: text; color: var(--mint); }
+#connect code { overflow-wrap: anywhere; }

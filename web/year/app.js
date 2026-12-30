@@ -1944,8 +1944,7 @@ function chooseTool(event) {
     el("privacy-dialog").showModal();
     el("offline-copy").focus();
   }, t("Save the tool for offline use", "Enregistrer l’outil hors ligne")];
-  const sync = ["sync", () => el("setup-link").focus(),
-    t("Find the Docker setup and sync guide", "Trouver le guide Docker et la synchronisation")];
+  const sync = ["sync", destinations.get("sync")];
 
   function group(title, items, keywords = "") {
     const box = node("section", "");

@@ -1,6 +1,7 @@
 // Recreate the guide link previews offline. The drawings contain no measurements.
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { hostingPaths } from "../web/year/hosting-guide.mjs";
 import { tagPaths } from "../web/year/tag-guide.mjs";
 import { pulsePaths } from "../web/year/pulse-guide.mjs";
 import { goalPaths } from "../web/year/goal-guide.mjs";
@@ -68,6 +69,22 @@ const history = `
   <path d="M334 351L356 372L395 327" stroke-width="10" fill="none"/>
  </g>
 </g>`;
+const servers = `
+<g stroke="#8debd5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+ <path d="M72 120Q11 120 11 182V275Q11 342 76 342M356 342Q444 342 444 278V192Q444 120 376 120" stroke-width="4" stroke-dasharray="4 13"/>
+ <rect x="76" y="29" width="308" height="187" rx="24" fill="#0b1b25" stroke-width="6"/>
+ <path d="M78 80H380" stroke-width="4"/>
+ <g fill="#8debd5" stroke="none"><circle cx="105" cy="56" r="6"/><circle cx="127" cy="56" r="6"/><circle cx="149" cy="56" r="6"/></g>
+ <path d="M123 116L162 147L123 178M188 178H237" stroke="#ffda9a" stroke-width="10"/>
+ <path d="M230 217V249M230 318V342" stroke-width="6"/>
+ <g fill="#112c36" stroke-width="5">
+  <rect x="46" y="250" width="368" height="73" rx="18"/>
+  <rect x="46" y="345" width="368" height="73" rx="18"/>
+ </g>
+ <g stroke="none" fill="#ffda9a"><circle cx="87" cy="286" r="10"/><circle cx="87" cy="381" r="10"/></g>
+ <path d="M131 286H195M131 381H195M319 277V295M339 277V295M359 277V295M319 372V390M339 372V390M359 372V390" stroke-width="7"/>
+</g>`;
+
 const desktop = `
 <g transform="rotate(6 225 220)" stroke="#8debd5" stroke-linecap="round" stroke-linejoin="round">
  <path d="M182 284L171 377H287L276 284" fill="#16343c" stroke="#568784" stroke-width="5"/>
@@ -221,6 +238,7 @@ const goalDial = `
 function render(fr, paths) {
   const t = (en, french) => fr ? french : en;
   const [title, detail, illustration] = new Map([
+    [hostingPaths, [t("Host your Oura", "Hébergez votre"), t("dashboard.", "tableau Oura."), servers]],
     [tagPaths, [t("Your Oura tags", "Vos tags Oura"), t("by date.", "par date."), tagCalendar]],
     [pulsePaths, [t("Oura heart rate", "Votre pouls Oura"), t("in local time.", "à l’heure locale."), pairedClocks]],
     [goalPaths, [t("Your sleep", "Votre sommeil"), t("Your own goal.", "Votre objectif."), goalDial]],
@@ -253,14 +271,14 @@ footer { bottom: 66px; color: #b7c6cc; font-weight: 520; font-size: 29px; }
 <header>Oura Dashboard</header>
 <h1>${title}<em>${detail}</em></h1>
 <svg viewBox="0 0 460 460">${illustration}</svg>
-<footer>${t("Works offline", "Fonctionne hors ligne")}</footer>
+<footer>${paths === hostingPaths ? "Docker Compose · PostgreSQL · Grafana" : t("Works offline", "Fonctionne hors ligne")}</footer>
 </main></html>`;
 }
 
 const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage({ offline: true, viewport: { width: 1200, height: 630 } });
-  for (const paths of [guidePaths, watchPaths, desktopPaths, membershipPaths, annualPaths, stagePaths, stepPaths, garminPaths, healthPaths, goalPaths, pulsePaths, tagPaths]) {
+  for (const paths of [guidePaths, watchPaths, desktopPaths, membershipPaths, annualPaths, stagePaths, stepPaths, garminPaths, healthPaths, goalPaths, pulsePaths, tagPaths, hostingPaths]) {
     for (const [lang, folder] of Object.entries(paths)) {
       await page.setContent(render(lang === "fr", paths));
       const fits = await page.evaluate(() => {

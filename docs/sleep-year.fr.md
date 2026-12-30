@@ -56,8 +56,8 @@ et choisissez un fichier par type dans le même export. Le lecteur ne réunit pa
 différentes parties d’un export.
 
 Le lecteur utilise les mesures présentes dans votre fichier. Vous n’avez besoin ni de Docker ni de clé API.
-La synchronisation automatique du [tableau de bord complet](setup.md#authorize-oura) demande un compte Oura
-et une application OAuth.
+La synchronisation automatique du [tableau de bord complet](https://maximemichaud.github.io/oura-dashboard/fr/heberger-oura-dashboard/) demande un compte Oura
+et une [application OAuth](setup.md#authorize-oura).
 
 Sur Android, utilisez le ZIP du portail Oura. Si le fichier n’apparaît pas dans la liste
 des fichiers récents, ouvrez le menu et choisissez **Téléchargements**. La
