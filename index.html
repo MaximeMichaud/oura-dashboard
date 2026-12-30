@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-75VUNLK+LSPU6sKqPPewUVqPF1rrL3vKa5Ww3fNey/M='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-W+yPMWOb/1+ntn//zX9x9tyD4MYm/9ixm5DovhNZjUI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -17172,7 +17172,8 @@ function update(model, year, fmt, direct) {
   year,
   title: t("My sleep clock", "Mon rythme de sommeil"),
   unit: "30 min",
-  caption: t("Most frequent half hours", "Créneaux les plus fréquents"),
+  caption: model.apple ? t("Most frequent half hours", "Créneaux les plus fréquents") :
+   t("Time in bed · Most frequent start and end times", "Temps au lit · Débuts et fins les plus fréquents"),
   bed: summary(counts.bed, fmt.metricLabels.bed, fmt),
   wake: summary(counts.wake, fmt.metricLabels.wake, fmt),
  };
@@ -17182,7 +17183,10 @@ function update(model, year, fmt, direct) {
  put("timing-coverage", fmt.nights(model.byYear.get(year).length) + t(
   " in the report. Each time is counted separately when available.",
   " dans le bilan. Chaque horaire disponible compte séparément.",
- ));
+ ) + (model.apple ? "" : t(
+  " Oura shows the start and end of time in bed. You may fall asleep later and wake up earlier.",
+  " Le coucher et le lever délimitent le temps au lit. Vous pouvez vous endormir plus tard et vous réveiller plus tôt.",
+ )));
  el("timing-peaks").replaceChildren(...["bed", "wake"].map((key) => {
   const { title, focus, count } = content[key];
   const group = document.createElement("div");
@@ -21837,7 +21841,7 @@ const terms = {
  share: "qr code public link copy partager recommander copier lien",
  totals: "sleep duration slept hours month year total_sleep_duration totaux heures dormi dormies durée sommeil année",
  naps: "late_nap month year sleepmodel.csv sleep.csv nap sieste",
- timing: "bedtime time bed wake up hours heure coucher couche lever réveil",
+ timing: "bedtime time bed wake up hours heure coucher couche lever réveil cadran",
  calendar: "goal streak hours seven 7 objectif nuits heures sept série",
  night: "overnight heart rate pulse hrv bpm stages rem pouls fréquence rythme cardiaque cœur vfc phases",
  stages: "sleep sommeil compare rem deep comparer profond paradoxal hypnogramme",
@@ -22045,7 +22049,7 @@ function intent(text, opened) {
  if (has(/\b(contre|against|vs|versus|compared|compare|comparer|next to|than last|que l an dernier)\b/) &&
    has(/\b(years?|an|annees?|mois|months?|two weeks|deux semaines|ete|hiver|winter|summer|autumn|spring|printemps|automne)\b/)) return "dates";
  if (has(/\b(couche tard|leve tot|night owl|early bird)\b/) ||
-   (has(/\b(heure|time|when|quand)\b/) && has(/\b(fall asleep|fell asleep|nod off|endors|endormir)\b/))) return "timing";
+   (has(/\b(heure|time|when|quand)\b/) && has(/\b(fall asleep|fell asleep|nod off|endors|endormir|endormissement)\b/))) return "timing";
  if (night && has(/\b(i|my|je|j|mes|mon|dors|dormi|slept)\b/) &&
    has(/\b(how long (do|did|am|have) i|how many hours|combien (d heures|de temps))\b/)) return "totals";
  if (has(/\b(sleep (long )?enough|enough sleep|dors assez|assez dormi)\b/)) return "calendar";
