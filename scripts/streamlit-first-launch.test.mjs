@@ -333,9 +333,12 @@ async function openFileComparison(page, rows) {
   await page.waitForURL("**/Overview*");
   await main.getByText("Check missing days or compare periods", { exact: true }).click();
   const section = main.locator(".st-key-period_review");
-  await section.getByText("Compare periods", { exact: true }).click();
+  const compare = section.getByText("Compare periods", { exact: true });
+  await waitForExpandedContent(compare);
+  await compare.click();
   const table = section.getByRole("table").filter({ hasText: "First period" });
-  await table.waitFor();
+  // WebKit can paint the results before the toggle below them stops moving.
+  await waitForExpandedContent(table);
   return { section, table };
 }
 
