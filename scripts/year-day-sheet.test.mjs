@@ -474,6 +474,54 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
   });
 }
 
+// Alter one member without changing which file the directory points to.
+function damagedCSV(entries, name, type) {
+  const payload = ouraZip(entries);
+  const data = payload.buffer;
+  const path = "App Data/" + name;
+  const record = data.lastIndexOf(path) - 46;
+  assert.equal(data.readUInt32LE(record), 0x02014b50);
+  const local = data.readUInt32LE(record + 42);
+  assert.equal(data.readUInt32LE(local), 0x04034b50);
+  const start = local + 30 + data.readUInt16LE(local + 26) + data.readUInt16LE(local + 28);
+  if (type === "crc") data[record + 16] ^= 1;
+  else if (type === "header") data[local + 30] ^= 1;
+  else if (type === "deflate") data[start] |= 6; // Reserved block type
+  else assert.fail("Unknown damage");
+  return payload;
+}
+
+test("a damaged daily stream can be excluded, but a broken ZIP directory or inaccessible file cannot", async () => {
+  const readZip = (payload, allowPartial, archive = OuraArchive) => DaySheet.read(
+    [new File([payload.buffer], "export.zip")], archive, OuraRecords, undefined, { allowPartial });
+  for (const name of Object.keys(sample)) {
+    for (const fault of ["crc", "deflate"]) {
+      const bad = damagedCSV(sample, name, fault);
+      const result = await readZip(bad, true);
+      assert.deepEqual(result.excluded, [name]);
+      const good = { ...sample };
+      delete good[name];
+      const expected = await read(good);
+      assert.deepEqual(result.series, expected.series);
+      assert.deepEqual(result.bounds, expected.bounds);
+      await assert.rejects(readZip(bad, false), { code: "DAMAGED_MEMBER" });
+      await assert.rejects(readZip(damagedCSV({ [name]: sample[name] }, name, fault), true), { code: "DAMAGED_MEMBER" });
+    }
+    await assert.rejects(readZip(damagedCSV(sample, name, "header"), true), { code: "ZIP" });
+  }
+  const lost = {
+    ...OuraArchive,
+    async dayFiles(file) {
+      const members = await OuraArchive.dayFiles(file);
+      members.set("dailyactivity.csv", async () => {
+        throw Object.assign(new Error("File changed"), { code: "UNREADABLE" });
+      });
+      return members;
+    },
+  };
+  await assert.rejects(readZip(ouraZip(sample), true, lost), { code: "UNREADABLE" });
+});
+
 test("only a ZIP with another readable file can offer an incomplete daily table", async () => {
   const bad = { ...sample, "dailyactivity.csv": "Private data", "dailyreadiness.csv": "day,score\n2026-12-31,77\n2027-01-02,75" };
   const readZIP = (entries, options = {}) => DaySheet.read(asZip(entries), OuraArchive, OuraRecords, undefined,
@@ -505,7 +553,7 @@ test("only a ZIP with another readable file can offer an incomplete daily table"
     },
   };
   await assert.rejects(DaySheet.read(asZip(sample), brokenMember, OuraRecords, undefined, { allowPartial: true }),
-    { code: "steps" });
+    { code: "ZIP" });
 });
 
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
@@ -518,8 +566,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     page.on("pageerror", e => errors.push(e.message));
     const scores = { "dailysleep.csv": "day,score\n2026-12-31,86", "dailyreadiness.csv": "day,score\n2026-12-31,85" };
     const bad = { ...ouraZip({ ...scores, "dailyactivity.csv": "Private signifier" }), name: "Private.zip" };
-    const prompt = async key => {
-      await page.setInputFiles("#" + key + "-picker", bad);
+    const damaged = fault => damagedCSV({ ...scores, "dailyactivity.csv": "day,score,steps\n2026-12-31,90,6000" },
+      "dailyactivity.csv", fault);
+    const prompt = async (key, input = bad) => {
+      await page.setInputFiles("#" + key + "-picker", input);
       const panel = page.locator("#" + key + "-partial");
       await panel.waitFor();
       assert.match(await panel.innerText(), /dailyactivity\.csv/);
@@ -534,7 +584,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.locator("#days-partial .secondary").press("Enter");
     await page.waitForSelector("#days-choose");
     assert.equal(await page.textContent("#days-partial"), "");
-    await prompt("days");
+    await prompt("days", damaged("crc"));
     await page.locator("#days-partial .primary").press("Enter");
     await page.waitForSelector("#days-excluded");
     assert.match(await page.innerText("#days-excluded"), /dailyactivity\.csv/);
@@ -555,7 +605,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.waitForSelector("#crowns-dialog", { state: "hidden" });
     await page.waitForFunction(() => document.getElementById("crowns-partial").textContent === "");
     await page.click("#crowns-start-link");
-    await prompt("crowns");
+    await prompt("crowns", damaged("deflate"));
     await page.click("#crowns-partial .primary");
     await page.waitForSelector("#crowns-summary");
     assert.match(await page.innerText("#crowns-warnings"), /dailyactivity\.csv/);
@@ -565,6 +615,30 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.waitForSelector("#crowns-summary");
     assert.ok(await page.isHidden("#crowns-warnings"));
     assert.match(await page.innerText("#crowns-summary"), /3 crowns/);
+
+    // Reuse the same archive as a sleep report. No second file choice is needed.
+    await page.goto(viewer + "?lang=fr");
+    await page.check("#reuse-zip");
+    await page.setInputFiles("#picker", damagedCSV({
+      ...scores,
+      "sleepmodel.csv": "day,type,total_sleep_duration\n2026-12-31,long_sleep,23400",
+      "dailyactivity.csv": "day,score,steps\n2026-12-31,97,45678",
+    }, "dailyactivity.csv", "crc"));
+    await page.waitForSelector("#results");
+    for (const key of ["crowns", "days"]) {
+      await page.click("#tools");
+      await page.click('#tools-list [data-tool="' + key + '"]');
+      await page.click("#" + key + "-reuse");
+      await page.waitForSelector("#" + key + "-partial");
+      assert.ok(await page.isHidden("#" + key + "-data"));
+      await page.click("#" + key + "-partial .primary");
+      await page.waitForSelector("#" + key + "-data");
+      assert.doesNotMatch(await page.innerText("#" + key + "-data"), /45.?678/);
+      if (key === "crowns") assert.match(await page.innerText("#crowns-summary"), /2 couronnes.*Total partiel/s);
+      else assert.match(await page.innerText("#days-excluded"), /dailyactivity\.csv/);
+      await page.keyboard.press("Escape");
+      assert.ok(await page.isVisible("#results"));
+    }
     assert.deepEqual(errors, []);
   });
 }

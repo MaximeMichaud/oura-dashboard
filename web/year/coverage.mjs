@@ -45,6 +45,7 @@ export const ZipCoverage = (() => {
           files.push(partial ? "partial" : hasData ? "ok" : "empty");
         }
       } catch (error) {
+        if (error.code === "UNREADABLE") throw error;
         if (error.code === "NO_MAIN_SLEEP") files.push("empty");
         else if (error.code === "SHIFTED_ROWS") files.push("shifted");
         else if (error.code === "NIGHT_CONFLICT") files.push("conflict");

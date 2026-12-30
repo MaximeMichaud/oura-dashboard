@@ -25,6 +25,14 @@ const members = (sample) => new Map(Object.entries(sample).map(([k, v]) => [k, a
 const scan = (sample) => ZipCoverage.inspect(members(sample), OuraRecords);
 const line = (data, key, first) => ZipCoverage.rows(data, first).find((r) => r.key === key);
 
+test("the ZIP check discards earlier rows if access is lost during a later member", async () => {
+  const files = members(source);
+  files.set("dailyactivity.csv", async () => {
+    throw Object.assign(new Error("File changed"), { code: "UNREADABLE" });
+  });
+  await assert.rejects(ZipCoverage.inspect(files, OuraRecords), { code: "UNREADABLE" });
+});
+
 test("a wrong column count in every main sleep row is distinct from a missing duration", async () => {
   const csv = "id;day;type;total_sleep_duration;average_hrv\n2026-12-31;long_sleep;25200;50";
   await assert.rejects(OuraRecords.read(new Blob([csv])), { code: "SHIFTED_ROWS" });

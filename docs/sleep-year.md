@@ -233,6 +233,7 @@ uses the daily files already open, across all dates and columns. No sleep file i
 If one daily CSV in the ZIP is unreadable but another has scores, choose **Open readable files**
 to count the available scores. The viewer names the excluded files and marks the total
 as partial on screen and on the card. The CSV leaves the missing scores blank.
+If a file fails its ZIP integrity check, download a fresh archive to recover those scores.
 
 Open **Daily score calendar** to see a whole month of Sleep, Readiness or Activity Scores.
 Weeks start on Monday. Changing the year keeps the score you selected and opens
@@ -327,7 +328,9 @@ puts those same steps beside the sleep dated January 1.
    original CSVs together from one person's `App Data` folder. Include `sleepmodel.csv`
    if you checked **Add nights**. If the viewer lists a daily CSV in the ZIP it cannot read,
    choose **Open readable files** to continue without those readings, or **Cancel** to start over.
-   Duplicate files and mixed folders still block the import.
+   A daily file that fails decompression or its ZIP integrity check is left out
+   in full. No readings are recovered from it. If the ZIP becomes unreadable,
+   the viewer stops. Duplicate files and mixed folders still block the import.
 3. Pick dates and columns. **Last 7 days** and **Last 30 days** end on the last date in the daily files
    or, if you added nights, on the last valid main sleep when that is later.
    Keep **Steps** checked to see the total, recorded days and average for the selected dates.

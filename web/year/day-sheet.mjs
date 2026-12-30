@@ -23,7 +23,7 @@ export const DaySheet = (() => {
         if (!files.size) throw error("EMPTY");
         return files;
       } catch (e) {
-        if (e.code === "AMBIGUOUS" || e.code === "HEALTH_CONNECT") throw e;
+        if (["AMBIGUOUS", "HEALTH_CONNECT", "UNREADABLE"].includes(e.code)) throw e;
         throw error(e.code === "EMPTY" ? "EMPTY" : "ZIP");
       }
     }
@@ -44,7 +44,8 @@ export const DaySheet = (() => {
     const sources = await open(selection, archive, includeNights);
     if (signal?.aborted) return null;
     const series = {}, unreadable = [];
-    let first, last, nights;
+    const canExclude = allowPartial && selection.length === 1 && sources.size > 1;
+    let first, last, nights, damaged;
     let nightKeys = [];
     if (includeNights) {
       if (!sources.has(sleepFile)) throw error("MISSING_SLEEP");
@@ -57,6 +58,7 @@ export const DaySheet = (() => {
         report = await records.read(blob, undefined, { membershipOnly: true });
         if (report.source !== "membership") throw error("NIGHTS");
       } catch (e) {
+        if (e.code === "UNREADABLE" || e.code === "DAMAGED_MEMBER") throw e;
         throw error(["NO_MAIN_SLEEP", "NIGHT_CONFLICT", "SHIFTED_ROWS"].includes(e.code) ? e.code : "NIGHTS");
       }
       if (signal?.aborted) return null;
@@ -73,19 +75,24 @@ export const DaySheet = (() => {
     for (const [kind, name] of Object.entries(files)) {
       if (!sources.has(name) || excluded.includes(name)) continue;
       if (signal?.aborted) return null;
-      // Recover only from a malformed daily CSV in a single ZIP. An archive
-      // error, a failed integrity check or a mixed selection still stops here.
+      // A damaged daily member can be left out in full. Never recover from
+      // an ambiguous directory, a changed file or an unknown read error.
       let blob, data;
       try {
         blob = await sources.get(name)();
-      } catch {
-        throw error(kind);
+      } catch (e) {
+        if (e.code === "UNREADABLE") throw e;
+        if (e.code !== "DAMAGED_MEMBER") throw error("ZIP");
+        if (!canExclude) throw e;
+        damaged = e;
+        unreadable.push(kind);
+        continue;
       }
       if (signal?.aborted) return null;
       try {
         data = await records.dayTable(blob, kind);
       } catch {
-        if (!allowPartial || selection.length !== 1 || sources.size < 2) throw error(kind);
+        if (!canExclude) throw error(kind);
         unreadable.push(kind);
         continue;
       }
@@ -96,7 +103,7 @@ export const DaySheet = (() => {
       }
     }
     if (signal?.aborted) return null;
-    if (unreadable.length && !Object.values(series).some(item => item.values.size)) throw error(unreadable[0]);
+    if (unreadable.length && !Object.values(series).some(item => item.values.size)) throw damaged ?? error(unreadable[0]);
     if (!first) throw error("DATES");
     return {
       series, bounds: [first, last], excluded: [...excluded, ...unreadable.map(kind => files[kind])],
@@ -149,6 +156,14 @@ export const DaySheet = (() => {
 
 export const dailyFileProblem = ({ code, duplicate, message }, t, format) => {
   if (code === "HEALTH_CONNECT") return yearFileMessage(message, t(false, true));
+  if (code === "UNREADABLE") return t(
+    "This file is no longer readable. Check that it is available and choose it again.",
+    "Ce fichier n’est plus lisible. Vérifiez qu’il est disponible et choisissez-le de nouveau.",
+  );
+  if (code === "DAMAGED_MEMBER") return t(
+    "A file inside this ZIP is damaged. Download the ZIP again from Oura Membership Hub.",
+    "Un fichier du ZIP est endommagé. Téléchargez de nouveau le ZIP depuis l’espace membres Oura.",
+  );
   if (code === "EMPTY") return t(
     "No daily files found in this ZIP. Check App Data for dailysleep.csv, dailyreadiness.csv or dailyactivity.csv.",
     "Aucun fichier quotidien reconnu dans ce ZIP. Cherchez dailysleep.csv, dailyreadiness.csv ou dailyactivity.csv dans App Data.",

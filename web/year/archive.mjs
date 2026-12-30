@@ -294,7 +294,9 @@ export const OuraArchive = (() => {
       // Browsers report bad data and a file removed midway with the same error. Reading the
       // signature again tells them apart.
       await bytes(file, 0, 2);
-      throw new Error(DAMAGED);
+      // The directory and local header agreed, but this member failed to
+      // decompress or its contents did not match the declared size or CRC.
+      throw fileError("DAMAGED_MEMBER", DAMAGED);
     }
   }
 
