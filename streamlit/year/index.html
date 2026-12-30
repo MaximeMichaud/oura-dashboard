@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PY7ME8OGkICZijijCngoa+g/M1zpvR5Br8NQ/HbRulY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jLi8B2Eos266PxUoXC1pzdBJFQoJncJwRCaHBS05vmk='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -6756,6 +6756,7 @@ SOFTWARE.
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <h2 id="save-title" data-fr="Conserver mon bilan">Keep your report</h2>
  <p id="file-info"></p>
+ <p id="save-origin" class="banner" hidden></p>
  <p id="save-burn" hidden data-fr="Le bilan contient les calories actives de la veille des nuits enregistrées.">This report includes the previous day’s active calories for nights with a reading.</p>
  <p id="save-daily" hidden data-fr="Les scores et les pas associés aux nuits sont aussi enregistrés.">The file also includes scores and step counts matched to your nights.</p>
  <p id="save-primary" hidden data-fr="Seule la source A est incluse. Pour conserver la comparaison, enregistrez le CSV des écarts séparément.">Only source A is included. Save the differences CSV separately to keep the comparison.</p>
@@ -22198,6 +22199,7 @@ function openReport(payload, origin = "import", tagZip = null, csv = {}) {
   }
   releaseZip();
   model = next;
+  model.separateCSVs = csv.separate === true || (saved && payload.source === "dashboard" && payload.separateCSVs === true);
   // These dates belong to the original Oura file, outside the saved nightly totals.
   if (payload.otherEndDates instanceof Map) model.otherEndDates = payload.otherEndDates;
   if (payload.offsetChanges instanceof Map) model.offsetChanges = payload.offsetChanges;
@@ -22227,7 +22229,7 @@ function openReport(payload, origin = "import", tagZip = null, csv = {}) {
   el("year").value = String(year);
   if (!editing) el("stored").hidden = !saved || model.demo;
   el("demo").hidden = !model.demo;
-  el("csv-origin").hidden = !csv.separate;
+  el("csv-origin").hidden = !model.separateCSVs;
   el("csv-reuse").hidden = !csv.reuseUnavailable;
   const yearLink = startTool && startMode === "years";
   if (yearLink && !Number.isInteger(chosenBaseline)) chosenBaseline = null;
@@ -22793,6 +22795,8 @@ function openWorkbook() {
 for (const id of ["save-sheet", "night-sheet", "totals-range"]) action(id, openWorkbook);
 action("export", () => {
   put("file-info", fmt.nights(model.days.size) + " · " + model.years.join(", "));
+  el("save-origin").hidden = !model.separateCSVs;
+  put("save-origin", model.separateCSVs ? el("csv-origin").textContent : "");
   el("save-dialog").showModal();
 });
 action("save-report", () => {
@@ -22807,6 +22811,7 @@ action("save-report", () => {
     ...(model.checkMinutes ? { checkMinutes: true } : {}),
     assumedClocks: model.assumedClocks,
     ...(model.partialImport ? { partialImport: true } : {}),
+    ...(model.separateCSVs ? { separateCSVs: true } : {}),
     view: { ...currentView(), ...(model.weekEnd ? { weekEnd: model.weekEnd } : {}) },
     ...(model.unread ? { unread: model.unread } : {}),
     skipped: model.skipped,

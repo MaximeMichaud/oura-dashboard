@@ -224,7 +224,9 @@ ou dans [Obtenir mon ZIP](https://maximemichaud.github.io/oura-dashboard/?lang=f
     les fichiers ensemble sur la page.
 
 Gardez les noms d’origine et utilisez **un seul export**. Le lecteur fait correspondre les dates
-sans pouvoir vérifier à qui appartiennent les fichiers. Chaque CSV peut peser jusqu’à 64 Mio.
+sans pouvoir vérifier à qui appartiennent les fichiers. Si vous associez plusieurs CSV,
+le bilan HTML privé conserve cet avertissement sans enregistrer les noms des fichiers.
+Cet avertissement peut manquer dans les anciens bilans. Chaque CSV peut peser jusqu’à 64 Mio.
 Une date sans nuit principale mesurée reste absente. Si vous sélectionnez uniquement des
 CSV quotidiens à l’accueil, suivez le raccourci vers **Scores et pas par jour**, puis
 sélectionnez-les à nouveau. Le lecteur ne garde pas les fichiers d’un essai infructueux.

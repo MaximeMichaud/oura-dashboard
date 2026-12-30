@@ -1099,6 +1099,7 @@ function openReport(payload, origin = "import", tagZip = null, csv = {}) {
   }
   releaseZip();
   model = next;
+  model.separateCSVs = csv.separate === true || (saved && payload.source === "dashboard" && payload.separateCSVs === true);
   // These dates belong to the original Oura file, outside the saved nightly totals.
   if (payload.otherEndDates instanceof Map) model.otherEndDates = payload.otherEndDates;
   if (payload.offsetChanges instanceof Map) model.offsetChanges = payload.offsetChanges;
@@ -1128,7 +1129,7 @@ function openReport(payload, origin = "import", tagZip = null, csv = {}) {
   el("year").value = String(year);
   if (!editing) el("stored").hidden = !saved || model.demo;
   el("demo").hidden = !model.demo;
-  el("csv-origin").hidden = !csv.separate;
+  el("csv-origin").hidden = !model.separateCSVs;
   el("csv-reuse").hidden = !csv.reuseUnavailable;
   const yearLink = startTool && startMode === "years";
   if (yearLink && !Number.isInteger(chosenBaseline)) chosenBaseline = null;
@@ -1694,6 +1695,8 @@ function openWorkbook() {
 for (const id of ["save-sheet", "night-sheet", "totals-range"]) action(id, openWorkbook);
 action("export", () => {
   put("file-info", fmt.nights(model.days.size) + " · " + model.years.join(", "));
+  el("save-origin").hidden = !model.separateCSVs;
+  put("save-origin", model.separateCSVs ? el("csv-origin").textContent : "");
   el("save-dialog").showModal();
 });
 action("save-report", () => {
@@ -1708,6 +1711,7 @@ action("save-report", () => {
     ...(model.checkMinutes ? { checkMinutes: true } : {}),
     assumedClocks: model.assumedClocks,
     ...(model.partialImport ? { partialImport: true } : {}),
+    ...(model.separateCSVs ? { separateCSVs: true } : {}),
     view: { ...currentView(), ...(model.weekEnd ? { weekEnd: model.weekEnd } : {}) },
     ...(model.unread ? { unread: model.unread } : {}),
     skipped: model.skipped,

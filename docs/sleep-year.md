@@ -214,7 +214,9 @@ before choosing **Open my export**. You can do this on the start page or in
   * On a computer, hold Ctrl (⌘ on a Mac) while selecting files, or drop them together on the page.
 
 Use the original file names from **one export**. The reader matches by date and cannot
-verify who the files belong to. Each CSV can be up to 64 MiB. Dates without a measured
+verify who the files belong to. When you combine separate CSVs, the private HTML report
+keeps this reminder without saving file names. Older reports may lack the reminder.
+Each CSV can be up to 64 MiB. Dates without a measured
 main sleep stay empty. If you select only the daily CSVs on the start page, follow the
 shortcut to **Daily scores and steps** and select them there. The viewer does not keep
 the files from a failed import. **Keep my ZIP** applies only to a ZIP.

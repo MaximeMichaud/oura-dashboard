@@ -4160,6 +4160,48 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       });
     }
 
+    await t.test("a separate CSV warning survives a private copy but never follows a new file", async () => {
+      const csv = (name, text) => ({ name, mimeType: "text/csv", buffer: Buffer.from(text) });
+      const a = csv("sleepmodel.csv", "day;type;total_sleep_duration;comment\n2026-12-31;long_sleep;26700;PRIVATE-A");
+      const b = csv("dailysleep_2026-01-01_2026-12-31.csv", "day;score;comment\n2026-12-31;92;PRIVATE-B");
+      for (const lang of ["en", "fr"]) {
+        await page.goto(viewer.href + "?lang=" + lang);
+        await page.check("#include-daily");
+        await read([b, a]);
+        await page.waitForSelector("#results");
+        for (const direct of [true, false]) {
+          assert.ok(await page.isVisible("#csv-origin"));
+          await page.click("#export");
+          await page.waitForSelector("#save-dialog[open]");
+          assert.ok(await page.isVisible("#save-origin"));
+          assert.match(await label("#save-origin"), lang === "fr" ? /même export/ : /same export/);
+          const file = await getDownload(page, "#save-report", root);
+          const raw = Buffer.from(file.bytes.toString().match(privateTemplate)[1], "base64").toString();
+          assert.doesNotMatch(raw, /PRIVATE|sleepmodel|dailysleep/);
+          assert.equal(JSON.parse(raw).separateCSVs, true);
+          if (direct) await page.goto(pathToFileURL(file.path).href);
+          else {
+            await page.goto(viewer.href + "?lang=" + lang + "#reopen");
+            await read({ name: "report.html", mimeType: "text/html", buffer: file.bytes });
+          }
+          await page.waitForSelector("#stored");
+          assert.ok(await page.isVisible("#csv-origin"));
+          assert.ok(await page.isHidden("#csv-reuse"));
+        }
+        await page.click("#clear");
+        // Leave the saved-report shortcut before opening a single CSV.
+        await page.goto(viewer.href + "?lang=" + lang);
+        await read(a);
+        await page.waitForSelector("#results");
+        assert.ok(await page.isHidden("#csv-origin"));
+        await page.click("#export");
+        assert.ok(await page.isHidden("#save-origin"));
+        const next = await getDownload(page, "#save-report", root);
+        const text = Buffer.from(next.bytes.toString().match(privateTemplate)[1], "base64").toString();
+        assert.equal(Object.hasOwn(JSON.parse(text), "separateCSVs"), false);
+      }
+    });
+
     await t.test("daily CSVs without nights lead to their own table and never stay selected", async () => {
       const csv = (name, text) => ({ name, mimeType: "text/csv", buffer: Buffer.from(text) });
       const score = csv("dailysleep_2026-01-01_2026-12-31.csv", "day;score\n2026-12-31;92");
