@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CfJY27L5AVWcmDj1Mnl9TiiMZzxhg7VKtwpMfzm6N70='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Retrouver ses tags Oura par date et comparer ses nuits | Oura Dashboard</title>
-<meta name="description" content="Cherchez un tag dans votre ZIP Oura, comptez les jours par mois et comparez les nuits marquées aux autres. Le fichier reste sur votre appareil.">
+<meta name="description" content="Retrouvez un tag Oura personnalisé et exportez ses dates en CSV. Comptez les jours par mois ou comparez les nuits. Le ZIP reste sur votre appareil.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/fr/tags-oura/">
 <link rel="alternate" hreflang="en" href="https://maximemichaud.github.io/oura-dashboard/oura-tags/">
 <link rel="alternate" hreflang="fr" href="https://maximemichaud.github.io/oura-dashboard/fr/tags-oura/">
@@ -16,7 +16,7 @@
 <meta property="og:locale" content="fr_CA">
 <meta property="og:locale:alternate" content="en_US">
 <meta property="og:title" content="Retrouver ses tags Oura par date et comparer ses nuits">
-<meta property="og:description" content="Cherchez un tag dans votre ZIP Oura, comptez les jours par mois et comparez les nuits marquées aux autres. Le fichier reste sur votre appareil.">
+<meta property="og:description" content="Retrouvez un tag Oura personnalisé et exportez ses dates en CSV. Comptez les jours par mois ou comparez les nuits. Le ZIP reste sur votre appareil.">
 <meta property="og:url" content="https://maximemichaud.github.io/oura-dashboard/fr/tags-oura/">
 <meta property="og:image" content="https://maximemichaud.github.io/oura-dashboard/fr/tags-oura/preview.png">
 <meta property="og:image:width" content="1200">
@@ -223,7 +223,7 @@ SOFTWARE.
  <div>
   <p class="eyebrow">Oura Ring · Historique des tags</p>
   <h1>Quand ai-je utilisé <em>ce tag ?</em></h1>
-  <p class="lead">Ouvrez votre ZIP Oura et choisissez un tag pour voir ses dates par mois. Deux marches marquées le même jour comptent pour un jour. Les relevés de sommeil sont facultatifs.</p>
+  <p class="lead">Choisissez un tag dans votre ZIP Oura. Consultez les dates par mois ou téléchargez un CSV. Deux marches le même jour comptent une fois. Aucun relevé de sommeil n’est nécessaire.</p>
   <a id="convert" href="../../index.html?lang=fr#tag-dates">Retrouver mes dates <span aria-hidden="true">→</span></a>
   <p class="note">Bêta · Le navigateur lit le fichier sur votre appareil.</p>
  </div>
@@ -266,6 +266,11 @@ SOFTWARE.
    <summary>Que signifie l’écart ?</summary>
    <p>Le lecteur compare la durée médiane des nuits marquées à celle des autres nuits enregistrées. Il faut cinq nuits par groupe. La période initiale couvre jusqu’à 28 jours. Vous pouvez l’étendre à tout votre historique dans l’aperçu.</p>
    <p>Vous pouvez avoir oublié de marquer une marche. Un écart entre les groupes ne permet pas d’en attribuer la cause à la marche.</p>
+  </details>
+  <details>
+   <summary>Comment exporter un tag vers un tableur ?</summary>
+   <p>Sous le calendrier, téléchargez le CSV de l’année choisie ou sélectionnez <b>Toutes les années</b>. L’unique colonne <code>start_day</code> donne les dates de début distinctes, même sans nuit mesurée. Une marche du 31 décembre reste au 31 décembre même si vous marquez la nuit suivante.</p>
+   <p>Le fichier ne contient ni nom de tag ni note. Gardez-le privé. Si vous exportez plusieurs tags, renommez les fichiers sur votre appareil pour les distinguer.</p>
   </details>
   <details>
    <summary>Pourquoi manque-t-il une date ?</summary>

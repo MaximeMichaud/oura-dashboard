@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CfJY27L5AVWcmDj1Mnl9TiiMZzxhg7VKtwpMfzm6N70='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Find Oura tags by date and compare sleep | Oura Dashboard</title>
-<meta name="description" content="Search your Oura Ring ZIP for a tag, count days by month and compare sleep on marked and unmarked nights. Choose the same date or the next day. No upload.">
+<meta name="description" content="Find a custom Oura Ring tag and export its dates to CSV. Count days by month or compare sleep after tagged events. Your ZIP stays on your device.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/oura-tags/">
 <link rel="alternate" hreflang="en" href="https://maximemichaud.github.io/oura-dashboard/oura-tags/">
 <link rel="alternate" hreflang="fr" href="https://maximemichaud.github.io/oura-dashboard/fr/tags-oura/">
@@ -16,7 +16,7 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="fr_CA">
 <meta property="og:title" content="Find Oura tags by date and compare sleep">
-<meta property="og:description" content="Search your Oura Ring ZIP for a tag, count days by month and compare sleep on marked and unmarked nights. Choose the same date or the next day. No upload.">
+<meta property="og:description" content="Find a custom Oura Ring tag and export its dates to CSV. Count days by month or compare sleep after tagged events. Your ZIP stays on your device.">
 <meta property="og:url" content="https://maximemichaud.github.io/oura-dashboard/oura-tags/">
 <meta property="og:image" content="https://maximemichaud.github.io/oura-dashboard/oura-tags/preview.png">
 <meta property="og:image:width" content="1200">
@@ -223,7 +223,7 @@ SOFTWARE.
  <div>
   <p class="eyebrow">Oura Ring · Tag history</p>
   <h1>When did I use <em>this tag?</em></h1>
-  <p class="lead">Open your Oura ZIP, choose a tag and see the dates by month. If you tagged two walks on the same day, that day counts once. You don’t need sleep records.</p>
+  <p class="lead">Choose a tag from your Oura ZIP. See the dates by month or download a CSV. Two walks on the same day count once. You don’t need sleep records.</p>
   <a id="convert" href="../index.html?lang=en#tag-dates">Find my tag dates <span aria-hidden="true">→</span></a>
   <p class="note">Beta · Your browser reads the file on your device.</p>
  </div>
@@ -266,6 +266,11 @@ SOFTWARE.
    <summary>What does the difference mean?</summary>
    <p>The viewer compares the median time asleep on marked nights with the median on other recorded nights. You need five nights in each group. The initial window covers up to 28 days. You can include your full sleep history in the preview.</p>
    <p>An unmarked night could follow a walk you forgot to tag. A difference between the groups can’t tell you whether the walk caused it.</p>
+  </details>
+  <details>
+   <summary>How do I export one tag to a spreadsheet?</summary>
+   <p>Below the calendar, download the CSV for the selected year or choose <b>All years</b>. The single <code>start_day</code> column lists each start date once, including dates without sleep. A walk on December 31 stays on December 31 even if you mark the next night.</p>
+   <p>The file omits the tag name and notes. Keep it private. If you export several tags, rename each file on your device so you can tell them apart.</p>
   </details>
   <details>
    <summary>Why is a date missing?</summary>

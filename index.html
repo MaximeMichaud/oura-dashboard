@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PQQ6vkVQUM0XRHMqXM70dj+eAwh9fqcH/VWk8TYva5g='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-04uV+vLB97X4IAOcp4Tx87Erq/A7jdDGvA1aDisQVkI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -3922,6 +3922,7 @@ th {
 #tag-dialog .simple:disabled { color: var(--muted); }
 #tag-dialog #tag-message { color: #ffda9a; white-space: pre-line; }
 #tag-history { margin: 14px 0; }
+#tag-history .secondary { flex: 1 1 auto; padding-inline: .6em; text-wrap: balance; }
 #tag-history summary { color: var(--mint); padding-block: 10px; }
 #tag-total { color: var(--mint); margin: 8px 0 18px; font-weight: 600; }
 #tag-months { margin: 0 0 14px; }
@@ -6794,6 +6795,11 @@ SOFTWARE.
    <label><span data-fr="Année du tag">Tag year</span><select id="tag-year" autocomplete="off"></select></label>
    <p id="tag-total" role="status"></p>
    <dl id="tag-months"></dl>
+   <p id="tag-export-help" class="hint" data-fr="Le CSV contient uniquement les dates de début distinctes de ce tag, sans son nom ni vos notes. Gardez ces dates privées.">The CSV lists each start date once, without the tag name or your notes. Keep these dates private.</p>
+   <div class="tag-actions">
+    <button class="secondary" id="tag-csv" aria-describedby="tag-export-help"></button>
+    <button class="secondary" id="tag-all" aria-describedby="tag-export-help" hidden></button>
+   </div>
   </details>
   <div id="tag-align">
    <label id="tag-window" hidden>
@@ -16577,7 +16583,7 @@ const makeTagDates = (records) => {
 
 // Read a single history, on its own or from the marking calendar. Only dates
 // cross back to the report, after the user chooses how to align them.
-const tagPicker = ({ el, node, put, t, format, address }) => {
+const tagPicker = ({ el, node, put, t, download, format, address }) => {
  const reader = makeTagDates(OuraRecords);
  const get = key => el("tag-" + key);
  const set = (key, text) => put("tag-" + key, text);
@@ -16597,8 +16603,17 @@ const tagPicker = ({ el, node, put, t, format, address }) => {
 
  // Start dates are unique and sorted. Keep them independent of the selected
  // sleep window and any shift chosen for comparing nights.
+ const yearDates = () => tags[name.value].dates.filter(day => day.startsWith(year.value));
+ function exportDates(all) {
+  if (!box.open || !history.open || history.hidden || !tags?.[name.value]) return;
+  const dates = all ? tags[name.value].dates : yearDates();
+  if (!dates.length) return;
+  const csv = ["start_day", ...dates, ""].join("\r\n");
+  download(new Blob([csv], { type: "text/csv;charset=utf-8" }), "oura-tag-dates.csv");
+ }
  function listMonths() {
-  const dates = tags[name.value].dates.filter(day => day.startsWith(year.value));
+  const dates = yearDates();
+  set("csv", t("Download CSV", "Télécharger le CSV") + " · " + year.value);
   const groups = new Map();
   for (const day of dates) {
    const month = Number(day.slice(5, 7)) - 1;
@@ -16628,6 +16643,9 @@ const tagPicker = ({ el, node, put, t, format, address }) => {
   year.replaceChildren();
   months.replaceChildren();
   set("total", "");
+  set("csv", "");
+  set("all", "");
+  get("all").hidden = true;
   if (!tag) {
    history.open = false;
    return;
@@ -16636,6 +16654,10 @@ const tagPicker = ({ el, node, put, t, format, address }) => {
   const years = new Set(tag.dates.map(day => day.slice(0, 4)));
   for (const y of [...years].reverse()) year.add(new Option(y, y));
   year.disabled = years.size === 1;
+  if (years.size > 1) {
+   set("all", t("CSV · All years", "CSV · Toutes les années") + " · " + dayCount(tag.dates.length).replace(" ", "\u00a0"));
+   get("all").hidden = false;
+  }
   listMonths();
  }
 
@@ -16840,6 +16862,8 @@ const tagPicker = ({ el, node, put, t, format, address }) => {
    show();
   });
   listen("year", "change", listMonths);
+  listen("csv", "click", () => exportDates(false));
+  listen("all", "click", () => exportDates(true));
   listen("when", "change", show);
   listen("length", "change", show);
   listen("whole", "change", () => {
@@ -20901,10 +20925,14 @@ const ToolSearch = (() => {
    tokens.every(token => token === "mois" || yearWords.has(token)) &&
    text.split(" ").filter(word => months.has(word)).length === 2 &&
    /\b(vs|versus|compare|comparer|compared|contre|comparaison|comparison)\b/.test(text);
-  if (timed || range || mean || watchEntry || years || monthPair) hint = true;
+  const tag = w => /^(tags?|etiquettes?)$/.test(w);
+  const file = w => /^(csv|excel|spreadsheet|tableur|export|exporter|download|telecharger)$/.test(w);
+  const tagCsv = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && tokens.some(tag) && tokens.some(file) &&
+   tokens.every(w => tag(w) || file(w) || /^(custom|personnalisees?|personnalises?|dates?|days?|jours?|start|debut|save|enregistrer|vers)$/.test(w));
+  if (timed || range || mean || watchEntry || years || monthPair || tagCsv) hint = true;
   let ranked = watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
    : mean ? rank("partial", "totals") : years ? rank("partial", "years")
-   : monthPair ? rank("partial", "dates") : rank("all");
+   : monthPair ? rank("partial", "dates") : tagCsv ? rank("partial", "tags") : rank("all");
   const suggested = ranked[0]?.best < 0 && tokens.length > 0 &&
    !/_|\.[\p{L}\p{N}]/u.test(query) && !tokens.some(word => /\d/.test(word));
   let homeTool, duration;
@@ -22649,7 +22677,7 @@ action("quick-verified", () => {
   manualState(null);
   el("quick-edit").focus();
 });
-const tagHistory = tagPicker({ el, node, put, t, format: () => fmt, address: () => addressFor("tags") });
+const tagHistory = tagPicker({ el, node, put, t, download, format: () => fmt, address: () => addressFor("tags") });
 const ranges = periodPicker({ el, node, put, tags: tagHistory, showPoster });
 // Browsers may keep this exact page alive for Back. Drop the optional tag
 // selection and both sets of marks, without touching a report or manual entries.
