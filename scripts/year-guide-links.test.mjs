@@ -128,13 +128,34 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       for (const lang of ["fr", "en"]) {
         await page.goto(new URL("index.html?lang=" + lang, dir).href);
         await page.waitForSelector("#quick-start");
-        for (const [width, height] of [[320, 520], [360, 560], [390, 664]]) {
+        for (const [width, height] of [[320, 454], [360, 560], [390, 664]]) {
           await page.setViewportSize({ width, height });
-          for (const id of ["choose", "instructions", "quick-start"]) {
-            const box = await page.locator("#" + id).boundingBox();
-            assert.ok(box && box.y >= 0 && box.y + box.height <= height && box.height >= 44,
-              [lang, width, id, JSON.stringify(box)].join(" "));
+          for (const scale of [100, 130, 200]) {
+            await page.evaluate(size => { document.documentElement.style.fontSize = size + "%"; }, scale);
+            const ids = ["instructions", "quick-start"];
+            if (scale === 100) ids.push("choose");
+            for (const id of ids) {
+              const box = await page.locator("#" + id).boundingBox();
+              // Firefox can return 43.999985 for a 44 CSS pixel button.
+              assert.ok(box && box.y >= 0 && box.y + box.height <= height && box.height >= 44 - 0.001,
+                [lang, width, scale, id, JSON.stringify(box)].join(" "));
+            }
           }
+        }
+        await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
+        await enter("instructions");
+        await page.waitForSelector("#help-dialog[open]");
+        await page.keyboard.press("Escape");
+        await page.waitForSelector("#help-dialog", { state: "hidden" });
+        await page.keyboard.press("Tab");
+        assert.equal(await page.evaluate(() => document.activeElement.id), "quick-start");
+        await page.keyboard.press("Enter");
+        await page.waitForSelector("#quick-dialog[open]");
+        await page.keyboard.press("Escape");
+        await page.waitForSelector("#quick-dialog", { state: "hidden" });
+        for (const next of ["include-daily", "reuse-zip", "choose"]) {
+          await page.keyboard.press("Tab");
+          assert.equal(await page.evaluate(() => document.activeElement.id), next);
         }
       }
       await page.setViewportSize({ width: 360, height: 620 });

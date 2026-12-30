@@ -70,9 +70,7 @@
     <p class="overline feature" data-fr="Pour votre bague Oura">For your Oura Ring</p>
     <div id="start-year">
      <h1><span data-fr="Votre année">Your year</span><br><em data-fr="de sommeil.">in sleep.</em></h1>
-     <p class="lead"><span data-fr="Une nuit suffit.">Start with one night.</span>
-      <a href="#sleep-totals" data-fr="Voyez le total par mois">See monthly totals</a>
-      <span data-fr="ou comparez deux années.">or compare two years.</span></p>
+     <p class="lead"><a href="#sleep-totals" data-fr="Combien d’heures par mois ?">How many hours per month?</a></p>
     </div>
     <div id="start-report" hidden>
      <h1><span data-fr="Rouvrir">Reopen</span><br><em data-fr="mon bilan.">my report.</em></h1>
@@ -140,6 +138,10 @@
      <p class="lead" data-fr="Choisissez jusqu’à 31 jours. Vérifiez les nuits et les mesures à inclure avant d’imprimer ou d’enregistrer le PDF.">Choose up to 31 days. Review the nights and readings to include before you print or save a PDF.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
+    <div class="file-options">
+     <button class="learn" id="instructions"><span data-fr="Obtenir mon ZIP">Get my Oura ZIP</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
+     <button class="apple-link" id="quick-start"><span data-fr="Saisir une nuit">Enter a night</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
+    </div>
     <label class="daily-option" hidden><input type="checkbox" id="include-tags" autocomplete="off"><span data-fr="Afficher mes tags si j’ouvre un ZIP Oura (bêta)">Show my tags if I open an Oura ZIP (beta)</span></label>
     <label class="daily-option"><input type="checkbox" id="include-daily" autocomplete="off" aria-controls="format-daily burn-option"><span data-fr="Ajouter les scores et les pas de la veille">Add scores and previous-day steps</span></label>
     <label class="daily-option" id="burn-option" hidden><input type="checkbox" id="include-burn" autocomplete="off"><span data-fr="Ajouter les calories actives de la veille">Add the previous day’s active calories</span></label>
@@ -147,9 +149,7 @@
     <p id="reuse-note" class="formats" hidden data-fr="Dans Outils, vous pourrez lire les autres fichiers du ZIP à la demande. Oubliez le ZIP dans ce menu ou choisissez Effacer pour le retirer.">In Tools, open other files from this ZIP when you need them. Select Forget ZIP in that menu or clear the report to remove it.</p>
     <div class="actions">
      <button class="primary" id="choose"><svg aria-hidden="true"><use href="#file"/></svg><span id="export-label" data-fr="Ouvrir mon export">Open my export</span><span id="reopen-label" hidden data-fr="Ouvrir mon bilan HTML">Open my HTML report</span></button>
-     <button class="learn" id="instructions"><span data-fr="Obtenir mon ZIP">Get my Oura ZIP</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
     </div>
-    <button class="apple-link" id="quick-start"><span data-fr="Sans fichier ? Saisir mes nuits">No file? Enter my nights</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
     <p class="formats" id="format-oura"><span id="oura-formats" data-fr="Choisissez ou déposez votre ZIP Oura ou votre CSV de sommeil.">Choose or drop your Oura ZIP or sleep CSV here.</span><span id="all-formats" hidden data-fr="Choisissez ou déposez votre ZIP Oura, votre CSV de sommeil ou un bilan HTML enregistré.">Choose or drop your Oura ZIP, sleep CSV or saved HTML report here.</span></p>
     <p class="formats" id="format-daily" hidden><span data-fr="ZIP décompressé ?">Already unzipped?</span> <span id="csv-set" data-fr="Dans un même dossier App Data, sélectionnez sleepmodel.csv avec un ou plusieurs des fichiers dailysleep.csv, dailyreadiness.csv et dailyactivity.csv.">From one App Data folder, select sleepmodel.csv together with any of dailysleep.csv, dailyreadiness.csv and dailyactivity.csv.</span></p>
     <button id="privacy-note" class="private"><svg aria-hidden="true"><use href="#lock"/></svg><span data-fr="Vos données restent sur cet appareil.">Your data stays on this device.</span></button>
