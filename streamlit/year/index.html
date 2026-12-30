@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AEXTBf8gHz+dXp2ZERrmVLA6ZYXU/lFB8yblefQAWtY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gEiYgbyK1sgMP2qOAW8NnA/e2XFZ6cXmruiu4Uky+ys='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -7478,7 +7478,7 @@ SOFTWARE.
  <div id="days-partial" class="daily-partial" hidden></div>
  <div id="days-data" hidden>
   <div class="sheet-dates">
-   <label class="month-field"><span data-fr="Mois">Month</span><select id="days-month" autocomplete="off"></select></label>
+   <label class="month-field"><span data-fr="Année ou mois">Year or month</span><select id="days-month" autocomplete="off"></select></label>
    <label><span data-fr="Du">From</span><input type="date" id="days-first" autocomplete="off"></label>
    <label><span data-fr="Au">Through</span><input type="date" id="days-last" autocomplete="off"></label>
   </div>
@@ -10798,9 +10798,11 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
 
  function update() {
   if (!data) return;
-  const month = syncMonth() && get("month").value;
+  const preset = syncMonth() && get("month").value;
   const limited = get("limited");
-  limited.hidden = !month || (first.value.endsWith("-01") && last.value === SleepLog.monthDates(month)[1]);
+  limited.hidden = !preset || (preset.length === 4
+   ? first.value === preset + "-01-01" && last.value === preset + "-12-31"
+   : first.value.endsWith("-01") && last.value === SleepLog.monthDates(preset)[1]);
   limited.textContent = limited.hidden ? "" : t("Date range limited by files", "Période limitée par les fichiers") + " · " +
    format().span(first.value, last.value, true);
   const wanted = chosenKeys();
@@ -10878,7 +10880,7 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
    const months = new Set();
    for (const { values } of Object.values(data.series))
     for (const day of values.keys()) months.add(day.slice(0, 7));
-   syncMonth = exportMonthPicker(get("month"), first, last, months, format(), update);
+   syncMonth = exportMonthPicker(get("month"), first, last, months, format(), update, true);
    issues();
    options();
    range();
@@ -15649,21 +15651,30 @@ const SleepLog = (() => {
  return { dates, monthDates, groups, duration };
 })();
 
-// A month shortcut sets the same two dates the reader can edit by hand.
-// Daily exports stop at the file boundaries, even partway through a month.
-const exportMonthPicker = (picker, first, last, months, fmt, update) => {
+// The daily sheet can also offer calendar years. Its input bounds clip
+// both kinds of shortcuts, even partway through a month.
+const exportMonthPicker = (picker, first, last, months, fmt, update, withYears = false) => {
  const ranges = new Map();
  const options = [new Option(fmt.t("Date range", "Dates libres"), "")];
- for (const month of [...months].sort().reverse()) {
-  const [start, end] = SleepLog.monthDates(month);
+ function limit(key, [start, end]) {
   const a = first.min && first.min > start ? first.min : start;
   const b = last.max && last.max < end ? last.max : end;
+  ranges.set(key, [a, b]);
+ }
+ const sorted = [...months].sort().reverse();
+ if (withYears) {
+  for (const year of new Set(sorted.map(month => month.slice(0, 4)))) {
+   options.push(new Option(year, year));
+   limit(year, [year + "-01-01", year + "-12-31"]);
+  }
+ }
+ for (const month of sorted) {
   const index = Number(month.slice(5)) - 1;
   const year = month.slice(0, 4);
   const entry = new Option(fmt.labels[index] + " " + year, month);
   entry.title = fmt.months[index] + " " + year;
   options.push(entry);
-  ranges.set(month, [a, b]);
+  limit(month, SleepLog.monthDates(month));
  }
  picker.replaceChildren(...options);
  picker.onchange = () => {
@@ -15673,9 +15684,13 @@ const exportMonthPicker = (picker, first, last, months, fmt, update) => {
   update();
  };
  return () => {
-  const month = first.value.slice(0, 7);
-  const range = ranges.get(month);
-  picker.value = range && first.value === range[0] && last.value === range[1] ? month : "";
+
+
+  const matches = key => {
+   const range = ranges.get(key);
+   return range && first.value === range[0] && last.value === range[1];
+  };
+  picker.value = [picker.value, first.value.slice(0, 7), first.value.slice(0, 4)].find(matches) || "";
   return Boolean(picker.value);
  };
 };

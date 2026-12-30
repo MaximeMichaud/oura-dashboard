@@ -28,21 +28,30 @@ export const SleepLog = (() => {
   return { dates, monthDates, groups, duration };
 })();
 
-// A month shortcut sets the same two dates the reader can edit by hand.
-// Daily exports stop at the file boundaries, even partway through a month.
-export const exportMonthPicker = (picker, first, last, months, fmt, update) => {
+// The daily sheet can also offer calendar years. Its input bounds clip
+// both kinds of shortcuts, even partway through a month.
+export const exportMonthPicker = (picker, first, last, months, fmt, update, withYears = false) => {
   const ranges = new Map();
   const options = [new Option(fmt.t("Date range", "Dates libres"), "")];
-  for (const month of [...months].sort().reverse()) {
-    const [start, end] = SleepLog.monthDates(month);
+  function limit(key, [start, end]) {
     const a = first.min && first.min > start ? first.min : start;
     const b = last.max && last.max < end ? last.max : end;
+    ranges.set(key, [a, b]);
+  }
+  const sorted = [...months].sort().reverse();
+  if (withYears) {
+    for (const year of new Set(sorted.map(month => month.slice(0, 4)))) {
+      options.push(new Option(year, year));
+      limit(year, [year + "-01-01", year + "-12-31"]);
+    }
+  }
+  for (const month of sorted) {
     const index = Number(month.slice(5)) - 1;
     const year = month.slice(0, 4);
     const entry = new Option(fmt.labels[index] + " " + year, month);
     entry.title = fmt.months[index] + " " + year;
     options.push(entry);
-    ranges.set(month, [a, b]);
+    limit(month, SleepLog.monthDates(month));
   }
   picker.replaceChildren(...options);
   picker.onchange = () => {
@@ -52,9 +61,13 @@ export const exportMonthPicker = (picker, first, last, months, fmt, update) => {
     update();
   };
   return () => {
-    const month = first.value.slice(0, 7);
-    const range = ranges.get(month);
-    picker.value = range && first.value === range[0] && last.value === range[1] ? month : "";
+    // A short export can have the same bounds for a year and its only
+    // month. In that case preserve the shortcut the reader chose.
+    const matches = key => {
+      const range = ranges.get(key);
+      return range && first.value === range[0] && last.value === range[1];
+    };
+    picker.value = [picker.value, first.value.slice(0, 7), first.value.slice(0, 4)].find(matches) || "";
     return Boolean(picker.value);
   };
 };

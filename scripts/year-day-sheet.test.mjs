@@ -361,6 +361,49 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.deepEqual(errors, []);
   });
 
+  test(engine + " limits daily exports to a calendar year and keeps partial months distinct", async (t) => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 670 } });
+    page.setDefaultTimeout(5000);
+    await page.goto(viewer + "?lang=en#daily-csv");
+    await page.setInputFiles("#days-picker", upload("dailyactivity.csv", [
+      "day,steps,score", "2026-12-31,8,80", "2024-02-29,4000,91", "2024-12-31,1000,91", "2023-02-14,9,90",
+    ].join("\n")));
+    await page.waitForSelector("#days-data");
+    const picker = page.locator("#days-month");
+    assert.deepEqual(await picker.locator("option").evaluateAll(list => list.map(o => o.value)),
+      ["", "2026", "2024", "2023", "2026-12", "2024-12", "2024-02", "2023-02"]);
+    await picker.selectOption("2024");
+    assert.equal(await page.inputValue("#days-first"), "2024-01-01");
+    assert.equal(await page.inputValue("#days-last"), "2024-12-31");
+    assert.ok(await page.locator("#days-limited").isHidden());
+    assert.match(await page.innerText("#days-step-sum"), /5,000 steps.*2 \/ 366/);
+    assert.equal(workbookValues(await download(page, "2024-01-01-2024-12-31.xlsx")).length, 367);
+    await picker.selectOption("2026");
+    assert.equal(await page.inputValue("#days-first"), "2026-01-01");
+    assert.equal(await picker.inputValue(), "2026");
+    await picker.selectOption("2023");
+    assert.match(await page.innerText("#days-limited"), /Date range limited by files.*Feb 14.*Dec 31/);
+    await page.fill("#days-last", "2023-02-18");
+    assert.equal(await picker.inputValue(), "");
+    await picker.selectOption("2023-02");
+    assert.equal(await page.inputValue("#days-last"), "2023-02-28");
+    assert.equal(await picker.inputValue(), "2023-02");
+    await page.click("#days-all");
+    assert.equal(await picker.inputValue(), "");
+    assert.equal(await page.inputValue("#days-last"), "2026-12-31");
+    await page.click("#days-clear");
+    assert.equal(await picker.locator("option").count(), 0);
+    await page.setInputFiles("#days-picker", upload("dailyactivity.csv", "day,steps\n2025-12-29,5\n2026-01-01,6"));
+    await page.waitForSelector("#days-data");
+    for (const id of ["2025", "2025-12", "2026", "2026-01"]) {
+      await picker.selectOption(id);
+      assert.equal(await picker.inputValue(), id);
+      assert.ok(await page.locator("#days-limited").isVisible());
+    }
+  });
+
   test(engine + " downloads a daily workbook and two CSV formats from a ZIP with no sleep file", async (t) => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());
@@ -580,7 +623,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.click("#days-back");
     const month = page.locator("#days-month");
     assert.deepEqual(await month.locator("option").allTextContents(),
-      ["Date range", "MAR 2024", "FEB 2024"]);
+      ["Date range", "2024", "MAR 2024", "FEB 2024"]);
     await month.selectOption("2024-02");
     assert.match(await page.innerText("#days-limited"), /Date range limited by files.*20.*29/);
     assert.equal(await page.inputValue("#days-first"), "2024-02-20");

@@ -408,9 +408,9 @@ puts those same steps beside the sleep dated January 1.
    in full. No readings are recovered from it. If the ZIP becomes unreadable,
    the viewer stops. Duplicate files always block the import. Inside a ZIP, files in
    different folders also block it.
-3. Choose a **Month** or enter dates, then pick columns. The menu lists months with
-   at least one reading before you filter by column. If the files begin or end partway
-   through a month, **Date range limited by files** shows the part of the month available.
+3. Choose a **Year or month** or enter dates, then pick columns. The menu lists years and
+   months with at least one reading before you filter by column. If the files begin or end
+   during that period, **Date range limited by files** shows the available dates.
    The dates cover all files together. If steps stop on February 20 but nights continue
    into March, you can still select all of February. Check the day count beside **Steps**.
    Check **From** and **Through**. Missing readings inside the range stay blank.

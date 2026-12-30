@@ -534,9 +534,11 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
 
   function update() {
     if (!data) return;
-    const month = syncMonth() && get("month").value;
+    const preset = syncMonth() && get("month").value;
     const limited = get("limited");
-    limited.hidden = !month || (first.value.endsWith("-01") && last.value === SleepLog.monthDates(month)[1]);
+    limited.hidden = !preset || (preset.length === 4
+      ? first.value === preset + "-01-01" && last.value === preset + "-12-31"
+      : first.value.endsWith("-01") && last.value === SleepLog.monthDates(preset)[1]);
     limited.textContent = limited.hidden ? "" : t("Date range limited by files", "Période limitée par les fichiers") + " · " +
       format().span(first.value, last.value, true);
     const wanted = chosenKeys();
@@ -614,7 +616,7 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
       const months = new Set();
       for (const { values } of Object.values(data.series))
         for (const day of values.keys()) months.add(day.slice(0, 7));
-      syncMonth = exportMonthPicker(get("month"), first, last, months, format(), update);
+      syncMonth = exportMonthPicker(get("month"), first, last, months, format(), update, true);
       issues();
       options();
       range();

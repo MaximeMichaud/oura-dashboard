@@ -435,9 +435,10 @@ Les pas restent au 31 décembre, comme dans le fichier d’activité d’Oura.
    ce fichier. La lecture s’arrête si le ZIP devient inaccessible. Les fichiers en double
    bloquent toujours l’ouverture. Dans un ZIP, c’est aussi le cas si les fichiers viennent
    de dossiers différents.
-3. Choisissez un **Mois** ou saisissez deux dates, puis cochez les colonnes. Le menu propose les mois
-   avec au moins une mesure avant le choix des colonnes. Si les fichiers commencent ou s’arrêtent
-   en cours de mois, **Période limitée par les fichiers** précise les dates disponibles.
+3. Choisissez une année ou un mois, ou saisissez deux dates, puis cochez les colonnes.
+   Le menu propose les années et les mois avec au moins une mesure avant le choix des colonnes.
+   Si les fichiers commencent ou s’arrêtent en cours de période, **Période limitée par les fichiers**
+   précise les dates disponibles.
    Ces bornes tiennent compte de tous les fichiers. Si les pas s’arrêtent le 20 février
    et les nuits se prolongent en mars, vous pouvez choisir tout février. Vérifiez
    le nombre de jours à côté de **Pas**.
