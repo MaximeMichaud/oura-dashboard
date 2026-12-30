@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-az7G+6JgSUEEpPdWRy/z28N9laRBI+ZEOSZkUfWKQ5s='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kRWY3/NsW+yXlmzXH1e4Mfp8HYGHDqRbjI4A1f2bTF4='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -20047,6 +20047,12 @@ const zipCheck = coveragePicker({
     dailySheet.load([file], excluded);
   },
 });
+// These tools always ask for their own file. Keep the export checker
+// separate because it can load a different report into this page.
+const separateTools = new Map([
+  ["days", dailySheet.show], ["crowns", crowns.show], ["steps", steps.show],
+  ["naps", naps.show], ["pulse", pulse.show], ["tags", tagHistory.open],
+]);
 const fileDialogs = [
   ["pulse-dialog", pulse], ["crowns-dialog", crowns], ["tag-dialog", tagHistory],
   ["steps-dialog", steps], ["naps-dialog", naps], ["days-dialog", dailySheet], ["coverage-dialog", zipCheck],
@@ -20170,6 +20176,7 @@ function chooseTool() {
       ["poster", () => showPoster("art"), t("Year poster", "Affiche annuelle")],
       ["save", () => el("export").click(), t("Private HTML report", "Bilan HTML privé")],
     ]);
+    group(t("Choose a file separately", "Ouvrir un fichier à part"), separateTools);
     group(t("About this report", "À propos du bilan"), [
       ["method", panel("method"), t("How it works", "Détail des calculs")],
       share,
@@ -20196,13 +20203,10 @@ function showGuide() {
   pendingGuide = !!(model || busy || document.querySelector("dialog[open]"));
   if (pendingGuide) return;
   // Only an exact match can preselect a tool. Build the link from its public key.
-  previewAddress(routeKey());
-  if (location.hash === "#step-totals") return steps.show();
-  if (location.hash === "#crowns") return crowns.show();
-  if (location.hash === "#naps") return naps.show();
-  if (location.hash === "#tag-dates") return tagHistory.open();
-  if (location.hash === "#heart-rate-csv") return pulse.show();
-  if (location.hash === "#daily-csv") return dailySheet.show();
+  const key = routeKey();
+  previewAddress(key);
+  const separate = separateTools.get(key);
+  if (separate) return separate();
   if (location.hash === "#check-export") return zipCheck.show();
   const mode = startRoutes.get(location.hash) ?? "year";
   if (startMode !== mode || location.hash === "#welcome" || startRoutes.has(location.hash)) {

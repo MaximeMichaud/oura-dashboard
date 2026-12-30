@@ -17,6 +17,12 @@ s’ouvrent dans un nouvel onglet.
 
 Une fois vos nuits chargées, ce menu propose les vues disponibles dans le
 bilan. Vous pouvez passer du calendrier à une comparaison sans rouvrir votre fichier.
+
+Pour consulter les pas, les scores, les siestes, le pouls ou les dates des tags,
+allez dans **Outils** → **Ouvrir un fichier à part**. Choisissez de nouveau le ZIP
+ou sélectionnez le CSV de cet outil. Fermez l’outil pour revenir au même bilan.
+Ce fichier ne modifie ni vos nuits, ni vos marques, ni le bilan que vous enregistrez.
+
 Si vous utilisez les flèches du navigateur entre deux outils de cette page, fermez la
 boîte de dialogue pour retrouver l’outil choisi. Déposer un autre fichier sur un bilan
 ouvert laisse le bilan intact. Pour comparer une montre et une bague, choisissez

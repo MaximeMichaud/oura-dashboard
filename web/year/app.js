@@ -1836,6 +1836,12 @@ const zipCheck = coveragePicker({
     dailySheet.load([file], excluded);
   },
 });
+// These tools always ask for their own file. Keep the export checker
+// separate because it can load a different report into this page.
+const separateTools = new Map([
+  ["days", dailySheet.show], ["crowns", crowns.show], ["steps", steps.show],
+  ["naps", naps.show], ["pulse", pulse.show], ["tags", tagHistory.open],
+]);
 const fileDialogs = [
   ["pulse-dialog", pulse], ["crowns-dialog", crowns], ["tag-dialog", tagHistory],
   ["steps-dialog", steps], ["naps-dialog", naps], ["days-dialog", dailySheet], ["coverage-dialog", zipCheck],
@@ -1959,6 +1965,7 @@ function chooseTool() {
       ["poster", () => showPoster("art"), t("Year poster", "Affiche annuelle")],
       ["save", () => el("export").click(), t("Private HTML report", "Bilan HTML privé")],
     ]);
+    group(t("Choose a file separately", "Ouvrir un fichier à part"), separateTools);
     group(t("About this report", "À propos du bilan"), [
       ["method", panel("method"), t("How it works", "Détail des calculs")],
       share,
@@ -1985,13 +1992,10 @@ function showGuide() {
   pendingGuide = !!(model || busy || document.querySelector("dialog[open]"));
   if (pendingGuide) return;
   // Only an exact match can preselect a tool. Build the link from its public key.
-  previewAddress(routeKey());
-  if (location.hash === "#step-totals") return steps.show();
-  if (location.hash === "#crowns") return crowns.show();
-  if (location.hash === "#naps") return naps.show();
-  if (location.hash === "#tag-dates") return tagHistory.open();
-  if (location.hash === "#heart-rate-csv") return pulse.show();
-  if (location.hash === "#daily-csv") return dailySheet.show();
+  const key = routeKey();
+  previewAddress(key);
+  const separate = separateTools.get(key);
+  if (separate) return separate();
   if (location.hash === "#check-export") return zipCheck.show();
   const mode = startRoutes.get(location.hash) ?? "year";
   if (startMode !== mode || location.hash === "#welcome" || startRoutes.has(location.hash)) {

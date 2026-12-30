@@ -16,6 +16,12 @@ runs on your device and clears when you close the menu. Guides open in a new tab
 
 Once you open your nights, the menu lists the views available in your report. You can go
 from the calendar to a comparison without opening your file again.
+
+To check steps, scores, naps, heart rate or tag dates, go to **Tools** →
+**Choose a file separately**. Select the ZIP again or choose the CSV for that tool.
+Close the tool to return to the same report. Your nights, marks and saved report
+stay separate from the file you just opened.
+
 If you use Back or Forward between tools on this page, close any open dialog to
 see the new tool. Dropping another file onto an open report leaves the report in place.
 To compare a watch with your ring, choose **Tools** → **Two devices**. To open a

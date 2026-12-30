@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import playwright from "playwright";
 import { publicSite, destinations } from "../web/year/public-targets.mjs";
@@ -81,13 +82,22 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await open();
       const available = await results(page);
       assert.ok(available.includes("marks"));
+      for (const key of ["days", "crowns", "steps", "naps", "pulse", "tags"]) {
+        assert.ok(available.includes(key), key);
+      }
+      // The export checker can open a replacement report.
+      assert.ok(!available.includes("coverage"));
       assert.equal(await page.locator("#tools-list [target]").count(), 0);
-      for (const term of ["25000", "private40793", "2026", "heartrate.csv"]) {
+      for (const term of ["25000", "private40793", "2026"]) {
         await input.fill(term);
         assert.deepEqual(await results(page), []);
       }
+      await input.fill("heartrate.csv");
+      assert.deepEqual(await results(page), ["pulse"]);
       await input.fill("tags");
+      assert.deepEqual(await results(page), ["marks", "tags"]);
       await input.press("Enter");
+      await page.keyboard.press("Enter");
       await page.waitForSelector("#mark-panel");
       assert.ok(await page.isVisible("#mark-tags"));
       assert.equal(await page.textContent("#public-address"), publicSite + "#mark-nights");
@@ -101,6 +111,44 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.equal(await page.textContent("#tool-count"), "");
       assert.equal(page.url(), url);
       assert.ok(await page.isVisible("#results"));
+      const report = async () => {
+        await page.click("#export");
+        const [saved] = await Promise.all([page.waitForEvent("download"), page.click("#save-report")]);
+        return readFile(await saved.path());
+      };
+      const original = await report();
+      const activity = "day,score,steps\n2025-02-28,90,18765";
+      const selection = await page.innerText("#selected");
+      for (const [key, name, csv, ready] of [
+        ["days", "dailyactivity.csv", activity, "#days-table"],
+        ["crowns", "dailyactivity.csv", activity, "#crowns-data"],
+        ["steps", "dailyactivity.csv", activity, "#steps-data"],
+        ["pulse", "heartrate.csv", "timestamp,bpm,source\n2025-02-28T09:15:00Z,79,awake", "#pulse-result"],
+        ["naps", "sleepmodel.csv", "day,type,bedtime_start,bedtime_end,total_sleep_duration\n2025-02-28,sleep,2025-02-28T13:00:00-05:00,2025-02-28T13:30:00-05:00,1200", "#naps-data"],
+        ["tags", "enhancedtag.csv", "id,start_day,tag_type_code,custom_name\nt1,2025-02-28,custom,PrivateTag", "#tag-name"],
+      ]) {
+        await open();
+        await page.locator('#tools-list [data-tool="' + key + '"]').press("Enter");
+        const prefix = key === "tags" ? "tag" : key;
+        const dialog = page.locator("#" + prefix + "-dialog");
+        await dialog.waitFor();
+        assert.equal(await page.textContent("#public-address"), publicSite + destinations.get(key));
+        assert.equal(page.url(), url);
+        assert.ok(!await page.isVisible(ready), key);
+        await page.setInputFiles("#" + prefix + "-picker", { name, mimeType: "text/csv", buffer: Buffer.from(csv) });
+        await page.waitForSelector(ready);
+        if (key === "tags") {
+          await page.selectOption("#tag-name", { index: 1 });
+          await page.waitForSelector("#tag-history");
+          assert.ok(!await page.isVisible("#tag-align"));
+        }
+        await page.keyboard.press("Escape");
+        await dialog.waitFor({ state: "hidden" });
+        assert.equal(await page.evaluate(() => document.activeElement.id), "tools");
+        assert.equal(await page.innerText("#selected"), selection);
+      }
+      assert.deepEqual(await report(), original);
+      assert.doesNotMatch(await page.textContent("#tag-dialog"), /PrivateTag/);
       await page.click("#clear");
     }
     assert.deepEqual(problems, []);
