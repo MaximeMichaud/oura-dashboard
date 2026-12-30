@@ -22,13 +22,13 @@ export const Workouts = (() => {
     fail("WORKOUT_HEADER");
   }
 
-  async function read(files, archive, records, signal) {
+  async function read(files, archive, records, signal, { forSleep = false } = {}) {
     if (files.length !== 1) fail("WORKOUT_FILE");
     const [file] = files;
     const zipped = await archive.looksLikeZip(file);
     if (!zipped && archive.csvName(file.name) !== "workout.csv") fail("WORKOUT_FILE");
     signal?.throwIfAborted();
-    const csv = zipped ? await archive.workoutFile(file, signal) : file;
+    const csv = zipped ? await archive.workoutFile(file, signal, forSleep) : file;
     signal?.throwIfAborted();
     if (csv.size > 64 * 1024 * 1024) fail("WORKOUT_LIMIT");
     const text = new TextDecoder("utf-8", { fatal: true }).decode(await csv.arrayBuffer());
@@ -98,24 +98,21 @@ export const Workouts = (() => {
     return "day,activity,duration_seconds\r\n" +
       selection.sessions.map(row => [row.day, row.activity, row.seconds].join(",") + "\r\n").join("");
   }
-  return { read, select, csv };
-})();
+  function warnings({ skipped, copies }, t) {
+    const notes = [];
+    if (skipped) notes.push(t("Rows skipped in file", "Lignes écartées du fichier") + " · " + skipped);
+    if (copies) notes.push(t("Copies ignored in file", "Copies ignorées dans le fichier") + " · " + copies);
+    return notes;
+  }
 
-
-// Keep only selected dates and activity codes in the list and its private CSV.
-export const workoutPicker = ({ el, node, t, download, format, address, clock }) => {
-  const get = key => el("workouts-" + key);
-  const from = get("from"), to = get("to"), type = get("type"), period = get("period");
-  const list = get("list"), save = get("csv"), summary = get("summary");
-  const review = get("review"), matches = get("overlaps");
-  let report, selection;
-
-  function issue(error) {
+  function issue(error, t) {
     if (error.code === "HEALTH_CONNECT") return yearFileMessage(error.message, t(false, true));
     return {
       WORKOUT_FILE: t("Choose one Oura ZIP or workout.csv.", "Choisissez un ZIP Oura ou workout.csv."),
       NO_WORKOUT: t("No workout.csv in this ZIP. Check App Data in the original export.",
         "Ce ZIP ne contient pas workout.csv. Vérifiez le dossier App Data de l’export d’origine."),
+      WORKOUT_FOLDER: t("Choose a ZIP with workouts and nights in one folder, or workout.csv alone.",
+        "Choisissez un ZIP avec séances et nuits dans un seul dossier, ou workout.csv seul."),
       MANY_WORKOUTS: t("Several workout files. Choose one workout.csv from App Data.",
         "Plusieurs fichiers d’entraînement. Choisissez un seul workout.csv dans App Data."),
       WORKOUT_LIMIT: t("Choose up to 40,000 rows and 64 MiB.", "Limites de 40 000 lignes et 64 Mio."),
@@ -136,7 +133,51 @@ export const workoutPicker = ({ el, node, t, download, format, address, clock })
     hiking: "Randonnée", rowing: "Aviron", swimming: "Natation", skiing: "Ski", cross_country_skiing: "Ski de fond",
     dancing: "Danse", elliptical: "Vélo elliptique", stretching: "Étirements", other: "Autre",
   }));
-  const labels = new Map();
+
+  function activityLabels(sessions, t) {
+    const labels = new Map();
+    const types = [...new Set(sessions.map(s => s.activity))].sort();
+    const used = new Set([t("All activities", "Toutes les activités")]);
+    for (const code of types) {
+      const english = code[0].toUpperCase() + code.slice(1).replace(/[_ ]+/g, " ");
+      const label = t(english, french.get(code) ?? english);
+      const visible = code.replace(/ {2,}/g, run => "␣".repeat(run.length));
+      labels.set(code, used.has(label) ? label + " (" + visible + ")" : label);
+      used.add(label);
+    }
+    return new Map([...labels].sort((a, b) => a[1].localeCompare(b[1])));
+  }
+
+  // The marking calendar needs unique Oura dates, even if two sessions
+  // overlap or an activity was recorded several times on the same day.
+  function byActivity(sessions, t) {
+    const labels = activityLabels(sessions, t);
+    const days = new Map([...labels.keys()].map(code => [code, new Set()]));
+    const all = new Set();
+    for (const { day, activity } of sessions) {
+      days.get(activity).add(day);
+      all.add(day);
+    }
+    const groups = [...labels].map(([code, name]) => ({ code, name, dates: [...days.get(code)] }));
+    if (groups.length > 1) groups.unshift({
+      code: "", name: t("All activities", "Toutes les activités"), dates: [...all],
+    });
+    return groups;
+  }
+
+  return { read, select, csv, issue, warnings, activityLabels, byActivity };
+})();
+
+
+// Keep only selected dates and activity codes in the list and its private CSV.
+export const workoutPicker = ({ el, node, t, download, format, address, clock }) => {
+  const get = key => el("workouts-" + key);
+  const from = get("from"), to = get("to"), type = get("type"), period = get("period");
+  const list = get("list"), save = get("csv"), summary = get("summary");
+  const review = get("review"), matches = get("overlaps");
+  let report, selection;
+
+  let labels = new Map();
   const name = code => labels.get(code);
   const duration = value => [Math.floor(value / 3600), Math.floor(value / 60) % 60, value % 60]
     .map((part, i) => String(part).padStart(i ? 2 : 1, "0")).join(":");
@@ -259,22 +300,12 @@ export const workoutPicker = ({ el, node, t, download, format, address, clock })
 
   function display(data) {
     report = data;
-    const { skipped, copies, sessions } = data;
-    const notes = [];
-    if (skipped) notes.push(t("Rows skipped in file", "Lignes écartées du fichier") + " · " + skipped);
-    if (copies) notes.push(t("Copies ignored in file", "Copies ignorées dans le fichier") + " · " + copies);
+    const { sessions } = data;
+    const notes = Workouts.warnings(data, t);
     get("warnings").hidden = !notes.length;
     get("warnings").textContent = notes.join(" · ");
-    const types = [...new Set(sessions.map(s => s.activity))].sort();
-    const used = new Set();
-    for (const code of types) {
-      const english = code[0].toUpperCase() + code.slice(1).replaceAll("_", " ");
-      const label = t(english, french.get(code) ?? english);
-      labels.set(code, used.has(label) ? label + " (" + code + ")" : label);
-      used.add(label);
-    }
-    types.sort((a, b) => name(a).localeCompare(name(b)));
-    type.replaceChildren(new Option("", ""), ...types.map(code => new Option("", code)));
+    labels = Workouts.activityLabels(sessions, t);
+    type.replaceChildren(new Option("", ""), ...[...labels.keys()].map(code => new Option("", code)));
     period.add(new Option(t("All dates", "Toutes les dates"), "all"));
     period.add(new Option(t("Custom dates", "Dates au choix"), ""));
     period.options[1].disabled = true;
@@ -309,5 +340,5 @@ export const workoutPicker = ({ el, node, t, download, format, address, clock })
     save.disabled = true;
   }
 
-  return annualFilePicker({ get, address, t, read: Workouts.read, display, issue, clear });
+  return annualFilePicker({ get, address, t, read: Workouts.read, display, issue: error => Workouts.issue(error, t), clear });
 };

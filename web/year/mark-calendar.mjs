@@ -34,25 +34,28 @@ export const markCalendar = ({ el, node, put, tags }, model, fmt, span, prefs, r
     input.min = "2000-01-01";
     input.max = "2100-12-31";
   }
-  function openTags(zip) {
-    get("tags").focus({ preventScroll: true });
+  function openTags(zip, source = "tags") {
+    get(source).focus({ preventScroll: true });
     tags.open({
+      workouts: source === "workouts",
       nights: model.days, prefs, span,
       apply(days, whole) {
         // Rebuild the month options before selecting a date outside the current range.
         if (whole) dates(span);
         cursor = days.at(-1);
         update(new Set([...prefs.marks, ...days]), false);
-        get("tags").focus();
+        get(source).focus();
       },
     });
     if (zip) tags.load([zip], { besideSleep: true });
   }
   // Applying the dates returns focus here while Enter may still be held.
-  bind("tags", "keydown", event => {
-    if (event.key === "Enter" && event.repeat) event.preventDefault();
-  });
-  bind("tags", "click", () => openTags());
+  for (const source of ["tags", "workouts"]) {
+    bind(source, "keydown", event => {
+      if (event.key === "Enter" && event.repeat) event.preventDefault();
+    });
+    bind(source, "click", () => openTags(null, source));
+  }
   const labels = t("Mo Tu We Th Fr Sa Su", "Lu Ma Me Je Ve Sa Di").split(" ");
   get("week").replaceChildren(...labels.map((label) => node("span", label)));
 
@@ -64,7 +67,7 @@ export const markCalendar = ({ el, node, put, tags }, model, fmt, span, prefs, r
     get("stretch").setAttribute("aria-pressed", String(range));
     get("stretch").textContent = range
       ? t("Cancel range", "Annuler la période") : t("Mark a range", "Marquer une période");
-    get("tags").disabled = range;
+    get("tags").disabled = get("workouts").disabled = range;
     get("undo").disabled = range || !prefs.before;
     get("clear").disabled = !prefs.marks.size;
   }
@@ -177,7 +180,7 @@ export const markCalendar = ({ el, node, put, tags }, model, fmt, span, prefs, r
     get("calendar").hidden = get("counts").hidden = Boolean(report.error);
     if (report.error) {
       cancel();
-      get("tags").disabled = true;
+      get("tags").disabled = get("workouts").disabled = true;
       select.replaceChildren();
       grid.replaceChildren();
       put("mark-label", "");

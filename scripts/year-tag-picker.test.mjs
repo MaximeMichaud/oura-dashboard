@@ -105,6 +105,73 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.doesNotMatch(await tag("settings").innerText(), /PRIVATE NAME|2024-02-29/);
   });
 
+  test(engine + " compares nights after Oura workouts separately from tags and manual marks", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 650 } });
+    page.setDefaultTimeout(6000);
+    const tag = id => page.locator("#tag-" + id);
+    const marks = () => page.textContent("#mark-picked");
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    const sessions = ["day;activity;start_datetime;end_datetime;label",
+      ...[0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12].map(i =>
+        [day(i), i < 7 ? "running" : "yoga", day(i) + "T16:00:00Z", day(i) + "T17:00:00Z", "PRIVATE NOTE"].join(";")),
+      day(4) + ";running;" + day(4) + "T18:00:00Z;" + day(4) + "T19:00:00Z;HIDDEN",
+      "unreadable"].join("\n");
+    await page.goto(viewer.href);
+    await page.check("#reuse-zip");
+    await page.setInputFiles("#picker", ouraZip({ "App Data/sleepmodel.csv": sleep, "App Data/workout.csv": sessions }));
+    await page.locator('#mark-days button[data-day="' + day(13) + '"]').press("Enter");
+    const prior = await marks();
+    await page.locator("#mark-workouts").press("Enter");
+    await tag("reuse").press("Enter");
+    await tag("settings").waitFor();
+    assert.match(await tag("message").textContent(), /skipped.*1/i);
+    assert.doesNotMatch(await tag("dialog").innerText(), /\btag(s)?\b|PRIVATE|HIDDEN/i);
+    assert.deepEqual(await tag("name").locator("option").allTextContents(),
+      ["Choose an activity", "All activities (12)", "Running (6)", "Yoga (6)"]);
+    await tag("name").selectOption({ label: "Running (6)" });
+    assert.ok(await tag("history").isHidden());
+    assert.ok(await tag("preview").isHidden());
+    await tag("when").selectOption("1");
+    assert.deepEqual(await tag("list").locator("tr").nth(1).locator("td").evaluateAll(cells =>
+      cells.map(td => td.lastChild.nodeValue)), ["2026-12-31", "2027-01-01", "No night"]);
+    await tag("compare").locator("summary").press("Enter");
+    await tag("result").waitFor();
+    const cells = () => tag("table").locator('[data-measure="sleep"] small').allTextContents();
+    const difference = () => tag("table").locator('[data-measure="sleep"] b').last().innerText();
+    assert.deepEqual(await cells(), ["10 / 10", "5 / 6"]);
+    assert.equal(await difference(), "1 h 00 longer");
+    await tag("name").selectOption({ label: "Yoga (6)" });
+    assert.deepEqual(await cells(), ["9 / 10", "6 / 6"]);
+    assert.equal(await difference(), "1 h 00 less");
+    await tag("length").selectOption("3");
+    assert.deepEqual(await cells(), ["7 / 8", "8 / 8"]);
+    assert.equal(await tag("apply").innerText(), "Add 7 marks");
+    assert.equal(await marks(), prior);
+    assert.ok(await tag("dialog").evaluate(d => d.scrollWidth <= d.clientWidth));
+    await tag("apply").press("Enter");
+    assert.match(await marks(), /8 nights/);
+    await page.locator("#mark-undo").press("Enter");
+    assert.equal(await marks(), prior);
+    await page.locator("#mark-tags").press("Enter");
+    assert.ok(await tag("reuse").isHidden());
+    assert.doesNotMatch(await tag("dialog").innerText(), /running|yoga|workout/i);
+    await tag("picker").setInputFiles(one("enhancedtag.csv", tags));
+    await tag("settings").waitFor();
+    assert.match(await tag("name").textContent(), /PRIVATE NAME/);
+    await tag("cancel").press("Enter");
+    await page.locator("#mark-workouts").press("Enter");
+    await tag("picker").setInputFiles(one("enhancedtag.csv", tags));
+    await page.waitForFunction(() => document.getElementById("tag-message").textContent.includes("workout.csv"));
+    await tag("picker").setInputFiles(one("workout.csv", sessions));
+    await tag("settings").waitFor();
+    await tag("cancel").press("Enter");
+    assert.equal(await tag("name").locator("option").count(), 0);
+    assert.deepEqual(errors, []);
+  });
+
   test(engine + " compares one tag at a time without adding to or replacing earlier marks", async t => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());

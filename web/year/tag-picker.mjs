@@ -1,6 +1,6 @@
 // Read a single history, on its own or from the marking calendar. Only dates
 // cross back to the report, after the user chooses how to align them.
-export const tagPicker = ({ el, node, put, t, download, format, address, reportDay }) => {
+export const tagPicker = ({ el, node, put, t, download, format, address, reportDay, activityLabels, canReuse }) => {
   const reader = makeTagDates(OuraRecords);
   const get = key => el("tag-" + key);
   const set = (key, text) => put("tag-" + key, text);
@@ -56,6 +56,7 @@ export const tagPicker = ({ el, node, put, t, download, format, address, reportD
     }
   }
   function historyFor(tag, selectedYear) {
+    if (comparison?.workouts) tag = null;
     history.hidden = !tag;
     year.replaceChildren();
     months.replaceChildren();
@@ -84,6 +85,7 @@ export const tagPicker = ({ el, node, put, t, download, format, address, reportD
     cancel = sources = tags = preview = comparison = null;
     refresh();
     historyFor(null);
+    get("reuse").hidden = !canReuse("tag");
     name.replaceChildren();
     filter.value = when.value = input.value = day.value = "";
     lookup.open = false;
@@ -103,7 +105,8 @@ export const tagPicker = ({ el, node, put, t, download, format, address, reportD
   }
   function failure(error) {
     let message;
-    switch (error.code) {
+    if (comparison?.workouts) message = Workouts.issue(error, t);
+    else switch (error.code) {
       case "HEALTH_CONNECT": message = yearFileMessage(error.message, t(false, true)); break;
       case "TAG_MISSING": message = t("No tag.csv or enhancedtag.csv in App Data. Check the original ZIP.", "Ni tag.csv ni enhancedtag.csv dans App Data. Vérifiez le ZIP d’origine."); break;
       case "TAG_FOLDER": message = t("The nights and tags are in different folders. No tags were read. Choose a single export from the same person.", "Les nuits et les tags se trouvent dans des dossiers différents. Aucun tag n’a été lu. Choisissez un seul export de la même personne."); break;
@@ -144,19 +147,22 @@ export const tagPicker = ({ el, node, put, t, download, format, address, reportD
     get("result").hidden = true;
     set("status-line", "");
     if (!preview || !comparison || !get("compare").open) return;
-    // Count all the dates linked to this tag, even missing nights. The
+    // Count all the linked dates, even missing nights. The
     // calendar still adds only new marks for nights with a sleep record.
     const report = OuraYear.marked({ days: comparison.nights }, range(), new Set(dates()));
     const { first, second } = report;
-    if (!second.nights.length) return set("status-line", t(
-      "No nights recorded for this tag in this period.", "Aucune nuit enregistrée pour ce tag sur la période."));
-    if (!first.nights.length) return set("status-line", t(
-      "All recorded nights in this period match the tag.", "Toutes les nuits enregistrées de la période correspondent à ce tag."));
+    if (!second.nights.length) return set("status-line", comparison.workouts
+      ? t("No nights recorded for this activity in this period.", "Aucune nuit enregistrée pour cette activité sur la période.")
+      : t("No nights recorded for this tag in this period.", "Aucune nuit enregistrée pour ce tag sur la période."));
+    if (!first.nights.length) return set("status-line", comparison.workouts
+      ? t("All recorded nights in this period match this activity.", "Toutes les nuits enregistrées de la période correspondent à cette activité.")
+      : t("All recorded nights in this period match the tag.", "Toutes les nuits enregistrées de la période correspondent à ce tag."));
     const fmt = format();
     const caption = get("status-line");
     caption.append(node("bdi", tags[name.value].name), node("br", ""), fmt.span(...range(), true),
       node("br", ""), "A · " + fmt.nights(first.nights.length) + " / B · " + fmt.nights(second.nights.length));
-    periodTable(node, fmt, report, get, code => code === "A" ? t("A · Other", "A · Autres") : "B · Tag");
+    const headings = get("table").tHead.rows[0].cells;
+    periodTable(node, fmt, report, get, code => headings[code === "A" ? 1 : 2].textContent);
     get("result").hidden = false;
   }
   function show() {
@@ -244,9 +250,10 @@ export const tagPicker = ({ el, node, put, t, download, format, address, reportD
   function filterTags() {
     if (!tags) return;
     const query = fold(filter.value).trim().split(/\s+/u);
-    const options = [new Option(t("Choose a tag", "Choisir un tag"), "")];
+    const workout = comparison?.workouts;
+    const options = [new Option(workout ? t("Choose an activity", "Choisir une activité") : t("Choose a tag", "Choisir un tag"), "")];
     tags.forEach((tag, i) => {
-      const text = fold(tag.name);
+      const text = fold(workout ? tag.name + " " + tag.code : tag.name);
       if (!query.every(part => text.includes(part))) return;
       options.push(new Option(tagLabel(tag) + " (" + tag.dates.length + ")", String(i)));
     });
@@ -254,10 +261,19 @@ export const tagPicker = ({ el, node, put, t, download, format, address, reportD
     name.replaceChildren(...options);
     name.disabled = count === 0;
     set("matches", !filter.value ? "" : count
-      ? count + t(" of ", " sur ") + tags.length + " tags"
+      ? count + t(" of ", " sur ") + tags.length + (workout ? t(" activities", " activités") : " tags")
       : t("No match. Try a shorter word.", "Aucun résultat. Essayez un mot plus court."));
     historyFor(null);
     show();
+  }
+
+  function showGroups(notices) {
+    set("message", notices.join("\n"));
+    if (!tags.length) return get("retry").focus();
+    get("search").hidden = tags.length <= size;
+    filterTags();
+    get("settings").hidden = false;
+    (get("search").hidden ? name : filter).focus();
   }
 
   async function choose(file) {
@@ -276,12 +292,7 @@ export const tagPicker = ({ el, node, put, t, download, format, address, reportD
       if (unnamed) notices.push(t("Custom tags without a unique name skipped", "Tags personnalisés sans nom unique écartés") + " · " + unnamed);
       if (multiple) notices.push(t("Events ending on another date", "Événements se terminant un autre jour") + " · " + multiple);
       if (!tags.length) notices.push(t("No usable tags with start dates.", "Aucun tag utilisable avec une date de début."));
-      set("message", notices.join("\n"));
-      if (!tags.length) return get("retry").focus();
-      get("search").hidden = tags.length <= size;
-      filterTags();
-      get("settings").hidden = false;
-      (get("search").hidden ? name : filter).focus();
+      showGroups(notices);
     } catch (error) {
       if (!signal.aborted && box.open) failure(error);
     }
@@ -298,6 +309,12 @@ export const tagPicker = ({ el, node, put, t, download, format, address, reportD
     get("retry").hidden = false;
     set("message", t("Checking files…", "Vérification des fichiers…"));
     try {
+      if (comparison?.workouts) {
+        const data = await Workouts.read(files, OuraArchive, OuraRecords, signal, { forSleep: true });
+        if (signal.aborted || !box.open) return;
+        tags = Workouts.byActivity(data.sessions, t);
+        return showGroups(["workout.csv", ...Workouts.warnings(data, t)]);
+      }
       const next = await OuraArchive.tagFiles(files, signal, options);
       if (signal.aborted || !box.open) return;
       sources = next;
@@ -314,12 +331,18 @@ export const tagPicker = ({ el, node, put, t, download, format, address, reportD
   function open(report = null) {
     reset();
     comparison = report;
+    const workout = !!report?.workouts;
+    input.multiple = !workout;
+    get("reuse").hidden = !canReuse(workout ? "workouts" : "tag");
+    for (const [label, english] of activityLabels) {
+      label.textContent = workout ? t(label.dataset.workout, label.dataset.workoutFr) : t(english, label.dataset.fr);
+    }
     lookup.hidden = !!report;
     get("align").hidden = !report;
     get("standalone").hidden = !!report;
     get("intro").hidden = !report;
     get("share-links").hidden = !!report;
-    set("title", report
+    set("title", workout ? t("Mark nights after workouts", "Marquer les nuits après un entraînement") : report
       ? t("Mark nights by tag", "Marquer des nuits par tag")
       : t("When did I use this Oura tag?", "Quand ai-je utilisé ce tag Oura ?"));
     set("cancel", report ? t("Cancel", "Annuler") : t("Close", "Fermer"));

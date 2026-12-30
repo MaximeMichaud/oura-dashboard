@@ -414,6 +414,36 @@ export. Pour le yoga en novembre, choisissez le mois et **Yoga**. Les dates **Du
   noms personnalisés et les notes. Pour voir votre pouls pendant une séance,
   [ouvrez vos relevés séparément](https://maximemichaud.github.io/oura-dashboard/?lang=fr#heart-rate-csv).
 
+### Comparer le sommeil après un entraînement
+
+Dormez-vous plus longtemps après une course à pied ? Vous pouvez comparer
+le sommeil et la VFC sans avoir ajouté de tag.
+
+1. Ouvrez [Marquer des nuits](https://maximemichaud.github.io/oura-dashboard/?lang=fr#mark-nights)
+   avec votre ZIP Oura. Pour ne choisir le fichier qu’une fois, cochez **Garder
+   mon ZIP dans cet onglet** avant de l’ouvrir. Choisissez une période ou
+   gardez les 28 derniers jours.
+2. Choisissez **Utiliser mes séances Oura (bêta)**, puis **Utiliser le ZIP du bilan**
+   si le bouton apparaît. Vous pouvez aussi sélectionner le même ZIP ou son
+   fichier `workout.csv`. Seul ce CSV est lu à cette étape. Vérifiez que les
+   séances et les nuits viennent de la même personne.
+3. Choisissez la course à pied dans la liste. **Toutes les activités** regroupe
+   les types de séances quand il y en a plusieurs. Deux séances à la même date
+   Oura comptent pour un jour.
+4. Pour une course le soir du 31 décembre, choisissez **Lendemain** et **3** nuits
+   consécutives pour examiner les 1er, 2 et 3 janvier. Choisissez **Même date**
+   si la séance et la première nuit portent la même date Oura. Vous pouvez choisir
+   de 1 à 7 nuits. Une date compte une seule fois. Si le 2 manque, le 4 ne le remplace pas.
+5. Ouvrez **Comparer ces nuits à mes autres nuits**. Le groupe B couvre ces dates
+   dans la période choisie. Le groupe A couvre les autres dates, qui peuvent inclure
+   d’autres activités ou des séances sans enregistrement. Il faut cinq relevés par
+   groupe pour afficher un écart. Cet écart ne suffit pas à en connaître la cause.
+
+Changer d’activité actualise le tableau sans toucher à vos marques. **Ajouter**
+réunit les nuits enregistrées et vos marques existantes. **Annuler** retire
+le dernier lot et conserve la période. Le bilan HTML omet les séances et les marques.
+Le [CSV de comparaison](#marquer-des-nuits) indique les dates et les groupes sans nom d’activité.
+
 ## Compter les pas par mois et par an
 
 **Combien de pas ai-je faits cette année et sur combien de jours mesurés ?**
@@ -1181,6 +1211,7 @@ l’écran à quelqu’un. Le lien de l’outil vide ne contient ni nom de tag n
 ### Comparer des nuits à partir d’un tag Oura
 
 [Quelle nuit associer à un tag posé le soir ?](https://maximemichaud.github.io/oura-dashboard/fr/tags-oura/#night)
+Pour les séances sans tag, [choisissez une activité de votre ZIP](#comparer-le-sommeil-après-un-entraînement).
 
 Dormez-vous plus longtemps après une séance de sport en soirée ? Cette fonction bêta peut
 marquer les dates pour vous. [Oura date le tag du début de l’événement](https://support.ouraring.com/hc/fr/articles/360038676993-Utiliser-les-tags).

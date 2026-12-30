@@ -387,6 +387,33 @@ November, choose the month and **Yoga**. You can also set **From** and **To** ac
   Limits are 64 MiB and 40,000 rows. Routes, labels and notes stay out of the results.
   To see your pulse during a session, [open heart rate readings](https://maximemichaud.github.io/oura-dashboard/#heart-rate-csv) separately.
 
+### Compare sleep after workouts
+
+Did you sleep longer after running? You can check sleep and HRV together, even
+if you never tagged a run.
+
+1. Open [Mark nights](https://maximemichaud.github.io/oura-dashboard/#mark-nights)
+   with your Oura ZIP. To pick the file just once, check **Keep my ZIP in this tab**
+   before you open it. Choose dates or leave the last 28 dates selected.
+2. Choose **Use Oura workouts (beta)**, then **Use report ZIP** if available.
+   You can also select the same ZIP again or its `workout.csv`. Only that CSV is
+   read at this step. Check that the sessions and nights belong to the same person.
+3. Choose the running activity from your export. **All activities** combines every
+   type when there are several. Two sessions on one Oura date count as one day.
+4. For an evening run on December 31, choose **Next day** and **3** consecutive
+   nights to check January 1, 2 and 3. Pick **Same date** if the workout and the
+   first night share an Oura date. You can choose 1 to 7 nights. Overlapping dates
+   count once and a missing January 2 never brings in January 4.
+5. Open **Compare these nights with my other nights**. Group B covers those dates
+   in the selected period. Group A covers all other dates and may include other
+   activities or workouts that went unrecorded. Each difference needs five readings
+   per group. A difference alone cannot tell you what caused it.
+
+Change activity to update the comparison without changing your marks. **Add**
+combines the recorded nights with existing marks. **Undo** removes the last
+batch and keeps the current date range. Your saved HTML omits workouts and marks.
+The [comparison CSV](#mark-nights) includes dates and groups without activity names.
+
 ## Count steps by month and year
 
 **How many steps did I take this year, and how many days did my ring record?**
@@ -1100,6 +1127,7 @@ your screen. The link to the empty tool contains no tag name or date.
 ### Compare nights with an Oura tag
 
 [See how a tag can point to the next night](https://maximemichaud.github.io/oura-dashboard/oura-tags/#night).
+For workouts without a tag, [choose an activity from your ZIP](#compare-sleep-after-workouts).
 
 Did you sleep longer after an evening workout? This beta can mark dates for you.
 [Oura dates a tag from the beginning of the event](https://support.ouraring.com/hc/en-us/articles/360038676993-Using-Tags),

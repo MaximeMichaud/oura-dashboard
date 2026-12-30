@@ -15,6 +15,34 @@ const leap = "2024-02-29;2024-02-28T20:00:00Z;yoga;D;2024-02-28T21:30:00Z;privat
 const load = (s, name = "workout.csv") => Workouts.read([new File([s], name)], OuraArchive, OuraRecords);
 const read = (...rows) => load([header, ...rows].join("\n"));
 
+test("workout dates count once per activity and once together, without notes or identifiers", async () => {
+  const also = march.replace(";yoga;A;", ";cycling;E;");
+  const data = await read(autumn, late, leap, march, march, also, also.replace("E;", "F;").replace("03:15:05", "03:17:05"));
+  const groups = Workouts.byActivity(data.sessions, (en, fr) => fr);
+  assert.deepEqual(groups.map(g => [g.name, g.dates]), [
+    ["Toutes les activités", ["2024-02-29", "2026-03-08", "2026-11-01"]],
+    ["Vélo", ["2026-03-08", "2026-11-01"]],
+    ["Vélo d’intérieur", ["2026-03-08"]],
+    ["Yoga", ["2024-02-29", "2026-03-08"]],
+  ]);
+  assert.deepEqual(Workouts.byActivity((await read(march)).sessions, en => en),
+    [{ code: "yoga", name: "Yoga", dates: ["2026-03-08"] }]);
+  assert.doesNotMatch(JSON.stringify(groups), /private|start_datetime|end_datetime|id"|seconds/);
+});
+
+test("combining a workout ZIP with sleep requires a single matching sleep folder", async () => {
+  const input = async entries => {
+    const { buffer } = ouraZip(entries);
+    return Workouts.read([new File([buffer], "Oura.zip")], OuraArchive, OuraRecords, undefined, { forSleep: true });
+  };
+  const workouts = { "A/App Data/workout.csv": header + "\n" + march };
+  await assert.rejects(input(workouts), { code: "WORKOUT_FOLDER" });
+  await assert.rejects(input({ ...workouts, "B/App Data/sleepmodel.csv": "x" }), { code: "WORKOUT_FOLDER" });
+  await assert.rejects(input({ ...workouts, "A/App Data/sleepmodel.csv": "x", "B/App Data/sleep.csv": "x" }), { code: "WORKOUT_FOLDER" });
+  const single = await input({ ...workouts, "A/App Data/sleep.csv": "not extracted" });
+  assert.equal(single.sessions.length, 1);
+});
+
 test("keep Oura dates and use elapsed seconds across midnight and both clock changes", async () => {
   const report = await read(autumn, late, leap, march, march, late.replace(";C;", ";E;"));
   assert.equal(report.copies, 2);

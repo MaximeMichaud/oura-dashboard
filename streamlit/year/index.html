@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-E2P4lVpOTUb97sSoBYrZ5hwaphQpyxqvX2KgRc5YBOg='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qqT4xEoG2za7VOec8VPHns8ZqhWX0EXnuTc1B63eH5I='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -4052,7 +4052,7 @@ margin: 0 0 2px;
 body:has(#ranges-dialog[open]) > * { display: none !important; }
 }
 
-#mark-tags { margin-top: 6px; font-size: .94rem; min-height: 44px; }
+:is(#mark-tags, #mark-workouts) { margin-top: 6px; font-size: .94rem; min-height: 44px; }
 #tag-dialog {
 --first: #c4b9ff;
 width: min(94vw, 576px);
@@ -6085,7 +6085,7 @@ SOFTWARE.
     </div>
     <div id="start-marks" hidden>
      <h1><span data-fr="Marquez">Mark your</span><br><em data-fr="vos nuits.">nights.</em></h1>
-     <p class="lead" data-fr="Marquez les nuits d’un voyage ou une nuit incomplète, à la main ou avec un tag Oura (bêta). Comparez votre sommeil et voyez votre moyenne sans ces nuits.">Mark a trip or an incomplete night by hand or with an Oura tag (beta). Compare your sleep and see your average without those nights.</p>
+     <p class="lead" data-fr="Comparez vos nuits après un entraînement ou un tag Oura (bêta). Vous pouvez aussi marquer une nuit à la main et voir votre moyenne sans elle.">Compare nights after a workout or an Oura tag (beta). You can also mark a night by hand to see how it affects your average.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
     <div id="start-weekday" hidden>
@@ -6181,7 +6181,7 @@ SOFTWARE.
     <h2 data-fr="Est-ce que je dors plus en vacances ?">Do I sleep longer on vacation?</h2>
     <p data-fr="Comparez deux périodes ou marquez des nuits dispersées. Pour voir si un lever plus tardif va de pair avec une nuit plus longue, comparez les deux mesures.">Compare two stretches of time or mark individual nights away. You can also check whether later wake-ups go with longer sleep.</p>
     <a class="learn" id="ranges-start" href="#compare-dates"><span data-fr="Comparer deux périodes">Compare two periods</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
-    <a class="learn" id="marks-start" href="#mark-nights"><span data-fr="Marquer des nuits à la main ou par tag">Mark nights by hand or with a tag</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" id="marks-start" href="#mark-nights"><span data-fr="Marquer des nuits à la main, par tag ou par séance">Mark nights by hand, tag or workout</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="tag-guide" data-guide="tagguide" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-tags/"><span data-fr="Quelle nuit associer à un tag Oura ?">Which night goes with an Oura tag?</span><svg aria-hidden="true"><use href="#external"/></svg></a>
     <a class="learn" id="tags-start" href="#tag-dates"><span data-fr="Retrouver les dates d’un tag par mois (bêta)">Find tag dates by month (beta)</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="trends-start" href="#sleep-trends"><span data-fr="Suivre mes tendances">See trends over time</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
@@ -7007,8 +7007,8 @@ SOFTWARE.
  <p data-fr="Le lecteur traite vos fichiers sur cet appareil. Il ne les envoie à personne et ne les enregistre pas dans le navigateur.">The viewer reads files on this device. It never uploads them or saves them to browser storage.</p>
  <p data-fr="Par défaut, le navigateur extrait seulement le CSV des nuits du ZIP Oura (sleepmodel.csv ou sleep.csv dans App Data). Si vous cochez l’option des scores et des pas, il lit aussi dailysleep.csv, dailyreadiness.csv et dailyactivity.csv dans le même dossier. La vérification des dates lit ces quatre fichiers dans le ZIP ou ceux que vous choisissez séparément. L’export quotidien lit les trois fichiers de scores et, si vous le demandez, les nuits. Les noms de ces CSV peuvent aussi se terminer par deux dates. Pour des CSV décompressés, sélectionnez les fichiers d’un seul export. Le lecteur ne vérifie pas à qui ils appartiennent.">By default your browser opens only the sleep CSV in an Oura ZIP (sleepmodel.csv or sleep.csv in App Data). If you opt into scores and steps, it also reads dailysleep.csv, dailyreadiness.csv and dailyactivity.csv in the same folder. The date check reads those four files in a ZIP or the ones you select separately. The daily export opens the three daily files and optionally the sleep file. These CSV names can also end with two dates. When selecting extracted CSVs, use one export. The viewer cannot verify who they belong to.</p>
  <p data-fr="Si vous cochez « Garder mon ZIP dans cet onglet », les autres fichiers du ZIP restent disponibles dans Outils. Dans chaque outil, choisissez « Utiliser le ZIP du bilan » pour lire le fichier correspondant. Outils → Oublier le ZIP coupe cet accès sans effacer vos nuits. L’accès prend fin aussi quand vous effacez le bilan, quittez ou rechargez la page.">If you check “Keep my ZIP in this tab”, the other files in the ZIP stay available in Tools. Choose “Use report ZIP” in a tool to read its file. Tools → Forget ZIP releases it without clearing your nights. Access also ends when you clear the report, leave or reload the page.</p>
- <p data-fr="Pour marquer des nuits à partir d’un tag, cochez l’option des tags avant d’ouvrir le ZIP ou ouvrez-le depuis le sélecteur de tags. Fermer le sélecteur efface les noms. Le bilan HTML enregistré ne contient ni nom de tag ni marque. Le CSV de comparaison des nuits marquées indique leurs dates, sans nom de tag.">To mark nights by tag, check the tags option before opening your ZIP or open it from the tag picker. Closing it clears the names. The saved HTML report contains no tag names or marks. The marked nights CSV includes their dates without tag names.</p>
- <p data-fr="Seul l’outil Entraînements ouvre workout.csv. Il ignore les noms personnalisés et les tracés GPS. Son CSV contient les dates, activités et durées choisies. Fermer l’outil efface la liste.">Only the workouts tool opens workout.csv. It skips custom labels and GPS routes. Its CSV includes the selected dates, activities and durations. Closing the tool clears the list.</p>
+ <p data-fr="Pour marquer des nuits, ouvrez vos séances ou vos tags à partir du calendrier. Vous pouvez aussi cocher les tags avant d’ouvrir le ZIP. Fermer le sélecteur efface les noms. Le bilan HTML ne contient ni tag, ni séance, ni marque. Le CSV de comparaison indique les dates marquées sans préciser votre choix.">To mark nights, open workouts or tags from the calendar. You can also check the tags option before opening your ZIP. Closing the picker clears the names. The saved HTML report contains no tags, workouts or marks. The comparison CSV lists marked dates without saying why you chose them.</p>
+ <p data-fr="Le lecteur ouvre workout.csv à votre demande dans Entraînements ou pour marquer des nuits. Il ignore les noms personnalisés et les tracés GPS. Le CSV des séances contient les dates, activités et durées choisies. Fermer l’outil efface la liste.">The viewer opens workout.csv on request in Workouts or when marking nights. It skips custom labels and GPS routes. The workout CSV includes the dates, activities and durations you select. Closing the tool clears the list.</p>
  <p data-fr="Seul l’outil de fréquence cardiaque ouvre heartrate.csv ou ses parties numérotées dans le ZIP. Ouvrir un de ces CSV directement depuis l’accueil lance aussi cet outil.">Only the heart rate tool opens heartrate.csv or its numbered parts in a ZIP. Selecting one of those CSVs on the welcome screen also opens this tool.</p>
  <p data-fr="Avec Apple Santé, le navigateur parcourt le XML pour repérer les périodes de sommeil.">If you choose Apple Health, your browser scans the XML for sleep periods.</p>
  <p data-fr="Lors du chargement de la page publique, GitHub Pages reçoit votre adresse IP. Pour une utilisation hors ligne, enregistrez l’outil vide et déconnectez-vous avant d’ouvrir votre export.">Opening the public page sends your IP address to GitHub Pages. To work offline, save an empty copy and disconnect before opening your export.</p>
@@ -7036,11 +7036,11 @@ SOFTWARE.
  <p class="hint" id="tag-span"></p>
  <section id="tag-start">
   <p id="tag-standalone" data-fr="Bêta · Choisissez votre ZIP Oura ou vos CSV de tags. Partez d’un tag ou d’une date, même sans relevé de sommeil. Seuls les fichiers de tags sont lus, ici sur votre appareil.">Beta · Choose your Oura ZIP or tag CSV files. Start with a tag or a date, even without sleep records. Only the tag files are read, here on your device.</p>
-  <p id="tag-intro" data-fr="Choisissez le ZIP Oura de la personne du bilan. L’outil lit uniquement les fichiers de tags sur cet appareil.">Choose the Oura ZIP for the person in this report. This tool reads only the tag files on this device.</p>
+  <p id="tag-intro" data-workout="Choose the same person’s Oura ZIP or workout.csv. Only workout.csv is read on this device. Check the dates. Separate files can come from different people." data-workout-fr="Choisissez le ZIP Oura ou le fichier workout.csv de la personne du bilan. Seul workout.csv est lu sur cet appareil. Vérifiez les dates. Des fichiers séparés peuvent provenir de personnes différentes." data-fr="Choisissez le ZIP Oura de la personne du bilan. L’outil lit uniquement les fichiers de tags sur cet appareil.">Choose the Oura ZIP for the person in this report. This tool reads only the tag files on this device.</p>
   <button id="tag-reuse" class="secondary use-zip" hidden data-fr="Utiliser le ZIP du bilan">Use report ZIP</button>
-  <button class="primary" id="tag-choose" data-fr="Choisir le ZIP ou les CSV">Choose ZIP or CSV files</button>
+  <button class="primary" id="tag-choose" data-workout="Choose ZIP or workout.csv" data-workout-fr="Choisir le ZIP ou workout.csv" data-fr="Choisir le ZIP ou les CSV">Choose ZIP or CSV files</button>
   <input type="file" id="tag-picker" hidden accept=".csv,.zip" multiple autocomplete="off">
-  <p class="hint" data-fr="Fichiers déjà extraits ? Choisissez tag.csv avec customtagtype.csv si disponible, ou enhancedtag.csv, dans un seul dossier App Data.">Already unzipped it? Choose tag.csv with customtagtype.csv if available, or enhancedtag.csv, from one App Data folder.</p>
+  <p class="hint" data-workout="We use the activity code and Oura date. Routes, names and notes stay out." data-workout-fr="Le lecteur utilise le code d’activité et la date Oura. Il ignore les trajets, les noms personnalisés et les notes." data-fr="Fichiers déjà extraits ? Choisissez tag.csv avec customtagtype.csv si disponible, ou enhancedtag.csv, dans un seul dossier App Data.">Already unzipped it? Choose tag.csv with customtagtype.csv if available, or enhancedtag.csv, from one App Data folder.</p>
  </section>
  <div id="tag-files" hidden>
   <p data-fr="Ce dossier contient deux historiques de tags. Choisissez-en un seul.">This folder has two tag histories. Choose one to read.</p>
@@ -7054,7 +7054,7 @@ SOFTWARE.
    </label>
    <p class="hint" id="tag-matches" role="status"></p>
   </div>
-  <label><span data-fr="Tag et nombre de dates">Tag and number of dates</span><select id="tag-name" autocomplete="off"></select></label>
+  <label><span data-workout="Activity and number of dates" data-workout-fr="Activité et nombre de dates" data-fr="Tag et nombre de dates">Tag and number of dates</span><select id="tag-name" autocomplete="off"></select></label>
   <p id="tag-selected" dir="auto"></p>
   <details id="tag-lookup">
    <summary data-fr="Quels tags ont commencé ce jour-là ?">Which tags started on this date?</summary>
@@ -7101,33 +7101,33 @@ SOFTWARE.
      </select>
     </label>
    </div>
-   <p id="tag-overlap" class="hint" hidden data-fr="Les nuits communes à plusieurs dates de tag comptent une seule fois. Une nuit manquante ne décale pas les suivantes.">Each night counts once, even if it follows more than one tag date. Missing nights don’t shift the following dates.</p>
-   <p class="hint" data-fr="Un tag posé avant de dormir le soir du 31 décembre ? Choisissez le lendemain pour marquer le 1er janvier. Seul le début de chaque événement compte.">Tagged an event before bed on December 31? Choose the next day to mark January 1. Only the start of each event counts.</p>
+   <p id="tag-overlap" class="hint" hidden data-workout="A date counts once even after several workouts. Missing nights don’t shift the following dates." data-workout-fr="Une date compte une fois, même après plusieurs séances. Une nuit manquante ne décale pas les suivantes." data-fr="Les nuits communes à plusieurs dates de tag comptent une seule fois. Une nuit manquante ne décale pas les suivantes.">Each night counts once, even if it follows more than one tag date. Missing nights don’t shift the following dates.</p>
+   <p class="hint" data-workout="For a run dated December 31, choose Next day to mark January 1. Check the Oura date if you trained after midnight." data-workout-fr="Pour une course datée du 31 décembre, choisissez le lendemain pour marquer le 1er janvier. Vérifiez la date Oura si vous avez couru après minuit." data-fr="Un tag posé avant de dormir le soir du 31 décembre ? Choisissez le lendemain pour marquer le 1er janvier. Seul le début de chaque événement compte.">Tagged an event before bed on December 31? Choose the next day to mark January 1. Only the start of each event counts.</p>
    <p class="hint" data-fr="Seules les marques confirmées restent dans le bilan ouvert.">Only the marks you confirm stay in the open report.</p>
   </div>
  </section>
  <section id="tag-preview" hidden>
   <div id="tag-count" role="status"></div>
   <details id="tag-compare">
-   <summary data-fr="Comparer ce tag seul à mes autres nuits">Compare just this tag with my other nights</summary>
+   <summary data-workout="Compare these nights with my other nights" data-workout-fr="Comparer ces nuits à mes autres nuits" data-fr="Comparer ce tag seul à mes autres nuits">Compare just this tag with my other nights</summary>
    <p id="tag-status-line" role="status"></p>
    <div id="tag-result" hidden>
-    <p class="hint" data-fr="B regroupe les dates liées à ce tag, A les autres dates. Vos marques restent à part.">B covers this tag’s dates, A the other dates. Your marks stay separate.</p>
+    <p class="hint" data-workout="B covers the nights linked to this activity. Other dates (A) can include other or unrecorded workouts. Your marks stay separate." data-workout-fr="B regroupe les nuits liées à cette activité. Les autres dates (A) peuvent inclure d’autres séances ou des entraînements non enregistrés. Vos marques restent à part." data-fr="B regroupe les dates liées à ce tag, A les autres dates. Vos marques restent à part.">B covers this tag’s dates, A the other dates. Your marks stay separate.</p>
     <p class="hint" data-fr="Sous chaque médiane, voyez les relevés sur les dates du groupe. Un écart demande cinq relevés par groupe et n’indique pas de cause.">Below each median, see readings out of dates in the group. A difference needs five readings per group and can’t tell you the cause.</p>
     <table id="tag-table" aria-labelledby="tag-status-line">
      <thead><tr>
-      <th scope="col" data-fr="Mesure">Measure</th><th scope="col" data-fr="A · Autres">A · Other</th><th scope="col">B · Tag</th><th scope="col">B − A</th>
+      <th scope="col" data-fr="Mesure">Measure</th><th scope="col" data-fr="A · Autres">A · Other</th><th scope="col" data-fr="B · Tag" data-workout="B · Workout" data-workout-fr="B · Séance">B · Tag</th><th scope="col">B − A</th>
      </tr></thead>
      <tbody></tbody>
     </table>
     <p class="hint" id="tag-clock" hidden data-fr="« Variable » indique des horaires trop dispersés pour donner une heure typique.">“Varies” means the times are too spread out for a typical hour.</p>
     <p class="hint" id="tag-direction" hidden data-fr="Sens incertain. Les horaires seuls n’indiquent pas si le décalage va vers le matin ou le soir.">Unclear direction. The times alone don’t tell us which way the schedule shifted.</p>
    </div>
-   <button class="simple" id="tag-another" data-fr="Choisir un autre tag">Choose another tag</button>
+   <button class="simple" id="tag-another" data-workout="Choose another activity" data-workout-fr="Choisir une autre activité" data-fr="Choisir un autre tag">Choose another tag</button>
   </details>
   <table>
    <caption data-fr="Vérifier les dates avant de les ajouter">Check the dates before adding them</caption>
-   <thead id="tag-head"><tr><th scope="col" data-fr="Dates du tag">Tag dates</th><th scope="col" data-fr="Nuit">Night</th><th scope="col" data-fr="Marque">Mark</th></tr></thead>
+   <thead id="tag-head"><tr><th scope="col" data-workout="Workout dates" data-workout-fr="Dates des séances" data-fr="Dates du tag">Tag dates</th><th scope="col" data-fr="Nuit">Night</th><th scope="col" data-fr="Marque">Mark</th></tr></thead>
    <tbody id="tag-list"></tbody>
   </table>
   <div id="tag-pages" class="tag-actions" hidden>
@@ -7176,6 +7176,7 @@ SOFTWARE.
     </details>
     <p class="hint" data-fr="Marquez les réveils après une nuit en voyage, par exemple. Une date barrée n’a pas de nuit enregistrée.">Mark wake-up dates, for example after a night away. Crossed-out dates have no recorded night.</p>
     <button id="mark-tags" class="secondary" data-fr="Utiliser un tag Oura (bêta)">Use an Oura tag (beta)</button>
+    <button id="mark-workouts" class="secondary" data-fr="Utiliser mes séances Oura (bêta)">Use Oura workouts (beta)</button>
     <p class="hint" data-fr="Les marques restent dans le bilan ouvert.">Marks stay in this open report.</p>
    </div>
    <div id="mark-calendar">
@@ -8326,17 +8327,23 @@ function isWorkout(path) {
 return (path.length === 1 || path.at(-2) === "app data") && entryName(path) === "workout.csv";
 }
 
-async function workoutFile(file, signal) {
-let found, hasAndroidBackup = false;
+async function workoutFile(file, signal, forSleep = false) {
+let found, sleepFolder, hasAndroidBackup = false;
 for await (const entry of listEntries(file)) {
 signal?.throwIfAborted();
 if (entry.path.at(-1) === ANDROID_BACKUP) hasAndroidBackup = true;
+if (forSleep && entryName(entry.path) === TARGET) {
+if (sleepFolder !== undefined) throw fileError("WORKOUT_FOLDER", "Multiple sleep files");
+sleepFolder = folderOf(entry);
+}
 if (!isWorkout(entry.path)) continue;
 if (found) throw Object.assign(new Error(), { code: "MANY_WORKOUTS" });
 found = entry;
 }
 if (!found && hasAndroidBackup) throw androidBackup();
 if (!found) throw Object.assign(new Error(), { code: "NO_WORKOUT" });
+if (forSleep && folderOf(found) !== sleepFolder)
+throw fileError("WORKOUT_FOLDER", "Workouts and sleep must share a folder");
 return readCsv(file, found, signal);
 }
 
@@ -12329,13 +12336,13 @@ return { rows, width: columns.length, positions: keys.map(key => columns.indexOf
 fail("WORKOUT_HEADER");
 }
 
-async function read(files, archive, records, signal) {
+async function read(files, archive, records, signal, { forSleep = false } = {}) {
 if (files.length !== 1) fail("WORKOUT_FILE");
 const [file] = files;
 const zipped = await archive.looksLikeZip(file);
 if (!zipped && archive.csvName(file.name) !== "workout.csv") fail("WORKOUT_FILE");
 signal?.throwIfAborted();
-const csv = zipped ? await archive.workoutFile(file, signal) : file;
+const csv = zipped ? await archive.workoutFile(file, signal, forSleep) : file;
 signal?.throwIfAborted();
 if (csv.size > 64 * 1024 * 1024) fail("WORKOUT_LIMIT");
 const text = new TextDecoder("utf-8", { fatal: true }).decode(await csv.arrayBuffer());
@@ -12405,24 +12412,21 @@ function csv(selection) {
 return "day,activity,duration_seconds\r\n" +
 selection.sessions.map(row => [row.day, row.activity, row.seconds].join(",") + "\r\n").join("");
 }
-return { read, select, csv };
-})();
+function warnings({ skipped, copies }, t) {
+const notes = [];
+if (skipped) notes.push(t("Rows skipped in file", "Lignes écartées du fichier") + " · " + skipped);
+if (copies) notes.push(t("Copies ignored in file", "Copies ignorées dans le fichier") + " · " + copies);
+return notes;
+}
 
-
-// Keep only selected dates and activity codes in the list and its private CSV.
-const workoutPicker = ({ el, node, t, download, format, address, clock }) => {
-const get = key => el("workouts-" + key);
-const from = get("from"), to = get("to"), type = get("type"), period = get("period");
-const list = get("list"), save = get("csv"), summary = get("summary");
-const review = get("review"), matches = get("overlaps");
-let report, selection;
-
-function issue(error) {
+function issue(error, t) {
 if (error.code === "HEALTH_CONNECT") return yearFileMessage(error.message, t(false, true));
 return {
 WORKOUT_FILE: t("Choose one Oura ZIP or workout.csv.", "Choisissez un ZIP Oura ou workout.csv."),
 NO_WORKOUT: t("No workout.csv in this ZIP. Check App Data in the original export.",
 "Ce ZIP ne contient pas workout.csv. Vérifiez le dossier App Data de l’export d’origine."),
+WORKOUT_FOLDER: t("Choose a ZIP with workouts and nights in one folder, or workout.csv alone.",
+"Choisissez un ZIP avec séances et nuits dans un seul dossier, ou workout.csv seul."),
 MANY_WORKOUTS: t("Several workout files. Choose one workout.csv from App Data.",
 "Plusieurs fichiers d’entraînement. Choisissez un seul workout.csv dans App Data."),
 WORKOUT_LIMIT: t("Choose up to 40,000 rows and 64 MiB.", "Limites de 40 000 lignes et 64 Mio."),
@@ -12443,7 +12447,51 @@ strength_training: "Musculation", weight_training: "Entraînement avec poids", w
 hiking: "Randonnée", rowing: "Aviron", swimming: "Natation", skiing: "Ski", cross_country_skiing: "Ski de fond",
 dancing: "Danse", elliptical: "Vélo elliptique", stretching: "Étirements", other: "Autre",
 }));
+
+function activityLabels(sessions, t) {
 const labels = new Map();
+const types = [...new Set(sessions.map(s => s.activity))].sort();
+const used = new Set([t("All activities", "Toutes les activités")]);
+for (const code of types) {
+const english = code[0].toUpperCase() + code.slice(1).replace(/[_ ]+/g, " ");
+const label = t(english, french.get(code) ?? english);
+const visible = code.replace(/ {2,}/g, run => "␣".repeat(run.length));
+labels.set(code, used.has(label) ? label + " (" + visible + ")" : label);
+used.add(label);
+}
+return new Map([...labels].sort((a, b) => a[1].localeCompare(b[1])));
+}
+
+
+
+function byActivity(sessions, t) {
+const labels = activityLabels(sessions, t);
+const days = new Map([...labels.keys()].map(code => [code, new Set()]));
+const all = new Set();
+for (const { day, activity } of sessions) {
+days.get(activity).add(day);
+all.add(day);
+}
+const groups = [...labels].map(([code, name]) => ({ code, name, dates: [...days.get(code)] }));
+if (groups.length > 1) groups.unshift({
+code: "", name: t("All activities", "Toutes les activités"), dates: [...all],
+});
+return groups;
+}
+
+return { read, select, csv, issue, warnings, activityLabels, byActivity };
+})();
+
+
+// Keep only selected dates and activity codes in the list and its private CSV.
+const workoutPicker = ({ el, node, t, download, format, address, clock }) => {
+const get = key => el("workouts-" + key);
+const from = get("from"), to = get("to"), type = get("type"), period = get("period");
+const list = get("list"), save = get("csv"), summary = get("summary");
+const review = get("review"), matches = get("overlaps");
+let report, selection;
+
+let labels = new Map();
 const name = code => labels.get(code);
 const duration = value => [Math.floor(value / 3600), Math.floor(value / 60) % 60, value % 60]
 .map((part, i) => String(part).padStart(i ? 2 : 1, "0")).join(":");
@@ -12566,22 +12614,12 @@ update();
 
 function display(data) {
 report = data;
-const { skipped, copies, sessions } = data;
-const notes = [];
-if (skipped) notes.push(t("Rows skipped in file", "Lignes écartées du fichier") + " · " + skipped);
-if (copies) notes.push(t("Copies ignored in file", "Copies ignorées dans le fichier") + " · " + copies);
+const { sessions } = data;
+const notes = Workouts.warnings(data, t);
 get("warnings").hidden = !notes.length;
 get("warnings").textContent = notes.join(" · ");
-const types = [...new Set(sessions.map(s => s.activity))].sort();
-const used = new Set();
-for (const code of types) {
-const english = code[0].toUpperCase() + code.slice(1).replaceAll("_", " ");
-const label = t(english, french.get(code) ?? english);
-labels.set(code, used.has(label) ? label + " (" + code + ")" : label);
-used.add(label);
-}
-types.sort((a, b) => name(a).localeCompare(name(b)));
-type.replaceChildren(new Option("", ""), ...types.map(code => new Option("", code)));
+labels = Workouts.activityLabels(sessions, t);
+type.replaceChildren(new Option("", ""), ...[...labels.keys()].map(code => new Option("", code)));
 period.add(new Option(t("All dates", "Toutes les dates"), "all"));
 period.add(new Option(t("Custom dates", "Dates au choix"), ""));
 period.options[1].disabled = true;
@@ -12616,7 +12654,7 @@ clearList();
 save.disabled = true;
 }
 
-return annualFilePicker({ get, address, t, read: Workouts.read, display, issue, clear });
+return annualFilePicker({ get, address, t, read: Workouts.read, display, issue: error => Workouts.issue(error, t), clear });
 };
 
 // Shared by the heart rate viewer and the one-timestamp converter.
@@ -17572,7 +17610,7 @@ return { read, preview };
 
 // Read a single history, on its own or from the marking calendar. Only dates
 // cross back to the report, after the user chooses how to align them.
-const tagPicker = ({ el, node, put, t, download, format, address, reportDay }) => {
+const tagPicker = ({ el, node, put, t, download, format, address, reportDay, activityLabels, canReuse }) => {
 const reader = makeTagDates(OuraRecords);
 const get = key => el("tag-" + key);
 const set = (key, text) => put("tag-" + key, text);
@@ -17628,6 +17666,7 @@ months.append(heading, list);
 }
 }
 function historyFor(tag, selectedYear) {
+if (comparison?.workouts) tag = null;
 history.hidden = !tag;
 year.replaceChildren();
 months.replaceChildren();
@@ -17656,6 +17695,7 @@ cancel?.abort();
 cancel = sources = tags = preview = comparison = null;
 refresh();
 historyFor(null);
+get("reuse").hidden = !canReuse("tag");
 name.replaceChildren();
 filter.value = when.value = input.value = day.value = "";
 lookup.open = false;
@@ -17675,7 +17715,8 @@ get("start").hidden = false;
 }
 function failure(error) {
 let message;
-switch (error.code) {
+if (comparison?.workouts) message = Workouts.issue(error, t);
+else switch (error.code) {
 case "HEALTH_CONNECT": message = yearFileMessage(error.message, t(false, true)); break;
 case "TAG_MISSING": message = t("No tag.csv or enhancedtag.csv in App Data. Check the original ZIP.", "Ni tag.csv ni enhancedtag.csv dans App Data. Vérifiez le ZIP d’origine."); break;
 case "TAG_FOLDER": message = t("The nights and tags are in different folders. No tags were read. Choose a single export from the same person.", "Les nuits et les tags se trouvent dans des dossiers différents. Aucun tag n’a été lu. Choisissez un seul export de la même personne."); break;
@@ -17720,15 +17761,18 @@ if (!preview || !comparison || !get("compare").open) return;
 
 const report = OuraYear.marked({ days: comparison.nights }, range(), new Set(dates()));
 const { first, second } = report;
-if (!second.nights.length) return set("status-line", t(
-"No nights recorded for this tag in this period.", "Aucune nuit enregistrée pour ce tag sur la période."));
-if (!first.nights.length) return set("status-line", t(
-"All recorded nights in this period match the tag.", "Toutes les nuits enregistrées de la période correspondent à ce tag."));
+if (!second.nights.length) return set("status-line", comparison.workouts
+? t("No nights recorded for this activity in this period.", "Aucune nuit enregistrée pour cette activité sur la période.")
+: t("No nights recorded for this tag in this period.", "Aucune nuit enregistrée pour ce tag sur la période."));
+if (!first.nights.length) return set("status-line", comparison.workouts
+? t("All recorded nights in this period match this activity.", "Toutes les nuits enregistrées de la période correspondent à cette activité.")
+: t("All recorded nights in this period match the tag.", "Toutes les nuits enregistrées de la période correspondent à ce tag."));
 const fmt = format();
 const caption = get("status-line");
 caption.append(node("bdi", tags[name.value].name), node("br", ""), fmt.span(...range(), true),
 node("br", ""), "A · " + fmt.nights(first.nights.length) + " / B · " + fmt.nights(second.nights.length));
-periodTable(node, fmt, report, get, code => code === "A" ? t("A · Other", "A · Autres") : "B · Tag");
+const headings = get("table").tHead.rows[0].cells;
+periodTable(node, fmt, report, get, code => headings[code === "A" ? 1 : 2].textContent);
 get("result").hidden = false;
 }
 function show() {
@@ -17816,9 +17860,10 @@ const fold = text => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "")
 function filterTags() {
 if (!tags) return;
 const query = fold(filter.value).trim().split(/\s+/u);
-const options = [new Option(t("Choose a tag", "Choisir un tag"), "")];
+const workout = comparison?.workouts;
+const options = [new Option(workout ? t("Choose an activity", "Choisir une activité") : t("Choose a tag", "Choisir un tag"), "")];
 tags.forEach((tag, i) => {
-const text = fold(tag.name);
+const text = fold(workout ? tag.name + " " + tag.code : tag.name);
 if (!query.every(part => text.includes(part))) return;
 options.push(new Option(tagLabel(tag) + " (" + tag.dates.length + ")", String(i)));
 });
@@ -17826,10 +17871,19 @@ const count = options.length - 1;
 name.replaceChildren(...options);
 name.disabled = count === 0;
 set("matches", !filter.value ? "" : count
-? count + t(" of ", " sur ") + tags.length + " tags"
+? count + t(" of ", " sur ") + tags.length + (workout ? t(" activities", " activités") : " tags")
 : t("No match. Try a shorter word.", "Aucun résultat. Essayez un mot plus court."));
 historyFor(null);
 show();
+}
+
+function showGroups(notices) {
+set("message", notices.join("\n"));
+if (!tags.length) return get("retry").focus();
+get("search").hidden = tags.length <= size;
+filterTags();
+get("settings").hidden = false;
+(get("search").hidden ? name : filter).focus();
 }
 
 async function choose(file) {
@@ -17848,12 +17902,7 @@ if (conflicts) notices.push(t("Conflicting events skipped", "Événements contra
 if (unnamed) notices.push(t("Custom tags without a unique name skipped", "Tags personnalisés sans nom unique écartés") + " · " + unnamed);
 if (multiple) notices.push(t("Events ending on another date", "Événements se terminant un autre jour") + " · " + multiple);
 if (!tags.length) notices.push(t("No usable tags with start dates.", "Aucun tag utilisable avec une date de début."));
-set("message", notices.join("\n"));
-if (!tags.length) return get("retry").focus();
-get("search").hidden = tags.length <= size;
-filterTags();
-get("settings").hidden = false;
-(get("search").hidden ? name : filter).focus();
+showGroups(notices);
 } catch (error) {
 if (!signal.aborted && box.open) failure(error);
 }
@@ -17870,6 +17919,12 @@ get("start").hidden = true;
 get("retry").hidden = false;
 set("message", t("Checking files…", "Vérification des fichiers…"));
 try {
+if (comparison?.workouts) {
+const data = await Workouts.read(files, OuraArchive, OuraRecords, signal, { forSleep: true });
+if (signal.aborted || !box.open) return;
+tags = Workouts.byActivity(data.sessions, t);
+return showGroups(["workout.csv", ...Workouts.warnings(data, t)]);
+}
 const next = await OuraArchive.tagFiles(files, signal, options);
 if (signal.aborted || !box.open) return;
 sources = next;
@@ -17886,12 +17941,18 @@ if (!signal.aborted && box.open) failure(error);
 function open(report = null) {
 reset();
 comparison = report;
+const workout = !!report?.workouts;
+input.multiple = !workout;
+get("reuse").hidden = !canReuse(workout ? "workouts" : "tag");
+for (const [label, english] of activityLabels) {
+label.textContent = workout ? t(label.dataset.workout, label.dataset.workoutFr) : t(english, label.dataset.fr);
+}
 lookup.hidden = !!report;
 get("align").hidden = !report;
 get("standalone").hidden = !!report;
 get("intro").hidden = !report;
 get("share-links").hidden = !!report;
-set("title", report
+set("title", workout ? t("Mark nights after workouts", "Marquer les nuits après un entraînement") : report
 ? t("Mark nights by tag", "Marquer des nuits par tag")
 : t("When did I use this Oura tag?", "Quand ai-je utilisé ce tag Oura ?"));
 set("cancel", report ? t("Cancel", "Annuler") : t("Close", "Fermer"));
@@ -18012,25 +18073,28 @@ for (const input of [from, through]) {
 input.min = "2000-01-01";
 input.max = "2100-12-31";
 }
-function openTags(zip) {
-get("tags").focus({ preventScroll: true });
+function openTags(zip, source = "tags") {
+get(source).focus({ preventScroll: true });
 tags.open({
+workouts: source === "workouts",
 nights: model.days, prefs, span,
 apply(days, whole) {
 
 if (whole) dates(span);
 cursor = days.at(-1);
 update(new Set([...prefs.marks, ...days]), false);
-get("tags").focus();
+get(source).focus();
 },
 });
 if (zip) tags.load([zip], { besideSleep: true });
 }
 
-bind("tags", "keydown", event => {
+for (const source of ["tags", "workouts"]) {
+bind(source, "keydown", event => {
 if (event.key === "Enter" && event.repeat) event.preventDefault();
 });
-bind("tags", "click", () => openTags());
+bind(source, "click", () => openTags(null, source));
+}
 const labels = t("Mo Tu We Th Fr Sa Su", "Lu Ma Me Je Ve Sa Di").split(" ");
 get("week").replaceChildren(...labels.map((label) => node("span", label)));
 
@@ -18042,7 +18106,7 @@ put("mark-instructions", text);
 get("stretch").setAttribute("aria-pressed", String(range));
 get("stretch").textContent = range
 ? t("Cancel range", "Annuler la période") : t("Mark a range", "Marquer une période");
-get("tags").disabled = range;
+get("tags").disabled = get("workouts").disabled = range;
 get("undo").disabled = range || !prefs.before;
 get("clear").disabled = !prefs.marks.size;
 }
@@ -18155,7 +18219,7 @@ const report = OuraYear.marked(model, bounds, prefs.marks);
 get("calendar").hidden = get("counts").hidden = Boolean(report.error);
 if (report.error) {
 cancel();
-get("tags").disabled = true;
+get("tags").disabled = get("workouts").disabled = true;
 select.replaceChildren();
 grid.replaceChildren();
 put("mark-label", "");
@@ -24018,7 +24082,7 @@ openReport(payload, "import", withTags && isZip && el("include-tags").checked ? 
 separate: Boolean(group), reuseUnavailable: !isZip && reuse,
 });
 if (keep) {
-toolZip = file;
+toolZip = { file, tools };
 for (const key of tools) el(key + "-reuse").hidden = false;
 el("current-zip").hidden = false;
 }
@@ -24145,6 +24209,8 @@ manualState(null);
 el("quick-edit").focus();
 });
 const tagHistory = tagPicker({
+activityLabels: strings.filter(([label]) => label.hasAttribute("data-workout")),
+canReuse: key => toolZip?.tools.includes(key),
 el, node, put, t, download, format: () => fmt, address: () => addressFor("tags"),
 reportDay: () => model && !model.manual && !model.apple && !model.demo ? el("date").value : null,
 });
@@ -24606,8 +24672,8 @@ const button = el(key + "-reuse");
 if (!button) continue;
 button.onclick = () => {
 if (!toolZip || button.hidden || !picker.accepts()) return;
-if (picker === tagHistory) picker.load([toolZip], { besideSleep: true });
-else picker.load([toolZip]);
+if (picker === tagHistory) picker.load([toolZip.file], { besideSleep: true });
+else picker.load([toolZip.file]);
 };
 }
 action("totals-combined", () => {

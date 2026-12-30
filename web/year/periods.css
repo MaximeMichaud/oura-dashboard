@@ -144,7 +144,7 @@
   body:has(#ranges-dialog[open]) > * { display: none !important; }
 }
 
-#mark-tags { margin-top: 6px; font-size: .94rem; min-height: 44px; }
+:is(#mark-tags, #mark-workouts) { margin-top: 6px; font-size: .94rem; min-height: 44px; }
 #tag-dialog {
   --first: #c4b9ff;
   width: min(94vw, 576px);

@@ -1598,7 +1598,7 @@ async function loadFiles(files) {
       separate: Boolean(group), reuseUnavailable: !isZip && reuse,
     });
     if (keep) {
-      toolZip = file;
+      toolZip = { file, tools };
       for (const key of tools) el(key + "-reuse").hidden = false;
       el("current-zip").hidden = false;
     }
@@ -1725,6 +1725,8 @@ action("quick-verified", () => {
   el("quick-edit").focus();
 });
 const tagHistory = tagPicker({
+  activityLabels: strings.filter(([label]) => label.hasAttribute("data-workout")),
+  canReuse: key => toolZip?.tools.includes(key),
   el, node, put, t, download, format: () => fmt, address: () => addressFor("tags"),
   reportDay: () => model && !model.manual && !model.apple && !model.demo ? el("date").value : null,
 });
@@ -2186,8 +2188,8 @@ for (const [id, picker] of fileDialogs) {
   if (!button) continue;
   button.onclick = () => {
     if (!toolZip || button.hidden || !picker.accepts()) return;
-    if (picker === tagHistory) picker.load([toolZip], { besideSleep: true });
-    else picker.load([toolZip]);
+    if (picker === tagHistory) picker.load([toolZip.file], { besideSleep: true });
+    else picker.load([toolZip.file]);
   };
 }
 action("totals-combined", () => {

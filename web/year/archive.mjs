@@ -361,17 +361,23 @@ export const OuraArchive = (() => {
     return (path.length === 1 || path.at(-2) === "app data") && entryName(path) === "workout.csv";
   }
 
-  async function workoutFile(file, signal) {
-    let found, hasAndroidBackup = false;
+  async function workoutFile(file, signal, forSleep = false) {
+    let found, sleepFolder, hasAndroidBackup = false;
     for await (const entry of listEntries(file)) {
       signal?.throwIfAborted();
       if (entry.path.at(-1) === ANDROID_BACKUP) hasAndroidBackup = true;
+      if (forSleep && entryName(entry.path) === TARGET) {
+        if (sleepFolder !== undefined) throw fileError("WORKOUT_FOLDER", "Multiple sleep files");
+        sleepFolder = folderOf(entry);
+      }
       if (!isWorkout(entry.path)) continue;
       if (found) throw Object.assign(new Error(), { code: "MANY_WORKOUTS" });
       found = entry;
     }
     if (!found && hasAndroidBackup) throw androidBackup();
     if (!found) throw Object.assign(new Error(), { code: "NO_WORKOUT" });
+    if (forSleep && folderOf(found) !== sleepFolder)
+      throw fileError("WORKOUT_FOLDER", "Workouts and sleep must share a folder");
     return readCsv(file, found, signal);
   }
 
