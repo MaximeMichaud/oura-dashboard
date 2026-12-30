@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a141d">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Jljlpo547re8ACpQrWiarDhH42rB1QWZ1IUxoIREUP4='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<title>Find Oura tags by date and compare sleep | Oura Dashboard</title>
+<meta name="description" content="Search your Oura Ring ZIP for a tag, count days by month and compare sleep on marked and unmarked nights. Choose the same date or the next day. No upload.">
+<link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/oura-tags/">
+<link rel="alternate" hreflang="en" href="https://maximemichaud.github.io/oura-dashboard/oura-tags/">
+<link rel="alternate" hreflang="fr" href="https://maximemichaud.github.io/oura-dashboard/fr/tags-oura/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Find Oura tags by date and compare sleep">
+<meta property="og:description" content="Search your Oura Ring ZIP for a tag, count days by month and compare sleep on marked and unmarked nights. Choose the same date or the next day. No upload.">
+<meta property="og:url" content="https://maximemichaud.github.io/oura-dashboard/oura-tags/">
+<meta property="og:image" content="https://maximemichaud.github.io/oura-dashboard/oura-tags/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="A calendar with a tag and a crescent moon. Find your Oura tags by date.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='14' fill='%230a141d'/%3E%3Ccircle cx='24' cy='24' r='15' fill='none' stroke='%238debd5' stroke-width='4' stroke-dasharray='2 2'/%3E%3C/svg%3E">
+<style>
+* { box-sizing: border-box; }
+:root {
+ color-scheme: dark;
+ --ink: #f6f4ed;
+ --paper: #0a141d;
+ --line: #30434d;
+ --quiet: #b7c6cc;
+ --mint: #8debd5;
+ background: var(--paper);
+ color: var(--ink);
+ font: 100%/1.6 system-ui, sans-serif;
+}
+body {
+ margin: 0;
+ background: radial-gradient(ellipse at 78% 15%, #11313880, transparent 35rem);
+ overflow-wrap: anywhere;
+}
+a { color: var(--mint); text-underline-offset: .22em; }
+a:hover { color: white; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid #ffd794; outline-offset: 4px; }
+header, main, footer { width: min(90%, 70rem); margin-inline: auto; }
+header, footer { display: flex; align-items: center; gap: .5rem 1.75rem; flex-wrap: wrap; }
+header, .steps, .hero, .questions { border-bottom: 1px solid var(--line); }
+header { padding: 1.25rem 0; }
+header a, footer a { display: inline-flex; align-items: center; min-height: 44px; }
+header a { text-decoration: none; color: var(--quiet); }
+header a:hover { text-decoration: underline; }
+.brand { margin-right: auto; font-weight: 660; color: var(--ink); letter-spacing: -.02em; }
+.brand::before {
+ content: ""; width: 1.6rem; height: 1.6rem; margin-right: .7rem;
+ border: 4px dotted var(--mint); border-radius: 50%;
+}
+.hero, .questions { display: grid; gap: 8%; align-items: center; }
+.hero { grid-template-columns: 1.1fr 1fr; padding: clamp(2.5rem, 6vw, 5.75rem) 0; }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { line-height: 1.1; font-weight: 520; letter-spacing: -.04em; }
+h1 { font-size: clamp(2.5rem, 4.75vw, 4rem); }
+h1 em { display: block; color: var(--mint); font-family: Georgia, serif; }
+h2 { font-size: clamp(1.9rem, 3.3vw, 2.75rem); }
+p, footer { color: var(--quiet); }
+.eyebrow {
+ margin-bottom: 1rem; font-size: .8rem; font-weight: 700; text-transform: uppercase;
+ letter-spacing: .13em; color: var(--mint);
+}
+.lead { font-size: 1.14rem; max-width: 31rem; margin: 1.4rem 0 1.8rem; }
+#convert {
+ display: inline-flex; gap: 1.25rem; align-items: center; padding: .75rem 1.4rem;
+ text-decoration: none; border-radius: 2rem; background: var(--mint); color: #0a2323; font-weight: 700;
+}
+#convert:hover { background: #b8ffed; }
+#convert span { font-size: 1.4rem; line-height: 1; }
+.note { margin-top: .9rem; font-size: .88rem; }
+.calculator {
+ min-width: 0; background: #10222d; border: 1px solid #365660; border-radius: 1.5rem;
+ box-shadow: 0 1.5rem 5rem #0002; padding: clamp(1.25rem, 3.25vw, 2.5rem);
+}
+.calculator h2 + p { margin: 1.1rem 0 1.45rem; }
+.calculator h2 { font-size: clamp(1.45rem, 2vw, 1.72rem); font-weight: 590; }
+.calculator label { display: block; margin: 1.75rem 0 .5rem; color: var(--quiet); font-size: .92rem; }
+code { font-size: .94em; color: var(--ink); }
+.field { display: flex; align-items: center; gap: .75rem 1.25rem; }
+input {
+ width: 0; min-width: 6rem; flex: 1; padding: .5rem .85rem; border-radius: .65rem;
+ border: 1px solid #749499; font-size: 1.5rem; background: #08171e; font-variant-numeric: tabular-nums;
+}
+button {
+ min-height: 44px; background: none; padding: 0; border: 0;
+ font-size: .92rem; cursor: pointer; color: var(--mint); text-decoration: underline; text-underline-offset: .22em;
+}
+button:hover { color: white; }
+#problem { color: #ffd794; margin-top: .7rem; }
+[aria-invalid="true"] { border-color: #ffd794; }
+.readings {
+ display: grid; gap: 1rem; grid-template-columns: 1fr 1fr; font-variant-numeric: tabular-nums;
+ padding-top: 1.4rem; margin-top: 1.75rem; border-top: 1px solid var(--line);
+}
+.readings span { font-size: .88rem; color: var(--quiet); }
+.readings strong { display: block; color: var(--mint); font-size: clamp(1.46rem, 2.6vw, 2.25rem); font-weight: 540; letter-spacing: -.04em; }
+.steps, .questions { padding: clamp(2.5rem, 5.25vw, 5rem) 0; }
+ol {
+ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 5%;
+ margin: 2.5rem 0 0; padding: 0; list-style: none; counter-reset: steps;
+}
+li { counter-increment: steps; }
+h3 { font-size: 1.29rem; line-height: 1.35; font-weight: 630; letter-spacing: -.025em; }
+h3::before {
+ content: "0" counter(steps); display: block; font-size: .93rem;
+ color: var(--mint); margin-bottom: .6rem; letter-spacing: .06em;
+}
+li p, details p { margin: .85rem 0 0; }
+b { color: var(--ink); font-weight: 580; }
+.questions { grid-template-columns: .95fr 2fr; align-items: start; }
+details { padding: 1.25rem 0; border-bottom: 1px solid var(--line); }
+details:first-child { padding-top: 0; }
+details:last-child { border: 0; padding-bottom: 0; }
+summary { font-size: 1.13rem; font-weight: 620; cursor: pointer; }
+summary::marker { color: var(--mint); }
+.formula { display: block; width: fit-content; padding: .6rem 1rem; margin-top: .9rem; border-radius: .5rem; background: #182d38; }
+.related {
+ display: grid; align-items: center; grid-template-columns: .95fr 2fr; gap: 8%;
+ padding: 1.6rem 0; border-bottom: 1px solid var(--line);
+}
+.related h2 { font-size: 1.25rem; font-weight: 600; letter-spacing: -.025em; }
+.related a {
+ display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+ min-height: 44px; padding: .55rem 0; line-height: 1.4;
+}
+.related a + a { border-top: 1px solid var(--line); }
+.related a span { flex: none; }
+footer { padding: 1.65rem 0 2.75rem; font-size: .91rem; }
+footer > span { margin-right: auto; }
+.guide-links, .guide-actions {
+ display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; min-width: 0;
+}
+.guide-links {
+ justify-content: space-between; padding: .9rem 0; font-size: .92rem; border-bottom: 1px solid var(--line);
+}
+.guide-links button { text-align: left; }
+.clean-link { font-size: .88rem; color: var(--quiet); }
+.guide-actions:has(#copy-guide[hidden]) { display: none; }
+#star-guide { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; color: var(--ink); text-decoration: none; }
+#star-guide span:last-child { text-decoration: underline; }
+#star-guide span:first-child { font: 1.45rem/1 sans-serif; color: var(--mint); }
+#guide-status { flex-basis: 100%; scroll-margin-block: .75rem; min-width: 0; color: var(--ink); }
+.manual-address { user-select: all; cursor: text; }
+#guide-status:empty { display: none; }
+footer a span { margin-left: .5rem; }
+@media (max-width: 62rem) {
+ .hero, .questions, .related { column-gap: 4%; }
+ .readings { gap: .7rem; }
+}
+@media (max-width: 52rem) {
+ header, main, footer { max-width: 37rem; }
+ .hero, ol, .questions { grid-template-columns: 1fr; gap: 2rem; }
+ .related { grid-template-columns: 1fr; gap: .8rem; }
+ .hero { padding-top: 2.4rem; }
+ ol { margin-top: 1.75rem; }
+ footer > span { width: 100%; }
+}
+@media (max-width: 31rem) {
+ header { padding: .65rem 0; gap: .3rem .9rem; font-size: .9rem; }
+ .brand::before { width: 1.15rem; height: 1.15rem; border-width: 3px; margin-right: .4rem; }
+ h1 { font-size: clamp(2rem, 9.7vw, 2.8rem); }
+ .lead { margin: 1rem 0 1.35rem; font-size: 1.03rem; }
+ .eyebrow { font-size: .74rem; }
+ .calculator { padding: 1.1rem; }
+ .calculator label { margin-top: 1.25rem; }
+ .field { flex-wrap: wrap; gap: 0 .9rem; }
+ .readings { padding-top: 1rem; margin-top: 1rem; }
+ .readings span { font-size: .81rem; }
+ .readings strong { font-size: clamp(1.25rem, 6.2vw, 1.7rem); }
+}
+@media (max-width: 22rem) {
+ header { gap: 0 .75rem; }
+ .brand::before { display: none; }
+ .calculator { padding: 1rem; }
+ .readings { gap: .5rem; }
+ .readings span { font-size: .76rem; }
+ #convert { padding-inline: 1rem; gap: .75rem; font-size: .95rem; }
+}
+</style>
+<!--
+MIT License
+
+Copyright (c) 2026 Maxime Michaud
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+</head>
+<body>
+<header>
+ <a class="brand" href="../index.html?lang=en">Oura Dashboard</a>
+ <a id="alternate" lang="fr" hreflang="fr" href="../fr/tags-oura/index.html">Français</a>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard" target="_blank" rel="noreferrer">GitHub</a>
+</header>
+<main>
+<section class="hero">
+ <div>
+  <p class="eyebrow">Oura Ring · Tag history</p>
+  <h1>When did I use <em>this tag?</em></h1>
+  <p class="lead">Open your Oura ZIP, choose a tag and see the dates by month. If you tagged two walks on the same day, that day counts once. You don’t need sleep records.</p>
+  <a id="convert" href="../index.html?lang=en#tag-dates">Find my tag dates <span aria-hidden="true">→</span></a>
+  <p class="note">Beta · Your browser reads the file on your device.</p>
+ </div>
+ <div class="calculator">
+  <h2>Do I sleep longer after an evening walk?</h2>
+  <p>To compare nights, first check <b>Show my tags if I open an Oura ZIP</b>. Then choose your ZIP once for both nights and tags.</p>
+  <a id="compare-tags" href="../index.html?lang=en#mark-nights">Compare nights by tag <span aria-hidden="true">→</span></a>
+  <p class="note"><a href="../index.html?lang=en#oura-export">How do I get the ZIP?</a></p>
+ </div>
+</section>
+<div class="guide-links">
+ <div class="guide-actions">
+  <button id="copy-guide" hidden>Copy guide link</button>
+  <button id="share-guide" hidden>Share link</button>
+  <span class="clean-link">Your entries stay out of the link.</span>
+ </div>
+ <a id="star-guide" href="https://github.com/MaximeMichaud/oura-dashboard" target="_blank" rel="noreferrer"><span aria-hidden="true">☆</span><span>Star the project on GitHub</span></a>
+ <span id="guide-status" role="status"></span>
+</div>
+<section class="steps" id="night">
+ <h2>Which night goes with the tag?</h2>
+ <ol>
+  <li><h3>Before bed</h3>
+   <p>You tagged a walk on <b>December 31, 2026</b> and Oura lists the night under <b>January 1, 2027</b>. Choose <b>Next day</b>.</p></li>
+  <li><h3>After midnight</h3>
+   <p>If the tag and the night both say <b>January 1</b>, choose <b>Same date</b>. Check the dates in the preview even when you remember the event as part of the previous evening.</p></li>
+  <li><h3>Check the group</h3>
+   <p>One rule applies to the whole list. Check the tag and night columns before you add marks. For exceptions, select individual dates on the calendar to add or remove them.</p></li>
+ </ol>
+</section>
+<section class="questions">
+ <h2>Reading the results</h2>
+ <div>
+  <details open>
+   <summary>What does the difference mean?</summary>
+   <p>The viewer compares the median time asleep on marked nights with the median on other recorded nights. You need five nights in each group. The initial window covers up to 28 days. You can include your full sleep history in the preview.</p>
+   <p>An unmarked night could follow a walk you forgot to tag. A difference between the groups can’t tell you whether the walk caused it.</p>
+  </details>
+  <details>
+   <summary>Why is a date missing?</summary>
+   <p>Only the start of an event counts. A trip that lasted a week may have just one start date. A date can appear in the tag history and still be outside the comparison window or have no recorded night.</p>
+   <p>If your ZIP offers both <b>tag.csv</b> and <b>enhancedtag.csv</b>, try each separately. For extracted files, choose <b>customtagtype.csv</b> with <b>tag.csv</b> to include custom names. Check the warnings for skipped records.</p>
+  </details>
+  <details>
+   <summary>What can I share?</summary>
+   <p>The guide link opens this page without your data. The optional comparison card shows counts, medians and the difference. It leaves out dates and tag names. Check the preview first. Keep your Oura ZIP and HTML report private.</p>
+  </details>
+ </div>
+</section>
+<nav class="related" aria-labelledby="related-title">
+ <h2 id="related-title">More Oura guides</h2>
+ <div>
+  <a href="../oura-year-in-review/">Add up your sleep for the year <span aria-hidden="true">→</span></a>
+  <a href="../oura-export/">Convert Oura sleep data to Excel or CSV <span aria-hidden="true">→</span></a>
+ </div>
+</nav>
+</main>
+<footer>
+ <span>Independent project, unaffiliated with Oura.</span>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/sleep-year.md">Full guide</a>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard/tree/main/web/year" target="_blank" rel="noreferrer">View the source on GitHub <span aria-hidden="true">→</span></a>
+</footer>
+<script>// Select only the public URL, even when the page also holds private readings.
+// Keep it inline so long links wrap at any zoom level.
+function manualAddress(url, fr) {
+  const value = document.createElement("span");
+  value.dir = "ltr";
+  value.className = "manual-address";
+  value.textContent = url;
+  value.tabIndex = 0;
+  value.setAttribute("role", "textbox");
+  value.setAttribute("aria-readonly", "true");
+  value.setAttribute("aria-label", fr ? "Adresse publique à copier" : "Public address to copy");
+  const select = () => window.getSelection()?.selectAllChildren(value);
+  value.onfocus = () => {
+    if (value.matches(":focus-visible")) select();
+  };
+  // Clicking a selected link again can collapse it after the click handler.
+  value.onmousedown = event => {
+    if (event.button === 0 && window.getSelection()?.containsNode(value, true)) {
+      event.preventDefault();
+      value.focus({ preventScroll: true });
+    }
+  };
+  value.onclick = value.ondblclick = select;
+  value.onkeydown = event => {
+    const all = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a";
+    if (all || event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      select();
+    }
+  };
+  return value;
+}
+
+// Both the viewer and the guides supply a public destination. Never use the
+// current location: even a fragment or a local file name can contain private data.
+const publicLinks = ({ copy, share, status, address, copied, unavailable }) => {
+  let sequence = 0;
+  const refresh = () => {
+    sequence++;
+    status.textContent = "";
+    copy.hidden = false;
+    if (!share) return;
+    share.hidden = true;
+    if (window.isSecureContext && typeof navigator.share === "function") {
+      try {
+        share.hidden = !!navigator.canShare && !navigator.canShare({ url: address() });
+      } catch {
+        // Copying and manually selecting the address remain available.
+      }
+    }
+  };
+
+  const feedback = (button) => {
+    const id = ++sequence;
+    const initialTop = button.getBoundingClientRect().top;
+    return (text, url) => {
+      if (id !== sequence) return;
+      const { top, bottom } = button.getBoundingClientRect();
+      const visible = bottom > 0 && top < innerHeight && Math.abs(top - initialTop) < 1;
+      const current = status.querySelector(".manual-address");
+      if (url && current?.textContent === url) {
+        // A second refusal can arrive while the reader is selecting the link.
+        // Updating the instruction must not remove the selected text node.
+        if (status.firstChild.data !== text) status.firstChild.data = text;
+        const active = document.activeElement;
+        const selection = window.getSelection();
+        if (visible && (active === button || active === document.body) && selection?.isCollapsed) {
+          selection.selectAllChildren(current);
+        }
+      } else {
+        status.textContent = text;
+        if (url) status.append(" · ", manualAddress(url, document.documentElement.lang === "fr"));
+      }
+      // Keep the answer visible at the foot of a small screen. A permission
+      // prompt may finish after the reader has already scrolled elsewhere.
+      if (visible) {
+        status.scrollIntoView({ block: "nearest" });
+      }
+    };
+  };
+
+  copy.onclick = async () => {
+    const announce = feedback(copy);
+    const url = address();
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      return announce(document.documentElement.lang === "fr"
+        ? "Lien non copié. Sélectionnez et copiez cette adresse"
+        : "Link not copied. Select and copy this address", url);
+    }
+    announce(copied());
+  };
+  if (share) share.onclick = async () => {
+    if (share.hidden || share.disabled) return;
+    const url = address();
+    status.textContent = "";
+    const announce = feedback(share);
+    share.disabled = true;
+    try {
+      // The OS may resolve the promise when the menu opens. No delivery claim.
+      await navigator.share({ url });
+    } catch (error) {
+      if (error?.name !== "AbortError") announce(unavailable(), url);
+    } finally {
+      share.disabled = false;
+    }
+  };
+  window.addEventListener("pageshow", refresh);
+  refresh();
+  return refresh;
+};
+
+{
+  // A local archive has no server to resolve directory links.
+  if (location.protocol === "file:") {
+    for (const a of document.querySelectorAll(".related a")) a.href += "index.html";
+  }
+  const fr = document.documentElement.lang === "fr";
+  const link = document.querySelector('link[rel="canonical"]').href;
+  publicLinks({
+    copy: document.getElementById("copy-guide"),
+    share: document.getElementById("share-guide"),
+    status: document.getElementById("guide-status"),
+    address: () => link,
+    copied: () => fr ? "Lien copié sans vos saisies." : "Link copied without your entries.",
+    unavailable: () => fr ? "Partage indisponible. Copiez ce lien" : "Sharing unavailable. Copy this link",
+  });
+}
+</script>
+</body>
+</html>
