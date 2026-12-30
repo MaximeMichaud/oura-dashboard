@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kYRQ7qQss3wPXNHirh59CizAB7UeoupOWw5PT6I5c3E='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ezkn3UGQNiymfxfN7oyhQeuPxiZ5vkTI5qLIlNgQ+bI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -5216,8 +5216,10 @@ border-radius: .625rem;
 border: 1px solid #598191;
 font-size: 1rem;
 }
-#workouts-list { margin: .6rem 0; padding: 0; list-style: none; }
-#workouts-list li {
+#workouts-overlaps small { flex-basis: 100%; color: var(--sub); overflow-wrap: anywhere; }
+#workouts-overlaps b { color: #fdd094; }
+#workouts-list, #workouts-overlaps { margin: .6rem 0; padding: 0; list-style: none; }
+#workouts-list li, #workouts-overlaps li {
 display: flex;
 flex-wrap: wrap;
 align-items: baseline;
@@ -5225,7 +5227,7 @@ padding: .6rem 0;
 gap: .25rem .8rem;
 border-top: 1px solid #385562;
 }
-#workouts-list strong { flex: 1 1 8rem; overflow-wrap: anywhere; }
+#workouts-list strong, #workouts-overlaps strong { flex: 1 1 8rem; overflow-wrap: anywhere; }
 #workouts-list span:first-child { color: var(--sub); min-width: 8rem; }
 #workouts-clear { margin-top: 1rem; }
 
@@ -7584,6 +7586,12 @@ SOFTWARE.
  <p id="workouts-progress" role="status" hidden data-fr="Lecture sur votre appareil…">Reading on this device…</p>
  <div id="workouts-data" hidden>
   <div id="workouts-summary" tabindex="-1" role="status"></div>
+  <details id="workouts-review" hidden>
+   <summary id="workouts-count"></summary>
+   <p class="hint" data-fr="Numéros de ligne du CSV à télécharger, en-tête en ligne 1. Date indiquée par Oura. Début et fin en UTC.">Row numbers in the CSV you can download here, with the header on row 1. Dates from Oura. Start and end times in UTC.</p>
+   <ol id="workouts-overlaps"></ol>
+   <button id="workouts-next" class="learn" data-fr="Afficher la suite">Show more</button>
+  </details>
   <p id="workouts-warnings" hidden></p>
   <div class="workout-fields">
    <label><span data-fr="Activité">Activity</span><select id="workouts-type" autocomplete="off"></select></label>
@@ -12352,10 +12360,17 @@ function select(report, from, to, activity) {
   (!activity || row.activity === activity));
  const days = new Set(sessions.map(row => row.day)).size;
 
- const sorted = sessions.slice().sort((a, b) => a.start - b.start);
- const overlap = sorted.some((row, i) => i > 0 && row.start < sorted[i - 1].end);
+ const sorted = sessions.map((_, i) => i).sort((a, b) => sessions[a].start - sessions[b].start);
+
+ const conflicts = new Set();
+ let last;
+ for (const i of sorted) {
+  if (last != null && sessions[i].start < sessions[last].end) conflicts.add(last).add(i);
+  if (last == null || sessions[i].end > sessions[last].end) last = i;
+ }
+ const overlap = conflicts.size > 0;
  const seconds = overlap ? null : sessions.reduce((sum, row) => sum + row.seconds, 0);
- return { sessions, days, overlap, seconds };
+ return { sessions, days, overlap, overlaps: [...conflicts], seconds };
 }
 
 function csv(selection) {
@@ -12367,11 +12382,12 @@ return { read, select, csv };
 
 
 // Keep only selected dates and activity codes in the list and its private CSV.
-const workoutPicker = ({ el, node, t, download, format, address }) => {
+const workoutPicker = ({ el, node, t, download, format, address, clock }) => {
 const get = key => el("workouts-" + key);
 const from = get("from"), to = get("to"), type = get("type"), period = get("period");
 const list = get("list"), save = get("csv"), summary = get("summary");
-let report, selection, shown;
+const review = get("review"), matches = get("overlaps");
+let report, selection;
 
 function issue(error) {
  if (error.code === "HEALTH_CONNECT") return yearFileMessage(error.message, t(false, true));
@@ -12404,21 +12420,31 @@ const name = code => labels.get(code);
 const duration = value => [Math.floor(value / 3600), Math.floor(value / 60) % 60, value % 60]
  .map((part, i) => String(part).padStart(i ? 2 : 1, "0")).join(":");
 
-function more(focus) {
- const rows = selection.sessions;
- const start = shown;
- for (const row of rows.slice(Math.max(0, rows.length - shown - 24), rows.length - shown).reverse()) {
+function more(focus, check = false) {
+ const { sessions, overlaps } = selection;
+ const target = check ? matches : list;
+ const start = target.childElementCount;
+ const count = check ? overlaps.length : sessions.length;
+ for (let i = start; i < Math.min(count, start + 24); i++) {
+  const index = check ? overlaps[i] : count - 1 - i;
+  const row = sessions[index];
   const line = node("li", "");
+  if (check) line.append(node("b", "CSV · " + (index + 2)));
   line.append(node("span", format().date(row.day, true)), node("strong", name(row.activity)),
    node("span", duration(row.seconds)));
-  list.append(line);
-  shown++;
+  if (check) {
+   const utc = at => clock(Math.round(at * 1e6)).replace("T", " ");
+   const begin = utc(row.start), end = utc(row.end);
+   const sameDay = begin.slice(0, 10) === end.slice(0, 10);
+   line.append(node("small", "UTC · " + begin + " → " + (sameDay ? end.slice(11) : end)));
+  }
+  target.append(line);
  }
- if (focus && shown > start) {
-  list.children[start].tabIndex = -1;
-  list.children[start].focus();
+ if (focus && target.childElementCount > start) {
+  target.children[start].tabIndex = -1;
+  target.children[start].focus();
  }
- get("more").hidden = shown >= rows.length;
+ get(check ? "next" : "more").hidden = target.childElementCount >= count;
 }
 
 function shortcuts(counts) {
@@ -12441,6 +12467,10 @@ function shortcuts(counts) {
 
 function clearList() {
  list.replaceChildren();
+ review.open = false;
+ review.hidden = true;
+ get("count").textContent = "";
+ matches.replaceChildren();
  get("bars").replaceChildren();
  get("popular").hidden = true;
 }
@@ -12449,7 +12479,6 @@ function update() {
  if (!report) return;
  save.disabled = get("history").hidden = true;
  clearList();
- shown = 0;
  selection = null;
  if (!report.isoDay(from.value) || !report.isoDay(to.value) || from.value > to.value) {
   summary.textContent = t("Check both dates and their order.", "Vérifiez les deux dates et leur ordre.");
@@ -12476,10 +12505,16 @@ function update() {
  const title = number + (number === 1 ? t(" workout", " séance") : t(" workouts", " séances"));
  const dates = days + (days === 1 ? t(" day", " jour") : t(" days", " jours"));
  const time = overlap
-  ? t("Workouts overlap. Check the list for duplicates. No total shown.",
-   "Des séances se chevauchent. Vérifiez les doublons dans la liste. Total masqué.")
+  ? t("Workouts overlap. Check for duplicates before adding durations. No total shown.",
+   "Des séances se chevauchent. Vérifiez les doublons avant d’additionner les durées. Total masqué.")
   : "Total · " + duration(seconds) + " (h:mm:ss)";
  summary.replaceChildren(node("strong", title + " · " + dates), node("span", time));
+ if (overlap) {
+  get("count").textContent = t("Review ", "Vérifier les ") + selection.overlaps.length +
+   t(" overlapping workouts", " séances qui se chevauchent");
+  review.hidden = false;
+  more(false, true);
+ }
  save.disabled = get("history").hidden = false;
  more(false);
 }
@@ -12537,6 +12572,7 @@ type.onchange = update;
 period.onchange = setPeriod;
 for (const input of [from, to]) input.oninput = () => { period.value = ""; update(); };
 get("more").onclick = () => more(true);
+get("next").onclick = () => more(true, true);
 save.onclick = () => {
  if (!selection?.sessions.length) return;
  download(new Blob([Workouts.csv(selection)], { type: "text/csv;charset=utf-8" }), "oura-workouts.csv");
@@ -24407,7 +24443,7 @@ try {
 
 const pulse = pulsePicker({ el, node, t, download, address: () => addressFor("pulse") });
 const naps = napPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("naps") });
-const workouts = workoutPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("workouts") });
+const workouts = workoutPicker({ el, node, t, download, clock: PulseTime.clock, format: () => fmt, address: () => addressFor("workouts") });
 const steps = stepPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("steps") });
 const crowns = crownPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("crowns") });
 const dailySheet = daySheetPicker({ el, node, t, download, format: () => fmt, openSteps: steps.show, openCrowns: crowns.show, showPoster });
