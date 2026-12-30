@@ -646,6 +646,7 @@ to include nights from A outside those dates.
 
 On each shared date, **B − A** is positive if B
 recorded more sleep. For instance, 7 h 20 from A and 7 h 35 from B gives +15 min.
+With one to four pairs, the summary shows the difference for each date.
 With at least five pairs the viewer shows the median of those differences and the median
 of their absolute values. The second figure shows how far apart the devices are even when
 positive and negative differences cancel. Neither tells you which device is more accurate.

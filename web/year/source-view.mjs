@@ -230,8 +230,15 @@ export const SourceView = ({ el, put, node, t, download, choose, requested, ente
       item.append(node("span", name), node("b", value));
       el("source-stats").append(item);
     };
-    stat(t("Median of B − A", "Médiane de B − A"), unit(median, true));
-    stat(t("Median absolute difference", "Écart absolu médian"), unit(absolute, false));
+    if (median == null) {
+      // A short comparison has exact differences before it has a median.
+      for (const { day, diff } of rows) {
+        if (diff != null) stat(fmt.date(day, true) + " · B − A", unit(diff, true));
+      }
+    } else {
+      stat(t("Median of B − A", "Médiane de B − A"), unit(median, true));
+      stat(t("Median absolute difference", "Écart absolu médian"), unit(absolute, false));
+    }
     const counts = [
       t("Shared dates", "Dates communes") + " · " + paired,
       t("A only", "A seulement") + " · " + onlyA,

@@ -1770,11 +1770,18 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await tab.locator("#quick-rows input").nth(3).fill("10");
         await tab.click("#quick-view");
         assert.equal(await tab.inputValue("#source-period"), "entered");
+        const gaps = tab.locator("#source-stats");
+        assert.deepEqual(await gaps.locator("b").allTextContents(), ["+10 min"]);
+        assert.match(await gaps.innerText(), /Dec 31, 2026.*B − A/);
+        assert.doesNotMatch(await gaps.innerText(), /median/i);
+        assert.ok(await tab.isHidden("#source-gaps"));
         await tab.click("#quick-edit");
         await enter("2027-01-01", "6", "00");
         await tab.click("#quick-view");
         assert.equal(await tab.inputValue("#year"), "2027");
         assert.equal(await tab.inputValue("#source-period"), "entered");
+        assert.deepEqual(await gaps.locator("b").allTextContents(), ["+10 min", "+20 min"]);
+        assert.match(await gaps.innerText(), /Jan 1, 2027.*B − A/);
         const csv = await getDownload(tab, "#source-download", root);
         assert.deepEqual(csv.bytes.toString().trimEnd().split("\n").slice(1), [
           "2026-12-31,25200,25800,600", "2027-01-01,21600,22800,1200",

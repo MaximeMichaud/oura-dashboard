@@ -690,6 +690,7 @@ les nuits de A en dehors de ces dates.
 
 Pour chaque date commune, **B − A** est positif si
 B a enregistré plus de sommeil. Par exemple, 7 h 20 sur A et 7 h 35 sur B donnent +15 min.
+Pour une à quatre paires, le résumé donne l’écart de chaque date.
 À partir de cinq paires, le lecteur indique la médiane des écarts et la médiane de leurs valeurs
 absolues. La seconde montre l’ampleur des écarts même si leur signe change. Aucune des deux
 ne permet de déterminer quel appareil est le plus précis.
