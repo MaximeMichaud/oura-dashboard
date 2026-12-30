@@ -120,6 +120,40 @@ test("a leap year starting on Sunday has two single-day weeks and an intact Febr
   assert.equal(months[2].values[0], 94);
 });
 
+test("the full history joins December and January before taking any weekly median", async () => {
+  const full = await read(files);
+  const rows = [...full.byYear.values()].flat();
+  const group = (unit, common) => CrownCounts.periods({ rows }, unit, common, OuraYear.median);
+  const weeks = group("week", false);
+  assert.equal(weeks[0].from, "2025-12-29");
+  assert.equal(weeks.length, 53);
+  assert.deepEqual(weeks.at(-1), { from: "2026-12-28", to: "2027-01-03", dates: 7,
+    common: 2, values: [95, 85, 85.5], counts: [4, 2, 4] });
+  assert.ok(weeks.every(w => w.dates === 7));
+  const matched = group("week", true);
+  assert.deepEqual(matched.at(-1).values, [85, 85, 90.5]);
+  assert.equal(matched.length, weeks.length);
+  const months = group("month", false);
+  assert.equal(months.length, 13);
+  assert.equal(months[12].to, "2027-01-31");
+  assert.equal(months[12].values[0], 100);
+  assert.equal(months[11].values[0], 90);
+});
+
+test("years with no scores stay between observed dates without filling in missing scores", async () => {
+  const { byYear } = await read({ [names[2]]: "day,score\n2023-12-24,77\n2025-01-04,93" });
+  const rows = [...byYear.values()].flat();
+  const all = CrownCounts.periods({ rows }, "month", false, OuraYear.median);
+  assert.equal(all.length, 14);
+  assert.deepEqual(all[2], { from: "2024-02-01", to: "2024-02-29", dates: 29, common: 0,
+    values: [null, null, null], counts: [0, 0, 0] });
+  const week = CrownCounts.periods({ rows }, "week", false, OuraYear.median);
+  assert.equal(week[0].from, "2023-12-18");
+  assert.equal(week.at(-1).to, "2025-01-05");
+  assert.equal(week.reduce((sum, w) => sum + w.counts[2], 0), 2);
+  assert.equal(week.filter(w => w.common).length, 0);
+});
+
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
   test(engine + " checks triple crown dates offline and keeps individual scores out of a shared card", async t => {
     const browser = await playwright[engine].launch({ headless: true });
@@ -197,8 +231,23 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await page.isDisabled("#crowns-save-periods"), false);
     assert.deepEqual(await lines.first().locator("td b").allTextContents(), ["100", "–", "–"]);
     assert.equal(await lines.count(), 1);
-    await page.selectOption("#crowns-year", "2026");
+    await page.check("#crowns-history");
+    assert.equal(await lines.count(), 53);
+    assert.deepEqual(await lines.first().locator("td b").allTextContents(), ["95", "85", "85,5"]);
+    assert.deepEqual(await lines.first().locator("td small").allTextContents(), ["4/7", "2/7", "4/7"]);
+    assert.match(await lines.first().innerText(), /2026.*2027/s);
+    const combined = await download("#crowns-save-periods", "oura-scores-week-all.csv");
+    assert.equal(combined.toString().split("\n").at(-2), "2026-12-28,2027-01-03,7,2,available,95,4,85,2,85.5,4");
     await page.check("#crowns-common");
+    assert.equal(await page.isDisabled("#crowns-save-periods"), false);
+    assert.deepEqual(await lines.first().locator("td b").allTextContents(), ["85", "85", "90,5"]);
+    await page.selectOption("#crowns-unit", "month");
+    assert.equal(await lines.count(), 13);
+    assert.match(await lines.first().innerText(), /2027/);
+    assert.deepEqual(await lines.first().locator("td b").allTextContents(), ["–", "–", "–"]);
+    assert.equal(await page.inputValue("#crowns-year"), "2027");
+    await page.selectOption("#crowns-year", "2026");
+    assert.equal(await page.isChecked("#crowns-history"), false);
     assert.equal((await download("#crowns-csv", "oura-crowns-2026.csv")).toString(), csv);
     assert.ok(await dialog.evaluate(d => d.scrollWidth <= d.clientWidth + 1));
     await page.locator("#crowns-periods summary").press("Enter");

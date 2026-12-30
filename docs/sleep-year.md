@@ -260,10 +260,15 @@ alone. To put the three columns on equal footing, check **Only use days with all
 three scores**. That Monday then drops out. A dash means no score qualified for
 that column. The calendar and crown counts stay the same.
 
-Weeks run Monday through Sunday and stop at the year boundary. Counts use every
-date in the week or month within the selected year, even when the export ends
-earlier. Empty periods between the first and last score stay visible.
-**Medians CSV** saves these periods in date order. Check `basis` for
+By default, weeks run Monday through Sunday within the selected year. If you have
+scores from several years, check **All years in this table** to keep the week of
+December 28, 2026 through January 3, 2027 together. The table and **Medians CSV**
+then cover every year in the files. The calendar and **Scores and crowns CSV**
+stay on the selected year. Choosing another year resets the table to that year.
+
+The denominator counts calendar days in the week or month, even when the export
+ends earlier. Empty periods between the first and last score stay visible.
+**Medians CSV** saves the periods in date order. Check `basis` for
 `available` or `all_three` and `days_with_all_three` for the overlap.
 The viewer uses the daily scores in your files. Other reports may use different
 dates or averages.

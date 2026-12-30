@@ -69,24 +69,38 @@ export const CrownCounts = (() => {
     return lines.join("\n") + "\n";
   }
 
-  // Reuse the calendar's blank dates, including those before or after the export.
-  // A week ends on Sunday or December 31 and can straddle a month.
-  function periods(year, unit, matched, median) {
+  // Boundaries are dates on Oura's calendar. For one year, clip weeks at
+  // January 1 and December 31. Over the whole file, keep Monday to Sunday.
+  function periods({ rows, year }, unit, matched, median) {
     const groups = [];
-    let days = [];
-    for (let m = 1; m <= 12; m++) {
-      const month = calendar(year, m).days;
-      for (const row of month) {
-        days.push(row);
-        const end = unit === "month" ? row === month.at(-1) : new Date(row.day).getUTCDay() === 0;
-        if (!end && !row.day.endsWith("-12-31")) continue;
-        const full = days.filter(d => !d.scores.includes(null));
-        const chosen = matched ? full : days;
-        const scores = keys.map((_, i) => chosen.map(d => d.scores[i]).filter(Number.isFinite));
-        groups.push({ from: days[0].day, to: row.day, dates: days.length, common: full.length,
-          values: scores.map(median), counts: scores.map(list => list.length) });
-        days = [];
+    const step = 86400000;
+    const weekly = unit === "week";
+    const iso = ms => new Date(ms).toISOString().slice(0, 10);
+    const limit = Date.parse(year ? year + "-12-31" : rows.at(-1).day);
+    let start = Date.parse(year ? year + "-01-01" : rows[0].day);
+    if (!year) {
+      const date = new Date(start);
+      start -= step * (weekly ? (date.getUTCDay() + 6) % 7 : date.getUTCDate() - 1);
+    }
+    // Walk the sorted score dates once. No sleep record is required.
+    let i = 0;
+    while (start <= limit) {
+      const date = new Date(start);
+      const last = weekly ? start + ((7 - date.getUTCDay()) % 7) * step
+        : Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0);
+      const end = year ? Math.min(last, limit) : last;
+      const to = iso(end);
+      const scores = keys.map(() => []);
+      let common = 0;
+      while (i < rows.length && rows[i].day <= to) {
+        const row = rows[i++];
+        if (!row.scores.includes(null)) common++;
+        else if (matched) continue;
+        row.scores.forEach((n, k) => { if (n != null) scores[k].push(n); });
       }
+      groups.push({ from: iso(start), to, dates: (end - start) / step + 1, common,
+        values: scores.map(median), counts: scores.map(list => list.length) });
+      start = end + step;
     }
     return groups;
   }
@@ -218,31 +232,41 @@ export const crownPicker = ({ el, node, t, download, format, address }) => {
   const calendar = scoreCalendar({ get, node, t, format, labels });
   let report, result;
   const unitPick = get("unit"), common = get("common"), table = get("scores");
+  const history = get("history");
   let groups;
 
   function renderPeriods() {
     if (!result) return;
-    const { year, full, rows } = result;
+    const all = history.checked;
+    const scope = all ? { rows: [...report.byYear.values()].flat() } : result;
+    const { rows } = scope;
+    const year = all ? t("All years", "Toutes les années") : result.year;
     const fmt = format();
     const monthly = unitPick.value === "month";
     const same = common.checked;
     // Trim empty edges once, before filtering. Keep holes between observations.
-    groups = CrownCounts.periods(result, unitPick.value, same, OuraYear.median)
+    groups = CrownCounts.periods(scope, unitPick.value, same, OuraYear.median)
       .filter(g => g.to >= rows[0].day && g.from <= rows.at(-1).day);
+    const full = groups.reduce((sum, g) => sum + g.common, 0);
     get("count").textContent = year + t(" · Days with all 3 scores · ", " · Jours avec les 3 scores · ") + full
       + (same && !full ? t(". Uncheck to see available scores.", ". Décochez pour voir les scores disponibles.") : "");
     get("save-periods").disabled = same && !full;
     get("period-note").hidden = monthly;
-    table.tHead.rows[0].cells[0].textContent = year;
+    get("period-note").textContent = all
+      ? t("Full weeks run Monday to Sunday, even across years.", "Du lundi au dimanche, même au Nouvel An.")
+      : t("Monday to Sunday, within the selected year.", "Du lundi au dimanche, dans l’année choisie.");
+    table.tHead.rows[0].cells[0].textContent = all ? "Dates" : year;
     const body = table.tBodies[0];
     body.replaceChildren();
     for (const g of [...groups].reverse()) {
       const tr = body.insertRow();
-      const label = monthly ? fmt.months[Number(g.from.slice(5, 7)) - 1] : fmt.span(g.from, g.to);
+      const suffix = all ? " " + g.from.slice(0, 4) : "";
+      const m = Number(g.from.slice(5, 7)) - 1;
+      const label = monthly ? fmt.months[m] + suffix : fmt.span(g.from, g.to, all);
       const th = node("th", label);
       if (monthly) {
         th.setAttribute("aria-label", label);
-        th.replaceChildren(node("span", label), node("span", fmt.labels[Number(g.from.slice(5, 7)) - 1]));
+        th.replaceChildren(node("span", label), node("span", fmt.labels[m] + suffix));
       }
       th.scope = "row";
       tr.append(th);
@@ -261,11 +285,11 @@ export const crownPicker = ({ el, node, t, download, format, address }) => {
     }
     table.parentElement.scrollTop = 0;
   }
-  unitPick.onchange = common.onchange = renderPeriods;
+  unitPick.onchange = common.onchange = history.onchange = renderPeriods;
   get("save-periods").onclick = () => {
-    if (!result || !groups || (common.checked && !result.full)) return;
+    if (!groups || get("save-periods").disabled) return;
     download(new Blob([CrownCounts.periodCSV(groups, common.checked)], { type: "text/csv;charset=utf-8" }),
-      "oura-scores-" + unitPick.value + "-" + result.year + (common.checked ? "-all_three" : "") + ".csv");
+      "oura-scores-" + unitPick.value + "-" + (history.checked ? "all" : result.year) + (common.checked ? "-all_three" : "") + ".csv");
   };
 
   function render() {
@@ -280,6 +304,8 @@ export const crownPicker = ({ el, node, t, download, format, address }) => {
       "Incomplete total. Check the excluded files below.",
       "Total partiel. Voir les fichiers exclus plus bas.",
     )));
+    history.checked = false;
+    get("history-option").hidden = report.byYear.size < 2;
     renderPeriods();
     calendar.show(result);
     const fields = labels();
@@ -358,7 +384,7 @@ export const crownPicker = ({ el, node, t, download, format, address }) => {
   function clear() {
     report = result = groups = null;
     unitPick.value = "month";
-    common.checked = false;
+    common.checked = history.checked = false;
     get("count").replaceChildren();
     table.tHead.rows[0].cells[0].replaceChildren();
     table.tBodies[0].replaceChildren();

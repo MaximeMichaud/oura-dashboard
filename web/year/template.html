@@ -1485,9 +1485,10 @@
     </select></label>
     <button class="secondary" id="crowns-save-periods"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Médianes en CSV">Medians CSV</span></button>
    </div>
+   <label class="score-same" id="crowns-history-option" hidden><input type="checkbox" id="crowns-history" autocomplete="off"><span data-fr="Toutes les années dans ce tableau">All years in this table</span></label>
    <label class="score-same"><input type="checkbox" id="crowns-common" autocomplete="off"><span data-fr="Garder seulement les jours avec les trois scores">Only use days with all three scores</span></label>
    <p id="crowns-count" role="status"></p>
-   <p class="hint" id="crowns-how"><span data-fr="La barre indique le score médian sur 100. En dessous, les jours retenus sur les jours de la période. Un tiret indique qu’aucun score n’est retenu.">Each bar shows the median score out of 100. Below it, see the days used out of all days in the period. A dash means no scores qualified.</span> <span id="crowns-period-note" data-fr="Du lundi au dimanche, dans l’année choisie.">Monday to Sunday, within the selected year.</span></p>
+   <p class="hint" id="crowns-how"><span data-fr="La barre indique le score médian sur 100. En dessous, les jours retenus sur les jours de la période. Un tiret indique qu’aucun score n’est retenu.">Each bar shows the median score out of 100. Below it, see the days used out of all days in the period. A dash means no scores qualified.</span> <span id="crowns-period-note"></span></p>
    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="crowns-heading">
     <table id="crowns-scores" aria-labelledby="crowns-heading" aria-describedby="crowns-how">
      <thead><tr><th scope="col"></th><th scope="col" data-fr="Sommeil">Sleep</th><th scope="col" data-fr="Prépa&shy;ration">Readi&shy;ness</th><th scope="col" data-fr="Activité">Activity</th></tr></thead>

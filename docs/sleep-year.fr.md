@@ -276,10 +276,16 @@ les trois scores** pour comparer les mêmes dates. Ce lundi sera alors exclu.
 Un tiret indique qu’aucun score n’a été retenu dans cette colonne. Le calendrier
 et le décompte des couronnes restent inchangés.
 
-Les semaines vont du lundi au dimanche et s’arrêtent à la limite de l’année.
-Le décompte se fait sur tous les jours de la semaine ou du mois dans l’année choisie,
-même si l’export se termine plus tôt. Les périodes vides entre le premier et le
-dernier score restent visibles. **Médianes en CSV** enregistre ces périodes dans
+Par défaut, les semaines vont du lundi au dimanche dans les limites de l’année
+choisie. Si vos scores couvrent plusieurs années, cochez **Toutes les années dans ce
+tableau** pour réunir la semaine du 28 décembre 2026 au 3 janvier 2027 en une
+seule ligne. Le tableau et **Médianes en CSV** couvrent alors toutes les années
+des fichiers. Le calendrier et **Scores et couronnes en CSV** restent sur l’année
+choisie. Changer d’année limite à nouveau le tableau à cette année.
+
+Le dénominateur compte les jours de la semaine ou du mois, même si l’export se
+termine plus tôt. Les périodes vides entre le premier et le dernier score restent
+visibles. **Médianes en CSV** enregistre ces périodes dans
 l’ordre chronologique. La colonne `basis` indique le choix des dates (`available`
 ou `all_three`) et `days_with_all_three` le nombre de jours avec les trois scores.
 Le lecteur reprend les scores quotidiens des fichiers. D’autres bilans peuvent
