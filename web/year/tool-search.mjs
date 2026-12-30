@@ -377,8 +377,23 @@ export const ToolSearch = (() => {
     return text.split(" ").every(w => filler.has(w) || months.has(w) || workoutWords.has(w) || /^20\d\d$/.test(w));
   }
 
+  // A request to leave specific nights out of a calculation or a copy.
+  function unmarked(text) {
+    if (!/\b(nuits?|nights?)\b/.test(text) ||
+        /\b(appli|app|account|mon compte|du compte|should|why|pourquoi|weekends?|week end|night shifts?|travail de nuit)\b/.test(text) ||
+        /\b(siestes?|naps?|hrv|vfc|reveils?|les pas|mes pas|steps|ne pas ignorer)\b/.test(text)) return false;
+    if (/\b(unmarked nights?|nuits? non marquees?|without (?:the )?marked nights?)\b/.test(text)) return true;
+    const report = /\b(average|mean|stats|moyenne|sommeil|marquees?|marked|incomplete|mal enregistree|csv|excel|tableur|export|recalculate)\b/.test(text);
+    if (report && /\b(retirer|retirant|enlever|remove|dropping|sauf|except|without (this|one|that|the)|sans (une|la|cette|les) nuits?)\b/.test(text)) return true;
+    const exclude = /\b(exclure|excluant|ecarter|ignore|ignorer|ignoring|omettre|exclude|excluding|skip|omit|filter out|leave [a-z ]*nights? out)\b/.test(text) ||
+      /\b(ne pas compter|ne comptais pas|ne tenant pas compte|(?:don t|do not) (?:count|include))\b/.test(text);
+    return exclude && (report || /\b(une|deux|cette|mes|ma|des|ces|les) (?:dernieres? )?nuits?\b|\bla nuit ou\b/.test(text) ||
+      /\b(a|my|this|that|one|the|last|exclude) (?:bad |short )?nights?\b/.test(text));
+  }
+
   // Use the same date and file rules as import. A filename in a sentence
   // is a clue, never permission to take the user straight to a tool.
+
   function search(list, original, query, csvName, available) {
     const files = query.match(/[\p{L}\p{N}\p{M}._-]+\.csv\b/giu);
     let tokens, hint = false;
@@ -436,7 +451,8 @@ export const ToolSearch = (() => {
         /\b(vs|versus|compare|comparer|contre|sleep|asleep|sommeil|nuits?|nights?)\b/.test(text));
     const stageTime = !files && !watchEntry && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && stageTimes(text);
     const timed = stageTime ? ["night"] : !files && !watchEntry && timedReading(query);
-    const range = !timed && !watchEntry && !files && !definition && sleepRange(query, text);
+    const omit = !timed && !watchEntry && !files && !definition && !/[\d_:]/.test(query) && unmarked(text);
+    const range = !timed && !watchEntry && !files && !definition && !omit && sleepRange(query, text);
     const mean = !files && !range && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && meanPeriod(tokens);
     const years = !files && !definition && !mean && !range && !timed && !watchEntry &&
       !/_|\.[\p{L}\p{N}]/u.test(query) && compareYears(tokens, text);
@@ -450,8 +466,8 @@ export const ToolSearch = (() => {
       tokens.every(w => tag(w) || file(w) || /^(custom|personnalisees?|personnalises?|dates?|days?|jours?|start|debut|save|enregistrer|vers)$/.test(w));
     const workouts = !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query) && workoutHistory(text);
     const weekday = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && byWeekday(text, tokens);
-    if (timed || range || mean || watchEntry || years || monthPair || tagCsv || activity || workouts || dated || weekday) hint = true;
-    let ranked = watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
+    if (timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || activity || workouts || dated || weekday) hint = true;
+    let ranked = omit ? rank("partial", "marks") : watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
       : mean ? rank("partial", "totals") : years ? rank("partial", "years")
       : workouts ? rank("partial", "workouts") : monthPair ? rank("partial", "dates") : tagCsv ? rank("partial", "tags")
       : weekday ? rank("partial", "weekday") : dated ? rank("partial", dated) : activity ? rank("partial", "measures", "trends") : rank("all");
@@ -496,7 +512,7 @@ export const ToolSearch = (() => {
     const byMeasure = available && (years || weekday || matches[0]?.dataset.tool === "trends");
     const missingHrv = byMeasure && !available.includes("hrv") && tokens.some(token => token === "hrv" || token === "vfc");
     const missingBed = byMeasure && !available.includes("inBed") && tokens.includes("timeinbed");
-    return { matches, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years,
+    return { matches, omit, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years,
       suggested: (missingHrv || missingBed || hint || suggested) && matches.length > 0 };
   }
 

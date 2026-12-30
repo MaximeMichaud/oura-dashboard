@@ -135,6 +135,16 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await input.fill(question);
         assert.ok(!(await results(page)).includes("weekday"), question);
       }
+      for (const q of ["Exclure une nuit", "My average without that night", "Excel sans les nuits marquées",
+        "Leave one night out", "Don't count this night", "Export unmarked nights"]) {
+        await query(q, "marks");
+        assert.match(await notice.innerText(), /moyenne|average/);
+      }
+      for (const q of ["Nuits sans bague", "Exclure les pas de la nuit", "Ignore my night shift",
+        "I sleep without a ring at night", "delete one night in the Oura app", "Moyenne sans les siestes"]) {
+        await input.fill(q);
+        assert.ok(!(await results(page)).includes("marks"), q);
+      }
       await query("Nuits manquantes", "coverage");
       for (const question of ["Awake times", "When did Oura mark me awake?", "Mes réveils nocturnes",
         "À quel moment ai-je été éveillée cette nuit ?", "Horaires des phases de sommeil",

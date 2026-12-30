@@ -1126,6 +1126,23 @@ Pour montrer les deux médianes sans indiquer ce que vous avez marqué, choisiss
 [la carte de comparaison](#comparer-deux-périodes). Les groupes s’appellent **Autres nuits**
 et **Nuits marquées**.
 
+### Écarter une nuit de la moyenne de sommeil
+
+Si la bague n’a enregistré qu’une partie de la nuit, [marquez la date concernée](https://maximemichaud.github.io/oura-dashboard/?lang=fr#mark-nights)
+dans la période à vérifier. Sous **Sommeil moyen par nuit**, comparez la moyenne
+de toutes les nuits mesurées à celle des nuits non marquées. Toutes les nuits ont le
+même poids. Les dates sans relevé ne comptent dans aucune moyenne. Il suffit d’une
+nuit mesurée dans chaque groupe. Le seuil de cinq relevés concerne la comparaison
+des médianes plus bas.
+
+**Exporter les nuits non marquées** ouvre le tableur pour cette période. Vérifiez
+les dates et les colonnes puis choisissez XLSX ou CSV. Chaque ligne marquée est écartée
+en entier, y compris l’activité de la veille qui lui est associée. L’export conserve
+vos réglages habituels et ajoute `unmarked` au nom du fichier. Pour examiner les
+nuits restantes dans un bilan distinct, gardez **Sommeil** et rouvrez le CSV dans un
+nouvel onglet du lecteur. Le bilan d’origine, le fichier HTML privé et les données
+chez Oura gardent toutes les nuits.
+
 ### Retrouver les dates d’un tag Oura
 
 [Ouvrez les dates des tags](https://maximemichaud.github.io/oura-dashboard/?lang=fr#tag-dates)

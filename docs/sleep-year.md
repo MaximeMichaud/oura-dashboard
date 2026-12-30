@@ -1046,6 +1046,21 @@ works separately for marked nights and other nights.
 To share the two medians without naming what you marked, use
 [the comparison card](#compare-two-periods). The labels are **Other nights** and **Marked nights**.
 
+### Leave a night out of your sleep average
+
+If the ring recorded only part of a night, [mark its date](https://maximemichaud.github.io/oura-dashboard/#mark-nights)
+in the period you want to check. **Average sleep per night** shows the mean of all
+recorded nights and the mean without the marked nights. Each night has the same
+weight. A missing date contributes to neither mean. You need at least one recorded
+night in each group. The five-reading threshold applies to the medians below.
+
+**Export unmarked nights** opens the spreadsheet for those dates. Check the range
+and columns, then save an XLSX or CSV. It leaves out each marked row, including
+the previous day's activity on that row. It keeps the usual export settings and
+adds `unmarked` to the filename. To inspect the remaining nights in a separate
+report, include **Time asleep** and open the CSV in a fresh copy of the viewer.
+The original report, Oura data and private HTML backup still include every night.
+
 ### Find the dates of an Oura tag
 
 [Open tag dates](https://maximemichaud.github.io/oura-dashboard/#tag-dates) (beta).
