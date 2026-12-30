@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-78sJnpEONwuW+p0AEL7bcSYi1BKRKI82P3BR4icxxEA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rxSoTCzHNwfUpacVd7UfIYs6LQbW+joIOo9RzjAbvzU='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -3206,7 +3206,7 @@ th {
 }
 #trace-chart {
   cursor: crosshair;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   width: 100%;
   display: block;
   height: 7.5rem;
@@ -3237,6 +3237,58 @@ th {
   font-size: .88rem;
 }
 #trace-prev svg { transform: rotate(180deg); }
+#trace-near {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+}
+#trace-near summary { color: var(--mint); }
+.near-pick, .near-series {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 8px 0;
+}
+.near-pick label, .near-series strong { flex-basis: 100%; }
+.near-pick input, .near-series button {
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 10px;
+  padding: 7px 10px;
+  border: 1px solid #65818e;
+  min-height: 44px;
+  max-width: 100%;
+}
+.near-pick input {
+  width: 6.5em;
+  font-size: 1rem;
+}
+.near-pick button, #near-list .learn { min-height: 44px; }
+#near-list .learn { text-decoration: underline; text-underline-offset: 4px; }
+#near-result { scroll-margin-block: 12px; }
+#near-point:not(:empty) {
+  font-size: 1.12rem;
+  margin: 14px 0 0;
+  color: var(--mint);
+  font-weight: 600;
+}
+#near-error { color: #ffcb98; }
+#near-point:empty, #near-error:empty { margin: 0; }
+.near-series { gap: 8px; }
+.near-series button {
+  flex: 1 1 5.3em;
+  padding: 7px 4px;
+  flex-direction: column;
+  font-size: .9rem;
+  gap: 2px;
+}
+.near-series button span { color: var(--sub); font-size: .95em; }
+.near-series .near-exact { box-shadow: inset 0 0 0 1px var(--mint); }
+.near-series button:hover, .near-series .near-exact {
+  color: var(--mint);
+  background: #183334;
+  border-color: var(--mint);
+}
 #trace-extremes { margin-block: 12px; }
 #trace-csv, #map-csv {
   margin-top: 14px;
@@ -6529,7 +6581,21 @@ SOFTWARE.
   <span id="trace-index"></span>
   <button class="round" id="trace-next"><svg aria-hidden="true"><use href="#forward"/></svg></button>
  </div>
- <p class="hint" id="trace-help" data-fr="Touchez le graphique ou utilisez les flèches pour avancer d’un relevé ou d’une phase.">Tap the chart or use the arrows to step through readings or stages.</p>
+ <p class="hint" id="trace-help" data-fr="Touchez le graphique, glissez de gauche à droite ou utilisez les flèches.">Tap or drag across the chart, or use the arrows to step through readings or stages.</p>
+ <details id="trace-near">
+  <summary data-fr="Chercher une heure précise">Look up a time</summary>
+  <div class="near-pick">
+   <label id="near-label" for="near-time"></label>
+   <input id="near-time" inputmode="numeric" autocomplete="off" enterkeyhint="go" spellcheck="false" aria-describedby="near-help near-error">
+   <button class="secondary" id="near-go" data-fr="Chercher">Look up</button>
+  </div>
+  <p id="near-help" class="hint"></p>
+  <p id="near-error" role="alert"></p>
+  <div id="near-result">
+   <p id="near-point" role="status" aria-atomic="true"></p>
+   <div id="near-list"></div>
+  </div>
+ </details>
  <div id="trace-extremes"></div>
  <p id="trace-note"></p>
  <button id="trace-map" class="secondary" hidden data-fr="Comparer les phases de plusieurs nuits">Compare stages across nights</button>
@@ -8586,6 +8652,41 @@ const NightTrace = (() => {
     return time.map((n) => String(n).padStart(2, "0")).join(":") + (fraction && "." + fraction);
   }
 
+  // A night is at most 24 h. For a fixed offset, only one occurrence of a
+  // given clock time can lie in [bedtime, wake-up). With a clock change,
+  // use elapsed time from bedtime instead. Never consult the device zone.
+  function around(trace, input, elapsed) {
+    const text = input.trim().replace(/^(\d{1,2})(\d\d)$/, "$1:$2");
+    const match = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(text);
+    if (!match) return { error: "format" };
+    const [, h, m, s = "0"] = match;
+    if (+h > 23 || +m > 59 || +s > 59) return { error: "format" };
+    const target = (+h * 3600 + +m * 60 + +s) * 1e6;
+    const origin = elapsed ? 0 : Math.round(trace.start * 1e6);
+    const delta = (target - origin + 86400e6) % 86400e6;
+    if (delta >= Math.round(trace.length * 1e6)) return { error: "outside" };
+
+    const at = delta / 1e6;
+    const format = (seconds) => (elapsed ? "+" : "") +
+      timeOfDay((origin + Math.round(seconds * 1e6)) % 86400e6);
+    const stage = stageAt(trace, at);
+    const groups = [];
+    for (const key of ["pulse", "variability"]) {
+      const series = trace[key];
+      if (!series) continue;
+      const limit = Math.min(series.interval, 900) * 1e6;
+      const slots = [];
+      const start = Math.round(series.offset * 1e6);
+      for (const [index, value] of series.values.entries()) {
+        const us = start + index * series.interval * 1e6;
+        if (us > delta + limit) break;
+        if (us >= delta - limit) slots.push({ index, value, time: format(us / 1e6), exact: us === delta });
+      }
+      groups.push({ key, slots, assumed: series.assumed });
+    }
+    return { at, time: format(at), stage, groups };
+  }
+
   function latest(traces) {
     let day = null;
     for (const [date, trace] of traces ?? [])
@@ -8593,7 +8694,7 @@ const NightTrace = (() => {
     return day;
   }
 
-  return { columns, read, stageAt, runs, readings, coverage, locate, latest, csv };
+  return { columns, read, stageAt, runs, readings, coverage, locate, around, latest, csv };
 })();
 
 const mainSleepChoice = (t) => t(
@@ -8629,6 +8730,13 @@ const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
     };
     const runs = NightTrace.runs(trace);
     state = { trace, day, labels, names, clock, runs, elapsed, anchor };
+    resetTime();
+    put("near-label", elapsed ? t("Time since bedtime", "Durée depuis le coucher") : t("Time on the chart", "Heure du graphique"));
+    put("near-help", elapsed
+      ? t("Enter 0225 or 02:25 for 2 h 25 min after bedtime. Seconds are optional.",
+        "Tapez 0225 ou 02:25 pour 2 h 25 après le coucher. Les secondes sont facultatives.")
+      : t("24-hour time, such as 0225 or 02:25. Seconds are optional.",
+        "Format 24 h, par exemple 0225 ou 02:25. Secondes facultatives."));
     put("trace-heading", date);
     const timing = elapsed
       ? t("Elapsed from bedtime (h:mm:ss)", "Temps depuis le coucher (h:mm:ss)") + " · " +
@@ -8650,6 +8758,92 @@ const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
     dialog.scrollTop = 0;
     choose(anchor == null ? choices.firstChild.dataset.trace : "phases");
   }
+
+  const lookup = el("trace-near");
+  const whenInput = el("near-time");
+  const list = el("near-list");
+  function clearTimeResult() {
+    whenInput.removeAttribute("aria-invalid");
+    put("near-error", "");
+    put("near-point", "");
+    list.replaceChildren();
+  }
+
+  function resetTime() {
+    clearTimeResult();
+    lookup.open = false;
+    whenInput.value = "";
+  }
+  window.addEventListener("pagehide", (event) => {
+    if (event.persisted) resetTime();
+  });
+
+  function showTime() {
+    if (!dialog.open || !state) return;
+    clearTimeResult();
+    const { trace, names, labels, elapsed, runs } = state;
+    const result = NightTrace.around(trace, whenInput.value, elapsed);
+    if (result.error) {
+      const invalid = result.error === "format";
+      put("near-error", invalid
+        ? t("Enter hours and minutes, for example 02:25 or 0225.", "Entrez les heures et les minutes, par exemple 02:25 ou 0225.")
+        : elapsed ? t("Enter a duration shorter than the time in bed.", "Entrez une durée inférieure au temps au lit.")
+        : t("Choose a time from bedtime up to, but excluding, wake-up.",
+          "Choisissez un instant entre le coucher inclus et le lever exclu."));
+      whenInput.setAttribute("aria-invalid", "true");
+      whenInput.focus();
+      return;
+    }
+    const { at, time, stage, groups } = result;
+    const phase = trace.phases ? labels[stage] || t("No stage", "Phase inconnue") : "";
+    put("near-point", [time, phase].filter(Boolean).join(" · "));
+    const jump = (key, index, anchor) => {
+      choose(key);
+      pick(index, anchor);
+      focusSelection();
+    };
+    if (stage) {
+      const index = NightTrace.locate(runs, at);
+      const b = node("button", t("Show this stage", "Voir cette phase"));
+      b.className = "learn";
+      b.onclick = () => jump("phases", index, at);
+      list.append(b);
+    }
+    for (const { key, slots, assumed } of groups) {
+      const group = node("div", "");
+      group.className = "near-series";
+      const title = names[key] + (assumed ? t(" · Start assumed at bedtime", " · Début supposé au coucher") : "");
+      group.append(node("strong", title));
+      if (!slots.length) group.append(node("span", t("No slots nearby", "Aucun créneau proche")));
+      for (const { index, value, time, exact } of slots) {
+        const button = node("button", "");
+        const text = value == null ? t("Missing", "Absente") :
+          String(value).replace(".", t(".", ",")) + (key === "pulse" ? " bpm" : " ms");
+        const name = node("span", names[key] + " ");
+        name.className = "sr";
+        if (exact) button.className = "near-exact";
+        button.append(name, node("span", time), node("b", text));
+        button.onclick = () => jump(key, index);
+        group.append(button);
+      }
+      list.append(group);
+    }
+    if (groups.length) {
+      const note = node("p", t("Choose a slot to see it on the chart. Up to one interval either side, at most 15 minutes.",
+        "Touchez un créneau pour le situer sur le graphique. Un intervalle de chaque côté au plus, dans la limite de 15 minutes."));
+      note.className = "hint";
+      list.append(note);
+    }
+    el("near-result").scrollIntoView({ block: "nearest" });
+  }
+  whenInput.oninput = clearTimeResult;
+  whenInput.onkeydown = (event) => {
+    if (event.key === "Enter" && !event.isComposing) {
+      event.preventDefault();
+      if (!event.repeat) showTime();
+    }
+  };
+  el("near-go").onclick = showTime;
 
   function choose(key) {
     if (state.key === key) return;
@@ -8987,15 +9181,39 @@ const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
     }
     if (index >= 0) pick(index, series ? undefined : at);
   }
-  // A tap commits only after release, so a vertical swipe or a mouse
-  // crossing the plot on the way to another control leaves the time alone.
+  // Wait for horizontal movement before scrubbing. A tap still selects on
+  // release, and the browser keeps vertical scrolling and pinch zoom.
   canvas.onclick = hit;
+  canvas.onpointerdown = (event) => {
+    if (!state || event.pointerType === "mouse") return;
+    state.drag = event.isPrimary ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
+  };
   canvas.onpointermove = (event) => {
-    if (event.buttons === 1 && event.pointerType === "mouse") hit(event);
+    if (event.pointerType === "mouse") {
+      if (event.buttons === 1) hit(event);
+      return;
+    }
+    const drag = state?.drag;
+    if (!drag || drag.id !== event.pointerId) return;
+    if (!drag.horizontal) {
+      const dx = Math.abs(event.clientX - drag.x);
+      const dy = Math.abs(event.clientY - drag.y);
+      if (Math.max(dx, dy) < 8) return;
+      if (dx <= dy) {
+        state.drag = null;
+        return;
+      }
+      drag.horizontal = true;
+    }
+    hit(event);
+  };
+  canvas.onpointerup = canvas.onpointercancel = () => {
+    if (state) state.drag = null;
   };
   new ResizeObserver(draw).observe(canvas);
 
   function clear() {
+    resetTime();
     state = null;
     table.open = false;
     filter.replaceChildren();
