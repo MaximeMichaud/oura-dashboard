@@ -1193,12 +1193,25 @@ nuit avec une série utilisable, même si les dates plus récentes n’ont que d
 Pour changer de nuit, fermez le graphique, choisissez une date sous le cercle, puis
 **Explorer cette nuit**.
 
-![Exemple fictif du 26 décembre 2026. Le relevé sélectionné, 82 bpm à 02 h 25, correspond à une période d’éveil.](images/overnight-fr.png)
+![Nuit fictive du 30 décembre 2026. À 02 h 25, la bague indique un éveil, 82 bpm et une VFC de 52 ms. Les relevés cinq minutes avant et après sont visibles.](images/overnight-fr.png)
 
-Dans cet exemple, **Maximum** sélectionne 2 h 25. La bague indique **Éveil** à cet instant.
-Il manque cinq relevés de pouls. Les interruptions restent visibles à leur place.
-Passez à la **VFC** pour lire **52 ms** à la même heure. Si le minimum ou le maximum
-revient plusieurs fois, choisissez-le à nouveau pour parcourir ces heures.
+### Quel était mon pouls quand je me suis réveillé ?
+
+Faites glisser votre doigt sur le graphique ou ouvrez **Chercher une heure précise**.
+Dans cet exemple, tapez `0225` ou `02:25`, puis choisissez **Chercher**. Oura indique
+**Éveil** à cet instant. Le pouls est de 82 bpm, avec 64 bpm cinq minutes avant et
+51 bpm cinq minutes après. La VFC à 2 h 25 vaut 52 ms. Sélectionnez un relevé ou
+**Voir cette phase** pour déplacer le curseur.
+
+* Utilisez l’heure du graphique sur 24 h. Si celui-ci indique le temps écoulé, `02:25`
+  signifie **2 h 25 après le coucher**. Vous pouvez préciser les secondes avec `02:25:30`.
+  L’instant doit se situer entre le coucher inclus et la fin du relevé de sommeil exclue.
+* Chaque série garde ses propres horaires. La recherche couvre un intervalle de mesure
+  de chaque côté, dans la limite de 15 minutes. À 2 h 27, vous pouvez voir les relevés de
+  2 h 25 et de 2 h 30 sans valeur à 2 h 27. Les créneaux vides restent vides. Si l’heure de
+  début d’une série manque, le lecteur la fait commencer au coucher et le signale.
+* Pour trouver le pic sans connaître l’heure, choisissez **Maximum**. Si le minimum ou
+  le maximum revient plusieurs fois, sélectionnez-le à nouveau pour passer au suivant.
 
 * Passez du **Pouls** à la **VFC** ou aux **Phases** selon les données disponibles.
   Utilisez les flèches ou **Voir le tableau** pour choisir un relevé précis. Dans **Phases**,

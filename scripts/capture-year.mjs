@@ -226,10 +226,18 @@ try {
     assert.equal(await page.textContent("#trace-time"), "02:25:00");
     assert.equal(await page.textContent("#trace-value"), "82 bpm");
     assert.equal(await page.textContent("#trace-phase"), suffix ? "Éveil" : "Awake");
+    await page.setViewportSize({ width: 1080, height: 1880 });
+    await page.click("#trace-near summary");
+    await page.fill("#near-time", "02:25");
+    await page.click("#near-go");
+    assert.deepEqual(await page.locator(".near-exact b").allTextContents(), ["82 bpm", "52 ms"]);
+    assert.deepEqual(await page.locator(".near-series button b").allTextContents(),
+      ["64 bpm", "82 bpm", "51 bpm", "51 ms", "52 ms", "53 ms"]);
     await page.mouse.move(0, 0);
     const dialog = page.locator("#trace-dialog");
     assert.ok(await dialog.evaluate((box) => box.clientHeight >= box.scrollHeight));
     await dialog.screenshot({ path: path("docs/images/overnight" + suffix + ".png") });
+    await page.setViewportSize({ width: 1080, height: 1280 });
 
     // Visiting the same fragment keeps the previously opened file.
     await page.reload();

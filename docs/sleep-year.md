@@ -1109,12 +1109,24 @@ with your original Oura ZIP or `App Data/sleepmodel.csv`. The chart opens on the
 night with a usable series, even if the newest dates have only totals. To change nights,
 close the chart, choose a date under the circle and select **Explore this night**.
 
-![Selected heart rate reading of 82 bpm at 02:25, aligned with Awake in a synthetic Oura night on December 26, 2026.](images/overnight.png)
+![Synthetic Oura night on December 30, 2026. At 02:25 the ring shows Awake, 82 bpm and 52 ms HRV, with the readings five minutes before and after.](images/overnight.png)
 
-In this example, **Highest** selects 02:25. The ring marked **Awake** at that instant.
-Five heart rate readings are missing. Each gap stays in its original place.
-Switch to **HRV** to read **52 ms** at the same time. If the same maximum or minimum occurs
-more than once, select it again to step through those times.
+### What was my heart rate when I woke up?
+
+Drag across the chart or open **Look up a time**. In the example above, enter
+`0225` or `02:25` and select **Look up**. Oura marked that instant **Awake**.
+The chart shows 82 bpm with 64 bpm five minutes earlier and 51 bpm five minutes later.
+The HRV reading at 02:25 is 52 ms. Select a reading or **Show this stage** to move the cursor.
+
+* Use the chart’s 24-hour clock. If the chart shows elapsed time, `02:25` means
+  **2 hours 25 minutes after bedtime**. You can include seconds as `02:25:30`.
+  A time must be at or after bedtime and before the end of the sleep record.
+* Each series keeps its own timestamps. The lookup shows the slots within one
+  sampling interval on either side, up to 15 minutes. At 02:27 you may see 02:25
+  and 02:30 without a reading at 02:27. Empty slots stay empty. A series without a
+  start timestamp is marked as starting at bedtime by assumption.
+* To find the peak without knowing the time, choose **Highest**. If a minimum or
+  maximum occurs more than once, choose it again to visit the next occurrence.
 
 * Switch between **Heart rate**, **HRV** and **Stages** when available. Use the arrows or
   **Read as a table** to select an individual reading. In **Stages**, each step covers one

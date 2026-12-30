@@ -31,6 +31,13 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
     };
     const runs = NightTrace.runs(trace);
     state = { trace, day, labels, names, clock, runs, elapsed, anchor };
+    resetTime();
+    put("near-label", elapsed ? t("Time since bedtime", "Durée depuis le coucher") : t("Time on the chart", "Heure du graphique"));
+    put("near-help", elapsed
+      ? t("Enter 0225 or 02:25 for 2 h 25 min after bedtime. Seconds are optional.",
+        "Tapez 0225 ou 02:25 pour 2 h 25 après le coucher. Les secondes sont facultatives.")
+      : t("24-hour time, such as 0225 or 02:25. Seconds are optional.",
+        "Format 24 h, par exemple 0225 ou 02:25. Secondes facultatives."));
     put("trace-heading", date);
     const timing = elapsed
       ? t("Elapsed from bedtime (h:mm:ss)", "Temps depuis le coucher (h:mm:ss)") + " · " +
@@ -52,6 +59,92 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
     dialog.scrollTop = 0;
     choose(anchor == null ? choices.firstChild.dataset.trace : "phases");
   }
+
+  const lookup = el("trace-near");
+  const whenInput = el("near-time");
+  const list = el("near-list");
+  function clearTimeResult() {
+    whenInput.removeAttribute("aria-invalid");
+    put("near-error", "");
+    put("near-point", "");
+    list.replaceChildren();
+  }
+
+  function resetTime() {
+    clearTimeResult();
+    lookup.open = false;
+    whenInput.value = "";
+  }
+  window.addEventListener("pagehide", (event) => {
+    if (event.persisted) resetTime();
+  });
+
+  function showTime() {
+    if (!dialog.open || !state) return;
+    clearTimeResult();
+    const { trace, names, labels, elapsed, runs } = state;
+    const result = NightTrace.around(trace, whenInput.value, elapsed);
+    if (result.error) {
+      const invalid = result.error === "format";
+      put("near-error", invalid
+        ? t("Enter hours and minutes, for example 02:25 or 0225.", "Entrez les heures et les minutes, par exemple 02:25 ou 0225.")
+        : elapsed ? t("Enter a duration shorter than the time in bed.", "Entrez une durée inférieure au temps au lit.")
+        : t("Choose a time from bedtime up to, but excluding, wake-up.",
+          "Choisissez un instant entre le coucher inclus et le lever exclu."));
+      whenInput.setAttribute("aria-invalid", "true");
+      whenInput.focus();
+      return;
+    }
+    const { at, time, stage, groups } = result;
+    const phase = trace.phases ? labels[stage] || t("No stage", "Phase inconnue") : "";
+    put("near-point", [time, phase].filter(Boolean).join(" · "));
+    const jump = (key, index, anchor) => {
+      choose(key);
+      pick(index, anchor);
+      focusSelection();
+    };
+    if (stage) {
+      const index = NightTrace.locate(runs, at);
+      const b = node("button", t("Show this stage", "Voir cette phase"));
+      b.className = "learn";
+      b.onclick = () => jump("phases", index, at);
+      list.append(b);
+    }
+    for (const { key, slots, assumed } of groups) {
+      const group = node("div", "");
+      group.className = "near-series";
+      const title = names[key] + (assumed ? t(" · Start assumed at bedtime", " · Début supposé au coucher") : "");
+      group.append(node("strong", title));
+      if (!slots.length) group.append(node("span", t("No slots nearby", "Aucun créneau proche")));
+      for (const { index, value, time, exact } of slots) {
+        const button = node("button", "");
+        const text = value == null ? t("Missing", "Absente") :
+          String(value).replace(".", t(".", ",")) + (key === "pulse" ? " bpm" : " ms");
+        const name = node("span", names[key] + " ");
+        name.className = "sr";
+        if (exact) button.className = "near-exact";
+        button.append(name, node("span", time), node("b", text));
+        button.onclick = () => jump(key, index);
+        group.append(button);
+      }
+      list.append(group);
+    }
+    if (groups.length) {
+      const note = node("p", t("Choose a slot to see it on the chart. Up to one interval either side, at most 15 minutes.",
+        "Touchez un créneau pour le situer sur le graphique. Un intervalle de chaque côté au plus, dans la limite de 15 minutes."));
+      note.className = "hint";
+      list.append(note);
+    }
+    el("near-result").scrollIntoView({ block: "nearest" });
+  }
+  whenInput.oninput = clearTimeResult;
+  whenInput.onkeydown = (event) => {
+    if (event.key === "Enter" && !event.isComposing) {
+      event.preventDefault();
+      if (!event.repeat) showTime();
+    }
+  };
+  el("near-go").onclick = showTime;
 
   function choose(key) {
     if (state.key === key) return;
@@ -389,15 +482,39 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
     }
     if (index >= 0) pick(index, series ? undefined : at);
   }
-  // A tap commits only after release, so a vertical swipe or a mouse
-  // crossing the plot on the way to another control leaves the time alone.
+  // Wait for horizontal movement before scrubbing. A tap still selects on
+  // release, and the browser keeps vertical scrolling and pinch zoom.
   canvas.onclick = hit;
+  canvas.onpointerdown = (event) => {
+    if (!state || event.pointerType === "mouse") return;
+    state.drag = event.isPrimary ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
+  };
   canvas.onpointermove = (event) => {
-    if (event.buttons === 1 && event.pointerType === "mouse") hit(event);
+    if (event.pointerType === "mouse") {
+      if (event.buttons === 1) hit(event);
+      return;
+    }
+    const drag = state?.drag;
+    if (!drag || drag.id !== event.pointerId) return;
+    if (!drag.horizontal) {
+      const dx = Math.abs(event.clientX - drag.x);
+      const dy = Math.abs(event.clientY - drag.y);
+      if (Math.max(dx, dy) < 8) return;
+      if (dx <= dy) {
+        state.drag = null;
+        return;
+      }
+      drag.horizontal = true;
+    }
+    hit(event);
+  };
+  canvas.onpointerup = canvas.onpointercancel = () => {
+    if (state) state.drag = null;
   };
   new ResizeObserver(draw).observe(canvas);
 
   function clear() {
+    resetTime();
     state = null;
     table.open = false;
     filter.replaceChildren();

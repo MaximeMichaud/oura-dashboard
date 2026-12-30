@@ -180,6 +180,41 @@ export const NightTrace = (() => {
     return time.map((n) => String(n).padStart(2, "0")).join(":") + (fraction && "." + fraction);
   }
 
+  // A night is at most 24 h. For a fixed offset, only one occurrence of a
+  // given clock time can lie in [bedtime, wake-up). With a clock change,
+  // use elapsed time from bedtime instead. Never consult the device zone.
+  function around(trace, input, elapsed) {
+    const text = input.trim().replace(/^(\d{1,2})(\d\d)$/, "$1:$2");
+    const match = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(text);
+    if (!match) return { error: "format" };
+    const [, h, m, s = "0"] = match;
+    if (+h > 23 || +m > 59 || +s > 59) return { error: "format" };
+    const target = (+h * 3600 + +m * 60 + +s) * 1e6;
+    const origin = elapsed ? 0 : Math.round(trace.start * 1e6);
+    const delta = (target - origin + 86400e6) % 86400e6;
+    if (delta >= Math.round(trace.length * 1e6)) return { error: "outside" };
+
+    const at = delta / 1e6;
+    const format = (seconds) => (elapsed ? "+" : "") +
+      timeOfDay((origin + Math.round(seconds * 1e6)) % 86400e6);
+    const stage = stageAt(trace, at);
+    const groups = [];
+    for (const key of ["pulse", "variability"]) {
+      const series = trace[key];
+      if (!series) continue;
+      const limit = Math.min(series.interval, 900) * 1e6;
+      const slots = [];
+      const start = Math.round(series.offset * 1e6);
+      for (const [index, value] of series.values.entries()) {
+        const us = start + index * series.interval * 1e6;
+        if (us > delta + limit) break;
+        if (us >= delta - limit) slots.push({ index, value, time: format(us / 1e6), exact: us === delta });
+      }
+      groups.push({ key, slots, assumed: series.assumed });
+    }
+    return { at, time: format(at), stage, groups };
+  }
+
   function latest(traces) {
     let day = null;
     for (const [date, trace] of traces ?? [])
@@ -187,5 +222,5 @@ export const NightTrace = (() => {
     return day;
   }
 
-  return { columns, read, stageAt, runs, readings, coverage, locate, latest, csv };
+  return { columns, read, stageAt, runs, readings, coverage, locate, around, latest, csv };
 })();

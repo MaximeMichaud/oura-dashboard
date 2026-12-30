@@ -92,7 +92,7 @@
 }
 #trace-chart {
   cursor: crosshair;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   width: 100%;
   display: block;
   height: 7.5rem;
@@ -123,6 +123,58 @@
   font-size: .88rem;
 }
 #trace-prev svg { transform: rotate(180deg); }
+#trace-near {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+}
+#trace-near summary { color: var(--mint); }
+.near-pick, .near-series {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 8px 0;
+}
+.near-pick label, .near-series strong { flex-basis: 100%; }
+.near-pick input, .near-series button {
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 10px;
+  padding: 7px 10px;
+  border: 1px solid #65818e;
+  min-height: 44px;
+  max-width: 100%;
+}
+.near-pick input {
+  width: 6.5em;
+  font-size: 1rem;
+}
+.near-pick button, #near-list .learn { min-height: 44px; }
+#near-list .learn { text-decoration: underline; text-underline-offset: 4px; }
+#near-result { scroll-margin-block: 12px; }
+#near-point:not(:empty) {
+  font-size: 1.12rem;
+  margin: 14px 0 0;
+  color: var(--mint);
+  font-weight: 600;
+}
+#near-error { color: #ffcb98; }
+#near-point:empty, #near-error:empty { margin: 0; }
+.near-series { gap: 8px; }
+.near-series button {
+  flex: 1 1 5.3em;
+  padding: 7px 4px;
+  flex-direction: column;
+  font-size: .9rem;
+  gap: 2px;
+}
+.near-series button span { color: var(--sub); font-size: .95em; }
+.near-series .near-exact { box-shadow: inset 0 0 0 1px var(--mint); }
+.near-series button:hover, .near-series .near-exact {
+  color: var(--mint);
+  background: #183334;
+  border-color: var(--mint);
+}
 #trace-extremes { margin-block: 12px; }
 #trace-csv, #map-csv {
   margin-top: 14px;

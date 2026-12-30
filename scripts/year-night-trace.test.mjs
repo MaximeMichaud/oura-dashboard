@@ -22,6 +22,57 @@ function file(...rows) {
 const read = (values) => OuraRecords.read(file({ ...night, ...values }), NightTrace);
 const trace = async (values) => (await read(values)).traces.get(day);
 
+test("a clock query follows the file across midnight and leaves absent slots in place", async () => {
+  const data = await trace();
+  const around = (text) => NightTrace.around(data, text, false);
+  const first = around("23:30");
+  assert.deepEqual(first.groups[0].slots, [
+    { time: "23:30:00", index: 0, value: 70, exact: true },
+    { time: "23:35:00", index: 1, value: 56, exact: false },
+  ]);
+  assert.equal(first.stage, "4");
+  assert.equal(around("23:34:59").stage, "4");
+  assert.equal(around("23:35").stage, "1");
+  const missing = around("2355");
+  assert.deepEqual(missing.groups[0].slots.map(s => s.value), [50, null, 52]);
+  assert.deepEqual(missing.groups[1].slots.map(s => s.value), [0, 55, 50]);
+  assert.equal(missing.groups[0].slots[1].exact, true);
+  const midnight = around("0:00");
+  assert.equal(midnight.at, 1800);
+  assert.deepEqual(midnight, around("000"));
+  assert.deepEqual(midnight, around("00:00:00"));
+  assert.deepEqual(around("00:01").groups[0].slots.map(s => [s.time, s.exact]), [["00:00:00", false], ["00:05:00", false]]);
+  assert.equal(around("00:29:59").groups[0].slots.length, 1);
+  for (const time of ["00:30", "23:29:59", "0800"]) assert.equal(around(time).error, "outside");
+  for (const time of ["", "0", "02", "00000", "2:5", "230:00", "24:00", "23:60", "23:30:60", "+0020", "12:00 AM"])
+    assert.equal(around(time).error, "format");
+});
+
+test("time lookup preserves series offsets, the half-open sleep window and elapsed mode", async () => {
+  const data = await trace({
+    bedtime_start: "2026-12-31T23:30:00.000001+05:45",
+    heart_rate: signal([67, 58, 50], "2026-12-31T23:59:59.999999+05:45"),
+    hrv: signal([30, 40], "2027-01-01T00:00:00+05:45", 900),
+  });
+  const atMidnight = NightTrace.around(data, "0000", false);
+  assert.equal(atMidnight.at, 1799.999999);
+  assert.deepEqual(atMidnight.groups[0].slots.map(s => s.time), ["23:59:59.999999", "00:04:59.999999"]);
+  assert.deepEqual(atMidnight.groups[1].slots.map(s => s.exact), [true, false]);
+  assert.equal(NightTrace.around(data, "00:30", false).error, "outside");
+  assert.equal(NightTrace.around(data, "23:30", false).error, "outside");
+  const relative = NightTrace.around(data, "00:30", true);
+  assert.equal(relative.time, "+00:30:00");
+  assert.equal(relative.groups[0].slots[0].time, "+00:29:59.999998");
+  assert.ok(!relative.groups[1].slots[0].exact);
+  const long = await trace({ heart_rate: signal([44], null, 1800), hrv: "", sleep_phase_5_min: "4" });
+  const near = NightTrace.around(long, "00:15", true);
+  assert.equal(near.stage, null);
+  assert.equal(near.groups.length, 1);
+  assert.equal(near.groups[0].assumed, true);
+  assert.equal(near.groups[0].slots[0].time, "+00:00:00");
+  assert.deepEqual(NightTrace.around(long, "00:15:01", true).groups[0].slots, []);
+});
+
 test("the Oura day wins even when the recorded end is on the other side of New Year", async () => {
   const shift = { ...night, bedtime_start: "2026-12-31T22:00:00-04:00", bedtime_end: "2026-12-31T23:00:00-04:00" };
   const shorter = { ...night, id: "b", total_sleep_duration: 2400 };
@@ -303,12 +354,63 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.click("#open-trace");
     assert.equal(await page.textContent("#trace-value"), "70 bpm");
     assert.equal(await page.textContent("#trace-phase"), "Awake");
+    await page.click("#trace-near summary");
+    const query = page.locator("#near-time");
+    await query.fill("2355");
+    await query.press("Enter");
+    assert.equal(await page.textContent("#near-point"), "23:55:00 · Light");
+    assert.deepEqual(await page.locator(".near-exact b").allTextContents(), ["Missing", "55 ms"]);
+    await page.locator(".near-exact").last().press("Enter");
+    assert.equal(await page.textContent("#trace-value"), "55 ms");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "trace-chart");
+    await query.fill("00:02");
+    await page.click("#near-go");
+    assert.equal(await page.locator(".near-exact").count(), 0);
+    assert.equal(await page.locator(".near-series button").count(), 4);
+    await page.click("#near-list .learn");
+    assert.equal(await page.textContent("#trace-value"), "Light");
+    await page.click("[data-trace=pulse]");
+    assert.match(await page.textContent("#trace-shift"), /00:02:00/);
+    await query.fill("00:30");
+    assert.equal(await page.locator("#near-list button").count(), 0);
+    await query.press("Enter");
+    assert.match(await page.textContent("#near-error"), /wake-up/);
+    await query.fill("00:04");
+    await query.press("Enter");
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("#near-time").value);
+    assert.equal(await page.textContent("#near-list"), "");
+    await page.click("#open-trace");
+    assert.ok(await query.isHidden());
     const pulseCsv = await exportSeries("#trace-csv", "oura-heart-rate-2027-01-01.csv");
     assert.equal(pulseCsv.length, 13);
     assert.match(await page.textContent("#trace-note strong"), /11 of 12 readings.*1 between readings/);
     assert.equal(pulseCsv[6], "2027-01-01,1500,23:55:00,,300,0,0,3600");
     assert.equal(pulseCsv[7], "2027-01-01,1800,00:00:00,52,300,0,0,3600");
     const chart = page.locator("#trace-chart");
+    // A drag must select before release. Vertical movement and cancelled
+    // gestures leave the reading alone, even with horizontal drift.
+    const dragTimes = await chart.evaluate((plot) => {
+      const { left, top, width } = plot.getBoundingClientRect();
+      const times = [];
+      function send(type, x, y) {
+        plot.dispatchEvent(new PointerEvent("pointer" + type, {
+          pointerId: 8, pointerType: "touch", isPrimary: true,
+          clientX: left + width * x, clientY: top + y,
+        }));
+        times.push(document.getElementById("trace-time").textContent);
+      }
+      send("down", .2, 10);
+      send("move", .5, 12);
+      send("cancel", .5, 12);
+      send("move", .25, 12);
+      send("down", .3, 10);
+      send("move", .3, 45);
+      send("move", .8, 52);
+      send("up", .8, 52);
+      return times;
+    });
+    assert.deepEqual(dragTimes, ["23:30:00", ...Array(7).fill("00:00:00")]);
     await chart.press("End");
     assert.equal(await page.textContent("#trace-time"), "00:25:00");
     assert.equal(await page.textContent("#trace-value"), "81 bpm");

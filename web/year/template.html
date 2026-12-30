@@ -1166,7 +1166,21 @@
   <span id="trace-index"></span>
   <button class="round" id="trace-next"><svg aria-hidden="true"><use href="#forward"/></svg></button>
  </div>
- <p class="hint" id="trace-help" data-fr="Touchez le graphique ou utilisez les flèches pour avancer d’un relevé ou d’une phase.">Tap the chart or use the arrows to step through readings or stages.</p>
+ <p class="hint" id="trace-help" data-fr="Touchez le graphique, glissez de gauche à droite ou utilisez les flèches.">Tap or drag across the chart, or use the arrows to step through readings or stages.</p>
+ <details id="trace-near">
+  <summary data-fr="Chercher une heure précise">Look up a time</summary>
+  <div class="near-pick">
+   <label id="near-label" for="near-time"></label>
+   <input id="near-time" inputmode="numeric" autocomplete="off" enterkeyhint="go" spellcheck="false" aria-describedby="near-help near-error">
+   <button class="secondary" id="near-go" data-fr="Chercher">Look up</button>
+  </div>
+  <p id="near-help" class="hint"></p>
+  <p id="near-error" role="alert"></p>
+  <div id="near-result">
+   <p id="near-point" role="status" aria-atomic="true"></p>
+   <div id="near-list"></div>
+  </div>
+ </details>
  <div id="trace-extremes"></div>
  <p id="trace-note"></p>
  <button id="trace-map" class="secondary" hidden data-fr="Comparer les phases de plusieurs nuits">Compare stages across nights</button>
