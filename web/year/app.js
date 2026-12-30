@@ -1251,8 +1251,14 @@ const calendarView = CalendarView({
     inspectNight(day);
   },
 });
-const trends = TrendView({ el, node, t, download });
 const relations = RelationView({ el, put, node, t, download });
+const trends = TrendView({
+  el, node, t, download,
+  compare: selection => {
+    relations.fromTrends(selection);
+    openPanel("relations");
+  },
+});
 const offerHealth = AppleImport.setup({
   forSheet: () => startMode === "sheet",
   el,

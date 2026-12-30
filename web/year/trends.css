@@ -189,7 +189,10 @@
   position: absolute;
   transform: translateX(-50%);
 }
-#trend-csv {
+#trend-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
   margin-bottom: 24px;
 }
 @container (max-width: 550px) {
@@ -227,8 +230,10 @@
     grid-template-columns: 1.25fr 1.25fr 1.1fr .8fr;
   }
 }
-#trend-csv {
+#trend-actions button {
+  min-height: 44px;
   max-width: 100%;
+  white-space: normal;
 }
 @container (max-width: 23rem) {
   #trend-bounds label {

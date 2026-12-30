@@ -7,6 +7,7 @@ export const RelationView = ({ el, put, node, t, download }) => {
     offset = el("relation-offset"),
     method = el("relation-method"),
     month = el("relation-month"),
+    days = el("relation-days"),
     from = el("relation-from"),
     to = el("relation-to");
   const CUSTOM = -2;
@@ -80,14 +81,26 @@ export const RelationView = ({ el, put, node, t, download }) => {
       el("relation-error").hidden = false;
       return plot(null);
     }
+    const filtered = days.value !== "all";
     if (custom) {
-      const length = (Date.parse(to.value) - Date.parse(from.value)) / 86400000 + 1;
+      const start = Date.parse(from.value);
+      const length = (Date.parse(to.value) - start) / 86400000 + 1;
       const unit = length === 1 ? t("day", "jour") : t("days", "jours");
-      put("relation-range", fmt.span(from.value, to.value, true) + " · " + length + " " + unit);
+      let count = length + " " + unit;
+      if (filtered) {
+        let selected = 0;
+        for (let i = 0; i < length; i++) {
+          if (OuraYear.trendDay(start + i * 86400000, days.value)) selected++;
+        }
+        count = selected + " / " + count;
+      }
+      put("relation-range", fmt.span(from.value, to.value, true) + " · " + count);
     }
-    const rows = custom
+    const period = custom
       ? [...current.days.values()].filter((r) => from.value <= r.day && r.day <= to.value)
       : current.byYear.get(year).filter((r) => m < 0 || Number(r.day.slice(5, 7)) === m + 1);
+    // Applying the same filter to both dates keeps the pairs intact when the axes swap.
+    const rows = filtered ? period.filter(r => OuraYear.trendDay(Date.parse(r.day), days.value)) : period;
     const a = x.value,
       b = y.value;
     el("relation-scores").hidden = ![a, b].some((key) => key === "sleepScore" || key === "readiness");
@@ -125,6 +138,13 @@ export const RelationView = ({ el, put, node, t, download }) => {
         "Both night dates must be consecutive and inside the period.",
         "Les deux dates doivent se suivre et être dans la période.",
       ));
+      el("relation-match").hidden = false;
+    }
+    if (filtered) {
+      const note = shift
+        ? t("Both night dates must also match Report days.", "Les deux dates doivent aussi respecter le filtre des jours du bilan.")
+        : t("The filter uses the date of each night in the report.", "Le filtre suit la date de chaque nuit dans le bilan.");
+      el("relation-match").append(shift ? " " + note : note);
       el("relation-match").hidden = false;
     }
     result = NightRelations.analyze(rows, a, b, shift);
@@ -217,6 +237,7 @@ export const RelationView = ({ el, put, node, t, download }) => {
     const period = Number(month.value);
     return {
       x: x.value, y: y.value, month: period, open: panel.open,
+      ...(days.value !== "all" ? { days: days.value } : {}),
       ...(Number(offset.value) ? { offset: Number(offset.value) } : {}),
       ...(method.value === "pearson" ? { method: "pearson" } : {}),
       ...(period === CUSTOM && from.min ? { from: from.value, to: to.value } : {}),
@@ -239,6 +260,7 @@ export const RelationView = ({ el, put, node, t, download }) => {
     for (const field of [from, to]) field.value = field.min = field.max = "";
     offset.value = "0";
     method.value = "spearman";
+    days.value = current && ["mon_fri", "sat_sun"].includes(previous?.days) ? previous.days : "all";
     if (panel.hidden) {
       panel.open = false;
       return paint();
@@ -293,7 +315,7 @@ export const RelationView = ({ el, put, node, t, download }) => {
       paint();
     };
   }
-  panel.ontoggle = method.onchange = paint;
+  panel.ontoggle = method.onchange = days.onchange = paint;
   offset.onchange = () => {
     selectedDay = null;
     paint();
@@ -322,8 +344,14 @@ export const RelationView = ({ el, put, node, t, download }) => {
     download(
       csv,
       (current.demo ? "oura-demo-" : "oura-") + x.value + "-" + y.value +
-        (result.offset ? (result.offset === 1 ? "-next" : "-previous") : "") + "-" + period + ".csv",
+        (result.offset ? (result.offset === 1 ? "-next" : "-previous") : "") +
+        (days.value === "all" ? "" : "-" + days.value) + "-" + period + ".csv",
     );
   };
-  return { update, state };
+  function fromTrends(selection) {
+    if (!current) return;
+    selectedDay = null;
+    update(current, year, fmt, { ...selection, month: CUSTOM, method: "pearson", open: true });
+  }
+  return { update, state, fromTrends };
 };

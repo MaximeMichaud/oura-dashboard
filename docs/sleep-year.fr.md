@@ -986,6 +986,11 @@ Le lecteur ne la déduit jamais de la courbe du pouls.
   l’option pour les voir. Choisir **Aucune** en deuxième mesure désactive
   cette option. Elle se désactive aussi si vous choisissez la deuxième mesure
   comme première, ce qui retire la deuxième courbe.
+* Sous les courbes, choisissez **Voir les corrélations** pour afficher un point par nuit
+  avec les deux mesures. Le nombre sur le bouton compte ces nuits. Même depuis la vue par mois,
+  le r de Pearson utilise les valeurs de chaque nuit. Les deux mesures, les dates et le choix
+  des **Jours du bilan** sont repris. [Vérifiez les paires](#explorer-les-corrélations)
+  ou enregistrez-les en CSV.
 * Touchez un graphique ou déplacez le curseur avec les flèches du clavier.
   Passez à **Chaque nuit** pour regarder une date précise. Un vrai zéro a un
   point. Une mesure absente laisse un blanc. Des horaires trop dispersés
@@ -1042,6 +1047,13 @@ du fichier. **Tout l’historique** revient à la première nuit. Si l’année 
 que des durées de sommeil, le graphique s’ouvre sur tout l’historique disponible.
 La période s’applique au graphique, aux médianes par groupe et au CSV des paires.
 L’année en haut du bilan reste inchangée.
+
+Avec **Jours du bilan**, limitez le graphique à la semaine ou à la fin de semaine.
+Pour une période personnalisée, **16 / 53 jours** indique que 16 dates correspondent au filtre.
+Seules les nuits avec les deux mesures donnent un point. Le filtre suit la date de la nuit,
+même pour l’activité de la veille. Pour deux nuits consécutives, les deux dates doivent
+convenir. Avec **Sam et dim**, on peut ainsi associer le samedi au dimanche. La paire
+dimanche et lundi est exclue. Le nom du CSV filtré comprend `mon_fri` ou `sat_sun`.
 
 ![Heure du lever et durée du sommeil sur 318 nuits fictives de 2026](images/sleep-correlations.png)
 

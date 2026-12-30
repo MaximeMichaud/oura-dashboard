@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4dHuIb+Gq1V4IWzgUkgp5MNJH1B0TFFylKsiVgIUMfY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/nC8yeGnSi5elu1Yr+hNlabQ39TlCQJyPRoCZFLNrZI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -2039,7 +2039,6 @@ th {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .relation-options {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   margin-top: -12px;
 }
 .relation-body > .hint {
@@ -2091,7 +2090,7 @@ th {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 12px;
   }
-  .relation-inputs:where(:not(.relation-options)) label:last-child {
+  .relation-inputs label:last-child {
     grid-column: 1 / -1;
     display: flex;
     gap: 12px;
@@ -5266,7 +5265,10 @@ th {
   position: absolute;
   transform: translateX(-50%);
 }
-#trend-csv {
+#trend-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
   margin-bottom: 24px;
 }
 @container (max-width: 550px) {
@@ -5304,8 +5306,10 @@ th {
     grid-template-columns: 1.25fr 1.25fr 1.1fr .8fr;
   }
 }
-#trend-csv {
+#trend-actions button {
+  min-height: 44px;
   max-width: 100%;
+  white-space: normal;
 }
 @container (max-width: 23rem) {
   #trend-bounds label {
@@ -5894,7 +5898,10 @@ SOFTWARE.
     <input id="trend-position" type="range" min="0" max="0" value="0" step="1" aria-label="Selected period" autocomplete="off">
     <div id="trend-axis" aria-hidden="true"></div>
     <p id="trend-instructions" class="hint"></p>
-    <button id="trend-csv" class="secondary"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Enregistrer les tendances en CSV">Save trends CSV</span></button>
+    <div id="trend-actions">
+     <button id="trend-compare" class="secondary" aria-controls="relations" hidden></button>
+     <button id="trend-csv" class="secondary"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Enregistrer les tendances en CSV">Save trends CSV</span></button>
+    </div>
    </div>
   </details>
   <details id="relations" hidden>
@@ -5916,6 +5923,13 @@ SOFTWARE.
      <select id="relation-method" autocomplete="off">
       <option value="spearman" data-fr="Spearman · rangs">Spearman · ranks</option>
       <option value="pearson" data-fr="Pearson · valeurs">Pearson · values</option>
+     </select>
+    </label>
+    <label><span data-fr="Jours du bilan">Report days</span>
+     <select id="relation-days" autocomplete="off">
+      <option value="all" data-fr="Tous les jours">All days</option>
+      <option value="mon_fri" data-fr="Lun à ven">Mon to Fri</option>
+      <option value="sat_sun" data-fr="Sam et dim">Sat and Sun</option>
      </select>
     </label>
    </div>
@@ -16242,7 +16256,7 @@ const PairedPlot = (container) => {
 
 // Both plots share a calendar. By default each uses all its readings.
 // Limiting them to common nights never shifts or compresses that calendar.
-const TrendView = ({ el, node, t, download }) => {
+const TrendView = ({ el, node, t, download, compare }) => {
   const get = (id) => el("trend-" + id);
   const panel = el("trends"), charts = get("charts"), slider = get("position");
   const first = get("first"), last = get("last"), unit = get("unit");
@@ -16460,6 +16474,8 @@ const TrendView = ({ el, node, t, download }) => {
     plots = [];
     charts.replaceChildren();
     common = null;
+    get("compare").hidden = true;
+    get("compare").textContent = "";
     get("common").hidden = true;
     get("common").textContent = overlap.textContent = "";
     get("label").textContent = get("note").textContent = get("problem").textContent = "";
@@ -16490,6 +16506,11 @@ const TrendView = ({ el, node, t, download }) => {
       overlap.textContent = t("Date range · ", "Période · ") + sharedCount(common.days.size);
       if (common.single) overlap.textContent += " · " + common.single + t(" with only one", " avec une seule");
       get("common").hidden = unit.value === "day" || !common.single;
+      if (common.days.size) {
+        get("compare").hidden = false;
+        get("compare").textContent = t("Explore correlations", "Voir les corrélations") +
+          " · " + fmt.nights(common.days.size);
+      }
       if (paired.checked) source = common;
     }
     const trend = key => OuraYear.trend(source, key, first.value, last.value, unit.value, days.value);
@@ -16622,6 +16643,12 @@ const TrendView = ({ el, node, t, download }) => {
     } else options(primary.value, second.value);
     render();
   }
+
+  // The correlation uses individual nights even when the plots show weekly or monthly medians.
+  get("compare").onclick = () => {
+    if (!common?.days.size) return;
+    compare({ x: primary.value, y: second.value, from: first.value, to: last.value, days: days.value });
+  };
 
   get("bed-pair").onclick = () => {
     options("sleep", "inBed");
@@ -16907,6 +16934,7 @@ const RelationView = ({ el, put, node, t, download }) => {
     offset = el("relation-offset"),
     method = el("relation-method"),
     month = el("relation-month"),
+    days = el("relation-days"),
     from = el("relation-from"),
     to = el("relation-to");
   const CUSTOM = -2;
@@ -16980,14 +17008,26 @@ const RelationView = ({ el, put, node, t, download }) => {
       el("relation-error").hidden = false;
       return plot(null);
     }
+    const filtered = days.value !== "all";
     if (custom) {
-      const length = (Date.parse(to.value) - Date.parse(from.value)) / 86400000 + 1;
+      const start = Date.parse(from.value);
+      const length = (Date.parse(to.value) - start) / 86400000 + 1;
       const unit = length === 1 ? t("day", "jour") : t("days", "jours");
-      put("relation-range", fmt.span(from.value, to.value, true) + " · " + length + " " + unit);
+      let count = length + " " + unit;
+      if (filtered) {
+        let selected = 0;
+        for (let i = 0; i < length; i++) {
+          if (OuraYear.trendDay(start + i * 86400000, days.value)) selected++;
+        }
+        count = selected + " / " + count;
+      }
+      put("relation-range", fmt.span(from.value, to.value, true) + " · " + count);
     }
-    const rows = custom
+    const period = custom
       ? [...current.days.values()].filter((r) => from.value <= r.day && r.day <= to.value)
       : current.byYear.get(year).filter((r) => m < 0 || Number(r.day.slice(5, 7)) === m + 1);
+    // Applying the same filter to both dates keeps the pairs intact when the axes swap.
+    const rows = filtered ? period.filter(r => OuraYear.trendDay(Date.parse(r.day), days.value)) : period;
     const a = x.value,
       b = y.value;
     el("relation-scores").hidden = ![a, b].some((key) => key === "sleepScore" || key === "readiness");
@@ -17025,6 +17065,13 @@ const RelationView = ({ el, put, node, t, download }) => {
         "Both night dates must be consecutive and inside the period.",
         "Les deux dates doivent se suivre et être dans la période.",
       ));
+      el("relation-match").hidden = false;
+    }
+    if (filtered) {
+      const note = shift
+        ? t("Both night dates must also match Report days.", "Les deux dates doivent aussi respecter le filtre des jours du bilan.")
+        : t("The filter uses the date of each night in the report.", "Le filtre suit la date de chaque nuit dans le bilan.");
+      el("relation-match").append(shift ? " " + note : note);
       el("relation-match").hidden = false;
     }
     result = NightRelations.analyze(rows, a, b, shift);
@@ -17117,6 +17164,7 @@ const RelationView = ({ el, put, node, t, download }) => {
     const period = Number(month.value);
     return {
       x: x.value, y: y.value, month: period, open: panel.open,
+      ...(days.value !== "all" ? { days: days.value } : {}),
       ...(Number(offset.value) ? { offset: Number(offset.value) } : {}),
       ...(method.value === "pearson" ? { method: "pearson" } : {}),
       ...(period === CUSTOM && from.min ? { from: from.value, to: to.value } : {}),
@@ -17139,6 +17187,7 @@ const RelationView = ({ el, put, node, t, download }) => {
     for (const field of [from, to]) field.value = field.min = field.max = "";
     offset.value = "0";
     method.value = "spearman";
+    days.value = current && ["mon_fri", "sat_sun"].includes(previous?.days) ? previous.days : "all";
     if (panel.hidden) {
       panel.open = false;
       return paint();
@@ -17193,7 +17242,7 @@ const RelationView = ({ el, put, node, t, download }) => {
       paint();
     };
   }
-  panel.ontoggle = method.onchange = paint;
+  panel.ontoggle = method.onchange = days.onchange = paint;
   offset.onchange = () => {
     selectedDay = null;
     paint();
@@ -17222,10 +17271,16 @@ const RelationView = ({ el, put, node, t, download }) => {
     download(
       csv,
       (current.demo ? "oura-demo-" : "oura-") + x.value + "-" + y.value +
-        (result.offset ? (result.offset === 1 ? "-next" : "-previous") : "") + "-" + period + ".csv",
+        (result.offset ? (result.offset === 1 ? "-next" : "-previous") : "") +
+        (days.value === "all" ? "" : "-" + days.value) + "-" + period + ".csv",
     );
   };
-  return { update, state };
+  function fromTrends(selection) {
+    if (!current) return;
+    selectedDay = null;
+    update(current, year, fmt, { ...selection, month: CUSTOM, method: "pearson", open: true });
+  }
+  return { update, state, fromTrends };
 };
 
 // Only extracted sleep files from Garmin's account export. See the format
@@ -20692,8 +20747,14 @@ const calendarView = CalendarView({
     inspectNight(day);
   },
 });
-const trends = TrendView({ el, node, t, download });
 const relations = RelationView({ el, put, node, t, download });
+const trends = TrendView({
+  el, node, t, download,
+  compare: selection => {
+    relations.fromTrends(selection);
+    openPanel("relations");
+  },
+});
 const offerHealth = AppleImport.setup({
   forSheet: () => startMode === "sheet",
   el,

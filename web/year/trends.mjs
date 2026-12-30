@@ -1,6 +1,6 @@
 // Both plots share a calendar. By default each uses all its readings.
 // Limiting them to common nights never shifts or compresses that calendar.
-export const TrendView = ({ el, node, t, download }) => {
+export const TrendView = ({ el, node, t, download, compare }) => {
   const get = (id) => el("trend-" + id);
   const panel = el("trends"), charts = get("charts"), slider = get("position");
   const first = get("first"), last = get("last"), unit = get("unit");
@@ -218,6 +218,8 @@ export const TrendView = ({ el, node, t, download }) => {
     plots = [];
     charts.replaceChildren();
     common = null;
+    get("compare").hidden = true;
+    get("compare").textContent = "";
     get("common").hidden = true;
     get("common").textContent = overlap.textContent = "";
     get("label").textContent = get("note").textContent = get("problem").textContent = "";
@@ -248,6 +250,11 @@ export const TrendView = ({ el, node, t, download }) => {
       overlap.textContent = t("Date range · ", "Période · ") + sharedCount(common.days.size);
       if (common.single) overlap.textContent += " · " + common.single + t(" with only one", " avec une seule");
       get("common").hidden = unit.value === "day" || !common.single;
+      if (common.days.size) {
+        get("compare").hidden = false;
+        get("compare").textContent = t("Explore correlations", "Voir les corrélations") +
+          " · " + fmt.nights(common.days.size);
+      }
       if (paired.checked) source = common;
     }
     const trend = key => OuraYear.trend(source, key, first.value, last.value, unit.value, days.value);
@@ -380,6 +387,12 @@ export const TrendView = ({ el, node, t, download }) => {
     } else options(primary.value, second.value);
     render();
   }
+
+  // The correlation uses individual nights even when the plots show weekly or monthly medians.
+  get("compare").onclick = () => {
+    if (!common?.days.size) return;
+    compare({ x: primary.value, y: second.value, from: first.value, to: last.value, days: days.value });
+  };
 
   get("bed-pair").onclick = () => {
     options("sleep", "inBed");

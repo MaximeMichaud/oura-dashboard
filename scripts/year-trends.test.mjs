@@ -647,3 +647,69 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.deepEqual(errors, []);
   });
 }
+
+for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " opens the same individual nights from monthly trends and filters both shifted dates", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({
+      offline: true, timezoneId: "Pacific/Kiritimati", viewport: { width: 320, height: 760 },
+    });
+    page.setDefaultTimeout(6000);
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    const content = ["day;type;total_sleep_duration;average_hrv"];
+    const paired = [], shifted = [];
+    // Eight weekends. One Saturday and one Sunday lack HRV in different weeks.
+    for (let i = 0; i < 56; i++) {
+      const day = new Date(Date.UTC(2026, 11, 7 + i)).toISOString().slice(0, 10);
+      const weekend = i % 7 >= 5;
+      const hrv = i === 27 || i === 47 ? "" : weekend ? 80 - i : 40 + i;
+      const sleep = 21600 + i * 60;
+      content.push([day, "long_sleep", sleep, hrv].join(";"));
+      if (weekend && hrv) paired.push([day, sleep, hrv].join(","));
+      if (i % 7 === 6 && hrv) {
+        const saturday = new Date(Date.UTC(2026, 11, 6 + i)).toISOString().slice(0, 10);
+        shifted.push([saturday, sleep - 60, day, hrv].join(","));
+      }
+    }
+    const download = async selector => {
+      const [file] = await Promise.all([page.waitForEvent("download"), page.click(selector)]);
+      return { bytes: await readFile(await file.path()), name: file.suggestedFilename() };
+    };
+    await page.goto(viewer.href + "?lang=en#sleep-trends");
+    await page.setInputFiles("#picker", {
+      name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(content.join("\n")),
+    });
+    await page.selectOption("#trend-unit", "month");
+    await page.fill("#trend-first", "2026-12-10");
+    await page.selectOption("#trend-days", "sat_sun");
+    await page.check("#trend-paired");
+    assert.match(await page.innerText("#trend-compare"), /14 nights/);
+    await page.locator("#trend-compare").press("Enter");
+    assert.ok(await page.locator("#relations summary").evaluate(el => el === document.activeElement));
+    for (const [key, expected] of Object.entries({
+      x: "sleep", y: "hrv", days: "sat_sun", method: "pearson", offset: "0", from: "2026-12-10", to: "2027-01-31",
+    })) assert.equal(await page.inputValue("#relation-" + key), expected);
+    assert.match(await page.innerText("#relation-range"), /16 \/ 53 days/);
+    assert.match(await page.innerText("#relation-score"), /Pearson r [-−]1\.00/);
+    const same = await download("#relation-download");
+    assert.match(same.name, /sat_sun/);
+    assert.deepEqual(same.bytes.toString().trim().split("\n"), ["day,sleep_seconds,hrv_ms", ...paired]);
+    await page.selectOption("#relation-offset", "1");
+    assert.match(await page.innerText("#relation-count"), /Pairs · 7/);
+    assert.match(await page.innerText("#relation-score"), /No correlation/);
+    const next = await download("#relation-download");
+    assert.deepEqual(next.bytes.toString().trim().split("\n"), ["x_night,sleep_seconds,y_night,hrv_ms", ...shifted]);
+    await page.click("#export");
+    const saved = await download("#save-report");
+    await page.click("#clear");
+    assert.equal(await page.inputValue("#relation-days"), "all");
+    assert.equal(await page.textContent("#trend-compare"), "");
+    await page.setInputFiles("#picker", { name: saved.name, mimeType: "text/html", buffer: saved.bytes });
+    await page.waitForSelector("#relation-download");
+    assert.equal(await page.inputValue("#relation-days"), "sat_sun");
+    assert.deepEqual((await download("#relation-download")).bytes, next.bytes);
+    assert.deepEqual(errors, []);
+  });
+}

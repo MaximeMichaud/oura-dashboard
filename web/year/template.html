@@ -546,7 +546,10 @@
     <input id="trend-position" type="range" min="0" max="0" value="0" step="1" aria-label="Selected period" autocomplete="off">
     <div id="trend-axis" aria-hidden="true"></div>
     <p id="trend-instructions" class="hint"></p>
-    <button id="trend-csv" class="secondary"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Enregistrer les tendances en CSV">Save trends CSV</span></button>
+    <div id="trend-actions">
+     <button id="trend-compare" class="secondary" aria-controls="relations" hidden></button>
+     <button id="trend-csv" class="secondary"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Enregistrer les tendances en CSV">Save trends CSV</span></button>
+    </div>
    </div>
   </details>
   <details id="relations" hidden>
@@ -568,6 +571,13 @@
      <select id="relation-method" autocomplete="off">
       <option value="spearman" data-fr="Spearman · rangs">Spearman · ranks</option>
       <option value="pearson" data-fr="Pearson · valeurs">Pearson · values</option>
+     </select>
+    </label>
+    <label><span data-fr="Jours du bilan">Report days</span>
+     <select id="relation-days" autocomplete="off">
+      <option value="all" data-fr="Tous les jours">All days</option>
+      <option value="mon_fri" data-fr="Lun à ven">Mon to Fri</option>
+      <option value="sat_sun" data-fr="Sam et dim">Sat and Sun</option>
      </select>
     </label>
    </div>

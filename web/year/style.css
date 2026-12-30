@@ -2013,7 +2013,6 @@ th {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .relation-options {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   margin-top: -12px;
 }
 .relation-body > .hint {
@@ -2065,7 +2064,7 @@ th {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 12px;
   }
-  .relation-inputs:where(:not(.relation-options)) label:last-child {
+  .relation-inputs label:last-child {
     grid-column: 1 / -1;
     display: flex;
     gap: 12px;

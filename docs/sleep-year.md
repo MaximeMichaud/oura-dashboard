@@ -918,6 +918,10 @@ blank when it’s missing, unreadable or disputed. It never estimates it from th
   on separate dates. Uncheck the option to see them. Choosing **None** for
   the second measure turns the option off. So does choosing the current second
   measure as the first, which clears the second chart.
+* Choose **Explore correlations** below the charts to plot one point per night with both
+  readings. The number on the button counts these nights. Even from a monthly view, Pearson’s r
+  uses the individual nights. The two measures, dates and **Report days** carry over.
+  [Check the pairs](#explore-correlations) or save them as a CSV.
 * Tap a chart or move the slider with the arrow keys. Switch to **Each night**
   to check individual dates. A genuine zero gets a dot. Missing readings stay blank.
   Widely scattered clock times can show **Varies** instead of a median.
@@ -969,6 +973,12 @@ are included. **Last 30 days** and **Last 90 days** end on the most recent night
 file. **All dates** goes back to the first night. If only sleep duration is available
 in the selected year, the chart starts with all dates that you opened. The dates here
 affect the chart, group medians and paired CSV. The year at the top stays the same.
+
+Use **Report days** to look at weekdays or weekends. With custom dates, **16 / 53 days**
+means 16 calendar dates match the filter. Only nights with both readings produce a point.
+The filter follows the night’s report date even for previous-day activity. For adjacent
+nights both dates must match. For example, Saturday can pair with Sunday under **Sat and Sun**,
+but Sunday cannot pair with Monday. A filtered CSV has `mon_fri` or `sat_sun` in its filename.
 
 ![Wake-up time and sleep duration on 318 synthetic nights in 2026](images/sleep-correlations.png)
 
