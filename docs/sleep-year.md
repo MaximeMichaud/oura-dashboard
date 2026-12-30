@@ -397,6 +397,33 @@ especially if your export has different headers. Use files from one person and o
 export. Closing the window clears this table from the viewer. The downloaded file
 is for a spreadsheet and cannot reopen a sleep report.
 
+### Fill a gap in Intervals.icu
+
+If your Oura scores synced but HRV is missing, you can prepare just the missing
+dates from your original Oura ZIP. This is an experimental **local CSV download**.
+The viewer has no connection to your athlete account.
+
+1. [Open the daily table](https://maximemichaud.github.io/oura-dashboard/#daily-csv),
+   check **Add nights from sleepmodel.csv**, then open your ZIP or its sleep file.
+2. Start with one date that has a gap. Leave the column you want checked.
+   Under **Fill a gap in Intervals.icu**, choose that reading. Check the header,
+   the dates and the first and last values. Choose **Download Wellness CSV**.
+3. Review the file before sharing it with a service. An import can replace other
+   readings for that field and date. Back up your current data first. To try the
+   file, use [Options → Wellness](https://forum.intervals.icu/t/download-and-upload-wellness-csv/4179)
+   on the Intervals.icu calendar. Check that date before exporting a longer range.
+
+The first column is `date` (Oura’s `day`, YYYY-MM-DD). The second is **one** of
+`hrv` (average HRV in ms), `restingHR` (lowest sleeping heart rate in bpm),
+`avgSleepingHR` (average heart rate from the file in bpm) or `sleepSecs`
+(seconds asleep). Missing readings and non-integer minimum heart rates are
+skipped. The file uses commas and a decimal point in either language.
+
+The viewer keeps only the longest main sleep per date. The
+[Oura sync in Intervals.icu](https://forum.intervals.icu/t/oura-sync-issue-daily-oauth-token-refresh-not-working/130138)
+can include naps. Totals may differ. The CSV format has been checked offline.
+An import into a live account has not been tested.
+
 ## Use an Apple Health export
 
 If you [already sync Oura sleep to Apple Health](https://support.ouraring.com/hc/en-us/articles/360025438734-Apple-Health-Integration),

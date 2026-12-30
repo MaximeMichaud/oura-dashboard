@@ -1144,6 +1144,7 @@ dialog .secondary {
 #sheet-dialog #sheet-summary.error {
   color: #ffd390;
 }
+#days-copy-csv:disabled,
 #days-save:disabled,
 #sheet-download:disabled {
   background: var(--line);
@@ -1192,6 +1193,7 @@ dialog .secondary {
 #apple-source,
 #apple-second,
 #sheet-format,
+#days-reading,
 #days-format,
 .relation-inputs select {
   display: block;

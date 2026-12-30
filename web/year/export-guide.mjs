@@ -106,6 +106,15 @@ export function exportGuide({ t, viewer, arrow, sharing }) {
       "Each Oura date uses the longest main sleep with a valid duration. A nap alone adds no row. Sleep and readiness scores use that date. Steps come from the previous day, so a January 1 row can include December 31 steps. Missing readings stay blank.",
       "Pour chaque date Oura, le lecteur garde le sommeil principal le plus long avec une durée valide. Une sieste seule ne crée aucune ligne. Les scores de sommeil et de préparation portent la date de la nuit. Les pas viennent de la veille, donc du 31 décembre pour la nuit du 1er janvier. Une mesure absente reste vide.",
     )}</p></details>
+   <details><summary>${t("Missing Oura HRV in Intervals.icu?", "Il manque des jours de VFC Oura dans Intervals.icu ?")}</summary>
+    <p>${t(
+      'Open the <a href="' + viewer + '#daily-csv">daily table</a>. Check <b>Add nights</b> before opening your ZIP. Pick one missing date, expand <b>Fill a gap in Intervals.icu</b> and select HRV. The local Wellness CSV contains just the Oura date and your average HRV in ms.',
+      'Ouvrez le <a href="' + viewer + '#daily-csv">tableau quotidien</a>. Cochez <b>Ajouter les nuits</b> avant d’ouvrir le ZIP. Choisissez une date manquante, ouvrez <b>Compléter mon historique Intervals.icu</b> et choisissez la VFC. Le CSV Wellness local contient seulement la date Oura et votre VFC moyenne en ms.',
+    )}</p>
+    <p>${t(
+      "This experimental download uses the main sleep only. It does not sync. Back up your existing readings before any manual import, which can replace values.",
+      "Ce téléchargement expérimental porte sur le sommeil principal. Aucun envoi automatique. Sauvegardez vos relevés avant tout import manuel, qui peut remplacer des valeurs.",
+    )}</p></details>
    <details><summary>${t("Can I open an extracted file offline?", "Puis-je ouvrir un fichier décompressé hors ligne ?")}</summary>
     <p>${t(
       'In the viewer choose <b>Save offline HTML</b>. Disconnect, open that copy and pick <b>Convert my export to Excel or CSV</b>. Choose <code>App Data/sleepmodel.csv</code> for sleep alone. Keep the original ZIP for scores and steps.',

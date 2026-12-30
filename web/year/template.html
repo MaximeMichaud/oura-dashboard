@@ -1633,7 +1633,7 @@
     <li><code>dailyreadiness.csv</code></li>
     <li><code>dailyactivity.csv</code></li>
    </ul>
-   <p id="days-sleep-note" class="hint" data-fr="Avec sleepmodel.csv, ajoutez le sommeil, le temps au lit, les phases, la VFC, le pouls et les horaires du sommeil principal.">Add sleepmodel.csv for time asleep, time in bed, stages, HRV, heart rate and times for the main sleep.</p>
+   <p id="days-sleep-note" class="hint" data-fr="Avec sleepmodel.csv, ajoutez le sommeil, le temps au lit, les phases, la VFC, le pouls et les horaires du sommeil principal. Cochez cette case pour le CSV Wellness d’Intervals.icu.">Add sleepmodel.csv for time asleep, time in bed, stages, HRV, heart rate and times for the main sleep. Check this box for the Intervals.icu Wellness CSV.</p>
    <p id="days-burn-note" class="hint" data-fr="Les kcal de dailyactivity.csv restent au jour de l’activité, même sans nuit le lendemain.">Keep kcal from dailyactivity.csv on the activity date, even without a sleep record the next day.</p>
   </details>
   <a href="https://membership.ouraring.com/" rel="noreferrer" target="_blank" data-fr="Demander un export dans Oura Membership Hub">Request an export in Oura Membership Hub</a>
@@ -1679,6 +1679,23 @@
   </div>
   <p class="hint" data-fr="Le dernier jour peut être incomplet. Les valeurs absentes, les scores à zéro et les valeurs en conflit restent vides.">The last day may be incomplete. Missing readings, zero scores and conflicting values stay blank.</p>
   <p id="days-issues" hidden></p>
+  <details id="days-wellness" hidden>
+   <summary data-fr="Compléter mon historique Intervals.icu">Fill a gap in Intervals.icu</summary>
+   <p data-fr="Limitez les dates au trou dans votre historique. Choisissez une seule colonne cochée. Les dates sans cette mesure sont omises.">Limit the dates to the gap in your history. Choose one checked column. Dates without that reading are skipped.</p>
+   <p class="hint" data-fr="Seul le sommeil principal compte ici. La synchronisation Oura d’Intervals.icu peut inclure les siestes.">Only the main sleep counts here. Oura sync in Intervals.icu can include naps.</p>
+   <label><span data-fr="Mesure à inclure">Reading to include</span>
+    <select id="days-reading" autocomplete="off" aria-describedby="days-review">
+     <option value="" data-fr="Choisir une mesure">Choose a reading</option>
+     <option value="hrv" data-fr="VFC moyenne (ms)">Average HRV (ms)</option>
+     <option value="low" data-fr="Pouls minimum (bpm)">Lowest heart rate (bpm)</option>
+     <option value="avgHr" data-fr="Pouls moyen (bpm)">Average heart rate (bpm)</option>
+     <option value="sleep" data-fr="Sommeil (secondes)">Sleep (seconds)</option>
+    </select>
+   </label>
+   <p id="days-review" role="status"></p>
+   <p class="hint" data-fr="Ce bouton enregistre un CSV sur votre appareil. Si vous l’importez dans Intervals.icu, il peut remplacer des valeurs existantes. Vérifiez d’abord une date.">This button saves a CSV on your device. Importing it into Intervals.icu may replace existing values. Check one date first.</p>
+   <button class="primary" id="days-copy-csv" disabled data-fr="Télécharger le CSV Wellness">Download Wellness CSV</button>
+  </details>
   <button class="learn" id="days-crowns" data-fr="Couronnes par mois et par an sur tout le fichier" hidden>Monthly and yearly crowns for the whole file</button>
   <button class="learn" id="days-step-totals" data-fr="Pas par mois et par an sur tout le fichier" hidden>Monthly and yearly steps for the whole file</button>
   <section id="days-sample" aria-labelledby="days-page">

@@ -156,7 +156,27 @@ export const DaySheet = (() => {
     return lines.join("\n") + "\n";
   }
 
-  return { files, keys, dailyKeys, read, select, csv, value };
+  // Intervals.icu Wellness CSV takes a date and case-sensitive fields.
+  // Export one reading at a time so the user can target a gap in just that field.
+  const wellnessFields = { hrv: "hrv", low: "restingHR", avgHr: "avgSleepingHR", sleep: "sleepSecs" };
+  function wellness(plan, key) {
+    if (!Object.hasOwn(wellnessFields, key) || !plan?.keys.includes(key)) return null;
+    const field = wellnessFields[key];
+    const lines = ["date," + field];
+    let fractional = 0;
+    for (const row of plan.rows) {
+      const reading = row[key];
+      if (!Number.isFinite(reading) || reading <= 0) continue;
+      if ((key === "low" || key === "sleep") && !Number.isInteger(reading)) {
+        fractional++;
+        continue;
+      }
+      lines.push(row.day + "," + reading);
+    }
+    return { field, count: lines.length - 1, fractional, lines };
+  }
+
+  return { files, keys, dailyKeys, read, select, csv, value, wellness };
 })();
 
 export const dailyFileProblem = ({ code, duplicate, message }, t, format) => {
@@ -256,6 +276,7 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
     get("excluded").textContent = "";
     get("progress").hidden = get("data").hidden = get("error").hidden = true;
     get("save").disabled = true;
+    review(null);
     get("picker").value = "";
     get("sleep").checked = get("burn").checked = false;
     get("step-totals").hidden = get("crowns").hidden = true;
@@ -420,6 +441,48 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
     output.hidden = false;
   }
 
+  function review(selection) {
+    const picker = get("reading");
+    const container = get("wellness");
+    const output = get("review");
+    const button = get("copy-csv");
+    button.disabled = true;
+    output.textContent = "";
+    container.hidden = !data?.nights;
+    const checked = selection?.keys ?? (data ? chosenKeys() : []);
+    for (const option of picker.options) {
+      if (!option.value) continue;
+      option.disabled = !data?.series[option.value]?.values.size || !checked.includes(option.value);
+      if (option.disabled && option.selected) picker.value = "";
+    }
+    if (container.hidden) {
+      picker.value = "";
+      return;
+    }
+    if (!selection) {
+      output.textContent = t("Check the dates above.", "Vérifiez les dates ci-dessus.");
+      return;
+    }
+    const exportable = DaySheet.wellness(selection, picker.value);
+    if (!exportable) {
+      if ([...picker.options].every(option => !option.value || option.disabled))
+        output.textContent = t("Check a sleep, HRV or heart rate column with readings above.",
+          "Cochez ci-dessus une colonne de sommeil, de VFC ou de pouls avec des relevés.");
+      return;
+    }
+    const { count, lines, fractional } = exportable;
+    const preview = [t("Dates included · ", "Dates retenues · ") + count + " / " + selection.rows.length];
+    if (exportable.field === "restingHR") preview.push(t("Resting HR here uses the lowest heart rate during sleep.",
+      "Le champ restingHR reçoit le pouls minimum de la nuit."));
+    if (fractional) preview.push(t("Fractional readings skipped · ", "Valeurs non entières écartées · ") + fractional);
+    if (count) preview.push(lines[0], lines[1]);
+    if (count > 2) preview.push("…");
+    if (count > 1) preview.push(lines.at(-1));
+    output.textContent = preview.join("\n");
+    button.disabled = count === 0;
+    return exportable;
+  }
+
   function update() {
     if (!data) return;
     const month = syncMonth() && get("month").value;
@@ -445,6 +508,7 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
     if (!plan) {
       get("count").textContent = t("Choose dates in order within ", "Choisissez des dates dans l’ordre, entre le ") +
         data.bounds.join(t(" to ", " et le ")) + ".";
+      review(null);
       return;
     }
     const { rows, withData } = plan;
@@ -458,6 +522,7 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
       const count = values ? rows.reduce((n, row) => n + Number(values.has(row.day)), 0) : 0;
       stat.textContent = count + t(count === 1 ? " day" : " days", count <= 1 ? " jour" : " jours");
     }
+    review(plan);
     if (wanted.length) preview(0);
   }
 
@@ -551,6 +616,18 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
   get("all").onclick = () => range();
   get("back").onclick = () => preview(page - pageSize);
   get("forward").onclick = () => preview(page + pageSize);
+  get("reading").onchange = update;
+  get("copy-csv").onclick = () => {
+    if (!data?.nights) return;
+    // Recheck the dates and columns on activation, including pending editor changes.
+    const result = review(DaySheet.select(data, first.value, last.value, chosenKeys()));
+    if (!result?.count) {
+      update();
+      return;
+    }
+    const file = new Blob([result.lines.join("\n") + "\n"], { type: "text/csv;charset=utf-8" });
+    download(file, "oura-wellness-" + result.field + "-" + first.value + "-" + last.value + ".csv");
+  };
   get("save").onclick = () => {
     if (!data) return;
     // Use the current input values even if the date picker has not fired an input event.

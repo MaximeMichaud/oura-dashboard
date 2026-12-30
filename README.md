@@ -372,6 +372,8 @@ In **Sleep**, download your [schedule CSV](docs/exports.md#read-your-sleep-sched
 [calendar file (ICS)](docs/exports.md#add-your-nights-to-a-calendar) or a single night as JSON.
 The JSON keeps the daily score separate from the main sleep session.
 
+* **Missing Oura HRV in Intervals.icu?** [Prepare a Wellness CSV](docs/sleep-year.md#fill-a-gap-in-intervalsicu)
+  from your ZIP for one reading and just the missing dates. Experimental, local download only.
 * **Use last night in [Home Assistant](docs/home-assistant.md).** A dedicated database login reads
   one view with the latest night. A freshness check helps automations skip stale readings. Optional, on the same Linux host.
 * **Compare a watch and a ring.** Open **Sleep** > **Compare with another device**.

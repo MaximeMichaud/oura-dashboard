@@ -318,7 +318,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         ["readiness score", "days"],
         ["calories actives par jour", "days"],
         ["daily active calories", "days"],
-        ["active_calories Excel", "days"],
+        ["active_calories Excel", "days"], ["Intervals.icu", "days"], ["wellness csv", "days"],
       ]) {
         await input.fill(query);
         assert.equal((await results(page))[0], key, query);

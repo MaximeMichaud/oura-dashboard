@@ -422,6 +422,33 @@ originaux, surtout si les en-têtes diffèrent. Utilisez un seul export d’une 
 personne. Fermer la fenêtre efface ce tableau du lecteur. Le téléchargement est
 prévu pour un tableur et ne permet pas de rouvrir un bilan de sommeil.
 
+### Compléter mon historique Intervals.icu
+
+Si vos scores Oura ont été synchronisés mais que la VFC manque, vous pouvez préparer
+les seules dates concernées à partir du ZIP Oura d’origine. Ce **téléchargement local
+de CSV** est expérimental. Le lecteur ne se connecte pas à votre compte sportif.
+
+1. [Ouvrez le tableau quotidien](https://maximemichaud.github.io/oura-dashboard/?lang=fr#daily-csv),
+   cochez **Ajouter les nuits de sleepmodel.csv**, puis ouvrez votre ZIP ou son fichier de sommeil.
+2. Commencez par une date sans relevé dans Intervals.icu. Laissez cochée la colonne voulue.
+   Sous **Compléter mon historique Intervals.icu**, choisissez cette mesure. Vérifiez
+   l’en-tête, les dates et les valeurs de début et de fin. Choisissez **Télécharger le CSV Wellness**.
+3. Relisez le fichier avant de le confier à un service. L’import peut remplacer des valeurs
+   pour cette mesure et cette date. Sauvegardez d’abord vos données actuelles. Pour essayer
+   le fichier, passez par [Options → Wellness](https://forum.intervals.icu/t/download-and-upload-wellness-csv/4179)
+   dans le calendrier d’Intervals.icu. Vérifiez le résultat avant d’étendre la période.
+
+La première colonne est `date` (champ `day` d’Oura, AAAA-MM-JJ). La seconde contient
+**une seule mesure** parmi `hrv` (VFC moyenne en ms), `restingHR` (pouls minimum de la nuit
+en bpm), `avgSleepingHR` (pouls moyen du fichier en bpm) et `sleepSecs` (sommeil en secondes).
+Les dates sans relevé et les pouls minimums non entiers sont omis. Dans les deux langues,
+le fichier sépare les colonnes par une virgule et utilise le point décimal.
+
+Le lecteur garde seulement le sommeil principal le plus long de chaque date. La
+[synchronisation Oura dans Intervals.icu](https://forum.intervals.icu/t/oura-sync-issue-daily-oauth-token-refresh-not-working/130138)
+peut inclure les siestes. Les totaux peuvent donc différer. Le format du fichier
+a été vérifié hors ligne. L’import dans un compte réel reste à tester.
+
 ## Utiliser un export Apple Santé
 
 Si [Oura enregistre déjà votre sommeil dans Santé](https://support.ouraring.com/hc/fr/articles/360025438734),

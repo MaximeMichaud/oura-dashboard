@@ -67,6 +67,19 @@
   font-size: 0.9rem;
   min-width: 0;
 }
+#days-wellness {
+  margin-block: 1rem;
+}
+#days-wellness summary {
+  color: var(--mint);
+  cursor: pointer;
+  padding-block: .8rem;
+}
+#days-review {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
 #days-format {
   margin: 4px 0 0;
   font-size: 1rem;

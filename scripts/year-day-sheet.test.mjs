@@ -241,7 +241,81 @@ async function download(page, name) {
   return readFile(await file.path());
 }
 
+const wellnessNights = [
+  "day;type;total_sleep_duration;average_hrv;lowest_heart_rate;average_heart_rate;id;comment",
+  "2027-01-03;long_sleep;25011;;53;61.1250;e;private",
+  "2026-12-31;long_sleep;25007;47.5;51;56.5;a;private",
+  "2027-01-01;long_sleep;25913;50;52.5;;d;private",
+  "2026-12-31;nap;3011;88;40;48;b;private",
+  "2026-12-31;long_sleep;4011;86;44;55;c;private",
+].join("\n");
+
+test("Wellness CSV keeps exactly one checked field on its Oura date and omits gaps", async () => {
+  const data = await DaySheet.read(files({ "sleepmodel.csv": wellnessNights }), null, OuraRecords, undefined, { includeNights: true });
+  const all = DaySheet.select(data, ...data.bounds);
+  const plan = (key) => DaySheet.wellness(all, key);
+  assert.deepEqual(plan("sleep").lines, ["date,sleepSecs", "2026-12-31,25007", "2027-01-01,25913", "2027-01-03,25011"]);
+  assert.deepEqual(plan("hrv").lines, ["date,hrv", "2026-12-31,47.5", "2027-01-01,50"]);
+  assert.deepEqual(plan("low").lines, ["date,restingHR", "2026-12-31,51", "2027-01-03,53"]);
+  assert.equal(plan("low").fractional, 1);
+  assert.deepEqual(plan("avgHr").lines, ["date,avgSleepingHR", "2026-12-31,56.5", "2027-01-03,61.125"]);
+  for (const key of ["", "bed", "deep", "sleepScore", "toString"]) assert.equal(plan(key), null);
+  assert.equal(DaySheet.wellness(DaySheet.select(data, ...data.bounds, ["hrv"]), "low"), null);
+  assert.equal(DaySheet.wellness(DaySheet.select(data, "2027-01-01", "2027-01-02"), "low").count, 0);
+});
+
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " previews only the selected Intervals.icu field and clears it with the daily sheet", async (t) => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 568 } });
+    const errors = [];
+    page.setDefaultTimeout(7500);
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("request", (r) => { if (!/^(?:data|file|blob):/.test(r.url())) errors.push(r.url()); });
+    await page.goto(viewer + "?lang=fr#daily-csv");
+    const details = page.locator("#days-wellness");
+    const picker = page.locator("#days-reading");
+    const review = page.locator("#days-review");
+    const save = page.locator("#days-copy-csv");
+    const zip = ouraZip({ ...sample, "sleepmodel.csv": wellnessNights });
+    await page.setInputFiles("#days-picker", zip);
+    await page.waitForSelector("#days-data");
+    assert.ok(await details.isHidden());
+    await page.click("#days-clear");
+    await page.check("#days-sleep");
+    await page.setInputFiles("#days-picker", zip);
+    await details.locator("summary").click();
+    assert.ok(await save.isDisabled());
+    await picker.selectOption("low");
+    assert.match(await review.innerText(), /non entières.+1\ndate,restingHR/);
+    await page.fill("#days-first", "2027-01-01");
+    await page.fill("#days-last", "2027-01-02");
+    assert.ok(await save.isDisabled());
+    await picker.selectOption("hrv");
+    assert.match(await review.innerText(), /1 \/ 2\ndate,hrv\n2027-01-01,50$/);
+    const next = page.waitForEvent("download");
+    await save.click();
+    const file = await next;
+    assert.equal(file.suggestedFilename(), "oura-wellness-hrv-2027-01-01-2027-01-02.csv");
+    assert.equal(await readFile(await file.path(), "utf8"), "date,hrv\n2027-01-01,50\n");
+    assert.ok(await page.locator("#days-dialog").evaluate((d) => d.scrollWidth <= d.clientWidth));
+    await page.uncheck('#days-totals input[value="hrv"]');
+    assert.equal(await picker.inputValue(), "");
+    assert.ok(await save.isDisabled());
+    await picker.selectOption("sleep");
+    await page.fill("#days-first", "2027-01-04");
+    assert.ok(await save.isDisabled());
+    assert.doesNotMatch(await review.innerText(), /25913/);
+    await page.click("#days-all");
+    assert.ok(await save.isEnabled());
+    await page.click("#days-clear");
+    assert.equal(await review.textContent(), "");
+    assert.equal(await picker.inputValue(), "");
+    assert.ok(await details.isHidden());
+    assert.deepEqual(errors, []);
+  });
+
   test(engine + " downloads a daily workbook and two CSV formats from a ZIP with no sleep file", async (t) => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());
