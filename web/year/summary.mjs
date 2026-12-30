@@ -237,21 +237,33 @@ export const OuraYear = (() => {
     return result;
   }
 
+  // Use the date printed on the report, including for the previous day's activity.
+  function trendDay(stamp, filter) {
+    if (filter === "all") return true;
+    const day = new Date(stamp).getUTCDay();
+    return (day === 6 || day === 0) === (filter === "sat_sun");
+  }
+
   // Each bucket owns an inclusive range. Step through calendar days, including
   // days with no main sleep, so the two charts never slide past one another.
-  function trend(model, key, from, to, unit) {
+  function trend(model, key, from, to, unit, filter = "all") {
     if (!metrics.includes(key) || !validDay(from) || !validDay(to) || from > to ||
-        !["day", "week", "month"].includes(unit)) return [];
+        !["day", "week", "month"].includes(unit) || !["all", "mon_fri", "sat_sun"].includes(filter)) return [];
     const end = Date.parse(to);
     const series = [];
-    let rows = [], first = from;
+    let rows = [], first = from, dates = 0;
     for (let stamp = Date.parse(from); stamp <= end; stamp += DAY) {
       const day = iso(stamp);
-      const night = model.days.get(day);
-      if (night) rows.push(night);
+      if (trendDay(stamp, filter)) {
+        dates++;
+        const night = model.days.get(day);
+        if (night) rows.push(night);
+      }
       if (stamp < end && unit === "week" && new Date(stamp).getUTCDay() !== 0) continue;
       if (stamp < end && unit === "month" && new Date(stamp + DAY).getUTCDate() !== 1) continue;
       const point = group(rows, key, first, day);
+      point.dates = dates;
+      dates = 0;
       if (point.ambiguous) point.median = null;
       else if (isClock(key) && point.count) point.median = wrap(point.median);
       series.push(point);
@@ -455,6 +467,7 @@ export const OuraYear = (() => {
   return {
     collection,
     trend,
+    trendDay,
     trendClocks,
     clockStart,
     available,

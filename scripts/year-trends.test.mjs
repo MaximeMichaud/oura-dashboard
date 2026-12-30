@@ -133,8 +133,104 @@ test("weekly and monthly clocks check the actual nights even when the other medi
   }
 });
 
+test("weekday filters count report dates before looking for measurements, even across New Year", () => {
+  const counts = (filter, key = "sleep", unit = "week") =>
+    OuraYear.trend(model, key, "2026-12-29", "2027-01-14", unit, filter).map(p => [p.dates, p.count, p.median]);
+  assert.deepEqual(counts("sat_sun"), [[2, 2, 25470], [2, 0, null], [0, 0, null]]);
+  assert.deepEqual(counts("mon_fri"), [[4, 2, 26410.5], [5, 0, null], [4, 0, null]]);
+  assert.deepEqual(counts("mon_fri", "deep"), [[4, 2, 1000], [5, 0, null], [4, 0, null]]);
+  assert.deepEqual(counts("mon_fri", "hrv"), [[4, 1, 47], [5, 0, null], [4, 0, null]]);
+  assert.deepEqual(counts("sat_sun", "sleep", "month"), [[0, 0, null], [4, 2, 25470]]);
+  assert.deepEqual(counts("sat_sun", "sleep", "day").slice(3, 7), [[0, 0, null], [1, 1, 27540], [1, 1, 23400], [0, 0, null]]);
+  assert.deepEqual(counts("unknown"), []);
+});
+
+test("activity follows the night it is attached to, and a missing night still counts toward coverage", () => {
+  const history = OuraYear.collection({ nights: [
+    { day: "2024-02-29", sleep: 26000, steps: 0 },
+    { day: "2024-03-01", sleep: 23000, steps: 1000 },
+    { day: "2024-03-02", sleep: 23000, steps: 5000 },
+  ] });
+  const activity = filter => OuraYear.trend(history, "steps", "2024-02-29", "2024-03-03", "month", filter)
+    .map(p => [p.dates, p.count, p.median]);
+  assert.deepEqual(activity("mon_fri"), [[1, 1, 0], [1, 1, 1000]]);
+  assert.deepEqual(activity("sat_sun"), [[0, 0, null], [2, 1, 5000]]);
+});
+
 const viewer = new URL("../streamlit/year/index.html", import.meta.url);
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " keeps report dates aligned when switching between weekends and weekdays", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({
+      offline: true, timezoneId: "Pacific/Honolulu", viewport: { width: 390, height: 844 },
+    });
+    page.setDefaultTimeout(8000);
+    const body = rows.map(n => [n.day, "long_sleep", n.sleep, n.hrv].join(";"));
+    const buffer = Buffer.from(["day;type;total_sleep_duration;average_hrv", ...body].join("\n"));
+    const upload = () => page.setInputFiles("#picker", { name: "sleepmodel.csv", mimeType: "text/csv", buffer });
+    await page.goto(viewer.href + "?lang=en#sleep-trends");
+    await upload();
+    const filter = page.locator("#trend-days"), slider = page.locator("#trend-position");
+    const values = () => page.locator(".trend-reading strong").allTextContents();
+    const label = () => page.innerText("#trend-label");
+    const csv = async () => {
+      const pending = page.waitForEvent("download");
+      await page.locator("#trend-csv").press("Enter");
+      const file = await pending;
+      assert.ok(file.suggestedFilename().includes("-sat_sun-"));
+      return (await readFile(await file.path(), "utf8")).trim().split("\r\n");
+    };
+    await filter.waitFor();
+    assert.equal(await filter.inputValue(), "all");
+    await page.fill("#trend-first", "2026-12-29");
+    await page.fill("#trend-last", "2027-01-14");
+    await filter.selectOption("sat_sun");
+    await slider.press("Home");
+    assert.equal(await label(), "Jan 2, 2027");
+    assert.deepEqual(await values(), ["7:39:00", "35 ms"]);
+    await slider.press("ArrowRight");
+    assert.equal(await label(), "Jan 3, 2027");
+    await slider.press("ArrowRight");
+    assert.equal(await label(), "Jan 9, 2027");
+    assert.deepEqual(await values(), ["No reading", "No reading"]);
+    await page.locator("#trend-prev").press("Enter");
+    assert.equal(await label(), "Jan 3, 2027");
+    await slider.press("End");
+    assert.equal(await label(), "Jan 10, 2027");
+    assert.ok(await page.isDisabled("#trend-next"));
+    assert.deepEqual((await csv()).slice(1).map(line => line.slice(0, 10)),
+      ["2027-01-02", "2027-01-03", "2027-01-09", "2027-01-10"]);
+    await page.selectOption("#trend-unit", "week");
+    await slider.press("Home");
+    assert.deepEqual(await values(), ["7:04:30 · 2/2", "40 ms · 2/2"]);
+    await page.click("#language");
+    assert.equal(await filter.inputValue(), "sat_sun");
+    assert.match(await page.innerText("#trend-note"), /date du bilan/);
+    assert.deepEqual(await csv(), [
+      "from,to,median_sleep_seconds,sleep_count,median_hrv_ms,hrv_count,report_days,selected_dates",
+      "2026-12-29,2027-01-03,25470,2,40,2,sat_sun,2",
+      "2027-01-04,2027-01-10,,0,,0,sat_sun,2",
+    ]);
+    await filter.selectOption("mon_fri");
+    assert.deepEqual(await values(), ["7:20:10,5 · 2/4", "47 ms · 1/4"]);
+    await page.fill("#trend-last", "2027-01-01");
+    await filter.selectOption("sat_sun");
+    assert.match(await page.innerText("#trend-problem"), /Aucune date/);
+    assert.ok(await page.isHidden("#trend-csv"));
+    assert.equal(await page.locator("#trend-charts canvas").count(), 0);
+    await page.click("#trend-all");
+    assert.ok(await page.isVisible("#trend-csv"));
+    assert.equal(await filter.inputValue(), "sat_sun");
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    assert.ok(await page.locator("#trends").evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    await page.click("#clear");
+    await upload();
+    await filter.waitFor();
+    assert.equal(await filter.inputValue(), "all");
+  });
+
   test(engine + " checks the nights inside weekly medians and excludes shifts outside the selected dates", async (t) => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());
@@ -157,6 +253,13 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     const note = () => page.innerText("#trend-note");
     assert.match(await note(), /separate dots/);
     assert.equal(await page.innerText(".trend-reading strong"), "10:30 · 7/7");
+    // The third week has only shifted weekdays inside this clip. Neither the
+    // empty bucket nor the skipped shifts may reverse the weekend clock.
+    await page.fill("#trend-last", date(18));
+    await page.selectOption("#trend-days", "sat_sun");
+    assert.doesNotMatch(await note(), /separate dots/);
+    assert.equal(await page.innerText(".trend-reading strong"), "22:00 · 2/2");
+    await page.selectOption("#trend-days", "all");
     await page.fill("#trend-last", date(13));
     assert.doesNotMatch(await note(), /separate dots/);
     await page.fill("#trend-last", date(20));

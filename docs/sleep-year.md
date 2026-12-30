@@ -811,11 +811,18 @@ already open, expand **Track one or two measures over time** below the calendar.
 * Set **From** and **To**, including both dates. **Last 90 days** ends on the last
   measured night in the file. Choose **All dates** to follow several years.
   The year and month above the charts stay as they were.
-* Choose **Weekly medians** or **Monthly medians** to group the readings.
+* To check just the weekends, set **Report days** to **Sat and Sun**. Switch
+  to **Mon to Fri** to see the same range on weekdays. The date is the one
+  on the report. A Friday night filed under Saturday counts as Saturday,
+  together with Friday’s steps or active calories. This filter affects only
+  these charts and their CSV. **All dates** extends the range. **All days**
+  removes the filter.
+* Choose **By week** or **By month** to see the median for each period.
   Each dot covers one Monday to Sunday week or one calendar month, clipped
   to your dates. A group can have just one reading. Check the count beside
   each value. For example, 4/7 means four nights measured in seven dates.
-  The two medians can use different nights.
+  With weekends selected, 1/2 means one measured night out of two weekend
+  dates. The two medians can use different nights.
 * Tap a chart or move the slider with the arrow keys. Switch to **Each night**
   to check individual dates. A genuine zero gets a dot. Missing readings stay blank.
   Widely scattered clock times can show **Varies** instead of a median.
@@ -832,6 +839,11 @@ already open, expand **Track one or two measures over time** below the calendar.
 In this example, the week of December 14 to 20 has seven readings for each measure.
 Median sleep was 8 h 14 min 44 s and median HRV was 50 ms. A week without readings
 in May leaves a gap in both charts.
+
+The chart shades dates outside the filter. The arrows skip them but stop on
+selected dates with no reading. The CSV omits groups with no selected dates.
+A filtered CSV adds `report_days` (`mon_fri` or `sat_sun`) and `selected_dates`
+(the number of matching dates in the group, including missing readings).
 
 **Save trends CSV** exports the two date limits of each group, the selected
 values and their separate counts. It uses seconds for durations, 24-hour clock

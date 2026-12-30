@@ -119,7 +119,7 @@
     </div>
     <div id="start-trends" hidden>
      <h1><span data-fr="Vos nuits">Your sleep</span><br><em data-fr="au fil du temps.">over time.</em></h1>
-     <p class="lead" data-fr="Suivez votre sommeil et votre VFC sur les mêmes dates. Passez de plusieurs années au détail d’une semaine. Les mesures disponibles dépendent du fichier.">Follow sleep and HRV on the same dates. Go from years of readings to a single week. Available measures depend on your file.</p>
+     <p class="lead" data-fr="Suivez votre sommeil et votre VFC sur les mêmes dates. Comparez les mois ou regardez seulement les samedis et dimanches. Les mesures disponibles dépendent du fichier.">Follow sleep and HRV on the same dates. Compare months or look at weekends alone. Available measures depend on your file.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
     <div id="start-correlations" hidden>
@@ -501,8 +501,15 @@
     <label><span data-fr="Afficher">Show</span>
      <select id="trend-unit" autocomplete="off">
       <option value="day" data-fr="Chaque nuit">Each night</option>
-      <option value="week" data-fr="Médianes par semaine">Weekly medians</option>
-      <option value="month" data-fr="Médianes par mois">Monthly medians</option>
+      <option value="week" data-fr="Par semaine">By week</option>
+      <option value="month" data-fr="Par mois">By month</option>
+     </select>
+    </label>
+    <label><span data-fr="Jours du bilan">Report days</span>
+     <select id="trend-days" autocomplete="off">
+      <option value="all" data-fr="Tous les jours">All days</option>
+      <option value="mon_fri" data-fr="Lun à ven">Mon to Fri</option>
+      <option value="sat_sun" data-fr="Sam et dim">Sat and Sun</option>
      </select>
     </label>
    </div>

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* [Filter sleep trends](docs/sleep-year.md#track-sleep-and-hrv-over-time) by weekdays or weekends. Counts and CSV exports follow the same report dates on both charts.
 * The terminal setup now starts listening for the Oura callback before printing the link, even when you pipe the output to a file.
 
 * [Share two sleep medians](docs/sleep-year.md#compare-two-periods) as an image, with counts and the difference. The viewer leaves out dates, tag names and individual nights.

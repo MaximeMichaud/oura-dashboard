@@ -4,7 +4,7 @@ export const TrendView = ({ el, node, t, download }) => {
   const get = (id) => el("trend-" + id);
   const panel = el("trends"), charts = get("charts"), slider = get("position");
   const first = get("first"), last = get("last"), unit = get("unit");
-  const primary = get("primary"), second = get("second");
+  const primary = get("primary"), second = get("second"), days = get("days");
   let model, fmt, keys, focusDay, plots = [];
   const two = (n) => String(n).padStart(2, "0");
   const clock = (m) => two(Math.floor(m / 60)) + ":" + two(Math.floor(m % 60)) + ":" + two(Math.round((m % 1) * 60));
@@ -56,6 +56,11 @@ export const TrendView = ({ el, node, t, download }) => {
       const ctx = canvas.getContext("2d");
       ctx.scale(canvas.width / width, canvas.height / height);
       const pen = getComputedStyle(box).color;
+      // Keep skipped dates at their actual spacing without suggesting missing readings.
+      ctx.fillStyle = "rgba(150, 183, 210, .075)";
+      points.forEach((p, i) => {
+        if (!p.dates) ctx.fillRect(i * width / length, 0, width / length, height);
+      });
       ctx.strokeStyle = "#304350";
       ctx.lineWidth = 1;
       ctx.beginPath();
@@ -96,10 +101,9 @@ export const TrendView = ({ el, node, t, download }) => {
       cursor.style.left = dot.style.left = (x(i) * 100) + "%";
       dot.hidden = n == null;
       if (n != null) dot.style.top = (y(n) * 100) + "%";
-      const count = (Date.parse(p.to) - Date.parse(p.from)) / 86400000 + 1;
       const value = p.ambiguous ? t("Varies", "Variable") : p.median == null
         ? t("No reading", "Sans relevé") : reading(key, p.median);
-      result.textContent = value + (unit.value === "day" ? "" : " · " + p.count + "/" + count);
+      result.textContent = value + (unit.value === "day" ? "" : " · " + p.count + "/" + p.dates);
       return fmt.metricLabels[key] + " " + result.textContent;
     }
     return { key, points, mark, draw, separate };
@@ -127,17 +131,28 @@ export const TrendView = ({ el, node, t, download }) => {
     for (const plot of plots) plot.draw(grid);
   }
 
+  // Step past filtered dates but stop on eligible dates without a reading.
+  function seek(index, direction) {
+    const points = plots[0].points;
+    while (points[index] && !points[index].dates) index += direction;
+    return points[index] ? index : null;
+  }
+
   function move(index, retain = false) {
     if (!plots.length) return;
     const points = plots[0].points;
-    const i = Math.max(0, Math.min(index, points.length - 1));
+    let i = Math.max(0, Math.min(index, points.length - 1));
+    if (!points[i].dates) {
+      const before = seek(i, -1), after = seek(i, 1);
+      i = before == null || (after != null && after - i < i - before) ? after : before;
+    }
     const { from, to } = points[i];
     if (!retain || !focusDay || focusDay < from || focusDay > to) focusDay = to;
     const title = from === to ? fmt.date(from, true)
       : fmt.date(from, from.slice(0, 4) !== to.slice(0, 4)) + " – " + fmt.date(to, true);
     get("label").textContent = title;
-    get("prev").disabled = i === 0;
-    get("next").disabled = i === points.length - 1;
+    get("prev").disabled = seek(i - 1, -1) == null;
+    get("next").disabled = seek(i + 1, 1) == null;
     slider.value = i;
     const summary = [title, ...plots.map(plot => plot.mark(i))].join(". ");
     get("label").setAttribute("aria-label", summary);
@@ -167,14 +182,25 @@ export const TrendView = ({ el, node, t, download }) => {
       return;
     }
     const selected = [primary.value, second.value].filter(Boolean);
-    const trend = key => OuraYear.trend(model, key, first.value, last.value, unit.value);
+    const trend = key => OuraYear.trend(model, key, first.value, last.value, unit.value, days.value);
     const times = selected.some(OuraYear.isClock) ? { bed: trend("bed"), wake: trend("wake") } : {};
     const nights = times.bed && unit.value !== "day"
-      ? [...model.days.values()].filter(row => row.day >= first.value && row.day <= last.value)
+      ? [...model.days.values()].filter(row => row.day >= first.value && row.day <= last.value &&
+        OuraYear.trendDay(Date.parse(row.day), days.value))
       : [];
     const axes = times.bed ? OuraYear.trendClocks(times.bed, times.wake, nights) : {};
-    plots = selected.map(key => build(key, times[key] ?? trend(key), axes[key]));
-    const points = plots[0].points;
+    const series = selected.map(key => times[key] ?? trend(key));
+    const points = series[0];
+    const slots = points.filter(p => p.dates).length;
+    if (!slots) {
+      get("problem").textContent = t(
+        "No dates match these days. Change Report days or extend the date range.",
+        "Aucune date ne correspond. Modifiez les jours du bilan ou étendez la période.",
+      );
+      get("problem").hidden = false;
+      return;
+    }
+    plots = selected.map((key, i) => build(key, series[i], axes[key]));
     get("note").textContent = {
       day: t("A point for each measured night.", "Un point par nuit mesurée."),
       week: t("Monday to Sunday. Each median uses only the selected dates.",
@@ -182,9 +208,23 @@ export const TrendView = ({ el, node, t, download }) => {
       month: t("Calendar months. Each median uses only the selected dates.",
         "Mois civils. Les médianes portent sur les dates sélectionnées."),
     }[unit.value] + (unit.value === "day" ? "" : t(
-      " Counts show nights with a reading out of dates in that period.",
-      " Les comptes indiquent les nuits mesurées sur le nombre de dates de la période.",
+      " Counts show nights with a reading out of selected dates.",
+      " Les comptes indiquent les nuits mesurées sur les dates retenues.",
     ));
+    if (days.value !== "all") {
+      get("note").textContent += t(
+        " The filter uses the report date, even if you went to bed the day before.",
+        " Le filtre suit la date du bilan, même si vous vous êtes couché la veille.",
+      );
+      if (selected.some(key => key === "steps" || key === "burn")) get("note").textContent += t(
+        " Activity still comes from the previous day.",
+        " L’activité reste celle de la veille.",
+      );
+      if (slots < points.length) get("note").textContent += t(
+        " Shaded dates are outside the filter.",
+        " Les dates grisées sont hors filtre.",
+      );
+    }
     if (plots.some(p => p.separate)) get("note").textContent += t(
       " A line could suggest the wrong direction across midnight. Read separate dots on the 24-hour scale.",
       " Une ligne pourrait inverser le sens du décalage à minuit. Lisez les points séparés sur l’échelle de 24 heures.",
@@ -198,7 +238,7 @@ export const TrendView = ({ el, node, t, download }) => {
     );
     get("view").hidden = false;
     slider.max = points.length - 1;
-    slider.disabled = points.length === 1;
+    slider.disabled = slots === 1;
     const i = points.findIndex(p => p.to >= focusDay);
     move(i < 0 ? points.length - 1 : i, true);
     draw();
@@ -224,9 +264,11 @@ export const TrendView = ({ el, node, t, download }) => {
       second.replaceChildren();
       for (const field of [first, last]) field.value = field.min = field.max = "";
       unit.value = "day";
+      days.value = "all";
       return clear();
     }
     if (!same) {
+      days.value = "all";
       keys = OuraYear.available(model);
       const dates = [...model.days.keys()].sort();
       for (const field of [first, last]) {
@@ -247,13 +289,23 @@ export const TrendView = ({ el, node, t, download }) => {
   const observer = new ResizeObserver(draw);
   observer.observe(charts);
   panel.ontoggle = render;
-  for (const field of [unit, second, first, last]) field.oninput = render;
+  for (const field of [unit, second, first, last, days]) field.oninput = render;
   primary.oninput = () => {
     options(primary.value, primary.value === second.value ? "" : second.value);
     render();
   };
-  get("prev").onclick = () => move(Number(slider.value) - 1);
-  get("next").onclick = () => move(Number(slider.value) + 1);
+  function step(direction) {
+    if (!plots.length) return;
+    const index = seek(Number(slider.value) + direction, direction);
+    if (index != null) move(index);
+  }
+  get("prev").onclick = () => step(-1);
+  get("next").onclick = () => step(1);
+  slider.onkeydown = event => {
+    if (days.value === "all" || !["ArrowLeft", "ArrowDown", "ArrowRight", "ArrowUp"].includes(event.key)) return;
+    event.preventDefault();
+    step(event.key === "ArrowLeft" || event.key === "ArrowDown" ? -1 : 1);
+  };
   slider.oninput = () => move(Number(slider.value));
   for (const range of [30, 90, "all"]) get(range).onclick = () => {
     const start = range === "all" ? first.min : iso(Date.parse(last.max) - (range - 1) * 86400000);
@@ -269,8 +321,11 @@ export const TrendView = ({ el, node, t, download }) => {
       const name = NightRelations.column(key).replace(/hh_mm$/, "hh_mm_ss");
       return [(unit.value === "day" ? "" : "median_") + name, name.replace(/_(seconds|ms|bpm|hh_mm_ss)$/, "") + "_count"];
     });
+    const filtered = days.value !== "all";
+    if (filtered) columns.push("report_days", "selected_dates");
     const lines = [["from", "to", ...columns].join(",")];
-    plots[0].points.forEach(({ from, to }, i) => {
+    plots[0].points.forEach(({ from, to, dates }, i) => {
+      if (!dates) return;
       const cells = plots.flatMap(({ key, points }) => {
         const { count, median } = points[i];
         // Avoid a binary rounding tail when averaging two decimal sensor readings.
@@ -279,10 +334,12 @@ export const TrendView = ({ el, node, t, download }) => {
         else if (median != null && (key === "hrv" || key === "low")) value = Number(median.toPrecision(15));
         return [value, count];
       });
+      if (filtered) cells.push(days.value, dates);
       lines.push([from, to, ...cells].join(","));
     });
     download(new Blob([lines.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" }),
-      (model.demo ? "oura-demo-" : "oura-") + "trends-" + unit.value + "-" + first.value + "-" + last.value + ".csv");
+      (model.demo ? "oura-demo-" : "oura-") + "trends-" + unit.value + "-" +
+        (filtered ? days.value + "-" : "") + first.value + "-" + last.value + ".csv");
   };
   return { update };
 };

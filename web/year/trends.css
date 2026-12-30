@@ -1,4 +1,5 @@
 #trends {
+  container-type: inline-size;
   --trend-gutter: 6.5rem;
   font-variant-numeric: tabular-nums;
   padding-bottom: 2px;
@@ -154,7 +155,23 @@
   min-width: 0;
 }
 #trend-fields {
+  grid-template-columns: minmax(0, 1fr);
   margin-top: 14px;
+}
+#trend-fields label {
+  grid-column: auto;
+  display: block;
+  min-width: 0;
+}
+@container (min-width: 21rem) {
+  #trend-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (min-width: 59rem) {
+  #trend-fields {
+    grid-template-columns: 1.25fr 1.25fr 1.1fr .8fr;
+  }
 }
 #trend-csv {
   max-width: 100%;

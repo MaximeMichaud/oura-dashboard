@@ -869,11 +869,18 @@ le temps** sous le calendrier.
 * Réglez les dates **Du** et **Au**, toutes deux incluses. Les **90 derniers jours**
   finissent à la dernière nuit mesurée du fichier. Choisissez **Toutes les dates**
   pour suivre plusieurs années. L’année et le mois du bilan restent inchangés.
-* Choisissez **Médianes par semaine** ou **Médianes par mois**. Un point représente
+* Dans **Jours du bilan**, choisissez **Sam et dim** pour isoler les fins
+  de semaine ou **Lun à ven** pour suivre les jours de semaine. La nuit du
+  vendredi inscrite au samedi compte le samedi, avec les pas ou les calories
+  actives du vendredi. Le filtre s’applique seulement aux deux courbes et à
+  leur CSV. **Toutes les dates** étend la période. **Tous les jours** retire
+  le filtre.
+* Choisissez **Par semaine** ou **Par mois** pour voir les médianes. Un point représente
   une semaine du lundi au dimanche ou un mois civil. Seules les dates choisies
   comptent. Une seule mesure suffit. Vérifiez l’effectif à côté de la valeur.
-  Par exemple, 4/7 signifie quatre nuits mesurées sur sept dates. Les deux
-  médianes peuvent porter sur des nuits différentes.
+  Par exemple, 4/7 signifie quatre nuits mesurées sur sept dates. Avec
+  **Sam et dim**, 1/2 indique une nuit mesurée sur les deux dates retenues.
+  Les médianes peuvent porter sur des nuits différentes.
 * Touchez un graphique ou déplacez le curseur avec les flèches du clavier.
   Passez à **Chaque nuit** pour regarder une date précise. Un vrai zéro a un
   point. Une mesure absente laisse un blanc. Des horaires trop dispersés
@@ -891,6 +898,11 @@ le temps** sous le calendrier.
 Dans cet exemple, la semaine du 14 au 20 décembre compte sept relevés pour chaque
 mesure. Les médianes sont de 8 h 14 min 44 s de sommeil et de 50 ms de VFC. Une
 semaine sans mesure en mai laisse un trou sur les deux courbes.
+
+Les flèches sautent les dates grisées, hors filtre, et s’arrêtent sur les
+dates retenues sans mesure. Le CSV omet les groupes sans date retenue.
+Avec un filtre, il ajoute `report_days` (`mon_fri` ou `sat_sun`) et
+`selected_dates` (nombre de dates retenues dans le groupe, même sans mesure).
 
 **Enregistrer les tendances en CSV** conserve les dates de début et de fin de chaque
 groupe, les valeurs choisies et leurs effectifs respectifs. Les durées sont en

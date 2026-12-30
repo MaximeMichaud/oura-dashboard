@@ -92,6 +92,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         assert.ok((await results(page)).includes(key), query);
       }
       for (const [query, key] of [
+        ["sommeil week-end", "trends"], ["weekend sleep", "trends"], ["weekdays", "trends"],
         ["pas année", "steps"], ["combien de pas cette année ?", "steps"], ["steps", "steps"],
         ["combien de couronnes", "crowns"], ["how many naps", "naps"], ["naps in October", "naps"],
         ["siestes en août", "naps"], ["my sleep stages", "stages"],
