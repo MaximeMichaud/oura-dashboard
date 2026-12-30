@@ -1740,6 +1740,56 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       }
     });
 
+    await t.test("editing the primary nights over New Year keeps the full watch comparison", async () => {
+      const tab = await context.newPage();
+      tab.setDefaultTimeout(5000);
+      try {
+        await tab.clock.setFixedTime(new Date("2027-01-02T13:00:00Z"));
+        await tab.goto(viewer.href + "?lang=en#compare-devices");
+        const enter = async (day, hours, minutes) => {
+          if (await tab.inputValue("#quick-end") !== day) {
+            await tab.fill("#quick-end", day);
+            await tab.click("#quick-apply");
+          }
+          const inputs = tab.locator("#quick-rows input");
+          await inputs.first().fill(hours);
+          await inputs.nth(1).fill(minutes);
+        };
+        await tab.click("#quick-start");
+        await enter("2026-12-31", "7", "00");
+        await tab.click("#quick-view");
+        await tab.click("#source-enter");
+        await enter("2027-01-01", "6", "20");
+        await tab.locator("#quick-rows input").nth(2).fill("7");
+        await tab.locator("#quick-rows input").nth(3).fill("10");
+        await tab.click("#quick-view");
+        assert.equal(await tab.inputValue("#source-period"), "entered");
+        await tab.click("#quick-edit");
+        await enter("2027-01-01", "6", "00");
+        await tab.click("#quick-view");
+        assert.equal(await tab.inputValue("#year"), "2027");
+        assert.equal(await tab.inputValue("#source-period"), "entered");
+        const csv = await getDownload(tab, "#source-download", root);
+        assert.deepEqual(csv.bytes.toString().trimEnd().split("\n").slice(1), [
+          "2026-12-31,25200,25800,600", "2027-01-01,21600,22800,1200",
+        ]);
+        await tab.selectOption("#year", "2026");
+        assert.equal(await tab.inputValue("#source-period"), "-1");
+        await tab.selectOption("#source-period", "all");
+        await tab.click("#quick-edit");
+        await enter("2027-01-02", "7", "30");
+        await tab.click("#quick-view");
+        assert.equal(await tab.inputValue("#year"), "2027");
+        assert.equal(await tab.inputValue("#source-period"), "all");
+        assert.equal(await tab.locator("#source-rows tr").count(), 3);
+        await tab.selectOption("#year", "2026");
+        assert.equal(await tab.inputValue("#source-period"), "-1");
+        assert.equal(await tab.locator("#source-rows tr").count(), 1);
+      } finally {
+        await tab.close();
+      }
+    });
+
     await t.test("two handwritten sources stay independent without either export", async () => {
       const tab = await context.newPage();
       tab.setDefaultTimeout(5000);

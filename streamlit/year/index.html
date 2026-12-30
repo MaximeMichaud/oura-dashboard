@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Z8EfjlR919Kgd8rQoSyHmlxlKxSHhyTUixWCQHakhnA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RobIlO8uKr4nzc97CqP4C9CH2LlDaamqVZepNHfz01Q='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -18954,7 +18954,10 @@ const SourceView = ({ el, put, node, t, download, choose, requested, enter, disc
   }
 
   function update(primary, selected, format) {
-    const selection = year === selected ? period.value : "-1";
+    // A correction can move the report to another year without a change to the comparison.
+    const editing = primary?.manual && current?.manual && primary !== current;
+    const acrossYears = period.value === "entered" || period.value === "all";
+    const selection = year === selected || (editing && acrossYears) ? period.value : "-1";
     const chosen = metric.value;
     current = primary;
     year = selected;

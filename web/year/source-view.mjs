@@ -327,7 +327,10 @@ export const SourceView = ({ el, put, node, t, download, choose, requested, ente
   }
 
   function update(primary, selected, format) {
-    const selection = year === selected ? period.value : "-1";
+    // A correction can move the report to another year without a change to the comparison.
+    const editing = primary?.manual && current?.manual && primary !== current;
+    const acrossYears = period.value === "entered" || period.value === "all";
+    const selection = year === selected || (editing && acrossYears) ? period.value : "-1";
     const chosen = metric.value;
     current = primary;
     year = selected;
