@@ -2451,6 +2451,9 @@ function showGuide() {
 }
 el("recommend").hidden = false;
 translate();
+// The controls can be painted before the rest of the HTML and the file handlers arrive.
+el("opening").remove();
+document.body.classList.remove("loading");
 if (embedded !== undefined) {
   try {
     openReport(SavedYear.decode(embedded), "embedded");

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import playwright from "playwright";
 
@@ -25,9 +26,28 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     page.on("request", (r) => { if (!/^(?:data|file|blob):/.test(r.url())) errors.push(r.url()); });
     page.setDefaultTimeout(6000);
     const open = async (csv) => {
-      await page.setInputFiles("#picker", { name: "sleep.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+      const picking = page.waitForEvent("filechooser");
+      await page.click("#choose");
+      await (await picking).setFiles({ name: "sleep.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
       await page.locator("#results").waitFor();
     };
+    // Let the HTML arrive in two pieces, including the script and its CSP as shipped.
+    const html = readFileSync(new URL("index.html", dir), "utf8");
+    const main = html.indexOf("<main");
+    const script = html.lastIndexOf("<script>");
+    assert.ok(main > 0 && script > main);
+    await page.evaluate(chunk => { document.open(); document.write(chunk); }, html.slice(0, main));
+    assert.equal(await page.locator("#tools").isVisible(), false);
+    await page.evaluate(chunk => document.write(chunk), html.slice(main, script));
+    assert.equal(await page.locator("#choose").isVisible(), false);
+    assert.equal(await page.locator("#tools").isVisible(), false);
+    assert.equal(await page.locator("#opening").isVisible(), true);
+    await page.evaluate(chunk => { document.write(chunk); document.close(); }, html.slice(script));
+    await open(trends(false));
+    assert.equal(await page.textContent("#center-value"), "6 h 48");
+    assert.equal(await page.locator("#opening").isVisible(), false);
+    await page.click("#clear");
+
     for (const [lang, folder] of guides) {
       const url = new URL(folder + "index.html", dir);
       await page.goto(url.href);

@@ -909,7 +909,15 @@ footer a {
 main {
   flex: 1;
 }
-body:has(#browser-help) :is(header nav, #welcome) {
+body.loading :is(header nav, #welcome) {
+  visibility: hidden;
+}
+#opening {
+  position: absolute;
+  inset-inline: 1rem;
+  text-align: center;
+}
+body:has(#browser-help) :is(header nav, #welcome, #opening) {
   display: none;
 }
 #browser-help {
