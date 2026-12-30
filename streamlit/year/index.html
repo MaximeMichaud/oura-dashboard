@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-QUTRdDUv7v4tOcZdR8xvh+yGeTsqLI94s+p488kiPyQ='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZnS+p2kXEjaXjutJ7lciohZdRBrnf2rNaJyuVDpCUwY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -12704,7 +12704,12 @@ const ZipCoverage = (() => {
   });
  }
 
- return { sources, inspect, rows };
+ function fileStatus(data, key) {
+  const source = nights.includes(key) ? "sleep" : key === "activityScore" ? "steps" : key;
+  return data.files[sources.findIndex(([, name]) => name === source)];
+ }
+
+ return { sources, inspect, rows, fileStatus };
 })();
 
 // Release the selection on close. Only the requested files pass to the
@@ -12764,12 +12769,17 @@ const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) => {
    activityScore: t("Activity score", "Score d’activité"),
    steps: t("Steps", "Pas"),
   };
+  const notes = fileNotes();
   for (const { key, count, first, last, before } of rows) {
    if (key === "sleep") list.append(node("h3", t("Main sleep", "Sommeil principal")));
    if (key === "sleepScore") list.append(node("h3", t("Daily files", "Fichiers quotidiens")));
-   const amount = count + t(count === 1 ? " day" : " days", count < 2 ? " jour" : " jours");
+   const status = ZipCoverage.fileStatus(data, key);
+   const counted = ["ok", "partial", "empty"].includes(status);
+   const amount = counted ? count + t(count === 1 ? " day" : " days", count < 2 ? " jour" : " jours") : "–";
    const item = node("article", "");
-   const dates = before ? t("Last seen ", "Dernière mesure le ") + before
+   const dates = status === "conflict" || status === "shifted" ? t("File rejected", "Fichier refusé")
+    : !counted || status === "empty" ? notes[status]
+    : before ? t("Last seen ", "Dernière mesure le ") + before
     : !count ? t("No reading", "Aucune mesure")
     : first === last ? first : first + " – " + last;
    item.append(node("strong", labels[key]), node("b", amount), node("span", dates));
@@ -12777,8 +12787,8 @@ const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) => {
   }
  }
 
- function showData() {
-  const notes = {
+ function fileNotes() {
+  return {
    unreadable: t("Could not read this file", "Lecture impossible"),
    conflict: t(
     "Two versions of the same night disagree. No nights were counted from this file.",
@@ -12792,6 +12802,10 @@ const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) => {
    missing: files.zip ? t("File absent", "Fichier absent") : t("Not selected", "Non sélectionné"),
    partial: t("Some rows or conflicting values were skipped", "Certaines lignes ou valeurs en conflit ont été écartées"),
   };
+ }
+
+ function showData() {
+  const notes = fileNotes();
   for (const [i, state] of data.files.entries()) {
    if (state !== "ok") get("files").append(node("p", ZipCoverage.sources[i][0] + " · " + notes[state]));
   }

@@ -85,7 +85,12 @@ export const ZipCoverage = (() => {
     });
   }
 
-  return { sources, inspect, rows };
+  function fileStatus(data, key) {
+    const source = nights.includes(key) ? "sleep" : key === "activityScore" ? "steps" : key;
+    return data.files[sources.findIndex(([, name]) => name === source)];
+  }
+
+  return { sources, inspect, rows, fileStatus };
 })();
 
 // Release the selection on close. Only the requested files pass to the
@@ -145,12 +150,17 @@ export const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) =>
       activityScore: t("Activity score", "Score d’activité"),
       steps: t("Steps", "Pas"),
     };
+    const notes = fileNotes();
     for (const { key, count, first, last, before } of rows) {
       if (key === "sleep") list.append(node("h3", t("Main sleep", "Sommeil principal")));
       if (key === "sleepScore") list.append(node("h3", t("Daily files", "Fichiers quotidiens")));
-      const amount = count + t(count === 1 ? " day" : " days", count < 2 ? " jour" : " jours");
+      const status = ZipCoverage.fileStatus(data, key);
+      const counted = ["ok", "partial", "empty"].includes(status);
+      const amount = counted ? count + t(count === 1 ? " day" : " days", count < 2 ? " jour" : " jours") : "–";
       const item = node("article", "");
-      const dates = before ? t("Last seen ", "Dernière mesure le ") + before
+      const dates = status === "conflict" || status === "shifted" ? t("File rejected", "Fichier refusé")
+        : !counted || status === "empty" ? notes[status]
+        : before ? t("Last seen ", "Dernière mesure le ") + before
         : !count ? t("No reading", "Aucune mesure")
         : first === last ? first : first + " – " + last;
       item.append(node("strong", labels[key]), node("b", amount), node("span", dates));
@@ -158,8 +168,8 @@ export const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) =>
     }
   }
 
-  function showData() {
-    const notes = {
+  function fileNotes() {
+    return {
       unreadable: t("Could not read this file", "Lecture impossible"),
       conflict: t(
         "Two versions of the same night disagree. No nights were counted from this file.",
@@ -173,6 +183,10 @@ export const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) =>
       missing: files.zip ? t("File absent", "Fichier absent") : t("Not selected", "Non sélectionné"),
       partial: t("Some rows or conflicting values were skipped", "Certaines lignes ou valeurs en conflit ont été écartées"),
     };
+  }
+
+  function showData() {
+    const notes = fileNotes();
     for (const [i, state] of data.files.entries()) {
       if (state !== "ok") get("files").append(node("p", ZipCoverage.sources[i][0] + " · " + notes[state]));
     }

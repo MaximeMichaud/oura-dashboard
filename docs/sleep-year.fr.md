@@ -147,6 +147,9 @@ dossier `App Data`, sélectionnez un ou plusieurs fichiers parmi `sleepmodel.csv
 Gardez les noms d’origine, même s’ils contiennent deux dates. Le lecteur ne peut
 pas vérifier que les fichiers appartiennent à la même personne. **Non sélectionné**
 indique que le lecteur n’a pas lu ce fichier. Il peut encore se trouver dans le dossier.
+Un tiret remplace le nombre de jours quand le fichier manque ou que la lecture échoue.
+**0 jour** signifie que le lecteur a pu lire le fichier, mais qu’il n’a trouvé aucune
+mesure utilisable pour cette ligne aux dates choisies.
 
 **Voir mes nuits** ouvre uniquement le fichier des nuits. **Scores et pas par jour**
 ouvre les CSV quotidiens lisibles. Le lecteur ne garde pas les autres fichiers.

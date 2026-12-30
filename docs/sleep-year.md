@@ -144,7 +144,9 @@ If you have a folder instead, choose **Check ZIP or CSVs**. In a single
 `dailysleep.csv`, `dailyreadiness.csv` and `dailyactivity.csv`. Keep the original
 names, including any pair of dates. The viewer can’t verify that the files
 belong to the same person. **Not selected** means the check didn’t read that
-file. It may still be in your folder.
+file. It may still be in your folder. A dash in the day count means there was no
+file to count or the viewer couldn’t read it. **0 days** means the file was read
+but no usable reading for that measure fell within the selected dates.
 
 **View my nights** opens just the sleep file. **Daily scores and steps** opens the
 readable daily CSVs. The other files aren’t kept. To include scores in a sleep

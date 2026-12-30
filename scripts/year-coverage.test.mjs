@@ -168,6 +168,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.deepEqual(await reads(), selected.map(x => x.name).sort());
     assert.match(await page.innerText("#coverage-span"), /2026-12-29.*2027-01-04/);
     assert.match(await page.innerText("#coverage-files"), /dailyreadiness\.csv · Lecture impossible/);
+    const lines = page.locator("#coverage-list article");
+    assert.equal(await lines.nth(7).locator("b").textContent(), "–");
+    assert.equal(await lines.nth(7).locator("span").textContent(), "Lecture impossible");
     assert.doesNotMatch(await page.innerText("#coverage-dialog"), /not for export|_2026|_2027/);
     assert.ok(await page.isHidden("#coverage-reuse-option"));
     assert.ok(!await page.isChecked("#coverage-reuse"));
@@ -183,7 +186,15 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.click("#check-start");
     await pick([sleep]);
     assert.match(await page.innerText("#coverage-files"), /dailyactivity\.csv · Non sélectionné/);
+    for (const i of [6, 7, 8, 9]) {
+      assert.equal(await lines.nth(i).locator("b").textContent(), "–");
+      assert.equal(await lines.nth(i).locator("span").textContent(), "Non sélectionné");
+    }
     assert.ok(await page.isHidden("#coverage-days"));
+    await page.click("#coverage-clear");
+    await pick([activity, csv("dailysleep.csv", "day,score\n2026-12-31,0")]);
+    assert.equal(await lines.nth(6).locator("b").textContent(), "0 jour");
+    assert.equal(await lines.nth(6).locator("span").textContent(), "Aucune mesure utilisable");
     await page.click("#coverage-clear");
     await pick([activity, scores]);
     assert.ok(await page.isHidden("#coverage-nights"));
@@ -346,9 +357,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     const rows = page.locator("#coverage-list article");
     assert.deepEqual(await rows.locator("b").allTextContents(), [
       "2 jours", "1 jour", "2 jours", "1 jour", "1 jour", "0 jour",
-      "1 jour", "0 jour", "0 jour", "1 jour",
+      "1 jour", "–", "0 jour", "1 jour",
     ]);
     assert.equal(await rows.nth(5).locator("span").innerText(), "Dernière mesure le 2026-12-30");
+    assert.equal(await rows.nth(7).locator("span").innerText(), "Fichier absent");
     assert.equal(await rows.last().locator("span").innerText(), "2027-01-02");
     assert.match(await page.innerText("#coverage-files"), /dailyreadiness\.csv · Fichier absent/);
     assert.doesNotMatch(await page.innerText("#coverage-output"), /25678|23456|not for export/);
@@ -382,7 +394,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await choose(daily);
     await page.waitForSelector("#coverage-output");
     assert.equal(await rows.last().locator("b").innerText(), "1 day");
-    assert.equal(await rows.first().locator("b").innerText(), "0 days");
+    assert.equal(await rows.first().locator("b").innerText(), "–");
+    assert.equal(await rows.first().locator("span").innerText(), "File absent");
     assert.ok(await page.isHidden("#coverage-nights"));
     assert.ok(await page.isHidden("#coverage-reuse"));
     await page.click("#coverage-days");
