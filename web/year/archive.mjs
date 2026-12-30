@@ -94,7 +94,7 @@ export const OuraArchive = (() => {
   // a filename. The CSV header determines the format and its rows give the dates.
   function csvName(name) {
     const lower = name.toLowerCase();
-    const match = /^(sleepmodel|sleep|dailysleep|dailyreadiness|dailyactivity)_(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})\.csv$/.exec(lower);
+    const match = /^(sleepmodel|sleep|dailysleep|dailyreadiness|dailyactivity|workout)_(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})\.csv$/.exec(lower);
     if (match) {
       const [, kind, first, last] = match;
       if (first > last || ![first, last].every(validDate)) return lower;
@@ -357,6 +357,24 @@ export const OuraArchive = (() => {
     return files;
   }
 
+  function isWorkout(path) {
+    return (path.length === 1 || path.at(-2) === "app data") && entryName(path) === "workout.csv";
+  }
+
+  async function workoutFile(file, signal) {
+    let found, hasAndroidBackup = false;
+    for await (const entry of listEntries(file)) {
+      signal?.throwIfAborted();
+      if (entry.path.at(-1) === ANDROID_BACKUP) hasAndroidBackup = true;
+      if (!isWorkout(entry.path)) continue;
+      if (found) throw Object.assign(new Error(), { code: "MANY_WORKOUTS" });
+      found = entry;
+    }
+    if (!found && hasAndroidBackup) throw androidBackup();
+    if (!found) throw Object.assign(new Error(), { code: "NO_WORKOUT" });
+    return readCsv(file, found, signal);
+  }
+
   const tagNames = ["tag.csv", "enhancedtag.csv", "customtagtype.csv"];
   const pulseName = name => /^heartrate(?:[ _(-].*)?\.csv$/.test(name);
 
@@ -497,5 +515,5 @@ export const OuraArchive = (() => {
     await consume(file, entry, push, signal);
   }
 
-  return { read, readDaily, looksLikeZip, sleepTools, dayFiles, tagFiles, pulseFiles, readHealth, csvName, crc32 };
+  return { read, readDaily, looksLikeZip, sleepTools, dayFiles, workoutFile, tagFiles, pulseFiles, readHealth, csvName, crc32 };
 })();

@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JIfRWfaT7Azh0E57YBis/2/Ehh0lctlxdikqbkcSibQ='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KHDT6loIKI5+tZVmOAq01Bzsic08i8VCErNTwXfQZ/w='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -7807,7 +7807,7 @@ const OuraArchive = (() => {
   // a filename. The CSV header determines the format and its rows give the dates.
   function csvName(name) {
     const lower = name.toLowerCase();
-    const match = /^(sleepmodel|sleep|dailysleep|dailyreadiness|dailyactivity)_(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})\.csv$/.exec(lower);
+    const match = /^(sleepmodel|sleep|dailysleep|dailyreadiness|dailyactivity|workout)_(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})\.csv$/.exec(lower);
     if (match) {
       const [, kind, first, last] = match;
       if (first > last || ![first, last].every(validDate)) return lower;
@@ -8070,6 +8070,24 @@ const OuraArchive = (() => {
     return files;
   }
 
+  function isWorkout(path) {
+    return (path.length === 1 || path.at(-2) === "app data") && entryName(path) === "workout.csv";
+  }
+
+  async function workoutFile(file, signal) {
+    let found, hasAndroidBackup = false;
+    for await (const entry of listEntries(file)) {
+      signal?.throwIfAborted();
+      if (entry.path.at(-1) === ANDROID_BACKUP) hasAndroidBackup = true;
+      if (!isWorkout(entry.path)) continue;
+      if (found) throw Object.assign(new Error(), { code: "MANY_WORKOUTS" });
+      found = entry;
+    }
+    if (!found && hasAndroidBackup) throw androidBackup();
+    if (!found) throw Object.assign(new Error(), { code: "NO_WORKOUT" });
+    return readCsv(file, found, signal);
+  }
+
   const tagNames = ["tag.csv", "enhancedtag.csv", "customtagtype.csv"];
   const pulseName = name => /^heartrate(?:[ _(-].*)?\.csv$/.test(name);
 
@@ -8210,7 +8228,7 @@ const OuraArchive = (() => {
     await consume(file, entry, push, signal);
   }
 
-  return { read, readDaily, looksLikeZip, sleepTools, dayFiles, tagFiles, pulseFiles, readHealth, csvName, crc32 };
+  return { read, readDaily, looksLikeZip, sleepTools, dayFiles, workoutFile, tagFiles, pulseFiles, readHealth, csvName, crc32 };
 })();
 
 // Reads the main nights of one CSV, in memory. Nothing is stored, logged or sent.
@@ -9071,7 +9089,7 @@ const OuraRecords = (() => {
     return nights;
   }
 
-  return { read, csv, selectionCSV, daily, activity, dayTable, device, deviceTemplate, episodes, isoDay, csvRows: split };
+  return { read, csv, selectionCSV, daily, activity, dayTable, device, deviceTemplate, episodes, isoDay, instant, csvRows: split };
 })();
 
 // A single main sleep. Time on the chart is always elapsed time from bedtime.

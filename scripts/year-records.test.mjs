@@ -87,6 +87,7 @@ test("the page can inline the module as a plain script", async () => {
     "deviceTemplate",
     "episodes",
     "isoDay",
+    "instant",
     "csvRows",
   ]);
   assert.equal(OuraRecords.isoDay("2024-02-29"), "2024-02-29");

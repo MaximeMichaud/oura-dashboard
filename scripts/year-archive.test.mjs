@@ -467,7 +467,7 @@ test("a Health Connect backup directs Android users to their Oura ZIP without op
     assert.ok(b <= start || a >= start + compressed.length);
     return slice(a, b);
   };
-  for (const read of [OuraArchive.read, OuraArchive.dayFiles, (file) => OuraArchive.dayFiles(file, true)])
+  for (const read of [OuraArchive.read, OuraArchive.dayFiles, OuraArchive.workoutFile, (file) => OuraArchive.dayFiles(file, true)])
     await assert.rejects(read(blob), { code: "HEALTH_CONNECT", message: /Oura Membership Hub/ });
   assert.equal(await text(zip([backup, sleep])), CSV);
 });
@@ -842,4 +842,19 @@ test("opens a daily file from the classic script too", async () => {
   const { readDaily } = new Function(`${classic}\nreturn OuraArchive;`)();
   const result = await readDaily(new Blob([zip([sleep, daily.steps])]), "steps");
   assert.equal(await result.text(), daily.steps.data);
+});
+
+test("workouts open independently without reading routes or another person's activities", async () => {
+  const find = entries => OuraArchive.workoutFile(new Blob([zip(entries)]));
+  const row = { name: "Me/App Data/WORKOUT_2024-01-01_2026-12-31.CSV", data: "chosen" };
+  const plain = { ...row, name: "Me/App Data/workout.csv" };
+  for (const one of [plain, row, { ...row, name: "workout.csv", method: 0 }]) {
+    assert.equal(await (await find([one, { name: "Me/App Data/workout_route.csv", method: 99 }, sleep])).text(), "chosen");
+  }
+  for (const name of ["Other/workout.csv", "App Data/workout_2025-02-29_2026-01-01.csv",
+    "App Data/workout_2026-03-02_2026-01-01.csv", "App Data/workouts.csv", "__MACOSX/App Data/workout.csv"])
+    await assert.rejects(find([{ ...row, name }]), { code: "NO_WORKOUT" });
+  for (const name of ["Other/App Data/workout.csv", "workout.csv", row.name])
+    await assert.rejects(find([plain, { ...row, name, method: 99 }]), { code: "MANY_WORKOUTS" });
+  await assert.rejects(find([{ ...plain, crc: 12345 }]));
 });
