@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SPRj8zFJex6f120kQRTLh3CgMtG6vhTPyR10jsEZQIY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-EJPGjBwURIWB9Myiyo5zwJohJTh9aE635Cr+W4P0cTg='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -2882,7 +2882,8 @@ th {
 }
 #log-dialog .sheet-dates label { flex-basis: 9.5rem; }
 #log-dialog .sheet-dates label:first-child { flex-basis: 14rem; }
-#log-month {
+#log-month,
+.sheet-dates .month-field select {
   display: block;
   width: 100%;
   min-width: 0;
@@ -2892,6 +2893,10 @@ th {
   padding: 10px;
   min-height: 44px;
   background: var(--paper);
+}
+.sheet-dates .month-field { flex-basis: 14rem; }
+@media (max-width: 680px) {
+  .sheet-dates .month-field { flex-basis: 100%; }
 }
 #log-fields {
   margin: 1rem 0 0;
@@ -6890,9 +6895,11 @@ SOFTWARE.
  <div id="days-partial" class="daily-partial" hidden></div>
  <div id="days-data" hidden>
   <div class="sheet-dates">
+   <label class="month-field"><span data-fr="Mois">Month</span><select id="days-month" autocomplete="off"></select></label>
    <label><span data-fr="Du">From</span><input type="date" id="days-first" autocomplete="off"></label>
    <label><span data-fr="Au">Through</span><input type="date" id="days-last" autocomplete="off"></label>
   </div>
+  <p id="days-limited" class="hint" role="status" hidden></p>
   <div class="days-actions">
    <button class="learn" id="days-week" data-fr="7 derniers jours">Last 7 days</button>
    <button class="learn" id="days-recent" data-fr="30 derniers jours">Last 30 days</button>
@@ -6952,6 +6959,7 @@ SOFTWARE.
   <button class="learn" id="sheet-all" data-fr="Toutes les années">All years</button>
  </div>
  <div class="sheet-dates">
+  <label class="month-field"><span data-fr="Mois">Month</span><select id="sheet-month" autocomplete="off"></select></label>
   <label><span data-fr="Du">From</span><input type="date" id="sheet-first" autocomplete="off"></label>
   <label><span data-fr="Au">Through</span><input type="date" id="sheet-last" autocomplete="off"></label>
  </div>
@@ -9611,7 +9619,7 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
   const dialog = get("dialog");
   const first = get("first"), last = get("last");
   const pageSize = 7;
-  let task, data, plan, page;
+  let task, data, plan, page, syncMonth;
   const labels = () => ({
     ...format().metricLabels,
     sleepScore: t("Sleep score", "Score de sommeil"),
@@ -9641,6 +9649,10 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
     showStepSum(null);
     get("units").hidden = true;
     get("format").value = "xlsx";
+    get("month").replaceChildren();
+    get("month").onchange = syncMonth = null;
+    get("limited").textContent = "";
+    get("limited").hidden = true;
     for (const input of [first, last]) input.value = input.min = input.max = "";
     for (const id of ["table", "page", "count", "totals", "issues", "error"]) get(id).replaceChildren();
     for (const info of dialog.querySelectorAll("details")) info.open = false;
@@ -9783,6 +9795,11 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
 
   function update() {
     if (!data) return;
+    const month = syncMonth() && get("month").value;
+    const limited = get("limited");
+    limited.hidden = !month || (first.value.endsWith("-01") && last.value === SleepLog.monthDates(month)[1]);
+    limited.textContent = limited.hidden ? "" : t("Partial month", "Mois partiel") + " · " +
+      format().span(first.value, last.value, true);
     const wanted = chosenKeys();
     plan = DaySheet.select(data, first.value, last.value, wanted);
     const valid = Boolean(plan?.withData);
@@ -9846,6 +9863,10 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
       get("step-totals").hidden = !data.series.steps?.values.size;
       get("crowns").hidden = !CrownCounts.keys.some(key => data.series[key]?.values.size);
       for (const input of [first, last]) [input.min, input.max] = data.bounds;
+      const months = new Set();
+      for (const { values } of Object.values(data.series))
+        for (const day of values.keys()) months.add(day.slice(0, 7));
+      syncMonth = exportMonthPicker(get("month"), first, last, months, format(), update);
       issues();
       options();
       range();
@@ -14128,6 +14149,7 @@ const workbookPicker = ({ el, node, put, download, format }) => {
   const fields = el("sheet-columns");
   const save = el("sheet-download");
   const type = el("sheet-format");
+  const picker = el("sheet-month");
   const current = el("sheet-year");
   const all = el("sheet-all");
 
@@ -14139,6 +14161,8 @@ const workbookPicker = ({ el, node, put, download, format }) => {
       box.removeAttribute("max");
     }
     current.textContent = "";
+    picker.replaceChildren();
+    picker.onchange = null;
     for (const id of ["sheet-alerts", "sheet-history"]) {
       put(id, "");
       el(id).hidden = true;
@@ -14176,6 +14200,7 @@ const workbookPicker = ({ el, node, put, download, format }) => {
     }
 
     function update() {
+      syncMonth();
       const a = first.value;
       const b = last.value;
       const valid = a && b && first.validity.valid && last.validity.valid;
@@ -14243,6 +14268,8 @@ const workbookPicker = ({ el, node, put, download, format }) => {
       box.max = "2100-12-31";
       box.oninput = update;
     }
+    const months = new Set(dates.map((day) => day.slice(0, 7)));
+    const syncMonth = exportMonthPicker(picker, first, last, months, fmt, update);
     fields.onchange = type.onchange = update;
     el("sheet-primary").hidden = !twoSources;
     const warnings = ["skipped", "unused-cells", "check-minutes", "hidden-clocks", "assumed-clocks", "partial-import", "daily-zip"]
@@ -14314,6 +14341,37 @@ const SleepLog = (() => {
   return { dates, monthDates, groups, duration };
 })();
 
+// A month shortcut sets the same two dates the reader can edit by hand.
+// Daily exports stop at the file boundaries, even partway through a month.
+const exportMonthPicker = (picker, first, last, months, fmt, update) => {
+  const ranges = new Map();
+  const options = [new Option(fmt.t("Date range", "Dates libres"), "")];
+  for (const month of [...months].sort().reverse()) {
+    const [start, end] = SleepLog.monthDates(month);
+    const a = first.min && first.min > start ? first.min : start;
+    const b = last.max && last.max < end ? last.max : end;
+    const index = Number(month.slice(5)) - 1;
+    const year = month.slice(0, 4);
+    const entry = new Option(fmt.labels[index] + " " + year, month);
+    entry.title = fmt.months[index] + " " + year;
+    options.push(entry);
+    ranges.set(month, [a, b]);
+  }
+  picker.replaceChildren(...options);
+  picker.onchange = () => {
+    const range = ranges.get(picker.value);
+    if (!range) return first.focus();
+    [first.value, last.value] = range;
+    update();
+  };
+  return () => {
+    const month = first.value.slice(0, 7);
+    const range = ranges.get(month);
+    picker.value = range && first.value === range[0] && last.value === range[1] ? month : "";
+    return Boolean(picker.value);
+  };
+};
+
 const sleepLogPicker = ({ el, node, put }) => {
   const dialog = el("log-dialog");
   const page = el("log-page");
@@ -14350,7 +14408,7 @@ const sleepLogPicker = ({ el, node, put }) => {
 
   return (model, selected, fmt, twoSources) => {
     const { t, metricLabels } = fmt;
-    const months = [...new Set([...model.days.keys()].map((day) => day.slice(0, 7)))].sort().reverse();
+    const months = new Set([...model.days.keys()].map((day) => day.slice(0, 7)));
     const flags = healthFlags(model.apple, t);
     const locale = t("en-US", "fr-CA");
     const shortDate = new Intl.DateTimeFormat(locale, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
@@ -14373,24 +14431,14 @@ const sleepLogPicker = ({ el, node, put }) => {
       long: t("Choose up to 31 dates for one page.", "Choisissez au plus 31 dates pour une page."),
       empty: t("No nights in these dates.", "Aucune nuit dans cette période."),
     };
-    function option(value, label) {
-      const entry = node("option", label);
-      entry.value = value;
-      picker.append(entry);
-    }
-    picker.replaceChildren();
-    option("", t("Custom dates", "Dates au choix"));
-    for (const month of months)
-      option(month, fmt.months[Number(month.slice(5)) - 1] + " " + month.slice(0, 4));
+    const syncMonth = exportMonthPicker(picker, first, last, months, fmt, update);
     el("log-primary").hidden = !twoSources;
 
     function update() {
       const a = first.value;
       const b = last.value;
       const dates = SleepLog.dates(a, b);
-      const month = a.slice(0, 7);
-      const wholeMonth = months.includes(month) && a.endsWith("-01") && b === SleepLog.monthDates(month)[1];
-      picker.value = wholeMonth ? month : "";
+      const wholeMonth = syncMonth();
       const rows = Array.isArray(dates) ? dates.map((d) => model.days.get(d)).filter(Boolean) : [];
       const keys = ["sleep"];
       for (const [id, group] of groups) {
@@ -14497,20 +14545,13 @@ const sleepLogPicker = ({ el, node, put }) => {
       page.append(label, title, summary, hint, grid, node("p", notes.join(" ")));
       hold.observe(grid);
     }
-    function showMonth(month) {
-      [first.value, last.value] = SleepLog.monthDates(month);
-      update();
-    }
-    picker.onchange = () => {
-      if (picker.value) showMonth(picker.value);
-      else first.focus();
-    };
     first.oninput = last.oninput = fields.onchange = update;
     print.onclick = () => {
       update();
       if (!print.disabled) window.print();
     };
-    showMonth(selected.slice(0, 7));
+    [first.value, last.value] = SleepLog.monthDates(selected.slice(0, 7));
+    update();
     // Browsers use the tab title for PDF metadata, including on Ctrl+P.
     originalTitle = document.title;
     document.title = el("log-title").textContent;
