@@ -124,7 +124,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       const all = await results(page);
       // The finder has a public link but never offers itself as a result.
       const keys = [...destinations.keys()].filter(key => key !== "finder");
-      assert.deepEqual(all.slice().sort(), [...keys, "share", "offline"].sort());
+      assert.deepEqual(all.slice().sort(), [...keys, "share", "offline", "privacy"].sort());
       for (const [key, paths] of destinations) {
         if (!Array.isArray(paths)) continue;
         const guide = page.locator('#tools-list [data-tool="' + key + '"]');
@@ -200,6 +200,19 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         ["Where do I open heartrate_0.csv?", "pulse"],
         ["Ouvrir « sleepmodel_2026-01-01_2026-05-31.csv »", "viewer"],
         ["my enhancedtag.csv file", "tags"],
+        ["Je viens de recevoir mon ZIP, par où commencer ?", "coverage"],
+        ["I've got my Oura ZIP, now what?", "coverage"],
+        ["Où télécharger mes données chez Oura ?", "export"],
+        ["How do I get my data out of Oura?", "export"],
+        ["I want to load a backup file", "reopen"],
+        ["Je n’ai pas de fichier, j’ai tout sur papier", "enter"],
+        ["Who can see my data?", "privacy"],
+        ["Qui peut voir mes données ?", "privacy"],
+        ["Oura ne m’a toujours rien envoyé", "enter"],
+        ["My ZIP hasn’t arrived, what can I do?", "enter"],
+        ["Mes données partent sur internet ?", "privacy"],
+        ["Send the tool to a friend without my data", "share"],
+        ["Je veux montrer l’outil sans mes chiffres", "share"],
       ]) {
         await input.fill(query);
         assert.equal((await results(page))[0], target, query);
@@ -225,7 +238,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         "cardiogramme", "blood pressure", "when should I exercise", "détecter une apnée", "dose de mélatonine",
         "temperature this week", "night shift pay", "broken charger", "calcul de mon IMC",
         "combien coûte l’abonnement ?", "price of a membership", "scores 85 40793", "8 hour goal 40793",
-        "combien", "how many", "combien de", "horaire du bus", "private-sleep-40793.zip",
+        "combien", "how many", "combien de", "horaire du bus", "private-sleep-40793.zip", "zip code lookup", "find my lost ring", "envoyer mes données à Oura",
+        "qui peut récupérer mon mot de passe", "where do I charge my ring?",
         "stagecoach", "hearrate.csv", "apple pie", "couronne dentaire", "code postal", "sleep medication", "my zip code",
         "dailyactivity_2026-02-29_2026-03-01.csv", "dailyreadiness_2027-10-01_2026-12-31.csv",
         "privé-dailyreadiness.csv", "heartrate_04.csv", "my.heartrate.csv", "sleepmodel.csv.old"]) {
@@ -279,6 +293,13 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await input.press("Enter");
       assert.equal(await page.evaluate(() => document.activeElement.dataset.tool), "membership");
       assert.equal(page.context().pages().length, 1);
+      await input.fill("confidentialité");
+      await input.press("Enter");
+      await page.waitForSelector("#privacy-dialog[open]");
+      assert.ok(await page.locator("#privacy-dialog .close").evaluate(button => button === document.activeElement));
+      assert.equal(await page.locator("#privacy-dialog").evaluate(dialog => dialog.scrollTop), 0);
+      await page.keyboard.press("Escape");
+      await open();
       await input.fill("without internet");
       await input.press("Enter");
       await page.waitForSelector("#privacy-dialog[open]");
@@ -331,6 +352,12 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.deepEqual(await results(page), ["crowns"]);
       await input.fill("mes siestes par mois");
       assert.deepEqual(await results(page), ["naps"]);
+      await input.fill("qui peut voir mes données ?");
+      assert.deepEqual(await results(page), ["privacy"]);
+      await input.press("Enter");
+      assert.ok(await input.evaluate(field => field === document.activeElement));
+      await input.fill("Je n’ai pas de fichier, j’ai tout sur papier");
+      assert.deepEqual(await results(page), []);
       await input.fill("where do I get my ZIP");
       assert.deepEqual(await results(page), []);
       assert.match(await page.innerText("#tool-count"), lang === "fr" ? /accueil/ : /home/);

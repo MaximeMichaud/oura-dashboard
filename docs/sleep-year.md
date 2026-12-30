@@ -16,6 +16,8 @@ Open [**Tools**](https://maximemichaud.github.io/oura-dashboard/#find-tool) and 
 for example `dailyreadiness_2026-01-01_2026-12-31.csv`. If you include the file name
 in a question, choose a tool from the suggestions. The search runs on your device
 and clears when you close the menu or leave the page.
+Choose **Privacy** to see what the viewer reads before you pick a file. If your ZIP
+has just arrived, try `I got my ZIP, now what?` and choose **Check an Oura ZIP**.
 Share **Find a tool** to send the empty search box. Your question stays out of the link.
 
 Enter opens a single matching tool. With several matches, Enter moves to the

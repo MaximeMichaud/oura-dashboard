@@ -1999,6 +1999,7 @@ function chooseTool(event) {
     el("recommend").scrollIntoView({ block: "center" });
   }, t("Share the empty tool", "Recommander l’outil vide")];
 
+  const privacy = ["privacy", () => el("privacy-dialog").showModal(), t("Privacy", "Confidentialité")];
   const offline = ["offline", () => {
     el("privacy-dialog").showModal();
     el("offline-copy").focus();
@@ -2042,7 +2043,7 @@ function chooseTool(event) {
     const start = (key) => [key, destinations.get(key)];
     group(t("Get started", "Pour commencer"), [
       ["viewer", "#welcome", t("Sleep year", "Bilan annuel")],
-      ...["export", "enter", "apple", "reopen", "coverage"].map(start), offline, share,
+      ...["export", "enter", "apple", "reopen", "coverage"].map(start), privacy, offline, share,
     ]);
     group(t("Sleep", "Sommeil"), ["totals", "naps", "timing", "calendar", "night", "stages"].map(start));
     group(t("Compare", "Comparer"), ["dates", "marks", "tags", "trends", "measures", "source"].map(start), "compare comparer comparison comparaison");
@@ -2074,7 +2075,7 @@ function chooseTool(event) {
     group(t("Other tools for your files", "Autres outils pour vos fichiers"), separateTools);
     group(t("About this report", "À propos du bilan"), [
       ["method", panel("method"), t("How it works", "Détail des calculs")],
-      offline, sync, share,
+      privacy, offline, sync, share,
     ]);
   }
   toolGroups = ToolSearch.groups(list);

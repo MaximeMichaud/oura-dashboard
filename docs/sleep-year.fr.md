@@ -16,6 +16,9 @@ ou `combien de siestes`. Vous pouvez aussi saisir `Garmin`, `VFC`, `Apple Excel`
 Vous pouvez garder les deux dates du nom, par exemple `dailyreadiness_2026-01-01_2026-12-31.csv`.
 Si vous incluez le nom dans une question, choisissez l’outil parmi les suggestions.
 La recherche reste sur votre appareil et s’efface quand vous fermez le menu ou quittez la page.
+Choisissez **Confidentialité** pour savoir ce que lit le lecteur avant de lui donner un fichier.
+Si vous venez de recevoir votre ZIP, essayez `J’ai reçu mon ZIP, et maintenant ?`
+puis choisissez **Vérifier le ZIP Oura**.
 Partagez **Chercher un outil** pour envoyer le champ de recherche vide. Le lien ne contient pas votre question.
 
 Entrée ouvre l’outil trouvé. Si plusieurs résultats correspondent, Entrée place

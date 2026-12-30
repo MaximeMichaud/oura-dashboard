@@ -8,6 +8,7 @@ export const ToolSearch = (() => {
     export: "download request ask membership hub file data télécharger demander trouver données fichier",
     coverage: "verify contents contains dates files missing days getting started start first archive contenu contient fichiers manquants manque jours incomplet commencer débute",
     apple: "xml iphone",
+    privacy: "privacy confidentialité",
     offline: "offline without internet save html enregistrer hors ligne sans connexion",
     sync: "docker setup install self host sync synchronize ring api server oauth grafana streamlit postgres automatic serveur installer synchroniser synchronisation automatique bague postgresql base",
     share: "qr code public link copy partager recommander copier lien",
@@ -145,6 +146,24 @@ export const ToolSearch = (() => {
       .replace(/\bpas encore (?:de |recu )?(?=(?:(?:mon|le|un) )?(?:fichier|zip)\b)/g, "sans ");
   }
 
+  // Phrases help only after the regular search fails. They suggest an
+  // available menu action, never a file operation or a prefilled search.
+  function intent(text) {
+    const has = re => re.test(text);
+    if (has(/\b(tool|outil|lien|link)\b/) && has(/\b(send|share|show|montrer|partager|envoyer)\b/)) return "share";
+    if (has(/\b(data|donnees|files?|fichiers?)\b/) &&
+        has(/\b(who can|can anyone|qui peut|internet|uploaded|transmises|envoyees|confidentialite|privacy)\b/)) return "privacy";
+    if (has(/\b(backup|sauvegarde|saved report|bilan enregistre)\b/)) return "reopen";
+    if (has(/\b(oura|zip|export)\b/) && has(/\b(pas encore|toujours rien|not yet|hasn t|haven t|still waiting)\b/) &&
+        has(/\b(received|arrived|recu|envoye|delivered|mail|email)\b/)) return "enter";
+    if (has(/\b(no|without|sans|pas de|pas encore de)\s+(?:a |un )?(?:file|fichier|zip)\b/) ||
+        has(/\b(by hand|a la main|manuellement|manually)\b/)) return "enter";
+    if (has(/\b(data|donnees|export|file|fichier|zip)\b/) &&
+        has(/\b(download|request|telecharger?|demander?|get my data out|get my file)\b/)) return "export";
+    if (has(/\b(zip|archive|export)\b/) && has(/\b(received|got|recu|recevoir|commence|commencer|start|maintenant|now)\b/))
+      return "coverage";
+  }
+
   const knownFiles = new Set(Object.values(terms).join(" ").match(/\w+\.csv/g));
 
   // Use the same date and file rules as import. A filename in a sentence
@@ -176,8 +195,11 @@ export const ToolSearch = (() => {
         }
       }
     }
-    const rank = mode => original.map(({ section, items }) => {
-      const rows = items.map(item => ({ item, points: query && !tokens.length ? -1 : score(item, tokens, mode) }))
+    const rank = (mode, tool) => original.map(({ section, items }) => {
+      const rows = items.map(item => {
+        if (tool) return { item, points: item.dataset.tool === tool ? 1 : -1 };
+        return { item, points: query && !tokens.length ? -1 : score(item, tokens, mode) };
+      })
         .sort((a, b) => b.points - a.points);
       return { section, rows, best: rows[0].points };
     }).sort((a, b) => b.best - a.best);
@@ -186,7 +208,7 @@ export const ToolSearch = (() => {
       !/_|\.[\p{L}\p{N}]/u.test(query) && !tokens.some(word => /\d/.test(word));
     if (suggested) {
       ranked = rank("spelling");
-      if (ranked[0]?.best < 0 && tokens.length > 1) ranked = rank("partial");
+      if (ranked[0]?.best < 0 && tokens.length > 1) ranked = rank("partial", intent(words(query).join(" ")));
     }
     const matches = [];
     for (const { section, rows, best } of ranked) {
