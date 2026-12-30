@@ -1642,6 +1642,12 @@
  <p id="workouts-progress" role="status" hidden data-fr="Lecture sur votre appareil…">Reading on this device…</p>
  <div id="workouts-data" hidden>
   <div id="workouts-summary" tabindex="-1" role="status"></div>
+  <details id="workouts-review" hidden>
+   <summary id="workouts-count"></summary>
+   <p class="hint" data-fr="Numéros de ligne du CSV à télécharger, en-tête en ligne 1. Date indiquée par Oura. Début et fin en UTC.">Row numbers in the CSV you can download here, with the header on row 1. Dates from Oura. Start and end times in UTC.</p>
+   <ol id="workouts-overlaps"></ol>
+   <button id="workouts-next" class="learn" data-fr="Afficher la suite">Show more</button>
+  </details>
   <p id="workouts-warnings" hidden></p>
   <div class="workout-fields">
    <label><span data-fr="Activité">Activity</span><select id="workouts-type" autocomplete="off"></select></label>

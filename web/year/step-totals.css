@@ -185,8 +185,10 @@
   border: 1px solid #598191;
   font-size: 1rem;
 }
-#workouts-list { margin: .6rem 0; padding: 0; list-style: none; }
-#workouts-list li {
+#workouts-overlaps small { flex-basis: 100%; color: var(--sub); overflow-wrap: anywhere; }
+#workouts-overlaps b { color: #fdd094; }
+#workouts-list, #workouts-overlaps { margin: .6rem 0; padding: 0; list-style: none; }
+#workouts-list li, #workouts-overlaps li {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -194,6 +196,6 @@
   gap: .25rem .8rem;
   border-top: 1px solid #385562;
 }
-#workouts-list strong { flex: 1 1 8rem; overflow-wrap: anywhere; }
+#workouts-list strong, #workouts-overlaps strong { flex: 1 1 8rem; overflow-wrap: anywhere; }
 #workouts-list span:first-child { color: var(--sub); min-width: 8rem; }
 #workouts-clear { margin-top: 1rem; }

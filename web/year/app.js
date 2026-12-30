@@ -2108,7 +2108,7 @@ action("share-poster", async () => {
 
 const pulse = pulsePicker({ el, node, t, download, address: () => addressFor("pulse") });
 const naps = napPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("naps") });
-const workouts = workoutPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("workouts") });
+const workouts = workoutPicker({ el, node, t, download, clock: PulseTime.clock, format: () => fmt, address: () => addressFor("workouts") });
 const steps = stepPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("steps") });
 const crowns = crownPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("crowns") });
 const dailySheet = daySheetPicker({ el, node, t, download, format: () => fmt, openSteps: steps.show, openCrowns: crowns.show, showPoster });

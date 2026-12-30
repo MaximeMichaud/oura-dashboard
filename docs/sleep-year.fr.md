@@ -401,8 +401,10 @@ export. Pour le yoga en novembre, choisissez le mois et **Yoga**. Les dates **Du
   Les séances ne sont pas enregistrées dans le bilan de sommeil.
 * Les dates viennent d’Oura. La durée va de `start_datetime` à `end_datetime`,
   pauses comprises, arrondie à la seconde. Les deux horaires doivent préciser leur
-  décalage UTC. Si des séances se chevauchent, vérifiez les doublons. Le total est
-  masqué et les durées individuelles restent disponibles dans la liste et le CSV.
+  décalage UTC. Si des séances se chevauchent dans la sélection, le total est masqué.
+  Sous l’avis, ouvrez le détail des séances qui se chevauchent pour voir leurs
+  heures de début et de fin en UTC. Les numéros de ligne correspondent au CSV de la
+  sélection (en-tête en ligne 1). Vérifiez les doublons avant d’additionner les durées.
 * Le lecteur compte une seule fois les séances de même date, même activité et mêmes
   instants de début et de fin, même si leurs identifiants diffèrent. Deux versions
   contradictoires d’un même identifiant bloquent la lecture. Le lecteur indique le

@@ -81,10 +81,17 @@ export const Workouts = (() => {
       (!activity || row.activity === activity));
     const days = new Set(sessions.map(row => row.day)).size;
     // Around midnight, sorting by Oura day isn't necessarily sorting by instant.
-    const sorted = sessions.slice().sort((a, b) => a.start - b.start);
-    const overlap = sorted.some((row, i) => i > 0 && row.start < sorted[i - 1].end);
+    const sorted = sessions.map((_, i) => i).sort((a, b) => sessions[a].start - sessions[b].start);
+    // Keep the longest open interval so a short session nested in it cannot hide the next one.
+    const conflicts = new Set();
+    let last;
+    for (const i of sorted) {
+      if (last != null && sessions[i].start < sessions[last].end) conflicts.add(last).add(i);
+      if (last == null || sessions[i].end > sessions[last].end) last = i;
+    }
+    const overlap = conflicts.size > 0;
     const seconds = overlap ? null : sessions.reduce((sum, row) => sum + row.seconds, 0);
-    return { sessions, days, overlap, seconds };
+    return { sessions, days, overlap, overlaps: [...conflicts], seconds };
   }
 
   function csv(selection) {
@@ -96,11 +103,12 @@ export const Workouts = (() => {
 
 
 // Keep only selected dates and activity codes in the list and its private CSV.
-export const workoutPicker = ({ el, node, t, download, format, address }) => {
+export const workoutPicker = ({ el, node, t, download, format, address, clock }) => {
   const get = key => el("workouts-" + key);
   const from = get("from"), to = get("to"), type = get("type"), period = get("period");
   const list = get("list"), save = get("csv"), summary = get("summary");
-  let report, selection, shown;
+  const review = get("review"), matches = get("overlaps");
+  let report, selection;
 
   function issue(error) {
     if (error.code === "HEALTH_CONNECT") return yearFileMessage(error.message, t(false, true));
@@ -133,21 +141,31 @@ export const workoutPicker = ({ el, node, t, download, format, address }) => {
   const duration = value => [Math.floor(value / 3600), Math.floor(value / 60) % 60, value % 60]
     .map((part, i) => String(part).padStart(i ? 2 : 1, "0")).join(":");
 
-  function more(focus) {
-    const rows = selection.sessions;
-    const start = shown;
-    for (const row of rows.slice(Math.max(0, rows.length - shown - 24), rows.length - shown).reverse()) {
+  function more(focus, check = false) {
+    const { sessions, overlaps } = selection;
+    const target = check ? matches : list;
+    const start = target.childElementCount;
+    const count = check ? overlaps.length : sessions.length;
+    for (let i = start; i < Math.min(count, start + 24); i++) {
+      const index = check ? overlaps[i] : count - 1 - i;
+      const row = sessions[index];
       const line = node("li", "");
+      if (check) line.append(node("b", "CSV · " + (index + 2)));
       line.append(node("span", format().date(row.day, true)), node("strong", name(row.activity)),
         node("span", duration(row.seconds)));
-      list.append(line);
-      shown++;
+      if (check) {
+        const utc = at => clock(Math.round(at * 1e6)).replace("T", " ");
+        const begin = utc(row.start), end = utc(row.end);
+        const sameDay = begin.slice(0, 10) === end.slice(0, 10);
+        line.append(node("small", "UTC · " + begin + " → " + (sameDay ? end.slice(11) : end)));
+      }
+      target.append(line);
     }
-    if (focus && shown > start) {
-      list.children[start].tabIndex = -1;
-      list.children[start].focus();
+    if (focus && target.childElementCount > start) {
+      target.children[start].tabIndex = -1;
+      target.children[start].focus();
     }
-    get("more").hidden = shown >= rows.length;
+    get(check ? "next" : "more").hidden = target.childElementCount >= count;
   }
 
   function shortcuts(counts) {
@@ -170,6 +188,10 @@ export const workoutPicker = ({ el, node, t, download, format, address }) => {
 
   function clearList() {
     list.replaceChildren();
+    review.open = false;
+    review.hidden = true;
+    get("count").textContent = "";
+    matches.replaceChildren();
     get("bars").replaceChildren();
     get("popular").hidden = true;
   }
@@ -178,7 +200,6 @@ export const workoutPicker = ({ el, node, t, download, format, address }) => {
     if (!report) return;
     save.disabled = get("history").hidden = true;
     clearList();
-    shown = 0;
     selection = null;
     if (!report.isoDay(from.value) || !report.isoDay(to.value) || from.value > to.value) {
       summary.textContent = t("Check both dates and their order.", "Vérifiez les deux dates et leur ordre.");
@@ -205,10 +226,16 @@ export const workoutPicker = ({ el, node, t, download, format, address }) => {
     const title = number + (number === 1 ? t(" workout", " séance") : t(" workouts", " séances"));
     const dates = days + (days === 1 ? t(" day", " jour") : t(" days", " jours"));
     const time = overlap
-      ? t("Workouts overlap. Check the list for duplicates. No total shown.",
-        "Des séances se chevauchent. Vérifiez les doublons dans la liste. Total masqué.")
+      ? t("Workouts overlap. Check for duplicates before adding durations. No total shown.",
+        "Des séances se chevauchent. Vérifiez les doublons avant d’additionner les durées. Total masqué.")
       : "Total · " + duration(seconds) + " (h:mm:ss)";
     summary.replaceChildren(node("strong", title + " · " + dates), node("span", time));
+    if (overlap) {
+      get("count").textContent = t("Review ", "Vérifier les ") + selection.overlaps.length +
+        t(" overlapping workouts", " séances qui se chevauchent");
+      review.hidden = false;
+      more(false, true);
+    }
     save.disabled = get("history").hidden = false;
     more(false);
   }
@@ -266,6 +293,7 @@ export const workoutPicker = ({ el, node, t, download, format, address }) => {
   period.onchange = setPeriod;
   for (const input of [from, to]) input.oninput = () => { period.value = ""; update(); };
   get("more").onclick = () => more(true);
+  get("next").onclick = () => more(true, true);
   save.onclick = () => {
     if (!selection?.sessions.length) return;
     download(new Blob([Workouts.csv(selection)], { type: "text/csv;charset=utf-8" }), "oura-workouts.csv");

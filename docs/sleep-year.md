@@ -376,8 +376,10 @@ November, choose the month and **Yoga**. You can also set **From** and **To** ac
   Copying the tool link shares an empty viewer. Saved sleep reports omit the sessions.
 * The dates come from Oura. Each duration runs from `start_datetime` to
   `end_datetime`, including breaks, rounded to the nearest second. Both timestamps
-  need a UTC offset. When sessions overlap, check for duplicates. The total stays
-  hidden and you can still inspect individual durations and the CSV.
+  need a UTC offset. When workouts overlap in your selection, the total stays
+  hidden. Expand the list of overlapping workouts to see the activities and their
+  start and end times in UTC. The row numbers point to the CSV you download for
+  this selection (header in row 1). Check for duplicates before adding durations.
 * The viewer counts identical dates, activities and start and end instants once,
   even across IDs. Two different versions of the same ID stop the import. It skips
   malformed rows and shows the count for the file. Missing workouts are unknown.

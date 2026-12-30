@@ -79,6 +79,25 @@ test("flag overlapping sessions only in the chosen dates and activity, never add
   assert.equal(Workouts.select(report, "2026-03-01", "2026-03-31", "walking").seconds, 1805);
 });
 
+test("find every overlapping workout by CSV row, including nested sessions across Oura dates", async () => {
+  const row = (day, start, end, code) =>
+    day + ";2026-01-01T" + start + "Z;" + code + ";;2026-01-01T" + end + "Z;";
+  const d = "2026-01-01";
+  const report = await read(
+    row(d, "00:00:00", "01:00:00", "walking"),
+    row("2025-12-31", "00:05:00", "00:09:00", "running"),
+    row(d, "00:30:00", "00:45:00", "cycling"),
+    row(d, "01:00:00", "01:10:00", "yoga"),
+    row(d, "02:00:00", "02:30:00.000001", "walking"),
+    row(d, "02:30:00", "02:45:00", "running"),
+  );
+  const first = Workouts.select(report, "2025-12-31", d);
+  assert.deepEqual(first.overlaps, [1, 0, 2, 4, 5]);
+  assert.deepEqual(Workouts.select(report, d, d).overlaps, [0, 1, 3, 4]);
+  assert.deepEqual(Workouts.select(report, d, d, "walking").overlaps, []);
+  assert.equal(first.seconds, null);
+});
+
 test("round each duration to the nearest second, including fractions with an offset", async () => {
   for (const [end, seconds] of [["00.623455", 3600], ["00.623456", 3601], ["00.623457", 3601]]) {
     const start = "2026-12-31T23:30:00.123456-04:00";
@@ -181,14 +200,28 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       buffer: Buffer.from([header, ...many, march.replace("yoga", "running")].join("\n")) });
     await w("data").waitFor({ state: "visible" });
     assert.match(await w("summary").innerText(), /26 workouts · 25 days\s+Workouts overlap/);
+    await w("review").locator("summary").tap();
+    assert.match(await w("review").innerText(), /2 overlapping workouts/);
+    const matches = await w("overlaps").locator("li").allInnerTexts();
+    assert.equal(matches.length, 2);
+    assert.match(matches[0], /CSV.*9\b.*Yoga.*2026-03-08 06:45:00.*07:15:05/s);
+    assert.match(matches[1], /CSV.*10\b.*Running/s);
+    assert.ok(await w("dialog").evaluate(el => el.scrollWidth <= el.clientWidth));
     assert.equal(await w("list").locator("li").count(), 24);
     assert.equal((await save()).trimEnd().split("\r\n").length, 27);
     await w("more").tap();
     assert.equal(await w("list").locator("li").count(), 26);
     assert.ok(await w("more").isHidden());
     assert.equal(await w("list").locator("li:focus").count(), 1);
+    await w("type").selectOption("running");
+    assert.ok(await w("review").isHidden());
+    assert.equal(await w("overlaps").textContent(), "");
+    assert.match(await w("summary").innerText(), /Total · 0:30:05/);
+    await w("type").selectOption("");
+    assert.equal(await w("review").evaluate(el => el.open), false);
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.getElementById("workouts-list").childElementCount);
+    assert.equal(await w("overlaps").textContent(), "");
     assert.equal(await page.evaluate(() => localStorage.length + sessionStorage.length), 0);
     assert.deepEqual(problems, []);
   });
