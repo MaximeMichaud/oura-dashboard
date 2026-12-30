@@ -323,7 +323,11 @@ SOFTWARE.
     <dt><code>total_sleep_duration</code><b>Temps de sommeil</b></dt>
     <dd>Secondes de sommeil. Divisez par 60 pour obtenir les minutes. Le temps éveillé au lit est exclu.</dd>
    </div>
-   <div id="sleepmodel-bedtime_start" data-words="timestamp time in bed réveil heures siestes naps" tabindex="-1">
+   <div id="sleepmodel-time_in_bed" data-words="time bed temps lit secondes seconds" tabindex="-1">
+    <dt><code>time_in_bed</code><b>Temps au lit</b></dt>
+    <dd>Secondes au lit, temps éveillé compris. Pour le sommeil principal, le lecteur vérifie la durée avec les deux horodatages et leurs décalages UTC. Comparez-la à la durée du sommeil dans Tendances.</dd>
+   </div>
+   <div id="sleepmodel-bedtime_start" data-words="timestamp UTC réveil heures siestes naps" tabindex="-1">
     <dt><code>bedtime_start</code> <code>bedtime_end</code><b>Coucher et lever</b></dt>
     <dd>Horodatages. Gardez les décalages UTC pour calculer le temps au lit, surtout lors d’un changement d’heure. Les siestes demandent les deux heures.</dd>
    </div>

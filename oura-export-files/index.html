@@ -323,7 +323,11 @@ SOFTWARE.
     <dt><code>total_sleep_duration</code><b>Time asleep</b></dt>
     <dd>Seconds asleep. Divide by 60 for minutes. Time awake in bed is excluded.</dd>
    </div>
-   <div id="sleepmodel-bedtime_start" data-words="timestamp time in bed réveil heures siestes naps" tabindex="-1">
+   <div id="sleepmodel-time_in_bed" data-words="time bed temps lit secondes seconds" tabindex="-1">
+    <dt><code>time_in_bed</code><b>Time in bed</b></dt>
+    <dd>Seconds in bed, including time awake. For the main sleep, the viewer checks this duration against both timestamps and their UTC offsets. Compare it with time asleep in Trends.</dd>
+   </div>
+   <div id="sleepmodel-bedtime_start" data-words="timestamp UTC réveil heures siestes naps" tabindex="-1">
     <dt><code>bedtime_start</code> <code>bedtime_end</code><b>Bedtime and wake-up</b></dt>
     <dd>Timestamps. Keep the UTC offsets when calculating time in bed, especially across a clock change. Naps need both timestamps.</dd>
    </div>
