@@ -899,9 +899,13 @@ date was left out.
 ### How much did I sleep including naps and split nights?
 
 Open [Naps](https://maximemichaud.github.io/oura-dashboard/#naps) with your **original Oura ZIP or sleep CSV**.
-Choose the year, expand **Sleep including naps and split nights (beta)**, then pick the
-whole year or a month. Use the year at the top of the nap window, even when you already
-have a different year open in the main report.
+Choose the year, expand **Sleep including naps and split nights (beta)**, then pick
+the whole year or a month.
+
+If your original Oura file is already open, choose **See sleep including naps and
+split nights** in **Monthly totals**. Select the same file or choose **Use report ZIP**
+if you kept it in the tab. The window opens the subtotal for the report year if that
+year is in the file. Check the year shown. Changing it here leaves your report untouched.
 
 For example, two long sleeps of 4 h and 3 h 30 and a nap of 20 min on one Oura date
 give **7 h 50**. The main report keeps 4 h. The new subtotal separates the longest

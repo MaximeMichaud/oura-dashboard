@@ -11,7 +11,7 @@ export const annualFilePicker = ({ get, t, address, read, summarize, display, is
   let task;
   const refresh = emptyToolLinks(get, t, address);
 
-  function reset() {
+  function reset(retry = false) {
     task?.abort();
     task = null;
     dialog.classList.remove("dragging");
@@ -19,7 +19,7 @@ export const annualFilePicker = ({ get, t, address, read, summarize, display, is
     get("error").hidden = get("progress").hidden = get("data").hidden = true;
     get("picker").value = "";
     for (const id of ["summary", "warnings", "error"]) get(id).replaceChildren();
-    clear();
+    clear(retry);
     for (const details of dialog.querySelectorAll("details")) details.open = false;
     refresh();
   }
@@ -61,7 +61,7 @@ export const annualFilePicker = ({ get, t, address, read, summarize, display, is
       showData(data, false);
     } catch (error) {
       if (!dialog.open || next.signal.aborted) return;
-      reset();
+      reset(true);
       fail(error);
     } finally {
       if (task === next) task = null;

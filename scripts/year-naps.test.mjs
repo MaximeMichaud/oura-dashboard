@@ -178,6 +178,61 @@ test("combined sleep uses elapsed seconds, keeps leap days, and flags dates with
 
 const viewer = new URL("../streamlit/year/index.html", import.meta.url);
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " keeps the report year for a separate sleep subtotal and waits for the original export", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 610 } });
+    page.setDefaultTimeout(6000);
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    const next = "h;long_sleep;2027-01-01;2026-12-31T22:11:00-05:00;2027-01-01T08:09:00-05:00;26709;";
+    const zip = ouraZip({ "App Data/sleepmodel.csv": csv([...sample, split, next]) });
+    await page.goto(viewer.href + "?lang=en#sleep-totals");
+    await page.check("#reuse-zip");
+    await page.setInputFiles("#picker", zip);
+    const open = page.locator("#totals-naps");
+    await open.waitFor();
+    assert.equal(await page.inputValue("#totals-year"), "2027");
+    await page.selectOption("#totals-year", "2026");
+    const prior = await page.textContent("#totals-sum");
+    assert.match(await page.innerText("#totals-oura"), /longest main sleep/);
+    await open.press("Enter");
+    assert.equal(await page.isVisible("#naps-data"), false);
+    assert.match(await page.innerText("#naps-requested"), /2026/);
+    await page.setInputFiles("#naps-picker", {
+      name: "other.csv", mimeType: "text/csv", buffer: Buffer.from("day,steps\n2026-12-31,10"),
+    });
+    await page.waitForSelector("#naps-error");
+    assert.match(await page.innerText("#naps-requested"), /2026/);
+    await page.locator("#naps-reuse").press("Enter");
+    await page.waitForSelector("#naps-total");
+    assert.equal(await page.inputValue("#naps-year"), "2026");
+    assert.match(await page.innerText("#naps-total"), /19\s*h\s*1\s*min\s*27\s*s/);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => document.querySelector("#naps-requested").textContent === "");
+    assert.equal(await page.textContent("#totals-sum"), prior);
+    assert.ok(await open.evaluate(e => document.activeElement === e));
+    await open.press("Enter");
+    await page.setInputFiles("#naps-picker", ouraZip({ "sleep.csv": csv([late]) }));
+    await page.waitForSelector("#naps-total");
+    assert.match(await page.innerText("#naps-warnings"), /No sleep records for 2026. Showing 2027/);
+    await page.locator("#naps-clear").press("Enter");
+    assert.equal(await page.textContent("#naps-requested"), "");
+    await page.locator("#naps-reuse").press("Enter");
+    await page.waitForSelector("#naps-data");
+    assert.equal(await page.inputValue("#naps-year"), "2027");
+    assert.equal(await page.isVisible("#naps-total"), false);
+    await page.keyboard.press("Escape");
+    await page.locator("#clear").press("Enter");
+    await page.setInputFiles("#picker", {
+      name: "my-report.csv", mimeType: "text/csv", buffer: Buffer.from("day,sleep_minutes,viewer_source\n2024-01-08,385,oura"),
+    });
+    await page.waitForSelector("#results");
+    assert.ok(await open.isHidden());
+    assert.equal(await page.textContent("#naps-total"), "");
+    assert.deepEqual(errors, []);
+  });
+
   test(engine + " counts Oura naps offline and shares only the year and count on the card", async t => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());

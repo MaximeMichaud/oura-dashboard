@@ -1076,6 +1076,7 @@ dialog .secondary {
 }
 #totals-range,
 #totals-combined,
+#totals-naps,
 #sheet-defaults {
   min-height: 44px;
   color: var(--mint);

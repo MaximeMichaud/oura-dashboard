@@ -967,8 +967,13 @@ le lecteur les a toutes écartées pour cette date.
 
 Ouvrez [Siestes](https://maximemichaud.github.io/oura-dashboard/?lang=fr#naps) avec **le ZIP Oura ou le CSV de sommeil d’origine**.
 Choisissez l’année, dépliez **Sommeil avec siestes et nuits fractionnées (bêta)** puis
-sélectionnez l’année entière ou un mois. L’année choisie en haut de cette fenêtre
-peut différer de celle du bilan principal.
+sélectionnez l’année entière ou un mois.
+
+Si le fichier Oura d’origine est déjà ouvert, choisissez **Voir le total avec siestes et
+nuits fractionnées** dans **Détail par mois**. Sélectionnez le même fichier ou choisissez
+**Utiliser le ZIP du bilan** si vous l’avez gardé dans l’onglet. Le sous-total s’ouvre sur
+l’année du bilan si elle figure dans le fichier. Vérifiez l’année affichée. Vous pouvez
+la changer dans cette fenêtre sans modifier le bilan.
 
 Par exemple, deux sommeils longs de 4 h et de 3 h 30 et une sieste de 20 min à la même
 date Oura donnent **7 h 50**. Le bilan principal retient 4 h. Le sous-total distingue le

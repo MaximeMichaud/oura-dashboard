@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mIUhmELtngYW9DtDdLenbqaOUy2OchVtDpRuOFIvhA0='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HN/UU2JRoq4rSDrahI863KLV9ecceAGxImVoIqlzTW8='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -1102,6 +1102,7 @@ gap: 8px 16px;
 }
 #totals-range,
 #totals-combined,
+#totals-naps,
 #sheet-defaults {
 min-height: 44px;
 color: var(--mint);
@@ -6226,7 +6227,7 @@ SOFTWARE.
 <p data-fr="Retrouvez vos totaux par mois. Fixez une durée et voyez combien de nuits de suite vous l’avez atteinte.">See your monthly totals. Pick a sleep duration and find your longest run of nights that reached it.</p>
 <a class="learn" id="totals-start" href="#sleep-totals"><span data-fr="Calculer mes heures de sommeil par mois">Add up my sleep by month</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
 <a class="learn" id="crowns-start-link" href="#crowns"><span data-fr="Voir mes meilleurs scores, le calendrier et mes couronnes">Find my highest scores, calendar and crowns</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
-<a class="learn" id="naps-start-link" href="#naps"><span data-fr="Mes siestes et leur part du sommeil total">Nap count and total sleep including naps</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+<a class="learn" id="naps-start-link" href="#naps"><span data-fr="Nombre de siestes et sommeil cumulé">Nap count and total sleep with naps</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
 <a class="learn" id="timing-start" href="#sleep-clock"><span data-fr="Voir mes horaires de coucher et de lever">See my bedtimes and wake-ups</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
 <a class="learn" data-guide="goal" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-sleep-goal/"><span data-fr="Comparer ma nuit à mon objectif et au besoin estimé par Oura">Check one night against my goal and Oura’s Sleep Need</span><svg aria-hidden="true"><use href="#external"/></svg></a>
 <a class="learn" id="calendar-start" href="#sleep-calendar"><span data-fr="Compter les nuits sur un calendrier">Count nights on a calendar</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
@@ -6420,13 +6421,15 @@ SOFTWARE.
 </dl>
 </div>
 <button class="learn" id="totals-range" data-fr="Total et moyenne sur d’autres dates">Total and average for other dates</button>
-<p class="hint" data-fr="Une durée par date du bilan, en heures, minutes et secondes. La moyenne divise le total par le nombre de nuits mesurées. Les dates vides ne comptent pas.">One duration per report date, in hours, minutes and seconds. The average divides the total by the number of recorded nights. Dates without readings don’t count.</p>
+<p id="totals-rule" class="hint" data-fr="Une durée par date du bilan, en heures, minutes et secondes. La moyenne divise le total par le nombre de nuits mesurées. Les dates vides ne comptent pas.">One duration per report date, in hours, minutes and seconds. The average divides the total by the number of recorded nights. Dates without readings don’t count.</p>
+<p id="totals-oura" class="hint" hidden data-fr="Seul le plus long sommeil principal de chaque date Oura compte ici. La moyenne porte sur les nuits mesurées.">Only the longest main sleep on each Oura date counts here. The average is per recorded night.</p>
 <div class="actions">
 <button id="totals-poster" class="primary"><svg aria-hidden="true"><use href="#card"/></svg><span data-fr="Créer ma carte annuelle">Make a year card</span></button>
 <button id="totals-csv" class="secondary"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="CSV mensuel en secondes">Monthly CSV in seconds</span></button>
 </div>
 <p class="hint" data-fr="La carte indique seulement l’année, le nombre de nuits, le total et la moyenne. Vérifiez l’aperçu avant de la partager.">The card shows only the year, night count, total and average. Check the preview before sharing.</p>
 <button class="learn" id="totals-combined" hidden aria-haspopup="dialog" aria-controls="days-dialog" data-fr="Carte avec sommeil, pas et triples couronnes">Card with sleep, steps and triple crowns</button>
+<button class="learn" id="totals-naps" hidden aria-haspopup="dialog" aria-controls="naps-dialog" data-fr="Voir le total avec siestes et nuits fractionnées">See sleep including naps and split nights</button>
 <button id="totals-picks" class="learn" aria-controls="night-picks"></button>
 </div>
 <div class="totals-months">
@@ -7504,6 +7507,7 @@ SOFTWARE.
 <h2 id="naps-title" autofocus tabindex="-1" data-fr="Combien de siestes cette année ?">How many naps this year?</h2>
 <div id="naps-start">
 <p data-fr="Ouvrez votre ZIP Oura ou le fichier sleepmodel.csv. Retrouvez le nombre et la durée de vos siestes par mois ou additionnez les nuits et les siestes.">Open your Oura ZIP or sleepmodel.csv. See nap counts and durations by month or add up your nights and naps.</p>
+<p id="naps-requested" hidden></p>
 <input type="file" accept=".zip,.csv" id="naps-picker" hidden>
 <button id="naps-reuse" class="secondary use-zip" hidden data-fr="Utiliser le ZIP du bilan">Use report ZIP</button>
 <button class="primary" id="naps-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir le ZIP ou le CSV de sommeil">Open ZIP or sleep CSV</span></button>
@@ -11590,7 +11594,7 @@ const dialog = get("dialog");
 let task;
 const refresh = emptyToolLinks(get, t, address);
 
-function reset() {
+function reset(retry = false) {
 task?.abort();
 task = null;
 dialog.classList.remove("dragging");
@@ -11598,7 +11602,7 @@ get("start").hidden = false;
 get("error").hidden = get("progress").hidden = get("data").hidden = true;
 get("picker").value = "";
 for (const id of ["summary", "warnings", "error"]) get(id).replaceChildren();
-clear();
+clear(retry);
 for (const details of dialog.querySelectorAll("details")) details.open = false;
 refresh();
 }
@@ -11640,7 +11644,7 @@ get("progress").hidden = true;
 showData(data, false);
 } catch (error) {
 if (!dialog.open || next.signal.aborted) return;
-reset();
+reset(true);
 fail(error);
 } finally {
 if (task === next) task = null;
@@ -13562,7 +13566,7 @@ const get = id => el("naps-" + id);
 const select = get("year"), months = get("months").tBodies[0], dates = get("dates").tBodies[0];
 const number = n => n.toLocaleString(t("en-US", "fr-CA"));
 const total = n => number(n) + t(n === 1 ? " nap" : " naps", n > 1 ? " siestes" : " sieste");
-let report;
+let report, requested;
 
 function issue(error) {
 const explanations = {
@@ -13577,6 +13581,10 @@ return explanations[error.code] ?? yearFileMessage(error.message, t(false, true)
 
 function notes(year) {
 const warnings = [];
+if (requested && !report.years.includes(requested)) warnings.push(t(
+"No sleep records for " + requested + ". Showing " + year.y,
+"Aucun relevé de sommeil pour " + requested + ". Année affichée · " + year.y,
+));
 const note = (n, en, fr) => { if (n) warnings.push(t(en, fr) + " · " + number(n)); };
 note(year.missing, "Uncertain times or durations", "Horaires ou durées à vérifier");
 note(year.conflict, "Conflicting versions", "Versions en conflit");
@@ -13711,6 +13719,10 @@ row.insertCell().textContent = number(d.missing + d.conflict + d.overlap);
 function display(data) {
 report = data;
 select.replaceChildren(...report.years.map(y => new Option(y, y)));
+if (requested) {
+if (report.years.includes(requested)) select.value = String(requested);
+get("all").open = true;
+}
 render();
 }
 
@@ -13720,18 +13732,31 @@ const year = report && NapTotals.year(report, Number(select.value));
 if (!year?.dates.length) return;
 download(new Blob([NapTotals.csv(year)], { type: "text/csv;charset=utf-8" }), "oura-naps-" + year.y + ".csv");
 };
-return {
-...annualFilePicker({
+
+const picker = annualFilePicker({
 get, t, address, display, issue, read: NapTotals.read,
-clear() {
+clear(retry) {
 select.replaceChildren();
 report = null;
+if (!retry) {
+requested = null;
+get("requested").textContent = "";
+get("requested").hidden = true;
+}
 for (const id of ["period", "total", "issues", "review-label"]) get(id).replaceChildren();
 dates.replaceChildren();
 months.replaceChildren();
 get("list").replaceChildren();
 },
-}),
+});
+return {
+...picker,
+showFor(year) {
+picker.show();
+requested = year;
+get("requested").textContent = t("Use the same export to check sleep in ", "Reprenez le même export pour vérifier le sommeil en ") + year + ".";
+get("requested").hidden = false;
+},
 card() {
 const year = report && NapTotals.year(report, Number(select.value));
 if (!year?.count) return null;
@@ -23994,6 +24019,8 @@ previewAddress(nextReportLink);
 }
 releaseZip();
 model = next;
+el("totals-oura").hidden = el("totals-naps").hidden = payload.source !== "membership";
+el("totals-rule").hidden = payload.source === "membership";
 model.separateCSVs = csv.separate === true || (saved && payload.source === "dashboard" && payload.separateCSVs === true);
 
 if (payload.otherEndDates instanceof Map) model.otherEndDates = payload.otherEndDates;
@@ -25019,6 +25046,10 @@ if (picker === tagHistory) picker.load([toolZip.file], { besideSleep: true });
 else picker.load([toolZip.file]);
 };
 }
+action("totals-naps", () => {
+previewAddress("naps");
+naps.showFor(data.year);
+});
 action("totals-combined", () => {
 previewAddress("days");
 dailySheet.show({ year: data.year });

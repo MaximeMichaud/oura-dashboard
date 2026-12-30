@@ -178,7 +178,7 @@ export const napPicker = ({ el, node, t, download, format, address }) => {
   const select = get("year"), months = get("months").tBodies[0], dates = get("dates").tBodies[0];
   const number = n => n.toLocaleString(t("en-US", "fr-CA"));
   const total = n => number(n) + t(n === 1 ? " nap" : " naps", n > 1 ? " siestes" : " sieste");
-  let report;
+  let report, requested;
 
   function issue(error) {
     const explanations = {
@@ -193,6 +193,10 @@ export const napPicker = ({ el, node, t, download, format, address }) => {
 
   function notes(year) {
     const warnings = [];
+    if (requested && !report.years.includes(requested)) warnings.push(t(
+      "No sleep records for " + requested + ". Showing " + year.y,
+      "Aucun relevé de sommeil pour " + requested + ". Année affichée · " + year.y,
+    ));
     const note = (n, en, fr) => { if (n) warnings.push(t(en, fr) + " · " + number(n)); };
     note(year.missing, "Uncertain times or durations", "Horaires ou durées à vérifier");
     note(year.conflict, "Conflicting versions", "Versions en conflit");
@@ -327,6 +331,10 @@ export const napPicker = ({ el, node, t, download, format, address }) => {
   function display(data) {
     report = data;
     select.replaceChildren(...report.years.map(y => new Option(y, y)));
+    if (requested) {
+      if (report.years.includes(requested)) select.value = String(requested);
+      get("all").open = true;
+    }
     render();
   }
 
@@ -336,18 +344,31 @@ export const napPicker = ({ el, node, t, download, format, address }) => {
     if (!year?.dates.length) return;
     download(new Blob([NapTotals.csv(year)], { type: "text/csv;charset=utf-8" }), "oura-naps-" + year.y + ".csv");
   };
+
+  const picker = annualFilePicker({
+    get, t, address, display, issue, read: NapTotals.read,
+    clear(retry) {
+      select.replaceChildren();
+      report = null;
+      if (!retry) {
+        requested = null;
+        get("requested").textContent = "";
+        get("requested").hidden = true;
+      }
+      for (const id of ["period", "total", "issues", "review-label"]) get(id).replaceChildren();
+      dates.replaceChildren();
+      months.replaceChildren();
+      get("list").replaceChildren();
+    },
+  });
   return {
-    ...annualFilePicker({
-      get, t, address, display, issue, read: NapTotals.read,
-      clear() {
-        select.replaceChildren();
-        report = null;
-        for (const id of ["period", "total", "issues", "review-label"]) get(id).replaceChildren();
-        dates.replaceChildren();
-        months.replaceChildren();
-        get("list").replaceChildren();
-      },
-    }),
+    ...picker,
+    showFor(year) {
+      picker.show();
+      requested = year;
+      get("requested").textContent = t("Use the same export to check sleep in ", "Reprenez le même export pour vérifier le sommeil en ") + year + ".";
+      get("requested").hidden = false;
+    },
     card() {
       const year = report && NapTotals.year(report, Number(select.value));
       if (!year?.count) return null;

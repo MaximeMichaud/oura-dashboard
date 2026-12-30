@@ -1196,6 +1196,8 @@ function openReport(payload, origin = "import", tagZip = null, csv = {}) {
   }
   releaseZip();
   model = next;
+  el("totals-oura").hidden = el("totals-naps").hidden = payload.source !== "membership";
+  el("totals-rule").hidden = payload.source === "membership";
   model.separateCSVs = csv.separate === true || (saved && payload.source === "dashboard" && payload.separateCSVs === true);
   // These dates belong to the original Oura file, outside the saved nightly totals.
   if (payload.otherEndDates instanceof Map) model.otherEndDates = payload.otherEndDates;
@@ -2221,6 +2223,10 @@ for (const [id, picker] of fileDialogs) {
     else picker.load([toolZip.file]);
   };
 }
+action("totals-naps", () => {
+  previewAddress("naps");
+  naps.showFor(data.year);
+});
 action("totals-combined", () => {
   previewAddress("days");
   dailySheet.show({ year: data.year });
