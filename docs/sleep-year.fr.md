@@ -655,6 +655,12 @@ Le bilan HTML, le CSV des nuits et l’affiche utilisent uniquement A. **Effacer
 Ouvrez votre export, un bilan HTML privé ou vos propres saisies. Si le bilan est déjà ouvert,
 dépliez **Détail par mois** sous le graphique. Pour changer d’année, utilisez **Année du bilan**.
 
+Choisissez **Moyennes mensuelles** pour lire tous les mois, du plus récent au plus ancien.
+La mention 2/31 signifie que la moyenne porte sur deux nuits sur les 31 jours du mois,
+même si l’export commence ou finit en cours de mois. Un tiret signale un mois sans mesure.
+**Tous les mois en CSV (s)** enregistre les nombres de nuits, les totaux et les moyennes
+du premier au dernier mois mesuré, dans l’ordre chronologique. Les mois vides restent visibles.
+
 Pour un voyage, une saison ou une période à cheval sur deux années, choisissez
 **Total et moyenne sur d’autres dates**. Dans la [fenêtre du tableur](https://maximemichaud.github.io/oura-dashboard/?lang=fr#spreadsheet),
 gardez **Sommeil** coché et choisissez vos dates. Le résultat s’affiche sans téléchargement.

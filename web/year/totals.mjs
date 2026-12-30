@@ -66,9 +66,56 @@ export const SleepTotals = (() => {
     };
   }
 
+  const header = "month,recorded_nights,total_sleep_seconds,mean_sleep_seconds";
+  const line = (date, { count, seconds, mean }) => [date, count, seconds, mean].join(",");
+
   function csv({ year, months }) {
-    const rows = months.map(({ count, seconds, mean }, i) => [year + "-" + two(i + 1), count, seconds, mean].join(","));
-    return ["month,recorded_nights,total_sleep_seconds,mean_sleep_seconds", ...rows, ""].join("\r\n");
+    return [header, ...months.map((m, i) => line(year + "-" + two(i + 1), m)), ""].join("\r\n");
+  }
+
+  // Include empty months and whole missing years within the recorded span.
+  // Keep the annual export and its January-to-December bounds independent.
+  function history(model) {
+    const rows = [];
+    const first = model.years.at(-1), last = model.years[0];
+    for (let year = first; year <= last; year++) {
+      const summary = model.byYear.has(year) ? summarize(model, year) : null;
+      const start = year === first ? Number(summary.first.slice(5, 7)) : 1;
+      const end = year === last ? Number(summary.last.slice(5, 7)) : 12;
+      for (let m = start; m <= end; m++) {
+        const month = year + "-" + two(m);
+        const days = new Date(Date.UTC(year, m, 0)).getUTCDate();
+        const values = summary ? summary.months[m - 1] : stats({ count: 0, seconds: 0 });
+        rows.push({ month, days, ...values });
+      }
+    }
+    return rows;
+  }
+
+  function clearHistory(el) {
+    el("months-list").replaceChildren();
+    el("months-file").onclick = null;
+  }
+
+  function showHistory(model, fmt, { el, node, download }) {
+    const dialog = el("months-dialog");
+    const rows = history(model);
+    const items = rows.map(({ month, count, days, mean }) => {
+      const tr = node("tr", "");
+      const label = node("th", fmt.months[Number(month.slice(5)) - 1] + " " + month.slice(0, 4));
+      label.scope = "row";
+      tr.append(label, node("td", count + "/" + days), node("td", clock(mean)));
+      return tr;
+    });
+    el("months-list").replaceChildren(...items.reverse());
+    el("months-file").onclick = () => {
+      const text = [header, ...rows.map(row => line(row.month, row)), ""].join("\r\n");
+      download(new Blob([text], { type: "text/csv;charset=utf-8" }),
+        (model.demo ? "oura-demo-" : "oura-") + "sleep-months-all.csv");
+    };
+    dialog.onclose = () => { if (!dialog.open) clearHistory(el); };
+    dialog.showModal();
+    dialog.scrollTop = el("months-scroll").scrollTop = 0;
   }
 
   function render(model, year, fmt, { el, put, node, selectYear, download }) {
@@ -110,5 +157,5 @@ export const SleepTotals = (() => {
       (model.demo ? "oura-demo-" : "oura-") + "sleep-months-" + year + ".csv",
     );
   }
-  return { clock, duration, summarize, selection, csv, render };
+  return { clock, duration, summarize, selection, csv, render, history, showHistory, clearHistory };
 })();

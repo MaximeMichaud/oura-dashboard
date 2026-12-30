@@ -1021,6 +1021,7 @@ function openPanel(id) {
 action("trend-jump", () => openPanel("trends"));
 action("relation-jump", () => openPanel("relations"));
 action("totals-jump", () => openPanel("totals"));
+action("totals-history", () => SleepTotals.showHistory(model, fmt, { el, node, download }));
 action("timing-jump", () => openPanel("timing"));
 action("calendar-jump", () => openPanel("calendar"));
 action("quick-goal", () => {
@@ -1152,6 +1153,7 @@ function clearReport() {
   el("trace-unavailable").hidden = el("map-unavailable").hidden = true;
   clearYearContext();
   el("sleep-result").hidden = true;
+  SleepTotals.clearHistory(el);
   el("totals-csv").onclick = null;
   el("totals-year").onchange = null;
   fmt = YearFormat(fr);
@@ -1981,7 +1983,7 @@ function filterTools() {
   const list = el("tools-list");
   el("current-zip").hidden = !toolZip || !!query;
   const metrics = model && [...el("trend-primary").options].map(option => option.value);
-  const { matches, suggested, homeTool, duration, missingHrv, missingBed, range } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
+  const { matches, suggested, homeTool, duration, missingHrv, missingBed, range, mean } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
   el("tool-count").classList.toggle("sr", !!matches.length && !suggested);
   put("tool-count", !query ? "" : !matches.length
     ? model && homeTool
@@ -1989,6 +1991,12 @@ function filterTools() {
           "Cet outil se trouve sur l’accueil. Vous pouvez garder votre bilan ouvert ici.")
       : duration ? t("No readings for this stage in this report.", "Aucun relevé pour cette phase dans ce bilan.")
       : t("No match. Try naps, print or Excel.", "Aucun résultat. Essayez siestes, imprimer ou Excel.")
+    : mean === "year"
+      ? t("Suggestion · Choose Report year to see the average per recorded night.",
+          "Suggestion · Choisissez Année du bilan pour voir la moyenne par nuit mesurée.")
+    : mean === "month"
+      ? t("Suggestion · Choose Monthly averages to see all months in your report.",
+          "Suggestion · Choisissez Moyennes mensuelles pour voir tous les mois du bilan.")
     : range
       ? t("Suggestion · Pick dates in the spreadsheet tool to see your total and average without downloading.",
           "Suggestion · Choisissez vos dates dans le tableur pour voir le total et la moyenne sans téléchargement.")
@@ -1999,7 +2007,8 @@ function filterTools() {
       ? t("No HRV readings in this report. Trends shows the measures you have.",
           "Ce bilan ne contient aucun relevé de VFC. Tendances affiche les mesures disponibles.")
     : duration && matches[0].dataset.tool === "trends"
-      ? t("Suggestions. Choose the stage in Trends to see its duration.", "Suggestions. Dans Tendances, choisissez la phase pour voir sa durée.")
+      ? t("Suggestions. Choose a stage in Trends for nightly durations or group medians.",
+          "Suggestions. Choisissez une phase dans Tendances pour voir les durées par nuit ou les médianes.")
     : suggested ? t("Suggestions. Choose a tool below.", "Suggestions. Choisissez un outil ci-dessous.")
     : matches.length === 1 ? t("1 result", "1 résultat") : matches.length + t(" results", " résultats"));
   const home = el("tool-home");

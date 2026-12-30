@@ -60,8 +60,8 @@ ${sharing}
   <details>
    <summary>${t("What counts toward the total?", "Quelles nuits entrent dans le calcul ?")}</summary>
    <p>${t(
-     'Open <b>Monthly totals</b> and choose <b>Report year</b>. For an Oura ZIP, the viewer adds the longest main sleep on each date with a usable duration. Separate naps stay out. The average uses only recorded nights. Missing dates never count as zero.',
-     'Ouvrez <b>Détail par mois</b>, puis choisissez l’<b>Année du bilan</b>. Pour un ZIP Oura, le lecteur retient le plus long sommeil principal de chaque date avec une durée utilisable. Il écarte les siestes distinctes. Seules les nuits mesurées comptent dans la moyenne. Une date vide ne vaut jamais zéro.',
+     'Open <b>Monthly totals</b> and choose <b>Report year</b>. For a list across years, choose <b>Monthly averages</b>. For an Oura ZIP, the viewer adds the longest main sleep on each date with a usable duration. Separate naps stay out. The average uses only recorded nights. Missing dates never count as zero.',
+     'Ouvrez <b>Détail par mois</b>, puis choisissez l’<b>Année du bilan</b>. Pour voir tous les mois de toutes les années, choisissez <b>Moyennes mensuelles</b>. Pour un ZIP Oura, le lecteur retient le plus long sommeil principal de chaque date avec une durée utilisable. Il écarte les siestes distinctes. Seules les nuits mesurées comptent dans la moyenne. Une date vide ne vaut jamais zéro.',
    )}</p>
    <p>${t('To count nights that reached a duration of your choice, open the <a href="' + viewer + '#sleep-calendar">sleep calendar</a>.',
      'Pour compter les nuits qui atteignent une durée de votre choix, ouvrez le <a href="' + viewer + '#sleep-calendar">calendrier de sommeil</a>.')}</p>

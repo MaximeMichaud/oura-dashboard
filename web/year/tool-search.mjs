@@ -218,7 +218,7 @@ export const ToolSearch = (() => {
 
   // Stage totals and the five-minute timeline are separate parts of an export.
   function stageDuration(text) {
-    if (!/\b(heures?|hours?|minutes?|duree|duration|long|much)\b/.test(text)) return;
+    if (!/\b(heures?|hours?|minutes?|duree|duration|long|much|averages?|moyennes?)\b/.test(text)) return;
     if (/\b(sommeil profond|deep sleep)\b/.test(text)) return "deep";
     if (/\b(sommeil paradoxal|rem)\b/.test(text)) return "rem";
     if (/\b(sommeil leger|light sleep)\b/.test(text)) return "light";
@@ -238,13 +238,27 @@ export const ToolSearch = (() => {
     return ["night", "pulse"];
   }
 
+  // Short requests for monthly or yearly averages refer to recorded sleep only.
+  // Do not redirect questions about stages, HRV or general health here.
+  const meanWords = new Set(words(
+    "sleep asleep slept sleeping total time hours hour duration monthly months month annual yearly year years annuel annuelle annuelles " +
+    "durée sommeil heures heure dormi dors nuits mois mensuel mensuelle mensuelles annee annees " +
+    "average averages avg mean moyenne moyennes each every night nights chaque dernier derniere last current"
+  ));
+  function meanPeriod(tokens) {
+    if (!tokens.some(token => /^(averages?|avg|mean|moyennes?)$/.test(token)) ||
+        !tokens.every(token => meanWords.has(token))) return;
+    if (tokens.some(token => /^(monthly|months?|mensuel|mensuelles?|mois)$/.test(token))) return "month";
+    if (tokens.some(token => /^(annual|yearly|years?|annuelles?|annuel|annees?)$/.test(token))) return "year";
+  }
+
   // The spreadsheet shows totals across years without a download.
   function sleepRange(query, text) {
-    const other = query.replace(/\b(?:7|30) (?:days|derniers jours)\b/gi, " ");
+    const other = query.replace(/\b(?:7|30) (?:days|(?:derniers )?jours)\b/gi, " ");
     if (/[\d_:]|\.[\p{L}\p{N}]/u.test(other)) return false;
     return /\b(sleep|slept|asleep|sommeil|dormi)\b/.test(text) &&
       /\b(total|cumule|average|mean|moyenne|how many hours|how long|combien d heures|combien de temps)\b/.test(text) &&
-      /\b(entre|between|dates|range|period|periode|(?:7|30) (?:days|derniers jours))\b/.test(text) &&
+      /\b(entre|between|dates|range|period|periode|(?:7|30) (?:days|(?:derniers )?jours))\b/.test(text) &&
       !/\b(should|dois|doit|devrait|goal|objectif|compared?|comparer|vs|stages?|phases?|profond|deep|rem|leger|light|paradoxal|siestes?|naps?|vfc|hrv|pouls|heart|hr|scores?|pas|steps|bed|lit|pdf|print|imprimer|doctor|medecin|apnea|apnee|medication)\b/.test(text);
   }
 
@@ -297,14 +311,16 @@ export const ToolSearch = (() => {
     }).sort((a, b) => b.best - a.best);
     const timed = !files && timedReading(query);
     const range = !timed && !files && !definition && sleepRange(query, text);
-    if (timed || range) hint = true;
-    let ranked = timed ? rank("all", ...timed) : range ? rank("partial", "sheet") : rank("all");
+    const mean = !files && !range && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && meanPeriod(tokens);
+    if (timed || range || mean) hint = true;
+    let ranked = timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
+      : mean ? rank("partial", "totals") : rank("all");
     const suggested = ranked[0]?.best < 0 && tokens.length > 0 &&
       !/_|\.[\p{L}\p{N}]/u.test(query) && !tokens.some(word => /\d/.test(word));
     let homeTool, duration;
     if (suggested) {
       ranked = rank("spelling");
-      const general = /\b(should|doit|devrait|veut dire|signifie|definition)\b/.test(text);
+      const general = /\b(should|doit|devrait|veut dire|signifie|definition|conseillee?|what is a good|is it normal)\b/.test(text);
       if (ranked[0]?.best < 0 && text.includes(" ") && !general) {
         duration = stageDuration(text);
         const preferred = intent(text, Boolean(available));
@@ -338,7 +354,7 @@ export const ToolSearch = (() => {
     const missingHrv = available && !available.includes("hrv") && matches[0]?.dataset.tool === "trends" &&
       tokens.some(token => token === "hrv" || token === "vfc");
     const missingBed = available && !available.includes("inBed") && matches[0]?.dataset.tool === "trends" && tokens.includes("timeinbed");
-    return { matches, homeTool, duration, missingHrv, missingBed, range,
+    return { matches, homeTool, duration, missingHrv, missingBed, range, mean,
       suggested: (missingHrv || missingBed || hint || suggested) && matches.length > 0 };
   }
 

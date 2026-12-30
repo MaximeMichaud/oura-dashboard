@@ -90,3 +90,66 @@
   #totals:lang(fr) td:last-child::before { content: "Moyenne"; }
   #totals td:last-child i { bottom: 2px; }
 }
+
+@media (max-height: 34rem) {
+  #totals { scroll-margin-top: 6px; }
+  #totals[open] summary { padding-block: 12px; margin-bottom: 4px; }
+}
+#totals-history {
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+}
+#months-dialog {
+  width: min(94vw, 31rem);
+  max-width: 94vw;
+  padding: clamp(14px, 4vw, 24px);
+  container-type: inline-size;
+}
+#months-title {
+  margin: 8px 38px 0 0;
+  font-size: 1.25rem;
+}
+#months-info {
+  font-size: .94rem;
+  color: var(--sub);
+  margin-block: .7rem .25rem;
+}
+#months-scroll {
+  max-height: clamp(9rem, 93dvh - 15rem, 54dvh);
+  overflow: auto;
+  font-variant-numeric: tabular-nums;
+}
+#months-scroll :is(td, th) {
+  padding: 10px 4px;
+  white-space: normal;
+}
+#months-scroll td:last-child {
+  color: var(--mint);
+  font-weight: 650;
+}
+#months-file {
+  max-width: 100%;
+  white-space: normal;
+  height: auto;
+  min-height: 44px;
+}
+@container (max-width: 19rem) {
+  #months-scroll table { font-size: .85rem; }
+  #months-scroll :is(td, th) { padding-inline: 2px; }
+}
+@container (max-width: 15rem) {
+  #months-scroll table, #months-scroll tbody { display: block; }
+  #months-scroll thead { position: absolute; clip-path: inset(50%); height: 1px; width: 1px; overflow: hidden; }
+  #months-scroll tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    border-bottom: 1px solid var(--line);
+    padding: .4rem 0;
+  }
+  #months-scroll :is(td, th) { position: static; border: 0; padding: 0; }
+  #months-scroll th { grid-column: 1 / -1; }
+  #months-scroll td:first-of-type { text-align: left; }
+  #months-scroll td:first-of-type::after { content: " nights"; }
+  #months-scroll:lang(fr) td:first-of-type::after { content: " nuits"; }
+}

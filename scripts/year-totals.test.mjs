@@ -41,6 +41,16 @@ test("sum all recorded time asleep in one year, weight by night and keep empty m
   assert.equal(lines[12], "2026-12,1,28803,28803");
 });
 
+test("monthly averages span the first through last recorded month including years with zero readings", () => {
+  const rows = SleepTotals.history(OuraYear.collection({ nights }));
+  assert.equal(rows.length, 36);
+  assert.deepEqual(rows[0], { month: "2024-02", days: 29, count: 1, seconds: 1, mean: 1 });
+  assert.deepEqual(rows[11], { month: "2025-01", days: 31, count: 0, seconds: null, mean: null });
+  assert.deepEqual(rows[23], { month: "2026-01", days: 31, count: 2, seconds: 43201, mean: 21601 });
+  assert.equal(rows.at(-1).month, "2027-01");
+  assert.deepEqual(SleepTotals.history(OuraYear.collection({ nights: [nights[4]] })), rows.slice(0, 1));
+});
+
 test("a custom range counts calendar dates, uses measured nights only and respects column choices", () => {
   const en = { t: (a) => a };
   const fr = { t: (_, b) => b };
@@ -125,6 +135,24 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await page.inputValue("#year"), "2026");
     assert.equal(await page.innerText("#totals-sum"), "20 h 4 s");
     assert.equal(await page.innerText("#totals-mean"), "6 h 40 min 1 s");
+    await page.locator("#totals-history").press("Enter");
+    const months = page.locator("#months-list tr");
+    assert.equal(await months.count(), 36);
+    assert.deepEqual(await months.first().locator("td").allTextContents(), ["1/31", "7:00:00"]);
+    assert.deepEqual(await months.nth(12).locator("td").allTextContents(), ["2/31", "6:00:01"]);
+    assert.deepEqual(await months.nth(24).locator("td").allTextContents(), ["0/31", "–"]);
+    const [historyName, historyBytes] = await download("#months-file");
+    assert.equal(historyName, "oura-sleep-months-all.csv");
+    const history = historyBytes.toString().trimEnd().split("\r\n");
+    assert.equal(history.length, 37);
+    assert.equal(history[1], "2024-02,1,1,1");
+    assert.equal(history[12], "2025-01,0,,");
+    assert.equal(history[24], "2026-01,2,43201,21601");
+    assert.equal(history.at(-1), "2027-01,1,25200,25200");
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("#months-list tr") && !document.querySelector("#months-file").onclick);
+    assert.equal(await page.evaluate(() => document.activeElement.id), "totals-history");
+    assert.equal(await page.inputValue("#year"), "2026");
     await page.locator("#totals-range").press("Enter");
     const recap = async () => (await page.innerText("#sheet-sleep-sum")).replace(/\s/g, " ");
     assert.equal(await recap(), "20 h 4 s asleep · 6 h 40 min 1 s per recorded night · 3 / 365 nights recorded");

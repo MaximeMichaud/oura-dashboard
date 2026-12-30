@@ -614,6 +614,12 @@ are in seconds. Keep this file private. The HTML report, nightly CSV and poster 
 Open your export, a private HTML report or your own entries. In an open report,
 expand **Monthly totals** below the chart. Pick **Report year** for a different year.
 
+Choose **Monthly averages** to read every month across years, most recent first.
+A row with 2/31 means the average uses two nights out of 31 possible dates, even
+if your export starts or ends mid-month. A dash means no recorded night. **All
+months as CSV (seconds)** saves the counts, totals and averages from the earliest
+through the latest recorded month, oldest first. Missing months stay in the file.
+
 For a trip, a season or any period across years, choose **Total and average for other dates**.
 In the [spreadsheet picker](https://maximemichaud.github.io/oura-dashboard/#spreadsheet),
 keep **Time asleep** checked. Set the dates and read the result without downloading a file.

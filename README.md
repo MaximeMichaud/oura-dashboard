@@ -83,7 +83,7 @@ This beta compares time asleep on shared dates and explains which nights it skip
 
 | What would you like to do? | Start here |
 | --- | --- |
-| See my year in sleep | [Add up your nights](https://maximemichaud.github.io/oura-dashboard/#sleep-totals), [save a year card](docs/sleep-year.md#monthly-and-annual-sleep-totals) or [find Oura’s Year in Review](https://maximemichaud.github.io/oura-dashboard/oura-year-in-review/). |
+| See my year in sleep | [See totals and monthly averages across years](https://maximemichaud.github.io/oura-dashboard/#sleep-totals), [save a year card](docs/sleep-year.md#monthly-and-annual-sleep-totals) or [find Oura’s Year in Review](https://maximemichaud.github.io/oura-dashboard/oura-year-in-review/). |
 | Can I see a month of scores at once? | [Open the daily score calendar](https://maximemichaud.github.io/oura-dashboard/#crowns), count crowns by month and year or find [days with all three crowns](docs/sleep-year.md#how-many-oura-crowns-did-i-earn). |
 | How much of my time in bed was I asleep? | [Plot both durations on one scale](https://maximemichaud.github.io/oura-dashboard/#sleep-trends) for the same nights. [See the chart and file requirements](docs/sleep-year.md#time-in-bed-and-time-asleep). |
 | When do I usually go to bed? | [Plot bedtimes and wake-ups on a 24-hour clock](https://maximemichaud.github.io/oura-dashboard/#sleep-clock). [See an example](docs/sleep-year.md#when-do-i-usually-go-to-bed). |

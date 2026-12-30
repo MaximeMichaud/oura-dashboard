@@ -57,6 +57,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       for (const q of ["What time should my son fall asleep?", "Combien d’heures doit dormir un enfant ?",
         "Que veut dire la variabilité cardiaque ?", "Le café empêche-t-il de dormir ?", "What is heart rate variability?",
         "send flowers to my sister", "effacer une tache de vin", "Best brunch on Sundays?",
+        "average monthly expenses", "What is a good monthly sleep average?", "moyenne de sommeil conseillée pour un bébé",
         "Il manque du lait dans le frigo", "missing cat poster"]) {
         await input.fill(q);
         assert.deepEqual(await results(page), [], q);
@@ -65,6 +66,16 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       }
       await query("Combien d’heures de sommeil profond ai-je eues mardi dernier ?", "trends");
       assert.ok((await results(page)).includes("stages"));
+      for (const q of ["monthly average", "durée moyenne de sommeil chaque mois", "average hours slept each month"]) {
+        await query(q, "totals");
+        assert.match(await notice.innerText(), /Monthly averages|Moyennes mensuelles/);
+      }
+      await query("average sleep each year", "totals");
+      assert.match(await notice.innerText(), /Report year|Année du bilan/);
+      for (const q of ["monthly average HRV", "monthly deep sleep average", "moyenne mensuelle de mes pas"]) {
+        await input.fill(q);
+        assert.ok(!(await results(page)).includes("totals"));
+      }
       await query("what can I print for my sleep appointment?", "log");
       await query("Si je ferme cet onglet, mes données restent-elles ?", "privacy");
       await query("Can I do this from my iPhone?", "apple");
@@ -95,6 +106,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         ["I want to download my heart rate data for a workout", "pulse"],
         ["Télécharger mes données de sommeil pour mon tableur", "sheet"],
         ["Total de sommeil entre deux dates", "sheet"],
+        ["Total de sommeil sur 30 jours", "sheet"],
+        ["Moyenne de sommeil par mois", "totals"],
         ["My average sleep over a date range", "sheet"],
         ["Can I download a file with my steps for each day?", "days"],
         ["Imprimer mes nuits sans fichier à envoyer", "log"],
