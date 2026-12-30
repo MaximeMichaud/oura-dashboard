@@ -50,7 +50,8 @@ try {
   assert.equal(await page.locator(".intro-text :is(button, a, input):visible").count(), 0);
   await page.screenshot({ path: path("streamlit/year/preview.png") });
   await page.reload();
-  await page.setViewportSize({ width: 1160, height: 1200 });
+  // Leave room for the weekly breakdown and the full marked-night comparison in both languages.
+  await page.setViewportSize({ width: 1160, height: 1800 });
   async function openNights(view) {
     await view.locator("#picker").setInputFiles({ name: "test.csv", mimeType: "text/csv", buffer });
     await view.locator("#results").waitFor();
@@ -131,8 +132,9 @@ try {
     assert.ok(await page.isVisible('#ranges-table tr[data-measure="sleep"]'));
     await page.mouse.move(0, 0);
     await page.evaluate(() => document.activeElement.blur());
-    await page.locator("#ranges-dialog").screenshot({ path: path("docs/images/compare-periods" + suffix + ".png") });
-    await page.setViewportSize({ width: 1160, height: 1550 });
+    const dialog = page.locator("#ranges-dialog");
+    assert.ok(await dialog.evaluate((d) => d.clientHeight === d.scrollHeight));
+    await dialog.screenshot({ path: path("docs/images/compare-periods" + suffix + ".png") });
     await page.click("#ranges-marks");
     await page.click("#mark-stretch");
     for (const offset of [23, 20, 7, 6, 2]) {
@@ -140,7 +142,6 @@ try {
       await page.selectOption("#mark-month", day.slice(0, 7));
       await page.click('#mark-days button[data-day="' + day + '"]');
     }
-    const dialog = page.locator("#ranges-dialog");
     assert.ok(await dialog.evaluate((d) => d.clientHeight === d.scrollHeight));
     await page.mouse.move(0, 0);
     await page.evaluate(() => document.activeElement.blur());
@@ -148,7 +149,6 @@ try {
     await page.click("#mark-clear");
     await page.click("#ranges-back");
     await page.click("#ranges-dialog .close");
-    await page.setViewportSize({ width: 1160, height: 1200 });
   }
   await page.click("#language");
 
