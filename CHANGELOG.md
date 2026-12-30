@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+* [Check missing heart rate and HRV readings](docs/sleep-year.md#follow-heart-rate-and-sleep-stages-through-one-night) from bedtime to wake-up. The CSV now includes time in bed. Samples exactly at wake-up are excluded even when the timestamps include fractions of a second.
+* [Follow average heart rate](docs/sleep-year.md#track-sleep-and-hrv-over-time) from the Oura sleep file across nights. The app can show a different average.
+
 * [Paste up to 14 nights](docs/sleep-year.md#enter-nights-without-a-file) from a spreadsheet. Review wake dates and durations before adding anything to the report.
 * Open your Oura ZIP once and reuse it in six tools in the same tab. Choose **Keep my ZIP in this tab** before opening your sleep report. Each tool still waits for you to ask before reading its files.
 * [Filter sleep trends](docs/sleep-year.md#track-sleep-and-hrv-over-time) by weekdays or weekends. Counts and CSV exports follow the same report dates on both charts.

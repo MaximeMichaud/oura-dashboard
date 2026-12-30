@@ -231,16 +231,16 @@ test("a private CSV contains only the chosen signal, retaining holes, zero and p
   });
   const rows = [{ day, trace: steps }];
   assert.deepEqual(NightTrace.csv(rows, "pulse").trim().split("\r\n"), [
-    "day,elapsed_seconds,local_time,heart_rate_bpm,interval_seconds,assumed_start,multiple_main_sleeps",
-    "2027-01-01,1200.002345,23:50:00.002345,61,300,0,0",
-    "2027-01-01,1500.002345,23:55:00.002345,,300,0,0",
-    "2027-01-01,1800.002345,00:00:00.002345,0,300,0,0",
-    "2027-01-01,2100.002345,00:05:00.002345,58.4,300,0,0",
+    "day,elapsed_seconds,local_time,heart_rate_bpm,interval_seconds,assumed_start,multiple_main_sleeps,time_in_bed_seconds",
+    "2027-01-01,1200.002345,23:50:00.002345,61,300,0,0,3600",
+    "2027-01-01,1500.002345,23:55:00.002345,,300,0,0,3600",
+    "2027-01-01,1800.002345,00:00:00.002345,0,300,0,0,3600",
+    "2027-01-01,2100.002345,00:05:00.002345,58.4,300,0,0,3600",
   ]);
   const hrv = NightTrace.csv([{ day, trace: { ...steps, multiple: true }, hiddenClocks: true }], "variability");
   assert.deepEqual(hrv.trim().split("\r\n"), [
-    "day,elapsed_seconds,local_time,hrv_ms,interval_seconds,assumed_start,multiple_main_sleeps",
-    "2027-01-01,0,,0,120,1,1", "2027-01-01,120,,,120,1,1", "2027-01-01,240,,73,120,1,1",
+    "day,elapsed_seconds,local_time,hrv_ms,interval_seconds,assumed_start,multiple_main_sleeps,time_in_bed_seconds",
+    "2027-01-01,0,,0,120,1,1,3600", "2027-01-01,120,,,120,1,1,3600", "2027-01-01,240,,73,120,1,1,3600",
   ]);
   assert.equal(NightTrace.csv([{ day, missing: "night" }], "pulse"), null);
 });
@@ -305,8 +305,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await page.textContent("#trace-phase"), "Awake");
     const pulseCsv = await exportSeries("#trace-csv", "oura-heart-rate-2027-01-01.csv");
     assert.equal(pulseCsv.length, 13);
-    assert.equal(pulseCsv[6], "2027-01-01,1500,23:55:00,,300,0,0");
-    assert.equal(pulseCsv[7], "2027-01-01,1800,00:00:00,52,300,0,0");
+    assert.match(await page.textContent("#trace-note strong"), /11 of 12 readings.*1 between readings/);
+    assert.equal(pulseCsv[6], "2027-01-01,1500,23:55:00,,300,0,0,3600");
+    assert.equal(pulseCsv[7], "2027-01-01,1800,00:00:00,52,300,0,0,3600");
     const chart = page.locator("#trace-chart");
     await chart.press("End");
     assert.equal(await page.textContent("#trace-time"), "00:25:00");
@@ -321,7 +322,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await page.textContent("#trace-time"), "23:50:00");
     assert.equal(await page.textContent("#trace-value"), "0 ms");
     const hrvCsv = await exportSeries("#trace-csv", "oura-hrv-2027-01-01.csv");
-    assert.equal(hrvCsv[5], "2027-01-01,1200,23:50:00,0,300,0,0");
+    assert.equal(hrvCsv[5], "2027-01-01,1200,23:50:00,0,300,0,0,3600");
+    assert.match(await page.textContent("#trace-note strong"), /12 of 12 readings/);
+    assert.match(await page.textContent("#trace-note"), /outside the range/);
     await page.click("button[data-trace=pulse]");
     await chart.press("Home");
     for (let i = 0; i < 5; i++) await chart.press("ArrowRight");
@@ -410,7 +413,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.waitForSelector("#trace-dialog");
     assert.equal(await page.textContent("#trace-value"), "72 bpm");
     assert.match(await page.textContent("#trace-heading"), /2026/);
-    assert.match(await page.textContent("#trace-note"), /2 relevés sur 3.*5 min/);
+    assert.match(await page.textContent("#trace-note"), /2 relevés sur 12.*5 min.*10 à la fin/);
     assert.equal(await page.inputValue("#date"), older.day);
     await page.keyboard.press("Escape");
     await page.waitForSelector("#trace-dialog", { state: "hidden" });
@@ -866,3 +869,54 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     });
   });
 }
+
+test("missing slots follow the series clock from bedtime to just before wake-up", async () => {
+  const until = "2027-01-01T07:30:00+05:45";
+  const at = async (items, timestamp = start, bedtime_end = until) =>
+    trace({ bedtime_end, hrv: signal(items, timestamp) });
+  const counts = (data) => NightTrace.coverage(data, "variability");
+  const samples = Array(96).fill(53);
+  assert.deepEqual(counts(await at(samples)), { total: 96, before: 0, inside: 0, after: 0 });
+  const stopped = await at(samples.slice(0, 78));
+  const padded = await at([...samples.slice(0, 78), ...Array(18).fill(null)]);
+  assert.deepEqual(counts(stopped), { total: 96, before: 0, inside: 0, after: 18 });
+  assert.deepEqual(counts(stopped), counts(padded));
+  const partial = await at([null, 52, 0, null, 37, null, null], "2027-01-01T00:00:00+05:45");
+  assert.deepEqual(counts(partial), { total: 96, before: 7, inside: 1, after: 85 });
+  // A 23:32 grid ends with 07:27 in this window. No reading is expected at 07:30.
+  const shifted = "2026-12-31T23:32:00+05:45";
+  assert.deepEqual(counts(await at(samples, shifted)), { total: 96, before: 0, inside: 0, after: 0 });
+  assert.deepEqual(counts(await at(samples, shifted, "2027-01-01T07:27:00+05:45")),
+    { total: 95, before: 0, inside: 0, after: 0 });
+  assert.deepEqual(counts(await at(samples, shifted, "2027-01-01T07:27:00.000001+05:45")),
+    { total: 96, before: 0, inside: 0, after: 0 });
+  const early = await at([900, ...samples, 800], "2026-12-31T23:25:00+05:45");
+  assert.deepEqual(counts(early), { total: 96, before: 0, inside: 0, after: 0 });
+  assert.equal(Math.max(...early.variability.values), 53);
+  assert.equal(early.variability.clipped, 2);
+  // The first sample and wake time share the same fraction of a second.
+  // Subtraction in floating-point seconds used to include the reading at wake.
+  const fraction = await at([...samples, 991], "2027-01-01T00:36:45.012+05:45", "2027-01-01T08:36:45.012+05:45");
+  assert.deepEqual(fraction.variability.values, samples);
+  assert.equal(fraction.variability.clipped, 1);
+  assert.deepEqual(counts(fraction), { total: 109, before: 13, inside: 0, after: 0 });
+  const fall = await at([50], null, "2027-01-01T07:30:00+04:45");
+  assert.deepEqual(counts(fall), { total: 108, before: 0, inside: 0, after: 107 });
+  assert.equal((await at([55], "2026-12-31T23:30:00")).variability, null);
+});
+
+test("a stopped series and an earlier wake time differ in the private reading CSV", async () => {
+  const stopped = await trace({ bedtime_end: "2027-01-01T02:00:00+05:45" });
+  const complete = await trace({});
+  for (const key of ["pulse", "variability"]) {
+    const exportNight = (trace) => NightTrace.csv([{ day, trace }], key).trim().split("\r\n");
+    const shorter = exportNight(complete);
+    const longer = exportNight(stopped);
+    assert.equal(longer.length, 13);
+    assert.ok(longer[0].endsWith(",time_in_bed_seconds"));
+    for (let i = 1; i < longer.length; i++) {
+      assert.match(shorter[i], /,3600$/);
+      assert.equal(longer[i], shorter[i].replace(/3600$/, "9000"));
+    }
+  }
+});

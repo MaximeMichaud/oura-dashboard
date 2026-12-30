@@ -105,6 +105,7 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
     el("trace-limits").replaceChildren(node("span", clock(0)), node("span", clock(trace.length)));
     const shortcuts = el("trace-extremes");
     shortcuts.replaceChildren();
+    const coverage = [];
     const notes = trace.multiple ? [mainSleepChoice(t)] : [];
     if (series) {
       let ties = false;
@@ -124,12 +125,22 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
       }
       const step = series.interval % 60 ? series.interval + " s" : series.interval / 60 + " min";
       const n = measured.length;
-      notes.push(rows.length === 1 ? t("One reading.", "Un seul relevé.") :
-        t(`${n} of ${rows.length} readings, ${step} apart.`,
-          `${n} ${n > 1 ? "relevés" : "relevé"} sur ${rows.length} à ${step} d’intervalle.`));
-      if (series.offset >= series.interval || rows.at(-1).at + series.interval < trace.length - .000001)
-        notes.push(t("These readings and extremes cover only part of the night.",
-          "Ces relevés et leurs extrêmes couvrent seulement une partie de la nuit."));
+      const { total, before, inside, after } = NightTrace.coverage(trace, key);
+      coverage.push(t(`${n} of ${total} readings between bedtime and wake-up, ${step} apart.`,
+        `${n} ${n > 1 ? "relevés" : "relevé"} sur ${total} entre le coucher et le lever, à ${step} d’intervalle.`));
+      if (n < total) {
+        const gaps = [];
+        if (before) gaps.push(before + t(" at the start", " au début"));
+        if (inside) gaps.push(inside + t(" between readings", " entre les relevés"));
+        if (after) gaps.push(after + t(" at the end", " à la fin"));
+        coverage.push(t("Missing slots · ", "Créneaux manquants · ") + gaps.join(", ") + ".");
+        notes.push(t("The lowest and highest readings cover only part of this night.",
+          "Le minimum et le maximum ne couvrent qu’une partie de la nuit."));
+      }
+      if (series.clipped) notes.push(t("Slots outside the sleep window omitted", "Créneaux hors du temps au lit écartés") + " · " + series.clipped + ".");
+      if (key === "pulse" ? low < 1 || high > 300 : low < 0.01 || high > 1000)
+        notes.push(t("Values outside the range accepted for nightly summaries count here. Check the extremes in your file.",
+          "Les valeurs hors des limites du bilan nocturne comptent ici. Vérifiez les extrêmes du fichier."));
       if (ties)
         notes.push(t("Select a tied value again to visit the next time.",
           "En cas d’égalité, choisissez de nouveau la valeur pour voir l’heure suivante."));
@@ -155,6 +166,7 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
     if (trace.unread.length) notes.push(t("Unavailable in this window", "Indisponible sur cette période") + " · " +
       trace.unread.map((k) => names[k]).join(", ") + ".");
     put("trace-note", notes.join(" "));
+    if (coverage.length) el("trace-note").prepend(node("strong", coverage.join(" ") + " "));
     table.open = false;
     body.replaceChildren();
     const found = old == null ? -1 : NightTrace.locate(rows, old);

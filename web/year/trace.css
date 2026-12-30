@@ -17,6 +17,12 @@
   color: var(--sub);
   margin: 8px 0;
 }
+#trace-note strong {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--ink);
+  font-weight: 600;
+}
 #trace-choices, #trace-extremes, #trace-controls {
   display: flex;
   gap: 8px;

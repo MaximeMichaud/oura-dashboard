@@ -56,13 +56,15 @@ export const NightTrace = (() => {
 
     // A series can begin before or after bedtime. Keep holes in place and
     // exclude the end of the session, even when it falls exactly on a sample.
-    const delta = since(origin, start);
-    const first = Math.max(0, Math.ceil(-delta / interval));
-    const stop = Math.min(items.length, Math.ceil((length - delta) / interval));
+    const delta = micros(origin) - micros(start);
+    const step = interval * 1e6;
+    const first = Math.max(0, Math.ceil(-delta / step));
+    const stop = Math.min(items.length, Math.ceil((Math.round(length * 1e6) - delta) / step));
     if (first >= stop) return null;
     const values = items.slice(first, stop).map(amount);
     if (!values.some((n) => n != null)) return null;
-    return { offset: delta + interval * first, interval, values, assumed };
+    const clipped = first + items.length - stop;
+    return { offset: (delta + step * first) / 1e6, interval, values, assumed, clipped };
   }
 
   function read(row, { start, end, sleep }, instant) {
@@ -110,6 +112,20 @@ export const NightTrace = (() => {
     return out;
   }
 
+  // Count scheduled timestamps in [bedtime, wake), on the grid in the file.
+  // Omitting slots at either end and writing explicit nulls mean the same thing.
+  function coverage(trace, key) {
+    const { offset, interval, values } = trace[key];
+    const step = interval * 1e6;
+    const first = Math.round(offset * 1e6);
+    const total = Math.ceil((Math.round(trace.length * 1e6) - first % step) / step);
+    const skipped = Math.floor(first / step);
+    const before = skipped + values.findIndex((n) => n != null);
+    const after = total - skipped - values.findLastIndex((n) => n != null) - 1;
+    const inside = total - before - after - values.filter((n) => n != null).length;
+    return { total, before, inside, after };
+  }
+
   function readings(trace, key) {
     if (key === "phases") return runs(trace);
     const { offset, interval, values } = trace[key];
@@ -136,7 +152,7 @@ export const NightTrace = (() => {
     const stages = key === "phases";
     const field = key === "pulse" ? "heart_rate_bpm" : "hrv_ms";
     const columns = stages ? "stage,duration_seconds,check_stages" : field + ",interval_seconds,assumed_start";
-    const lines = ["day,elapsed_seconds,local_time," + columns + ",multiple_main_sleeps"];
+    const lines = ["day,elapsed_seconds,local_time," + columns + ",multiple_main_sleeps" + (stages ? "" : ",time_in_bed_seconds")];
     for (const { day, trace, hiddenClocks, check } of rows) {
       const series = trace?.[key];
       if (!series) continue;
@@ -148,8 +164,10 @@ export const NightTrace = (() => {
         const clock = local ? timeOfDay((Math.round(trace.start * 1e6) + elapsed) % 86400e6) : "";
         const value = stages ? labels[series.codes[i]] : series.values[i];
         const duration = stages ? Math.min(series.step, (Math.round(trace.length * 1e6) - elapsed) / 1e6) : series.interval;
-        lines.push([day, elapsed / 1e6, clock, value, duration,
-          Number(Boolean(stages ? check : series.assumed)), Number(Boolean(trace.multiple))].join(","));
+        const row = [day, elapsed / 1e6, clock, value, duration,
+          Number(Boolean(stages ? check : series.assumed)), Number(Boolean(trace.multiple))];
+        if (!stages) row.push(trace.length);
+        lines.push(row.join(","));
       }
     }
     return lines.length > 1 ? lines.join("\r\n") + "\r\n" : null;
@@ -169,5 +187,5 @@ export const NightTrace = (() => {
     return day;
   }
 
-  return { columns, read, stageAt, runs, readings, locate, latest, csv };
+  return { columns, read, stageAt, runs, readings, coverage, locate, latest, csv };
 })();

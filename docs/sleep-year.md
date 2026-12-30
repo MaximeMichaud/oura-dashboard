@@ -1055,9 +1055,19 @@ more than once, select it again to step through those times.
 * The chart covers time in bed for the main sleep. Its scale follows the timestamps in the file.
   When the offset changes during the night or the local time is unknown, **+02:00:00** means
   two hours after bedtime. A series with no start time begins at bedtime, with a note.
-* The viewer reads the interval in each series and clips readings to the time in bed.
-  It preserves recorded zeros in a series. The lowest sample can differ from Oura's
-  nightly summary. For stages, it checks coverage of time asleep and time in bed, with
+* The chart counts the times a reading was expected between bedtime and wake-up.
+  It follows the interval and start time in the file, including any offset from bedtime.
+  A timestamp must include a UTC offset or `Z`. A reading exactly at wake-up is outside
+  the window. A missing start time and an unreadable one are different. The chart assumes
+  bedtime only when no start time is supplied.
+* For example, a reading every five minutes for eight hours gives 96 slots. If the series
+  stops 90 minutes early, you see 78 of 96, just as if the last 18 slots were blank.
+  Check the counts at the start, between readings and at the end. Even 96 of 96 describes
+  the readings in the file. A higher value between readings could have gone unrecorded.
+* A recorded zero stays zero. The chart and CSV keep numeric readings outside the
+  limits used for nightly summaries and the chart flags them. The lowest sample can
+  differ from Oura's nightly summary.
+* For stages, the viewer checks coverage of time asleep and time in bed, with
   five minutes of tolerance, then prefers 30-second stages over five-minute stages on a tie.
   A short sequence leaves the remaining time unclassified. Check the note below the chart
   if the stages add up to more than time asleep or the series covers only part of the night.
@@ -1093,7 +1103,9 @@ Keep these files private. They include dates, times and individual readings.
 * `heart_rate_bpm` or `hrv_ms` keeps one row per sample within the sleep window,
   including blanks. A measured zero stays zero. `interval_seconds` is the sampling
   interval. `assumed_start` is 1 if the series has no start timestamp and starts at
-  bedtime in the chart.
+  bedtime in the chart. The last column, `time_in_bed_seconds`, gives elapsed
+  time from bedtime to wake-up, including any time awake. Use it to check where
+  the series ends. There are no added rows for missing times outside the series.
 * `stage` is `deep`, `light`, `rem` or `awake`. Each row covers one recorded interval
   (30 seconds or 5 minutes), with `duration_seconds` cut short at wake-up if needed.
   `check_stages` is 1 for the nights marked with an asterisk in the comparison.

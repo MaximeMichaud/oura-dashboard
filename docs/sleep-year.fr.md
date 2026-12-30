@@ -1136,9 +1136,20 @@ revient plusieurs fois, choisissez-le à nouveau pour parcourir ces heures.
   Si le décalage horaire change durant la nuit ou si l’heure locale est inconnue, **+02:00:00**
   signifie deux heures après le coucher. Si la série n’a pas d’heure de début, le lecteur
   le signale et place le premier relevé au coucher.
-* Le lecteur utilise l’intervalle de chaque série et écarte les relevés hors du temps au lit.
-  Un zéro enregistré dans la série reste un zéro. Le minimum peut différer du bilan nocturne
-  d’Oura. Pour les phases, le lecteur vérifie si la série couvre le temps endormi, puis le temps
+* Le graphique compte les créneaux prévus entre le coucher et le lever à partir de
+  l’heure de début et de l’intervalle de la série. Un horodatage doit préciser le décalage
+  par rapport à UTC ou porter la mention `Z`. Un relevé à l’heure exacte du lever est exclu.
+  Si l’heure de début est illisible, le lecteur écarte la série. Il ne suppose un début
+  au coucher que si cette heure est absente.
+* Par exemple, un relevé toutes les cinq minutes pendant huit heures donne 96 créneaux.
+  Si la série s’arrête 90 minutes trop tôt, vous voyez 78 relevés sur 96, comme si les
+  18 derniers créneaux étaient vides. Les manques au début, entre les relevés et à la fin
+  sont détaillés. Même avec 96 relevés sur 96, une valeur plus élevée entre deux relevés
+  peut passer inaperçue.
+* Un zéro enregistré reste un zéro. Le graphique et le CSV conservent les valeurs numériques
+  hors des limites du bilan nocturne. Le graphique les signale. Le minimum peut différer
+  de celui d’Oura.
+* Pour les phases, le lecteur vérifie si la série couvre le temps endormi, puis le temps
   au lit, avec une tolérance de cinq minutes. À égalité, il privilégie les phases de 30 secondes
   sur celles de cinq minutes. Une fin de nuit sans phase reste vide. Une note signale si le
   total des phases dépasse le temps de sommeil ou si la série ne couvre qu’une partie de la nuit.
@@ -1176,7 +1187,9 @@ privés. Ils contiennent les dates, les horaires et les relevés individuels.
 * `heart_rate_bpm` ou `hrv_ms` garde une ligne par relevé entre le coucher et le lever,
   y compris les cases vides. Un vrai zéro reste à zéro. `interval_seconds` donne le pas
   de mesure en secondes. `assumed_start` vaut 1 si le graphique fait commencer la série
-  au coucher faute d’heure de départ.
+  au coucher faute d’heure de départ. La dernière colonne, `time_in_bed_seconds`,
+  donne la durée entre le coucher et le lever, éveil compris. Elle permet de repérer
+  les séries écourtées. Le CSV n’ajoute aucune ligne en dehors de la série.
 * `stage` indique la phase de sommeil profond (`deep`), léger (`light`), paradoxal
   (`rem`) ou l’éveil (`awake`). Chaque ligne couvre un intervalle enregistré de 30 secondes
   ou 5 minutes. Le dernier s’arrête au lever. `duration_seconds` en donne la durée.

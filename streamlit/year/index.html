@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-u7+rYB5Z7/wk+vjg2SBNeehRxNyGcUvawh1oHxcF+fQ='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/5JvkMlo2eGDY7SByNKn8qH8k2Q/86CDIB9EsCbeXhg='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -3105,6 +3105,12 @@ th {
   font-size: .875rem;
   color: var(--sub);
   margin: 8px 0;
+}
+#trace-note strong {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--ink);
+  font-weight: 600;
 }
 #trace-choices, #trace-extremes, #trace-controls {
   display: flex;
@@ -8322,13 +8328,15 @@ const NightTrace = (() => {
 
     // A series can begin before or after bedtime. Keep holes in place and
     // exclude the end of the session, even when it falls exactly on a sample.
-    const delta = since(origin, start);
-    const first = Math.max(0, Math.ceil(-delta / interval));
-    const stop = Math.min(items.length, Math.ceil((length - delta) / interval));
+    const delta = micros(origin) - micros(start);
+    const step = interval * 1e6;
+    const first = Math.max(0, Math.ceil(-delta / step));
+    const stop = Math.min(items.length, Math.ceil((Math.round(length * 1e6) - delta) / step));
     if (first >= stop) return null;
     const values = items.slice(first, stop).map(amount);
     if (!values.some((n) => n != null)) return null;
-    return { offset: delta + interval * first, interval, values, assumed };
+    const clipped = first + items.length - stop;
+    return { offset: (delta + step * first) / 1e6, interval, values, assumed, clipped };
   }
 
   function read(row, { start, end, sleep }, instant) {
@@ -8376,6 +8384,20 @@ const NightTrace = (() => {
     return out;
   }
 
+  // Count scheduled timestamps in [bedtime, wake), on the grid in the file.
+  // Omitting slots at either end and writing explicit nulls mean the same thing.
+  function coverage(trace, key) {
+    const { offset, interval, values } = trace[key];
+    const step = interval * 1e6;
+    const first = Math.round(offset * 1e6);
+    const total = Math.ceil((Math.round(trace.length * 1e6) - first % step) / step);
+    const skipped = Math.floor(first / step);
+    const before = skipped + values.findIndex((n) => n != null);
+    const after = total - skipped - values.findLastIndex((n) => n != null) - 1;
+    const inside = total - before - after - values.filter((n) => n != null).length;
+    return { total, before, inside, after };
+  }
+
   function readings(trace, key) {
     if (key === "phases") return runs(trace);
     const { offset, interval, values } = trace[key];
@@ -8402,7 +8424,7 @@ const NightTrace = (() => {
     const stages = key === "phases";
     const field = key === "pulse" ? "heart_rate_bpm" : "hrv_ms";
     const columns = stages ? "stage,duration_seconds,check_stages" : field + ",interval_seconds,assumed_start";
-    const lines = ["day,elapsed_seconds,local_time," + columns + ",multiple_main_sleeps"];
+    const lines = ["day,elapsed_seconds,local_time," + columns + ",multiple_main_sleeps" + (stages ? "" : ",time_in_bed_seconds")];
     for (const { day, trace, hiddenClocks, check } of rows) {
       const series = trace?.[key];
       if (!series) continue;
@@ -8414,8 +8436,10 @@ const NightTrace = (() => {
         const clock = local ? timeOfDay((Math.round(trace.start * 1e6) + elapsed) % 86400e6) : "";
         const value = stages ? labels[series.codes[i]] : series.values[i];
         const duration = stages ? Math.min(series.step, (Math.round(trace.length * 1e6) - elapsed) / 1e6) : series.interval;
-        lines.push([day, elapsed / 1e6, clock, value, duration,
-          Number(Boolean(stages ? check : series.assumed)), Number(Boolean(trace.multiple))].join(","));
+        const row = [day, elapsed / 1e6, clock, value, duration,
+          Number(Boolean(stages ? check : series.assumed)), Number(Boolean(trace.multiple))];
+        if (!stages) row.push(trace.length);
+        lines.push(row.join(","));
       }
     }
     return lines.length > 1 ? lines.join("\r\n") + "\r\n" : null;
@@ -8435,7 +8459,7 @@ const NightTrace = (() => {
     return day;
   }
 
-  return { columns, read, stageAt, runs, readings, locate, latest, csv };
+  return { columns, read, stageAt, runs, readings, coverage, locate, latest, csv };
 })();
 
 const mainSleepChoice = (t) => t(
@@ -8545,6 +8569,7 @@ const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
     el("trace-limits").replaceChildren(node("span", clock(0)), node("span", clock(trace.length)));
     const shortcuts = el("trace-extremes");
     shortcuts.replaceChildren();
+    const coverage = [];
     const notes = trace.multiple ? [mainSleepChoice(t)] : [];
     if (series) {
       let ties = false;
@@ -8564,12 +8589,22 @@ const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
       }
       const step = series.interval % 60 ? series.interval + " s" : series.interval / 60 + " min";
       const n = measured.length;
-      notes.push(rows.length === 1 ? t("One reading.", "Un seul relevé.") :
-        t(`${n} of ${rows.length} readings, ${step} apart.`,
-          `${n} ${n > 1 ? "relevés" : "relevé"} sur ${rows.length} à ${step} d’intervalle.`));
-      if (series.offset >= series.interval || rows.at(-1).at + series.interval < trace.length - .000001)
-        notes.push(t("These readings and extremes cover only part of the night.",
-          "Ces relevés et leurs extrêmes couvrent seulement une partie de la nuit."));
+      const { total, before, inside, after } = NightTrace.coverage(trace, key);
+      coverage.push(t(`${n} of ${total} readings between bedtime and wake-up, ${step} apart.`,
+        `${n} ${n > 1 ? "relevés" : "relevé"} sur ${total} entre le coucher et le lever, à ${step} d’intervalle.`));
+      if (n < total) {
+        const gaps = [];
+        if (before) gaps.push(before + t(" at the start", " au début"));
+        if (inside) gaps.push(inside + t(" between readings", " entre les relevés"));
+        if (after) gaps.push(after + t(" at the end", " à la fin"));
+        coverage.push(t("Missing slots · ", "Créneaux manquants · ") + gaps.join(", ") + ".");
+        notes.push(t("The lowest and highest readings cover only part of this night.",
+          "Le minimum et le maximum ne couvrent qu’une partie de la nuit."));
+      }
+      if (series.clipped) notes.push(t("Slots outside the sleep window omitted", "Créneaux hors du temps au lit écartés") + " · " + series.clipped + ".");
+      if (key === "pulse" ? low < 1 || high > 300 : low < 0.01 || high > 1000)
+        notes.push(t("Values outside the range accepted for nightly summaries count here. Check the extremes in your file.",
+          "Les valeurs hors des limites du bilan nocturne comptent ici. Vérifiez les extrêmes du fichier."));
       if (ties)
         notes.push(t("Select a tied value again to visit the next time.",
           "En cas d’égalité, choisissez de nouveau la valeur pour voir l’heure suivante."));
@@ -8595,6 +8630,7 @@ const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
     if (trace.unread.length) notes.push(t("Unavailable in this window", "Indisponible sur cette période") + " · " +
       trace.unread.map((k) => names[k]).join(", ") + ".");
     put("trace-note", notes.join(" "));
+    if (coverage.length) el("trace-note").prepend(node("strong", coverage.join(" ") + " "));
     table.open = false;
     body.replaceChildren();
     const found = old == null ? -1 : NightTrace.locate(rows, old);
