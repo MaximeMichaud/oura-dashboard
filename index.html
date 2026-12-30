@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-sGDNdOMzIvN3xa1P3yVOOw2ieEqLzPzmCep8c0DfaUc='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MzlqeSFMrByrimAQcz7pBCh0TIwbfFF+4OFqEFm8RwI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -2125,6 +2125,37 @@ th {
 .relation-body > .hint {
   grid-column: 1 / -1;
   margin: 0;
+}
+#relation-examples {
+  gap: 8px;
+  margin: 0 0 18px;
+}
+#relation-examples button {
+  flex: 1 1 6em;
+  min-height: 44px;
+  padding: 6px 10px;
+  background: var(--picked);
+  border: 1px solid #598191;
+  border-radius: 10px;
+  font-size: 0.94rem;
+}
+#relation-examples #relation-rem {
+  flex-basis: 11em;
+}
+#relation-examples button:hover {
+  border-color: var(--mint);
+}
+@container layout (width < 54rem) {
+  #relation-examples:not([hidden]) + .relation-inputs {
+    grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+    column-gap: 16px;
+  }
+  #relation-examples:not([hidden]) + .relation-inputs label:not(:last-child) {
+    display: block;
+  }
+  #relation-examples:not([hidden]) + .relation-inputs label:last-child {
+    grid-column: 1 / -1;
+  }
 }
 .relation-inputs span,
 #relation-count {
@@ -5879,7 +5910,7 @@ SOFTWARE.
     </div>
     <div id="start-correlations" hidden>
      <h1><span data-fr="Croisez">Compare</span><br><em data-fr="deux mesures.">two measures.</em></h1>
-     <p class="lead" data-fr="Ouvrez votre ZIP Oura ou un ancien CSV de tendances. Comparez le sommeil et la VFC de la même nuit ou de deux nuits consécutives. Choisissez la période et les mesures.">Open your Oura ZIP or an older Trends CSV. Compare sleep and HRV on the same night or on consecutive nights. Choose the dates and measures.</p>
+     <p class="lead" data-fr="Comparez sommeil et VFC avec votre ZIP Oura ou un ancien CSV de tendances. Pour voir les pas, cochez « Ajouter les scores et les pas de la veille » avant d’ouvrir le ZIP. Vous pourrez alors cocher les calories actives.">Compare sleep and HRV with your Oura ZIP or an older Trends CSV. For steps, check “Add scores and previous-day steps” before opening the ZIP. You can then include active calories too.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
     <div id="start-years" hidden>
@@ -6334,17 +6365,21 @@ SOFTWARE.
   </details>
   <details id="relations" hidden>
    <summary data-fr="Explorer les corrélations entre deux mesures">Explore correlations between two measures</summary>
+   <div id="relation-examples" class="relation-presets" hidden>
+    <button id="relation-walk" data-fr="Pas et sommeil" hidden>Steps and sleep</button>
+    <button id="relation-rem" data-fr="Calories actives et sommeil paradoxal" hidden>Active calories and REM sleep</button>
+   </div>
    <div class="relation-inputs">
     <label><span data-fr="Axe horizontal (X)">Horizontal axis (X)</span><select id="relation-x" autocomplete="off"></select></label>
     <label><span data-fr="Axe vertical (Y)">Vertical axis (Y)</span><select id="relation-y" autocomplete="off"></select></label>
     <label><span data-fr="Période">Period</span><select id="relation-month" autocomplete="off"></select></label>
    </div>
    <div class="relation-inputs relation-options">
-    <label><span data-fr="Nuit de l’axe Y">Night on Y</span>
+    <label><span id="relation-offset-label"></span>
      <select id="relation-offset" autocomplete="off">
-      <option value="0" data-fr="Même nuit">Same night</option>
-      <option value="1" data-fr="Nuit suivante">Next night</option>
-      <option value="-1" data-fr="Nuit précédente">Previous night</option>
+      <option value="-1"></option>
+      <option value="0" selected></option>
+      <option value="1"></option>
      </select>
     </label>
     <label><span data-fr="Corrélation">Correlation</span>
@@ -18582,10 +18617,30 @@ const RelationView = ({ el, put, node, t, download }) => {
   }
  }
 
+
+
+ function dateLabels(activity) {
+  const relative = activity.length === 1;
+  const onX = activity[0] === x.value;
+  put("relation-offset-label", relative
+   ? t("Report date on ", "Date du bilan sur ") + (onX ? "Y" : "X")
+   : t("Night on Y", "Nuit de l’axe Y"));
+  const labels = relative
+   ? [t("Activity date", "Jour de l’activité"), t("Day after activity", "Lendemain"), t("Two days later", "Deux jours après")]
+   : [t("Previous night", "Nuit précédente"), t("Same night", "Même nuit"), t("Next night", "Nuit suivante")];
+  for (const option of offset.options) {
+   const shift = Number(option.value);
+   const text = labels[1 + (relative && !onX ? -shift : shift)];
+   if (text !== option.textContent) option.textContent = text;
+  }
+ }
+
  function paint() {
   result = null;
   lastX = x.value;
   lastY = y.value;
+  const activity = ["steps", "burn"].filter(key => key === lastX || key === lastY);
+  dateLabels(activity);
   el("relation-groups").hidden = true;
   el("relation-scores").hidden = true;
   el("relation-steps").hidden = true;
@@ -18638,7 +18693,6 @@ const RelationView = ({ el, put, node, t, download }) => {
    b = y.value;
   el("relation-scores").hidden = ![a, b].some((key) => key === "sleepScore" || key === "readiness");
   const shift = Number(offset.value);
-  const activity = ["steps", "burn"].filter(key => a === key || b === key);
   el("relation-burn").hidden = !activity.includes("burn");
   if (activity.length === 2) {
    put("relation-steps", t(
@@ -18664,7 +18718,10 @@ const RelationView = ({ el, put, node, t, download }) => {
   }
   const linear = method.value === "pearson";
   if (shift) {
-   const direction = shift === 1
+   const direction = activity.length === 1
+    ? t("Activity is recorded against the following night in this report.",
+      "Dans ce bilan, l’activité est rattachée à la nuit datée du lendemain.")
+    : shift === 1
     ? t("Y is from the next night.", "Y vient de la nuit suivante.")
     : t("Y is from the previous night.", "Y vient de la nuit précédente.");
    put("relation-match", direction + " " + t(
@@ -18678,6 +18735,10 @@ const RelationView = ({ el, put, node, t, download }) => {
     ? t("Both night dates must also match Report days.", "Les deux dates doivent aussi respecter le filtre des jours du bilan.")
     : t("The filter uses the date of each night in the report.", "Le filtre suit la date de chaque nuit dans le bilan.");
    el("relation-match").append(shift ? " " + note : note);
+   if (activity.length) el("relation-match").append(t(
+    " For activity, the filter uses the following day. Friday’s steps count toward Saturday.",
+    " Pour l’activité, le filtre suit le lendemain. Les pas du vendredi comptent pour le samedi.",
+   ));
    el("relation-match").hidden = false;
   }
   result = NightRelations.analyze(rows, a, b, shift);
@@ -18807,6 +18868,11 @@ const RelationView = ({ el, put, node, t, download }) => {
   if (annual.length < 2) period = CUSTOM;
   const keys = current && period === CUSTOM ? OuraYear.available(model) : annual;
   panel.hidden = keys.length < 2;
+  const walk = keys.includes("steps") && keys.includes("sleep");
+  const rem = keys.includes("burn") && keys.includes("rem");
+  el("relation-examples").hidden = !walk && !rem;
+  el("relation-walk").hidden = !walk;
+  el("relation-rem").hidden = !rem;
   for (const field of [x, y, month]) field.replaceChildren();
   for (const field of [from, to]) field.value = field.min = field.max = "";
   offset.value = "0";
@@ -18866,6 +18932,15 @@ const RelationView = ({ el, put, node, t, download }) => {
    paint();
   };
  }
+ function compareActivity(key, sleep) {
+  x.value = key;
+  y.value = sleep;
+  offset.value = "0";
+  selectedDay = null;
+  paint();
+ }
+ el("relation-walk").onclick = () => compareActivity("steps", "sleep");
+ el("relation-rem").onclick = () => compareActivity("burn", "rem");
  panel.ontoggle = method.onchange = days.onchange = paint;
  offset.onchange = () => {
   selectedDay = null;
