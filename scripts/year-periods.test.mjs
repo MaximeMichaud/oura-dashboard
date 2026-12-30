@@ -246,6 +246,54 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.deepEqual(errors, []);
   });
 
+  check("calendar months use every day, keep missing dates and clear on a change of report", async (page, errors) => {
+    await page.goto(new URL("../streamlit/year/index.html?lang=en#compare-dates", import.meta.url).href);
+    const upload = async months => {
+      const csv = ["day,type,total_sleep_duration"];
+      for (const [month, first, count, minutes] of months) {
+        for (let d = first; d < first + count; d++) {
+          csv.push(month + "-" + String(d).padStart(2, "0") + ",long_sleep," + minutes * 60);
+        }
+      }
+      await page.setInputFiles("#picker", { name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(csv.join("\n")) });
+      await page.waitForSelector("#ranges-fields");
+    };
+    await upload([["2024-02", 24, 6, 390], ["2024-04", 1, 7, 420], ["2025-02", 1, 8, 435]]);
+    const a = page.locator("#a-month"), b = page.locator("#b-month");
+    const choices = () => a.locator("option").evaluateAll(opts => opts.map(o => o.value));
+    const values = () => page.locator("#ranges-fields input").evaluateAll(nodes => nodes.map(n => n.value));
+    const sleep = page.locator('#ranges-table tr[data-measure="sleep"]');
+    assert.deepEqual(await choices(), ["", "2025-02", "2024-04", "2024-02"]);
+    await a.selectOption("2024-02");
+    await b.selectOption("2025-02");
+    assert.deepEqual(await values(), ["2024-02-01", "2024-02-29", "2025-02-01", "2025-02-28"]);
+    assert.deepEqual(await sleep.locator("small").allTextContents(), ["6 / 29", "8 / 28"]);
+    assert.deepEqual(await sleep.locator("b").allTextContents(), ["6 h 30", "7 h 15", "45 min longer"]);
+    await b.selectOption("2024-02");
+    assert.match(await page.textContent("#ranges-state"), /B must start after/);
+    assert.ok(await page.isHidden("#ranges-result"));
+    await b.selectOption("2024-04");
+    assert.deepEqual(await sleep.locator("small").allTextContents(), ["6 / 29", "7 / 30"]);
+    await page.fill("#a-start", "2024-02-24");
+    assert.equal(await a.inputValue(), "");
+    assert.equal(await b.inputValue(), "2024-04");
+    assert.deepEqual(await sleep.locator("small").allTextContents(), ["6 / 6", "7 / 30"]);
+    await page.locator("#ranges-marks").press("Enter");
+    await page.locator("#ranges-back").press("Enter");
+    assert.equal(await b.inputValue(), "2024-04");
+    assert.equal(await a.inputValue(), "");
+    assert.ok(await page.locator("#ranges-dialog").evaluate(d => d.scrollWidth <= d.clientWidth));
+    await page.locator("#ranges-week").press("Enter");
+    assert.equal(await b.inputValue(), "");
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.getElementById("b-month").options.length);
+    assert.deepEqual(await choices(), []);
+    await page.locator("#clear").press("Enter");
+    await upload([["2027-01", 1, 10, 458]]);
+    assert.deepEqual(await choices(), ["", "2027-01"]);
+    assert.deepEqual(errors, []);
+  });
+
   check("invalid edits clear the figures and choices stay out of the saved file", async (page, errors) => {
     await page.goto(new URL("../streamlit/year/index.html#compare-dates", import.meta.url).href);
     const open = async (rows) => {

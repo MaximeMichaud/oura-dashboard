@@ -4,6 +4,7 @@ export const periodPicker = ({ el, node, put, tags, showPoster }) => {
   const box = el("ranges-dialog");
   const get = (id) => el("ranges-" + id);
   const inputs = ["a-start", "a-end", "b-start", "b-end"].map(el);
+  const monthPickers = [el("a-month"), el("b-month")];
   const body = get("table").tBodies[0];
   let calendar = null;
   const select = get("key");
@@ -26,6 +27,10 @@ export const periodPicker = ({ el, node, put, tags, showPoster }) => {
     reset();
     calendar?.close();
     calendar = get("marks").onclick = get("back").onclick = null;
+    for (const picker of monthPickers) {
+      picker.onchange = null;
+      picker.replaceChildren();
+    }
     for (const input of inputs) {
       input.value = "";
       input.oninput = null;
@@ -89,6 +94,7 @@ export const periodPicker = ({ el, node, put, tags, showPoster }) => {
     };
 
     function render() {
+      if (!marking) for (const sync of syncMonths) sync();
       const bounds = inputs.map((input) => input.value);
       report = marking ? calendar.read() : OuraYear.ranges(model, bounds);
       offset = 0;
@@ -189,6 +195,9 @@ export const periodPicker = ({ el, node, put, tags, showPoster }) => {
       input.max = "2100-12-31";
       input.oninput = render;
     }
+    const months = new Set(days.map(day => day.slice(0, 7)));
+    const syncMonths = monthPickers.map((picker, i) =>
+      exportMonthPicker(picker, inputs[i * 2], inputs[i * 2 + 1], months, fmt, render));
     get("week").onclick = () => apply(weekly);
     get("month").onclick = () => apply(longer);
     function switchView(useMarks, focus) {

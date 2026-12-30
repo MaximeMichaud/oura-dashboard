@@ -745,6 +745,12 @@ The second week had 27 minutes more sleep and 5 ms lower HRV at the median.*
 **Two 28-day periods** works the same way. Both use the whole file, even when you zoom into
 a month or change the year above the chart. With two devices open, only the first contributes.
 
+To compare December with January, select December under **A** and January under **B**.
+Each **Month** list includes every month with a recorded night. The date fields cover
+the entire calendar month, even if recording started or stopped partway through.
+Check the counts for each measurement. To compare just the first ten days of each
+month, change the two end dates. You can also compare the same month in different years.
+
 The change is B minus A using the displayed medians. Clock changes take the shorter path
 around midnight. For example, 23:50 to 00:10 is 20 minutes later. **Varies** means there is
 no typical time for that group. **Unclear direction** keeps the two times visible

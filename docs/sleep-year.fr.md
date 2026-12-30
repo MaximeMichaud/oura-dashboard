@@ -800,6 +800,13 @@ dernière nuit du fichier. **Deux fois 28 jours** suit la même règle. Le lecte
 l’historique, même si vous avez choisi un mois ou une autre année au-dessus du graphique.
 Si vous avez ouvert deux appareils, seul le premier compte ici.
 
+Pour comparer décembre à janvier, choisissez décembre en **A** et janvier en **B**.
+Chaque liste **Mois** propose les mois avec au moins une nuit enregistrée. Les dates
+couvrent tout le mois civil, même si le fichier commence ou s’arrête en cours de mois.
+Vérifiez les effectifs de chaque mesure. Pour comparer seulement les dix premiers jours
+de chaque mois, modifiez les deux dates de fin. Vous pouvez aussi comparer le même mois
+de deux années différentes.
+
 L’écart se calcule en soustrayant la médiane affichée en A de celle en B. Pour les horaires,
 le lecteur prend le chemin le plus court autour de minuit. Passer de 23 h 50 à 0 h 10 donne
 donc 20 minutes plus tard. **Variable** signifie qu’il n’y a pas d’heure typique pour ce groupe.

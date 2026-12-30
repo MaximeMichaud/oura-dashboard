@@ -43,13 +43,21 @@
 #ranges-fields legend { padding-inline: 6px; font-weight: 550; }
 #ranges-fields strong { color: var(--first); margin-right: 6px; }
 #ranges-fields fieldset + fieldset strong { color: var(--mint); }
+#ranges-fields .ranges-month-picker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-bottom: 8px;
+}
+#ranges-fields .ranges-month-picker select { flex: 1 1 9rem; min-height: 44px; }
 #ranges-fields fieldset > div {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
   gap: 10px;
 }
 .mark-inputs label, #ranges-fields label, #ranges-audit label { font-size: .86rem; color: var(--sub); }
-.mark-inputs input, #ranges-fields input, #ranges-key {
+.mark-inputs input, #ranges-fields input, #ranges-fields select, #ranges-key {
   width: 100%;
   min-width: 0;
   max-width: 100%;

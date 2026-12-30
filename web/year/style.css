@@ -1648,6 +1648,7 @@ select option {
   transform: rotate(180deg);
 }
 input[type="date"],
+#ranges-fields select,
 #baseline,
 .source-filters select {
   box-sizing: border-box;
