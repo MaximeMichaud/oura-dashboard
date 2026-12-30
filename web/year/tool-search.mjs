@@ -71,7 +71,7 @@ export const ToolSearch = (() => {
     source: "garmin",
     trends: "hrv vfc",
     stages: "stages phases",
-    tags: "use often",
+    tags: "use often tag enhancedtag customtagtype",
     seconds: "total_sleep_duration",
     goal: "goal objectif",
     annual: "annual annuel",
@@ -129,11 +129,24 @@ export const ToolSearch = (() => {
     return [...list.children].map(section => ({ section, items: [...section.querySelectorAll("[data-tool]")] }));
   }
 
-  function search(list, original, query) {
-    // A year can narrow the question but never selects dates or searches readings.
-    const input = query.replace(/\bheartrate_\d+(?=\.csv\b)/gi, "heartrate");
-    const tokens = [...new Set(words(input).filter(word => !filler.has(word) && !/^20\d\d$/.test(word))
-      .map(word => months.has(word) ? "mois" : word))];
+  const knownFiles = new Set(Object.values(terms).join(" ").match(/\w+\.csv/g));
+
+  // Use the same date and file rules as import. A filename in a sentence
+  // is a clue, never permission to take the user straight to a tool.
+  function search(list, original, query, csvName) {
+    const files = query.match(/[\p{L}\p{N}\p{M}._-]+\.csv\b/giu);
+    let tokens, hint = false;
+    if (files) {
+      const name = files[0];
+      const csv = /^heartrate_(0|[1-9]\d{0,2})\.csv$/i.test(name) ? "heartrate.csv" : csvName(name);
+      const known = files.length === 1 && knownFiles.has(csv) && !/\.csv\.[\p{L}\p{N}]/iu.test(query);
+      tokens = known ? words(csv) : [];
+      hint = words(query.replace(name, "")).length > 0;
+    } else {
+      // Years never select dates or search private readings.
+      tokens = [...new Set(words(query).filter(word => !filler.has(word) && !/^20\d\d$/.test(word))
+        .map(word => months.has(word) ? "mois" : word))];
+    }
     const rank = mode => original.map(({ section, items }) => {
       const rows = items.map(item => ({ item, points: query && !tokens.length ? -1 : score(item, tokens, mode) }))
         .sort((a, b) => b.points - a.points);
@@ -156,7 +169,7 @@ export const ToolSearch = (() => {
       }
       list.append(section);
     }
-    return { matches, suggested: suggested && matches.length > 0 };
+    return { matches, suggested: (hint || suggested) && matches.length > 0 };
   }
 
   return { add, groups, search };

@@ -1937,7 +1937,7 @@ function filterTools() {
   const query = toolFilter.value.trim();
   const list = el("tools-list");
   el("current-zip").hidden = !toolZip || !!query;
-  const { matches, suggested } = ToolSearch.search(list, toolGroups, query);
+  const { matches, suggested } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName);
   el("tool-count").classList.toggle("sr", !!matches.length && !suggested);
   put("tool-count", !query ? "" : !matches.length
     ? model

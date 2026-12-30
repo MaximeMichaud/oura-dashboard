@@ -13,6 +13,8 @@ Le graphique fonctionne dès la première nuit enregistrée.
 Ouvrez [**Outils**](https://maximemichaud.github.io/oura-dashboard/?lang=fr#find-tool) et posez une question comme `combien de pas cette année`
 ou `combien de siestes`. Vous pouvez aussi saisir `Garmin`, `VFC`, `Apple Excel`,
 `tags`, `hors ligne`, `Docker` ou un nom de fichier comme `dailyactivity.csv`.
+Vous pouvez garder les deux dates du nom, par exemple `dailyreadiness_2026-01-01_2026-12-31.csv`.
+Si vous incluez le nom dans une question, choisissez l’outil parmi les suggestions.
 La recherche reste sur votre appareil et s’efface quand vous fermez le menu ou quittez la page.
 Partagez **Chercher un outil** pour envoyer le champ de recherche vide. Le lien ne contient pas votre question.
 

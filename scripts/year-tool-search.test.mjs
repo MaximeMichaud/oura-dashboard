@@ -166,9 +166,24 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         ["how many naps did I take?", "naps"], ["show my naps", "naps"],
         ["sleepmodel.csv", "viewer"], ["dailysleep.csv", "days"], ["dailyreadiness.csv", "days"],
         ["heartrate_0.csv", "pulse"], ["heartrate_12.csv", "pulse"],
+        ["dailyreadiness_2026-01-01_2026-12-31.csv", "days"],
+        ["DAILYACTIVITY_2024-02-29_2026-03-01.CSV", "steps"],
+        ["sleep_2025-12-31_2026-12-31.csv", "viewer"],
       ]) {
         await input.fill(query);
         assert.equal((await results(page))[0], key, query);
+      }
+      for (const [query, target] of [
+        ["Que faire du fichier dailyreadiness.csv ?", "days"],
+        ["Where do I open heartrate_0.csv?", "pulse"],
+        ["Ouvrir « sleepmodel_2026-01-01_2026-05-31.csv »", "viewer"],
+        ["my enhancedtag.csv file", "tags"],
+      ]) {
+        await input.fill(query);
+        assert.equal((await results(page))[0], target, query);
+        assert.match(await page.innerText("#tool-count"), /suggestion/i);
+        await input.press("Enter");
+        assert.ok(await input.evaluate(el => el === document.activeElement));
       }
       for (const file of ["sleepmodel.csv", "sleep.csv"]) {
         await input.fill(file);
@@ -185,7 +200,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.equal(await page.evaluate(() => document.activeElement.dataset.tool), "sheet");
       await input.focus();
       for (const query of ["do I snore", "ça ne marche pas", "2026", "my hrv 54321", "naps-secret.csv", "combien", "how many", "combien de", "horaire du bus", "private-sleep-40793.zip",
-        "stagecoach", "hearrate.csv", "apple pie", "couronne dentaire", "code postal", "sleep medication", "my zip code"]) {
+        "stagecoach", "hearrate.csv", "apple pie", "couronne dentaire", "code postal", "sleep medication", "my zip code",
+        "dailyactivity_2026-02-29_2026-03-01.csv", "dailyreadiness_2027-10-01_2026-12-31.csv",
+        "privé-dailyreadiness.csv", "heartrate_04.csv", "my.heartrate.csv", "sleepmodel.csv.old"]) {
         await input.fill(query);
         assert.deepEqual(await results(page), [], query);
         await input.press("Enter");

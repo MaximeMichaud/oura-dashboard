@@ -12,8 +12,10 @@ years count by default. You can start with a single night.
 
 Open [**Tools**](https://maximemichaud.github.io/oura-dashboard/#find-tool) and type a question such as `how many steps this year` or
 `how many naps`. You can also search for `Garmin`, `Apple Excel`, `tags`,
-`offline`, `Docker` or a file name such as `dailyactivity.csv`. The search runs
-on your device and clears when you close the menu or leave the page.
+`offline`, `Docker` or a file name such as `dailyactivity.csv`. Keep the dates if present,
+for example `dailyreadiness_2026-01-01_2026-12-31.csv`. If you include the file name
+in a question, choose a tool from the suggestions. The search runs on your device
+and clears when you close the menu or leave the page.
 Share **Find a tool** to send the empty search box. Your question stays out of the link.
 
 Enter opens a single matching tool. With several matches, Enter moves to the
