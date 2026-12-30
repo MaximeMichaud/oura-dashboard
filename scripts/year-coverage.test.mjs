@@ -124,6 +124,67 @@ test("closing a ZIP check stops before the next file and discards a suspended re
 const viewer = new URL("../streamlit/year/index.html", import.meta.url).href;
 
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " shares only an empty tool while keeping the ZIP check and daily results open", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 590 } });
+    page.setDefaultTimeout(5500);
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    page.on("request", r => { if (/^https?:/.test(r.url())) errors.push(r.url()); });
+    page.on("download", () => errors.push("unexpected download"));
+    await page.addInitScript(() => {
+      window.shared = [];
+      Object.defineProperties(navigator, {
+        clipboard: { value: { writeText: async text => {
+          if (window.refuse) throw new Error();
+          window.shared.push(text);
+        } } },
+        canShare: { value: () => true },
+        share: { value: async data => { window.shared.push(data); } },
+      });
+    });
+    const get = id => page.locator("#" + id);
+    const zip = { ...ouraZip(source), name: "private-person-2027.zip" };
+    for (const lang of ["en", "fr"]) {
+      await page.goto(viewer + "?lang=" + lang + "&private-value=36#check-export");
+      await get("coverage-choose").waitFor();
+      assert.ok(await get("coverage-copy").isHidden());
+      await get("coverage-file").setInputFiles(zip);
+      await get("coverage-output").waitFor();
+      await get("coverage-since").fill("2027-01-02");
+      for (const [tool, path, field, result] of [["coverage", "#check-export", "since", "list"], ["days", "#daily-csv", "first", "table"]]) {
+        const item = id => get(tool + "-" + id);
+        if (tool === "days") {
+          await get("coverage-days").press("Enter");
+          await item("data").waitFor();
+          assert.equal(await get("coverage-status").innerText(), "");
+          await item(field).fill("2027-01-01");
+        }
+        const url = "https://maximemichaud.github.io/oura-dashboard/" + path;
+        const date = await item(field).inputValue();
+        const answer = await item(result).textContent();
+        assert.ok(answer.length > 20);
+        await item("copy").press("Enter");
+        await item("share").press("Enter");
+        assert.deepEqual(await page.evaluate(() => window.shared.splice(0)), [url, { url }]);
+        await page.evaluate(() => { window.refuse = true; });
+        await item("copy").click();
+        assert.equal(await item("status").locator(".manual-address").textContent(), url);
+        await page.evaluate(() => { window.refuse = false; });
+        assert.equal(await item(field).inputValue(), date);
+        assert.equal(await item(result).textContent(), answer);
+        assert.ok(await item("dialog").evaluate(d => d.open && d.scrollWidth <= d.clientWidth + 1));
+      }
+      await get("days-clear").press("Enter");
+      assert.ok(await get("days-copy").isHidden());
+      assert.equal(await get("days-status").textContent(), "");
+      assert.equal(await get("days-table").textContent(), "");
+      assert.ok(await get("days-choose").isVisible());
+    }
+    assert.deepEqual(errors, []);
+  });
+
   test(engine + " checks just the selected Oura CSVs and passes only the requested files onward", async t => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());

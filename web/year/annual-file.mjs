@@ -1,13 +1,15 @@
+export const emptyToolLinks = (get, t, address) => publicLinks({
+  copy: get("copy"), share: get("share"), status: get("status"), address,
+  copied: () => t("Link to the empty tool copied.", "Lien de l’outil vide copié."),
+  unavailable: () => t("Copy this address", "Copiez cette adresse"),
+});
+
 // These tools open one export at a time. Clear everything on close,
 // and never let a late read from a previous selection populate this one.
 export const annualFilePicker = ({ get, t, address, read, summarize, display, issue, clear }) => {
   const dialog = get("dialog");
   let task;
-  const refresh = publicLinks({
-    copy: get("copy"), share: get("share"), status: get("status"), address,
-    copied: () => t("Link to the empty tool copied.", "Lien de l’outil vide copié."),
-    unavailable: () => t("Copy this address", "Copiez cette adresse"),
-  });
+  const refresh = emptyToolLinks(get, t, address);
 
   function reset() {
     task?.abort();

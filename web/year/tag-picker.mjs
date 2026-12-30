@@ -7,11 +7,7 @@ export const tagPicker = ({ el, node, put, t, download, format, address, reportD
   const box = get("dialog"), input = get("picker"), name = get("name"), when = get("when");
   const size = 8;
   const filter = get("filter"), lookup = get("lookup"), day = get("day");
-  const refresh = publicLinks({
-    copy: get("copy"), share: get("share"), status: get("status"), address,
-    copied: () => t("Link to the empty tool copied.", "Lien de l’outil vide copié."),
-    unavailable: () => t("Copy this address", "Copiez cette adresse"),
-  });
+  const refresh = emptyToolLinks(get, t, address);
   let comparison, status;
   let cancel, sources, tags, preview, offset;
 

@@ -278,9 +278,10 @@ export const confirmDailyFiles = (get, node, t, excluded, signal) => new Promise
 });
 
 // Only this dialog owns the joined days. Closing it also invalidates any unfinished read.
-export const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns, showPoster }) => {
+export const daySheetPicker = ({ el, node, t, address, download, format, openSteps, openCrowns, showPoster }) => {
   const get = (id) => el("days-" + id);
   const dialog = get("dialog");
+  const refreshLinks = emptyToolLinks(get, t, address);
   const first = get("first"), last = get("last");
   const pageSize = 7;
   let task, data, plan, page, syncMonth, cardYear;
@@ -300,6 +301,7 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
 
   function reset(year = null) {
     task?.abort();
+    refreshLinks();
     cardYear = year;
     get("intro").hidden = !!year;
     get("card-year").hidden = !year;

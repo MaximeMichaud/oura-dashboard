@@ -2146,9 +2146,12 @@ const naps = napPicker({ el, node, t, download, format: () => fmt, address: () =
 const workouts = workoutPicker({ el, node, t, download, clock: PulseTime.clock, format: () => fmt, address: () => addressFor("workouts") });
 const steps = stepPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("steps") });
 const crowns = crownPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("crowns") });
-const dailySheet = daySheetPicker({ el, node, t, download, format: () => fmt, openSteps: steps.show, openCrowns: crowns.show, showPoster });
+const dailySheet = daySheetPicker({
+  el, node, t, download, format: () => fmt, address: () => addressFor("days"),
+  openSteps: steps.show, openCrowns: crowns.show, showPoster,
+});
 const zipCheck = coveragePicker({
-  el, node, t, format: () => fmt,
+  el, node, t, format: () => fmt, address: () => addressFor("coverage"),
   openSleep(file, keep) {
     dailyChoice = false;
     el("reuse-zip").checked = keep;

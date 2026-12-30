@@ -95,13 +95,15 @@ export const ZipCoverage = (() => {
 
 // Release the selection on close. Only the requested files pass to the
 // next tool, which applies its own checks before using them.
-export const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) => {
+export const coveragePicker = ({ el, node, t, address, format, openSleep, openDaily }) => {
   const get = (name) => el("coverage-" + name);
   const dialog = get("dialog"), since = get("since");
+  const refreshLinks = emptyToolLinks(get, t, address);
   let task, files, data;
 
   function clear() {
     task?.abort();
+    refreshLinks();
     task = files = data = null;
     dialog.classList.remove("dragging");
     get("input").hidden = false;
