@@ -2912,6 +2912,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.click("#source-card");
       assert.ok(await page.isHidden("#detailed"));
       assert.equal(await page.isChecked("#gap-code"), false);
+      assert.ok(await page.isHidden("#poster-caution"));
       const preview = await label("#poster-warning");
       assert.match(preview, /6 min 30 s.*5 min ou moins · 3.*15 min ou moins · 8.*30 min ou moins · 8/);
       assert.doesNotMatch(preview, /2026|2027|2028|watch\.csv|sleepmodel/i);
@@ -3072,6 +3073,13 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await chooseWatch("day,sleep_minutes\n" + dates.map((d) => d + ",420").join("\n"));
         await page.waitForSelector("#source-result");
         assert.match(await label("#source-check"), /identical.*different device/);
+        await page.click("#source-card");
+        assert.equal(await label("#poster-caution"), await label("#source-check"));
+        assert.ok(await page.isVisible("#poster-caution"));
+        await page.check("#gap-code");
+        assert.match(await label("#poster-caution"), /identical.*different device/);
+        await page.keyboard.press("Escape");
+        await page.waitForFunction(() => !document.getElementById("poster-caution").textContent);
         await page.click("#source-remove");
         await chooseWatch('day,sleep_minutes\n2027-01-01,"430,5"');
         await page.waitForSelector("#source-result");

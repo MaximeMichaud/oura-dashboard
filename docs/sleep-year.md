@@ -557,6 +557,8 @@ then give you one median across eight pairs. If the watch has dates in a year mi
 the ring, they appear under **B only**. The circle stays on the year you chose above.
 Choosing another report year limits the comparison to that year. If editing A moves the report
 to a different year, **Full entry period** and **All years** keep their dates.
+Editing the watch entries (B) returns to **Full entry period**. Choose **All years** again
+to include nights from A outside those dates.
 
 On each shared date, **B − A** is positive if B
 recorded more sleep. For instance, 7 h 20 from A and 7 h 35 from B gives +15 min.
@@ -641,7 +643,8 @@ The card shows the median absolute difference and how often the two durations ar
 and 1 second, it counts only in the last two. Each bar uses the unrounded readings for the selected
 measure and period. Only dates with that reading on both sides count.
 
-Review the numbers before sharing the PNG. It omits dates, source names and individual nights.
+Check any warnings above the preview before sharing. A gap of zero could mean that both
+sources used readings from the same ring. The PNG omits warnings, dates, source names and individual nights.
 It cannot tell you which device is more accurate. The optional QR code opens the empty tool.
 Use **Copy link to the empty tool** to send just its public address.
 

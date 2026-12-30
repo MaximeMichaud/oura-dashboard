@@ -1800,7 +1800,7 @@
  <button class="primary" id="sheet-download" disabled><svg aria-hidden="true"><use href="#save"/></svg><span id="sheet-action" data-fr="Télécharger le XLSX">Download XLSX</span></button>
  <p class="hint" data-fr="Gardez ce fichier privé. Ouvrez-le dans Excel ou LibreOffice Calc. Pour reprendre le bilan ici, enregistrez le HTML.">Keep this file private. Open it in Excel or LibreOffice Calc. Save the HTML to revisit the report here.</p>
 </dialog>
-<dialog id="poster-dialog" aria-labelledby="poster-title">
+<dialog id="poster-dialog" aria-labelledby="poster-title" aria-describedby="poster-caution">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <div class="poster-heading">
   <h2 id="poster-title" data-fr="Votre affiche">Your poster</h2>
@@ -1810,6 +1810,7 @@
   </button>
  </div>
  <label id="poster-period-row" hidden><span data-fr="Période de la carte">Card dates</span><select id="poster-period" autocomplete="off"></select></label>
+ <p class="banner" id="poster-caution" hidden></p>
  <div id="print-frame" role="group" aria-label="Poster preview">
   <canvas id="print" width="1600" height="2000" role="img" aria-label="Poster preview"></canvas>
  </div>

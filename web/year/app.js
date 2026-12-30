@@ -1836,6 +1836,8 @@ el("poster-dialog").onclose = () => {
   el("poster-period").replaceChildren();
   el("poster-period-row").hidden = true;
   put("poster-warning", "");
+  put("poster-caution", "");
+  el("poster-caution").hidden = true;
   put("poster-status", "");
   el("print").width = el("print").width;
   posterKind = "art";
@@ -1857,6 +1859,11 @@ function showPoster(kind, comparison) {
     el("poster-period").replaceChildren(...cards.map(c => new Option(c.label, c.period)));
     drawStepCard();
   } else if (kind === "source") {
+    // Keep the checks in the dialog, outside the data sent to the PNG renderer.
+    const caution = [el("source-same-ring"), el("source-check")]
+      .filter(node => !node.hidden).map(node => node.textContent).join(" ");
+    put("poster-caution", caution);
+    el("poster-caution").hidden = !caution;
     const code = el("gap-code");
     code.onchange = () => {
       put("poster-status", "");

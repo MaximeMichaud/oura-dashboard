@@ -961,6 +961,7 @@ body:has(#browser-help) :is(header nav, #welcome) {
   color: #d2f5ed;
 }
 #notice,
+#poster-caution,
 #demo,
 #unused-cells,
 #skipped {

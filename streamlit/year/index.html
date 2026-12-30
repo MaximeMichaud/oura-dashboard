@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eIxwr2Iv3Axi34v6uYpCza7EtAVGyBKi5RH31RK/JF8='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OohB5lBJgtAhrGQIgyYMi0YRw0/enEN1gut2b+wcJvU='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -987,6 +987,7 @@ body:has(#browser-help) :is(header nav, #welcome) {
   color: #d2f5ed;
 }
 #notice,
+#poster-caution,
 #demo,
 #unused-cells,
 #skipped {
@@ -7489,7 +7490,7 @@ SOFTWARE.
  <button class="primary" id="sheet-download" disabled><svg aria-hidden="true"><use href="#save"/></svg><span id="sheet-action" data-fr="Télécharger le XLSX">Download XLSX</span></button>
  <p class="hint" data-fr="Gardez ce fichier privé. Ouvrez-le dans Excel ou LibreOffice Calc. Pour reprendre le bilan ici, enregistrez le HTML.">Keep this file private. Open it in Excel or LibreOffice Calc. Save the HTML to revisit the report here.</p>
 </dialog>
-<dialog id="poster-dialog" aria-labelledby="poster-title">
+<dialog id="poster-dialog" aria-labelledby="poster-title" aria-describedby="poster-caution">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <div class="poster-heading">
   <h2 id="poster-title" data-fr="Votre affiche">Your poster</h2>
@@ -7499,6 +7500,7 @@ SOFTWARE.
   </button>
  </div>
  <label id="poster-period-row" hidden><span data-fr="Période de la carte">Card dates</span><select id="poster-period" autocomplete="off"></select></label>
+ <p class="banner" id="poster-caution" hidden></p>
  <div id="print-frame" role="group" aria-label="Poster preview">
   <canvas id="print" width="1600" height="2000" role="img" aria-label="Poster preview"></canvas>
  </div>
@@ -22637,6 +22639,8 @@ el("poster-dialog").onclose = () => {
   el("poster-period").replaceChildren();
   el("poster-period-row").hidden = true;
   put("poster-warning", "");
+  put("poster-caution", "");
+  el("poster-caution").hidden = true;
   put("poster-status", "");
   el("print").width = el("print").width;
   posterKind = "art";
@@ -22658,6 +22662,11 @@ function showPoster(kind, comparison) {
     el("poster-period").replaceChildren(...cards.map(c => new Option(c.label, c.period)));
     drawStepCard();
   } else if (kind === "source") {
+    // Keep the checks in the dialog, outside the data sent to the PNG renderer.
+    const caution = [el("source-same-ring"), el("source-check")]
+      .filter(node => !node.hidden).map(node => node.textContent).join(" ");
+    put("poster-caution", caution);
+    el("poster-caution").hidden = !caution;
     const code = el("gap-code");
     code.onchange = () => {
       put("poster-status", "");

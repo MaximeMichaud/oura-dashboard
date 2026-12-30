@@ -593,7 +593,9 @@ en décembre et quatre en janvier donnent alors une médiane sur huit paires. Si
 une année absente de l’historique de la bague, ses nuits figurent dans **B seulement**.
 Le cercle reste sur l’année choisie en haut du bilan. Choisir une autre année limite la comparaison
 à cette année. Si une correction de A fait changer l’année du bilan, **Toute la période saisie**
-et **Toutes les années** gardent leur portée.
+et **Toutes les années** gardent leur portée. Modifier les nuits saisies pour la montre (B)
+rétablit **Toute la période saisie**. Choisissez de nouveau **Toutes les années** pour inclure
+les nuits de A en dehors de ces dates.
 
 Pour chaque date commune, **B − A** est positif si
 B a enregistré plus de sommeil. Par exemple, 7 h 20 sur A et 7 h 35 sur B donnent +15 min.
@@ -685,8 +687,10 @@ La carte indique l’écart absolu médian et le nombre de dates où les durées
 un écart de 5 min 1 s seulement dans les deux dernières. Les calculs utilisent les durées avant
 arrondi, pour la mesure et la période choisies. Une date sans cette mesure des deux côtés est écartée.
 
-Vérifiez les chiffres avant de partager le PNG. La carte omet les dates, les noms des sources et les nuits
-individuelles. Elle ne permet pas de dire quel appareil est le plus précis. Le code QR facultatif ouvre
+Lisez les éventuels avertissements au-dessus de l’aperçu avant de partager la carte.
+Un écart nul peut signifier que les deux sources reprennent les mesures de la même bague.
+Le PNG omet les avertissements, les dates, les noms des sources et les nuits individuelles.
+La carte ne permet pas de dire quel appareil est le plus précis. Le code QR facultatif ouvre
 l’outil vide. **Copier le lien de l’outil vide** permet aussi d’envoyer le lien seul.
 
 ## Sommeil par mois et par année
