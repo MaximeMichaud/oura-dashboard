@@ -220,6 +220,50 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.deepEqual(errors, []);
   });
 
+  check("minutes for a clock median stay in their own group and skip variable schedules", async (page, errors) => {
+    await page.goto(new URL("../streamlit/year/index.html?lang=en#compare-dates", import.meta.url).href);
+    const hours = ["23:50", "00:10", "23:59", "", "00:00", "23:55", "00:15",
+      "21:00", "09:00", "21:00", "09:00", "21:00", "09:00", "21:00"];
+    const rows = hours.map((hour, i) => [
+      day(i), "long_sleep", 21600,
+      hour && (hour >= "20" ? day(i - 1) : day(i)) + "T" + hour + ":00-05:00",
+      hour && day(i) + (hour === "09:00" ? "T17:00" : "T07:00") + ":00-05:00",
+    ].join(";"));
+    const csv = ["day;type;total_sleep_duration;bedtime_start;bedtime_end", ...rows].join("\n");
+    await page.setInputFiles("#picker", { name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+    await page.click("#ranges-audit summary");
+    const minutes = page.locator("#ranges-minutes");
+    const pick = key => page.selectOption("#ranges-key", key);
+    const save = async () => {
+      const [file] = await Promise.all([page.waitForEvent("download"), page.click("#ranges-csv")]);
+      return readFile(await file.path(), "utf8");
+    };
+    assert.ok(await minutes.isHidden());
+    await pick("bed");
+    assert.ok(await minutes.isVisible());
+    assert.ok(!await minutes.isChecked());
+    assert.match(await save(), /^day,period,bedtime_hh_mm\r\n/);
+    await minutes.check();
+    const cells = page.locator('#ranges-table tr[data-measure="bed"] td b');
+    assert.deepEqual((await cells.allTextContents()).slice(0, 2), ["00:00", "Varies"]);
+    const values = [1430, 1450, 1439, "", 1440, 1435, 1455];
+    const expected = ["day,period,bedtime_hh_mm,minutes_for_median",
+      ...hours.map((hour, i) => [day(i), i < 7 ? "A" : "B", hour, values[i]].join(",")), ""];
+    assert.equal(await save(), expected.join("\r\n"));
+    await page.check("#ranges-comma");
+    await pick("wake");
+    assert.match(await save(), /^day;period;wake_time_hh_mm;minutes_for_median\r\n2026-12-26;A;07:00;1860/);
+    await pick("sleep");
+    assert.ok(await minutes.isHidden());
+    assert.match(await save(), /^day;period;sleep_seconds\r\n/);
+    await page.keyboard.press("Escape");
+    await page.click("#choose-periods");
+    await page.click("#ranges-audit summary");
+    await pick("bed");
+    assert.ok(!await minutes.isChecked());
+    assert.deepEqual(errors, []);
+  });
+
   check("an uncertain clock direction never replaces the measured medians with a false change", async (page, errors) => {
     await page.goto(new URL("../streamlit/year/index.html?lang=en#compare-dates", import.meta.url).href);
     const rows = sample().map(({ day: date, sleep }, i) => [

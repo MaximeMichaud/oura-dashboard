@@ -1237,6 +1237,8 @@
    <summary data-fr="Vérifier les dates comptées">Check the dates counted</summary>
    <label><span data-fr="Mesure">Measure</span> <select id="ranges-key" autocomplete="off"></select></label>
    <p class="hint" id="ranges-export"></p>
+   <label class="daily-option csv-option" hidden><input type="checkbox" id="ranges-minutes" autocomplete="off" aria-describedby="ranges-method"><span data-fr="Ajouter les minutes pour calculer la médiane">Include minutes for the median</span></label>
+   <p class="hint" id="ranges-method" data-fr="Pour A puis B, arrondissez la médiane de minutes_for_median. Si elle atteint ou dépasse 1 440, retirez 1 440 minutes. La colonne reste vide pour un horaire variable.">For A and B separately, round the median of minutes_for_median. If it reaches 1,440 minutes or more, subtract 1,440. The column stays blank for a group marked Varies.</p>
    <label class="daily-option csv-option"><input type="checkbox" id="ranges-comma" autocomplete="off"><span data-fr="CSV avec virgule décimale (47,5) et colonnes séparées par un point-virgule">CSV with decimal commas (47,5) and semicolons between columns</span></label>
    <button class="secondary" id="ranges-csv" aria-describedby="ranges-export" data-fr="Télécharger cette mesure en CSV">Download this measure as CSV</button>
    <div id="ranges-list"></div>

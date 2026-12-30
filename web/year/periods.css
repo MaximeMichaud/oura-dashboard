@@ -86,6 +86,7 @@
 :is(#ranges-table, #tag-table) tr:first-child th[scope="row"] { background: #162d36; padding-left: 10px; }
 #ranges-audit { margin-top: 18px; }
 #ranges-audit summary { color: var(--mint); padding-block: 10px; }
+#ranges-audit:not(:has(#ranges-minutes:checked)) #ranges-method { display: none; }
 #ranges-key { width: auto; background: var(--bg); border: 1px solid #476372; border-radius: 8px; }
 #ranges-list h3 { font-size: 1rem; margin: 0 0 6px; color: var(--first); }
 #ranges-list section + section h3 { color: var(--mint); }

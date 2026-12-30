@@ -933,11 +933,10 @@ measure and select **Download this measure as CSV**. This private file lists eve
 in A and B, across all pages. A blank means the reading is missing. If your spreadsheet
 uses a decimal comma, tick **CSV with decimal commas** before saving. Columns will use
 semicolons. Otherwise the file uses commas between columns and a decimal point.
-Filter by `period`
-and take the median of the nonblank values in each group. Durations are in seconds.
-Bedtime and wake-up use `HH:MM` and can cross midnight, so a spreadsheet's ordinary median
-of those times can be misleading. Steps and active calories include the previous day's
-date in `activity_day`. With two devices, only the first contributes.
+Calculate each median on its own group of rows, identified by `period`. Skip blanks.
+Durations are in seconds. For bedtime or wake-up, use the [clock calculation](#check-a-median-bedtime).
+Steps and active calories include the previous day's date in `activity_day`.
+With two devices, only the first contributes.
 
 With five recorded nights on each side, choose **Preview my sleep comparison** below
 the table. The image shows the two sleep medians, the nights counted out of the dates
@@ -949,6 +948,19 @@ for someone to use with their own nights.
 The viewer keeps your dates while this report is open. A saved HTML report contains all
 your nights from the first device and leaves out your comparison settings.
 For a printable comparison of **averages**, use [Streamlit](exports.md#compare-two-periods).
+
+### Check a median bedtime
+
+The midpoint of 23:50 and 00:10 is midnight. A spreadsheet can give you noon.
+Choose bedtime or wake-up and tick **Include minutes for the median**. The CSV keeps
+the original `HH:MM` and adds `minutes_for_median`. The viewer finds the largest gap
+between clock times in each group and adds 1,440 minutes to times before the cut.
+In this example the two values become 1,430 and 1,450.
+
+Copy just one group's numbers to a fresh column. A median can include hidden rows.
+If the numbers fill D2 to D8, use `=MOD(ROUND(MEDIAN(D2:D8);0);1440)/1440` in
+LibreOffice Calc and format the result as `HH:MM`. Use your local argument separator.
+If the group shows **Varies**, the extra cells are blank. Skip groups with no numbers.
 
 ## Mark nights
 
@@ -978,7 +990,8 @@ until you clear the report or leave the page. They stay out of the saved HTML re
 
 The optional CSV under **Check the dates counted** identifies your marks. Its `group`
 column distinguishes `B_marked` from `A_other` on every date in your window. The file
-does not say why a night was marked. Keep it private.
+does not say why a night was marked. Keep it private. The [clock calculation](#check-a-median-bedtime)
+works separately for marked nights and other nights.
 
 To share the two medians without naming what you marked, use
 [the comparison card](#compare-two-periods). The labels are **Other nights** and **Marked nights**.

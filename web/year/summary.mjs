@@ -30,6 +30,13 @@ export const OuraYear = (() => {
     return cut;
   }
 
+  // Each group has its own cut. Keep the same side of midnight in charts,
+  // the displayed median and its optional spreadsheet column.
+  function clockScale(values) {
+    const cut = clockStart(values);
+    return n => n == null || n >= cut ? n : n + 1440;
+  }
+
   function usable(n, min, max) {
     return Number.isFinite(n) && n >= min && n <= max ? n : null;
   }
@@ -159,8 +166,7 @@ export const OuraYear = (() => {
       .map((d) => d[key])
       .filter((n) => n != null);
     const clock = isClock(key);
-    const cut = clock ? clockStart(readings) : 0;
-    const scale = (n) => (n == null || !clock || n >= cut ? n : n + 1440);
+    const scale = clock ? clockScale(readings) : n => n;
     const days = Array.from({ length }, (_, index) => {
       const stamp = start + index * DAY;
       const day = iso(stamp);
@@ -230,11 +236,7 @@ export const OuraYear = (() => {
 
   function group(rows, key, from, to) {
     const values = rows.map((r) => r[key]).filter((n) => n != null);
-    let value;
-    if (values.length && isClock(key)) {
-      const cut = clockStart(values);
-      value = median(values.map((n) => (n < cut ? n + 1440 : n)));
-    } else value = median(values);
+    const value = median(isClock(key) ? values.map(clockScale(values)) : values);
     const result = { from, to, count: values.length, median: value };
     if (isClock(key)) result.ambiguous = values.length > 0 && !typicalClock(values, value);
     return result;
@@ -313,11 +315,11 @@ export const OuraYear = (() => {
     function axis(points, key) {
       const raw = points.map(p => p.median);
       const hours = raw.concat(nights.map(night => night[key]));
-      const cut = clockStart(hours.filter(n => n != null));
+      const scale = clockScale(hours.filter(n => n != null));
       let min = Infinity, max = -Infinity;
       const values = hours.map(n => {
         if (n == null) return null;
-        const value = n < cut ? n + 1440 : n;
+        const value = scale(n);
         min = Math.min(min, value);
         max = Math.max(max, value);
         return value;
@@ -510,6 +512,7 @@ export const OuraYear = (() => {
     trendOverlap,
     trendClocks,
     clockStart,
+    clockScale,
     available,
     describe,
     comparison,

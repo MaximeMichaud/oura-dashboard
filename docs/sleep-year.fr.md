@@ -1001,9 +1001,8 @@ dates de A et de B, toutes pages confondues. Une case vide indique un relevé ma
 Si votre tableur attend `47,5`, cochez **CSV avec virgule décimale**. Les colonnes seront
 séparées par un point-virgule. Sinon, le fichier utilise le point décimal et la virgule
 entre les colonnes.
-Filtrez par `period` et calculez la médiane des valeurs présentes de chaque groupe.
-Les durées sont en secondes. Les horaires au format `HH:MM` peuvent se trouver de part
-et d’autre de minuit, ce qui peut fausser la médiane ordinaire d’un tableur.
+Calculez la médiane des valeurs présentes pour chaque groupe de la colonne `period`.
+Les durées sont en secondes. Pour le coucher ou le lever, [vérifiez la médiane des heures](#vérifier-une-heure-médiane).
 Pour les pas et les calories actives, `activity_day` indique la date de la veille.
 Si vous comparez deux appareils, seul le premier contribue.
 
@@ -1017,6 +1016,21 @@ Les dates, les noms de tags et les autres mesures restent hors du PNG.
 Le lecteur garde les dates choisies tant que ce bilan est ouvert. La copie HTML contient toutes
 les nuits du premier appareil, sans les réglages de cette comparaison. Pour imprimer une
 comparaison de **moyennes**, utilisez [Streamlit](exports.md#compare-two-periods).
+
+### Vérifier une heure médiane
+
+Entre 23 h 50 et 0 h 10, le milieu tombe à minuit. Un tableur peut donner midi.
+Choisissez le coucher ou le lever et cochez **Ajouter les minutes pour calculer la médiane**.
+Le CSV conserve les heures au format `HH:MM` et ajoute `minutes_for_median`. Dans chaque
+groupe, le lecteur coupe le cadran au milieu du plus grand intervalle sans relevé.
+Il ajoute 1 440 minutes aux heures qui précèdent la coupure. Les deux valeurs de l’exemple
+deviennent 1 430 et 1 450.
+
+Copiez les nombres d’un seul groupe dans une colonne vide. Une médiane peut inclure les
+lignes masquées. Si ces nombres occupent D2 à D8, utilisez `=MOD(ROUND(MEDIAN(D2:D8);0);1440)/1440`
+dans LibreOffice Calc avec les noms de fonctions en anglais. Affichez le résultat au format
+`HH:MM`. Si l’horaire est **Variable**, la colonne reste vide pour ce groupe.
+Ne calculez pas de médiane en l’absence de nombres.
 
 ## Marquer des nuits
 
@@ -1050,6 +1064,7 @@ disparaissent quand vous effacez le bilan ou quittez la page. Le bilan HTML enre
 Dans **Vérifier les dates comptées**, le CSV facultatif indique vos marques. Sa colonne
 `group` distingue les nuits marquées (`B_marked`) des autres (`A_other`) sur toute la période.
 Le fichier ne précise pas pourquoi une nuit a été marquée. Gardez-le privé.
+Le [calcul des heures médianes](#vérifier-une-heure-médiane) se fait séparément pour chaque groupe.
 
 Pour montrer les deux médianes sans indiquer ce que vous avez marqué, choisissez
 [la carte de comparaison](#comparer-deux-périodes). Les groupes s’appellent **Autres nuits**
