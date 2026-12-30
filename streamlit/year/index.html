@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gEiYgbyK1sgMP2qOAW8NnA/e2XFZ6cXmruiu4Uky+ys='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-b+eDNsoN7NQz/m5yhjf/Lz4wUdsZxXFvd34EbaX8z3I='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -4743,7 +4743,9 @@ th {
   font-weight: 650;
   margin: 14px 0 8px;
 }
-#days-step-sum {
+#days-more-totals { white-space: pre-line; }
+#days-poster { margin: 0 0 12px; max-width: 100%; white-space: normal; }
+#days-step-sum, #days-more-totals {
   margin: 0 0 .8rem;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
@@ -7454,7 +7456,7 @@ SOFTWARE.
  <h2 id="days-title" tabindex="-1" autofocus data-fr="Scores et pas par jour">Daily scores and steps</h2>
  <p class="hint" data-fr="Pas et kcal au jour de l’activité, même sans nuit.">Steps and kcal stay on the activity date, even without a night.</p>
  <div id="days-start">
-  <p data-fr="Choisissez les fichiers d’un seul export Oura.">Use files from a single Oura export.</p>
+  <p data-fr="Choisissez les fichiers d’un seul export Oura. Réunissez vos pas et vos triples couronnes sur une carte. Vous pouvez aussi y ajouter le sommeil et les calories actives.">Use files from a single Oura export. Put steps and triple crowns on one card. You can include sleep and active calories too.</p>
   <label class="daily-option"><input id="days-sleep" type="checkbox" autocomplete="off" aria-describedby="days-sleep-note"><span data-fr="Ajouter les nuits de sleepmodel.csv">Add nights from sleepmodel.csv</span></label>
     <label class="daily-option"><input id="days-burn" type="checkbox" autocomplete="off" aria-describedby="days-burn-note"><span data-fr="Ajouter les calories actives">Add active calories</span></label>
   <input type="file" id="days-picker" accept=".zip,.csv" multiple hidden>
@@ -7492,6 +7494,8 @@ SOFTWARE.
   <p id="days-count" tabindex="-1" role="status"></p>
   <p id="days-step-sum" role="status" hidden></p>
   <p id="days-sleep-sum" class="sleep-sum" role="status" hidden></p>
+  <p id="days-more-totals" role="status" hidden></p>
+  <button class="secondary" id="days-poster" data-fr="Aperçu de mes totaux en PNG" hidden>Preview my totals as a PNG</button>
   <div id="days-columns">
    <div class="days-actions">
     <h3 id="days-totals-title" data-fr="Colonnes et jours avec mesure">Columns and days recorded</h3>
@@ -10443,7 +10447,31 @@ const DaySheet = (() => {
   return { field, count: lines.length - 1, fractional, lines };
  }
 
- return { files, keys, dailyKeys, open, read, select, csv, value, wellness };
+
+
+ function totals(plan, crowns) {
+  if (!plan) return [];
+  const items = [];
+  for (const key of ["sleep", "steps", "burn", "triple"]) {
+   const triple = key === "triple";
+   if (!(triple ? crowns.keys : [key]).every(k => plan.keys.includes(k))) continue;
+   let count = 0, total = 0;
+   for (const row of plan.rows) {
+    if (triple) {
+     if (!crowns.keys.every(k => row[k] != null)) continue;
+     if (crowns.keys.every(k => crowns.earned(row[k]))) total++;
+    } else {
+     if (row[key] == null) continue;
+     total += row[key];
+    }
+    count++;
+   }
+   if (count && Number.isSafeInteger(total)) items.push({ key, count, total });
+  }
+  return items;
+ }
+
+ return { files, keys, dailyKeys, open, read, select, csv, value, totals, wellness };
 })();
 
 const nonWearScores = (count, t) => t(
@@ -10518,7 +10546,7 @@ const confirmDailyFiles = (get, node, t, excluded, signal) => new Promise(resolv
 });
 
 // Only this dialog owns the joined days. Closing it also invalidates any unfinished read.
-const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }) => {
+const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns, showPoster }) => {
  const get = (id) => el("days-" + id);
  const dialog = get("dialog");
  const first = get("first"), last = get("last");
@@ -10552,7 +10580,7 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
   get("picker").value = "";
   get("sleep").checked = get("burn").checked = false;
   get("step-totals").hidden = get("crowns").hidden = true;
-  showStepSum(null);
+  showTotals(null);
   get("sleep-sum").hidden = true;
   get("sleep-sum").textContent = "";
   get("units").hidden = true;
@@ -10697,7 +10725,44 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
  const chosenKeys = () => [...get("totals").querySelectorAll("input:checked")].map((box) => box.value);
 
 
- function showStepSum(plan) {
+ function showTotals(selection) {
+  const button = get("poster"), info = get("more-totals");
+  button.hidden = info.hidden = true;
+  info.textContent = "";
+  button.onclick = null;
+  const items = DaySheet.totals(selection, CrownCounts);
+  showStepSum(selection, items.find(item => item.key === "steps")?.total);
+  if (!items.length) return;
+  const fmt = format();
+  const names = {
+   sleep: t("Main sleep", "Sommeil principal"), steps: t("Steps", "Pas"),
+   burn: t("Active calories", "Calories actives"), triple: t("Triple crowns", "Triples couronnes"),
+  };
+  const number = n => n.toLocaleString(t("en-US", "fr-CA"));
+  const days = selection.rows.length;
+  const rows = items.map(({ key, total, count }) => {
+   const unit = key === "sleep" ? t(days === 1 ? "night" : "nights", days === 1 ? "nuit" : "nuits")
+    : key === "triple" ? t(days === 1 ? "day with 3 scores" : "days with 3 scores", days === 1 ? "jour avec 3 scores" : "jours avec 3 scores")
+    : t(days === 1 ? "day" : "days", days === 1 ? "jour" : "jours");
+   const value = key === "sleep" ? SleepTotals.duration(total, fmt) : number(total) + (key === "burn" ? " kcal" : "");
+   const coverage = number(count) + " / " + number(days) + " " + unit;
+   return { key, label: names[key], value, coverage, ratio: count / days };
+  });
+
+  const extras = rows.filter(r => r.key === "triple" || r.key === "burn");
+  const describe = r => [r.label, r.value, r.coverage].join(" · ");
+  info.textContent = extras.map(describe).join("\n");
+  info.hidden = !extras.length;
+  if (rows.length < 2) return;
+  button.hidden = false;
+  const dates = fmt.span(first.value, last.value, true);
+  button.onclick = () => showPoster("days", {
+   dates, rows, description: [dates, ...rows.map(describe)].join(". "),
+   caution: get("excluded").textContent,
+  });
+ }
+
+ function showStepSum(plan, sum) {
   const output = get("step-sum");
   output.hidden = true;
   output.textContent = "";
@@ -10710,7 +10775,6 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
    output.hidden = false;
    return;
   }
-  const sum = plan.rows.reduce((n, row) => n + (row.steps ?? 0), 0);
   output.textContent = Number.isSafeInteger(sum)
    ? [
      number(sum) + t(sum === 1 ? " step" : " steps", " pas"),
@@ -10816,7 +10880,7 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
   const offsets = format().offsetNote(data.nights?.offsetChanges, plan);
   get("offsets").hidden = !offsets;
   get("offsets").textContent = offsets;
-  showStepSum(plan);
+  showTotals(plan);
   const summary = SleepTotals.selection(plan, first.value, last.value, format());
   get("sleep-sum").textContent = summary;
   get("sleep-sum").hidden = !summary;
@@ -19942,6 +20006,60 @@ const YearArt = (() => {
  }
 
 
+
+
+ function dailyPoster(canvas, { title, dates, rows, link, invite, code }) {
+  const { ctx, text } = paper(canvas);
+  text(title, 172, 64, "#f4fffd", true);
+  text(dates, 220, 31, "#bcd6e0");
+  const colors = { sleep: "#bdb4ff", steps: "#84f3d0", burn: "#ffae87", triple: "#ffdb8c" };
+  const icons = {
+   sleep: "M10 -23 A24 24 0 1 0 23 10 A21 21 0 0 1 10 -23Z",
+   steps: "M-4 7 Q-19 3 -20 -2 C-23 -9 -12 -15 -8 -11 Q-4 -8 -4 7Z M-16 7 L-4 12 C-3 22 -17 25 -16 7Z M6 -4 Q3 -14 8 -21 C14 -28 25 -17 20 -11 Q16 -6 6 -4Z M6 1 L18 -5 C21 10 7 12 6 1Z",
+   burn: "M-2 -25 C0 -10 -30 -3 -14 16 Q-9 22 -4 22 Q-10 14 2 1 Q12 15 6 22 C22 17 24 2 14 -10 Q14 -4 9 -3 Q9 -17 -2 -25Z",
+   triple: "M-25 -12 L-11 -4 L0 -20 L11 -4 L25 -12 L20 10 H-20Z M-19 15 H19 V20 H-19Z",
+  };
+  const top = 249, bottom = code ? 645 : 806;
+  const pitch = (bottom - top) / rows.length;
+  const radius = Math.min(61, pitch * .37);
+  rows.forEach(({ key, value, label, coverage, ratio }, i) => {
+   const color = colors[key];
+   const y = top + (i + .5) * pitch;
+   ctx.save();
+   ctx.translate(127, y);
+   glow(ctx, 0, 0, radius * 2, color + "21");
+   circle(ctx, radius, "#284252", 6);
+   ctx.beginPath();
+   ctx.arc(0, 0, radius, -tau / 4, (ratio - .25) * tau);
+   ctx.strokeStyle = color;
+   ctx.lineWidth = 6;
+   ctx.stroke();
+   ctx.scale(radius / 47, radius / 47);
+   ctx.fillStyle = color;
+   ctx.fill(new Path2D(icons[key]));
+   ctx.restore();
+   const size = Math.min(51, Math.floor(pitch * .4));
+   ctx.save();
+   ctx.translate(66, 0);
+   text(value, y - 2, size, color, false, 520);
+   text(label + " · " + coverage, y + Math.round(size * .8), 27, "#edf7fc", false, 520);
+   ctx.restore();
+   if (i) {
+    ctx.fillStyle = "#28404f";
+    ctx.fillRect(201, y - pitch / 2, 538, 1);
+   }
+  });
+  if (code) {
+   ctx.save();
+   ctx.translate(506, 664);
+   code(ctx);
+   ctx.restore();
+   ctx.translate(-130, 0);
+   text(invite, 772, 43, "#84f3d0", true, 416);
+   text(link, 820, 24, "#bad3dc", false, 416);
+  } else credit(text, link);
+ }
+
  function crownPoster(canvas, { year, total, label, dates, triple, caption, link }) {
   const { ctx, text } = paper(canvas);
   text("OURA DASHBOARD", 133, 25, "#aacfd4");
@@ -20253,7 +20371,7 @@ const YearArt = (() => {
   ctx.fillText(String(year), 0, 18);
  }
 
- return { hero, chart, clockChart, sleepClockPoster, poster, totalsPoster, gapPoster, comparisonPoster, stepsPoster, napPoster, crownPoster, calendarPoster, dayAt, tone };
+ return { hero, chart, clockChart, sleepClockPoster, poster, totalsPoster, dailyPoster, gapPoster, comparisonPoster, stepsPoster, napPoster, crownPoster, calendarPoster, dayAt, tone };
 })();
 
 // The same units and rounding are used in the chart, comparison, table and PNG.
@@ -20926,6 +21044,10 @@ const ToolSearch = (() => {
    return "privacy";
 
 
+  if (has(/\b(oura totals|totaux oura)\b/) && has(/\b(share|partager|card|carte|image|png)\b/)) return "days";
+  if (has(/\b(card|carte|image|png)\b/) &&
+    [/\b(sleep|sommeil)\b/, /\b(steps|mes pas|les pas|pas et|de pas)\b/, /\b(crowns|couronnes)\b/,
+     /\b(calories|kcal)\b/].filter(has).length >= 2) return "days";
   const report = has(/\b(bilan|rapport|report|html)\b/);
   if (report && has(/\b(save|back up|make a backup|enregistrer|sauvegarder|faire une sauvegarde|garder une copie)\b/)) return "save";
   if (has(/\b(backup|sauvegarde|saved report|bilan enregistre)\b/) ||
@@ -22869,7 +22991,7 @@ window.addEventListener("pagehide", event => {
   }
   // An independent file can belong to a different person. Clear the
   // result synchronously, before the cached page can be shown again.
-  if (["steps", "crowns", "naps", "marks"].includes(posterKind)) {
+  if (["steps", "crowns", "naps", "marks", "days"].includes(posterKind)) {
     el("poster-dialog").close();
     resetPoster();
   }
@@ -23024,6 +23146,7 @@ function posterFile() {
     : posterKind === "crowns" ? `crowns-${el("crowns-year").value}.png`
     : posterKind === "naps" ? `naps-${el("naps-year").value}.png`
     : ["dates", "marks"].includes(posterKind) ? "sleep-comparison.png"
+    : posterKind === "days" ? "totals.png"
     : posterKind === "source" ? "sleep-gaps.png"
     : posterKind === "totals" ? `sleep-totals-${data.year}.png`
     : posterKind === "timing" ? `sleep-clock-${data.year}.png`
@@ -23092,7 +23215,7 @@ function showPoster(kind, comparison) {
   refreshPosterLink();
   el("detailed").checked = false;
   el("detailed").closest("label").hidden = kind !== "art";
-  el("gap-code-row").hidden = kind !== "source";
+  el("gap-code-row").hidden = kind !== "source" && kind !== "days";
   el("gap-code").checked = false;
   el("gap-code").onchange = null;
   el("share-poster").hidden = !canSharePoster();
@@ -23103,6 +23226,25 @@ function showPoster(kind, comparison) {
     if (!cards.length) return;
     el("poster-period").replaceChildren(...cards.map(c => new Option(c.label, c.period)));
     drawStepCard();
+  } else if (kind === "days") {
+    const { dates, rows, description, caution } = comparison;
+    put("poster-caution", caution);
+    el("poster-caution").hidden = !caution;
+    const code = el("gap-code");
+    code.onchange = () => {
+      put("poster-status", "");
+      YearArt.dailyPoster(el("print"), {
+        title: t("My Oura totals", "Mon bilan Oura"), dates, rows,
+        link: posterAddress + (code.checked ? "" : "/#daily-csv"),
+        invite: t("Make your own", "Créez votre carte"),
+        code: code.checked ? ctx => drawCode(ctx, addressFor("days"), 5) : null,
+      });
+    };
+    code.onchange();
+    put("poster-warning", description + t(
+      ". Rings show dates with readings. Review the dates and totals before sharing. Only the longest main sleep counts each day.",
+      ". Les anneaux indiquent la part de dates mesurées. Vérifiez les dates et les totaux avant de partager. Seul le plus long sommeil principal de chaque jour compte.",
+    ));
   } else if (kind === "source") {
     // Keep the checks in the dialog, outside the data sent to the PNG renderer.
     const caution = [el("source-same-ring"), el("source-check")]
@@ -23245,7 +23387,7 @@ const pulse = pulsePicker({ el, node, t, download, address: () => addressFor("pu
 const naps = napPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("naps") });
 const steps = stepPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("steps") });
 const crowns = crownPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("crowns") });
-const dailySheet = daySheetPicker({ el, node, t, download, format: () => fmt, openSteps: steps.show, openCrowns: crowns.show });
+const dailySheet = daySheetPicker({ el, node, t, download, format: () => fmt, openSteps: steps.show, openCrowns: crowns.show, showPoster });
 const zipCheck = coveragePicker({
   el, node, t, format: () => fmt,
   openSleep(file, keep) {

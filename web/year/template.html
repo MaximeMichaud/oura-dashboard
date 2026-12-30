@@ -1716,7 +1716,7 @@
  <h2 id="days-title" tabindex="-1" autofocus data-fr="Scores et pas par jour">Daily scores and steps</h2>
  <p class="hint" data-fr="Pas et kcal au jour de l’activité, même sans nuit.">Steps and kcal stay on the activity date, even without a night.</p>
  <div id="days-start">
-  <p data-fr="Choisissez les fichiers d’un seul export Oura.">Use files from a single Oura export.</p>
+  <p data-fr="Choisissez les fichiers d’un seul export Oura. Réunissez vos pas et vos triples couronnes sur une carte. Vous pouvez aussi y ajouter le sommeil et les calories actives.">Use files from a single Oura export. Put steps and triple crowns on one card. You can include sleep and active calories too.</p>
   <label class="daily-option"><input id="days-sleep" type="checkbox" autocomplete="off" aria-describedby="days-sleep-note"><span data-fr="Ajouter les nuits de sleepmodel.csv">Add nights from sleepmodel.csv</span></label>
     <label class="daily-option"><input id="days-burn" type="checkbox" autocomplete="off" aria-describedby="days-burn-note"><span data-fr="Ajouter les calories actives">Add active calories</span></label>
   <input type="file" id="days-picker" accept=".zip,.csv" multiple hidden>
@@ -1754,6 +1754,8 @@
   <p id="days-count" tabindex="-1" role="status"></p>
   <p id="days-step-sum" role="status" hidden></p>
   <p id="days-sleep-sum" class="sleep-sum" role="status" hidden></p>
+  <p id="days-more-totals" role="status" hidden></p>
+  <button class="secondary" id="days-poster" data-fr="Aperçu de mes totaux en PNG" hidden>Preview my totals as a PNG</button>
   <div id="days-columns">
    <div class="days-actions">
     <h3 id="days-totals-title" data-fr="Colonnes et jours avec mesure">Columns and days recorded</h3>

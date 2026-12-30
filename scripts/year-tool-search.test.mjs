@@ -88,6 +88,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await query("Can I do this from my iPhone?", "apple");
       await query("Je dors-tu mieux la fin de semaine ?", "trends");
       await query("Nuits manquantes", "coverage");
+      await query("My steps and sleep on one card", "days");
+      await query("Une carte avec mon sommeil et mes pas", "days");
+      await query("Share my Oura totals", "days");
+      await query("Une image de mes totaux Oura", "days");
       await query("Why is my ZIP unreadable?", "coverage");
       await query("How can my sister try this?", "share");
       await query("This month vs last", "dates");

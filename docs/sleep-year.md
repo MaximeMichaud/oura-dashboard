@@ -423,6 +423,27 @@ puts those same steps beside the sleep dated January 1.
    then **Download**. Every date in the range gets a row, even if all its cells are blank.
    At least one selected measurement must have a reading in the range.
 
+### Make one card with my sleep, steps and triple crowns
+
+1. Open [Daily scores and steps](https://maximemichaud.github.io/oura-dashboard/#daily-csv).
+   To include sleep or active calories on the card, check **Add nights** or
+   **Add active calories** before opening your ZIP.
+2. Select a year, a month or your own dates. **All dates** includes every year in
+   the files you opened. Use the checkboxes below the totals to choose what to show.
+3. Choose **Preview my totals as a PNG**. You need at least two totals with readings.
+   Keep all three score columns checked for triple crowns. Each of the three scores
+   must reach 85 on the same date. A date missing any score is left out of that count.
+
+The rings show the fraction of selected dates with readings. Each total has its own
+count. Steps and active calories keep their activity date. Sleep includes only the
+longest main sleep on each date. A short gap in one file can affect just one total.
+
+**The PNG includes the date range and totals.** Review it before sharing. The optional
+QR code and **Copy link** both lead to the empty tool. No file or measurement is in
+the link. The PNG is named `oura-totals.png`.
+
+### Daily spreadsheet columns
+
 | Original file | Required columns | Output after `day` |
 | --- | --- | --- |
 | `dailysleep.csv` | `day`, `score` | `sleep_score` |

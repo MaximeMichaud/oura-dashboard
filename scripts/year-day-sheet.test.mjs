@@ -6,6 +6,7 @@ import { OuraArchive } from "../web/year/archive.mjs";
 import playwright from "playwright";
 import { ouraZip } from "./year-fixtures.mjs";
 import { OuraRecords } from "../web/year/records.mjs";
+import { CrownCounts } from "../web/year/crowns.mjs";
 import { DaySheet } from "../web/year/day-sheet.mjs";
 
 const sample = {
@@ -291,7 +292,118 @@ test("Wellness CSV keeps exactly one checked field on its Oura date and omits ga
   assert.equal(DaySheet.wellness(DaySheet.select(data, "2027-01-01", "2027-01-02"), "low").count, 0);
 });
 
+const cardFiles = {
+  "sleepmodel.csv": [
+    "day;type;id;total_sleep_duration;note",
+    "2025-12-31;long_sleep;a;27111;private",
+    "2026-01-01;long_sleep;b;27047;private",
+    "2026-01-01;long_sleep;c;9012;private",
+    "2026-01-01;sleep;d;1300;private",
+    "2026-01-03;long_sleep;e;29014;private",
+  ].join("\n"),
+  "dailyactivity.csv": [
+    "day;steps;active_calories;non_wear_time;score",
+    "2026-01-01;5602;303;0;85", "2026-01-01;5602;303;0;85",
+    "2026-01-02;5400;290;86400;91", "2026-01-03;0;0;7200;75", "2026-01-04;6122;330;0;98",
+    "2026-01-04;6102;330;0;98", "2026-01-05;7000;353;0;94",
+  ].join("\n"),
+  "dailysleep.csv": "day;score\n2026-01-01;85\n2026-01-02;91\n2026-01-03;85\n2026-01-05;94",
+  "dailyreadiness.csv": "day;score\n2026-01-01;85\n2026-01-02;80\n2026-01-03;91\n2026-01-04;99\n2026-01-05;0",
+};
+
+test("totals use only selected days and columns, with a separate count for each reading", async () => {
+  const data = await DaySheet.read(asZip(cardFiles), OuraArchive, OuraRecords, null,
+    { includeNights: true, includeBurn: true });
+  const plan = (...keys) => DaySheet.select(data, "2026-01-01", "2026-01-05", keys.length ? keys : data.keys);
+  const items = DaySheet.totals(plan(), CrownCounts);
+  assert.deepEqual(items, [
+    { key: "sleep", count: 2, total: 56061 },
+    { key: "steps", count: 3, total: 12602 },
+    { key: "burn", count: 4, total: 986 },
+    { key: "triple", count: 3, total: 1 },
+  ]);
+  assert.deepEqual(DaySheet.totals(plan("steps", "readiness", "sleepScore"), CrownCounts), [items[1]]);
+  assert.deepEqual(DaySheet.totals(DaySheet.select(data, "2026-01-03", "2026-01-03"), CrownCounts), [
+    { key: "sleep", count: 1, total: 29014 },
+    { key: "steps", count: 1, total: 0 },
+    { key: "burn", count: 1, total: 0 },
+    { key: "triple", count: 1, total: 0 },
+  ]);
+  assert.deepEqual(DaySheet.totals(DaySheet.select(data, "2026-01-04", "2026-01-05"), CrownCounts),
+    [{ key: "steps", count: 1, total: 7000 }, { key: "burn", count: 2, total: 683 }]);
+  const large = { rows: [{ steps: Number.MAX_SAFE_INTEGER }, { steps: 1 }], keys: ["steps"] };
+  assert.deepEqual(DaySheet.totals(large, CrownCounts), []);
+  assert.deepEqual(DaySheet.totals(null, CrownCounts), []);
+});
+
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " combines only checked totals in a private preview with a separate public link", async (t) => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 650 } });
+    page.setDefaultTimeout(5000);
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    page.on("request", r => { if (/^https?:/.test(r.url())) errors.push(r.url()); });
+    await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async value => { window.copied = value; } },
+    }));
+    await page.goto(viewer + "?lang=en&sentinel=private#daily-csv");
+    const days = id => page.locator("#days-" + id);
+    const button = days("poster"), poster = page.locator("#poster-dialog");
+    await days("sleep").check();
+    await days("burn").check();
+    await days("picker").setInputFiles(Object.entries(cardFiles).map(([name, body]) => upload(name, body)));
+    await days("data").waitFor();
+    await days("month").selectOption("2026");
+    const close = async () => {
+      await page.keyboard.press("Escape");
+      await poster.waitFor({ state: "hidden" });
+      await page.waitForFunction(() => !document.getElementById("poster-warning").textContent);
+    };
+    const warning = page.locator("#poster-warning");
+    await button.press("Enter");
+    await poster.waitFor();
+    const summary = await warning.innerText();
+    assert.match(summary, /Jan 1, 2026.*Jan 5, 2026/);
+    assert.match(summary, /15\s*h 34\s*min 21\s*s.*2 \/ 5/);
+    assert.match(summary, /12,602.*3 \/ 5/);
+    assert.match(summary, /986.*4 \/ 5/);
+    assert.match(summary, /Triple crowns.*1.*3 \/ 5/);
+    assert.doesNotMatch(summary, /private|2025|\.csv/);
+    assert.match(await page.innerText("#poster-caution"), /same export/);
+    assert.equal(await page.isChecked("#gap-code"), false);
+    await page.check("#gap-code");
+    await page.click("#poster-copy");
+    assert.equal(await page.evaluate(() => window.copied), "https://maximemichaud.github.io/oura-dashboard/#daily-csv");
+    const [download] = await Promise.all([page.waitForEvent("download"), page.click("#save-poster")]);
+    assert.equal(download.suggestedFilename(), "oura-totals.png");
+    const png = await readFile(await download.path());
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1600, 2000]);
+    assert.equal(await poster.evaluate(d => d.scrollWidth > d.clientWidth + 1), false);
+    await close();
+    for (const key of ["burn", "readiness"]) await days("totals").locator('[value="' + key + '"]').uncheck();
+    await button.click();
+    assert.equal(await page.isChecked("#gap-code"), false);
+    assert.doesNotMatch(await warning.innerText(), /Triple crowns|986|calories/);
+    await close();
+    await days("totals").locator('[value="steps"]').uncheck();
+    assert.ok(await button.isHidden());
+    await days("every").click();
+    await days("last").fill("");
+    assert.ok(await button.isHidden());
+    await days("all").click();
+    await button.click();
+    assert.match(await warning.innerText(), /2025/);
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
+    assert.ok(await poster.isHidden());
+    assert.equal(await warning.textContent(), "");
+    assert.equal(await page.textContent("#poster-caution"), "");
+    assert.ok(await days("dialog").isHidden());
+    assert.equal(await page.textContent("#days-more-totals"), "");
+    assert.deepEqual(errors, []);
+  });
+
   test(engine + " previews only the selected Intervals.icu field and clears it with the daily sheet", async (t) => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());

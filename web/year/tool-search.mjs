@@ -173,6 +173,10 @@ export const ToolSearch = (() => {
       return "privacy";
 
     // A specific output takes precedence over a general request for a file.
+    if (has(/\b(oura totals|totaux oura)\b/) && has(/\b(share|partager|card|carte|image|png)\b/)) return "days";
+    if (has(/\b(card|carte|image|png)\b/) &&
+        [/\b(sleep|sommeil)\b/, /\b(steps|mes pas|les pas|pas et|de pas)\b/, /\b(crowns|couronnes)\b/,
+          /\b(calories|kcal)\b/].filter(has).length >= 2) return "days";
     const report = has(/\b(bilan|rapport|report|html)\b/);
     if (report && has(/\b(save|back up|make a backup|enregistrer|sauvegarder|faire une sauvegarde|garder une copie)\b/)) return "save";
     if (has(/\b(backup|sauvegarde|saved report|bilan enregistre)\b/) ||

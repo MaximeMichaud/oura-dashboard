@@ -1655,7 +1655,7 @@ window.addEventListener("pagehide", event => {
   }
   // An independent file can belong to a different person. Clear the
   // result synchronously, before the cached page can be shown again.
-  if (["steps", "crowns", "naps", "marks"].includes(posterKind)) {
+  if (["steps", "crowns", "naps", "marks", "days"].includes(posterKind)) {
     el("poster-dialog").close();
     resetPoster();
   }
@@ -1810,6 +1810,7 @@ function posterFile() {
     : posterKind === "crowns" ? `crowns-${el("crowns-year").value}.png`
     : posterKind === "naps" ? `naps-${el("naps-year").value}.png`
     : ["dates", "marks"].includes(posterKind) ? "sleep-comparison.png"
+    : posterKind === "days" ? "totals.png"
     : posterKind === "source" ? "sleep-gaps.png"
     : posterKind === "totals" ? `sleep-totals-${data.year}.png`
     : posterKind === "timing" ? `sleep-clock-${data.year}.png`
@@ -1878,7 +1879,7 @@ function showPoster(kind, comparison) {
   refreshPosterLink();
   el("detailed").checked = false;
   el("detailed").closest("label").hidden = kind !== "art";
-  el("gap-code-row").hidden = kind !== "source";
+  el("gap-code-row").hidden = kind !== "source" && kind !== "days";
   el("gap-code").checked = false;
   el("gap-code").onchange = null;
   el("share-poster").hidden = !canSharePoster();
@@ -1889,6 +1890,25 @@ function showPoster(kind, comparison) {
     if (!cards.length) return;
     el("poster-period").replaceChildren(...cards.map(c => new Option(c.label, c.period)));
     drawStepCard();
+  } else if (kind === "days") {
+    const { dates, rows, description, caution } = comparison;
+    put("poster-caution", caution);
+    el("poster-caution").hidden = !caution;
+    const code = el("gap-code");
+    code.onchange = () => {
+      put("poster-status", "");
+      YearArt.dailyPoster(el("print"), {
+        title: t("My Oura totals", "Mon bilan Oura"), dates, rows,
+        link: posterAddress + (code.checked ? "" : "/#daily-csv"),
+        invite: t("Make your own", "Créez votre carte"),
+        code: code.checked ? ctx => drawCode(ctx, addressFor("days"), 5) : null,
+      });
+    };
+    code.onchange();
+    put("poster-warning", description + t(
+      ". Rings show dates with readings. Review the dates and totals before sharing. Only the longest main sleep counts each day.",
+      ". Les anneaux indiquent la part de dates mesurées. Vérifiez les dates et les totaux avant de partager. Seul le plus long sommeil principal de chaque jour compte.",
+    ));
   } else if (kind === "source") {
     // Keep the checks in the dialog, outside the data sent to the PNG renderer.
     const caution = [el("source-same-ring"), el("source-check")]
@@ -2031,7 +2051,7 @@ const pulse = pulsePicker({ el, node, t, download, address: () => addressFor("pu
 const naps = napPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("naps") });
 const steps = stepPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("steps") });
 const crowns = crownPicker({ el, node, t, download, format: () => fmt, address: () => addressFor("crowns") });
-const dailySheet = daySheetPicker({ el, node, t, download, format: () => fmt, openSteps: steps.show, openCrowns: crowns.show });
+const dailySheet = daySheetPicker({ el, node, t, download, format: () => fmt, openSteps: steps.show, openCrowns: crowns.show, showPoster });
 const zipCheck = coveragePicker({
   el, node, t, format: () => fmt,
   openSleep(file, keep) {

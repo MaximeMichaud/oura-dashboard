@@ -98,7 +98,9 @@
   font-weight: 650;
   margin: 14px 0 8px;
 }
-#days-step-sum {
+#days-more-totals { white-space: pre-line; }
+#days-poster { margin: 0 0 12px; max-width: 100%; white-space: normal; }
+#days-step-sum, #days-more-totals {
   margin: 0 0 .8rem;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;

@@ -35,6 +35,10 @@ If the viewer helps, **star this repository** to find it again when your next ex
 
 ### Your year in sleep
 
+[Put sleep, steps and triple crowns on one card](https://maximemichaud.github.io/oura-dashboard/#daily-csv).
+Check **Add nights** before opening your Oura ZIP. Pick a year or **All dates**, then
+[preview your totals](docs/sleep-year.md#make-one-card-with-my-sleep-steps-and-triple-crowns).
+
 **[Sleep calendar](https://maximemichaud.github.io/oura-dashboard/#sleep-calendar) · [Sleep clock](https://maximemichaud.github.io/oura-dashboard/#sleep-clock) · [Steps](https://maximemichaud.github.io/oura-dashboard/#step-totals)**
 
 <p>

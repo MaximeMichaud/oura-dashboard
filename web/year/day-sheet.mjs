@@ -179,7 +179,31 @@ export const DaySheet = (() => {
     return { field, count: lines.length - 1, fractional, lines };
   }
 
-  return { files, keys, dailyKeys, open, read, select, csv, value, wellness };
+  // Keep Oura's date for each series. A missing score makes that date
+  // ineligible for a triple crown, even if both other scores are high.
+  function totals(plan, crowns) {
+    if (!plan) return [];
+    const items = [];
+    for (const key of ["sleep", "steps", "burn", "triple"]) {
+      const triple = key === "triple";
+      if (!(triple ? crowns.keys : [key]).every(k => plan.keys.includes(k))) continue;
+      let count = 0, total = 0;
+      for (const row of plan.rows) {
+        if (triple) {
+          if (!crowns.keys.every(k => row[k] != null)) continue;
+          if (crowns.keys.every(k => crowns.earned(row[k]))) total++;
+        } else {
+          if (row[key] == null) continue;
+          total += row[key];
+        }
+        count++;
+      }
+      if (count && Number.isSafeInteger(total)) items.push({ key, count, total });
+    }
+    return items;
+  }
+
+  return { files, keys, dailyKeys, open, read, select, csv, value, totals, wellness };
 })();
 
 export const nonWearScores = (count, t) => t(
@@ -254,7 +278,7 @@ export const confirmDailyFiles = (get, node, t, excluded, signal) => new Promise
 });
 
 // Only this dialog owns the joined days. Closing it also invalidates any unfinished read.
-export const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }) => {
+export const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns, showPoster }) => {
   const get = (id) => el("days-" + id);
   const dialog = get("dialog");
   const first = get("first"), last = get("last");
@@ -288,7 +312,7 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
     get("picker").value = "";
     get("sleep").checked = get("burn").checked = false;
     get("step-totals").hidden = get("crowns").hidden = true;
-    showStepSum(null);
+    showTotals(null);
     get("sleep-sum").hidden = true;
     get("sleep-sum").textContent = "";
     get("units").hidden = true;
@@ -433,7 +457,44 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
   const chosenKeys = () => [...get("totals").querySelectorAll("input:checked")].map((box) => box.value);
 
   // Sum just the selected cells. Other columns can have readings on more dates.
-  function showStepSum(plan) {
+  function showTotals(selection) {
+    const button = get("poster"), info = get("more-totals");
+    button.hidden = info.hidden = true;
+    info.textContent = "";
+    button.onclick = null;
+    const items = DaySheet.totals(selection, CrownCounts);
+    showStepSum(selection, items.find(item => item.key === "steps")?.total);
+    if (!items.length) return;
+    const fmt = format();
+    const names = {
+      sleep: t("Main sleep", "Sommeil principal"), steps: t("Steps", "Pas"),
+      burn: t("Active calories", "Calories actives"), triple: t("Triple crowns", "Triples couronnes"),
+    };
+    const number = n => n.toLocaleString(t("en-US", "fr-CA"));
+    const days = selection.rows.length;
+    const rows = items.map(({ key, total, count }) => {
+      const unit = key === "sleep" ? t(days === 1 ? "night" : "nights", days === 1 ? "nuit" : "nuits")
+        : key === "triple" ? t(days === 1 ? "day with 3 scores" : "days with 3 scores", days === 1 ? "jour avec 3 scores" : "jours avec 3 scores")
+        : t(days === 1 ? "day" : "days", days === 1 ? "jour" : "jours");
+      const value = key === "sleep" ? SleepTotals.duration(total, fmt) : number(total) + (key === "burn" ? " kcal" : "");
+      const coverage = number(count) + " / " + number(days) + " " + unit;
+      return { key, label: names[key], value, coverage, ratio: count / days };
+    });
+    // The sleep and step summaries above also give per-night and daily means.
+    const extras = rows.filter(r => r.key === "triple" || r.key === "burn");
+    const describe = r => [r.label, r.value, r.coverage].join(" · ");
+    info.textContent = extras.map(describe).join("\n");
+    info.hidden = !extras.length;
+    if (rows.length < 2) return;
+    button.hidden = false;
+    const dates = fmt.span(first.value, last.value, true);
+    button.onclick = () => showPoster("days", {
+      dates, rows, description: [dates, ...rows.map(describe)].join(". "),
+      caution: get("excluded").textContent,
+    });
+  }
+
+  function showStepSum(plan, sum) {
     const output = get("step-sum");
     output.hidden = true;
     output.textContent = "";
@@ -446,7 +507,6 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
       output.hidden = false;
       return;
     }
-    const sum = plan.rows.reduce((n, row) => n + (row.steps ?? 0), 0);
     output.textContent = Number.isSafeInteger(sum)
       ? [
           number(sum) + t(sum === 1 ? " step" : " steps", " pas"),
@@ -552,7 +612,7 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
     const offsets = format().offsetNote(data.nights?.offsetChanges, plan);
     get("offsets").hidden = !offsets;
     get("offsets").textContent = offsets;
-    showStepSum(plan);
+    showTotals(plan);
     const summary = SleepTotals.selection(plan, first.value, last.value, format());
     get("sleep-sum").textContent = summary;
     get("sleep-sum").hidden = !summary;

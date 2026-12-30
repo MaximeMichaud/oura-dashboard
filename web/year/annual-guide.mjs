@@ -73,6 +73,14 @@ ${sharing}
      'Ouvrez un fichier couvrant deux années pour <a href="' + viewer + '#compare-years">comparer les mêmes dates</a>. Une nuit absente d’une année est écartée des deux médianes. Vérifiez les années et le nombre de nuits. L’écart s’affiche à partir de cinq dates communes.',
    )}</p>
   </details>
+  <details open>
+   <summary>${t("Can I put sleep and steps on one card?", "Puis-je réunir sommeil et pas sur une carte ?")}</summary>
+   <p>${t(
+     'Open <a href="' + viewer + '#daily-csv">Daily scores and steps</a>. Check <b>Add nights</b> before opening your Oura ZIP. Pick a year, then choose <b>Preview my totals as a PNG</b>. You need two totals. You can also include active calories and triple crowns.',
+     'Ouvrez <a href="' + viewer + '#daily-csv">Scores et pas par jour</a>. Cochez <b>Ajouter les nuits</b> avant d’ouvrir le ZIP Oura. Choisissez une année, puis <b>Aperçu de mes totaux en PNG</b>. Il faut deux totaux. Vous pouvez aussi inclure les calories actives et les triples couronnes.',
+   )}</p>
+   <p>${t("Each ring shows how many dates had readings. Check the dates and totals on the card before sharing it.", "Chaque anneau indique la part de dates avec des relevés. Vérifiez les dates et les totaux sur la carte avant de la partager.")}</p>
+  </details>
   <details>
    <summary>${t("How many Oura crowns did I earn?", "Combien de couronnes Oura ai-je obtenues ?")}</summary>
    <p>${t('Use your ZIP to <a href="' + viewer + '#crowns">count crowns by month</a> and find the dates with all three. Oura awards a <a href="' + score + '">crown for each score of 85 or higher</a>. You can also compare the three median scores by week or month. The viewer counts crowns by calendar year. Your Oura report can cover different dates.',

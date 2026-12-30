@@ -342,6 +342,60 @@ export const YearArt = (() => {
   }
 
   // Decorative crown. Its shape never encodes scores, dates or missing days.
+  // Each arc shows the fraction of selected dates with a reading. The
+  // renderer receives formatted totals and counts, never the daily rows.
+  function dailyPoster(canvas, { title, dates, rows, link, invite, code }) {
+    const { ctx, text } = paper(canvas);
+    text(title, 172, 64, "#f4fffd", true);
+    text(dates, 220, 31, "#bcd6e0");
+    const colors = { sleep: "#bdb4ff", steps: "#84f3d0", burn: "#ffae87", triple: "#ffdb8c" };
+    const icons = {
+      sleep: "M10 -23 A24 24 0 1 0 23 10 A21 21 0 0 1 10 -23Z",
+      steps: "M-4 7 Q-19 3 -20 -2 C-23 -9 -12 -15 -8 -11 Q-4 -8 -4 7Z M-16 7 L-4 12 C-3 22 -17 25 -16 7Z M6 -4 Q3 -14 8 -21 C14 -28 25 -17 20 -11 Q16 -6 6 -4Z M6 1 L18 -5 C21 10 7 12 6 1Z",
+      burn: "M-2 -25 C0 -10 -30 -3 -14 16 Q-9 22 -4 22 Q-10 14 2 1 Q12 15 6 22 C22 17 24 2 14 -10 Q14 -4 9 -3 Q9 -17 -2 -25Z",
+      triple: "M-25 -12 L-11 -4 L0 -20 L11 -4 L25 -12 L20 10 H-20Z M-19 15 H19 V20 H-19Z",
+    };
+    const top = 249, bottom = code ? 645 : 806;
+    const pitch = (bottom - top) / rows.length;
+    const radius = Math.min(61, pitch * .37);
+    rows.forEach(({ key, value, label, coverage, ratio }, i) => {
+      const color = colors[key];
+      const y = top + (i + .5) * pitch;
+      ctx.save();
+      ctx.translate(127, y);
+      glow(ctx, 0, 0, radius * 2, color + "21");
+      circle(ctx, radius, "#284252", 6);
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, -tau / 4, (ratio - .25) * tau);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      ctx.scale(radius / 47, radius / 47);
+      ctx.fillStyle = color;
+      ctx.fill(new Path2D(icons[key]));
+      ctx.restore();
+      const size = Math.min(51, Math.floor(pitch * .4));
+      ctx.save();
+      ctx.translate(66, 0);
+      text(value, y - 2, size, color, false, 520);
+      text(label + " · " + coverage, y + Math.round(size * .8), 27, "#edf7fc", false, 520);
+      ctx.restore();
+      if (i) {
+        ctx.fillStyle = "#28404f";
+        ctx.fillRect(201, y - pitch / 2, 538, 1);
+      }
+    });
+    if (code) {
+      ctx.save();
+      ctx.translate(506, 664);
+      code(ctx);
+      ctx.restore();
+      ctx.translate(-130, 0);
+      text(invite, 772, 43, "#84f3d0", true, 416);
+      text(link, 820, 24, "#bad3dc", false, 416);
+    } else credit(text, link);
+  }
+
   function crownPoster(canvas, { year, total, label, dates, triple, caption, link }) {
     const { ctx, text } = paper(canvas);
     text("OURA DASHBOARD", 133, 25, "#aacfd4");
@@ -653,5 +707,5 @@ export const YearArt = (() => {
     ctx.fillText(String(year), 0, 18);
   }
 
-  return { hero, chart, clockChart, sleepClockPoster, poster, totalsPoster, gapPoster, comparisonPoster, stepsPoster, napPoster, crownPoster, calendarPoster, dayAt, tone };
+  return { hero, chart, clockChart, sleepClockPoster, poster, totalsPoster, dailyPoster, gapPoster, comparisonPoster, stepsPoster, napPoster, crownPoster, calendarPoster, dayAt, tone };
 })();

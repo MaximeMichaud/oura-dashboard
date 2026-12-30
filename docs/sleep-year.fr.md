@@ -453,6 +453,27 @@ Les pas restent au 31 décembre, comme dans le fichier d’activité d’Oura.
    ou **CSV**, puis **Télécharger**. Chaque date de la période a sa ligne, même si toutes
    ses cases sont vides. Il faut au moins une valeur pour les mesures choisies sur la période.
 
+### Réunir sommeil, pas et triples couronnes sur une carte
+
+1. Ouvrez [Scores et pas par jour](https://maximemichaud.github.io/oura-dashboard/?lang=fr#daily-csv).
+   Pour inclure le sommeil ou les calories actives sur la carte, cochez **Ajouter les nuits**
+   ou **Ajouter les calories actives** avant d’ouvrir le ZIP.
+2. Choisissez une année, un mois ou vos propres dates. **Toutes les dates** réunit les
+   années des fichiers ouverts. Les cases sous les totaux permettent de choisir les mesures.
+3. Choisissez **Aperçu de mes totaux en PNG**. Il faut au moins deux totaux avec des
+   relevés. Pour les triples couronnes, gardez les trois scores cochés. Il faut au moins
+   85 pour chacun le même jour. Si un score manque, cette date est exclue du décompte.
+
+Les anneaux indiquent la part des dates choisies avec des mesures. Chaque total a son
+propre décompte. Les pas et les calories actives gardent la date de l’activité. Seul le
+plus long sommeil principal de chaque date compte. Une lacune peut toucher un seul total.
+
+**Le PNG contient la période et les totaux.** Relisez-le avant de le partager. Le code
+QR facultatif et **Copier le lien** mènent tous deux à l’outil vide. Le lien ne contient
+aucun fichier ni aucune mesure. L’image porte le nom `oura-totals.png`.
+
+### Colonnes du tableau quotidien
+
 | Fichier d’origine | Colonnes requises | Colonnes après `day` |
 | --- | --- | --- |
 | `dailysleep.csv` | `day`, `score` | `sleep_score` |
