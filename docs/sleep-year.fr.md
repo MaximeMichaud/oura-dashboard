@@ -26,10 +26,17 @@ uniquement si vous les activez.
 Une fois vos nuits chargées, ce menu propose les vues disponibles dans le
 bilan. Vous pouvez passer du calendrier à une comparaison sans rouvrir votre fichier.
 
-Pour consulter les pas, les scores, les siestes, le pouls ou les dates des tags,
-allez dans **Outils** → **Ouvrir un fichier à part**. Choisissez de nouveau le ZIP
-ou sélectionnez le CSV de cet outil. Fermez l’outil pour revenir au même bilan.
-Ce fichier ne modifie ni vos nuits, ni vos marques, ni le bilan que vous enregistrez.
+**Vous voulez ouvrir le ZIP une seule fois ?** Avant de l’ouvrir, cochez **Garder mon ZIP
+dans cet onglet**. Dans **Outils** → **Autres outils pour vos fichiers**, choisissez les
+pas, les couronnes, les siestes, le pouls, les dates des tags ou le tableau quotidien.
+**Utiliser le ZIP du bilan** lit les fichiers de cet outil à la demande. Par exemple,
+consulter vos siestes ne déclenche aucune lecture du fichier de pouls. Le raccourci
+apparaît seulement pour les fichiers reconnus dans le même dossier que vos nuits.
+Vous pouvez toujours choisir un ZIP ou un CSV vous-même.
+
+**Outils** → **Oublier le ZIP** retire ces raccourcis et laisse le bilan ouvert.
+Ils disparaissent aussi si vous effacez le bilan, quittez ou rechargez la page.
+Le ZIP reste sur l’appareil. Le lecteur ne l’inclut jamais dans un bilan enregistré.
 
 Si vous utilisez les flèches du navigateur entre deux outils de cette page, fermez la
 boîte de dialogue pour retrouver l’outil choisi. Déposer un autre fichier sur un bilan
@@ -812,7 +819,8 @@ La nuit peut donc figurer au lendemain dans le bilan.
    vide pour lire le sommeil seul. S’il y a deux historiques de tags, choisissez-en un.
 2. La comparaison couvre les 28 derniers jours du fichier ou tout l’historique s’il est plus court.
    Pour choisir une autre période ou si le bilan est déjà ouvert, réglez les dates, puis
-   choisissez **Utiliser un tag Oura (bêta)** et sélectionnez le ZIP de la même personne.
+   choisissez **Utiliser un tag Oura (bêta)** puis **Utiliser le ZIP du bilan** si le bouton apparaît.
+   Sinon, sélectionnez le ZIP de la même personne.
    Pour étudier un seul tag, commencez par **Tout démarquer**.
 3. Sélectionnez un tag. **Dates de début par mois** indique les jours où il apparaît, année par
    année, même hors de la période du bilan. Deux séances le même jour comptent pour un seul jour.

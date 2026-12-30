@@ -3577,6 +3577,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         assert.equal(await page.evaluate(() => document.activeElement.id), "include-burn");
         assert.equal(await page.isChecked("#include-burn"), false);
         await page.keyboard.press("Tab");
+        assert.equal(await page.evaluate(() => document.activeElement.id), "reuse-zip");
+        assert.equal(await page.isChecked("#reuse-zip"), false);
+        await page.keyboard.press("Tab");
         assert.equal(await page.evaluate(() => document.activeElement.id), "choose");
         for (const [files, expected] of [
           [encrypted, password],

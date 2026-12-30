@@ -345,11 +345,44 @@ export const OuraArchive = (() => {
     return files;
   }
 
+  const tagNames = ["tag.csv", "enhancedtag.csv", "customtagtype.csv"];
+  const pulseName = name => /^heartrate(?:[ _(-].*)?\.csv$/.test(name);
+
+  // A filename can suggest a tool, never a reading. Respect the same folder
+  // boundaries as the pickers, without inflating any of the other members.
+  async function sleepTools(file) {
+    const dailyNames = new Set(DAILY.values());
+    const folders = { daily: new Set(), tag: new Set(), pulse: new Set() };
+    let sleep, activity = false, tags = false;
+    for await (const entry of listEntries(file)) {
+      const name = entryName(entry.path);
+      if (name === TARGET) {
+        if (sleep !== undefined) return [];
+        sleep = folderOf(entry);
+      } else if (dailyNames.has(name)) {
+        folders.daily.add(folderOf(entry));
+        if (name === DAILY.get("steps")) activity = true;
+      } else if (entry.path.at(-2) === "app data" && tagNames.includes(name)) {
+        folders.tag.add(folderOf(entry));
+        if (name !== "customtagtype.csv") tags = true;
+      } else if (pulseName(name)) folders.pulse.add(folderOf(entry));
+    }
+    if (sleep === undefined) return [];
+    const beside = paths => paths.size === 1 && paths.has(sleep);
+    const tools = ["naps"];
+    if (beside(folders.daily)) {
+      tools.push("days", "crowns");
+      if (activity) tools.push("steps");
+    }
+    if (tags && beside(folders.tag)) tools.push("tag");
+    if (beside(folders.pulse)) tools.push("pulse");
+    return tools;
+  }
+
   // Reading the main sleep export never requests these files. Offer each tag
   // history separately, and inflate only the one the reader chooses.
   async function tagFiles(inputs, signal, { besideSleep = false } = {}) {
     const sources = new Map();
-    const known = ["tag.csv", "enhancedtag.csv", "customtagtype.csv"];
     const add = (name, size, read) => {
       if (sources.has(name)) throw fileError("TAG_COPIES", "Repeated tag file");
       sources.set(name, async () => {
@@ -368,7 +401,7 @@ export const OuraArchive = (() => {
         }
         const name = entry.path.at(-1);
         if (name === ANDROID_BACKUP) throw androidBackup();
-        if (entry.path.at(-2) !== "app data" || !known.includes(name)) continue;
+        if (entry.path.at(-2) !== "app data" || !tagNames.includes(name)) continue;
         const location = folderOf(entry);
         if (folder !== undefined && folder !== location) throw fileError("TAG_COPIES", "Multiple tag folders");
         folder = location;
@@ -382,7 +415,7 @@ export const OuraArchive = (() => {
       if (besideSleep) throw fileError("TAG_SELECTION", "Expected one sleep ZIP");
       for (const file of inputs) {
         const name = file.name?.toLowerCase();
-        if (!known.includes(name)) throw fileError("TAG_SELECTION", "Unexpected file");
+        if (!tagNames.includes(name)) throw fileError("TAG_SELECTION", "Unexpected file");
         add(name, file.size, () => file);
       }
     }
@@ -403,7 +436,7 @@ export const OuraArchive = (() => {
       for await (const entry of listEntries(file)) {
         const name = entry.path.at(-1);
         if (name === ANDROID_BACKUP) hasAndroidBackup = true;
-        if (!/^heartrate(?:[ _(-].*)?\.csv$/.test(name)) continue;
+        if (!pulseName(name)) continue;
         const match = /^heartrate(?:_(0|[1-9]\d{0,2}))?\.csv$/.exec(name);
         if (!match) throw fileError("PULSE_PARTS", "Unexpected name for a heart rate CSV.");
         const index = match[1] === undefined ? -1 : Number(match[1]);
@@ -452,5 +485,5 @@ export const OuraArchive = (() => {
     await consume(file, entry, push, signal);
   }
 
-  return { read, readDaily, dayFiles, tagFiles, pulseFiles, readHealth, csvName, crc32 };
+  return { read, readDaily, sleepTools, dayFiles, tagFiles, pulseFiles, readHealth, csvName, crc32 };
 })();

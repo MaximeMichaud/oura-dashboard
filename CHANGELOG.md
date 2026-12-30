@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Open your Oura ZIP once and reuse it in six tools in the same tab. Choose **Keep my ZIP in this tab** before opening your sleep report. Each tool still waits for you to ask before reading its files.
 * [Filter sleep trends](docs/sleep-year.md#track-sleep-and-hrv-over-time) by weekdays or weekends. Counts and CSV exports follow the same report dates on both charts.
 * The terminal setup now starts listening for the Oura callback before printing the link, even when you pipe the output to a file.
 

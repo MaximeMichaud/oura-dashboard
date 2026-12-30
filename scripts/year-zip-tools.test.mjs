@@ -1,0 +1,121 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import playwright from "playwright";
+import { ouraZip } from "./year-fixtures.mjs";
+
+const viewer = new URL("../streamlit/year/index.html", import.meta.url);
+const sleep = [
+  "day,type,bedtime_start,bedtime_end,total_sleep_duration",
+  "2026-12-22,long_sleep,2026-12-21T22:00:00-05:00,2026-12-22T06:00:00-05:00,27000",
+  "2026-12-22,sleep,2026-12-22T13:00:00-05:00,2026-12-22T13:30:00-05:00,1200",
+].join("\n");
+const full = {
+  ...ouraZip({
+    "sleepmodel.csv": sleep,
+    "dailyactivity.csv": "day,score,steps\n2026-12-22,90,18765",
+    "heartrate.csv": "timestamp,bpm,source\n2026-12-22T09:15:00Z,79,awake",
+    "enhancedtag.csv": "id,start_day,tag_type_code,custom_name\nt1,2026-12-22,custom,PrivateTag",
+  }),
+  name: "PrivatePersonA.zip",
+};
+const other = ouraZip({ "sleepmodel.csv": sleep.replace("27000", "22440") });
+
+for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " one optional ZIP serves six tools without adding anything to the report", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 390, height: 844 } });
+    page.setDefaultTimeout(8000);
+    const problems = [];
+    page.on("pageerror", e => problems.push(e.message));
+    page.on("filechooser", () => problems.push("extra picker"));
+    page.on("request", r => { if (!/^(blob|file|data):/.test(r.url())) problems.push(r.url()); });
+    await page.goto(viewer.href + "?lang=fr");
+    const option = page.locator("#reuse-zip");
+    const open = async file => {
+      await page.setInputFiles("#picker", file);
+      await page.waitForSelector("#results");
+    };
+    const save = async () => {
+      await page.click("#export");
+      const [file] = await Promise.all([page.waitForEvent("download"), page.click("#save-report")]);
+      return readFile(await file.path());
+    };
+    const more = async key => {
+      await page.locator("#tools").press("Enter");
+      await page.locator('#tools-list [data-tool="' + key + '"]').press("Enter");
+      const id = key === "tags" ? "tag" : key;
+      await page.waitForSelector("#" + id + "-dialog[open]");
+      return page.locator("#" + id + "-reuse");
+    };
+    const close = async () => {
+      await page.keyboard.press("Escape");
+      await page.waitForSelector("dialog[open]", { state: "detached" });
+    };
+    const visibleChoices = () => page.locator(".use-zip:not([hidden])").count();
+    assert.equal(await option.isChecked(), false);
+    await option.check();
+    assert.ok(await page.isVisible("#reuse-note"));
+    await page.setInputFiles("#picker", ouraZip({ "dailyactivity.csv": "day,steps\n2026-12-20,2641" }));
+    await page.waitForSelector("#notice");
+    assert.equal(await option.isChecked(), false);
+    assert.ok(await page.isHidden("#reuse-note"));
+    await open(full);
+    assert.equal(await visibleChoices(), 0);
+    const original = await save();
+    await page.click("#clear");
+    await option.check();
+    await open(full);
+    assert.equal(await visibleChoices(), 6);
+    assert.equal(await page.isChecked("#include-daily"), false);
+    const selected = await page.innerText("#selected");
+    for (const [key, output] of [
+      ["days", "#days-table"], ["crowns", "#crowns-data"], ["steps", "#steps-data"],
+      ["naps", "#naps-data"], ["pulse", "#pulse-result"], ["tags", "#tag-name"],
+    ]) {
+      const button = await more(key);
+      assert.ok(await button.isVisible(), key);
+      assert.ok(await page.isHidden(output), key);
+      await button.press("Enter");
+      await page.waitForSelector(output);
+      assert.doesNotMatch(await page.innerText("body"), /PrivatePersonA/);
+      await close();
+      assert.equal(await page.innerText("#selected"), selected);
+    }
+    // Native Escape clears the open attribute before delivering the close event.
+    await page.waitForFunction(() => !document.getElementById("tag-name").options.length);
+    assert.doesNotMatch(await page.textContent("#tag-dialog"), /PrivateTag/);
+    assert.deepEqual(await save(), original);
+    await page.click("#language");
+    await page.click("#tools");
+    await page.fill("#tool-filter", "calender");
+    await page.keyboard.press("Tab");
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.tool), "calendar");
+    await page.fill("#tool-filter", "");
+    await page.click("#forget-zip");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "tool-filter");
+    assert.equal(await visibleChoices(), 0);
+    await close();
+    assert.ok(await page.isVisible("#results"));
+    await page.click("#clear");
+    assert.equal(await option.isChecked(), false);
+    await option.check();
+    await open(full);
+    await page.click("#clear");
+    assert.equal(await visibleChoices(), 0);
+    assert.equal(await option.isChecked(), false);
+    await option.check();
+    await open(other);
+    assert.equal(await visibleChoices(), 1);
+    assert.ok(await (await more("steps")).isHidden());
+    await close();
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
+    assert.equal(await visibleChoices(), 0);
+    await page.click("#clear");
+    await option.check();
+    await open({ name: "report.html", mimeType: "text/html", buffer: original });
+    assert.equal(await visibleChoices(), 0);
+    assert.deepEqual(problems, []);
+  });
+}

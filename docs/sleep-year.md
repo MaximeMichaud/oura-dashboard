@@ -25,10 +25,16 @@ open a new tab only when you activate them.
 Once you open your nights, the menu lists the views available in your report. You can go
 from the calendar to a comparison without opening your file again.
 
-To check steps, scores, naps, heart rate or tag dates, go to **Tools** →
-**Choose a file separately**. Select the ZIP again or choose the CSV for that tool.
-Close the tool to return to the same report. Your nights, marks and saved report
-stay separate from the file you just opened.
+**Want to open your ZIP just once?** Before you open it, check **Keep my ZIP in this tab**.
+Then go to **Tools** → **Other tools for your files** and pick a tool for steps, crowns,
+naps, heart rate, tag dates or a daily spreadsheet. Choose **Use report ZIP** to read
+that tool’s files. For example, looking up your naps does not open your heart rate file.
+The shortcut appears only for files the viewer can identify in the same folder as your
+sleep data. You can always choose a ZIP or CSV yourself.
+
+**Tools** → **Forget ZIP** removes the shortcuts and keeps your report open. Clearing
+the report, leaving or reloading the page also removes them. The ZIP stays on your
+device. The viewer never puts it in a saved report.
 
 If you use Back or Forward between tools on this page, close any open dialog to
 see the new tool. Dropping another file onto an open report leaves the report in place.
@@ -760,7 +766,7 @@ which can be a day earlier than the night in your report.
    If the ZIP contains two tag histories, choose one.
 2. The comparison starts with the last 28 dates in the file or the whole file if shorter.
    For a custom period or a report that is already open, set the dates first, then choose
-   **Use an Oura tag (beta)** and pick the ZIP of the same person. To study one tag on
+   **Use an Oura tag (beta)** and select **Use report ZIP** if available, or choose the ZIP for the same person. To study one tag on
    its own, clear any earlier marks.
 3. Choose a tag. Open **Start dates by month** to see when you used it, year by year,
    even outside the report window. Two workouts on one day count as one day. Only months

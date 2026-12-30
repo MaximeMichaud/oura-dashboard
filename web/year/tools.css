@@ -50,6 +50,21 @@
 }
 #tool-filter::placeholder { color: var(--sub); opacity: 1; }
 #tool-count:not(.sr) { margin-top: 1rem; line-height: 1.4; }
+#current-zip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  color: var(--sub);
+  font-size: .88rem;
+  margin: 8px 0;
+}
+#current-zip .learn { min-height: 44px; }
+.use-zip {
+  display: block;
+  max-width: 100%;
+  margin: 8px 0;
+}
 #tools-list {
   display: grid;
   /* Fit at most two columns. Let enlarged text switch to one. */

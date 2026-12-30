@@ -75,6 +75,30 @@ function zip(entries, end = {}) {
 const open = (buffer) => OuraArchive.read(new Blob([buffer]));
 const text = async (buffer) => (await open(buffer)).text();
 
+test("reusing an open Oura ZIP only offers tools for the exact sleep folder, without reading their contents", async () => {
+  const tools = async (names, folder = "Home/App Data/") => {
+    // Deliberately unreadable members. Looking through the directory must never open them.
+    const entries = names.map(name => ({ name: name.includes("/") ? name : folder + name, method: 99 }));
+    const file = new Blob([zip(entries)]);
+    return [...await OuraArchive.sleepTools(file)].sort();
+  };
+  const sleep = "sleepmodel.csv";
+  const members = ["tag.csv", "heartrate_0.csv", "dailyactivity.csv", "dailyreadiness.csv"];
+  assert.deepEqual(await tools([...members, sleep]), ["crowns", "days", "naps", "pulse", "steps", "tag"]);
+  assert.deepEqual(await tools([sleep, "dailyactivity_2026-01-01_2026-01-31.csv"]), ["crowns", "days", "naps", "steps"]);
+  assert.deepEqual(await tools(["sleep.csv", "enhancedtag.csv", "dailysleep.csv"]), ["crowns", "days", "naps", "tag"]);
+  assert.deepEqual(await tools([sleep, "dailyactivity.csv", "heartrate.csv", "tag.csv"], ""),
+    ["crowns", "days", "naps", "pulse", "steps"]);
+  assert.deepEqual(await tools([sleep, ...members.map(name => "home/App Data/" + name)]), ["naps"]);
+  assert.deepEqual(await tools([sleep, ...members, "home/App Data/DAILYSLEEP.csv",
+    "other/App Data/customtagtype.csv", "other/heartrate_1.csv"]), ["naps"]);
+  assert.deepEqual(await tools([sleep, "dailyactivity.csv", "Other/App Data/tag.csv", "HEARTRATE.CSV"]),
+    ["crowns", "days", "naps", "pulse", "steps"]);
+  assert.deepEqual(await tools([sleep, "customtagtype.csv", "heartrate.txt"]), ["naps"]);
+  assert.deepEqual(await tools(["tag.csv", "dailyactivity.csv"]), []);
+  assert.deepEqual(await tools([sleep, "sleep.csv", ...members]), []);
+});
+
 test("the date check won't join nights and scores from different exports", async () => {
   const daily = { name: "App Data/dailysleep.csv", data: "day;score\n2026-12-31;42" };
   const inspect = (...entries) => OuraArchive.dayFiles(new Blob([zip(entries)]), true);

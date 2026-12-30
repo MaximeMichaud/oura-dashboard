@@ -340,11 +340,13 @@ footer svg {
   cursor: pointer;
 }
 #help-selection,
+#reuse-note,
 #format-daily {
   margin: 0 0 14px;
   overflow-wrap: anywhere;
 }
 .intro .daily-option:not([hidden]) + .daily-option { margin-top: 0; }
+#reuse-option { margin-top: 0; }
 .daily-option:hover {
   color: var(--mint);
 }

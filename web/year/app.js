@@ -62,6 +62,7 @@ const startRoutes = new Map([
 let startMode = "year";
 let pendingGuide = false;
 let dailyChoice = false;
+let toolZip = null;
 let fmt = YearFormat(fr);
 const t = (a, b) => fmt.t(a, b);
 let traces = null;
@@ -109,6 +110,8 @@ function showStart(mode) {
   // Keep the choice while browsing tools. A tool with a hidden checkbox
   // must never read optional files, even on a return visit.
   el("include-daily").checked = dailyChoice && !sleepOnly && !reopen;
+  el("reuse-option").hidden = reopen;
+  if (reopen) el("reuse-zip").checked = false;
   el("include-tags").closest("label").hidden = mode !== "marks";
   if (mode !== "marks") el("include-tags").checked = false;
   updatePicker();
@@ -1018,6 +1021,7 @@ function openReport(payload, origin = "import", tagZip = null) {
     clockView.reset();
     previewAddress(nextReportLink);
   }
+  releaseZip();
   model = next;
   // These dates belong to the original Oura file, outside the saved nightly totals.
   if (payload.otherEndDates instanceof Map) model.otherEndDates = payload.otherEndDates;
@@ -1086,6 +1090,7 @@ action("clear", () => {
   else clearReport();
 });
 function clearReport() {
+  releaseZip();
   alertUser("");
   hideDropHint();
   previewAddress("viewer");
@@ -1186,10 +1191,12 @@ function updatePicker() {
   el("burn-option").hidden = el("help-burn-option").hidden = !daily;
   if (!daily) el("include-burn").checked = false;
   el("help-burn").checked = el("include-burn").checked;
+  el("reuse-note").hidden = !el("reuse-zip").checked;
   el("format-daily").hidden = !daily;
   el("help-daily").checked = daily;
   el("help-selection").hidden = !daily;
 }
+el("reuse-zip").onchange = updatePicker;
 for (const id of ["include-burn", "help-burn"])
   el(id).onchange = () => {
     el("include-burn").checked = el("help-burn").checked = el(id).checked;
@@ -1306,6 +1313,7 @@ async function loadFiles(files) {
   if (model || busy || document.querySelector("dialog[open]")) return;
   const daily = el("include-daily").checked;
   const withTags = startMode === "marks" && el("include-tags").checked;
+  const reuse = el("reuse-zip").checked && !el("reuse-option").hidden;
   let reopen = startMode === "report" || (files.length === 1 && /\.html?$/i.test(files[0].name));
   if (!reopen && startMode === "year" && !daily && files.length === 1 && /^heartrate(?:_\d+)?\.csv$/i.test(files[0].name)) {
     alertUser("");
@@ -1361,6 +1369,7 @@ async function loadFiles(files) {
   alertUser("");
   el("choose").disabled = true;
   const burn = daily && el("include-burn").checked;
+  el("reuse-zip").disabled = true;
   el("include-burn").disabled = el("include-daily").disabled = el("include-tags").disabled = true;
   el("activity").hidden = false;
   put("activity", t("Reading on your device…", "Lecture sur votre appareil…"));
@@ -1383,7 +1392,17 @@ async function loadFiles(files) {
       const open = isZip ? (key) => OuraArchive.readDaily(file, key) : group?.open;
       await DailyReadings.attach(payload, open, OuraRecords, { burn });
     }
+    // Only inspect names for a chosen Oura ZIP. A failed lookup must not
+    // keep a readable report from opening. Other files stay compressed.
+    const tools = reuse && isZip && /\.zip$/i.test(file.name)
+      ? await OuraArchive.sleepTools(file).catch(() => []) : [];
+    const keep = tools.length > 0 && el("reuse-zip").checked;
     openReport(payload, "import", withTags && isZip && el("include-tags").checked ? file : null);
+    if (keep) {
+      toolZip = file;
+      for (const key of tools) el(key + "-reuse").hidden = false;
+      el("current-zip").hidden = false;
+    }
   } catch (error) {
     if (reopen) return alertUser(reportError(error.code));
     if (error.code === "ASK_HEALTH") return offerHealth(file);
@@ -1393,6 +1412,8 @@ async function loadFiles(files) {
     busy = false;
     el("tools").disabled = false;
     el("choose").disabled = false;
+    if (!model) releaseZip();
+    el("reuse-zip").disabled = false;
     el("include-burn").disabled = el("include-daily").disabled = el("include-tags").disabled = false;
     el("activity").hidden = true;
     // Disabling the opener during a read can leave keyboard focus on the page.
@@ -1518,6 +1539,10 @@ window.addEventListener("pagehide", event => {
     toolFilter.value = "";
     filterTools();
   }
+  if (toolZip) {
+    for (const [id] of fileDialogs) if (el(id).open) el(id).close();
+  }
+  releaseZip();
   returnToTags = !model && el("tag-dialog").open;
   tagHistory.close();
   el("include-tags").checked = false;
@@ -1855,6 +1880,7 @@ const zipCheck = coveragePicker({
   el, node, t, format: () => fmt,
   openSleep(file) {
     dailyChoice = false;
+    el("reuse-zip").checked = false;
     showStart("year");
     loadFiles([file]);
   },
@@ -1863,8 +1889,8 @@ const zipCheck = coveragePicker({
     dailySheet.load([file], excluded);
   },
 });
-// These tools always ask for their own file. Keep the export checker
-// separate because it can load a different report into this page.
+// These tools keep their results separate. The export checker can replace
+// the sleep report, so it is only offered on the welcome screen.
 const separateTools = new Map([
   ["days", dailySheet.show], ["crowns", crowns.show], ["steps", steps.show],
   ["naps", naps.show], ["pulse", pulse.show], ["tags", tagHistory.open],
@@ -1873,6 +1899,28 @@ const fileDialogs = [
   ["pulse-dialog", pulse], ["crowns-dialog", crowns], ["tag-dialog", tagHistory],
   ["steps-dialog", steps], ["naps-dialog", naps], ["days-dialog", dailySheet], ["coverage-dialog", zipCheck],
 ];
+// A File is only held by this tab. Never add it to the model or a saved view.
+function releaseZip() {
+  toolZip = null;
+  el("reuse-zip").checked = false;
+  el("reuse-note").hidden = true;
+  el("current-zip").hidden = true;
+  for (const button of all(".use-zip")) button.hidden = true;
+}
+action("forget-zip", () => {
+  releaseZip();
+  el("tool-filter").focus();
+});
+for (const [id, picker] of fileDialogs) {
+  const key = id.replace(/-dialog$/, "");
+  const button = el(key + "-reuse");
+  if (!button) continue;
+  button.onclick = () => {
+    if (!toolZip || button.hidden || !picker.accepts()) return;
+    if (picker === tagHistory) picker.load([toolZip], { besideSleep: true });
+    else picker.load([toolZip]);
+  };
+}
 action("check-missing", () => {
   alertUser("");
   zipCheck.show();
@@ -1888,6 +1936,7 @@ let toolGroups = [];
 function filterTools() {
   const query = toolFilter.value.trim();
   const list = el("tools-list");
+  el("current-zip").hidden = !toolZip || !!query;
   const { matches, suggested } = ToolSearch.search(list, toolGroups, query);
   el("tool-count").classList.toggle("sr", !!matches.length && !suggested);
   put("tool-count", !query ? "" : !matches.length
@@ -2012,7 +2061,7 @@ function chooseTool(event) {
       ["poster", () => showPoster("art"), t("Year poster", "Affiche annuelle")],
       ["save", () => el("export").click(), t("Private HTML report", "Bilan HTML privé")],
     ], "export exporter");
-    group(t("Choose a file separately", "Ouvrir un fichier à part"), separateTools);
+    group(t("Other tools for your files", "Autres outils pour vos fichiers"), separateTools);
     group(t("About this report", "À propos du bilan"), [
       ["method", panel("method"), t("How it works", "Détail des calculs")],
       offline, sync, share,
