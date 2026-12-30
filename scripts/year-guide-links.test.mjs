@@ -61,6 +61,9 @@ test("each canonical page has its own public preview and appears once in the sit
     const fr = path.startsWith("fr/");
     const head = html.slice(0, html.indexOf("</head>"));
     assert.ok(Buffer.byteLength(html) < 1_000_000, path || "offline viewer");
+    // Only guides have a dedicated public page. The viewer also becomes a private report.
+    const rules = [...head.matchAll(/<meta name="robots" content="([^"]+)">/g)].map(m => m[1]);
+    assert.deepEqual(rules, path ? ["max-image-preview:large"] : [], path);
     assert.ok(head.includes('<meta property="og:site_name" content="Oura Dashboard">'));
     assert.ok(head.includes('<meta property="og:locale" content="' + (fr ? "fr_CA" : "en_US") + '">'));
     if (path) assert.ok(head.includes('<meta property="og:locale:alternate" content="' + (fr ? "en_US" : "fr_CA") + '">'));

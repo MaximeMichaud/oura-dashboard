@@ -77,6 +77,7 @@ export function buildGuide(lang, guidePaths, content, css, js, digest) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
+<meta name="robots" content="max-image-preview:large">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${digest}'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>${title} | Oura Dashboard</title>
 <meta name="description" content="${description}">
