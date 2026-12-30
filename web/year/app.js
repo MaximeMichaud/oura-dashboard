@@ -855,6 +855,7 @@ function render({ focusMetric = false, savedRelation = null, keepDate = false } 
     daySpan === 1
       ? t("1 recorded night", "1 nuit mesurée")
       : t(valid.length + " of " + daySpan + " nights measured", valid.length + " nuits sur " + daySpan);
+  put("report-prefix", model.manual ? t("Sleep", "Sommeil") : t("Your sleep in", "Votre sommeil en"));
   put("coverage", span + " · " + (model.manual ? fmt.nights(valid.length) : coverage));
   renderYearContext();
   el("manual").hidden = el("manual-method").hidden = !model.manual;
@@ -1150,6 +1151,7 @@ function clearReport() {
   el("trace-private").hidden = true;
   el("trace-unavailable").hidden = el("map-unavailable").hidden = true;
   clearYearContext();
+  el("sleep-result").hidden = true;
   el("totals-csv").onclick = null;
   el("totals-year").onchange = null;
   fmt = YearFormat(fr);
@@ -1160,6 +1162,8 @@ function clearReport() {
     "scope",
     "metrics",
     "coverage",
+    "sleep-reading",
+    "sleep-caption",
     "totals-label",
     "totals-year",
     "totals-span",

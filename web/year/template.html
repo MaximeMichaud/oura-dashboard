@@ -247,10 +247,11 @@
  <section id="results" hidden>
   <div class="report-head">
    <div class="titles">
-    <h1 tabindex="-1" id="report-title"><span data-fr="Votre sommeil en">Your sleep in</span>
+    <h1 tabindex="-1" id="report-title" aria-describedby="coverage sleep-result"><span id="report-prefix"></span>
      <label class="year-picker"><select id="year" aria-label="Year"></select><svg aria-hidden="true"><use href="#forward"/></svg></label>
     </h1>
     <p id="coverage"></p>
+    <p id="sleep-result" hidden><strong id="sleep-reading"></strong> <span id="sleep-caption"></span></p>
     <p id="relation-unavailable" class="hint" hidden data-fr="Il faut deux mesures différentes pour les comparer. La durée du sommeil reste visible ci-dessous.">To compare two measures, your file needs both. You can still see your time asleep below.</p>
     <button class="learn" id="totals-jump" data-fr="Voir les totaux par mois">See monthly totals</button>
     <button class="learn" id="timing-jump" hidden data-fr="Voir mes horaires de sommeil">Go to my sleep clock</button>

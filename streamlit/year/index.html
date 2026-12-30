@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-z6cynC8dQNLH48Aga86DZ2T2xzQ9uGWhngUEYrizWlU='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cgPrTjQwNorzRFV7p6hpaj41bCnd7L1uSw3tuFRkY5I='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -1353,6 +1353,19 @@ input[type="checkbox"] {
 #coverage {
   margin-top: 8px;
   font-size: 0.955rem;
+}
+#sleep-result {
+  display: flex;
+  align-items: baseline;
+  gap: 0 0.45em;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+#sleep-reading {
+  font-size: 1.5rem;
+  font-weight: 580;
+  letter-spacing: -0.035em;
+  color: var(--mint);
 }
 #year-context {
   display: flex;
@@ -5817,10 +5830,11 @@ SOFTWARE.
  <section id="results" hidden>
   <div class="report-head">
    <div class="titles">
-    <h1 tabindex="-1" id="report-title"><span data-fr="Votre sommeil en">Your sleep in</span>
+    <h1 tabindex="-1" id="report-title" aria-describedby="coverage sleep-result"><span id="report-prefix"></span>
      <label class="year-picker"><select id="year" aria-label="Year"></select><svg aria-hidden="true"><use href="#forward"/></svg></label>
     </h1>
     <p id="coverage"></p>
+    <p id="sleep-result" hidden><strong id="sleep-reading"></strong> <span id="sleep-caption"></span></p>
     <p id="relation-unavailable" class="hint" hidden data-fr="Il faut deux mesures différentes pour les comparer. La durée du sommeil reste visible ci-dessous.">To compare two measures, your file needs both. You can still see your time asleep below.</p>
     <button class="learn" id="totals-jump" data-fr="Voir les totaux par mois">See monthly totals</button>
     <button class="learn" id="timing-jump" hidden data-fr="Voir mes horaires de sommeil">Go to my sleep clock</button>
@@ -15772,7 +15786,15 @@ const SleepTotals = (() => {
     put("totals-span", fmt.span(totals.first, totals.last) + " · " + fmt.nights(totals.count));
     const total = duration(totals.seconds, fmt);
     put("totals-sum", total);
-    put("totals-mean", duration(totals.mean, fmt));
+    const mean = duration(totals.mean, fmt);
+    put("totals-mean", mean);
+    // A single night gets its exact duration. A manual journal may span several years.
+    const showReading = totals.count === 1 || model.manual;
+    el("sleep-result").hidden = !showReading;
+    put("sleep-reading", showReading ? mean : "");
+    put("sleep-caption", !showReading ? "" : totals.count === 1
+      ? fmt.t("asleep", "de sommeil")
+      : fmt.t("per night on average", "par nuit en moyenne"));
     put("totals-label", fmt.t("Time asleep in ", "Sommeil en ") + year + " · " + total);
     const rows = totals.months.map(({ count, seconds, mean }, i) => {
       const row = node("tr", "");
@@ -21079,6 +21101,7 @@ function render({ focusMetric = false, savedRelation = null, keepDate = false } 
     daySpan === 1
       ? t("1 recorded night", "1 nuit mesurée")
       : t(valid.length + " of " + daySpan + " nights measured", valid.length + " nuits sur " + daySpan);
+  put("report-prefix", model.manual ? t("Sleep", "Sommeil") : t("Your sleep in", "Votre sommeil en"));
   put("coverage", span + " · " + (model.manual ? fmt.nights(valid.length) : coverage));
   renderYearContext();
   el("manual").hidden = el("manual-method").hidden = !model.manual;
@@ -21374,6 +21397,7 @@ function clearReport() {
   el("trace-private").hidden = true;
   el("trace-unavailable").hidden = el("map-unavailable").hidden = true;
   clearYearContext();
+  el("sleep-result").hidden = true;
   el("totals-csv").onclick = null;
   el("totals-year").onchange = null;
   fmt = YearFormat(fr);
@@ -21384,6 +21408,8 @@ function clearReport() {
     "scope",
     "metrics",
     "coverage",
+    "sleep-reading",
+    "sleep-caption",
     "totals-label",
     "totals-year",
     "totals-span",

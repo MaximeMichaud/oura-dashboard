@@ -1434,9 +1434,31 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await tab.waitForSelector("#manual");
         assert.equal(await tab.inputValue("#year"), "2026");
         assert.equal((await tab.textContent("#totals-sum")).replaceAll("\u00a0", " "), "6 h 47 min");
+        const headline = async (duration, caption) => {
+          assert.equal((await tab.innerText("#sleep-reading")).replaceAll("\u00a0", " "), duration);
+          assert.equal(await tab.innerText("#sleep-caption"), caption);
+        };
+        await headline("6 h 47 min", "de sommeil");
         await tab.tap("#quick-edit");
         assert.equal(await tab.textContent("#quick-count"), "1 nuit");
         assert.equal(await action.innerText(), "Voir mon bilan");
+        await tab.tap("#quick-earlier");
+        await inputs.nth(2).fill("7");
+        await inputs.nth(3).fill("12");
+        await tab.tap("#quick-later");
+        await inputs.nth(0).fill("8");
+        await inputs.nth(1).fill("00");
+        await action.tap();
+        await tab.selectOption("#year", "2026");
+        await headline("6 h 59 min 30 s", "par nuit en moyenne");
+        await tab.selectOption("#year", "2027");
+        await headline("8 h", "de sommeil");
+        await tab.selectOption("#year", "2026");
+        await headline("6 h 59 min 30 s", "par nuit en moyenne");
+        await tab.tap("#clear");
+        await tab.tap("#discard-confirm");
+        assert.equal((await tab.textContent("#sleep-result")).trim(), "");
+        assert.equal(await tab.isVisible("#sleep-result"), false);
       } finally {
         await tab.close();
       }
