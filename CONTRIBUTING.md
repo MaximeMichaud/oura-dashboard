@@ -81,7 +81,8 @@ public site use this same file. Keep its single data marker intact. Use Node.js 
 and Python 3 for the test archives.
 
 The builder removes leading spaces and some indented comments from the JavaScript
-while protecting continued strings and template literals. It keeps line breaks.
+while protecting continued strings and template literals. It keeps line breaks
+and drops indentation between HTML tags outside whitespace-sensitive elements.
 Read the modules in `web/year` for the full explanations.
 Keep the empty HTML file below 1,000,000 bytes for
 [link previews in Messages](https://developer.apple.com/documentation/technotes/tn3156-create-rich-previews-for-messages).

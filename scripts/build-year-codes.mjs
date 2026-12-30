@@ -18,10 +18,12 @@ function encode(url) {
 }
 
 const urls = new Set([...destinations.values()].flat().map(path => publicSite + path));
-const codes = [...urls].map(url => "  " + JSON.stringify([url, encode(url)]) + ",");
+// Keep the shared prefix once. The QR codes themselves still encode full URLs.
+const codes = [...urls].map(url => "  " + JSON.stringify([url.slice(publicSite.length), encode(url)]) + ",");
 const source = [
   "// Generated from public-targets.mjs by node scripts/build-year-codes.mjs.",
-  "export const publicCodes = new Map([", ...codes, "]);", "",
+  "export const publicCodes = new Map([", ...codes,
+  "].map(([path, bits]) => [" + JSON.stringify(publicSite) + " + path, bits]));", "",
 ].join("\n");
 const target = new URL("../web/year/public-codes.mjs", import.meta.url);
 if (process.argv.includes("--check")) {

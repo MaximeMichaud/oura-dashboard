@@ -109,7 +109,13 @@ const digest = createHash("sha256").update(script).digest("base64");
 const styles = (await Promise.all(["style.css", "tools.css", "sleep-log.css", "trace.css", "stage-map.css", "periods.css", "calendar.css", "sleep-clock.css", "totals.css", "day-sheet.css", "step-totals.css", "crowns.css", "pulse.css", "coverage.css", "trends.css"].map(source))).join("\n");
 // Preserve selectors, line numbers and whitespace in continued CSS strings.
 const inlineStyles = styles.includes("\\\n") ? styles : styles.replace(/^ +/gm, "");
-const html = withNotice(await source("template.html"))
+// A newline still separates adjacent tags. Leave examples, raw text and
+// whitespace-sensitive controls alone, including their nested markup.
+const template = (await source("template.html")).replace(
+  /<(pre|code|textarea|script|style|title|listing|xmp)\b[^>]*>[\s\S]*?<\/\1\s*>|(?<=>)\n +(?=<)/gi,
+  part => part.startsWith("\n") ? "\n" : part,
+);
+const html = withNotice(template)
   .replace("__DIGEST__", digest)
   .replace(/<style>\s*\/\*__STYLES__\*\/\s*<\/style>/, () => "<style>\n" + inlineStyles + "</style>")
   .replace(/<script>\s*\/\*__SCRIPT__\*\/\s*<\/script>/, () => "<script>" + script + "</script>");
