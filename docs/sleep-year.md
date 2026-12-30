@@ -892,7 +892,10 @@ An observed change does not establish its cause.
 
 To check the figures in a spreadsheet, open **Check the dates counted**, choose one
 measure and select **Download this measure as CSV**. This private file lists every date
-in A and B, across all pages. A blank means the reading is missing. Filter by `period`
+in A and B, across all pages. A blank means the reading is missing. If your spreadsheet
+uses a decimal comma, tick **CSV with decimal commas** before saving. Columns will use
+semicolons. Otherwise the file uses commas between columns and a decimal point.
+Filter by `period`
 and take the median of the nonblank values in each group. Durations are in seconds.
 Bedtime and wake-up use `HH:MM` and can cross midnight, so a spreadsheet's ordinary median
 of those times can be misleading. Steps and active calories include the previous day's
@@ -1148,7 +1151,9 @@ and two counts of zero.
 
 **Save trends CSV** exports the two date limits of each group, the selected
 values and their separate counts. It uses seconds for durations, 24-hour clock
-times, a comma between columns and a decimal point. The viewer keeps bedtimes
+times, a comma between columns and a decimal point. For numbers such as `47,5`,
+select **CSV with decimal commas**. This separates columns with semicolons.
+The viewer keeps bedtimes
 and wake times to the minute. A median can fall halfway between minutes.
 **Varies** leaves the value blank with a nonzero count. Only measured main nights
 can contribute scores or [the previous day’s steps](#add-scores-and-steps).
@@ -1183,7 +1188,9 @@ but Sunday cannot pair with Monday. A filtered CSV has `mon_fri` or `sat_sun` in
 In this example, all 318 nights in 2026 have both readings. Only 290 have a matching date
 in 2025. The scatter plot uses all 318 because it pairs two readings from the same night.
 **Save paired readings CSV** contains the points in the current view, with dates, units in
-the headers and clock times in 24-hour format.
+the headers and clock times in 24-hour format. By default the file uses commas
+between columns and a decimal point. Select **CSV with decimal commas** for `47,5`
+and a semicolon between columns.
 
 **Does my HRV tend to be higher after a longer night?** Choose **Time asleep** on X and
 **HRV** on Y. Start with **Same night**. Change **Night on Y** to **Next night** to pair

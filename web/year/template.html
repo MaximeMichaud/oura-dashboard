@@ -562,6 +562,7 @@
     <input id="trend-position" type="range" min="0" max="0" value="0" step="1" aria-label="Selected period" autocomplete="off">
     <div id="trend-axis" aria-hidden="true"></div>
     <p id="trend-instructions" class="hint"></p>
+    <label class="daily-option csv-option"><input type="checkbox" id="trend-comma" autocomplete="off"><span data-fr="CSV avec virgule décimale (47,5) et colonnes séparées par un point-virgule">CSV with decimal commas (47,5) and semicolons between columns</span></label>
     <div id="trend-actions">
      <button id="trend-compare" class="secondary" aria-controls="relations" hidden></button>
      <button id="trend-csv" class="secondary"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Enregistrer les tendances en CSV">Save trends CSV</span></button>
@@ -643,6 +644,7 @@
       <div class="pair" id="relation-split"></div>
      </div>
      <p class="hint" data-fr="Ces nuits peuvent avoir d’autres points communs. Une corrélation ne prouve pas qu’une mesure influence l’autre.">These nights may have other things in common. A correlation cannot tell you whether one measure caused the other to change.</p>
+     <label class="daily-option csv-option" hidden><input type="checkbox" id="relation-comma" autocomplete="off"><span data-fr="CSV avec virgule décimale (47,5) et colonnes séparées par un point-virgule">CSV with decimal commas (47,5) and semicolons between columns</span></label>
      <button class="secondary" id="relation-download" data-fr="Enregistrer les paires CSV">Save paired readings CSV</button>
     </div>
    </div>
@@ -1213,6 +1215,7 @@
    <summary data-fr="Vérifier les dates comptées">Check the dates counted</summary>
    <label><span data-fr="Mesure">Measure</span> <select id="ranges-key" autocomplete="off"></select></label>
    <p class="hint" id="ranges-export"></p>
+   <label class="daily-option csv-option"><input type="checkbox" id="ranges-comma" autocomplete="off"><span data-fr="CSV avec virgule décimale (47,5) et colonnes séparées par un point-virgule">CSV with decimal commas (47,5) and semicolons between columns</span></label>
    <button class="secondary" id="ranges-csv" aria-describedby="ranges-export" data-fr="Télécharger cette mesure en CSV">Download this measure as CSV</button>
    <div id="ranges-list"></div>
    <div id="ranges-pages">

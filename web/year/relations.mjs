@@ -146,13 +146,19 @@ export const NightRelations = (() => {
     return spread ? Math.max(-1, Math.min(1, product(u, v) / spread)) : null;
   }
 
-  function csv(result, x, y) {
+  // These rows contain only fixed headers, codes, ISO dates, times and numbers.
+  function csvLine(cells, decimalComma) {
+    if (!decimalComma) return cells.join(",");
+    return cells.map(value => typeof value === "number" ? String(value).replace(".", ",") : value).join(";");
+  }
+
+  function csv(result, x, y, decimalComma = false) {
     const points = result?.points;
     check(points, x, y);
     const cell = (key, n) => {
       const measure = measures.get(key);
       if (!within(measure, n, measure.clock ? 1440 : 0)) throw invalid();
-      if (!measure.clock) return String(n);
+      if (!measure.clock) return n;
       const minute = Math.round(n) % 1440;
       return [Math.floor(minute / 60), minute % 60].map((part) => String(part).padStart(2, "0")).join(":");
     };
@@ -176,7 +182,7 @@ export const NightRelations = (() => {
       if (burnDate) row.push(activityDay(x === "burn" ? point.day : (point.otherDay ?? point.day)));
       return row;
     });
-    return [header, ...lines].map((line) => line.join(",") + "\n").join("");
+    return [header, ...lines].map((line) => csvLine(line, decimalComma) + "\n").join("");
   }
 
   // Identify isolated times worth checking without excluding any night from the result.
@@ -204,5 +210,5 @@ export const NightRelations = (() => {
     return examples;
   }
 
-  return { analyze, csv, pearson, activityDay, clockExamples, column: (key) => measures.get(key).column };
+  return { analyze, csv, csvLine, pearson, activityDay, clockExamples, column: (key) => measures.get(key).column };
 })();

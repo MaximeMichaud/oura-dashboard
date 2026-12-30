@@ -414,6 +414,17 @@ test("only paired dates can supply evidence about the order of a night", () => {
   assert.equal(analyze(rows.map((r) => ({ ...r, hrv: 48 })), "wake", "hrv").reason, "constant");
 });
 
+test("decimal commas keep clock times, dates and the previous activity day intact", () => {
+  const points = [{ day: "2024-03-01", x: 42.5, y: 0 }];
+  assert.equal(csv({ points }, "hrv", "steps", true), "day;hrv_ms;previous_day_steps\n2024-03-01;42,5;0\n");
+  const next = [{ day: "2024-02-29", x: 1439, otherDay: "2024-03-01", y: 55.25 }];
+  assert.equal(csv({ points: next, offset: 1 }, "bed", "avgHr", true),
+    "x_night;bedtime_hh_mm;y_night;average_hr_bpm\n2024-02-29;23:59;2024-03-01;55,25\n");
+  const activity = [{ ...next[0], x: 99 }];
+  assert.equal(csv({ points: activity, offset: 1 }, "steps", "avgHr", true),
+    "x_night;previous_day_steps;y_night;average_hr_bpm;steps_day\n2024-02-29;99;2024-03-01;55,25;2024-02-28\n");
+});
+
 test("the vertical measure can come from exactly one calendar day before or after", () => {
   const rows = [
     { day: "2027-01-03", sleep: 26000, hrv: 99 },

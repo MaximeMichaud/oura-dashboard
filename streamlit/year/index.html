@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-R0XFeAlFUalsLbwNJ5hYIeCV2Y1DwNlLdIiqYhrviJQ='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PY7ME8OGkICZijijCngoa+g/M1zpvR5Br8NQ/HbRulY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -392,6 +392,7 @@ footer svg {
 }
 .intro .daily-option:not([hidden]) + .daily-option { margin-top: 0; }
 #reuse-option { margin-top: 0; }
+.csv-option, #ranges-audit .csv-option { flex-wrap: nowrap; min-height: 44px; }
 .daily-option:hover {
   color: var(--mint);
 }
@@ -6290,6 +6291,7 @@ SOFTWARE.
     <input id="trend-position" type="range" min="0" max="0" value="0" step="1" aria-label="Selected period" autocomplete="off">
     <div id="trend-axis" aria-hidden="true"></div>
     <p id="trend-instructions" class="hint"></p>
+    <label class="daily-option csv-option"><input type="checkbox" id="trend-comma" autocomplete="off"><span data-fr="CSV avec virgule décimale (47,5) et colonnes séparées par un point-virgule">CSV with decimal commas (47,5) and semicolons between columns</span></label>
     <div id="trend-actions">
      <button id="trend-compare" class="secondary" aria-controls="relations" hidden></button>
      <button id="trend-csv" class="secondary"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Enregistrer les tendances en CSV">Save trends CSV</span></button>
@@ -6371,6 +6373,7 @@ SOFTWARE.
       <div class="pair" id="relation-split"></div>
      </div>
      <p class="hint" data-fr="Ces nuits peuvent avoir d’autres points communs. Une corrélation ne prouve pas qu’une mesure influence l’autre.">These nights may have other things in common. A correlation cannot tell you whether one measure caused the other to change.</p>
+     <label class="daily-option csv-option" hidden><input type="checkbox" id="relation-comma" autocomplete="off"><span data-fr="CSV avec virgule décimale (47,5) et colonnes séparées par un point-virgule">CSV with decimal commas (47,5) and semicolons between columns</span></label>
      <button class="secondary" id="relation-download" data-fr="Enregistrer les paires CSV">Save paired readings CSV</button>
     </div>
    </div>
@@ -6941,6 +6944,7 @@ SOFTWARE.
    <summary data-fr="Vérifier les dates comptées">Check the dates counted</summary>
    <label><span data-fr="Mesure">Measure</span> <select id="ranges-key" autocomplete="off"></select></label>
    <p class="hint" id="ranges-export"></p>
+   <label class="daily-option csv-option"><input type="checkbox" id="ranges-comma" autocomplete="off"><span data-fr="CSV avec virgule décimale (47,5) et colonnes séparées par un point-virgule">CSV with decimal commas (47,5) and semicolons between columns</span></label>
    <button class="secondary" id="ranges-csv" aria-describedby="ranges-export" data-fr="Télécharger cette mesure en CSV">Download this measure as CSV</button>
    <div id="ranges-list"></div>
    <div id="ranges-pages">
@@ -17170,6 +17174,7 @@ const periodPicker = ({ el, node, put, tags, showPoster, download }) => {
    input.oninput = null;
   }
   put("ranges-extent", "");
+  get("comma").checked = false;
   audit.open = false;
   audit.ontoggle = prev.onclick = next.onclick = select.onchange = null;
   get("week").onclick = get("month").onclick = null;
@@ -17203,6 +17208,7 @@ const periodPicker = ({ el, node, put, tags, showPoster, download }) => {
    const activity = key === "steps" || key === "burn";
    const header = ["day", marking ? "group" : "period", NightRelations.column(key)];
    if (activity) header.push("activity_day");
+   const line = cells => NightRelations.csvLine(cells, get("comma").checked);
    const lines = [];
    for (const [part, code] of [[report.first, marking ? "A_other" : "A"], [report.second, marking ? "B_marked" : "B"]]) {
     for (let i = 0; i < part.length; i++) {
@@ -17210,10 +17216,10 @@ const periodPicker = ({ el, node, put, tags, showPoster, download }) => {
      const value = model.days.get(day)?.[key];
      const row = [day, code, OuraYear.isClock(key) && value != null ? fmt.value(key, value) : value];
      if (activity) row.push(NightRelations.activityDay(day));
-     lines.push(row.join(","));
+     lines.push(line(row));
     }
    }
-   const csv = [header.join(","), ...lines.sort(), ""].join("\r\n");
+   const csv = [line(header), ...lines.sort(), ""].join("\r\n");
    download(new Blob([csv], { type: "text/csv;charset=utf-8" }), "oura-comparison.csv");
   }
 
@@ -17974,7 +17980,7 @@ const TrendView = ({ el, node, t, download, compare }) => {
   const same = current === model;
   model = current;
   fmt = format;
-  if (!same) paired.checked = false;
+  if (!same) paired.checked = get("comma").checked = false;
   if (!current) {
    get("bed-pair").hidden = true;
    panel.open = false;
@@ -18072,7 +18078,8 @@ const TrendView = ({ el, node, t, download, compare }) => {
    columns.push(field + "_first_date", field + "_last_date");
    for (let m = 1; m <= 12; m++) columns.push(field + "_count_" + two(m));
   }
-  const lines = [["from", "to", ...columns].join(",")];
+  const line = cells => NightRelations.csvLine(cells, get("comma").checked);
+  const lines = [line(["from", "to", ...columns])];
   plots[0].points.forEach(({ from, to, dates, yearDays }, i) => {
    if (!dates) return;
    const cells = plots.flatMap(({ key, points }) => {
@@ -18090,7 +18097,7 @@ const TrendView = ({ el, node, t, download, compare }) => {
     const { firstReading, lastReading, months } = points[i];
     cells.push(firstReading, lastReading, ...months);
    }
-   lines.push([from, to, ...cells].join(","));
+   lines.push(line([from, to, ...cells]));
   });
   download(new Blob([lines.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" }),
    (model.demo ? "oura-demo-" : "oura-") + "trends-" + unit.value + "-" +
@@ -18248,13 +18255,19 @@ const NightRelations = (() => {
   return spread ? Math.max(-1, Math.min(1, product(u, v) / spread)) : null;
  }
 
- function csv(result, x, y) {
+ // These rows contain only fixed headers, codes, ISO dates, times and numbers.
+ function csvLine(cells, decimalComma) {
+  if (!decimalComma) return cells.join(",");
+  return cells.map(value => typeof value === "number" ? String(value).replace(".", ",") : value).join(";");
+ }
+
+ function csv(result, x, y, decimalComma = false) {
   const points = result?.points;
   check(points, x, y);
   const cell = (key, n) => {
    const measure = measures.get(key);
    if (!within(measure, n, measure.clock ? 1440 : 0)) throw invalid();
-   if (!measure.clock) return String(n);
+   if (!measure.clock) return n;
    const minute = Math.round(n) % 1440;
    return [Math.floor(minute / 60), minute % 60].map((part) => String(part).padStart(2, "0")).join(":");
   };
@@ -18278,7 +18291,7 @@ const NightRelations = (() => {
    if (burnDate) row.push(activityDay(x === "burn" ? point.day : (point.otherDay ?? point.day)));
    return row;
   });
-  return [header, ...lines].map((line) => line.join(",") + "\n").join("");
+  return [header, ...lines].map((line) => csvLine(line, decimalComma) + "\n").join("");
  }
 
  // Identify isolated times worth checking without excluding any night from the result.
@@ -18306,7 +18319,7 @@ const NightRelations = (() => {
   return examples;
  }
 
- return { analyze, csv, pearson, activityDay, clockExamples, column: (key) => measures.get(key).column };
+ return { analyze, csv, csvLine, pearson, activityDay, clockExamples, column: (key) => measures.get(key).column };
 })();
 
 // Match two measures within one period. A custom period may cross the year boundary.
@@ -18378,7 +18391,7 @@ const RelationView = ({ el, put, node, t, download }) => {
   put("relation-match", "");
   el("relation-split").replaceChildren();
   for (const key of ["count", "score", "description", "median"]) put("relation-" + key, "");
-  el("relation-download").hidden = true;
+  el("relation-comma").parentElement.hidden = el("relation-download").hidden = true;
   const m = Number(month.value);
   const custom = m === CUSTOM;
   el("relation-dates").hidden = !custom;
@@ -18462,7 +18475,7 @@ const RelationView = ({ el, put, node, t, download }) => {
   }
   result = NightRelations.analyze(rows, a, b, shift);
   const { points, reason, rho } = result;
-  el("relation-download").hidden = !points.length;
+  el("relation-comma").parentElement.hidden = el("relation-download").hidden = !points.length;
   if (shift) {
    // A gap or a weekday filter can leave far fewer pairs than nights.
    const count = result.adjacent
@@ -18577,6 +18590,7 @@ const RelationView = ({ el, put, node, t, download }) => {
  function update(model, selected, format, restore) {
   const previous = restore ?? state();
   let period = selected === year || restore ? previous?.month : -1;
+  if (current !== model) el("relation-comma").checked = false;
   if (current !== model || year !== selected) selectedDay = null;
   current = model;
   year = selected;
@@ -18667,7 +18681,7 @@ const RelationView = ({ el, put, node, t, download }) => {
  el("relation-quarter").onclick = () => recent(90);
  el("relation-download").onclick = () => {
   if (!result?.points.length) return;
-  const csv = new Blob([NightRelations.csv(result, x.value, y.value)], { type: "text/csv;charset=utf-8" });
+  const csv = new Blob([NightRelations.csv(result, x.value, y.value, el("relation-comma").checked)], { type: "text/csv;charset=utf-8" });
   const m = Number(month.value);
   const period = m === CUSTOM ? from.value + "-" + to.value
    : year + (m < 0 ? "" : "-" + String(m + 1).padStart(2, "0"));

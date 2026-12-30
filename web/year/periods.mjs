@@ -37,6 +37,7 @@ export const periodPicker = ({ el, node, put, tags, showPoster, download }) => {
       input.oninput = null;
     }
     put("ranges-extent", "");
+    get("comma").checked = false;
     audit.open = false;
     audit.ontoggle = prev.onclick = next.onclick = select.onchange = null;
     get("week").onclick = get("month").onclick = null;
@@ -70,6 +71,7 @@ export const periodPicker = ({ el, node, put, tags, showPoster, download }) => {
       const activity = key === "steps" || key === "burn";
       const header = ["day", marking ? "group" : "period", NightRelations.column(key)];
       if (activity) header.push("activity_day");
+      const line = cells => NightRelations.csvLine(cells, get("comma").checked);
       const lines = [];
       for (const [part, code] of [[report.first, marking ? "A_other" : "A"], [report.second, marking ? "B_marked" : "B"]]) {
         for (let i = 0; i < part.length; i++) {
@@ -77,10 +79,10 @@ export const periodPicker = ({ el, node, put, tags, showPoster, download }) => {
           const value = model.days.get(day)?.[key];
           const row = [day, code, OuraYear.isClock(key) && value != null ? fmt.value(key, value) : value];
           if (activity) row.push(NightRelations.activityDay(day));
-          lines.push(row.join(","));
+          lines.push(line(row));
         }
       }
-      const csv = [header.join(","), ...lines.sort(), ""].join("\r\n");
+      const csv = [line(header), ...lines.sort(), ""].join("\r\n");
       download(new Blob([csv], { type: "text/csv;charset=utf-8" }), "oura-comparison.csv");
     }
 

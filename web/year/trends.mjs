@@ -408,7 +408,7 @@ export const TrendView = ({ el, node, t, download, compare }) => {
     const same = current === model;
     model = current;
     fmt = format;
-    if (!same) paired.checked = false;
+    if (!same) paired.checked = get("comma").checked = false;
     if (!current) {
       get("bed-pair").hidden = true;
       panel.open = false;
@@ -506,7 +506,8 @@ export const TrendView = ({ el, node, t, download, compare }) => {
       columns.push(field + "_first_date", field + "_last_date");
       for (let m = 1; m <= 12; m++) columns.push(field + "_count_" + two(m));
     }
-    const lines = [["from", "to", ...columns].join(",")];
+    const line = cells => NightRelations.csvLine(cells, get("comma").checked);
+    const lines = [line(["from", "to", ...columns])];
     plots[0].points.forEach(({ from, to, dates, yearDays }, i) => {
       if (!dates) return;
       const cells = plots.flatMap(({ key, points }) => {
@@ -524,7 +525,7 @@ export const TrendView = ({ el, node, t, download, compare }) => {
         const { firstReading, lastReading, months } = points[i];
         cells.push(firstReading, lastReading, ...months);
       }
-      lines.push([from, to, ...cells].join(","));
+      lines.push(line([from, to, ...cells]));
     });
     download(new Blob([lines.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" }),
       (model.demo ? "oura-demo-" : "oura-") + "trends-" + unit.value + "-" +

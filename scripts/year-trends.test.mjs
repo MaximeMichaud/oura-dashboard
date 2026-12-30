@@ -568,12 +568,15 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.match(await page.innerText("#trend-note"), /30 secondes.*cinq minutes/);
     assert.deepEqual(await labels(), ["57,3 bpm · 4/6", "41,5 bpm · 6/6"]);
     assert.equal((await download("#trend-csv")).toString().trimEnd().split("\n").at(-1), "2026-12-28,2027-01-02,57.25,4,41.5,6");
+    await page.check("#trend-comma");
+    assert.equal((await download("#trend-csv")).toString().trimEnd().split("\n").at(-1), "2026-12-28;2027-01-02;57,25;4;41,5;6");
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.click("#export");
     const saved = await download("#save-report");
     await page.click("#clear");
     await page.setInputFiles("#picker", { name: "report.html", mimeType: "text/html", buffer: saved });
     await selectBoth();
+    assert.equal(await page.isChecked("#trend-comma"), false);
     assert.deepEqual((await download("#trend-csv")).toString().trimEnd().split(/\r?\n/), readings);
     assert.deepEqual(errors, []);
   });

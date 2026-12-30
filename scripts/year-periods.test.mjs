@@ -366,7 +366,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
   check("download one measure for every comparison date without leaking tags, the other measures or an old range", async (page, errors) => {
     const url = new URL("../streamlit/year/index.html?lang=en#compare-dates", import.meta.url);
     await page.goto(url.href);
-    const records = sample().filter((_, i) => i !== 10);
+    const records = sample().filter((_, i) => i !== 10).map(r => r.hrv ? { ...r, hrv: r.hrv + 0.5 } : r);
     const csv = ["day;type;total_sleep_duration;average_hrv;deep_sleep_duration;comment",
       ...records.map(row => [row.day, "long_sleep", row.sleep, row.hrv, row.deep, "PRIVATE"].join(";"))];
     await page.setInputFiles("#picker", {
@@ -386,8 +386,11 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     };
     await review("hrv");
     assert.match(await page.innerText("#ranges-export"), /all dates/i);
-    const expected = sample().map((r, i) => [r.day, i < 7 ? "A" : "B", i === 10 ? null : r.hrv].join(","));
+    const expected = sample().map((r, i) => [r.day, i < 7 ? "A" : "B", i === 10 || r.hrv == null ? null : r.hrv + 0.5].join(","));
     await save("day,period,hrv_ms", expected);
+    await page.check("#ranges-comma");
+    await save("day;period;hrv_ms", expected.map(row => row.replaceAll(",", ";").replace(".", ",")));
+    await page.uncheck("#ranges-comma");
     await page.fill("#a-end", day(2));
     await page.fill("#b-start", day(8));
     await save("day,period,hrv_ms", expected.filter((_, i) => i <= 2 || i >= 8));
@@ -403,12 +406,14 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.click('#mark-days [data-day="' + day(9) + '"]');
     groups[9] = groups[9].replace("B_marked", "A_other");
     await save("day,group,deep_seconds", groups);
+    await page.check("#ranges-comma");
     await page.keyboard.press("Escape");
     await page.waitForSelector("#ranges-dialog", { state: "hidden" });
     // Closing a dialog hides it before the close event clears its data.
     await page.waitForSelector("#ranges-list time", { state: "detached" });
     assert.equal(await page.textContent("#ranges-export"), "");
     assert.equal(await button.evaluate(node => node.onclick), null);
+    assert.equal(await page.isChecked("#ranges-comma"), false);
     assert.deepEqual(errors, []);
   });
 

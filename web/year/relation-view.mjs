@@ -67,7 +67,7 @@ export const RelationView = ({ el, put, node, t, download }) => {
     put("relation-match", "");
     el("relation-split").replaceChildren();
     for (const key of ["count", "score", "description", "median"]) put("relation-" + key, "");
-    el("relation-download").hidden = true;
+    el("relation-comma").parentElement.hidden = el("relation-download").hidden = true;
     const m = Number(month.value);
     const custom = m === CUSTOM;
     el("relation-dates").hidden = !custom;
@@ -151,7 +151,7 @@ export const RelationView = ({ el, put, node, t, download }) => {
     }
     result = NightRelations.analyze(rows, a, b, shift);
     const { points, reason, rho } = result;
-    el("relation-download").hidden = !points.length;
+    el("relation-comma").parentElement.hidden = el("relation-download").hidden = !points.length;
     if (shift) {
       // A gap or a weekday filter can leave far fewer pairs than nights.
       const count = result.adjacent
@@ -266,6 +266,7 @@ export const RelationView = ({ el, put, node, t, download }) => {
   function update(model, selected, format, restore) {
     const previous = restore ?? state();
     let period = selected === year || restore ? previous?.month : -1;
+    if (current !== model) el("relation-comma").checked = false;
     if (current !== model || year !== selected) selectedDay = null;
     current = model;
     year = selected;
@@ -356,7 +357,7 @@ export const RelationView = ({ el, put, node, t, download }) => {
   el("relation-quarter").onclick = () => recent(90);
   el("relation-download").onclick = () => {
     if (!result?.points.length) return;
-    const csv = new Blob([NightRelations.csv(result, x.value, y.value)], { type: "text/csv;charset=utf-8" });
+    const csv = new Blob([NightRelations.csv(result, x.value, y.value, el("relation-comma").checked)], { type: "text/csv;charset=utf-8" });
     const m = Number(month.value);
     const period = m === CUSTOM ? from.value + "-" + to.value
       : year + (m < 0 ? "" : "-" + String(m + 1).padStart(2, "0"));

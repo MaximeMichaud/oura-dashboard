@@ -959,6 +959,9 @@ Les deux heures restent visibles. Les relevés manquants sont exclus. Un écart 
 Pour vérifier les chiffres dans un tableur, ouvrez **Vérifier les dates comptées**, choisissez
 une mesure puis **Télécharger cette mesure en CSV**. Ce fichier privé rassemble toutes les
 dates de A et de B, toutes pages confondues. Une case vide indique un relevé manquant.
+Si votre tableur attend `47,5`, cochez **CSV avec virgule décimale**. Les colonnes seront
+séparées par un point-virgule. Sinon, le fichier utilise le point décimal et la virgule
+entre les colonnes.
 Filtrez par `period` et calculez la médiane des valeurs présentes de chaque groupe.
 Les durées sont en secondes. Les horaires au format `HH:MM` peuvent se trouver de part
 et d’autre de minuit, ce qui peut fausser la médiane ordinaire d’un tableur.
@@ -1235,7 +1238,8 @@ groupe, les valeurs choisies et leurs effectifs respectifs. Les durées sont en
 secondes et les horaires au format 24 heures. Le lecteur garde les heures de
 coucher et de lever à la minute. La médiane peut tomber entre deux minutes.
 Avec **Variable**, la valeur est vide et l’effectif reste positif. Le fichier utilise la virgule entre
-les colonnes et le point décimal. Seules les nuits principales mesurées peuvent
+les colonnes et le point décimal. Pour obtenir `47,5`, cochez **CSV avec virgule décimale**.
+Les colonnes seront alors séparées par un point-virgule. Seules les nuits principales mesurées peuvent
 recevoir les scores et les pas de la veille. Pour suivre les pas à la date de
 l’activité, même sans nuit, choisissez le [tableau quotidien](https://maximemichaud.github.io/oura-dashboard/?lang=fr#daily-csv).
 Pour examiner les paires de mesures nuit par nuit dans un nuage de points,
@@ -1272,7 +1276,9 @@ dimanche et lundi est exclue. Le nom du CSV filtré comprend `mon_fri` ou `sat_s
 Dans cet exemple, les 318 nuits de 2026 ont les deux mesures. Seules 290 ont aussi une mesure
 à la même date en 2025. Le graphique utilise les 318 nuits, car il compare deux mesures d’une
 même nuit. **Enregistrer les paires CSV** conserve les points affichés, les dates, les unités
-dans les en-têtes et les heures au format 24 heures.
+dans les en-têtes et les heures au format 24 heures. Le fichier utilise le point décimal et la
+virgule entre les colonnes. Pour obtenir `47,5`, cochez **CSV avec virgule décimale**.
+Les colonnes seront alors séparées par un point-virgule.
 
 **Ma VFC est-elle souvent plus élevée après une longue nuit ?** Choisissez **Sommeil**
 sur l’axe X et **VFC** sur l’axe Y. Commencez par **Même nuit**. Sous **Nuit de l’axe Y**,

@@ -366,6 +366,7 @@ footer svg {
 }
 .intro .daily-option:not([hidden]) + .daily-option { margin-top: 0; }
 #reuse-option { margin-top: 0; }
+.csv-option, #ranges-audit .csv-option { flex-wrap: nowrap; min-height: 44px; }
 .daily-option:hover {
   color: var(--mint);
 }
