@@ -747,17 +747,23 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       ["totals", "#sleep-totals"], ["calendar", "#sleep-calendar"], ["timing", "#sleep-clock"],
       ["naps", "#naps"], ["steps", "#step-totals"],
     ]) {
+      // A distinct query starts each card with a fresh document and clipboard.
+      // A hash change alone would leave the previous file and its dialogs open.
+      viewer.searchParams.set("source", "private-" + tool);
       await page.goto(viewer.href + hash);
-      await page.reload();
       const other = tool === "naps" || tool === "steps";
       await page.setInputFiles(other ? "#" + tool + "-picker" : "#picker", {
         name: tool === "steps" ? "dailyactivity.csv" : "sleepmodel.csv",
         mimeType: "text/csv",
         buffer: Buffer.from(tool === "steps" ? "day,steps\n2026-12-31,6789" : csv),
       });
-      const open = page.locator("#" + tool + "-poster");
+      const panel = other ? "#" + tool + "-dialog[open]" : "#" + tool + "[open]";
+      const open = page.locator(panel + " #" + tool + "-poster");
       await open.waitFor();
-      await open.press("Enter");
+      await open.focus();
+      assert.ok(await open.evaluate(el => el === document.activeElement), tool + " preview button has focus");
+      await page.keyboard.press("Enter");
+      await page.locator("#poster-dialog[open]").describe(tool + " card preview").waitFor();
       const copy = page.locator("#poster-copy");
       const status = page.locator("#poster-link-status");
       await copy.waitFor();
