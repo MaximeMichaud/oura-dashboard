@@ -13,6 +13,7 @@ export const YearFormat = (french, apple = false) => {
     sleepScore: t("Sleep score", "Score de sommeil"),
     readiness: t("Readiness", "Préparation"),
     steps: t("Previous day’s steps", "Pas de la veille"),
+    burn: t("Previous day’s active calories", "Calories actives de la veille"),
     bed: apple ? t("Sleep start", "Début du sommeil") : t("Bedtime", "Coucher"),
     wake: apple ? t("Sleep end", "Fin du sommeil") : t("Wake-up", "Lever"),
   };
@@ -42,6 +43,7 @@ export const YearFormat = (french, apple = false) => {
       return two(Math.floor(m / 60)) + ":" + two(m % 60);
     }
     if (OuraYear.isDuration(key)) return minutes(Math.round(n / 60));
+    if (key === "burn") return number.format(n) + " kcal";
     if (key === "steps") return number.format(n) + t(n === 1 ? " step" : " steps", " pas");
     if (key === "sleepScore" || key === "readiness") return number.format(n) + (n === 1 ? " pt" : " pts");
     return number.format(Math.round(n * 10) / 10) + (key === "low" ? " bpm" : " ms");

@@ -7,7 +7,8 @@ export const DailyReadings = (() => {
     steps: "dailyactivity.csv",
   };
   const keys = Object.keys(files);
-  const any = (nights) => keys.some((key) => nights.some((night) => night[key] != null));
+  const hasScoresOrSteps = nights => nights.some(night => keys.some(key => night[key] != null));
+  const hasBurn = nights => nights.some(night => night.burn != null);
 
   // Both scores use the column "score". Check the original names before opening any
   // file, and never infer the metric from column order or the order of selection.
@@ -24,28 +25,38 @@ export const DailyReadings = (() => {
     return sleep ? { sleep, open: (key) => byName.get(files[key]) } : null;
   }
 
-  async function attach(payload, open, records) {
+  async function attach(payload, open, records, { burn = false } = {}) {
     if (["apple-health", "demo", "manual"].includes(payload.source)) return;
     if (!open || payload.source !== "membership") {
-      if (!any(payload.nights)) payload.needsZip = true;
+      if (!hasScoresOrSteps(payload.nights) && !hasBurn(payload.nights)) payload.needsZip = true;
       return;
     }
     const daily = {};
+    const merge = (key, series) => {
+      if (!series) {
+        daily[key] = { status: "absent" };
+        return;
+      }
+      const { values, skipped, conflicts } = series;
+      // The parser already moved activity dates to the next calendar day.
+      for (const night of payload.nights) {
+        if (values.has(night.day)) night[key] = values.get(night.day);
+      }
+      daily[key] = { status: "ok", skipped, conflicts };
+    };
     for (const key of keys) {
+      const withBurn = key === "steps" && burn;
       try {
         const blob = await open(key);
-        if (!blob) {
-          daily[key] = { status: "absent" };
-          continue;
-        }
-        const { values, skipped, conflicts } = await records.daily(blob, key);
-        // The parser has already moved each activity date to the next calendar day.
-        for (const night of payload.nights) {
-          if (values.has(night.day)) night[key] = values.get(night.day);
-        }
-        daily[key] = { status: "ok", skipped, conflicts };
+        if (withBurn) {
+          const series = blob && await records.activity(blob);
+          merge("steps", series?.steps);
+          merge("burn", series?.burn);
+        } else merge(key, blob && await records.daily(blob, key));
       } catch (error) {
-        daily[key] = { status: error.code === "AMBIGUOUS" ? "duplicate" : "unreadable" };
+        const status = error.code === "AMBIGUOUS" ? "duplicate" : "unreadable";
+        daily[key] = { status };
+        if (withBurn) daily.burn = { status };
       }
     }
     payload.daily = daily;
@@ -57,16 +68,22 @@ export const DailyReadings = (() => {
     list.replaceChildren();
     el("daily-zip").hidden = !model.needsZip;
     el("daily-files-box").hidden = !model.daily;
-    el("daily-note").hidden = !any(nights);
-    el("save-daily").hidden = !any([...model.days.values()]);
+    el("daily-note").hidden = !hasScoresOrSteps(nights);
+    el("burn-note").hidden = !hasBurn(nights);
+    const all = [...model.days.values()];
+    el("save-daily").hidden = !hasScoresOrSteps(all);
+    el("save-burn").hidden = !hasBurn(all);
     if (el("daily-files-box").hidden) return;
-    let used = 0;
-    for (const key of keys) {
+    const used = new Set();
+    for (const key of model.daily.burn ? [...keys, "burn"] : keys) {
       const info = model.daily[key];
-      const parts = [files[key]];
+      const file = key === "burn" ? files.steps : files[key];
+      const parts = [file];
+      if (key === "burn") parts.push("active_calories");
+      if (key === "steps" && model.daily.burn) parts.push("steps");
       if (info?.status === "ok") {
         const count = nights.filter((night) => night[key] != null).length;
-        if (count) used++;
+        if (count) used.add(file);
         parts.push(
           t(
             count + " of " + nights.length + (nights.length === 1 ? " night" : " nights"),
@@ -88,12 +105,12 @@ export const DailyReadings = (() => {
     put(
       "daily-title",
       t(
-        "Daily readings in " + year + " · " + used + " of 3 files matched",
+        "Daily readings in " + year + " · " + used.size + " of 3 files matched",
         "Relevés quotidiens de " +
           year +
           " · " +
-          used +
-          (used > 1 ? " fichiers" : " fichier") +
+          used.size +
+          (used.size > 1 ? " fichiers" : " fichier") +
           " sur 3 avec des mesures",
       ),
     );
@@ -102,10 +119,9 @@ export const DailyReadings = (() => {
   // The sheet can span more than the displayed year. Only flag file-wide issues here.
   function incompleteFiles(model) {
     if (!model.daily) return [];
-    return keys.filter((key) => {
-      const info = model.daily[key];
-      return info?.status !== "ok" || info.skipped || info.conflicts;
-    }).map((key) => files[key]);
+    const incomplete = info => info?.status !== "ok" || info.skipped || info.conflicts;
+    return keys.filter(key => incomplete(model.daily[key]) ||
+      (key === "steps" && model.daily.burn && incomplete(model.daily.burn))).map(key => files[key]);
   }
 
   return { selectCSVs, attach, render, incompleteFiles };

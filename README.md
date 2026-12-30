@@ -117,7 +117,8 @@ This beta compares time asleep on shared dates and explains which nights it skip
   shared date and the median across at least five pairs.
 * **Do I sleep longer after a more active day?** Before opening your export, choose
   [Include scores and steps](docs/sleep-year.md#add-scores-and-steps). Plot the previous day’s steps
-  against time asleep. See which dates have both readings and save the pairs as CSV.
+  against time asleep or [compare active calories with REM sleep](docs/sleep-year.md#compare-active-calories-with-rem-sleep).
+  Each point shows the activity date. Save the pairs as CSV.
 * **When I wake up later, do I sleep longer?** [Plot two measures together](https://maximemichaud.github.io/oura-dashboard/#correlations)
   for a month, the last 90 days or dates across years. Check any night behind the result or save
   the paired readings as CSV.

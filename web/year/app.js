@@ -1183,10 +1183,17 @@ function updatePicker() {
   el("all-formats").hidden = !allFormats;
   el("oura-formats").hidden = allFormats;
   el("choose").setAttribute("aria-describedby", report ? "report-format" : daily ? "format-oura format-daily" : "format-oura");
+  el("burn-option").hidden = el("help-burn-option").hidden = !daily;
+  if (!daily) el("include-burn").checked = false;
+  el("help-burn").checked = el("include-burn").checked;
   el("format-daily").hidden = !daily;
   el("help-daily").checked = daily;
   el("help-selection").hidden = !daily;
 }
+for (const id of ["include-burn", "help-burn"])
+  el(id).onchange = () => {
+    el("include-burn").checked = el("help-burn").checked = el(id).checked;
+  };
 for (const id of ["include-daily", "help-daily"])
   el(id).onchange = () => {
     alertUser("");
@@ -1340,7 +1347,8 @@ async function loadFiles(files) {
   el("tools").disabled = true;
   alertUser("");
   el("choose").disabled = true;
-  el("include-daily").disabled = el("include-tags").disabled = true;
+  const burn = daily && el("include-burn").checked;
+  el("include-burn").disabled = el("include-daily").disabled = el("include-tags").disabled = true;
   el("activity").hidden = false;
   put("activity", t("Reading on your device…", "Lecture sur votre appareil…"));
   let isZip = false;
@@ -1360,7 +1368,7 @@ async function loadFiles(files) {
     if (group && payload.source !== "membership") return selectionError();
     if (daily) {
       const open = isZip ? (key) => OuraArchive.readDaily(file, key) : group?.open;
-      await DailyReadings.attach(payload, open, OuraRecords);
+      await DailyReadings.attach(payload, open, OuraRecords, { burn });
     }
     openReport(payload, "import", withTags && isZip && el("include-tags").checked ? file : null);
   } catch (error) {
@@ -1372,7 +1380,7 @@ async function loadFiles(files) {
     busy = false;
     el("tools").disabled = false;
     el("choose").disabled = false;
-    el("include-daily").disabled = el("include-tags").disabled = false;
+    el("include-burn").disabled = el("include-daily").disabled = el("include-tags").disabled = false;
     el("activity").hidden = true;
     // Disabling the opener during a read can leave keyboard focus on the page.
     if (!el("notice").hidden && document.activeElement === document.body) {

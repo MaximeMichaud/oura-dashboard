@@ -22,6 +22,7 @@ export const OuraRecords = (() => {
     sleepScore: "sleep_score",
     readiness: "readiness_score",
     steps: "previous_day_steps",
+    burn: "previous_day_active_calories",
   };
 
   // The columns in "optional" may be absent. Any other column is ignored, private text included.
@@ -406,10 +407,10 @@ export const OuraRecords = (() => {
       for (const key of Object.keys(dailyColumns)) {
         // These columns already belong to the night. In particular, do not shift steps twice.
         let value = row[key];
-        if (key === "steps" && /^[1-9]\d{0,2}(?:[ \u00a0\u202f]\d{3})+$/.test(value))
+        if ((key === "steps" || key === "burn") && /^[1-9]\d{0,2}(?:[ \u00a0\u202f]\d{3})+$/.test(value))
           value = value.replace(/[ \u00a0\u202f]/g, "");
         const n = /^\d{1,15}$/.test(value) ? Number(value) : null;
-        if (Number.isSafeInteger(n) && (key === "steps" ? n >= 0 : n >= 1 && n <= 100)) daily[key] = n;
+        if (Number.isSafeInteger(n) && (key === "steps" || key === "burn" ? n >= 0 : n >= 1 && n <= 100)) daily[key] = n;
       }
     }
     return {
@@ -590,12 +591,15 @@ export const OuraRecords = (() => {
     ["steps", { day: "day", value: "steps", unworn: "non_wear_time" }],
   ]);
 
-  // Night comparisons associate the previous day's steps with the following sleep.
+  // Night comparisons associate the previous day's activity with the following sleep.
   // A standalone daily table instead preserves the source dates, even without a night.
   async function daily(blob, kind) {
     const series = await readDaily(blob, kind, null);
     return series[kind];
   }
+
+  // Read both measures in one pass only when the person requests active calories.
+  const activity = (blob) => readDaily(blob, "steps", null, true);
 
   async function dayTable(blob, kind) {
     const days = new Set();
@@ -603,16 +607,17 @@ export const OuraRecords = (() => {
     return { series, days };
   }
 
-  async function readDaily(blob, kind, days) {
+  async function readDaily(blob, kind, days, burn = false) {
     let names = DAILY.get(kind);
     if (!names) throw new Error("Choose sleepScore, readiness or steps.");
     if (typeof blob?.arrayBuffer !== "function") throw new Error("Choose a CSV file.");
     if (blob.size > MAX_MIB * 1024 ** 2) throw new Error(`Choose a file of ${MAX_MIB} MiB or less.`);
     if (days && kind === "steps") names = { ...names, activityScore: "score" };
+    if (burn) names = { ...names, burn: "active_calories" };
     const { columns, width, records, delimiter } = openDaily(decode(await bytes(blob)), names);
     const series = {};
     const fields = [];
-    for (const [key, index] of [[kind, columns.value], ["activityScore", columns.activityScore]]) {
+    for (const [key, index] of [[kind, columns.value], ["activityScore", columns.activityScore], ["burn", columns.burn]]) {
       if (index === undefined) continue;
       const data = { values: new Map(), skipped: 0, conflicts: 0 };
       series[key] = data;
@@ -630,7 +635,7 @@ export const OuraRecords = (() => {
       const day = isoDay(cells[columns.day]?.trim());
       if (day && cells.length === width) days?.add(day);
       const date = !days && day && kind === "steps" ? nextDay(day) : day;
-      // Wear time applies to the date even when this row has no usable step count.
+      // Wear time applies even when this row has no usable activity values.
       const unworn = kind === "steps" && cells.length === width
         ? nonWear(present(cells[columns.unworn] ?? ""), delimiter) : NaN;
       if (date && unworn >= DAY_SECONDS) off.add(date);
@@ -648,8 +653,8 @@ export const OuraRecords = (() => {
       }
     }
     for (const { key, data, disputed } of fields) {
-      // A second row cannot establish a step count on a date also marked as fully unworn.
-      if (key === "steps" && off.size) {
+      // One row cannot establish activity on a date also marked as fully unworn.
+      if ((key === "steps" || key === "burn") && off.size) {
         for (const date of off) if (data.values.has(date)) disputed.add(date);
         if (days) data.offDays = off.size;
       }
@@ -669,7 +674,7 @@ export const OuraRecords = (() => {
         continue;
       }
       trimPadding(header);
-      if (!header.includes(names.day) || !(header.includes(names.value) || header.includes(names.activityScore))) continue;
+      if (!header.includes(names.day) || ![names.value, names.activityScore, names.burn].some(name => name && header.includes(name))) continue;
       const columns = {};
       for (const [key, name] of Object.entries(names)) {
         const index = header.indexOf(name);
@@ -689,10 +694,10 @@ export const OuraRecords = (() => {
     if (text === null) return null;
     const value = whole(text, delimiter);
     // Oura scores start at 1, so a zero is a missing measurement.
-    if (kind !== "steps") return value === 0 ? null : value <= 100 ? value : NaN;
+    if (kind !== "steps" && kind !== "burn") return value === 0 ? null : value <= 100 ? value : NaN;
     if (Number.isNaN(value)) return NaN;
     if (unworn >= DAY_SECONDS) return null;
-    // Zero steps can also mean that the ring stayed off. Only a readable time without it settles that.
+    // A zero may mean that the ring stayed off. Require evidence of wear.
     return value > 0 || unworn >= 0 ? value : NaN;
   }
 
@@ -791,5 +796,5 @@ export const OuraRecords = (() => {
     return nights;
   }
 
-  return { read, csv, selectionCSV, daily, dayTable, device, deviceTemplate, episodes, isoDay, csvRows: split };
+  return { read, csv, selectionCSV, daily, activity, dayTable, device, deviceTemplate, episodes, isoDay, csvRows: split };
 })();

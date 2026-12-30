@@ -3574,6 +3574,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await page.focus("#include-daily");
         await page.keyboard.press("Space");
         await page.keyboard.press("Tab");
+        assert.equal(await page.evaluate(() => document.activeElement.id), "include-burn");
+        assert.equal(await page.isChecked("#include-burn"), false);
+        await page.keyboard.press("Tab");
         assert.equal(await page.evaluate(() => document.activeElement.id), "choose");
         for (const [files, expected] of [
           [encrypted, password],
@@ -3611,12 +3614,19 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       const start = fileChoices.length;
       await page.goto(viewer.href + "?lang=fr#oura-export");
       await dialog.waitFor();
-      assert.equal(await dialog.locator("input[type=checkbox]").count(), 1);
+      assert.equal(await dialog.locator("input[type=checkbox]:visible").count(), 1);
       await page.focus("#help-daily");
       await page.keyboard.press("Space");
       assert.match(await dialog.innerText(), /sleepmodel\.csv.*dailyreadiness\.csv/s);
       assert.match(await label("#help-selection"), /Android.*appui long/);
       await fit(320);
+      await page.keyboard.press("Tab");
+      assert.equal(await page.evaluate(() => document.activeElement.id), "help-burn");
+      assert.equal(await page.isChecked("#help-burn"), false);
+      await page.keyboard.press("Space");
+      assert.ok(await page.isChecked("#include-burn"));
+      await page.keyboard.press("Space");
+      assert.ok(!await page.isChecked("#include-burn"));
       await page.keyboard.press("Tab");
       assert.ok(await dialog.locator(".pick").evaluate((button) => document.activeElement === button));
       const opened = page.waitForEvent("filechooser");

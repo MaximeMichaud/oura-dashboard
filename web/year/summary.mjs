@@ -1,7 +1,7 @@
 // Oura assigns a date to each sleep. UTC is just a calendar here, not a timezone conversion.
 export const OuraYear = (() => {
   const DAY = 86400000;
-  const dailyKeys = ["sleepScore", "readiness", "steps"];
+  const dailyKeys = ["sleepScore", "readiness", "steps", "burn"];
   const durations = ["sleep", "deep", "light", "core", "rem"];
   const metrics = [...durations, "hrv", "low", "bed", "wake", ...dailyKeys];
   const isClock = (key) => key === "bed" || key === "wake";
@@ -65,7 +65,7 @@ export const OuraYear = (() => {
       if (data.source !== "apple-health") {
         for (const key of dailyKeys) {
           const value = row[key];
-          if (Number.isSafeInteger(value) && (key === "steps" ? value >= 0 : value >= 1 && value <= 100))
+          if (Number.isSafeInteger(value) && (key === "steps" || key === "burn" ? value >= 0 : value >= 1 && value <= 100))
             night[key] = value;
         }
       }

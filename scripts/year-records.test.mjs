@@ -81,6 +81,7 @@ test("the page can inline the module as a plain script", async () => {
     "csv",
     "selectionCSV",
     "daily",
+    "activity",
     "dayTable",
     "device",
     "deviceTemplate",

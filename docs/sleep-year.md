@@ -156,14 +156,32 @@ sleep differed on lower and higher step days.
 * **Daily readings** shows coverage in the selected year. An absent or unreadable file
   leaves the other measures available. Skipped rows and conflicting dates cover the entire
   file. Identical values count once and conflicting values for one date stay blank.
-* The viewer accepts whole scores from 1 to 100. It excludes days with at least 24 hours of
-  non-wear. Zero steps count only when the export reports less than 24 hours of non-wear.
+* The viewer accepts whole scores from 1 to 100. It excludes steps on days with at least
+  24 hours of non-wear. Zero steps count only when the export reports less than 24 hours of non-wear.
   Weekends refer to the date of the night, so Saturday shows Friday's steps.
 * [Naps can change both scores](https://support.ouraring.com/hc/en-us/articles/1500009653181-Nap-Detection).
   A [readiness score](https://support.ouraring.com/hc/en-us/articles/360025589793-Readiness-Score)
   already reflects sleep. A correlation can partly reflect how a score is calculated.
 * **Save** keeps these readings with the nights. The annual CSV adds `sleep_score`,
   `readiness_score` and `previous_day_steps` when available. You can reopen it here.
+
+### Compare active calories with REM sleep
+
+In [Correlations](https://maximemichaud.github.io/oura-dashboard/#correlations),
+check **Include scores and steps**, then **Add the previous day’s active calories**.
+Open your Oura ZIP. Choose **Previous day’s active calories** on X, **REM sleep** on Y
+and **Same night**. A point for January 1 pairs the December 31 activity reading with
+the January 1 night. **Next night** moves Y one more date, to January 2.
+
+Only `active_calories` in `dailyactivity.csv` supplies this [estimate in kcal](https://support.ouraring.com/hc/en-us/articles/360025576833-How-Oura-Measures-Steps-Activity).
+The same wear rules as for steps apply. Partial wear can understate activity.
+[Oura’s activity and sleep days overlap](https://partnersupport.ouraring.com/hc/en-us/articles/29160913203219-Understanding-the-Different-Types-of-Oura-Days-in-Oura-API-Data).
+The dates alone cannot tell you which came first. Check time asleep too, as longer
+nights leave more time for REM. The plot cannot establish a cause.
+
+The pairs CSV includes `active_calories_day`. The private HTML and annual CSV
+keep the matched values, named `previous_day_active_calories` in the CSV.
+Uncheck the column to leave it out of a custom spreadsheet.
 
 ## How many Oura crowns did I earn?
 

@@ -2,7 +2,7 @@
 // from the normalized primary source can reach a cell. Never embed the import.
 export const NightWorkbook = (() => {
   const durations = ["sleep", "deep", "light", "core", "rem"];
-  const keys = [...durations, "hrv", "low", "bed", "wake", "sleepScore", "readiness", "steps"];
+  const keys = [...durations, "hrv", "low", "bed", "wake", "sleepScore", "readiness", "steps", "burn"];
   const mime = "application/vnd.openxmlformats-officedocument.spreadsheetml";
   const type = mime + ".sheet";
   const main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
@@ -108,6 +108,7 @@ export const NightWorkbook = (() => {
 
   function label(key, fmt) {
     if (key === "day") return "Date";
+    if (key === "burn") return fmt.metricLabels[key] + " (kcal)";
     return fmt.metricLabels[key] + (key === "hrv" ? " (ms)" : key === "low" ? " (bpm)" : "");
   }
 

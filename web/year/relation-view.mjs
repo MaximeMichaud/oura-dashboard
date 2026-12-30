@@ -57,6 +57,7 @@ export const RelationView = ({ el, put, node, t, download }) => {
     el("relation-groups").hidden = true;
     el("relation-scores").hidden = true;
     el("relation-steps").hidden = true;
+    el("relation-burn").hidden = true;
     put("relation-steps", "");
     el("relation-clock-note").hidden = true;
     el("relation-match").hidden = true;
@@ -91,16 +92,28 @@ export const RelationView = ({ el, put, node, t, download }) => {
       b = y.value;
     el("relation-scores").hidden = ![a, b].some((key) => key === "sleepScore" || key === "readiness");
     const shift = Number(offset.value);
-    if (a === "steps" || b === "steps") {
-      const days = 1 + (a === "steps" ? shift : -shift);
-      const axis = a === "steps" ? "Y" : "X";
+    const activity = ["steps", "burn"].filter(key => a === key || b === key);
+    el("relation-burn").hidden = !activity.includes("burn");
+    if (activity.length === 2) {
+      put("relation-steps", t(
+        "Steps and active calories each come from the day before their night. Each point shows both dates.",
+        "Les pas et les calories actives proviennent de la veille de leur nuit respective. Chaque point indique les deux dates.",
+      ));
+      el("relation-steps").hidden = false;
+    } else if (activity.length) {
+      const key = activity[0];
+      const days = 1 + (a === key ? shift : -shift);
+      const axis = a === key ? "Y" : "X";
       const timing = [
         t("on the date of the night on ", "le jour indiqué pour la nuit sur "),
         t("one day before the night on ", "la veille de la nuit sur "),
         t("two days before the night on ", "deux jours avant la nuit sur "),
       ][days];
-      put("relation-steps", t("Steps recorded ", "Pas enregistrés ") + timing + axis +
-        t(". Each point shows the step date.", ". Chaque point indique la date des pas."));
+      put("relation-steps", key === "burn"
+        ? t("Active calories recorded ", "Calories actives enregistrées ") + timing + axis +
+          t(". Each point shows the activity date.", ". Chaque point indique la date d’activité.")
+        : t("Steps recorded ", "Pas enregistrés ") + timing + axis +
+          t(". Each point shows the step date.", ". Chaque point indique la date des pas."));
       el("relation-steps").hidden = false;
     }
     const linear = method.value === "pearson";
@@ -189,9 +202,10 @@ export const RelationView = ({ el, put, node, t, download }) => {
         };
         const fields = [when(p.day, a, p.x), when(p.otherDay ?? p.day, b, p.y)];
         if (!shift) fields.unshift(fmt.date(p.day, custom));
-        if (a === "steps" || b === "steps") {
-          const night = a === "steps" ? p.day : (p.otherDay ?? p.day);
-          fields.push(t("Step date", "Date des pas") + " " + fmt.date(NightRelations.stepsDay(night), true));
+        for (const key of activity) {
+          const night = a === key ? p.day : (p.otherDay ?? p.day);
+          const label = key === "steps" ? t("Step date", "Date des pas") : t("Active calories on", "Calories actives du");
+          fields.push(label + " " + fmt.date(NightRelations.activityDay(night), true));
         }
         return fields.join(" · ");
       },
@@ -234,7 +248,7 @@ export const RelationView = ({ el, put, node, t, download }) => {
       if ([-1, 1].includes(previous.offset)) offset.value = String(previous.offset);
       if (previous.method === "pearson") method.value = "pearson";
     }
-    const initial = ["steps", "bed", "hrv", "wake", "low", "deep", "rem", "light", "core", "readiness", "sleepScore"].find((key) =>
+    const initial = ["steps", "burn", "bed", "hrv", "wake", "low", "deep", "rem", "light", "core", "readiness", "sleepScore"].find((key) =>
       keys.includes(key),
     );
     for (const field of [x, y]) field.replaceChildren(...keys.map((k) => new Option(fmt.metricLabels[k], k)));

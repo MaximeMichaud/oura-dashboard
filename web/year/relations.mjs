@@ -15,6 +15,7 @@ export const NightRelations = (() => {
     ["sleepScore", { column: "sleep_score", min: 1, max: 100, integer: true }],
     ["readiness", { column: "readiness_score", min: 1, max: 100, integer: true }],
     ["steps", { column: "previous_day_steps", min: 0, max: Number.MAX_SAFE_INTEGER, integer: true }],
+    ["burn", { column: "previous_day_active_calories", min: 0, max: Number.MAX_SAFE_INTEGER, integer: true }],
   ]);
 
   // One message for every refusal, so that a reading never ends up in an error.
@@ -87,7 +88,7 @@ export const NightRelations = (() => {
   }
 
   const move = (day, offset) => new Date(Date.parse(day) + offset * 86400000).toISOString().slice(0, 10);
-  const stepsDay = (night) => move(night, -1);
+  const activityDay = (night) => move(night, -1);
 
   function analyze(rows, x, y, offset = 0) {
     check(rows, x, y);
@@ -157,6 +158,8 @@ export const NightRelations = (() => {
     if (offset) header.push("y_night");
     header.push(measures.get(y).column);
     if (stepDate) header.push("steps_day");
+    const burnDate = x === "burn" || y === "burn";
+    if (burnDate) header.push("active_calories_day");
     const lines = points.map((point) => {
       const row = [point.day, cell(x, point.x)];
       if (offset) {
@@ -164,7 +167,8 @@ export const NightRelations = (() => {
         row.push(point.otherDay);
       }
       row.push(cell(y, point.y));
-      if (stepDate) row.push(stepsDay(x === "steps" ? point.day : point.otherDay));
+      if (stepDate) row.push(activityDay(x === "steps" ? point.day : point.otherDay));
+      if (burnDate) row.push(activityDay(x === "burn" ? point.day : (point.otherDay ?? point.day)));
       return row;
     });
     return [header, ...lines].map((line) => line.join(",") + "\n").join("");
@@ -195,5 +199,5 @@ export const NightRelations = (() => {
     return examples;
   }
 
-  return { analyze, csv, pearson, stepsDay, clockExamples, column: (key) => measures.get(key).column };
+  return { analyze, csv, pearson, activityDay, clockExamples, column: (key) => measures.get(key).column };
 })();

@@ -163,7 +163,7 @@ les journées où vous avez marché le plus et le moins.
   illisible laisse les autres mesures accessibles. Les lignes ignorées et les dates en conflit
   sont comptées dans tout le fichier. Une valeur répétée compte une seule fois. Si deux valeurs
   se contredisent, la case reste vide.
-* Le lecteur accepte les scores entiers de 1 à 100. Il exclut les journées avec au moins
+* Le lecteur accepte les scores entiers de 1 à 100. Il exclut les pas des journées avec au moins
   24 heures sans bague. Un zéro pas compte seulement si le temps sans bague est connu et
   inférieur à 24 heures. Le samedi correspond à la nuit du samedi et aux pas du vendredi.
 * [Une sieste peut modifier les deux scores](https://support.ouraring.com/hc/fr/articles/1500009653181).
@@ -171,6 +171,27 @@ les journées où vous avez marché le plus et le moins.
   du sommeil. Une corrélation peut donc refléter en partie la méthode de calcul du score.
 * **Enregistrer** conserve ces mesures avec les nuits. Le CSV annuel ajoute `sleep_score`,
   `readiness_score` et `previous_day_steps` quand ces mesures existent. Vous pouvez le rouvrir ici.
+
+### Comparer les calories actives au sommeil paradoxal
+
+Dans [Corrélations](https://maximemichaud.github.io/oura-dashboard/?lang=fr#correlations),
+cochez **Lire aussi les scores et les pas**, puis **Ajouter les calories actives de la veille**.
+Ouvrez le ZIP Oura. Choisissez **Calories actives de la veille** en X, **Sommeil paradoxal**
+en Y et **Même nuit**. Le point du 1er janvier associe l’activité du 31 décembre à la nuit
+du 1er janvier. **Nuit suivante** avance encore Y d’un jour, au 2 janvier.
+
+Seule la colonne `active_calories` de `dailyactivity.csv` fournit cette
+[estimation en kcal](https://support.ouraring.com/hc/fr/articles/360025576833).
+Les mêmes règles de port que pour les pas s’appliquent. Si vous enlevez la bague,
+l’activité peut être sous-estimée. [Les journées d’activité et de sommeil Oura se chevauchent](https://partnersupport.ouraring.com/hc/en-us/articles/29160913203219-Understanding-the-Different-Types-of-Oura-Days-in-Oura-API-Data).
+Les dates seules ne donnent donc pas l’ordre des événements. Vérifiez aussi la durée du
+sommeil, une longue nuit laissant plus de temps au sommeil paradoxal. Le graphique
+ne permet pas d’établir une cause.
+
+Le CSV des paires donne la date d’activité dans `active_calories_day`. Le bilan HTML
+privé et le CSV annuel conservent les valeurs associées aux nuits, sous le nom
+`previous_day_active_calories` dans le CSV. Décochez la colonne pour l’exclure
+du tableur personnalisé.
 
 ## Combien de couronnes Oura ai-je obtenues ?
 

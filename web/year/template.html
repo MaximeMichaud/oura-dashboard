@@ -136,7 +136,8 @@
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
     <label class="daily-option" hidden><input type="checkbox" id="include-tags" autocomplete="off"><span data-fr="Afficher mes tags si j’ouvre un ZIP Oura (bêta)">Show my tags if I open an Oura ZIP (beta)</span></label>
-    <label class="daily-option"><input type="checkbox" id="include-daily" autocomplete="off" aria-controls="format-daily"><span data-fr="Lire aussi les scores et les pas">Include scores and steps</span></label>
+    <label class="daily-option"><input type="checkbox" id="include-daily" autocomplete="off" aria-controls="format-daily burn-option"><span data-fr="Lire aussi les scores et les pas">Include scores and steps</span></label>
+    <label class="daily-option" id="burn-option" hidden><input type="checkbox" id="include-burn" autocomplete="off"><span data-fr="Ajouter les calories actives de la veille">Add the previous day’s active calories</span></label>
     <div class="actions">
      <button class="primary" id="choose"><svg aria-hidden="true"><use href="#file"/></svg><span id="export-label" data-fr="Ouvrir mon export">Open my export</span><span id="reopen-label" hidden data-fr="Ouvrir mon bilan HTML">Open my HTML report</span></button>
      <button class="learn" id="instructions"><span data-fr="Obtenir mon fichier">Get my Oura file</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
@@ -295,6 +296,7 @@
    <p class="hint" data-fr="La couverture porte sur les nuits de l’année sélectionnée. Les lignes ignorées et les dates en conflit sont comptées dans le fichier entier. Les conflits restent vides.">Coverage is for nights in the selected year. Skipped rows and conflicting dates count the entire file. Conflicting readings stay blank.</p>
   </details>
   <div id="metrics" class="metrics" role="group" aria-label="Measure"></div>
+  <p class="hint" id="burn-note" hidden data-fr="Oura estime les calories actives de la veille, hors dépense au repos. Un port partiel peut réduire l’estimation.">Oura estimates active calories for the previous day, excluding resting energy. Partial wear can lower the estimate.</p>
   <p class="hint" id="daily-note" hidden data-fr="Les scores portent la date de la nuit et peuvent inclure les siestes. Les pas viennent de la veille. La comparaison semaine et fin de semaine suit la date de la nuit.">Scores use the night’s Oura date and may include naps. Steps come from the day before. Weekend comparisons use the night’s date.</p>
   <div class="overview">
    <div class="figure">
@@ -565,6 +567,7 @@
     <p id="relation-match" class="hint" role="status" hidden></p>
     <p id="relation-scores" class="hint" hidden data-fr="Oura utilise des mesures de sommeil pour calculer ces scores. Les deux axes peuvent donc refléter en partie la même donnée.">Oura uses sleep measurements to calculate these scores. Both axes can partly reflect the same reading.</p>
     <p id="relation-steps" class="hint" hidden></p>
+    <p id="relation-burn" class="hint" hidden data-fr="Les journées d’activité et de sommeil Oura se chevauchent. Les dates indiquent comment les mesures sont associées. Elles ne permettent pas d’établir leur ordre exact.">Oura’s activity and sleep days overlap. The dates show how readings are paired. They cannot establish the exact order of events.</p>
     <div class="plot" id="relation-plot" hidden>
      <canvas tabindex="0" role="slider" aria-label="Paired readings by date" aria-valuemin="1" aria-describedby="relation-controls"></canvas>
      <output></output>
@@ -842,7 +845,8 @@
  <h3 data-fr="Vous avez déjà un fichier ?">Already have a file?</h3>
  <button class="apple-link" id="check-help"><span data-fr="Vérifier les dates de chaque mesure du ZIP">Check the dates for each measure in my ZIP</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
  <p data-fr="Vous pouvez aussi ouvrir le CSV des nuits d’Oura Dashboard ou un ancien export Trends avec la durée du sommeil, les heures de coucher et de lever et le temps au lit.">You can also open a nightly readings CSV from Oura Dashboard, or a legacy Trends CSV with sleep duration, bedtime, wake-up and total time in bed.</p>
- <label class="daily-option"><input type="checkbox" id="help-daily" autocomplete="off" aria-controls="help-selection"><span data-fr="Lire aussi les scores et les pas">Include scores and steps</span></label>
+ <label class="daily-option"><input type="checkbox" id="help-daily" autocomplete="off" aria-controls="help-selection help-burn-option"><span data-fr="Lire aussi les scores et les pas">Include scores and steps</span></label>
+ <label class="daily-option" id="help-burn-option" hidden><input type="checkbox" id="help-burn" autocomplete="off"><span data-fr="Ajouter les calories actives de la veille">Add the previous day’s active calories</span></label>
  <p class="formats" id="help-selection" hidden><span data-fr="ZIP décompressé ?">Already unzipped?</span> <span id="help-names"></span> <span data-fr="Gardez les noms d’origine. Sur Android, faites un appui long sur le premier fichier, puis touchez les autres. Sur ordinateur, maintenez Ctrl (⌘ sur Mac).">Keep the original names. On Android, touch and hold the first file, then tap the others. On a computer, hold Ctrl (⌘ on Mac).</span></p>
  <button class="primary pick" id="help-pick"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir mon export">Open my export</span></button>
 </dialog>
@@ -898,6 +902,7 @@
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <h2 id="save-title" data-fr="Conserver mon bilan">Keep your report</h2>
  <p id="file-info"></p>
+ <p id="save-burn" hidden data-fr="Le bilan contient les calories actives de la veille des nuits enregistrées.">This report includes the previous day’s active calories for nights with a reading.</p>
  <p id="save-daily" hidden data-fr="Les scores et les pas associés aux nuits sont aussi enregistrés.">The file also includes scores and step counts matched to your nights.</p>
  <p id="save-primary" hidden data-fr="Seule la source A est incluse. Pour conserver la comparaison, enregistrez le CSV des écarts séparément.">Only source A is included. Save the differences CSV separately to keep the comparison.</p>
  <p data-fr="Le fichier HTML contient toutes les nuits du bilan. Il n’est pas chiffré. Gardez-le dans un dossier privé.">The HTML file includes all nights in the report. It is not encrypted. Keep it in a private folder.</p>
