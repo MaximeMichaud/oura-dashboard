@@ -456,7 +456,7 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
     for (const [i, stat] of get("totals").querySelectorAll("strong").entries()) {
       const values = data.series[data.keys[i]]?.values;
       const count = values ? rows.reduce((n, row) => n + Number(values.has(row.day)), 0) : 0;
-      stat.textContent = count + (count === 1 ? t(" day", " jour") : t(" days", " jours"));
+      stat.textContent = count + t(count === 1 ? " day" : " days", count <= 1 ? " jour" : " jours");
     }
     if (wanted.length) preview(0);
   }

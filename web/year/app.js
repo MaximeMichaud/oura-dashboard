@@ -1977,7 +1977,7 @@ function filterTools() {
   const list = el("tools-list");
   el("current-zip").hidden = !toolZip || !!query;
   const metrics = model && [...el("trend-primary").options].map(option => option.value);
-  const { matches, suggested, homeTool, duration, missingHrv, missingBed } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
+  const { matches, suggested, homeTool, duration, missingHrv, missingBed, range } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
   el("tool-count").classList.toggle("sr", !!matches.length && !suggested);
   put("tool-count", !query ? "" : !matches.length
     ? model && homeTool
@@ -1985,6 +1985,9 @@ function filterTools() {
           "Cet outil se trouve sur l’accueil. Vous pouvez garder votre bilan ouvert ici.")
       : duration ? t("No readings for this stage in this report.", "Aucun relevé pour cette phase dans ce bilan.")
       : t("No match. Try naps, print or Excel.", "Aucun résultat. Essayez siestes, imprimer ou Excel.")
+    : range
+      ? t("Suggestion · Pick dates in the spreadsheet tool to see your total and average without downloading.",
+          "Suggestion · Choisissez vos dates dans le tableur pour voir le total et la moyenne sans téléchargement.")
     : missingBed
       ? t("No confirmed time in bed in this report. Trends shows the measures you have.",
           "Ce bilan ne contient aucun temps au lit confirmé. Tendances affiche les mesures disponibles.")

@@ -238,6 +238,16 @@ export const ToolSearch = (() => {
     return ["night", "pulse"];
   }
 
+  // The spreadsheet shows totals across years without a download.
+  function sleepRange(query, text) {
+    const other = query.replace(/\b(?:7|30) (?:days|derniers jours)\b/gi, " ");
+    if (/[\d_:]|\.[\p{L}\p{N}]/u.test(other)) return false;
+    return /\b(sleep|slept|asleep|sommeil|dormi)\b/.test(text) &&
+      /\b(total|cumule|average|mean|moyenne|how many hours|how long|combien d heures|combien de temps)\b/.test(text) &&
+      /\b(entre|between|dates|range|period|periode|(?:7|30) (?:days|derniers jours))\b/.test(text) &&
+      !/\b(should|dois|doit|devrait|goal|objectif|compared?|comparer|vs|stages?|phases?|profond|deep|rem|leger|light|paradoxal|siestes?|naps?|vfc|hrv|pouls|heart|hr|scores?|pas|steps|bed|lit|pdf|print|imprimer|doctor|medecin|apnea|apnee|medication)\b/.test(text);
+  }
+
   // Use the same date and file rules as import. A filename in a sentence
   // is a clue, never permission to take the user straight to a tool.
   function search(list, original, query, csvName, available) {
@@ -286,8 +296,9 @@ export const ToolSearch = (() => {
       return { section, rows, best: rows[0].points };
     }).sort((a, b) => b.best - a.best);
     const timed = !files && timedReading(query);
-    if (timed) hint = true;
-    let ranked = timed ? rank("all", ...timed) : rank("all");
+    const range = !timed && !files && !definition && sleepRange(query, text);
+    if (timed || range) hint = true;
+    let ranked = timed ? rank("all", ...timed) : range ? rank("partial", "sheet") : rank("all");
     const suggested = ranked[0]?.best < 0 && tokens.length > 0 &&
       !/_|\.[\p{L}\p{N}]/u.test(query) && !tokens.some(word => /\d/.test(word));
     let homeTool, duration;
@@ -327,7 +338,7 @@ export const ToolSearch = (() => {
     const missingHrv = available && !available.includes("hrv") && matches[0]?.dataset.tool === "trends" &&
       tokens.some(token => token === "hrv" || token === "vfc");
     const missingBed = available && !available.includes("inBed") && matches[0]?.dataset.tool === "trends" && tokens.includes("timeinbed");
-    return { matches, homeTool, duration, missingHrv, missingBed,
+    return { matches, homeTool, duration, missingHrv, missingBed, range,
       suggested: (missingHrv || missingBed || hint || suggested) && matches.length > 0 };
   }
 
