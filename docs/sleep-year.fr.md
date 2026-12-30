@@ -10,10 +10,15 @@ dès la première nuit. Cinq nuits par semaine suffisent pour comparer les deux 
 et choisissez deux années. Le lecteur conserve par défaut les dates mesurées les deux années.
 Le graphique fonctionne dès la première nuit enregistrée.
 
-Ouvrez **Outils** et recherchez un appareil, une mesure ou un format. Essayez `Garmin`,
-`VFC`, `Apple Excel` ou `tags`. Vous pouvez aussi saisir un nom comme `dailyactivity.csv`.
-La recherche reste sur votre appareil et s’efface à la fermeture du menu. Les guides
-s’ouvrent dans un nouvel onglet.
+Ouvrez **Outils** et posez une question comme `combien de pas cette année`
+ou `combien de siestes`. Vous pouvez aussi saisir `Garmin`, `VFC`, `Apple Excel`,
+`tags`, `hors ligne`, `Docker` ou un nom de fichier comme `dailyactivity.csv`.
+La recherche reste sur votre appareil et s’efface à la fermeture du menu.
+
+Entrée ouvre l’outil trouvé. Si plusieurs résultats correspondent, Entrée place
+le curseur sur le premier. Pour choisir une suggestion orthographique, touchez-la
+ou appuyez sur Tab, puis sur Entrée. Les liens accompagnés d’une flèche ouvrent
+un nouvel onglet uniquement si vous les activez.
 
 Une fois vos nuits chargées, ce menu propose les vues disponibles dans le
 bilan. Vous pouvez passer du calendrier à une comparaison sans rouvrir votre fichier.

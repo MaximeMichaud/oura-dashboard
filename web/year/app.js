@@ -1865,16 +1865,22 @@ action("check-help", () => {
 // Build the list on demand. Reuse the translated tool names, never the
 // report's selected dates, file name or private URL.
 const toolFilter = el("tool-filter");
+let toolGroups = [];
 function filterTools() {
   const query = toolFilter.value.trim();
   const list = el("tools-list");
-  const matches = ToolSearch.search(list, query);
-  el("tool-count").classList.toggle("sr", !!matches.length);
+  const { matches, suggested } = ToolSearch.search(list, toolGroups, query);
+  el("tool-count").classList.toggle("sr", !!matches.length && !suggested);
   put("tool-count", !query ? "" : !matches.length
-    ? t("No match. Try a shorter word or clear the search.", "Aucun résultat. Essayez un mot plus court ou effacez la recherche.")
+    ? model
+      ? t("No match in this report. Save any edits and clear the report for all tools on the home screen.",
+          "Aucun résultat dans ce bilan. Enregistrez vos modifications et effacez le bilan pour retrouver tous les outils de l’accueil.")
+      : t("No match. Try a shorter word or clear the search.", "Aucun résultat. Essayez un mot plus court ou effacez la recherche.")
+    : suggested ? t("Suggestions. Choose a tool below.", "Suggestions. Choisissez un outil ci-dessous.")
     : matches.length === 1 ? t("1 result", "1 résultat") : matches.length + t(" results", " résultats"));
   list.scrollTop = 0;
-  return matches;
+  // A spelling suggestion needs a deliberate choice, even on repeated Enter.
+  return suggested ? [] : matches;
 }
 toolFilter.oninput = filterTools;
 toolFilter.onkeydown = event => {
@@ -1907,6 +1913,13 @@ function chooseTool() {
     el("recommend").scrollIntoView({ block: "center" });
   }, t("Share the empty tool", "Recommander l’outil vide")];
 
+  const offline = ["offline", () => {
+    el("privacy-dialog").showModal();
+    el("offline-copy").focus();
+  }, t("Save the tool for offline use", "Enregistrer l’outil hors ligne")];
+  const sync = ["sync", () => el("setup-link").focus(),
+    t("Find the Docker setup and sync guide", "Trouver le guide Docker et la synchronisation")];
+
   function group(title, items, keywords = "") {
     const box = node("section", "");
     box.append(node("h3", title));
@@ -1915,7 +1928,7 @@ function chooseTool() {
       const option = el("link-to").querySelector('[value="' + key + '"]');
       const item = node(typeof go === "function" ? "button" : "a", name ?? option.textContent);
       item.dataset.tool = key;
-      ToolSearch.add(item, english.get(option), option?.dataset.fr, title + " " + keywords);
+      ToolSearch.add(item, english.get(option), option?.dataset.fr, keywords);
       if (Array.isArray(go)) {
         item.href = addressFor(key);
         item.rel = "noreferrer";
@@ -1942,15 +1955,15 @@ function chooseTool() {
 
   if (!model) {
     const start = (key) => [key, destinations.get(key)];
-    group(t("Get started", "Premiers pas"), [
+    group(t("Get started", "Pour commencer"), [
       ["viewer", "#welcome", t("Sleep year", "Bilan annuel")],
-      ...["export", "enter", "apple", "reopen", "coverage"].map(start), share,
+      ...["export", "enter", "apple", "reopen", "coverage"].map(start), offline, share,
     ]);
     group(t("Sleep", "Sommeil"), ["totals", "naps", "timing", "calendar", "night", "stages"].map(start));
     group(t("Compare", "Comparer"), ["dates", "marks", "tags", "trends", "measures", "source"].map(start), "comparison comparaison");
     group(t("Export", "Exporter"), ["sheet", "healthsheet", "days", "pulse", "steps", "crowns", "log"].map(start));
     group(t("Try without a file", "Essayer sans fichier"), ["goal", "week", "watch", "garmin", "healthguide"].map(start), "without a file sans fichier");
-    group(t("Oura guides", "Guides Oura"), ["seconds", "stamp", "timeline", "tagguide", "membership", "desktop", "annual"].map(start));
+    group(t("Oura guides", "Guides Oura"), ["seconds", "stamp", "timeline", "tagguide", "membership", "desktop", "annual"].map(start).concat([sync]));
   } else {
     const panel = (id) => !el(id).hidden && (() => openPanel(id));
     const periods = (marking) => () => {
@@ -1976,9 +1989,10 @@ function chooseTool() {
     group(t("Choose a file separately", "Ouvrir un fichier à part"), separateTools);
     group(t("About this report", "À propos du bilan"), [
       ["method", panel("method"), t("How it works", "Détail des calculs")],
-      share,
+      offline, sync, share,
     ]);
   }
+  toolGroups = ToolSearch.groups(list);
   filterTools();
   dialog.showModal();
   dialog.scrollTop = 0;
@@ -1988,6 +2002,7 @@ el("tools-dialog").onclose = () => {
   if (el("tools-dialog").open) return;
   toolFilter.value = "";
   put("tool-count", "");
+  toolGroups = [];
   el("tools-list").replaceChildren();
 };
 

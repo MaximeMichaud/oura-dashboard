@@ -29,7 +29,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.goto(url);
       await open();
       const all = await results(page);
-      assert.deepEqual(all.slice().sort(), [...destinations.keys(), "share"].sort());
+      assert.deepEqual(all.slice().sort(), [...destinations.keys(), "share", "offline", "sync"].sort());
       for (const [key, paths] of destinations) {
         if (!Array.isArray(paths)) continue;
         const guide = page.locator('#tools-list [data-tool="' + key + '"]');
@@ -49,6 +49,37 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await input.fill(query);
         assert.ok((await results(page)).includes(key), query);
       }
+      for (const [query, key] of [
+        ["pas année", "steps"], ["combien de pas cette année ?", "steps"], ["steps", "steps"],
+        ["combien de couronnes", "crowns"], ["how many naps", "naps"], ["naps in October", "naps"],
+        ["siestes en août", "naps"], ["my sleep stages", "stages"],
+        ["my nights in excel", "sheet"], ["mes nuits dans Excel", "sheet"],
+        ["où trouver mon ZIP", "export"], ["when did I use a tag", "tags"],
+        ["combien d’heures j’ai dormi", "totals"], ["my hrv graph", "trends"],
+        ["corrélation entre deux mesures", "measures"], ["sleep stage codes", "timeline"],
+        ["télécharger mes données Oura", "export"], ["install with docker", "sync"],
+        ["total_sleep_duration", "seconds"],
+      ]) {
+        await input.fill(query);
+        assert.equal((await results(page))[0], key, query);
+      }
+      for (const query of ["combien", "how many", "combien de", "horaire du bus", "private-sleep-40793.zip",
+        "stagecoach", "hearrate.csv", "apple pie", "code postal", "sleep medication", "my zip code"]) {
+        await input.fill(query);
+        assert.deepEqual(await results(page), [], query);
+        await input.press("Enter");
+        assert.ok(await input.evaluate(el => el === document.activeElement));
+      }
+      for (const [query, key] of [["mes courones", "crowns"], ["my crwons", "crowns"], ["aple health", "apple"]]) {
+        await input.fill(query);
+        assert.ok((await results(page)).includes(key), query);
+        assert.match(await page.innerText("#tool-count"), /suggestion/i);
+        await input.press("Enter");
+        await page.keyboard.press("Enter");
+        assert.ok(await input.evaluate(el => el === document.activeElement));
+        await page.keyboard.press("Tab");
+        assert.equal(await page.evaluate(() => document.activeElement.dataset.tool), key);
+      }
       await input.fill("HRV");
       const hrv = await results(page);
       assert.ok(hrv.includes("trends"));
@@ -63,6 +94,19 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await input.press("Enter");
       assert.equal(await page.evaluate(() => document.activeElement.dataset.tool), "membership");
       assert.equal(page.context().pages().length, 1);
+      await input.fill("without internet");
+      await input.press("Enter");
+      await page.waitForSelector("#privacy-dialog[open]");
+      assert.equal(await page.evaluate(() => document.activeElement.id), "offline-copy");
+      await page.keyboard.press("Escape");
+      await page.waitForSelector("#privacy-dialog", { state: "hidden" });
+      await open();
+      await input.fill("synchroniser ma bague");
+      await input.press("Enter");
+      assert.equal(await page.evaluate(() => document.activeElement.id), "setup-link");
+      assert.equal(page.context().pages().length, 1);
+      assert.equal(page.url(), url);
+      await open();
       await input.fill("apple excel");
       await input.press("Enter");
       await page.waitForSelector("#apple-dialog[open]");
@@ -92,6 +136,25 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await input.fill(term);
         assert.deepEqual(await results(page), []);
       }
+      await input.fill("how many crowns");
+      assert.deepEqual(await results(page), ["crowns"]);
+      await input.fill("mes siestes par mois");
+      assert.deepEqual(await results(page), ["naps"]);
+      await input.fill("where do I get my ZIP");
+      assert.deepEqual(await results(page), []);
+      assert.match(await page.innerText("#tool-count"), lang === "fr" ? /accueil/ : /home/);
+      await input.fill("hors ligne");
+      await input.press("Enter");
+      await page.waitForSelector("#privacy-dialog[open]");
+      assert.equal(await page.evaluate(() => document.activeElement.id), "offline-copy");
+      await page.keyboard.press("Escape");
+      await page.waitForSelector("#privacy-dialog", { state: "hidden" });
+      await open();
+      await input.fill("my ring sync");
+      await input.press("Enter");
+      assert.equal(await page.evaluate(() => document.activeElement.id), "setup-link");
+      assert.equal(page.context().pages().length, 1);
+      await open();
       await input.fill("heartrate.csv");
       assert.deepEqual(await results(page), ["pulse"]);
       await input.fill("tags");
