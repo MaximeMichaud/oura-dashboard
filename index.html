@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PyUEQ5aavzE3bgWJvXeHY+a+adgXnUTRdI4cNbdJdAw='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zSyerhaZi0roV8OuUwYLhKafB/Sa5yWjiViYKYKR3mg='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -5081,6 +5081,25 @@ th {
   width: 10rem;
   max-width: 100%;
 }
+#trend-pairing:not([hidden]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin: -4px 0 12px;
+  color: var(--sub);
+  font-size: .9rem;
+}
+#trend-pairing label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  cursor: pointer;
+}
+#trend-overlap {
+  color: var(--muted);
+}
 #trend-problem {
   color: #ffce98;
 }
@@ -5107,6 +5126,12 @@ th {
   font-weight: 600;
   font-size: 1.07rem;
   text-align: center;
+}
+#trend-common {
+  margin: .7rem 0 0;
+  text-align: center;
+  color: var(--sub);
+  font-size: .9rem;
 }
 #trend-charts section {
   --series: var(--mint);
@@ -5802,6 +5827,10 @@ SOFTWARE.
      <button class="learn" id="trend-all" data-fr="Toutes les dates">All dates</button>
     </div>
    </div>
+   <div id="trend-pairing" hidden>
+    <label><input id="trend-paired" type="checkbox" autocomplete="off" aria-describedby="trend-overlap"><span data-fr="Utiliser les mêmes nuits pour les deux courbes">Use the same nights for both charts</span></label>
+    <span id="trend-overlap" role="status"></span>
+   </div>
    <p id="trend-problem" class="hint" role="alert" hidden></p>
    <div id="trend-view" hidden>
     <p class="hint" id="trend-note"></p>
@@ -5810,6 +5839,7 @@ SOFTWARE.
      <output id="trend-label" for="trend-position"></output>
      <button class="secondary" id="trend-next" aria-label="Next period"><svg aria-hidden="true"><use href="#forward"/></svg></button>
     </div>
+    <p id="trend-common" hidden></p>
     <div id="trend-charts"></div>
     <input id="trend-position" type="range" min="0" max="0" value="0" step="1" aria-label="Selected period" autocomplete="off">
     <div id="trend-axis" aria-hidden="true"></div>
@@ -13037,6 +13067,19 @@ const OuraYear = (() => {
     return (day === 6 || day === 0) === (filter === "sat_sun");
   }
 
+  // Keep the calendar intact. The object used for drawing can omit nights,
+  // but the first and last dates, weekday filter and denominators stay fixed.
+  function trendOverlap(model, a, b, from, to, filter) {
+    const days = new Map();
+    let single = 0;
+    for (const [day, row] of model.days) {
+      if (day < from || day > to || !trendDay(Date.parse(day), filter)) continue;
+      if (row[a] != null && row[b] != null) days.set(day, row);
+      else if (row[a] != null || row[b] != null) single++;
+    }
+    return { days, single };
+  }
+
   // Each bucket owns an inclusive range. Step through calendar days, including
   // days with no main sleep, so the two charts never slide past one another.
   function trend(model, key, from, to, unit, filter = "all") {
@@ -13261,6 +13304,7 @@ const OuraYear = (() => {
     collection,
     trend,
     trendDay,
+    trendOverlap,
     trendClocks,
     clockStart,
     available,
@@ -16039,14 +16083,15 @@ const PairedPlot = (container) => {
   };
 };
 
-// One calendar position selects the same period on both plots. Changing a
-// measure never filters the dates of the other measure or shifts the cursor.
+// Both plots share a calendar. By default each uses all its readings.
+// Limiting them to common nights never shifts or compresses that calendar.
 const TrendView = ({ el, node, t, download }) => {
   const get = (id) => el("trend-" + id);
   const panel = el("trends"), charts = get("charts"), slider = get("position");
   const first = get("first"), last = get("last"), unit = get("unit");
   const primary = get("primary"), second = get("second"), days = get("days");
-  let model, fmt, keys, focusDay, plots = [];
+  const paired = get("paired"), pairing = get("pairing"), overlap = get("overlap");
+  let model, fmt, keys, focusDay, common, plots = [];
   const two = (n) => String(n).padStart(2, "0");
   const clock = (m) => two(Math.floor(m / 60)) + ":" + two(Math.floor(m % 60)) + ":" + two(Math.round((m % 1) * 60));
   const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
@@ -16179,6 +16224,11 @@ const TrendView = ({ el, node, t, download }) => {
     return points[index] ? index : null;
   }
 
+  function sharedCount(n) {
+    return t(n + (n === 1 ? " night" : " nights") + " with both readings",
+      n + (n > 1 ? " nuits" : " nuit") + " avec les deux mesures");
+  }
+
   function move(index, retain = false) {
     if (!plots.length) return;
     const points = plots[0].points;
@@ -16195,7 +16245,17 @@ const TrendView = ({ el, node, t, download }) => {
     get("prev").disabled = seek(i - 1, -1) == null;
     get("next").disabled = seek(i + 1, 1) == null;
     slider.value = i;
-    const summary = [title, ...plots.map(plot => plot.mark(i))].join(". ");
+    const readings = plots.map(plot => plot.mark(i));
+    if (!get("common").hidden) {
+      let count = 0;
+      for (let stamp = Date.parse(from); stamp <= Date.parse(to); stamp += 86400000) {
+        if (common.days.has(iso(stamp))) count++;
+      }
+      const prefix = unit.value === "week" ? t("This week", "Cette semaine") : t("This month", "Ce mois");
+      get("common").textContent = prefix + " · " + sharedCount(count);
+      readings.push(get("common").textContent);
+    }
+    const summary = [title, ...readings].join(". ");
     get("label").setAttribute("aria-label", summary);
     slider.setAttribute("aria-valuetext", summary);
   }
@@ -16203,6 +16263,9 @@ const TrendView = ({ el, node, t, download }) => {
   function clear() {
     plots = [];
     charts.replaceChildren();
+    common = null;
+    get("common").hidden = true;
+    get("common").textContent = overlap.textContent = "";
     get("label").textContent = get("note").textContent = get("problem").textContent = "";
     get("problem").hidden = get("view").hidden = true;
     get("axis").replaceChildren();
@@ -16214,6 +16277,8 @@ const TrendView = ({ el, node, t, download }) => {
   function render() {
     clear();
     if (!model || !panel.open) return;
+    pairing.hidden = !second.value;
+    if (pairing.hidden) paired.checked = false;
     if (![first, last].every(field => field.value && field.validity.valid) || first.value > last.value) {
       get("problem").textContent = t(
         "Enter two dates in order, from " + first.min + " to " + last.max + ".",
@@ -16223,10 +16288,18 @@ const TrendView = ({ el, node, t, download }) => {
       return;
     }
     const selected = [primary.value, second.value].filter(Boolean);
-    const trend = key => OuraYear.trend(model, key, first.value, last.value, unit.value, days.value);
+    let source = model;
+    if (second.value) {
+      common = OuraYear.trendOverlap(model, primary.value, second.value, first.value, last.value, days.value);
+      overlap.textContent = t("Date range · ", "Période · ") + sharedCount(common.days.size);
+      if (common.single) overlap.textContent += " · " + common.single + t(" with only one", " avec une seule");
+      get("common").hidden = unit.value === "day" || paired.checked || !common.single;
+      if (paired.checked) source = common;
+    }
+    const trend = key => OuraYear.trend(source, key, first.value, last.value, unit.value, days.value);
     const times = selected.some(OuraYear.isClock) ? { bed: trend("bed"), wake: trend("wake") } : {};
     const nights = times.bed && unit.value !== "day"
-      ? [...model.days.values()].filter(row => row.day >= first.value && row.day <= last.value &&
+      ? [...source.days.values()].filter(row => row.day >= first.value && row.day <= last.value &&
         OuraYear.trendDay(Date.parse(row.day), days.value))
       : [];
     const axes = times.bed ? OuraYear.trendClocks(times.bed, times.wake, nights) : {};
@@ -16302,8 +16375,10 @@ const TrendView = ({ el, node, t, download }) => {
     const same = current === model;
     model = current;
     fmt = format;
+    if (!same) paired.checked = false;
     if (!current) {
       panel.open = false;
+      pairing.hidden = true;
       keys = focusDay = null;
       primary.replaceChildren();
       second.replaceChildren();
@@ -16334,7 +16409,7 @@ const TrendView = ({ el, node, t, download }) => {
   const observer = new ResizeObserver(draw);
   observer.observe(charts);
   panel.ontoggle = render;
-  for (const field of [unit, second, first, last, days]) field.oninput = render;
+  for (const field of [unit, second, first, last, days, paired]) field.oninput = render;
   primary.oninput = () => {
     options(primary.value, primary.value === second.value ? "" : second.value);
     render();
@@ -16366,8 +16441,9 @@ const TrendView = ({ el, node, t, download }) => {
       const name = NightRelations.column(key).replace(/hh_mm$/, "hh_mm_ss");
       return [(unit.value === "day" ? "" : "median_") + name, name.replace(/_(seconds|ms|bpm|hh_mm_ss)$/, "") + "_count"];
     });
-    const filtered = days.value !== "all";
+    const filtered = days.value !== "all" || paired.checked;
     if (filtered) columns.push("report_days", "selected_dates");
+    if (paired.checked) columns.push("both_readings_only");
     const lines = [["from", "to", ...columns].join(",")];
     plots[0].points.forEach(({ from, to, dates }, i) => {
       if (!dates) return;
@@ -16380,11 +16456,13 @@ const TrendView = ({ el, node, t, download }) => {
         return [value, count];
       });
       if (filtered) cells.push(days.value, dates);
+      if (paired.checked) cells.push(1);
       lines.push([from, to, ...cells].join(","));
     });
     download(new Blob([lines.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" }),
       (model.demo ? "oura-demo-" : "oura-") + "trends-" + unit.value + "-" +
-        (filtered ? days.value + "-" : "") + first.value + "-" + last.value + ".csv");
+        (days.value !== "all" ? days.value + "-" : "") + (paired.checked ? "paired-" : "") +
+        first.value + "-" + last.value + ".csv");
   };
   return { update };
 };
