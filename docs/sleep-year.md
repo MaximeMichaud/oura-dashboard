@@ -1428,8 +1428,9 @@ Open the original Oura ZIP or sleep CSV. Under the ring chart, select the day th
 or type the date, even if that year has no nights in your report. If Oura filed the sleep under
 another date, follow the link to that date. **Excluded sleep** opens the list of records
 so you can see which sleep counted instead.
-**Ended on** also appears next to the selected sleep, on its overnight chart and in column A of a watch comparison
-when the selected sleep ends on a different date. Check that your watch recorded the same sleep.
+When the selected sleep ends on a different date, **Ended on** also appears next to the
+night, on its overnight chart, under **Monthly totals** for a highlighted night and in
+column A of a watch comparison. Only the original sleep export supplies this extra date. Check that your watch recorded the same sleep.
 The comparison and CSV still use the Oura date.
 
 If Oura lists multiple main sleeps on one day, expand **sleep records for this date**.

@@ -1535,9 +1535,10 @@ Par exemple, si vous vous réveillez le 31 décembre à 23 h, cherchez aussi le 
 Ouvrez le ZIP Oura ou le CSV des nuits d’origine. Sous le graphique circulaire, choisissez
 le jour où le sommeil s’est terminé ou tapez la date, même si cette année ne figure pas dans le bilan.
 Si Oura l’a rattaché à une autre date, suivez le lien vers cette date. **Sommeil écarté** ouvre la
-liste des périodes pour vous montrer laquelle a été retenue. La mention **Fin le** apparaît aussi
-à côté du sommeil retenu, sur le graphique de la nuit et dans la colonne A d’une comparaison
-si ce sommeil se termine à une autre date.
+liste des périodes pour vous montrer laquelle a été retenue. Si ce sommeil se termine à une
+autre date, la mention **Fin le** apparaît à côté de la nuit, sur son graphique, dans la colonne A
+d’une comparaison et, si la nuit y figure, sous **Détail par mois**. Seul l’export de sommeil
+d’origine fournit cette date supplémentaire.
 Vérifiez que votre montre a bien enregistré le même sommeil. La comparaison et le CSV gardent la date Oura.
 
 Si Oura inscrit plusieurs sommeils principaux à la même date, dépliez **périodes pour cette date**.

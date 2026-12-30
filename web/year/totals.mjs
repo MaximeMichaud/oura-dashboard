@@ -161,8 +161,9 @@ export const SleepTotals = (() => {
     el("night-picks").replaceChildren(...highlights(model.byYear.get(year)).map(hit => {
       const button = node("button", "");
       const label = [hit.recent && t("Latest recorded night", "Dernière nuit mesurée"), names[hit.kind]].filter(Boolean);
-      button.append(node("span", label.join(" · ")), node("strong", clock(hit.sleep)),
-        node("span", fmt.date(hit.day, true)));
+      const date = node("time", fmt.date(hit.day, true));
+      date.dateTime = hit.day;
+      button.append(node("span", label.join(" · ")), node("strong", clock(hit.sleep)), date);
       if (hit.count > 1) button.append(node("small", fmt.nights(hit.count) +
         t(" tied · latest shown", " ex æquo · date la plus récente")));
       const end = model.otherEndDates?.get(hit.day);

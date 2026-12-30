@@ -677,6 +677,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         const end = lang === "fr" ? /31 déc\. 2026/ : /Dec 31, 2026/;
         assert.equal(await page.inputValue("#date"), day);
         assert.match(await page.textContent("#selected"), end);
+        const picked = page.locator("#night-picks button");
+        assert.equal(await picked.locator("time").getAttribute("datetime"), day);
+        assert.match(await picked.locator("small").textContent(), end);
         await page.fill("#date", "2026-12-31");
         for (const next of [lang === "en" ? "fr" : "en", lang]) {
           await page.click("#language");
@@ -720,7 +723,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         assert.doesNotMatch(JSON.stringify(data), /2026-12-31|otherEndDates/);
         await copy.delete();
         await page.click("#clear");
-        for (const id of ["selected", "trace-clock", "source-rows", "source-check"])
+        for (const id of ["selected", "trace-clock", "source-rows", "source-check", "night-picks"])
           assert.equal(await page.textContent("#" + id), "");
       }
     });

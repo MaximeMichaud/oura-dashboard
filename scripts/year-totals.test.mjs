@@ -167,6 +167,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await page.inputValue("#year"), "2026");
     assert.equal(await readings.count(), 2);
     assert.match(await readings.first().innerText(), /8:00:03/);
+    assert.deepEqual(await readings.locator("time").evaluateAll(list => list.map(date => date.dateTime)),
+      ["2026-12-31", "2026-01-01"]);
     assert.match(await readings.last().innerText(), /6:00:00/);
     assert.equal(await page.innerText("#totals-sum"), "20 h 4 s");
     assert.equal(await page.innerText("#totals-mean"), "6 h 40 min 1 s");

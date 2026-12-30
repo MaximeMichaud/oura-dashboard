@@ -30,6 +30,11 @@
   border: 1px solid #598191;
   border-radius: 9px;
 }
+.totals-links { display: flex; gap: 0 16px; }
+.totals-links button { text-align: start; }
+@container (max-width: 17rem) {
+  .totals-links { flex-wrap: wrap; }
+}
 #totals-span {
   margin: 14px 0;
   color: var(--sub);
@@ -58,7 +63,8 @@
 #night-picks button {
   display: grid;
   align-content: start;
-  text-align: left;
+  justify-content: stretch;
+  text-align: start;
   color: var(--sub);
   background: var(--bg);
   border: 1px solid #598191;
@@ -70,7 +76,7 @@
   height: auto;
 }
 #night-picks strong { color: var(--ink); font-size: 1.25rem; }
-#night-picks button > span:nth-child(3) { color: var(--mint); text-decoration: underline; text-underline-offset: 3px; }
+#night-picks time { color: var(--mint); text-decoration: underline; text-underline-offset: 3px; }
 #night-picks button:hover { border-color: var(--mint); }
 #totals :is(td, th) {
   position: relative;
