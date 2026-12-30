@@ -427,6 +427,14 @@ puts those same steps beside the sleep dated January 1.
 
 ### Make one card with my sleep, steps and triple crowns
 
+Already viewing your Oura sleep totals? Under **Monthly totals**, choose
+**Card with sleep, steps and triple crowns**. This selects **Add nights**
+and the report year. Choose **Use report ZIP** if you kept the ZIP, or open it
+again. The table reads the files separately. If that year has no readings,
+select a different year or date range before exporting.
+
+To start without a report, follow these steps.
+
 1. Open [Daily scores and steps](https://maximemichaud.github.io/oura-dashboard/#daily-csv).
    To include sleep or active calories on the card, check **Add nights** or
    **Add active calories** before opening your ZIP.

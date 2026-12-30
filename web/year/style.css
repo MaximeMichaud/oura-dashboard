@@ -1060,6 +1060,7 @@ dialog .secondary {
   gap: 8px 16px;
 }
 #totals-range,
+#totals-combined,
 #sheet-defaults {
   min-height: 44px;
   color: var(--mint);

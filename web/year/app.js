@@ -947,6 +947,7 @@ function render({ focusMetric = false, savedRelation = null, keepDate = false } 
   DailyReadings.render(model, data.year, { el, node, t, put });
   renderTable();
   SleepTotals.render(model, year, fmt, { el, put, node, selectYear, download });
+  el("totals-combined").hidden = !!(model.manual || model.apple || model.demo);
   calendarView.update(model, data, fmt);
   el("calendar-jump").hidden = startMode !== "calendar";
   clockView.update(model, year, fmt, startMode === "timing");
@@ -2097,6 +2098,10 @@ for (const [id, picker] of fileDialogs) {
     else picker.load([toolZip]);
   };
 }
+action("totals-combined", () => {
+  previewAddress("days");
+  dailySheet.show({ year: data.year });
+});
 action("daily-only", () => {
   alertUser("");
   previewAddress("days");

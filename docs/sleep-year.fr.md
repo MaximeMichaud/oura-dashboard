@@ -457,6 +457,15 @@ Les pas restent au 31 décembre, comme dans le fichier d’activité d’Oura.
 
 ### Réunir sommeil, pas et triples couronnes sur une carte
 
+Si votre bilan de sommeil Oura est déjà ouvert, allez dans **Détail par mois**
+et choisissez **Carte avec sommeil, pas et triples couronnes**. Le lecteur coche
+**Ajouter les nuits** et reprend l’année du bilan. Choisissez **Utiliser le ZIP du bilan**
+si vous avez gardé le ZIP dans l’onglet ou ouvrez-le à nouveau. Le tableau relit les fichiers
+séparément. Si cette année ne contient aucune mesure, choisissez une autre année ou
+d’autres dates avant d’exporter.
+
+Pour commencer sans bilan, suivez les étapes ci-dessous.
+
 1. Ouvrez [Scores et pas par jour](https://maximemichaud.github.io/oura-dashboard/?lang=fr#daily-csv).
    Pour inclure le sommeil ou les calories actives sur la carte, cochez **Ajouter les nuits**
    ou **Ajouter les calories actives** avant d’ouvrir le ZIP.

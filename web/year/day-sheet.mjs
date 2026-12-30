@@ -283,7 +283,7 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
   const dialog = get("dialog");
   const first = get("first"), last = get("last");
   const pageSize = 7;
-  let task, data, plan, page, syncMonth;
+  let task, data, plan, page, syncMonth, cardYear;
   const labels = () => ({
     ...format().metricLabels,
     sleepScore: t("Sleep score", "Score de sommeil"),
@@ -298,8 +298,15 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
     control.scrollIntoView({ block: "nearest" });
   }
 
-  function reset() {
+  function reset(year = null) {
     task?.abort();
+    cardYear = year;
+    get("intro").hidden = !!year;
+    get("card-year").hidden = !year;
+    get("card-year").textContent = year ? year + t(
+      " · Use the same Oura export for sleep, steps and triple crowns. This table reads its own files.",
+      " · Utilisez le même export Oura pour le sommeil, les pas et les triples couronnes. Ce tableau relit les fichiers."
+    ) : "";
     task = data = plan = null;
     dialog.classList.remove("dragging");
     get("count").classList.remove("error");
@@ -662,7 +669,7 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
         const accept = await confirmDailyFiles(get, node, t, result.excluded, next.signal);
         if (!dialog.open || next.signal.aborted) return;
         if (!accept) {
-          reset();
+          reset(cardYear);
           get("sleep").checked = includeNights;
           get("burn").checked = includeBurn;
           focus(get("choose"));
@@ -679,14 +686,24 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
       syncMonth = exportMonthPicker(get("month"), first, last, months, format(), update, true);
       issues();
       options();
-      range();
+      if (cardYear) {
+        const picker = get("month");
+        picker.value = String(cardYear);
+        if (picker.value) picker.onchange();
+        else {
+          // Leave both dates empty so a different file cannot silently widen an export.
+          update();
+          get("count").textContent = t("No readings for ", "Aucune mesure pour ") + cardYear +
+            t(". Choose another year or date range.", ". Choisissez une autre année ou d’autres dates.");
+        }
+      } else range();
       get("data").hidden = false;
       dialog.scrollTop = 0;
       focus(get(get("excluded").hidden ? "count" : "excluded"));
     } catch (error) {
       if (!dialog.open || next.signal.aborted) return;
       const sleepError = nightProblem(error.code);
-      reset();
+      reset(cardYear);
       // Only switch to daily files alone when the message tells the reader why.
       get("sleep").checked = includeNights && !sleepError;
       get("burn").checked = includeBurn;
@@ -777,8 +794,9 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
       reset();
       dialog.close();
     },
-    show() {
-      reset();
+    show({ year } = {}) {
+      reset(year);
+      get("sleep").checked = !!year;
       dialog.showModal();
       dialog.scrollTop = 0;
     },

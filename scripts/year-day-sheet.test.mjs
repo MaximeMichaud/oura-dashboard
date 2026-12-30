@@ -337,6 +337,69 @@ test("totals use only selected days and columns, with a separate count for each 
 });
 
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " opens a separate card for the report year without defaulting to another year", async (t) => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 640 } });
+    page.setDefaultTimeout(6000);
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    const zip = ouraZip({
+      ...cardFiles,
+      "sleepmodel.csv": cardFiles["sleepmodel.csv"] + "\n2027-01-01;long_sleep;f;25000;private",
+    });
+    await page.goto(viewer + "?lang=en#sleep-totals");
+    await page.check("#reuse-zip");
+    await page.setInputFiles("#picker", zip);
+    await page.selectOption("#totals-year", "2026");
+    const open = page.locator("#totals-combined");
+    await open.press("Enter");
+    assert.equal(await page.isChecked("#days-sleep"), true);
+    assert.equal(await page.isChecked("#days-burn"), false);
+    assert.match(await page.innerText("#days-start"), /2026/);
+    assert.equal(await page.isVisible("#days-data"), false);
+    await page.click("#days-reuse");
+    await page.waitForSelector("#days-data");
+    assert.equal(await page.inputValue("#days-month"), "2026");
+    await page.click("#days-poster");
+    const summary = await page.innerText("#poster-warning");
+    assert.match(summary, /15\s*h 34\s*min 21\s*s/);
+    assert.match(summary, /12,602/);
+    assert.match(summary, /Triple crowns/);
+    assert.doesNotMatch(summary, /private|2025|2027|Active calories/);
+    await page.keyboard.press("Escape");
+    await page.locator("#poster-dialog").waitFor({ state: "hidden" });
+    await page.keyboard.press("Escape");
+    await page.locator("#days-dialog").waitFor({ state: "hidden" });
+    assert.equal(await page.inputValue("#totals-year"), "2026");
+
+    // The report and the file selected here may cover different years.
+    await page.selectOption("#totals-year", "2027");
+    await open.click();
+    await page.setInputFiles("#days-picker", ouraZip(cardFiles));
+    await page.waitForSelector("#days-data");
+    assert.match(await page.innerText("#days-count"), /2027/);
+    assert.equal(await page.inputValue("#days-first"), "");
+    assert.equal(await page.inputValue("#days-last"), "");
+    assert.equal(await page.isDisabled("#days-save"), true);
+    assert.equal(await page.isVisible("#days-poster"), false);
+    await page.selectOption("#days-month", "2026");
+    assert.equal(await page.isVisible("#days-poster"), true);
+    await page.keyboard.press("Escape");
+    await page.locator("#days-dialog").waitFor({ state: "hidden" });
+    assert.equal(await page.inputValue("#totals-year"), "2027");
+
+    await page.click("#tools");
+    await page.click('#tools-list [data-tool="days"]');
+    assert.equal(await page.isChecked("#days-sleep"), false);
+    assert.doesNotMatch(await page.innerText("#days-start"), /2027/);
+    await page.click("#days-reuse");
+    await page.waitForSelector("#days-data");
+    assert.equal(await page.inputValue("#days-first"), "2026-01-01");
+    assert.equal(await page.isVisible("#days-sleep-sum"), false);
+    assert.deepEqual(errors, []);
+  });
+
   test(engine + " combines only checked totals in a private preview with a separate public link", async (t) => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());

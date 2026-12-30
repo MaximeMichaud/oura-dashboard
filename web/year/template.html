@@ -388,6 +388,7 @@
       <button id="totals-csv" class="secondary"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="CSV mensuel en secondes">Monthly CSV in seconds</span></button>
      </div>
      <p class="hint" data-fr="La carte indique seulement l’année, le nombre de nuits, le total et la moyenne. Vérifiez l’aperçu avant de la partager.">The card shows only the year, night count, total and average. Check the preview before sharing.</p>
+     <button class="learn" id="totals-combined" hidden aria-haspopup="dialog" aria-controls="days-dialog" data-fr="Carte avec sommeil, pas et triples couronnes">Card with sleep, steps and triple crowns</button>
     </div>
     <div class="totals-months">
      <table>
@@ -1729,7 +1730,8 @@
  <h2 id="days-title" tabindex="-1" autofocus data-fr="Scores et pas par jour">Daily scores and steps</h2>
  <p class="hint" data-fr="Pas et kcal au jour de l’activité, même sans nuit.">Steps and kcal stay on the activity date, even without a night.</p>
  <div id="days-start">
-  <p data-fr="Choisissez les fichiers d’un seul export Oura. Réunissez vos pas et vos triples couronnes sur une carte. Vous pouvez aussi y ajouter le sommeil et les calories actives.">Use files from a single Oura export. Put steps and triple crowns on one card. You can include sleep and active calories too.</p>
+  <p id="days-card-year" hidden></p>
+  <p id="days-intro" data-fr="Choisissez les fichiers d’un seul export Oura. Réunissez vos pas et vos triples couronnes sur une carte. Vous pouvez aussi y ajouter le sommeil et les calories actives.">Use files from a single Oura export. Put steps and triple crowns on one card. You can include sleep and active calories too.</p>
   <label class="daily-option"><input id="days-sleep" type="checkbox" autocomplete="off" aria-describedby="days-sleep-note"><span data-fr="Ajouter les nuits de sleepmodel.csv">Add nights from sleepmodel.csv</span></label>
     <label class="daily-option"><input id="days-burn" type="checkbox" autocomplete="off" aria-describedby="days-burn-note"><span data-fr="Ajouter les calories actives">Add active calories</span></label>
   <input type="file" id="days-picker" accept=".zip,.csv" multiple hidden>
