@@ -69,7 +69,38 @@ export const CrownCounts = (() => {
     return lines.join("\n") + "\n";
   }
 
-  return { keys, earned, summarize, annual, calendar, csv };
+  // Reuse the calendar's blank dates, including those before or after the export.
+  // A week ends on Sunday or December 31 and can straddle a month.
+  function periods(year, unit, matched, median) {
+    const groups = [];
+    let days = [];
+    for (let m = 1; m <= 12; m++) {
+      const month = calendar(year, m).days;
+      for (const row of month) {
+        days.push(row);
+        const end = unit === "month" ? row === month.at(-1) : new Date(row.day).getUTCDay() === 0;
+        if (!end && !row.day.endsWith("-12-31")) continue;
+        const full = days.filter(d => !d.scores.includes(null));
+        const chosen = matched ? full : days;
+        const scores = keys.map((_, i) => chosen.map(d => d.scores[i]).filter(Number.isFinite));
+        groups.push({ from: days[0].day, to: row.day, dates: days.length, common: full.length,
+          values: scores.map(median), counts: scores.map(list => list.length) });
+        days = [];
+      }
+    }
+    return groups;
+  }
+
+  function periodCSV(groups, matched) {
+    const lines = ["from,to,calendar_days,days_with_all_three,basis,sleep_score_median,sleep_days," +
+      "readiness_score_median,readiness_days,activity_score_median,activity_days"];
+    for (const g of groups)
+      lines.push([g.from, g.to, g.dates, g.common, matched ? "all_three" : "available",
+        ...g.values.flatMap((score, i) => [score, g.counts[i]])].join(","));
+    return lines.join("\n") + "\n";
+  }
+
+  return { keys, earned, summarize, annual, calendar, csv, periods, periodCSV };
 })();
 
 // The grid has one tab stop. Arrow keys and pointer input select the same date.
@@ -186,6 +217,56 @@ export const crownPicker = ({ el, node, t, download, format, address }) => {
   const dates = n => n + t(n === 1 ? " date" : " dates", n > 1 ? " dates" : " date");
   const calendar = scoreCalendar({ get, node, t, format, labels });
   let report, result;
+  const unitPick = get("unit"), common = get("common"), table = get("scores");
+  let groups;
+
+  function renderPeriods() {
+    if (!result) return;
+    const { year, full, rows } = result;
+    const fmt = format();
+    const monthly = unitPick.value === "month";
+    const same = common.checked;
+    // Trim empty edges once, before filtering. Keep holes between observations.
+    groups = CrownCounts.periods(result, unitPick.value, same, OuraYear.median)
+      .filter(g => g.to >= rows[0].day && g.from <= rows.at(-1).day);
+    get("count").textContent = year + t(" · Days with all 3 scores · ", " · Jours avec les 3 scores · ") + full
+      + (same && !full ? t(". Uncheck to see available scores.", ". Décochez pour voir les scores disponibles.") : "");
+    get("save-periods").disabled = same && !full;
+    get("period-note").hidden = monthly;
+    table.tHead.rows[0].cells[0].textContent = year;
+    const body = table.tBodies[0];
+    body.replaceChildren();
+    for (const g of [...groups].reverse()) {
+      const tr = body.insertRow();
+      const label = monthly ? fmt.months[Number(g.from.slice(5, 7)) - 1] : fmt.span(g.from, g.to);
+      const th = node("th", label);
+      if (monthly) {
+        th.setAttribute("aria-label", label);
+        th.replaceChildren(node("span", label), node("span", fmt.labels[Number(g.from.slice(5, 7)) - 1]));
+      }
+      th.scope = "row";
+      tr.append(th);
+      g.values.forEach((score, i) => {
+        const value = score == null ? "–" : score.toLocaleString(t("en-US", "fr-CA"));
+        const cell = tr.insertCell();
+        cell.append(node("b", value));
+        if (score != null) {
+          const bar = node("i", "");
+          bar.setAttribute("aria-hidden", "true");
+          bar.style.setProperty("--score", score + "%");
+          cell.append(bar);
+        }
+        cell.append(" ", node("small", g.counts[i] + "/" + g.dates));
+      });
+    }
+    table.parentElement.scrollTop = 0;
+  }
+  unitPick.onchange = common.onchange = renderPeriods;
+  get("save-periods").onclick = () => {
+    if (!result || !groups || (common.checked && !result.full)) return;
+    download(new Blob([CrownCounts.periodCSV(groups, common.checked)], { type: "text/csv;charset=utf-8" }),
+      "oura-scores-" + unitPick.value + "-" + result.year + (common.checked ? "-all_three" : "") + ".csv");
+  };
 
   function render() {
     result = CrownCounts.annual(report, select.value);
@@ -199,6 +280,7 @@ export const crownPicker = ({ el, node, t, download, format, address }) => {
       "Incomplete total. Check the excluded files below.",
       "Total partiel. Voir les fichiers exclus plus bas.",
     )));
+    renderPeriods();
     calendar.show(result);
     const fields = labels();
     get("sources").replaceChildren(...sources.map(({ count, crowns }, i) => {
@@ -274,7 +356,12 @@ export const crownPicker = ({ el, node, t, download, format, address }) => {
   }
 
   function clear() {
-    report = result = null;
+    report = result = groups = null;
+    unitPick.value = "month";
+    common.checked = false;
+    get("count").replaceChildren();
+    table.tHead.rows[0].cells[0].replaceChildren();
+    table.tBodies[0].replaceChildren();
     calendar.clear();
     for (const id of ["year", "sources", "triple", "dates", "list"]) get(id).replaceChildren();
     get("months").tBodies[0].replaceChildren();

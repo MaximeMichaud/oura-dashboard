@@ -245,12 +245,30 @@ Uncheck the column to leave it out of a custom spreadsheet.
 [Count crowns and find your triple crown days](https://maximemichaud.github.io/oura-dashboard/#crowns).
 Choose your Oura ZIP, or select `dailysleep.csv`, `dailyreadiness.csv` and
 `dailyactivity.csv` together from a single export. Even one of these files works.
-From **Daily scores and steps**, **Monthly and yearly crowns for the whole file**
+From **Daily scores and steps**, **Scores and crowns for the whole file**
 uses the daily files already open, across all dates and columns. No sleep file is needed.
 If one daily CSV in the ZIP is unreadable but another has scores, choose **Open readable files**
 to count the available scores. The viewer names the excluded files and marks the total
 as partial on screen and on the card. The CSV leaves the missing scores blank.
 If a file fails its ZIP integrity check, download a fresh archive to recover those scores.
+
+### How do the three scores compare by week or month?
+
+Open **My weekly or monthly scores**. Each column shows its median score out of 100
+and the number of days used. If Monday has only a Sleep Score, it counts for sleep
+alone. To put the three columns on equal footing, check **Only use days with all
+three scores**. That Monday then drops out. A dash means no score qualified for
+that column. The calendar and crown counts stay the same.
+
+Weeks run Monday through Sunday and stop at the year boundary. Counts use every
+date in the week or month within the selected year, even when the export ends
+earlier. Empty periods between the first and last score stay visible.
+**Medians CSV** saves these periods in date order. Check `basis` for
+`available` or `all_three` and `days_with_all_three` for the overlap.
+The viewer uses the daily scores in your files. Other reports may use different
+dates or averages.
+
+### Check a date
 
 Open **Daily score calendar** to see a whole month of Sleep, Readiness or Activity Scores.
 Weeks start on Monday. Changing the year keeps the score you selected and opens

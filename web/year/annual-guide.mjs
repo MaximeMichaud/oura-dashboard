@@ -75,8 +75,8 @@ ${sharing}
   </details>
   <details>
    <summary>${t("How many Oura crowns did I earn?", "Combien de couronnes Oura ai-je obtenues ?")}</summary>
-   <p>${t('Use your ZIP to <a href="' + viewer + '#crowns">count crowns by month</a> and find the dates with all three. Oura awards a <a href="' + score + '">crown for each score of 85 or higher</a>. The viewer counts the scores recorded in your file for the calendar year. Your Oura report can cover different dates.',
-     'Ouvrez votre ZIP pour <a href="' + viewer + '#crowns">compter les couronnes par mois</a> et retrouver les jours où vous en avez obtenu trois. Oura attribue <a href="' + score + '">une couronne pour chaque score de 85 ou plus</a>. Le lecteur compte les scores de l’année civile dans votre fichier. Le rapport Oura peut couvrir d’autres dates.')}</p>
+   <p>${t('Use your ZIP to <a href="' + viewer + '#crowns">count crowns by month</a> and find the dates with all three. Oura awards a <a href="' + score + '">crown for each score of 85 or higher</a>. You can also compare the three median scores by week or month. The viewer counts crowns by calendar year. Your Oura report can cover different dates.',
+     'Ouvrez votre ZIP pour <a href="' + viewer + '#crowns">compter les couronnes par mois</a> et retrouver les jours où vous en avez obtenu trois. Oura attribue <a href="' + score + '">une couronne pour chaque score de 85 ou plus</a>. Vous pouvez aussi comparer les trois scores médians par semaine ou par mois. Le lecteur compte les couronnes par année civile. Le rapport Oura peut couvrir d’autres dates.')}</p>
   </details>
   <details>
    <summary>${t("How many naps did I take this year?", "Combien de siestes ai-je faites cette année ?")}</summary>

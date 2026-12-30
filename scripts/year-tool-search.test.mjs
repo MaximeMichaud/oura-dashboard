@@ -393,6 +393,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       }
       for (const [query, key] of [
         ["FREQUENCE cardiaque CSV", "pulse"], ["Oura triple crown", "crowns"],
+        ["weekly scores", "crowns"], ["scores par semaine", "crowns"],
+        ["scores par mois", "crowns"], ["monthly scores", "crowns"],
         ["readiness calendar", "crowns"], ["calendrier des scores", "crowns"],
         ["habitudes", "tagguide"], ["étiquettes", "marks"], ["tag.csv", "marks"], ["customtagtype.csv", "tags"], ["corrélation", "measures"],
         ["Oura sans abonnement", "membership"], ["sleep_stage", "stages"],
@@ -559,6 +561,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         ["How often did I reach eight hours of sleep?", "calendar"],
         ["mes nuits dans un PDF pour mon médecin", "log"],
         ["When are my HRV numbers improving?", "trends"],
+        ["Can I see all three scores by week?", "crowns"],
+        ["Comment voir mes trois scores chaque mois ?", "crowns"],
         ["Which days did all three scores hit 85?", "crowns"],
         ["J'attends toujours mon fichier", "enter"],
         ["Quelle étiquette ai-je utilisée en vacances ?", "tags"],

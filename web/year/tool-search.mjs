@@ -30,7 +30,7 @@ export const ToolSearch = (() => {
     days: "intervals.icu wellness restingHR avgSleepingHR sleepSecs excel xlsx csv readiness activity préparation activité dailysleep.csv dailyreadiness.csv dailyactivity.csv export exporter active calories actives kcal",
     pulse: "heartrate.csv bpm pulse pouls rythme workout entraînement export exporter",
     steps: "dailyactivity.csv total count month year annual yearly année pedometer podomètre",
-    crowns: "triple triples 85 scores daily sleep readiness activity sommeil préparation activité monthly yearly mois an historique",
+    crowns: "triple triples 85 scores daily sleep readiness activity sommeil préparation activité monthly yearly mois an historique week weekly month semaine hebdomadaires mensuels",
     log: "pdf nights nuits paper papier",
     poster: "png image poster affiche",
     save: "save private html report enregistrer bilan privé sauvegarde",
@@ -152,6 +152,8 @@ export const ToolSearch = (() => {
   // available menu action, never a file operation or a prefilled search.
   function intent(text, opened) {
     const has = re => re.test(text);
+    if (has(/\b(?:(?:all three|weekly|monthly|trois) scores|scores (?:each|by|per) (?:week|month)|scores (?:par|chaque) (?:mois|semaine))\b/))
+      return "crowns";
     if (has(/\b(close|shut|leave|ferme|fermer|quitte|quitter)\b/) && has(/\b(browser|tab|onglet|navigateur)\b/))
       return opened ? "save" : "privacy";
     if (has(/\b(erase|wipe|delete|remove|efface|effacer|supprime|supprimer)\b/) &&

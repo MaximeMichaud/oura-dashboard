@@ -258,7 +258,7 @@ du tableur personnalisé.
 [Compter mes couronnes et retrouver mes jours à trois couronnes](https://maximemichaud.github.io/oura-dashboard/?lang=fr#crowns).
 Choisissez votre ZIP Oura ou sélectionnez ensemble `dailysleep.csv`, `dailyreadiness.csv`
 et `dailyactivity.csv` d’un même export. Un seul de ces fichiers suffit. Dans
-**Scores et pas par jour**, le lien **Couronnes par mois et par an sur tout le fichier**
+**Scores et pas par jour**, le lien **Scores et couronnes sur tout le fichier**
 utilise tous les scores quotidiens ouverts, même hors des dates et des colonnes choisies.
 Le fichier des nuits est facultatif.
 Si un CSV quotidien du ZIP est illisible et qu’un autre contient des scores, choisissez
@@ -266,6 +266,26 @@ Si un CSV quotidien du ZIP est illisible et qu’un autre contient des scores, c
 les fichiers exclus et indique un total partiel à l’écran et sur la carte. Les scores
 manquants restent vides dans le CSV. Si le contrôle d’intégrité d’un fichier échoue,
 téléchargez de nouveau le ZIP pour retrouver ces scores.
+
+### Comment comparer mes trois scores par semaine ou par mois ?
+
+Ouvrez **Mes scores par semaine ou par mois**. Chaque colonne indique la médiane
+sur 100 et le nombre de jours retenus. Si vous avez seulement un score de sommeil
+le lundi, il compte pour le sommeil seul. Cochez **Garder seulement les jours avec
+les trois scores** pour comparer les mêmes dates. Ce lundi sera alors exclu.
+Un tiret indique qu’aucun score n’a été retenu dans cette colonne. Le calendrier
+et le décompte des couronnes restent inchangés.
+
+Les semaines vont du lundi au dimanche et s’arrêtent à la limite de l’année.
+Le décompte se fait sur tous les jours de la semaine ou du mois dans l’année choisie,
+même si l’export se termine plus tôt. Les périodes vides entre le premier et le
+dernier score restent visibles. **Médianes en CSV** enregistre ces périodes dans
+l’ordre chronologique. La colonne `basis` indique le choix des dates (`available`
+ou `all_three`) et `days_with_all_three` le nombre de jours avec les trois scores.
+Le lecteur reprend les scores quotidiens des fichiers. D’autres bilans peuvent
+utiliser des dates différentes ou des moyennes.
+
+### Vérifier une date
 
 Ouvrez **Calendrier des scores quotidiens** pour voir tout un mois de scores de sommeil,
 de préparation ou d’activité. La semaine commence le lundi. Changer d’année conserve le score choisi

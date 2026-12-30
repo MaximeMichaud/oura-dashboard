@@ -4,6 +4,7 @@ import test from "node:test";
 import playwright from "playwright";
 import { ouraZip } from "./year-fixtures.mjs";
 import { DaySheet } from "../web/year/day-sheet.mjs";
+import { OuraYear } from "../web/year/summary.mjs";
 import { CrownCounts } from "../web/year/crowns.mjs";
 import { OuraArchive } from "../web/year/archive.mjs";
 import { OuraRecords } from "../web/year/records.mjs";
@@ -75,6 +76,50 @@ test("one daily score file is enough, steps or out-of-range scores alone are not
   assert.deepEqual([count, crowns, triples], [1, 1, null]);
 });
 
+test("score medians compare the same dates only on request, independent of crowns", async () => {
+  const year = CrownCounts.annual(await read(files), "2026");
+  const group = (unit, common = false) => CrownCounts.periods(year, unit, common, OuraYear.median);
+  const months = group("month");
+  assert.equal(months.length, 12);
+  assert.deepEqual(months[1], { from: "2026-02-01", to: "2026-02-28", dates: 28,
+    common: 0, values: [null, null, null], counts: [0, 0, 0] });
+  assert.deepEqual(months.at(-1), { from: "2026-12-01", to: "2026-12-31", dates: 31,
+    common: 2, values: [90, 85, 85.5], counts: [3, 2, 4] });
+  const paired = group("month", true);
+  assert.deepEqual(paired.at(-1).values, [85, 85, 90.5]);
+  assert.deepEqual(paired.at(-1).counts, [2, 2, 2]);
+  // May has a sleep score alone. Keep the month empty in this view.
+  assert.deepEqual(paired[4].values, [null, null, null]);
+  assert.equal(months[4].values[0], 85);
+  const weeks = group("week");
+  assert.equal(weeks.length, 53);
+  assert.deepEqual(weeks[0], { from: "2026-01-01", to: "2026-01-04", dates: 4,
+    common: 1, values: [84, 82, 81], counts: [1, 1, 1] });
+  assert.equal(weeks.at(-1).dates, 4);
+  assert.equal(weeks.at(-1).from, "2026-12-28");
+  assert.equal(weeks.at(-1).to, "2026-12-31");
+  assert.equal(CrownCounts.periodCSV(weeks, false).split("\n").at(-2),
+    "2026-12-28,2026-12-31,4,2,available,90,3,85,2,85.5,4");
+  assert.equal(CrownCounts.periodCSV(paired, true).split("\n")[5],
+    "2026-05-01,2026-05-31,31,0,all_three,,0,,0,,0");
+  assert.equal(CrownCounts.csv(year), csv);
+});
+
+test("a leap year starting on Sunday has two single-day weeks and an intact February", async () => {
+  const scores = await read({ [names[0]]: "day,score\n2012-02-29,81\n2012-03-01,94" });
+  const year = CrownCounts.annual(scores, "2012");
+  const weeks = CrownCounts.periods(year, "week", false, OuraYear.median);
+  assert.equal(weeks.length, 54);
+  assert.equal(weeks[0].dates, 1);
+  assert.equal(weeks.at(-1).dates, 1);
+  assert.equal(weeks.reduce((sum, week) => sum + week.dates, 0), 366);
+  assert.deepEqual(weeks.find(p => p.from === "2012-02-27").values, [87.5, null, null]);
+  const months = CrownCounts.periods(year, "month", false, OuraYear.median);
+  assert.equal(months[1].dates, 29);
+  assert.deepEqual(months[1].values, [81, null, null]);
+  assert.equal(months[2].values[0], 94);
+});
+
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
   test(engine + " checks triple crown dates offline and keeps individual scores out of a shared card", async t => {
     const browser = await playwright[engine].launch({ headless: true });
@@ -132,6 +177,31 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.match(await page.innerText("#crowns-dates"), /30 déc.*90 · 85 · 86/s);
     assert.equal(await page.locator("#crowns-dates li").count(), 1);
     assert.equal((await download("#crowns-csv", "oura-crowns-2026.csv")).toString(), csv);
+    await page.locator("#crowns-periods summary").press("Enter");
+    const lines = page.locator("#crowns-scores tbody tr");
+    assert.equal(await lines.count(), 12);
+    assert.deepEqual(await lines.first().locator("td b").allTextContents(), ["90", "85", "85,5"]);
+    assert.deepEqual(await lines.first().locator("td small").allTextContents(), ["3/31", "2/31", "4/31"]);
+    await page.locator("#crowns-common").press("Space");
+    assert.deepEqual(await lines.first().locator("td b").allTextContents(), ["85", "85", "90,5"]);
+    assert.deepEqual(await lines.first().locator("td small").allTextContents(), ["2/31", "2/31", "2/31"]);
+    await page.selectOption("#crowns-unit", "week");
+    assert.equal(await lines.count(), 53);
+    assert.match(await lines.first().innerText(), /28 déc.*31 déc/s);
+    const grouped = await download("#crowns-save-periods", "oura-scores-week-2026-all_three.csv");
+    assert.equal(grouped.toString().split("\n").at(-2), "2026-12-28,2026-12-31,4,2,all_three,85,2,85,2,90.5,2");
+    await page.selectOption("#crowns-year", "2027");
+    assert.match(await page.innerText("#crowns-count"), /0.*3/);
+    assert.equal(await page.isDisabled("#crowns-save-periods"), true);
+    await page.locator("#crowns-common").press("Space");
+    assert.equal(await page.isDisabled("#crowns-save-periods"), false);
+    assert.deepEqual(await lines.first().locator("td b").allTextContents(), ["100", "–", "–"]);
+    assert.equal(await lines.count(), 1);
+    await page.selectOption("#crowns-year", "2026");
+    await page.check("#crowns-common");
+    assert.equal((await download("#crowns-csv", "oura-crowns-2026.csv")).toString(), csv);
+    assert.ok(await dialog.evaluate(d => d.scrollWidth <= d.clientWidth + 1));
+    await page.locator("#crowns-periods summary").press("Enter");
     const grid = page.locator("#crowns-grid");
     await page.locator("#crowns-calendar summary").press("Enter");
     assert.equal(await page.inputValue("#crowns-month"), "12");
@@ -181,6 +251,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     const original = await card();
     await page.click("#crowns-clear");
     assert.doesNotMatch(await dialog.textContent(), /2026|2027|90 · 85|privat/);
+    assert.equal(await lines.count(), 0);
+    assert.equal(await page.isChecked("#crowns-common"), false);
+    assert.equal(await page.inputValue("#crowns-unit"), "month");
     assert.equal(await grid.locator("button").count(), 0);
     assert.equal(await page.innerText("#crowns-reading"), "");
     // Change every recorded date in December and an individual score, keeping the same totals.

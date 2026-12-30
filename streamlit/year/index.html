@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NkVgHAg5IipzP2J4nNfHY9tne1rLPZXCL4b16m5ae5U='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-v2Z4liH2mHilZ4+fZBwghyBhImhkEmJOkvEDwIS3WOA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -5135,6 +5135,42 @@ th {
   #crowns-list span { font-size: .92rem; }
 }
 
+#crowns-periods summary { color: var(--mint); }
+#crowns-periods .score-picks { align-items: flex-end; }
+#crowns-periods .score-picks label { flex-basis: 7rem; }
+#crowns-save-periods { max-width: 100%; min-height: 44px; }
+.score-same { display: flex; gap: .65rem; align-items: center; min-height: 44px; cursor: pointer; }
+#crowns-count { color: var(--mint); margin: .55rem 0; }
+#crowns-periods .table-wrap { max-height: min(62dvh, 28rem); margin-bottom: .75rem; }
+#crowns-scores { table-layout: fixed; white-space: normal; }
+#crowns-scores :is(td, th) { text-align: center; padding: .55rem .12rem; hyphens: auto; }
+#crowns-scores th:first-child { padding-inline: .4rem 0; text-align: start; text-wrap: balance; }
+#crowns-scores b { font-size: 1.08rem; font-weight: 640; }
+#crowns-scores td { padding-inline: .4rem; }
+#crowns-scores i {
+  display: block;
+  margin: .15rem auto .25rem;
+  border-radius: 3px;
+  height: 3px;
+  background: linear-gradient(to right, var(--tint) var(--score), #29424d var(--score));
+}
+#crowns-scores th span + span { display: none; }
+#crowns-scores small { color: var(--sub); }
+#crowns-scores tr > :nth-child(2) { --tint: #8debd5; }
+#crowns-scores tr > :nth-child(3) { --tint: #b5afff; }
+#crowns-scores tr > :nth-child(4) { --tint: #ffd190; }
+#crowns-scores thead th { color: var(--tint, var(--sub)); }
+@container (width < 24rem) {
+  #crowns-scores th { font-size: .8rem; }
+  #crowns-scores th span:first-child { display: none; }
+  #crowns-scores th span + span { display: inline; }
+  #crowns-save-periods { font-size: .9rem; padding-inline: .6rem; }
+  #crowns-save-periods svg { display: none; }
+}
+@media (max-height: 20rem) {
+  #crowns-periods .table-wrap { max-height: none; }
+}
+
 #pulse-dialog { width: min(94vw, 710px); overflow-wrap: anywhere; }
 #pulse-title { padding-right: 36px; margin: .6rem 0; }
 #pulse-summary { margin: 0; flex: 1 1 10rem; font-size: .95rem; }
@@ -7145,9 +7181,9 @@ SOFTWARE.
 <dialog id="crowns-dialog" class="annual-file" aria-labelledby="crowns-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <p class="overline" data-fr="Export Oura · Scores">Oura export · Scores</p>
- <h2 id="crowns-title" autofocus tabindex="-1" data-fr="Mes couronnes Oura">My Oura crowns</h2>
+ <h2 id="crowns-title" autofocus tabindex="-1" data-fr="Mes scores et couronnes Oura">My Oura scores and crowns</h2>
  <div id="crowns-start">
-  <p data-fr="Consultez les scores du mois sur un calendrier et retrouvez vos jours à trois couronnes. Chaque score de sommeil, de préparation ou d’activité de 85 ou plus donne une couronne.">See a month of daily scores on a calendar and find your triple crown days. Each Sleep, Readiness or Activity Score of 85 or higher earns a crown.</p>
+  <p data-fr="Comparez vos trois scores par semaine ou par mois, puis vérifiez chaque jour sur le calendrier. Chaque score de sommeil, de préparation ou d’activité de 85 ou plus donne une couronne.">Compare all three scores by week or month, then check individual days on the calendar. Each Sleep, Readiness or Activity Score of 85 or higher earns a crown.</p>
   <input type="file" id="crowns-picker" accept=".zip,.csv" multiple hidden>
   <button id="crowns-reuse" class="secondary use-zip" hidden data-fr="Utiliser le ZIP du bilan">Use report ZIP</button>
   <button class="primary" id="crowns-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir le ZIP ou les CSV de scores">Open ZIP or score CSVs</span></button>
@@ -7166,6 +7202,25 @@ SOFTWARE.
   <p class="hint" id="crowns-ratio" data-fr="Couronnes obtenues à partir de 85 points, sur les scores disponibles.">Crowns (85 or more) out of scores recorded.</p>
   <dl id="crowns-sources" aria-describedby="crowns-ratio"></dl>
   <p id="crowns-triple"></p>
+  <details id="crowns-periods">
+   <summary id="crowns-heading" data-fr="Mes scores par semaine ou par mois">My weekly or monthly scores</summary>
+   <div class="score-picks">
+    <label><span data-fr="Regrouper par">Group by</span><select id="crowns-unit" autocomplete="off">
+     <option value="month" data-fr="Mois">Month</option>
+     <option value="week" data-fr="Semaine">Week</option>
+    </select></label>
+    <button class="secondary" id="crowns-save-periods"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Médianes en CSV">Medians CSV</span></button>
+   </div>
+   <label class="score-same"><input type="checkbox" id="crowns-common" autocomplete="off"><span data-fr="Garder seulement les jours avec les trois scores">Only use days with all three scores</span></label>
+   <p id="crowns-count" role="status"></p>
+   <p class="hint" id="crowns-how"><span data-fr="La barre indique le score médian sur 100. En dessous, les jours retenus sur les jours de la période. Un tiret indique qu’aucun score n’est retenu.">Each bar shows the median score out of 100. Below it, see the days used out of all days in the period. A dash means no scores qualified.</span> <span id="crowns-period-note" data-fr="Du lundi au dimanche, dans l’année choisie.">Monday to Sunday, within the selected year.</span></p>
+   <div class="table-wrap" tabindex="0" role="region" aria-labelledby="crowns-heading">
+    <table id="crowns-scores" aria-labelledby="crowns-heading" aria-describedby="crowns-how">
+     <thead><tr><th scope="col"></th><th scope="col" data-fr="Sommeil">Sleep</th><th scope="col" data-fr="Prépa&shy;ration">Readi&shy;ness</th><th scope="col" data-fr="Activité">Activity</th></tr></thead>
+     <tbody></tbody>
+    </table>
+   </div>
+  </details>
   <details id="crowns-calendar">
    <summary data-fr="Calendrier des scores quotidiens">Daily score calendar</summary>
    <div class="score-picks">
@@ -7431,7 +7486,7 @@ SOFTWARE.
    <p class="hint" data-fr="Ce CSV expérimental reste sur votre appareil. Un import peut remplacer des valeurs existantes. Une synchronisation peut les modifier ensuite. Essayez d’abord une date sans relevé.">This experimental CSV stays on your device. An import may replace existing values. Sync can change them again. Try one empty date first.</p>
    <button class="primary" id="days-copy-csv" disabled data-fr="Télécharger le CSV Wellness">Download Wellness CSV</button>
   </details>
-  <button class="learn" id="days-crowns" data-fr="Couronnes par mois et par an sur tout le fichier" hidden>Monthly and yearly crowns for the whole file</button>
+  <button class="learn" id="days-crowns" data-fr="Scores et couronnes sur tout le fichier" hidden>Scores and crowns for the whole file</button>
   <button class="learn" id="days-step-totals" data-fr="Pas par mois et par an sur tout le fichier" hidden>Monthly and yearly steps for the whole file</button>
   <section id="days-sample" aria-labelledby="days-page">
    <div class="days-actions">
@@ -11035,7 +11090,38 @@ const CrownCounts = (() => {
   return lines.join("\n") + "\n";
  }
 
- return { keys, earned, summarize, annual, calendar, csv };
+ // Reuse the calendar's blank dates, including those before or after the export.
+ // A week ends on Sunday or December 31 and can straddle a month.
+ function periods(year, unit, matched, median) {
+  const groups = [];
+  let days = [];
+  for (let m = 1; m <= 12; m++) {
+   const month = calendar(year, m).days;
+   for (const row of month) {
+    days.push(row);
+    const end = unit === "month" ? row === month.at(-1) : new Date(row.day).getUTCDay() === 0;
+    if (!end && !row.day.endsWith("-12-31")) continue;
+    const full = days.filter(d => !d.scores.includes(null));
+    const chosen = matched ? full : days;
+    const scores = keys.map((_, i) => chosen.map(d => d.scores[i]).filter(Number.isFinite));
+    groups.push({ from: days[0].day, to: row.day, dates: days.length, common: full.length,
+     values: scores.map(median), counts: scores.map(list => list.length) });
+    days = [];
+   }
+  }
+  return groups;
+ }
+
+ function periodCSV(groups, matched) {
+  const lines = ["from,to,calendar_days,days_with_all_three,basis,sleep_score_median,sleep_days," +
+   "readiness_score_median,readiness_days,activity_score_median,activity_days"];
+  for (const g of groups)
+   lines.push([g.from, g.to, g.dates, g.common, matched ? "all_three" : "available",
+    ...g.values.flatMap((score, i) => [score, g.counts[i]])].join(","));
+  return lines.join("\n") + "\n";
+ }
+
+ return { keys, earned, summarize, annual, calendar, csv, periods, periodCSV };
 })();
 
 // The grid has one tab stop. Arrow keys and pointer input select the same date.
@@ -11152,6 +11238,56 @@ const crownPicker = ({ el, node, t, download, format, address }) => {
  const dates = n => n + t(n === 1 ? " date" : " dates", n > 1 ? " dates" : " date");
  const calendar = scoreCalendar({ get, node, t, format, labels });
  let report, result;
+ const unitPick = get("unit"), common = get("common"), table = get("scores");
+ let groups;
+
+ function renderPeriods() {
+  if (!result) return;
+  const { year, full, rows } = result;
+  const fmt = format();
+  const monthly = unitPick.value === "month";
+  const same = common.checked;
+  // Trim empty edges once, before filtering. Keep holes between observations.
+  groups = CrownCounts.periods(result, unitPick.value, same, OuraYear.median)
+   .filter(g => g.to >= rows[0].day && g.from <= rows.at(-1).day);
+  get("count").textContent = year + t(" · Days with all 3 scores · ", " · Jours avec les 3 scores · ") + full
+   + (same && !full ? t(". Uncheck to see available scores.", ". Décochez pour voir les scores disponibles.") : "");
+  get("save-periods").disabled = same && !full;
+  get("period-note").hidden = monthly;
+  table.tHead.rows[0].cells[0].textContent = year;
+  const body = table.tBodies[0];
+  body.replaceChildren();
+  for (const g of [...groups].reverse()) {
+   const tr = body.insertRow();
+   const label = monthly ? fmt.months[Number(g.from.slice(5, 7)) - 1] : fmt.span(g.from, g.to);
+   const th = node("th", label);
+   if (monthly) {
+    th.setAttribute("aria-label", label);
+    th.replaceChildren(node("span", label), node("span", fmt.labels[Number(g.from.slice(5, 7)) - 1]));
+   }
+   th.scope = "row";
+   tr.append(th);
+   g.values.forEach((score, i) => {
+    const value = score == null ? "–" : score.toLocaleString(t("en-US", "fr-CA"));
+    const cell = tr.insertCell();
+    cell.append(node("b", value));
+    if (score != null) {
+     const bar = node("i", "");
+     bar.setAttribute("aria-hidden", "true");
+     bar.style.setProperty("--score", score + "%");
+     cell.append(bar);
+    }
+    cell.append(" ", node("small", g.counts[i] + "/" + g.dates));
+   });
+  }
+  table.parentElement.scrollTop = 0;
+ }
+ unitPick.onchange = common.onchange = renderPeriods;
+ get("save-periods").onclick = () => {
+  if (!result || !groups || (common.checked && !result.full)) return;
+  download(new Blob([CrownCounts.periodCSV(groups, common.checked)], { type: "text/csv;charset=utf-8" }),
+   "oura-scores-" + unitPick.value + "-" + result.year + (common.checked ? "-all_three" : "") + ".csv");
+ };
 
  function render() {
   result = CrownCounts.annual(report, select.value);
@@ -11165,6 +11301,7 @@ const crownPicker = ({ el, node, t, download, format, address }) => {
    "Incomplete total. Check the excluded files below.",
    "Total partiel. Voir les fichiers exclus plus bas.",
   )));
+  renderPeriods();
   calendar.show(result);
   const fields = labels();
   get("sources").replaceChildren(...sources.map(({ count, crowns }, i) => {
@@ -11240,7 +11377,12 @@ const crownPicker = ({ el, node, t, download, format, address }) => {
  }
 
  function clear() {
-  report = result = null;
+  report = result = groups = null;
+  unitPick.value = "month";
+  common.checked = false;
+  get("count").replaceChildren();
+  table.tHead.rows[0].cells[0].replaceChildren();
+  table.tBodies[0].replaceChildren();
   calendar.clear();
   for (const id of ["year", "sources", "triple", "dates", "list"]) get(id).replaceChildren();
   get("months").tBodies[0].replaceChildren();
@@ -20377,7 +20519,7 @@ const ToolSearch = (() => {
   days: "intervals.icu wellness restingHR avgSleepingHR sleepSecs excel xlsx csv readiness activity préparation activité dailysleep.csv dailyreadiness.csv dailyactivity.csv export exporter active calories actives kcal",
   pulse: "heartrate.csv bpm pulse pouls rythme workout entraînement export exporter",
   steps: "dailyactivity.csv total count month year annual yearly année pedometer podomètre",
-  crowns: "triple triples 85 scores daily sleep readiness activity sommeil préparation activité monthly yearly mois an historique",
+  crowns: "triple triples 85 scores daily sleep readiness activity sommeil préparation activité monthly yearly mois an historique week weekly month semaine hebdomadaires mensuels",
   log: "pdf nights nuits paper papier",
   poster: "png image poster affiche",
   save: "save private html report enregistrer bilan privé sauvegarde",
@@ -20499,6 +20641,8 @@ const ToolSearch = (() => {
  // available menu action, never a file operation or a prefilled search.
  function intent(text, opened) {
   const has = re => re.test(text);
+  if (has(/\b(?:(?:all three|weekly|monthly|trois) scores|scores (?:each|by|per) (?:week|month)|scores (?:par|chaque) (?:mois|semaine))\b/))
+   return "crowns";
   if (has(/\b(close|shut|leave|ferme|fermer|quitte|quitter)\b/) && has(/\b(browser|tab|onglet|navigateur)\b/))
    return opened ? "save" : "privacy";
   if (has(/\b(erase|wipe|delete|remove|efface|effacer|supprime|supprimer)\b/) &&

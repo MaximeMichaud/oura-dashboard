@@ -1455,9 +1455,9 @@
 <dialog id="crowns-dialog" class="annual-file" aria-labelledby="crowns-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <p class="overline" data-fr="Export Oura · Scores">Oura export · Scores</p>
- <h2 id="crowns-title" autofocus tabindex="-1" data-fr="Mes couronnes Oura">My Oura crowns</h2>
+ <h2 id="crowns-title" autofocus tabindex="-1" data-fr="Mes scores et couronnes Oura">My Oura scores and crowns</h2>
  <div id="crowns-start">
-  <p data-fr="Consultez les scores du mois sur un calendrier et retrouvez vos jours à trois couronnes. Chaque score de sommeil, de préparation ou d’activité de 85 ou plus donne une couronne.">See a month of daily scores on a calendar and find your triple crown days. Each Sleep, Readiness or Activity Score of 85 or higher earns a crown.</p>
+  <p data-fr="Comparez vos trois scores par semaine ou par mois, puis vérifiez chaque jour sur le calendrier. Chaque score de sommeil, de préparation ou d’activité de 85 ou plus donne une couronne.">Compare all three scores by week or month, then check individual days on the calendar. Each Sleep, Readiness or Activity Score of 85 or higher earns a crown.</p>
   <input type="file" id="crowns-picker" accept=".zip,.csv" multiple hidden>
   <button id="crowns-reuse" class="secondary use-zip" hidden data-fr="Utiliser le ZIP du bilan">Use report ZIP</button>
   <button class="primary" id="crowns-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir le ZIP ou les CSV de scores">Open ZIP or score CSVs</span></button>
@@ -1476,6 +1476,25 @@
   <p class="hint" id="crowns-ratio" data-fr="Couronnes obtenues à partir de 85 points, sur les scores disponibles.">Crowns (85 or more) out of scores recorded.</p>
   <dl id="crowns-sources" aria-describedby="crowns-ratio"></dl>
   <p id="crowns-triple"></p>
+  <details id="crowns-periods">
+   <summary id="crowns-heading" data-fr="Mes scores par semaine ou par mois">My weekly or monthly scores</summary>
+   <div class="score-picks">
+    <label><span data-fr="Regrouper par">Group by</span><select id="crowns-unit" autocomplete="off">
+     <option value="month" data-fr="Mois">Month</option>
+     <option value="week" data-fr="Semaine">Week</option>
+    </select></label>
+    <button class="secondary" id="crowns-save-periods"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Médianes en CSV">Medians CSV</span></button>
+   </div>
+   <label class="score-same"><input type="checkbox" id="crowns-common" autocomplete="off"><span data-fr="Garder seulement les jours avec les trois scores">Only use days with all three scores</span></label>
+   <p id="crowns-count" role="status"></p>
+   <p class="hint" id="crowns-how"><span data-fr="La barre indique le score médian sur 100. En dessous, les jours retenus sur les jours de la période. Un tiret indique qu’aucun score n’est retenu.">Each bar shows the median score out of 100. Below it, see the days used out of all days in the period. A dash means no scores qualified.</span> <span id="crowns-period-note" data-fr="Du lundi au dimanche, dans l’année choisie.">Monday to Sunday, within the selected year.</span></p>
+   <div class="table-wrap" tabindex="0" role="region" aria-labelledby="crowns-heading">
+    <table id="crowns-scores" aria-labelledby="crowns-heading" aria-describedby="crowns-how">
+     <thead><tr><th scope="col"></th><th scope="col" data-fr="Sommeil">Sleep</th><th scope="col" data-fr="Prépa&shy;ration">Readi&shy;ness</th><th scope="col" data-fr="Activité">Activity</th></tr></thead>
+     <tbody></tbody>
+    </table>
+   </div>
+  </details>
   <details id="crowns-calendar">
    <summary data-fr="Calendrier des scores quotidiens">Daily score calendar</summary>
    <div class="score-picks">
@@ -1741,7 +1760,7 @@
    <p class="hint" data-fr="Ce CSV expérimental reste sur votre appareil. Un import peut remplacer des valeurs existantes. Une synchronisation peut les modifier ensuite. Essayez d’abord une date sans relevé.">This experimental CSV stays on your device. An import may replace existing values. Sync can change them again. Try one empty date first.</p>
    <button class="primary" id="days-copy-csv" disabled data-fr="Télécharger le CSV Wellness">Download Wellness CSV</button>
   </details>
-  <button class="learn" id="days-crowns" data-fr="Couronnes par mois et par an sur tout le fichier" hidden>Monthly and yearly crowns for the whole file</button>
+  <button class="learn" id="days-crowns" data-fr="Scores et couronnes sur tout le fichier" hidden>Scores and crowns for the whole file</button>
   <button class="learn" id="days-step-totals" data-fr="Pas par mois et par an sur tout le fichier" hidden>Monthly and yearly steps for the whole file</button>
   <section id="days-sample" aria-labelledby="days-page">
    <div class="days-actions">
