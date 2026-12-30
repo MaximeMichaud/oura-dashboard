@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HIybmohtnFPGn9WIb1umjVvPLRtBeZuU5yGHdMihNNE='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hIa1ikw0QdYN9jMO1qXQQT1ib82seBCaSkMNJQqAb3A='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -7202,6 +7202,7 @@ SOFTWARE.
   <p class="hint" id="crowns-ratio" data-fr="Couronnes obtenues à partir de 85 points, sur les scores disponibles.">Crowns (85 or more) out of scores recorded.</p>
   <dl id="crowns-sources" aria-describedby="crowns-ratio"></dl>
   <p id="crowns-triple"></p>
+  <p id="crowns-warnings" hidden></p>
   <details id="crowns-periods">
    <summary id="crowns-heading" data-fr="Mes scores par semaine ou par mois">My weekly or monthly scores</summary>
    <div class="score-picks">
@@ -7241,7 +7242,6 @@ SOFTWARE.
    <p class="hint" data-fr="Sommeil · Préparation · Activité">Sleep · Readiness · Activity</p>
    <ul id="crowns-dates"></ul>
   </details>
-  <p id="crowns-warnings" hidden></p>
   <div class="steps-links">
    <button class="secondary" id="crowns-poster"><svg aria-hidden="true"><use href="#card"/></svg><span data-fr="Aperçu de la carte annuelle">Preview year card</span></button>
    <button class="secondary" id="crowns-csv"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Scores et couronnes en CSV">Scores and crowns CSV</span></button>
@@ -8793,6 +8793,12 @@ const OuraRecords = (() => {
       }
       for (const date of disputed) data.values.delete(date);
       data.conflicts = disputed.size;
+      // Keep Oura's scores, including on days without step counts. Flag only
+      // the dates that still have a score after resolving repeated rows.
+      if (key === "activityScore" && off.size) {
+        const kept = new Set([...off].filter(date => data.values.has(date)));
+        if (kept.size) data.unworn = kept;
+      }
     }
     return series;
   }
@@ -10393,6 +10399,11 @@ const DaySheet = (() => {
  return { files, keys, dailyKeys, read, select, csv, value, wellness };
 })();
 
+const nonWearScores = (count, t) => t(
+ "Activity scores kept on dates with at least 24 hours of non-wear · ",
+ "Scores d’activité conservés les jours avec au moins 24 h de non-port · ",
+) + count;
+
 const dailyFileProblem = ({ code, duplicate, message }, t, format) => {
  if (code === "HEALTH_CONNECT") return yearFileMessage(message, t(false, true));
  if (code === "UNREADABLE") return t(
@@ -10544,6 +10555,8 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
   }
   const offDays = data.series.steps?.offDays ?? data.series.burn?.offDays;
   if (offDays) notes.push(t("Dates with at least 24 hours of non-wear · ", "Dates avec au moins 24 h de non-port · ") + offDays);
+  const kept = data.series.activityScore?.unworn?.size;
+  if (kept) notes.push(nonWearScores(kept, t));
   for (const key of DaySheet.dailyKeys) {
    if (!data.keys.includes(key)) continue;
    const file = DaySheet.files[key] ?? DaySheet.files.steps;
@@ -10551,6 +10564,7 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
    const item = data.series[key];
    if (!item) notes.push(names[key] + t(" · column or file absent", " · colonne ou fichier absent"));
    else {
+    if (!item.values.size) notes.push(names[key] + t(" · no usable readings", " · aucune mesure utilisable"));
     if (item.skipped) notes.push(names[key] + t(" · discarded readings · ", " · valeurs écartées · ") + item.skipped);
     if (item.conflicts) notes.push(names[key] + t(" · conflicting dates · ", " · dates en conflit · ") + item.conflicts);
    }
@@ -11043,9 +11057,9 @@ const CrownCounts = (() => {
   }
   const issues = keys.map(key => {
    const source = series[key];
-   return source ? { skipped: source.skipped, conflicts: source.conflicts } : null;
+   return source ? { skipped: source.skipped, conflicts: source.conflicts, empty: !source.values.size } : null;
   });
-  return { byYear, issues };
+  return { byYear, issues, unwornScores: series.activityScore?.unworn };
  }
 
  function totals(rows) {
@@ -11143,7 +11157,7 @@ const CrownCounts = (() => {
 // Only read the already reconciled daily scores, never a sleep record or a step count.
 function scoreCalendar({ get, node, t, format, labels }) {
  const month = get("month"), metric = get("score"), grid = get("grid");
- let year, days, index;
+ let year, days, index, unworn;
 
  function selectDay(i, focus = false) {
   if (i < 0 || i >= days.length) return;
@@ -11163,6 +11177,7 @@ function scoreCalendar({ get, node, t, format, labels }) {
    node("b", format().date(day, true)),
    ...scores.map((score, k) => node("span", name[k] + " " + (score ?? "–"))),
   );
+  if (unworn?.has(day)) get("reading").append(node("span", t("≥24 h of non-wear", "≥24 h de non-port")));
   if (focus) {
    button.focus({ preventScroll: true });
    button.scrollIntoView({ block: "nearest" });
@@ -11216,8 +11231,9 @@ function scoreCalendar({ get, node, t, format, labels }) {
  month.onchange = () => paint(false);
  metric.onchange = () => paint(true);
  return {
-  show(result) {
+  show(result, flagged) {
    year = result;
+   unworn = flagged;
    const old = metric.value;
    const names = labels();
    month.replaceChildren(...format().months.map((name, i) => new Option(name + " " + year.year, String(i + 1))));
@@ -11233,7 +11249,7 @@ function scoreCalendar({ get, node, t, format, labels }) {
    paint(false);
   },
   clear() {
-   year = days = index = null;
+   year = days = index = unworn = null;
    grid.removeAttribute("aria-label");
    get("reading").style.gridRow = "";
    for (const id of ["month", "score", "stats", "week", "grid", "reading"]) get(id).replaceChildren();
@@ -11329,7 +11345,7 @@ const crownPicker = ({ el, node, t, download, format, address }) => {
   history.checked = false;
   get("history-option").hidden = report.byYear.size < 2;
   renderPeriods();
-  calendar.show(result);
+  calendar.show(result, report.unwornScores);
   const fields = labels();
   get("sources").replaceChildren(...sources.map(({ count, crowns }, i) => {
    const item = node("div", "");
@@ -11393,10 +11409,16 @@ const crownPicker = ({ el, node, t, download, format, address }) => {
   report.issues.forEach((issue, i) => {
    const notes = [];
    if (!issue) notes.push(t("no score column or file in use", "fichier ou colonne de score non disponible"));
+   if (issue?.empty) notes.push(t("no usable scores", "aucun score utilisable"));
    if (issue?.skipped) notes.push(t("unusable rows", "lignes inutilisables") + " · " + issue.skipped);
    if (issue?.conflicts) notes.push(t("conflicting dates", "dates en conflit") + " · " + issue.conflicts);
    if (notes.length) problems.push(names[i] + " · " + notes.join(", ") + ".");
   });
+  if (report.unwornScores) {
+   const flagged = [...report.unwornScores].sort();
+   const first = flagged.slice(0, 3).join(", ") + (flagged.length > 3 ? "…" : "");
+   problems.push(nonWearScores(flagged.length, t) + " (" + first + ").");
+  }
   get("warnings").textContent = problems.length ? t("Across all years. ", "Toutes années confondues. ") + problems.join(" ") : "";
   get("warnings").hidden = !problems.length;
   select.replaceChildren(...[...report.byYear.keys()].reverse().map(year => new Option(year, year)));
@@ -12570,7 +12592,7 @@ const ZipCoverage = (() => {
  async function inspect(members, records, signal) {
   const dates = Object.fromEntries([...nights, ...scores].map((key) => [key, []]));
   const files = [];
-  let offDays = 0;
+  let offDays = 0, unwornScores = 0;
   for (const [name, key] of sources) {
    if (signal?.aborted) return null;
    if (!members.has(name)) {
@@ -12596,6 +12618,7 @@ const ZipCoverage = (() => {
      for (const [k, item] of Object.entries(series)) {
       dates[k] = [...item.values.keys()];
       if (k === "steps") offDays = item.offDays ?? 0;
+      if (k === "activityScore") unwornScores = item.unworn?.size ?? 0;
       if (item.skipped || item.conflicts) partial = true;
       if (item.values.size) hasData = true;
      }
@@ -12619,7 +12642,7 @@ const ZipCoverage = (() => {
   }
   edges.sort();
   return {
-   dates, files, offDays,
+   dates, files, offDays, unwornScores,
    bounds: edges.length ? [edges[0], edges.at(-1)] : [],
    sleep: dates.sleep.length > 0,
    daily: scores.some((k) => dates[k].length > 0),
@@ -12736,6 +12759,7 @@ const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) => {
    "Steps excluded on dates with at least 24 hours of non-wear · ",
    "Pas écartés pour les dates avec au moins 24 h de non-port · ",
   ) + data.offDays));
+  if (data.unwornScores) get("files").append(node("p", nonWearScores(data.unwornScores, t)));
   const hasData = data.bounds.length > 0;
   get("span").textContent = hasData
    ? t("Dates with readings · ", "Dates avec mesures · ") + [...new Set(data.bounds)].join(" – ")
