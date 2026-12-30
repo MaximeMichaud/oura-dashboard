@@ -82,9 +82,16 @@ const modules = [
   "app.js",
 ];
 const parts = await Promise.all(modules.map(source));
+// Keep line breaks and names for offline debugging. A leading space can be data
+// inside a template literal or a continued string, so leave those modules alone.
+function inlineModule(source) {
+  const part = source.replace(/^export const /gm, "const ");
+  if (part.includes("`") || part.includes("\\\n")) return part;
+  return part.replace(/^(?:  )+/gm, (spaces) => " ".repeat(spaces.length / 2));
+}
 const script =
   '\n(() => {\n"use strict";\n' +
-  parts.map((part) => part.replace(/^export const /gm, "const ")).join("\n") +
+  parts.map(inlineModule).join("\n") +
   "\n})();\n";
 new Script(script, { filename: "year.js" });
 if (/<\/script/i.test(script)) throw new Error("A script contains an HTML closing tag.");

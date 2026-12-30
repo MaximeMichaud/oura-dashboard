@@ -58,6 +58,12 @@ test("the published copy is empty and a single inline script matches the policy"
   assert.doesNotMatch(html, /<script\s+src=|<link[^>]*rel="stylesheet"|<iframe\b|<form\b/i);
 });
 
+test("the empty public viewer stays under the Messages link preview limit", () => {
+  // https://developer.apple.com/documentation/technotes/tn3156-create-rich-previews-for-messages
+  const bytes = Buffer.byteLength(html.replaceAll("\r\n", "\n"));
+  assert.ok(bytes < 1_000_000, "Uncompressed viewer size in bytes: " + bytes);
+});
+
 test("the screenshot rolls over at Toronto midnight, including in summer", () => {
   for (const [instant, lastDay] of [
     ["2027-01-01T04:59:59Z", "2026-12-31"],
