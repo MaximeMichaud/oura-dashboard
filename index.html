@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Rv7qQRFchVCaJgAXT8QkWAp1Q1Cvpoowtsu0C9nNXRY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-e5dAqdCAHhVEZj5qO32v+4QGb34nkTpPiFT+YBs9+Dw='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -308,6 +308,22 @@ footer svg {
 }
 .intro .daily-option {
   margin-top: 20px;
+  min-height: 44px;
+  margin-bottom: 0;
+}
+.intro .learn,
+.intro .apple-link,
+.intro .private {
+  min-height: 44px;
+}
+.intro .actions {
+  margin-top: 8px;
+}
+#quick-start {
+  margin-top: 4px;
+}
+#quick-start:not([hidden]) + .formats {
+  margin-top: 4px;
 }
 .primary,
 .secondary {
@@ -2101,8 +2117,11 @@ th {
   [id^="start-"]:not(#start-year) h1 {
     font-size: min(9.1vw, 3.6rem);
   }
+  .intro .feature {
+    max-width: 60%;
+  }
   .intro:has([id^="start-"]:not(#start-year):not([hidden])) .cover {
-    width: min(35%, 9.375rem);
+    width: min(33%, 150px);
     margin-right: 0;
   }
   .wrap {
@@ -2229,33 +2248,30 @@ th {
     font-size: 0.77rem;
   }
   .intro {
-    padding: 35px 0 32px;
+    padding: 12px 0 32px;
   }
   .intro-text {
     position: static;
   }
   .intro .feature {
-    font-size: 0.67rem;
-  }
-  .feature::before {
-    width: 25px;
+    display: none;
   }
   .intro h1 {
     font-size: 11.3vw;
-    margin: 19px 0 26px;
+    margin: 13px 0 22px;
     line-height: 1.03;
   }
   :lang(fr) .intro h1 {
     font-size: 8.95vw;
   }
   .cover {
-    width: 45%;
-    top: 41px;
+    width: 38%;
+    top: 0;
     margin-right: -3.5%;
   }
   :lang(fr) .cover {
-    width: 38%;
-    top: 34px;
+    width: 32%;
+    top: 0;
     margin-right: -3%;
   }
   .intro .lead {
@@ -2263,7 +2279,7 @@ th {
     max-width: none;
   }
   .intro .daily-option {
-    margin-top: 13px;
+    margin-top: 9px;
   }
   .intro .actions {
     gap: 8px 13px;
@@ -2364,7 +2380,7 @@ th {
     width: 91%;
   }
   .intro .primary {
-    padding-inline: 1.02em;
+    padding-inline: 0.88em;
   }
   .intro .actions {
     gap: 5px 11px;
@@ -2387,10 +2403,6 @@ th {
   }
   #months button {
     font-size: 0.65rem;
-  }
-  .cover {
-    width: 42%;
-    top: 54px;
   }
   .scrub input {
     font-size: 0.9rem;
@@ -2432,12 +2444,11 @@ th {
   }
   .top {
     gap: 6px;
+    min-height: 60px;
   }
-  .intro .primary {
-    width: 100%;
-  }
-  .intro .actions {
-    justify-content: center;
+  .intro .primary svg,
+  .intro .learn svg {
+    display: none;
   }
   .formats {
     margin-top: 10px;
@@ -2454,10 +2465,6 @@ th {
   nav {
     gap: 10px;
   }
-  .cover,
-  :lang(fr) .cover {
-    top: 51px;
-  }
   .metrics button {
     font-size: 0.8125rem;
     padding-inline: 8px;
@@ -2471,9 +2478,6 @@ th {
   .top {
     padding-block: 8px;
     row-gap: 0;
-  }
-  .feature {
-    max-width: 60%;
   }
   .relation-inputs {
     grid-template-columns: minmax(0, 1fr);
@@ -5259,7 +5263,7 @@ SOFTWARE.
      <h1><span data-fr="Votre année">Your year</span><br><em data-fr="de sommeil.">in sleep.</em></h1>
      <p class="lead"><span data-fr="Une nuit suffit.">Start with one night.</span>
       <a href="#sleep-totals" data-fr="Voyez le total par mois">See monthly totals</a>
-      <span data-fr="ou comparez les mêmes dates sur deux ans.">or compare the same dates across two years.</span></p>
+      <span data-fr="ou comparez deux années.">or compare two years.</span></p>
     </div>
     <div id="start-report" hidden>
      <h1><span data-fr="Rouvrir">Reopen</span><br><em data-fr="mon bilan.">my report.</em></h1>
@@ -5334,13 +5338,13 @@ SOFTWARE.
     <p id="reuse-note" class="formats" hidden data-fr="Dans Outils, vous pourrez lire les autres fichiers du ZIP à la demande. Oubliez le ZIP dans ce menu ou choisissez Effacer pour le retirer.">In Tools, open other files from this ZIP when you need them. Select Forget ZIP in that menu or clear the report to remove it.</p>
     <div class="actions">
      <button class="primary" id="choose"><svg aria-hidden="true"><use href="#file"/></svg><span id="export-label" data-fr="Ouvrir mon export">Open my export</span><span id="reopen-label" hidden data-fr="Ouvrir mon bilan HTML">Open my HTML report</span></button>
-     <button class="learn" id="instructions"><span data-fr="Obtenir mon fichier">Get my Oura file</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
+     <button class="learn" id="instructions"><span data-fr="Obtenir mon ZIP">Get my Oura ZIP</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
     </div>
+    <button class="apple-link" id="quick-start"><span data-fr="Sans fichier ? Saisir mes nuits">No file? Enter my nights</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
     <p class="formats" id="format-oura"><span id="oura-formats" data-fr="Choisissez ou déposez votre ZIP Oura ou votre CSV de sommeil.">Choose or drop your Oura ZIP or sleep CSV here.</span><span id="all-formats" hidden data-fr="Choisissez ou déposez votre ZIP Oura, votre CSV de sommeil ou un bilan HTML enregistré.">Choose or drop your Oura ZIP, sleep CSV or saved HTML report here.</span></p>
     <p class="formats" id="format-daily" hidden><span data-fr="ZIP décompressé ?">Already unzipped?</span> <span id="csv-set" data-fr="Dans un même dossier App Data, sélectionnez sleepmodel.csv avec un ou plusieurs des fichiers dailysleep.csv, dailyreadiness.csv et dailyactivity.csv.">From one App Data folder, select sleepmodel.csv together with any of dailysleep.csv, dailyreadiness.csv and dailyactivity.csv.</span></p>
     <button id="privacy-note" class="private"><svg aria-hidden="true"><use href="#lock"/></svg><span data-fr="Vos données restent sur cet appareil.">Your data stays on this device.</span></button>
     <div id="more-sources" class="other-inputs">
-     <button class="apple-link" id="quick-start"><span data-fr="Sans fichier ? Saisir mes nuits">No file? Enter my nights</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
      <button class="apple-link" id="apple-start"><span data-fr="Ouvrir un export Apple Santé">Use an Apple Health export</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
     </div>
    </div>
@@ -18714,7 +18718,7 @@ function showStart(mode) {
   const reopen = mode === "report";
   const needsTimeline = mode === "trace" || mode === "stages";
   const sleepOnly = mode === "log" || needsTimeline;
-  el("more-sources").hidden = reopen || needsTimeline;
+  el("quick-start").hidden = el("more-sources").hidden = reopen || needsTimeline;
   for (const id of ["export-label", "instructions", "format-oura", "reopen-start"]) el(id).hidden = reopen;
   el("reopen-label").hidden = !reopen;
   for (const id of ["include-daily", "help-daily"]) el(id).closest("label").hidden = sleepOnly || reopen;
