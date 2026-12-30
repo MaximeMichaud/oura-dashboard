@@ -65,6 +65,26 @@ for (const name of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) 
     assert.match(await page.textContent("#relation-score"), /−1\.00|-1\.00/);
     assert.match(await page.textContent("#relation-steps"), /one day before/);
     assert.ok(await page.isVisible("#relation-burn"));
+    const chart = page.locator("#relation-plot canvas");
+    for (const width of [390, 1100]) {
+      await page.setViewportSize({ width, height: 720 });
+      await chart.press("Shift+Tab");
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Home");
+      await page.keyboard.press("ArrowRight");
+      assert.equal(await chart.getAttribute("aria-valuenow"), "2");
+      const layout = await chart.evaluate(el => {
+        const style = getComputedStyle(el);
+        return {
+          focused: el.matches(":focus-visible"),
+          edge: el.getBoundingClientRect().bottom + parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset),
+          date: el.nextElementSibling.getBoundingClientRect().top,
+        };
+      });
+      assert.ok(layout.focused);
+      assert.ok(layout.edge <= layout.date, "Focus outline overlaps the selected date at " + width);
+    }
+    await page.setViewportSize({ width: 320, height: 568 });
     const pairs = await download("relation-download");
     assert.match(pairs, /^day,previous_day_active_calories,rem_seconds,active_calories_day\n2026-01-01,275,6120,2025-12-31\n/);
     await page.selectOption("#relation-offset", "1");
