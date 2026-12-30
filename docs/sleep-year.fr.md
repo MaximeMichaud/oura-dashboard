@@ -175,6 +175,15 @@ et `dailyactivity.csv` d’un même export. Un seul de ces fichiers suffit. Dans
 utilise tous les scores quotidiens ouverts, même hors des dates et des colonnes choisies.
 Le fichier des nuits est facultatif.
 
+Ouvrez **Calendrier des scores quotidiens** pour voir tout un mois de scores de sommeil,
+de préparation ou d’activité. La semaine commence le lundi. Changer d’année conserve le score choisi
+et ouvre son dernier mois disponible. Si le score manque toute l’année, le lecteur ouvre
+le dernier mois avec d’autres scores. Choisissez une date pour lire les trois scores ensemble. Les flèches avancent ou reculent d’un jour ou d’une semaine dans
+le mois. Début et Fin vont au premier et au dernier jour. Les scores soulignés valent une
+couronne. Un tiret indique un score indisponible, notamment si deux valeurs se contredisent.
+La médiane utilise les scores affichés. Le compteur indique le nombre de scores sur tous
+les jours du mois, même si l’export s’arrête en cours de mois.
+
 * Chaque [score d’au moins 85 donne une couronne](https://support.ouraring.com/hc/fr/articles/360025589793).
   Pour chaque catégorie, le lecteur indique les couronnes obtenues sur les scores
   disponibles. Le total compte toutes les couronnes, jusqu’à trois par jour.

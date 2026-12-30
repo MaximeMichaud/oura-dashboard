@@ -167,6 +167,15 @@ Choose your Oura ZIP, or select `dailysleep.csv`, `dailyreadiness.csv` and
 From **Daily scores and steps**, **Monthly and yearly crowns for the whole file**
 uses the daily files already open, across all dates and columns. No sleep file is needed.
 
+Open **Daily score calendar** to see a whole month of Sleep, Readiness or Activity Scores.
+Weeks start on Monday. Changing the year keeps the score you selected and opens
+its latest month in that year. If that score is missing all year, you see the last
+month with other scores. Choose a day to read all three scores together. The arrows
+move by one day or one week within the month. Home and End go to its first and last dates.
+Underlined scores earned a crown. A dash means there's no usable score, including when two
+values disagree. The monthly median uses only the scores shown. The count beside it is
+out of all dates in the calendar month, even if the export ends partway through it.
+
 * Each [score of 85 or higher earns one crown](https://support.ouraring.com/hc/en-us/articles/360025589793-Readiness-Score).
   For each category the viewer shows crowns out of available scores. The total counts
   every crown, up to three on the same date. The three scores use Oura’s `day` field.

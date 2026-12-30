@@ -44,6 +44,27 @@ test("daily crowns keep Oura dates and distinguish partial scores, no crowns and
   assert.equal(CrownCounts.annual(report, "2025"), null);
 });
 
+test("a score month uses Oura dates, counts empty dates and starts weeks on Monday", async () => {
+  const report = await read({ [names[2]]: [
+    "day,score", "2024-02-01,85", "2024-02-01,85", "2024-02-28,84", "2024-02-28,90",
+    "2024-02-29,100", "2024-03-01,90", "2024-12-31,85", "2025-01-01,81",
+  ].join("\n") });
+  const year = CrownCounts.annual(report, "2024");
+  const { days, offset } = CrownCounts.calendar(year, 2);
+  assert.equal(offset, 3);
+  assert.equal(days.length, 29);
+  assert.deepEqual(days[0], { day: "2024-02-01", scores: [null, null, 85] });
+  assert.deepEqual(days[1], { day: "2024-02-02", scores: [null, null, null] });
+  assert.deepEqual(days[27], { day: "2024-02-28", scores: [null, null, null] });
+  assert.deepEqual(days[28], { day: "2024-02-29", scores: [null, null, 100] });
+  assert.equal(CrownCounts.calendar(year, 1).offset, 0);
+  assert.equal(CrownCounts.calendar(year, 9).offset, 6);
+  assert.equal(CrownCounts.calendar(year, 12).days.at(-1).day, "2024-12-31");
+  const next = CrownCounts.annual(report, "2025");
+  assert.deepEqual(CrownCounts.calendar(next, 1).days[0].scores, [null, null, 81]);
+  assert.equal(CrownCounts.calendar(next, 2).days.length, 28);
+});
+
 test("one daily score file is enough, steps or out-of-range scores alone are not", async () => {
   const poor = "day,score,steps\n2024-02-29,0,8500\n2024-02-30,99,\n2024-05-01,101,\n2024-01-02,84.9,";
   await assert.rejects(read({ [names[2]]: poor }), { code: "NO_SCORES" });
@@ -106,9 +127,57 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.match(await page.innerText("#crowns-dates"), /30 déc.*90 · 85 · 86/s);
     assert.equal(await page.locator("#crowns-dates li").count(), 1);
     assert.equal((await download("#crowns-csv", "oura-crowns-2026.csv")).toString(), csv);
+    const grid = page.locator("#crowns-grid");
+    await page.locator("#crowns-calendar summary").press("Enter");
+    assert.equal(await page.inputValue("#crowns-month"), "12");
+    assert.equal(await page.inputValue("#crowns-score"), "sleepScore");
+    assert.equal(await grid.locator("button").count(), 31);
+    assert.match(await page.innerText("#crowns-stats"), /3 \/ 31.*90/);
+    assert.equal(await grid.locator(".earned").count(), 2);
+    const last = grid.locator("button").last();
+    await page.setViewportSize({ width: 320, height: 480 });
+    await page.locator("#crowns-score").press("Tab");
+    assert.equal(await page.evaluate(() => document.activeElement.querySelector("time")?.dateTime), "2026-12-31");
+    for (const key of ["Home", "ArrowDown", "ArrowDown", "ArrowDown", "End", "ArrowUp", "ArrowUp", "ArrowUp"]) {
+      await page.keyboard.press(key);
+      assert.ok(await page.evaluate(() => {
+        const box = document.activeElement.getBoundingClientRect();
+        const readout = document.getElementById("crowns-reading").getBoundingClientRect();
+        const view = document.getElementById("crowns-dialog").getBoundingClientRect();
+        return box.top >= view.top - 1 && box.bottom <= Math.min(readout.top, view.bottom) + 1;
+      }), key);
+    }
+    await page.setViewportSize({ width: 320, height: 620 });
+    await last.press("Home");
+    assert.match(await page.innerText("#crowns-reading"), /1 déc\.?.*Sommeil.*–/s);
+    await page.keyboard.press("End");
+    assert.match(await page.innerText("#crowns-reading"), /31 déc\.?.*Sommeil.*100.*Préparation.*–.*Activité.*85/s);
+    await page.selectOption("#crowns-score", "readiness");
+    assert.match(await page.innerText("#crowns-stats"), /2 \/ 31.*85/);
+    assert.equal(await last.locator("strong").innerText(), "–");
+    await last.press("ArrowLeft");
+    assert.match(await page.innerText("#crowns-reading"), /30 déc\.?.*90.*85.*86/s);
+    await page.keyboard.press("ArrowUp");
+    assert.match(await page.innerText("#crowns-reading"), /23 déc\.?.*–.*–.*–/s);
+    await page.selectOption("#crowns-month", "2");
+    assert.equal(await grid.locator("button").count(), 28);
+    assert.match(await page.innerText("#crowns-stats"), /0 \/ 28/);
+    await page.selectOption("#crowns-month", "1");
+    await page.selectOption("#crowns-score", "activityScore");
+    assert.match(await page.innerText("#crowns-stats"), /1 \/ 31.*81/);
+    await grid.locator("button").first().click();
+    assert.match(await page.innerText("#crowns-reading"), /1 janv\.?.*84.*82.*81/s);
+    await page.selectOption("#crowns-year", "2027");
+    assert.equal(await page.inputValue("#crowns-score"), "activityScore");
+    assert.match(await page.innerText("#crowns-stats"), /0 \/ 31/);
+    await page.selectOption("#crowns-year", "2026");
+    assert.equal(await page.inputValue("#crowns-score"), "activityScore");
+    assert.equal(await page.inputValue("#crowns-month"), "12");
     const original = await card();
     await page.click("#crowns-clear");
     assert.doesNotMatch(await dialog.textContent(), /2026|2027|90 · 85|privat/);
+    assert.equal(await grid.locator("button").count(), 0);
+    assert.equal(await page.innerText("#crowns-reading"), "");
     // Change every recorded date in December and an individual score, keeping the same totals.
     await open(Object.entries(files).map(([name, data]) => ({
       name, mimeType: "text/csv", buffer: Buffer.from(data.replaceAll("2026-12-", "2026-08-").replace(";90;", ";97;")),
@@ -123,6 +192,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.selectOption("#crowns-year", "2026");
     assert.match(await page.innerText("#crowns-triple"), /1 of 3/);
     assert.equal(await page.isVisible("#crowns-clear"), false);
+    await page.click("#crowns-calendar summary");
+    assert.equal(await grid.locator("button").count(), 31);
+    assert.equal(await page.inputValue("#crowns-score"), "sleepScore");
+    assert.match(await page.innerText("#crowns-reading"), /Dec 31, 2026/);
     await page.click("#crowns-return");
     assert.equal(await page.isVisible("#days-data"), true);
     assert.deepEqual(errors, []);

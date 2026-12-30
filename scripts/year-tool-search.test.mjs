@@ -40,6 +40,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       }
       for (const [query, key] of [
         ["FREQUENCE cardiaque CSV", "pulse"], ["Oura triple crown", "crowns"],
+        ["readiness calendar", "crowns"], ["calendrier des scores", "crowns"],
         ["habitudes", "tagguide"], ["étiquettes", "marks"], ["tag.csv", "marks"], ["customtagtype.csv", "tags"], ["corrélation", "measures"],
         ["Oura sans abonnement", "membership"], ["sleep_stage", "stages"],
         ["readiness", "days"], ["APPLE SANTE EXCEL", "healthsheet"],

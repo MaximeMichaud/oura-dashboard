@@ -182,7 +182,7 @@
     <h2 data-fr="Combien d’heures ai-je dormi cette année ?">How many hours did I sleep this year?</h2>
     <p data-fr="Retrouvez vos totaux par mois. Fixez une durée et voyez combien de nuits de suite vous l’avez atteinte.">See your monthly totals. Pick a sleep duration and find your longest run of nights that reached it.</p>
     <a class="learn" id="totals-start" href="#sleep-totals"><span data-fr="Calculer mes heures de sommeil par mois">Add up my sleep by month</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
-    <a class="learn" id="crowns-start-link" href="#crowns"><span data-fr="Compter mes couronnes et mes journées à trois couronnes">Count crowns and find triple crown days</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" id="crowns-start-link" href="#crowns"><span data-fr="Voir le calendrier des scores et mes couronnes">See my scores on a calendar and count crowns</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="naps-start-link" href="#naps"><span data-fr="Compter mes siestes sur l’année">Count my naps this year</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="timing-start" href="#sleep-clock"><span data-fr="Voir mes horaires de coucher et de lever">See my bedtimes and wake-ups</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" data-guide="goal" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-sleep-goal/"><span data-fr="Comparer ma nuit à mon objectif et au besoin estimé par Oura">Check one night against my goal and Oura’s Sleep Need</span><svg aria-hidden="true"><use href="#external"/></svg></a>
@@ -729,7 +729,7 @@
       <option value="sheet" data-fr="Excel ou CSV par nuit">Excel or CSV by night</option>
       <option value="healthsheet" data-fr="Apple Santé vers Excel ou CSV">Apple Health to Excel or CSV</option>
       <option value="pulse" data-fr="Fréquence cardiaque en CSV">Heart rate to CSV</option>
-      <option value="crowns" data-fr="Couronnes par mois et par an">Monthly and yearly crowns</option>
+      <option value="crowns" data-fr="Calendrier des scores et couronnes">Score calendar and crowns</option>
       <option value="steps" data-fr="Pas par mois et par an">Monthly and yearly steps</option>
       <option value="days" data-fr="Scores et pas par jour">Daily scores and steps</option>
       <option value="seconds" data-fr="Secondes en heures">Seconds to hours</option>
@@ -1297,7 +1297,7 @@
  <p class="overline" data-fr="Export Oura · Scores">Oura export · Scores</p>
  <h2 id="crowns-title" autofocus tabindex="-1" data-fr="Mes couronnes Oura">My Oura crowns</h2>
  <div id="crowns-start">
-  <p data-fr="Retrouvez les jours où vous avez obtenu trois couronnes et vos totaux par mois. Chaque score de sommeil, de préparation ou d’activité de 85 ou plus donne une couronne.">Find your triple crown days and count crowns by month. Each Sleep, Readiness or Activity Score of 85 or higher earns a crown.</p>
+  <p data-fr="Consultez les scores du mois sur un calendrier et retrouvez vos jours à trois couronnes. Chaque score de sommeil, de préparation ou d’activité de 85 ou plus donne une couronne.">See a month of daily scores on a calendar and find your triple crown days. Each Sleep, Readiness or Activity Score of 85 or higher earns a crown.</p>
   <input type="file" id="crowns-picker" accept=".zip,.csv" multiple hidden>
   <button class="primary" id="crowns-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir le ZIP ou les CSV de scores">Open ZIP or score CSVs</span></button>
   <p class="hint" data-fr="Seuls les fichiers quotidiens sont lus sur votre appareil. Si vous les avez extraits, choisissez ensemble les fichiers d’un même export.">Only daily files are read on your device. If you extracted the CSVs, select them together from the same export.</p>
@@ -1314,6 +1314,20 @@
   <p class="hint" id="crowns-ratio" data-fr="Couronnes obtenues à partir de 85 points, sur les scores disponibles.">Crowns (85 or more) out of scores recorded.</p>
   <dl id="crowns-sources" aria-describedby="crowns-ratio"></dl>
   <p id="crowns-triple"></p>
+  <details id="crowns-calendar">
+   <summary data-fr="Calendrier des scores quotidiens">Daily score calendar</summary>
+   <div class="score-picks">
+    <label><span data-fr="Mois">Month</span><select id="crowns-month" autocomplete="off"></select></label>
+    <label><span data-fr="Score">Score</span><select id="crowns-score" autocomplete="off"></select></label>
+   </div>
+   <p id="crowns-stats" role="status"></p>
+   <p id="crowns-legend" class="hint" data-fr="Les scores soulignés valent une couronne. Un tiret indique un score indisponible. Choisissez un jour pour voir les trois scores.">Underlined scores earned a crown. A dash means no score is available. Choose a day to see all three scores.</p>
+   <div class="score-days">
+    <div id="crowns-week" aria-hidden="true"></div>
+    <div id="crowns-grid" role="group" aria-describedby="crowns-legend"></div>
+    <p id="crowns-reading" role="status" aria-atomic="true"></p>
+   </div>
+  </details>
   <details id="crowns-details">
    <summary data-fr="Quels jours ai-je eu trois couronnes ?">Which days had three crowns?</summary>
    <p class="hint" data-fr="Sommeil · Préparation · Activité">Sleep · Readiness · Activity</p>

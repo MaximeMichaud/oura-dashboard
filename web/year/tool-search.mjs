@@ -27,7 +27,7 @@ export const ToolSearch = (() => {
     days: "excel xlsx csv readiness activity préparation activité",
     pulse: "heartrate.csv bpm pulse pouls",
     steps: "dailyactivity.csv total",
-    crowns: "triple 85 scores",
+    crowns: "triple 85 scores daily sleep readiness activity sommeil préparation activité monthly yearly mois an",
     log: "pdf",
     poster: "png image poster affiche",
     save: "save private html report enregistrer bilan privé",

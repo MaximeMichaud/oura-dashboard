@@ -49,6 +49,19 @@ export const CrownCounts = (() => {
     return { ...totals(rows), months: months.map(totals), rows, year };
   }
 
+  // Keep the date printed by Oura, even when the browser is across the date line.
+  function calendar({ year, rows }, month) {
+    const prefix = year + "-" + String(month).padStart(2, "0") + "-";
+    const offset = (new Date(prefix + "01").getUTCDay() + 6) % 7;
+    const count = new Date(Date.UTC(Number(year), month, 0)).getUTCDate();
+    const readings = new Map(rows.map(({ day, scores }) => [day, scores]));
+    const days = Array.from({ length: count }, (_, i) => {
+      const day = prefix + String(i + 1).padStart(2, "0");
+      return { day, scores: readings.get(day) ?? keys.map(() => null) };
+    });
+    return { days, offset };
+  }
+
   function csv({ rows }) {
     const lines = ["day,sleep_score,readiness_score,activity_score,crowns_observed,triple_crown"];
     for (const { day, scores, crowns, triple } of rows)
@@ -56,8 +69,110 @@ export const CrownCounts = (() => {
     return lines.join("\n") + "\n";
   }
 
-  return { keys, summarize, annual, csv };
+  return { keys, earned, summarize, annual, calendar, csv };
 })();
+
+// The grid has one tab stop. Arrow keys and pointer input select the same date.
+// Only read the already reconciled daily scores, never a sleep record or a step count.
+function scoreCalendar({ get, node, t, format, labels }) {
+  const month = get("month"), metric = get("score"), grid = get("grid");
+  let year, days, index;
+
+  function selectDay(i, focus = false) {
+    if (i < 0 || i >= days.length) return;
+    const previous = grid.children[index];
+    if (previous) {
+      previous.tabIndex = -1;
+      previous.setAttribute("aria-pressed", "false");
+    }
+    index = i;
+    const button = grid.children[i];
+    button.tabIndex = 0;
+    button.setAttribute("aria-pressed", "true");
+    const { day, scores } = days[i];
+    const name = labels();
+    get("reading").style.gridRow = String(i + 2);
+    get("reading").replaceChildren(
+      node("b", format().date(day, true)),
+      ...scores.map((score, k) => node("span", name[k] + " " + (score ?? "–"))),
+    );
+    if (focus) {
+      button.focus({ preventScroll: true });
+      button.scrollIntoView({ block: "nearest" });
+    }
+  }
+
+  grid.onkeydown = event => {
+    if (!days || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const target = { ArrowLeft: index - 1, ArrowRight: index + 1, ArrowUp: index - 7,
+      ArrowDown: index + 7, Home: 0, End: days.length - 1 }[event.key];
+    if (!Number.isInteger(target)) return;
+    event.preventDefault();
+    selectDay(target, true);
+  };
+
+  function paint(keepDay) {
+    if (!year) return;
+    const { days: rows, offset } = CrownCounts.calendar(year, Number(month.value));
+    days = rows;
+    const k = metric.selectedIndex;
+    const name = labels()[k];
+    const readings = days.map(d => d.scores[k]).filter(Number.isFinite);
+    const median = OuraYear.median(readings);
+    const title = month.selectedOptions[0].textContent + " · " + name;
+    grid.setAttribute("aria-label", title);
+    get("stats").textContent = readings.length + " / " + days.length + t(" days with a score", " jours avec score")
+      + (median == null ? "" : t(" · Median ", " · Médiane ") + median.toLocaleString(t("en-US", "fr-CA")));
+    grid.replaceChildren(...days.map(({ day, scores }, i) => {
+      const number = scores[k];
+      const button = node("button", "");
+      const short = node("time", String(i + 1));
+      short.dateTime = day;
+      button.append(short, " ", node("strong", number ?? "–"));
+      if (!i) button.style.setProperty("--first-column", String(offset + 1));
+      const crown = CrownCounts.earned(number);
+      button.classList.toggle("earned", crown);
+      button.classList.toggle("missing", number == null);
+      button.tabIndex = -1;
+      button.setAttribute("aria-pressed", "false");
+      button.setAttribute("aria-description", format().date(day, true) + " · " + name
+        + (number == null ? t(" unavailable", " indisponible") : "")
+        + (crown ? t(" · Crown", " · Couronne") : ""));
+      button.onclick = () => selectDay(i);
+      return button;
+    }));
+    let latest = days.length - 1;
+    while (latest > 0 && days[latest].scores[k] == null) latest--;
+    selectDay(keepDay ? index : latest);
+  }
+
+  month.onchange = () => paint(false);
+  metric.onchange = () => paint(true);
+  return {
+    show(result) {
+      year = result;
+      const old = metric.value;
+      const names = labels();
+      month.replaceChildren(...format().months.map((name, i) => new Option(name + " " + year.year, String(i + 1))));
+      metric.replaceChildren(...CrownCounts.keys.map((key, i) => new Option(names[i], key)));
+      // Start with the latest reading. Once a score is chosen, keep it across years.
+      const latest = year.rows.at(-1);
+      if (old) metric.value = old;
+      else metric.selectedIndex = latest.scores.findIndex(score => score != null);
+      const end = year.rows.filter(row => row.scores[metric.selectedIndex] != null).at(-1) ?? latest;
+      month.value = String(Number(end.day.slice(5, 7)));
+      const week = t(["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"], ["Lu", "Ma", "Me", "Je", "Ve", "Sa", "Di"]);
+      get("week").replaceChildren(...week.map(name => node("span", name)));
+      paint(false);
+    },
+    clear() {
+      year = days = index = null;
+      grid.removeAttribute("aria-label");
+      get("reading").style.gridRow = "";
+      for (const id of ["month", "score", "stats", "week", "grid", "reading"]) get(id).replaceChildren();
+    },
+  };
+}
 
 // The same picker handles the empty tool and a drill-down from the daily table.
 // Only aggregate counts and a year may reach the shareable image.
@@ -69,6 +184,7 @@ export const crownPicker = ({ el, node, t, download, format, address }) => {
   const unit = n => t(n === 1 ? "crown" : "crowns", n > 1 ? "couronnes" : "couronne");
   const count = n => n.toLocaleString(t("en-US", "fr-CA")) + " " + unit(n);
   const dates = n => n + t(n === 1 ? " date" : " dates", n > 1 ? " dates" : " date");
+  const calendar = scoreCalendar({ get, node, t, format, labels });
   let report, result;
 
   function render() {
@@ -79,6 +195,7 @@ export const crownPicker = ({ el, node, t, download, format, address }) => {
       node("strong", count(crowns)),
       node("span", fmt.span(rows[0].day, rows.at(-1).day, true) + " · " + dates(recorded)),
     );
+    calendar.show(result);
     const fields = labels();
     get("sources").replaceChildren(...sources.map(({ count, crowns }, i) => {
       const item = node("div", "");
@@ -151,6 +268,7 @@ export const crownPicker = ({ el, node, t, download, format, address }) => {
 
   function clear() {
     report = result = null;
+    calendar.clear();
     for (const id of ["year", "sources", "triple", "dates", "list"]) get(id).replaceChildren();
     get("months").tBodies[0].replaceChildren();
   }
