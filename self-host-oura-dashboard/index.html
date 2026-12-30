@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a141d">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NHzeomAv+vQMHp0b5lK578cfiu+HvgIt01GwIE9y6mY='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<title>How to self-host Oura Dashboard with Docker or a single HTML file | Oura Dashboard</title>
+<meta name="description" content="Sync your Oura Ring to PostgreSQL with Docker Compose, open CSVs in Streamlit for one session, or host the empty HTML viewer. See which option needs OAuth.">
+<link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/self-host-oura-dashboard/">
+<link rel="alternate" hreflang="en" href="https://maximemichaud.github.io/oura-dashboard/self-host-oura-dashboard/">
+<link rel="alternate" hreflang="fr" href="https://maximemichaud.github.io/oura-dashboard/fr/heberger-oura-dashboard/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="How to self-host Oura Dashboard with Docker or a single HTML file">
+<meta property="og:description" content="Sync your Oura Ring to PostgreSQL with Docker Compose, open CSVs in Streamlit for one session, or host the empty HTML viewer. See which option needs OAuth.">
+<meta property="og:url" content="https://maximemichaud.github.io/oura-dashboard/self-host-oura-dashboard/">
+<meta property="og:image" content="https://maximemichaud.github.io/oura-dashboard/self-host-oura-dashboard/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="A terminal and two servers beside the title Host your Oura dashboard.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='14' fill='%230a141d'/%3E%3Ccircle cx='24' cy='24' r='15' fill='none' stroke='%238debd5' stroke-width='4' stroke-dasharray='2 2'/%3E%3C/svg%3E">
+<style>
+* { box-sizing: border-box; }
+:root {
+ color-scheme: dark;
+ --ink: #f6f4ed;
+ --paper: #0a141d;
+ --line: #30434d;
+ --quiet: #b7c6cc;
+ --mint: #8debd5;
+ background: var(--paper);
+ color: var(--ink);
+ font: 100%/1.6 system-ui, sans-serif;
+}
+body {
+ margin: 0;
+ background: radial-gradient(ellipse at 78% 15%, #11313880, transparent 35rem);
+ overflow-wrap: anywhere;
+}
+a { color: var(--mint); text-underline-offset: .22em; }
+a:hover { color: white; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid #ffd794; outline-offset: 4px; }
+header, main, footer { width: min(90%, 70rem); margin-inline: auto; }
+header, footer { display: flex; align-items: center; gap: .5rem 1.75rem; flex-wrap: wrap; }
+header, .steps, .hero, .questions { border-bottom: 1px solid var(--line); }
+header { padding: 1.25rem 0; }
+header a, footer a { display: inline-flex; align-items: center; min-height: 44px; }
+header a { text-decoration: none; color: var(--quiet); }
+header a:hover { text-decoration: underline; }
+.brand { margin-right: auto; font-weight: 660; color: var(--ink); letter-spacing: -.02em; }
+.brand::before {
+ content: ""; width: 1.6rem; height: 1.6rem; margin-right: .7rem;
+ border: 4px dotted var(--mint); border-radius: 50%;
+}
+.hero, .questions { display: grid; gap: 8%; align-items: center; }
+.hero { grid-template-columns: 1.1fr 1fr; padding: clamp(2.5rem, 6vw, 5.75rem) 0; }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { line-height: 1.1; font-weight: 520; letter-spacing: -.04em; }
+h1 { font-size: clamp(2.5rem, 4.75vw, 4rem); }
+h1 em { display: block; color: var(--mint); font-family: Georgia, serif; }
+h2 { font-size: clamp(1.9rem, 3.3vw, 2.75rem); }
+p, footer { color: var(--quiet); }
+.eyebrow {
+ margin-bottom: 1rem; font-size: .8rem; font-weight: 700; text-transform: uppercase;
+ letter-spacing: .13em; color: var(--mint);
+}
+.lead { font-size: 1.14rem; max-width: 31rem; margin: 1.4rem 0 1.8rem; }
+#convert {
+ display: inline-flex; gap: 1.25rem; align-items: center; padding: .75rem 1.4rem;
+ text-decoration: none; border-radius: 2rem; background: var(--mint); color: #0a2323; font-weight: 700;
+}
+#convert:hover { background: #b8ffed; }
+#convert span { font-size: 1.4rem; line-height: 1; }
+.note { margin-top: .9rem; font-size: .88rem; }
+.calculator {
+ min-width: 0; background: #10222d; border: 1px solid #365660; border-radius: 1.5rem;
+ box-shadow: 0 1.5rem 5rem #0002; padding: clamp(1.25rem, 3.25vw, 2.5rem);
+}
+.calculator h2 + p { margin: 1.1rem 0 1.45rem; }
+.calculator h2 { font-size: clamp(1.45rem, 2vw, 1.72rem); font-weight: 590; }
+.calculator label { display: block; margin: 1.75rem 0 .5rem; color: var(--quiet); font-size: .92rem; }
+code { font-size: .94em; color: var(--ink); }
+.field { display: flex; align-items: center; gap: .75rem 1.25rem; }
+input {
+ width: 0; min-width: 6rem; flex: 1; padding: .5rem .85rem; border-radius: .65rem;
+ border: 1px solid #749499; font-size: 1.5rem; background: #08171e; font-variant-numeric: tabular-nums;
+}
+button {
+ min-height: 44px; background: none; padding: 0; border: 0;
+ font-size: .92rem; cursor: pointer; color: var(--mint); text-decoration: underline; text-underline-offset: .22em;
+}
+button:hover { color: white; }
+#problem { color: #ffd794; margin-top: .7rem; }
+[aria-invalid="true"] { border-color: #ffd794; }
+.readings {
+ display: grid; gap: 1rem; grid-template-columns: 1fr 1fr; font-variant-numeric: tabular-nums;
+ padding-top: 1.4rem; margin-top: 1.75rem; border-top: 1px solid var(--line);
+}
+.readings span { font-size: .88rem; color: var(--quiet); }
+.readings strong { display: block; color: var(--mint); font-size: clamp(1.46rem, 2.6vw, 2.25rem); font-weight: 540; letter-spacing: -.04em; }
+.steps, .questions { padding: clamp(2.5rem, 5.25vw, 5rem) 0; }
+ol {
+ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 5%;
+ margin: 2.5rem 0 0; padding: 0; list-style: none; counter-reset: steps;
+}
+li { counter-increment: steps; }
+h3 { font-size: 1.29rem; line-height: 1.35; font-weight: 630; letter-spacing: -.025em; }
+h3::before {
+ content: "0" counter(steps); display: block; font-size: .93rem;
+ color: var(--mint); margin-bottom: .6rem; letter-spacing: .06em;
+}
+li p, details p { margin: .85rem 0 0; }
+b { color: var(--ink); font-weight: 580; }
+.questions { grid-template-columns: .95fr 2fr; align-items: start; }
+details { padding: 1.25rem 0; border-bottom: 1px solid var(--line); }
+details:first-child { padding-top: 0; }
+details:last-child { border: 0; padding-bottom: 0; }
+summary { font-size: 1.13rem; font-weight: 620; cursor: pointer; }
+summary::marker { color: var(--mint); }
+.formula { display: block; width: fit-content; padding: .6rem 1rem; margin-top: .9rem; border-radius: .5rem; background: #182d38; }
+.related {
+ display: grid; align-items: center; grid-template-columns: .95fr 2fr; gap: 8%;
+ padding: 1.6rem 0; border-bottom: 1px solid var(--line);
+}
+.related h2 { font-size: 1.25rem; font-weight: 600; letter-spacing: -.025em; }
+.related a {
+ display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+ min-height: 44px; padding: .55rem 0; line-height: 1.4;
+}
+.related a + a { border-top: 1px solid var(--line); }
+.related a span { flex: none; }
+footer { padding: 1.65rem 0 2.75rem; font-size: .91rem; }
+footer > span { margin-right: auto; }
+.guide-links, .guide-actions {
+ display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; min-width: 0;
+}
+.guide-links {
+ justify-content: space-between; padding: .9rem 0; font-size: .92rem; border-bottom: 1px solid var(--line);
+}
+.guide-links button { text-align: left; }
+.clean-link { font-size: .88rem; color: var(--quiet); }
+.guide-actions:has(#copy-guide[hidden]) { display: none; }
+#star-guide { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; color: var(--ink); text-decoration: none; }
+#star-guide span:last-child { text-decoration: underline; }
+#star-guide span:first-child { font: 1.45rem/1 sans-serif; color: var(--mint); }
+#guide-status { flex-basis: 100%; scroll-margin-block: .75rem; min-width: 0; color: var(--ink); }
+.manual-address { user-select: all; cursor: text; }
+#guide-status:empty { display: none; }
+footer a span { margin-left: .5rem; }
+@media (max-width: 62rem) {
+ .hero, .questions, .related { column-gap: 4%; }
+ .readings { gap: .7rem; }
+}
+@media (max-width: 52rem) {
+ header, main, footer { max-width: 37rem; }
+ .hero, ol, .questions { grid-template-columns: 1fr; gap: 2rem; }
+ .related { grid-template-columns: 1fr; gap: .8rem; }
+ .hero { padding-top: 2.4rem; }
+ ol { margin-top: 1.75rem; }
+ footer > span { width: 100%; }
+}
+@media (max-width: 31rem) {
+ header { padding: .65rem 0; gap: .3rem .9rem; font-size: .9rem; }
+ .brand::before { width: 1.15rem; height: 1.15rem; border-width: 3px; margin-right: .4rem; }
+ h1 { font-size: clamp(2rem, 9.7vw, 2.8rem); }
+ .lead { margin: 1rem 0 1.35rem; font-size: 1.03rem; }
+ .eyebrow { font-size: .74rem; }
+ .calculator { padding: 1.1rem; }
+ .calculator label { margin-top: 1.25rem; }
+ .field { flex-wrap: wrap; gap: 0 .9rem; }
+ .readings { padding-top: 1rem; margin-top: 1rem; }
+ .readings span { font-size: .81rem; }
+ .readings strong { font-size: clamp(1.25rem, 6.2vw, 1.7rem); }
+}
+@media (max-width: 22rem) {
+ header { gap: 0 .75rem; }
+ .brand::before { display: none; }
+ .calculator { padding: 1rem; }
+ .readings { gap: .5rem; }
+ .readings span { font-size: .76rem; }
+ #convert { padding-inline: 1rem; gap: .75rem; font-size: .95rem; }
+}
+#route { margin: 0; padding: 0; min-width: 0; border: none; }
+#route legend {
+  padding: 0; width: 100%; font-size: clamp(1.45rem, 2vw, 1.72rem);
+  font-weight: 590; line-height: 1.2; letter-spacing: -.04em;
+}
+#route .files {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem;
+  margin: 1.5rem 0;
+}
+#route label {
+  display: flex; gap: .6rem; align-items: center; min-height: 48px;
+  margin: 0; padding: .65rem .75rem; font-weight: 560; color: var(--ink);
+  background: #0c1e28; border: 1px solid #64868c; border-radius: .75rem; cursor: pointer;
+}
+#route input { margin: 0; padding: 0; width: 1rem; min-width: 1rem; height: 1rem; flex: none; accent-color: var(--mint); }
+#route label:hover { border-color: var(--mint); }
+#route label:has(:checked) { border-color: var(--mint); background: #19383f; color: var(--mint); }
+#route label:has(:focus-visible) { outline: 3px solid #ffd794; outline-offset: 3px; }
+#routes > div + div { margin-top: 1.35rem; }
+#route:not([hidden]) + #routes > div { margin: 0; }
+#routes h2 { margin-bottom: .55rem; }
+.start {
+  display: inline-flex; gap: 1rem; align-items: center; padding: .75rem 1.25rem; margin-top: 1.25rem;
+  background: var(--mint); color: #0a2323; font-weight: 680; border-radius: 2rem; text-decoration: none;
+}
+.start:hover { color: #0a2323; background: #bcffed; }
+.start span { font-size: 1.4rem; line-height: 1; }
+.explain { margin-top: 1rem; max-width: 48rem; }
+.columns { display: flex; flex-wrap: wrap; gap: .55rem; }
+.columns code { padding: .28rem .65rem; background: #15313c; border-radius: .55rem; }
+@media (max-width: 68rem) and (min-width: 52.001rem), (max-width: 29rem) {
+  #route .files { grid-template-columns: 1fr; gap: .4rem; margin: 1rem 0; }
+  #route label { min-height: 44px; padding: .55rem .7rem; }
+}
+#routes pre {
+  margin: 1.1rem 0;
+  padding: .9rem 1rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: all;
+  background: #091920;
+  border: 1px solid #365660;
+  border-radius: .8rem;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+#routes pre code { display: block; cursor: text; color: var(--mint); }
+#connect code { overflow-wrap: anywhere; }
+</style>
+<!--
+MIT License
+
+Copyright (c) 2026 Maxime Michaud
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+</head>
+<body>
+<header>
+ <a class="brand" href="../index.html?lang=en">Oura Dashboard</a>
+ <a id="alternate" lang="fr" hreflang="fr" href="../fr/heberger-oura-dashboard/index.html">Français</a>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard" target="_blank" rel="noreferrer">GitHub</a>
+</header>
+<main>
+<section class="hero">
+ <div>
+  <p class="eyebrow">Oura Ring · Docker Compose</p>
+  <h1>Host your <em>Oura dashboard.</em></h1>
+  <p class="lead">Want new nights to appear automatically? Connect your ring through Oura’s API. You can explore your history in Streamlit and Grafana while your computer keeps a copy in PostgreSQL.</p>
+  <a href="../index.html?lang=en">Already have a ZIP? Open it in this browser <span aria-hidden="true">→</span></a>
+ </div>
+ <div class="calculator">
+  <fieldset id="route" hidden>
+   <legend>How do you want to start?</legend>
+   <div class="files">
+    <label><input type="radio" name="source" value="sync" autocomplete="off" checked>Automatic sync</label>
+    <label><input type="radio" name="source" value="csv" autocomplete="off">CSV in Docker</label>
+    <label><input type="radio" name="source" value="zip" autocomplete="off">My Oura ZIP</label>
+    <label><input type="radio" name="source" value="site" autocomplete="off">Host the viewer</label>
+   </div>
+  </fieldset>
+  <div id="routes" aria-live="polite">
+   <div id="from-sync">
+    <h2>Automatic sync</h2>
+    <p>For a new installation on Linux or macOS, use Git, Make, Python 3.10+ and Docker Compose v2. You need an Oura account, an OAuth app and, for Gen3 and newer rings, <a href="https://support.ouraring.com/hc/en-us/articles/4415266939155">an active membership</a>.</p>
+    <pre><code>git clone --branch v0.5.0 https://github.com/MaximeMichaud/oura-dashboard.git oura-home &amp;&amp;
+cd oura-home &amp;&amp;
+make setup</code></pre>
+    <p class="note">Stable release v0.5.0. Run these commands with Docker on this computer.</p>
+    <a class="start" href="#connect">Connect my ring <span aria-hidden="true">→</span></a>
+   </div>
+   <div id="from-csv">
+    <h2>CSV in Docker</h2>
+    <p>For one Streamlit session, start the container on your own computer. Your selected CSVs go to this local server. File mode needs no OAuth app or database.</p>
+    <pre><code>docker run --rm -p 127.0.0.1:8502:8501 ghcr.io/maximemichaud/oura-dashboard/streamlit:0.5.0</code></pre>
+    <p>Visit <b>http://127.0.0.1:8502</b>. Choose <b>Open an Oura export (beta)</b>, select <b>sleepmodel.csv</b> from your extracted ZIP, then <b>Open selected CSVs</b>. Choose <b>Clear files</b> when done. Press Ctrl+C in the terminal to stop the container.</p>
+    <a class="start" href="https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/setup.md#open-an-oura-export">Other CSV files <span aria-hidden="true">→</span></a>
+   </div>
+   <div id="from-zip">
+    <h2>My Oura ZIP</h2>
+    <p>You can <a href="https://support.ouraring.com/hc/en-us/articles/360025441594">request an export from Oura</a> even without an active membership. Open the original ZIP in the viewer. It reads your files on this device without uploading them. To update your history, open a new ZIP.</p>
+    <a class="start" href="../index.html?lang=en">Open my ZIP <span aria-hidden="true">→</span></a>
+   </div>
+   <div id="from-site">
+    <h2>Host the viewer</h2>
+    <p>Open the viewer and choose <b>Save offline HTML</b>. Rename that empty file to <b>index.html</b> and serve it from a dedicated directory on a web server you control. Each visitor starts with an empty viewer and picks their own file.</p>
+    <p class="note">Keep ZIPs, CSVs and saved HTML reports private. A <a href="https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/setup.md#host-the-empty-viewer">static site</a> has no background sync.</p>
+    <a class="start" href="../index.html?lang=en">Get the empty viewer <span aria-hidden="true">→</span></a>
+   </div>
+  </div>
+  <p class="note">Using Docker Engine? Use <a href="https://docs.docker.com/engine/network/port-publishing/">version 28 or later</a> to keep localhost ports private from other machines on your network.</p>
+ </div>
+</section>
+<div class="guide-links">
+ <div class="guide-actions">
+  <button id="copy-guide" hidden>Copy guide link</button>
+  <button id="share-guide" hidden>Share link</button>
+  <span class="clean-link">Your entries stay out of the link.</span>
+ </div>
+ <a id="star-guide" href="https://github.com/MaximeMichaud/oura-dashboard" target="_blank" rel="noreferrer"><span aria-hidden="true">☆</span><span>Star the project on GitHub</span></a>
+ <span id="guide-status" role="status"></span>
+</div>
+<section id="connect" class="steps">
+ <h2>Finish automatic sync setup</h2>
+ <p class="explain">Use a computer you trust. Keep the dashboards on localhost. Anyone who can reach them can see your data. Streamlit has no sign-in and Grafana allows anonymous viewing.</p>
+ <ol>
+  <li><h3>Choose your time zone</h3><p>In the terminal, confirm the ports and local addresses. Leave port 8765 free. Enter <b>y</b> to create <code>.env</code>. It holds passwords and access credentials. Keep it private.</p></li>
+  <li><h3>Register an Oura app</h3><p>In the <a href="https://developer.ouraring.com/">Oura developer portal</a>, set the redirect URI to <code>http://localhost:8765/callback</code>. Use the permissions printed in the terminal. Enter the client ID and secret in the local setup prompt. Open the consent link on the same computer.</p></li>
+  <li><h3>Check the first import</h3><p>Open the addresses printed by setup. In the project folder, run <code>./oura status</code> to check progress. The first import can take a while. Sync runs every 30 minutes by default. Use <code>make down</code> to stop the stack and keep the database.</p></li>
+ </ol>
+ <p class="explain"><a href="https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/setup.md#finish-setup">Full instructions and interrupted setup <span aria-hidden="true">→</span></a></p>
+</section>
+<nav class="related" aria-labelledby="related-title">
+ <h2 id="related-title">More Oura guides</h2>
+ <div>
+  <a href="../oura-steps/">Count steps by week, month or year <span aria-hidden="true">→</span></a>
+  <a href="../oura-export/">Convert Oura sleep data to Excel or CSV <span aria-hidden="true">→</span></a>
+ </div>
+</nav>
+</main>
+<footer>
+ <span>Independent project, unaffiliated with Oura.</span>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/sleep-year.md">Full guide</a>
+ <a href="https://github.com/MaximeMichaud/oura-dashboard/tree/main/web/year" target="_blank" rel="noreferrer">View the source on GitHub <span aria-hidden="true">→</span></a>
+</footer>
+<script>
+// Keep all four routes readable as plain HTML if scripts are unavailable.
+{
+  const field = document.getElementById("route");
+  const paths = document.querySelectorAll("#routes > div");
+  function showChoice() {
+    const key = field.querySelector(":checked").value;
+    for (const path of paths) {
+      path.hidden = path.id !== "from-" + key;
+      path.querySelector("h2").hidden = true;
+    }
+  }
+  for (const command of document.querySelectorAll("#routes pre code")) {
+    const fr = document.documentElement.lang === "fr";
+    enableManualCopy(command, fr ? "Commande à copier dans le terminal" : "Command to copy into your terminal");
+  }
+  field.onchange = showChoice;
+  window.addEventListener("pageshow", showChoice);
+  showChoice();
+  field.hidden = false;
+}
+
+// Select only the public URL, even when the page also holds private readings.
+// Keep it inline so long links wrap at any zoom level.
+function manualAddress(url, fr) {
+  const value = document.createElement("span");
+  value.dir = "ltr";
+  value.className = "manual-address";
+  value.textContent = url;
+  return enableManualCopy(value, fr ? "Adresse publique à copier" : "Public address to copy");
+}
+
+// Select exactly one public address or terminal command, without surrounding text.
+function enableManualCopy(value, label) {
+  value.tabIndex = 0;
+  value.setAttribute("role", "textbox");
+  value.setAttribute("aria-readonly", "true");
+  value.setAttribute("aria-label", label);
+  const select = () => window.getSelection()?.selectAllChildren(value);
+  value.onfocus = () => {
+    if (value.matches(":focus-visible")) select();
+  };
+  // Clicking selected text again can collapse it after the click handler.
+  value.onmousedown = event => {
+    if (event.button === 0 && window.getSelection()?.containsNode(value, true)) {
+      event.preventDefault();
+      value.focus({ preventScroll: true });
+    }
+  };
+  value.onclick = value.ondblclick = select;
+  value.onkeydown = event => {
+    const all = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a";
+    if (all || event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      select();
+    }
+  };
+  return value;
+}
+
+// Both the viewer and the guides supply a public destination. Never use the
+// current location: even a fragment or a local file name can contain private data.
+const publicLinks = ({ copy, share, status, address, copied, unavailable }) => {
+  let sequence = 0;
+  const refresh = () => {
+    sequence++;
+    status.textContent = "";
+    copy.hidden = false;
+    if (!share) return;
+    share.hidden = true;
+    if (window.isSecureContext && typeof navigator.share === "function") {
+      try {
+        share.hidden = !!navigator.canShare && !navigator.canShare({ url: address() });
+      } catch {
+        // Copying and manually selecting the address remain available.
+      }
+    }
+  };
+
+  const feedback = (button) => {
+    const id = ++sequence;
+    const initialTop = button.getBoundingClientRect().top;
+    return (text, url) => {
+      if (id !== sequence) return;
+      const { top, bottom } = button.getBoundingClientRect();
+      const visible = bottom > 0 && top < innerHeight && Math.abs(top - initialTop) < 1;
+      const current = status.querySelector(".manual-address");
+      if (url && current?.textContent === url) {
+        // A second refusal can arrive while the reader is selecting the link.
+        // Updating the instruction must not remove the selected text node.
+        if (status.firstChild.data !== text) status.firstChild.data = text;
+        const active = document.activeElement;
+        const selection = window.getSelection();
+        if (visible && (active === button || active === document.body) && selection?.isCollapsed) {
+          selection.selectAllChildren(current);
+        }
+      } else {
+        status.textContent = text;
+        if (url) status.append(" · ", manualAddress(url, document.documentElement.lang === "fr"));
+      }
+      // Keep the answer visible at the foot of a small screen. A permission
+      // prompt may finish after the reader has already scrolled elsewhere.
+      if (visible) {
+        status.scrollIntoView({ block: "nearest" });
+      }
+    };
+  };
+
+  copy.onclick = async () => {
+    const announce = feedback(copy);
+    const url = address();
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      return announce(document.documentElement.lang === "fr"
+        ? "Lien non copié. Sélectionnez et copiez cette adresse"
+        : "Link not copied. Select and copy this address", url);
+    }
+    announce(copied());
+  };
+  if (share) share.onclick = async () => {
+    if (share.hidden || share.disabled) return;
+    const url = address();
+    status.textContent = "";
+    const announce = feedback(share);
+    share.disabled = true;
+    try {
+      // The OS may resolve the promise when the menu opens. No delivery claim.
+      await navigator.share({ url });
+    } catch (error) {
+      if (error?.name !== "AbortError") announce(unavailable(), url);
+    } finally {
+      share.disabled = false;
+    }
+  };
+  window.addEventListener("pageshow", refresh);
+  refresh();
+  return refresh;
+};
+
+{
+  // A local archive has no server to resolve directory links.
+  if (location.protocol === "file:") {
+    for (const a of document.querySelectorAll(".related a")) a.href += "index.html";
+  }
+  const fr = document.documentElement.lang === "fr";
+  const link = document.querySelector('link[rel="canonical"]').href;
+  publicLinks({
+    copy: document.getElementById("copy-guide"),
+    share: document.getElementById("share-guide"),
+    status: document.getElementById("guide-status"),
+    address: () => link,
+    copied: () => fr ? "Lien copié sans vos saisies." : "Link copied without your entries.",
+    unavailable: () => fr ? "Partage indisponible. Copiez ce lien" : "Sharing unavailable. Copy this link",
+  });
+}
+</script>
+</body>
+</html>

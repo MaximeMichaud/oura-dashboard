@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LJh5Q0+zjncHznZWPYVYTt47ifRp4rddPX3MqSCsSsE='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uZEo6NXWTzk/GpLKtzeUGOLoujnArC2qrAH9JrvikYU='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -5382,7 +5382,7 @@ SOFTWARE.
     <a class="learn" id="check-start" href="#check-export"><span data-fr="Voir les dates disponibles dans mon ZIP">Check which dates my ZIP covers</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" data-guide="membership" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-without-subscription/"><span data-fr="Que puis-je exporter sans abonnement Oura ?">What can I export without an Oura membership?</span><svg aria-hidden="true"><use href="#external"/></svg></a>
     <a class="learn" id="desktop-guide" data-guide="desktop" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-on-the-web/"><span data-fr="Après la fermeture d’Oura on the Web">After Oura on the Web closed</span><svg aria-hidden="true"><use href="#external"/></svg></a>
-    <a class="learn" href="https://github.com/MaximeMichaud/oura-dashboard#keep-your-history-on-your-server" target="_blank" rel="noreferrer"><span data-fr="Voir le guide sur GitHub">See the setup guide on GitHub</span><svg aria-hidden="true"><use href="#external"/></svg></a>
+    <a class="learn" data-guide="sync" href="https://maximemichaud.github.io/oura-dashboard/self-host-oura-dashboard/" target="_blank" rel="noreferrer"><span data-fr="Voir les options avec Docker">See Docker setup options</span><svg aria-hidden="true"><use href="#external"/></svg></a>
    </section>
   </div>
  </section>
@@ -5862,6 +5862,7 @@ SOFTWARE.
       <option value="source" data-fr="Deux appareils">Two devices</option>
       <option value="dates" data-fr="Deux périodes">Compare periods</option>
       <option value="marks" data-fr="Nuits et tags">Mark nights or use tags</option>
+      <option value="sync" data-fr="Guide Docker et synchronisation">Docker setup and sync guide</option>
       <option value="tagguide" data-fr="Guide des tags Oura">Oura tags guide</option>
       <option value="tags" data-fr="Dates des tags par mois (bêta)">Tag dates by month (beta)</option>
       <option value="trends" data-fr="Tendances">Trends over time</option>
@@ -5909,7 +5910,7 @@ SOFTWARE.
 </main>
 <footer class="wrap">
  <p data-fr="Projet indépendant sans affiliation avec Oura.">An independent project, unaffiliated with Oura.</p>
- <a id="setup-link" href="https://github.com/MaximeMichaud/oura-dashboard#keep-your-history-on-your-server" target="_blank" rel="noreferrer"><span data-fr="Héberger le tableau et synchroniser">Self-host the dashboard &amp; sync</span> <svg aria-hidden="true"><use href="#external"/></svg></a>
+ <a id="setup-link" data-guide="sync" href="https://maximemichaud.github.io/oura-dashboard/self-host-oura-dashboard/" target="_blank" rel="noreferrer"><span data-fr="Héberger le tableau et synchroniser">Self-host the dashboard &amp; sync</span> <svg aria-hidden="true"><use href="#external"/></svg></a>
 </footer>
 <dialog id="phone-dialog" aria-labelledby="phone-title" aria-describedby="phone-note phone-address">
  <button class="simple round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
@@ -18017,15 +18018,20 @@ function manualAddress(url, fr) {
   value.dir = "ltr";
   value.className = "manual-address";
   value.textContent = url;
+  return enableManualCopy(value, fr ? "Adresse publique à copier" : "Public address to copy");
+}
+
+// Select exactly one public address or terminal command, without surrounding text.
+function enableManualCopy(value, label) {
   value.tabIndex = 0;
   value.setAttribute("role", "textbox");
   value.setAttribute("aria-readonly", "true");
-  value.setAttribute("aria-label", fr ? "Adresse publique à copier" : "Public address to copy");
+  value.setAttribute("aria-label", label);
   const select = () => window.getSelection()?.selectAllChildren(value);
   value.onfocus = () => {
     if (value.matches(":focus-visible")) select();
   };
-  // Clicking a selected link again can collapse it after the click handler.
+  // Clicking selected text again can collapse it after the click handler.
   value.onmousedown = event => {
     if (event.button === 0 && window.getSelection()?.containsNode(value, true)) {
       event.preventDefault();
@@ -18159,6 +18165,7 @@ const destinations = new Map([
   ["annual", ["oura-year-in-review/", "fr/bilan-annuel-oura/"]],
   ["timeline", ["oura-sleep-stages/", "fr/phases-sommeil-oura/"]],
   ["tagguide", ["oura-tags/", "fr/tags-oura/"]],
+  ["sync", ["self-host-oura-dashboard/", "fr/heberger-oura-dashboard/"]],
   ["stamp", ["oura-heart-rate-csv/", "fr/frequence-cardiaque-oura-csv/"]],
   ["goal", ["oura-sleep-goal/", "fr/objectif-sommeil-oura/"]],
   ["week", ["oura-steps/", "fr/pas-oura/"]],
@@ -18372,6 +18379,8 @@ const publicCodes = new Map([
   ["https://maximemichaud.github.io/oura-dashboard/fr/phases-sommeil-oura/","f+Lg0j+IEw4Ldo2FEN2unCmn23W+K3WDKiW84F9VVfUH2PnpAH0SydYnY5gSUokbvuj4gk5ePjiFrXz2aTH6JVFeJQ3n7tnH587aOxzv9WE9VBC5udBhb0qsMPDptGf8dizDHmWEOuNU95Y08+dPcvWpd6122jaGtBEnZPTUfBwu0BS8+P8BLjo7xh9nVVUP+gSgGF2lfP+1qzUQLHaFQXH4IJySrvgXJnzSAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/oura-tags/","f3R02z8IAw0IdrXnVN2uZy2j21WDCXWDzqmw4F9VVfUHOMzoAH14/MGnVz2AQY1D2e763JxSOnhFInz2NzT+JdE+pYzvriH3189zMClslWObbhSpcbdhbZdAvDCp9+70dipaGmEE2WRV/sZcwORO4qb88a3DdYSSxCNAZvKYuVBq3K40+H8Axn4/xh/9zFUPqjeTGF3dKfy1q5UqrHWtJnHQIG6ervg3rnTWAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/fr/tags-oura/","f5P7xD8oHPkIdj2iW90uplGp25WZQnWDeKGB4F9VVfUHoDKaAPl94CC9EKuksWXD93rcVarvYu8FH5ktDQ7LOZaacgfTzzRIB/dLPe7dfMNLWNWY27282YnTbD9otPRYPxw4vV1KfGzotsxR7BA85rdy0mCnwun3LPUDKeael6SgGy2eOX8Alv0q2l+541UMysHRCF2vNfuxawwOz3U5COX8IEUjsv+3l5EJAQ=="],
+  ["https://maximemichaud.github.io/oura-dashboard/self-host-oura-dashboard/","f8Kg1j+IEC4LdiWAVt2uuCmj23WmCXWDrqe44F9VVfUHOPHrAH0oyceHk56SQi0Dvux810eefmhHqXz2T7z6IVEyJI3uJszFx89rZFxvtYM+XBAB29EhadSr8Px5v2P0dgD9XmEE8uVE5h5Y8OVObdbJci0E1RaSBEsnYPIaZZximN248F8Atno/xh9uXVUPKgWhGF3ZDP+1KzMQbHa9QXXwIJ8emvhXpHTyAQ=="],
+  ["https://maximemichaud.github.io/oura-dashboard/fr/heberger-oura-dashboard/","fxygwj/IOA4Jdp2FFt2ubCmn2zWyKXWDpmW44F9VVfUHWP7pAH1Oydan850SUg2/vuh4iWWevojFrvT2TUf6JdHWKoX/lljH5c92VkxvNQA+1BIdVdBlb8WNPPhpnuD0dlBkHmFEd+BU954w8OdM4M/JZ+3h25WCRBMHIPRQcxgi0EY/+H8Avno7xh9kzVQPigeDGF3vTP+1KzE7LHZlAXH4ILyWuvh3InTWAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/oura-heart-rate-csv/","f9XvwT+oL8oKdiXEO90uHVWt27WmQHWDVG2F4F9VVfUHUAa5APl1tTV9AQS+o0GbkD7ei3gjIq/FkJktUQuPPRb6457KH+17BPfpdrtaXPTmwtWoc9r629Y34Pdod33QPzrh+VmKm+NxrpQo3gM/TdUnQKCmbNPjTKVkKeBWVujoVx8Wuf8BPrkq2t8y+lQMmvDSCF3DYPmx666UT3ZRb+PUILNvov8XHxENAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/fr/frequence-cardiaque-oura-csv/","f0740j+IOA4LdsWgFN2uCimn21WMC3WDRu644F9VVfUH6MbrAH0aysJn1joTVlUf2ah8GpSaejjepXT2Sfr6JdHapBz3nnTk58x4Ew9vlWeeVRLFL9dh71pnsPyJFGj8dnyMHmHEn/Lc/kZMw+dPQ6HMZ23F+xeG5DEAZPRavhQuFNcx8P8A8j47xp/zVFQP+jejGF3vWf+1K5mbLHbVRnX4IFzaqvi3LXTWAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/oura-sleep-goal/","f8500z+IHQ0LdiXhdN2uhC2j23WdCXWDwqq84F9VVfUH2MzoAH2+/MfHcj4AQP0F2K762alSNngnI/z2CbX+JZExvYzvXvj3589vGyl+teCVbhbpR7dhbV5qvDxZJ+r0dijTGmFEMH9V9l7FwuRN3Zz85632cQSSJGVAZvJIqFBulF8z+P8AUn4/xp/yTFUPGjeDGF2BKfu1650qrHWNJ3HQIFtenvh3rHzUAQ=="],
@@ -20330,8 +20339,7 @@ function chooseTool(event) {
     el("privacy-dialog").showModal();
     el("offline-copy").focus();
   }, t("Save the tool for offline use", "Enregistrer l’outil hors ligne")];
-  const sync = ["sync", () => el("setup-link").focus(),
-    t("Find the Docker setup and sync guide", "Trouver le guide Docker et la synchronisation")];
+  const sync = ["sync", destinations.get("sync")];
 
   function group(title, items, keywords = "") {
     const box = node("section", "");

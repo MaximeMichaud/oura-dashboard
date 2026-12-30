@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Jljlpo547re8ACpQrWiarDhH42rB1QWZ1IUxoIREUP4='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CfJY27L5AVWcmDj1Mnl9TiiMZzxhg7VKtwpMfzm6N70='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Où trouver mon bilan annuel Oura et mes heures de sommeil ? | Oura Dashboard</title>
 <meta name="description" content="Retrouvez votre rapport annuel dans l’appli Oura. S’il manque, utilisez votre export pour compter vos nuits, additionner vos heures de sommeil et créer une carte.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/fr/bilan-annuel-oura/">
@@ -298,15 +298,20 @@ function manualAddress(url, fr) {
   value.dir = "ltr";
   value.className = "manual-address";
   value.textContent = url;
+  return enableManualCopy(value, fr ? "Adresse publique à copier" : "Public address to copy");
+}
+
+// Select exactly one public address or terminal command, without surrounding text.
+function enableManualCopy(value, label) {
   value.tabIndex = 0;
   value.setAttribute("role", "textbox");
   value.setAttribute("aria-readonly", "true");
-  value.setAttribute("aria-label", fr ? "Adresse publique à copier" : "Public address to copy");
+  value.setAttribute("aria-label", label);
   const select = () => window.getSelection()?.selectAllChildren(value);
   value.onfocus = () => {
     if (value.matches(":focus-visible")) select();
   };
-  // Clicking a selected link again can collapse it after the click handler.
+  // Clicking selected text again can collapse it after the click handler.
   value.onmousedown = event => {
     if (event.button === 0 && window.getSelection()?.containsNode(value, true)) {
       event.preventDefault();
