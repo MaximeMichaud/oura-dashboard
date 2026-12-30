@@ -139,10 +139,14 @@ def render_sidebar():
                 &:has(> :nth-child(4):last-child) > [data-testid="stColumn"] { flex-basis: calc(50% - 1rem); }
             }
         }
+        /* Only reserve a toolbar for the titled sleep schedule. Untitled
+           charts such as the home comparison need no extra height. */
+        [data-testid="stVerticalBlock"]:has(> .st-key-sleep_schedule_chart),
         [data-testid="stVerticalBlock"]:has(> .stElementContainer [data-testid="stPlotlyChart"]) {
             container-type: inline-size;
         }
         @container (max-width: 530px) {
+            .st-key-sleep_schedule_chart:has(> [data-testid="stSkeleton"]),
             .stElementContainer:has(> [data-testid="stFullScreenFrame"] .gtitle):has(.modebar) {
                 box-sizing: content-box;
                 padding-bottom: 32px;

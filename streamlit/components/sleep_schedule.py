@@ -81,6 +81,7 @@ def show_schedule(provider, start: date, end: date, timezone: str) -> None:
     usual = f"Usually {clock_text(bedtime.minutes)} to {clock_text(wake.minutes)}. " if bedtime and wake else ""
     st.plotly_chart(
         schedule_chart(nights, missing, bedtime, wake),
+        key="sleep_schedule_chart",
         width="stretch",
         config=COMPACT_TOOLBAR,
         alt=f"Bedtime to wake-up for {_count(len(nights), 'night')}. {usual}{summary.replace('**', '')}",

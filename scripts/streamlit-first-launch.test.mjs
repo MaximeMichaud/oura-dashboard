@@ -666,6 +666,15 @@ test("a file session omits conflicting dates from nap totals but keeps main nigh
     const result = await pending;
     return text(await result.createReadStream());
   }
+  // Keep the chart above the naps button loading between press and release.
+  let delayed = false, release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  t.after(release);
+  await page.route(/\/PlotlyChart\.[^/]+\.js(?:\?.*)?$/, async (route) => {
+    delayed = true;
+    await gate;
+    await route.continue();
+  });
   await page.goto(baseUrl + "/Sleep");
   await main.getByText("Open an Oura export (beta)", { exact: true }).click();
   const csv = [
@@ -678,10 +687,22 @@ test("a file session omits conflicting dates from nap totals but keeps main nigh
     "2026-01-01;long_sleep;28800;2025-12-31T22:30:00-05:00;2026-01-01T07:00:00-05:00",
   ].join("\n");
   await selectFiles(main, [file("sleepmodel.csv", csv)]);
-  await main.getByText("Total sleep with naps", { exact: true }).click();
+  const schedule = main.locator(".js-plotly-plot").filter({ hasText: "Bedtime to Wake-up" });
+  const title = main.getByText("Total sleep with naps", { exact: true });
+  await title.waitFor();
+  await idle();
+  await title.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  const start = await title.boundingBox();
+  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+  await page.mouse.down();
+  release();
+  await schedule.locator(".xtick text").first().waitFor();
+  const end = await title.boundingBox();
+  await page.mouse.up();
+  assert.ok(delayed, "the chart must still be loading when the pointer goes down");
+  assert.ok(Math.abs(end.y - start.y) <= 1, "loading the schedule moved the naps button");
   await main.getByText(/2 days with overlapping episodes on different Oura dates/).waitFor();
   await idle();
-  const schedule = main.locator(".js-plotly-plot").filter({ hasText: "Bedtime to Wake-up" });
   await schedule.scrollIntoViewIfNeeded();
   await schedule.locator(".xtick text").first().waitFor();
   assert.deepEqual(await schedule.locator(".xtick text").allTextContents(), [
@@ -779,12 +800,12 @@ test("the first click still opens Your sleep year when comparison controls finis
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const main = page.getByTestId("stMain");
-  // On a cold start the JS for each comparison control arrives separately.
-  // Keep the pointer down while those controls replace their placeholders.
+  // Keep the pointer down while the controls and the untitled chart on
+  // the home page replace their placeholders. This chart has no title bar.
   let release;
   const gate = new Promise((resolve) => { release = resolve; });
   const delayed = new Set();
-  await page.route(/\/(Selectbox|ButtonGroup)\.[^/]+\.js(?:\?.*)?$/, async (route) => {
+  await page.route(/\/(Selectbox|ButtonGroup|PlotlyChart)\.[^/]+\.js(?:\?.*)?$/, async (route) => {
     delayed.add(new URL(route.request().url()).pathname.split("/").pop().split(".")[0]);
     await gate;
     await route.continue();
@@ -804,9 +825,10 @@ test("the first click still opens Your sleep year when comparison controls finis
     release();
     await main.locator(".st-key-night_comparison [role=radio]").first().waitFor();
     await main.locator(".st-key-night_measure input").waitFor({ state: "attached" });
+    await main.locator(".js-plotly-plot .xtick text").first().waitFor();
     const loaded = await title.boundingBox();
     await page.mouse.up();
-    assert.deepEqual([...delayed].sort(), ["ButtonGroup", "Selectbox"]);
+    assert.deepEqual([...delayed].sort(), ["ButtonGroup", "PlotlyChart", "Selectbox"]);
     assert.ok(Math.abs(loaded.y - box.y) <= 1, `panel moved ${loaded.y - box.y}px during the click`);
     await waitForExpandedContent(main.getByRole("button", { name: /Download your sleep year/ }));
   } finally {
