@@ -146,12 +146,14 @@
   #tools-list :is(a, button)::after { display: none; }
   #tools-dialog .close { top: 19px; right: 10px; }
 }
-@media (max-width: 400px) {
+@media (max-width: 620px) {
   .top { gap: 6px; }
-  nav { gap: 12px; }
+}
+@media (max-width: 430px) {
+  nav { column-gap: 2px; }
+  nav > * { min-width: 40px; }
   .repo svg { display: none; }
 }
 @media (max-width: 355px) {
   .brand svg { display: none; }
-  nav { gap: 8px; }
 }

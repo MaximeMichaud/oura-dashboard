@@ -247,6 +247,13 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         "page overflow at " + width,
       );
       assert.deepEqual(
+        await page.locator(".top nav > *").evaluateAll((controls) =>
+          controls.filter((e) => e.clientWidth < 40 || e.clientHeight < 40).map((e) => e.id || e.textContent.trim()),
+        ),
+        [],
+        "small navigation controls at " + width,
+      );
+      assert.deepEqual(
         await page
           .locator("button, .center strong, .center span")
           .evaluateAll((nodes) =>
@@ -1963,7 +1970,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.click("#help-dialog .close");
       await page.click("#language");
       assert.equal(await page.locator("html").getAttribute("lang"), "fr");
-      for (const width of [320, 360, 390, 768, 960, 1360]) await fit(width);
+      for (const width of [320, 360, 390, 412, 768, 960, 1360]) await fit(width);
       await read({
         name: "private name.csv",
         mimeType: "text/csv",

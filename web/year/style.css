@@ -167,10 +167,15 @@ footer,
 }
 nav {
   display: flex;
-  gap: clamp(16px, 2.2vw, 34px);
+  flex-wrap: wrap;
+  gap: 0 clamp(8px, 1.6vw, 28px);
   font-size: 0.91rem;
   color: var(--sub);
   align-items: center;
+}
+nav > * {
+  min-width: 44px;
+  min-height: 44px;
 }
 nav button {
   font-weight: 485;
@@ -184,6 +189,8 @@ nav button {
   display: none;
 }
 .repo {
+  display: inline-flex;
+  align-items: center;
   color: var(--ink);
   font-weight: 570;
   white-space: nowrap;
@@ -2462,7 +2469,7 @@ th {
   }
   nav {
     font-size: 0.82rem;
-    gap: 14px;
+    column-gap: 6px;
   }
   #privacy span {
     position: absolute;
@@ -2611,6 +2618,13 @@ th {
   }
 }
 @media (max-width: 400px) {
+  .brand {
+    font-size: 0.925rem;
+  }
+  .brand svg {
+    width: 22px;
+    height: 22px;
+  }
   .wrap {
     width: 91%;
   }
@@ -2668,17 +2682,7 @@ th {
   :lang(fr) .intro h1 {
     font-size: 9.2vw;
   }
-  .brand {
-    font-size: 0.925rem;
-  }
-  .brand svg {
-    width: 22px;
-  }
-  .repo svg {
-    display: none;
-  }
   .top {
-    gap: 6px;
     min-height: 60px;
   }
   .intro .primary svg,
