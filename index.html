@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qtSpAQA2BWxg67FwxHy8VCt1BDg2A4qTY6jb4jKxhCA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-iJsUzBkov662phTAbGBCQ/z+9hwr/lsmyUImZZ6dx/s='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -6066,7 +6066,7 @@ SOFTWARE.
     </div>
     <div id="start-marks" hidden>
      <h1><span data-fr="Marquez">Mark your</span><br><em data-fr="vos nuits.">nights.</em></h1>
-     <p class="lead" data-fr="Dormez-vous autant en voyage ? Ouvrez votre fichier de sommeil et marquez les nuits à la main ou avec un tag Oura (bêta).">Do you sleep as long away from home? Open your sleep file, then mark nights by hand or with an Oura tag (beta).</p>
+     <p class="lead" data-fr="Marquez les nuits d’un voyage ou une nuit incomplète, à la main ou avec un tag Oura (bêta). Comparez votre sommeil et voyez votre moyenne sans ces nuits.">Mark a trip or an incomplete night by hand or with an Oura tag (beta). Compare your sleep and see your average without those nights.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
     <div id="start-weekday" hidden>
@@ -22184,6 +22184,21 @@ function workoutHistory(text) {
 }
 
 
+function unmarked(text) {
+ if (!/\b(nuits?|nights?)\b/.test(text) ||
+   /\b(appli|app|account|mon compte|du compte|should|why|pourquoi|weekends?|week end|night shifts?|travail de nuit)\b/.test(text) ||
+   /\b(siestes?|naps?|hrv|vfc|reveils?|les pas|mes pas|steps|ne pas ignorer)\b/.test(text)) return false;
+ if (/\b(unmarked nights?|nuits? non marquees?|without (?:the )?marked nights?)\b/.test(text)) return true;
+ const report = /\b(average|mean|stats|moyenne|sommeil|marquees?|marked|incomplete|mal enregistree|csv|excel|tableur|export|recalculate)\b/.test(text);
+ if (report && /\b(retirer|retirant|enlever|remove|dropping|sauf|except|without (this|one|that|the)|sans (une|la|cette|les) nuits?)\b/.test(text)) return true;
+ const exclude = /\b(exclure|excluant|ecarter|ignore|ignorer|ignoring|omettre|exclude|excluding|skip|omit|filter out|leave [a-z ]*nights? out)\b/.test(text) ||
+  /\b(ne pas compter|ne comptais pas|ne tenant pas compte|(?:don t|do not) (?:count|include))\b/.test(text);
+ return exclude && (report || /\b(une|deux|cette|mes|ma|des|ces|les) (?:dernieres? )?nuits?\b|\bla nuit ou\b/.test(text) ||
+  /\b(a|my|this|that|one|the|last|exclude) (?:bad |short )?nights?\b/.test(text));
+}
+
+
+
 
 function search(list, original, query, csvName, available) {
  const files = query.match(/[\p{L}\p{N}\p{M}._-]+\.csv\b/giu);
@@ -22242,7 +22257,8 @@ function search(list, original, query, csvName, available) {
    /\b(vs|versus|compare|comparer|contre|sleep|asleep|sommeil|nuits?|nights?)\b/.test(text));
  const stageTime = !files && !watchEntry && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && stageTimes(text);
  const timed = stageTime ? ["night"] : !files && !watchEntry && timedReading(query);
- const range = !timed && !watchEntry && !files && !definition && sleepRange(query, text);
+ const omit = !timed && !watchEntry && !files && !definition && !/[\d_:]/.test(query) && unmarked(text);
+ const range = !timed && !watchEntry && !files && !definition && !omit && sleepRange(query, text);
  const mean = !files && !range && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && meanPeriod(tokens);
  const years = !files && !definition && !mean && !range && !timed && !watchEntry &&
   !/_|\.[\p{L}\p{N}]/u.test(query) && compareYears(tokens, text);
@@ -22256,8 +22272,8 @@ function search(list, original, query, csvName, available) {
   tokens.every(w => tag(w) || file(w) || /^(custom|personnalisees?|personnalises?|dates?|days?|jours?|start|debut|save|enregistrer|vers)$/.test(w));
  const workouts = !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query) && workoutHistory(text);
  const weekday = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && byWeekday(text, tokens);
- if (timed || range || mean || watchEntry || years || monthPair || tagCsv || activity || workouts || dated || weekday) hint = true;
- let ranked = watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
+ if (timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || activity || workouts || dated || weekday) hint = true;
+ let ranked = omit ? rank("partial", "marks") : watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
   : mean ? rank("partial", "totals") : years ? rank("partial", "years")
   : workouts ? rank("partial", "workouts") : monthPair ? rank("partial", "dates") : tagCsv ? rank("partial", "tags")
   : weekday ? rank("partial", "weekday") : dated ? rank("partial", dated) : activity ? rank("partial", "measures", "trends") : rank("all");
@@ -22302,7 +22318,7 @@ function search(list, original, query, csvName, available) {
  const byMeasure = available && (years || weekday || matches[0]?.dataset.tool === "trends");
  const missingHrv = byMeasure && !available.includes("hrv") && tokens.some(token => token === "hrv" || token === "vfc");
  const missingBed = byMeasure && !available.includes("inBed") && tokens.includes("timeinbed");
- return { matches, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years,
+ return { matches, omit, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years,
   suggested: (missingHrv || missingBed || hint || suggested) && matches.length > 0 };
 }
 
@@ -24570,9 +24586,12 @@ const query = toolFilter.value.trim();
 const list = el("tools-list");
 el("current-zip").hidden = !toolZip || !!query;
 const metrics = model && [...el("trend-primary").options].map(option => option.value);
-const { matches, suggested, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
+const { matches, omit, suggested, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
 el("tool-count").classList.toggle("sr", !!matches.length && !suggested);
-put("tool-count", !query ? "" : activity && (!model || homeTool)
+put("tool-count", !query ? "" : omit
+ ? t("Suggestion · Mark nights to see your average without them or leave them out of a spreadsheet. Your report stays intact.",
+   "Suggestion · Marquez les nuits à écarter de la moyenne ou du tableur. Votre bilan reste intact.")
+ : activity && (!model || homeTool)
  ? activityHint(activity, !!model)
  : dated === "days"
  ? t("Suggestion · Steps stay on the activity date. For sleep or HRV, select Add nights before opening your Oura ZIP.",
