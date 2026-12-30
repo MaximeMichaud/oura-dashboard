@@ -66,6 +66,24 @@ ${sharing}
    <p>${t('To count nights that reached a duration of your choice, open the <a href="' + viewer + '#sleep-calendar">sleep calendar</a>.',
      'Pour compter les nuits qui atteignent une durée de votre choix, ouvrez le <a href="' + viewer + '#sleep-calendar">calendrier de sommeil</a>.')}</p>
   </details>
+  <details id="missed-night">
+   <summary>${t("Did one incomplete night change my average?", "Une nuit incomplète a-t-elle changé ma moyenne ?")}</summary>
+   <p>${t(
+     'If a night is missing entirely, it already stays out of the average. If the ring recorded only part of it, <a href="' + viewer + '#mark-nights">open the marking calendar</a>. Under <b>Change dates</b>, pick the year if your file spans more than one. Check the range and mark just that night using its date in the report.',
+     'Une nuit sans relevé est déjà exclue de la moyenne. Si la bague a enregistré une partie de la nuit, <a href="' + viewer + '#mark-nights">ouvrez le calendrier des marques</a>. Sous <b>Changer les dates</b>, choisissez l’année si le fichier en couvre plusieurs. Vérifiez la période et marquez seulement la date de cette nuit dans le bilan.',
+   )}</p>
+   <p>${t(
+     'Compare <b>All nights</b> with <b>Without marked nights</b>. You need at least one recorded night left. Nothing changes in Oura or your original report.',
+     'Comparez <b>Toutes les nuits</b> à <b>Sans les nuits marquées</b>. Il doit rester au moins une nuit mesurée. Vos données Oura et le bilan d’origine restent intacts.',
+   )}</p>
+  </details>
+  <details id="weekdays">
+   <summary>${t("How much sleep do I get before Monday?", "Combien de temps est-ce que je dors du dimanche au lundi ?")}</summary>
+   <p>${t(
+     '<a href="' + viewer + '#sleep-by-weekday">See sleep by day of the week</a>. A Sunday night usually shows up on Monday. Check the date in your report. Each dot is one night and the white line is the median. Compare the counts too, especially if you wear your ring less often on weekends.',
+     '<a href="' + viewer + '#sleep-by-weekday">Comparez les nuits par jour de la semaine</a>. La nuit du dimanche au lundi apparaît en général le lundi. Vérifiez la date du bilan. Chaque point représente une nuit et le trait blanc, la médiane. Comparez aussi le nombre de nuits, surtout si vous portez moins la bague la fin de semaine.',
+   )}</p>
+  </details>
   <details>
    <summary>${t("Did I sleep longer on the same dates last year?", "Ai-je dormi plus longtemps aux mêmes dates l’an dernier ?")}</summary>
    <p>${t(

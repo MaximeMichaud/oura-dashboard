@@ -820,7 +820,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.deepEqual(errors, []);
   });
 
-  test(engine + " opens monthly totals from the yearly report guide with one recorded night", async (t) => {
+  test(engine + " opens weekday sleep, marked nights, top scores and monthly totals from the yearly report guide", async (t) => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());
     const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 560 } });
@@ -829,6 +829,32 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("request", (r) => { if (!/^(?:data|file|blob):/.test(r.url())) errors.push(r.url()); });
     for (const [lang, path] of [["en", paths[8]], ["fr", paths[9]]]) {
+      const openAnswer = async id => {
+        await page.goto(new URL(path + "index.html", dir).href);
+        await page.locator(id + " summary").press("Enter");
+        await page.locator(id + " a").press("Enter");
+      };
+      const nights = "day,type,total_sleep_duration\n2026-01-05,long_sleep,25200\n2026-01-12,long_sleep,7200\n";
+      const openNights = text => page.setInputFiles("#picker", {
+        name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(text),
+      });
+      await openAnswer("#weekdays");
+      await page.waitForSelector("#start-weekday");
+      await openNights(nights);
+      await page.waitForSelector("#week-profile[open] #week-days i");
+      const monday = page.locator("#week-days li").first();
+      assert.equal(await monday.locator("span").first().innerText(), lang === "fr" ? "Lundi" : "Monday");
+      assert.equal(await monday.locator("i").count(), 2);
+      assert.equal(await monday.locator("small").innerText(), "2 / 52");
+      await openAnswer("#missed-night");
+      await page.waitForSelector("#start-marks");
+      await openNights(nights + "2027-01-02,long_sleep,32400\n");
+      await page.locator("#mark-scope summary").press("Enter");
+      await page.selectOption("#mark-year", "2026");
+      await page.locator('#mark-days [data-day="2026-01-12"]').press("Enter");
+      assert.match(await page.innerText("#mark-mean"), /4\s*h 30\s*min.*7\s*h/s);
+      assert.equal(await page.inputValue("#year"), "2027");
+      await page.keyboard.press("Escape");
       await page.goto(new URL(path + "index.html", dir).href);
       assert.equal(await page.locator('input[type="file"]').count(), 0);
       await page.locator("#best-scores summary").press("Enter");
