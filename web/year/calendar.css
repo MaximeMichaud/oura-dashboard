@@ -7,10 +7,10 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 20px;
+  margin: 12px 0 20px;
 }
 .calendar-view button {
-  min-height: 42px;
+  min-height: 44px;
   padding: 7px 16px;
   border: 1px solid var(--line);
   border-radius: 24px;

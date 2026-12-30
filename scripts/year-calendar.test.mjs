@@ -84,6 +84,44 @@ test("each date counts once against a personal goal, with no offsetting or filli
 });
 
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " keeps the latest two recorded years in reach from direct annual links", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 568 }, hasTouch: true });
+    page.setDefaultTimeout(7000);
+    const zip = (days) => ouraZip({ "sleepmodel.csv": [
+      "day;type;total_sleep_duration", ...days.map(day => day + ";long_sleep;25200"),
+    ].join("\n") });
+    const viewer = new URL("../streamlit/year/index.html", import.meta.url);
+    for (const panel of ["totals", "calendar"]) {
+      const fr = panel === "calendar";
+      await page.goto(viewer.href + (fr ? "?lang=fr" : "?lang=en") + "#sleep-" + panel);
+      await page.setInputFiles("#picker", zip(["2025-01-01", "2025-04-23", "2025-04-24", "2026-05-05", "2026-10-08", "2027-01-01"]));
+      await page.waitForSelector("#" + panel + "[open]");
+      const jump = page.locator("#" + panel + "-other-year");
+      assert.match(await page.textContent("#other-year"), /2025 · 3/);
+      assert.equal(await jump.textContent(), fr ? "Voir 2026 · 2 nuits" : "View 2026 · 2 nights");
+      const box = await jump.boundingBox();
+      assert.ok(box && box.height >= 44 && box.y >= 0 && box.y + box.height <= 568);
+      if (fr) await jump.tap();
+      else await jump.press("Enter");
+      for (const id of ["year", "calendar-year", "totals-year"]) assert.equal(await page.inputValue("#" + id), "2026");
+      assert.equal(await jump.textContent(), fr ? "Voir 2027 · 1 nuit" : "View 2027 · 1 night");
+      assert.match(await page.textContent("#totals-label"), /2026.*14\sh/);
+      if (panel === "calendar") assert.match(await page.textContent("#calendar-duration"), /2026/);
+      await jump.click();
+      assert.equal(await page.inputValue("#year"), "2027");
+      await page.click("#clear");
+      for (const panel of ["totals", "calendar"]) {
+        const empty = page.locator("#" + panel + "-other-year");
+        assert.ok(await empty.evaluate(b => b.hidden && !b.textContent && !b.onclick));
+      }
+      await page.setInputFiles("#picker", zip(["2025-09-28"]));
+      await page.waitForSelector("#results");
+      assert.ok(await jump.evaluate(b => b.hidden && !b.textContent && !b.onclick));
+    }
+  });
+
   test(engine + " opens a recorded night in the calendar and returns to the same date", async t => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());

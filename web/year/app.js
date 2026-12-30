@@ -787,17 +787,33 @@ el("night-download").onclick = () => {
   download(file, prefix + "-nights-" + data.year + ".csv");
 };
 
+const yearShortcuts = ["other-year", "totals-other-year", "calendar-other-year"];
+function clearYearContext() {
+  el("year-context").hidden = true;
+  put("file-count", "");
+  for (const id of yearShortcuts) {
+    el(id).onclick = null;
+    el(id).hidden = true;
+    put(id, "");
+  }
+}
 function renderYearContext() {
   const other = model.years.filter((year) => year !== data.year);
-  el("year-context").hidden = !other.length;
-  if (!other.length) return;
+  if (!other.length) return clearYearContext();
+  el("year-context").hidden = false;
   // The first days of January can hide almost the entire file on a phone.
   // Counts here always describe nights in the file, independently of the metric.
   const count = (year) => model.byYear.get(year).length;
   const target = other.reduce((a, b) => (count(b) > count(a) ? b : a));
   put("file-count", fmt.nights(model.days.size) + (model.manual ? t(" in total", " au total") : t(" in this file", " dans le fichier")));
-  put("other-year", t("View ", "Voir ") + target + " · " + fmt.nights(count(target)));
-  el("other-year").onclick = () => selectYear(target);
+  // A direct link opens below the header. Keep the last two recorded years
+  // one tap apart there, even if an older year has more nights.
+  for (const id of yearShortcuts) {
+    const next = id === "other-year" ? target : other[0];
+    el(id).hidden = false;
+    put(id, t("View ", "Voir ") + next + " · " + fmt.nights(count(next)));
+    el(id).onclick = () => selectYear(next);
+  }
 }
 
 function render({ focusMetric = false, savedRelation = null, keepDate = false } = {}) {
@@ -1119,10 +1135,9 @@ function clearReport() {
   showTrace(null);
   el("trace-private").hidden = true;
   el("trace-unavailable").hidden = el("map-unavailable").hidden = true;
-  el("other-year").onclick = null;
+  clearYearContext();
   el("totals-csv").onclick = null;
   el("totals-year").onchange = null;
-  el("year-context").hidden = true;
   fmt = YearFormat(fr);
   pin = hover = month = -1;
   for (const name of [
@@ -1137,8 +1152,6 @@ function clearReport() {
     "totals-sum",
     "totals-mean",
     "totals-rows",
-    "file-count",
-    "other-year",
     "center-label",
     "center-value",
     "center-caption",

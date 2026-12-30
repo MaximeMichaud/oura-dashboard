@@ -21,10 +21,14 @@
   font-size: .95rem;
 }
 .totals-picker select {
+  max-width: 100%;
   min-height: 44px;
-  padding: 4px 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  padding: 5px 6px;
+  font-size: 1rem;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid #598191;
+  border-radius: 9px;
 }
 #totals-span {
   margin: 14px 0;

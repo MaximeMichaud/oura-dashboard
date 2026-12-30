@@ -1303,7 +1303,13 @@ input[type="checkbox"] {
   font-size: 0.9rem;
   color: var(--muted);
 }
+#totals-other-year,
+#calendar-other-year {
+  min-height: 44px;
+}
 .report-head .learn,
+#totals-other-year,
+#calendar-other-year,
 #other-year {
   color: var(--mint);
   text-decoration: underline;

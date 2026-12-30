@@ -1391,8 +1391,13 @@ These detailed series aren’t saved in reports.
 The viewer opens the most recent year with a measured night. If your file crosses New Year,
 the count below the title covers the selected year. The next line gives the total for the file
 and a shortcut to the other year with the most nights. Use the year in the title to pick any year.
+
 The poster and the annual CSV cover the selected year. Under **Save**, a private HTML report
 keeps all years and a spreadsheet can cover any dates.
+
+In **Monthly totals** and the annual **Sleep calendar**, a shortcut takes you to the
+most recent other year with recorded nights. After your first January night, you can
+jump straight to last year and back. Changing the year updates the whole report.
 
 Oura’s [sleep day](https://partnersupport.ouraring.com/hc/en-us/articles/29160913203219-Understanding-the-Different-Types-of-Oura-Days-in-Oura-API-Data)
 runs from 6 pm to 6 pm. The file usually dates a main night by the morning you woke up.

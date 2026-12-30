@@ -1502,6 +1502,11 @@ Cliquez sur l’année dans le titre pour en choisir une autre. L’affiche et l
 l’année affichée. Sous **Enregistrer**, le bilan HTML privé conserve toutes les années
 et le tableur permet de choisir les dates.
 
+Dans **Détail par mois** et dans la vue annuelle du **Calendrier de sommeil**, le raccourci
+mène à l’autre année la plus récente avec des nuits. Dès la première nuit de janvier,
+vous pouvez ainsi revoir l’année passée, puis revenir à la nouvelle année. Ce choix
+s’applique à tout le bilan.
+
 La [journée de sommeil d’Oura](https://partnersupport.ouraring.com/hc/en-us/articles/29160913203219-Understanding-the-Different-Types-of-Oura-Days-in-Oura-API-Data)
 va de 18 h à 18 h. La date de la nuit est généralement celle du réveil. Un coucher à 23 h 10
 le 31 décembre peut donc figurer au 1er janvier.
