@@ -178,13 +178,12 @@ export const OuraYear = (() => {
     });
     const valid = days.filter((d) => d.value != null);
     const values = valid.map((d) => d.value);
-    const min = Math.min(...values),
-      max = Math.max(...values);
-    const fraction = (value) => (max === min ? 0.5 : (value - min) / (max - min));
-    function stats(list) {
-      const numbers = list.map((d) => d.value).filter((n) => n != null);
-      return { count: numbers.length, median: displayMedian(key, numbers) };
-    }
+    const onAxis = ({ count, median, ambiguous }) => ({
+      count, median: ambiguous || median == null ? null : scale(clock ? wrap(median) : median),
+    });
+    // Unwrap each subset separately before placing its median on the
+    // year’s axis. Other dates can change the largest gap on that axis.
+    const stats = list => onAxis(group(list.filter(d => d.row).map(d => d.row), key));
     const months = Array.from({ length: 12 }, (_, month) => {
       const entries = days.filter((d) => d.month === month);
       return { month, start: entries[0].index, days: entries, ...stats(entries) };
@@ -193,8 +192,16 @@ export const OuraYear = (() => {
       const entries = days.filter((d) => d.dow === dow);
       return { days: entries, ...stats(entries) };
     });
-    const weekdays = stats(valid.filter((d) => d.dow < 5));
-    const weekend = stats(valid.filter((d) => d.dow >= 5));
+    const nights = weekend => days.filter(d => d.row && (d.dow >= 5) === weekend).map(d => d.row);
+    const week = comparePeriods({ nights: nights(false) }, { nights: nights(true) },
+      clock ? ["bed", "wake"] : [key]).results.find(r => r.key === key);
+    // A half turn has an exact distance even when no direction is clear.
+    const opposite = week.uncertain && delta(key, week.selected.median, week.earlier.median) === -720;
+    // A subset’s median can fall in the gap between the last and first dot.
+    // Include it in the plotted range, without adding it to the observations.
+    const plotted = values.concat([...months, ...byWeekday].map(row => row.median).filter(n => n != null));
+    const min = Math.min(...plotted), max = Math.max(...plotted);
+    const fraction = value => max === min ? 0.5 : (value - min) / (max - min);
     const first = valid[0].day,
       last = valid.at(-1).day;
     return {
@@ -207,8 +214,10 @@ export const OuraYear = (() => {
       min,
       max,
       fraction,
-      weekdays,
-      weekend,
+      weekdays: onAxis(week.earlier),
+      weekend: onAxis(week.selected),
+      weekChange: opposite ? -720 : week.change,
+      weekUncertain: !!week.uncertain && !opposite,
       byWeekday,
       first,
       last,
@@ -232,8 +241,7 @@ export const OuraYear = (() => {
     return near.length * 5 > values.length * 3;
   }
 
-  // Keep each subset on the same unwrapped clock as the chart. An unstable
-  // midpoint should not appear on the poster, in a monthly bar or in a group.
+  // The values here already share a single unwrapped clock.
   function displayMedian(key, values) {
     const center = median(values);
     return isClock(key) && values.length && !typicalClock(values, center) ? null : center;
@@ -457,9 +465,9 @@ export const OuraYear = (() => {
     return { ...comparePeriods(first, second), outside: marks.size - second.length };
   }
 
-  function comparePeriods(first, second) {
+  function comparePeriods(first, second, keys = metrics) {
     const results = [];
-    for (const key of metrics) {
+    for (const key of keys) {
       const left = group(first.nights, key, first.from, first.to);
       const right = group(second.nights, key, second.from, second.to);
       if (left.count || right.count) results.push({ key, ...compareGroups(key, left, right) });

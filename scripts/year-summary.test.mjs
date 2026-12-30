@@ -241,3 +241,58 @@ test("an intervening year with no shared dates does not hide the last comparable
   assert.equal(year.comparisonOptions(model, year.describe(model, 2024, "sleep")).selected, 2026);
   assert.equal(year.comparisonOptions(model, year.describe(model, 2025, "sleep")).selected, "history");
 });
+
+test("a midweek shift cannot move a weekend median or reverse a comparison around midnight", () => {
+  const hours = [660, 720, 1280, 1300, 1300, 1400, 0, 1320];
+  const nights = hours.map((bed, i) => example("2026-01-" + ["03", "04", "10", "11", "17", "18", "24", "25"][i], 23200, { bed }));
+  const office = [2, 3, 4, 5, 6].map(i => example("2026-02-0" + i, 24600, { bed: 1320 }));
+  const shift = example("2026-02-10", 22000, { bed: 300 });
+  for (const rows of [[...nights, ...office, shift].reverse(), nights, [...nights, ...office]]) {
+    const report = year.describe(load(...rows), 2026, "bed");
+    assert.equal(year.wrap(report.months[0].median), 1300);
+    assert.equal(year.wrap(report.weekend.median), 1300);
+    if (rows.length > nights.length) assert.equal(report.weekChange, -20);
+  }
+});
+
+test("a weekday clock uses only that weekday to decide whether there is a typical time", () => {
+  function monday(hours, extras) {
+    const nights = hours.map((wake, i) => example(new Date(Date.UTC(2026, 0, 5 + 7 * i)).toISOString().slice(0, 10), 23400, { wake }));
+    const others = extras.map((wake, i) => example("2026-01-0" + (6 + i), 22100, { wake }));
+    return year.describe(load(...nights, ...others), 2026, "wake").byWeekday[0];
+  }
+  const stable = monday([480, 720, 20, 1240, 1320, 1260], [1320, 1080, 420]);
+  assert.equal(stable.count, 6);
+  assert.equal(year.wrap(stable.median), 1390);
+  const varied = monday([600, 180, 40, 1240, 1220, 20, 1320], [1320, 900, 660]);
+  assert.equal(varied.count, 7);
+  assert.equal(varied.median, null);
+});
+
+test("a clock midpoint inside the annual gap still fits on the scale", () => {
+  const nights = [1260, 1275, 45, 60].map((bed, i) => example("2026-01-" + ["05", "12", "19", "26"][i], 19800, { bed }));
+  const others = Array.from({ length: 10 }, (_, i) =>
+    example(new Date(Date.UTC(2026, 0, 6 + 7 * i)).toISOString().slice(0, 10), 27000, { bed: 120 + i * 120 }));
+  const report = year.describe(load(...nights, ...others), 2026, "bed");
+  const monday = report.byWeekday[0].median;
+  assert.equal(year.wrap(monday), 1380);
+  assert.ok(report.min <= monday && monday <= report.max);
+  assert.ok(report.fraction(monday) < report.fraction(report.days[18].value));
+});
+
+test("the weekend comparison gives no direction if the two clock shifts disagree", () => {
+  const nights = Array.from({ length: 21 }, (_, i) => {
+    const d = new Date(Date.UTC(2026, 0, 5 + i));
+    const clocks = i % 7 < 5 ? { bed: 1320, wake: 300 } : { bed: 540, wake: 1050 };
+    return example(d.toISOString().slice(0, 10), i % 7 < 5 ? 21900 : 23700, clocks);
+  });
+  const model = load(...nights);
+  for (const key of ["bed", "wake"]) {
+    const report = year.describe(model, 2026, key);
+    assert.equal(report.weekUncertain, true);
+    assert.equal(report.weekChange, null);
+    assert.equal(report.weekend.count, 6);
+    assert.notEqual(report.weekend.median, null);
+  }
+  assert.equal(year.describe(model, 2026, "sleep").weekChange, 30);
+});

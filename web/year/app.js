@@ -392,9 +392,12 @@ function showWeekdays() {
     : t("By report date. Monday usually means Sunday night into Monday. ",
         "Par date du bilan. Le lundi correspond en général à la nuit de dimanche à lundi. ");
   put("week-note", when + t(
-    "One dot per night. The vertical line marks the median. Counts show how many Mondays, Tuesdays and so on had readings that year.",
-    "Chaque point représente une nuit et le trait vertical, la médiane. Les comptes indiquent combien de lundis, mardis, etc. ont une mesure dans l’année.",
-  ));
+    "One dot per night. Each line marks that weekday’s median. Counts show nights measured out of all dates for that weekday.",
+    "Un point par nuit, un trait pour la médiane de chaque jour. Les comptes indiquent les nuits mesurées sur tous les lundis, mardis, etc.",
+  ) + (data.clock ? t(
+    " Nearby times can appear at opposite ends of the scale.",
+    " Deux heures proches peuvent se trouver aux extrémités de l’échelle.",
+  ) : ""));
   if (min === max) axis.append(node("span", fmt.value(key, min)));
   else axis.append(node("span", fmt.value(key, min)), node("span", fmt.value(key, max)));
   byWeekday.forEach((row, i) => {
@@ -440,11 +443,11 @@ function renderInsights() {
   const enough = Math.min(weekdays.count, weekend.count) >= 5;
   put(
     "week-change",
-    enough && (weekend.median == null || weekdays.median == null)
-      ? t("Times vary", "Horaires variables")
-      : enough
-        ? fmt.change(data.key, OuraYear.delta(data.key, weekend.median, weekdays.median))
-        : "",
+    data.weekUncertain
+      ? t("Unclear direction", "Sens incertain")
+      : enough && (weekend.median == null || weekdays.median == null)
+        ? t("Times vary", "Horaires variables")
+        : fmt.change(data.key, data.weekChange),
   );
   pair("groups", [
     [t("Mon – Fri", "Lun – Ven"), weekdays],

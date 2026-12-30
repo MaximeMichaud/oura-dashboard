@@ -1948,8 +1948,8 @@ Choisissez l’année du bilan et la mesure **Sommeil**. Sous **Semaine et fin d
 semaine**, ouvrez **Du lundi au dimanche**. Chaque ligne indique la médiane et
 le nombre de nuits mesurées. Par exemple, 35 / 52 le lundi signifie que 35 des
 52 lundis de l’année ont une mesure. Une nuit sans mesure n’a pas de point.
-Les points de même valeur peuvent se superposer. L’échelle va de la plus petite
-à la plus grande valeur de l’année. Agrandir un mois ne change pas cette période.
+Les points de même valeur peuvent se superposer. L’échelle couvre les mesures et
+les médianes affichées pour l’année. Agrandir un mois ne change pas cette période.
 Au Nouvel An, le raccourci au-dessus des points permet de passer tout le bilan
 à l’autre année proposée. Son décompte inclut toutes les nuits enregistrées cette
 année-là, même celles qui n’ont pas la mesure choisie.
@@ -1959,7 +1959,13 @@ La date du bilan détermine le jour. Si Oura date du lundi la nuit de dimanche
 actives de la veille**, cette même ligne associe l’activité du dimanche à la
 nuit du lundi. Changez de mesure pour consulter la VFC, le pouls ou les phases.
 Si les heures de coucher ou de lever sont trop dispersées, les points restent
-visibles sans trait médian.
+visibles sans trait médian. Pour les horaires, le lecteur cherche le plus grand
+intervalle sans mesure séparément pour chaque jour de la semaine, chaque mois,
+la semaine et la fin de semaine. Une garde le mardi ne change donc pas la médiane
+du lundi. Toutes les lignes partagent le même axe, ce qui peut placer deux heures
+proches aux deux bouts de l’échelle. **Sens incertain** signifie que les horaires
+arrondis ne permettent pas de conclure à une avance ou à un retard cohérent
+entre la semaine et la fin de semaine.
 
 ### Vérifier une nuit
 

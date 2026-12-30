@@ -1813,8 +1813,8 @@ On an open report, choose **Time asleep** and expand **Monday to Sunday** under
 **Weekdays & weekends**. Each row shows the median for that weekday and the
 number of nights with a reading. For example, 35 / 52 on Monday means 35 of
 the 52 Mondays in the report year have a reading. A missing night has no dot.
-Dots at the same value can overlap. The scale runs from the year's lowest
-to its highest reading. Zooming in on a month leaves this view on the whole year.
+Dots at the same value can overlap. The scale covers the year's readings and
+median markers. Zooming in on a month leaves this view on the whole year.
 If your file spans New Year, use the year shortcut above the dots to switch
 the entire report to the other year shown. The night count on the shortcut
 includes all nights recorded that year, even those without the selected reading.
@@ -1824,7 +1824,12 @@ that Oura dated Monday. For **Previous day’s steps** and **Previous day’s
 active calories**, that same row shows Sunday activity paired with Monday's
 nights. Change the measure to see which nights have HRV, heart rate or stage
 data. When times vary too much for a typical bedtime or wake-up time, the
-dots remain and there is no median line.
+dots remain and there is no median line. For clock times the viewer finds the
+largest gap between readings separately for each weekday, each month and
+each side of the weekend comparison. A Tuesday shift cannot move Monday's median.
+All rows share one axis, so nearby times can appear at opposite ends.
+**Unclear direction** means the rounded clock times do not give a consistent
+earlier or later shift from weekdays to weekends.
 
 ### Check one night
 
