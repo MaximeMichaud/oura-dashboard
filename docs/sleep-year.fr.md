@@ -956,6 +956,15 @@ Si l’écart atteint exactement 12 heures ou si les deux cadrans donnent des or
 incompatibles pour le coucher et le lever, **Sens incertain** remplace l’écart.
 Les deux heures restent visibles. Les relevés manquants sont exclus. Un écart ne permet pas d’en déduire la cause.
 
+Pour vérifier les chiffres dans un tableur, ouvrez **Vérifier les dates comptées**, choisissez
+une mesure puis **Télécharger cette mesure en CSV**. Ce fichier privé rassemble toutes les
+dates de A et de B, toutes pages confondues. Une case vide indique un relevé manquant.
+Filtrez par `period` et calculez la médiane des valeurs présentes de chaque groupe.
+Les durées sont en secondes. Les horaires au format `HH:MM` peuvent se trouver de part
+et d’autre de minuit, ce qui peut fausser la médiane ordinaire d’un tableur.
+Pour les pas et les calories actives, `activity_day` indique la date de la veille.
+Si vous comparez deux appareils, seul le premier contribue.
+
 À partir de cinq nuits mesurées de chaque côté, choisissez **Voir ma carte de comparaison**
 sous le tableau. L’image indique les deux durées médianes, le nombre de nuits comptées
 sur les dates choisies et l’écart. Elle fonctionne aussi pour les [nuits marquées](#marquer-des-nuits).
@@ -994,7 +1003,11 @@ et la VFC médiane augmente de 8 ms. Deux des 21 autres dates sont sans nuit.*
 
 Seul le premier appareil compte ici. Vous pourriez avoir
 oublié de marquer une nuit et l’écart ne permet pas d’en déduire la cause. Les marques
-disparaissent quand vous effacez le bilan ou quittez la page. Les fichiers enregistrés les excluent.
+disparaissent quand vous effacez le bilan ou quittez la page. Le bilan HTML enregistré les exclut.
+
+Dans **Vérifier les dates comptées**, le CSV facultatif indique vos marques. Sa colonne
+`group` distingue les nuits marquées (`B_marked`) des autres (`A_other`) sur toute la période.
+Le fichier ne précise pas pourquoi une nuit a été marquée. Gardez-le privé.
 
 Pour montrer les deux médianes sans indiquer ce que vous avez marqué, choisissez
 [la carte de comparaison](#comparer-deux-périodes). Les groupes s’appellent **Autres nuits**
@@ -1061,8 +1074,9 @@ utilise les dates de début du fichier et la durée que vous choisissez. Il ne d
 répétition et la date de fin d’un événement ne prolonge pas la sélection.
 Vérifiez l’aperçu dans votre appli, surtout si vous travaillez de nuit.
 Fermer le sélecteur efface les noms et l’aperçu. Le lecteur
-n’utilise jamais les commentaires comme noms de tags. Les marques et les noms de tags restent
-absents du bilan enregistré et des téléchargements.
+n’utilise jamais les commentaires comme noms de tags. Aucun téléchargement ne contient
+les noms des tags. Seul le CSV de comparaison indique les nuits marquées. Le CSV du tag
+donne les dates de début des événements avant tout décalage au lendemain.
 
 <details>
 <summary>Fichiers de tags reconnus et limites</summary>

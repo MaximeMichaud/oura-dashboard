@@ -1,6 +1,6 @@
 // Keep date choices with this open report only. The offline file contains
 // neither a comparison nor a list of the dates the reader investigated.
-export const periodPicker = ({ el, node, put, tags, showPoster }) => {
+export const periodPicker = ({ el, node, put, tags, showPoster, download }) => {
   const box = el("ranges-dialog");
   const get = (id) => el("ranges-" + id);
   const inputs = ["a-start", "a-end", "b-start", "b-end"].map(el);
@@ -17,7 +17,8 @@ export const periodPicker = ({ el, node, put, tags, showPoster }) => {
     body.replaceChildren();
     list.replaceChildren();
     select.replaceChildren();
-    for (const key of ["first", "second", "state", "page"]) put("ranges-" + key, "");
+    for (const key of ["first", "second", "state", "page", "export"]) put("ranges-" + key, "");
+    get("csv").onclick = null;
     get("poster").onclick = null;
     get("poster").hidden = true;
     get("result").hidden = true;
@@ -57,6 +58,32 @@ export const periodPicker = ({ el, node, put, tags, showPoster }) => {
       if (!marking) return code;
       return code === "A" ? t("A · Other", "A · Autres") : t("B · Marked", "B · Marquées");
     };
+    const dateAt = (part, i) =>
+      part.dates?.[i] ?? new Date(Date.parse(part.from) + i * 86400000).toISOString().slice(0, 10);
+
+    // Use the same calendar as the on-screen audit, including empty dates
+    // and every page. Marks have no provenance or label in this comparison.
+    function exportDates() {
+      if (!box.open || !audit.open || get("result").hidden) return;
+      const key = select.value;
+      if (!report.results?.some(row => row.key === key)) return;
+      const activity = key === "steps" || key === "burn";
+      const header = ["day", marking ? "group" : "period", NightRelations.column(key)];
+      if (activity) header.push("activity_day");
+      const lines = [];
+      for (const [part, code] of [[report.first, marking ? "A_other" : "A"], [report.second, marking ? "B_marked" : "B"]]) {
+        for (let i = 0; i < part.length; i++) {
+          const day = dateAt(part, i);
+          const value = model.days.get(day)?.[key];
+          const row = [day, code, OuraYear.isClock(key) && value != null ? fmt.value(key, value) : value];
+          if (activity) row.push(NightRelations.activityDay(day));
+          lines.push(row.join(","));
+        }
+      }
+      const csv = [header.join(","), ...lines.sort(), ""].join("\r\n");
+      download(new Blob([csv], { type: "text/csv;charset=utf-8" }), "oura-comparison.csv");
+    }
+
     function review() {
       list.replaceChildren();
       if (!audit.open || !report?.results?.length) return;
@@ -68,7 +95,7 @@ export const periodPicker = ({ el, node, put, tags, showPoster }) => {
         const group = node("section", "");
         group.append(node("h3", labelFor(code) + " · " + nights(part.nights.filter((r) => r[key] != null).length)));
         for (let i = offset; i < Math.min(stop, part.length); i++) {
-          const day = part.dates?.[i] ?? new Date(Date.parse(part.from) + i * 86400000).toISOString().slice(0, 10);
+          const day = dateAt(part, i);
           const line = node("div", "");
           const value = model.days.get(day)?.[key];
           const when = node("time", date(day, true));
@@ -183,6 +210,14 @@ export const periodPicker = ({ el, node, put, tags, showPoster }) => {
         get("poster").onclick = () => showPoster(marking ? "marks" : "dates", card);
         get("poster").hidden = false;
       }
+      put("ranges-export", marking ? t(
+        "Private CSV of all dates in this window. It identifies marked nights (B) and other nights (A), without tag names. Blanks mean missing readings.",
+        "Ce CSV privé indique les nuits marquées (B) et les autres (A) sur toute la période, sans nom de tag. Une case vide indique un relevé manquant.",
+      ) : t(
+        "Private CSV of all dates in periods A and B. Blanks mean missing readings.",
+        "Ce CSV privé couvre toutes les dates des périodes A et B. Une case vide indique un relevé manquant.",
+      ));
+      get("csv").onclick = exportDates;
       get("result").hidden = false;
       review();
     }

@@ -363,6 +363,55 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.deepEqual(errors, []);
   });
 
+  check("download one measure for every comparison date without leaking tags, the other measures or an old range", async (page, errors) => {
+    const url = new URL("../streamlit/year/index.html?lang=en#compare-dates", import.meta.url);
+    await page.goto(url.href);
+    const records = sample().filter((_, i) => i !== 10);
+    const csv = ["day;type;total_sleep_duration;average_hrv;deep_sleep_duration;comment",
+      ...records.map(row => [row.day, "long_sleep", row.sleep, row.hrv, row.deep, "PRIVATE"].join(";"))];
+    await page.setInputFiles("#picker", {
+      name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(csv.join("\n")),
+    });
+    const button = page.locator("#ranges-csv");
+    const save = async (heading, rows) => {
+      assert.ok(await button.isVisible());
+      const [file] = await Promise.all([page.waitForEvent("download"), button.press("Enter")]);
+      assert.equal(file.suggestedFilename(), "oura-comparison.csv");
+      assert.equal(await readFile(await file.path(), "utf8"), [heading, ...rows, ""].join("\r\n"));
+    };
+    const review = async key => {
+      await page.click("#ranges-audit summary");
+      await page.selectOption("#ranges-key", key);
+      await page.waitForSelector("#ranges-list time");
+    };
+    await review("hrv");
+    assert.match(await page.innerText("#ranges-export"), /all dates/i);
+    const expected = sample().map((r, i) => [r.day, i < 7 ? "A" : "B", i === 10 ? null : r.hrv].join(","));
+    await save("day,period,hrv_ms", expected);
+    await page.fill("#a-end", day(2));
+    await page.fill("#b-start", day(8));
+    await save("day,period,hrv_ms", expected.filter((_, i) => i <= 2 || i >= 8));
+    await page.fill("#a-end", day(9));
+    assert.ok(await button.isHidden());
+    await page.click("#ranges-marks");
+    await page.click('#mark-days [data-day="' + day(10) + '"]');
+    await page.click('#mark-days [data-day="' + day(9) + '"]');
+    await review("deep");
+    assert.match(await page.innerText("#ranges-export"), /marked/i);
+    const groups = sample().map((r, i) => [r.day, i === 9 || i === 10 ? "B_marked" : "A_other", i === 10 ? null : r.deep].join(","));
+    await save("day,group,deep_seconds", groups);
+    await page.click('#mark-days [data-day="' + day(9) + '"]');
+    groups[9] = groups[9].replace("B_marked", "A_other");
+    await save("day,group,deep_seconds", groups);
+    await page.keyboard.press("Escape");
+    await page.waitForSelector("#ranges-dialog", { state: "hidden" });
+    // Closing a dialog hides it before the close event clears its data.
+    await page.waitForSelector("#ranges-list time", { state: "detached" });
+    assert.equal(await page.textContent("#ranges-export"), "");
+    assert.equal(await button.evaluate(node => node.onclick), null);
+    assert.deepEqual(errors, []);
+  });
+
   check("keep an unfinished range on the same dates and undo only completed edits", async (page, errors) => {
     await page.goto(new URL("../streamlit/year/index.html#mark-nights", import.meta.url).href);
     await page.setInputFiles("#picker", {

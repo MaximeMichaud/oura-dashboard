@@ -890,6 +890,14 @@ without saying earlier or later when they differ by exactly 12 hours or the two
 clocks disagree on the order of bedtime and wake-up. Missing readings stay out of the calculation.
 An observed change does not establish its cause.
 
+To check the figures in a spreadsheet, open **Check the dates counted**, choose one
+measure and select **Download this measure as CSV**. This private file lists every date
+in A and B, across all pages. A blank means the reading is missing. Filter by `period`
+and take the median of the nonblank values in each group. Durations are in seconds.
+Bedtime and wake-up use `HH:MM` and can cross midnight, so a spreadsheet's ordinary median
+of those times can be misleading. Steps and active calories include the previous day's
+date in `activity_day`. With two devices, only the first contributes.
+
 With five recorded nights on each side, choose **Preview my sleep comparison** below
 the table. The image shows the two sleep medians, the nights counted out of the dates
 selected and the difference. It works for [marked nights](#mark-nights) too. The two arcs
@@ -925,7 +933,11 @@ higher HRV at the median. Two of the other 21 dates had no night.*
 
 Only the first device contributes. An unmarked night could be
 one you forgot to mark, and the difference cannot tell you what caused it. Your marks last
-until you clear the report or leave the page. They stay out of saved files.
+until you clear the report or leave the page. They stay out of the saved HTML report.
+
+The optional CSV under **Check the dates counted** identifies your marks. Its `group`
+column distinguishes `B_marked` from `A_other` on every date in your window. The file
+does not say why a night was marked. Keep it private.
 
 To share the two medians without naming what you marked, use
 [the comparison card](#compare-two-periods). The labels are **Other nights** and **Marked nights**.
@@ -990,7 +1002,8 @@ of marked nights. The viewer uses the recorded start dates and the length you ch
 It never infers repetitions or uses the event’s end date to extend a group.
 Check the preview against your app, especially if you work nights.
 Closing the picker discards the tag names and the preview. The viewer never uses notes as
-labels. The report and its downloads contain no tag names or marks.
+labels. Tag names stay out of every download. Only the comparison CSV identifies marked
+dates. The separate tag CSV lists event start dates, before any shift to the next night.
 
 <details>
 <summary>Supported tag files and limits</summary>
