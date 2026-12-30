@@ -1648,7 +1648,10 @@ Les bilans ne contiennent pas ces séries détaillées.
   la section est repliée. Le fichier n’est pas chiffré. Les commentaires et identifiants de la bague sont exclus.
 * **Créer une affiche** produit une image PNG. Par défaut, les traits sont classés par valeur, sans date
   ni chiffre. Leur répartition peut révéler des habitudes. Une option ajoute le calendrier, l’année et les
-  résultats. Choisissez **Zoom** pour agrandir l’aperçu et faites défiler l’affiche pour vérifier les détails.
+  résultats. Le centre reprend tous les relevés de l’année choisie. Pour deux années, les deux médianes
+  sous le cercle portent sur les dates communes quand la case est cochée. Décochez-la pour voir
+  le nombre de nuits de chaque année dans la période comparée. Les dates peuvent différer.
+  Choisissez **Zoom** pour agrandir l’aperçu et faites défiler l’affiche pour vérifier les détails.
   Le PNG contient toujours l’affiche entière. L’image sans dates ni chiffres s’appelle
   `oura-sleep-poster.png`. Le calendrier avec vos mesures s’appelle `oura-sleep-details.png`.
   Pour que quelqu’un crée sa propre carte, choisissez **Copier le lien de l’outil vide**

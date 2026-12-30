@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OohB5lBJgtAhrGQIgyYMi0YRw0/enEN1gut2b+wcJvU='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NkVgHAg5IipzP2J4nNfHY9tne1rLPZXCL4b16m5ae5U='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -19757,11 +19757,8 @@ const YearArt = (() => {
    text(content.label, 443, 23, "#c0cfd9", false, 196);
    text(content.value, 497, 45, "#fff", false, 192);
    text(content.count, 531, 21, "#94e6d5", false, 194);
-   const [caption, ...numbers] = content.detail.split(" · ");
-   if (numbers.length > 1) {
-    text(caption, 781, 24, "#bbced1");
-    text(numbers.join(" · "), 818, 26);
-   } else text(content.detail, 804, 26);
+   if (content.caption) text(content.caption, 781, 24, "#bbced1");
+   text(content.detail, content.caption ? 818 : 804, 26);
   } else {
    text(content.label, 506, 28, "#e0eeee", false, 190);
    text(content.distribution, 804, 24, "#bbced1");
@@ -22521,20 +22518,21 @@ function drawPoster() {
   const detailed = el("detailed").checked;
   const comparison = changeStats();
   const measured = fmt.nights(data.valid.length);
+  let caption = "";
   let detail = fmt.span(data.first, data.last) + " · " + measured;
-  if (comparison?.change != null && baseline !== "history") {
-    const caption =
-      baseline === null
-        ? t("Second half vs. first", "Seconde moitié par rapport à la première")
-        : data.year + " / " + baseline;
-    detail =
-      caption +
-      " · " +
-      fmt.change(data.key, comparison.change) +
-      " · " +
-      fmt.nights(comparison.selected.count) +
-      " / " +
-      fmt.nights(comparison.earlier.count);
+  const annual = Number.isInteger(baseline) && comparison?.change != null;
+  if (annual) {
+    const { selected, earlier, change } = comparison;
+    caption = el("matched").checked
+      ? data.year + " / " + baseline + " · " + selected.count + t(" matching dates", " dates communes")
+      : data.year + " (" + fmt.nights(selected.count) + ") / " + baseline + " (" +
+        fmt.nights(earlier.count) + t(") · Dates may differ", ") · Dates non appariées");
+    detail = t("Medians ", "Médianes ") + groupValue(selected) + " / " + groupValue(earlier) +
+      " · " + fmt.change(data.key, change);
+  } else if (baseline === null && comparison?.change != null) {
+    caption = t("Second half vs. first", "Seconde moitié par rapport à la première");
+    detail = fmt.change(data.key, comparison.change) + " · " + fmt.nights(comparison.selected.count) +
+      " / " + fmt.nights(comparison.earlier.count);
   }
   const title = t("My year in sleep", "Mon année de sommeil");
   YearArt.poster(
@@ -22547,7 +22545,7 @@ function drawPoster() {
       label: fmt.metricLabels[data.key],
       value: groupValue({ median: data.median, count: data.valid.length }),
       count: data.median == null ? measured : t("Median", "Médiane") + " · " + measured,
-      detail,
+      caption, detail,
       distribution: t(
         "Each stroke is a night, arranged by value.",
         "Chaque trait représente une nuit, classée par valeur.",
@@ -22562,7 +22560,7 @@ function drawPoster() {
       ? t(
           "This poster shows personal measurements and dates. Review the preview before sharing.",
           "Cette affiche indique des dates et des mesures personnelles. Vérifiez l’aperçu avant toute diffusion.",
-        )
+        ) + (annual ? " " + caption + ". " + detail + "." : "")
       : t(
           "The strokes reflect your readings, sorted by value. Dates and numbers are hidden.",
           "Les traits représentent vos relevés classés par valeur. Les chiffres et les dates sont masqués.",
@@ -22635,7 +22633,6 @@ el("poster-dialog").onclose = () => {
   el("gap-code").onchange = null;
   el("gap-code").checked = false;
   el("gap-code-row").hidden = true;
-  if (!["steps", "naps", "crowns", "dates", "marks", "source"].includes(posterKind)) return;
   el("poster-period").replaceChildren();
   el("poster-period-row").hidden = true;
   put("poster-warning", "");

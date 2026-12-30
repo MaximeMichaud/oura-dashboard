@@ -1718,20 +1718,21 @@ function drawPoster() {
   const detailed = el("detailed").checked;
   const comparison = changeStats();
   const measured = fmt.nights(data.valid.length);
+  let caption = "";
   let detail = fmt.span(data.first, data.last) + " · " + measured;
-  if (comparison?.change != null && baseline !== "history") {
-    const caption =
-      baseline === null
-        ? t("Second half vs. first", "Seconde moitié par rapport à la première")
-        : data.year + " / " + baseline;
-    detail =
-      caption +
-      " · " +
-      fmt.change(data.key, comparison.change) +
-      " · " +
-      fmt.nights(comparison.selected.count) +
-      " / " +
-      fmt.nights(comparison.earlier.count);
+  const annual = Number.isInteger(baseline) && comparison?.change != null;
+  if (annual) {
+    const { selected, earlier, change } = comparison;
+    caption = el("matched").checked
+      ? data.year + " / " + baseline + " · " + selected.count + t(" matching dates", " dates communes")
+      : data.year + " (" + fmt.nights(selected.count) + ") / " + baseline + " (" +
+        fmt.nights(earlier.count) + t(") · Dates may differ", ") · Dates non appariées");
+    detail = t("Medians ", "Médianes ") + groupValue(selected) + " / " + groupValue(earlier) +
+      " · " + fmt.change(data.key, change);
+  } else if (baseline === null && comparison?.change != null) {
+    caption = t("Second half vs. first", "Seconde moitié par rapport à la première");
+    detail = fmt.change(data.key, comparison.change) + " · " + fmt.nights(comparison.selected.count) +
+      " / " + fmt.nights(comparison.earlier.count);
   }
   const title = t("My year in sleep", "Mon année de sommeil");
   YearArt.poster(
@@ -1744,7 +1745,7 @@ function drawPoster() {
       label: fmt.metricLabels[data.key],
       value: groupValue({ median: data.median, count: data.valid.length }),
       count: data.median == null ? measured : t("Median", "Médiane") + " · " + measured,
-      detail,
+      caption, detail,
       distribution: t(
         "Each stroke is a night, arranged by value.",
         "Chaque trait représente une nuit, classée par valeur.",
@@ -1759,7 +1760,7 @@ function drawPoster() {
       ? t(
           "This poster shows personal measurements and dates. Review the preview before sharing.",
           "Cette affiche indique des dates et des mesures personnelles. Vérifiez l’aperçu avant toute diffusion.",
-        )
+        ) + (annual ? " " + caption + ". " + detail + "." : "")
       : t(
           "The strokes reflect your readings, sorted by value. Dates and numbers are hidden.",
           "Les traits représentent vos relevés classés par valeur. Les chiffres et les dates sont masqués.",
@@ -1832,7 +1833,6 @@ el("poster-dialog").onclose = () => {
   el("gap-code").onchange = null;
   el("gap-code").checked = false;
   el("gap-code-row").hidden = true;
-  if (!["steps", "naps", "crowns", "dates", "marks", "source"].includes(posterKind)) return;
   el("poster-period").replaceChildren();
   el("poster-period-row").hidden = true;
   put("poster-warning", "");

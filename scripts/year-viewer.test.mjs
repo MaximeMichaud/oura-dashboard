@@ -4551,6 +4551,50 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.match(await page.locator("#months button").first().getAttribute("title"), /0 nuit$/);
     });
 
+    await t.test("a detailed poster names the dates and medians behind a reversed year comparison", async () => {
+      await page.goto(viewer.href + "?lang=en#compare-years");
+      // The ring recorded longer nights only on the ten dates absent in 2026.
+      const nights = ["day,type,total_sleep_duration"];
+      for (let day = 5; day <= 19; day++) {
+        const date = "-01-" + String(day).padStart(2, "0");
+        nights.push("2025" + date + ",long_sleep," + (day < 10 ? 25200 : 32400));
+        if (day < 10) nights.push("2026" + date + ",long_sleep,27000");
+      }
+      nights.push("2026-01-25,long_sleep,27000");
+      await read({ name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(nights.join("\n")) });
+      await page.waitForSelector("#baseline");
+      await page.locator("#print").evaluate((canvas) => {
+        const ctx = canvas.getContext("2d");
+        const draw = ctx.fillText.bind(ctx);
+        window.summaryLines = [];
+        ctx.fillText = (value, x, y) => {
+          if (y >= 770 && y <= 820) window.summaryLines.push(value);
+          draw(value, x, y);
+        };
+      });
+      for (const matched of [true, false]) {
+        if (!matched) {
+          await page.uncheck("#matched");
+          await page.click("#language");
+        }
+        await page.click("#poster");
+        assert.doesNotMatch(await label("#poster-warning"), /2025|2026/);
+        await page.evaluate(() => { window.summaryLines.length = 0; });
+        await page.check("#detailed");
+        const expected = matched ? [
+          "2026 / 2025 · 5 matching dates",
+          "Medians 7 h 30 / 7 h 00 · 30 min longer",
+        ] : [
+          "2026 (6 nuits) / 2025 (15 nuits) · Dates non appariées",
+          "Médianes 7 h 30 / 9 h 00 · 1 h 30 de moins",
+        ];
+        assert.deepEqual(await page.evaluate(() => window.summaryLines), expected);
+        for (const line of expected) assert.ok((await label("#poster-warning")).includes(line));
+        await page.uncheck("#detailed");
+        assert.doesNotMatch(await label("#poster-warning"), /2025|2026/);
+        await page.keyboard.press("Escape");
+      }
+    });
     await t.test("poster text fits without compression and zooming leaves the PNG unchanged", async () => {
       await page.goto(viewer.href);
       await page.setViewportSize({ width: 320, height: 568 });

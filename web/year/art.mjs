@@ -563,11 +563,8 @@ export const YearArt = (() => {
       text(content.label, 443, 23, "#c0cfd9", false, 196);
       text(content.value, 497, 45, "#fff", false, 192);
       text(content.count, 531, 21, "#94e6d5", false, 194);
-      const [caption, ...numbers] = content.detail.split(" · ");
-      if (numbers.length > 1) {
-        text(caption, 781, 24, "#bbced1");
-        text(numbers.join(" · "), 818, 26);
-      } else text(content.detail, 804, 26);
+      if (content.caption) text(content.caption, 781, 24, "#bbced1");
+      text(content.detail, content.caption ? 818 : 804, 26);
     } else {
       text(content.label, 506, 28, "#e0eeee", false, 190);
       text(content.distribution, 804, 24, "#bbced1");

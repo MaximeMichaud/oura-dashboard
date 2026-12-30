@@ -1535,7 +1535,10 @@ These detailed series aren’t saved in reports.
 * **Make a poster** creates a PNG. By default, strokes are arranged by value. The image omits
   calendar dates and numeric labels. It still reflects the distribution of your readings.
   The optional calendar includes the year, monthly positions, median, count and comparison
-  when available. Choose **Zoom** to inspect the details and scroll around the poster.
+  when available. The center uses all readings for the selected year. For a comparison
+  between years, the two medians below use only matching dates while the box is checked.
+  Uncheck it to see separate counts for nights in the comparison window. The dates can differ.
+  Choose **Zoom** to inspect the details and scroll around the poster.
   Zoom changes only the preview. The PNG always contains the entire poster.
   Look for `oura-sleep-poster.png` to share the design without dates or numbers.
   The calendar with your measurements is saved as `oura-sleep-details.png`.
