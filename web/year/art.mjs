@@ -266,6 +266,43 @@ export const YearArt = (() => {
   }
 
   // Draw only from the annual aggregates. No mark encodes a particular night.
+  function gapPoster(canvas, { heading, measure, nights, value, label, bands, total, footer, link, invite, code }) {
+    const { ctx, text } = paper(canvas);
+    text(heading, 133, 24, "#aacfd4");
+    text(measure, 209, 63, "#f4fffd", true);
+    text(nights, 259, 31, "#c6dce6");
+    text(value, code ? 364 : 397, code ? 88 : 101, "#84f3d0");
+    text(label, code ? 405 : 445, 31, "#d4e5ec");
+    bands.forEach(({ name, count }, i) => {
+      const y = code ? 461 + i * 73 : 535 + i * 97;
+      const color = ["#84f3d0", "#87d8f2", "#c8bdff"][i];
+      ctx.font = "500 30px system-ui, sans-serif";
+      ctx.fillStyle = "#eff7f7";
+      ctx.textAlign = "left";
+      ctx.fillText(name, 68, y);
+      ctx.textAlign = "right";
+      ctx.fillStyle = color;
+      ctx.fillText(count + " / " + total, 732, y);
+      ctx.fillStyle = "#223b4a";
+      ctx.fillRect(68, y + 16, 664, 14);
+      ctx.fillStyle = color;
+      ctx.fillRect(68, y + 16, 664 * count / total, 14);
+    });
+    if (code) {
+      ctx.save();
+      ctx.translate(492, 651);
+      code(ctx);
+      ctx.restore();
+      ctx.translate(-144, 0);
+      footer.forEach((line, i) => text(line, 700 + i * 33, 26, "#c6dce6", false, 410));
+      text(invite, 794, 37, "#84f3d0", true, 410);
+      text(link, 837, 23, "#bad3dc", false, 410);
+    } else {
+      text(footer.join(" "), 824, 27, "#c6dce6");
+      credit(text, link);
+    }
+  }
+
   function totalsPoster(canvas, { top, title, clock, count, average, mean, caption, total, link }) {
     const { ctx, text } = paper(canvas);
     text(top, 133, 25, "#aacfd4");
@@ -619,5 +656,5 @@ export const YearArt = (() => {
     ctx.fillText(String(year), 0, 18);
   }
 
-  return { hero, chart, clockChart, sleepClockPoster, poster, totalsPoster, comparisonPoster, stepsPoster, napPoster, crownPoster, calendarPoster, dayAt, tone };
+  return { hero, chart, clockChart, sleepClockPoster, poster, totalsPoster, gapPoster, comparisonPoster, stepsPoster, napPoster, crownPoster, calendarPoster, dayAt, tone };
 })();

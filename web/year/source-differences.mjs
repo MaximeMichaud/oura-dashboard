@@ -75,6 +75,14 @@ export const SourceDifferences = (() => {
     };
   }
 
+  // Count each shared date once per limit, before any rounding for display.
+  function withinMinutes({ rows }) {
+    return [5, 15, 30].map(minutes => ({
+      minutes,
+      count: rows.filter(({ diff }) => diff != null && Math.abs(diff) <= minutes * 60).length,
+    }));
+  }
+
   // Keep dates with sleep even if neither source assigned this stage.
   function csv(result) {
     if (!Array.isArray(result?.rows) || !measures.includes(result.measure)) throw new Error(INVALID);
@@ -84,5 +92,5 @@ export const SourceDifferences = (() => {
     return [header, ...lines].join("\n") + "\n";
   }
 
-  return { compare, csv, measures, summarize };
+  return { compare, csv, measures, summarize, withinMinutes };
 })();

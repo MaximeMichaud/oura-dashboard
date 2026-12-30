@@ -27,6 +27,19 @@ test("each date of either source gets one row in calendar order, without filling
   assert.deepEqual([first, second], before);
 });
 
+test("the gap card counts shared dates within each inclusive limit in seconds", () => {
+  const gaps = [null, -1800, 1801, null, -900, 900.5, 301, 300, 0];
+  const a = gaps.map((_, i) => night("2026-01-0" + (i + 1), 24000, { rem: 2100 }));
+  const b = a.map((n, i) => ({ ...n, rem: gaps[i] == null ? null : 2100 + gaps[i] }));
+  const expected = [{ minutes: 5, count: 2 }, { minutes: 15, count: 4 }, { minutes: 30, count: 6 }];
+  for (const [first, second] of [[a, b], [b, a]]) {
+    const result = differences.compare(first, second, 2026, -1, "rem");
+    assert.equal(result.paired, 7);
+    assert.deepEqual(differences.withinMinutes(result), expected);
+    assert.equal(result.absolute, 900);
+  }
+});
+
 test("a month keeps only its own dates and can be empty", () => {
   const first = [night("2024-12-31", 20000), night("2025-01-01", 21000), night("2025-10-01", 22000)];
   const second = [night("2025-01-31", 23000), night("2025-10-01", 22600), night("2026-01-01", 24000)];

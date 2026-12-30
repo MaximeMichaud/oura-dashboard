@@ -214,18 +214,20 @@ function previewAddress(key) {
 }
 el("link-to").onchange = () => previewAddress(el("link-to").value);
 
-action("show-code", () => {
-  const url = publicTarget();
+function drawCode(ctx, url, scale) {
   const bits = atob(publicCodes.get(url));
-  const ctx = el("phone-code").getContext("2d");
   // Fixed public code, with four blank modules on each side.
   ctx.fillStyle = "#fff";
-  ctx.fillRect(0, 0, 270, 270);
+  ctx.fillRect(0, 0, 45 * scale, 45 * scale);
   ctx.fillStyle = "#000";
   for (let i = 0; i < 37 * 37; i++) {
     if (bits.charCodeAt(i >> 3) & (1 << (i % 8)))
-      ctx.fillRect((4 + i % 37) * 6, (4 + Math.floor(i / 37)) * 6, 6, 6);
+      ctx.fillRect((4 + i % 37) * scale, (4 + Math.floor(i / 37)) * scale, scale, scale);
   }
+}
+action("show-code", () => {
+  const url = publicTarget();
+  drawCode(el("phone-code").getContext("2d"), url, 6);
   put("phone-title", el("link-to").selectedOptions[0].textContent);
   put("phone-address", url);
   el("phone-dialog").showModal();
@@ -1306,6 +1308,7 @@ const sources = SourceView({
   enter: (draft, comparison) => enterNights(draft, comparison),
   discard: confirmDiscard,
   guardChanges,
+  showCard: card => showPoster("source", card),
 });
 const clockView = SleepClockView({ el, put, node, t, selectYear });
 const calendarView = CalendarView({
@@ -1772,6 +1775,7 @@ function posterFile() {
     : posterKind === "crowns" ? `crowns-${el("crowns-year").value}.png`
     : posterKind === "naps" ? `naps-${el("naps-year").value}.png`
     : ["dates", "marks"].includes(posterKind) ? "sleep-comparison.png"
+    : posterKind === "source" ? "sleep-gaps.png"
     : posterKind === "totals" ? `sleep-totals-${data.year}.png`
     : posterKind === "timing" ? `sleep-clock-${data.year}.png`
     : posterKind === "calendar" ? `sleep-calendar-${data.year}.png`
@@ -1819,7 +1823,10 @@ el("poster-period").oninput = drawStepCard;
 el("poster-dialog").onclose = () => {
   if (el("poster-dialog").open) return;
   refreshPosterLink();
-  if (!["steps", "naps", "crowns", "dates", "marks"].includes(posterKind)) return;
+  el("gap-code").onchange = null;
+  el("gap-code").checked = false;
+  el("gap-code-row").hidden = true;
+  if (!["steps", "naps", "crowns", "dates", "marks", "source"].includes(posterKind)) return;
   el("poster-period").replaceChildren();
   el("poster-period-row").hidden = true;
   put("poster-warning", "");
@@ -1832,6 +1839,9 @@ function showPoster(kind, comparison) {
   refreshPosterLink();
   el("detailed").checked = false;
   el("detailed").closest("label").hidden = kind !== "art";
+  el("gap-code-row").hidden = kind !== "source";
+  el("gap-code").checked = false;
+  el("gap-code").onchange = null;
   el("share-poster").hidden = !canSharePoster();
   put("poster-status", "");
   el("poster-period-row").hidden = kind !== "steps";
@@ -1840,6 +1850,25 @@ function showPoster(kind, comparison) {
     if (!cards.length) return;
     el("poster-period").replaceChildren(...cards.map(c => new Option(c.label, c.period)));
     drawStepCard();
+  } else if (kind === "source") {
+    const code = el("gap-code");
+    code.onchange = () => {
+      put("poster-status", "");
+      YearArt.gapPoster(el("print"), {
+        ...comparison,
+        link: posterAddress + (code.checked ? "" : "/#compare-devices"),
+        invite: t("Compare your nights", "Comparez vos nuits"),
+        // The card uses a 2× context, so every module is 11 whole pixels.
+        code: code.checked ? ctx => drawCode(ctx, addressFor("source"), 5.5) : null,
+      });
+    };
+    code.onchange();
+    const { measure, nights, label, value, bands, footer } = comparison;
+    const counts = bands.map(({ name, count }) => name + " · " + count);
+    put("poster-warning", [measure, nights, label + " · " + value, ...counts, footer.join(" ")].join(". ") + t(
+      " Review the numbers before sharing. The card omits dates, source names and individual nights.",
+      " Vérifiez les chiffres avant de partager. La carte omet les dates, les noms des sources et le détail des nuits.",
+    ));
   } else if (kind === "dates" || kind === "marks") {
     YearArt.comparisonPoster(el("print"), { ...comparison, source: posterSource(), link: posterAddress });
     const groups = comparison.groups.map(g => g.label + " · " + g.value + " · " + g.count);

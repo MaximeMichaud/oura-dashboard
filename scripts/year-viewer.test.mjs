@@ -2827,6 +2827,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.waitForSelector("#source-all");
       assert.match(await label("#source-outside"), /5 nuits.*2027.*2028/);
       assert.match(await label("#source-counts"), /Dates communes · 4.*cinq/);
+      assert.ok(await page.isHidden("#source-card"));
       // Date labels must fit even when the two years take up most of a narrow chart.
       await page.locator("#source-plot canvas").evaluate((canvas) => {
         canvas.style.width = "200px";
@@ -2851,6 +2852,24 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.equal(await page.inputValue("#source-period"), "all");
       assert.match(await label("#source-counts"), /Dates communes · 8.*B seulement · 1/);
       assert.match(await label("#source-stats"), /−6 min 30 s/);
+      assert.match(await label("#source-within"), /15 min ou moins sur 8 des 8/);
+      await page.click("#source-card");
+      assert.ok(await page.isHidden("#detailed"));
+      assert.equal(await page.isChecked("#gap-code"), false);
+      const preview = await label("#poster-warning");
+      assert.match(preview, /6 min 30 s.*5 min ou moins · 3.*15 min ou moins · 8.*30 min ou moins · 8/);
+      assert.doesNotMatch(preview, /2026|2027|2028|watch\.csv|sleepmodel/i);
+      const plain = await getDownload(page, "#save-poster", root);
+      assert.equal(plain.name, "oura-sleep-gaps.png");
+      await page.check("#gap-code");
+      const coded = await getDownload(page, "#save-poster", root);
+      assert.ok(!plain.bytes.equals(coded.bytes));
+      await page.keyboard.press("Escape");
+      await page.waitForFunction(() => !document.getElementById("gap-code").checked);
+      assert.equal(await label("#poster-warning"), "");
+      await page.click("#source-card");
+      assert.equal(await page.isChecked("#gap-code"), false);
+      await page.keyboard.press("Escape");
       assert.equal(await page.locator("#source-rows tr").count(), 9);
       assert.match(await page.locator("#source-rows tr").last().innerText(), /2028/);
       await page.click("#language");
@@ -2863,6 +2882,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.selectOption("#year", "2026");
       assert.equal(await page.inputValue("#source-period"), "-1");
       assert.match(await label("#source-outside"), /5 nights.*2026.*2028/);
+      assert.ok(await page.isHidden("#source-card"));
+      assert.equal(await label("#source-within"), "");
       await page.click("#source-remove");
       assert.equal(await label("#source-outside"), "");
       assert.equal(await page.isVisible("#source-all"), false);

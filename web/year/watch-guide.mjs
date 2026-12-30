@@ -98,6 +98,11 @@ export function watchGuide({ t, viewer, arrow, sharing }) {
       "A Health record can say you slept without identifying the stage. If any time asleep has unknown or conflicting stages, that night still counts for total sleep but its stages stay blank. When every second has one stage and none is deep, deep sleep is zero. The viewer keeps Oura light sleep and Apple Core separate.",
       "Santé peut indiquer du sommeil sans en préciser la phase. Si des phases manquent ou se contredisent, le sommeil total reste disponible et les phases restent vides. Si chaque seconde a une phase et qu’aucune n’est profonde, le sommeil profond est nul. Le lecteur distingue le sommeil léger d’Oura du sommeil lent ou fondamental d’Apple.",
     )}</p></details>
+   <details><summary>${t("How often do my Apple Watch and Oura agree within 15 minutes?", "Combien de nuits à 15 minutes près entre ma montre et ma bague ?")}</summary>
+    <p>${t(
+      'In the <a href="' + viewer + '#compare-devices">device comparison</a>, choose time asleep or a sleep stage. From five shared dates, <b>Preview my sleep gap card</b> shows the counts within 5, 15 and 30 minutes. Review the numbers before sharing. The PNG omits dates, device names and individual nights.',
+      'Dans le <a href="' + viewer + '#compare-devices">comparateur</a>, choisissez le temps de sommeil ou une phase. Dès cinq dates communes, <b>Voir ma carte des écarts</b> indique combien de nuits concordent à 5, 15 et 30 minutes près. Vérifiez les chiffres avant de partager. Le PNG omet les dates, les noms des appareils et les nuits individuelles.',
+    )}</p></details>
    <details><summary>${t("Can the median hide a big difference?", "La médiane peut-elle cacher un grand écart ?")}</summary>
     <p>${t(
       "Yes. If the watch records more on some dates and the ring on others, the median difference can be near zero. The median absolute difference compares the size of the gaps regardless of direction.",

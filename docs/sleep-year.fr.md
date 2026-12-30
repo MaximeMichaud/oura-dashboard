@@ -637,7 +637,7 @@ contiennent peu de nuits avec des phases. Si vos nuits manquent, essayez le mod�
   la nuit vers une autre date. Le décompte des fichiers couvre
   toutes les années, même si le graphique montre un mois. Limites totales de 64 fichiers,
   64 Mio et 20 000 relevés.
-* **Effacer la source B** retire les nuits Garmin. Seul le CSV des écarts contient les deux appareils.
+* **Effacer la source B** retire les nuits Garmin. Seul le CSV des écarts contient les durées des deux appareils nuit par nuit.
   Le bilan HTML garde A. Rouvrez les fichiers Garmin pour refaire la comparaison.
 
 ### Comparer les phases de sommeil de la bague Oura et de l’Apple Watch
@@ -671,7 +671,19 @@ expliquer une valeur absente si deux phases se chevauchent. Ces notes restent da
 **Enregistrer les écarts CSV** couvre la mesure et la période choisies, même si le tableau occupe
 plusieurs pages. Le fichier conserve les durées en secondes et laisse les valeurs manquantes
 vides, y compris lorsqu’une seule source a mesuré une nuit. Gardez ce fichier privé.
-Le bilan HTML, le CSV des nuits et l’affiche utilisent uniquement A. **Effacer la source B** retire la comparaison.
+Le bilan HTML, le CSV des nuits et l’affiche annuelle utilisent uniquement A. **Effacer la source B** retire la comparaison.
+
+### À combien de minutes près les deux appareils concordent-ils ?
+
+Dès cinq dates communes, choisissez **Voir ma carte des écarts** dans le [comparateur](https://maximemichaud.github.io/oura-dashboard/?lang=fr#compare-devices).
+La carte indique l’écart absolu médian et le nombre de dates où les durées diffèrent de 5, 15 ou
+30 minutes au plus. Les limites se recouvrent. Un écart de 5 min compte dans les trois barres,
+un écart de 5 min 1 s seulement dans les deux dernières. Les calculs utilisent les durées avant
+arrondi, pour la mesure et la période choisies. Une date sans cette mesure des deux côtés est écartée.
+
+Vérifiez les chiffres avant de partager le PNG. La carte omet les dates, les noms des sources et les nuits
+individuelles. Elle ne permet pas de dire quel appareil est le plus précis. Le code QR facultatif ouvre
+l’outil vide. **Copier le lien de l’outil vide** permet aussi d’envoyer le lien seul.
 
 ## Sommeil par mois et par année
 

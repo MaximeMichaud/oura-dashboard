@@ -88,6 +88,11 @@ ${sharing}
    <p>${t("A difference alone cannot tell you which device is more accurate.", "L’écart seul ne permet pas de savoir quel appareil est le plus précis.")}</p>
   </details>
   <details>
+   <summary>${t("How often are Oura and Garmin within 15 minutes of each other?", "Combien de nuits à 15 minutes près entre Oura et Garmin ?")}</summary>
+   <p>${t('Open your files in the <a href="' + viewer + '#compare-devices">device comparison</a> and choose a period with at least five shared dates. <b>Preview my sleep gap card</b> shows how many sleep durations are within 5, 15 and 30 minutes. The PNG leaves out dates, device names and individual nights.',
+     'Ouvrez vos fichiers dans le <a href="' + viewer + '#compare-devices">comparateur</a> et choisissez une période avec au moins cinq dates communes. <b>Voir ma carte des écarts</b> indique combien de durées de sommeil concordent à 5, 15 et 30 minutes près. Le PNG omet les dates, les noms des appareils et les nuits individuelles.')}</p>
+  </details>
+  <details>
    <summary>${t("Why are some dates missing?", "Pourquoi certaines dates manquent-elles ?")}</summary>
    <p>${t("The Oura file contributes the main sleep for each date. For Garmin the reader needs a confirmed night with sleep stages and awake time that add up to the full interval. It counts deep, light and REM sleep and leaves out awake time. Older files can have very few usable dates.",
     "Le fichier Oura fournit le sommeil principal de chaque date. Pour Garmin, il faut une nuit confirmée dont les phases et l’éveil couvrent tout l’intervalle. Le lecteur additionne les sommeils profond, léger et paradoxal et exclut l’éveil. Les anciens fichiers peuvent avoir très peu de dates utilisables.")}</p>

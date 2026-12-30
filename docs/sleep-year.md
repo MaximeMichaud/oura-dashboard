@@ -597,7 +597,7 @@ have few nights with stages. If your nights are missing, try the CSV template ab
   more than one day from the GMT wake date. It never reassigns the night to a different date.
   The counts for files cover all years, even
   when the chart shows a month. Up to 64 files, 64 MiB and 20,000 records in total.
-* **Clear source B** clears the Garmin comparison. Only the differences CSV includes both devices.
+* **Clear source B** clears the Garmin comparison. Only the differences CSV includes individual readings from both devices.
   Your saved HTML report keeps A. Reopen the Garmin files to compare again.
 
 ### Compare sleep stages on Oura Ring and Apple Watch
@@ -626,8 +626,20 @@ sleep counted. **Check stages** can explain a missing value when phases overlap.
 appear in the viewer. **Save differences CSV**
 covers the selected measure and period, even when the table spans several pages. It includes
 dates recorded by only one source, with blanks for missing values. All durations
-are in seconds. Keep this file private. The HTML report, nightly CSV and poster include only A.
+are in seconds. Keep this file private. The HTML report, nightly CSV and year poster include only A.
 **Clear source B** removes the comparison from the tab.
+
+### How often do the devices agree within a few minutes?
+
+With five or more shared dates, choose **Preview my sleep gap card** in the [device comparison](https://maximemichaud.github.io/oura-dashboard/#compare-devices).
+The card shows the median absolute difference and how often the two durations are within 5, 15 or
+30 minutes. The counts overlap. A gap of exactly 5 minutes counts in all three bars. At 5 minutes
+and 1 second, it counts only in the last two. Each bar uses the unrounded readings for the selected
+measure and period. Only dates with that reading on both sides count.
+
+Review the numbers before sharing the PNG. It omits dates, source names and individual nights.
+It cannot tell you which device is more accurate. The optional QR code opens the empty tool.
+Use **Copy link to the empty tool** to send just its public address.
 
 ## Monthly and annual sleep totals
 

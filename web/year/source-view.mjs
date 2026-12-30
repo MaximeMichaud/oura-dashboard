@@ -1,5 +1,5 @@
-// Source B exists only for this comparison. The report, poster and saved HTML use A.
-export const SourceView = ({ el, put, node, t, download, choose, requested, enter, discard, guardChanges }) => {
+// Source B exists only for this comparison. The year poster and saved HTML use A.
+export const SourceView = ({ el, put, node, t, download, choose, requested, enter, discard, guardChanges, showCard }) => {
   const panel = el("source-comparison");
   const period = el("source-period");
   const metric = el("source-measure");
@@ -135,6 +135,9 @@ export const SourceView = ({ el, put, node, t, download, choose, requested, ente
     el("source-balance").replaceChildren();
     el("source-balance").hidden = true;
     put("source-counts", "");
+    el("source-gaps").hidden = true;
+    el("source-card").onclick = null;
+    put("source-within", "");
     put("source-subtitle", "");
     put("source-quality", "");
     put("source-check", "");
@@ -246,6 +249,24 @@ export const SourceView = ({ el, put, node, t, download, choose, requested, ente
     if (!all) {
       otherYears();
       suggestYear(paired);
+    }
+    if (absolute != null) {
+      const bands = SourceDifferences.withinMinutes(result).map(({ minutes, count }) => ({
+        name: minutes + t(" min or less", " min ou moins"), count,
+      }));
+      const nights = paired + t(" shared dates", " dates communes");
+      put("source-within", t("Within 15 min on ", "Écart de 15 min ou moins sur ") +
+        bands[1].count + t(" of ", " des ") + nights + ".");
+      el("source-gaps").hidden = false;
+      // Pass only aggregate numbers and fixed labels, never a row or source name.
+      el("source-card").onclick = () => showCard({
+        heading: t("TWO SOURCES", "DEUX SOURCES"),
+        measure: label(key), nights, total: paired, bands,
+        value: unit(absolute, false),
+        label: t("Median absolute difference", "Écart absolu médian"),
+        footer: [t("A gap cannot tell us", "L’écart ne dit pas"),
+          t("which source is more accurate.", "quelle source est la plus précise.")],
+      });
     }
     const points = rows.filter((r) => r.diff != null).map((r) => ({ ...r, x: Date.parse(r.day), y: r.diff }));
     showBalance(points);

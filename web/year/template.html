@@ -698,6 +698,10 @@
     <div class="pair" id="source-stats" aria-live="polite"></div>
     <div id="source-balance" hidden></div>
     <p id="source-counts"></p>
+    <div id="source-gaps" hidden>
+     <p id="source-within"></p>
+     <button class="learn" id="source-card" aria-haspopup="dialog"><span data-fr="Voir ma carte des écarts">Preview my sleep gap card</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
+    </div>
     <div id="source-transient" hidden>
      <button class="learn" id="source-revise" data-fr="Ajouter ou corriger les nuits de ma montre">Add or edit watch nights</button>
      <p class="hint" data-fr="La saisie B reste dans cet onglet. Pour la garder, enregistrez les écarts CSV sur toute la période saisie. Le bilan HTML contient seulement A.">Entries for B stay in this tab. To keep them, save the differences CSV for the full entry period. The HTML report contains only A.</p>
@@ -723,7 +727,7 @@
      <thead><tr><th scope="col">Date</th><th scope="col">A</th><th scope="col">B</th><th scope="col">B − A</th></tr></thead>
      <tbody id="source-rows"></tbody>
     </table></div>
-    <p class="hint" data-fr="Le CSV privé contient les deux séries en secondes. Le bilan HTML et l’affiche ne gardent que la source A.">The private CSV contains both series in seconds. Your HTML report and poster keep only source A.</p>
+    <p class="hint" data-fr="Le CSV privé contient les deux séries en secondes. Le bilan HTML et l’affiche annuelle ne gardent que la source A.">The private CSV contains both series in seconds. Your HTML report and year poster keep only source A.</p>
     <div class="actions">
      <button class="secondary" id="source-download" data-fr="Enregistrer les écarts CSV">Save differences CSV</button>
      <button class="simple" id="source-remove" data-fr="Effacer la source B">Clear source B</button>
@@ -1810,6 +1814,7 @@
   <canvas id="print" width="1600" height="2000" role="img" aria-label="Poster preview"></canvas>
  </div>
  <label><input id="detailed" type="checkbox"><span data-fr="Inclure l’année, le calendrier et les chiffres">Include year, calendar and numbers</span></label>
+ <label id="gap-code-row" hidden><input id="gap-code" type="checkbox" autocomplete="off"><span data-fr="Ajouter un code QR vers l’outil vide">Add a QR code for the empty tool</span></label>
  <p class="hint" id="poster-warning"></p>
  <div class="poster-actions">
   <button class="primary" id="save-poster"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Enregistrer le PNG">Save PNG</span></button>

@@ -78,7 +78,10 @@ This beta compares time asleep on shared dates and explains which nights it skip
 
 **Galaxy Watch, Pixel Watch or Fitbit?** [Compare your watch with Oura](https://maximemichaud.github.io/oura-dashboard/#compare-devices)
 by entering time asleep from the two apps. One shared night gives you the difference.
-Five give you the median gap. You can also [start with your Oura ZIP](docs/sleep-year.md#compare-two-sources).
+You can also [start with your Oura ZIP](docs/sleep-year.md#compare-two-sources).
+
+**How often are the two within 15 minutes?** With five shared dates, [preview a comparison card](docs/sleep-year.md#how-often-do-the-devices-agree-within-a-few-minutes)
+with the median gap and counts at 5, 15 and 30 minutes. The card leaves out dates, device names and individual nights.
 
 </details>
 

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PSt+/smzxTGS4OfFRtvB+YW8+X47gAu7BQDcG2moRc0='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SJsUivJVzu5fB/+/0mZTWUtBA3gHdBwZ/EDdzN+z/aU='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Oura Ring vs Garmin sleep comparison by night | Oura Dashboard</title>
 <meta name="description" content="Does your Garmin record more sleep than your Oura Ring? Compare up to seven nights by hand or match your Oura ZIP with Garmin Connect sleep files locally.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/oura-vs-garmin/">
@@ -441,6 +441,10 @@ SOFTWARE.
    <p>A difference alone cannot tell you which device is more accurate.</p>
   </details>
   <details>
+   <summary>How often are Oura and Garmin within 15 minutes of each other?</summary>
+   <p>Open your files in the <a href="../index.html?lang=en#compare-devices">device comparison</a> and choose a period with at least five shared dates. <b>Preview my sleep gap card</b> shows how many sleep durations are within 5, 15 and 30 minutes. The PNG leaves out dates, device names and individual nights.</p>
+  </details>
+  <details>
    <summary>Why are some dates missing?</summary>
    <p>The Oura file contributes the main sleep for each date. For Garmin the reader needs a confirmed night with sleep stages and awake time that add up to the full interval. It counts deep, light and REM sleep and leaves out awake time. Older files can have very few usable dates.</p>
    <p>Review <b>Skipped Garmin dates</b>. The viewer skips conflicting dates and any shared interval assigned to two dates. A nearby reading never replaces a missing one. You can still compare the durations you see in the apps above.</p>
@@ -560,6 +564,14 @@ const SourceDifferences = (() => {
     };
   }
 
+  // Count each shared date once per limit, before any rounding for display.
+  function withinMinutes({ rows }) {
+    return [5, 15, 30].map(minutes => ({
+      minutes,
+      count: rows.filter(({ diff }) => diff != null && Math.abs(diff) <= minutes * 60).length,
+    }));
+  }
+
   // Keep dates with sleep even if neither source assigned this stage.
   function csv(result) {
     if (!Array.isArray(result?.rows) || !measures.includes(result.measure)) throw new Error(INVALID);
@@ -569,7 +581,7 @@ const SourceDifferences = (() => {
     return [header, ...lines].join("\n") + "\n";
   }
 
-  return { compare, csv, measures, summarize };
+  return { compare, csv, measures, summarize, withinMinutes };
 })();
 (() => {
   const fr = document.documentElement.lang === "fr";
