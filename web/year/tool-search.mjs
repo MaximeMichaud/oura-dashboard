@@ -6,7 +6,7 @@ export const ToolSearch = (() => {
     enter: "manual entry by hand without a file no zip yet waiting saisir entrer nuits manuel manuelle sans fichier attendre attends attendant",
     reopen: "saved backup ouvrir enregistré sauvegarde",
     export: "download request ask membership hub file data télécharger demander trouver données fichier",
-    coverage: "verify contents contains dates files missing days getting started start first archive contenu contient fichiers manquants manque jours incomplet commencer débute",
+    coverage: "verify contents contains dates files missing days getting started start first archive contenu contient fichiers manquants manque jours incomplet commencer débute unzipped extracted décompressé extrait",
     apple: "xml iphone",
     privacy: "privacy confidentialité",
     offline: "offline without internet save html enregistrer hors ligne sans connexion",
@@ -163,6 +163,8 @@ export const ToolSearch = (() => {
     if (has(/^(?:tell|send|envoyer|recommander|faire connaitre)(?: (?:it|to|a|an|my|mon|ma|un|une))* (?:friends?|amie?s?|colleagues?|collegues?|coworkers?|sister|soeur|brother|frere|mother|mere|father|pere)$/) ||
         (has(/\b(friends?|amie?s?|colleagues?|collegues?|sister|soeur|brother|frere|mother|mere|father|pere)\b/) &&
           has(/\b(try it|try this|try the tool|l essayer|essaie|essayer cet outil)\b/))) return "share";
+    if (has(/\bapp data (?:folder|directory)\b|\bdossier app data\b/) ||
+        has(/\b(zip|archive|csvs?|oura)\b/) && has(/\b(unzipped|extracted|decompressee?s?|extraits?|extraite?s?)\b/)) return "coverage";
     if (has(/\b(nuits?|nights?|days?|jours?|zip|csv|archive)\b/) &&
         has(/\b(missing|gaps?|manque|manquent|manquantes?|manquants?|absentes?|trous?|illisible|unreadable)\b/)) return "coverage";
     if (has(/\b(tool|outil|lien|link)\b/) && has(/\b(send|share|show|montrer|partager|envoyer)\b/)) return "share";

@@ -2009,9 +2009,9 @@ const zipCheck = coveragePicker({
     showStart("year");
     loadFiles([file]);
   },
-  openDaily(file, excluded) {
+  openDaily(files, excluded) {
     dailySheet.show();
-    dailySheet.load([file], excluded);
+    dailySheet.load(files, excluded);
   },
 });
 // These tools keep their results separate. The export checker can replace

@@ -79,8 +79,8 @@ export const YearFormat = (french, apple = false) => {
       "Plusieurs CSV correspondent à " + duplicate + ". ",
     ) : t("The files are in different folders. ", "Les fichiers sont dans des dossiers différents. ");
     return reason + (checking ? t(
-      "Choose one original ZIP. Or unzip it, close this check and open one copy of each CSV from the same App Data folder.",
-      "Choisissez un seul ZIP d’origine. Sinon, décompressez-le, fermez cette fenêtre et ouvrez un exemplaire de chaque CSV d’un même dossier App Data.",
+      "Choose one original ZIP or one copy of each CSV from the same App Data folder.",
+      "Choisissez un seul ZIP d’origine ou un exemplaire de chaque CSV d’un même dossier App Data.",
     ) : t(
       "Extract any ZIP first. Select one copy of each CSV from the same App Data folder.",
       "Décompressez le ZIP si nécessaire. Sélectionnez un exemplaire de chaque CSV d’un même dossier App Data.",

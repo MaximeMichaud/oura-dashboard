@@ -52,8 +52,8 @@ link to the empty tool. Keep your HTML report private.*
 Sign in to [Oura Membership Hub](https://membership.ouraring.com/) and choose **Export data** →
 **Request your data**. [Oura can take up to ten days to prepare it](https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data).
 When Oura emails you, download the ZIP from the Hub and open it in the [viewer](https://maximemichaud.github.io/oura-dashboard/).
-Already unzipped it? Open `App Data/sleepmodel.csv` for sleep alone, or
-[select the score and step files with it](docs/sleep-year.md#add-scores-and-steps).
+Already unzipped it? [Check up to four CSVs from one App Data folder](https://maximemichaud.github.io/oura-dashboard/#check-export).
+Open `sleepmodel.csv` for sleep alone or [add scores and steps](docs/sleep-year.md#add-scores-and-steps).
 [Look up a CSV column, unit or date](https://maximemichaud.github.io/oura-dashboard/oura-export-files/) without opening your export.
 You can also [open an old Oura on the Web CSV](https://maximemichaud.github.io/oura-dashboard/oura-on-the-web/).
 

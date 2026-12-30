@@ -88,16 +88,16 @@ export const ZipCoverage = (() => {
   return { sources, inspect, rows };
 })();
 
-// Keep the chosen ZIP in memory only while this dialog is open. The next tool
-// receives it on a button press and applies its normal file checks again.
+// Release the selection on close. Only the requested files pass to the
+// next tool, which applies its own checks before using them.
 export const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) => {
   const get = (name) => el("coverage-" + name);
   const dialog = get("dialog"), since = get("since");
-  let task, file, data;
+  let task, files, data;
 
   function clear() {
     task?.abort();
-    task = file = data = null;
+    task = files = data = null;
     dialog.classList.remove("dragging");
     get("input").hidden = false;
     get("file").value = since.value = "";
@@ -170,7 +170,7 @@ export const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) =>
         "Le nombre de colonnes des nuits ne correspond pas à l’en-tête.",
       ),
       empty: t("No usable measurements", "Aucune mesure utilisable"),
-      missing: t("File absent", "Fichier absent"),
+      missing: files.zip ? t("File absent", "Fichier absent") : t("Not selected", "Non sélectionné"),
       partial: t("Some rows or conflicting values were skipped", "Certaines lignes ou valeurs en conflit ont été écartées"),
     };
     for (const [i, state] of data.files.entries()) {
@@ -186,8 +186,10 @@ export const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) =>
       ? t("Dates with readings · ", "Dates avec mesures · ") + [...new Set(data.bounds)].join(" – ")
       : t("No usable measurements in these files.", "Aucune mesure utilisable dans ces fichiers.");
     get("filter").hidden = get("links").hidden = get("note").hidden = !hasData;
-    get("reuse-option").hidden = get("nights").hidden = !data.sleep;
-    get("reuse").checked = data.sleep && !el("reuse-option").hidden && el("reuse-zip").checked;
+    get("nights").hidden = !data.sleep;
+    get("loose").hidden = files.zip || files.count < 2;
+    get("reuse-option").hidden = !data.sleep || !files.zip;
+    get("reuse").checked = data.sleep && files.zip && !el("reuse-option").hidden && el("reuse-zip").checked;
     get("days").hidden = !data.daily;
     get("days").textContent = data.excluded.length
       ? t("Open readable daily files only (beta)", "Ouvrir les CSV quotidiens lisibles (bêta)")
@@ -203,33 +205,36 @@ export const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) =>
   const accepts = () => dialog.open && !task && !data;
   async function load(selection) {
     if (!accepts() || !selection.length) return;
-    const chooseOne = () => fail(t(
-      "Choose one ZIP from Oura Membership Hub. Leave it compressed.",
-      "Choisissez un seul ZIP du portail Oura, sans le décompresser.",
+    const choose = () => fail(t(
+      "Choose one Oura ZIP or up to four of the original CSVs listed above from the same App Data folder.",
+      "Choisissez un seul ZIP Oura ou jusqu’à quatre des CSV d’origine indiqués ci-dessus, dans le même dossier App Data.",
     ));
-    if (selection.length !== 1) return chooseOne();
+    if (selection.length > 4) return choose();
     const next = new AbortController();
     task = next;
     get("input").hidden = get("error").hidden = true;
     get("progress").hidden = false;
     try {
-      const zip = await OuraArchive.looksLikeZip(selection[0]);
+      const { members, zip } = await DaySheet.open(selection, OuraArchive, true);
       if (!dialog.open || next.signal.aborted) return;
-      if (!zip) return chooseOne();
-      const members = await OuraArchive.dayFiles(selection[0], true);
-      if (!dialog.open || next.signal.aborted) return;
-      if (!members.size) return fail(t(
-        "None of the four supported CSV files were found in this ZIP.",
-        "Aucun des quatre CSV pris en charge n’a été trouvé dans ce ZIP.",
-      ));
       const result = await ZipCoverage.inspect(members, OuraRecords, next.signal);
       if (!dialog.open || next.signal.aborted) return;
       data = result;
-      file = selection[0];
+      files = { zip, count: selection.length, sleep: zip ? selection[0] : null, daily: zip ? selection : [] };
+      if (!zip) for (const file of selection) {
+        const name = OuraArchive.csvName(file.name);
+        if (name === "sleepmodel.csv") files.sleep = file;
+        else if (!data.excluded.includes(name)) files.daily.push(file);
+      }
       showData();
     } catch (error) {
       if (!dialog.open || next.signal.aborted) return;
-      if (error.code === "HEALTH_CONNECT") return fail(yearFileMessage(error.message, t(false, true)));
+      if (error.code === "SELECTION") return choose();
+      if (error.code === "EMPTY") return fail(t(
+        "None of the four supported CSV files were found in this ZIP.",
+        "Aucun des quatre CSV pris en charge n’a été trouvé dans ce ZIP.",
+      ));
+      if (["UNREADABLE", "HEALTH_CONNECT"].includes(error.code)) return fail(dailyFileProblem(error, t, format));
       fail(error.code === "AMBIGUOUS" ? format().csvConflict(error.duplicate, true) : t(
         "Could not read the ZIP. Try the original file from Oura Membership Hub.",
         "Lecture du ZIP impossible. Essayez le fichier d’origine du portail Oura.",
@@ -262,7 +267,7 @@ export const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) =>
     draw();
   };
   function use(open) {
-    const selected = file;
+    const selected = files;
     dialog.close();
     clear();
     if (selected) open(selected);
@@ -270,12 +275,12 @@ export const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) =>
   get("days").onclick = () => {
     if (!data?.daily) return;
     const excluded = data.excluded;
-    use((selected) => openDaily(selected, excluded));
+    use(selected => openDaily(selected.daily, excluded));
   };
   get("nights").onclick = () => {
     if (!data?.sleep) return;
-    const keep = get("reuse").checked;
-    use(selected => openSleep(selected, keep));
+    const keep = files.zip && get("reuse").checked;
+    use(selected => openSleep(selected.sleep, keep));
   };
   dialog.onclose = () => { if (!dialog.open) clear(); };
   window.addEventListener("pagehide", event => {

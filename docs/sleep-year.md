@@ -106,7 +106,8 @@ You can [request your data without a subscription](https://maximemichaud.github.
 which measurements you’ll get for dates after your membership ends.
 
 1. [Check your ZIP](https://maximemichaud.github.io/oura-dashboard/#check-export). Select one original
-   ZIP from Membership Hub. This check runs in your browser and opens up to four CSV files.
+   ZIP from Membership Hub or choose the [extracted CSVs](#already-unzipped) together.
+   The browser checks up to four files on this device.
 2. Choose a start date, for example the first day without a subscription. Each row gives the number
    of dates with a reading from that day onward, plus the first and last. There may be gaps.
    When all readings predate your selection, you’ll see the last known date.
@@ -127,11 +128,27 @@ no step count, even if another row for that date reports steps.
 Sleep duration, deep, light and REM sleep, HRV and the lowest and average heart rates come from the longest valid
 main sleep on each date in `sleepmodel.csv`. The three scores and steps use the dates in
 `dailysleep.csv`, `dailyreadiness.csv` and `dailyactivity.csv`. A score can exist without a
-night. A sleep score alone won’t tell you how long you slept. For daily files you already
-extracted, use [the daily export](#export-daily-scores-and-steps).
+night. A sleep score alone won’t tell you how long you slept.
 
 This checks what the viewer can read. It can’t identify the cause of a gap, determine your
 membership status or predict the contents of another ZIP.
+
+### Already unzipped?
+
+[Safari on Mac can unpack a ZIP when it downloads it](https://support.apple.com/guide/safari/download-items-from-the-web-sfri40598/mac).
+On iPhone or iPad, look in [Files → Browse → iCloud Drive → Downloads](https://support.apple.com/en-us/102440).
+If the ZIP is there, select it directly in the viewer.
+
+If you have a folder instead, choose **Check ZIP or CSVs**. In a single
+`App Data` folder, select one or more of `sleepmodel.csv` (or `sleep.csv`),
+`dailysleep.csv`, `dailyreadiness.csv` and `dailyactivity.csv`. Keep the original
+names, including any pair of dates. The viewer can’t verify that the files
+belong to the same person. **Not selected** means the check didn’t read that
+file. It may still be in your folder.
+
+**View my nights** opens just the sleep file. **Daily scores and steps** opens the
+readable daily CSVs. The other files aren’t kept. To include scores in a sleep
+report, [select the files together on the start screen](#add-scores-and-steps).
 
 ## Enter nights without a file
 

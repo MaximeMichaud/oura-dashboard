@@ -124,6 +124,94 @@ test("closing a ZIP check stops before the next file and discards a suspended re
 const viewer = new URL("../streamlit/year/index.html", import.meta.url).href;
 
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " checks just the selected Oura CSVs and passes only the requested files onward", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 590 } });
+    page.setDefaultTimeout(8000);
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    page.on("request", r => { if (/^https?:/.test(r.url())) errors.push(r.url()); });
+    const csv = (name, data) => ({ name, mimeType: "text/csv", buffer: Buffer.from(data) });
+    const sleep = csv("Sleep_2026-12-29_2027-01-04.CSV", nights);
+    const activity = csv("DAILYACTIVITY.csv", source["dailyactivity.csv"]);
+    const scores = csv("dailysleep.csv", source["dailysleep.csv"]);
+    const bad = csv("dailyreadiness.csv", "day;steps\n2026-12-31;7890");
+    const selected = [activity, bad, sleep, scores];
+    const input = page.locator("#coverage-file");
+    await page.addInitScript(() => {
+      const read = File.prototype.arrayBuffer;
+      window.reads = [];
+      File.prototype.arrayBuffer = function () {
+        window.reads.push(this.name);
+        return read.call(this);
+      };
+    });
+    const reads = () => page.evaluate(() => window.reads.splice(0).sort());
+    const pick = async files => {
+      await input.setInputFiles(files);
+      await page.waitForSelector("#coverage-span");
+      assert.equal(await input.inputValue(), "");
+    };
+    await page.goto(viewer + "?lang=fr#check-export");
+    await page.waitForSelector("#coverage-choose");
+    await page.setViewportSize({ width: 320, height: 454 });
+    const bounds = await page.locator("#coverage-choose").boundingBox();
+    assert.ok(bounds.y > 0 && bounds.y + bounds.height <= 454);
+    await page.setViewportSize({ width: 320, height: 590 });
+    const choosing = page.waitForEvent("filechooser");
+    await page.locator("#coverage-choose").press("Enter");
+    const chooser = await choosing;
+    assert.equal(chooser.isMultiple(), true);
+    await chooser.setFiles(selected);
+    await page.waitForSelector("#coverage-span");
+    assert.deepEqual(await reads(), selected.map(x => x.name).sort());
+    assert.match(await page.innerText("#coverage-span"), /2026-12-29.*2027-01-04/);
+    assert.match(await page.innerText("#coverage-files"), /dailyreadiness\.csv · Lecture impossible/);
+    assert.doesNotMatch(await page.innerText("#coverage-dialog"), /not for export|_2026|_2027/);
+    assert.ok(await page.isHidden("#coverage-reuse-option"));
+    assert.ok(!await page.isChecked("#coverage-reuse"));
+    assert.ok(await page.locator("#coverage-dialog").evaluate(d => d.clientWidth >= d.scrollWidth - 1));
+    await page.fill("#coverage-since", "2027-01-02");
+    await page.locator("#coverage-days").press("Enter");
+    await page.waitForSelector("#days-data");
+    assert.deepEqual(await reads(), [activity.name, scores.name].sort());
+    assert.match(await page.innerText("#days-excluded"), /dailyreadiness\.csv/);
+    assert.equal(await page.textContent("#coverage-list"), "");
+    assert.match(await page.innerText("#days-table"), /2026|déc/);
+    await page.keyboard.press("Escape");
+    await page.click("#check-start");
+    await pick([sleep]);
+    assert.match(await page.innerText("#coverage-files"), /dailyactivity\.csv · Non sélectionné/);
+    assert.ok(await page.isHidden("#coverage-days"));
+    await page.click("#coverage-clear");
+    await pick([activity, scores]);
+    assert.ok(await page.isHidden("#coverage-nights"));
+    assert.doesNotMatch(await page.innerText("#coverage-output"), /Lecture impossible|2027-01-04/);
+    await page.click("#coverage-clear");
+    await reads();
+    for (const others of [[csv("private-secret.csv", nights)], [csv("sleepmodel.csv", nights)], [ouraZip(source)]]) {
+      await input.setInputFiles([sleep, ...others]);
+      await page.waitForSelector("#coverage-error");
+      assert.ok(await page.isHidden("#coverage-output"));
+      assert.doesNotMatch(await page.innerText("#coverage-error"), /secret|_2026|_2027/);
+      assert.deepEqual(await reads(), []);
+    }
+    await page.keyboard.press("Escape");
+    await page.goto(viewer + "?lang=en#check-export");
+    await page.waitForSelector("#coverage-choose");
+    await pick(selected.toReversed());
+    await reads();
+    await page.locator("#coverage-nights").press("Enter");
+    await page.waitForSelector("#results");
+    assert.deepEqual(await reads(), [sleep.name]);
+    assert.equal(await page.textContent("#coverage-files"), "");
+    assert.ok(await page.isHidden("#current-zip"));
+    assert.ok(await page.isHidden("#daily-files-box"));
+    assert.equal(await page.evaluate(() => localStorage.length + sessionStorage.length), 0);
+    assert.deepEqual(errors, []);
+  });
+
   test(engine + " checks the last dates locally and opens only the requested report", async (t) => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());
@@ -191,7 +279,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     };
     await choose({ ...source, "sleep_2026-12-01_2027-01-01.csv": nights });
     await page.waitForSelector("#coverage-error");
-    assert.match(await page.innerText("#coverage-error"), /Plusieurs .*sleepmodel\.csv.*[Dd]écompressez/);
+    assert.match(await page.innerText("#coverage-error"), /Plusieurs .*sleepmodel\.csv.*un exemplaire.*App Data/);
     assert.doesNotMatch(await page.innerText("#coverage-error"), /not for export|_2026|_2027/);
     assert.ok(await page.isHidden("#coverage-links"));
     await choose({ "profile.csv": "not for export" });

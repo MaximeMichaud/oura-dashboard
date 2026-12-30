@@ -106,7 +106,8 @@ Vous pouvez [demander vos données sans abonnement](https://maximemichaud.github
 vous obtiendrez pour les dates qui suivent la fin de votre abonnement.
 
 1. [Vérifiez votre ZIP](https://maximemichaud.github.io/oura-dashboard/?lang=fr#check-export).
-   Sélectionnez un seul ZIP original du portail Oura. Le lecteur ouvre jusqu’à quatre CSV dans votre navigateur.
+   Choisissez le ZIP d’origine du portail Oura ou [les CSV déjà extraits](#zip-déjà-décompressé).
+   Le navigateur vérifie jusqu’à quatre fichiers sur cet appareil.
 2. Choisissez une date de début, par exemple votre premier jour sans abonnement. Chaque ligne donne
    le nombre de jours avec une mesure depuis cette date incluse, ainsi que le premier et le dernier
    jour mesurés. Il peut y avoir des lacunes. Si toutes les mesures précèdent la date choisie,
@@ -129,11 +130,28 @@ Pour chaque date de `sleepmodel.csv`, le lecteur retient le sommeil principal le
 une durée valide. Il y lit la durée, les phases de sommeil profond, léger et paradoxal, la VFC
 et les pouls minimum et moyen. Les trois scores et les pas gardent les dates de `dailysleep.csv`,
 `dailyreadiness.csv` et `dailyactivity.csv`. Un score de sommeil peut exister sans nuit et ne donne pas
-sa durée. Si vous avez déjà extrait les fichiers quotidiens, utilisez
-[l’export par jour](#exporter-les-scores-et-les-pas-par-jour).
+sa durée.
 
-Cette vérification porte sur les données lisibles dans ce ZIP. Elle ne permet pas de connaître la
+Cette vérification porte sur les fichiers choisis. Elle ne permet pas de connaître la
 cause d’une lacune, l’état de votre abonnement ou le contenu d’un autre ZIP.
+
+### ZIP déjà décompressé
+
+[Safari sur Mac peut décompresser le ZIP au téléchargement](https://support.apple.com/fr-ca/guide/safari/sfri40598/mac).
+Sur iPhone ou iPad, ouvrez [Fichiers → Explorer → iCloud Drive → Téléchargements](https://support.apple.com/fr-ca/102440).
+Si le ZIP est là, sélectionnez-le directement dans le lecteur.
+
+Vous avez un dossier ? Choisissez **Vérifier le ZIP ou les CSV**. Dans un seul
+dossier `App Data`, sélectionnez un ou plusieurs fichiers parmi `sleepmodel.csv`
+(ou `sleep.csv`), `dailysleep.csv`, `dailyreadiness.csv` et `dailyactivity.csv`.
+Gardez les noms d’origine, même s’ils contiennent deux dates. Le lecteur ne peut
+pas vérifier que les fichiers appartiennent à la même personne. **Non sélectionné**
+indique que le lecteur n’a pas lu ce fichier. Il peut encore se trouver dans le dossier.
+
+**Voir mes nuits** ouvre uniquement le fichier des nuits. **Scores et pas par jour**
+ouvre les CSV quotidiens lisibles. Le lecteur ne garde pas les autres fichiers.
+Pour ajouter les scores au bilan de sommeil, [sélectionnez les fichiers ensemble
+à l’accueil](#ajouter-les-scores-et-les-pas).
 
 ## Saisir mes nuits sans fichier
 

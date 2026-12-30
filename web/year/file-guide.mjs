@@ -221,8 +221,8 @@ export function fileGuide({ t, viewer, arrow, sharing }) {
     "Look in <code>App Data</code>. For time asleep, open <code>sleepmodel.csv</code>. For your sleep score, use <code>dailysleep.csv</code>.",
     "Ouvrez le dossier <code>App Data</code>. Pour la durée du sommeil, cherchez <code>sleepmodel.csv</code>. Pour le score de sommeil, prenez <code>dailysleep.csv</code>.",
   )}</p>
-  <a id="convert" href="${viewer}#check-export">${t("Check my ZIP", "Vérifier mon ZIP")} ${arrow}</a>
-  <p class="note">${t("Checks dates for nights, scores and steps on your device.", "Vérifie sur votre appareil les dates des nuits, scores et pas.")}</p>
+  <a id="convert" href="${viewer}#check-export">${t("Check my ZIP or CSVs", "Vérifier mon ZIP ou mes CSV")} ${arrow}</a>
+  <p class="note">${t("Check dates for sleep, scores and steps. If you already have a folder, choose up to four CSVs from one export.", "Vérifiez les dates des nuits, des scores et des pas. Vous avez déjà un dossier ? Sélectionnez jusqu’à quatre CSV d’un seul export.")}</p>
  </div>
  <div class="calculator">
   <h2>${t("Find a column", "Trouver une colonne")}</h2>

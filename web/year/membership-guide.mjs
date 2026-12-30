@@ -28,9 +28,9 @@ export function membershipGuide({ t, viewer, arrow, sharing }) {
   <h2>${t("Already have a ZIP?", "Vous avez déjà le ZIP ?")}</h2>
   <p>${t("See how far each measurement goes. Choose your first day without a membership to count readings from that day on.",
     "Repérez la dernière date de chaque mesure. Choisissez votre premier jour sans abonnement pour compter les jours avec des relevés depuis cette date.")}</p>
-  <a id="convert" href="${viewer}#check-export">${t("Check my ZIP", "Vérifier mon ZIP")} ${arrow}</a>
-  <p class="note">${t("The viewer checks up to four CSV files on your device. Nothing is uploaded. No API key or installation required.",
-    "Le lecteur vérifie jusqu’à quatre CSV sur votre appareil. Aucun envoi, aucune clé API ni installation.")}</p>
+  <a id="convert" href="${viewer}#check-export">${t("Check my ZIP or CSVs", "Vérifier mon ZIP ou mes CSV")} ${arrow}</a>
+  <p class="note">${t("The viewer checks up to four CSV files in your ZIP or App Data folder. Nothing is uploaded. No API key or installation required.",
+    "Le lecteur vérifie jusqu’à quatre CSV du ZIP ou du dossier App Data sur votre appareil. Aucun envoi, aucune clé API ni installation.")}</p>
  </div>
 </section>
 ${sharing}

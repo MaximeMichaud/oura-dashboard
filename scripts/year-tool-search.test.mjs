@@ -431,6 +431,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         ["How do I check my ZIP for missing days?", "coverage"],
         ["missing days", "coverage"],
         ["zip incomplet", "coverage"],
+        ["Already unzipped my Oura export", "coverage"], ["App Data folder", "coverage"],
+        ["Mon ZIP est déjà décompressé", "coverage"], ["dossier App Data", "coverage"],
         ["getting started", "coverage"],
         ["par où commencer", "coverage"],
         ["no membership", "membership"], ["saisie manuelle", "enter"], ["manual entry", "enter"],

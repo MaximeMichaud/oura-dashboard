@@ -22,7 +22,7 @@ export const DaySheet = (() => {
       try {
         const files = await archive.dayFiles(selection[0], includeNights);
         if (!files.size) throw error("EMPTY");
-        return files;
+        return { members: files, zip: true };
       } catch (e) {
         if (["AMBIGUOUS", "HEALTH_CONNECT", "UNREADABLE"].includes(e.code)) throw e;
         throw error(e.code === "EMPTY" ? "EMPTY" : "ZIP");
@@ -38,16 +38,16 @@ export const DaySheet = (() => {
       if (found.has(name)) throw Object.assign(error("AMBIGUOUS"), { duplicate: name });
       found.set(name, () => file);
     }
-    return found;
+    return { members: found, zip: false };
   }
 
   async function read(selection, archive, records, signal, {
     excluded = [], includeNights = false, includeBurn = false, allowPartial = false,
   } = {}) {
-    const sources = await open(selection, archive, includeNights);
+    const { members: sources, zip } = await open(selection, archive, includeNights);
     if (signal?.aborted) return null;
     const series = {}, unreadable = [];
-    const canExclude = allowPartial && selection.length === 1 && sources.size > 1;
+    const canExclude = allowPartial && zip && sources.size > 1;
     let first, last, nights, damaged;
     let nightKeys = [];
     if (includeNights) {
@@ -178,7 +178,7 @@ export const DaySheet = (() => {
     return { field, count: lines.length - 1, fractional, lines };
   }
 
-  return { files, keys, dailyKeys, read, select, csv, value, wellness };
+  return { files, keys, dailyKeys, open, read, select, csv, value, wellness };
 })();
 
 export const nonWearScores = (count, t) => t(
