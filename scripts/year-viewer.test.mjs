@@ -4552,6 +4552,37 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.doesNotMatch(await label("#relation-description"), /Try one month/);
     });
 
+    await t.test("a shift change with incompatible directions stays neutral on screen and on the detailed poster", async () => {
+      await page.goto(viewer.href);
+      const rows = ["day,sleep_minutes,start_hh_mm,end_hh_mm,viewer_source"];
+      for (const [year, times] of [[2025, "22:00,06:00"], [2026, "09:30,18:30"]]) {
+        for (let i = 1; i <= 5; i++) rows.push(year + "-02-0" + i + ",420," + times + ",oura");
+      }
+      await read({ name: "nights.csv", mimeType: "text/csv", buffer: Buffer.from(rows.join("\n")) });
+      await page.locator("#print").evaluate(canvas => {
+        const ctx = canvas.getContext("2d"), draw = ctx.fillText.bind(ctx);
+        window.drawn = [];
+        ctx.fillText = (line, ...args) => { window.drawn.push(line); draw(line, ...args); };
+      });
+      for (const [name, message] of [["Bedtime", "Unclear direction"], ["Lever", "Sens incertain"]]) {
+        if (name === "Lever") {
+          await page.click("#language");
+          await page.uncheck("#matched");
+        }
+        await page.getByRole("button", { name, exact: true }).click();
+        assert.equal(await page.inputValue("#baseline"), "2025");
+        assert.equal(await label("#change"), message);
+        assert.match(await label("#range-note"), /conflicting directions|sens incompatibles/);
+        await page.click("#poster");
+        assert.ok(!(await label("#poster-warning")).includes("2025"));
+        await page.evaluate(() => { window.drawn.length = 0; });
+        await page.check("#detailed");
+        const line = (await page.evaluate(() => window.drawn)).find(s => s.includes(message));
+        assert.ok(line && (await label("#poster-warning")).includes(line));
+        assert.match(line, name === "Lever" ? /18:30 . 06:00/ : /09:30 . 22:00/);
+        await page.keyboard.press("Escape");
+      }
+    });
     await t.test("opposite clock times have no earlier or later direction, even after swapping years", async () => {
       await page.goto(viewer.href);
       const rows = ["day,sleep_minutes,deep_minutes,hrv_ms,start_hh_mm,end_hh_mm,viewer_source"];

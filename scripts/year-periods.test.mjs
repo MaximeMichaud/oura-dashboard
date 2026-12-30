@@ -122,7 +122,12 @@ test("incompatible median schedules keep both hours without assigning a directio
     .filter(r => OuraYear.isClock(r.key)).map(r => r.change);
   assert.deepEqual(diff(60, 240), [180, -60]);
   assert.deepEqual(diff(540, 1019), [660, 719]);
-  assert.equal(diff(540, 1020)[1], null);
+  // At exactly 12 hours either arc is equally short. The arbitrary cut
+  // for that clock must not hide the other clock's unambiguous change.
+  assert.deepEqual(diff(540, 1020), [660, null]);
+  assert.deepEqual(diff(660, 1020), [-660, null]);
+  assert.deepEqual(diff(600, 1019), [null, 719]);
+  assert.deepEqual(diff(600, 1021), [null, -719]);
   assert.deepEqual(diff(540, null), [660, null]);
 });
 

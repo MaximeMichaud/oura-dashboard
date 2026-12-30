@@ -193,10 +193,7 @@ export const OuraYear = (() => {
       return { days: entries, ...stats(entries) };
     });
     const nights = weekend => days.filter(d => d.row && (d.dow >= 5) === weekend).map(d => d.row);
-    const week = comparePeriods({ nights: nights(false) }, { nights: nights(true) },
-      clock ? ["bed", "wake"] : [key]).results.find(r => r.key === key);
-    // A half turn has an exact distance even when no direction is clear.
-    const opposite = week.uncertain && delta(key, week.selected.median, week.earlier.median) === -720;
+    const week = reportPair(key, { nights: nights(false) }, { nights: nights(true) });
     // A subset’s median can fall in the gap between the last and first dot.
     // Include it in the plotted range, without adding it to the observations.
     const plotted = values.concat([...months, ...byWeekday].map(row => row.median).filter(n => n != null));
@@ -216,8 +213,8 @@ export const OuraYear = (() => {
       fraction,
       weekdays: onAxis(week.earlier),
       weekend: onAxis(week.selected),
-      weekChange: opposite ? -720 : week.change,
-      weekUncertain: !!week.uncertain && !opposite,
+      weekChange: week.change,
+      weekUncertain: !!week.uncertain,
       byWeekday,
       first,
       last,
@@ -375,13 +372,13 @@ export const OuraYear = (() => {
   // a missing month/day on either side excludes both, including 29 February.
   function comparison(model, data, baseYear, paired = false) {
     const { key, year, first, last } = data;
-    const select = (rows, from, to) => group(rows, key, from, to);
+    const select = (nights, from, to) => ({ nights, from, to });
     let earlier, selected;
     if (baseYear === null || baseYear === "history") {
       // History can span New Year's Day. Split elapsed dates, never the number
       // of observations. An unworn week belongs to neither group's median.
       const rows =
-        baseYear === null ? model.byYear.get(year) : [...model.days.values()].filter((r) => r[key] != null);
+        baseYear === null ? data.valid.map(d => d.row) : [...model.days.values()].filter((r) => r[key] != null);
       let from = first;
       let to = last;
       for (const r of rows) {
@@ -425,7 +422,7 @@ export const OuraYear = (() => {
       earlier = select(rows, dates[0] ?? null, dates.at(-1) ?? null);
       selected = select(data.valid.map(d => d.row), first, last);
     }
-    return compareGroups(key, earlier, selected);
+    return reportPair(key, earlier, selected);
   }
 
   // Two spans of calendar dates can cross years or have a gap between
@@ -465,32 +462,52 @@ export const OuraYear = (() => {
     return { ...comparePeriods(first, second), outside: marks.size - second.length };
   }
 
-  function comparePeriods(first, second, keys = metrics) {
+  // Use the very same dates for the second clock. A shift change can put
+  // bedtime and wake-up on opposite sides of the twelve-hour boundary.
+  function reportPair(key, first, second) {
+    const keys = isClock(key) ? [key, key === "bed" ? "wake" : "bed"] : [key];
+    const [{ key: metric, ...row }] = periodMetrics(first, second, keys);
+    // An exact half turn has a distance but no earlier or later direction.
+    if (row.uncertain && delta(metric, row.selected.median, row.earlier.median) === -720) {
+      row.change = -720;
+      row.uncertain = false;
+    }
+    return row;
+  }
+
+  function comparePeriods(first, second) {
+    const results = periodMetrics(first, second, metrics).filter(row => row.earlier.count || row.selected.count);
+    return { first, second, results };
+  }
+
+  function periodMetrics(first, second, keys) {
     const results = [];
     for (const key of keys) {
       const left = group(first.nights, key, first.from, first.to);
       const right = group(second.nights, key, second.from, second.to);
-      if (left.count || right.count) results.push({ key, ...compareGroups(key, left, right) });
+      results.push({ key, ...compareGroups(key, left, right) });
     }
     // Compare the same rounded hours the two groups display. A shift
     // can make the two shortest paths around midnight incompatible.
     const clocks = results.filter(r => isClock(r.key) && r.change != null);
     if (clocks.length) {
       const points = key => {
-        const row = clocks.find(r => r.key === key);
+        // A half turn has two equally short paths. It can't contradict
+        // the other clock merely because of where the chart cuts the day.
+        const row = clocks.find(r => r.key === key && r.change !== -720);
         return ["earlier", "selected"].map(side => ({
           median: row ? wrap(Math.round(row[side].median)) : null,
         }));
       };
       const axes = trendClocks(points("bed"), points("wake"));
       for (const row of clocks) {
-        if (row.change && axes[row.key].separate) {
+        if (row.change === -720 || (row.change && axes[row.key].separate)) {
           row.change = null;
           row.uncertain = true;
         }
       }
     }
-    return { first, second, results };
+    return results;
   }
 
   function latestRanges(model, size) {
@@ -512,8 +529,8 @@ export const OuraYear = (() => {
     // An incomplete intervening year can have no dates in common with the chosen one.
     // Split clock times are a result to explain, not a reason to pick a more distant year.
     const selected = [...earlier, ...later].find((year) => {
-      const { change, ambiguous } = comparison(model, data, year, true);
-      return change !== null || ambiguous;
+      const { change, ambiguous, uncertain } = comparison(model, data, year, true);
+      return change !== null || ambiguous || uncertain;
     });
     return { years, selected: selected ?? "history" };
   }

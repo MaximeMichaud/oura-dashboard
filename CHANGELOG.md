@@ -16,7 +16,7 @@
 * [Find past workouts](docs/sleep-year.md#find-past-workouts) in your Oura ZIP by date or activity. Count sessions and days separately and save dates, activity codes and durations as CSV.
 * The [Excel and CSV guide](https://maximemichaud.github.io/oura-dashboard/oura-export/) and tool search now distinguish steps on the activity date from steps on the day before a night.
 * Open your Oura ZIP once and reuse it in seven tools in the same tab. Choose **Keep my ZIP in this tab** before opening your sleep report. Each tool still waits for you to ask before reading its files.
-* [Compare bedtimes by weekday](docs/sleep-year.md#which-days-of-the-week-do-i-sleep-the-longest). Each weekday, month and weekend now uses its own readings to find the median around midnight. A shift on another day could previously reverse the weekday and weekend comparison.
+* [Compare bedtimes by weekday](docs/sleep-year.md#which-days-of-the-week-do-i-sleep-the-longest). Each weekday, month and weekend now uses its own readings to find the median around midnight. A shift on another day could previously reverse the weekday and weekend comparison. The report and detailed poster also flag shifts when bedtime and wake-up would give conflicting directions.
 * [Filter sleep trends](docs/sleep-year.md#track-sleep-and-hrv-over-time) by weekdays or weekends. Counts and CSV exports follow the same report dates on both charts.
 * The terminal setup now starts listening for the Oura callback before printing the link, even when you pipe the output to a file.
 

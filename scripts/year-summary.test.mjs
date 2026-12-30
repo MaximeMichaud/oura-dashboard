@@ -296,3 +296,38 @@ test("the weekend comparison gives no direction if the two clock shifts disagree
   }
   assert.equal(year.describe(model, 2026, "sleep").weekChange, 30);
 });
+
+test("conflicting clock directions keep the two years and both medians", () => {
+  const days = (y, from, clocks, size = 5) => Array.from({ length: size }, (_, i) =>
+    example(new Date(Date.UTC(y, 0, from + i)).toISOString().slice(0, 10), 24000, clocks));
+  const a = { bed: 1320, wake: 360 }, b = { bed: 570, wake: 1110 };
+  const model = load(...days(2024, 1, b), ...days(2025, 1, a), ...days(2026, 1, b));
+  for (const key of ["bed", "wake"]) {
+    assert.equal(year.comparisonOptions(model, year.describe(model, 2026, key)).selected, 2025);
+    for (const [y, other, left, right] of [[2026, 2025, a, b], [2025, 2026, b, a]]) {
+      for (const paired of [true, false]) {
+        const result = year.comparison(model, year.describe(model, y, key), other, paired);
+        assert.equal(result.change, null);
+        assert.equal(result.uncertain, true);
+        assert.equal(result.ambiguous, false);
+        assert.equal(year.wrap(result.earlier.median), left[key]);
+        assert.equal(year.wrap(result.selected.median), right[key]);
+      }
+    }
+    const half = load(...days(2026, 1, a), ...days(2026, 6, b));
+    for (const base of [null, "history"]) {
+      const result = year.comparison(half, year.describe(half, 2026, key), base);
+      assert.equal(result.uncertain, true);
+      assert.equal(result.change, null);
+    }
+  }
+  const compare = (wake, length) => {
+    const target = load(...days(2025, 1, a), ...days(2026, 1, { ...b, wake }, length));
+    return year.comparison(target, year.describe(target, 2026, "bed"), 2025, true);
+  };
+  assert.equal(compare(1050).change, 690);
+  assert.equal(compare(1080).change, 690);
+  assert.equal(compare(null).change, 690);
+  assert.equal(compare(1110, 4).change, null);
+  assert.ok(!compare(1110, 4).uncertain);
+});

@@ -278,6 +278,9 @@ function changeStats() {
   if (baseline === "weeks") return null;
   return OuraYear.comparison(model, data, baseline, baseline !== null && el("matched").checked);
 }
+function changeLabel(change, uncertain) {
+  return uncertain ? t("Unclear direction", "Sens incertain") : fmt.change(data.key, change);
+}
 function compare() {
   el("years-unavailable").hidden = !compareByYear || Number.isInteger(baseline);
   el("change-year").hidden = !Number.isInteger(baseline);
@@ -335,12 +338,12 @@ function compare() {
             "Times vary too widely for a single typical time.",
             "Les horaires sont trop dispersés pour donner une heure habituelle.",
           )
-        : change === null
+        : change === null && !comparison.uncertain
           ? t(
               "A difference needs five measured nights in each period.",
               "L’écart nécessite cinq nuits mesurées dans chaque période.",
             )
-          : fmt.change(data.key, change),
+          : changeLabel(change, comparison.uncertain),
   );
   pair("periods", [
     [yearMode ? String(baseline) : fmt.span(earlier.from, earlier.to, history), earlier],
@@ -375,6 +378,10 @@ function compare() {
               "La seconde moitié est comparée à la première, selon la médiane de chacune.",
             ),
   );
+  if (comparison.uncertain) el("range-note").append(t(
+    " The two clock times give conflicting directions. Check both ends of each night.",
+    " Les deux horaires donnent des sens incompatibles. Vérifiez le début et la fin de chaque nuit.",
+  ));
 }
 function showWeekdays() {
   const list = el("week-days"), axis = el("week-axis");
@@ -443,11 +450,9 @@ function renderInsights() {
   const enough = Math.min(weekdays.count, weekend.count) >= 5;
   put(
     "week-change",
-    data.weekUncertain
-      ? t("Unclear direction", "Sens incertain")
-      : enough && (weekend.median == null || weekdays.median == null)
-        ? t("Times vary", "Horaires variables")
-        : fmt.change(data.key, data.weekChange),
+    enough && (weekend.median == null || weekdays.median == null)
+      ? t("Times vary", "Horaires variables")
+      : changeLabel(data.weekChange, data.weekUncertain),
   );
   pair("groups", [
     [t("Mon – Fri", "Lun – Ven"), weekdays],
@@ -1842,7 +1847,8 @@ function drawPoster() {
   const measured = fmt.nights(data.valid.length);
   let caption = "";
   let detail = fmt.span(data.first, data.last) + " · " + measured;
-  const annual = Number.isInteger(baseline) && comparison?.change != null;
+  const comparable = comparison?.change != null || comparison?.uncertain;
+  const annual = Number.isInteger(baseline) && comparable;
   if (annual) {
     const { selected, earlier, change } = comparison;
     caption = el("matched").checked
@@ -1850,10 +1856,10 @@ function drawPoster() {
       : data.year + " (" + fmt.nights(selected.count) + ") / " + baseline + " (" +
         fmt.nights(earlier.count) + t(") · Dates may differ", ") · Dates non appariées");
     detail = t("Medians ", "Médianes ") + groupValue(selected) + " / " + groupValue(earlier) +
-      " · " + fmt.change(data.key, change);
-  } else if (baseline === null && comparison?.change != null) {
+      " · " + changeLabel(change, comparison.uncertain);
+  } else if (baseline === null && comparable) {
     caption = t("Second half vs. first", "Seconde moitié par rapport à la première");
-    detail = fmt.change(data.key, comparison.change) + " · " + fmt.nights(comparison.selected.count) +
+    detail = changeLabel(comparison.change, comparison.uncertain) + " · " + fmt.nights(comparison.selected.count) +
       " / " + fmt.nights(comparison.earlier.count);
   }
   const title = t("My year in sleep", "Mon année de sommeil");

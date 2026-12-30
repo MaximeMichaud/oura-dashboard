@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gg3J7xYGO9VocRaMt7VkMr+J8COCu4dGjA3QxVlg1kM='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0BH++8eN+ZNpJvPNcVEUKYn6t+wheuIone/WujTmC54='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -15187,10 +15187,7 @@ const entries = days.filter((d) => d.dow === dow);
 return { days: entries, ...stats(entries) };
 });
 const nights = weekend => days.filter(d => d.row && (d.dow >= 5) === weekend).map(d => d.row);
-const week = comparePeriods({ nights: nights(false) }, { nights: nights(true) },
-clock ? ["bed", "wake"] : [key]).results.find(r => r.key === key);
-
-const opposite = week.uncertain && delta(key, week.selected.median, week.earlier.median) === -720;
+const week = reportPair(key, { nights: nights(false) }, { nights: nights(true) });
 
 
 const plotted = values.concat([...months, ...byWeekday].map(row => row.median).filter(n => n != null));
@@ -15210,8 +15207,8 @@ max,
 fraction,
 weekdays: onAxis(week.earlier),
 weekend: onAxis(week.selected),
-weekChange: opposite ? -720 : week.change,
-weekUncertain: !!week.uncertain && !opposite,
+weekChange: week.change,
+weekUncertain: !!week.uncertain,
 byWeekday,
 first,
 last,
@@ -15369,13 +15366,13 @@ return { earlier, selected, ambiguous, change };
 
 function comparison(model, data, baseYear, paired = false) {
 const { key, year, first, last } = data;
-const select = (rows, from, to) => group(rows, key, from, to);
+const select = (nights, from, to) => ({ nights, from, to });
 let earlier, selected;
 if (baseYear === null || baseYear === "history") {
 
 
 const rows =
-baseYear === null ? model.byYear.get(year) : [...model.days.values()].filter((r) => r[key] != null);
+baseYear === null ? data.valid.map(d => d.row) : [...model.days.values()].filter((r) => r[key] != null);
 let from = first;
 let to = last;
 for (const r of rows) {
@@ -15419,7 +15416,7 @@ const dates = rows.map(r => r.day).sort();
 earlier = select(rows, dates[0] ?? null, dates.at(-1) ?? null);
 selected = select(data.valid.map(d => d.row), first, last);
 }
-return compareGroups(key, earlier, selected);
+return reportPair(key, earlier, selected);
 }
 
 
@@ -15459,32 +15456,52 @@ if (row) group.nights.push(row);
 return { ...comparePeriods(first, second), outside: marks.size - second.length };
 }
 
-function comparePeriods(first, second, keys = metrics) {
+
+
+function reportPair(key, first, second) {
+const keys = isClock(key) ? [key, key === "bed" ? "wake" : "bed"] : [key];
+const [{ key: metric, ...row }] = periodMetrics(first, second, keys);
+
+if (row.uncertain && delta(metric, row.selected.median, row.earlier.median) === -720) {
+row.change = -720;
+row.uncertain = false;
+}
+return row;
+}
+
+function comparePeriods(first, second) {
+const results = periodMetrics(first, second, metrics).filter(row => row.earlier.count || row.selected.count);
+return { first, second, results };
+}
+
+function periodMetrics(first, second, keys) {
 const results = [];
 for (const key of keys) {
 const left = group(first.nights, key, first.from, first.to);
 const right = group(second.nights, key, second.from, second.to);
-if (left.count || right.count) results.push({ key, ...compareGroups(key, left, right) });
+results.push({ key, ...compareGroups(key, left, right) });
 }
 
 
 const clocks = results.filter(r => isClock(r.key) && r.change != null);
 if (clocks.length) {
 const points = key => {
-const row = clocks.find(r => r.key === key);
+
+
+const row = clocks.find(r => r.key === key && r.change !== -720);
 return ["earlier", "selected"].map(side => ({
 median: row ? wrap(Math.round(row[side].median)) : null,
 }));
 };
 const axes = trendClocks(points("bed"), points("wake"));
 for (const row of clocks) {
-if (row.change && axes[row.key].separate) {
+if (row.change === -720 || (row.change && axes[row.key].separate)) {
 row.change = null;
 row.uncertain = true;
 }
 }
 }
-return { first, second, results };
+return results;
 }
 
 function latestRanges(model, size) {
@@ -15506,8 +15523,8 @@ const later = years.filter((year) => year > data.year).reverse();
 
 
 const selected = [...earlier, ...later].find((year) => {
-const { change, ambiguous } = comparison(model, data, year, true);
-return change !== null || ambiguous;
+const { change, ambiguous, uncertain } = comparison(model, data, year, true);
+return change !== null || ambiguous || uncertain;
 });
 return { years, selected: selected ?? "history" };
 }
@@ -22805,6 +22822,9 @@ function changeStats() {
 if (baseline === "weeks") return null;
 return OuraYear.comparison(model, data, baseline, baseline !== null && el("matched").checked);
 }
+function changeLabel(change, uncertain) {
+return uncertain ? t("Unclear direction", "Sens incertain") : fmt.change(data.key, change);
+}
 function compare() {
 el("years-unavailable").hidden = !compareByYear || Number.isInteger(baseline);
 el("change-year").hidden = !Number.isInteger(baseline);
@@ -22862,12 +22882,12 @@ noMatches
 "Times vary too widely for a single typical time.",
 "Les horaires sont trop dispersés pour donner une heure habituelle.",
 )
-: change === null
+: change === null && !comparison.uncertain
 ? t(
 "A difference needs five measured nights in each period.",
 "L’écart nécessite cinq nuits mesurées dans chaque période.",
 )
-: fmt.change(data.key, change),
+: changeLabel(change, comparison.uncertain),
 );
 pair("periods", [
 [yearMode ? String(baseline) : fmt.span(earlier.from, earlier.to, history), earlier],
@@ -22902,6 +22922,10 @@ t(". The dates may differ.", ". Les dates peuvent différer.")
 "La seconde moitié est comparée à la première, selon la médiane de chacune.",
 ),
 );
+if (comparison.uncertain) el("range-note").append(t(
+" The two clock times give conflicting directions. Check both ends of each night.",
+" Les deux horaires donnent des sens incompatibles. Vérifiez le début et la fin de chaque nuit.",
+));
 }
 function showWeekdays() {
 const list = el("week-days"), axis = el("week-axis");
@@ -22970,11 +22994,9 @@ const { weekdays, weekend } = data;
 const enough = Math.min(weekdays.count, weekend.count) >= 5;
 put(
 "week-change",
-data.weekUncertain
-? t("Unclear direction", "Sens incertain")
-: enough && (weekend.median == null || weekdays.median == null)
+enough && (weekend.median == null || weekdays.median == null)
 ? t("Times vary", "Horaires variables")
-: fmt.change(data.key, data.weekChange),
+: changeLabel(data.weekChange, data.weekUncertain),
 );
 pair("groups", [
 [t("Mon – Fri", "Lun – Ven"), weekdays],
@@ -24369,7 +24391,8 @@ const comparison = changeStats();
 const measured = fmt.nights(data.valid.length);
 let caption = "";
 let detail = fmt.span(data.first, data.last) + " · " + measured;
-const annual = Number.isInteger(baseline) && comparison?.change != null;
+const comparable = comparison?.change != null || comparison?.uncertain;
+const annual = Number.isInteger(baseline) && comparable;
 if (annual) {
 const { selected, earlier, change } = comparison;
 caption = el("matched").checked
@@ -24377,10 +24400,10 @@ caption = el("matched").checked
 : data.year + " (" + fmt.nights(selected.count) + ") / " + baseline + " (" +
 fmt.nights(earlier.count) + t(") · Dates may differ", ") · Dates non appariées");
 detail = t("Medians ", "Médianes ") + groupValue(selected) + " / " + groupValue(earlier) +
-" · " + fmt.change(data.key, change);
-} else if (baseline === null && comparison?.change != null) {
+" · " + changeLabel(change, comparison.uncertain);
+} else if (baseline === null && comparable) {
 caption = t("Second half vs. first", "Seconde moitié par rapport à la première");
-detail = fmt.change(data.key, comparison.change) + " · " + fmt.nights(comparison.selected.count) +
+detail = changeLabel(comparison.change, comparison.uncertain) + " · " + fmt.nights(comparison.selected.count) +
 " / " + fmt.nights(comparison.earlier.count);
 }
 const title = t("My year in sleep", "Mon année de sommeil");

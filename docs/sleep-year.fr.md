@@ -2033,6 +2033,11 @@ correspond au temps de sommeil. Elle montre le total par phase pour cette date. 
   Si la mesure ne couvre qu’une année, le lecteur indique ce qui manque.
 * L’écart utilise les médianes arrondies et nécessite cinq nuits mesurées de chaque côté. Il ne suffit pas à
   établir une cause. Un coucher à 00 h 10 est vingt minutes plus tard qu’un coucher à 23 h 50.
+* Quand les horaires passent, par exemple, de 22 h et 6 h à 9 h 30 et 18 h 30, le trajet
+  le plus court sur le cadran suggère un coucher plus tardif et un lever plus tôt. Ces
+  deux sens sont incompatibles avec l’ordre des horaires. Le bilan et l’affiche détaillée
+  gardent les médianes et indiquent **Sens incertain**. À exactement 12 heures d’écart,
+  le bilan donne la distance sans choisir de sens.
 * Le lecteur affiche une heure médiane de coucher ou de lever si plus de 60 % des relevés
   se situent à trois heures ou moins de cette médiane. Si vous alternez travail de jour et
   travail de nuit, les horaires de chaque nuit restent consultables même sans médiane.

@@ -1899,6 +1899,11 @@ to see when the stages changed.
   offsets in the file. If all timestamps are UTC and the device is in another zone, the
   CSV viewer omits uncertain local times. A dashboard report uses [Sleep Schedule](exports.md#read-your-sleep-schedule)
   and its selected time zone when the original offset cannot be confirmed.
+  If your schedule moves from 22:00–06:00 to 09:30–18:30, the shortest way around
+  the clock suggests a later bedtime and an earlier wake-up. Those directions would
+  put wake-up before bedtime. The report and detailed poster keep the medians and
+  say **Unclear direction**. Exactly 12 hours apart, the report gives the distance
+  without choosing a direction.
 * **Split schedules.** A bedtime or wake-up median appears only when more than 60% of the
   readings are within three hours of it. This avoids showing a typical bedtime between
   opposite shifts. You can still inspect each recorded time.
