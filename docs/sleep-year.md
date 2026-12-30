@@ -368,6 +368,8 @@ To [compare activity with the next night](#compare-active-calories-with-rem-slee
 use the separate option in the sleep report. Each tool has its own settings.
 
 With **Add nights**, the viewer uses the longest valid main sleep on each Oura date.
+Keep the sleep duration column selected to see total time asleep, the average per
+recorded night and the number of nights out of all selected dates.
 A nap or a night without a duration adds no readings. When two rows have the same
 ID, or both lack IDs and have the same date and times, conflicting totals stop the
 import. Use a single original export. The notes above the preview count missing
@@ -582,6 +584,12 @@ are in seconds. Keep this file private. The HTML report, nightly CSV and poster 
 [How many hours did I sleep this year?](https://maximemichaud.github.io/oura-dashboard/#sleep-totals)
 Open your export, a private HTML report or your own entries. In an open report,
 expand **Monthly totals** below the chart. Pick **Report year** for a different year.
+
+For a trip, a season or any period across years, choose **Total and average for other dates**.
+In the [spreadsheet picker](https://maximemichaud.github.io/oura-dashboard/#spreadsheet),
+keep **Time asleep** checked. Set the dates and read the result without downloading a file.
+For example, two nights of 8 h and 7 h across three dates give 15 h in total and
+7 h 30 min per recorded night. The missing night stays out of the average.
 
 [![Monthly breakdown of 318 synthetic nights in 2026](images/sleep-totals.png)](https://maximemichaud.github.io/oura-dashboard/#sleep-totals)
 
@@ -1317,6 +1325,7 @@ For the extra columns, check **Add scores and previous-day steps** before choosi
    If you already have a report open, choose **Save** → **Choose dates and columns (XLSX or CSV)**.
 2. Keep the selected year or pick a **Month** with recorded nights. **MAR 2026**
    sets March 1 through 31. Only recorded nights in that month get a row.
+   **Last 7 days** and **Last 30 days** end on the most recent night in the entire report.
    Choose **All years** or edit both dates to cross a year boundary.
    For example, December 15 through January 15 puts both sides of New Year in one file.
 3. Select the measures you want. The number beside each one counts nights with a reading.

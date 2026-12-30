@@ -41,6 +41,22 @@ test("sum all recorded time asleep in one year, weight by night and keep empty m
   assert.equal(lines[12], "2026-12,1,28803,28803");
 });
 
+test("a custom range counts calendar dates, uses measured nights only and respects column choices", () => {
+  const en = { t: (a) => a };
+  const fr = { t: (_, b) => b };
+  const plan = { keys: ["sleep"], rows: [{ sleep: 3601 }, {}, { sleep: 3602 }] };
+  const summary = (fmt) => SleepTotals.selection(plan, "2024-02-28", "2024-03-01", fmt).replace(/\s/g, " ");
+  assert.equal(summary(en), "2 h 3 s asleep · 1 h 2 s per recorded night · 2 / 3 nights recorded");
+  plan.rows.splice(1, 1);
+  assert.equal(summary(fr), "2 h 3 s de sommeil · 1 h 2 s par nuit mesurée · 2 / 3 nuits mesurées");
+  plan.keys = [];
+  assert.equal(summary(en), "");
+  plan.keys = ["sleep"];
+  plan.rows = [{}];
+  assert.equal(summary(en), "No sleep readings · 0 / 3 nights recorded");
+  assert.equal(SleepTotals.selection(null, "", "", en), "");
+});
+
 test("a full leap year can total 8,784 hours without wrapping to a time of day", () => {
   const nights = Array.from({ length: 366 }, (_, i) => ({
     day: new Date(Date.UTC(2024, 0, i + 1)).toISOString().slice(0, 10), sleep: 86400,
@@ -109,6 +125,32 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await page.inputValue("#year"), "2026");
     assert.equal(await page.innerText("#totals-sum"), "20 h 4 s");
     assert.equal(await page.innerText("#totals-mean"), "6 h 40 min 1 s");
+    await page.locator("#totals-range").press("Enter");
+    const recap = async () => (await page.innerText("#sheet-sleep-sum")).replace(/\s/g, " ");
+    assert.equal(await recap(), "20 h 4 s asleep · 6 h 40 min 1 s per recorded night · 3 / 365 nights recorded");
+    await page.fill("#sheet-first", "2026-12-30");
+    await page.fill("#sheet-last", "2027-01-01");
+    assert.equal(await recap(), "15 h 3 s asleep · 7 h 30 min 2 s per recorded night · 2 / 3 nights recorded");
+    await page.uncheck("#sheet-sleep");
+    assert.ok(await page.isVisible("#sheet-sleep-guide"));
+    assert.equal(await page.textContent("#sheet-sleep-sum"), "");
+    await page.check("#sheet-sleep");
+    await page.fill("#sheet-last", "2026-12-29");
+    assert.ok(await page.isHidden("#sheet-sleep-sum"));
+    await page.fill("#sheet-last", "2026-12-30");
+    assert.equal(await page.textContent("#sheet-sleep-sum"), "");
+    await page.selectOption("#sheet-month", "2024-02");
+    assert.equal(await recap(), "1 s asleep · 1 s per recorded night · 1 / 29 nights recorded");
+    for (const [days, start] of [[7, "2026-12-26"], [30, "2026-12-03"]]) {
+      await page.click("#sheet-" + days);
+      assert.equal(await page.inputValue("#sheet-first"), start);
+      assert.equal(await page.inputValue("#sheet-last"), "2027-01-01");
+      assert.equal(await page.inputValue("#sheet-month"), "");
+      assert.equal(await recap(), "15 h 3 s asleep · 7 h 30 min 2 s per recorded night · 2 / " + days + " nights recorded");
+    }
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("#sheet-sleep-sum").textContent);
+    assert.equal(await page.innerText("#totals-sum"), "20 h 4 s");
     assert.equal(await page.locator("#totals-rows tr").count(), 12);
     assert.deepEqual(await page.locator("#totals-rows tr").nth(1).locator("td").allTextContents(), ["0", "–", "–"]);
     await page.getByRole("button", { name: "HRV", exact: true }).first().click();

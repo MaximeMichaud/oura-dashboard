@@ -390,7 +390,9 @@ Pour [comparer l’activité à la nuit suivante](#comparer-les-calories-actives
 utilisez l’option du bilan de sommeil. Chaque outil a ses propres réglages.
 
 Si vous cochez les nuits, le lecteur retient le plus long sommeil principal valide
-de chaque date Oura. Les siestes et les nuits sans durée n’ajoutent aucune valeur.
+de chaque date Oura. Gardez la colonne du sommeil cochée pour voir la durée totale,
+la moyenne par nuit mesurée et le nombre de nuits sur les dates sélectionnées.
+Les siestes et les nuits sans durée n’ajoutent aucune valeur.
 Si deux lignes ont le même identifiant ou, à défaut, la même date et les mêmes horaires,
 des totaux contradictoires bloquent la lecture. Utilisez un seul export d’origine.
 Les remarques au-dessus de l’aperçu comptent les valeurs absentes ou inutilisables
@@ -623,6 +625,12 @@ Le bilan HTML, le CSV des nuits et l’affiche utilisent uniquement A. **Effacer
 [Combien d’heures ai-je dormi cette année ?](https://maximemichaud.github.io/oura-dashboard/?lang=fr#sleep-totals)
 Ouvrez votre export, un bilan HTML privé ou vos propres saisies. Si le bilan est déjà ouvert,
 dépliez **Détail par mois** sous le graphique. Pour changer d’année, utilisez **Année du bilan**.
+
+Pour un voyage, une saison ou une période à cheval sur deux années, choisissez
+**Total et moyenne sur d’autres dates**. Dans la [fenêtre du tableur](https://maximemichaud.github.io/oura-dashboard/?lang=fr#spreadsheet),
+gardez **Sommeil** coché et choisissez vos dates. Le résultat s’affiche sans téléchargement.
+Par exemple, deux nuits de 8 h et de 7 h sur trois dates donnent 15 h de sommeil,
+soit 7 h 30 par nuit mesurée. La nuit absente reste hors de la moyenne.
 
 [![Détail par mois de 318 nuits fictives de 2026](images/sleep-totals-fr.png)](https://maximemichaud.github.io/oura-dashboard/?lang=fr#sleep-totals)
 
@@ -1419,6 +1427,8 @@ Pour obtenir les colonnes supplémentaires, cochez **Ajouter les scores et les p
    Le choix **MAR 2026** fixe les dates du 1er au 31 mars. Seules les nuits enregistrées ont une ligne.
    Pour couvrir plusieurs années, choisissez **Toutes les années** ou modifiez les deux dates.
    Par exemple, du 15 décembre au 15 janvier, les nuits des deux années figurent dans le même fichier.
+   Les **7 derniers jours** et les **30 derniers jours** se terminent à la date de la
+   nuit la plus récente du bilan, toutes années confondues.
 3. Cochez les mesures voulues. Le nombre à côté de chacune indique combien de nuits ont un relevé.
 4. Choisissez le format et téléchargez le fichier. Gardez-le dans un dossier privé.
 

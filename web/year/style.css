@@ -1025,12 +1025,13 @@ dialog .secondary {
   flex-wrap: wrap;
   gap: 8px 16px;
 }
+#totals-range,
 #sheet-defaults {
   min-height: 44px;
   color: var(--mint);
   text-align: start;
 }
-#sheet-period button,
+#sheet-period button { min-height: 44px; color: var(--mint); }
 .relation-presets button {
   color: var(--mint);
   min-height: 36px;
@@ -1056,6 +1057,13 @@ dialog .secondary {
     padding-inline: 4px;
     font-variant-numeric: tabular-nums;
   }
+}
+.sleep-sum {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  border-inline-start: 3px solid var(--mint);
+  padding: 4px 0 4px 12px;
+  line-height: 1.5;
 }
 #sheet-dialog fieldset {
   min-inline-size: 0;

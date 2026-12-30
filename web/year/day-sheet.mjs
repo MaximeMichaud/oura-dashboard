@@ -260,6 +260,8 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
     get("sleep").checked = get("burn").checked = false;
     get("step-totals").hidden = get("crowns").hidden = true;
     showStepSum(null);
+    get("sleep-sum").hidden = true;
+    get("sleep-sum").textContent = "";
     get("units").hidden = true;
     get("format").value = "xlsx";
     get("month").replaceChildren();
@@ -437,6 +439,9 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
     get("offsets").hidden = !offsets;
     get("offsets").textContent = offsets;
     showStepSum(plan);
+    const summary = SleepTotals.selection(plan, first.value, last.value, format());
+    get("sleep-sum").textContent = summary;
+    get("sleep-sum").hidden = !summary;
     if (!plan) {
       get("count").textContent = t("Choose dates in order within ", "Choisissez des dates dans l’ordre, entre le ") +
         data.bounds.join(t(" to ", " et le ")) + ".";

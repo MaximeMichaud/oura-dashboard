@@ -361,6 +361,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.setInputFiles("#days-picker", ouraZip(together));
     await page.waitForSelector("#days-data");
     assert.equal(await page.innerText("#days-count"), "Days with any selected reading · 7 / 9");
+    assert.equal((await page.innerText("#days-sleep-sum")).replace(/\s/g, " "),
+      "21 h 27 min 10 s asleep · 7 h 9 min 3 s per recorded night · 3 / 9 nights recorded");
     assert.match(await page.textContent("#days-issues"), /HRV · 1 \/ 3/);
     assert.equal(await page.locator("#days-totals input:checked").count(), 12);
     assert.match(await page.innerText("#days-table"), /7:00:30/);
@@ -375,6 +377,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(Math.round(Number(sheet[3].M) * 1440), 445);
     await page.click("#days-none");
     assert.equal(await page.textContent("#days-step-sum"), "");
+    assert.equal(await page.textContent("#days-sleep-sum"), "");
     assert.ok(await page.isHidden("#days-step-sum"));
     assert.ok(await page.isDisabled("#days-save"));
     assert.ok(await page.isHidden("#days-sample"));

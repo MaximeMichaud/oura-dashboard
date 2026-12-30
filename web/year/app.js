@@ -1614,7 +1614,7 @@ function openWorkbook() {
   el("save-dialog").close();
   workbook(model, data.year, !el("source-result").hidden);
 }
-for (const id of ["save-sheet", "night-sheet"]) action(id, openWorkbook);
+for (const id of ["save-sheet", "night-sheet", "totals-range"]) action(id, openWorkbook);
 action("export", () => {
   put("file-info", fmt.nights(model.days.size) + " · " + model.years.join(", "));
   el("save-dialog").showModal();

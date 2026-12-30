@@ -366,6 +366,7 @@
        <dt data-fr="Moyenne par nuit mesurée">Average per recorded night</dt><dd id="totals-mean"></dd>
       </dl>
      </div>
+     <button class="learn" id="totals-range" data-fr="Total et moyenne sur d’autres dates">Total and average for other dates</button>
      <p class="hint" data-fr="Une durée par date du bilan, en heures, minutes et secondes. La moyenne divise le total par le nombre de nuits mesurées. Les dates vides ne comptent pas.">One duration per report date, in hours, minutes and seconds. The average divides the total by the number of recorded nights. Dates without readings don’t count.</p>
      <div class="actions">
       <button id="totals-poster" class="primary"><svg aria-hidden="true"><use href="#card"/></svg><span data-fr="Créer ma carte annuelle">Make a year card</span></button>
@@ -1642,6 +1643,7 @@
   <p id="days-excluded" tabindex="-1" hidden></p>
   <p id="days-count" tabindex="-1" role="status"></p>
   <p id="days-step-sum" role="status" hidden></p>
+  <p id="days-sleep-sum" class="sleep-sum" role="status" hidden></p>
   <div id="days-columns">
    <div class="days-actions">
     <h3 id="days-totals-title" data-fr="Colonnes et jours avec mesure">Columns and days recorded</h3>
@@ -1696,12 +1698,16 @@
  <div id="sheet-period">
   <button class="learn" id="sheet-year"></button>
   <button class="learn" id="sheet-all" data-fr="Toutes les années">All years</button>
+  <button class="learn" id="sheet-7" data-fr="7 derniers jours">Last 7 days</button>
+  <button class="learn" id="sheet-30" data-fr="30 derniers jours">Last 30 days</button>
  </div>
  <div class="sheet-dates">
   <label class="month-field"><span data-fr="Mois">Month</span><select id="sheet-month" autocomplete="off"></select></label>
   <label><span data-fr="Du">From</span><input type="date" id="sheet-first" autocomplete="off"></label>
   <label><span data-fr="Au">Through</span><input type="date" id="sheet-last" autocomplete="off"></label>
  </div>
+ <p id="sheet-sleep-sum" class="sleep-sum" role="status" hidden></p>
+ <p id="sheet-sleep-guide" class="hint" data-fr="Cochez « Sommeil » pour voir le total et la moyenne." hidden>Select Time asleep for the total and average.</p>
  <fieldset>
   <legend data-fr="Mesures">Measures</legend>
   <div id="sheet-columns"></div>

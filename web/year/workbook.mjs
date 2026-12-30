@@ -192,6 +192,7 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
   const picker = el("sheet-month");
   const current = el("sheet-year");
   const all = el("sheet-all");
+  const recent = [7, 30].map(days => [el("sheet-" + days), days]);
 
   dialog.onclose = () => {
     if (dialog.open) return;
@@ -204,9 +205,11 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
     put("sheet-recalled", "");
     defaults.onclick = null;
     current.textContent = "";
+    el("sheet-sleep-guide").hidden = true;
+    for (const [button] of recent) button.onclick = null;
     picker.replaceChildren();
     picker.onchange = null;
-    for (const id of ["sheet-alerts", "sheet-history", "sheet-offsets"]) {
+    for (const id of ["sheet-alerts", "sheet-history", "sheet-offsets", "sheet-sleep-sum"]) {
       put(id, "");
       el(id).hidden = true;
     }
@@ -227,6 +230,13 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
     const { t } = fmt;
     const dates = [...model.days.keys()].sort();
     const visible = dates.filter((day) => day.startsWith(year + "-"));
+    const ranges = [[current, visible], [all, dates]];
+    // The newest report date is the reference, even when the report opens on an earlier year.
+    for (const [button, days] of recent) {
+      const start = new Date(Date.parse(dates.at(-1)) - (days - 1) * 86400000).toISOString().slice(0, 10);
+      button.hidden = start < "2000-01-01";
+      if (!button.hidden) ranges.push([button, [start, dates.at(-1)]]);
+    }
     const previous = lastExport.get(model);
     const sameYear = previous?.year === year;
     recall.hidden = !previous;
@@ -258,7 +268,7 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
       const b = last.value;
       const valid = a && b && first.validity.valid && last.validity.valid;
       const plan = NightWorkbook.select(model, valid ? a : "", b, checkedKeys());
-      for (const [button, range] of [[current, visible], [all, dates]])
+      for (const [button, range] of ranges)
         button.setAttribute("aria-pressed", String(a === range[0] && b === range.at(-1)));
       for (const [key, { box, count }] of boxes) {
         const n = plan.counts[key];
@@ -270,6 +280,10 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
       const columns = plan.keys.length + (csv ? 2 : 1);
       const duration = plan.keys.some(OuraYear.isDuration);
       const clock = plan.keys.some((key) => key === "bed" || key === "wake");
+      const summary = SleepTotals.selection(plan, a, b, fmt);
+      put("sheet-sleep-sum", summary);
+      el("sheet-sleep-sum").hidden = !summary;
+      el("sheet-sleep-guide").hidden = !plan.counts.sleep || !!summary;
       const offsets = fmt.offsetNote(model.offsetChanges, plan);
       put("sheet-offsets", offsets);
       el("sheet-offsets").hidden = !offsets;
@@ -343,8 +357,7 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
       el("sheet-history").hidden = false;
     }
     current.textContent = all.hidden ? t("Reset dates", "Rétablir les dates") : String(year);
-    current.onclick = () => range(visible);
-    all.onclick = () => range(dates);
+    for (const [button, days] of ranges) button.onclick = () => range(days);
     defaults.onclick = () => {
       type.value = "xlsx";
       for (const { box } of boxes.values()) box.checked = true;
