@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kRWY3/NsW+yXlmzXH1e4Mfp8HYGHDqRbjI4A1f2bTF4='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IciGB/NVyLBPYf5MA42WvMKw4r3PCeDeIEq4CKFhxMM='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -5266,7 +5266,8 @@ SOFTWARE.
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
     <label class="daily-option" hidden><input type="checkbox" id="include-tags" autocomplete="off"><span data-fr="Afficher mes tags si j’ouvre un ZIP Oura (bêta)">Show my tags if I open an Oura ZIP (beta)</span></label>
-    <label class="daily-option"><input type="checkbox" id="include-daily" autocomplete="off" aria-controls="format-daily"><span data-fr="Lire aussi les scores et les pas">Include scores and steps</span></label>
+    <label class="daily-option"><input type="checkbox" id="include-daily" autocomplete="off" aria-controls="format-daily burn-option"><span data-fr="Lire aussi les scores et les pas">Include scores and steps</span></label>
+    <label class="daily-option" id="burn-option" hidden><input type="checkbox" id="include-burn" autocomplete="off"><span data-fr="Ajouter les calories actives de la veille">Add the previous day’s active calories</span></label>
     <div class="actions">
      <button class="primary" id="choose"><svg aria-hidden="true"><use href="#file"/></svg><span id="export-label" data-fr="Ouvrir mon export">Open my export</span><span id="reopen-label" hidden data-fr="Ouvrir mon bilan HTML">Open my HTML report</span></button>
      <button class="learn" id="instructions"><span data-fr="Obtenir mon fichier">Get my Oura file</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
@@ -5425,6 +5426,7 @@ SOFTWARE.
    <p class="hint" data-fr="La couverture porte sur les nuits de l’année sélectionnée. Les lignes ignorées et les dates en conflit sont comptées dans le fichier entier. Les conflits restent vides.">Coverage is for nights in the selected year. Skipped rows and conflicting dates count the entire file. Conflicting readings stay blank.</p>
   </details>
   <div id="metrics" class="metrics" role="group" aria-label="Measure"></div>
+  <p class="hint" id="burn-note" hidden data-fr="Oura estime les calories actives de la veille, hors dépense au repos. Un port partiel peut réduire l’estimation.">Oura estimates active calories for the previous day, excluding resting energy. Partial wear can lower the estimate.</p>
   <p class="hint" id="daily-note" hidden data-fr="Les scores portent la date de la nuit et peuvent inclure les siestes. Les pas viennent de la veille. La comparaison semaine et fin de semaine suit la date de la nuit.">Scores use the night’s Oura date and may include naps. Steps come from the day before. Weekend comparisons use the night’s date.</p>
   <div class="overview">
    <div class="figure">
@@ -5695,6 +5697,7 @@ SOFTWARE.
     <p id="relation-match" class="hint" role="status" hidden></p>
     <p id="relation-scores" class="hint" hidden data-fr="Oura utilise des mesures de sommeil pour calculer ces scores. Les deux axes peuvent donc refléter en partie la même donnée.">Oura uses sleep measurements to calculate these scores. Both axes can partly reflect the same reading.</p>
     <p id="relation-steps" class="hint" hidden></p>
+    <p id="relation-burn" class="hint" hidden data-fr="Les journées d’activité et de sommeil Oura se chevauchent. Les dates indiquent comment les mesures sont associées. Elles ne permettent pas d’établir leur ordre exact.">Oura’s activity and sleep days overlap. The dates show how readings are paired. They cannot establish the exact order of events.</p>
     <div class="plot" id="relation-plot" hidden>
      <canvas tabindex="0" role="slider" aria-label="Paired readings by date" aria-valuemin="1" aria-describedby="relation-controls"></canvas>
      <output></output>
@@ -5972,7 +5975,8 @@ SOFTWARE.
  <h3 data-fr="Vous avez déjà un fichier ?">Already have a file?</h3>
  <button class="apple-link" id="check-help"><span data-fr="Vérifier les dates de chaque mesure du ZIP">Check the dates for each measure in my ZIP</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
  <p data-fr="Vous pouvez aussi ouvrir le CSV des nuits d’Oura Dashboard ou un ancien export Trends avec la durée du sommeil, les heures de coucher et de lever et le temps au lit.">You can also open a nightly readings CSV from Oura Dashboard, or a legacy Trends CSV with sleep duration, bedtime, wake-up and total time in bed.</p>
- <label class="daily-option"><input type="checkbox" id="help-daily" autocomplete="off" aria-controls="help-selection"><span data-fr="Lire aussi les scores et les pas">Include scores and steps</span></label>
+ <label class="daily-option"><input type="checkbox" id="help-daily" autocomplete="off" aria-controls="help-selection help-burn-option"><span data-fr="Lire aussi les scores et les pas">Include scores and steps</span></label>
+ <label class="daily-option" id="help-burn-option" hidden><input type="checkbox" id="help-burn" autocomplete="off"><span data-fr="Ajouter les calories actives de la veille">Add the previous day’s active calories</span></label>
  <p class="formats" id="help-selection" hidden><span data-fr="ZIP décompressé ?">Already unzipped?</span> <span id="help-names"></span> <span data-fr="Gardez les noms d’origine. Sur Android, faites un appui long sur le premier fichier, puis touchez les autres. Sur ordinateur, maintenez Ctrl (⌘ sur Mac).">Keep the original names. On Android, touch and hold the first file, then tap the others. On a computer, hold Ctrl (⌘ on Mac).</span></p>
  <button class="primary pick" id="help-pick"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir mon export">Open my export</span></button>
 </dialog>
@@ -6028,6 +6032,7 @@ SOFTWARE.
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <h2 id="save-title" data-fr="Conserver mon bilan">Keep your report</h2>
  <p id="file-info"></p>
+ <p id="save-burn" hidden data-fr="Le bilan contient les calories actives de la veille des nuits enregistrées.">This report includes the previous day’s active calories for nights with a reading.</p>
  <p id="save-daily" hidden data-fr="Les scores et les pas associés aux nuits sont aussi enregistrés.">The file also includes scores and step counts matched to your nights.</p>
  <p id="save-primary" hidden data-fr="Seule la source A est incluse. Pour conserver la comparaison, enregistrez le CSV des écarts séparément.">Only source A is included. Save the differences CSV separately to keep the comparison.</p>
  <p data-fr="Le fichier HTML contient toutes les nuits du bilan. Il n’est pas chiffré. Gardez-le dans un dossier privé.">The HTML file includes all nights in the report. It is not encrypted. Keep it in a private folder.</p>
@@ -7237,6 +7242,7 @@ const OuraRecords = (() => {
     sleepScore: "sleep_score",
     readiness: "readiness_score",
     steps: "previous_day_steps",
+    burn: "previous_day_active_calories",
   };
 
   // The columns in "optional" may be absent. Any other column is ignored, private text included.
@@ -7621,10 +7627,10 @@ const OuraRecords = (() => {
       for (const key of Object.keys(dailyColumns)) {
         // These columns already belong to the night. In particular, do not shift steps twice.
         let value = row[key];
-        if (key === "steps" && /^[1-9]\d{0,2}(?:[ \u00a0\u202f]\d{3})+$/.test(value))
+        if ((key === "steps" || key === "burn") && /^[1-9]\d{0,2}(?:[ \u00a0\u202f]\d{3})+$/.test(value))
           value = value.replace(/[ \u00a0\u202f]/g, "");
         const n = /^\d{1,15}$/.test(value) ? Number(value) : null;
-        if (Number.isSafeInteger(n) && (key === "steps" ? n >= 0 : n >= 1 && n <= 100)) daily[key] = n;
+        if (Number.isSafeInteger(n) && (key === "steps" || key === "burn" ? n >= 0 : n >= 1 && n <= 100)) daily[key] = n;
       }
     }
     return {
@@ -7805,12 +7811,15 @@ const OuraRecords = (() => {
     ["steps", { day: "day", value: "steps", unworn: "non_wear_time" }],
   ]);
 
-  // Night comparisons associate the previous day's steps with the following sleep.
+  // Night comparisons associate the previous day's activity with the following sleep.
   // A standalone daily table instead preserves the source dates, even without a night.
   async function daily(blob, kind) {
     const series = await readDaily(blob, kind, null);
     return series[kind];
   }
+
+  // Read both measures in one pass only when the person requests active calories.
+  const activity = (blob) => readDaily(blob, "steps", null, true);
 
   async function dayTable(blob, kind) {
     const days = new Set();
@@ -7818,16 +7827,17 @@ const OuraRecords = (() => {
     return { series, days };
   }
 
-  async function readDaily(blob, kind, days) {
+  async function readDaily(blob, kind, days, burn = false) {
     let names = DAILY.get(kind);
     if (!names) throw new Error("Choose sleepScore, readiness or steps.");
     if (typeof blob?.arrayBuffer !== "function") throw new Error("Choose a CSV file.");
     if (blob.size > MAX_MIB * 1024 ** 2) throw new Error(`Choose a file of ${MAX_MIB} MiB or less.`);
     if (days && kind === "steps") names = { ...names, activityScore: "score" };
+    if (burn) names = { ...names, burn: "active_calories" };
     const { columns, width, records, delimiter } = openDaily(decode(await bytes(blob)), names);
     const series = {};
     const fields = [];
-    for (const [key, index] of [[kind, columns.value], ["activityScore", columns.activityScore]]) {
+    for (const [key, index] of [[kind, columns.value], ["activityScore", columns.activityScore], ["burn", columns.burn]]) {
       if (index === undefined) continue;
       const data = { values: new Map(), skipped: 0, conflicts: 0 };
       series[key] = data;
@@ -7845,7 +7855,7 @@ const OuraRecords = (() => {
       const day = isoDay(cells[columns.day]?.trim());
       if (day && cells.length === width) days?.add(day);
       const date = !days && day && kind === "steps" ? nextDay(day) : day;
-      // Wear time applies to the date even when this row has no usable step count.
+      // Wear time applies even when this row has no usable activity values.
       const unworn = kind === "steps" && cells.length === width
         ? nonWear(present(cells[columns.unworn] ?? ""), delimiter) : NaN;
       if (date && unworn >= DAY_SECONDS) off.add(date);
@@ -7863,8 +7873,8 @@ const OuraRecords = (() => {
       }
     }
     for (const { key, data, disputed } of fields) {
-      // A second row cannot establish a step count on a date also marked as fully unworn.
-      if (key === "steps" && off.size) {
+      // One row cannot establish activity on a date also marked as fully unworn.
+      if ((key === "steps" || key === "burn") && off.size) {
         for (const date of off) if (data.values.has(date)) disputed.add(date);
         if (days) data.offDays = off.size;
       }
@@ -7884,7 +7894,7 @@ const OuraRecords = (() => {
         continue;
       }
       trimPadding(header);
-      if (!header.includes(names.day) || !(header.includes(names.value) || header.includes(names.activityScore))) continue;
+      if (!header.includes(names.day) || ![names.value, names.activityScore, names.burn].some(name => name && header.includes(name))) continue;
       const columns = {};
       for (const [key, name] of Object.entries(names)) {
         const index = header.indexOf(name);
@@ -7904,10 +7914,10 @@ const OuraRecords = (() => {
     if (text === null) return null;
     const value = whole(text, delimiter);
     // Oura scores start at 1, so a zero is a missing measurement.
-    if (kind !== "steps") return value === 0 ? null : value <= 100 ? value : NaN;
+    if (kind !== "steps" && kind !== "burn") return value === 0 ? null : value <= 100 ? value : NaN;
     if (Number.isNaN(value)) return NaN;
     if (unworn >= DAY_SECONDS) return null;
-    // Zero steps can also mean that the ring stayed off. Only a readable time without it settles that.
+    // A zero may mean that the ring stayed off. Require evidence of wear.
     return value > 0 || unworn >= 0 ? value : NaN;
   }
 
@@ -8006,7 +8016,7 @@ const OuraRecords = (() => {
     return nights;
   }
 
-  return { read, csv, selectionCSV, daily, dayTable, device, deviceTemplate, episodes, isoDay, csvRows: split };
+  return { read, csv, selectionCSV, daily, activity, dayTable, device, deviceTemplate, episodes, isoDay, csvRows: split };
 })();
 
 // A single main sleep. Time on the chart is always elapsed time from bedtime.
@@ -8926,7 +8936,8 @@ const DailyReadings = (() => {
     steps: "dailyactivity.csv",
   };
   const keys = Object.keys(files);
-  const any = (nights) => keys.some((key) => nights.some((night) => night[key] != null));
+  const hasScoresOrSteps = nights => nights.some(night => keys.some(key => night[key] != null));
+  const hasBurn = nights => nights.some(night => night.burn != null);
 
   // Both scores use the column "score". Check the original names before opening any
   // file, and never infer the metric from column order or the order of selection.
@@ -8943,28 +8954,38 @@ const DailyReadings = (() => {
     return sleep ? { sleep, open: (key) => byName.get(files[key]) } : null;
   }
 
-  async function attach(payload, open, records) {
+  async function attach(payload, open, records, { burn = false } = {}) {
     if (["apple-health", "demo", "manual"].includes(payload.source)) return;
     if (!open || payload.source !== "membership") {
-      if (!any(payload.nights)) payload.needsZip = true;
+      if (!hasScoresOrSteps(payload.nights) && !hasBurn(payload.nights)) payload.needsZip = true;
       return;
     }
     const daily = {};
+    const merge = (key, series) => {
+      if (!series) {
+        daily[key] = { status: "absent" };
+        return;
+      }
+      const { values, skipped, conflicts } = series;
+      // The parser already moved activity dates to the next calendar day.
+      for (const night of payload.nights) {
+        if (values.has(night.day)) night[key] = values.get(night.day);
+      }
+      daily[key] = { status: "ok", skipped, conflicts };
+    };
     for (const key of keys) {
+      const withBurn = key === "steps" && burn;
       try {
         const blob = await open(key);
-        if (!blob) {
-          daily[key] = { status: "absent" };
-          continue;
-        }
-        const { values, skipped, conflicts } = await records.daily(blob, key);
-        // The parser has already moved each activity date to the next calendar day.
-        for (const night of payload.nights) {
-          if (values.has(night.day)) night[key] = values.get(night.day);
-        }
-        daily[key] = { status: "ok", skipped, conflicts };
+        if (withBurn) {
+          const series = blob && await records.activity(blob);
+          merge("steps", series?.steps);
+          merge("burn", series?.burn);
+        } else merge(key, blob && await records.daily(blob, key));
       } catch (error) {
-        daily[key] = { status: error.code === "AMBIGUOUS" ? "duplicate" : "unreadable" };
+        const status = error.code === "AMBIGUOUS" ? "duplicate" : "unreadable";
+        daily[key] = { status };
+        if (withBurn) daily.burn = { status };
       }
     }
     payload.daily = daily;
@@ -8976,16 +8997,22 @@ const DailyReadings = (() => {
     list.replaceChildren();
     el("daily-zip").hidden = !model.needsZip;
     el("daily-files-box").hidden = !model.daily;
-    el("daily-note").hidden = !any(nights);
-    el("save-daily").hidden = !any([...model.days.values()]);
+    el("daily-note").hidden = !hasScoresOrSteps(nights);
+    el("burn-note").hidden = !hasBurn(nights);
+    const all = [...model.days.values()];
+    el("save-daily").hidden = !hasScoresOrSteps(all);
+    el("save-burn").hidden = !hasBurn(all);
     if (el("daily-files-box").hidden) return;
-    let used = 0;
-    for (const key of keys) {
+    const used = new Set();
+    for (const key of model.daily.burn ? [...keys, "burn"] : keys) {
       const info = model.daily[key];
-      const parts = [files[key]];
+      const file = key === "burn" ? files.steps : files[key];
+      const parts = [file];
+      if (key === "burn") parts.push("active_calories");
+      if (key === "steps" && model.daily.burn) parts.push("steps");
       if (info?.status === "ok") {
         const count = nights.filter((night) => night[key] != null).length;
-        if (count) used++;
+        if (count) used.add(file);
         parts.push(
           t(
             count + " of " + nights.length + (nights.length === 1 ? " night" : " nights"),
@@ -9007,12 +9034,12 @@ const DailyReadings = (() => {
     put(
       "daily-title",
       t(
-        "Daily readings in " + year + " · " + used + " of 3 files matched",
+        "Daily readings in " + year + " · " + used.size + " of 3 files matched",
         "Relevés quotidiens de " +
           year +
           " · " +
-          used +
-          (used > 1 ? " fichiers" : " fichier") +
+          used.size +
+          (used.size > 1 ? " fichiers" : " fichier") +
           " sur 3 avec des mesures",
       ),
     );
@@ -9021,10 +9048,9 @@ const DailyReadings = (() => {
   // The sheet can span more than the displayed year. Only flag file-wide issues here.
   function incompleteFiles(model) {
     if (!model.daily) return [];
-    return keys.filter((key) => {
-      const info = model.daily[key];
-      return info?.status !== "ok" || info.skipped || info.conflicts;
-    }).map((key) => files[key]);
+    const incomplete = info => info?.status !== "ok" || info.skipped || info.conflicts;
+    return keys.filter(key => incomplete(model.daily[key]) ||
+      (key === "steps" && model.daily.burn && incomplete(model.daily.burn))).map(key => files[key]);
   }
 
   return { selectCSVs, attach, render, incompleteFiles };
@@ -12375,7 +12401,7 @@ const AppleImport = (() => {
 // Oura assigns a date to each sleep. UTC is just a calendar here, not a timezone conversion.
 const OuraYear = (() => {
   const DAY = 86400000;
-  const dailyKeys = ["sleepScore", "readiness", "steps"];
+  const dailyKeys = ["sleepScore", "readiness", "steps", "burn"];
   const durations = ["sleep", "deep", "light", "core", "rem"];
   const metrics = [...durations, "hrv", "low", "bed", "wake", ...dailyKeys];
   const isClock = (key) => key === "bed" || key === "wake";
@@ -12439,7 +12465,7 @@ const OuraYear = (() => {
       if (data.source !== "apple-health") {
         for (const key of dailyKeys) {
           const value = row[key];
-          if (Number.isSafeInteger(value) && (key === "steps" ? value >= 0 : value >= 1 && value <= 100))
+          if (Number.isSafeInteger(value) && (key === "steps" || key === "burn" ? value >= 0 : value >= 1 && value <= 100))
             night[key] = value;
         }
       }
@@ -13300,7 +13326,7 @@ const QuickNights = (() => {
 // from the normalized primary source can reach a cell. Never embed the import.
 const NightWorkbook = (() => {
   const durations = ["sleep", "deep", "light", "core", "rem"];
-  const keys = [...durations, "hrv", "low", "bed", "wake", "sleepScore", "readiness", "steps"];
+  const keys = [...durations, "hrv", "low", "bed", "wake", "sleepScore", "readiness", "steps", "burn"];
   const mime = "application/vnd.openxmlformats-officedocument.spreadsheetml";
   const type = mime + ".sheet";
   const main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
@@ -13406,6 +13432,7 @@ const NightWorkbook = (() => {
 
   function label(key, fmt) {
     if (key === "day") return "Date";
+    if (key === "burn") return fmt.metricLabels[key] + " (kcal)";
     return fmt.metricLabels[key] + (key === "hrv" ? " (ms)" : key === "low" ? " (bpm)" : "");
   }
 
@@ -15766,6 +15793,7 @@ const NightRelations = (() => {
     ["sleepScore", { column: "sleep_score", min: 1, max: 100, integer: true }],
     ["readiness", { column: "readiness_score", min: 1, max: 100, integer: true }],
     ["steps", { column: "previous_day_steps", min: 0, max: Number.MAX_SAFE_INTEGER, integer: true }],
+    ["burn", { column: "previous_day_active_calories", min: 0, max: Number.MAX_SAFE_INTEGER, integer: true }],
   ]);
 
   // One message for every refusal, so that a reading never ends up in an error.
@@ -15838,7 +15866,7 @@ const NightRelations = (() => {
   }
 
   const move = (day, offset) => new Date(Date.parse(day) + offset * 86400000).toISOString().slice(0, 10);
-  const stepsDay = (night) => move(night, -1);
+  const activityDay = (night) => move(night, -1);
 
   function analyze(rows, x, y, offset = 0) {
     check(rows, x, y);
@@ -15908,6 +15936,8 @@ const NightRelations = (() => {
     if (offset) header.push("y_night");
     header.push(measures.get(y).column);
     if (stepDate) header.push("steps_day");
+    const burnDate = x === "burn" || y === "burn";
+    if (burnDate) header.push("active_calories_day");
     const lines = points.map((point) => {
       const row = [point.day, cell(x, point.x)];
       if (offset) {
@@ -15915,7 +15945,8 @@ const NightRelations = (() => {
         row.push(point.otherDay);
       }
       row.push(cell(y, point.y));
-      if (stepDate) row.push(stepsDay(x === "steps" ? point.day : point.otherDay));
+      if (stepDate) row.push(activityDay(x === "steps" ? point.day : point.otherDay));
+      if (burnDate) row.push(activityDay(x === "burn" ? point.day : (point.otherDay ?? point.day)));
       return row;
     });
     return [header, ...lines].map((line) => line.join(",") + "\n").join("");
@@ -15946,7 +15977,7 @@ const NightRelations = (() => {
     return examples;
   }
 
-  return { analyze, csv, pearson, stepsDay, clockExamples, column: (key) => measures.get(key).column };
+  return { analyze, csv, pearson, activityDay, clockExamples, column: (key) => measures.get(key).column };
 })();
 
 // Match two measures within one period. A custom period may cross the year boundary.
@@ -16008,6 +16039,7 @@ const RelationView = ({ el, put, node, t, download }) => {
     el("relation-groups").hidden = true;
     el("relation-scores").hidden = true;
     el("relation-steps").hidden = true;
+    el("relation-burn").hidden = true;
     put("relation-steps", "");
     el("relation-clock-note").hidden = true;
     el("relation-match").hidden = true;
@@ -16042,16 +16074,28 @@ const RelationView = ({ el, put, node, t, download }) => {
       b = y.value;
     el("relation-scores").hidden = ![a, b].some((key) => key === "sleepScore" || key === "readiness");
     const shift = Number(offset.value);
-    if (a === "steps" || b === "steps") {
-      const days = 1 + (a === "steps" ? shift : -shift);
-      const axis = a === "steps" ? "Y" : "X";
+    const activity = ["steps", "burn"].filter(key => a === key || b === key);
+    el("relation-burn").hidden = !activity.includes("burn");
+    if (activity.length === 2) {
+      put("relation-steps", t(
+        "Steps and active calories each come from the day before their night. Each point shows both dates.",
+        "Les pas et les calories actives proviennent de la veille de leur nuit respective. Chaque point indique les deux dates.",
+      ));
+      el("relation-steps").hidden = false;
+    } else if (activity.length) {
+      const key = activity[0];
+      const days = 1 + (a === key ? shift : -shift);
+      const axis = a === key ? "Y" : "X";
       const timing = [
         t("on the date of the night on ", "le jour indiqué pour la nuit sur "),
         t("one day before the night on ", "la veille de la nuit sur "),
         t("two days before the night on ", "deux jours avant la nuit sur "),
       ][days];
-      put("relation-steps", t("Steps recorded ", "Pas enregistrés ") + timing + axis +
-        t(". Each point shows the step date.", ". Chaque point indique la date des pas."));
+      put("relation-steps", key === "burn"
+        ? t("Active calories recorded ", "Calories actives enregistrées ") + timing + axis +
+          t(". Each point shows the activity date.", ". Chaque point indique la date d’activité.")
+        : t("Steps recorded ", "Pas enregistrés ") + timing + axis +
+          t(". Each point shows the step date.", ". Chaque point indique la date des pas."));
       el("relation-steps").hidden = false;
     }
     const linear = method.value === "pearson";
@@ -16140,9 +16184,10 @@ const RelationView = ({ el, put, node, t, download }) => {
         };
         const fields = [when(p.day, a, p.x), when(p.otherDay ?? p.day, b, p.y)];
         if (!shift) fields.unshift(fmt.date(p.day, custom));
-        if (a === "steps" || b === "steps") {
-          const night = a === "steps" ? p.day : (p.otherDay ?? p.day);
-          fields.push(t("Step date", "Date des pas") + " " + fmt.date(NightRelations.stepsDay(night), true));
+        for (const key of activity) {
+          const night = a === key ? p.day : (p.otherDay ?? p.day);
+          const label = key === "steps" ? t("Step date", "Date des pas") : t("Active calories on", "Calories actives du");
+          fields.push(label + " " + fmt.date(NightRelations.activityDay(night), true));
         }
         return fields.join(" · ");
       },
@@ -16185,7 +16230,7 @@ const RelationView = ({ el, put, node, t, download }) => {
       if ([-1, 1].includes(previous.offset)) offset.value = String(previous.offset);
       if (previous.method === "pearson") method.value = "pearson";
     }
-    const initial = ["steps", "bed", "hrv", "wake", "low", "deep", "rem", "light", "core", "readiness", "sleepScore"].find((key) =>
+    const initial = ["steps", "burn", "bed", "hrv", "wake", "low", "deep", "rem", "light", "core", "readiness", "sleepScore"].find((key) =>
       keys.includes(key),
     );
     for (const field of [x, y]) field.replaceChildren(...keys.map((k) => new Option(fmt.metricLabels[k], k)));
@@ -17632,6 +17677,7 @@ const YearFormat = (french, apple = false) => {
     sleepScore: t("Sleep score", "Score de sommeil"),
     readiness: t("Readiness", "Préparation"),
     steps: t("Previous day’s steps", "Pas de la veille"),
+    burn: t("Previous day’s active calories", "Calories actives de la veille"),
     bed: apple ? t("Sleep start", "Début du sommeil") : t("Bedtime", "Coucher"),
     wake: apple ? t("Sleep end", "Fin du sommeil") : t("Wake-up", "Lever"),
   };
@@ -17661,6 +17707,7 @@ const YearFormat = (french, apple = false) => {
       return two(Math.floor(m / 60)) + ":" + two(m % 60);
     }
     if (OuraYear.isDuration(key)) return minutes(Math.round(n / 60));
+    if (key === "burn") return number.format(n) + " kcal";
     if (key === "steps") return number.format(n) + t(n === 1 ? " step" : " steps", " pas");
     if (key === "sleepScore" || key === "readiness") return number.format(n) + (n === 1 ? " pt" : " pts");
     return number.format(Math.round(n * 10) / 10) + (key === "low" ? " bpm" : " ms");
@@ -18106,8 +18153,8 @@ const ToolSearch = (() => {
     dates: "dates weeks comparer semaines",
     marks: "tags tag.csv enhancedtag.csv labels étiquettes marquer",
     tags: "how often counts tag.csv enhancedtag.csv customtagtype.csv étiquettes combien de fois",
-    trends: "hrv vfc steps pas bedtime wake coucher lever",
-    measures: "correlations pearson spearman hrv vfc steps pas",
+    trends: "hrv vfc steps pas bedtime wake coucher lever active calories actives kcal",
+    measures: "correlations pearson spearman hrv vfc steps pas active calories actives kcal activity burn",
     source: "apple watch garmin connect compare comparer montre",
     sheet: "spreadsheet xlsx tableur hrv vfc",
     healthsheet: "spreadsheet xlsx tableur",
@@ -19394,10 +19441,17 @@ function updatePicker() {
   el("all-formats").hidden = !allFormats;
   el("oura-formats").hidden = allFormats;
   el("choose").setAttribute("aria-describedby", report ? "report-format" : daily ? "format-oura format-daily" : "format-oura");
+  el("burn-option").hidden = el("help-burn-option").hidden = !daily;
+  if (!daily) el("include-burn").checked = false;
+  el("help-burn").checked = el("include-burn").checked;
   el("format-daily").hidden = !daily;
   el("help-daily").checked = daily;
   el("help-selection").hidden = !daily;
 }
+for (const id of ["include-burn", "help-burn"])
+  el(id).onchange = () => {
+    el("include-burn").checked = el("help-burn").checked = el(id).checked;
+  };
 for (const id of ["include-daily", "help-daily"])
   el(id).onchange = () => {
     alertUser("");
@@ -19551,7 +19605,8 @@ async function loadFiles(files) {
   el("tools").disabled = true;
   alertUser("");
   el("choose").disabled = true;
-  el("include-daily").disabled = el("include-tags").disabled = true;
+  const burn = daily && el("include-burn").checked;
+  el("include-burn").disabled = el("include-daily").disabled = el("include-tags").disabled = true;
   el("activity").hidden = false;
   put("activity", t("Reading on your device…", "Lecture sur votre appareil…"));
   let isZip = false;
@@ -19571,7 +19626,7 @@ async function loadFiles(files) {
     if (group && payload.source !== "membership") return selectionError();
     if (daily) {
       const open = isZip ? (key) => OuraArchive.readDaily(file, key) : group?.open;
-      await DailyReadings.attach(payload, open, OuraRecords);
+      await DailyReadings.attach(payload, open, OuraRecords, { burn });
     }
     openReport(payload, "import", withTags && isZip && el("include-tags").checked ? file : null);
   } catch (error) {
@@ -19583,7 +19638,7 @@ async function loadFiles(files) {
     busy = false;
     el("tools").disabled = false;
     el("choose").disabled = false;
-    el("include-daily").disabled = el("include-tags").disabled = false;
+    el("include-burn").disabled = el("include-daily").disabled = el("include-tags").disabled = false;
     el("activity").hidden = true;
     // Disabling the opener during a read can leave keyboard focus on the page.
     if (!el("notice").hidden && document.activeElement === document.body) {
