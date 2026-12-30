@@ -703,6 +703,7 @@
    <p class="hint" data-fr="Les heures suivent le fuseau du relevé. Un tiret indique une valeur absente du fichier.">Times use the recorded local clock. A dash means the file has no reading.</p>
    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="night-table-heading"><table aria-labelledby="night-table-heading"><thead></thead><tbody></tbody></table></div>
    <p class="hint" data-fr="Ce CSV privé contient toutes les nuits mesurées de l’année sélectionnée pour la source principale. Les durées sont en minutes.">This private CSV includes every measured night in the selected year from the main source. Durations are in minutes.</p>
+   <p id="night-offsets" class="hint" hidden></p>
    <button class="secondary" id="night-download" data-fr="Enregistrer les nuits en CSV">Save nightly readings CSV</button>
    <button class="secondary" id="night-log" data-fr="Journal de sommeil sur une page (PDF)">One-page sleep log (PDF)</button>
    <button class="secondary" id="night-sheet" data-fr="Choisir les dates et les colonnes (XLSX ou CSV)">Choose dates and columns (XLSX or CSV)</button>
@@ -1648,6 +1649,7 @@
    </div>
    <div id="days-totals" role="group" aria-labelledby="days-totals-title"></div>
   </div>
+  <p id="days-offsets" class="hint" role="status" hidden></p>
   <p id="days-units" class="hint" hidden data-fr="La nuit principale suit la date indiquée par Oura. Excel conserve les durées au format h:mm:ss, le CSV les donne en secondes.">The main sleep follows the date in the Oura file. Excel shows durations as h:mm:ss. CSV uses seconds.</p>
   <div class="days-actions">
    <label><span data-fr="Format du fichier">File format</span>
@@ -1711,6 +1713,7 @@
  </select>
  <p id="sheet-csv" class="hint" hidden></p>
  <p id="sheet-xlsx" class="hint" hidden></p>
+ <p id="sheet-offsets" class="hint" role="status" hidden></p>
  <p id="sheet-summary" role="status"></p>
  <button class="primary" id="sheet-download" disabled><svg aria-hidden="true"><use href="#save"/></svg><span id="sheet-action" data-fr="Télécharger le XLSX">Download XLSX</span></button>
  <p class="hint" data-fr="Gardez ce fichier privé. Ouvrez-le dans Excel ou LibreOffice Calc. Pour reprendre le bilan ici, enregistrez le HTML.">Keep this file private. Open it in Excel or LibreOffice Calc. Save the HTML to revisit the report here.</p>

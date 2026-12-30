@@ -901,6 +901,13 @@ blank. No clock subtraction fills in a missing duration. The shortcut appears
 when at least one night has a usable value. Apple Health and manual entries
 do not supply this measure.
 
+If the UTC offset changes between bedtime and wake-up, check the selected date or
+the nightly table. From 23:12 at UTC−05:00 to 07:40 at UTC−04:00, the elapsed time
+is 7 h 28 min. The clock times alone suggest 8 h 28 min. The viewer shows the
+offsets for the main sleep from the original file. When you export a clock column,
+a note flags affected nights in the selected dates. The CSV, workbook and saved
+HTML omit the offsets. Use **Time in bed** for the duration.
+
 ### Heart rate and other trends
 
 **How has my average sleeping heart rate changed?** Choose **Average heart rate (file)**

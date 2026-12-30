@@ -58,7 +58,7 @@ export const DaySheet = (() => {
         // and missing stages. No per-sample timeline or CSV provenance here.
         const blob = await sources.get(sleepFile)();
         if (signal?.aborted) return null;
-        report = await records.read(blob, undefined, { membershipOnly: true });
+        report = await records.read(blob, undefined, { membershipOnly: true, clockContext: true });
         if (report.source !== "membership") throw error("NIGHTS");
       } catch (e) {
         if (e.code === "UNREADABLE" || e.code === "DAMAGED_MEMBER") throw e;
@@ -67,6 +67,7 @@ export const DaySheet = (() => {
       if (signal?.aborted) return null;
       nights = { skipped: report.skipped, hiddenClocks: report.hiddenClocks };
       if (report.unread) nights.unread = report.unread;
+      if (report.offsetChanges) nights.offsetChanges = report.offsetChanges;
       first = report.nights[0].day;
       last = report.nights.at(-1).day;
       const extra = ["avgHr", "inBed"].filter(key => report.unread?.[key] || report.nights.some(row => row[key] != null));
@@ -263,6 +264,8 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
     get("format").value = "xlsx";
     get("month").replaceChildren();
     get("month").onchange = syncMonth = null;
+    get("offsets").hidden = true;
+    get("offsets").textContent = "";
     get("limited").textContent = "";
     get("limited").hidden = true;
     for (const input of [first, last]) input.value = input.min = input.max = "";
@@ -361,6 +364,10 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
       for (const key of plan.keys) {
         const value = node("span", "");
         value.append(node("small", names[key]), node("b", display(key, row[key])));
+        if (key === "bed" || key === "wake") {
+          const change = data.nights?.offsetChanges?.get(row.day);
+          if (change) value.append(node("small", format().zone(change[key === "bed" ? 0 : 1])));
+        }
         day.append(value);
       }
       block.append(day);
@@ -426,6 +433,9 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
     get("table").replaceChildren();
     get("columns").hidden = !plan;
     get("sample").hidden = !plan?.keys.length;
+    const offsets = format().offsetNote(data.nights?.offsetChanges, plan);
+    get("offsets").hidden = !offsets;
+    get("offsets").textContent = offsets;
     showStepSum(plan);
     if (!plan) {
       get("count").textContent = t("Choose dates in order within ", "Choisissez des dates dans l’ordre, entre le ") +

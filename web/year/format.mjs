@@ -87,7 +87,21 @@ export const YearFormat = (french, apple = false) => {
     ));
   }
   const endDate = (day) => t("Ended on ", "Fin le ") + date(day, true);
-  return { t, nights, date, endDate, span, months, labels, value, groupValue, change, metricLabels, csvConflict };
+  const zone = (offset) => "UTC" + (offset < 0 ? "−" : "+") +
+    two(Math.floor(Math.abs(offset) / 60)) + ":" + two(Math.abs(offset) % 60);
+  const clockChange = (offsets) => offsets ? offsets.map(zone).join(" → ") : "";
+  function offsetNote(changes, plan) {
+    if (!changes || !plan?.keys.some((key) => key === "bed" || key === "wake")) return "";
+    const affected = plan.rows.filter(({ day }) => changes.has(day));
+    if (!affected.length) return "";
+    const dates = affected.slice(0, 3).map(({ day }) => date(day, true)).join(" · ");
+    return t("UTC offset changed between bedtime and wake-up", "Décalage UTC différent au coucher et au lever") +
+      " · " + nights(affected.length) + " (" + dates + (affected.length > 3 ? "…" : "") + "). " +
+      t("The export leaves out the offsets. Use the recorded durations.",
+        "Les décalages ne figurent pas dans le fichier exporté. Utilisez les durées enregistrées.");
+  }
+  return { t, nights, date, endDate, span, months, labels, value, groupValue, change, metricLabels, csvConflict,
+    zone, clockChange, offsetNote };
 };
 
 export const healthFlags = (meta, t) => {

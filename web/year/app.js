@@ -667,6 +667,7 @@ function syncDate() {
       fmt.metricLabels[data.key],
       value == null ? t("No reading", "Sans relevé") : fmt.value(data.key, value),
       recordedEnd(day),
+      fmt.clockChange(model.offsetChanges?.get(day)),
     ].filter(Boolean).join(" · "),
   );
 }
@@ -761,8 +762,13 @@ function renderTable() {
     body = table.querySelector("tbody");
   head.replaceChildren();
   body.replaceChildren();
+  const offsets = el("night-offsets");
+  offsets.hidden = true;
+  offsets.textContent = "";
   if (!table.open || !data) return;
   const keys = OuraYear.available(model, data.year);
+  offsets.textContent = fmt.offsetNote(model.offsetChanges, { keys, rows: model.byYear.get(data.year) });
+  offsets.hidden = !offsets.textContent;
   const row = node("tr", "");
   for (const title of ["Date", ...keys.map((key) => fmt.metricLabels[key])]) {
     const th = node("th", title);
@@ -778,6 +784,8 @@ function renderTable() {
     const th = node("th", d.day);
     th.scope = "row";
     if (flags.has(d.day)) th.append(node("small", flags.get(d.day)));
+    const change = fmt.clockChange(model.offsetChanges?.get(d.day));
+    if (change) th.append(node("small", change));
     tr.append(th);
     for (const key of keys) tr.append(node("td", fmt.value(key, d.row[key])));
     fragment.append(tr);
@@ -1052,6 +1060,7 @@ function openReport(payload, origin = "import", tagZip = null) {
   model = next;
   // These dates belong to the original Oura file, outside the saved nightly totals.
   if (payload.otherEndDates instanceof Map) model.otherEndDates = payload.otherEndDates;
+  if (payload.offsetChanges instanceof Map) model.offsetChanges = payload.offsetChanges;
   if (payload.mainSleeps instanceof Map) model.mainSleeps = payload.mainSleeps;
   if (model.otherEndDates || model.mainSleeps) model.endsOn = linkEndDates(model);
   traces = payload.traces instanceof Map ? payload.traces : null;
@@ -1416,7 +1425,7 @@ async function loadFiles(files) {
     }
     if (group && isZip) return selectionError();
     const csv = isZip ? await OuraArchive.read(file) : file;
-    const payload = await OuraRecords.read(csv, NightTrace, { membershipOnly: isZip });
+    const payload = await OuraRecords.read(csv, NightTrace, { membershipOnly: isZip, clockContext: true });
     if (group && payload.source !== "membership") return selectionError();
     if (daily) {
       const open = isZip ? (key) => OuraArchive.readDaily(file, key) : group?.open;

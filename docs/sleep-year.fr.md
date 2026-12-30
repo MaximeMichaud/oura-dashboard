@@ -967,6 +967,14 @@ la case vide. Le lecteur ne déduit jamais une durée absente des heures affich�
 Le raccourci apparaît dès qu’une nuit présente une valeur vérifiable. La saisie
 manuelle et Apple Santé ne fournissent pas cette mesure.
 
+Si le décalage UTC change entre le coucher et le lever, regardez la date sélectionnée
+ou le tableau des nuits. Par exemple, de 23 h 12 à 7 h 40 avec un passage de
+UTC−05:00 à UTC−04:00, il s’écoule 7 h 28. Les deux horloges seules suggèrent 8 h 28.
+Le lecteur indique les décalages du sommeil principal dans le fichier d’origine.
+Un avis apparaît avant l’export si les dates sélectionnées et au moins une colonne
+d’horaires sont concernées. Les CSV, les classeurs et le bilan HTML ne conservent
+pas les décalages. Utilisez **Temps au lit** pour retrouver la durée.
+
 ### Pouls et autres tendances
 
 **Comment évolue mon pouls moyen la nuit ?** Choisissez **Pouls moyen (fichier)**

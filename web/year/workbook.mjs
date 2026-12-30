@@ -206,7 +206,7 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
     current.textContent = "";
     picker.replaceChildren();
     picker.onchange = null;
-    for (const id of ["sheet-alerts", "sheet-history"]) {
+    for (const id of ["sheet-alerts", "sheet-history", "sheet-offsets"]) {
       put(id, "");
       el(id).hidden = true;
     }
@@ -270,6 +270,9 @@ export const workbookPicker = ({ el, node, put, download, format }) => {
       const columns = plan.keys.length + (csv ? 2 : 1);
       const duration = plan.keys.some(OuraYear.isDuration);
       const clock = plan.keys.some((key) => key === "bed" || key === "wake");
+      const offsets = fmt.offsetNote(model.offsetChanges, plan);
+      put("sheet-offsets", offsets);
+      el("sheet-offsets").hidden = !offsets;
       el("sheet-csv").hidden = !csv;
       el("sheet-xlsx").hidden = csv || !(duration || clock);
       const midnight = clock ? t(

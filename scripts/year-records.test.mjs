@@ -961,3 +961,28 @@ test("invalid or conflicting time in bed leaves sleep and other optional reading
   assert.equal((await read(header + "apple-health")).nights[0].inBed, undefined);
   assert.equal(OuraYear.collection({ nights: [{ day: base.day, sleep: 25200, inBed: 25199 }] }).days.get(base.day).inBed, undefined);
 });
+
+test("UTC offset warnings use the selected sleep only and never add a field to the saved nights", async () => {
+  const withClocks = text => OuraRecords.read(new Blob([text]), undefined, { clockContext: true });
+  const main = member({
+    day: "2026-01-10", id: "main", bedtime_start: "2026-01-10T23:30:00+09:00",
+    bedtime_end: "2026-01-10T17:00:00-05:00", time_in_bed: 27000,
+  });
+  const short = { ...main, id: "short", total_sleep_duration: 18000 };
+  const flat = { ...main, bedtime_start: "2026-01-10T09:30:00-05:00" };
+  for (const rows of [[short, flat], [flat, short], [flat, { ...short, type: "late_nap" }]])
+    assert.equal((await withClocks(csv(rows))).offsetChanges, undefined);
+  for (const start of ["", "2026-01-11T23:30:00+05:30", "2026-01-10T10:00:00", "2026-01-10T10:00:00-00:00"])
+    assert.equal((await withClocks(csv([{ ...main, bedtime_start: start }]))).offsetChanges, undefined);
+  assert.equal((await read(csv([main]))).offsetChanges, undefined);
+  const result = await withClocks(csv([main, main]));
+  assert.deepEqual([...result.offsetChanges], [[main.day, [540, -300]]]);
+  assert.deepEqual(result.nights, [night({ day: main.day, bed: 1410, wake: 1020, inBed: 27000 })]);
+  const saved = OuraRecords.csv(OuraYear.collection(result), 2026);
+  assert.doesNotMatch(saved, /offset|09:00|-05:00/);
+  assert.equal((await withClocks(saved)).offsetChanges, undefined);
+  const history = await withClocks(csv([trend({
+    "Bedtime Start": "2024-01-09T23:10:00.000+05:45", "Bedtime End": "2024-01-10T06:55:00.000+05:30",
+  })]));
+  assert.deepEqual([...history.offsetChanges], [["2024-01-10", [345, 330]]]);
+});

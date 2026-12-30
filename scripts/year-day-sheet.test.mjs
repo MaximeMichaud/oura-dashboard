@@ -749,3 +749,61 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.doesNotMatch(await page.innerText("#days-data"), /Calories actives|463 kcal/);
   });
 }
+
+for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " flags different UTC offsets only for selected nights with clock columns", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 650 }, timezoneId: "Asia/Tokyo" });
+    page.setDefaultTimeout(5800);
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    const zip = ouraZip({
+      "sleepmodel.csv": [
+        "day;type;bedtime_start;bedtime_end;total_sleep_duration;time_in_bed",
+        "2026-01-09;long_sleep;2026-01-08T23:30:00+09:00;2026-01-09T07:00:00+09:00;25200;27000",
+        "2026-01-10;long_sleep;2026-01-10T23:30:00+09:00;2026-01-10T17:00:00-05:00;25200;27000",
+      ].join("\n"),
+      "dailysleep.csv": "day;score\n2026-01-10;84",
+    });
+    for (const daily of [false, true]) {
+      const id = daily ? "days" : "sheet";
+      const select = key => daily ? '#days-totals input[value="' + key + '"]' : "#sheet-" + key;
+      const note = page.locator("#" + id + "-offsets");
+      const last = "#" + id + "-last";
+      await page.goto(viewer + (daily ? "?lang=fr#daily-csv" : "?lang=en#spreadsheet"));
+      if (daily) await page.check("#days-sleep");
+      await page.setInputFiles(daily ? "#days-picker" : "#picker", zip);
+      await note.waitFor();
+      assert.match(await note.innerText(), daily ? /Décalage UTC.*1 nuit.*10 janv/ : /UTC offset.*1 night.*Jan 10/);
+      if (daily) {
+        assert.match(await page.textContent("#days-table"), /UTC\+09:00/);
+        assert.match(await page.textContent("#days-table"), /UTC−05:00/);
+      }
+      await page.fill(last, "2026-01-09");
+      assert.equal(await note.textContent(), "");
+      await page.fill(last, "2026-01-10");
+      await page.uncheck(select("bed"));
+      assert.ok(await note.isVisible());
+      await page.uncheck(select("wake"));
+      assert.equal(await note.textContent(), "");
+      if (daily) assert.doesNotMatch(await page.textContent("#days-table"), /UTC/);
+      await page.check(select("bed"));
+      await page.selectOption("#" + id + "-format", "csv");
+      assert.ok(await note.isVisible());
+      await page.keyboard.press("Escape");
+      await page.waitForFunction(id => !document.getElementById(id + "-offsets").textContent, id);
+      if (daily) continue;
+      await page.fill("#date", "2026-01-10");
+      const change = /UTC\+09:00 → UTC−05:00/;
+      assert.match(await page.innerText("#selected"), change);
+      await page.click("#night-table > summary");
+      await page.waitForSelector("#night-offsets");
+      assert.match(await page.innerText("#night-table tbody"), change);
+      await page.click("#clear");
+      assert.equal(await page.textContent("#night-offsets"), "");
+      assert.doesNotMatch(await page.textContent("body"), change);
+    }
+    assert.deepEqual(errors, []);
+  });
+}

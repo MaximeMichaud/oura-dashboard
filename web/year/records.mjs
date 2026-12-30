@@ -115,7 +115,7 @@ export const OuraRecords = (() => {
     })();
   }
 
-  async function read(blob, timeline, { membershipOnly = false } = {}) {
+  async function read(blob, timeline, { membershipOnly = false, clockContext = false } = {}) {
     const { format, columns, width, records, delimiter } = await sleepRows(blob, timeline, membershipOnly);
     const nights = new Map();
     const multiple = new Map();
@@ -196,6 +196,19 @@ export const OuraRecords = (() => {
     }
     const source = provenance === "oura" || !provenance ? format.source : provenance;
     const result = { source, ...finish([...nights.values()]), skipped };
+    // Keep clock context outside the exportable rows. Only the selected
+    // sleep has a say. A literal -00:00 denotes an unknown local offset.
+    if (clockContext && (source === "membership" || source === "trends")) {
+      const changes = new Map();
+      for (const { day, bed, wake } of result.nights) {
+        if (bed == null || wake == null) continue;
+        const { start, end } = nights.get(day);
+        if (!start || !end || start.offset === end.offset) continue;
+        if (Object.is(start.offset, -0) || Object.is(end.offset, -0)) continue;
+        changes.set(day, [start.offset, end.offset]);
+      }
+      if (changes.size) result.offsetChanges = changes;
+    }
     if (source === "membership") {
       for (const row of nights.values()) {
         for (const key of ["avgHr", "inBed"]) if (row[key] === null) unread[key] = (unread[key] || 0) + 1;
